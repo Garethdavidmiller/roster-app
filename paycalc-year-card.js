@@ -101,7 +101,7 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
         el.hidden = false;
         el.innerHTML =
             '<div class="yearso-head">This tax year so far</div>' + line +
-            (y.skipped ? `<div class="yearso-proj pay-skip-warn">⚠️ Couldn’t read ${y.skipped} saved payslip${plural(y.skipped)}, so there is nothing to total yet — ${skippedAdvice({ unread: y.unread, damaged: y.skipped - y.unread })}.</div>` : '') +
+            (y.skipped ? `<div class="yearso-proj pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn’t read ${y.skipped} saved payslip${plural(y.skipped)}, so there is nothing to total yet — ${skippedAdvice({ unread: y.unread, damaged: y.skipped - y.unread })}.</div>` : '') +
             receiptHtml;
         _restoreFocus(el, hadFocus);
         return;
@@ -124,8 +124,8 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
         (y.entered < y.employed
             ? `<div class="yearso-proj" data-row="yso-projected">If the rest of ${ty.label} looks similar: take-home ≈ <strong>${fmt(y.projectedNet)}</strong> for the year (rough — based on your entered payslips).</div>`
             : '') +
-        (y.skipped ? `<div class="yearso-proj pay-skip-warn">⚠️ Couldn’t read ${y.skipped} saved payslip${plural(y.skipped)}, so these totals may be too low.</div>` : '') +
-        (hppUnread ? '<div class="yearso-proj pay-skip-warn">⚠️ Couldn’t read your January payslip’s Holiday Pay Premium, so these figures may leave it out.</div>' : '') +
+        (y.skipped ? `<div class="yearso-proj pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn’t read ${y.skipped} saved payslip${plural(y.skipped)}, so these totals may be too low.</div>` : '') +
+        (hppUnread ? '<div class="yearso-proj pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn’t read your January payslip’s Holiday Pay Premium, so these figures may leave it out.</div>' : '') +
         // Payslips under a role with no rates are in none of the figures — said, not hidden. No tax year beside the
         // count: "4 2026/27 payslips" reads as two numbers.
         (y.unpriced ? `<div class="yearso-proj">These figures leave out ${y.unpriced} payslip${plural(y.unpriced)} worked in a grade this calculator has no rates for.</div>` : '') +

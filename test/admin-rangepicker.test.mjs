@@ -70,7 +70,7 @@ class FakeEl {
         /** @type {Record<string, string>} */ this.dataset = {};
         /** @type {Record<string, Function[]>} */ this.listeners = {};
         this.style = {};
-        this.className = ''; this.textContent = ''; this.value = '';
+        this.className = ''; this.textContent = ''; this.value = ''; this.html = '';
         const cls = new Set();
         this.classList = {
             add: (/** @type {string[]} */ ...c) => c.forEach(x => cls.add(x)),
@@ -79,7 +79,7 @@ class FakeEl {
             contains: (/** @type {string} */ c) => cls.has(c),
         };
     }
-    set innerHTML(_html) { this.children.forEach(c => { c.parentNode = null; }); this.children = []; }
+    set innerHTML(html) { this.html = html; this.children.forEach(c => { c.parentNode = null; }); this.children = []; }
     get tabIndex() { return Number(this.attrs.tabindex ?? -1); }
     set tabIndex(n) { this.attrs.tabindex = String(n); }
     setAttribute(/** @type {string} */ k, /** @type {string} */ v) { this.attrs[k] = String(v); }
@@ -176,7 +176,7 @@ test('Clear: a press that did not hold focus leaves focus where it was', async (
 
 /** A pointer event as the grid's handlers read it. */
 const pointer = (/** @type {string} */ type, /** @type {string} */ pointerType, /** @type {number} */ x, /** @type {number} */ t) =>
-    /** @type {any} */ ({ type, pointerType, isPrimary: true, button: 0, pointerId: 1, clientX: x, clientY: 100, timeStamp: t });
+    /** @type {any} */ ({ type, pointerType, isPrimary: true, button: 0, buttons: 1, pointerId: 1, clientX: x, clientY: 100, timeStamp: t });
 
 /** A sideways drag across the grid that turns the month, towards whichever neighbour exists. Sends
  *  press, move and release only — never a click; `withClick` adds the click a mouse drag ends with.
@@ -280,10 +280,16 @@ test('a press released OFF the grid ends there: the month does not slide after a
         fakeDoc.dispatchEvent(pointer('pointerup', 'mouse', 150, 20));   // the release reaches only the document
         grid.dispatchEvent(pointer('pointermove', 'mouse', 100, 40));     // the mouse wanders back over the grid
         assert.ok(!grid.style.transform, 'the grid followed a mouse whose button was already up');
+        // A Mac's ctrl-click menu takes the release, so nothing hears it: the move itself says no button is held.
+        grid.dispatchEvent(pointer('pointerdown', 'mouse', 150, 60));
+        grid.dispatchEvent({ ...pointer('pointermove', 'mouse', 100, 80), buttons: 0 });
+        assert.ok(!grid.style.transform, 'a move with no button held slid the month');
         // CONTROL: with the button still held, the same move drags.
         grid.dispatchEvent(pointer('pointerdown', 'mouse', 150, 100));
         grid.dispatchEvent(pointer('pointermove', 'mouse', 100, 140));
         assert.match(String(grid.style.transform), /translate3d/);
+        grid.dispatchEvent(pointer('pointercancel', 'mouse', 100, 160));
+        assert.equal(grid.style.transform, '', 'a drag taken away part way left the month where it was dropped');
     });
 });
 
@@ -358,6 +364,18 @@ test('the arrow keys move a day or a week, Home and End to the week\'s Sunday an
             ['2027-03-16', '2027-03-18', '2027-03-10', '2027-03-24', '2027-03-14', '2027-03-20']);
         assert.equal(keyFrom(grid, 'ArrowRight', '2027-03-31'), '2027-04-01');
         assert.equal(fakeDoc.getElementById('alRpLabel').textContent, 'April 2027');
+    });
+});
+
+test('a month turned is spoken, as the week jump’s is; a pick that redraws the same month says nothing over again', async () => {
+    await withPicker(({ grid }) => {
+        assert.match(fakeDoc.getElementById('alRangePicker').html, /id="alRpLabel" aria-live="polite"/);
+        const label = fakeDoc.getElementById('alRpLabel'), said = [label.textContent];
+        Object.defineProperty(label, 'textContent', { get: () => said.at(-1), set: (/** @type {string} */ w) => { said.push(w); } });
+        grid.children.filter(c => c.dataset.iso)[3].click();
+        assert.equal(said.length, 1);
+        fakeDoc.getElementById(fakeDoc.getElementById('alRpNext').attrs['aria-disabled'] === 'true' ? 'alRpPrev' : 'alRpNext').click();
+        assert.equal(said.length, 2);
     });
 });
 

@@ -160,7 +160,7 @@ const ANY_CEILINGS = {
     'functions/member-identity.js':       1,
     'functions/request-helpers.js':       2,
     'functions/reset-request.js':         2,
-    'functions/roster-geometry.js':       4,
+    'functions/roster-geometry.js':       3,
     'functions/roster-parse-helpers.js':  3,
     'functions/roster-sunday-repair.js':  1,
 };

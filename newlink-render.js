@@ -129,12 +129,12 @@ function weeksShape(p) {
  * Never one side without the other.
  * @param {{ better: ReadonlyArray<import('./newlink-guide.js').Change>, harder: ReadonlyArray<import('./newlink-guide.js').Change>, same: ReadonlyArray<string>, whyLates: string }}
  *   c
- * @param {{ time: string, days: string[] }[]} newTimes the shift times today's link has not
+ * @param {string[]} newTimes the shift times today's link has not
  */
 export function renderChanges(c, newTimes) {
     const row = (/** @type {import('./newlink-guide.js').Change} */ x) => `<li class="nl-change"><span class="nl-change-what">${esc(x.label)}</span><span class="nl-change-fig"><span class="visually-hidden">today </span><span class="nl-change-was">${figureText(x.today)}</span> <span aria-hidden="true">→</span><span class="visually-hidden">, the new link </span> <b>${figureText(x.now)}</b></span>${x.note ? `<span class="nl-change-note">${esc(x.note)}</span>` : ''}</li>`;
     const side = (/** @type {string} */ kind, /** @type {string} */ id, /** @type {string} */ icon, /** @type {string} */ title, /** @type {string} */ body) => `<section class="nl-side nl-side--${kind}" aria-labelledby="${id}"><h3 class="nl-side-h" id="${id}"><span aria-hidden="true">${icon}</span> ${title}</h3>${body}</section>`;
-    const times = newTimes.length ? `<li class="nl-change"><span class="nl-change-what">New shift times to learn</span><span class="nl-change-fig"><b>${newTimes.length}</b></span><span class="nl-times">${newTimes.map(t => `<span class="nl-time">${esc(t.time.replace('-', '–'))}</span>`).join(' ')}</span></li>` : '';
+    const times = newTimes.length ? `<li class="nl-change"><span class="nl-change-what">New shift times to learn</span><span class="nl-change-fig"><b>${newTimes.length}</b></span><span class="nl-times">${newTimes.map(t => `<span class="nl-time">${esc(t.replace('-', '–'))}</span>`).join(' ')}</span></li>` : '';
     return `<p class="nl-gist nl-change-key">Counts are for one year: <span class="nl-change-was">today</span> <span aria-hidden="true">→</span><span class="visually-hidden">, then</span> <b>the new link</b></p>
     <div class="nl-common">${side('gain', 'nlGainsH', '✅', 'What gets better', `<ul class="nl-changes">${c.better.map(row).join('')}</ul>`)}
     ${side('cost', 'nlCostsH', '➖', 'What gets harder', `<ul class="nl-changes">${c.harder.map(row).join('')}${times}</ul><p class="nl-why"><strong>Why more lates?</strong> ${esc(c.whyLates)}</p>`)}

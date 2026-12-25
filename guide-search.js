@@ -116,8 +116,7 @@ export function searchGuideIndex(index, query, { limit = 12 } = {}) {
     });
 
     // Rule 3: drop any hit that is the PARENT of another hit.
-    const hitIds = new Set(hits.map(h => `${h.page}|${h.id}`));
-    const kept = hits.filter(h => !hits.some(o => o.p && o.page === h.page && o.p === h.id && hitIds.has(`${o.page}|${o.id}`)));
+    const kept = hits.filter(h => !hits.some(o => o.p && o.page === h.page && o.p === h.id));
 
     kept.sort((a, b) => b.score - a.score || a.order - b.order);
     return kept.slice(0, limit).map(({ p: _p, order: _o, ...r }) => r);

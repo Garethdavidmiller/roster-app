@@ -28,7 +28,7 @@
  * kind of device. Call once per page where recordUsage() runs, once the Firebase Auth session is being established,
  * so the write satisfies the analytics rule (`isKnownIdentity`).
  *
- * Retired metrics are in LATENCY.md.
+ * Retired metrics are in docs/DATA_MODEL.md.
  */
 
 import { recordPerfSample } from './firebase-client.js';

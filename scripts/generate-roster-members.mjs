@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // @ts-check
 /**
  * generate-roster-members.mjs — derive functions/roster-members.json from roster-data.js.

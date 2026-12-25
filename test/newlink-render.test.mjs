@@ -108,7 +108,7 @@ test('what changes: a cost card beside the gain card, every row with today\'s fi
         assert.equal(rows[i].includes('nl-change-note'), !!x.note, `${x.label}: its note`);
     });
     const times = newShiftTimes(WON, TODAY_TIMES);
-    assert.deepEqual([...html.matchAll(/<span class="nl-time">([^<]+)<\/span>/g)].map(m => m[1]), times.map(t => t.time.replace('-', '–')));
+    assert.deepEqual([...html.matchAll(/<span class="nl-time">([^<]+)<\/span>/g)].map(m => m[1]), times.map(t => t.replace('-', '–')));
     assert.match(html, new RegExp(`New shift times to learn</span><span class="nl-change-fig"><b>${times.length}</b>`));
     assert.doesNotMatch(renderChanges(CHANGES, []), /New shift times/, 'none new, none said');
     assert.match(html, /Fatigue warnings<\/strong> come from the Office of Rail and Road/, 'the one term here nobody says aloud is explained');

@@ -389,14 +389,16 @@ describe('the days the plan leaves alone are handed to the commit and to the ove
             'toSave, toDelete, the days left alone and the subset still holding leave');
     });
 
-    it('an over-allowance question holds the same days with its batch', async () => {
-        plan = { skipped: ['2026-12-25'], keptLeave: [], overage: { headline: 'over', detail: 'by one' } };
+    it('an over-allowance question holds what the PLAN writes, not what the rows asked, with the same days', async () => {
+        const [leave] = collected;
+        collected = [leave, { memberName: WHO, date: '2026-12-25', type: 'annual_leave', value: 'AL' }];
+        plan = { toSave: [leave], skipped: ['2026-12-25'], keptLeave: [], overage: { headline: 'over', detail: 'by one' } };
         figures.release('loaded'); figState = 'loaded';
         await build().save();
         assert.equal(committed.length, 0, 'nothing written while the bar asks');
         assert.equal(asked.length, 1);
         assert.deepEqual([asked[0].msg, asked[0].sub], ['over', 'by one'], 'the plan\'s own words are what the bar asks');
-        assert.deepEqual(asked[0].batch, { toSave: collected, toDelete: [], skipped: ['2026-12-25'], kept: [] });
+        assert.deepEqual(asked[0].batch, { toSave: [leave], toDelete: [], skipped: ['2026-12-25'], kept: [] });
     });
 
     it('asked again when the clerks\' figures land, the bar gets the plan\'s answer NOW, over the same rows', async () => {

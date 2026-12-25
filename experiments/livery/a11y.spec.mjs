@@ -1,4 +1,4 @@
-// THE SATIN ACCESSIBILITY AUDIT — the REAL app with the Satin switch on, every designed page AND its states
+// THE SATIN ACCESSIBILITY AUDIT — the REAL app, every page AND its states
 // (pop-ups, chosen tabs, a ticked day, an error, an answer), checked for what a member who cannot see the
 // screen well, cannot use a touchscreen precisely, or uses a screen reader, would meet. Written 8 Dec 2026, when
 // the owner asked for "an accessibility check on the satin pages, states and buttons".
@@ -33,7 +33,6 @@ test.use(DESK ? { isMobile: false, hasTouch: false, deviceScaleFactor: 1 } : { i
 
 /** @param {import('@playwright/test').Page} page */
 const switchOn = page => page.addInitScript(() => {
-    localStorage.setItem('1');
     localStorage.setItem('myb_links_selector_welcome_seen', '1');
     localStorage.setItem('myb_notif_prompt_done', '1');
 });
@@ -100,7 +99,6 @@ const STATES = [
     // Links Selector
     ['selector-month', sel],
     ['selector-year', async p => { await sel(p); await p.locator('#selectorViewYear').click(); }],
-    ['selector-compare', async p => { await sel(p); await p.locator('#selectorViewCompare').click(); }],
     ['selector-mine', async p => { await sel(p); await p.locator('#selectorViewMine').click(); }],
     // New CEA Link
     ['newlink', nl],

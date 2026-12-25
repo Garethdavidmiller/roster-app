@@ -444,13 +444,14 @@ test.describe('new link', () => {
     /**
      * Console errors — a CSP refusal (eval, a worker, the fetch) is logged there, not thrown. The page's own Firebase reads
      * are left out: with no emulator behind them they answer 404 here (the member's password status), nothing to do with
-     * the viewer. @param {import('@playwright/test').Page} page
+     * the viewer; and so is Safari saying it could not warm up a connection, as nothing here may leave this machine
+     * (playwright.config.mjs). @param {import('@playwright/test').Page} page
      */
     function consoleErrors(page) {
         /** @type {string[]} */ const errs = [];
         page.on('console', m => {
             const where = m.location()?.url ?? '';
-            if (m.type() === 'error' && !/\.googleapis\.com\//.test(where)) errs.push(`${m.text()} — ${where}`);
+            if (m.type() === 'error' && !/\.googleapis\.com\//.test(where) && !/^Failed to preconnect/.test(m.text())) errs.push(`${m.text()} — ${where}`);
         });
         return errs;
     }
@@ -667,6 +668,10 @@ test.describe('new link', () => {
         await expect.poll(() => pages.first().locator('canvas').evaluate((/** @type {HTMLCanvasElement} */ c) => c.width), { timeout: 15_000 })
             .toBeGreaterThanOrEqual(Math.floor(before * 1.5));
         await expect(page.locator('#pdfViewerZoomOut')).toBeEnabled();
+        // From the keyboard, back to the end of the range: the button goes grey under the focus it holds.
+        await page.locator('#pdfViewerZoomOut').press('Enter');
+        await expect(page.locator('#pdfViewerZoomLevel')).toHaveText('100%');
+        await expect(page.locator('#pdfViewerPages'), 'focus fell out of the viewer').toBeFocused();
 
         // THE ✕ comes back to the page, with focus where it was.
         await page.locator('#pdfViewerClose').click();

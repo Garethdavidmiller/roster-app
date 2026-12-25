@@ -52,7 +52,8 @@ below are in the comments of `prefillBackPay`, `restoreBpState` and `calcBackPay
 - **The paid-in list is bounded to the award's own tax year**
   (`buildBackPayPeriodSelect(firstPNumOf(ty), lastPNumOf(ty))`), so a cross-year selection cannot survive a
   switch. Default = the **real payment period** for a settled award (`paidInPeriodNum`, the first payday ≥
-  `awardFromForYear`, whose date is stored as `londonAllowFrom`: London Allowance and the award were applied together), else the **next payday** (`todaysPeriodNum()`, not the selected period).
+  `awardFromForYear`, whose date is stored as `londonAllowFrom`: London Allowance and the award were applied together), else the **next payday** (`todaysPeriodNum()`, not
+  the selected period): a suggestion, saved only once the member chooses it or types that payslip's figure.
 - **A DECIDED award sets its paid-in automatically** (owner: "that should be automatic"): with its
   payment date on record (`awardFromForYear(ty.label)`) the "which payslip carries this lump?" selector
   is HIDDEN and set for the member; it shows only for an as-yet-undecided future award.
@@ -77,7 +78,7 @@ below are in the comments of `prefillBackPay`, `restoreBpState` and `calcBackPay
   at `awardFromForYear` for a settled award — periods paid on/after it owe £0; (b) cap at
   `todaysPeriodNum()` (today, not the SELECTED period); (c) **exclude the paid-in period itself**
   (`cap = Math.min(pNum ? pNum - 1 : Infinity, todaysPeriodNum())`) — that month is already on
-  the NEW rate; (d) **re-prefill the rate boxes when the award year changes** (`_lastAwardYear`), so one
+  the NEW rate; (d) **re-prefill the rate boxes when the award year changes** (`_showYear`), so one
   year's estimate never lingers under another year's label.
 - **Pure maths:** the per-period arithmetic is `_accrueBackPayPeriod` (pure, unit-tested in
   `paycalc-backpay.test.mjs`) — `calcBackPay` only maps DOM/storage to numbers and renders. Do not

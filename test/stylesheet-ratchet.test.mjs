@@ -53,13 +53,13 @@ const lines = (/** @type {string} */ f) => countLines(readRepoFile(f, REPO_ROOT_
  */
 const CAPS = {
     // The Calendar: one sheet split in seven at its component borders (3 Dec 2026), every page linking all seven in order.
-    'index.css':          600,   // the Calendar's chrome, controls, prompt strips, month grid and legend
+    'index.css':          550,   // the Calendar's chrome, controls, prompt strips, month grid and legend
     'index-layouts.css':  200,   // desktop, tablet, short-window and phone-on-its-side layouts
     'index-team.css':     500,   // Team Week View and its "On with" card
     'index-print.css':    300,   // paper: the month and Team View
     'index-panels.css':   600,   // the splash, About's Tips, the day panel and the leave panel (the Travel sheet moved to shared-nav.css, 21 Dec 2026)
     'index-viewers.css':  300,   // the Huddle viewer, the Circular/Newsletter viewer and the month jump
-    'index-loading.css':  1000,  // loading, withheld and stored-copy states, lock cards, boot skeleton, workspace gate; then Satin's rules
+    'index-loading.css':  900,   // loading, withheld and stored-copy states, lock cards, boot skeleton, workspace gate; then Satin's rules
     // The shared layer: one sheet split in seven (3 Dec 2026); Satin's shared rules close shared-cards.css (2.10).
     'shared.css':          500,   // the tokens: every page's colours, type, corners, motion, sizes, layers
     'shared-base.css':     500,   // the reset, the app-drawn controls and OS surfaces, December's background (temporary), utilities
@@ -69,17 +69,17 @@ const CAPS = {
     'shared-login.css':    450,   // the sign-in card and the boot placeholder
     'shared-cards.css':    1150,  // the card components: header system, buttons, Tips, notes; then Satin's shared layer
     // Admin: split in seven (4 Dec 2026); its Satin rules open admin.css (2.9).
-    'admin.css':          650,   // Satin's rules; then the frame: layout, cards, member bar, "Recording for", leave banner, week navigation
+    'admin.css':          550,   // Satin's rules; then the frame: layout, cards, member bar, "Recording for", leave banner, week navigation
     'admin-bulk.css':     250,   // the bulk bar
-    'admin-grid.css':     550,   // the week grid, the change preview, feedback, the over-allowance question, the toast
+    'admin-grid.css':     500,   // the week grid, the change preview, feedback, the over-allowance question, the toast
     'admin-saved.css':    250,   // Saved Changes
     'admin-leave.css':    450,   // the leave and absence cards: range picker, year chips, recorded dates, leave year
     'admin-layouts.css':  350,   // touch sizes, the unsaved banner, the widths, paper, the page colour
     'admin-staged.css':   250,   // the header leave chip, the Unsaved bar, All staff, Other day controls, the receipt
     // Operations: split in six (4 Dec 2026); its Satin rules close operations-reports.css (2.5).
-    'operations.css':          250,   // the frame, the needs-attention strip, the Huddle upload card
+    'operations.css':          200,   // the frame, the needs-attention strip, the Huddle upload card
     'operations-roster.css':   400,   // the roster upload card
-    'operations-review.css':   300,   // the roster review's rows, the form inputs, the widths
+    'operations-review.css':   250,   // the roster review's rows, the form inputs, the widths
     'operations-accounts.css': 450,   // work email, account status, account setup, error log, reset requests
     'operations-leave.css':    250,   // the Annual Leave sheet card
     'operations-reports.css':   700,  // Usage and App Speed, the attention strip's place, then Operations' Satin rules

@@ -104,6 +104,26 @@ describe('the pass prices what is on the form, for the payslip on screen and the
         assert.equal(grossShown(), '£3,808.60');
     });
 
+    test('a pension copied with its minus takes the usual pension off, never £0; a typed 0 takes none', () => {
+        const off = () => doc.querySelector('#summary [data-row="sum-pension"] .val')?.textContent;
+        show(9);
+        for (const [typed, want] of [['−£100.00', '−£151.86'], ['100', '−£100.00'], ['0', undefined], ['', '−£151.86']]) {
+            type({ pensionAmt: /** @type {string} */ (typed) });
+            assert.equal(calculate(), true);
+            assert.equal(off(), want, typed);
+        }
+    });
+
+    // Payroll taxes the Taxable Pay it prints. 2h 30m of overtime is £67.15625, so this payslip's pay after the pension is
+    // £3,209.99625: £3,210.00 on the page. On 0T that is £2,900 at 20% and £310 at 40%, £704.00; the fraction of a penny
+    // left in took a whole pound off the taxable pay, and 40p off the tax.
+    test('the tax is worked on the Taxable Pay the page shows, not on the fraction of a penny behind it', () => {
+        const row = (/** @type {string} */ key) => doc.querySelector(`#summary [data-row="${key}"] .val`)?.textContent;
+        show(9); type({ otH: '2', otM: '30', taxCode: '0T' });
+        assert.equal(calculate(), true);
+        assert.deepEqual([row('sum-after-pension'), row('sum-tax')], ['£3,210.00', '−£704.00']);
+    });
+
     test('somebody who started on the Monday halfway through the payslip is priced on half of it', () => {
         const joiner = { ...teamMembers[0], name: 'I. Nvented', role: 'CEA', startDate: new Date(2026, 10, 30), rosterChanges: undefined };
         teamMembers.push(/** @type {any} */ (joiner)); _who = { name: joiner.name };
@@ -155,11 +175,11 @@ describe('2027/28 prices on its own figures, and says where one is last year\'s'
         return summary();
     };
 
-    test('1257L, no loan: £435.00 tax, £173.99 NI, £2,533.85 home, and nothing to explain', () => {
+    test('1257L, no loan: £435.00 tax, £174.07 NI, £2,533.77 home, and nothing to explain', () => {
         const s = priced('1257L', 'none');
         assert.match(s, /Income Tax−£435\.00/);
-        assert.match(s, /National Insurance−£173\.99/);
-        assert.equal(net(), '£2,533.85');
+        assert.match(s, /National Insurance−£174\.07/);
+        assert.equal(net(), '£2,533.77');
         assert.doesNotMatch(s, /published yet/);
     });
 

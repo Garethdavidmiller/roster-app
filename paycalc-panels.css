@@ -321,9 +321,7 @@
     cursor: default; border-color: var(--border-light);
   }
   @media print { input:not([type="checkbox"]):not([type="radio"]):disabled, .pfx input:not([type="checkbox"]):not([type="radio"]):disabled { background: var(--bg-faint); } }
-  .fill-roster-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
   .roster-days-toggle { font-family: inherit; cursor: pointer; touch-action: manipulation; text-underline-offset: 2px; justify-content: center; gap: 6px; width: 100%; padding: 0 12px; border: 0; border-radius: var(--radius-button); background: white; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
-  .roster-days-toggle:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
   .roster-day-list { border-top: 1px solid var(--border-light); margin-top: 8px; padding-top: 8px; }
   /* A day: its date (≥6em, whole), times, and chip at the right. NOTHING IS CUT (polish pass 2's review: the chip ran
      15px past the box at 1× on 320px, 192px at 2× on 375px): what does not fit wraps. Under 20em (320px, or a phone at

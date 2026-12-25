@@ -40,12 +40,9 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 /**
  * Pages that own a CARD_TIPS block, paired with the HTML whose `?` buttons consume it.
  *
- * Link Designer, Trains and Operations' leave-file age interpolate constants into their tips strings. Link Designer:
- * four of its entries state the rotation length and one states the main cycle's length, and
- * `link-designer-rotation-parity.test.mjs` requires the former to be DERIVED rather than typed (the length
- * went 28 → 22 at v19.98 and left prose behind in fifteen places). Importing the module builds each
- * string from the module's REAL constants, so a tips string quoting the wrong number would still have
- * to be wrong about something else to pass.
+ * Some tips interpolate constants (Operations' leave-file age, the master admin's name). Importing the module builds
+ * each string from the module's REAL constants, so a tips string quoting the wrong number would still have to be wrong
+ * about something else to pass.
  */
 // FOUND, NOT LISTED (28 Nov 2026): every `*-tips.js` at the repository root is checked, so a new page's tips module
 // cannot be missed by forgetting to add it here. Each is read against `<name>.html` unless it says otherwise below.
@@ -232,6 +229,13 @@ describe('operations — the document cards promise only what the app does', () 
         const old = NEWSLETTER_CARD.whereToCheck('2020-01-06');
         assert.doesNotMatch(old, /#|address|Calendar/);
         assert.match(old, /upload it again/);
+    });
+
+    test('the Usage panel names whose devices the server leaves out, whichever admin is reading', async () => {
+        const { CONFIG } = await import('../roster-data.js');
+        const line = tips.usage.sections.flatMap((/** @type {any} */ s) => s.items).map((/** @type {any} */ i) => i.html)
+            .find((/** @type {string} */ h) => h.includes('Notifications on')) ?? '';
+        assert.match(line, new RegExp(`${CONFIG.MASTER_ADMIN}’s devices are left out\\.$`));
     });
 
     test('no panel title wears an emoji — the card\'s header carries it', () => {
@@ -449,8 +453,8 @@ describe('who can see the saved work email is said of the email, never of the pa
 
     for (const [where, text] of [['the Work Email card', settings], ['its ? panel', tip], ['the Staff Guide', guide]]) {
         test(`${where} names the email`, () => {
-            assert.match(text, /Only you and the admin can see this email\b/);
-            assert.doesNotMatch(text, /Only you and the admin can see it\b/, 'an "it" here reads as the password');
+            assert.match(text, /Only you and the admins can see this email\b/);
+            assert.doesNotMatch(text, /Only you and the admins can see it\b/, 'an "it" here reads as the password');
         });
     }
 });
@@ -564,6 +568,11 @@ describe('operations-tips.js — the leave sheet panel reads LEAVE_FILE_MAX_AGE_
         assert.equal(text.match(/more than 21 days old/g)?.length, 2, text);
         assert.doesNotMatch(text, /\b14 days\b/);
     });
+});
+
+test('admin-tips.js — the rest and days-in-a-row line follows the rules Save applies', async () => {
+    const text = JSON.stringify(await tipsWith('admin-tips.js', 'admin-shift-rules.js', { LIMIT_WORDS: { rest: '11 hours’ rest', run: '9 days in a row' } }));
+    assert.match(text, /less than <strong>11 hours’ rest<\/strong>.*more than <strong>9 days in a row<\/strong>/);
 });
 
 // ── THE LEAVE SHEET'S SAVE SAYS WHAT IT WRITES OVER (30 Nov 2026) ────────────────────────────────

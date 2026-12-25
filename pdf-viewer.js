@@ -127,7 +127,7 @@ export function initPdfViewer() {
 
     /**
      * The load on screen. Replaced on every open and every retry; null while closed.
-     * @type {{ url: string, abort: AbortController, task: any, entries: PageEntry[], zoom: number,
+     * @type {{ abort: AbortController, task: any, entries: PageEntry[], zoom: number,
      *          observer: IntersectionObserver|null, resize: ResizeObserver|null, boxWidth: number, boxHeight: number }|null}
      */
     let current = null;
@@ -191,8 +191,11 @@ export function initPdfViewer() {
     function updateZoom() {
         const zoom = current?.zoom ?? 1;
         const ready = !!current?.entries.length;
+        const held = [zoomOutBtn, zoomInBtn].find(b => b === document.activeElement);
         zoomOutBtn.disabled = !ready || zoom <= ZOOM_STEPS[0];
         zoomInBtn.disabled = !ready || zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1];
+        // A button that has just reached its end drops the focus it holds to the page beneath: keep it on the pages.
+        if (held?.disabled) pagesEl.focus({ preventScroll: true });
         zoomLevelEl.textContent = zoomLabel(zoom);
     }
 
@@ -202,7 +205,7 @@ export function initPdfViewer() {
         clearSheet();
         currentUrl = url;
         const mine = {
-            url, abort: new AbortController(), task: /** @type {any} */ (null), entries: /** @type {PageEntry[]} */ ([]),
+            abort: new AbortController(), task: /** @type {any} */ (null), entries: /** @type {PageEntry[]} */ ([]),
             zoom: 1, observer: /** @type {IntersectionObserver|null} */ (null), resize: /** @type {ResizeObserver|null} */ (null),
             boxWidth: 0, boxHeight: 0,
         };

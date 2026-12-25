@@ -19,6 +19,8 @@
  *     the button's words and its `aria-expanded` already say everything, and "black down-pointing small
  *     triangle" read out after them says nothing.
  *  3. shared.css turns it over from `aria-expanded="true"`, and stands its motion down for reduced motion.
+ *  4. A fold that is a `<details>` hides the browser's own triangle and draws the same ▾ on its `<summary>`: no glyph is
+ *     in the source to find, so 1 cannot see one. Move Your Pay Data's and the save receipt's drew the browser's.
  */
 
 import { test } from 'node:test';
@@ -78,4 +80,21 @@ test('3. shared-cards.css turns the arrow over by aria-expanded, and keeps still
     for (const f of SERVED.filter(x => x.endsWith('.js'))) {
         assert.doesNotMatch(read(f), /disclosure-arrow[^\n]*textContent\s*=/, `${f} writes a disclosure arrow's glyph`);
     }
+});
+
+test('4. every <details> of the app hides the browser\'s triangle and draws the ▾', () => {
+    const app = SERVED.filter(f => !/guide/.test(f)), css = app.filter(f => f.endsWith('.css')).map(f => withoutComments(f, read(f))).join('\n');
+    const folds = new Set(app.filter(f => !f.endsWith('.css')).flatMap(f => [...withoutComments(f, read(f))
+        .matchAll(/<details\b[^>]*?\bclass="([\w-]+)|\('details', '([\w-]+)|details\.className = '([\w-]+)/g)].map(m => m[1] ?? m[2] ?? m[3])));
+    assert.ok(folds.has('pt-paste-fold') && folds.has('save-receipt') && folds.size >= 6, `premise: the app's folds are found (${[...folds]})`);
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    /** @param {string} fold @param {RegExp} pseudo @param {RegExp} sets — a rule for the fold's `> summary`, or for its summary's own `-head` class */
+    const has = (fold, pseudo, sets) => rules.some(([, sel, body]) => sets.test(body) && pseudo.test(sel)
+        && new RegExp(`\\.${fold}(-head\\b|(?![\\w-])[^{]*summary)`).test(sel));
+    for (const fold of folds) {
+        assert.ok(has(fold, /::-webkit-details-marker/, /display:\s*none/), `.${fold} shows the browser's own triangle`);
+        assert.ok(has(fold, /::(before|after)/, /content:\s*'▾'/), `.${fold} draws no ▾ of its own (shared-cards.css → the folds of words)`);
+        assert.ok(has(fold, /\[open\].*::(before|after)/s, /transform:\s*rotate\(180deg\)/), `.${fold}'s ▾ does not turn over when it opens`);
+    }
+    assert.doesNotMatch(css, /list-style:\s*revert/, 'a summary given its native marker back');
 });

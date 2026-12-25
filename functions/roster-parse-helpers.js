@@ -151,11 +151,17 @@ function normaliseShift(raw, { quiet = false } = {}) {
     return `UNKNOWN|${cleaned}`;
 }
 
+/** What the grid puts before text printed across more than one day's cell (`readGridPage`, roster-geometry.js). */
+const ACROSS_DAYS = '\u2194';
+
 /**
  * What a cell the PDF PRINTS says, its lines (joined by ` | `) read as one.
  * @param {string} text @returns {string} as `normaliseShift`
  */
 function readPrintedCell(text) {
+    if (text.includes(ACROSS_DAYS)) {
+        return `UNKNOWN|“${text.replaceAll(ACROSS_DAYS, '').replace(/\s*\|\s*/g, ' ').trim().slice(0, 40)}” is printed across more than one day — check the PDF`;
+    }
     return normaliseShift(text.replace(/\s*\|\s*/g, ' '), { quiet: true });
 }
 
@@ -684,6 +690,7 @@ function fileSignatureMatches(buf, fileType) {
 module.exports = {
     normaliseShift,
     readPrintedCell,
+    ACROSS_DAYS,
     fileSignatureMatches,
     buildWeekDates,
     extractAIJson,

@@ -173,7 +173,7 @@ describe('the promoted member\'s whole year: every payslip at its own grade, thr
                     oHrs: h.otHrs, rHrs: h.rdwHrs, sHrs: h.sunHrs, bHrs: h.boxHrs,
                     peerDays: 0, london: getLondonAllowanceForPeriod(p, TY), otherAdj: 0,
                 });
-                // Each payslip as the result card shows it (takeHomePay): to the penny, then summed.
+                // Each payslip as the result card shows it (pricePayslip): to the penny, then summed.
                 const pennies = (/** @type {number} */ x) => Number(x.toFixed(2));
                 return s + Math.max(0, pennies(pennies(g.gross) - pennies(savedPeriodPension(p, HOURS, 1))));
             }, 0);
@@ -447,6 +447,21 @@ describe('a member promoted OUT of a priced grade: CES payslips priced, the rest
         try {
             _session = { name: always.name };
             assert.equal(awardGrade(TY2627), null, 'never CEA’s in its place');
+        } finally {
+            _members.pop();
+        }
+    });
+
+    // The award's months were a Dispatcher's; the payslip on screen is a CEA's. Its grade stands in only where the award
+    // has no payslip yet: here it priced five Dispatcher payslips as a CEA's and called the £476.18 their back pay.
+    test('back pay: a member who moved INTO a priced grade after the award was paid is not priced at it', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(2027, 0, 20, 10) });
+        const TY2627 = /** @type {any} */ (TAX_YEARS.find(x => x.label === '2026/27'));
+        _members.push({ name: 'Test Mover', role: 'CEA', roleHistory: [{ role: 'Dispatcher', until: new Date(2026, 9, 31) }] });
+        try {
+            _session = { name: 'Test Mover' };
+            assert.equal(isPeriodPriced(getPeriods().find((/** @type {any} */ p) => p.payday > new Date())), true, 'premise: the payslip on screen is priced');
+            assert.equal(awardGrade(TY2627), null);
         } finally {
             _members.pop();
         }

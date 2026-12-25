@@ -219,7 +219,7 @@ function makeStorage(existingObjects = [], keys = {}) {
     let beforeList = null;
     const signed = /** @type {{path: string, action: string, expires: number}[]} */ ([]);
     let signFails = false;
-    let listFails = false;
+    let listFails = false, saveFails = false;
     const saved = /** @type {{path: string, bytes: number, contentType: string}[]} */ ([]);
     const deleted = /** @type {string[]} */ ([]);
     /** Custom metadata per object, KEPT (the link rotation reads and writes the download key here).
@@ -242,6 +242,7 @@ function makeStorage(existingObjects = [], keys = {}) {
             name: path,
             metadata: { timeCreated: created.get(path) },
             save: async (/** @type {Buffer} */ buf, /** @type {any} */ opts) => {
+                if (saveFails) throw new Error('storage unavailable');
                 saved.push({ path, bytes: buf.length, contentType: opts?.contentType });
                 objects.add(path);
                 created.set(path, new Date().toISOString());
@@ -284,7 +285,7 @@ function makeStorage(existingObjects = [], keys = {}) {
         },
     };
     return { bucket, objects, saved, deleted, signed, created, meta, metaWrites,
-        failSigning: () => { signFails = true; }, failListing: () => { listFails = true; },
+        failSigning: () => { signFails = true; }, failListing: () => { listFails = true; }, failSaving: () => { saveFails = true; },
         beforeList: (/** @type {() => void} */ fn) => { beforeList = fn; } };
 }
 
@@ -420,14 +421,14 @@ const ADMIN_CLAIMS = { admin: true, email: 'g.miller@myb-roster.local' };
 const MEMBER_GM = { name: 'G. Miller', member: 'G. Miller', email: 'g.miller@myb-roster.local', firebase: { sign_in_provider: 'password' } };
 
 describe('ingestHuddle — the refusals, and that a refusal writes NOTHING', () => {
-    // @guards huddle-ingest-secret
+    // @guards huddle-ingest-secret, huddle-ingest-secret-compared
     test('a wrong bearer token is a 401 with no Storage write, no doc, no push', async () => {
-        const b = build();
-        const out = await ingest(b.eps, { auth: 'Bearer wrong-secret' });
-        assert.equal(out.code, 401);
-        assert.equal(b.saved.length, 0);
-        assert.equal(b.store.size, 0);
-        assert.equal(b.sends.length, 0);
+        // The first is as LONG as the right one: the lengths are compared before the words are.
+        for (const auth of ['Bearer huddle-secreT', 'Bearer wrong', 'Bearer huddle-secret1', 'huddle-secret', 'Bearer huddle-secre\u0301']) {
+            const b = build();
+            assert.equal((await ingest(b.eps, { auth })).code, 401, auth);
+            assert.equal(b.saved.length + b.store.size + b.sends.length, 0, auth);
+        }
     });
 
     // A BLANK SECRET IS A DEPLOYMENT FAULT, NEVER AN OPEN DOOR (Nov 2026 review). The expected header
@@ -463,7 +464,8 @@ describe('ingestHuddle — the refusals, and that a refusal writes NOTHING', () 
         assert.equal((await ingest(b.eps, { method: 'GET' })).code, 405);
         assert.equal((await ingest(b.eps, { date: '' })).code, 400);
         assert.equal((await ingest(b.eps, { date: '2026-02-30' })).code, 400);
-        assert.equal((await ingest(b.eps, { body: '!!!not-base64!!!' })).code, 400);
+        // The second decodes to "%PDF-1" once the marks are skipped, as Buffer.from skips them.
+        for (const body of ['!!!not-base64!!!', 'JVBERi0x!!!', '']) assert.equal((await ingest(b.eps, { body })).code, 400, body);
         assert.equal(b.saved.length, 0, 'no refused request may reach Storage');
     });
 
@@ -536,6 +538,13 @@ describe('ingestHuddle — the happy path, executed to its side effects', () => 
         assert.equal(b.sends.length, 0);
     });
 
+    test('a file Storage would not take is a 500: nobody is told of a Huddle that is not there', async () => {
+        const b = build();
+        b.failSaving();
+        assert.equal((await ingest(b.eps, {})).code, 500);
+        assert.equal(b.store.size + b.sends.length, 0);
+    });
+
     test('a COMMIT-AMBIGUOUS failure leaves the object alone — uncertainty is not permission to delete', async () => {
         const b = build();
         b.failTransaction(Object.assign(new Error('deadline exceeded'), { code: 4, _retriable: true }));
@@ -548,7 +557,7 @@ describe('ingestHuddle — the happy path, executed to its side effects', () => 
         const b = build({
             seed: {
                 'huddles/2026-04-01': { date: '2026-04-01', storagePath: 'huddles/2026-04-01-aa.pdf' },   // stale
-                'huddles/not-a-date': { date: '0000-00-00' },                                              // corrupt id
+                'huddles/2026-0': { date: '2026-0' },              // cut short, and as old as it says: its files would be the whole year's
                 'huddles/2026-08-01': { date: '2026-08-01', storagePath: 'huddles/2026-08-01-bb.pdf' },   // in window
             },
             objects: ['huddles/2026-04-01-aa.pdf', 'huddles/2026-04-01.pdf', 'huddles/2026-08-01-bb.pdf'],
@@ -557,7 +566,7 @@ describe('ingestHuddle — the happy path, executed to its side effects', () => 
         assert.equal(out.code, 200);
         assert.ok(!b.store.has('huddles/2026-04-01'), 'stale doc pruned');
         assert.ok(b.store.has('huddles/2026-08-01'), 'in-window doc kept');
-        assert.ok(b.store.has('huddles/not-a-date'), 'a non-date id is never swept — the prefix-widening guard');
+        assert.ok(b.store.has('huddles/2026-0'), 'a non-date id is never swept — the prefix-widening guard');
         // BOTH the versioned and the legacy object for the stale date go; the in-window object stays
         assert.ok(b.deleted.includes('huddles/2026-04-01-aa.pdf'));
         assert.ok(b.deleted.includes('huddles/2026-04-01.pdf'));

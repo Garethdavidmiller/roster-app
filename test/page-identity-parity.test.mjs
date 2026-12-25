@@ -427,16 +427,14 @@ const bodyOfRule = (css, selector) => { const i = css.indexOf(`${selector} {`); 
 
 test('Operations\' type pills wear Admin\'s type colours, type by type — idle and chosen', () => {
     // From v25.16 to v25.21 every chosen type in Operations' hand-entry box was the page's orange, so a chosen AL was
-    // orange there and teal in Change a Shift. Each page names a type's two colours in one rule — `--k` fills the chosen
-    // pill and tints the idle one, `--ink` is its words — and a copy is what stops matching, so they are compared here.
+    // orange there and teal in Change a Shift. A type's two colours are one rule for both pages (shared-header.css → THE
+    // KINDS OF DAY): `--k` fills the chosen pill and tints the idle one, `--ink` is its words.
     const admin = readSheet('admin.css'), ops = readSheet('operations.css');
-    const colours = (/** @type {string} */ body) => [/--k:\s*([^;]+);/.exec(body)?.[1], /--ink:\s*([^;]+);/.exec(body)?.[1]];
-    const types = [...admin.matchAll(/\.pill-([a-z_]+)\s*\{\s*--k:/g)].map(m => m[1]);
-    assert.ok(types.length >= 5, `found only ${types.length} of Admin's type colours — the pattern has stopped matching`);
-    for (const type of types) {
-        const want = colours(bodyOfRule(admin, `.pill-${type}`));
-        assert.ok(want.every(Boolean), `premise: Admin's ${type} pill names both its colours`);
-        assert.deepEqual(colours(bodyOfRule(ops, `.roster-entry-pill[data-entry-type="${type}"]`)), want, `a ${type} pill is another colour in Operations' hand entry`);
+    const kinds = stripComments(read('shared-header.css'));
+    for (const type of ['annual_leave', 'shift', 'rdw', 'sick', 'other']) {
+        const rules = [...kinds.matchAll(/([^{}]+)\{\s*--k:[^{}]*--ink:[^{}]*\}/g)].map(m => m[1]).filter(sel => sel.includes(`.type-pill-btn.pill-${type}`));
+        assert.equal(rules.length, 1, `Admin's ${type} pill takes its colours from one rule`);
+        assert.ok(rules[0].includes(`.roster-entry-pill[data-entry-type="${type}"]`), `a ${type} pill is another colour in Operations' hand entry`);
     }
     for (const [page, css, idle, chosen] of /** @type {const} */ ([['Admin', admin, '.type-pill-btn', '.type-pill-btn.active'],
         ['Operations', ops, '.roster-entry-pill', '.roster-entry-pill.is-on[data-entry-type]']])) {

@@ -8,7 +8,7 @@
  * stay there.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
-import { seedSessionOnce, clickInView, seedMemberSession, waitForReadsToLand } from './helpers.js';
+import { seedSessionOnce, chooseType, clickInView, seedMemberSession, waitForReadsToLand } from './helpers.js';
 import { openAdminOnDecember, openAdminOnThisWeek, openMenu, drawerAsDialog } from './admin-helpers.js';
 
 // Admin signed out BEFORE asking about unsaved week-grid edits (v24.52, page-session.js): the drawer
@@ -20,7 +20,7 @@ async function adminWithUnsavedEditAtSignOut(page) {
     await seedSessionOnce(page, 'G. Miller');   // once: the sign-out's reload must not re-seed it
     await page.goto('/admin.html');
     await page.evaluate(() => localStorage.setItem('myb_push_resave_at', '12345'));
-    await clickInView(page.locator('.day-row .type-pill-btn[data-type="annual_leave"]:not([disabled])').first());
+    await chooseType(page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="annual_leave"]:not([disabled])') }).first(), 'annual_leave');
     await openMenu(page);   // on a computer Satin's menu is the rail, always open
     await page.locator('#navSignOutBtn').click();
     const dialog = page.locator('.dialog-overlay').last();
@@ -59,13 +59,13 @@ test('admin: after the sticky bar\'s Save, and after the banner\'s "Discard chan
     await openAdminOnDecember(page);
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.authUser = true; });
     const absent = () => page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="sick"]:not([disabled])') }).first();
-    await clickInView(absent().locator('.type-pill-btn[data-type="sick"]'));
+    await chooseType(absent(), 'sick');
     await page.locator('#stagedSaveBtn').focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('#formFeedback')).toContainText('✓');
     await expect(page.locator('#formFeedback'), 'the receipt, once the bar has gone').toBeFocused();
 
-    await clickInView(absent().locator('.type-pill-btn[data-type="sick"]'));
+    await chooseType(absent(), 'sick');
     await page.locator('#nextWeekBtn').focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('#unsavedBanner')).toBeVisible();
@@ -88,7 +88,7 @@ test('admin: after the sticky bar\'s Save, and after the banner\'s "Discard chan
 test('admin: "Keep editing" after a second move while the banner is up returns focus to the FIRST control that asked', async ({ page }) => {
     await openAdminOnDecember(page);
     const absent = page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="sick"]:not([disabled])') }).first();
-    await clickInView(absent.locator('.type-pill-btn[data-type="sick"]'));
+    await chooseType(absent, 'sick');
     await page.locator('#nextWeekBtn').focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('#unsavedKeepBtn'), 'premise: the question has the keyboard').toBeFocused();
@@ -107,7 +107,7 @@ test('admin: with the leave question open over the drawer, Tab stays in it and E
     await drawerAsDialog(page);   // a question over the DRAWER: a computer's rail is not one (admin-helpers.js)
     await openAdminOnDecember(page);
     const row = page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="shift"]:not([disabled])') }).first();
-    await clickInView(row.locator('.type-pill-btn[data-type="shift"]'));
+    await chooseType(row, 'shift');
     await row.locator('.day-start').fill('06:00');
     await row.locator('.day-end').fill('14:00');
     await openMenu(page);   // on a computer Satin's menu is the rail, always open
@@ -153,7 +153,7 @@ test('admin: a drawer pill or the logo asks before leaving staged edits', async 
     await drawerAsDialog(page);   // the header's logo: beside Satin's rail, on a computer, the header gives way to it
     await openAdminOnDecember(page);
     const row = page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="shift"]:not([disabled])') }).first();
-    await clickInView(row.locator('.type-pill-btn[data-type="shift"]'));
+    await chooseType(row, 'shift');
     await row.locator('.day-start').fill('06:00');
     await row.locator('.day-end').fill('14:00');
 
@@ -224,7 +224,7 @@ test('admin: the Calendar pill opens the Calendar on the month being edited, a f
 test('admin: with staged edits, the About panel\'s links ask before leaving — Report a bug never does', async ({ page }) => {
     await openAdminOnDecember(page);
     const row = page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="shift"]:not([disabled])') }).first();
-    await clickInView(row.locator('.type-pill-btn[data-type="shift"]'));
+    await chooseType(row, 'shift');
     await row.locator('.day-start').fill('06:00');
     await row.locator('.day-end').fill('14:00');
     await openMenu(page);   // on a computer Satin's menu is the rail, always open
@@ -287,7 +287,7 @@ const ADMIN_DRAFT = 'myb_draft_admin_G.%20Miller';
 test('admin: a notification\'s Reload over staged edits really reloads, asks nothing more, and keeps no draft', async ({ page }) => {
     await openAdminOnDecember(page);
     const row = page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="shift"]:not([disabled])') }).first();
-    await clickInView(row.locator('.type-pill-btn[data-type="shift"]'));
+    await chooseType(row, 'shift');
     await row.locator('.day-start').fill('06:00');
     await row.locator('.day-end').fill('14:00');
     /** @type {string[]} */ const browserAsked = [];
@@ -313,7 +313,7 @@ async function stageAbsenceAndHide(page) {
     await openAdminOnDecember(page);
     const row = page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="sick"]:not([disabled])') }).first();
     const date = /** @type {string} */ (await row.getAttribute('data-date'));
-    await clickInView(row.locator('.type-pill-btn[data-type="sick"]'));
+    await chooseType(row, 'sick');
     await expect(page.locator('#saveBtn')).toBeEnabled();
     await setVisibility(page, 'hidden');
     const kept = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), ADMIN_DRAFT);
@@ -358,7 +358,7 @@ for (const [label, colleagueSavedSince] of /** @type {[string, boolean][]} */ ([
         await openAdminOnDecember(page);
         const row = page.locator('.day-row[data-date="2026-12-08"]');
         await expect(row.locator('.type-pill-btn[data-type="annual_leave"]'), 'premise: the row is drawn from its record').toHaveAttribute('aria-pressed', 'true');
-        await clickInView(row.locator('.type-pill-btn[data-type="sick"]'));
+        await chooseType(row, 'sick');
         await expect(page.locator('#saveBtn')).toBeEnabled();
         await setVisibility(page, 'hidden');
         const kept = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), ADMIN_DRAFT);
@@ -415,7 +415,7 @@ async function stageAbsenceSaveHeldAndHide(page) {
     await openAdminOnDecember(page);
     const row = page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="sick"]:not([disabled])') }).first();
     const date = /** @type {string} */ (await row.getAttribute('data-date'));
-    await clickInView(row.locator('.type-pill-btn[data-type="sick"]'));
+    await chooseType(row, 'sick');
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.holdCommits = true; });
     await clickInView(page.locator('#saveBtn'));
     await expect.poll(() => page.evaluate(() => (/** @type {any} */ (window).__E2E._held || []).length),
@@ -517,7 +517,7 @@ test('admin: Restore while another member\'s same week holds changes of its own 
     const own = page.locator(`.day-row:not([data-date="${date}"])`)
         .filter({ has: page.locator('.type-pill-btn[data-type="annual_leave"]:not([disabled])') }).last();
     await own.locator('.day-cb').click();
-    await clickInView(own.locator('.type-pill-btn[data-type="annual_leave"]'));
+    await chooseType(own, 'annual_leave');
     const ownDate = await own.getAttribute('data-date');
     expect(ownDate, 'premise: S. Siexample\'s own change is on another day').not.toBe(date);
 
@@ -626,7 +626,7 @@ test('admin: back after five minutes away, the week is read and drawn again — 
 test('admin: with staged rows, coming back reads nothing and leaves the edit alone', async ({ page }) => {
     await openAdminOnThisWeek(page);
     const thursday = page.locator('.day-row[data-date="2026-08-27"]');
-    await clickInView(thursday.locator('.type-pill-btn[data-type="sick"]'));
+    await chooseType(thursday, 'sick');
     await expect(page.locator('#saveBtn')).toBeEnabled();
     const before = await reads(page);
     await setVisibility(page, 'hidden');
@@ -650,7 +650,7 @@ test('admin: "Read in full" in App Notices asks before leaving unsaved edits, an
     });
     await openAdminOnDecember(page);
     const row = page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="shift"]:not([disabled])') }).first();
-    await clickInView(row.locator('.type-pill-btn[data-type="shift"]'));
+    await chooseType(row, 'shift');
     await row.locator('.day-start').fill('06:00');
     await row.locator('.day-end').fill('14:00');
     await openMenu(page);   // on a computer Satin's menu is the rail, always open

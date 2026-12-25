@@ -35,7 +35,7 @@ test.describe('a computer at the Pages mirror', () => {
     test('the Calendar and a card page leave for “We’ve moved” with no console error', async ({ page }) => {
         /** @type {string[]} */
         const errs = [];
-        page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+        page.on('console', m => { if (m.type() === 'error' && !/^Failed to preconnect/.test(m.text())) errs.push(m.text()); });   // Safari's, as no test may leave this machine
         page.on('pageerror', e => errs.push(String(e)));
         await asMirrorGate(page);
         for (const [path, asked] of [['/admin.html', 'admin\\.html'], ['/', '']]) {

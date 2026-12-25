@@ -23,12 +23,8 @@
             flex-wrap: wrap;
         }
 
-        /* THE COUNT TAKES ITS OWN LINE AT EVERY WIDTH, and that is a width decision made once
-           rather than per breakpoint (v21.40). This card is full-width on a phone and full-width on
-           a tablet, but on desktop it moves into the ~420px side column — so "is there room for one
-           line?" flips back and forth as the viewport grows, and a breakpoint that answered it at
-           768px was still answering for 1280px, where the card is narrower than it is on a phone.
-           One line for the count, one for the two scope controls, everywhere. */
+        /* THE COUNT TAKES ITS OWN LINE AT EVERY WIDTH, the two scope controls the next: the card is wide on a phone and a
+           tablet and narrow in the desktop's side column, so no window width could answer "is there room for one line?". */
         .list-count { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; white-space: nowrap; flex: 1 0 100%; }
         .btn-bulk-delete {
             padding: 0 16px;
@@ -43,61 +39,16 @@
             cursor: pointer;
             white-space: nowrap;
         }
-        .btn-bulk-delete:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-
-        /* ONE BLOCK, DELIBERATELY. The width rules used to sit in a second
-           `.overrides-month-filter` block twelve lines above this one, and equal specificity twelve
-           lines apart is how this repo has twice shipped a rule that reads correctly and does
-           nothing (`.claude/rules/css-tokens.md` → the 16px field rule, and the archived Overtime page's mode switch). Anyone
-           adding a `width` here would have silently undone it from below.
-
-           `width: auto` overrides the page's shared `select { width: 100% }`, which as a flex-basis
-           made this the only item on its line and pushed the two scope controls onto a third row.
-           `min-width` is the chevron's guarantee — at ~118px "All months" ran right up against its
-           own arrow. It grows to share the row and stops at 240px, past which a month picker is
-           just a wide empty box. */
-        .overrides-month-filter {
-            margin-left: auto;   /* flush right with or without "All staff" beside it: one edge (polish review, 26 Nov 2026) */
-            /* 32px on the right clears the arrow at right 10px (26px ran the month into it). */
-            padding: 6px 32px 6px 8px;
-            width: auto;
-            flex: 1 1 auto;
-            min-width: 150px;
-            max-width: 240px;
-            align-content: center;   /* its words stay centred when a thumb's 44px makes the box taller (admin-layouts.css, touch) */
-            border: var(--field-border);
-            border-radius: var(--radius-field);
-            font-size: var(--type-medium); /* 16px minimum — iOS Safari zooms viewport on focus below this */
-            font-family: inherit;
-            color: var(--text-dark);
-            background-color: var(--field-bg); /* longhand: shorthand would wipe the SVG chevron from the select rule */
-            cursor: pointer;
-        }
-        /* On a phone it has its own line: there it fills it, not a 240px box flush right beside empty space. */
-        @media (max-width: 400px) { .overrides-month-filter { max-width: none; } }
-        .overrides-month-filter:focus-visible {
-            background-color: white;
-            outline: var(--focus-outline);
-            outline-offset: 2px;
-            box-shadow: var(--focus-ring);
-        }
 
         /* Saved Changes — discrete cards (matches the day-card / roster-review row treatment):
            each recorded change is a flat --surface card, hairline border, 12px radius, in a
            gapped stack. Replaces the old 7-column horizontal-scroll table that was cramped at
            375px. Interactive class names (.row-select/.btn-edit/.btn-delete/.list-type-pill)
            are unchanged, so the delegated listeners keep working. */
-        /* INSET FROM THE CARD (polish pass). The body has no padding — its toolbar and feedback are
-           full-bleed bands — so the row cards ran edge to edge, their own rounded borders sitting
-           on the card's edges. They are cards IN a card, like the week grid's day rows, so they
-           take the toolbar's 14px inset. */
+        /* INSET FROM THE CARD: the body has no padding (its toolbar and feedback run edge to edge), and these are cards IN a
+           card, like the week grid's day rows. */
         .override-cards { display: flex; flex-direction: column; padding: 12px 14px 14px; }
-        /* ONE ROW, TWO LINES OF TEXT, TWO 44px CONTROLS SIDE BY SIDE (v23.12, owner review). This
-           card measured 76px on a desktop and ~110px on a phone: Edit and Delete were STACKED in a
-           column, and the touch block below raised each to 36px, so the actions cluster — not the
-           two lines of text it sits beside — set the height of every row. The controls are now a
-           horizontal pair of 44px glyph squares (✎ · ✕), the same recipe as the recorded-dates
-           list's ✕, and the row is as tall as the taller of its text and one control: ~60px. */
+        /* ONE ROW, TWO LINES OF TEXT, TWO CONTROLS SIDE BY SIDE (owner): the text sets the row's height, never the controls. */
         .override-card {
             background: white;
             box-shadow: inset 0 0 0 1px var(--border-light);
@@ -114,11 +65,10 @@
            member — the STAFF MEMBER control at the top of the page states it once. It returns for
            the All-staff view, where it is the thing that distinguishes one row from the next. */
         .oc-single-member .oc-member { display: none; }
-        /* THE TICK IS A 44px TARGET, THE BOX STAYS 22px (Dec 2026). The bare checkbox was the row's one control
-           under a thumb's size — 22×22 beside two 44px squares. The box may not be sized (the app draws it:
-           css-tokens.md → "Checkboxes and radios"), so a label round it is the target, the box centred in it.
-           Its negative inline margins keep the box exactly where it sat — 12px from the card's edge — and the
-           text moves 5px. The label has no text of its own: the box's aria-label stays its name. */
+        /* THE TICK IS A 44px TARGET, THE BOX STAYS 22px. The box may not be sized (the app draws it:
+           css-tokens.md → "Checkboxes and radios"), so a label round it is the target, the box centred in it, and its
+           negative inline margins keep the box 12px from the card's edge. The label has no text of its own: the box's
+           aria-label stays its name. */
         .oc-select {
             display: inline-grid;
             place-items: center;
@@ -131,7 +81,8 @@
         }
         .oc-body { flex: 1; min-width: 0; }
         .oc-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-        .oc-date   { color: var(--primary-blue); font-weight: 700; font-size: var(--type-body); white-space: nowrap; font-variant-numeric: tabular-nums; }
+        /* It may wrap, and does only where no line holds it: at the largest text it printed over the row's own buttons. */
+        .oc-date   { color: var(--primary-blue); font-weight: 700; font-size: var(--type-body); font-variant-numeric: tabular-nums; }
         .oc-member { font-size: var(--type-label); color: var(--text-mid); }
         .oc-detail { align-items: center; gap: 4px 8px; margin-top: 2px; display: flex; flex-wrap: wrap; }
         .oc-actions { gap: 8px; display: flex; flex-direction: row; align-items: center; flex-shrink: 0; }
@@ -158,12 +109,6 @@
         }
         .override-selectall { color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 
-        .list-type-pill {
-            display: inline-block;
-            letter-spacing: 0.3px;
-            white-space: nowrap;
-        }
-
         /* Small tag shown on overrides written by the weekly PDF upload */
         .source-pill {
             order: 2;
@@ -179,10 +124,8 @@
             white-space: nowrap;
         }
 
-        /* EDIT AND DELETE: two 44px glyph squares, named by aria-label (which already carried the
-           member and the date). The word versions needed 58px each and, stacked, set the row's
-           height; the glyphs are the recorded-dates list's idiom, so the two lists on this page
-           now share one vocabulary for "act on this row". */
+        /* EDIT AND DELETE: two 36px circles that reach 44, named by aria-label with the member and the date. The recorded-dates
+           list's ✕ is the same, so the two lists on this page act on a row alike. */
         .btn-edit,
         .btn-delete {
             width: 36px;
@@ -206,8 +149,6 @@
             transition: color var(--dur-fast) var(--ease-standard),
                         background var(--dur-fast) var(--ease-standard);
         }
-        .btn-edit:focus-visible,
-        .btn-delete:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
         .btn-delete.confirming {
             width: auto;
             padding: 0 12px;

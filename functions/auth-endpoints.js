@@ -21,7 +21,7 @@ const {
     computeOrphanLabels,
 } = require('./account-rules');
 const { setupWebPush, sendTargetedPush, releasePushForOwner } = require('./push');
-const { requireAdmin, readJsonBody } = require('./request-helpers');
+const { requireAdmin, readJsonBody, refuseBrokenRoster } = require('./request-helpers');
 const { mustReclaim, claimedByAnotherMember, unlinkOtherProviders } = require('./member-identity');
 const { buildResetRequestEndpoint } = require('./reset-request');
 const { buildAccountReadEndpoints, listAllUsers } = require('./account-reads');
@@ -365,14 +365,7 @@ const setupRosterAuth = onRequest(
         // B4: the server-owned lists. Fails closed on a broken config, and unions the role names into
         // `processMembers` so a leaver sweep can never disable an admin or manager.
         const cfg = resolveRosterAuthConfig(rosterMembers);
-        if (cfg.error === 'missing-active-members') {
-            res.status(500).json({ error: 'Server roster config missing activeMembers — run `npm run generate:roster-members`' });
-            return;
-        }
-        if (cfg.error === 'empty-admin') {
-            res.status(500).json({ error: 'Server roster config has no admin — refusing to run (would lock out admin)' });
-            return;
-        }
+        if (cfg.error) { refuseBrokenRoster(res, cfg.error); return; }   // with no admin on it, a run would lock the admins out
         const adminMembers    = new Set(cfg.admin);
         const managerMembers  = new Set(cfg.manager);
         /** @type {SetupReport} */
@@ -436,10 +429,10 @@ const resetMemberPassword = onRequest(
 
         // Server-owned accounts only (B4).
         const cfg = resolveRosterAuthConfig(rosterMembers);
-        if (cfg.error) { res.status(500).json({ error: 'Server roster config invalid — run `npm run generate:roster-members`' }); return; }
+        if (cfg.error) { refuseBrokenRoster(res, cfg.error); return; }
         if (!cfg.processMembers.includes(member)) {
             // Set up accounts reads the same deployed file, so it cannot help: the remedy is a roster deploy.
-            res.status(404).json({ error: `"${member}" is not on the deployed roster. Add them to the roster, run \`npm run generate:roster-members\`, and reset again once the Functions deploy has finished.` });
+            res.status(404).json({ error: `${member} is not on the staff list the server has. If they were only just added, wait for the release to finish and try again. If it still says this, tell whoever looks after the app’s code.` });
             return;
         }
 

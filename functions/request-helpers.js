@@ -146,4 +146,14 @@ async function readRawBody(req, res, logTag, maxBytes) {
     }
 }
 
-module.exports = { jsonBodyOf, readJsonBody, headerText, bearerToken, requireAdmin, readRawBody };
+/**
+ * Refuse where the staff list this server was released with cannot be used (`resolveRosterAuthConfig`): the admin is told
+ * in words, because one covering for the owner can do nothing with a command, and the log says what puts it right.
+ * @param {import('express').Response} res @param {string} why its `error`
+ */
+function refuseBrokenRoster(res, why) {
+    console.error(`[roster-members.json] ${why}: run npm run generate:roster-members, and release.`);
+    res.status(500).json({ error: `The server’s staff list names ${why === 'empty-admin' ? 'no admin' : 'nobody'}, so nothing was done. Tell whoever looks after the app’s code.` });
+}
+
+module.exports = { jsonBodyOf, readJsonBody, headerText, bearerToken, requireAdmin, readRawBody, refuseBrokenRoster };

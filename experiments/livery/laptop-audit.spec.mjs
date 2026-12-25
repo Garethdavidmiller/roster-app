@@ -1,6 +1,6 @@
 // THE LAPTOP AND DESKTOP AUDIT (owner, 10 Dec 2026: "the large-screen experience was the weakest part of the legacy
 // design … whether a colleague can read the roster, change something and confirm the result comfortably on an ordinary
-// work laptop"). Chromium (Playwright's, on Linux) with the Satin switch on, a mouse, fixture data, a fixed clock.
+// work laptop"). Chromium (Playwright's, on Linux), a mouse, fixture data, a fixed clock.
 // Browser zoom is EMULATED: a 1280×650 window at 150% is a 853×433 CSS viewport drawn at 1.5× — what the page lays out
 // for; it is not Windows, so native emoji, scrollbars and the OS's own pickers are not what a Windows laptop shows.
 //

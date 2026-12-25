@@ -192,8 +192,6 @@
         .calendar-pending-retry:active,
         .tv-retry:active { transform: scale(var(--press-scale)); }
         @media (hover: hover) and (pointer: fine) { .tv-retry:hover { background: var(--primary-blue-dark); } }
-        .calendar-pending-retry:focus-visible,
-        .tv-retry:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 
         /* Team view's equivalent — a row inside the week table, so the grade tabs and week
            navigation stay usable and somebody can move to a week that IS known. */
@@ -327,16 +325,7 @@
     .month-year { line-height: 1.15; }
     .calendar-header button#prevMonth, .calendar-header button#nextMonth, .calendar-header > button.sp-ghost[data-slot="prev"], .calendar-header > button.sp-ghost[data-slot="next"] { width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 0; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); box-shadow: none; font-size: var(--type-title); font-weight: 600; line-height: 1; }
     .calendar-day { --k: var(--border-mid); --ink: var(--text-dark); position: relative; display: block; min-height: 70px; padding: 0; overflow: hidden; text-align: center; background: color-mix(in oklab, var(--k) 16%, white); border: 1px solid color-mix(in oklab, var(--k) 46%, white); box-shadow: none; transform: none; }
-    .calendar-day.early-shift { --k: var(--orange); --ink: var(--orange-text); }
-    .calendar-day.late-shift { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
-    .calendar-day.night-shift { --k: var(--night); --ink: var(--night); }
-    .calendar-day.spare-day { --k: var(--purple); --ink: var(--purple); }
-    .calendar-day.rdw-day { --k: var(--rdw); --ink: var(--rdw-text); }
-    .calendar-day.al-day { --k: var(--al); --ink: var(--al-text); }
-    .calendar-day.sick-day { --k: var(--absence); --ink: var(--absence-text); }
-    .calendar-day.other-day { --k: var(--other); --ink: var(--other-text); }
     .calendar-day.rest-day { background: transparent; border-color: var(--border-mid); --ink: var(--text-light); }
-    .calendar-day.unknown-day { --k: var(--text-light); --ink: var(--text-mid); }
     .calendar-day.other-month { opacity: 1; background: none; border-color: transparent; }
     .calendar-day.other-month .day-number { color: var(--text-light); font-weight: 400; }
     .day-number { position: absolute; top: 6px; left: 6px; width: auto; margin: 0; padding: 0 !important; font-size: var(--type-badge); font-weight: 700; line-height: 1; color: var(--text-dark); text-align: left; font-variant-numeric: tabular-nums; }
@@ -354,14 +343,6 @@
     .calendar-day.today .day-number { top: 4px; left: 3px; padding: 2px 3px !important; border-radius: var(--radius-pill); background: var(--primary-blue); color: var(--accent-gold); }
     .calendar-snapshot-note, .calendar-stale-note { font-size: var(--type-badge); }
     .legend-color { --k: var(--border-mid); width: 13px; height: 13px; border-radius: 4px; border-width: 1px; background: color-mix(in oklab, var(--k) 16%, white); border-color: color-mix(in oklab, var(--k) 46%, white); }
-    .legend-color.early { --k: var(--orange); }
-    .legend-color.late { --k: var(--blue-sky); }
-    .legend-color.night { --k: var(--night); }
-    .legend-color.spare { --k: var(--purple); }
-    .legend-color.rdw { --k: var(--rdw); }
-    .legend-color.al { --k: var(--al); }
-    .legend-color.sick { --k: var(--absence); }
-    .legend-color.other { --k: var(--other); }
     .legend-color.rest { background: var(--surface); border: 1px solid var(--border-mid); }
     .legend-color.today { background: var(--surface); border: 0; box-shadow: inset 0 0 0 2.5px var(--accent-gold); }
     @media (max-width: 359px) {
@@ -390,8 +371,8 @@
     .sp-sub .week-info { margin: 0; font-size: var(--type-label); }
     .sp-sub .sp-dot { color: var(--border-mid); font-weight: 700; }
     .sp-sub > .control-group { display: flex; }
-    .sp-sub .fieldpick { width: fit-content !important; max-width: 100%; min-height: 0; margin: 0; justify-items: start; align-content: center; line-height: 1.2; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; height: 28px; padding: 0 10px 0 12px; border: 0; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-mid); }
-    .sp-sub .fieldpick .fieldpick-face { text-align: left; }
+    .sp-sub .fieldpick { width: fit-content !important; max-width: 100%; min-height: 28px; margin: 0; justify-items: start; align-content: center; line-height: 1.2; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; height: auto; padding: 0 10px 0 12px; border: 0; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-mid); }
+    .sp-sub .fieldpick .fieldpick-face { text-align: left; white-space: normal; overflow: visible; overflow-wrap: anywhere; }   /* a long name in larger text takes a second line, as Admin's does, never the screen's edge */
     .sp-sub .fieldpick .fieldpick-sizer { display: none; }
     .sp-sub .fieldpick .fieldpick-face::after { content: ''; display: inline-block; width: 0.75em; height: 0.75em; margin-left: 6px; vertical-align: -0.02em; background: var(--caret-chevron) no-repeat center / contain; }
     body[data-app-page="calendar"] .legend { order: 2; }
@@ -443,12 +424,10 @@
     .calendar-header button#prevMonth[aria-disabled="true"], .calendar-header button#nextMonth[aria-disabled="true"], body .calendar-header button.sp-ghost[data-slot][aria-disabled="true"] { background: none; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-light); opacity: 1 !important; }
     .calendar-header > .sync-chip.sync-chip-error { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
     .calendar-header > .sync-chip.sync-chip-error::before { content: ''; position: absolute; inset: 0 -4px -20px; }
-    .top-prompt-steps strong { color: var(--primary-blue); font-weight: 700; }
+    .top-prompt-steps strong { color: var(--primary-blue); }
     .top-prompt-later, .top-prompt-action { flex: 1 1 0; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-button); font-size: var(--type-button); font-weight: 600; }
-    .top-prompt-action:focus-visible, .top-prompt-later:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     .top-prompt:has(> .top-prompt-dismiss) .top-prompt-text { flex: 1 1 calc(100% - 52px); }
     .top-prompt-dismiss::before { content: ''; position: absolute; inset: -4px; }
-    .top-prompt-dismiss:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     /* A strip shown above the month joins it under a hairline. Asked by the HIDE path (`display: none` or `hidden`), not
        the `display: flex` it once keyed on, so a strip shown any other way still joins (drawing audit T4). */
     @media (max-width: 1023px) {   /* where a strip can be seen (index-layouts.css hides it from 1024px): a tablet turned sideways keeps its corners */
@@ -493,7 +472,9 @@
         .cal-boot-grid, .cal-boot-days { gap: 3px; }
         .cal-boot-days { margin-bottom: 3px; }
     }
-    .calendar-pending { position: relative; max-width: none; margin: 0; padding: 0; background: none; border-radius: 0; text-align: center; }
+    /* The ghost and the card share one grid cell, so the panel is as tall as the taller: at Android's largest text the message
+       outgrows the ghost, and its "Try again" must still be on the sheet. */
+    .calendar-pending { display: grid; max-width: none; margin: 0; padding: 0; background: none; border-radius: 0; text-align: center; }
     .cp-ghost { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
     .cp-ghost > .cp-h { height: 18px; display: grid; place-items: center; }
     .cp-ghost > .cp-h::before { content: ''; width: 22px; height: 6px; border-radius: 3px; background: color-mix(in oklab, var(--primary-blue) 8%, var(--surface)); }
@@ -503,8 +484,9 @@
     @media (max-width: 359px) {
         .cp-ghost { gap: 3px; }
     }
-    .cp-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -46%); width: min(300px, calc(100% - 40px)); box-sizing: border-box; padding: 18px 20px; display: grid; justify-items: center; border-radius: 14px; background: var(--surface); box-shadow: 0 0 0 1px var(--border-light), 0 10px 30px color-mix(in srgb, var(--primary-blue) 14%, transparent); }
-    .calendar-pending:not(:has(> .cp-ghost)) .cp-card { position: static; transform: none; margin: 24px auto; }
+    .calendar-pending > * { grid-area: 1 / 1; }
+    .cp-card { z-index: 1; place-self: center; margin: 18px 0 0; width: min(300px, calc(100% - 40px)); box-sizing: border-box; padding: 18px 20px; display: grid; justify-items: center; border-radius: 14px; background: var(--surface); box-shadow: 0 0 0 1px var(--border-light), 0 10px 30px color-mix(in srgb, var(--primary-blue) 14%, transparent); }
+    .calendar-pending:not(:has(> .cp-ghost)) .cp-card { margin: 24px 0; }
     .calendar-pending .calendar-pending-emoji { width: 48px; height: 48px; margin: 0 0 10px; border-radius: var(--radius-button); display: grid; place-items: center; font-size: var(--type-xl); background: color-mix(in oklab, var(--primary-blue) 6%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 14%, white); }
     .calendar-pending--failed .calendar-pending-emoji { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
     .calendar-pending h2 { margin: 0 0 4px; color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700; letter-spacing: -0.01em; }
@@ -535,14 +517,7 @@
     .team-table tbody tr:nth-child(even) th.tv-name-col { background: var(--surface); }
     body .team-table tr.tv-my-row th.tv-name-col { border-left: 0; background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--primary-blue); font-weight: 700; box-shadow: 0 0 0 2px var(--surface); }
     .tv-cell { --k: var(--border-mid); border: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--primary-blue); font-weight: 600; }
-    .tv-early { --k: var(--orange); }
-    .tv-late { --k: var(--blue-sky); }
-    .tv-night { --k: var(--night); }
-    .tv-spare { --k: var(--purple); color: var(--purple); }
-    .tv-rdw { --k: var(--rdw); }
-    .tv-al { --k: var(--al); color: var(--al-text); }
-    .tv-sick { --k: var(--absence); color: var(--absence-text); }
-    .tv-other { --k: var(--other); color: var(--other-text); }
+    .tv-cell:is(.tv-spare, .tv-al, .tv-sick, .tv-other) { color: var(--ink); }
     .tv-rest { background: transparent; color: var(--text-light); box-shadow: inset 0 0 0 1px var(--border-light); }
     .tv-cell { font-size: var(--type-badge); padding: 3px 4px; line-height: 1.25; }
     .team-table:has(.tv-pending) thead th { white-space: normal; }
@@ -570,28 +545,11 @@
     .team-table thead th.tv-name-col, body .team-table tbody th.tv-name-col { padding-left: 8px; }
     .tv-cell { padding-inline: 3px; font-variant-numeric: normal; letter-spacing: -0.02em; }
     .btn-card-tips::before { content: ''; position: absolute; inset: -8px; }
-    .tv-key-dot--early { --k: var(--orange); }
-    .tv-key-dot--late { --k: var(--blue-sky); }
-    .tv-key-dot--night { --k: var(--night); }
-    .tv-key-dot--spare { --k: var(--purple); }
-    .tv-key-dot--rdw { --k: var(--rdw); }
-    .tv-key-dot--al { --k: var(--al); }
-    .tv-key-dot--absent { --k: var(--absence); }
-    .tv-key-dot--other { --k: var(--other); }
     .tv-key-dot--rest { background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
     /* ── THE DAY PANEL ── */
     #dayDetailLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
     #dayDetailContent { --k: var(--border-mid); --ink: var(--text-mid); }
     #dayDetailContent { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); background: var(--surface); border: 0; color: var(--text-dark); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); }
-    #dayDetailContent[data-kind="early"] { --k: var(--orange); --ink: var(--orange-text); }
-    #dayDetailContent[data-kind="late"] { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
-    #dayDetailContent[data-kind="night"] { --k: var(--night); --ink: var(--night); }
-    #dayDetailContent[data-kind="spare"] { --k: var(--purple); --ink: var(--purple); }
-    #dayDetailContent[data-kind="rdw"] { --k: var(--rdw); --ink: var(--rdw-text); }
-    #dayDetailContent[data-kind="al"] { --k: var(--al); --ink: var(--al-text); }
-    #dayDetailContent[data-kind="sick"] { --k: var(--absence); --ink: var(--absence-text); }
-    #dayDetailContent[data-kind="other"] { --k: var(--other); --ink: var(--other-text); }
-    #dayDetailContent[data-kind="unknown"] { --k: var(--text-light); --ink: var(--text-mid); }
     .day-detail-week, .day-detail-who { width: auto; max-width: none; margin: 0; padding: 0; background: none; border-radius: 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; line-height: 1.4; }
     .dds-words { grid-area: words; color: var(--ink); font-size: var(--type-body); font-weight: 600; }
     .day-detail-shift:not(:has(.dds-time:not([hidden]))) .dds-words { grid-row: 1 / span 2; font-weight: 700; font-size: var(--type-title); }
@@ -608,15 +566,7 @@
     #dayDetailContent { align-items: stretch; text-align: left; }
     .day-detail-asrostered, .day-detail-leaveyear, .day-detail-markers { justify-content: flex-start; text-align: left; }
     .ddc-eyebrow { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
-    .ddc-badge.badge-early { --k: var(--orange); --ink: var(--orange-text); }
-    .ddc-badge.badge-late { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
-    .ddc-badge.badge-night { --k: var(--night); --ink: var(--night); }
-    .ddc-badge.badge-spare { --k: var(--purple); --ink: var(--purple); }
-    .ddc-badge.badge-rdw { --k: var(--rdw); --ink: var(--rdw-text); }
-    .ddc-badge.badge-al { --k: var(--al); --ink: var(--al-text); }
-    .ddc-badge.badge-sick { --k: var(--absence); --ink: var(--absence-text); }
-    .ddc-badge.badge-other { --k: var(--other); --ink: var(--other-text); }
-    .ddc-badge.badge-unknown { --k: var(--text-light); --ink: var(--text-mid); border: 0; }
+    .ddc-badge.badge-unknown { border: 0; }
     .ddc-badge.badge-rest { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); --ink: var(--text-mid); }
     .ddc-pair > .ddc-badge:first-child > span:not([aria-hidden]) { text-decoration: line-through; text-decoration-thickness: 1.5px; }
     #dayDetailContent[data-changed] .dds-words::after { content: 'Changed'; content: 'Changed' / ''; margin-left: 8px; padding: 1px 7px; border-radius: var(--radius-pill); vertical-align: 1px; background: var(--primary-blue); color: white; font-size: var(--type-badge); font-weight: 600; }
@@ -644,7 +594,6 @@
     .al-lb-icon { align-self: center; margin: 0; width: 40px; height: 40px; display: grid; place-items: center; font-size: var(--type-title); background: color-mix(in oklab, var(--al) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 46%, white); border-radius: 10px; }
     .al-lb-yearbtn::before { content: ''; position: absolute; inset: -4px; }
     @media (hover: hover) and (pointer: fine) { .al-lb-yearbtn:hover:not([aria-disabled="true"]), .tv-week-nav:hover { background: color-mix(in oklab, var(--primary-blue) 14%, white); color: var(--primary-blue); } }
-    .al-lb-yearbtn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     .al-lb-stat + .al-lb-stat { border-left: 1px solid color-mix(in oklab, var(--al) 26%, white); }
     #alLbRemaining { color: var(--al-text); }
     #alLbRemaining.empty { color: var(--error-text); }
@@ -658,7 +607,6 @@
     .al-lb-carry { color: var(--text-mid); text-align: left; margin: 2px 0 0; font-size: var(--type-small); line-height: 1.4; max-width: none; text-wrap: pretty; }
     .al-lb-actions > .al-lb-link.sp-admin { --t: var(--border-mid); }
     .al-lb-actions .sp-tile { display: grid; place-items: center; flex: none; background: color-mix(in oklab, var(--t) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 46%, white); width: 32px; height: 32px; border-radius: 10px; font-size: var(--type-medium); }
-    .al-lb-link:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     #alLightboxContent > .al-lb-icon { grid-column: 1; grid-row: 2 / span 2; }
     #alLightboxContent > .al-lb-title { grid-column: 2; grid-row: 2; }
     #alLightboxContent > .al-lb-who { grid-column: 2; grid-row: 3; margin-top: -4px; }
@@ -678,12 +626,6 @@
     .tv-onwith-mine { margin: 2px 0 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; display: flex; align-items: center; gap: 8px; }
     .tv-onwith-mine > .tv-onwith-shift { text-align: left; letter-spacing: -0.01em; color: var(--primary-blue); justify-self: auto; padding: 3px 8px; border-radius: 7px; font-size: var(--type-label); font-weight: 700; }
     .tv-onwith-shift { background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; font-variant-numeric: tabular-nums; padding: 2px 7px; border-radius: 7px; }
-    .tv-onwith-shift.tv-early { --k: var(--orange); --ink: var(--orange-text); }
-    .tv-onwith-shift.tv-late { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
-    .tv-onwith-shift.tv-night { --k: var(--night); --ink: var(--night); }
-    .tv-onwith-shift.tv-spare { --k: var(--purple); --ink: var(--purple); }
-    .tv-onwith-shift.tv-rdw { --k: var(--rdw); --ink: var(--rdw-text); }
-    .tv-onwith-shift.tv-other { --k: var(--other); --ink: var(--other-text); }
     .tv-onwith-role[data-count]::after { content: attr(data-count); content: attr(data-count) / ''; padding: 0 6px; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-badge); line-height: 1.6; }
     .tv-onwith-none, .tv-onwith-sub, .tv-onwith-note { color: var(--text-mid); }
     .team-view-container { padding-top: 14px; }
@@ -705,7 +647,6 @@
     .back-now::before { content: ''; position: absolute; inset: -1px -6px -15px; }
     body .team-week-center :is(.back-now, .now-line) { min-height: 22px; }   /* a line of its own here, so no taller than its words need */
     .team-week-center .back-now::before { inset: -1px -6px -21px; }
-    .back-now:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     @media (hover: hover) and (pointer: fine) { .back-now:hover { text-decoration: underline; text-underline-offset: 3px; } }
     /* A MOUSE GETS HOVER on the Calendar's own controls: its colour a shade deeper (SATIN_DESIGN_LANGUAGE.md §7.1). A day, the
        month's arrows, the bar and every pop-up's shared parts are shared-cards.css's. Held by e2e/hover.spec.js. */
@@ -796,14 +737,6 @@
         color: var(--ink) !important;
         position: relative;
     }
-    .calendar-day.early-shift { --k: var(--orange);   --ink: var(--orange-text); }
-    .calendar-day.late-shift  { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
-    .calendar-day.night-shift { --k: var(--night);    --ink: var(--night); }
-    .calendar-day.spare-day   { --k: var(--purple);   --ink: var(--purple); }
-    .calendar-day.rdw-day     { --k: var(--rdw);      --ink: var(--rdw-text); }
-    .calendar-day.al-day      { --k: var(--al);       --ink: var(--al-text); }
-    .calendar-day.sick-day    { --k: var(--absence);  --ink: var(--absence-text); }
-    .calendar-day.other-day   { --k: var(--other);    --ink: var(--other-text); }
     /* Rest is paper, outlined (Satin: "outlined grey, no fill"); its written "Rest" carries it. */
     .calendar-day.rest-day { background: white !important; border-color: var(--border-mid) !important; --ink: var(--pr-quiet); }
     /* The days either side of the month: room on the grid, nothing to read. */
@@ -840,14 +773,6 @@
         border: 1px solid color-mix(in oklab, var(--k) 58%, white) !important; box-shadow: none !important;
     }
     .legend-color.rest  { background: white !important; border-color: var(--border-mid) !important; }
-    .legend-color.early { --k: var(--orange); }
-    .legend-color.late  { --k: var(--blue-sky); }
-    .legend-color.night { --k: var(--night); }
-    .legend-color.spare { --k: var(--purple); }
-    .legend-color.rdw   { --k: var(--rdw); }
-    .legend-color.al    { --k: var(--al); }
-    .legend-color.sick  { --k: var(--absence); }
-    .legend-color.other { --k: var(--other); }
     /* The Selector's days before the new link starts: paper, dashed, in the key as on the grid. */
     .calendar-day.selector-blank { background: white !important; border: 1px dashed var(--border-mid) !important; }
     .legend-color.selector-blank-key { background: white !important; border: 1px dashed var(--border-mid) !important; }
@@ -880,8 +805,6 @@
     }
     .team-table tbody tr.tv-my-row th.tv-name-col { font-weight: 700 !important; }
     .team-table td.tv-cell {
-        --k: var(--border-mid);
-        --ink: var(--pr-ink);
         background: white !important;
         font-weight: 600 !important;
         text-align: center !important;
@@ -898,14 +821,6 @@
         box-shadow: inset 0 0 0 2px white, inset 0 0 0 3px color-mix(in oklab, var(--k) 58%, white) !important;   /* the first of a list paints on top, so the white is outside */
         color: var(--ink) !important;
     }
-    .team-table td.tv-early { --k: var(--orange);   --ink: var(--orange-text); }
-    .team-table td.tv-late  { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
-    .team-table td.tv-night { --k: var(--night);    --ink: var(--night); }
-    .team-table td.tv-spare { --k: var(--purple);   --ink: var(--purple); }
-    .team-table td.tv-rdw   { --k: var(--rdw);      --ink: var(--rdw-text); }
-    .team-table td.tv-al    { --k: var(--al);       --ink: var(--al-text); }
-    .team-table td.tv-sick  { --k: var(--absence);  --ink: var(--absence-text); }
-    .team-table td.tv-other { --k: var(--other);    --ink: var(--other-text); }
     .team-table td.tv-rest  { color: oklch(70% 0 0) !important; }
     /* After the cell rule, which zeroes every edge. */
     .team-table tbody td.tv-cell.tv-today-col { border-left: 1.5pt solid var(--pr-gold) !important; border-right: 1.5pt solid var(--pr-gold) !important; }
@@ -921,5 +836,4 @@
        top left, over the page and the rail; beside the rail only, where the menu is the last Tab stop. */
     .skip-link { position: fixed; top: 16px; left: 16px; z-index: calc(var(--z-drawer) + 1); display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: var(--radius-button); background: white; box-shadow: var(--shadow-3); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
     .skip-link:not(:focus) { width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; white-space: nowrap; clip-path: inset(50%); }
-    .skip-link:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     body:not(.sp-rail) .skip-link { display: none; }

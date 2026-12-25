@@ -2,17 +2,12 @@
    the bulk bar: its numbered steps, type pills and times.
    admin.css's header names all seven and says why their order is the cascade. */
 
-        /* ---- Shift badges ---- */
-        /* shift badge base + colours live in shared.css */
-
         /* ---- Bulk bar ---- */
         .bulk-bar { border: 0; border-radius: 14px; margin-bottom: 8px; gap: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); padding: 14px 14px 12px; display: none; container: bulkbar / inline-size; }
 
         /* Numbered-step rows inside the bulk bar */
-        /* `center`, not `flex-start` + a 6px nudge on the label (polish pass). The nudge was sized
-           for step 1's 30px chips; step 2's pills are 44px, so "2 Choose type" sat 10px above the
-           middle of the pills beside it. Each wrapped line centres on its own, so the phone layout
-           (label alone on its line) is unaffected. */
+        /* `center`: the label stands level with step 1's chips and step 2's taller pills alike, and each wrapped line
+           centres on its own. */
         .bulk-step {
             border-top: 0;
             padding: 0;
@@ -79,14 +74,8 @@
             transition: border-color var(--dur-fast), color var(--dur-fast);
         }
 
-        .btn-bulk-select:focus-visible {
-            outline: var(--focus-outline);
-            outline-offset: 2px;
-        }
 
-        /* LEFT-ALIGNED, like the "Tick days" chips above them (polish round 2). Centred, the pills'
-           first row started 39px right of the chips at 390px and the leftover pill sat alone in the
-           middle. The per-row pills (`.col-pills`) are left-aligned too, so the card has one edge. */
+        /* LEFT-ALIGNED, like the "Tick days" chips above them and the per-row pills (`.col-pills`): the card has one edge. */
         .bulk-type-group { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-start; }
 
         /* Type pills — outline when idle, filled when active. Their heights are a pointer's: 34px
@@ -100,13 +89,8 @@
             font-family: inherit;
         }
 
-        /* A tint of the pill's own colour, never on the chosen one: `opacity: 0.75` faded a chosen AL's
-           white-on-teal from 5.19:1 to 3.31:1 (desktop audit, Nov 2026). */
+        /* A tint of the pill's own colour, never on the chosen one, and never an opacity: that fades its white words too. */
         @media (hover: hover) and (pointer: fine) { .type-pill-btn:not(.active):hover:not(:disabled) { background: color-mix(in oklab, var(--k) 20%, white); } }
-        .type-pill-btn:focus-visible {
-            outline: var(--focus-outline);
-            outline-offset: 2px;
-        }
 
         /* Disabled pill (e.g. AL / Absent on a Sunday — uncontracted day). Visibly
            inert so the rule is taught before the tap, not punished after Save; the
@@ -162,11 +146,6 @@
         #bulkApplyLabel { min-width: 0; text-wrap: balance; }
 
         @media (hover: hover) and (pointer: fine) { .btn-bulk-apply:hover:not(:disabled) { background: var(--primary-blue-dark); } }
-        /* Navy, as the week arrows: the ring is drawn on the pale bulk bar, not on the button. */
-        .btn-bulk-apply:focus-visible {
-            outline: var(--focus-outline);
-            outline-offset: 2px;
-        }
         #bulkFeedback { margin-top: 8px; }   /* what Apply refused, said under it (admin.html) */
         /* Greyed out until it can act, in Save changes' own disabled look (shared.css `.btn-save:disabled`). */
         .btn-bulk-apply:disabled { cursor: not-allowed; }

@@ -1221,14 +1221,17 @@ test.describe('links selector — paper, High Contrast and the edges', () => {
         await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
         await seedSession(page, ADMIN);
         await page.goto(`/links-selector.html?proposal=${CODE}&line=7`);
-        await page.locator('.calendar-day.selector-blank[data-blank-day="5"]').focus();
+        const fifth = page.locator('.calendar-day.selector-blank[data-blank-day="5"]');
+        await fifth.focus();
+        await fifth.evaluate(el => { /** @type {HTMLElement} */ (el).dataset.before = '1'; });
         await page.evaluate(() => {
             Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
             document.dispatchEvent(new Event('visibilitychange'));
             Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
             document.dispatchEvent(new Event('visibilitychange'));
         });
-        await expect(page.locator('.calendar-day.selector-blank[data-blank-day="5"]')).toBeFocused();
+        await expect(fifth, 'the month was drawn again, today with it').not.toHaveAttribute('data-before');
+        await expect(fifth).toBeFocused();
     });
 
     test('printing from the browser stamps the time it is printed, not the last redraw\'s', async ({ page }) => {
@@ -1282,6 +1285,14 @@ test.describe('links selector — paper, High Contrast and the edges', () => {
         await expect(page.locator('.calendar-day.today')).toHaveAttribute('data-detail-day', /^Wednesday 10 March/);
         await page.clock.runFor(2 * 60 * 1000);
         await expect(page.locator('.calendar-day.today')).toHaveAttribute('data-detail-day', /^Thursday 11 March/);
+        // …and with a day's panel open over it: never redrawn under the panel, but as soon as it has gone.
+        await page.clock.fastForward('23:58:00');
+        await page.locator('.calendar-day.today').click();
+        await page.clock.runFor(2 * 60 * 1000);
+        await expect(page.locator('.calendar-day.today'), 'not under the panel').toHaveAttribute('data-detail-day', /^Thursday 11 March/);
+        await page.keyboard.press('Escape');
+        await page.clock.runFor(3000);
+        await expect(page.locator('.calendar-day.today')).toHaveAttribute('data-detail-day', /^Friday 12 March/);
     });
 
     test('on a phone the views are the bar at the foot of the screen, and a tap there changes the view', async ({ page }) => {

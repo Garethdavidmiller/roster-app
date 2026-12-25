@@ -6,7 +6,8 @@
  * With a random id per write, two editors who loaded the same day both delete the same old document (Firestore accepts
  * deleting what is gone) and each creates a new one, so two records survive for one member and date. The display picks
  * the newest; anything that COUNTS, leave above all, counts both. With a fixed id two saves of one day land on the SAME
- * document and the later one wins, with no rules change and no read.
+ * document and the later one wins, with no read. firestore.rules holds an `m_` id to the name and date in its body, so
+ * a change to its shape goes to the rules first, in their own push.
  *
  * ── WHAT IT DELIBERATELY DOES NOT COVER ──
  * Roster IMPORTS keep random ids: a manual record and an import for the same day coexist by design (the manual one

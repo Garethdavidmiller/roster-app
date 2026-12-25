@@ -76,6 +76,11 @@
 .disclosure-arrow { display: inline-block; transition: transform var(--dur-base) var(--ease-standard); }
 [aria-expanded="true"] > .disclosure-arrow { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { .disclosure-arrow { transition: none; } }
+/* …and on a fold of words that is a `<summary>`, in place of the browser's own triangle. */
+:is(.save-receipt, .pt-paste-fold, .error-stack-details) > summary { list-style: none; cursor: pointer; }
+:is(.save-receipt, .pt-paste-fold, .error-stack-details) > summary::-webkit-details-marker { display: none; }
+:is(.save-receipt, .pt-paste-fold, .error-stack-details) > summary::after { content: '▾'; content: '▾' / ''; display: inline-block; margin-left: 0.35em; }
+:is(.save-receipt, .pt-paste-fold, .error-stack-details)[open] > summary::after { transform: rotate(180deg); }
 
 /* ── THE RECEIPT under a pressed button, one box on every page; each page keeps its element and spacing. A page
    clears a line by emptying it, so the tint is `:not(:empty)` or an empty coloured box is left behind. */
@@ -190,6 +195,41 @@ label.field-eyebrow { display: block; }
 .collapse-chevron:focus-visible {
     outline: var(--focus-outline);
     outline-offset: 6px;   /* round the arrow's tap area, not its 6×15 glyph: a 12×22 ring beside a full-width header was missed */
+}
+
+/* ── A PAGE'S OWN FIELD, on the two pages that style fields by element (Admin and Operations) ──
+   `.fieldpick` is select-sheet.js's trigger button: it takes the select's classes and no element rule, so every rule a
+   <select> relies on names it too. THE PAGE'S OWN FIELDS ONLY: bare, these out-ranked fields the page hosts but does not
+   own (the drawer's search went white under its white text, the sign-in card's hidden username scrolled the screen
+   sideways). `:where()` adds no weight; one per selector, because `:is()` takes its heaviest argument's. */
+:where(body.card-page .container) select, :where(body.card-page .container) .fieldpick, :where(body.card-page .container) input[type="text"], :where(body.card-page .container) input[type="date"] {
+    width: 100%;
+    padding: 8px 10px;
+    border: var(--field-border);
+    border-radius: var(--radius-field);
+    font-size: var(--type-medium);   /* 16px: smaller, and iOS zooms the page on focus */
+    color: var(--text-dark);
+    background-color: var(--field-bg);
+    -webkit-appearance: none;
+    appearance: none;
+    font-family: inherit;
+    transition: border-color var(--dur-fast), background-color var(--dur-fast);
+}
+:where(body.card-page .container) input[type="date"] { min-height: 44px; }   /* iOS collapses a date input whose native face is gone */
+/* The arrow `appearance: none` took away: 12px on a 16px field, in em so it grows with the phone's text. */
+:where(body.card-page .container) select, :where(body.card-page .container) .fieldpick {
+    background-image: var(--caret-chevron-small);
+    background-repeat: no-repeat;
+    background-size: 0.75em auto;
+    background-position: right 10px center;
+    padding-right: 30px;
+}
+:where(body.card-page .container) select:focus-visible, :where(body.card-page .container) .fieldpick:focus-visible, :where(body.card-page .container) input:not([type="checkbox"]):not([type="radio"]):focus-visible {
+    border-color: var(--primary-blue);
+    outline: var(--focus-outline);
+    outline-offset: 2px;
+    box-shadow: var(--focus-ring);
+    background-color: white;   /* the field "fills in" on focus */
 }
 
 /* ── Action buttons ─────────────────────────────────────────────── */
@@ -311,7 +351,6 @@ label.field-eyebrow { display: block; }
 .tips-lb-glossary-words { text-decoration: underline; text-underline-offset: 2px; }   /* on the WORDS: a flex button hands its underline to the 📖 too */
 @media (hover: hover) and (pointer: fine) { .tips-lb-glossary:hover .tips-lb-glossary-words { text-decoration-thickness: 2px; } }
 .tips-lb-glossary:active { opacity: 0.6; }
-.tips-lb-glossary:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 
 /* ---- Waiting for signal (slow-save.js) — here because the roster upload runs on OPERATIONS, without admin.css.
    One live line while a write waits on the server, ABOVE the save toast's lane (the toast can arrive while it
@@ -394,7 +433,6 @@ label.field-eyebrow { display: block; }
     .dp-quick-btn::after { content: ''; position: absolute; inset: -4px -2px; }
     .dp-quick-now::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--accent-gold); vertical-align: 1px; }
     .dp-quick-btn:disabled { color: var(--text-light); background: var(--surface-sunken); }
-    .dp-quick-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     #monthJumpCard { padding: 18px 16px max(16px, env(safe-area-inset-bottom)); }
     #monthJumpCard > h2 { margin: 2px 0 14px; }
     .month-jump-selects { gap: 8px; }
@@ -492,7 +530,9 @@ label.field-eyebrow { display: block; }
     #loginOverlay:not(.login-overlay--inline), #pwForceOverlay:not(.login-overlay--inline) { top: calc(max(3px, env(safe-area-inset-top)) + 56px); background: var(--primary-blue); padding: 0 max(3px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left)); align-items: flex-start; justify-content: stretch; overflow-y: auto; }
     #loginOverlay.login-overlay--inline { padding: 0; }
     body:not(.auth-ready):has(:is(#loginOverlay, #pwForceOverlay).visible) .app-header { display: flex; }
-    body.card-page:not(.auth-ready):has(:is(#loginOverlay, #pwForceOverlay).visible) #navMenuBtn { display: none; }
+    /* …and no menu button where no menu is wired: signed out on the Links Selector, and after a session has ended. */
+    body.card-page:not(.auth-ready):has(:is(#loginOverlay, #pwForceOverlay).visible) #navMenuBtn,
+    body:has(#loginOverlay.visible:not(.login-overlay--inline)) #navMenuBtn:not([data-nav-panel-init]) { display: none; }
     body.card-page:has(:is(#loginOverlay, #pwForceOverlay).visible) .app-header { position: relative; z-index: calc(var(--z-login) + 1); }
     body:has(#loginOverlay.visible) #bootPlaceholder { display: none; }
     /* THE PAGE BEHIND A FULL-PAGE DOOR IS HIDDEN, not only covered (audit, 22 Dec 2026). Admin and Operations
@@ -711,7 +751,11 @@ label.field-eyebrow { display: block; }
     .card-header-toggle.sp-chip-up .sp-hintline { display: contents; }
     .card-header-toggle.sp-chip-up .sp-hintline > .hint { grid-column: 1 / -1; grid-row: 2; display: block; }
     .card-header-toggle.sp-chip-up .card-year-chip { grid-column: 2; grid-row: 1; align-self: center; margin: 0 0 0 8px; white-space: nowrap; }
-    body[data-app-page="settings"] .card-header h2 > span[aria-hidden="true"] { margin-block: -6px; }
+    /* A GROUP OF SECTIONS: a quiet label on the sheet, its sections opening under one hairline. 12px under the label, so the ? and
+       the open/close keep their 44px reach. */
+    .group-label { margin: 0; padding: 14px 16px 0; border-top: 1px solid var(--border-light); color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-transform: none; }
+    .group-label + .card { border-top: 0; }
+    .group-label + .card .card-header-toggle { padding-top: 12px; }
     /* A FOLDED SECTION IS A ROW OF ONE WHITE LIST (Satin 1.1): its tile, its name, its state as a pill, one arrow, and its line under
        the name (owner, 22 Dec 2026: "Folded sections shouldn't hide their descriptions"). Only its ? waits for it to open.
        `is-folded`, and which rows start and end a run, are card-collapse.js → markFoldedRows. */
@@ -732,10 +776,13 @@ label.field-eyebrow { display: block; }
     .sp-page-head > .sp-door-line { grid-column: 2; align-self: start; font-weight: 600; text-wrap: wrap; }
     .save-hint:empty, .settings-save-feedback:empty { display: none; }
     .collapse-chevron::before { content: ''; position: static; inset: auto; width: 7px; height: 7px; border-right: 2px solid var(--primary-blue); border-bottom: 2px solid var(--primary-blue); border-radius: 1px; transform: translateY(-2px) rotate(45deg); }
-    body[data-app-page="settings"] .card-header-toggle:has(h2 > span[aria-hidden="true"]) .sp-hintline, body[data-app-page="operations"] .card-header-toggle:has(h2 > span[aria-hidden="true"]) .sp-hintline, body[data-app-page="operations"] .card-header-toggle:has(h2 > span[aria-hidden="true"]) :not(.sp-hintline) > .hint { padding-left: 36px; }
-    body[data-app-page="settings"] .card-header-toggle.sp-chip-up:has(h2 > span[aria-hidden="true"]) .sp-hintline > .hint, body[data-app-page="operations"] .card-header-toggle.sp-chip-up:has(h2 > span[aria-hidden="true"]) .sp-hintline > .hint { padding-left: 36px; }
-    body[data-app-page="settings"] .card-header.card-header-toggle h2:has(> span[aria-hidden="true"]), body[data-app-page="operations"] .card-header.card-header-toggle h2:has(> span[aria-hidden="true"]) { display: flex; align-items: center; column-gap: 0; }
-    body[data-app-page="settings"] .card-header.card-header-toggle h2 > span[aria-hidden="true"], body[data-app-page="operations"] .card-header.card-header-toggle h2 > span[aria-hidden="true"] { margin-right: 8px; flex: none; }
+    body[data-app-page="settings"] .card-header-toggle:has(h2 > span[aria-hidden="true"]) .sp-hintline, body[data-app-page="operations"] .card-header-toggle:has(h2 > span[aria-hidden="true"]) .sp-hintline, body[data-app-page="operations"] .card-header-toggle:has(h2 > span[aria-hidden="true"]) :not(.sp-hintline) > .hint { padding-left: calc(max(28px, 2em) + 8px); }
+    body[data-app-page="settings"] .card-header-toggle.sp-chip-up:has(h2 > span[aria-hidden="true"]) .sp-hintline > .hint, body[data-app-page="operations"] .card-header-toggle.sp-chip-up:has(h2 > span[aria-hidden="true"]) .sp-hintline > .hint { padding-left: calc(max(28px, 2em) + 8px); }
+    /* A SECTION LEADS WITH ITS STATUS where a page's sections have one (§3.4 rule 7): a 28px tile, a breath of navy until the page
+       gives the section a status, which sets only `--k` and the Tile's two strengths, 16% and 46%. In em past 28px, so the tile
+       grows with a larger emoji. */
+    body:is([data-app-page="settings"], [data-app-page="operations"], [data-app-page="paycalc"]) .card-header h2:has(> span[aria-hidden="true"]:first-child) { display: flex; align-items: center; column-gap: 0; }
+    body:is([data-app-page="settings"], [data-app-page="operations"], [data-app-page="paycalc"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--primary-blue); --fill: 5%; --edge: 13%; display: inline-grid; place-items: center; flex: none; width: max(28px, 1.75em); height: max(28px, 1.75em); margin: -6px 8px -6px 0; border-radius: 10px; font-size: var(--type-body); background: color-mix(in oklab, var(--k) var(--fill), white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) var(--edge), white); }
     .card-collapsible-body > .card-body { padding: 0; }
     body.card-page .sp-door-line, .card-explainer, .card-note, .field-hint, .payslip-note, .roster-card-note, .disclaimer-privacy, .disclaimer-text, .hpp-mode-text, .bp-mode-opt, #setupBannerBody, #setupRestore, #bpRatesLine, .h-sub, .b-lbl, body[data-app-page="selector"] .sp-door-line { line-height: 1.4; }
     body.card-page main p, body.card-page main li { line-height: 1.4; }
@@ -752,15 +799,7 @@ label.field-eyebrow { display: block; }
     .btn-action.btn-secondary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
     /* One disabled face for every card page's act: Settings had none, so "Still saving…" stood there in full navy. */
     body.card-page .btn-action:is(.btn-primary, .btn-secondary):disabled { opacity: 1; background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); cursor: default; }
-    body.card-page .shift-badge.badge-early { --k: var(--orange); --ink: var(--orange-text); }
-    body.card-page .shift-badge.badge-late { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
-    body.card-page .shift-badge.badge-night { --k: var(--night); --ink: var(--night); }
-    body.card-page .shift-badge.badge-spare { --k: var(--purple); --ink: var(--purple); }
-    body.card-page .shift-badge.badge-rdw { --k: var(--rdw); --ink: var(--rdw-text); }
-    body.card-page .shift-badge.badge-al { --k: var(--al); --ink: var(--al-text); }
-    body.card-page .shift-badge.badge-sick { --k: var(--absence); --ink: var(--absence-text); }
-    body.card-page .shift-badge.badge-other { --k: var(--other); --ink: var(--other-text); }
-    body.card-page .shift-badge.badge-unknown { --k: var(--text-light); --ink: var(--text-mid); border: 0; }
+    body.card-page .shift-badge.badge-unknown { border: 0; }
     /* ── A COMPUTER: the rail, and the page beside it ── */
     @media (min-width: 600px) {
         .app-header, main.container, body.card-page main.app, .app { margin-inline: auto; }
@@ -818,7 +857,7 @@ label.field-eyebrow { display: block; }
         main > .pc-work, main > .pc-side { grid-row: 2; }
         main > .guide-footer-link { grid-row: 3; }
         main > .disclaimer { grid-row: 4; }
-        body[data-app-page="settings"][data-app-page="settings"] .settings-summary { align-items: center; padding-block: 4px; }
+        body[data-app-page="settings"] .settings-summary { align-items: center; }
         body.auth-ready main.container > .col-side { margin-top: 0; }
     }
     @media (min-width: 1200px) {

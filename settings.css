@@ -1,18 +1,7 @@
 /* settings.css — what Settings has and the other card pages do not. The masthead, the sheet, the folded headers, the
    forms and the pop-ups are the card recipe's (the end of shared-cards.css). */
 
-body {
-    font-family: var(--font-sans);
-    font-size: var(--type-body);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    min-height: 100vh;
-    min-height: 100dvh;
-    /* The gutter, safe-area insets included, is shared.css's — the card pages' own values, kept in one place. */
-    overflow-x: hidden; overflow-x: clip;
-    overscroll-behavior: none;
-    color: var(--text-dark);
-}
+body { font-size: var(--type-body); color: var(--text-dark); }
 
 /* The sub-pages' one column (shared.css, --sub-page-max-width), which the header shares: below 1024px one
    column of cards, from 1024px the desktop band and two columns. */
@@ -85,8 +74,6 @@ body {
 /* One button at a time, on a line of its own. */
 #notifEnableBtn, #notifDisableBtn { display: block; }
 #notifEnableBtn[hidden], #notifDisableBtn[hidden] { display: none; }
-/* No margin of its own: the button under it brings its 12px, and with nothing under it the card's padding ends it. */
-#notifStatusMsg { font-size: var(--type-label); color: var(--text-mid); }
 /* Shown and hidden by its `hidden` attribute (notif-card.js), as the two buttons are. */
 #notifDeniedMsg {
     font-size: var(--type-small);
@@ -241,27 +228,11 @@ body {
       main.app { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     }
 
-    /* 12px under the page's head, as every section's first words stand. Its words stand as far from its bottom edge
-       as from its top: the rows keep their 44px, and the list's foot reaches the box's edge. */
-    body[data-app-page="settings"] .settings-summary {
-      margin: 12px 16px 4px; padding: 12px 14px; border: 0; border-radius: 14px; gap: 4px;
-      background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
-    }
-    /* The answer's title at a section's 14px: larger, it out-sizes every section under it (owner). */
-    .settings-summary .status-strip-line { color: var(--text-dark); font-size: var(--type-body); font-weight: 700; letter-spacing: -0.01em; }
-    body[data-app-page="settings"] .settings-summary[data-tone="todo"] {
-      background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
-    }
-    .settings-summary[data-tone="todo"] .status-strip-line { color: var(--orange-text); }
+    /* The answer at the top is the shared status strip (shared-overlays.css): its words stand as far from its bottom edge
+       as from its top, because the rows keep their 44px and the list's foot reaches the box's edge. */
+    .settings-summary .status-strip-line { letter-spacing: -0.01em; }
     .settings-summary[data-tone="todo"] .status-strip-line::before { content: '⚠ '; content: '⚠ ' / ''; }
-    body[data-app-page="settings"] .settings-summary[data-tone="all-set"] { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); padding: 7px 12px; border-radius: 10px; }
-    .settings-summary[data-tone="all-set"] .status-strip-line { color: var(--success-text); font-size: var(--type-label); line-height: 1.4; }
-    /* A check that failed is GREY (owner): nothing was learnt, so nothing is coloured as a finding. The box, the
-       section's tile and its chip agree. */
-    .settings-summary[data-tone="error"] {
-      background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light);
-    }
-    .settings-summary[data-tone="error"] .status-strip-line { color: var(--text-dark); font-size: var(--type-label); font-weight: 600; }
+    .settings-summary[data-tone="error"] .status-strip-line { font-size: var(--type-label); font-weight: 600; }   /* grey: nothing was learnt; the section's tile and its chip agree */
     /* Each thing to finish: a row to tap, the menu's — its words in navy, its › at the end, a hairline between. */
     .settings-summary-items li { margin: 0; }
     .settings-summary-items li + li { border-top: 1px solid color-mix(in oklab, var(--orange) 26%, white); }
@@ -281,17 +252,10 @@ body {
     }
 
     /* ── THE GROUPS: quiet labels on the sheet, each opening its sections under a hairline ───────────────── */
-    .group-label {
-      margin: 0; padding: 14px 16px 0; border-top: 1px solid var(--border-light);
-      color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-transform: none;
-    }
     .col-main > .group-label:first-child { border-top: 0; padding-top: 12px; }
     @media (min-width: 1024px) {   /* two columns: "This device" heads the right one, level with "Your account" */
       .col-side > .group-label:first-child { border-top: 0; padding-top: 12px; }
     }
-    .group-label + .card { border-top: 0; }
-    /* 12px under the label: the ? and the open/close keep their 44px reach (8px cut it to 41). */
-    .group-label + .card .card-header-toggle { padding-top: 12px; }
 
     /* The chips: a state in Satin's colours, the neutral one the sunken grey every other page's is. */
     body[data-app-page="settings"] .card-year-chip {
@@ -414,21 +378,13 @@ body {
        or blocked orange, could not check grey; no status, a breath of navy. Only where sections HAVE a status:
        elsewhere a section keeps a bare emoji (SATIN_DESIGN_LANGUAGE.md §3.4). 28px beside the 14px title: larger, the
        tile stands taller than the words it leads. */
-    .card-header h2 > span[aria-hidden="true"] {
-      --k: var(--primary-blue); display: inline-grid; place-items: center; width: 28px; height: 28px;
-      border-radius: 10px; font-size: var(--type-body); vertical-align: middle; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white);
-    }
-    .card:has(.card-year-chip[data-tone="ok"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
-    .card:has(.card-year-chip:is([data-tone="action"], [data-tone="blocked"])) .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
-    .card:has(.card-year-chip[data-tone="error"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--text-mid); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }   /* grey: see the summary's note */
-    /* ALL SET IS ONE SLIM LINE (owner): with nothing to list it is a band, 7px above and below. The to-do box keeps
-       its room, because it holds rows to tap. Operations' "Nothing needs your attention" is the same
-       (operations-reports.css). */
-
+    .card:has(.card-year-chip[data-tone="ok"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--green); --fill: 16%; --edge: 46%; }
+    .card:has(.card-year-chip:is([data-tone="action"], [data-tone="blocked"])) .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); --fill: 16%; --edge: 46%; }
+    .card:has(.card-year-chip[data-tone="error"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--text-mid); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }   /* grey: a check that failed learnt nothing */
     /* ON A COMPUTER THE THINGS TO FINISH ARE PILLS TO TAP, in a row after their count: in one line of navy words
        neither the count nor a target stood out. */
     @media (min-width: 1024px) {
-      body[data-app-page="settings"] .settings-summary[data-tone="todo"] { align-items: center; gap: 8px 16px; padding: 10px 12px 10px 16px; }
+      .settings-summary[data-tone="todo"] { gap: 8px 16px; padding: 10px 12px 10px 16px; }
       .settings-summary[data-tone="todo"] .settings-summary-items { margin: 0; gap: 8px; }
       .settings-summary-items li + li { border: 0; }
       body[data-app-page="settings"] .settings-summary-items a {

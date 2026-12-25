@@ -23,8 +23,8 @@
  */
 
 import { getPatternShift, isChristmasRD, isWorkedShift, getBaseShift, shiftBadgeParts } from './roster-data.js';
-import { formatISO, parseISODate } from './date-format.js';
-import { resolveEffectiveShift, isOverrideDisplaySuppressed, winnersByDate, isChristmasOrBoxingDay, christmasDayName } from './override-utils.js';
+import { formatISO, parseISODate, isSunday } from './date-format.js';
+import { resolveEffectiveShift, isOverrideDisplaySuppressed, isBeforeMemberStart, winnersByDate, isChristmasOrBoxingDay, christmasDayName } from './override-utils.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** The first Christmas these rules apply to. Earlier years keep showing Rest. */
@@ -152,8 +152,24 @@ export function boxingDayLieuDays(member, year, overrides = []) {
 }
 
 /**
- * `resolveEffectiveShift` with Christmas leave on top — what every surface that DRAWS a day calls, so no two can show a
- * Christmas day differently. Where `christmasLeave` is true and no override applies (none, or one suppressed), the day
+ * A MEMBER'S DAY AS EVERY SURFACE DRAWS IT: hand it the member, the date and the day's record, nothing else. What the
+ * ladder must be told of the date (a Sunday, a Christmas day, leave due on one, a day before they started) is worked
+ * out here ONCE, so no surface can get one of them wrong and a new such fact is added in one place. A record dated
+ * before the member started is not drawn.
+ * @param {TeamMember} member
+ * @param {Date} date
+ * @param {Parameters<typeof resolveDayShift>[0]} record  the day's winning record, or null
+ * @returns {ReturnType<typeof resolveDayShift>}
+ */
+export function dayShown(member, date, record) {
+    const iso = formatISO(date);
+    return resolveDayShift(isBeforeMemberStart(member, date) ? null : record ?? null, getBaseShift(member, date), isSunday(iso),
+        isChristmasLeaveDay(member, date), isChristmasOrBoxingDay(iso));
+}
+
+/**
+ * `resolveEffectiveShift` with Christmas leave on top: the ladder under `dayShown`, called by itself only for a day that
+ * is not a member's as it stands (a week being edited, a pattern compared). Where `christmasLeave` is true and no override applies (none, or one suppressed), the day
  * is 'AL'. Everything else is the shared ladder, unchanged.
  * @param {any} override  the day's override, or null
  * @param {string} baseShift  `getBaseShift` for the day
@@ -179,10 +195,7 @@ export function resolveDayShift(override, baseShift, sunday, christmasLeave, chr
  * @returns {string}
  */
 export function dayKindOn(member, dateStr, override) {
-    const date = parseISODate(dateStr);
-    const { shift } = resolveDayShift(override ?? null, getBaseShift(member, date), date.getDay() === 0,
-        isChristmasLeaveDay(member, date), isChristmasOrBoxingDay(dateStr));
-    return shiftBadgeParts(shift).cls.replace(/^badge-/, '');
+    return shiftBadgeParts(dayShown(member, parseISODate(dateStr), override).shift).cls.replace(/^badge-/, '');
 }
 
 /**

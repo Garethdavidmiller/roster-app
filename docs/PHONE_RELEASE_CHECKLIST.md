@@ -117,8 +117,8 @@ Install via Share → Add to Home Screen. **Reinstall if the manifest changed th
       Then back on, and confirm it updates within an open or two.
 - [ ] **What the Home Screen app does NOT bring from Safari** (KNOWN_LIMITATIONS → "iPhones keep two
       separate copies…"): enter a pay figure in a Safari tab, install, open the icon. It should open
-      signed out with an empty Pay Calculator, as the install wording warned. Then move the figures —
-      Safari: 💾 Move Your Pay Data → Copy as text; app: paste → Replace — and confirm they are back.
+      signed out with an empty Pay Calculator, as the install wording warned. Then 💾 Move Your Pay Data:
+      Safari, Copy as text; app, Restore from pasted text. Nothing is asked, and they are back.
 - [ ] **Add to Home Screen from `staff-guide.html`:** the icon is named like the app and opens the
       roster, not the guide.
 - [ ] **A changed password and iCloud Keychain:** change it in Settings with *Use Strong Password*,

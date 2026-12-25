@@ -118,9 +118,6 @@ export function paintBanner({ rootId, textId, tickId, noteId, available, include
     root.style.display = '';
 }
 
-/** Open a card from a banner's link. @param {string} cardId @param {string} bodyId @param {string} toggleId */
-const viewCard = (cardId, bodyId, toggleId) => { openCard(cardId, bodyId, toggleId, { smooth: true }); };
-
 /** What the "Coming up" slot last held, so an unchanged calculation leaves its buttons (and a focused one) alone. */
 let _comingShown = /** @type {string|null} */ (null);
 /**
@@ -215,8 +212,8 @@ function wireCrossLinks() {
  * lead, the card opens at part 1.
  */
 function toOwnYearsPremium() {
-        // Each element is stamped with its year where it is painted (updateYtdNote, renderHppNext), so nothing here
-        // works a year out.
+    // Each element is stamped with its year where it is painted (updateYtdNote, renderHppNext), so nothing here
+    // works a year out.
     const own = document.getElementById('ytdPremiumLink')?.getAttribute('data-year');
     const toggle = document.getElementById('hppNextToggle');
     if (!own || !toggle || toggle.hidden || toggle.getAttribute('data-year') !== own) { goTo('hpp'); return; }
@@ -249,9 +246,7 @@ export function wireBannerTicks({ calculate }) {
         dst.checked = bpTick.checked;
         dst.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    const toBackPay = () => viewCard('backPayCard', 'backPayBody', 'backPayCardToggle');
-    document.getElementById('bpBannerViewLink')?.addEventListener('click', toBackPay);
-    document.getElementById('hppBackPayLink')?.addEventListener('click', toBackPay);
-    document.getElementById('hppBannerViewLink')?.addEventListener('click', () => viewCard('hppCard', 'hppCardBody', 'hppCardToggle'));
+    for (const [id, card] of /** @type {const} */ ([['bpBannerViewLink', 'bp'], ['hppBackPayLink', 'bp'], ['hppBannerViewLink', 'hpp']]))
+        document.getElementById(id)?.addEventListener('click', () => goTo(card));
     wireCrossLinks();
 }

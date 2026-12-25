@@ -12,7 +12,7 @@
  * collected, or lost. The `finally` restores both on every exit. Nothing is planned for a member whose records were
  * not read: they read as an empty week, a rest gap missed and no leave taken.
  *
- * ONLY THE ADMIN MAY OVERRIDE the shortest rest and the most days in a row (owner decision; `canOverride`,
+ * ONLY THE MASTER ADMIN MAY OVERRIDE the shortest rest and the most days in a row (owner decision; `canOverride`,
  * admin-shift-rules.js). The page's bar asks, with the usual sentences and an "Override and save" button, and nothing is
  * held behind it: the press runs the WHOLE save again, handed the sentences that were read. A sentence that is not one of
  * those asks again, so nothing unread is ever overridden, and leave over the allowance is still its own question.
@@ -27,6 +27,7 @@ import { _syncAlSwap } from './admin-week-row-state.js';
 import { checkDayRules, canOverride, overrideHeadline } from './admin-shift-rules.js';
 import { collectWeekRows, restDayRefusal } from './admin-week-collect.js';
 import { planAlWeekSave } from './admin-al-week-save.js';
+import { figuresTrust } from './admin-al-projection.js';
 
 /**
  * The Save button's handler, over the page's handles.
@@ -41,7 +42,7 @@ import { planAlWeekSave } from './admin-al-week-save.js';
  * @returns {() => Promise<void>}
  */
 export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeedback, askOverAllowance, mayOverride, askOverride }) {
-    /** @param {string[]} read the rule sentences the admin has read and overridden @returns {Promise<void>} */
+    /** @param {string[]} read the rule sentences the master admin has read and overridden @returns {Promise<void>} */
     const save = async (read) => {
         try {
         hideFeedback();
@@ -93,8 +94,7 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
             member: /** @type {import('./roster-data.js').TeamMember} */ (teamMembers.find(m => m.name === memberName)),
             memberName, toSave: asked, toDelete,
             ovByDate: buildMemberDateMap(memberName), swapAnswers, overrides: getAllOverrides(),
-            figuresUnchecked: allowanceFiguresState() !== 'loaded',   // 'stale' included: a refresh that failed is not a check
-            figuresLastChecked: allowanceFiguresHeld(),
+            ...figuresTrust({ state: allowanceFiguresState, held: allowanceFiguresHeld }),
         });
         const alPlan = planNow();
         // Ordinarily the collector has already refused; this is reached when its input was stale. The rest-day

@@ -71,9 +71,9 @@ test('calendar: Team View follows the date to the new week, and returns to this 
     await expect(week, 'back after half an hour, still on a browsed week').toHaveText('15–21 Nov 2026');
 });
 
-// The Admin button opens Change a Shift on the week the reader was looking at, in Team View too: it asked only the
-// month behind it, so a browsed week had to be found again.
-test('calendar: from Team View, Admin opens on the week on screen', async ({ page }) => {
+// The Admin button opens Change a Shift on the week the reader was looking at, in Team View too, and Admin's Calendar
+// pill brings them back to it: Team View restored on this week, whatever date the link named.
+test('calendar: from Team View, Admin opens on the week on screen, and its Calendar pill returns to that week', async ({ page }) => {
     await page.clock.install({ time: new Date(2026, 10, 11, 12, 0, 0) });
     await page.goto('/');
     await page.locator('#teamViewBtn').click();
@@ -82,6 +82,10 @@ test('calendar: from Team View, Admin opens on the week on screen', async ({ pag
     await expect(page.locator('#tvWeekJump')).toHaveText('22–28 Nov 2026');
     await page.locator('#adminBtn').click();
     await page.waitForURL(/admin\.html\?date=2026-11-22/);
+    await expect(page.locator('.week-panel .day-row').first()).toBeVisible();
+    if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();   // a computer's menu is always open
+    await page.locator('.nav-panel-pill--calendar').click();
+    await expect(page.locator('#tvWeekJump'), 'the week the link named').toHaveText('22–28 Nov 2026');
 });
 
 // Pay beside it still asked the month behind Team View, so a colleague reading December was handed November's payslip.
@@ -327,7 +331,7 @@ test.describe('the team week jump', () => {
         // next month is banded on its days in THIS month and no others — by design (date-picker.js). Run on the
         // live date, this test failed every week that straddles a month end: first on Mon 28 Sep 2026, when
         // Sun 27 Sep – Sat 3 Oct showed four banded days. Wed 16 Sep 2026 09:00 UTC is Tue 15 Sep 22:00 in
-        // Midway, inside Sun 13 – Sat 19 Sep, as the Admin picker's own test pins it (admin.spec.js).
+        // Midway, inside Sun 13 – Sat 19 Sep, as the Admin picker's own test pins it (admin-week-grid.spec.js).
         await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
         await seedMember(page);
         await seedMemberSession(page);
@@ -384,15 +388,20 @@ test.describe('the team week jump', () => {
         await page.waitForSelector('#teamViewBtn');
         await page.locator('#teamViewBtn').click();
         await page.waitForSelector('.team-week-text');
-        const before = await page.locator('.team-week-text').innerText();
         await page.locator('#tvWeekJump').focus();
         await page.keyboard.press('Enter');
         await expect(page.locator('#datePickerLightbox')).toBeVisible();
         await expect(page.locator('#dpGrid .dp-day:focus'), 'it opens on the chosen day').toHaveCount(1);
+        // Home and End: the row's ends. Page Up and Down: a month, and 31 August's next month ends on the 30th.
+        for (const [key, iso] of [['End', '2026-09-19'], ['Home', '2026-09-13'], ['PageUp', '2026-08-13'], ['ArrowDown', '2026-08-20'], ['ArrowDown', '2026-08-27'],
+            ['End', '2026-08-29'], ['ArrowRight', '2026-08-30'], ['ArrowRight', '2026-08-31'], ['PageDown', '2026-09-30']]) {
+            await page.keyboard.press(key);
+            await expect(page.locator('#dpGrid .dp-day:focus'), key).toHaveAttribute('data-iso', iso);
+        }
         await page.keyboard.press('ArrowDown');   // the same day, a week on
         await page.keyboard.press('Enter');
         await expect(page.locator('#datePickerLightbox')).toBeHidden();
-        await expect(page.locator('.team-week-text')).not.toHaveText(before);
+        await expect(page.locator('.team-week-text')).toHaveText('4–10 Oct 2026');
         await expect(page.locator('#tvWeekJump'), 'focus is on the label the pick rebuilt, not on <body>').toBeFocused();
     });
 });
@@ -492,8 +501,12 @@ for (const [width, height] of [[375, 667], [390, 844], [667, 375], [1366, 650], 
             const head = box(/** @type {Element} */ (document.querySelector('.team-table thead th:nth-child(2)')));
             const w = box(wrap);
             const rows = [...document.querySelectorAll('.team-table tbody tr')];
-            // Two points, further apart than the 2px gap between rows: one of them is on a row.
-            const under = [4, 8].map(d => document.elementFromPoint(w.left + w.width / 2, head.bottom + d)?.closest('tr')).find(Boolean);
+            // Down the middle of the day's column nearest the middle, never of the box: that can be the 2px gap between two.
+            // And two points, further apart than the gap between rows: one of them is on a row.
+            const mid = w.left + w.width / 2;
+            const x = [...document.querySelectorAll('.team-table thead th:not(:first-child)')].map(th => { const b = box(th); return b.left + b.width / 2; })
+                .reduce((a, b) => (Math.abs(b - mid) < Math.abs(a - mid) ? b : a));
+            const under = [4, 8].map(d => document.elementFromPoint(x, head.bottom + d)?.closest('tr')).find(Boolean);
             const spacing = parseFloat(getComputedStyle(/** @type {Element} */ (document.querySelector('.team-table'))).borderSpacing.split(' ').pop() || '0');
             return { vh: innerHeight, head, w, spacing, last: box(rows[rows.length - 1]), under: under ? rows.indexOf(under) : -1,
                 // Less than a row to scroll is not a scroll that can bring a name beneath the date row: at 390×844 Satin's
@@ -931,6 +944,27 @@ test('team view: "Who’s on with me" opens the week on that date with the overl
     expect(await page.evaluate(() => history.state?.mybOverlay ?? null), 'Back landed on an overlay\'s entry').toBeNull();
     await page.goBack();
     await expect(page, 'one more Back leaves the Calendar').toHaveURL(/\/railcard-guide\.html$/);
+});
+
+// MONTH AND TEAM INSIDE ONE BACK. Month's own Back lands a moment later, on the entry it was aimed at. Team View's new entry,
+// pushed before it landed, was passed over: the week stood on the page's own entry, and the next Month left the Calendar. A
+// quick double tap reached it on a slow phone.
+test('team view: pressed off and on inside one Back, it still has an entry of its own, and Month stays on the Calendar', async ({ page }) => {
+    await seedMemberSession(page, 'G. Miller');
+    await page.goto('/railcard-guide.html');              // where a Back too many would land
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    const toggle = page.locator('#teamViewBtn');
+    await toggle.click();
+    await expect(page.locator('.team-table')).toBeVisible();
+    await toggle.evaluate(b => { /** @type {HTMLElement} */ (b).click(); /** @type {HTMLElement} */ (b).click(); });
+    await waitForPageAtRest(page);
+    await expect(page.locator('body')).toHaveClass(/\bteam-view-active\b/);
+    expect(await page.evaluate(() => history.state?.mybOverlay ?? null), 'Team View stands on the page\'s own entry').toBe(true);
+    await toggle.click();
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null)).toBeNull();
+    await expect(page).toHaveURL(/\/$/);
 });
 
 test('team view: Hide puts the plain week back, and another week drops the card', async ({ page }) => {

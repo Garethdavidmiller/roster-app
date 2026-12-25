@@ -6,7 +6,7 @@
 //   Anything under docs/ or newlink-pack/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '31.01';
+const APP_VERSION = '31.02';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: assets, notification icons and URLs resolve against
@@ -818,32 +818,20 @@ self.addEventListener("fetch", event => {
             if (cachedDoc) return cachedDoc;
             // ── A MISS (first visit, evicted storage, a page the warm-up has not reached) ──
             let networkSettled = false;
-            let viaPreload = false;   // a preload answer may be the browser's HTTP cache — see below
-            const networkPromise = (event.preloadResponse
-                // The preload promise RESOLVES undefined when preload is off but REJECTS when its request errors, so
-                // it needs a reject handler, or an ONLINE user gets the offline page. Two-arg .then, not a trailing
-                // .catch, so a genuine offline fetch rejection still propagates.
-                ? event.preloadResponse.then(pre => (pre ? ((viaPreload = true), pre) : fetch(freshReq)), () => fetch(freshReq))
-                : Promise.resolve().then(() => fetch(freshReq))
-            ).then(response => {
+            const networkPromise = fetch(freshReq).then(response => {
                 networkSettled = true;
                 // Only cache a genuine HTML document: anything else (a host interstitial, a JSON error page) would be
-                // served for the life of the version cache. A MISSING content-type still caches.
-                const ct = response ? (response.headers.get('content-type') || '') : '';
-                // NEVER STORE A PRELOAD ANSWER: it may be last release's page from the HTTP cache. Serve it; STORE a
-                // NEW Request (the race aborts freshReq), under the bare path, because findCachedFallback matches
-                // ignoreSearch.
-                if (response && response.status === 200 && (!ct || ct.includes('text/html'))) {
-                    const store = viaPreload
-                        ? fetch(new Request(event.request.url, { headers: event.request.headers, mode: 'same-origin', cache: 'no-cache' })).then(r => (r && r.status === 200 && /text\/html|^$/.test(r.headers.get('content-type') || '') ? r : null)).catch(() => null)
-                        : Promise.resolve(response.clone());
-                    event.waitUntil(store.then(r => r && openCache().then(c => c.put(url.origin + url.pathname, unredirect(r))))
+                // served for the life of the version cache. A MISSING content-type still caches. Under the bare path,
+                // because findCachedFallback matches ignoreSearch.
+                const ct = response.headers.get('content-type') || '';
+                if (response.status === 200 && (!ct || ct.includes('text/html'))) {
+                    const copy = response.clone();
+                    event.waitUntil(openCache().then(c => c.put(url.origin + url.pathname, unredirect(copy)))
                         .catch(err => console.warn(`[SW ${APP_VERSION}] cache.put failed (quota?):`, err)));
                 }
                 return response;
             }, err => { networkSettled = true; throw err; });
-            // Keep the SW alive so a late network result still reaches the cache for the next open.
-            try { event.waitUntil(networkPromise.catch(() => null)); } catch (_e) { /* settled */ }
+            networkPromise.catch(() => {});   // it can fail while the fallback is still being looked for: answered below
 
             // The 2 s race only when there is something to fall back to: otherwise it would serve "Offline" to an
             // ONLINE member on a slow connection.
@@ -877,14 +865,10 @@ self.addEventListener("fetch", event => {
 
         /** What a network answer for a document becomes. @param {Response} response */
         function finishNetworkDoc(response) {
-            if (response && response.status === 200) return unredirect(response);
-            // A redirect under redirect-mode 'manual' surfaces as 'opaqueredirect' (status 0). Pass it straight
-            // through so the BROWSER follows it, or every installed launch (start_url ./index.html → Firebase 301 →
-            // /) takes the cache fallback.
-            if (response && response.type === 'opaqueredirect') return response;
+            if (response.status === 200) return unredirect(response);
             // A 4xx/5xx for a navigation: the cached app if there is one (a tap still opens the app when the site is
             // down), otherwise the SERVER'S answer, not "Offline" on a device that is online.
-            if (event.request.destination === 'document' && response && !response.ok) {
+            if (event.request.destination === 'document' && !response.ok) {
                 console.log(`[SW ${APP_VERSION}] Navigation got ${response.status} — falling back to cache:`, path);
                 return findCachedFallback().then(r => r || response);
             }

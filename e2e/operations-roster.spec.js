@@ -1299,9 +1299,9 @@ test('operations: the entry control never offers a type Sunday forbids', async (
 });
 
 test('operations: an options row keeps its own words while an entry is half-finished', async ({ page }) => {
-    // TWO ROW SHAPES share `patchEntryRow` and they do not share a vocabulary. The row that offers
+    // TWO ROW SHAPES share `paintUnreadableRow` and they do not share a vocabulary. The row that offers
     // candidate readings calls its control "Neither — enter it"; the row with no readings says
-    // "Enter the shift". `patchEntryRow` spoke only the second row's dialect, so on an options row
+    // "Enter the shift". It spoke only the second row's dialect, so on an options row
     // an incomplete draft renamed the open control to the OTHER row's phrase. Latent since v22.17
     // (only the keystroke path reached it); v22.50 routed every pill click through the same call,
     // so it fired on the first tap.

@@ -66,7 +66,7 @@ lane is a choice: one that mocks a module (`mock.module`) needs `unit`, for its 
 **A stand-in must behave like what it stands in for** (12 Dec 2026): a unit test's page is a real DOM
 from `test/fake-dom.mjs` (linkedom, vendored: nothing to install), drawn from the page's own markup where it can be, and
 `fake-dom-ratchet.test.mjs` caps the hand-built selector fakes left; both Firebase fakes hold an
-offline write until the connection returns, as the real SDK does.
+offline write until the connection returns, and refuse a field that is `undefined`, as the real SDK does.
 
 **When a test that reads source text breaks on wording or layout alone, fix the test, not only its
 string.** Test what the app DOES where you can: drive the real module (`notifCardWords` over every
@@ -197,7 +197,7 @@ Shift", "Absent", "Year to Date").
   not listed. A STALE entry (its line edited away) does not wait for the schedule: `npm test` runs the
   sweep's `--check-only` (`mutation-sweep-script.test.mjs`), so re-aim the entry in the same commit.
 - **At a later date** — `date-ahead.yml` runs `npm test` and `test:functions` weekly as if at the next New Year
-  and three months on. Locally: `TEST_NOW=2027-01-02T10:00:00Z NODE_OPTIONS=--import=./scripts/shift-clock.mjs
+  and three months on. Locally: `TEST_NOW=2027-01-02T10:00:00Z NODE_OPTIONS=--import=$PWD/scripts/shift-clock.mjs
   npm test` (the Node clock only; its header lists what it does not move).
 - **`npm run test:offline`** — `e2e/offline.spec.js` under `playwright.offline.mjs`: the service
   worker's offline-first paths with the network cut. Not in `npm test` or any gate; it runs weekly,

@@ -30,7 +30,7 @@ export const CARD_TIPS = {
                 // The field takes the part before the @ and shows the domain beside it (settings.html).
                 { icon: '✉️', html: 'Use your <strong>Chiltern work email</strong>. Type only the part before the @ — firstname.surname — and the rest is already shown beside the box.' },
                 { icon: '🔑', html: 'It is for <strong>account recovery</strong>. Self-service recovery isn’t available yet. For now, ask the admin if you forget your password — or, when you’re signed out, select <strong>“Can’t get in?”</strong> on the sign-in card, which asks them for you. They reset it to your surname, and you choose a new one as you sign in.' },
-                { icon: '🔒', html: 'Only you and the admin can see this email. It is not shown to your manager or to anyone else. It doesn’t change how you sign in.' },
+                { icon: '🔒', html: 'Only you and the admins can see this email. It is not shown to your manager or to anyone else. It doesn’t change how you sign in.' },
             ]},
         ],
     },

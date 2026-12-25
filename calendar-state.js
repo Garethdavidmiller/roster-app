@@ -36,19 +36,22 @@ export const BROWSED_MONTH_KEPT_MS = 30 * 60 * 1000;
 let _month = new Date().getMonth();
 /** @type {number} */
 let _year  = new Date().getFullYear();
+/** The date the page's link named, or null. @type {Date|null} */
+let _linkedDate = null;
 
 // The month to open on. AHEAD OF TODAY OR BEHIND IT, ALIKE (owner decision): the half hour already keeps a planning
 // trip from opening the next shift on the wrong month, and refusing future months would make a reload and a resume
 // disagree.
 (function restoreViewedMonth() {
-    // A LINK THAT NAMES A DATE WINS (the Pay Calculator's "View these dates", Admin's Calendar pill). Honoured
-    // ONCE: taken off the address, so a reload opens where the member has navigated since.
+    // A LINK THAT NAMES A DATE WINS (the Pay Calculator's "View these dates", Admin's Calendar pill), in Team View
+    // too (`getLinkedDate`). Honoured ONCE: taken off the address, so a reload opens where the member has navigated
+    // since.
     const loc = /** @type {any} */ (globalThis).location;
-    const asked = /^(\d{4})-(\d{2})-\d{2}$/.exec(loc ? new URLSearchParams(loc.search).get('date') ?? '' : '');
+    const asked = /^(\d{4})-(\d{2})-(\d{2})$/.exec(loc ? new URLSearchParams(loc.search).get('date') ?? '' : '');
     if (asked) {
         const y = Number(asked[1]), m = Number(asked[2]) - 1;
         try { const u = new URL(loc.href); u.searchParams.delete('date'); history.replaceState(history.state, '', u); } catch { /* address left as it is */ }
-        if (y >= CONFIG.MIN_YEAR && y <= CONFIG.MAX_YEAR && m >= 0 && m <= 11) { _month = m; _year = y; return; }
+        if (y >= CONFIG.MIN_YEAR && y <= CONFIG.MAX_YEAR && m >= 0 && m <= 11) { _month = m; _year = y; _linkedDate = new Date(y, m, Number(asked[3])); return; }
     }
     // No stored time (an older install), or a time AHEAD of the clock, is not trusted: today is the safe answer.
     const age = Date.now() - parseInt(lsGet(VIEWED_AT) ?? '', 10);
@@ -60,6 +63,8 @@ let _year  = new Date().getFullYear();
 
 export function getDisplayMonth() { return _month; }
 export function getDisplayYear()  { return _year;  }
+/** The date the page's link named, for the week a restored Team View opens on; null without one. */
+export function getLinkedDate()   { return _linkedDate; }
 /** @param {number} m */
 export function setDisplayMonth(m) { _month = m; }
 /** @param {number} y */

@@ -52,7 +52,7 @@ change, and reliably on Android and iOS (emoji render inline). The icon is alway
 | Pay reminder | 💷 | Pay nav pill / paycalc | `pay-reminder` | event |
 | Password reset request | 🙋 | Operations "Password Reset Requests" card | `reset-request` | event |
 | Password was reset | 🔑 | Settings "Password" card | `password-reset` | event |
-| New Error Log entries (admin only) | 🐛 | Operations "Needs attention" strip → Error Log | `error-log` | event |
+| New Error Log entries (master admin only) | 🐛 | Operations "Needs attention" strip → Error Log | `error-log` | event |
 
 A new notifying feature: the checklist at the end.
 

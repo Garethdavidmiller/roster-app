@@ -28,7 +28,7 @@ const env = {
     /** what both reads answer @type {string} */ state: 'off-default',
     peeks: 0, gets: 0, enables: 0, subscribes: 0, disables: 0,
     /** when set, enableNotifications waits on this before answering @type {Promise<void>|null} */ enableHold: null,
-    /** when true, enableNotifications never settles (Chrome's quiet prompt) */ enableHangs: false,
+    /** what the card asked to be told, should the browser's question go unanswered @type {(() => void)|undefined} */ stillAsking: undefined,
     /** how a turn-on that does not work ends: answering 'off-lapsed', as the real one does, or throwing @type {null|'answers'|'throws'} */ enableFails: null,
     /** the browser refuses a turn-off: still on */ disableFails: false,
     /** each peek waits on the next of these before it answers — with the state as it was when the peek STARTED @type {Promise<void>[]} */ peekHolds: [],
@@ -42,9 +42,8 @@ mock.module('../notif.js', { namedExports: {
     getNotifState: async () => { env.gets++; return env.state; },
     // Like the real one: the permission request (counted in `enables`) is made before anything is
     // awaited, and `beforeSubscribe` is awaited only after it, before the subscribe (`subscribes`).
-    enableNotifications: async (/** @type {{ beforeSubscribe?: () => Promise<unknown> }} */ { beforeSubscribe } = {}) => {
-        env.enables++;
-        if (env.enableHangs) await new Promise(() => {});
+    enableNotifications: async (/** @type {{ beforeSubscribe?: () => Promise<unknown>, stillAsking?: () => void }} */ { beforeSubscribe, stillAsking } = {}) => {
+        env.enables++; env.stillAsking = stillAsking;
         if (beforeSubscribe) await beforeSubscribe();
         env.subscribes++;
         if (env.enableHold) await env.enableHold;
@@ -130,7 +129,7 @@ const shown = (/** @type {any} */ b) => b.hidden === false;
 /** @type {any[]} */ let kinds;
 beforeEach(() => {
     Object.assign(env, { supported: true, ios: false, standalone: false, offByChoice: false, state: 'off-default',
-        peeks: 0, gets: 0, enables: 0, subscribes: 0, disables: 0, enableHold: null, enableHangs: false, enableFails: null, disableFails: false, peekHolds: [] });
+        peeks: 0, gets: 0, enables: 0, subscribes: 0, disables: 0, enableHold: null, stillAsking: undefined, enableFails: null, disableFails: false, peekHolds: [] });
     kinds = installDom();
 });
 
@@ -306,61 +305,20 @@ describe('the session', () => {
     });
 });
 
-// THE ASK LIMIT'S CLOCK IS THE TEST'S (docs-notifs-3, 18 Dec 2026). It was a real 20 ms timer, checked after six
-// event-loop turns: on a loaded machine the turns took longer than the limit, the button was already back, and the
-// premise failed — one run in seven. Each test now holds `setTimeout` and moves it past the limit on purpose.
 describe('a permission question that never settles does not hold the button', () => {
-    const LIMIT = 20;
-    test('after the limit, the button is back and the card says the browser is still asking', async (t) => {
-        t.mock.timers.enable({ apis: ['setTimeout'] });
-        env.enableHangs = true;
-        await openCard({ askLimitMs: LIMIT });
-        els.notifEnableBtn.click();
+    // When it is told is notif.js's (`stillAsking`, notif.test.mjs); what it then does is the card's.
+    test('told the browser is still asking, the button is back and the card says so — and the late answer still lands', async () => {
+        /** @type {() => void} */ let release = () => {};
+        env.enableHold = new Promise(r => { release = () => r(); });
+        await openCard();
+        const click = els.notifEnableBtn.click();
         await settle();
         assert.equal(els.notifEnableBtn.textContent, 'Turning on…', 'premise: waiting on the browser');
-        t.mock.timers.tick(LIMIT - 1);
-        await settle();
-        assert.equal(els.notifEnableBtn.textContent, 'Turning on…', 'not before the limit');
-        t.mock.timers.tick(1);
+        env.stillAsking?.();
         await settle();
         assert.equal(els.notifEnableBtn.textContent, 'Turn on notifications');
         assert.equal(els.notifEnableBtn.disabled, false);
         assert.equal(els.notifStatusMsg.textContent, STILL_ASKING_LINE);
-    });
-    test('a tap on the returned button waits on the enable in flight — it never starts a second', async (t) => {
-        t.mock.timers.enable({ apis: ['setTimeout'] });
-        /** @type {() => void} */ let release = () => {};
-        env.enableHold = new Promise(r => { release = () => r(); });
-        await openCard({ askLimitMs: LIMIT });
-        const first = els.notifEnableBtn.click();
-        t.mock.timers.tick(LIMIT);
-        await settle();
-        assert.equal(els.notifEnableBtn.disabled, false, 'premise: the button is back past the ask limit');
-        const second = els.notifEnableBtn.click();
-        assert.equal(env.enables, 1, 'a second tap asked for permission again, alongside the first');
-        assert.equal(els.notifEnableBtn.textContent, 'Turning on…');
-        release();
-        await Promise.all([first, second]);
-        await settle();
-        assert.equal(env.subscribes, 1, 'one subscribe and save');
-        assert.deepEqual(lastReport(), ['ok', '✓ On', undefined]);
-        await els.notifDisableBtn.click();
-        await settle();
-        env.enableHold = null;
-        await els.notifEnableBtn.click();
-        await settle();
-        assert.equal(env.enables, 2, 'once it has finished, the next tap enables afresh');
-    });
-    test('once permission is answered the subscribe is not cut short — its own limits apply', async (t) => {
-        t.mock.timers.enable({ apis: ['setTimeout'] });
-        /** @type {() => void} */ let release = () => {};
-        env.enableHold = new Promise(r => { release = () => r(); });
-        await openCard({ askLimitMs: LIMIT });
-        const click = els.notifEnableBtn.click();
-        globalThis.Notification.permission = 'granted';
-        t.mock.timers.tick(LIMIT * 2);
-        await settle();
-        assert.equal(els.notifEnableBtn.textContent, 'Turning on…', 'a slow subscribe is not "still asking"');
         release();
         await click;
         await settle();

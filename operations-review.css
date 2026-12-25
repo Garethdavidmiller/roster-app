@@ -151,40 +151,6 @@
 /* `display: block` above out-ranks `[hidden]`: the Annual Leave sheet's Clear hides until a check shows. */
 .roster-cancel-btn[hidden] { display: none; }
 
-/* ---- Form inputs ---- */
-/* `.fieldpick` is named beside `select` in all three rules below: this page styles fields BY
-   ELEMENT, and `select-sheet.js`'s trigger `<button>` inherits only the select's CLASSES. THE
-   PAGE'S OWN FIELDS ONLY, as admin.css's copy says — bare, these restyled the drawer's search and
-   the sign-in card. `:where()` adds no weight, so nothing on this page that overrides them changes. */
-:where(.container) select, :where(.container) .fieldpick, :where(.container) input[type="text"], :where(.container) input[type="date"] {
-    width: 100%;
-    padding: 8px 10px;
-    border: var(--field-border);
-    border-radius: var(--radius-field);
-    font-size: var(--type-medium);
-    color: var(--text-dark);
-    background-color: var(--field-bg);
-    -webkit-appearance: none;
-    appearance: none;
-    font-family: inherit;
-    transition: border-color var(--dur-fast), background-color var(--dur-fast);
-}
-:where(.container) input[type="date"] { min-height: 44px; }
-:where(.container) select, :where(.container) .fieldpick {
-    background-image: var(--caret-chevron-small);
-    background-repeat: no-repeat;
-    background-size: 0.75em auto;   /* its own 12px on a 16px field, in em so it grows with the phone's text */
-    background-position: right 10px center;
-}
-:where(.container) select:focus-visible, :where(.container) .fieldpick:focus-visible, :where(.container) input:not([type="checkbox"]):not([type="radio"]):focus-visible {
-    border-color: var(--primary-blue);
-    outline: var(--focus-outline);
-    outline-offset: 2px;
-    box-shadow: var(--focus-ring);
-    /* Brighten to white when active — the field 'fills in' on focus */
-    background-color: white;
-}
-
 /* ── Desktop: 1024px — wrapper columns (as admin.html's col-main/col-side) ──
    Each column is its own flex stack, so a tall card never couples row heights with the other:
    narrow left = the publishing cards, wide right = the width-hungry ones. On mobile the wrappers

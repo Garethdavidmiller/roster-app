@@ -9,7 +9,7 @@ import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNot
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 const ME = 'G. Miller';
-/** The switch on, and every first-visit notice answered. @param {import('@playwright/test').Page} p */
+/** Every first-visit notice answered. @param {import('@playwright/test').Page} p */
 export const on = p => p.addInitScript(() => {
     for (const k of ['myb_notif_prompt_done', 'myb_swipe_hint_seen', 'myb_install_prompt_done', 'myb_links_selector_welcome_seen',
         'myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1');
@@ -83,12 +83,12 @@ export const STATES = {
     'calendar-name-sheet': async p => { await calendar(p); await tap(p, '.sp-sub .fieldpick, :has(> #teamMemberSelect) > .fieldpick'); },   // Satin's sub-head, or today's own picker
     'calendar-team': async p => { await calendar(p); await tap(p, '#teamViewBtn'); await p.waitForSelector('.team-table'); },
     'calendar-leave': async p => { await calendar(p); await tap(p, '#alBtn'); },
-    // Satin on a computer: the masthead is the rail's head (design/satin/shared/desk.css), so About opens from the rail's brand.
+    // On a computer the masthead is the rail's head, so About opens from the rail's brand.
     'calendar-about': async p => { await calendar(p); await tap(p, await rail(p) ? '#navPanelBrand' : '.title-icon'); },
     'calendar-signin': async p => { await on(p); await p.goto('/'); await p.locator('.cal-lock-card, #loginCard').first().waitFor(); await p.waitForTimeout(400); },
     'calendar-sync-failed': async p => { await calendar(p); await p.evaluate(() => { const h = document.querySelector('.calendar-header'); const c = document.createElement('button'); c.className = 'sync-chip sync-chip-error'; c.textContent = '⚠ Couldn’t update — try again'; h?.appendChild(c); }); },
     'calendar-travel': async p => { await calendar(p); await tap(p, '#travelBtn'); },
-    // Satin on a computer: the menu is the rail, always shown, with no ☰ to tap. Today's design keeps the ☰ at every width.
+    // On a computer the menu is the rail, always shown, with no ☰ to tap.
     'menu': async p => { await calendar(p); if (!await rail(p)) await tap(p, '#navMenuBtn'); },
     'menu-notices': async p => { await calendar(p); if (!await rail(p)) await tap(p, '#navMenuBtn'); await tap(p, '.nav-panel-link--notices'); },
     // ── Admin ──

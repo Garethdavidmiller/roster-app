@@ -1,4 +1,4 @@
-// EVERY STATE OF EVERY SATIN PAGE, on the REAL app with the switch on (owner, 9 Dec 2026: "Can you do the aesthetic
+// EVERY STATE OF EVERY PAGE, on the REAL app (owner, 9 Dec 2026: "Can you do the aesthetic
 // consistency pass in all states of each page please"). The cross-page audit (audit.spec.mjs) walks each page as it
 // opens; this walks what a page becomes — signed out, a section open, a picker, a sheet, an answer, an error, empty and
 // full — because the faults the owner kept finding were in the states nobody had photographed side by side.

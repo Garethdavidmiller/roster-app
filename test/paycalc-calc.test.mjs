@@ -227,11 +227,15 @@ describe('constants', () => {
     }
   });
 
-  test('NI 2025/26 thresholds are exactly £968 PT and £3868 UEL (weekly × 4)', () => {
-    // HMRC specifies NI thresholds weekly; 4-weekly values are weekly × 4.
-    // If HMRC changes the reference frequency this test will catch a silent error.
-    assert.equal(T25.ni.pt,  968);   // £242/wk × 4
-    assert.equal(T25.ni.uel, 3868);  // £967/wk × 4
+  // @guards ni-four-weekly-limits
+  test('NI limits are HMRC\'s own four-weekly ones, £967 and £3,867, in every year', () => {
+    // HMRC's rule is the annual figure ÷ 52 × 4, rounded UP to the pound: £12,570 → £966.92 → £967, and
+    // £50,270 → £3,866.92 → £3,867. Its published 4-weekly table prints both. Four of the weekly limits (£242 and
+    // £967) would be £968 and £3,868: 8p too little on an ordinary payslip, 2p on one above the upper limit.
+    for (const label of ['2025/26', '2026/27', '2027/28']) {
+      const { pt, uel } = getThresholds(label).ni;
+      assert.deepEqual([pt, uel], [967, 3867], label);
+    }
   });
 
   // That 2026/27's NI table is 2025/26's, whole, is paycalc-current-year.test.mjs's (the freeze).
@@ -321,7 +325,7 @@ describe('getLondonAllowanceForPeriod', () => {
 // ── computeNI ─────────────────────────────────────────────────────────────────
 
 describe('computeNI', () => {
-  const ni = T25.ni; // PT=968, UEL=3868, r8=0.08, r2=0.02
+  const ni = T25.ni; // PT=967, UEL=3867, r8=0.08, r2=0.02
 
   test('below PT, or exactly at it → 0', () => {
     assert.equal(computeNI(900, ni), 0, 'below PT');
@@ -330,13 +334,13 @@ describe('computeNI', () => {
 
   // THE FIRST POUND OVER THE PRIMARY THRESHOLD PAYS ITS 8% (test audit, 22 Dec 2026). The cases either side were £900
   // and £1,500, so a threshold read a pound high — `sacGross <= ni.pt + 1` — left every pay suite green. Worked from
-  // the reference's £968 a period: 50p over is 4p, £1 over is 8p, and the first penny over is 0.08p, which the
+  // the reference's £967 a payslip: 50p over is 4p, £1 over is 8p, and the first penny over is 0.08p, which the
   // regulation's rounding disregards.
   test('the first pound over PT pays 8% of what is over it', () => {
-    assert.equal(computeNI(968.50, ni), 0.04, '50p over the threshold');
-    assert.equal(computeNI(969, ni), 0.08, '£1 over the threshold');
-    assert.equal(computeNI(968.01, ni), 0, 'a penny over: 0.08p, under a halfpenny, disregarded');
-    assert.equal(computeNI(969, T26.ni), 0.08, 'and in 2026/27, on the same threshold');
+    assert.equal(computeNI(967.50, ni), 0.04, '50p over the threshold');
+    assert.equal(computeNI(968, ni), 0.08, '£1 over the threshold');
+    assert.equal(computeNI(967.01, ni), 0, 'a penny over: 0.08p, under a halfpenny, disregarded');
+    assert.equal(computeNI(968, T26.ni), 0.08, 'and in 2026/27, on the same threshold');
   });
 
   test('between PT and UEL → 8% on excess over PT', () => {
@@ -357,22 +361,23 @@ describe('computeNI', () => {
     assert.equal(computeNI(ni.pt + 1251.5625, ni), 100.12, '100.125 → 100.12 (a halfpenny is disregarded)');
     assert.equal(computeNI(ni.pt + 1251.575, ni), 100.13, '100.126 → 100.13');
     assert.equal(computeNI(ni.pt + 1251.5, ni), 100.12, 'already whole pennies → unchanged');
-    assert.equal(computeNI(3178.6566, ni), 176.85, 'the review\'s payslip: 176.8525 → 176.85');
+    // (3,178.6566 − 967) × 8% = 176.932528: the third decimal is 2.
+    assert.equal(computeNI(3178.6566, ni), 176.93, '176.9325 → 176.93');
   });
 
   test('NI above the UEL rounds each band on its own, then adds them', () => {
-    // 8% band: (3868 − 968) × 8% = 232.00 exactly. 2% band: 2% of 26.75 = 0.535 → 0.53, and 2% of
+    // 8% band: (3867 − 967) × 8% = 232.00 exactly. 2% band: 2% of 26.75 = 0.535 → 0.53, and 2% of
     // 26.8125 = 0.53625 → 0.54 — so the upper band is rounded by the same rule, on its own.
     assert.equal(computeNI(ni.uel + 26.75, ni), 232.53);
     assert.equal(computeNI(ni.uel + 26.8125, ni), 232.54);
   });
 
   test('…and the two whole-penny bands add up to whole pennies, even where floating point falls short', () => {
-    // (3868 − 968) × 8% = 232.00, and 2% of (5,069.30 − 3,868) = 24.026 → 24.03; 232.00 + 24.03 is
+    // (3867 − 967) × 8% = 232.00, and 2% of (5,068.30 − 3,867) = 24.026 → 24.03; 232.00 + 24.03 is
     // 256.0299999… in floating point. Flooring that sum instead of rounding it (computeNI's last line)
     // took a penny off and every other case here still passed: none of them lands below its penny.
-    assert.equal(computeNI(5069.30, ni), 256.03);
-    assert.equal(computeNI(5069.30, T26.ni), 256.03, 'and in 2026/27, on the same thresholds');
+    assert.equal(computeNI(5068.30, ni), 256.03);
+    assert.equal(computeNI(5068.30, T26.ni), 256.03, 'and in 2026/27, on the same thresholds');
   });
 });
 
@@ -633,7 +638,7 @@ describe('takeHomeInputs — what the payslip on screen is priced on, and the pr
   // THE ROWS A MEMBER ADDS UP COME TO THE FIGURE UNDER THEM. Nothing was
   // rounded until shown, so "£3,178.66 − £442.20 − £176.85" sat over a take-home of £2,559.60 — on a
   // quarter of ordinary payslips. NI and tax are now whole pennies by their statutory rules, and the
-  // take-home is the shown rows subtracted (`takeHomePay`, inside pricePayslip).
+  // take-home is the shown rows subtracted (inside pricePayslip).
   test('the summary\'s rows add up to the take-home, to the penny, across a year of shapes', () => {
     const pounds = (/** @type {string} */ s) => Number(s.replace(/[£,−]/g, ''));
     let checked = 0;
@@ -642,15 +647,28 @@ describe('takeHomeInputs — what the payslip on screen is priced on, and the pr
         rHrs: 0, sHrs: (ot % 37) / 60, bHrs: 0, peerDays: 0, otherAdj: 0, london: 286.10 });
       const pension = 151.86;
       // calculate()'s own two calls: the rows it shows, and the take-home under them.
-      const { afterPension, net, tax, ni, sl } = priceLine({ gross, pensionBox: pension, plan: 'plan2' });
+      const { sacGross, net, tax, ni, sl } = priceLine({ gross, pensionBox: pension, plan: 'plan2' });
       const at = `rate ${rate}, overtime ${ot}m, Saturday ${sat}m`;
       // In whole pennies, absolute (strict equality tells −0 from 0, which is no difference here).
-      assert.equal(Math.abs(Math.round((pounds(fmt(gross)) - pounds(fmt(pension)) - pounds(fmt(afterPension))) * 100)), 0, `total − pension, ${at}`);
-      assert.equal(Math.abs(Math.round((pounds(fmt(afterPension)) - pounds(fmt(tax)) - pounds(fmt(ni)) - pounds(fmt(sl)) - pounds(fmt(net))) * 100)), 0,
+      assert.equal(Math.abs(Math.round((pounds(fmt(gross)) - pounds(fmt(pension)) - pounds(fmt(sacGross))) * 100)), 0, `total − pension, ${at}`);
+      assert.equal(Math.abs(Math.round((pounds(fmt(sacGross)) - pounds(fmt(tax)) - pounds(fmt(ni)) - pounds(fmt(sl)) - pounds(fmt(net))) * 100)), 0,
         `pay after pension − deductions, ${at}`);
       checked++;
     }
     assert.ok(checked > 600, `premise: a broad grid (${checked})`);
+  });
+
+  // PENCE BEFORE POUNDS. Payroll works on the Taxable Pay it prints; the engine worked on the fraction of a penny behind
+  // it, which HMRC's rounding down to the pound turned into real money on about 1 payslip in 500. Both by hand.
+  // @guards price-on-printed-taxable-pay
+  test('tax and loans are worked on Taxable Pay to the penny, as printed', () => {
+    // £4,251.8575 (£4,251.86) less £151.86 is £4,100.00. On 0T: £2,900 × 20% + £1,200 × 40% = £580 + £480 = £1,060.00.
+    // From the £4,099.9975 behind it, a pound less at 40%: £1,059.60.
+    const onZeroT = priceLine({ gross: 4251.8575, pensionBox: 151.86, taxCode: '0T' });
+    assert.deepEqual([onZeroT.sacGross, onZeroT.tax], [4100, 1060]);
+    // £2,721.0875 (£2,721.09) less £151.86 is £2,569.23: £500.00 over Plan 1's £2,069.23, and 9% of it is £45, not £44.
+    const onPlan1 = priceLine({ gross: 2721.0875, pensionBox: 151.86, plan: 'plan1' });
+    assert.deepEqual([onPlan1.sacGross, onPlan1.sl], [2569.23, 45]);
   });
 
   // The Year to Date figures reach the tax through the same pricing: takeHomeInputs decides WHETHER
@@ -927,6 +945,15 @@ describe('computeTax', () => {
       approx(computeTax(2000, code, T25).tax, 2000 * rate, `${code} tax`);
     });
   }
+
+  // HMRC's PAYE tax table routines, 5.4 (BR), 6.4 (D) and 9.1 (week 1): the pay is rounded down to the pound, then taxed.
+  // £2,000.99 is £2,000, on this payslip or as the pay for the year.
+  test('a flat-rate code taxes whole pounds, like every other code', () => {
+    for (const [code, want] of /** @type {const} */ ([['BR', 400], ['D0', 800], ['D1', 900], ['SBR', 400], ['SD0', 420], ['SD1', 840], ['SD2', 900], ['SD3', 960], ['BRW1', 400]]))
+      assert.equal(computeTax(2000.99, code, T25).tax, want, code);
+    // £1,000.60 by payslip 1 is £200.00 Tax Paid; £1,000.60 more makes £2,001.20 for the year, £400.20, so £200.20 here.
+    assert.equal(computeTax(1000.60, 'BR', T25, { ytdPay: 1000.60, ytdTax: 200, periodN: 2 }).tax, 200.20, 'the year\'s pay, not each payslip\'s');
+  });
 
   test('0T code → no personal allowance, all taxed at 20%', () => {
     // No allowance: taxable floor(£1,000) = £1,000, inside the basic band (£37,700 ÷ 13 = £2,900) × 20% = £200.00
@@ -1226,7 +1253,7 @@ describe('computeTax', () => {
 
   // ── NEVER MORE THAN THE PAY LEAVES ──────────────────────────────
   // Bounded by the pay alone, a Tax Paid typed as 348 for 3,480 took all of the pay and NI came off on
-  // top: a take-home of −£173.99 (−£252.99 with Plan 2). The bound is now what NI and loans leave, and
+  // top: a take-home of −£174.07 (−£253.07 with Plan 2). The bound is now what NI and loans leave, and
   // `payLimited` says so, so the summary can say the figures look wrong.
   const T2627 = getThresholds('2026/27');
   // From the second payslip a Tax Paid that far under the code is not used at all (owner, 21 Nov
@@ -1273,13 +1300,13 @@ describe('computeTax', () => {
 
   test('cumulative PAYE: an ordinary year, or a K code at its 50% limit, is not pay-limited', () => {
     const ordinary = { ytdPay: 8 * 3142.84, ytdTax: dueBy('1257L', T2627, 8 * 3142.84, 8), periodN: 9 };
-    const ok = computeTax(3142.84, '1257L', T2627, { ...ordinary, otherDeductions: 173.99 });
+    const ok = computeTax(3142.84, '1257L', T2627, { ...ordinary, otherDeductions: 174.07 });
     assert.equal(ok.usingCumulative, true, 'premise: an ordinary year is on the cumulative path');
     assert.equal(ok.payLimited, false);
     approx(ok.tax, computeTax(3142.84, '1257L', T2627, ordinary).tax,
       'the bound changes no ordinary figure', 0.005);
     // HMRC's own 50% limit binds a K code first — that is the rule, not a mistyped figure.
-    const k = computeTax(3142.84, 'K500', T2627, { ...MISTYPED, otherDeductions: 173.99 });
+    const k = computeTax(3142.84, 'K500', T2627, { ...MISTYPED, otherDeductions: 174.07 });
     approx(k.tax, 3142.84 * 0.5, 'the K-code overriding limit');
     assert.equal(k.payLimited, false);
     assert.equal(computeTax(3142.84, '1257L', T2627).payLimited, false, 'the standard method is never pay-limited');
@@ -1740,11 +1767,11 @@ describe('integration fixture (CEA Period 8 2025/26)', () => {
     // "integration" checked the gross and a bound, and not the answer. Worked from the rules, not from
     // the functions: £3,221.24 − £154.77 pension = £3,066.47 taxable;
     //   tax: 1257L gives £12,570 ÷ 13 = £966.92 a period; £2,099.55 above it, floored to £2,099 × 20% = £419.80
-    //   NI:  (£3,066.47 − £968.00, which is £242 a week × 4) × 8% = £167.88
+    //   NI:  £12,570 ÷ 52 × 4, up to the pound, is £967; (£3,066.47 − £967) × 8% = £167.9576 → £167.96
     approx(sacGross, 3066.47, 'taxable pay after the pension');
     approx(tax, 419.80, 'income tax');
-    approx(ni, 167.88, 'National Insurance');
-    approx(net, 2478.79, 'take-home');
+    approx(ni, 167.96, 'National Insurance');
+    approx(net, 2478.71, 'take-home');
   });
 });
 
@@ -1989,7 +2016,7 @@ describe('payslip integration (non-cumulative estimates against real payslips)',
   //   net = Taxable Pay − Tax − NI − Student Loan.
   // It calls no app code. It locks the fixture's internal consistency, which every per-field
   // assertion above leans on, and states the identity the take-home follows (the code's own,
-  // `takeHomePay`, is pinned through pricePayslip's `net` elsewhere). Tolerance covers minor payslip
+  // `pricePayslip`'s `net`, is pinned elsewhere). Tolerance covers minor payslip
   // rounding (largest observed drift ~28p). (v17.24.)
   const withNet = Object.entries(PAYSLIP_ACTUALS).map(([date, v]) => ({ date, ...v }));
   for (const p of withNet) {

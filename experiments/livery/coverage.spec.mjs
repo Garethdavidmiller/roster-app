@@ -1,7 +1,7 @@
 // THE SATIN COVERAGE WALK (owner, 10 Dec 2026: "Treat this as a complete Satin migration review … A page is only fully
 // reviewed once you have also checked what opens, expands or changes when someone uses it"). Every distinct pop-up,
-// sheet, picker, menu, dialog, notice, banner and toast in the app, OPEN, on a phone and on a computer, with the Satin
-// switch on, on test data (G. Miller's fixture roster and stubbed reads; nothing is written anywhere).
+// sheet, picker, menu, dialog, notice, banner and toast in the app, OPEN, on a phone and on a computer,
+// on test data (G. Miller's fixture roster and stubbed reads; nothing is written anywhere).
 //
 // For each it writes out/coverage/<PHASE>/<phone|desk>/<name>.png (the screen as it stands) and, for the topmost open
 // surface, its measures to metrics.json — the panel's padding, corner and width; its title's size, weight and line

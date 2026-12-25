@@ -23,7 +23,7 @@
 import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { domFrom, installDom } from './fake-dom.mjs';
-import { entryControlHtml, entryClick, commitEntry, redrawEntry, toggleEntry, patchEntryRow, paintUnreadableRow,
+import { entryControlHtml, entryClick, commitEntry, redrawEntry, toggleEntry, paintUnreadableRow,
     entryLeftAsRest, unreadableTag } from '../roster-entry-control.js';
 import { reviewRow } from '../roster-review-rows.js';
 import { collectRosterWrites, toggleEntryOpen, pickReading } from '../roster-review-states.js';
@@ -40,7 +40,7 @@ const WORKED = '06:20-13:45';
 
 /** An UNREADABLE cell state, as `computeCellStates` makes one. @param {Record<string, any>} [o] */
 const cell = (o = {}) => /** @type {any} */ ({ state: 'UNREADABLE', parsedShift: 'UNKNOWN|SEE CEM', baseShift: WORKED, date: TUE,
-    christmas: false, manualId: null, manualValue: null, otherRecordIds: [], options: null, chosen: null, entered: null,
+    christmas: false, savedId: null, savedValue: null, otherRecordIds: [], options: null, chosen: null, entered: null,
     draft: { type: null, from: '', to: '', open: true }, ...o });
 /** What Save writes for this one cell. @param {any} s @param {string} [key] */
 const writes = (s, key = KEY) => collectRosterWrites(new Map([[key, s]])).map(w => [w.date, w.value, !!w.swapped]);
@@ -104,11 +104,11 @@ describe('the pills: one per type, the chosen one on, the forbidden ones off', (
             'Only RDW and Rest Day can be recorded on a Sunday — Sunday work is always Rest Day Working (RDW).');
     });
 
-    test('on Christmas Day only the Other pill is off — no Other day there', () => {
+    test('on Christmas Day only the Other pill is off, and the note says why', () => {
         const d = control(cell({ date: XMAS, christmas: true }), XMAS);
         const off = Object.entries(pillStates(d)).filter(([, v]) => v.off).map(([k]) => k);
         assert.deepEqual(off, ['other']);
-        assert.equal(d.querySelector('.roster-entry-sunday'), null);
+        assert.equal(d.querySelector('.roster-entry-sunday')?.textContent, 'An Other day can’t be recorded on Christmas Day.');
     });
 });
 
@@ -379,7 +379,7 @@ describe('commitEntry: a half-finished entry is nothing, and never un-picks a re
 const esc = (/** @type {any} */ v) => escapeHtml(String(v ?? ''));
 /** Draw the review's own row for `s` and return it. @param {any} s */
 function drawRow(s) {
-    const r = reviewRow({ key: KEY, s, date: s.date, dayName: 'Tue', dateStr: '16 Jun', shiftDisplay: esc, manualShiftDisplay: (/** @type {any} */ x) => esc(x.manualValue) });
+    const r = reviewRow({ key: KEY, s, date: s.date, dayName: 'Tue', dateStr: '16 Jun', shiftDisplay: esc, savedShiftDisplay: (/** @type {any} */ x) => esc(x.savedValue) });
     ({ document: doc } = domFrom(`<div class="${r.className}" data-key="${KEY}">${r.html}</div>`));
     restore = installDom(doc);
     return /** @type {HTMLElement} */ (doc.querySelector('.roster-change-row'));
@@ -467,7 +467,7 @@ describe('opening, redrawing and painting the row', () => {
     });
 });
 
-describe('patchEntryRow and paintUnreadableRow keep the row saying what Save will do', () => {
+describe('paintUnreadableRow keeps the row saying what Save will do', () => {
     beforeEach(() => { restore = () => {}; });
     afterEach(() => restore());
     const act = (/** @type {Element} */ r) => /** @type {HTMLElement} */ (r.querySelector('.roster-act'));
@@ -557,19 +557,13 @@ describe('patchEntryRow and paintUnreadableRow keep the row saying what Save wil
         assert.ok(!enter(rowEl).classList.contains('is-open'));
     });
 
-    test('patchEntryRow with no state falls back on the two constants, and the button’s default words', () => {
-        const rowEl = drawRow(cell({ draft: { type: 'shift', from: '', to: '', open: true } }));
-        delete enter(rowEl).dataset.done; delete enter(rowEl).dataset.idle;
-        patchEntryRow(rowEl, true);
-        assert.equal(act(rowEl).textContent, 'Your entry');
-        assert.equal(rowEl.querySelector('.roster-entry-hint')?.textContent, '✓ this day will be saved');
-        assert.equal(enter(rowEl).textContent, 'Entered — change it');
-        assert.ok(!rowEl.classList.contains('roster-change-unreadable'));
-        patchEntryRow(rowEl, false);
-        assert.equal(act(rowEl).textContent, 'Couldn’t read');
-        assert.equal(rowEl.querySelector('.roster-entry-hint')?.textContent, 'Enter both times in 24-hour form, e.g. 06:20');
-        assert.equal(enter(rowEl).textContent, 'Enter the shift');
-        assert.ok(rowEl.classList.contains('roster-change-unreadable'));
+    test('the tag is a decision only once something WILL be written — on a row with readings and on one without', () => {
+        const at = (/** @type {Record<string, any>} */ o) => { const { text, cls } = unreadableTag(cell({ draft: undefined, ...o })); return [text, cls]; };
+        const UNREAD = ['Couldn’t read', 'act-read'], entry = { value: WORKED, display: WORKED, guarded: null };
+        assert.deepEqual([at({}), at({ options: READINGS })], [UNREAD, UNREAD], 'two readings offered and none picked is no decision');
+        assert.deepEqual([at({ options: READINGS, chosen: 0 }), at({ options: READINGS, chosen: 1 })], [['Your choice', 'act-choice'], ['Your choice', 'act-choice']]);
+        assert.deepEqual([at({ chosen: 'entered', entered: entry }), at({ chosen: 'entered', entered: entry, options: READINGS })], [['Your entry', 'act-choice'], ['Your entry', 'act-choice']]);
+        assert.deepEqual([at({ chosen: 'entered', options: READINGS }), at({ chosen: 5, options: READINGS })], [UNREAD, UNREAD], 'nothing behind the answer: nothing is written');
     });
 
     test('a cell whose editor was never opened has no draft, and nothing about it throws or is entered', () => {
@@ -577,13 +571,11 @@ describe('patchEntryRow and paintUnreadableRow keep the row saying what Save wil
         assert.doesNotThrow(() => commitEntry(s));
         assert.equal(s.entered, null);
         assert.equal(entryLeftAsRest(s), false);
-        const rowEl = drawRow(cell({ draft: { type: 'shift', from: '', to: '', open: true } }));
-        assert.doesNotThrow(() => patchEntryRow(rowEl, false, s));
-        assert.equal(rowEl.querySelector('.roster-entry-hint')?.textContent, 'Enter both times in 24-hour form, e.g. 06:20');
+        assert.doesNotThrow(() => paintUnreadableRow(drawRow(cell({ draft: { type: 'shift', from: '', to: '', open: true } })), s));
     });
 
     test('nothing to paint is no error', () => {
-        assert.doesNotThrow(() => { patchEntryRow(null, true); paintUnreadableRow(undefined, cell()); paintUnreadableRow(drawRow(cell()), undefined); });
+        assert.doesNotThrow(() => { paintUnreadableRow(undefined, cell()); paintUnreadableRow(drawRow(cell()), undefined); });
         assert.deepEqual(unreadableTag(undefined), { text: 'Couldn’t read', cls: 'act-read' });
     });
 });

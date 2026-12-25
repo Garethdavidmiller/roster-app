@@ -104,8 +104,7 @@ describe('"MYB" never names the app', () => {
         }
         assert.deepEqual(offenders, [],
             'MYB may name the STATION, never the SOFTWARE — short_name is the one exempt key');
-        assert.match(m.short_name, /^MYB /,
-            'if short_name stops needing the truncation exemption, drop it from this test too');
+        assert.equal(m.short_name, 'MYB Roster', 'a longer one is cut short under the icon; without MYB it needs no exemption here');
     });
 
     test('no served file calls the software MYB anything', () => {

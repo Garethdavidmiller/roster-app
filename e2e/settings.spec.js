@@ -1816,13 +1816,14 @@ test('settings: Remove answers inside its own edge only, and a tablet\'s things 
         return { over: el.contains(document.elementFromPoint(x, r.top - 3)), itself: el.contains(document.elementFromPoint(x, r.top + 3)), tall: r.height >= 44 };
     }), 'a press 3px above Remove is not Remove').toEqual({ over: false, itself: true, tall: true });
 });
-test('settings: at a tablet\'s width a thing to finish is 36px drawn and 44px reached', async ({ page }) => {
+test('settings: at a tablet\'s width a thing to finish is 36px drawn and 44px reached, with 10px of its strip above and below', async ({ page }) => {
     await openSettings(page, { configured: false, noPush: true });
     await page.setViewportSize({ width: 1100, height: 800 });
     const pill = page.locator('.settings-summary-items a').first();
     await expect(pill).toBeVisible();
     expect(await pill.evaluate(el => {
         const r = el.getBoundingClientRect(), x = r.left + r.width / 2, at = (/** @type {number} */ y) => el.contains(document.elementFromPoint(x, y));
-        return { drawn: Math.round(r.height), above: at(r.top - 3), below: at(r.bottom + 3) };
-    })).toEqual({ drawn: 36, above: true, below: true });
+        const strip = /** @type {Element} */ (el.closest('.settings-summary')).getBoundingClientRect();
+        return { drawn: Math.round(r.height), above: at(r.top - 3), below: at(r.bottom + 3), room: [Math.round(r.top - strip.top), Math.round(strip.bottom - r.bottom)] };
+    })).toEqual({ drawn: 36, above: true, below: true, room: [10, 10] });
 });

@@ -9,7 +9,7 @@
  */
 import { test, expect, withInventedMember } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
-import { seedSession, seedMember, clickInView, isTouchProject } from './helpers.js';
+import { seedSession, seedMember, chooseType, clickInView, isTouchProject } from './helpers.js';
 import { SUNDAY_FORBIDDEN_TYPES, isRestShift } from '../override-utils.js';
 import { getBaseShift, CONFIG } from '../roster-data.js';
 import { parseISODate } from '../date-format.js';
@@ -60,7 +60,7 @@ test('admin: a week-grid time box formats as typed, moves on, and flags an impos
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
     const row = page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="shift"]:not([disabled])') }).first();
-    await clickInView(row.locator('.type-pill-btn[data-type="shift"]'));
+    await chooseType(row, 'shift');
     const start = row.locator('.day-start');
     const end = row.locator('.day-end');
     await start.fill('');
@@ -126,7 +126,7 @@ test('admin: editing a week-grid time ends as the time meant or as unfinished �
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
     const row = page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="shift"]:not([disabled])') }).first();
-    await clickInView(row.locator('.type-pill-btn[data-type="shift"]'));
+    await chooseType(row, 'shift');
     const start = row.locator('.day-start');
     const end = row.locator('.day-end');
     /** Put 22:30 in the finish box, typed, and leave the caret at its end. */
@@ -1240,6 +1240,23 @@ test('admin: the week label follows the swipe, so the grid and its heading agree
     expect(weekLabelText(await label.textContent()), 'the heading names the week the date is in').toBe('15–21 Nov 2026');
 });
 
+test('admin: a row’s hover finishing under the mouse does not cut the week’s slide short', async ({ page }) => {
+    await page.clock.setFixedTime(ORDINARY_WEEK);
+    await seedSession(page, 'G. Miller');
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    // As the slide starts, a row inside the arriving week ends a transition of its own, as one under a moving mouse does.
+    await page.evaluate(() => document.addEventListener('pointerup', () => setTimeout(() => {
+        const panel = /** @type {HTMLElement} */ ([...document.querySelectorAll('.week-carousel-panel')].pop());
+        const ends = (/** @type {Element} */ el) => { el.dispatchEvent(new TransitionEvent('transitionend', { bubbles: true })); return panel.classList.contains('week-carousel-panel'); };
+        /** @type {any} */ (window).__sliding = [ends(/** @type {Element} */ (panel.querySelector('.day-row'))), ends(panel)];
+    }), { once: true }));
+    await dragWeek(page, 'next');
+    // The panel's own end is the control: it does settle the week.
+    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__sliding)).toEqual([true, false]);
+    await expect(page.locator('#weekGrid .week-panel')).toHaveCount(1);
+});
+
 /** The week label as it reads: its no-break spaces as spaces, and without the invisible joiners that keep the
  *  range on one line (`shortWeekLabel`, admin-week-editor.js). @param {string|null} text */
 const weekLabelText = (text) => String(text).replace(/\u2060/g, '').replace(/\u00a0/g, ' ');
@@ -1601,7 +1618,7 @@ async function shortRestSaved(page, who, by = who) {
     await expect(day).toBeVisible();
     await expect(page.locator('.day-row[data-date="2026-09-16"] .day-start'), 'premise: the saved RDW is drawn').toHaveValue('14:00');
     await day.locator('.day-cb').click();
-    await clickInView(day.locator('.type-pill-btn[data-type="rdw"]'));
+    await chooseType(day, 'rdw');
     await day.locator('.day-start').fill('07:00');
     await day.locator('.day-end').fill('15:00');
     await day.locator('.day-end').blur();   // as the 12-hour test above
@@ -1647,7 +1664,7 @@ test('admin: a time typed short is counted beside Save as it is shown — while 
     const wed = page.locator('.day-row[data-date="2026-09-09"]');
     const line = page.locator('#gridPreview .grid-preview-days li');
     await wed.locator('.day-cb').click();
-    await clickInView(wed.locator('.type-pill-btn[data-type="shift"]'));
+    await chooseType(wed, 'shift');
     const start = wed.locator('.day-start'), end = wed.locator('.day-end');
     await start.fill('');
     await start.pressSequentially('600');

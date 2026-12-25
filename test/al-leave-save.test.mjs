@@ -1009,16 +1009,17 @@ describe('leave over a shift (owner, 29 Nov 2026): the Save writes it, the log n
 
 describe('leave over an absence (owner, 29 Nov 2026): the Save writes it, the log names it, the Undo puts the absence back', () => {
     /** CEA absent on WORK (as Admin's absence card writes one, at the fixed id) and nothing on WORK2; the sheet has
-     *  leave on both, and the admin answers WORK "Yes, leave". Saved and logged as the card does. */
-    async function savedOverAbsence() {
-        seed(CEA, WORK, manualOverrideId(CEA.name, WORK), { type: 'sick', value: 'SICK' });
-        const a = await planFor(CEA, [WORK, WORK2], { clerksLastSaved: LATER_COPY, answers: new Map([[WORK, 'leave']]) });
-        assert.deepEqual(a.writes.map(w => w.kind), ['add-over-absence', 'add'], 'premise');
+     *  leave on both, and the admin answers WORK "Yes, leave". Saved and logged as the card does.
+     *  @param {string[]} [days] the sheet's @param {{ type: string, value: string }} [was] */
+    async function savedOverAbsence(days = [WORK, WORK2], was = { type: 'sick', value: 'SICK' }) {
+        seed(CEA, WORK, manualOverrideId(CEA.name, WORK), was);
+        const a = await planFor(CEA, days, { clerksLastSaved: LATER_COPY, answers: new Map([[WORK, 'leave']]) });
+        assert.deepEqual(a.writes.map(w => w.kind), [was.type === 'sick' ? 'add-over-absence' : 'add-over-shift', 'add'].slice(0, days.length), 'premise');
         const id = newUploadLogId();
         const out = await saveLeavePlans([a], { uploadId: id });
         assert.deepEqual([out.stopped, [...out.refused]], [null, []]);
         const reread = await readMemberRecords([CEA.name]);
-        const lists = logLists({ after: [compareWith(CEA, [WORK, WORK2], reread.get(CEA.name) ?? [])], plans: [a], recordsByName: reread,
+        const lists = logLists({ after: [compareWith(CEA, days, reread.get(CEA.name) ?? [])], plans: [a], recordsByName: reread,
             savedBy: ADMIN, uploadId: id });
         await writeUploadLog(id, /** @type {any} */ (logFields({ file: FILE, ...lists, savedBy: ADMIN, appVersion: '27.54' })));
         const [log] = await readUploadLogs(YEAR);
@@ -1044,6 +1045,15 @@ describe('leave over an absence (owner, 29 Nov 2026): the Save writes it, the lo
         assert.equal(atFixed(CEA, WORK2), undefined);
         assert.deepEqual(server.get(`alUploads/${id}`).undone, [dayKey(CEA.name, WORK), dayKey(CEA.name, WORK2)].sort(),
             'both are taken back from the Save: undone stays within added');
+    });
+
+    test('a Save of that one day alone is marked undone by putting it back, as an absence or as a shift', async () => {
+        for (const was of [undefined, { type: 'shift', value: '06:20-14:20' }]) {
+            server.clear();
+            const { log } = await savedOverAbsence([WORK], was);
+            const res = await undoUpload(log, { recordsByName: await readMemberRecords([CEA.name]), undoneBy: ADMIN });
+            assert.deepEqual([atFixed(CEA, WORK).type, res.logged], [was?.type ?? 'sick', 'written']);
+        }
     });
 
     test('a change landing just before the rewrite is refused and kept, and the rest of that person’s days still go', async () => {

@@ -1254,7 +1254,7 @@ test('every page with a busy check holds an update while a write is unconfirmed'
 
 // Settings' own hold — a password save, at each of its two stages, keeps an update and a notification tap
 // waiting and makes signing out ask — is a BEHAVIOUR test now (e2e/settings.spec.js → "settings: while a
-// password save is on its way…"), not a read of `const _busy = …` (settings review, Nov 2026): that regex
+// password CHANGE is on its way"), not a read of `const _busy = …` (settings review, Nov 2026): that regex
 // passed on a page whose busy check was right and whose password write was never counted at all.
 
 // Operations' own holds — an update waits for the Annual Leave sheet card (`alSheetBusy`), a notification tap only for

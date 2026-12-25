@@ -9,7 +9,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { MONEY_BOXES, MONEY_UNREADABLE, MONEY_LEFT_ATTR, paintMoneyWarning } from '../paycalc-inputs.js';
+import { MONEY_BOXES, MONEY_UNREADABLE, MONEY_NO_MINUS, MONEY_LEFT_ATTR, paintMoneyWarning } from '../paycalc-inputs.js';
 
 const HTML = readFileSync(new URL('../paycalc.html', import.meta.url), 'utf8');
 
@@ -97,11 +97,12 @@ describe('paintMoneyWarning', () => {
         assert.equal(f.input.getAttribute('aria-invalid'), null);
     });
     test('a box LEFT holding a shape on its way to a figure says so; typed in again, it does not (review of v30.19)', () => {
-        for (const v of ['.', '-', '1,234,5']) {
+        for (const [v, words] of [['.', MONEY_UNREADABLE], ['-', MONEY_UNREADABLE], ['1,234,5', MONEY_UNREADABLE], ['−151.86', MONEY_NO_MINUS]]) {
             const f = field(v);
             f.input.setAttribute(MONEY_LEFT_ATTR, '1');
             paintMoneyWarning('ytdPay');
             assert.equal(f.warn()?.classList.contains('show'), true, v);
+            assert.equal(f.warn().textContent, words, v);
             f.input.removeAttribute(MONEY_LEFT_ATTR);
             paintMoneyWarning('ytdPay');
             assert.equal(f.warn().classList.contains('show'), false, `${v} while typed`);

@@ -996,6 +996,8 @@ describe('the grade at the time decides a year\'s allowance', () => {
         assert.equal(getALEntitlement(fromNewYear, 2027, []), 34, 'a CES from 1 January 2027');
         const fromNewYearsEve = mk('CES', [{ role: 'CEA', until: until(2026, 12, 30) }]);
         assert.equal(getALEntitlement(fromNewYearsEve, 2026, []), 34, 'a CES on 31 December 2026 itself');
+        const oneDay = mk('Management', [{ role: 'CES', until: until(2026, 1, 1) }]);
+        assert.deepEqual([getALEntitlement(oneDay, 2026, []), getALEntitlement(oneDay, 2027, [])], [34, null], 'and a post held on 1 January alone was held in the year');
     });
 
     test('without a roleHistory the grade is `role`, for every year — nothing changes for anyone else', () => {

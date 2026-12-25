@@ -62,7 +62,7 @@ describe('every notice', () => {
     });
     test('files words that stay true for 180 days', () => {
         for (const n of [...SHOWN.map(x => x.record), ...REVISED_RECORDS]) {
-            assert.doesNotMatch(`${n.title} ${n.body}`, /\btoday\b(?!’s| —)|\bsoon\b|\btomorrow\b|\bthis (week|month)\b|\banniversary\b|\byears? ago\b|\bstarts on\b/i, n.id);
+            assert.doesNotMatch(`${n.title} ${n.body}`, /\btoday\b(?!’s| —)|\bsoon\b|\btomorrow\b|\bthis (week|month)\b|\banniversary\b|\byears? ago\b|\bstarts on\b|\blast (january|month|year)\b/i, n.id);
             assert.ok(n.body.length > 40, n.id);
         }
     });
@@ -248,7 +248,9 @@ describe('the install notice, on every browser', () => {
     });
     test('through the old address: that first, and saving the figures left there BEFORE the old app is deleted', () => {
         const left = say({ how: 'ios', pay: true, old: { pay: true } });
-        assert.match(left, /You came in through the old address, which only shows “We’ve moved” now\..*haven’t moved\. Before you delete the old app, open it and tap Save my pay figures\./);
+        assert.match(left, /You came in through the old address, which only shows “We’ve moved” now\..*Are your Pay Calculator figures still at the old address\? Open it and tap Save my pay figures before you delete the old app\./);
+        // Somebody who restored them and comes in that way again, by habit, was told they had not moved.
+        assert.doesNotMatch(left, /haven’t moved/, 'the page cannot know that');
         assert.doesNotMatch(left, /copy them first/, 'the figures are told of once');
         for (const m of [{ how: 'ios', pay: true, old: { pay: false } }, { how: 'ios', pay: false, old: { pay: true } }]) assert.doesNotMatch(say(m), /Save my pay figures/);
     });

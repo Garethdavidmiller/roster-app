@@ -66,7 +66,7 @@ test('the check can see: a function that has gone, a file that never asks, a tes
     assert.ok(good);
     assert.deepEqual(faults(good), []);
     assert.deepEqual(faults({ ...good, names: ['resolveTheDay'], asked: [], }), ['christmas-leave.js does not define resolveTheDay']);
-    assert.deepEqual(faults({ ...good, asked: ['ls.js'] }), ['ls.js asks none of resolveDayShift']);
+    assert.deepEqual(faults({ ...good, asked: ['ls.js'] }), ['ls.js asks none of dayShown, resolveDayShift']);
     assert.deepEqual(faults({ ...good, tests: ['remove-after'] }), ['no test named touches it']);
     assert.deepEqual(faults({ ...good, why: '`NO_SUCH.md`' }), ['no such document: `NO_SUCH.md`']);
 });

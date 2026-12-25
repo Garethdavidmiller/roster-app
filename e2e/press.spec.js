@@ -83,6 +83,7 @@ const PAGES = [
     ['a guide', 4, async page => { await page.goto('/staff-guide.html'); await expect(page.locator('.chip').first()).toBeVisible(); }],
 ];
 for (const [name, least, open] of PAGES) test(`${name}: every control answers while it is held`, async ({ page }) => {
+    test.slow();   // every control on the page, one at a time: 31 s for Pay in Safari on CI (25 Dec 2026)
     await page.emulateMedia({ reducedMotion: 'reduce' });   // no press may lean on movement alone (--press-scale is 1 here)
     await open(page);
     // Settled first: a page still arriving hides controls under its fade and moves the menu under a held press (iPhone, CI, 22 Dec 2026).

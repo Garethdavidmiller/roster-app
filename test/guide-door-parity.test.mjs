@@ -54,6 +54,11 @@ for (const g of guides) {
         assert.ok(decode(paper[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')).includes(g.label), `${file}: the paper banner names the guide`);
         assert.doesNotMatch(paper[1], /\sid=/, `${file}: the paper banner repeats no id`);
     });
+
+    // The guides' reset takes a list's indent away, so a bare one hangs its numbers off the page's left edge.
+    test(`${file}: every list wears one of the guides' own recipes`, () => {
+        assert.deepEqual(html.match(/<[ou]l(?![^>]*\sclass=")[^>]*>/g) ?? [], [], 'give it class="steps", or the list class its neighbours wear');
+    });
 }
 
 // A SMOOTH SLIDE OF THE CHIP BAR CANCELS THE PAGE'S OWN JUMP (24 Dec 2026): in Chromium, a link to a section left the reader

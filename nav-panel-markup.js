@@ -1,7 +1,7 @@
 // @ts-check
 /**
- * nav-panel-markup.js — The drawer's HTML: the overlay, the panel (its head, the pills, Latest, Reference and
- * the footer) and its two lightboxes, built once per `initNavPanel` and appended to document.body.
+ * nav-panel-markup.js — The drawer's HTML: the overlay, the panel (its head, the pills, Travel, Latest,
+ * Reference and the footer) and its two lightboxes, built once per `initNavPanel` and appended to document.body.
  *
  * WHAT it draws is DATA (nav-destinations.js, filtered by `visiblePills`), and the drawer's SHAPE (four zones, one pill
  * per row, Reference expanded, `aria-expanded` the fold's only state) is argued in nav-panel.js's header.

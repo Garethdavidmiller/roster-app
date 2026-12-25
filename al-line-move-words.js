@@ -18,7 +18,6 @@ const days = (/** @type {number} */ n) => count(n, 'day', 'days');
 const dateOf = key => key.split('|')[1] ?? '';
 
 export const MOVE_WORDS = Object.freeze({
-    check: 'Check booked leave',
     again: 'Check again',
     checking: 'Checking everybody’s booked leave…',
     saving: 'Saving…',

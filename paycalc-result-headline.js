@@ -26,7 +26,7 @@
 
 import { fmt, fdShort, lumpsIncluded } from './paycalc-format.js';
 import { setStatus, speakAfterMount } from './status-text.js';
-import { parseSmartFloatOrNull } from './number-utils.js';
+import { parseAmountOrNull } from './number-utils.js';
 import { buildActualCheck, buildActualComparison } from './paycalc-breakdown.js';
 import { checkEvidence } from './paycalc-check-evidence.js';
 import { openCard } from './card-collapse.js';
@@ -187,7 +187,7 @@ export function renderActualCheck({ inHand, net, taxCode, recognised, deducted, 
    *  @param {string} id */
   const typed = id => {
     const el = /** @type {HTMLInputElement|null} */ (document.getElementById(id));
-    return el ? parseSmartFloatOrNull(el.value) : null;
+    return el ? parseAmountOrNull(el.value) : null;
   };
   const actual = inHand ? Math.max(0, typed('actualNetInput') || 0) : 0;
   const { pensionProven } = checkEvidence({ typedPension: typed('actualPensionInput'), estimatedPension: deducted });

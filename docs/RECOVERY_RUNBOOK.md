@@ -225,8 +225,8 @@ spare is deleted, because it is a second copy of everybody's data. If a screen l
 
 ### C. A Link Design was lost or corrupted
 
-The designs are files in the `Linksdesigner` repository, so git is the way back. What had been saved in the
-app's old page was removed on the owner's word (24 Dec 2026).
+The designs are files in the `Linksdesigner` repository, so git is the way back. What was saved in the app's
+old page can no longer be read by the app, and stays in Firestore until the owner deletes it (ROADMAP.md).
 
 ### D. A Circular / Newsletter / Huddle won't open or has the wrong metadata
 
@@ -334,7 +334,7 @@ The mirror opens the app on no device, so it is no failover. The letters after i
 
 ### J. Restoring a lost admin claim
 
-**Symptom:** Operations → Staff Login Accounts says *"Your account is missing the admin claim"*, or
+**Symptom:** Operations → Staff Login Accounts says *"Your sign-in on this device doesn’t have admin access"* after a fresh sign-in, or
 every admin action answers 403 "admin claim required". The admin can still sign in; the account
 has lost `admin: true`, which only `setupRosterAuth` stamps — and that endpoint itself needs it.
 

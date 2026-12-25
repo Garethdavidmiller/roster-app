@@ -8,13 +8,13 @@
  * the year so far and the January notice can read it, and every WRITE stays where the unread holds are.
  */
 
-import { HPP_FRACTION, RATE_125, RATE_150, RATE_300, capHours } from './paycalc-calc.js';
+import { HPP_FRACTION, RATE_125, RATE_150, RATE_300, capHours, countedHours } from './paycalc-calc.js';
 import { CONFIG, getPeriods, hasBankHoliday, hasBoxingDay } from './paycalc-periods.js';
 import { getLoggedMember, settledRateFor, getEffectiveContr, getProRateFactor, joinerDefaultPension, isPensionOptedOut, isPeriodPriced } from './paycalc-settings.js';
 import { lsGetChecked } from './ls.js';
 import { readSavedPeriod, hppEstKey, hppActualKey, hppIncKey, hppModeKey, readPayslipActuals, isActualsDev } from './paycalc-migrations.js';
 import { formatISO } from './date-format.js';
-import { parseSmartFloatOrNull } from './number-utils.js';
+import { parseSmartFloatOrNull, parseAmountOrNull } from './number-utils.js';
 import { hppTaxYearForPayslip, periodsInTaxYear } from './paycalc-hpp-schedule.js';
 
 // From paycalc-format.js, never re-exported here: the fill-year module needs it without this import chain.
@@ -50,36 +50,25 @@ export function readPayslipHpp(p) {
 }
 
 /**
- * Decode a saved period's hour fields into decimal totals. BH and Boxing fields count only in periods with those days:
- * storage can restore a hidden row's value.
- * @param {Period} p - Period object.
- * @param {Record<string, any>} d - Saved period data from localStorage.
+ * A saved payslip's hours for one row, by its two field ids. AS A NUMBER: a backup made elsewhere can hold "5", and
+ * `"5" + 0.5` is "50.5"; text that is not a figure is 0. @param {Record<string, any>} d the saved payslip
+ * @returns {(hId: string, mId: string) => number}
  */
-export function _decodeHours(p, d) {
-  // AS A NUMBER: a backup made elsewhere can hold "5", and `"5" + 0.5` is "50.5". Text that is not a figure is 0.
-  const n = (/** @type {unknown} */ v) => Number(v) || 0;
-  return {
-    satHrs:  n(d.satH)  + n(d.satM)  / 60,
-    bhHrs:   hasBankHoliday(p) ? (n(d.bhH)   + n(d.bhM)   / 60) : 0,
-    bhOtHrs: hasBankHoliday(p) ? (n(d.bhOtH) + n(d.bhOtM) / 60) : 0,
-    otHrs:   n(d.otH)   + n(d.otM)   / 60,
-    rdwHrs:  n(d.rdwH)  + n(d.rdwM)  / 60,
-    sunHrs:  n(d.sunH)  + n(d.sunM)  / 60,
-    boxHrs:  hasBoxingDay(p)  ? (n(d.boxH)  + n(d.boxM)  / 60) : 0,
-  };
-}
+export const savedRowHours = d => (hId, mId) => (Number(d[hId]) || 0) + (Number(d[mId]) || 0) / 60;
+
+/** A saved payslip's hours, only those it counts (`countedHours`). @param {Period} p @param {Record<string, any>} d */
+export const _decodeHours = (p, d) => countedHours(p, savedRowHours(d), { hasBankHoliday, hasBoxingDay });
 
 /**
  * The pension a SAVED payslip is priced with, the one rule for every reader, matching calculate(): nothing inside an
- * opt-out spell; the payslip's own figure when it reads as one, floored at £0 because a negative would add untaxed
- * headroom; otherwise the period default, scaled for a joining period.
+ * opt-out spell; the payslip's own figure when it reads as an amount; otherwise the period default, scaled for a joining
+ * period.
  * @param {Period|null|undefined} p @param {Record<string, any>|null} d - the saved payslip, or null @param {number} factor - getProRateFactor(p)
  * @returns {number}
  */
 export function savedPeriodPension(p, d, factor) {
   if (isPensionOptedOut(p)) return 0;
-  const own = d && d.pension != null ? parseSmartFloatOrNull(String(d.pension)) : null;
-  return own != null ? Math.max(0, own) : joinerDefaultPension(p, factor);
+  return (d && d.pension != null ? parseAmountOrNull(String(d.pension)) : null) ?? joinerDefaultPension(p, factor);
 }
 
 /**
@@ -203,10 +192,9 @@ export function estimateToStore(hpp) {
 
 /**
  * What a confirmed premium, as typed, is STORED as: a clean 2dp figure, never the text verbatim ("1,200" reads back
- * through parseFloat as 1). Null for blank or not a figure; a typed 0 IS a confirmed figure; a negative floors to 0.
+ * through parseFloat as 1). Null for blank or not a figure; a typed 0 IS a confirmed figure.
  * @param {string} raw @returns {string|null}
  */
 export function priorHppToStore(raw) {
-  const v = parseSmartFloatOrNull(raw);
-  return v == null ? null : Math.max(0, v).toFixed(2);
+  return parseAmountOrNull(raw)?.toFixed(2) ?? null;
 }
