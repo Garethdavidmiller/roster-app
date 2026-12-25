@@ -1462,7 +1462,7 @@ test('every focusable field wears the field ring when focused @a11y', async ({ p
                 await Promise.all(el.getAnimations().map(a => a.finished.catch(() => {})));
                 // A picker in a labelled ROW (the Links Selector's) has the row wear the ring, as an outline
                 // (links-selector.css → `.sp-choice > .control-group--stacked:has(.fieldpick:focus-visible)`).
-                // A picker drawn as a HEADING — Pay's payslip between its arrows (paycalc-satin.css →
+                // A picker drawn as a HEADING — Pay's payslip between its arrows (paycalc.css →
                 // `#periodSelectTrigger:focus-visible`) — wears the outline on itself. Settings' work email,
                 // side by side, is ONE field with its "@chilternrailways.co.uk" (settings.css → "THE JOINED
                 // FIELD IS FOCUSED AS ONE"), so the row wears the outline, and the ring beside it. Side by

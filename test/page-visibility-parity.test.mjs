@@ -117,7 +117,8 @@ function setsDisplay(css, selector) {
         for (const part of m[1].split(',')) {
             // Ignore an at-rule preamble (`@media …`) that the split can leave attached.
             const head = part.trim().replace(/^@[^{]*$/, '');
-            if (head && subject.test(head)) return true;
+            // One that excuses itself from a hidden element needs no companion.
+            if (head && subject.test(head) && !/:not\(\[hidden\]\)[^\s>+~]*$/.test(head)) return true;
         }
     }
     return false;
@@ -137,6 +138,9 @@ test('the page and selector lists are not empty — guard the guard', () => {
     assert.ok(APP_PAGES.length >= 6);
     const anyHidden = APP_PAGES.some(p => hiddenSelectors(read(`./${p}`)).size > 0);
     assert.ok(anyHidden, 'no markup-hidden elements found at all — the extractor has stopped working');
+    assert.ok(setsDisplay('body .x.y { display: flex; }', '.x'));
+    assert.ok(!setsDisplay('body .x:not([hidden]) { display: flex; }', '.x'), 'a rule that excuses itself from a hidden element');
+    assert.ok(setsDisplay('.a:not([hidden]) .x { display: flex; }', '.x'), '…itself, not its parent');
 });
 
 /**

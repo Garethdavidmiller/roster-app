@@ -289,7 +289,6 @@
             transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
             --ddb: var(--primary-blue);
             --ddb-hover: var(--primary-blue-dark);
-            --t: var(--blue-sky);
             justify-content: flex-start;
             gap: 10px;
             padding: 0 12px 0 6px;
@@ -299,6 +298,10 @@
             border-radius: var(--radius-button);
             min-height: 44px;
         }
+        .day-detail-pay-btn { --t: var(--green); }
+        .day-detail-leave-btn { --t: var(--al); }
+        .day-detail-absence-btn { --t: var(--absence); }
+        .day-detail-team-btn { --t: var(--blue-sky); }
         /* `display: inline-flex` out-specifies the `hidden` attribute — the page-visibility-parity
            trap, and on a BUTTON it is worse than a stray row: an action for a day that has none. */
         .day-detail-pay-btn[hidden],
@@ -480,11 +483,16 @@
 .notice-lb-content--newyear   { --season-ground: var(--newyear-ground);   --season-lift: var(--newyear-ground-lift);   --season-metal: var(--newyear-champagne); }
 .notice-lb-content--valentine { --season-ground: var(--valentine-ground); --season-lift: var(--valentine-ground-lift); --season-metal: var(--valentine-rose-gold); }
 .notice-lb-content--season {
+    --lb-close-color: var(--lb-close-navy);
+    --lb-close-hover: var(--lb-close-navy-hover);
     --lb-close-disc: var(--season-ground);
     background-color: var(--season-ground);
     background-image: linear-gradient(180deg, var(--season-lift), var(--season-ground) 60%);
-    border-color: color-mix(in oklch, var(--season-metal) 35%, transparent);
+    border: 1px solid color-mix(in oklch, var(--season-metal) 35%, transparent);
+    box-shadow: var(--shadow-3);
 }
+/* Gold focus on the dark ground, where every other control's navy ring vanishes. */
+.notice-lb-content--season :is(.lb-close, .btn-action, .notice-main a):focus-visible { outline: var(--focus-outline-gold); }
 .notice-lb-content--season::before {   /* the inset frame: drawn over the sheet, never in the way of a tap */
     content: '';
     position: absolute;

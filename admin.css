@@ -120,8 +120,6 @@
         body .bulk-type-group .type-pill-btn { min-width: 48px; }
     }
     #overridesToggleHeader .card-year-chip::after { content: ' saved'; }
-    /* A count is a plain fact: leave's teal, the chip's own colour, is the leave card's. */
-    #overridesToggleHeader .card-year-chip:not(:empty) { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); }
     .sp-sub #thisWeekBtn .week-today-word { line-height: 1.3; }
     .btn-bulk-select { position: relative; }
     .week-nav-label::before { content: ''; position: absolute; inset: -15px -4px -1px; }
@@ -213,6 +211,7 @@
     .sick-preview.ready { background: color-mix(in oklab, var(--absence) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--absence) 34%, white); color: var(--text-dark); }
     .al-preview.error { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
     .al-banner-warning-msg:not([hidden]) { padding: 1px 9px; border-radius: var(--radius-pill); background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); font-size: var(--type-small); font-weight: 600; display: table; margin: 8px auto 0; }
+    body .card-year-chip.al-left-chip { color: var(--al-text); background: color-mix(in oklab, var(--al) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 40%, white); }
     .sp-hintline > .al-left-chip.balance-low { color: var(--orange-text); background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
     .sp-hintline > .al-left-chip.balance-none { color: var(--error-text); background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); }
     .list-feedback.success:not(:empty), .list-feedback:not(:empty) { margin: 10px 16px 14px; }

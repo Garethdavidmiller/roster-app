@@ -356,7 +356,7 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
 /* The drawer's TWO-LINE ROW — a title with a quiet second line under it — declared once for both
    consumers: the static guide list (what that guide answers) and a search result (which guide the hit
    came from). A second copy of the recipe is how the two would drift. */
-.nav-panel-link--stacked, .nav-gs-result { align-items: flex-start; }
+.nav-panel-link--stacked { align-items: flex-start; }
 .nav-link-text  { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .nav-link-title { color: var(--nav-text); overflow-wrap: anywhere; }
 .nav-link-sub   { color: var(--nav-text-faint); font-size: var(--type-small); text-wrap: var(--wrap-prose); }
@@ -603,17 +603,6 @@ button.nav-panel-link--notices {
     .nav-panel-signout:hover { opacity: 0.75; }
 }
 .nav-panel-signout:active { opacity: 0.5; }
-
-/* Keyboard focus rings for the whole drawer: the offset only. The ring is the Satin block's (shared-cards.css). */
-.nav-panel-pill:focus-visible,
-.nav-panel-link:focus-visible,
-.nav-panel-brand:focus-visible,
-.nav-panel-close:focus-visible,
-.nav-panel-bell:focus-visible,
-.nav-panel-signout:focus-visible,
-.nav-panel-guides-toggle:focus-visible {
-    outline-offset: 2px;
-}
 
 /* 44px TARGETS UNDER A FINGER (owner, Nov 2026); a mouse keeps the drawer as it was, and this block comes AFTER
    every base rule it overrides. The Reference toggle grows by padding taken back as negative margin, reaching UP

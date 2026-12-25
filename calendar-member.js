@@ -33,10 +33,7 @@ let _selectedIndexFallback = null;
 // (`rebaseSelectionOnSignIn`) ends it; a key written meanwhile is the next load's.
 let _firstRunHeld = false;
 
-/**
- * Consume and clear the stale member name, if any.
- * @returns {string|null}
- */
+/** Consume and clear the stale member name, if any. @returns {string|null} */
 export function takeStaleMemberName() {
     const stale = _staleMemberName;
     _staleMemberName = null;
@@ -124,10 +121,7 @@ export function getSelectedMemberIndex() {
     return _defaultSelection();
 }
 
-/**
- * The default member, held as this page's selection unless this is a first run.
- * @returns {number}
- */
+/** The default member, held as this page's selection unless this is a first run. @returns {number} */
 function _defaultSelection() {
     const idx = getDefaultMemberIndex();
     if (!isFirstRun()) _selectedIndexFallback = idx;

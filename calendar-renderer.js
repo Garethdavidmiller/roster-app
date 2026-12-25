@@ -39,8 +39,7 @@ function changeProvenance(source, changedBy) {
  * WHAT IS TRUE OF THIS DATE: the day markers as icon + name, in the cell's OWN icons (`index.css`), because the
  * panel is where a member asks "what is that star?". ORDER: what the day IS, then Today, then what it PAYS. Boxing
  * Day is deliberately absent, as in the cell (26 December reads as an overtime opportunity).
- * @param {{isToday?:boolean, isBH?:boolean, isXmas?:boolean, isEaster?:boolean, isPay?:boolean, isCutoff?:boolean}}
- *   f
+ * @param {{isToday?:boolean, isBH?:boolean, isXmas?:boolean, isEaster?:boolean, isPay?:boolean, isCutoff?:boolean}} f
  * @returns {{icon:string, label:string}[]}
  */
 export function dayMarkers(f) {
@@ -212,11 +211,9 @@ export function cellFace({ shift, rdwTime = '', markers }) {
     } else {
         words = [['sf-word', word]];
     }
-    // THE CORNER SAYS ONE THING (owner decision: the star and the shift's emoji were "fighting for the same
-    // position", and Christmas Day's tree was drawn twice). What the day IS or PAYS (⭐ 🐣 💷 ✂️) when it is
-    // something you would otherwise miss, else the shift's emoji. Christmas Day's mark is the tree, drawn by
-    // index.css or index-loading.css and standing for its bank holiday too, so it is not repeated here. The day
-    // sheet still lists every marker.
+    // THE CORNER SAYS ONE THING (owner decision): what the day IS or PAYS (⭐ 🐣 💷 ✂️) when it is something you would
+    // otherwise miss, else the shift's emoji. Christmas Day's mark is the stylesheets' tree, which stands for its bank
+    // holiday too, so it is not repeated here. The day sheet still lists every marker.
     const christmas = markers.some(m => m.label === 'Christmas Day');
     const corner = markers.filter(m => m.label !== 'Today' && m.label !== 'Christmas Day' && !(christmas && m.label === 'Bank holiday'))
         .map(m => m.icon ?? '').join('');
@@ -226,7 +223,6 @@ export function cellFace({ shift, rdwTime = '', markers }) {
 /**
  * Draw a cell's face (`cellFace`) into the cell `createDayCell` has just filled. A filler day, and a Links Selector
  * day before its proposal starts, have no face.
- *
  * THE WORDS ARE DRAWN, NOT WRITTEN: each is its span's `data-t`, painted by CSS (`.sf-body [data-t]::before`).
  * Written as text, start and end on lines of their own read "Late 14:0022:30", which is not in the cell's name, so
  * a voice command naming what it sees could miss the day (WCAG 2.5.3).
@@ -270,16 +266,12 @@ export function getSwipeDirection(/** @type {number} */ startX, /** @type {numbe
 }
 
 /**
- * The panel drawn INSTEAD of the month when its overrides are not known yet (CALENDAR_DATA.md 1).
- *
- * Deliberately not the dimmed grid: legible times read as "here is your roster", and a cell that might be wrong
- * must not be on screen at all. The copy names what is missing, because a rest day drawn without its overrides
- * looks exactly like a rest day.
- *
- * THE MONTH'S SHAPE, EMPTY (owner decision): under the message card sits a ghost of the month, its weekday row and
- * one empty tile a day, with NO times, words or numbers in it (index-loading.css, `.cp-ghost` and `.cp-card`). It
- * keeps the page's height, so nothing jumps when the month arrives. It is `aria-hidden`: a screen reader hears the
- * message alone.
+ * The panel drawn INSTEAD of the month when its overrides are not known yet (CALENDAR_DATA.md 1). Not the dimmed grid:
+ * legible times read as "here is your roster", and a cell that might be wrong must not be on screen at all. The copy
+ * names what is missing, because a rest day drawn without its overrides looks exactly like a rest day.
+ * THE MONTH'S SHAPE, EMPTY (owner decision): under the message card, a ghost of the month (`buildGhostMonth`) keeps the
+ * page's height, so nothing jumps when the month arrives. NO times, words or numbers in it, and `aria-hidden`: a screen
+ * reader hears the message alone.
  * @param {'loading'|'unavailable'} display
  * @param {() => void} [onRetry] omit to draw no button (see buildCalendarContainer's opts)
  * @param {number} [month] 0–11, for the ghost's shape @param {number} [year]
@@ -343,7 +335,6 @@ export const RENDER_FAILED_WORDS = Object.freeze({
 
 /**
  * The panel drawn when a month's render THROWS.
- *
  * ITS HEADING IS KEPT FOR THE CONTROLS: the real ‹ › and the name picker live in the month on screen
  * (calendar-month-head.js puts them there). Without one the reader could neither move the month nor pick another
  * name, and an installed iPhone app cannot reload. It reads nothing of the roster.
@@ -656,11 +647,9 @@ export function buildCalendarContainer(month, year, opts = {}) {
         const cell = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.calendar-day'));
         // A filler cell carries no data-detail-*, so it would open a BLANK panel.
         if (!cell || cell.classList.contains('other-month')) return;
-        // ONE RULE, EVERY POINTER: clicking a day opens the day panel (owner: "I want the day detail lightboxes
-        // like mobile on desktop"). There must be no pointer branch here. It REPLACED one: a mouse click on a
-        // pay-marked cell jumped to the calculator (now the panel's "Pay estimate" button) and on any other cell did
-        // nothing. THE KEYBOARD IS DELIBERATELY DIFFERENT: Enter on a focused pay cell jumps, and opens this panel when
-        // the jump is refused (calendar-keyboard.js).
+        // ONE RULE, EVERY POINTER: a click opens the day panel, a pay-marked day's too (owner: "I want the day detail
+        // lightboxes like mobile on desktop"), so there must be no pointer branch here. THE KEYBOARD IS DELIBERATELY
+        // DIFFERENT: Enter on a focused pay cell jumps, and opens this panel when the jump is refused (calendar-keyboard.js).
         onDayDetail?.(cell);
     });
 

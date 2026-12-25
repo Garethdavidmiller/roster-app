@@ -19,10 +19,7 @@ import { createLightbox } from './overlay.js';
 
 let _wired = false;
 
-/**
- * Wire every notice photo on this page to the one viewer. Safe with no viewer, and safe twice.
- * @returns {void}
- */
+/** Wire every notice photo on this page to the one viewer. Safe with no viewer, and safe twice. @returns {void} */
 export function initNoticePhotoViewer() {
     if (_wired) return;
     const overlay = document.getElementById('photoViewerLb');

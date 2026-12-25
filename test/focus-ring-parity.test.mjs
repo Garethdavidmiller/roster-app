@@ -175,7 +175,7 @@ test('the scan finds the focus rules, every exemption is in use, and each remova
         rules += r.rules;
         r.exemptUsed.forEach(s => used.add(s));
     }
-    assert.ok(rules >= 100, `only ${rules} :focus rules found across ${APP_CSS.length} stylesheets — the scan is wrong`);
+    assert.ok(rules >= 90, `only ${rules} :focus rules found across ${APP_CSS.length} stylesheets — the scan is wrong`);
     assert.deepEqual(NO_INDICATOR_EXEMPT.filter(s => !used.has(s)), [],
         'an exemption that names no rule any more would excuse the next rule written with that selector — drop it');
 
@@ -198,23 +198,15 @@ test('the scan finds the focus rules, every exemption is in use, and each remova
 
 // ── 3. A control on a NAVY surface never wears the navy ring (desktop audit, Nov 2026) ─────────────
 // The fallback ring is `--focus-outline` — navy — so a control on navy with no rule of its own is a
-// Tab stop with no visible indicator (1:1). These are the shared code's controls on the navy header
-// and the opaque navy sheet. (The Pay Calculator's guide link and its help sheet's ✕ were here too: the ✕
-// left in Nov 2026, when the ? panels became the shared WHITE Tips sheet, and the guide link on 16 Dec 2026,
-// when the drawing audit found Satin had moved it onto the page's light sheet, where gold measured 1.51:1 —
-// both rightly wear the navy ring now, e2e/paycalc-layout.spec.js → "a Tab stop wears the ring drawn for the
-// surface it is on".) Each must name a ring drawn for
-// a dark surface. A static floor beside the e2e (satin-pages.spec.js → "every focus ring stands out from its
-// surface"), which reads the computed ring: this one names the rule, that one proves the cascade lets
-// it win.
+// Tab stop with no visible indicator (1:1). Each control the shared code draws on a dark ground must name
+// a ring drawn for one. A static floor beside the e2e (satin-pages.spec.js → "every focus ring stands out
+// from its surface"), which reads the computed ring: this one names the rule, that one proves it wins.
 test('the controls on a navy surface name a ring drawn for one', () => {
     /** @type {Record<string, string[]>} each stylesheet → the focus selectors on navy that it owns */
     const ON_NAVY = {
         'shared-header.css': ['.app-icon:focus-visible'],
-        'shared-overlays.css': ['#iconLightboxClose:focus-visible', '.notice-lb-content .lb-close:focus-visible',
-            '#navNoticesClose:focus-visible', '#navComingSoonClose:focus-visible', '.lightbox-bug-link:focus-visible',
-            '.lightbox-print-btn:focus-visible', '.notice-cta:focus-visible',
-            '.notice-lb-content .btn-action:focus-visible', '#navNoticesList:focus-visible'],
+        // The occasion cards, the only pop-ups still on a dark ground.
+        'index-panels.css': ['.notice-lb-content--season :is(.lb-close, .btn-action, .notice-main a):focus-visible'],
     };
     const wrong = [];
     for (const [file, selectors] of Object.entries(ON_NAVY)) {
@@ -241,7 +233,6 @@ test('the controls on a navy surface name a ring drawn for one', () => {
 /** @type {Record<string, string>} selector → why it is not a Tab stop */
 const BASE_OUTLINE_DECORATIONS = {
     '.calendar-day.dd-open-day': 'the day the day panel is about (index-loading.css): no Tab reaches the month behind it, and its ring IS `.calendar-day:focus-visible`\'s',
-    'body[data-app-page="paycalc"] #periodSelectTrigger': 'the payslip\'s picker IS a Tab stop: its ring is `body #periodSelectTrigger:focus-visible`, beside it (paycalc-satin.css); this rule takes the resting outline off',
     'body:has(> #dayDetailLightbox.lb-sheet.open) .calendar-day.dd-open-day': 'the day a phone sheet is about, under the open modal (29 Nov 2026): no Tab reaches it while the sheet is up, and its ring IS `.calendar-day:focus-visible`\'s',
     'body.card-page .type-pill-btn:disabled': 'the new design (admin.css, Satin\'s part): a type Admin cannot record here, its dashed edge a decoration — a disabled button is never a Tab stop',
     '.ddc-badge': 'Satin\'s day sheet (index-loading.css): its shift pill, a <span> as above, its outline taken off (outline: 0)',

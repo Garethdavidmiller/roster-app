@@ -242,10 +242,8 @@
     #loginCard:has(.login-lead) #loginSubmit:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
 }
 /* The refusal card's way out has a class of its own: sharing `.login-back` put two on Admin. */
+.login-back { font-size: var(--type-label); color: var(--text-light); text-decoration: none; }
 .login-back, .role-card-back {
-    font-size: var(--type-label);
-    color: var(--text-light);
-    text-decoration: none;
     display: inline-block;
     transition: color var(--dur-fast) var(--ease-standard);
 }

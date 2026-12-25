@@ -195,10 +195,7 @@ export function renderFigures(p, columns) {
     return `<table class="nl-fig"><caption class="visually-hidden">${esc(ifYou(p.who))}: today and the new link</caption>${head}<tbody>${body}</tbody></table>${figuresKey(p)}`;
 }
 
-/**
- * The key beneath a table that says "up to" (TEACH IN PLACE: in a folded card it goes unread).
- * @param {Persona} p
- */
+/** The key beneath a table that says "up to" (TEACH IN PLACE: in a folded card it goes unread). @param {Persona} p */
 export const figuresKey = (p) => p.rows.some(r => r.cells.some(c => /up to/.test(c.text)))
     ? '<p class="nl-fig-key">“Up to” is when a cover week falls in the worst place.</p>' : '';
 

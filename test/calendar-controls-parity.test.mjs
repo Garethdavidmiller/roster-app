@@ -100,8 +100,8 @@ test('3. the member select carries no max-width under its group (the cyclic-perc
 // A grid since Satin, so nothing wraps out of it: the title's own column takes the width the two arrows leave, and may
 // shrink under its words, which wrap inside it.
 test('4. the month heading keeps its arrows whole, and the month wraps between them', () => {
-    assert.match(css, /body\[data-app-page="calendar"\] \.calendar-header \{[^}]*grid-template-columns:\s*36px 1fr 36px/);
-    assert.match(css, /\.calendar-header > \.sp-title \{[^}]*min-width:\s*0/);
+    assert.match(css, /\n\s*\.calendar-header \{[^}]*grid-template-columns:\s*36px 1fr 36px/);
+    assert.match(css, /\.calendar-header > \.sp-title > \.week-info \{[^}]*min-width:\s*0/);
 });
 
 // The app-wide fallback ring is NAVY, so a control on navy with no rule of its own is a Tab stop with no visible

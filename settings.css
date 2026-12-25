@@ -220,7 +220,6 @@ body { font-size: var(--type-body); color: var(--text-dark); }
       background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 12px 0 6px;
       box-shadow: var(--shadow-3);
     }
-    .col-main, .col-side { gap: 0; }
     /* TWO EQUAL COLUMNS ON A COMPUTER (owner): each form at a reading width (~600px), and room for the device
        sections. Your data stands under Your account (settings-app.js → yourDataUnderAccount), which evens the two.
        satin-pages.spec.js → "Settings in two equal columns…". */
@@ -257,10 +256,7 @@ body { font-size: var(--type-body); color: var(--text-dark); }
       .col-side > .group-label:first-child { border-top: 0; padding-top: 12px; }
     }
 
-    /* The chips: a state in Satin's colours, the neutral one the sunken grey every other page's is. */
-    body[data-app-page="settings"] .card-year-chip {
-      background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid);
-    }
+    /* The chips: a state in Satin's colours; with none, the shared sunken grey. */
     body .card-year-chip[data-tone="ok"] {
       background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white); color: var(--success-text);
     }
@@ -273,10 +269,10 @@ body { font-size: var(--type-body); color: var(--text-dark); }
 
     /* ── THE BODIES: Admin's forms ──────────────────────────────────────────────────────────────────────────── */
     /* Admin's open section pads its body 16px; Settings' body sits in a .card-body of its own, so that one adds none. */
-    body[data-app-page="settings"] .card-collapsible-body > .card-body { padding: 2px 0 6px; }
+    .card-collapsible-body > .card-body { padding: 0 0 6px; }
     /* A section's opening line at 13px, the size every card's opening line has in the app. */
     .card-explainer, .install-note {
-      color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; margin: 0 0 12px; max-width: none;
+      color: var(--text-dark); font-size: var(--type-label); margin: 0 0 12px; max-width: none;
     }
     .install-note { margin-bottom: 8px; }   
     .card-explainer strong { color: var(--primary-blue); }
@@ -284,14 +280,8 @@ body { font-size: var(--type-body); color: var(--text-dark); }
       display: block; margin: 12px 0 4px; letter-spacing: 0; text-transform: none;
     }
     :is(.pw-help, .pw-forgot) { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
-    body[data-app-page="settings"] .btn-action {
-      display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 12px 0 0; padding: 0 16px;
-      border: 0; border-radius: var(--radius-button); box-shadow: none; box-sizing: border-box;
-      font-size: var(--type-button); font-weight: 600; text-decoration: none;
-    }
-    body[data-app-page="settings"] .btn-action.btn-primary { background: var(--primary-blue); color: white; }
-    .btn-action.btn-secondary { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
-    .btn-action[hidden] { display: none; }
+    body[data-app-page="settings"] .btn-action:not([hidden]) { display: flex; margin: 12px 0 0; padding: 0 16px; }
+    .btn-action.btn-primary { border: 0; }
     /* A warning: the orange tile with ⚠ (the password is the surname). */
     .pw-nudge:not([hidden]) {
       margin: 0 0 10px; padding: 10px 12px; border: 0; border-radius: 14px;   /* a note's corner; 10px over the tile under it */

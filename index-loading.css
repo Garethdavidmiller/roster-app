@@ -102,9 +102,8 @@
             }
         }
         .calendar-container:has(.sync-chip) .calendar-stale-note { display: none; }
-        /* ON PAPER THE WORDS STAY AND ONLY THE BUTTON GOES. Hiding the whole note printed a month from
-           this device's saved copy with nothing on the sheet to say it may be out of date
-           (CALENDAR_DATA.md 18); a sheet cannot be tapped, so Try again is all that paper drops. */
+        /* ON PAPER THE WORDS STAY AND ONLY THE BUTTON GOES: the sheet must say it may be out of date (CALENDAR_DATA.md 18), and
+           cannot be tapped. */
         @media print { .calendar-stale-retry { display: none; } }
 
         /* ---- Skeleton shimmer — shown on calendar grid during initial Firestore fetch ---- */
@@ -138,13 +137,12 @@
            member's roster. Replaced by the real calendar as soon as a name is selected. */
         .first-run-prompt {
             text-align: center;
-            max-width: 420px;
-            margin: 28px auto;
+            margin: 0 0 8px;   /* the sheet's own width and rhythm */
             padding: 40px 24px;
             background: var(--surface);
             border-radius: var(--radius-panel);
         }
-        @media screen { .first-run-prompt { max-width: none; margin: 0 0 8px; } }   /* the sheet's own width and rhythm */
+        @media print { .first-run-prompt { max-width: 420px; margin: 28px auto; } }
         .first-run-prompt .first-run-emoji { font-size: 40px; margin-bottom: 6px; }
         .first-run-prompt h2 {
             font-size: var(--type-large);
@@ -172,10 +170,8 @@
         /* Navy, an action (css-tokens.md), 44px, as the document viewer's `.doc-open-btn` "Try again". */
         .calendar-pending-retry,
         .tv-retry {
-            display: inline-block;
             font-family: inherit;
             font-size: var(--type-button);
-            font-weight: 700;
             -webkit-appearance: none;
             appearance: none;
             color: white;
@@ -194,7 +190,7 @@
         /* Team view's equivalent — a row inside the week table, so the grade tabs and week
            navigation stay usable and somebody can move to a week that IS known. */
         .tv-pending { line-height: 1.5; }
-        .tv-retry { margin-top: 10px; display: block; margin-inline: auto; }
+        .tv-retry { margin-top: 10px; display: block; margin-inline: auto; font-weight: 700; }
         @media print { .calendar-pending-retry, .tv-retry { display: none; } }   /* a sheet cannot be tapped: the words stay, as the stale note's do */
 
         /* ── The lock slot's cards — the PANEL is shared.css's (`#loginCard`'s recipe); these are its DELTAS.
@@ -302,21 +298,14 @@
     body.roster-page { background: var(--primary-blue); }
     .header > .header-right:empty { display: none; }
     .sp-brand { display: flex; flex-direction: column; min-width: 0; }
-    .controls, #swipeHint, body #calendarDisplay, .calendar-container, .legend { background: var(--surface); box-shadow: none; border: 0; margin: 0; border-radius: 0; }
-    .controls { display: none; align-items: stretch; gap: 0; padding: 14px 16px 6px; border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
-    #swipeHint { color: var(--text-light); font-size: var(--type-badge); text-align: center; order: 1; padding: 0 16px 8px; }
-    .calendar-container { padding: 6px 12px 14px; border-top: 1px solid var(--border-light); }
+    .controls { display: none; align-items: stretch; gap: 0; padding: 14px 16px 6px; }
+    #swipeHint { background: var(--surface); color: var(--text-light); font-size: var(--type-badge); text-align: center; order: 1; padding: 0 16px 8px; }
+    .calendar-container { padding: 14px 12px; }
     .legend { border-top: 1px solid var(--border-light); border-radius: 0 0 var(--radius-panel) var(--radius-panel); padding: 10px 14px 12px; }
     #navRow { display: flex; align-items: center; gap: 10px; width: 100%; }
-    /* Never the hidden value holder (`.fieldpick-native`): this outranks its 1px, and at its widest option's width it made the
-       Links Selector's page 27px wider than a phone under Android's largest text, pushing "With mine" off the bar's end. */
-    body.roster-page .controls .fieldpick, body.roster-page .controls select:not(.fieldpick-native) { width: fit-content !important; min-width: 0; max-width: 100%; height: 40px; padding: 0 28px 0 2px; background-color: transparent; border: 0; box-shadow: none; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.015em; color: var(--primary-blue); text-align: left; justify-content: flex-start; background-position: right 8px center; }
-    body.roster-page .controls .fieldpick { justify-items: start; align-content: center; background-image: none; padding-right: 4px; }
     .controls .fieldpick .fieldpick-face { text-align: left; line-height: 1.2; }
     .controls .fieldpick .fieldpick-face::after { content: ''; display: inline-block; width: 0.8em; height: 0.8em; margin-left: 7px; vertical-align: 0.05em; background: var(--caret-chevron) no-repeat center / contain; }
-    .controls button { --k: var(--primary-blue); --ink: var(--primary-blue); }
-    .calendar-header { display: grid; align-items: center; gap: 6px; border-bottom: 0; margin: 4px 0 10px; padding: 0; }
-    .calendar-header > .sp-title { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+    .calendar-header { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; gap: 6px; border-bottom: 0; margin: 0 0 10px; padding: 0; }
     .month-year { font-size: var(--type-title); letter-spacing: -0.02em; line-height: 1.15; }
     .calendar-header button#prevMonth, .calendar-header button#nextMonth, .calendar-header > button.sp-ghost[data-slot="prev"], .calendar-header > button.sp-ghost[data-slot="next"] { width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 0; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); box-shadow: none; font-size: var(--type-title); font-weight: 600; line-height: 1; }
     .calendar-day { --k: var(--border-mid); --ink: var(--text-dark); position: relative; display: block; container-type: inline-size; min-height: 70px; padding: 0; overflow: hidden; text-align: center; background: color-mix(in oklab, var(--k) 16%, white); border: 1px solid color-mix(in oklab, var(--k) 46%, white); border-radius: 10px; box-shadow: none; transform: none; }
@@ -350,16 +339,15 @@
     html:has(> body) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
     body.roster-page .sp-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: grid; align-items: start; padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); background: var(--primary-blue); border-top: 1px solid var(--on-navy-hairline); box-shadow: var(--shadow-up); }
     body.roster-page .sp-bar button { --k: var(--blue-sky); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; align-self: start; gap: 5px; height: auto; min-height: 56px; padding: 4px 0 2px; border: 0; border-radius: var(--radius-button); background: none; box-shadow: none; color: var(--on-navy-muted); font-size: var(--type-badge); font-weight: 600; letter-spacing: 0; }
-    body:has(.first-run-prompt) .controls { display: flex; flex-direction: column; margin-bottom: 8px; border-radius: var(--radius-panel); }
+    body:has(.first-run-prompt) .controls { display: flex; flex-direction: column; margin-bottom: 8px; border-radius: var(--radius-panel); background: var(--surface); }
     body:has(.first-run-prompt) .controls .control-group:has(#prevMonth), body:has(.first-run-prompt) .controls .control-group:has(#nextMonth), body:has(.first-run-prompt) .controls .controls-row + .controls-row { display: none; }
-    body[data-app-page="calendar"] #calendarDisplay { background: none; }
-    body[data-app-page="calendar"] .calendar-container { border-top: 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; padding-top: 14px; }
+    body[data-app-page="calendar"] .calendar-container { border-radius: var(--radius-panel) var(--radius-panel) 0 0; background: var(--surface); }
     /* THE CARD ENDS ON ITS CURVE WHEN THE KEY HAS GONE (drawing audit D8): only the legend carried the sheet's bottom
        corners, so every state that hides it ended square. The last piece shown takes them; a piece is hidden by `hidden`
        (calendar-lock-slot.js) or its module's inline `display: none`, and both are asked. */
     .container:has(> #calendarLegend:is([hidden], [style*="none"])):has(> #swipeHint:is([hidden], [style*="none"])) > #calendarDisplay > .calendar-container { border-bottom-left-radius: var(--radius-panel); border-bottom-right-radius: var(--radius-panel); }   /* the foot alone: a strip above may have squared the top */
     .container:has(> #calendarLegend:is([hidden], [style*="none"])) > #swipeHint:not([hidden]):not([style*="none"]) { border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
-    body[data-app-page="calendar"] .calendar-header { margin-top: 0; grid-template-columns: 36px 1fr 36px; row-gap: 0; }
+    body[data-app-page="calendar"] .calendar-header { row-gap: 0; }
     .sp-sub { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 0; }
     .sp-sub .week-info { margin: 0; font-size: var(--type-label); }
     .sp-sub .sp-dot { color: var(--border-mid); font-weight: 700; }
@@ -369,7 +357,7 @@
     .sp-sub .fieldpick .fieldpick-face { text-align: left; white-space: normal; overflow: visible; overflow-wrap: anywhere; }   /* a long name in larger text takes a second line, as Admin's does, never the screen's edge */
     .sp-sub .fieldpick .fieldpick-sizer { display: none; }
     .sp-sub .fieldpick .fieldpick-face::after { content: ''; display: inline-block; width: 0.62em; height: 0.75em; margin-left: 7px; vertical-align: -0.02em; background: var(--caret-chevron-small) no-repeat center / contain; }   /* Admin's pill's mark */
-    body[data-app-page="calendar"] .legend { order: 2; }
+    body[data-app-page="calendar"] .legend { order: 2; background: var(--surface); }
     /* Equal columns until a word needs more: at 2× text Travel and Admin, the bar’s widest words, are 65–68px, over an equal column at 320px and within 2px of the next word at 360px on CI’s fonts. min-content widens only the column whose word needs it; the 3px each side keeps 6px between words, and the five still fit 320px (e2e/calendar-phone-layout.spec.js → the bar's five). */
     .sp-bar:not(.sp-selbar) { grid-template-columns: repeat(5, minmax(min-content, 1fr)); } body[data-app-page="calendar"] .sp-bar:not(.sp-selbar) > button { padding-inline: 3px; }
     body .sp-bar button.al-btn { --k: var(--al); }
@@ -414,8 +402,8 @@
     .top-prompt-later, .top-prompt-action { flex: 1 1 0; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-button); font-size: var(--type-button); font-weight: 600; }
     .top-prompt:has(> .top-prompt-dismiss) .top-prompt-text { flex: 1 1 calc(100% - 52px); }
     .top-prompt-dismiss::before { content: ''; position: absolute; inset: -4px; }
-    /* A strip shown above the month joins it under a hairline. Asked by the HIDE path (`display: none` or `hidden`), not
-       the `display: flex` it once keyed on, so a strip shown any other way still joins (drawing audit T4). */
+    /* A strip shown above the month joins it under a hairline. Asked by the HIDE path (`display: none` or `hidden`), so a
+       strip shown any way joins. */
     @media (max-width: 1023px) {   /* where a strip can be seen (index-layouts.css hides it from 1024px): a tablet turned sideways keeps its corners */
         .top-prompt:not([hidden]):not([style*="none"]) ~ #calendarDisplay .calendar-container { border-radius: 0; border-top: 1px solid var(--border-light); padding-top: 12px; }
         .top-prompt:not([hidden]):not([style*="none"]) ~ #calendarDisplay .team-view-container { border-radius: 0 0 var(--radius-panel) var(--radius-panel); border-top: 1px solid var(--border-light); }
@@ -523,7 +511,6 @@
         body.sp-rail .team-table-wrap { max-height: max(calc(100vh - 265px), 50vh); max-height: max(calc(100dvh - 265px), 50dvh); }
     }
     .team-table thead th.tv-name-col, body .team-table tbody th.tv-name-col { padding-left: 8px; }
-    .btn-card-tips::before { content: ''; position: absolute; inset: -8px; }
     .tv-key-dot--rest { background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
     /* ── THE DAY PANEL ── */
     #dayDetailLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -536,9 +523,6 @@
     #dayDetailContent[data-today] .day-detail-shift { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white), 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold); margin-block: 5px 3px; }   /* the ring's own width kept clear of the words */
     .ddm-chip { background: var(--surface-sunken); outline: 0; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-weight: 700; line-height: max(22px, 1.6em); padding-block: 0; }
     .day-detail-now { color: var(--gold-text); font-weight: 700; }   /* gold is now, as the card's ring says */
-    .day-detail-pay-btn { --t: var(--green); }
-    .day-detail-leave-btn { --t: var(--al); }
-    .day-detail-absence-btn { --t: var(--absence); }
     .day-detail-actions .sp-tile, .day-detail-team-btn > span[aria-hidden="true"]:first-child { display: grid; place-items: center; flex: none; background: color-mix(in oklab, var(--t) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 46%, white); width: 32px; height: 32px; font-size: var(--type-medium); border-radius: 10px; }
     .day-detail-actions > *:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     .calendar-day.dd-open-day { outline: var(--focus-outline); outline-offset: 2px; }

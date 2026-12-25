@@ -5,7 +5,6 @@
  *
  * PROGRESSIVE ENHANCEMENT, NOT A REWRITE: the native `<select>` STAYS as the value holder; picking a row sets
  * `select.value` and dispatches `input` + `change` as a user's choice would, so every consumer works untouched.
- *
  * THE OPTIONS ARE READ ON EVERY OPEN, never cached: many lists are built or rebuilt after boot, and a snapshot would
  * silently be the wrong names.
  *
@@ -13,13 +12,10 @@
  * there are two controls for one value. The sheet is a `createLightbox` dialog of plain `<button>` rows; `aria-current`
  * plus a tick marks the chosen row, never colour alone. No `role="listbox"`.
  *
- * It does not restyle the closed control: the trigger takes the page's own field classes.
- *
- * TWO ENTRY POINTS, ONE SHEET: `enhanceSelect` (a real `<select>`) and `openOptionSheet` (the caller holds the value).
- *
- * ON A PHONE THE SHEET RISES FROM THE BOTTOM EDGE (owner decision), via shared-overlays.css's `.lb-sheet`, with a
- * pointer-only drag handle that closes through the lightbox's own close (sheet-drag.js): nothing is picked. Wider, a
- * dialog.
+ * TWO ENTRY POINTS, ONE SHEET: `enhanceSelect` (a real `<select>`, whose trigger takes the page's own field classes)
+ * and `openOptionSheet` (the caller holds the value). On a phone it rises from the bottom edge (owner decision), via
+ * shared-overlays.css's `.lb-sheet`, with a pointer-only drag handle that closes through the lightbox's own close
+ * (sheet-drag.js): nothing is picked. Wider, a dialog.
  *
  * `createLightbox` is INJECTED: `overlay.js` touches `window` at import, and this must load in Node for its tests. The
  * latest one handed in builds the sheet, on its first opening.
@@ -36,7 +32,6 @@ let _createLightbox = null;
 /**
  * Read a `<select>` into the grouped shape the sheet renders. It only walks the element handed to it, so a fake DOM
  * drives it in Node.
- *
  * `<optgroup>` becomes a titled group; ungrouped options become an untitled one, and the two can sit side by side. An
  * option's `data-meta` becomes its second line.
  * @param {HTMLSelectElement} select
