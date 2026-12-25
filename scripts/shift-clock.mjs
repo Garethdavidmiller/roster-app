@@ -3,7 +3,8 @@
 //
 // Loaded with `node --import ./scripts/shift-clock.mjs`, it moves `new Date()`, `Date.now()` and `Date()` (called
 // without `new`, which returns a string) to the moment in TEST_NOW (an ISO date), and leaves every Date built from an
-// explicit value alone. Without TEST_NOW it does nothing; a TEST_NOW that is not a date throws at load.
+// explicit value alone. Without TEST_NOW it does nothing; a TEST_NOW that is not a date throws at load. For `npm test`,
+// give NODE_OPTIONS the whole path ($PWD/scripts/…): the tests start Node in other folders, where `./` finds nothing.
 //
 // What it is for (owner, 29 Nov 2026): finding the tests and code that break when the date moves on, before it
 // does. On 29 Nov 2026 a sweep with it found a test that would have failed from 1 January 2027 and another from 2028.
