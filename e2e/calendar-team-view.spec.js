@@ -501,8 +501,12 @@ for (const [width, height] of [[375, 667], [390, 844], [667, 375], [1366, 650], 
             const head = box(/** @type {Element} */ (document.querySelector('.team-table thead th:nth-child(2)')));
             const w = box(wrap);
             const rows = [...document.querySelectorAll('.team-table tbody tr')];
-            // Two points, further apart than the 2px gap between rows: one of them is on a row.
-            const under = [4, 8].map(d => document.elementFromPoint(w.left + w.width / 2, head.bottom + d)?.closest('tr')).find(Boolean);
+            // Down the middle of the day's column nearest the middle, never of the box: that can be the 2px gap between two.
+            // And two points, further apart than the gap between rows: one of them is on a row.
+            const mid = w.left + w.width / 2;
+            const x = [...document.querySelectorAll('.team-table thead th:not(:first-child)')].map(th => { const b = box(th); return b.left + b.width / 2; })
+                .reduce((a, b) => (Math.abs(b - mid) < Math.abs(a - mid) ? b : a));
+            const under = [4, 8].map(d => document.elementFromPoint(x, head.bottom + d)?.closest('tr')).find(Boolean);
             const spacing = parseFloat(getComputedStyle(/** @type {Element} */ (document.querySelector('.team-table'))).borderSpacing.split(' ').pop() || '0');
             return { vh: innerHeight, head, w, spacing, last: box(rows[rows.length - 1]), under: under ? rows.indexOf(under) : -1,
                 // Less than a row to scroll is not a scroll that can bring a name beneath the date row: at 390×844 Satin's
