@@ -375,6 +375,11 @@ describe('the leave sheet offers a figure that differs, and plans it', () => {
         assert.equal(p.allowanceSet?.reason, 'joiner');
         const carry = compare(CEA, person(CEA, { allowance: 30, carriedForward: 1 }));
         assert.equal(carry.allowanceSet?.sheet, 30, 'the day carried forward is not stored');
+        // Figures that AGREE in total offer nothing to set (break-it report, 25 Dec 2026: offered whenever a row had
+        // figures, nothing failed, and a confirmed Save would have stored the 30 as the year's allowance).
+        const agreed = compare(CEA, person(CEA, { allowance: 30, carriedForward: 2 }));
+        assert.deepEqual([agreed.allowanceDiffers, agreed.allowanceSet], [false, null]);
+        assert.equal(planPerson({ person: agreed, records: [], confirmed: true, changedBy: 'C. Admin', fileDigest: 'sha256:x' }).allowance, null);
     });
 
     test('where the year holds a worked Boxing Day’s day in lieu, it is shown and never offered', () => {
@@ -383,6 +388,9 @@ describe('the leave sheet offers a figure that differs, and plans it', () => {
         assert.equal(p.allowanceSet?.app, 22, 'the app’s contract figure, its own day left out');
         assert.equal(p.allowanceSet?.blocked, 'boxing-day');
         assert.equal(planPerson({ person: p, records: worked, confirmed: true, changedBy: 'C. Admin', fileDigest: 'sha256:x' }).allowance, null);
+        // And a sheet that already counts that day agrees with the app, so nothing is shown at all.
+        const counted = compare(DISP_DUE, person(DISP_DUE, { allowance: 23 }), 2027, worked);
+        assert.deepEqual([counted.app.entitlement, counted.allowanceDiffers, counted.allowanceSet], [23, false, null]);
     });
 
     test('no totals row: nothing to set', () => {

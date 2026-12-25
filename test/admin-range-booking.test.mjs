@@ -726,6 +726,9 @@ describe('the receipt names the rest days it left alone', () => {
         };
         assert.match(await record({ type: 'sick', value: 'SICK', source: 'manual' }), /Absent replaced on /);
         assert.doesNotMatch(await record({ type: 'shift', value: '09:00-17:00', source: 'roster_import' }), /replaced/);
+        // A Spare day is a turn like any other: an upload's is the day being taken off, one set by hand is named.
+        assert.doesNotMatch(await record({ type: 'spare_shift', value: 'SPARE', source: 'roster_import' }), /replaced/);
+        assert.match(await record({ type: 'spare_shift', value: 'SPARE', source: 'manual' }), /Changed shift replaced on /);
     });
 
     test('a rest day that ALREADY held leave is named as kept, not as clear (v23.93 wording)', async () => {
@@ -1446,6 +1449,15 @@ describe('P. the Spare line and the receipt say what the booking charges', () =>
         assert.equal(_writes.length, 1, 'premise: the booking was saved');
         assert.match(el('alFeedback').textContent, new RegExp(`Recorded 2 new days of Annual Leave for ${QS.name} at no cost \\(4 already booked\\)`));
         assert.doesNotMatch(el('alFeedback').textContent, /No new days/);
+    });
+
+    test('a whole new Spare week: four days charged, and the two past the four said as recorded at no cost, before and after', async () => {
+        const html = card(W.week[0], W.week[5], []);
+        assert.match(html, /<strong>4 days<\/strong>/);
+        assert.match(html, /Also: 2 days recorded at no cost/);
+        _record = async () => ({ workingCount: 6, sundayCount: 0 });
+        await save();
+        assert.match(el('alFeedback').textContent, new RegExp(`Recorded 4 days of Annual Leave for ${QS.name} \\(\\+ 2 days at no cost\\)`));
     });
 
     test('one Spare day already booked, booked again: the line does not say it still uses a day', () => {

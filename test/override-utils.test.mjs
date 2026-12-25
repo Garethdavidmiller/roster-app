@@ -1199,6 +1199,7 @@ describe('what may not be recorded on a Sunday', () => {
                 save([makeRow({ date: MONDAY, type: 'shift', start, end })]).errors[0] ?? null;
             assert.equal(one('07:00', '15:00'), null);
             assert.equal(one('07:00', ''), `${MONDAY}: fill in the start and end time`);
+            assert.equal(one('', '15:00'), `${MONDAY}: fill in the start and end time`, 'a missing START is asked for too, not called mistyped');
             assert.equal(one('7:00', '15:00'), `${MONDAY}: type each time as four figures on the 24-hour clock, like 07:00 or 22:30`);
             assert.equal(one('24:00', '15:00'), `${MONDAY}: type each time as four figures on the 24-hour clock, like 07:00 or 22:30`);
             assert.equal(one('07:00', '07:00'), `${MONDAY}: start and end times are the same`);
