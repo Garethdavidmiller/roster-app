@@ -128,6 +128,10 @@ describe('what a Save writes, day by day', () => {
             source: 'manual', changedBy: ADMIN, replacedType: null, leaveYear: null });
         const waiting = planPerson({ person, records: [], confirmed: false, changedBy: ADMIN });
         assert.deepEqual(waiting.writes, [], 'nothing is written for a person whose row is not confirmed');
+        // And UNSAID is unconfirmed (break-it report, 25 Dec 2026): with the default flipped, every test passed, because
+        // each one says the flag. A caller that forgets it must write nothing.
+        const unsaid = planPerson({ person, records: [], changedBy: ADMIN });
+        assert.deepEqual([unsaid.confirmed, unsaid.writes, unsaid.allowance], [false, [], null]);
     });
 
     test('rest-day: asked, never defaulted — unanswered and "free" write nothing, "swapped" adds leave that costs a day', () => {
@@ -242,6 +246,14 @@ describe('what a Save writes, day by day', () => {
         assert.equal(stateOf(person, restJan), 'free-in-app');
         const w = plan(person, [stored], { answers: new Map([[restJan, 'swapped']]) }).writes[0];
         assert.equal(w.fields.leaveYear, YEAR);
+        // …and one charged to its OWN year stays there, though the sheet lists the day under this year, as the page
+        // passes for every day (break-it report, 25 Dec 2026: with a rewrite taking the file's year, nothing failed).
+        // A rewrite records the swap and nothing else; moving a day between years is the admin's choice (`januaryDays`).
+        const own = AL(CEA, restJan);
+        const ownPerson = compare(CEA, [leave(CEA, restJan, { leaveYear: YEAR })], [own]);
+        assert.equal(stateOf(ownPerson, restJan), 'free-in-app', 'premise');
+        const rewrite = plan(ownPerson, [own], { answers: new Map([[restJan, 'swapped']]), leaveYears: new Map([[restJan, YEAR]]) }).writes[0];
+        assert.deepEqual([rewrite.kind, rewrite.fields.leaveYear], ['swap', null]);
     });
 });
 
@@ -1477,6 +1489,8 @@ describe('what an Undo may take back', () => {
 test('day keys round-trip, and anything else is not one', () => {
     assert.deepEqual(parseDayKey(dayKey('A. Example', '2026-03-02')), { name: 'A. Example', date: '2026-03-02' });
     assert.equal(parseDayKey('A. Example 2026-03-02'), null);
+    // The WHOLE key and a name in it: an Undo acts on whatever a stored log's key names (break-it report, 25 Dec 2026).
+    for (const not of ['A. Example|2026-03-02|06:20-14:20', 'A. Example|2026-03-021', '|2026-03-02']) assert.equal(parseDayKey(not), null, not);
     assert.equal(parseDayKey(/** @type {any} */ (null)), null);
 });
 

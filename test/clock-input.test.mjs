@@ -24,6 +24,9 @@ describe('formatClockInput — a numeric keypad has no colon, so the box supplie
     it('"630" is 06:30, never 63:0 — the week editor\'s own three-digit rule, applied as it is typed', () => {
         assert.equal(formatClockInput('630'), '06:30');
         assert.equal(formatClockInput('123'), '12:3', 'a three-digit entry that could still be a valid hour is left to finish');
+        // The line between them is the 3: no hour begins 3 to 9, and 25 could still be the start of a mistyped four.
+        assert.equal(formatClockInput('330'), '03:30');
+        assert.equal(formatClockInput('259'), '25:9');
     });
     it('a four-digit run that is not a time is left for isClockTime to refuse — never reshaped into one (24-hour review)', () => {
         // The first cut padded any run whose first pair exceeded 23, so a typed "2400" (a midnight
@@ -88,6 +91,9 @@ describe('a box filled key by key, and settled only when it is left', () => {
         assert.equal(finaliseClockInput(type('059')), '00:59');
         assert.equal(finaliseClockInput('1:30'), '01:30', 'a keyboard that types the colon');
         assert.equal(finaliseClockInput(type('199')), '19:9', 'no time either way: left as typed');
+        // And never for what is LEFT of a time (`edited`), with or without its colon: 22:30 less its 0 is not 02:23.
+        for (const left of ['223', '22:3']) assert.equal(finaliseClockInput(left, { edited: true }), '22:3', left);
+        assert.equal(finaliseClockInput('223'), '02:23', 'CONTROL: the same digits typed fresh are a dropped zero');
     });
 });
 
@@ -326,6 +332,12 @@ describe('rule 7 — the box reports what it held, with its selection, before ea
         assert.equal(settleClockBox(b), '1:45', 'the 45 survived, so this is an edit of 23:45 — left as it is, never 01:45');
     });
 
+    it('ONE digit of the old time left beside what was typed is still an edit: 50 over all but the first 2 of 22:30 → 25:0, never 02:50', () => {
+        const b = box('22:30'); b.setSelectionRange(1, 5); typeIn(b, '50');
+        assert.equal(b.value, '25:0');
+        assert.equal(settleClockBox(b), '25:0', 'what is left of 22:30, refused at Save');
+    });
+
     it('replacing the whole time is a new one, and keeps its shortcut', () => {
         const b = box('22:30'); b.setSelectionRange(0, 5); put(b, '630', 'insertFromPaste');
         assert.equal(b.value, '06:30');
@@ -378,7 +390,7 @@ describe('readClockBox — a time to take, an empty box, or a refusal with its r
     it('clockTextStatus reads each kind of settled text', () => {
         for (const [text, status] of /** @type {[string, string][]} */ ([
             ['06:30', 'time'], ['23:59', 'time'], ['', 'empty'], ['  ', 'empty'],
-            ['6:30', 'unfinished'], ['22:3', 'unfinished'], [':30', 'unfinished'], ['223', 'unfinished'],
+            ['6:30', 'unfinished'], ['22:3', 'unfinished'], [':30', 'unfinished'], ['223', 'unfinished'], ['22:', 'unfinished'],
             ['25:00', 'not-a-time'], ['06:60', 'not-a-time'], ['9am', 'not-a-time'], ['06:300', 'not-a-time'],
             // Four digits are a whole time's worth: never an edit still in progress, colon or none.
             ['0630', 'not-a-time'], ['9999', 'not-a-time'],
