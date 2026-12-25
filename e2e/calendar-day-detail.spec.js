@@ -1328,7 +1328,7 @@ test('day detail: at 2× text a marker\'s chip is as tall as its words', async (
     const chip = page.locator('#dayDetailExtras .ddm-chip').first();
     await expect(chip).toBeVisible();
     const m = () => chip.evaluate(el => { const c = getComputedStyle(el); return { line: parseFloat(c.lineHeight), size: parseFloat(c.fontSize) }; });
-    expect((await m()).line, 'premise: 14px words on a 22.4px line at the normal size').toBeCloseTo(22.4, 1);
+    expect((await m()).line, 'premise: 14px words on a 22.4px line at the normal size, to a phone’s whole pixel').toBeCloseTo(22.4, 0);
     await scaleText(page, 2);
     const big = await m();
     expect(big.line, `${big.size}px words on a ${big.line}px line`).toBeGreaterThanOrEqual(big.size * 1.2);

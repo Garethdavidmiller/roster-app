@@ -98,6 +98,7 @@
     .week-nav:has(.is-current-week) .sp-sub #thisWeekBtn::after { content: ''; order: -1; width: 7px; height: 7px; border-radius: 50%; background: var(--accent-gold); }
     .week-nav:not(:has(.is-current-week)) .sp-sub #thisWeekBtn { color: var(--primary-blue); }
     .sp-today-num { display: inline-block; padding: 0 5px; border-radius: var(--radius-pill); margin-right: 3px; background: var(--primary-blue); color: var(--accent-gold); font-weight: 700; line-height: 1.45; }
+    @media (min-width: 360px) { .sp-today-num { margin-right: 6px; } }   /* a word space; under 360px it would take a third line */
     .bulk-bar .bulk-step + .bulk-step { border-top: 1px solid var(--border-light); margin-top: 10px; padding-top: 10px; }
     .overwrite-badge, .day-row.prefilled-existing .overwrite-badge { background: var(--primary-blue); color: white; font-size: var(--type-badge); font-weight: 600; padding: 1px 7px; border-radius: var(--radius-pill); }
     .day-row.active .overwrite-badge { background: color-mix(in oklab, var(--primary-blue) 12%, white); color: var(--primary-blue); }
