@@ -180,7 +180,7 @@ export function saveLeaveBalance(memberName, year, stats, now = Date.now()) {
 
 /** Run once per Calendar load (see the header). */
 export function sweepRetiredLeaveKeys() {
-    for (const k of lsKeys()) if (k.startsWith(RETIRED_LEAVE_PREFIX)) lsDel(k);
+    for (const k of lsKeys()) if (k.startsWith(RETIRED_LEAVE_PREFIX) || k === 'myb_queue_leftover') lsDel(k);   // …and own-writes.js's old note
 }
 
 /**
