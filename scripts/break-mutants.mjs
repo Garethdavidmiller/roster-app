@@ -210,11 +210,14 @@ export function enoughTests(caughtBy) {
  * The faults a script's OWN tests caught in `before` and do not catch in `after`: what a change to the tests has cost.
  * A fault missing from `after` altogether counts as lost — a comparison of two different scripts proves nothing. So
  * does one that named tests caught before and only a whole file failing catches now: a test file that fails as a whole
- * names no test, and a run that merely timed out on a busy machine looks the same.
+ * names no test, and a run that merely timed out on a busy machine looks the same. And so does one that only ANOTHER
+ * file's tests caught before and nothing catches now: that test was the fault's one witness, wherever it lives.
  * @param {{ faults: { id: string, status: string, by: string[] }[] }} before @param {{ faults: { id: string, status: string, by: string[] }[] }} after
  * @returns {string[]} fault ids
  */
 export function lostFaults(before, after) {
     const now = new Map(after.faults.filter(f => f.status === 'own').map(f => [f.id, f.by.length > 0]));
-    return before.faults.filter(f => f.status === 'own' && !(now.get(f.id) || (now.has(f.id) && !f.by.length))).map(f => f.id);
+    const caught = new Set(after.faults.filter(f => f.status !== 'missed').map(f => f.id));
+    return before.faults.filter(f => f.status === 'own' ? !(now.get(f.id) || (now.has(f.id) && !f.by.length))
+        : f.status === 'elsewhere' && !caught.has(f.id)).map(f => f.id);
 }

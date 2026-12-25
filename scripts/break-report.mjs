@@ -30,6 +30,8 @@
 //   npm run test:break -- paycalc-calc.js                    # its own tests: test/paycalc-calc.test.mjs
 //   npm run test:break -- override-utils.js --elsewhere      # and, for what those miss, every other file naming it
 //   npm run test:break -- override-utils.js --others test/a.test.mjs,test/b.test.mjs   # …or only the files named
+//   npm run test:break -- override-utils.js --elsewhere --from test-results/break-report --out /tmp/wider
+//                                # the same question without the wait: what the earlier report's own tests said is taken as read
 //   npm run test:break -- al-contract.js --tests test/al-contract.test.mjs,test/al-entitlement.test.mjs
 //   npm run test:break -- paycalc-calc.js --compare <a folder of earlier results>
 //   … --out <folder> (default test-results/break-report) · --jobs 4 · --classes logic,guard · --max 100
@@ -56,14 +58,14 @@ import { laneTags, testFiles } from './test-lanes.mjs';
 /** @typedef {{ script: string, sha: string, tests: string[], cases: Case[], faults: Verdict[] }} Report `sha`: the script's text, hashed */
 
 const argv = process.argv.slice(2);
-const VALUED = ['--tests', '--others', '--out', '--compare', '--jobs', '--classes', '--max', '--root'];
+const VALUED = ['--tests', '--others', '--from', '--out', '--compare', '--jobs', '--classes', '--max', '--root'];
 const FLAGS = ['--elsewhere', '--list', '--missed'];
 const scripts = argv.filter((a, i) => !a.startsWith('--') && !VALUED.includes(argv[i - 1]));
 const unknown = argv.filter(a => a.startsWith('--') && !VALUED.includes(a) && !FLAGS.includes(a));
 const value = (/** @type {string} */ name) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
 if (unknown.length || !scripts.length) {
     console.error(unknown.length ? `break-report: unknown argument ${unknown.join(' ')}` : 'break-report: name at least one script, e.g. paycalc-calc.js');
-    console.error('  use: <script.js …> [--tests a,b] [--elsewhere | --others a,b] [--compare folder] [--out folder] [--jobs n] [--classes logic,guard,statement,text] [--max n] [--list] [--missed]');
+    console.error('  use: <script.js …> [--tests a,b] [--elsewhere | --others a,b] [--from folder] [--compare folder] [--out folder] [--jobs n] [--classes logic,guard,statement,text] [--max n] [--list] [--missed]');
     process.exit(2);
 }
 
@@ -211,6 +213,17 @@ async function reportOn(script, base, copies, reporter) {
         }
     }
     const known = new Set(cases.map(c => c.id));
+    // --from: an earlier report of THIS text against THESE tests has already asked them; only what they missed is tried again.
+    /** @type {Map<string, Verdict> | null} */ let asked = null;
+    if (value('--from')) {
+        const file = join(resolve(ROOT, /** @type {string} */ (value('--from'))), `${script.replaceAll('/', '__')}.json`);
+        if (!existsSync(file)) throw new Error(`${script}: --from has no report of it: ${file}`);
+        const was = /** @type {Report} */ (JSON.parse(readFileSync(file, 'utf8')));
+        if (was.sha !== createHash('sha256').update(source).digest('hex') || was.tests.join() !== own.join() || was.cases.map(c => c.id).join() !== cases.map(c => c.id).join()) {
+            throw new Error(`${script}: the report in --from is of another text of it, or of other tests — it cannot be taken as read`);
+        }
+        asked = new Map(was.faults.map(f => [f.id, f]));
+    }
     console.log(`${script}: ${faults.length} faults, against ${cases.length} tests in ${own.join(', ')}${others.length ? ` (then ${others.length} other files)` : ''}`);
 
     /** @type {Verdict[]} */ const verdicts = [];
@@ -222,7 +235,9 @@ async function reportOn(script, base, copies, reporter) {
             /** @type {Verdict} */ const v = { ...fault, status: 'missed', by: [], whole: [], elsewhere: [] };
             writeFileSync(join(dir, script), applyFault(source, fault));
             try {
-                for (const f of own) {
+                const before = asked?.get(fault.id);
+                if (before) { v.by.push(...before.by); v.whole.push(...before.whole); }
+                else for (const f of own) {
                     const r = await runFile(dir, f, reporter, limit[f]);
                     const failed = r.cases.filter(c => !c.ok && known.has(c.id)).map(c => c.id);
                     v.by.push(...failed);
@@ -282,12 +297,22 @@ try {
             if (!existsSync(earlier)) { console.error(`  ✗ nothing to compare with: ${earlier}`); failed = true; continue; }
             const before = /** @type {Report} */ (JSON.parse(readFileSync(earlier, 'utf8')));
             if (before.sha !== report.sha) { console.error(`  ✗ ${script} itself has changed since ${earlier} was written — its faults are different ones, so the two cannot be compared`); failed = true; continue; }
-            const lost = lostFaults(before, report);
+            const was = new Map(before.faults.map(f => [f.id, f.status]));
+            const all = lostFaults(before, report);
+            const lost = all.filter(id => was.get(id) === 'own'), witness = all.filter(id => was.get(id) !== 'own');
+            const s = (/** @type {string[]} */ list) => `${list.length} fault${list.length === 1 ? '' : 's'}`;
             if (lost.length) {
                 failed = true;
-                console.error(`  ✗ ${lost.length} fault${lost.length === 1 ? '' : 's'} its own tests caught before and do not catch now:`);
+                console.error(`  ✗ ${s(lost)} its own tests caught before and do not catch now:`);
                 for (const id of lost) console.error(`      ${script}:${id}`);
-            } else console.log('  ✓ every fault its own tests caught before is still caught');
+            } else console.log(`  ✓ every fault its own tests caught before is still caught${ELSEWHERE ? ', and every one only another file caught' : ''}`);
+            // A run that asked no other file cannot say what became of those: it says so, and judges only its own.
+            if (witness.length && !ELSEWHERE) console.log(`  ${s(witness)} only another file caught before ${witness.length === 1 ? 'was' : 'were'} not asked about (--others, --elsewhere)`);
+            else if (witness.length) {
+                failed = true;
+                console.error(`  ✗ ${s(witness)} only another file's tests caught before, and nothing catches now:`);
+                for (const id of witness) console.error(`      ${script}:${id}`);
+            }
         }
     }
 } catch (e) {

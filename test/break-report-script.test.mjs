@@ -76,8 +76,9 @@ describe('the sums', () => {
 
     test('a fault lost is one its own tests caught before and do not now — caught elsewhere, or only by a whole file failing, is not caught', () => {
         const run = (/** @type {Record<string, string>} */ s) => ({ faults: Object.entries(s).map(([id, how]) => ({ id, status: how.split(' ')[0], by: how.split(' ').slice(1) })) });
-        const earlier = run({ a: 'own t1', b: 'own t1', c: 'missed', d: 'own t2', e: 'own t1', hung: 'own' });
-        assert.deepEqual(lostFaults(earlier, run({ a: 'own t3', b: 'elsewhere', c: 'own t1', e: 'own', hung: 'own' })), ['b', 'd', 'e']);
+        const earlier = run({ a: 'own t1', b: 'own t1', c: 'missed', d: 'own t2', e: 'own t1', hung: 'own', far: 'elsewhere', kept: 'elsewhere', home: 'elsewhere', away: 'elsewhere' });
+        assert.deepEqual(lostFaults(earlier, run({ a: 'own t3', b: 'elsewhere', c: 'own t1', e: 'own', hung: 'own', far: 'missed', kept: 'elsewhere', home: 'own t1' })),
+            ['b', 'd', 'e', 'far', 'away'], 'and one that only another file caught is lost when nothing catches it any more');
         assert.deepEqual(lostFaults(earlier, earlier), []);
     });
 });
@@ -137,6 +138,34 @@ describe('the report, run from the command line on a made-up repository', { skip
         const cut = run('again', '--compare', join(box, 'out'));
         assert.equal(cut.status, 1);
         assert.match(cut.stderr, /2 faults its own tests caught before and do not catch now:\n\s+rule\.js:4:12 guard →false\n\s+rule\.js:4:24 logic 1→2\n/);
+        assert.match(cut.stdout, /1 fault only another file caught before was not asked about/, 'a run that asked no other file judges only its own');
+    });
+
+    test('--compare names a fault only another file\'s test caught, once that test has gone', () => {
+        put('test/rule.test.mjs', OWN + PENSIONER);
+        put('test/edge.test.mjs', suite('test(\'forty pays\', () => assert.equal(fare(40), 2));\n'));
+        const gone = run('again', '--compare', join(box, 'out'), '--others', 'test/edge.test.mjs');
+        assert.equal(gone.status, 1, gone.stdout + gone.stderr);
+        assert.match(gone.stdout, /every fault its own tests caught before is still caught/);
+        assert.match(gone.stderr, /1 fault only another file's tests caught before, and nothing catches now:\n\s+rule\.js:3:13 logic <→<=\n/);
+        put('test/edge.test.mjs', suite('test(\'sixteen pays\', () => assert.equal(fare(LIMIT), 2));\n'));
+    });
+
+    test('--from takes as read what an earlier report\'s own tests said, and asks the other files only about what they missed', () => {
+        const was = report();
+        was.faults[1].by = ['a test nobody ran'];   // tried again, this fault would come back under its real witnesses' names
+        mkdirSync(join(box, 'read'));
+        writeFileSync(join(box, 'read/rule.js.json'), JSON.stringify(was));
+        const r = run('wider', '--from', join(box, 'read'), '--others', 'test/edge.test.mjs');
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        const wider = JSON.parse(readFileSync(join(box, 'wider/rule.js.json'), 'utf8'));
+        assert.deepEqual(wider.faults[1].by, ['a test nobody ran']);
+        const told = (/** @type {any} */ rep) => rep.faults.map((/** @type {any} */ f) => [f.id, f.status, f.whole, f.elsewhere]);
+        assert.deepEqual(told(wider), told(report()), 'the other file was still asked about what the own tests missed');
+        put('test/rule.test.mjs', OWN);
+        const others = run('wider', '--from', join(box, 'read'));
+        assert.equal(others.status, 1);
+        assert.match(others.stderr, /is of another text of it, or of other tests — it cannot be taken as read/);
     });
 
     test('what it refuses: itself or a changed script to compare with, a test that fails unchanged, a word it does not know', () => {
