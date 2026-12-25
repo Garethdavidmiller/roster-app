@@ -24,7 +24,7 @@ mock.module(R + 'firebase-client.js', { namedExports: {
     getLatestCircular: async () => null, getLatestNewsletter: async () => null, getLatestHuddle: async () => null, isSafeStorageUrl: () => true,
     resolveDocumentOpenUrl: () => null, fetchSignedDocumentUrl: async () => null, currentUserAfterBoot: (/** @type {number|undefined} */ wait) => bootUser(wait) } });
 mock.module(R + 'notif.js', { namedExports: { notifSupported: () => true, peekNotifState: () => peek(),
-    enableNotifications: () => enable(), disableNotifications: () => disable(), releaseDevicePush: async () => {}, onPagesMirror: () => mirror } });
+    enableNotifications: (/** @type {any} */ o) => enable(o), disableNotifications: () => disable(), releaseDevicePush: async () => {}, onPagesMirror: () => mirror } });
 mock.module(R + 'overlay.js', { namedExports: { lockBodyScroll() {}, unlockBodyScroll() {}, suppressNextPop() {}, pinCloseButton() {},
     registerPopInterceptor() {}, whenHistorySettled: (fn) => fn(), watchScrollFade: () => () => {}, closeOnBackdropTap() {} } });
 installMemoryStorage();   // the real ls.js, over empty memory storage
@@ -272,6 +272,31 @@ test('a second tap while a toggle is in flight asks for nothing more, and the be
         assert.equal(enables, 1, 'two taps asked the browser for two subscriptions');
         assert.equal(bell.disabled, false, 'the bell is left dead after its answer');
         assert.equal(bell.dataset.notifState, 'on');
+    } finally { enable = async () => 'on'; }
+});
+
+// Chrome's quiet prompt is easy to miss and may never settle: the bell stood on "turning on…", dead, for the rest of the
+// visit. When it is told is notif.js's (notif.test.mjs).
+test('a question the browser never has answered gives the bell back, and says where to look', async () => {
+    const { wireNavBell } = await import(R + 'nav-bell.js');
+    const { STILL_ASKING_LINE, ENABLE_FAILED_LINE } = await import(R + 'notif-card-core.js');
+    const bell = el(); els.set('navNotifBell', bell); els.set('navNotifIcon', el());
+    /** @type {any[]} */ const said = [];
+    const refresh = wireNavBell({ currentPage: 'admin', _closePanelVisualOnly() {}, _openComingSoon: (/** @type {any} */ _t, /** @type {any} */ body) => said.push(body) });
+    peek = async () => 'off-default';
+    await refresh();
+    const settle = async () => { for (let i = 0; i < 6; i++) await tick(); };
+    const E = defer(); let stillAsking = () => {}; enable = (/** @type {any} */ o) => { stillAsking = o.stillAsking; return E.p; };
+    try {
+        const first = bell.on.click(); await settle();
+        assert.equal(bell.disabled, true, 'premise: waiting on the browser');
+        stillAsking(); await settle();
+        assert.deepEqual([bell.disabled, bell.dataset.notifState, bell.getAttribute('aria-label')], [false, 'off-default', 'Notifications']);
+        assert.deepEqual(said, [STILL_ASKING_LINE]);
+        const second = bell.on.click();
+        E.res('off-lapsed'); await first; await second;
+        assert.equal(bell.disabled, false);
+        assert.deepEqual(said.slice(1), [ENABLE_FAILED_LINE], 'two taps on one question: its failure is said once');
     } finally { enable = async () => 'on'; }
 });
 

@@ -1648,8 +1648,8 @@ describe('a sign-in on a card grants in place, or reloads', () => {
         assert.equal(tries(), after, 'the card kept trying after it had gone');
     });
 
-    test('an identity that lands under a sign-in which then FAILS is granted once the attempt settles', async () => {
-        const seen = [];
+    /** An identity lands under the form's own sign-in, which has not settled. @param {string[]} seen */
+    async function identityUnderTheForm(seen) {
         sessionValue = { name: 'G. Miller' };
         await initCalendarAccess(hooks(seen));
         await new Promise(r => setTimeout(r, 0));
@@ -1658,10 +1658,24 @@ describe('a sign-in on a card grants in place, or reloads', () => {
         emitAuth({ uid: 'member-1', isAnonymous: false, email: MILLER_EMAIL });
         await new Promise(r => setTimeout(r, 450));
         assert.equal(getAccessType(), 'none', 'granted under the form');
+    }
+
+    test('an identity that lands under a sign-in which then FAILS is granted once the attempt settles', async () => {
+        /** @type {string[]} */ const seen = [];
+        await identityUnderTheForm(seen);
         loginBusy = false;                                    // …but the attempt times out: no onSuccess
         await waitFor(() => getAccessType() === 'named', 'the grant once the attempt settled', 2000);
         assert.deepEqual(seen, ['onEveryGrant', 'onGranted'], 'a live identity was left locked out');
         assert.ok(!ops.includes('reload'));
+    });
+
+    test('…and not if that identity has gone by then: the wait asks who is signed in, not who was', async () => {
+        /** @type {string[]} */ const seen = [];
+        await identityUnderTheForm(seen);
+        currentUser = null;
+        loginBusy = false;
+        await new Promise(r => setTimeout(r, 450));           // two looks of the 200 ms wait
+        assert.deepEqual([getAccessType(), seen], ['none', []], 'the Calendar opened to nobody');
     });
 
     test('a sign-in whose live identity does not decide `named` reloads, so the boot decides', async () => {

@@ -47,7 +47,8 @@ whose header carries the reasoning. Each part that DELETES a record is one trans
 adds stays a plain batch, because a manual record outranks an import. A refusal re-reads the week and
 redraws the review rather than closing it, and **every row the re-read leaves unchanged keeps the
 admin's answers, Skip all included** (`carryReviewAnswers`): reset to their defaults, a second Save
-wrote rows the admin had unticked. **Do not mint the new records' ids inside the transaction** — a
+wrote rows the admin had unticked. Another admin's upload of the week since the read is refused the same way
+(`refuseIfUploadedSince`). **Do not mint the new records' ids inside the transaction** — a
 re-run would write a second copy of every row — and do not turn a deleting part back into a batch. A
 deleting part waits for this device's own unsent saves before its transaction (`whenOwnWritesSentFor` — online it asks every record the part deletes or writes first, and waits only for one still queued),
 and one that gives up has sent nothing, so it is not `partialCommit`. The review's week read holds a
@@ -101,8 +102,7 @@ conflict would show "AL" on both sides, so its cost is asked by the leave sheet 
 (`roster-review-states.js` says why).
 
 - A `GUARDED` row carries no tick, writes nothing, is excluded from the person's pending badge, and
-  says which guard fired (`normaliseCellValue` returns `guarded`, so the reason is derived once rather
-  than re-inferred at the call site).
+  says which guard fired (`normaliseCellValue` returns `guarded`, so the reason is derived once).
 - **A rest-day ABSENCE row ASKS** (owner: "why can't I enter the correct shift there?") — "Was it a swapped
   working day?" with *Swapped — record it* / *Rest day — leave it*. Only "swapped" writes, and it
   writes the roster's own `SICK` stamped `replacedType` via `replacedTypeForSwap`, because
@@ -110,8 +110,8 @@ conflict would show "AL" on both sides, so its cost is asked by the leave sheet 
   nothing (above), and so does entering it in the review's entry control.
 - **"Rest day — leave it" writes nothing new, but removes an earlier record on that day**, because the
   PDF now says it is not a working day (`guardedWrites`, `deleteOnly`) — an UPLOAD's record, never a hand-made one.
-- **Over leave or a rest day entered BY HAND the absence is asked the same way** (owner, 23 Dec 2026; it was
-  `COVERED`, so nobody was told). Only "swapped" replaces the entry.
+- **Over leave or a rest day entered BY HAND, or an earlier upload's rest day, the absence is asked the same way**
+  (owner, 23 Dec 2026). Only "swapped" replaces a hand-made entry.
 - **Unanswered writes nothing** — asked, never defaulted — and **Skip all takes an answer back** (an
   answered swap is a write, so a skipped section must not still write it).
 - Sundays and breaker-refused reads ask nothing, and nor do 25 and 26 December from 2026: the app's
@@ -267,8 +267,7 @@ model.** When the PDF's drawn grid can place every member the roster type covers
 taken by coordinate and `normaliseShift` reads what is printed in it (`readGridWeek`). Nothing can shift a row, report a
 filled cell as empty, or invent a rest day. Measured on fifteen real sheets (all three grades, weeks ending 5 December
 2026 to 2 January 2027): every member placed on every sheet, **1,451 of 1,453 filled cells read**, the other two, one-off
-notes, sent to the review. **The witness alone is not enough** on the AI's read: on a row worked
-all seven days a shifted claim never lands in an empty cell, so most simulated one-day misreads pass it.
+notes, sent to the review.
 
 - **A cell the rules cannot read goes to the review naming what is printed**, never to the AI: a second reader of the
   same cell would be believed, and the admin holds the PDF.
@@ -281,6 +280,7 @@ all seven days a shifted claim never lands in an empty cell, so most simulated o
   printed exactly where a duty code would be. **A status code beside a time goes to the review, however it is joined on**
   (`/SC`, `*SC*`, `[AL]`: `NAMES_A_STATUS`), never dropped as a duty code: over the same base shift no row would show it.
 - **An empty cell keeps the day's rule**: rest on a Sunday, a question Monday to Saturday.
+- **Text printed across two days' cells is a question on each** (`ACROSS_DAYS`), never the day it starts in.
 - **The log counts cells and never quotes one**: beside a name and a date, an absence's printed code is its reason.
 
 **The day is the column's POSITION, so the column order is read, never assumed.** Every roster
@@ -317,8 +317,9 @@ read from the cells and the review names them (`missingMembers`). A surname prin
 the names absent, is still a miss. Counted as one, a single colleague off the CEA sheet handed the week to the AI, which
 asked about rest days the sheet prints. The coordinator logs the path, the reason and the unmatched count: read that first.
 
-**On the AI's read, a day it called EMPTY is read from the PDF's own cell** (`fillFromGrid`), only where that cell prints
-something and the PDF agrees with every other day of the row. **A range over 12 hours is a question** (`normaliseShift`), and
+**On the AI's read, a member the grid placed is held to their own cells** (`holdToCells`): a day read as something else than
+its cell prints is a question offering both, and a day called EMPTY is read from its cell where the PDF agrees with the
+rest of the row. **A range over 12 hours is a question** (`normaliseShift`), and
 **a duty code beside RD or OFF is not the day** (`isRestDayWithDuty`).
 
 **The AI's code table is held to `normaliseShift`.** `roster-prompt-parity.test.mjs` checks both directions of every
@@ -336,8 +337,7 @@ FINAL gate, after the column cross-check and the Sunday corrections: **an AI day
 physically EMPTY cell (or one printing only a dash) is refused, not weighed** — the cell becomes UNREADABLE and the row comes back
 as `geometryRefused`, which `roster-alignment.js` treats exactly like a base-roster drift (unticked,
 and counted toward the breaker). Zero false refusals on the corpus. It fails open everywhere and says
-so (`geometry.status`), and on an AI read it cannot see a fully occupied week or an `RD` in an occupied cell
-(KNOWN_LIMITATIONS).
+so (`geometry.status`).
 
 `pdfjs-dist@6.5.438` is a dependency of `functions/` (server-side; the fourth vetted library — the
 owner's call to keep: without it every sheet goes back to the AI). Never pin it below 6.5.438, and run the real-pdfjs

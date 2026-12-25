@@ -2,7 +2,8 @@
 /**
  * paycalc-inventory.js — what a stored pay key IS, and what a set of them adds up to.
  *
- * Owns: the classification of every `pcPrefix()` key into a KIND, and the member-facing inventory built from it.
+ * Owns: the classification of every `pcPrefix()` key into a KIND, whether it is only the app's own, and the member-facing
+ *   inventory built from it.
  * Does NOT own: the key BUILDERS (paycalc-migrations.js / paycalc-settings.js / paycalc-roster-hint.js), the backup
  * format (paycalc-transfer.js), or any DOM (paycalc-transfer-card.js).
  *
@@ -89,6 +90,23 @@ export function classifyPayKey(tail) {
         structured: isStructured(hit, tail),
     };
 }
+
+/** The app's own marks and workings, the premium it works out (`keepYearFigure`) among them: losing one loses nothing
+ *  anybody entered. A NEW KEY JOINS THIS OR DOES NOT BY DECISION: the test names every one the app builds. */
+const APPS_OWN = /^(setup.*|snap_\d+|ytd_src_.*|hpp_est_.*|grade_(from|kept|note))$/;
+
+/**
+ * Is this entry only the app's own? A premium's choice is, until it is not the default or holds a typed figure.
+ * @param {string} tail @param {string} value @returns {boolean}
+ */
+export function isAppsOwn(tail, value) {
+    if (!tail.startsWith('hpp_mode_')) return APPS_OWN.test(tail);
+    try { const s = JSON.parse(value); return !s.exact && (s.mode ?? 'hours') === 'hours'; } catch { return false; }
+}
+
+/** Does the page write this again by itself on its next load? Then a difference in it is none between two copies.
+ *  @param {string} tail @returns {boolean} */
+export const isRewritten = tail => /^(setup_years_migrated|hpp_est_.*)$/.test(tail);
 
 /**
  * Name ONE entry the way a message about it should read ("payslip 16", "back pay 2026/27"). The number is the app's

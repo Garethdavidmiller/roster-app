@@ -11,8 +11,8 @@
  * WHAT IT DOES: does the physical cell hold ANY text? **An AI day the physical cell cannot support is REFUSED, not
  * weighed** — no probability, no repair. A claim (anything not a rest day) in an empty cell becomes UNREADABLE and the
  * WHOLE row starts unticked. Measured: **zero false refusals**, every blank-Sunday collapse refused.
- * Not seen: a FULLY occupied week has no empty cell to contradict; `RD` in an occupied cell needs READING the text —
- * which is what roster-grid-read.js does, with no AI, wherever this places every member.
+ * A day the AI read as something other than its cell PRINTS is asked about too (`holdToCells`): a FULLY occupied week read
+ * a day out has no empty cell to contradict it, and nor has an `RD` read where a shift is printed.
  *
  * FAIL OPEN, EVERYWHERE, AND SAY SO: pdfjs missing, no grid, an unmatched name, no text layer — "no signal", never an
  * error or a refusal. The returned stats let the client SHOW when the witness did not run.
@@ -38,7 +38,7 @@
 
 'use strict';
 
-const { reviewLabel, headerToDayIndex, readPrintedCell } = require('./roster-parse-helpers');
+const { reviewLabel, headerToDayIndex, readPrintedCell, ACROSS_DAYS } = require('./roster-parse-helpers');
 const { weekEndingsOnPage } = require('./roster-week-heading');
 const { BLANK_CELL_TOKEN, printsNothing, blankCellMeaning, DAY_LABELS } = require('./cell-day-rules');
 const { fieldsOf } = require('./caught');
@@ -186,9 +186,10 @@ function rulesFromOperatorList(ops, OPS) {
 }
 
 /**
- * Does the line at this height divide two rows? A rule between rows crosses a whole cell; an UNDERLINE stops with its
- * words. Taken for a rule, one underlined time would split its row in two, and the status code printed under it (or
- * under any other day of that week) would sit in a band with no name and be lost: a sick day read as the shift above it.
+ * Does the line at this height divide two rows? A rule between rows crosses the row; an UNDERLINE stops with its words,
+ * though a long note's can cross its whole cell. Taken for a rule, one underline would split its row in two, and that
+ * week's text on the side with no name would be lost: a worked Sunday read as rest, a sick day as the shift above it. So:
+ * at least half the row's cells, each crossed whole.
  * @param {number} y @param {Array<{ y: number, from: number, to: number }>} drawn @param {number[]} columns
  */
 function dividesRows(y, drawn, columns) {
@@ -198,8 +199,9 @@ function dividesRows(y, drawn, columns) {
         const last = runs[runs.length - 1];
         if (last && from <= last.to + 2) last.to = Math.max(last.to, to); else runs.push({ from, to });
     }
-    return columns.slice(1).some((right, i) => runs.some(r =>
+    const crossed = columns.slice(1).filter((right, i) => runs.some(r =>
         Math.min(r.to, right) - Math.max(r.from, columns[i]) >= 0.9 * (right - columns[i])));
+    return crossed.length * 2 >= columns.length - 1;
 }
 
 // ── 2. Text runs → cells ──
@@ -241,11 +243,35 @@ function headerDays(cells) {
 /** The order every read assumes: each header cell that names a day names its own column's. */
 const inWeekOrder = (/** @type {Array<number|undefined>} */ days) => days.every((d, i) => d === undefined || d === i);
 
+/** @typedef {{ s: string, x: number, y: number, to: number }} PlacedRun */
+
+/** A cell's text: its lines top first, each read left to right. @param {PlacedRun[]} cellRuns @returns {string} */
+function cellText(cellRuns) {
+    /** @type {Map<number, PlacedRun[]>} */
+    const lines = new Map();
+    for (const run of cellRuns) {
+        const key = Math.round(run.y);
+        const k = [...lines.keys()].find(v => Math.abs(v - key) < 4) ?? key;
+        lines.set(k, [...(lines.get(k) ?? []), run]);
+    }
+    return [...lines.entries()].sort((p, q) => q[0] - p[0])
+        .map(([, runs]) => runs.sort((p, q) => p.x - q.x).map(i => i.s).join('').replace(/\s+/g, ' ').trim())
+        .filter(Boolean).join(' | ');
+}
+
+/** Every run printed in a day's cell, one that crosses into or out of it marked (`readGridPage`).
+ *  @param {PlacedRun[][]} cells @param {number} day @returns {PlacedRun[]} */
+const runsIn = (cells, day) => cells.slice(0, day + 1).flatMap((runs, from) => runs.filter(run => run.to >= day)
+    .map(run => (run.to > from ? { ...run, s: `${ACROSS_DAYS}${run.s} ` } : run)));
+
 /**
  * One page: every text run in its (row, column) cell, as member rows; and its day header — `headers` read Sunday to
  * Saturday, `misordered` read in any other order. PURE (fixtures need no PDF). Null when the page does not carry the
  * nine-column grid (the caller counts it as rejected).
- * @param {{ items: Array<{ str: string, x: number, y: number }>, vx: number[], hy: number[] }} page
+ * TEXT PRINTED PAST ITS OWN CELL (`w`, a run's printed width) — a long centred note, or two cells' text pdfjs joined —
+ * could be any of the days it crosses, so each says so (`ACROSS_DAYS`) and the review asks. Read from where it starts, a
+ * Monday shift was written on the Sunday. Where more than a quarter do, the font's widths are what is wrong, and none is believed.
+ * @param {{ items: Array<{ str: string, x: number, y: number, w?: number }>, vx: number[], hy: number[] }} page
  * @returns {{ rows: Array<{ name: string, cells: string[], occupancy: boolean[] }>, headers: number, misordered: number }|null}
  */
 function readGridPage({ items, vx, hy }) {
@@ -254,8 +280,9 @@ function readGridPage({ items, vx, hy }) {
 
     // Top to bottom (PDF y grows upwards); a member's row is the band between two rules.
     const rows = [...hy].sort((p, q) => q - p);
-    /** @type {Map<number, { name: string[], cells: Array<Array<{ s: string, x: number, y: number }>> }>} */
+    /** Each run in the cell it starts in; `to` the last day it prints into. @type {Map<number, { name: string[], cells: PlacedRun[][] }>} */
     const byRow = new Map();
+    let placed = 0, crossing = 0;
     for (const it of items || []) {
         const s = String(it.str ?? '').trim();
         if (!s) continue;
@@ -266,31 +293,23 @@ function readGridPage({ items, vx, hy }) {
         if (ci < 0) continue;
         if (!byRow.has(ri)) byRow.set(ri, { name: [], cells: DAY_LABELS.map(() => []) });
         const r = /** @type {any} */ (byRow.get(ri));
-        if (ci === 0) r.name.push(s); else r.cells[ci - 1].push({ s, x, y });
+        if (ci === 0) { r.name.push(s); continue; }
+        const to = Math.max(ci, vx.findLastIndex((v, i) => i <= DAY_LABELS.length && v + 1 < x + (it.w || 0)));
+        r.cells[ci - 1].push({ s, x, y, to: to - 1 });
+        placed++;
+        if (to > ci) crossing++;
     }
+    const widthsHold = crossing * 4 <= placed;
 
     /** @type {Array<{ name: string, cells: string[], occupancy: boolean[] }>} */
     const out = [];
     let headers = 0, misordered = 0;
     for (const [, r] of [...byRow.entries()].sort((p, q) => p[0] - q[0])) {
         const name = r.name.join(' ').replace(/\s+/g, ' ').trim();
-        const cells = r.cells.map((/** @type {Array<{ s: string, x: number, y: number }>} */ cellRuns) => {
-            // Group by line (y), top line first; within a line, left to right.
-            /** @type {Map<number, Array<{ s: string, x: number, y: number }>>} */
-            const lines = new Map();
-            for (const run of cellRuns) {
-                const key = Math.round(run.y);
-                const k = [...lines.keys()].find(v => Math.abs(v - key) < 4) ?? key;
-                if (!lines.has(k)) lines.set(k, []);
-                /** @type {any} */ (lines.get(k)).push(run);
-            }
-            return [...lines.entries()].sort((p, q) => q[0] - p[0])
-                .map(([, runs]) => runs.sort((p, q) => p.x - q.x).map(i => i.s).join('').replace(/\s+/g, ' ').trim())
-                .filter(Boolean).join(' | ');
-        });
-        // The day header, by what its cells NAME — read, then dropped like other furniture.
-        const days = headerDays(cells);
+        // The day header, by what its cells NAME (a long one named where it starts) — read, then dropped like other furniture.
+        const days = headerDays(r.cells.map(cellText));
         if (days) { if (inWeekOrder(days)) headers++; else misordered++; continue; }
+        const cells = (widthsHold ? DAY_LABELS.map((_, day) => runsIn(r.cells, day)) : r.cells).map(cellText);
         if (!name || FURNITURE_NAME.test(name)) continue;
         // No row rather than a guess: the member is then unplaced, and the caller falls back.
         if (NAME_WITH_TIMES.test(name) && printsNothing(cells[0])) continue;
@@ -351,7 +370,8 @@ async function extractRosterGeometry(pdfBytes, { loadPdfjs, workBudgetMs = GEOME
                 const page = await doc.getPage(p);
                 const tc = await page.getTextContent();
                 if (!tc.items.length) { textRead = true; continue; }  // an empty page is not a rejection
-                const items = tc.items.map((/** @type {{ str: string, transform: number[] }} */ it) => ({ str: it.str, x: it.transform[4], y: it.transform[5] }));
+                const items = tc.items.map((/** @type {{ str: string, transform: number[], width: number }} */ it) => ({ str: it.str,
+                    x: it.transform[4], y: it.transform[5], w: it.width * (it.str.trimEnd().length / (it.str.length || 1)) }));
                 result.weekEndings.push(...weekEndingsOnPage(items)); // before the grid: it may reject the page
                 result.letters += lettersOf(items.map((/** @type {{ str: string }} */ i) => i.str).join('')) + ' ';
                 textRead = true;
@@ -476,20 +496,31 @@ function isClaim(v) {
 }
 
 /**
- * A day the AI called EMPTY is read from the PDF's own cell where that prints something (modifies in place): the admin
- * was being asked about rest days the sheet prints. **Only on a row the PDF agrees with on every other day**: a row
- * read a day out leaves an empty slot too, and answering it would hide the one sign of that. A value the AI did read is
- * never replaced, and a box that IS empty stays a question.
+ * Hold a row the AI read to what the PDF PRINTS in each of its cells (modifies `entry` and `choices` in place).
+ *  · A day the AI called EMPTY where the cell prints something is read from the cell — only on a row the PDF agrees with on
+ *    every other day: a row read a day out leaves an empty slot too, and answering it would hide the one sign of that.
+ *  · A day the AI read as something ELSE than the cell says is a question offering both, never written: that is how a row a
+ *    day out with no empty cell to refuse, or a rest day read where a shift is printed, reached the roster ticked. Asked only
+ *    where a header has said which day each column is (`dayHeaders`), and in the cell's own words where no rule reads it.
  * @param {{ memberName: string, shifts: Record<string, string> }} entry @param {{ cells?: string[] }} row @param {string[]} dates
+ * @param {boolean} headed @param {Record<string, any>} choices  the review's picks, keyed "memberName|date"
  */
-function fillFromGrid(entry, { cells }, dates) {
+function holdToCells(entry, { cells }, dates, headed, choices) {
     if (!Array.isArray(cells) || cells.length !== 7) return;
     const printed = cells.map((c, i) => (printsNothing(c) ? blankCellMeaning(i, DAY_LABELS[i]) : readPrintedCell(c)));
     const said = dates.map(d => entry.shifts[d]);
-    const askedAsEmpty = said.map((v, i) => i > 0 && v === blankCellMeaning(i, DAY_LABELS[i]));
     const rest = (/** @type {string} */ v) => (v === 'OFF' ? 'RD' : v);
-    if (said.some((v, i) => !askedAsEmpty[i] && rest(v) !== rest(printed[i]))) return;
-    dates.forEach((d, i) => { if (askedAsEmpty[i]) entry.shifts[d] = printed[i]; });
+    const askedAsEmpty = said.map((v, i) => i > 0 && v === blankCellMeaning(i, DAY_LABELS[i]));
+    const agrees = said.map((v, i) => askedAsEmpty[i] || rest(v) === rest(printed[i]));
+    dates.forEach((d, i) => {
+        if (askedAsEmpty[i]) { if (agrees.every(Boolean)) entry.shifts[d] = printed[i]; return; }
+        if (!headed || agrees[i] || said[i].startsWith('UNKNOWN|')) return;
+        if (printed[i].startsWith('UNKNOWN|')) { entry.shifts[d] = printed[i]; return; }
+        // Never the values: beside a name and a date, an absence is its own reason.
+        console.warn(`[parseRosterPDF] ${entry.memberName} ${d}: the PDF's own cell says something else — sent to review`);
+        entry.shifts[d] = `UNKNOWN|${reviewLabel(said[i])} was read here, but the PDF’s own cell says ${reviewLabel(printed[i])}`;
+        choices[`${entry.memberName}|${d}`] = [said[i], printed[i]];
+    });
 }
 
 /**
@@ -497,12 +528,13 @@ function fillFromGrid(entry, { cells }, dates) {
  * @param {Array<{ memberName: string, shifts: Record<string, string> }>} safeEntries
  * @param {RosterGeometry|null|undefined} geometry
  * @param {string[]} dates   7 ISO dates, Sunday first
+ * @param {Record<string, any>} [choices]  the review's picks, added to in place (`holdToCells`)
  * @returns {{ status: 'complete'|'partial'|'unavailable', refused: Array<{ memberName: string, dates: string[] }>,
  *             checked: number, total: number, unmatched: string[], ran: boolean }}
  *   `ran`: `checked === 0` cannot tell "there was no grid" from "there was a grid and it matched nobody", and
  *   `geometryCoverage` has to.
  */
-function applyGeometryWitness(safeEntries, geometry, dates) {
+function applyGeometryWitness(safeEntries, geometry, dates, choices = {}) {
     const stats = { status: /** @type {'complete'|'partial'|'unavailable'} */ ('unavailable'),
         refused: /** @type {Array<{ memberName: string, dates: string[] }>} */ ([]),
         checked: 0, total: safeEntries.length, unmatched: /** @type {string[]} */ ([]), ran: false };
@@ -536,7 +568,7 @@ function applyGeometryWitness(safeEntries, geometry, dates) {
             refusedDates.push(d);
         }
         if (refusedDates.length) stats.refused.push({ memberName: entry.memberName, dates: refusedDates });
-        else fillFromGrid(entry, row, dates);
+        else holdToCells(entry, row, dates, Number(geometry.dayHeaders) > 0, choices);
     }
     stats.status = stats.checked === 0 ? 'unavailable' : stats.checked >= stats.total ? 'complete' : 'partial';
     return stats;

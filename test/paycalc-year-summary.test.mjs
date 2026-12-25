@@ -112,13 +112,13 @@ const OPTS = { taxCode: '1257L', plan: 'none', pgLoan: false, now: NOW };
 /** One payslip priced by calculate()'s own pipeline (pricePayslip — the real function, no third copy
  *  of the deduction sequence), so the totals assert the WIRING: which gross, pension, plan and skip
  *  computeYearSoFar hands it. `lump` is a gross bp/HPP lump folded into gross BEFORE pension/tax/NI/SL
- *  — exactly as calculate() does. `sacGross` is the unrounded pay after pension; `net` and
- *  `afterPension` are the result card's rows, to the penny. */
+ *  — exactly as calculate() does. `sacGross` and `net` are the result card's rows, to the penny; `exactPay` is the pay
+ *  after the pension with its fractions of a penny left in, which nothing on the page shows. */
 function mirror({ oHrs = 0, sHrs = 0, pension = PENSION, plan = 'none', slSkip = false, lump = 0, london = LONDON }) {
     const g = computeGross({ rate: RATE, effContr: CONTR, satHrs: 0, bhHrs: 0, bhOtHrs: 0,
         oHrs, rHrs: 0, sHrs, bHrs: 0, peerDays: 0, london, otherAdj: 0 });
     const r = pricePayslip({ gross: g.gross + lump, pension, taxCode: '1257L', thresholds: T25, plan, pgLoan: false, slSkip });
-    return { sacGross: r.sacGross, afterPension: r.afterPension, tax: r.tax, ni: r.ni, sl: r.sl, net: r.net, pension };
+    return { sacGross: r.sacGross, exactPay: g.gross + lump - pension, tax: r.tax, ni: r.ni, sl: r.sl, net: r.net, pension };
 }
 
 function reset() {
@@ -169,8 +169,8 @@ describe('computeYearSoFar', () => {
     //   London Allowance                       286.10   → gross 3,960.89
     //   less the pension                       147.36   → Taxable Pay 3,813.53
     //   tax: 3,813.53 − 966.92 = 2,846.61, whole pounds 2,846 × 20%  = 569.20
-    //   NI:  (3,813.53 − 968) × 8% = 227.6424                        = 227.64
-    //   take-home 3,813.53 − 569.20 − 227.64                         = 3,016.69
+    //   NI:  (3,813.53 − 967) × 8% = 227.7224                        = 227.72
+    //   take-home 3,813.53 − 569.20 − 227.72                         = 3,016.61
     // @guards year-bank-holiday-hours, year-bank-holiday-overtime, year-boxing-day-hours
     test('bank-holiday and Boxing Day hours reach the year: the January payslip to the penny', () => {
         _ls.set('myb_pc_p62', JSON.stringify({ bhH: 8, bhM: 0, bhOtH: 4, bhOtM: 0, boxH: 8, boxM: 0 }));
@@ -178,7 +178,7 @@ describe('computeYearSoFar', () => {
         _hasBoxing = (p) => p.num === 62;
         const y = computeYearSoFar(TY, OPTS);
         assert.equal(y.entered, 1);
-        assert.deepEqual([y.taxable, y.tax, y.ni, y.net].map((v) => v.toFixed(2)), ['3813.53', '569.20', '227.64', '3016.69']);
+        assert.deepEqual([y.taxable, y.tax, y.ni, y.net].map((v) => v.toFixed(2)), ['3813.53', '569.20', '227.72', '3016.61']);
         // The boxes are HIDDEN on a payslip with no such day, and a figure left in one is not pay (the hidden-rows
         // guard): the same saved payslip, in a pay period with neither, is its basic pay alone —
         // 3,008.60 + 286.10 − 147.36 = 3,147.34.
@@ -308,7 +308,7 @@ describe('computeYearSoFar', () => {
     });
 
     // The loans — a plan, a Postgraduate Loan on top, the stop from its payslip on, a payslip's own skip — and a saved
-    // negative pension floored at £0 are held to the penny by the grid at the foot of this file ("every grade, pension
+    // negative pension, priced at the default, are held to the penny by the grid at the foot of this file ("every grade, pension
     // state, loan, stop and tax code"), which fails on each of them deleted (test audit, 21 Dec 2026, by mutate.mjs);
     // the four single cases that stood here restated it.
     test('corrupt saved period → counted in skipped, never aborts the rest', () => {
@@ -391,7 +391,7 @@ describe('computeYearSoFar', () => {
     });
 
     // ── THE YEAR IS THE SUM OF THE FIGURES A MEMBER READS (review, 16 Nov 2026) ───────────────────
-    // The result card rounds each payslip as it shows it (`takeHomePay`): pay after pension to the
+    // The result card rounds each payslip as it shows it (`pricePayslip`): pay after pension to the
     // penny, the take-home that less the deductions. This block summed the UNROUNDED figures, so a
     // year could come a penny or two away from the payslips a member adds up by hand.
     test('each payslip is rounded as the result card shows it, so the year is the sum of the shown figures', () => {
@@ -401,10 +401,10 @@ describe('computeYearSoFar', () => {
         const y = computeYearSoFar(TY, OPTS);
         assert.equal(y.entered, 3);
         const mirrored = [mirror({ oHrs: 3 + 1 / 60 }), mirror({ sHrs: 2 + 1 / 60 }), mirror({ oHrs: 1 + 1 / 60 })];
-        const net = mirrored.reduce((s, m) => s + m.net, 0), taxable = mirrored.reduce((s, m) => s + m.afterPension, 0);
+        const net = mirrored.reduce((s, m) => s + m.net, 0), taxable = mirrored.reduce((s, m) => s + m.sacGross, 0);
         assert.equal(Math.round(y.net * 100), Math.round(net * 100), `the year £${y.net} — the payslips shown add to £${net.toFixed(2)}`);
         assert.equal(Math.round(y.taxable * 100), Math.round(taxable * 100));
-        const unrounded = mirrored.reduce((s, m) => s + (m.sacGross - m.tax - m.ni - m.sl), 0);
+        const unrounded = mirrored.reduce((s, m) => s + (m.exactPay - m.tax - m.ni - m.sl), 0);
         assert.notEqual(Math.round(unrounded * 100), Math.round(net * 100), 'premise: summing unrounded figures lands on another penny');
     });
 
@@ -509,7 +509,7 @@ describe('the year so far is the sum of the take-homes the result card shows, pa
         { ty: TY25, periods: [P43, P44, P45], now: new Date(2025, 11, 1) },
     ];
     // Three paid payslips: hours of every kind, the period default pension, the payslip's own pension,
-    // a pasted negative one (floored), an adjustment, peer days and the loan skip. The skip is NOT on the
+    // a pasted negative one (no amount, so the default), an adjustment, peer days and the loan skip. The skip is NOT on the
     // second payslip, where the grid's stop falls: a skipped payslip deducts nothing either way, so a stop
     // that began one payslip late would pass.
     const SAVED = [
@@ -524,7 +524,7 @@ describe('the year so far is the sum of the take-homes the result card shows, pa
     ];
 
     /** One payslip as calculate() would price it: the rate the payslip was paid at, the pension box
-     *  (its own figure floored at £0, else the period default, £0.00 inside an opt-out spell), the stop
+     *  (its own figure, else the period default, £0.00 inside an opt-out spell), the stop
      *  from its payslip on, and an opt-in lump in its gross. @param {any} ty @param {any} p @param {any} d
      *  @param {any} o */
     const asTheCardShows = (ty, p, d, o) => {
@@ -532,7 +532,7 @@ describe('the year so far is the sum of the take-homes the result card shows, pa
         const g = computeGross({ rate, effContr: CONTR, satHrs: d.satH || 0, bhHrs: 0, bhOtHrs: 0,
             oHrs: (d.otH || 0) + (d.otM || 0) / 60, rHrs: (d.rdwH || 0) + (d.rdwM || 0) / 60, sHrs: d.sunH || 0,
             bHrs: 0, peerDays: d.peer || 0, london: _calc.getLondonAllowanceForPeriod(p, ty), otherAdj: d.otherAdj || 0 });
-        const pension = _optedOut(p) ? 0 : (d.pension != null ? Math.max(0, d.pension) : PENSION);
+        const pension = _optedOut(p) ? 0 : (d.pension >= 0 ? d.pension : PENSION);
         const lump = o.bpLump && o.bpLump.pNum === p.num ? o.bpLump.amount : 0;
         return pricePayslip({ gross: g.gross + lump, pension, taxCode: o.taxCode, thresholds: getThresholds(ty.label),
             plan: o.plan, pgLoan: o.pgLoan, slSkip: !!d.slSkip,
@@ -559,7 +559,7 @@ describe('the year so far is the sum of the take-homes the result card shows, pa
             const at = `${ty.label} ${grade} ${code} ${loan.plan}${loan.pgLoan ? '+PGL' : ''}${stop ? ' stopped' : ''}${optOut ? ' opted out' : ''}${lump ? ' lump' : ''}`;
             assert.equal(y.entered, 3, at);
             assert.equal(pennies(y.net), pennies(slips.reduce((s, r) => s + r.net, 0)), `take-home, ${at}`);
-            assert.equal(pennies(y.taxable), pennies(slips.reduce((s, r) => s + r.afterPension, 0)), `pay after pension, ${at}`);
+            assert.equal(pennies(y.taxable), pennies(slips.reduce((s, r) => s + r.sacGross, 0)), `pay after pension, ${at}`);
             assert.equal(pennies(y.tax), pennies(slips.reduce((s, r) => s + r.tax, 0)), `tax, ${at}`);
             assert.equal(pennies(y.ni), pennies(slips.reduce((s, r) => s + r.ni, 0)), `NI, ${at}`);
             assert.equal(pennies(y.sl), pennies(slips.reduce((s, r) => s + r.sl, 0)), `loans, ${at}`);

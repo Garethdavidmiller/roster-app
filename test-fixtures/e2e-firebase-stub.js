@@ -27,6 +27,15 @@ const _onceOnline = (value) => _offlineNow()
   ? new Promise(resolve => G.addEventListener('online', () => resolve(value), { once: true }))
   : Promise.resolve(value);
 const marker = (/** @type {any} */ tag) => ({ __stub: tag });
+// WHAT THE REAL SDK REFUSES IS REFUSED HERE: an `undefined` field (the app does not set `ignoreUndefinedProperties`), a
+// filter on `undefined` or on an empty list, and a transaction's read after a write. Taken, each let code that throws on
+// every phone pass here, and a spec could not even see the first: `undefined` is dropped on its way out of the page.
+const _invalid = (/** @type {string} */ why) => Object.assign(new Error('e2e: ' + why), { code: 'invalid-argument' });
+const _checked = (/** @type {any} */ v, at = '') => {
+  if (v === undefined) throw _invalid('Unsupported field value: undefined (found in field ' + at + ')');
+  if (v && typeof v === 'object' && !v.__stub) for (const k of Object.keys(v)) _checked(v[k], at ? at + '.' + k : k);
+  return v;
+};
 
 // ---- firebase-app ----
 export const initializeApp = () => marker('app');
@@ -72,6 +81,7 @@ const _matches = (/** @type {any} */ row, /** @type {any[]} */ wheres) => wheres
 // collection — and that is invisible from the rendered DOM: both produce a correct-looking table.
 // Counting reads is not enough either; a spec has to be able to say what was asked for.
 export const where = (/** @type {any} */ field, /** @type {any} */ op, /** @type {any} */ value) => {
+  if (value === undefined || (op === 'in' && !(Array.isArray(value) && value.length))) throw _invalid('where() was handed ' + (value === undefined ? 'undefined' : 'an empty list'));
   const e2e = G.__E2E || {};
   (e2e.whereCalls = e2e.whereCalls || []).push([field, op, value]);
   G.__E2E = e2e;
@@ -107,10 +117,10 @@ export const writeBatch = () => {
     e2e.batchWrites = e2e.batchWrites || [];
     /** @type {any[]} */ const landing = [];   // writesLand: applied at commit, as the server would
     return {
-        set: (/** @type {any} */ _ref, /** @type {any} */ data) => { e2e.batchWrites.push(data); landing.push([_ref && _ref.path, data, 'set']); },
+        set: (/** @type {any} */ _ref, /** @type {any} */ data) => { e2e.batchWrites.push(_checked(data)); landing.push([_ref && _ref.path, data, 'set']); },
         // RECORDED, like set and delete (test audit, 22 Dec 2026): nothing in the app updates through a batch today, and
         // a no-op here would have let the first code that does pass every browser test while writing nothing.
-        update: (/** @type {any} */ ref, /** @type {any} */ data) => { (e2e.batchUpdates = e2e.batchUpdates || []).push({ path: String(ref?.path || ''), data }); landing.push([ref && ref.path, data, 'update']); },
+        update: (/** @type {any} */ ref, /** @type {any} */ data) => { (e2e.batchUpdates = e2e.batchUpdates || []).push({ path: String(ref?.path || ''), data: _checked(data) }); landing.push([ref && ref.path, data, 'update']); },
         // RECORDED, not discarded: the roster re-import defect was a DELETE, and a
         // harness that drops deletes cannot see one happen.
         delete: (/** @type {any} */ ref) => { (e2e.batchDeletes = e2e.batchDeletes || []).push(String(ref?.path || '')); landing.push([ref && ref.path, null, 'delete']); },
@@ -175,8 +185,10 @@ export const runTransaction = (/** @type {any} */ _db, /** @type {any} */ fn) =>
     f.times -= 1;
     throw Object.assign(new Error('e2e: transaction refused'), { code: f.code || 'unavailable' });
   };
+  let written = false;   // reads come before writes, or the real transaction throws
   const tx = {
     get: (/** @type {any} */ ref) => {
+      if (written) return Promise.reject(_invalid('Firestore transactions require all reads to be executed before all writes.'));
       failOn(ref);
       const row = find(ref);
       return Promise.resolve({
@@ -190,6 +202,8 @@ export const runTransaction = (/** @type {any} */ _db, /** @type {any} */ fn) =>
     // transaction online and a batch offline, and what a spec asks is what was saved, not which
     // commit carried it — so batchWrites and batchDeletes hold both.
     set: (/** @type {any} */ ref, /** @type {any} */ data, /** @type {any} */ opts) => {
+      written = true;
+      _checked(data);
       e2e.setWrites = e2e.setWrites || [];
       e2e.setWrites.push({ path: (ref && ref.path) || '', data, merge: !!(opts && opts.merge) });
       (e2e.batchWrites = e2e.batchWrites || []).push(data);
@@ -197,10 +211,13 @@ export const runTransaction = (/** @type {any} */ _db, /** @type {any} */ fn) =>
     },
     // An update, RECORDED like a set: the leave sheet's Undo marks its upload log with one.
     update: (/** @type {any} */ ref, /** @type {any} */ data) => {
+      written = true;
+      _checked(data);
       (e2e.updateWrites = e2e.updateWrites || []).push({ path: (ref && ref.path) || '', data });
       _landWrite(ref && ref.path, data, 'update');
     },
     delete: (/** @type {any} */ ref) => {
+      written = true;
       e2e.deletedPaths = e2e.deletedPaths || [];
       if (ref && ref.path) e2e.deletedPaths.push(String(ref.path));
       (e2e.batchDeletes = e2e.batchDeletes || []).push(String(ref?.path || ''));
@@ -448,6 +465,7 @@ export const getDocFromServer = () => getDoc();
 // could see a chip appear and nothing about what the chip stands for, which is exactly the gap the
 // import's two-step confirm is there to close for the user.
 export const addDoc = (/** @type {any} */ ref, /** @type {any} */ data) => {
+  _checked(data);
   const e2e = G.__E2E || (G.__E2E = {});
   e2e.setWrites = e2e.setWrites || [];
   e2e.setWrites.push({ path: (ref && ref.path) || '', data, merge: false, added: true });
@@ -497,6 +515,7 @@ const _answerWhenOnline = (/** @type {any} */ e2e, /** @type {any} */ ref, /** @
 // asserting the chip is gone would pass against the very implementation being replaced. The
 // payload is where the two differ.
 export const setDoc = (/** @type {any} */ ref, /** @type {any} */ data, /** @type {any} */ opts) => {
+  _checked(data);
   const e2e = G.__E2E || (G.__E2E = {});
   e2e.setWrites = e2e.setWrites || [];
   // __E2E.failSetCode makes every setDoc REJECT with that code, unrecorded — the deleteDoc
@@ -517,6 +536,7 @@ export const setDoc = (/** @type {any} */ ref, /** @type {any} */ data, /** @typ
 };
 // updateDoc RECORDS its write, as a transaction's update does, and lands it; offline it is answered with the signal.
 export const updateDoc = (/** @type {any} */ ref, /** @type {any} */ data) => {
+  _checked(data);
   const e2e = G.__E2E || (G.__E2E = {});
   (e2e.updateWrites = e2e.updateWrites || []).push({ path: (ref && ref.path) || '', data });
   _landWrite(ref && ref.path, data, 'update');

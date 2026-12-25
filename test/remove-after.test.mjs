@@ -9,6 +9,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { tagsIn, overdue, londonToday, findTags } from '../scripts/remove-after.mjs';
 import { repoFiles } from '../scripts/repo-files.mjs';
@@ -55,7 +56,8 @@ test('due on the day AFTER its date, by London\'s calendar', () => {
 
 test('every @removeAfter tag in the repository is well formed, and none is past its day', () => {
     const tags = findTags(ROOT);
-    assert.ok(tags.length > 0, 'no tags found — the scan is not reading the repository');
+    const dated = repoFiles(ROOT).filter(f => /^[\w-]+\.js$/.test(f) && readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').includes(`// ${T} 20`));
+    assert.deepEqual(dated.filter(f => !tags.some(t => t.file === f)), [], 'the app\'s own scripts carry a dated tag the scan did not read');
     const malformed = tags.filter(t => t.problem).map(t => `${t.file}:${t.line} — the tag ${t.problem}`);
     assert.deepEqual(malformed, [], malformed.join('\n'));
     // The weekly run at a later date (date-ahead.yml) asks whether the CODE is ready for it: temporary code is due by then,

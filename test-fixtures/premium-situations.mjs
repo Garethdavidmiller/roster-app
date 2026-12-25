@@ -17,6 +17,7 @@
  * worked in e2e/paycalc-notices.spec.js.) £40,000 read off payslip 46 leaves the last three
  * payslips' share in what is taken off: 3 × (£2,903.60 basic + £276.16 London − £154.77 pension) = £9,074.97, so
  * 4/52 × (40,000 − (39,213.65 − 9,074.97)) = £758.56. A £20 adjustment comes out too: 4/52 × (£5,786.35 − £20) = £443.57.
+ * So does a Peer Training day, two hours at £20.74: 4/52 × (£5,786.35 − £41.48) = £441.91.
  */
 
 /** A payslip saved with premium hours. */
@@ -59,6 +60,8 @@ export const SITUATIONS = [
       figure: '£375.87', green: true, says: /The £900\.00 premium on your 16 January 2026 payslip is taken out first\.$/, notSays: /is too high if/, ask: 'taxable-held', before: 'held' },
     { name: 'no premium on that payslip: a typed 0 is an answer', clock: CHRISTMAS, payday: DEC, seed: { ...taxable('45000.00'), hpp_actual_2024_25: '0.00' },
       figure: '£445.10', green: true, says: /^Rough estimate/, notSays: /is too high if|taken out first/, ask: 'taxable-held', before: 'held' },
+    { name: 'a Peer Training day on one of its payslips: not premium pay, so it comes out', clock: CHRISTMAS, payday: DEC, seed: { ...taxable('45000.00'), p48: slip({ peer: 1 }) },
+      figure: '£441.91', green: true, says: /^Rough estimate/, ask: 'taxable-held', before: 'asked' },
     { name: 'one payslip filled in later never takes over from the whole year’s pay', clock: CHRISTMAS, payday: DEC, seed: { ...taxable('45000.00'), hpp_actual_2024_25: '900.00', p48: slip({ satH: 8 }) },
       figure: '£375.87', green: true, says: /^Rough estimate/, ask: 'taxable-held', before: 'held' },
     { name: 'every payslip entered: the accurate figure, and nothing left to ask', clock: CHRISTMAS, payday: DEC, seed: { ...taxable('45000.00'), ...slips(37, 49) },

@@ -84,7 +84,7 @@
  * wait per key is most of a sequence's cost.
  */
 import { test, expect } from './fixtures.js';
-import { seedSession, clickInView, isTouchProject, collectFatalErrors } from './helpers.js';
+import { seedSession, chooseType, isTouchProject, collectFatalErrors } from './helpers.js';
 
 // ── The generator ─────────────────────────────────────────────────────────────────────────────
 
@@ -177,7 +177,7 @@ async function openBox(page, context) {
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
     const row = page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="shift"]:not([disabled])') }).first();
-    await clickInView(row.locator('.type-pill-btn[data-type="shift"]'));
+    await chooseType(row, 'shift');
     await expect(row.locator('.day-end'), 'premise: Shift prefills the rostered finish').toHaveValue(/^\d\d:\d\d$/);
     await row.evaluate(r => {
         r.querySelector('.day-end')?.setAttribute('data-property-box', '');

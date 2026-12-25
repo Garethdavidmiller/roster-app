@@ -33,7 +33,7 @@
  * An account can become a leaver between the preview and the confirm. So the client sends back the previewed
  * uids and the sweep disables only the OVERLAP with what it finds afresh (`sweepAgainstPreview`); a previewed
  * account no longer a leaver, and a leaver nobody previewed, are left alone and reported. A confirm WITHOUT the
- * list comes from an older cached Operations page: it disables every leaver found, all that page can ask for.
+ * list previewed nobody, so it disables nobody.
  */
 const { computeOrphanLabels } = require('./account-rules');
 

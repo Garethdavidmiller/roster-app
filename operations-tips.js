@@ -72,7 +72,7 @@ export const CARD_TIPS = {
                 // Two readings to pick from offer Skip and "Neither — enter it"; no reading at all offers "Enter the
                 // shift".
                 { icon: '❓', html: 'A day the app <strong>couldn’t read</strong> saves nothing until you answer it: pick one of the readings it offers, or <strong>Neither — enter it</strong> to type it in. Where it has no reading to offer, <strong>Enter the shift</strong> does the same.' },
-                { icon: '🔄', html: 'Old roster uploads are replaced automatically — only your manual changes show a warning if the new PDF disagrees.' },
+                { icon: '🔄', html: 'Old roster uploads are replaced automatically — only a change made by hand shows a warning if the new PDF disagrees.' },
             ]},
         ],
     },

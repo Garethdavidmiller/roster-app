@@ -29,7 +29,7 @@
 // Only `npm ci` and `npm ci --prefix functions`: the unit lanes and the Functions suites. No
 // browser, no emulator — the sweep is cheap enough to run weekly in full (mutation.yml). A wiring
 // line only a browser can see (the page coordinators — `navigateToPaycalc`'s gate in calendar-app.js
-// is e2e/calendar-day-detail.spec.js's "offers no jump from a colleague's month") is the browser lanes' work,
+// is e2e/calendar-day-detail.spec.js's "a refused Enter opens the day panel") is the browser lanes' work,
 // and is not listed here as if it were covered. paycalc-app.js's `calculate()` shows the way out: the
 // rules that decided its pricing left it for a pure function (`takeHomeInputs`, paycalc-calc.js,
 // 25 Nov 2026), so they are listed below against the tests that call it.
@@ -260,6 +260,13 @@ const ENTRIES = [
         replace: '        if (false) {\n            res.status(401)',
         breaks: 'anybody can publish a Daily Huddle and push it to every phone',
     },
+    {
+        id: 'huddle-ingest-secret-compared',
+        file: 'functions/huddle-ingest.js',
+        find: 'return a.length === b.length && crypto.timingSafeEqual(a, b);',
+        replace: 'return a.length === b.length;',
+        breaks: 'anybody who guesses how LONG the Huddle secret is can publish a Huddle and notify everybody',
+    },
 
     // ── THE DOCUMENT DOOR (functions/documents.js, doc-url-core.js) ────────────────────────────
     {
@@ -442,6 +449,13 @@ const ENTRIES = [
         breaks: 'a week-grid change made on behalf is recorded as the member\'s own',
     },
     {
+        id: 'held-save-awaited',
+        file: 'admin-override-store.js',
+        find: '    await batch.commit();\n    return { checked: false, done: false };',
+        replace: '    batch.commit();\n    return { checked: false, done: false };',
+        breaks: 'Admin says "Saved" of a day still held on the phone, and never hears the server refuse it',
+    },
+    {
         id: 'week-write-authority',
         file: 'admin-overrides.js',
         find: "return unread() ? 'cache/load-failed' : auth.currentUser",
@@ -482,13 +496,6 @@ const ENTRIES = [
 
     // ── WHAT A DAY IS SHOWN AS (calendar-renderer.js, christmas-leave.js) ──────────────────────
     {
-        id: 'calendar-sunday-suppression',
-        file: 'calendar-renderer.js',
-        find: 'resolveDayShift(override, baseShift, isSunday(iso), christmasDue, isChristmasOrBoxingDay(iso));',
-        replace: 'resolveDayShift(override, baseShift, false, christmasDue, isChristmasOrBoxingDay(iso));',
-        breaks: 'a legacy Sunday leave or absence record is drawn on the Calendar — a day nobody can be on leave',
-    },
-    {
         id: 'day-shift-suppression',
         file: 'christmas-leave.js',
         find: 'return { ...resolveEffectiveShift(override, baseShift, sunday, christmasDay), christmasLeave: false };',
@@ -496,18 +503,18 @@ const ENTRIES = [
         breaks: 'every surface that draws a day shows a Sunday leave or absence record',
     },
     {
-        id: 'legend-sunday-suppression',
-        file: 'calendar-overrides.js',
-        find: 'const { shift } = resolveDayShift(ov, baseShift, isSunday(dateStr), isChristmasLeaveDay(member, date), isChristmasOrBoxingDay(dateStr));',
-        replace: 'const { shift } = resolveDayShift(ov, baseShift, false, isChristmasLeaveDay(member, date), isChristmasOrBoxingDay(dateStr));',
-        breaks: 'the month legend lights "Annual Leave" for a legacy Sunday record the grid does not draw',
+        id: 'day-shown-sunday',
+        file: 'christmas-leave.js',
+        find: 'getBaseShift(member, date), isSunday(iso),',
+        replace: 'getBaseShift(member, date), false,',
+        breaks: 'the Calendar, Team View and the legend all show a legacy Sunday leave record — a day nobody can be on leave',
     },
     {
-        id: 'legend-before-start',
-        file: 'calendar-overrides.js',
-        find: 'const ov = isBeforeMemberStart(member, date) ? null',
-        replace: 'const ov = false ? null',
-        breaks: 'a new starter\'s legend counts a record dated before they joined',
+        id: 'day-shown-before-start',
+        file: 'christmas-leave.js',
+        find: 'isBeforeMemberStart(member, date) ? null : record ?? null',
+        replace: 'record ?? null',
+        breaks: 'a record dated before a new starter joined is drawn in Team View and counted in the legend',
     },
     {
         id: 'base-shift-christmas',
@@ -528,9 +535,23 @@ const ENTRIES = [
     {
         id: 'price-pension-before-tax',
         file: 'paycalc-calc.js',
-        find: 'const sacGross = Math.max(0, gross - pension);',
-        replace: 'const sacGross = Math.max(0, gross);',
+        find: 'const sacGross = Math.max(0, shownPennies(shownPennies(gross) - shownPennies(pension)));',
+        replace: 'const sacGross = Math.max(0, shownPennies(gross));',
         breaks: 'tax and NI are worked out before the salary-sacrifice pension, so the take-home is too low',
+    },
+    {
+        id: 'price-on-printed-taxable-pay',
+        file: 'paycalc-calc.js',
+        find: 'const sacGross = Math.max(0, shownPennies(shownPennies(gross) - shownPennies(pension)));',
+        replace: 'const sacGross = Math.max(0, gross - pension);',
+        breaks: 'tax and loans are worked on a fraction of a penny no payslip prints, up to £1 out on some payslips',
+    },
+    {
+        id: 'ni-four-weekly-limits',
+        file: 'paycalc-calc.js',
+        find: 'Math.ceil(annual / P_YR)',
+        replace: 'Math.round(annual / 52) * 4',
+        breaks: 'National Insurance starts £1 of pay late, 8p short on every ordinary payslip',
     },
     {
         id: 'price-postgrad-stops',
@@ -621,22 +642,22 @@ const ENTRIES = [
     {
         id: 'year-bank-holiday-hours',
         file: 'paycalc-calc.js',
-        find: "hasBh ? hours('bhH',   'bhM')   : 0;",
-        replace: "0;",
+        find: "hasBh ? hours('bhH', 'bhM') : 0,",
+        replace: "0,",
         breaks: 'the quarter on top for hours rostered on a bank holiday is left out, on the payslip and in the year so far',
     },
     {
         id: 'year-bank-holiday-overtime',
         file: 'paycalc-calc.js',
-        find: "hasBh ? hours('bhOtH', 'bhOtM') : 0;",
-        replace: "0;",
+        find: "hasBh ? hours('bhOtH', 'bhOtM') : 0,",
+        replace: "0,",
         breaks: 'bank-holiday overtime pay is left out, on the payslip and in the year so far',
     },
     {
         id: 'year-boxing-day-hours',
         file: 'paycalc-calc.js',
-        find: "hasBoxingDay(p)   ? hours('boxH',  'boxM')   : 0;",
-        replace: "0;",
+        find: "hasBoxingDay(p) ? hours('boxH', 'boxM') : 0,",
+        replace: "0,",
         breaks: 'Boxing Day pay is left out, on the payslip and in the year so far',
     },
     {

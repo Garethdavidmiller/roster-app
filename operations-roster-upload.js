@@ -31,7 +31,7 @@ import { setStatus } from './status-text.js';
 import { confirmDialog } from './overlay.js';
 import { SIGNED_OUT_CODE, UNCONFIRMED_CODE, UNCONFIRMED_LINE, signedOutLine } from './claim-retry.js';
 import { driftCopy, stopCopy, geometryCopy, defaultWeekEnding, memberOnReview } from './roster-alignment.js';
-import { saveRosterWrites, IMPORT_CHANGED_CODE, refusalLine } from './roster-import-save.js';
+import { saveRosterWrites, refuseIfUploadedSince, IMPORT_CHANGED_CODE, refusalLine } from './roster-import-save.js';
 
 /** @typedef {import('./roster-review-states.js').CellState} CellState */
 
@@ -179,13 +179,13 @@ export function shiftDisplay(shiftStr, date = null) {
  * A stored MANUAL override value. A stored rdw's value is the bare time (the RDW-ness is in `type`), so it is
  * re-encoded, or a CONFLICT shows a saved RDW as a normal shift. DATED like every other value on the row, so a Sunday
  * time reads as RDW.
- * @param {{manualValue: string|null, manualType?: string|null}} s
+ * @param {{savedValue: string|null, savedType?: string|null}} s
  * @param {string|null} [date] ISO date of the row
  * @returns {string} HTML
  */
-export function manualShiftDisplay(s, date = null) {
-    const v = s.manualValue;
-    if (s.manualType === 'rdw' && v && isTimeRange(v)) {
+export function savedShiftDisplay(s, date = null) {
+    const v = s.savedValue;
+    if (s.savedType === 'rdw' && v && isTimeRange(v)) {
         return shiftDisplay(`${RDW_PREFIX}${v}`, date);
     }
     return shiftDisplay(/** @type {string} */ (v), date);
@@ -494,6 +494,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         lockForSave(true);
 
         try {
+            await refuseIfUploadedSince(_cellStates, _shown, () => fetchOverridesForWeek(_parsedResult.dates));
             const refused = await saveRosterWrites(toWrite, currentUser, _shown);
             const applied = toWrite.length - refused;
 
@@ -531,7 +532,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                     for (const member of skipped) {   // pressed again, so a row that changed under it is skipped too
                         /** @type {HTMLElement|null} */ (changeList.querySelector(`.roster-skip-all-btn[data-member="${CSS.escape(member)}"]`))?.click();
                     }
-                    applyFeedback.textContent = refusalLine(_applyErr.days, { savedEarlier: _applyErr.savedEarlier, redrawn: true });
+                    applyFeedback.textContent = refusalLine(_applyErr.days, { savedEarlier: _applyErr.savedEarlier, redrawn: true, left: collectRosterWrites(_cellStates).length });
                 } catch {
                     reviewSection.classList.remove('visible');
                     _parsedResult = null;
@@ -610,7 +611,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
          */
         const guardedInner = (key, s) => {
             const date = key.slice(key.lastIndexOf('|') + 1);
-            return reviewRow({ key, s, date, ...dayLabel(date), shiftDisplay, manualShiftDisplay }).html;
+            return reviewRow({ key, s, date, ...dayLabel(date), shiftDisplay, savedShiftDisplay }).html;
         };
 
         // What "Save changes" will actually do, on the button and in the summary above the list, taken from the
@@ -762,7 +763,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 const s   = /** @type {CellState} */ (cellStates.get(key));   // `changedDates` holds only days with a state
 
                 const row = document.createElement('div');
-                const drawn = reviewRow({ key, s, date, ...dayLabel(date), shiftDisplay, manualShiftDisplay });
+                const drawn = reviewRow({ key, s, date, ...dayLabel(date), shiftDisplay, savedShiftDisplay });
                 row.className   = drawn.className;
                 row.dataset.key = key;
                 row.innerHTML   = drawn.html;

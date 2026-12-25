@@ -52,7 +52,8 @@ below are in the comments of `prefillBackPay`, `restoreBpState` and `calcBackPay
 - **The paid-in list is bounded to the award's own tax year**
   (`buildBackPayPeriodSelect(firstPNumOf(ty), lastPNumOf(ty))`), so a cross-year selection cannot survive a
   switch. Default = the **real payment period** for a settled award (`paidInPeriodNum`, the first payday ≥
-  `awardFromForYear`, whose date is stored as `londonAllowFrom`: London Allowance and the award were applied together), else the **next payday** (`todaysPeriodNum()`, not the selected period).
+  `awardFromForYear`, whose date is stored as `londonAllowFrom`: London Allowance and the award were applied together), else the **next payday** (`todaysPeriodNum()`, not
+  the selected period): a suggestion, saved only once the member chooses it or types that payslip's figure.
 - **A DECIDED award sets its paid-in automatically** (owner: "that should be automatic"): with its
   payment date on record (`awardFromForYear(ty.label)`) the "which payslip carries this lump?" selector
   is HIDDEN and set for the member; it shows only for an as-yet-undecided future award.

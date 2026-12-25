@@ -361,9 +361,18 @@ test('a conflict inside the generated module list is resolved and left for gener
     assert.equal(r.status, 0, r.out);
     assert.doesNotMatch(r.sw, /<<<<<<<|>>>>>>>/);
     assert.match(r.out, /run npm run generate:copies/);
-    // …but the same difference OUTSIDE the generated region is a real conflict.
-    const outside = sw.replace('// GENERATED app files: npm run generate:copies writes these.\n', '');
-    assert.equal(bumpTexts(t, conflict(RD('28.12'), RD('28.11')) + '\n', outside, '28.12').status, 1);
+    // …but a difference OUTSIDE the generated region is a real conflict, wherever the region's own edges fall: with no
+    // region, after it has closed, in the block that closes it, and in the block after that one.
+    const END = '// END GENERATED app files', photo = conflict("    './images/mine.webp',", "    './images/theirs.webp',");
+    const closes = (/** @type {string} */ mine, /** @type {string} */ theirs) => sw.replace(`'mine.js',`, `'mine.js',\n${END}${mine}`)
+        .replace(`'theirs.js',`, `'theirs.js',\n${END}${theirs}`).replace(`origin/main\n${END}`, 'origin/main');
+    for (const real of [sw.replace('// GENERATED app files: npm run generate:copies writes these.\n', ''), sw + photo + '\n',
+        closes("\n    './images/mine.webp',", "\n    './images/theirs.webp',"), closes('', '') + photo + '\n']) {
+        const refused = bumpTexts(t, conflict(RD('28.12'), RD('28.11')) + '\n', real, '28.12');
+        assert.match(refused.out, /service-worker\.js: the conflict at line \d+ differs in more than the version/, real);
+        assert.equal(refused.sw, real);
+    }
+    assert.equal(bumpTexts(t, conflict(RD('28.12'), RD('28.11')) + '\n', closes('', ''), '28.12').status, 0, 'premise: closed inside a block, it is still only generated lines');
 });
 
 test('a diff3 conflict (with the base section) is read the same way', (t) => {

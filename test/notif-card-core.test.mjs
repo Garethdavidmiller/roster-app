@@ -82,7 +82,7 @@ describe('each state says what it is, and the status lines point at the member\'
     });
     test('the two lines the card adds after a tap: the browser still asking, and a turn-on that failed', () => {
         // Imported by the card and by its test, so each was only ever compared with itself (test audit, 22 Dec 2026).
-        assert.equal(STILL_ASKING_LINE, 'Your browser is still asking whether to allow notifications. Answer its prompt and this card will update.');
+        assert.equal(STILL_ASKING_LINE, 'Your browser is still asking whether to allow notifications. Choose Allow in its prompt to turn them on.');
         assert.equal(ENABLE_FAILED_LINE, 'Couldn’t turn notifications on. Check your connection and try again — if it keeps failing, contact the admin.');
     });
     test('blocked: no button, the summary told it is blocked, and the line leads into the steps', () => {

@@ -72,6 +72,7 @@ describe('fileSignatureMatches', () => {
             [docx, 'docx', true, 'real DOCX (ZIP) bytes claimed as docx'],
             [pdf, 'docx', false, 'PDF bytes claimed as docx'],
             [docx, 'pdf', false, 'DOCX bytes claimed as pdf'],
+            ...[0, 1, 2, 3].map(i => /** @type {[any, string, boolean, string]} */ ([Buffer.from(docx.map((b, k) => (k === i ? b + 1 : b))), 'docx', false, `DOCX byte ${i} wrong`])),
             [Buffer.alloc(0), 'pdf', false, 'an empty buffer'],
             [Buffer.from([0x25, 0x50]), 'pdf', false, 'a too-short buffer'],
             [Buffer.from([0, 1, 2, 3, 4]), 'pdf', false, 'random bytes'],
@@ -116,6 +117,7 @@ describe('normaliseShift', () => {
             ['RD RD', 'UNKNOWN|RD RD', 'two rows in one'], ['RD AL', 'UNKNOWN|RD AL', 'two answers'], ['RD 0600', 'UNKNOWN|RD 0600', 'a time'], ['RD RDW', 'UNKNOWN|RD RDW', 'overtime'], ['CEA 3', 'UNKNOWN|CEA 3', 'a duty alone'],
             ['24:00-10:00', 'UNKNOWN|24:00-10:00', 'out-of-range hour only → UNKNOWN'],
             ['06:60-10:00', 'UNKNOWN|06:60-10:00', 'out-of-range minute only → UNKNOWN'],
+            ['16:00-24:30', 'UNKNOWN|16:00-24:30', 'a FINISH that is no time of day, though the hours add up'],
             ['RDW 25:00-30:00', 'UNKNOWN|RDW 25:00-30:00', 'RDW with out-of-range time → UNKNOWN (surfaced, not a bogus shift)'],
             ['   ', 'RD', 'whitespace-only string → RD (genuinely blank, not flagged)'],
             // Punctuated paper-roster codes strip to canonical (v16.83) — and dot-stripping never swallows a dotted time.
@@ -287,10 +289,11 @@ describe('normaliseShift', () => {
     });
 
     test('a time beside a word that says it was not worked is a question: over the same base shift it would vanish', () => {
-        for (const word of ['Cancelled', 'CANC', 'Holiday', 'HOL', 'Annual Leave', 'Sickness', 'Absent', 'Not required']) {
+        for (const word of ['Cancelled', 'CANC', 'Holiday', 'HOL', 'Annual Leave', 'Sickness', 'Absent', 'Not required',
+            'Rest day', 'Day in lieu', 'Maternity', 'Paternity', 'Compassionate', 'Bereavement', 'Hospital appt']) {
             assert.match(normaliseShift(`06:00-14:00 ${word}`, { quiet: true }), /^UNKNOWN\|/, word);
         }
-        for (const duty of ['CEA BL 4', 'SUP 1', 'Dispatch', 'Shadow Nights', 'HDM', 'BIT', 'GER', 'Holborn']) {
+        for (const duty of ['CEA BL 4', 'SUP 1', 'Dispatch', 'Shadow Nights', 'HDM', 'BIT', 'GER', 'Holborn', 'Forest Hill']) {
             assert.equal(normaliseShift(`06:00-14:00 ${duty}`, { quiet: true }), '06:00-14:00', duty);
         }
     });
@@ -347,12 +350,12 @@ describe('normaliseShift', () => {
         const real = console.warn;
         console.warn = (...a) => lines.push(a.join(' '));
         try {
-            assert.equal(normaliseShift('06:00-12:00 hospital appt'), '06:00-12:00');
-            assert.equal(normaliseShift('06:00-12:00 RDW hospital appt'), 'RDW|06:00-12:00');
+            assert.equal(normaliseShift('06:00-12:00 surgery'), '06:00-12:00');
+            assert.equal(normaliseShift('06:00-12:00 RDW surgery'), 'RDW|06:00-12:00');
             assert.equal(normaliseShift('compassionate'), 'UNKNOWN|COMPASSIONATE', 'the review still shows what was read');
         } finally { console.warn = real; }
         assert.equal(lines.length, 3, 'each still says what was done');
-        for (const line of lines) assert.doesNotMatch(line, /hospital|compassionate/i, `the log quoted the cell: ${line}`);
+        for (const line of lines) assert.doesNotMatch(line, /surgery|compassionate/i, `the log quoted the cell: ${line}`);
     });
 });
 
@@ -590,6 +593,10 @@ describe('buildSafeEntries', () => {
         assert.equal(entries[0].memberName, 'G. Miller');
         assert.equal(entries[0].shifts['2026-03-30'], '05:30-11:30');
         assert.equal(entries[0].shifts['2026-03-29'], 'RD');
+        // A row that is no row at all loses itself, not everybody else's week with it.
+        const junk = /** @type {any[]} */ ([null, 'G. Miller', { Sun: 'RD' }, { memberName: '  ', Sun: 'RD' }]);
+        const both = buildSafeEntries([...junk, { memberName: 'G. Miller', Mon: '05:30-11:30', Tue: 'RD', Wed: 'RD', Thu: 'RD', Fri: 'RD', Sat: 'RD' }], HEADERS, DATES);
+        assert.deepEqual(both.map(e => [e.memberName, e.shifts['2026-03-30']]), [['G. Miller', '05:30-11:30']]);
     });
     test('a member listed TWICE keeps the FIRST row — a repeat never replaces a real week (test audit, Nov 2026)', () => {
         // A two-page roster can list somebody on both pages, and a model can invent a row. Without
@@ -2208,12 +2215,11 @@ describe('summariseSignIns', () => {
         assert.deepEqual(stats, { total: 1, last7: 1, last30: 1, neverSignedIn: 0, active7: 1, active30: 1 });
     });
 
-    // Mirrors recordUsage's write-time CONFIG.ADMIN_NAMES filter — the figures must reflect real
-    // staff, not the developer's own testing, or the two halves of the card would disagree. The
-    // caller omits admins from the allowlist rather than passing a separate denylist.
-    test('admins are excluded by absence from the allowlist, case-insensitively', () => {
+    // As recordUsage leaves the master admin's opens out, or the two halves of the card would disagree. The caller
+    // omits them from the allowlist rather than passing a separate denylist.
+    test('the master admin is excluded by absence from the allowlist, case-insensitively', () => {
         const stats = summariseSignIns([
-            user('G.Miller@MYB-Roster.local', 1),   // admin: not in ROSTER
+            user('G.Miller@MYB-Roster.local', 1),   // the master admin: not in ROSTER
             user('A.One@MYB-Roster.local', 1),      // roster member, mixed case
         ], NOW, ROSTER);
         assert.deepEqual(stats, { total: 1, last7: 1, last30: 1, neverSignedIn: 0, active7: 1, active30: 1 });
@@ -2257,6 +2263,10 @@ describe('summariseSignIns', () => {
             [user('a.one@myb-roster.local', 30), user('b.two@myb-roster.local', 7)], NOW + 1000, ROSTER);
         assert.equal(justOver.last7,  0);
         assert.equal(justOver.last30, 1);
+        // The two figures the card SHOWS, at the same edges: signed in long ago, last used exactly then.
+        const used = (/** @type {number} */ days, now = NOW) => { const s = summariseSignIns([{ email: 'a.one@myb-roster.local', metadata: {
+            lastSignInTime: new Date(NOW - 90 * DAY).toUTCString(), lastRefreshTime: new Date(NOW - days * DAY).toUTCString() } }], now, ROSTER); return [s.active7, s.active30]; };
+        assert.deepEqual([used(7), used(7, NOW + 1000), used(30), used(30, NOW + 1000)], [[1, 1], [0, 1], [0, 1], [0, 0]]);
     });
 
     // Clock skew must never make a real member vanish from the count.

@@ -891,6 +891,10 @@ test('paycalc: a restore can be undone after the reload, to exactly what was her
     await payPageReady(page);
     expect(await mine(), 'premise: replaced').not.toHaveProperty('myb_pc_gmiller_p54');
 
+    // The same copy chosen again (did it work?) changes nothing, so it does not cost the way back either.
+    await pasteBackup(page, copy);
+    await page.locator('#ptPasteGo').click();
+    await expect(page.locator('#ptStatus')).toContainText('matches what is already here');
     // A second copy, chosen and cancelled, does not cost the way back from the first.
     await pasteBackup(page, handBackup({ myb_pc_gmiller_p53: '{"satH":3,"satM":0}' }));
     await page.locator('#ptPasteGo').click();

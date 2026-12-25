@@ -2894,6 +2894,13 @@ describe('every CI lane runs the command it is there for', () => {
                 `${file}'s ${job} job no longer runs \`${cmd}\` — the lane can go green having checked nothing`);
         });
     }
+
+    test('the Functions are tested on the Node they run on', () => {
+        const runs = JSON.parse(readFileSync('functions/package.json', 'utf8')).engines.node;
+        for (const [file, job] of [['e2e.yml', 'functions'], ['deploy-functions.yml', 'check']]) {
+            assert.deepEqual([...jobOf(file, job).matchAll(/node-version: '([^']+)'/g)].map(m => m[1]), [runs], `${file} → ${job}`);
+        }
+    });
 });
 
 // ── THE RACE DETECTOR FILES WHAT IT FINDS, ONCE, AND COUNTS ONLY RACES (10 Nov 2026 review) ─────
@@ -3196,6 +3203,8 @@ describe('no install script runs beside a token it could use', () => {
 
         test(`${f}: a job that can write runs no install script`, () => {
             const writers = jobs.filter(([, job]) => /^[ \t]+[\w-]+:[ \t]*write\b/m.test(ownPermissions(job) ?? top ?? ''));
+            if (f.startsWith('deploy-')) assert.deepEqual(writers.filter(([, job]) => /contents:[ \t]*write/.test(ownPermissions(job) ?? '')).map(([name]) => name), [],
+                `${f}: a deploy reads the repository; nothing it runs has a reason to change it`);
             const mixed = writers.filter(([, job]) => runsInstallScripts(job)).map(([name]) => name);
             assert.deepEqual(mixed, [],
                 `${f}: ${mixed.join(', ')} can write and run dependencies' install scripts in the same job. Off the disk is not enough: an install script can put its own program on a later step's PATH. Move whatever writes into a job of its own that installs nothing (live-health.yml's \`report\` and e2e.yml's \`visual-report\` are the pattern).`);

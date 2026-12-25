@@ -373,6 +373,7 @@ describe('cache-load-failure guard (Finding #2)', () => {
     // to the dropdown member left every suite green). Here only G. Miller has been read.
     // @guards week-write-authority
     test('executeSave refuses a batch that names a member this cache has not read', async () => {
+        await loadOverrides({ member: 'G. Miller' });
         auth.currentUser = /** @type {any} */ ({ uid: 'admin' });
         const realGet = global.document.getElementById;
         global.document.getElementById = (/** @type {string} */ id) => (id === 'fieldMember' ? { value: 'G. Miller' } : null);

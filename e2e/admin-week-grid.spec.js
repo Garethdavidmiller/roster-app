@@ -9,7 +9,7 @@
  */
 import { test, expect, withInventedMember } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
-import { seedSession, seedMember, clickInView, isTouchProject } from './helpers.js';
+import { seedSession, seedMember, chooseType, clickInView, isTouchProject } from './helpers.js';
 import { SUNDAY_FORBIDDEN_TYPES, isRestShift } from '../override-utils.js';
 import { getBaseShift, CONFIG } from '../roster-data.js';
 import { parseISODate } from '../date-format.js';
@@ -60,7 +60,7 @@ test('admin: a week-grid time box formats as typed, moves on, and flags an impos
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
     const row = page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="shift"]:not([disabled])') }).first();
-    await clickInView(row.locator('.type-pill-btn[data-type="shift"]'));
+    await chooseType(row, 'shift');
     const start = row.locator('.day-start');
     const end = row.locator('.day-end');
     await start.fill('');
@@ -126,7 +126,7 @@ test('admin: editing a week-grid time ends as the time meant or as unfinished â€
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
     const row = page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="shift"]:not([disabled])') }).first();
-    await clickInView(row.locator('.type-pill-btn[data-type="shift"]'));
+    await chooseType(row, 'shift');
     const start = row.locator('.day-start');
     const end = row.locator('.day-end');
     /** Put 22:30 in the finish box, typed, and leave the caret at its end. */
@@ -1601,7 +1601,7 @@ async function shortRestSaved(page, who, by = who) {
     await expect(day).toBeVisible();
     await expect(page.locator('.day-row[data-date="2026-09-16"] .day-start'), 'premise: the saved RDW is drawn').toHaveValue('14:00');
     await day.locator('.day-cb').click();
-    await clickInView(day.locator('.type-pill-btn[data-type="rdw"]'));
+    await chooseType(day, 'rdw');
     await day.locator('.day-start').fill('07:00');
     await day.locator('.day-end').fill('15:00');
     await day.locator('.day-end').blur();   // as the 12-hour test above
@@ -1647,7 +1647,7 @@ test('admin: a time typed short is counted beside Save as it is shown â€” while 
     const wed = page.locator('.day-row[data-date="2026-09-09"]');
     const line = page.locator('#gridPreview .grid-preview-days li');
     await wed.locator('.day-cb').click();
-    await clickInView(wed.locator('.type-pill-btn[data-type="shift"]'));
+    await chooseType(wed, 'shift');
     const start = wed.locator('.day-start'), end = wed.locator('.day-end');
     await start.fill('');
     await start.pressSequentially('600');
