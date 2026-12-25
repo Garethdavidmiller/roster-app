@@ -13,18 +13,15 @@
  */
 import { test, expect } from './fixtures.js';
 import { seedSession, seedMemberSession, isTouchProject, waitForPageSettled } from './helpers.js';
-import { APP_PAGES, GUIDE_PAGES } from '../scripts/app-pages.mjs';
-import { NAV_GUIDES } from '../nav-destinations.js';
+import { SCREENS, showScreen } from './screens.js';
 
 /** Emoji, as a screen reader would read one aloud (the variation selector alone is silent). */
 const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{2300}-\u{23FF}]/u;
 const NAMED = /^\s*- (button|link|heading|checkbox|radio|tab|menuitem|option|switch|combobox|textbox) "((?:[^"\\]|\\.)*)"/;
 
-/** What each page must have drawn before it is read, beyond settling (`waitForPageSettled`): the late-built words. Every
- *  other page is opened signed in and read once settled. @type {Record<string, (page: import('@playwright/test').Page) => Promise<void>>} */
+/** What a page must have drawn before it is read, beyond what says it has drawn at all (screens.js) and settling
+ *  (`waitForPageSettled`): the late-built words. @type {Record<string, (page: import('@playwright/test').Page) => Promise<void>>} */
 const READY = {
-    calendar:   page => expect(page.locator('.calendar-day').first()).toBeVisible(),
-    admin:      page => expect(page.locator('.day-row').first()).toBeVisible(),
     paycalc:    page => expect(page.locator('#setupBannerTitle')).toBeVisible(),
     operations: page => expect(page.locator('#huddleUploadCard')).toBeVisible(),
     selector:   page => expect(page.locator('#selectorOnwardFrom')).toHaveText(/^— /),
@@ -32,35 +29,18 @@ const READY = {
 /** A page opened at an address of its own: the Links Selector reads a proposal's line. @type {Record<string, string>} */
 const AT = { selector: '/links-selector.html?proposal=MB-26-V6&line=7' };
 
-/** Each app page from the one list of pages (scripts/app-pages.mjs), so a new page is read here without anybody adding
- *  it; Team Week View is a view of the Calendar, not a page, so it is named.
- *  @type {Array<{ name: string, id?: string, open: (page: import('@playwright/test').Page) => Promise<void> }>} */
-const PAGES = [
-    ...APP_PAGES.map(p => ({ name: p.file, id: p.id, open: async (/** @type {import('@playwright/test').Page} */ page) => {
-        if (p.id === 'calendar') await seedMemberSession(page, 'G. Miller');
-        else await seedSession(page, 'G. Miller');
-        await page.goto(AT[p.id] ?? p.url);
-        await waitForPageSettled(page);
-        await READY[p.id]?.(page);
-    } })),
-    { name: 'Team Week View', open: async page => {
-        await seedMemberSession(page, 'G. Miller'); await page.goto('/'); await waitForPageSettled(page);
-        await page.locator('#teamViewBtn').click(); await expect(page.locator('.team-table')).toBeVisible();
-    } },
-];
-/** Each guide, with the <h1> it is heard under: its drawer label (nav-destinations.js), the one spelling of its name. */
-const GUIDES = GUIDE_PAGES.map(g => ({ name: g.file, url: g.url,
-    title: /** @type {{ label: string }} */ (NAV_GUIDES.find(n => n.url === `./${g.file}`)).label }));
-
-for (const { name, id, open, guideTitle } of [
-    ...PAGES.map(p => ({ ...p, guideTitle: null })),
-    ...GUIDES.map(g => ({ name: g.name, id: undefined, guideTitle: g.title,
-        open: async (/** @type {import('@playwright/test').Page} */ page) => { await page.goto(g.url); await expect(page.locator('main')).toBeVisible(); } })),
-]) {
+// Every screen there is (screens.js), so a new page is read here without anybody adding it. A page is named by its file,
+// and a guide is heard under its name in the drawer, the one spelling of it.
+for (const screen of SCREENS) {
+    const { id } = screen, name = screen.kind === 'view' ? 'Team Week View' : screen.file;
+    const guideTitle = screen.kind === 'guide' ? screen.label : null;
     test(`a screen reader hears ${name} in plain words, under one <h1> and a banner`, async ({ page }, info) => {
         const computer = !isTouchProject(info);
         await page.setViewportSize(computer ? { width: 1366, height: 860 } : { width: 390, height: 844 });
-        await open(page);
+        // The Calendar opens only to a member whose identity can be restored; every other page to a session.
+        if (!guideTitle) await (id === 'calendar' || id === 'team' ? seedMemberSession : seedSession)(page, 'G. Miller');
+        await showScreen(page, screen, AT[id]);
+        if (!guideTitle) { await waitForPageSettled(page); await READY[id]?.(page); }
         if (computer && !guideTitle) await expect(page.locator('body'), 'premise: the rail, in the header\'s place').toHaveClass(/\bsp-rail\b/);
         const tree = (await page.locator('body').ariaSnapshot()).split('\n');
         const names = tree.map(l => l.match(NAMED)).filter(m => m !== null).map(m => ({ role: m[1], name: m[2] }));

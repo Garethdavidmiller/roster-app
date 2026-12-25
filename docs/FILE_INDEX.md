@@ -1014,6 +1014,7 @@ roster-app/
 │   ├── satin-type.js ← the type census of a page
 │   ├── pdf-sheets.js ← what the print suites read off a PDF
 │   ├── notice-flags.js ← every notice the seeders mark done, in ONE list
+│   ├── screens.js ← `SCREENS`: every screen a member can be on (the pages, Team View, the guides) in ONE list, with what shows each has drawn; `showScreen` opens one
 │   ├── fixtures/ ← recorded figures: paycalc-same-pounds.json
 │   └── fixtures.js ← hermetic Firebase for every spec, with CONFIG overrides
 ├── playwright.config.mjs ← the smoke suite's config; `npm run generate:copies` writes its `testIgnore`
