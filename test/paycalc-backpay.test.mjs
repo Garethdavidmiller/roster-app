@@ -720,6 +720,20 @@ describe('a damaged saved card state is reset ALOUD, until the member re-checks 
         assert.doesNotMatch(els.backPayNotice.innerHTML, /couldn’t be read/);
     });
 
+    test('two years’ damaged cards: each says so on its own card, until that card is changed', () => {
+        openCard();
+        const [earlier, later] = [PERIOD_CONFIG.TAX_YEARS.find((/** @type {any} */ x) => x.label === '2025/26'), TY].map(ty => ({ ty: /** @type {any} */ (ty),
+            show() { els.periodSelect.value = String(48 + this.ty.first + 8); if (!restoreBpState()) prefillBackPay(); calcBackPay(); return els.backPayNotice.innerHTML; } }));
+        for (const { ty } of [earlier, later]) _ls.set(bpKey(ty), '{"mode":"manual"');   // truncated
+        assert.match(earlier.show(), /couldn’t be read and were reset/, 'premise');
+        assert.match(later.show(), /couldn’t be read and were reset/, 'premise');
+        assert.match(earlier.show(), /couldn’t be read and were reset/, 'the second year’s reset took the first one’s warning down');
+        cardEvent('change', true);                            // the member re-checks the earlier year's
+        assert.doesNotMatch(earlier.show(), /couldn’t be read/);
+        assert.match(later.show(), /couldn’t be read and were reset/, 'and only that year’s warning goes');
+        cardEvent('change', true);                            // leave the module as later cases expect
+    });
+
     test('a saved state that is not an object is damage, never a deliberate all-blank clear', () => {
         openCard();
         _ls.set(bpKey(TY), '"hello"');

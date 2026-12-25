@@ -85,9 +85,9 @@ function renderRosterDayList(days) {
 }
 
 /** Put a calendar figure in a pair of boxes, gold: the ONE place a figure becomes the calendar's.
- *  @param {HTMLInputElement} elH @param {HTMLInputElement} elM @param {any} hVal @param {any} mVal */
+ *  @param {HTMLInputElement} elH @param {HTMLInputElement} elM @param {number} hVal @param {number} mVal */
 function _writePair(elH, elM, hVal, mVal) {
-  elH.value = hVal ?? '';
+  elH.value = String(hVal ?? '');
   elM.value = minutesFieldText(mVal);   // "00", not "0" — display only
   for (const el of [elH, elM]) el.classList.add('roster-suggested');
 }
