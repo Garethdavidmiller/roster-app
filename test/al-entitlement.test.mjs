@@ -22,7 +22,7 @@ import { readFileSync } from 'node:fs';
 import { allowanceSource, countedAlDates, alPosition, consumesEntitlement, dispatcherBreakdown, winningEntriesOfType, leaveYearChoices, entitlementFor, entitlementNote, isWorkingDate, balanceFace, lowersAllowance, spareUnderneath } from '../al-entitlement.js';
 import { teamMembers, getBaseShift, getBankHolidays, CONFIG } from '../roster-data.js';
 import { parseISODate, formatISO, isSunday } from '../date-format.js';
-import { getALEntitlement, dispatcherBaseAL, dispatcherLieuDays, allowanceRole } from '../al-contract.js';
+import { getALEntitlement, dispatcherBaseAL, dispatcherLieuDays, allowanceRole, gradeAllowance } from '../al-contract.js';
 import { allowanceForBoxingDay, boxingDayLieuDays, isChristmasLeaveDay } from '../christmas-leave.js';
 import { setAllowanceFigures } from '../al-allowance-figures.js';
 import { isRestShift, nextReplacedType, nextLeaveYear, buildOverrideCacheRecord } from '../override-utils.js';
@@ -389,6 +389,17 @@ describe('a role with no entitlement on record', () => {
         assert.equal(getALEntitlement(undefined, 2026, []), null);
     });
 
+    // The allowance caption and the leave sheet's comparison read the grade's figure DIRECTLY (al-entitlement.js,
+    // al-leave-compare.js), past getALEntitlement's refusal, so it has to refuse for itself (break-it report, 25 Dec 2026).
+    test('the grade\u2019s own figure refuses the same way, read on its own', () => {
+        for (const role of ['Management', 'Other', '', undefined]) {
+            assert.equal(gradeAllowance(mk(/** @type {any} */ (role)), 2026), null, `role ${JSON.stringify(role)} has no figure of its own`);
+        }
+        assert.equal(gradeAllowance(null, 2026), null);
+        assert.equal(allowanceRole(null, 2026), undefined, 'nobody holds no grade');
+        assert.equal(gradeAllowance(mk('CEA'), 2026), 32, 'CONTROL: a real grade');
+    });
+
     // The three real grades' own figures (32, 34, 22) are pinned in roster-data.test.mjs; the controls here are the
     // CONTROL lines beside each refusal.
     test('proRatedAL still wins for a real grade, and does NOT rescue an unknown one', () => {
@@ -398,6 +409,10 @@ describe('a role with no entitlement on record', () => {
         assert.equal(getALEntitlement(mk('Management', { proRatedAL: { 2026: 19 } }), 2026, []), null);
         assert.equal(getALEntitlement(mk('Other', { proRatedAL: { 2026: 19 } }), 2026, []), null);
         assert.equal(getALEntitlement(mk('CES', { proRatedAL: { 2026: 20 } }), 2026, []), 20, 'CONTROL: a real grade');
+        // A pro-rated 0 is a figure, and `0 || 32` is 32 (break-it report, 25 Dec 2026).
+        assert.equal(getALEntitlement(mk('CEA', { proRatedAL: { 2026: 0 } }), 2026, []), 0, 'a joiner pro-rated to nothing is not handed the full year');
+        assert.equal(getALEntitlement(mk('Dispatcher', { proRatedAL: { 2026: 0 }, lieuDays: { 2026: 1 } }), 2026, []), 1,
+            'and a Dispatcher\u2019s day in lieu sits on that 0, not on 22');
     });
 
     describe('alPosition propagates the refusal instead of doing arithmetic on it', () => {
@@ -1365,6 +1380,11 @@ describe('allowanceSource — where a year\u2019s allowance comes from, answered
             assert.equal(allowanceSource(mk(), 2026), 'sheet');
             assert.equal(allowanceSource(mk({ proRatedAL: { 2026: 19 } }), 2026), 'sheet', 'a sheet figure replaces a joining year\u2019s too');
             assert.equal(allowanceSource(mk(), 2027), 'contract', 'a figure for one year is not every year\u2019s');
+        });
+        // The rules and the sheet's reader both accept 0, and `0 || 32` is 32 (break-it report, 25 Dec 2026).
+        withSheet(0, () => {
+            assert.equal(getALEntitlement(mk(), 2026), 0, 'a stored 0 is the clerks\u2019 figure: the grade\u2019s 32 never stands in for it');
+            assert.equal(allowanceSource(mk(), 2026), 'sheet');
         });
     });
 
