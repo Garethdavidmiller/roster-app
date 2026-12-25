@@ -27,13 +27,13 @@
  *
  * WHAT THE DOM HERE IS, AND WHAT IT IS NOT
  *
- * A hand-rolled fake, because the no-dependency lane (`npm run test:nodeps`) has to keep running on
- * a bare checkout. It stores `innerHTML` as a string rather than parsing it, which is why the grid
+ * A hand-rolled fake for the grid AS WRITTEN: the markup is asserted as text, and a parser would repair what one of
+ * those checks is there to catch (the preview's nesting). It stores `innerHTML` as a string, which is why the grid
  * is built with no existing override unless a case needs one — with none, every path after the
  * markup is written is guarded on an element the fake returns as absent, so the real function runs to
- * completion. The row markup is then asserted as text. The records handed in (a worked Boxing Day, leave
+ * completion. The records handed in (a worked Boxing Day, leave
  * over a rest day) are there for the row's note, which is part of that markup. The row's STATES — prefill, a pill
- * on and off, a kept draft — are run below on rows built by hand (`draftRow`); a tap on a drawn row is
+ * on and off, a kept draft — are run below on that markup parsed in a real DOM (`draftRow`); a tap on a drawn row is
  * test/admin-week-collect.test.mjs's (a parsed DOM) and e2e/admin-week-grid.spec.js's (a real browser).
  *
  * THE FAKES ANSWER FOR THE MEMBER ON THE PAGE AND FOR NOBODY ELSE (`onPage`): asked about another name, the store
@@ -43,6 +43,7 @@
 
 import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { domFrom } from './fake-dom.mjs';
 
 // The fake document
 
@@ -143,21 +144,35 @@ initWeekEditor({
     memberDateMap,
 });
 
-/** A `.day-row` in one of the four states the grid can hold it in. */
-function row({ type = '', existingId = '', prefilled = false } = {}) {
-    const r = makeEl();
-    r.className = 'day-row' + (prefilled ? ' prefilled-existing' : '');
-    if (type) r.dataset.type = type;
-    if (existingId) r.dataset.existingId = existingId;
-    return r;
-}
+// THE ROWS A STATE IS RUN ON ARE THE EDITOR'S OWN: a worked weekday's markup as `buildWeekGridInto` writes it, nothing
+// recorded, parsed afresh for each case in a real DOM (test/fake-dom.mjs) — so every control is found, or not, by the
+// selector the module asks for. What the grid derives from the roster (the day, a rest day, a pill off) the case sets.
+const { document: rowDoc } = domFrom('');
+put('fieldMember').value = 'M. Caexample';
+const ROW_MARKUP = (() => { const week = makeEl(); buildWeekGridInto(week, '2026-12-08'); return week.children.find(c => c.dataset.date === '2026-12-08').innerHTML; })();
 
-/** Install a #weekGrid holding `rows`. */
-function grid(rows) {
-    const g = put('weekGrid');
-    g.querySelectorAll = sel => (sel === '.day-row' ? rows : []);
-    return g;
+/** A `.day-row` with every control the row-state module and the save collector reach for. */
+function draftRow({ date = '2026-12-08', type = '', existingId = '', prefilled = false, start = '', end = '',
+                    alSwapAsk = '', baseIsRd = '', disabled = [], spareChipOn = false } = {}) {
+    const r = rowDoc.createElement('div');
+    r.className = 'day-row' + (prefilled ? ' prefilled-existing' : '');
+    r.innerHTML = ROW_MARKUP;
+    Object.assign(r.dataset, { date, alSwapAsk, baseIsRd }, type && { type }, existingId && { existingId });
+    const one = sel => r.querySelector(sel), all = sel => [...r.querySelectorAll(sel)];
+    const pills = all('.type-pill-btn'), flavours = all('.other-flavour-btn');
+    for (const p of pills) { p.disabled = disabled.includes(p.dataset.type); p.classList.toggle('active', p.dataset.type === type); }
+    if (spareChipOn) flavours.find(f => f.dataset.flavour === 'SPARE').classList.add('active');
+    const startEl = one('.day-start'), endEl = one('.day-end');
+    startEl.value = start; endEl.value = end;
+    return { r, pills, startEl, endEl, swapBox: one('.col-al-swap'), swapBtns: all('.al-swap-btn'), flavours,
+        rdwCb: one('.other-rdw-cb'), checkbox: one('.day-cb'), rdHint: one('.col-rd-hint') };
 }
+/** That row alone, in one of the four states the grid can hold it in. */
+const row = (state) => draftRow(state).r;
+/** A grid element holding `rows`. */
+const gridOf = (rows) => { const g = rowDoc.createElement('div'); g.append(...rows); return g; };
+/** Install a #weekGrid holding `rows`. */
+const grid = (rows) => put('weekGrid', gridOf(rows));
 
 beforeEach(() => {
     byId.clear();
@@ -629,21 +644,9 @@ describe('the "Base roster" column says what the day WAS', () => {
 const { _activateRow, _deactivateRow } = await import('../admin-week-row-state.js');
 const { setSaveInFlight, sendingDays } = await import('../admin-week-editor.js');
 
-/** A row with the sub-controls the row-state module reaches for, by selector. */
-function liveRow({ alSwapAsk = '', spareChipOn = false } = {}) {
-    const r = row();
-    r.dataset.alSwapAsk = alSwapAsk;
-    const swapBox = makeEl(); swapBox.hidden = true;
-    const swapBtns = [makeEl('button'), makeEl('button')];
-    const otherOpts = makeEl(); otherOpts.hidden = true;
-    const spare = makeEl('button'); if (spareChipOn) spare.className = 'active';
-    const start = makeEl('input'), end = makeEl('input');
-    const q = {
-        '.col-al-swap': swapBox, '.other-opts': otherOpts, '.day-start': start, '.day-end': end,
-        '.other-flavour-btn.active[data-flavour="SPARE"]': spareChipOn ? spare : null,
-    };
-    r.querySelector = sel => q[sel] ?? null;
-    r.querySelectorAll = sel => (sel === '.al-swap-btn' ? swapBtns : sel === '.other-flavour-btn' ? [spare] : []);
+/** A row as the bulk path meets it: the row-state module is handed the row alone, and finds its controls itself. */
+function liveRow(state) {
+    const { r, swapBox, startEl: start, endEl: end } = draftRow(state);
     return { r, swapBox, start, end };
 }
 
@@ -743,43 +746,6 @@ test('what the week\'s own save sends is held while it is in flight, and only th
 
 const { isStagedRow, readRowDraft, applyRowDraft, readWeekDraft, applyWeekDraft, unsavedWeekDraft, sendingEntries, keptWeekDraft, prefillRow } = await import('../admin-week-row-state.js');
 const { keptRecord } = await import('../override-compare.js');
-const { PILL_TYPES } = await import('../admin-shift-types.js');
-
-/** A row carrying every control the save collector reads (admin-app.js), found by selector. */
-function draftRow({ date = '2026-12-08', type = '', existingId = '', prefilled = false, start = '', end = '',
-                    alSwapAsk = '', baseIsRd = '', disabled = [] } = {}) {
-    const r = row({ type, existingId, prefilled });
-    r.dataset.date = date;
-    r.dataset.alSwapAsk = alSwapAsk;
-    r.dataset.baseIsRd = baseIsRd;
-    const pills = PILL_TYPES.map(t => { const b = makeEl('button'); b.dataset.type = t; b.disabled = disabled.includes(t); return b; });
-    if (type) pills.find(p => p.dataset.type === type)?.classList.add('active');
-    const startEl = makeEl('input'), endEl = makeEl('input');
-    startEl.value = start; endEl.value = end;
-    startEl.removeAttribute = endEl.removeAttribute = () => {};   // _deactivateRow clears aria-invalid
-    const checkbox = makeEl('input');
-    const swapBox = makeEl(); swapBox.hidden = true;
-    const swapBtns = ['yes'].map(v => { const b = makeEl('button'); b.dataset.swap = v;   // "Use a leave day", the warning's one answer
-        /** @type {Record<string, string>} */ const attrs = {};
-        b.setAttribute = (/** @type {string} */ k, /** @type {string} */ v2) => { attrs[k] = String(v2); };
-        b.getAttribute = (/** @type {string} */ k) => attrs[k] ?? null;
-        return b; });
-    const otherOpts = makeEl(); otherOpts.hidden = true;
-    const rdHint = makeEl(); rdHint.hidden = true;
-    const flavours = ['TRG', 'IND', 'SPARE'].map(f => { const b = makeEl('button'); b.dataset.flavour = f; return b; });
-    const rdwCb = makeEl('input');
-    const activeFlavour = () => flavours.find(f => f.classList.contains('active')) ?? null;
-    r.querySelector = sel => ({
-        '.day-cb': checkbox, '.day-start': startEl, '.day-end': endEl, '.col-al-swap': swapBox, '.col-rd-hint': rdHint,
-        '.other-opts': otherOpts, '.other-rdw-cb': rdwCb, '.other-flavour-btn.active': activeFlavour(),
-        '.other-flavour-btn.active[data-flavour="SPARE"]': activeFlavour()?.dataset.flavour === 'SPARE' ? activeFlavour() : null,
-    })[sel] ?? null;
-    r.querySelectorAll = sel => (sel === '.type-pill-btn' ? pills : sel === '.al-swap-btn' ? swapBtns
-        : sel === '.other-flavour-btn' ? flavours : []);
-    return { r, pills, startEl, endEl, swapBox, swapBtns, flavours, rdwCb, checkbox, rdHint };
-}
-/** A grid element holding `rows`. */
-const gridOf = (rows) => ({ querySelectorAll: sel => (sel === '.day-row' ? rows : []) });
 
 // `isStagedRow` is the one test of a staged row: `_hasStagedEdits` asks it of every row, so its four cases — a change and
 // a removal staged, an untouched prefill and an empty row not — are the first describe block's, through the grid.
@@ -789,7 +755,7 @@ describe('a staged row read as draft data, and put back', () => {
         const shift = draftRow({ type: 'shift', start: '06:00', end: '14:00' });
         assert.deepEqual(readRowDraft(shift.r), { date: '2026-12-08', type: 'shift', start: '06:00', end: '14:00', flavour: '', rdw: false, swap: '' });
         const other = draftRow({ type: 'other' });
-        other.flavours[1].classList.add('active');
+        other.flavours.find(f => f.dataset.flavour === 'IND').classList.add('active');
         other.rdwCb.checked = true;
         assert.equal(readRowDraft(other.r).flavour, 'IND');
         assert.equal(readRowDraft(other.r).rdw, true);
