@@ -126,8 +126,7 @@ export const removableDate = date => writableDate(date) && !isChristmasOrBoxingD
  *   commit requires the day still to hold; `replaces`: the rows deleted with it; `fields`: the record written, null
  *   for a 'remove'. `replacedFrom`, on a 'remove' only: the winning leave row's `replacedType`, or null (logged in
  *   `removedReplaced`). `shiftValue`, on an 'add-over-shift' only: the shift it replaces (logged in `fromShift`).
- *   `absenceReplaced`, on an 'add-over-absence' that carries 'shift' INSTEAD of what the absence had replaced: that, for
- *   the Undo (logged in `fromAbsence`)
+ *   `absenceReplaced`: what an absence had replaced, where its leave carries 'shift' instead (logged in `fromAbsence`)
  * @typedef {{ name: string, confirmed: boolean, writes: PlannedWrite[], leftFree: string[], leftFreeHeld: string[], keptAbsence: string[],
  *             unanswered: string[], removedSince: string[], questions: string[], removing: string[],
  *             removingReplaced: string[], keptReplaced: string[], keptShift: string[], changedSince: string[],
@@ -364,9 +363,7 @@ export function recordsAfter(records, plan, now = new Date()) {
         ...plan.writes.filter(w => w.fields).map(w => ({ id: w.fixedId, ...w.fields, createdAt: now }))];
 }
 
-/** Whose January, over which records (`januaryDays`, `withinLastYear`).
- *  @typedef {{ plan: PersonPlan, member: any, records: any[], year: number, todayStr: string }} JanuaryOf  `plan`: as if confirmed */
-
+/** @typedef {{ plan: PersonPlan, member: any, records: any[], year: number, todayStr: string }} JanuaryOf  `plan`: as if confirmed */
 /** The days of the sheet's own January the plan adds leave on. @param {PersonPlan} plan @param {number} year */
 const januaryAdds = (plan, year) => plan.writes.filter(w => w.fields && w.kind !== 'swap' && w.date.startsWith(`${year}-`) && canChooseLeaveYear(w.date));
 /** What last year is left with once `plan` is saved. @param {JanuaryOf} a */
@@ -375,12 +372,9 @@ const lastYearLeft = ({ plan, member, records, year, todayStr }) => alPosition({
 const paidFrom = (plan, write, leaveYear) => ({ ...plan, writes: plan.writes.map(w => (w === write
     ? { ...w, fields: /** @type {NonNullable<typeof w.fields>} */ ({ ...w.fields, leaveYear }) } : w)) });
 
-/**
- * The plan with no more January days charged to last year than it has left (header): past that, the latest goes back to
- * its own year first, as al-line-move.js settles them. A day chosen while last year had room, or one the sheet itself
- * charges there, is judged as any other. With no allowance on record for last year there is nothing to judge by.
- * @param {JanuaryOf} a @returns {PersonPlan}
- */
+/** The plan with no more January days charged to last year than it has left (header): past that, the latest goes back to
+ *  its own year first, as al-line-move.js settles them. With no allowance on record there is nothing to judge by.
+ *  @param {JanuaryOf} a @returns {PersonPlan} */
 export function withinLastYear(a) {
     let { plan } = a;
     const moved = januaryAdds(plan, a.year).filter(w => w.fields?.leaveYear === a.year - 1).sort((x, y) => x.date.localeCompare(y.date));

@@ -45,9 +45,8 @@ export const MOVE_WORDS = Object.freeze({
     addDay: 'Add',
 });
 
-/** What the move does to days of one kind. Never what a day COSTS, but for `costs`, worked out by it: a Spare week uses at
- *  most four leave days, so a day added there can be free and one given back can return nothing (`allowanceWords` has the
- *  figure).
+/** What the move does to days of one kind. Never what a day COSTS, but for `costs`: a Spare week uses at most four leave
+ *  days, so a day added there can be free and one given back can return nothing (`allowanceWords` has the figure).
  *  @type {Record<'add'|'back'|'costs'|'held'|'beside'|'left', (n: number) => string>} */
 export const KIND_WORDS = Object.freeze({
     add: n => `Works on the new line. ${n === 1 ? 'It becomes' : 'They become'} leave, so the holiday stays whole. If they booked this leave knowing the new line, ask them: untick a day they mean to work.`,

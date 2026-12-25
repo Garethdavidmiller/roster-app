@@ -54,11 +54,8 @@ export const OTHER_RDW_DEFAULT_MINS = 480;
  */
 export const OTHER_DAY_KINDS = `${Object.values(OTHER_FLAVOURS).map(f => f.full).join(', ')} or Spare`;
 
-/**
- * A time range no clock could refuse, letter for letter as firestore.rules bounds a stored shift (al-leave-compare.test.mjs
- * holds the two together). Here because this module may not import override-utils.js (above), whose `isTimeRange` is the
- * LOOSER test of what a page or a PDF may have written.
- */
+/** A time range as firestore.rules bounds a stored shift, letter for letter (al-leave-compare.test.mjs). `isTimeRange`
+ *  (override-utils.js) is the LOOSER test, of what a page or a PDF may have written. */
 export const CLOCK_RANGE = '([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0-5][0-9]';
 
 // `CLOCK_RANGE`, so an impossible time can never ride in. The flavours are DERIVED from OTHER_FLAVOURS: the composer

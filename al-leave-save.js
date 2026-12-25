@@ -1,16 +1,14 @@
 // @ts-check
 /**
- * al-leave-save.js — the Annual Leave sheet's Save, its upload log and its Undo, against Firestore
- * (docs/DECISIONS.md → The annual leave uploader, phase 2b). WHAT is written is al-leave-plan.js's, what is logged
- * and undone al-leave-log.js's; this module sends it, checked, and reads back what landed. The card is
- * operations-al-save.js.
+ * al-leave-save.js — the Annual Leave sheet's Save, its upload log and its Undo, against Firestore (docs/DECISIONS.md →
+ * The annual leave uploader, phase 2b). WHAT is written is al-leave-plan.js's, what is logged and undone
+ * al-leave-log.js's; this module sends it, checked, and reads back what landed. The card is operations-al-save.js.
  *
  * ── EVERY PART IS CHECKED, ADDITIONS INCLUDED ── The uploader writes MANUAL records at fixed ids, so a plain add
- * would silently replace a manager's later save. Every part commits through `commitChecked`
- * (admin-override-store.js): one transaction that refuses, naming the days, unless each day holds what the check
- * read and each fixed id nothing unseen. After a lost answer it knows its own write by the Save's id: a record like it
- * without that id is the admin's own later booking.
- * The store loads with a check that can be saved, never with the page (`preloadSaveStore`;
+ * would silently replace a manager's later save. Every part commits through `commitChecked` (admin-override-store.js):
+ * one transaction that refuses, naming the days, unless each day holds what the check read and each fixed id nothing
+ * unseen. After a lost answer it knows its own write by the Save's id: a record like it without that id is the admin's
+ * own later booking. The store loads with a check that can be saved, never with the page (`preloadSaveStore`;
  * e2e/operations-al-save.spec.js); if it cannot load, the Save says it never started (`STORE_UNLOADED`).
  *
  * OPERATIONS HAS NO ADMIN CACHE, so an id passed without its row means "must hold nothing": every overwritten or
@@ -135,8 +133,7 @@ const NO_UPLOAD_ID = 'leave-sheet/no-upload-id';
 /** What a refused allowance throws inside its transaction: the figure changed after the check. */
 const ALLOWANCE_REFUSED = 'leave-sheet/allowance-changed';
 
-/** A stored allowance, as the rules require one. @param {string} memberName @param {number} year @param {number} allowance
- *  @param {{ fileDigest: string, setBy: string }} by */
+/** A stored allowance. @param {string} memberName @param {number} year @param {number} allowance @param {{ fileDigest: string, setBy: string }} by */
 const allowanceDoc = (memberName, year, allowance, by) => ({ memberName, year, allowance, source: LEAVE_SHEET, setAt: serverTimestamp(), ...by });
 
 /**
@@ -215,7 +212,6 @@ function checkedPart(part, uploadId) {
         fill: (w) => {
             for (const pw of part) {
                 for (const r of pw.replaces) w.delete(doc(db, COLLECTIONS.overrides, r.id));
-                // A removal writes no record: its deletes are the whole of it.
                 if (pw.fields) w.set(doc(db, COLLECTIONS.overrides, pw.fixedId), buildOverrideWrite(pw.fields, serverTimestamp(), { uploadId }));
             }
         },
@@ -255,7 +251,6 @@ export async function saveLeavePlans(plans, { uploadId, onProgress } = /** @type
         let personRefused = false;
         for (const part of saveParts(plan.writes)) {
             const dates = part.map(w => w.date), { fill, check } = checkedPart(part, uploadId);
-            // Tried from here on, whatever it ends with.
             out.attempted.set(plan.name, [...(out.attempted.get(plan.name) ?? []), ...dates]);
             try {
                 await withSlowSaveNotice(writeWithClaimRetry(() => commitChecked(fill, check)), { batched: true, held: false });
@@ -276,7 +271,6 @@ export async function saveLeavePlans(plans, { uploadId, onProgress } = /** @type
             done += part.length;
             onProgress?.(done, total);
         }
-        // Never for a person refused (header).
         if (!plan.allowance || personRefused) continue;
         out.attempted.set(plan.name, out.attempted.get(plan.name) ?? []);
         try {
@@ -311,17 +305,16 @@ export async function writeUploadLog(id, fields) {
 }
 
 /**
- * Clear a collection's documents whose `field` is before a day of London's, by the server's clock. Housekeeping: a
- * failure is tried again on the next Save, and a read from the cache deletes nothing.
- * @param {string} name the collection @param {string} field
- * @param {(today: string) => string|number} before what is kept, from today's date on @param {string} failed leads the console's line
- * @returns {Promise<number>} how many were deleted
+ * Clear the documents of collection `name` whose `field` is below the first value kept, worked out from today's date by
+ * the server's clock. Housekeeping: a failure is tried again on the next Save, and a read from the cache deletes nothing.
+ * @param {string} name @param {string} field @param {(today: string) => string|number} keepFrom
+ * @param {string} failed leads the console's line @returns {Promise<number>} how many were deleted
  */
-export async function clearBefore(name, field, before, failed) {
+export async function clearBefore(name, field, keepFrom, failed) {
     try {
         const now = await trustedNow();
         if (now === null) return 0;
-        const snap = await getDocs(query(collection(db, name), where(field, '<', before(formatISO(londonDate(now))))));
+        const snap = await getDocs(query(collection(db, name), where(field, '<', keepFrom(formatISO(londonDate(now))))));
         if (snap?.metadata?.fromCache) return 0;
         /** @type {string[]} */ const ids = [];
         snap.forEach(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => ids.push(d.id));
@@ -396,7 +389,6 @@ function partsSender(kept, { commitChecked, DELETE_REFUSED }) {
 export async function undoUpload(log, { recordsByName, undoneBy }) {
     const plan = planUndo({ log, recordsByName, undoneBy });
     const { commitChecked, DELETE_REFUSED } = await adminStore();
-    // The log as the server holds it NOW, before anything is sent (header).
     /** @type {import('firebase/firestore').DocumentData|null} */ let now;
     try {
         now = await runTransaction(db, async (/** @type {import('firebase/firestore').Transaction} */ tx) => {
@@ -407,7 +399,6 @@ export async function undoUpload(log, { recordsByName, undoneBy }) {
         throw Object.assign(new Error('the upload log could not be read again'), { code: LOG_UNREAD, cause: err });
     }
     if (now && 'undoneAt' in now) return { removed: [], kept: [], gone: [], restored: [], reabsent: [], reshifted: [], allowancesBack: [], allowancesKept: [], logged: 'already' };
-    /** @type {string[]} */ const removed = [];
     /** @type {string[]} */ const kept = [...plan.kept];
     const sendParts = partsSender(kept, { commitChecked, DELETE_REFUSED });
     const uncovered = new Map(plan.uncover.map(({ row, as }) => [dayKey(row.memberName, row.date), as]));
@@ -416,9 +407,7 @@ export async function undoUpload(log, { recordsByName, undoneBy }) {
         fill: (w, these) => { for (const r of these) w.delete(doc(db, COLLECTIONS.overrides, r.id)); },
         check: these => ({ shownFor: () => null, removed: these }),
     });
-    removed.push(...taken.filter(key => !uncovered.has(key)));
-    // The days the Save removed, put back (al-leave-log.js → `planUndo`), carrying the log's mark.
-    /** @type {string[]} */ const restored = [...plan.already];
+    const removed = taken.filter(key => !uncovered.has(key));
     /**
      * Write each planned day at its fixed id: a day that held nothing must hold nothing still, and one whose row was
      * read (`shown`) must hold that row unchanged.
@@ -433,13 +422,10 @@ export async function undoUpload(log, { recordsByName, undoneBy }) {
             return { shownFor: (/** @type {string} */ _n, /** @type {string} */ date) => shownByDate.get(date) ?? null, removed: [] };
         },
     });
-    restored.push(...await sendWrites(plan.restore, log.id));
-    // Leave the Save wrote over an absence goes back to the absence, checked to find the Save's leave row still
-    // there, unchanged. No mark: the rules take one on leave alone.
+    /** @type {string[]} */ const restored = [...plan.already, ...await sendWrites(plan.restore, log.id)];
+    // No mark on these: the rules take one on leave alone.
     /** @type {string[]} */ const reabsent = [...plan.alreadyAbsent, ...taken.filter(key => uncovered.get(key) === 'absence'), ...await sendWrites(plan.reabsence, null)];
-    // …and over a shift, back to the shift, the same way.
     /** @type {string[]} */ const reshifted = [...plan.alreadyShift, ...taken.filter(key => uncovered.get(key) === 'shift'), ...await sendWrites(plan.reshift, null)];
-    // …and each allowance it set goes back to what it was.
     const { back: allowancesBack, kept: allowancesKept } = await putAllowancesBack(log, undoneBy);
     // Every day was changed by somebody since, so the log claims no undo that never happened. Anything else is
     // marked: gone or back now, by this press or an earlier one, the Save no longer has it.

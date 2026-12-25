@@ -83,12 +83,9 @@ export function logBegan(l) {
     return began > 0 && logged > 0 ? Math.min(began, logged) : logged;
 }
 
-/**
- * When a Save now begins: this device's clock, but after everything the check read of earlier Saves and after the last
- * one from this page. A slow clock would order it under them (`logBegan`): the wrong Save's Undo offered, its own days
- * unprotected. NOT `trustedNow`, the sign-in token's issue time, which is one instant for every Save made under a token.
- * @param {UploadLog[]} logs @param {number} [last] milliseconds @param {number} [now] @returns {Date}
- */
+/** When a Save now begins: this device's clock, but after every Save and Undo the check read and this page's last, or a
+ *  slow clock orders it under them (`logBegan`). NOT `trustedNow`: one instant for every Save under a sign-in token.
+ *  @param {UploadLog[]} logs @param {number} [last] milliseconds @param {number} [now] @returns {Date} */
 export const saveStart = (logs, last = 0, now = Date.now()) =>
     new Date(Math.max(now, last + 1, ...logs.flatMap(l => [tsToMillis(l?.savedAt) + 1, tsToMillis(l?.undoneAt) + 1])));
 
@@ -114,18 +111,15 @@ export function judgeUploads({ logs, file }) {
         : a.clerksLastSaved > b.clerksLastSaved ? -1 : 1);
     const ofYear = all.filter(l => l.year === file.year).sort(newerFirst);
     const newest = ofYear[0] ?? null;
-    // A Save that removed leave has an Undo too: it puts those days back (owner decision).
     const lastAdding = ofYear.find(l => changedDays(l) > 0) ?? null;
     const saved = file?.source?.clerksLastSaved;
     const older = !!newest && typeof saved === 'string' && saved < newest.clerksLastSaved;
     const undos = all.filter(l => Array.isArray(l.undone) && l.undone.length)
         .map(u => ({ log: u, at: tsToMillis(u.undoneAt), keys: new Set(u.undone) }));
-    // Each Save's removals that still stand.
     const removals = all.filter(l => Array.isArray(l.removed) && l.removed.length)
         .map(r => ({ at: logBegan(r), keys: new Set(/** @type {string[]} */ (r.removed)
             .filter(k => !(Array.isArray(r.restored) && r.restored.includes(k)))) }));
     /** @type {Set<string>} */ const protectedKeys = new Set();
-    // Last year's logs included (header): their next-January days are this file's first ones.
     for (const l of all) {
         const savedAt = logBegan(l);
         /** @param {string} k */
@@ -301,7 +295,6 @@ function entriesOf(list, value) {
     return out;
 }
 
-/** An override type, as a log's entry names one. */
 const TYPE_ENTRY = /^[a-z_]+$/;
 
 /** One log, read for its Undo. @param {UploadLog} log @param {string} undoneBy */
@@ -353,12 +346,10 @@ function undoRemoved(undoing, day) {
 function undoAdded(undoing, day) {
     const { log, undoneBy, savedAt, fromAbsence, absenceOver, shiftOf } = undoing, { key, name, date, fixedId, onDay } = day;
     const r = onDay.find(x => x?.id === fixedId), shift = shiftOf.get(key);
-    // What a roster upload wrote still stands under the leave: a hand-made copy over it would be asked about at the next
-    // upload, so taking the leave back is the whole of it.
+    // What a roster upload wrote: a hand-made copy over it would be asked about at the next upload.
     const standsUnder = (/** @type {(x: any) => boolean} */ same) => onDay.some(x => isRosterImport(x) && same(x));
     if (!r) return ['gone', key];
     if (r.type === LEAVE && r.memberName === name && r.date === date && isManual(r) && r.changedBy === log.savedBy && markedBy(r, log.id)) {
-        // `shown` is the leave row, which the checked commit requires to be there still, unchanged.
         if (fromAbsence.has(key)) {
             const replacedType = absenceOver.get(key) ?? (r.replacedType && r.replacedType !== ABSENT.type ? r.replacedType : null);
             if (standsUnder(x => x.type === ABSENT.type && (x.replacedType ?? null) === replacedType)) return ['uncover', { row: r, as: 'absence' }];
@@ -378,8 +369,7 @@ function undoAdded(undoing, day) {
 
 /**
  * What an Undo of `log` may take back: each day the Save ADDED whose record is still its own (fixed id, AL, by the
- * log's author, carrying the log's id). Rewritten since → `kept`; gone → `gone`. A pre-mark log's days carry no id, so
- * every one is `kept`; it lists none removed (removals came after the mark).
+ * log's author, carrying the log's id). Rewritten since → `kept`; gone → `gone`. A pre-mark log's days carry no id: all `kept`.
  * A 'swap' is never undone: the rules stamp every write afresh, so a "restored" record would be a new one claiming
  * to be the old.
  * AND IT PUTS BACK WHAT THE SAVE REMOVED (owner decision), each day nobody has written since, as Admin's leave card
@@ -393,14 +383,13 @@ function undoAdded(undoing, day) {
  * marked plain leave with nothing since is `already`.
  * LEAVE WRITTEN OVER AN ABSENCE GOES BACK TO THE ABSENCE (owner decision): a `fromAbsence` day still the Save's own
  * is REWRITTEN at its fixed id as Admin's absence card writes one — by whoever undoes it, NO mark (the rules take
- * `uploadId` on AL alone), with the type the absence itself had replaced: the entry's own, else the leave's, so a swapped
- * shift underneath survives. (A v31.04 log has no entry's own, so there an absence over a rest day comes back as over a
- * shift.) With no mark, a repeat press knows its own rewrite by SHAPE (`alreadyAbsent`); somebody else's absence there is
- * kept.
+ * `uploadId` on AL alone), over what the absence itself had replaced: its entry's type, else the leave's own (a v31.04
+ * log has none for an absence over a rest day, which comes back as over a shift). With no mark, a repeat press knows its
+ * own rewrite by SHAPE (`alreadyAbsent`); somebody else's absence there is kept.
  * LEAVE WRITTEN OVER A SHIFT GOES BACK TO THE SHIFT (owner decision), the same way, from `fromShift`, with no
  * `replacedType` (`alreadyShift` on a repeat press). An entry that is not a timed shift is as none (the day is deleted).
- * WHAT A ROSTER UPLOAD WROTE STILL STANDS UNDER THE LEAVE, so taking the leave back is what shows its shift or absence
- * again (`uncover`); one from a Save before v31.05, which deleted the upload's record, comes back as a manual one.
+ * WHAT A ROSTER UPLOAD WROTE STILL STANDS UNDER THE LEAVE, so taking the leave back shows it again (`uncover`); one from
+ * a Save before v31.05, which deleted the upload's record, comes back as a manual one.
  * @param {{ log: UploadLog, recordsByName: Map<string, any[]>, undoneBy?: string }} a
  * @returns {{ remove: any[], uncover: Array<{ row: any, as: 'absence'|'shift' }>, kept: string[], gone: string[], restore: PlannedWrite[], already: string[],
  *             reabsence: PlannedWrite[], alreadyAbsent: string[], reshift: PlannedWrite[], alreadyShift: string[] }}

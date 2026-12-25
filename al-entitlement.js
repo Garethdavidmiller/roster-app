@@ -207,8 +207,7 @@ export function spareUnderneath(member, date, ovByDate) {
  * Is `date` in a SPARE WEEK as the base roster has it — the days the cap of four counts (owner decision)?
  * THE BASE ROSTER, NOT THE RECORD: leave over an assigned Spare day keeps only `replacedType: 'shift'`, like any
  * swapped-in day; only the member's line knows the week was Spare. Read a day at a time, so partial Spare lines,
- * mid-week `rosterChanges` and 25/26 December behave. A Spare turn saved over a base working day is NOT a Spare
- * week.
+ * mid-week `rosterChanges` and 25/26 December behave. A Spare turn saved over a base working day is NOT a Spare week.
  * @param {TeamMember|null|undefined} member @param {string} date
  * @returns {boolean}
  */
@@ -496,9 +495,8 @@ function lateWords(boxingYear, year) {
 }
 
 /**
- * The member's overrides of one `type`, ascending by date. **Resolve the winner FIRST, then ask what it is**:
- * filtering the raw collection lists an orphan `annual_leave` under a NEWER `shift` as leave, and disagrees with
- * the banner.
+ * The member's overrides of one `type`, ascending by date. **Resolve the winner FIRST, then ask what it is**: filtering
+ * the raw collection lists an orphan `annual_leave` under a NEWER `shift` as leave, and disagrees with the banner.
  * @param {Array<any>} overrides every override the page holds
  * @param {string} memberName
  * @param {string} type `'annual_leave'` | `'sick'` | …
