@@ -19,18 +19,12 @@
  */
 import { test, describe, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
 // Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
-const _store = new Map();
-global.localStorage = /** @type {any} */ ({
-    getItem: (/** @type {string} */ k) => (_store.has(k) ? _store.get(k) : null),
-    setItem: (/** @type {string} */ k, /** @type {any} */ v) => _store.set(k, String(v)),
-    removeItem: (/** @type {string} */ k) => _store.delete(k),
-    key: (/** @type {number} */ i) => [..._store.keys()][i] ?? null,
-    get length() { return _store.size; },
-});
+const { store: _store } = installMemoryStorage();
 
 const HM_IDS = ['satH', 'satM', 'bhH', 'bhM', 'bhOtH', 'bhOtM', 'otH', 'otM', 'rdwH', 'rdwM', 'sunH', 'sunM', 'boxH', 'boxM'];
 /** @type {Record<string, any>} */ let _els = {};

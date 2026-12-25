@@ -68,6 +68,33 @@ describe('the rough source\'s Taxable Pay box, for the tax year on screen', () =
     });
 });
 
+// ONE YEAR PER BLOCK, THROUGH THE REAL CONTROLS (break-it report, 25 Dec 2026). Every premium test wrote the stored
+// choice itself, so nothing typed a figure or pressed an option in the second block: with the typed figure never
+// saved, and with the second block writing the FIRST block's year, every one of them passed.
+describe('"Enter the figure yourself": the option and the figure are saved for the year of THEIR block', () => {
+    const choose = (/** @type {'lead'|'next'} */ block, /** @type {string} */ figure) => {
+        const [radio, box] = block === 'lead' ? ['hppModeExact', 'hppExactAmt'] : ['hppNextModeExact', 'hppNextExactAmt'];
+        $(radio).checked = true; $(radio).dispatchEvent(new Event('change'));
+        $(box).value = figure; $(box).dispatchEvent(new Event('input'));
+    };
+    test('the lead block: the choice and the typed figure, and the page priced again each time', () => {
+        let runs = 0;
+        wireHppInputs({ calculate: () => { runs++; } });
+        choose('lead', '412.50');
+        assert.deepEqual(JSON.parse(_ls.get(hppModeKey(TY25)) ?? 'null'), { mode: 'exact', exact: '412.50' });
+        assert.equal(runs, 2, 'once for the option, once for the figure');
+    });
+    test('the block for the year after writes ITS year, and leaves the lead year\'s choice alone', () => {
+        const next = hppBlockYear('next');
+        assert.equal(next?.label, '2026/27', 'premise: the second block is the year after the one on screen');
+        wireHppInputs({ calculate: () => {} });
+        choose('lead', '412.50');
+        choose('next', '95');
+        assert.deepEqual(JSON.parse(_ls.get(hppModeKey(next)) ?? 'null'), { mode: 'exact', exact: '95' });
+        assert.deepEqual(JSON.parse(_ls.get(hppModeKey(TY25)) ?? 'null'), { mode: 'exact', exact: '412.50' }, 'the lead year keeps its own');
+    });
+});
+
 // "Choose an option below": the option wanted can be the one already ticked as the stand-in, whose press fires no `change`,
 // so the card kept asking for a choice the member had just made (review R3-8, 22 Dec 2026).
 describe('a saved choice that could not be read', () => {

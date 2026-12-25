@@ -11,16 +11,11 @@ import assert from 'node:assert/strict';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 import { inventedRow, serveInventedRows } from '../test-fixtures/invented-members.mjs';
 import { SITUATIONS } from '../test-fixtures/premium-situations.mjs';
+import { fakeSession, quietFirebase } from './lib/fake-session.mjs';
 
 const { store } = installMemoryStorage();
-/** @type {{ name: string }|null} */
-let _session = null;
-mock.module('../firebase-client.js', {
-    namedExports: { auth: {}, authReady: Promise.resolve(), db: null, onAuthStateChanged: () => () => {}, signOut: async () => {},
-        collection: () => {}, query: () => {}, where: () => {}, getDocs: async () => ({ forEach: () => {}, docs: [] }),
-        COLLECTIONS: { overrides: 'overrides', clientErrors: 'clientErrors' } },
-});
-mock.module('../session.js', { namedExports: { getSession: () => _session, saveSession: () => {}, sessionReady: Promise.resolve() } });
+quietFirebase(mock);
+const who = fakeSession(mock);
 mock.module('../paycalc-roster-suggestions.js', { namedExports: { getRosterSuggestion: async () => ({}), fetchOverridesForPeriod: async () => {} } });
 const _select = { value: '' };
 /** @type {any} */ (globalThis).document ??= { activeElement: null, getElementById: (/** @type {string} */ id) => (id === 'periodSelect' ? _select : null), querySelector: () => null };
@@ -43,7 +38,7 @@ describe('every situation the premium card can be in: what it says, and the one 
             const row = inventedRow({ name: 'P. Premiumexample', ...s.fields });
             const undo = serveInventedRows(teamMembers, [row]);
             t.after(undo);
-            _session = { name: row.name };
+            who.signInAs(row.name);
             store.clear();
             setPaycalcNamespace(row.name);
             for (const [k, v] of Object.entries({ setup: '1', code: '1257L', ...s.seed })) store.set(pcPrefix() + k, v);

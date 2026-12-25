@@ -6,8 +6,8 @@
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/password-force-overlay.test.mjs   (part of test:unit)
  *
  * WHY A THIRD FILE. password-force.test.mjs holds the gate and the shared save sequence; password-force-wiring
- * holds the Enter key and the occasions on a hand-built DOM, which answers every lookup whether or not the markup
- * has it. A mutation audit (Dec 2026) found the rest of the overlay unguarded: its dialog semantics, the scroll
+ * holds the Enter key and the occasions (on a hand-built DOM until 25 Dec 2026, which answered every lookup whether
+ * or not the markup had it). A mutation audit (Dec 2026) found the rest of the overlay unguarded: its dialog semantics, the scroll
  * lock taken and given back exactly once, the sign-in card hidden behind it, the escape after three failures, the
  * fields held while a save is out, the "we don't know" path and its late answer, the device's note that the
  * member has their own password, the focus trap, and the two time-outs that make it fail OPEN. Each is a way the

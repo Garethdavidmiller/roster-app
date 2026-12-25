@@ -14,46 +14,16 @@ import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { calcProRateFactor, computeTax, getThresholds } from '../paycalc-calc.js';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
+import { fakeSession, quietFirebase } from './lib/fake-session.mjs';
 
 // Mock-controllable state
 
 const { store: _ls } = installMemoryStorage();
-let   _session        = null;
 const _teamMembersData = [];        // mutated per-test; same reference used by mock
 let   _bhDatesForYear = {};         // year → Date[] — controls the getBankHolidays mock bhsForYear reads
 
-mock.module('../firebase-client.js', {
-    namedExports: {
-        auth:                           {},
-        authReady:                      Promise.resolve(),
-        onAuthStateChanged:             () => () => {},
-        signInWithEmailAndPassword:     async () => {},
-        createUserWithEmailAndPassword: async () => {},
-        signInAnonymously:              async () => {},
-        signOut:                        async () => {},
-        db:                             null,
-        collection:                     () => {},
-        query:                          () => {},
-        where:                          () => {},
-        getDocs:                        async () => ({ forEach: () => {}, docs: [] }),
-        COLLECTIONS:                    { overrides: 'overrides', clientErrors: 'clientErrors' },
-        nameToEmail:                    n => n + '@test',
-        normaliseSurname:               n => n,
-    },
-});
-
-mock.module('../session.js', {
-    namedExports: {
-        AUTH_KEY:             'myb_admin_session',
-        SESSION_MS:           30 * 24 * 60 * 60 * 1000,
-        getSession:           () => _session,
-        saveSession:          () => {},
-        clearSession:         async () => {},
-        ensureFirebaseSession: async () => {},
-        sessionReady:         Promise.resolve(),
-        resolveSession:       () => {},
-    },
-});
+quietFirebase(mock);
+const who = fakeSession(mock);
 
 // The REAL module — its role → grade rule and money parsers among it — so the mock cannot restate them.
 const _realRosterData = await import('../roster-data.js?real');
@@ -98,7 +68,7 @@ const { getContr } = await import('../paycalc-grade-setting.js');
 /** Reset all controllable state between tests. */
 function reset() {
     _ls.clear();
-    _session = null;
+    who.signOut();
     _bhDatesForYear = {};
     _teamMembersData.length = 0;
     delete global.document;
@@ -120,7 +90,7 @@ function makePeriod(sy, sm, sd, cy, cm, cd, num = 48) {
 
 /** Sign `name` in and put them on the roster as a CEA with these extra fields. @param {string} name @param {object} [fields] */
 function signInMember(name, fields = {}) {
-    _session = { name, exp: Date.now() + 9e9, idle: Date.now() + 9e9 };
+    who.signInAs(name);
     _teamMembersData.push({ name, role: 'CEA', currentWeek: 1, rosterType: 'main', ...fields });
 }
 
@@ -712,7 +682,7 @@ describe('getProRateFactor', () => {
     });
 
     test('returns 1 when no session is active (getLoggedMember() → null)', () => {
-        _session = null;
+        who.signOut();
         const p = makePeriod(2026, 1, 11, 2026, 2, 7, 48);
         assert.equal(getProRateFactor(p), 1);
     });

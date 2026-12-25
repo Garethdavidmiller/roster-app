@@ -26,7 +26,7 @@
  *      "Loading…". Both fail in the patient direction, which is why nobody reports them as errors.
  *
  * THE HARNESS
- * `firebase-client.js` is mocked (it pulls the gstatic SDK, which cannot load in Node) and each test
+ * `firebase-client.js` is the shared pretend one (it pulls the gstatic SDK, which cannot load in Node) and each test
  * imports the store under its own query string, because the cache and the coverage record are
  * module-level state with no public reset — a shared instance would make these tests order-dependent,
  * which is the one thing a concurrency suite must not be.
@@ -37,6 +37,7 @@
 
 import { test, describe, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { fakeFirestore } from './lib/fake-firestore.mjs';
 
 // The store reads the page for the selected member and paints into the table. Elements are created
 // on demand so `innerHTML`/`textContent` writes land somewhere inspectable.
@@ -66,140 +67,41 @@ function tryAgain(store) {
 const tick = () => new Promise(res => setTimeout(res, 0));
 global.document = { getElementById: (/** @type {string} */ id) => _els[id] ?? null };
 
-// THE FAKE FIRESTORE
-// The clause builders return descriptions rather than opaque handles, so `getDocs` can tell a member
-// read from a collection read — which is what every test below turns on.
-/** @type {Array<{ member: string|null, cap: number|null }>} */
-let _reads = [];
-/** What each of those reads asked Firestore, in words: the collection, then its filter or its sort. @type {string[][]} */
-let _asked = [];
-/** @type {(q: any) => Promise<any[]>} */
+// THE FAKE FIRESTORE (test/lib/fake-firestore.mjs)
+// WHAT THE PAGE READS is each test's handler, kept apart from what the server holds: a handler can hold a read open,
+// and is told whose records were asked for — a member read or a collection read, which every test below turns on.
+/** @type {(q: { member: string|null, cap: number|null }) => Promise<any[]>} */
 let _handler = async () => [];
 /** The stored allowances' reads (al-allowance-read.js), kept APART from the override reads every test below
  *  counts: each load reads the figures beside the member, and they are no part of WHICH member is read.
- *  `_allowanceHandler` answers them; recorded, so a test can say they were asked. @type {any[]} */
-let _allowanceReads = [];
+ *  `_allowanceHandler` answers them; recorded (`fs.queries`), so a test can say they were asked. */
 /** @type {(q: any) => Promise<any[]>} */
 let _allowanceHandler = async () => [];
-
-/** A row may carry `_pending: { estimate }`: a save this device has not sent yet, which the SDK reads
- *  with no stamp and flags `hasPendingWrites` (block 8b). */
-function snapOf(rows) {
-    // `fromCache` on the rows is Firestore's own mark on a read the SERVER did not answer.
-    return { size: rows.length, metadata: { fromCache: !!(/** @type {any} */ (rows)).fromCache }, forEach: (/** @type {any} */ fn) => rows.forEach(({ _pending, id, ...r }) => fn({   // `data()` carries no id, as Firestore's does not
-        id, metadata: { hasPendingWrites: !!_pending },
-        data: (/** @type {any} */ o) => (_pending && o?.serverTimestamps === 'estimate' ? { ...r, createdAt: { toDate: () => _pending.estimate } } : r),
-    })) };
-}
-
-mock.module('../firebase-client.js', {
-    namedExports: {
-        db: {},
-        COLLECTIONS: { overrides: 'overrides', alAllowances: 'alAllowances' },
-        collection: (/** @type {any} */ _db, /** @type {string} */ path) => ({ path }),
-        // THE QUERY IS KEPT AS ASKED (24 Dec 2026): the field, the comparison and the sort were thrown away, so a member
-        // read filtered on the wrong field, or an all-staff read of the OLDEST records first, passed every test here.
-        where: (/** @type {string} */ f, /** @type {string} */ op, /** @type {string} */ v) => ({ kind: 'where', asks: `${f} ${op}`, member: v }),
-        orderBy: (/** @type {string} */ f, /** @type {string} */ dir) => ({ kind: 'orderBy', by: `${f} ${dir ?? 'asc'}` }),
-        limit: (/** @type {number} */ n) => ({ kind: 'limit', n }),
-        query: (/** @type {any} */ c, /** @type {any} */ ...clauses) => ({
-            path: c?.path,
-            member: clauses.find(c => c.kind === 'where')?.member ?? null,
-            cap: clauses.find(c => c.kind === 'limit')?.n ?? null,
-            asked: [c?.path, ...clauses.map(c => c.asks ?? c.by).filter(Boolean)],
-        }),
-        getDocs: async (/** @type {any} */ q) => {
-            if (q.path === 'alAllowances') { _allowanceReads.push(q.member); return snapOf(await _allowanceHandler(q)); }
-            _reads.push({ member: q.member, cap: q.cap });
-            _asked.push(q.asked);
-            return snapOf(await _handler(q));
-        },
-        // THE SERVER'S COPY of single documents (Oct 2026): what a delete re-reads before it runs.
-        doc: (/** @type {any} */ _db, /** @type {any} */ _c, /** @type {string} */ id) => ({ id }),
-        getDoc: async (/** @type {any} */ ref) => {
-            if (_serverFails) throw Object.assign(new Error('unavailable'), { code: 'unavailable' });
-            return { exists: () => _server.has(ref.id), data: () => _server.get(ref.id), metadata: { fromCache: _serverCached } };
-        },
-        // THE SERVER'S TRANSACTIONS (v25.89), modelled on Firestore's own rule — because the whole fix is
-        // about what happens when a document read inside one CHANGES before it commits: the SDK runs the
-        // function again, and the re-run meets the change. A fake that ran it once could only test the
-        // comparison, never the race the comparison used to lose.
-        runTransaction: async (/** @type {any} */ _db, /** @type {Function} */ fn) => _runTx(fn),
-        // THIS DEVICE'S OWN QUEUE (v25.95): what a checked write waits on before its transaction. It
-        // answers `_queueAnswer`; a queue that drained LANDS what it held first, as the signal returning
-        // does. Counted, so a test can say the wait came first and came once.
-        // Asked through `whenOwnWritesSentFor` since 24 Nov 2026, with the records the commit touches —
-        // recorded, so a test can say the store named every one (the fallback asks exactly those).
-        whenOwnWritesSentFor: async (/** @type {Iterable<any>} */ refs) => {
-            _queueAsks++; _askedFor.push([...refs].map(r => r.id).sort());
-            const sent = await _queueAnswer; if (sent) _drain(); return sent;
-        },
-        // A BATCH (v25.90): what an ordinary save commits OFFLINE — no reads, no check, applied as it
-        // stands. Counted, so a test can say which kind of commit carried a save.
-        writeBatch: () => {
-            /** @type {Array<[string, string, any]>} */ const ops = [];
-            return {
-                set: (/** @type {any} */ ref, /** @type {any} */ data) => { ops.push(['set', ref.id, data]); },
-                delete: (/** @type {any} */ ref) => { ops.push(['delete', ref.id, null]); },
-                commit: async () => { _batchCommits++; await _batchAnswer; for (const [kind, id, data] of ops) serverWrite(id, kind === 'set' ? data : null); },
-            };
-        },
-    },
-});
-/** Batches committed — the offline path's only trace. */
-let _batchCommits = 0;
-/** What a batch's commit waits for: a refusal rejects it. @type {Promise<void>|null} */ let _batchAnswer = null;
-/** Saves made OFFLINE on this device (v25.95): the page shows them, the server does not hold them yet.
- *  They land when the queue drains — at a checked write's wait, or when a test calls `_drain()`. */
-/** @type {Array<[string, any]>} */ let _queued = [];
-/** What the device's wait answers: true once the queue has drained, false when it did not in time. */
-/** @type {Promise<boolean>} */ let _queueAnswer = Promise.resolve(true);
-let _queueAsks = 0;
-/** @type {string[][]} the ids each wait was asked about, sorted, in the order asked */
-const _askedFor = [];
-function _drain() { for (const [id, data] of _queued) serverWrite(id, data); _queued = []; }
-/** @type {Map<string, any>} */ const _server = new Map();
-let _serverCached = false;
-let _serverFails = false;
-/** Every server document's version, bumped by every write — what a transaction's reads are held to. @type {Map<string, number>} */
-const _versions = new Map();
+/** A read as these tests name one. @param {import('./lib/fake-firestore.mjs').Query} q */
+const asked = q => ({ member: q.wheres[0]?.value ?? null, cap: q.limit });
+// A row a handler answers may carry `_pending: { createdAt }`: a save this device has not sent yet, which the SDK reads
+// with no stamp and flags `hasPendingWrites` (block 8b). `fromCache` on the rows is Firestore's own mark on a read the
+// SERVER did not answer.
+// THE SERVER'S TRANSACTIONS (v25.89) are Firestore's own rule — the whole fix is about a document read inside one that
+// CHANGES before it commits: the SDK runs the function again, and the re-run meets the change. THIS DEVICE'S OWN QUEUE
+// (v25.95) is what a checked write waits on first, asked with the records the commit touches (24 Nov 2026): recorded,
+// so a test can say the store named every one. A BATCH (v25.90) is what an ordinary save commits OFFLINE — no reads,
+// no check, applied as it stands.
+const fs = fakeFirestore(mock, { collections: ['overrides', 'alAllowances'],
+    uses: ['collection', 'where', 'orderBy', 'limit', 'query', 'getDocs', 'doc', 'getDoc', 'runTransaction', 'whenOwnWritesSentFor', 'writeBatch'],
+    answers: { overrides: q => _handler(asked(q)), alAllowances: q => _allowanceHandler(asked(q)) } });
+/** The override reads, in the order they were asked. */
+const reads = () => fs.queries.filter(q => q.collection === 'overrides').map(asked);
+/** THE SERVER'S COPY of single documents (Oct 2026): what a delete re-reads before it runs. */
+const _server = fs.col('overrides');
 /** A write that lands on the server — a colleague's, or a committed transaction's. Null deletes. */
-function serverWrite(/** @type {string} */ id, /** @type {any} */ data) {
-    if (data === null) _server.delete(id); else _server.set(id, data);
-    _versions.set(id, (_versions.get(id) ?? 0) + 1);
-}
-/** Runs ONCE, after a transaction has read and before it commits: the gap the review reproduced. @type {(() => void)|null} */
-let _betweenReadAndCommit = null;
-/** How many times a transaction's function ran, and what the committed ones deleted. */
-let _txRuns = 0;
-/** @type {string[]} */ const _txDeleted = [];
-/** @type {Error|null} */ let _txFails = null;
-/** Commits that LAND but whose answer is lost (`unavailable`): Firestore then runs the function again
- *  (transaction_runner.ts → isRetryableTransactionError), and the re-run reads the commit's own writes. */
-let _landsUnanswered = 0;
-async function _runTx(/** @type {Function} */ fn) {
-    if (_txFails) throw _txFails;
-    for (let attempt = 0; attempt < 5; attempt++) {
-        _txRuns++;
-        /** @type {Map<string, number>} */ const readAt = new Map();
-        /** @type {Array<[string, string, any]>} */ const ops = [];
-        await fn({
-            get: async (/** @type {any} */ ref) => {
-                readAt.set(ref.id, _versions.get(ref.id) ?? 0);
-                const data = _server.get(ref.id);
-                return { exists: () => _server.has(ref.id), data: () => (data ? { ...data } : undefined) };
-            },
-            set: (/** @type {any} */ ref, /** @type {any} */ data) => { ops.push(['set', ref.id, data]); },
-            delete: (/** @type {any} */ ref) => { ops.push(['delete', ref.id, null]); },
-        });   // a refusal thrown inside rejects the whole transaction, as the real one does
-        const between = _betweenReadAndCommit; _betweenReadAndCommit = null; between?.();
-        if ([...readAt].some(([id, v]) => (_versions.get(id) ?? 0) !== v)) continue;   // read is stale: run it again
-        for (const [kind, id, data] of ops) { serverWrite(id, kind === 'set' ? data : null); if (kind === 'delete') _txDeleted.push(id); }
-        if (_landsUnanswered > 0) { _landsUnanswered--; continue; }   // landed, answer lost: run it again
-        return;
-    }
-    throw Object.assign(new Error('transaction contention'), { code: 'aborted' });
-}
+const serverWrite = (/** @type {string} */ id, /** @type {any} */ data) => fs.serverWrite(`overrides/${id}`, data);
+/** A reference as the store's own `doc()` makes one, for a write a test hands over itself. */
+const refOf = (/** @type {string} */ id) => fs.ref(`overrides/${id}`);
+/** What the transactions that committed deleted. */
+const txDeleted = () => fs.commits.filter(u => u.kind === 'tx').flatMap(u => u.ops).filter(o => o.op === 'delete').map(o => o.id);
+/** Batches committed — the offline path's only trace. Counted, so a test can say which kind of commit carried a save. */
+const batchCommits = () => fs.units.filter(u => u.kind === 'batch' && u.state !== 'open').length;
 
 // THE SESSION (Nov 2026). Every read waits for `sessionReady`. It is a one-shot promise in the app, so the
 // mock hands out a THENABLE that defers to whichever promise a test set: settled for everybody, held for
@@ -239,11 +141,9 @@ async function freshStore() {
 
 beforeEach(() => {
     _els = {};
-    _reads = [];
-    _asked = [];
+    fs.reset();
     _handler = async () => [];
     _session = Promise.resolve(true);
-    _queued = []; _queueAnswer = Promise.resolve(true); _queueAsks = 0; _askedFor.length = 0;
 });
 
 const row = (/** @type {string} */ id, /** @type {string} */ member, /** @type {string} */ date) =>
@@ -266,7 +166,7 @@ describe('1 · the load never happens', () => {
         first.release([row('a1', 'A. One', '2026-09-01')]);
         await Promise.all([loadA, loadB]);
 
-        assert.deepEqual(_reads.map(r => r.member), ['A. One', 'B. Two']);
+        assert.deepEqual(reads().map(r => r.member), ['A. One', 'B. Two']);
         assert.equal(store.hasOverrideAuthorityFor('B. Two'), true);
         assert.equal(store.getAllOverrides().length, 2);
     });
@@ -279,11 +179,11 @@ describe('1 · the load never happens', () => {
         const one = store.loadOverrides({ member: 'A. One' });
         const two = store.loadOverrides({ member: 'A. One' });
         await tick();
-        assert.equal(_reads.length, 1, 'the second caller joins the flight rather than re-reading');
+        assert.equal(reads().length, 1, 'the second caller joins the flight rather than re-reading');
 
         held.release([row('a1', 'A. One', '2026-09-01')]);
         await Promise.all([one, two]);
-        assert.equal(_reads.length, 1, 'and no catch-up read follows it');
+        assert.equal(reads().length, 1, 'and no catch-up read follows it');
     });
 
     test('a queued load runs AFTER the one it is behind, never on top of it', async () => {
@@ -296,12 +196,12 @@ describe('1 · the load never happens', () => {
         await tick();
         // The collection read is still out, so the member read must not have started yet — a member
         // slice written first and then buried under a wholesale read is the Calendar's eviction bug.
-        assert.equal(_reads.length, 1, 'the queued load waits rather than racing');
+        assert.equal(reads().length, 1, 'the queued load waits rather than racing');
 
         all.release([row('a1', 'A. One', '2026-09-01'), row('c1', 'C. Three', '2026-09-01')]);
         await Promise.all([loadAll, loadMember]);
 
-        assert.deepEqual(_reads.map(r => r.member), [null, 'A. One']);
+        assert.deepEqual(reads().map(r => r.member), [null, 'A. One']);
         // A. One's slice is the LATER read's, and the collection read's other member survived.
         assert.deepEqual(store.getAllOverrides().map(o => o.id).sort(), ['a2', 'c1']);
     });
@@ -313,7 +213,7 @@ describe('1 · the load never happens', () => {
 
         _handler = async () => [row('a1', 'A. One', '2026-09-01')];
         await store.loadOverrides({ member: 'A. One' });
-        assert.equal(_reads.length, 2);
+        assert.equal(reads().length, 2);
         assert.equal(store.getAllOverrides().length, 1);
     });
 
@@ -327,11 +227,11 @@ describe('1 · the load never happens', () => {
 
         const boot = store.loadOverrides({ member: 'A. One' });
         await tick(); await tick();
-        assert.equal(_reads.length, 0, 'no read while the sign-in is still out');
+        assert.equal(reads().length, 0, 'no read while the sign-in is still out');
 
         signedIn(true);
         await boot;
-        assert.deepEqual(_reads.map(r => r.member), ['A. One'], 'the held read runs, once, when the session lands');
+        assert.deepEqual(reads().map(r => r.member), ['A. One'], 'the held read runs, once, when the session lands');
         assert.equal(store.hasOverrideAuthorityFor('A. One'), true);
     });
 });
@@ -354,8 +254,11 @@ describe('2 · the cache claims to know what it never read', () => {
         const { store } = await freshStore();
         await store.loadOverrides({ everyone: false, member: 'A. One' });
         await store.loadOverrides({ everyone: true });
-        assert.deepEqual(_asked, [['overrides', 'memberName =='], ['overrides', 'date desc']]);
-        assert.deepEqual(_reads, [{ member: 'A. One', cap: null }, { member: null, cap: store.OVERRIDES_QUERY_CAP + 1 }]);
+        // THE QUERY IS KEPT AS ASKED (24 Dec 2026): the field, the comparison and the sort were thrown away, so a member
+        // read filtered on the wrong field, or an all-staff read of the OLDEST records first, passed every test here.
+        assert.deepEqual(fs.queries.filter(q => q.collection === 'overrides').map(q => [q.collection, ...q.wheres.map(w => `${w.field} ${w.op}`),
+            ...q.order.map(o => `${o.field} ${o.dir}`)]), [['overrides', 'memberName =='], ['overrides', 'date desc']]);
+        assert.deepEqual(reads(), [{ member: 'A. One', cap: null }, { member: null, cap: store.OVERRIDES_QUERY_CAP + 1 }]);
     });
 
     test('a member with no overrides is still authoritatively known', async () => {
@@ -446,11 +349,11 @@ describe('2 · the cache claims to know what it never read', () => {
         await store.ensureMemberLoaded('A. One');
         assert.equal(store.loadFailedFor('A. One'), 'error', 'premise: the member read failed');
 
-        _reads = [];
+        fs.queries.length = 0;
         _handler = async q => (q.member ? [row('a1', 'A. One', '2026-09-01')] : Array.from({ length: cap + 1 }, (_, i) => row(`x${i}`, 'B. Two', '2026-09-01')));
         tryAgain(store);
         await store.whenLoadSettled();
-        assert.deepEqual(_reads, [{ member: 'A. One', cap: null }], 'Retry reads the member, not the capped collection');
+        assert.deepEqual(reads(), [{ member: 'A. One', cap: null }], 'Retry reads the member, not the capped collection');
         assert.equal(store.hasOverrideAuthorityFor('A. One'), true);
         assert.equal(store.loadFailedFor('A. One'), '');
     });
@@ -465,11 +368,11 @@ describe('2 · the cache claims to know what it never read', () => {
         await store.loadOverrides({ everyone: true });
         assert.equal(store.hasOverrideAuthorityFor('B. Two'), true, 'premise: a complete read covers everybody');
 
-        _reads = [];
+        fs.queries.length = 0;
         _handler = async q => (q.member ? [row('b1', 'B. Two', '2026-09-03')] : Array.from({ length: cap + 1 }, (_, i) => row(`x${i}`, 'A. One', '2026-09-01')));
         await store.loadOverrides();   // the return-to-page refresh: everybody, as the cache claims
         await store.whenLoadSettled();
-        assert.deepEqual(_reads, [{ member: null, cap: cap + 1 }, { member: 'B. Two', cap: null }]);
+        assert.deepEqual(reads(), [{ member: null, cap: cap + 1 }, { member: 'B. Two', cap: null }]);
         assert.equal(store.hasOverrideAuthorityFor('B. Two'), true);
     });
 
@@ -638,7 +541,7 @@ describe('4 · the screen says something untrue', () => {
         el('fieldMember').value = 'B. Two';
         tryAgain(store);
         await store.whenLoadSettled();
-        assert.deepEqual(_reads.map(r => r.member), ['A. One', 'B. Two']);
+        assert.deepEqual(reads().map(r => r.member), ['A. One', 'B. Two']);
     });
 
     // A MANUAL RETRY THAT WORKED ANSWERS THE AUTOMATIC ONE (external review of v26.79). Offline, a failed
@@ -670,7 +573,7 @@ describe('4 · the screen says something untrue', () => {
             await store.whenLoadSettled();
             goOnline();
             await store.whenLoadSettled();
-            assert.equal(_reads.length, 2, 'the signal returning read again what Retry had already read');
+            assert.equal(reads().length, 2, 'the signal returning read again what Retry had already read');
         });
 
         test('with no manual retry, the signal returning still reads again by itself', async () => {
@@ -682,7 +585,7 @@ describe('4 · the screen says something untrue', () => {
             _handler = async () => [row('a1', 'A. One', '2026-09-01')];
             goOnline();
             await store.whenLoadSettled();
-            assert.equal(_reads.length, 2);
+            assert.equal(reads().length, 2);
             assert.equal(store.getAllOverrides().length, 1);
         });
 
@@ -694,11 +597,11 @@ describe('4 · the screen says something untrue', () => {
             await store.loadOverrides({ everyone: false, member: 'A. One' });
             await store.loadOverrides({ everyone: true });
             assert.equal(listeners.length, 1);
-            _reads = [];
+            fs.queries.length = 0;
             _handler = async () => [row('a1', 'A. One', '2026-09-01')];
             goOnline();
             await store.whenLoadSettled();
-            assert.deepEqual(_reads.map(r => r.member), [null], 'the signal returning read twice');
+            assert.deepEqual(reads().map(r => r.member), [null], 'the signal returning read twice');
         });
 
         test('what the device had kept is not taken for the records: nobody is covered, and the list says it is offline', async () => {
@@ -724,7 +627,7 @@ describe('4 · the screen says something untrue', () => {
             await store.loadOverrides({ everyone: false, member: 'A. One' });
             goOnline();
             await store.whenLoadSettled();
-            assert.deepEqual(_reads.map(r => r.member), [null, 'A. One', null], 'everybody is still to be read');
+            assert.deepEqual(reads().map(r => r.member), [null, 'A. One', null], 'everybody is still to be read');
         });
     });
 
@@ -744,7 +647,7 @@ describe('4 · the screen says something untrue', () => {
         _handler = async () => { throw new Error('should not be called'); };
 
         await store.loadOverrides({ everyone: false, member: '' });
-        assert.equal(_reads.length, 0, 'pretending to have loaded would grant authority over nobody read');
+        assert.equal(reads().length, 0, 'pretending to have loaded would grant authority over nobody read');
         assert.equal(store.hasOverrideAuthorityFor(''), false);
         assert.equal(calls.table, 0);
         await store.whenOverridesReady();          // resolves, so a write gate cannot hang
@@ -756,7 +659,7 @@ describe('4 · the screen says something untrue', () => {
         _handler = async () => [row('b1', 'B. Two', '2026-09-01')];
 
         await store.loadOverrides();
-        assert.deepEqual(_reads.map(r => r.member), ['B. Two']);
+        assert.deepEqual(reads().map(r => r.member), ['B. Two']);
     });
 
     test('ensureMemberLoaded is a no-op for a member already covered', async () => {
@@ -764,10 +667,10 @@ describe('4 · the screen says something untrue', () => {
         _handler = async () => [row('a1', 'A. One', '2026-09-01')];
         await store.loadOverrides({ member: 'A. One' });
         await store.ensureMemberLoaded('A. One');
-        assert.equal(_reads.length, 1, 'switching back to a loaded member must not flash a loading state');
+        assert.equal(reads().length, 1, 'switching back to a loaded member must not flash a loading state');
 
         await store.ensureMemberLoaded('B. Two');
-        assert.equal(_reads.length, 2);
+        assert.equal(reads().length, 2);
     });
 });
 
@@ -850,16 +753,12 @@ describe('6 · a delete compares what it removes with what the page showed, in O
     const al = { id: 'm_2026-06-16_G.%20Miller', memberName: 'G. Miller', date: '2026-06-16', type: 'annual_leave',
         value: 'AL', note: '', source: 'manual', changedBy: 'G. Miller', createdAt: { toMillis: () => 1_000 } };
     const refused = (/** @type {any} */ store) => (/** @type {any} */ e) => e.code === store.DELETE_REFUSED && e.line === store.CHANGED_ELSEWHERE_LINE;
-    beforeEach(() => {
-        _server.clear(); _versions.clear(); _serverCached = false; _serverFails = false;
-        _betweenReadAndCommit = null; _txRuns = 0; _txDeleted.length = 0; _txFails = null; _landsUnanswered = 0;
-    });
 
     test('unchanged on the server → deleted, in one transaction', async () => {
         const store = await seed([al]);
         serverWrite(al.id, { ...al });
         await store.deleteIfUnchanged(store.asShown([al.id]));
-        assert.deepEqual(_txDeleted, [al.id]);
+        assert.deepEqual(txDeleted(), [al.id]);
         assert.equal(_server.has(al.id), false);
     });
 
@@ -867,7 +766,7 @@ describe('6 · a delete compares what it removes with what the page showed, in O
         const store = await seed([al]);
         serverWrite(al.id, { ...al, type: 'rdw', value: '09:00-17:00', createdAt: { toMillis: () => 2_000 } });
         await assert.rejects(store.deleteIfUnchanged(store.asShown([al.id])), refused(store));
-        assert.deepEqual(_txDeleted, []);
+        assert.deepEqual(txDeleted(), []);
     });
 
     test('a colleague changed it AFTER the read and before the commit → run again, refused, and the colleague\'s edit survives', async () => {
@@ -876,11 +775,11 @@ describe('6 · a delete compares what it removes with what the page showed, in O
         // run the function again, and the second run meets the shift.
         const store = await seed([al]);
         serverWrite(al.id, { ...al });
-        _betweenReadAndCommit = () => serverWrite(al.id, { ...al, type: 'rdw', value: '09:00-17:00', changedBy: 'S. Manager', createdAt: { toMillis: () => 2_000 } });
+        fs.betweenReadAndCommit = () => serverWrite(al.id, { ...al, type: 'rdw', value: '09:00-17:00', changedBy: 'S. Manager', createdAt: { toMillis: () => 2_000 } });
         await assert.rejects(store.deleteIfUnchanged(store.asShown([al.id])), refused(store));
         assert.equal(_server.get(al.id)?.type, 'rdw', 'the shift a colleague saved is still there');
-        assert.equal(_txRuns, 2, 'the transaction ran again because what it had read had changed');
-        assert.deepEqual(_txDeleted, []);
+        assert.equal(fs.txRuns, 2, 'the transaction ran again because what it had read had changed');
+        assert.deepEqual(txDeleted(), []);
     });
 
     test('only the ALLOWANCE changed — the same AL, the same value — is still a change (the review\'s second finding)', async () => {
@@ -944,7 +843,7 @@ describe('6 · a delete compares what it removes with what the page showed, in O
     test('a transaction that cannot reach the server says so — not turned into a refusal — and deletes nothing', async () => {
         const store = await seed([al]);
         serverWrite(al.id, { ...al });
-        _txFails = Object.assign(new Error('offline'), { code: 'unavailable' });
+        fs.failTransactions({ error: Object.assign(new Error('offline'), { code: 'unavailable' }) });
         await assert.rejects(store.deleteIfUnchanged(store.asShown([al.id])), (/** @type {any} */ e) => e.code === 'unavailable');
         assert.ok(_server.has(al.id));
     });
@@ -979,9 +878,9 @@ describe('6 · a delete compares what it removes with what the page showed, in O
     test('an offline-cache answer, or no answer, refuses the pre-check — it could not be made', async () => {
         const store = await seed([al]);
         serverWrite(al.id, { ...al });
-        _serverCached = true;
+        fs.cacheReads({ via: 'getDoc' });
         assert.equal(await store.staleDeleteVerdict([al.id]), store.UNCHECKED_DELETE_LINE);
-        _serverCached = false; _serverFails = true;
+        fs.cacheReads(null); fs.failReads({ via: 'getDoc' });
         assert.equal(await store.staleDeleteVerdict([al.id]), store.UNCHECKED_DELETE_LINE);
     });
     // A COMMIT WHOSE ANSWER WAS LOST (v25.89, review)
@@ -989,10 +888,10 @@ describe('6 · a delete compares what it removes with what the page showed, in O
     test('a delete re-run after its own commit landed finds its rows gone — no difference, no refusal', async () => {
         const store = await seed([al]);
         serverWrite(al.id, { ...al });
-        _landsUnanswered = 1;
+        fs.landsUnanswered = 1;
         await store.deleteIfUnchanged(store.asShown([al.id]));
         assert.equal(_server.has(al.id), false);
-        assert.equal(_txRuns, 2, 'premise: the function ran again after the commit landed');
+        assert.equal(fs.txRuns, 2, 'premise: the function ran again after the commit landed');
     });
 
     test('a REWRITE re-run after its own commit landed is refused — unless `alreadyDone` recognises it, and then nothing more is written', async () => {
@@ -1000,17 +899,17 @@ describe('6 · a delete compares what it removes with what the page showed, in O
         /** @param {any} store @param {any} [opts] */
         const run = (store, opts = {}) => {
             let writes = 0;
-            const p = store.commitIfUnchanged([al], (/** @type {any} */ tx) => { writes++; tx.set({ id: al.id }, moved); }, { mustExist: [al.id], ...opts });
+            const p = store.commitIfUnchanged([al], (/** @type {any} */ tx) => { writes++; tx.set(refOf(al.id), moved); }, { mustExist: [al.id], ...opts });
             return { p, writes: () => writes };
         };
         let store = await seed([al]);
-        serverWrite(al.id, { ...al }); _landsUnanswered = 1;
+        serverWrite(al.id, { ...al }); fs.landsUnanswered = 1;
         const bare = run(store);
         await assert.rejects(bare.p, refused(store), 'premise: without the predicate the re-run calls its own write a colleague\'s');
         assert.equal(_server.get(al.id)?.leaveYear, 2026, 'premise: and yet it had saved');
 
         store = await seed([al]);
-        serverWrite(al.id, { ...al }); _landsUnanswered = 1;
+        serverWrite(al.id, { ...al }); fs.landsUnanswered = 1;
         const known = run(store, { alreadyDone: (/** @type {Map<string, any>} */ latest) => latest.get(al.id)?.leaveYear === 2026 });
         const res = await known.p;
         assert.equal(res.done, true, 'a save that landed reported as refused');
@@ -1023,13 +922,13 @@ describe('6 · a delete compares what it removes with what the page showed, in O
     test('a save that writes a record of itself is known by it on the re-run: done, and written once', async () => {
         const store = await seed([al]);
         serverWrite(al.id, { ...al });
-        _landsUnanswered = 1;
-        const ref = { id: 'move-1' };
+        fs.landsUnanswered = 1;
+        const ref = refOf('move-1');
         let writes = 0;
         const res = await store.commitIfUnchanged([al], (/** @type {any} */ tx) => { writes++;
-            tx.set({ id: al.id }, { ...al, leaveYear: 2026, createdAt: { toMillis: () => 9_000 } }); tx.set(ref, { savedBy: 'A. Manager' }); },
+            tx.set(refOf(al.id), { ...al, leaveYear: 2026, createdAt: { toMillis: () => 9_000 } }); tx.set(ref, { savedBy: 'A. Manager' }); },
             { mustExist: [al.id], record: { ref, landed: (/** @type {any} */ now) => now !== null } });
-        assert.deepEqual([res.done, writes, _txRuns], [true, 1, 2], 'its own landed save was refused as a colleague\'s, or written again');
+        assert.deepEqual([res.done, writes, fs.txRuns], [true, 1, 2], 'its own landed save was refused as a colleague\'s, or written again');
         assert.equal(_server.get('move-1')?.savedBy, 'A. Manager');
         // CONTROL: no record there yet, and the day has changed: refused, as ever.
         serverWrite('move-1', null);
@@ -1041,11 +940,11 @@ describe('6 · a delete compares what it removes with what the page showed, in O
     test('`alreadyDone` is asked only on the re-run, where the record differs', async () => {
         const moved = { ...al, leaveYear: 2026, createdAt: { toMillis: () => 9_000 } };
         const store = await seed([al]);
-        serverWrite(al.id, { ...al }); _landsUnanswered = 1;
+        serverWrite(al.id, { ...al }); fs.landsUnanswered = 1;
         let asked = 0;
-        const res = await store.commitIfUnchanged([al], (/** @type {any} */ tx) => tx.set({ id: al.id }, moved), { mustExist: [al.id],
+        const res = await store.commitIfUnchanged([al], (/** @type {any} */ tx) => tx.set(refOf(al.id), moved), { mustExist: [al.id],
             alreadyDone: (/** @type {Map<string, any>} */ latest) => { asked++; return latest.get(al.id)?.leaveYear === 2026; } });
-        assert.deepEqual([res.done, asked, _txRuns], [true, 1, 2]);
+        assert.deepEqual([res.done, asked, fs.txRuns], [true, 1, 2]);
     });
 
     // GONE ON THE FIRST ATTEMPT CAN BE A COLLEAGUE'S DELETE (`mustExistFirst`, 29 Nov 2026)
@@ -1063,17 +962,17 @@ describe('6 · a delete compares what it removes with what the page showed, in O
     test('`mustExistFirst`: a re-run after its own delete landed with the answer lost still finds gone as gone — not refused', async () => {
         const store = await seed([al]);
         serverWrite(al.id, { ...al });
-        _landsUnanswered = 1;
-        await store.commitIfUnchanged([al], (/** @type {any} */ tx) => tx.delete({ id: al.id }), { mustExistFirst: [al.id] });
+        fs.landsUnanswered = 1;
+        await store.commitIfUnchanged([al], (/** @type {any} */ tx) => tx.delete(refOf(al.id)), { mustExistFirst: [al.id] });
         assert.equal(_server.has(al.id), false);
-        assert.equal(_txRuns, 2, 'premise: the re-run met its own delete');
+        assert.equal(fs.txRuns, 2, 'premise: the re-run met its own delete');
     });
 
     test('`alreadyDone` is asked only when something differs — an unchanged day is simply written', async () => {
         const store = await seed([al]);
         serverWrite(al.id, { ...al });
         let asked = 0;
-        const res = await store.commitIfUnchanged([al], (/** @type {any} */ tx) => tx.delete({ id: al.id }), { alreadyDone: () => { asked++; return true; } });
+        const res = await store.commitIfUnchanged([al], (/** @type {any} */ tx) => tx.delete(refOf(al.id)), { alreadyDone: () => { asked++; return true; } });
         assert.equal(res.done, false);
         assert.equal(asked, 0);
         assert.equal(_server.has(al.id), false);
@@ -1091,8 +990,8 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
         note: '', source: 'manual', changedBy: 'A. Manager', ...over });
     /** A save of the day, shaped as the week grid's: `replaces` deleted, the record set at the fixed id. */
     const saveDay = (/** @type {string[]} */ replaces = []) => (/** @type {any} */ w) => {
-        replaces.forEach(id => w.delete({ id }));
-        w.set({ id: FIXED }, { ...rec(), createdAt: null });
+        replaces.forEach(id => w.delete(refOf(id)));
+        w.set(refOf(FIXED), { ...rec(), createdAt: null });
     };
     const seed = async (/** @type {any[]} */ rows) => { const { store } = await freshStore(); store.setAllOverrides(rows.map(r => ({ ...r }))); return store; };
     /** @type {string[][]} */ let named = [];
@@ -1106,18 +1005,14 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
             if (was) Object.defineProperty(globalThis, 'navigator', was); else delete (/** @type {any} */ (globalThis)).navigator;
         }
     }
-    beforeEach(() => {
-        _server.clear(); _versions.clear(); _serverCached = false; _serverFails = false;
-        _betweenReadAndCommit = null; _txRuns = 0; _txDeleted.length = 0; _txFails = null; _landsUnanswered = 0;
-        _batchCommits = 0; named = [];
-    });
+    beforeEach(() => { named = []; });
 
     test('a day that showed nothing and still holds nothing → written, in ONE transaction, never a batch', async () => {
         const store = await seed([]);
         const res = await store.commitChecked(saveDay(), { shownFor: () => null, line });
         assert.deepEqual(res, { checked: true, done: false });
-        assert.equal(_txRuns, 1);
-        assert.equal(_batchCommits, 0, 'an online save went out unchecked');
+        assert.equal(fs.txRuns, 1);
+        assert.equal(batchCommits(), 0, 'an online save went out unchecked');
         assert.equal(_server.get(FIXED)?.value, '07:00-15:00');
     });
 
@@ -1164,10 +1059,10 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
 
     test('a commit whose answer was lost is recognised as this save: done, not refused, not written twice', async () => {
         const store = await seed([]);
-        _landsUnanswered = 1;
+        fs.landsUnanswered = 1;
         const res = await store.commitChecked(saveDay(), { shownFor: () => null, line });
         assert.deepEqual(res, { checked: true, done: true });
-        assert.equal(_txRuns, 2, 'premise: the function ran again after the commit landed');
+        assert.equal(fs.txRuns, 2, 'premise: the function ran again after the commit landed');
         assert.deepEqual(named, [], 'a save that landed was reported as a colleague\'s change');
     });
 
@@ -1198,7 +1093,7 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
             type: 'shift', value: '07:00-15:00', note: '', source: 'manual', changedBy: 'A. Manager' } });
         const a = day('2026-06-16'), b = day('2026-06-17');
         serverWrite(a.id, { ...a.data, createdAt: null });
-        const write = (/** @type {any} */ w) => { for (const d of [a, b]) w.set({ id: d.id }, { ...d.data, createdAt: null }); };
+        const write = (/** @type {any} */ w) => { for (const d of [a, b]) w.set(refOf(d.id), { ...d.data, createdAt: null }); };
         await assert.rejects(store.commitChecked(write, { shownFor: () => null, line }), refused(store));
         assert.equal(_server.has(b.id), false, 'nothing was written');
         assert.deepEqual(named, [['2026-06-16']]);
@@ -1210,7 +1105,7 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
         serverWrite('k1', { ...shown, value: 'SICK', type: 'sick', createdAt: { toMillis: () => 2_000 } });
         // Nothing set and nothing deleted, so every comparison `alreadyDone` could make is over an empty list.
         await assert.rejects(store.commitChecked(() => {}, { shownFor: () => null, removed: [shown], line, holdOffline: false }), refused(store));
-        await assert.rejects(store.commitChecked((/** @type {any} */ w) => w.delete({ id: 'k1' }), { shownFor: () => null, removed: [shown], line, holdOffline: false }), refused(store));
+        await assert.rejects(store.commitChecked((/** @type {any} */ w) => w.delete(refOf('k1')), { shownFor: () => null, removed: [shown], line, holdOffline: false }), refused(store));
         assert.equal(_server.get('k1')?.type, 'sick', 'the colleague\'s change was deleted');
     });
 
@@ -1230,7 +1125,7 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
         const shown = { id: FIXED, ...rec({ type: 'annual_leave', value: 'AL' }), createdAt: { toMillis: () => 1_000 } };
         const store = await seed([shown]);
         serverWrite(FIXED, { ...shown });
-        const res = await store.commitIfUnchanged([shown], (/** @type {any} */ tx) => tx.delete({ id: FIXED }), { mustBeAbsent: [FIXED] });
+        const res = await store.commitIfUnchanged([shown], (/** @type {any} */ tx) => tx.delete(refOf(FIXED)), { mustBeAbsent: [FIXED] });
         assert.equal(res.done, false);
         assert.equal(_server.has(FIXED), false, 'an unchanged record the page showed was refused as a change');
     });
@@ -1240,8 +1135,8 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
         serverWrite(FIXED, rec({ type: 'annual_leave', value: 'AL', changedBy: 'S. Siexample' }));
         const res = await offline(() => store.commitChecked(saveDay(), { shownFor: () => null, line }));
         assert.deepEqual(res, { checked: false, done: false });
-        assert.equal(_txRuns, 0, 'a transaction never queues on the device');
-        assert.equal(_batchCommits, 1);
+        assert.equal(fs.txRuns, 0, 'a transaction never queues on the device');
+        assert.equal(batchCommits(), 1);
         assert.equal(_server.get(FIXED)?.value, '07:00-15:00', 'the trade, stated: offline cannot ask, so the later save stands');
     });
 
@@ -1249,50 +1144,51 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
     // it, and it would land after that save (24-hour check, 27 Nov 2026). It travels with a set, or not at all.
     test('offline, a save that only removes is refused, never held — and one that sets beside its removals is held', async () => {
         const store = await seed([]);
-        const onlyRemoves = (/** @type {any} */ w) => { w.delete({ id: 'old-1' }); };
+        const onlyRemoves = (/** @type {any} */ w) => { w.delete(refOf('old-1')); };
         await assert.rejects(offline(() => store.commitChecked(onlyRemoves, { shownFor: () => null, line })),
             (/** @type {any} */ e) => e.code === 'unavailable');
-        assert.equal(_batchCommits, 0, 'a lone delete was queued');
+        assert.equal(batchCommits(), 0, 'a lone delete was queued');
         const res = await offline(() => store.commitChecked(saveDay(['old-1']), { shownFor: () => null, line }));
         assert.deepEqual(res, { checked: false, done: false });
-        assert.equal(_batchCommits, 1);
+        assert.equal(batchCommits(), 1);
     });
 
     test('"online" with no server (unavailable) → held as a batch, not lost', async () => {
         const store = await seed([]);
-        _txFails = Object.assign(new Error('Failed to get document because the client is offline.'), { code: 'unavailable' });
+        fs.failTransactions({ error: Object.assign(new Error('Failed to get document because the client is offline.'), { code: 'unavailable' }) });
         const res = await store.commitChecked(saveDay(), { shownFor: () => null, line });
         assert.deepEqual(res, { checked: false, done: false });
-        assert.equal(_batchCommits, 1);
+        assert.equal(batchCommits(), 1);
         assert.equal(_server.get(FIXED)?.value, '07:00-15:00');
     });
 
     test('`holdOffline: false` — a save that removes a day — is never a batch: offline it still asks the server, and no server is an error', async () => {
         const store = await seed([]);
-        _txFails = Object.assign(new Error('Failed to get document because the client is offline.'), { code: 'unavailable' });
+        fs.failTransactions({ error: Object.assign(new Error('Failed to get document because the client is offline.'), { code: 'unavailable' }) });
         await assert.rejects(offline(() => store.commitChecked(saveDay(), { shownFor: () => null, line, holdOffline: false })),
             (/** @type {any} */ e) => e.code === 'unavailable');
-        assert.equal(_batchCommits, 0);
+        assert.equal(batchCommits(), 0);
         assert.equal(_server.has(FIXED), false);
     });
 
     // @guards held-save-awaited
     test('any other failure is the caller\'s to report — never turned into an unchecked batch', async () => {
         const store = await seed([]);
-        _txFails = Object.assign(new Error('Missing or insufficient permissions'), { code: 'permission-denied' });
+        fs.failTransactions({ error: Object.assign(new Error('Missing or insufficient permissions'), { code: 'permission-denied' }) });
         await assert.rejects(store.commitChecked(saveDay(), { shownFor: () => null, line }), (/** @type {any} */ e) => e.code === 'permission-denied');
-        assert.equal(_batchCommits, 0);
+        assert.equal(batchCommits(), 0);
         // …and a save HELD offline is not answered until the server has it: the page would say "Saved" of a day still on
         // the phone, and never hear that it was refused when the signal came back.
         /** @type {(e: Error) => void} */ let refuse = () => {}; let answered = false;
-        _batchAnswer = new Promise((_, no) => { refuse = no; });
+        const answer = new Promise((_, no) => { refuse = no; });
+        fs.onCommit = () => answer;
         try {
             const held = offline(() => store.commitChecked(saveDay(), { shownFor: () => null, line })).finally(() => { answered = true; });
             await new Promise(ok => setImmediate(ok));
-            assert.deepEqual([_batchCommits, answered], [1, false]);
+            assert.deepEqual([batchCommits(), answered], [1, false]);
             refuse(Object.assign(new Error('Missing or insufficient permissions'), { code: 'permission-denied' }));
             await assert.rejects(held, (/** @type {any} */ e) => e.code === 'permission-denied');
-        } finally { _batchAnswer = null; }
+        } finally { fs.onCommit = null; }
     });
 });
 
@@ -1309,54 +1205,49 @@ describe('8 · a checked write waits for the saves this device has not sent yet 
     const seed = async (/** @type {any[]} */ rows) => { const { store } = await freshStore(); store.setAllOverrides(rows.map(r => ({ ...r }))); return store; };
     const tick = () => new Promise(r => setTimeout(r, 0));
     const offline = (/** @type {any} */ e) => e.code === 'unavailable' && e.unsent === true;
-    beforeEach(() => {
-        _server.clear(); _versions.clear(); _serverCached = false; _serverFails = false;
-        _betweenReadAndCommit = null; _txRuns = 0; _txDeleted.length = 0; _txFails = null; _landsUnanswered = 0;
-        _batchCommits = 0;
-    });
 
     test('a delete of a record saved offline waits for it to land, so it stays deleted', async () => {
         const store = await seed([leave]);           // the page shows the leave…
-        _queued = [[ID, { ...leaveData }]];          // …which is this device's save, still in the queue
+        fs.queued = [[`overrides/${ID}`, { ...leaveData }]];          // …which is this device's save, still in the queue
         /** @type {(sent: boolean) => void} */ let signal = () => {};
-        _queueAnswer = new Promise(r => { signal = r; });
+        fs.ownWritesSent = new Promise(r => { signal = r; });
         const deleting = store.deleteIfUnchanged(store.asShown([ID]));
         await tick();
-        assert.equal(_txRuns, 0, 'the transaction read the server before this device\'s own save had reached it');
+        assert.equal(fs.txRuns, 0, 'the transaction read the server before this device\'s own save had reached it');
         signal(true);                                // the signal returns; the queued save lands first
         await deleting;
-        _drain();                                    // whatever is still queued lands now, as it would
+        fs.drain();                                    // whatever is still queued lands now, as it would
         assert.equal(_server.has(ID), false, 'the queued save put the deleted leave back');
-        assert.deepEqual(_txDeleted, [ID]);
-        assert.equal(_queueAsks, 1);
+        assert.deepEqual(txDeleted(), [ID]);
+        assert.equal(fs.ownWritesAsked.length, 1);
     });
 
     test('a queue that has not drained in time → refused as offline, and no transaction is started', async () => {
         const store = await seed([leave]);
-        _queued = [[ID, { ...leaveData }]];
-        _queueAnswer = Promise.resolve(false);
+        fs.queued = [[`overrides/${ID}`, { ...leaveData }]];
+        fs.ownWritesSent = Promise.resolve(false);
         await assert.rejects(store.deleteIfUnchanged(store.asShown([ID])), offline);
-        assert.equal(_txRuns, 0);
-        assert.deepEqual(_txDeleted, []);
+        assert.equal(fs.txRuns, 0);
+        assert.deepEqual(txDeleted(), []);
     });
 
     test('a save that only WRITES is held behind the queue instead — in the order the device made them', async () => {
         const store = await seed([]);
-        _queueAnswer = Promise.resolve(false);
-        const save = (/** @type {any} */ w) => w.set({ id: ID }, { ...leaveData, createdAt: null });
+        fs.ownWritesSent = Promise.resolve(false);
+        const save = (/** @type {any} */ w) => w.set(refOf(ID), { ...leaveData, createdAt: null });
         const res = await store.commitChecked(save, { shownFor: () => null, line: 'changed' });
         assert.deepEqual(res, { checked: false, done: false });
-        assert.equal(_txRuns, 0, 'it was checked against a server that has not got this device\'s earlier saves');
-        assert.equal(_batchCommits, 1);
+        assert.equal(fs.txRuns, 0, 'it was checked against a server that has not got this device\'s earlier saves');
+        assert.equal(batchCommits(), 1);
     });
 
     test('a save that REMOVES a day is refused instead, writing nothing', async () => {
         const store = await seed([leave]);
-        _queueAnswer = Promise.resolve(false);
-        const save = (/** @type {any} */ w) => w.delete({ id: ID });
+        fs.ownWritesSent = Promise.resolve(false);
+        const save = (/** @type {any} */ w) => w.delete(refOf(ID));
         await assert.rejects(store.commitChecked(save, { shownFor: () => null, removed: [leave], line: 'changed', holdOffline: false }), offline);
-        assert.equal(_batchCommits, 0);
-        assert.equal(_txRuns, 0);
+        assert.equal(batchCommits(), 0);
+        assert.equal(fs.txRuns, 0);
     });
 
     // 24 Nov 2026: when the wait runs out, `whenOwnWritesSentFor` asks the records it is GIVEN, so a
@@ -1366,22 +1257,22 @@ describe('8 · a checked write waits for the saves this device has not sent yet 
         const OLD = 'legacy-auto-id';                 // the day was drawn from an older copy at another id
         const store = await seed([{ ...leave, id: OLD }]);
         serverWrite(OLD, { ...leaveData });
-        const save = (/** @type {any} */ w) => { w.delete({ id: OLD }); w.set({ id: ID }, { ...leaveData, type: 'sick', value: 'SICK', createdAt: null }); };
+        const save = (/** @type {any} */ w) => { w.delete(refOf(OLD)); w.set(refOf(ID), { ...leaveData, type: 'sick', value: 'SICK', createdAt: null }); };
         await store.commitChecked(save, { shownFor: () => ({ ...leave, id: OLD }), line: 'changed' });
-        assert.deepEqual(_askedFor, [[ID, OLD].sort()]);
-        _askedFor.length = 0;
+        assert.deepEqual(fs.ownWritesAsked.map(refs => refs.map(r => r.id).sort()), [[ID, OLD].sort()]);
+        fs.ownWritesAsked.length = 0;
         const shownLeave = await seed([leave]);       // a delete of the one record a page shows
         serverWrite(ID, { ...leaveData });
         await shownLeave.deleteIfUnchanged(shownLeave.asShown([ID]));
-        assert.deepEqual(_askedFor, [[ID]]);
+        assert.deepEqual(fs.ownWritesAsked.map(refs => refs.map(r => r.id).sort()), [[ID]]);
     });
 
     test('nothing queued → the wait answers at once, once, and the check runs as it always has', async () => {
         const store = await seed([leave]);
         serverWrite(ID, { ...leaveData });
         await store.deleteIfUnchanged(store.asShown([ID]));
-        assert.equal(_queueAsks, 1);
-        assert.equal(_txRuns, 1);
+        assert.equal(fs.ownWritesAsked.length, 1);
+        assert.equal(fs.txRuns, 1);
         assert.equal(_server.has(ID), false);
     });
 });
@@ -1397,11 +1288,7 @@ describe('8b · a record this device has not sent yet is read as the page\'s own
     const fields = { memberName: 'G. Miller', date: '2026-06-16', type: 'annual_leave', value: 'AL', note: '',
         source: 'manual', changedBy: 'G. Miller' };
     const written = new Date('2026-06-01T09:30:00Z');
-    const queued = { id: ID, ...fields, createdAt: null, _pending: { estimate: written } };
-    beforeEach(() => {
-        _server.clear(); _versions.clear(); _serverCached = false; _serverFails = false;
-        _betweenReadAndCommit = null; _txRuns = 0; _txDeleted.length = 0; _txFails = null; _landsUnanswered = 0;
-    });
+    const queued = { id: ID, ...fields, createdAt: null, _pending: { createdAt: written } };
 
     for (const everyone of [false, true]) {
         test(`${everyone ? 'the everyone read' : 'a member\'s read'}: stamped as its own, and deleted once the save has landed`, async () => {
@@ -1413,7 +1300,7 @@ describe('8b · a record this device has not sent yet is read as the page\'s own
             assert.equal(held.createdAt.getTime(), written.getTime());
             serverWrite(ID, { ...fields, createdAt: { toMillis: () => 9_000 } });   // the save lands, stamped by the server
             await store.deleteIfUnchanged(store.asShown([ID]));
-            assert.deepEqual(_txDeleted, [ID], 'the member\'s own record was refused as somebody else\'s change');
+            assert.deepEqual(txDeleted(), [ID], 'the member\'s own record was refused as somebody else\'s change');
         });
     }
 
@@ -1423,7 +1310,7 @@ describe('8b · a record this device has not sent yet is read as the page\'s own
         await store.loadOverrides({ member: 'G. Miller' });
         serverWrite(ID, { ...fields, type: 'rdw', value: '09:00-17:00', changedBy: 'S. Manager', createdAt: { toMillis: () => 9_000 } });
         await assert.rejects(store.deleteIfUnchanged(store.asShown([ID])), (/** @type {any} */ e) => e.code === store.DELETE_REFUSED);
-        assert.deepEqual(_txDeleted, []);
+        assert.deepEqual(txDeleted(), []);
     });
 });
 
@@ -1477,7 +1364,6 @@ describe('the stored allowances ride with every load', () => {
     test('a member load reads them, and they are held before the banners are redrawn', async () => {
         const figures = await import('../al-allowance-figures.js');
         figures.clearAllowanceFigures();
-        _allowanceReads = [];
         // The figures answer AFTER the member's records: the load must wait for them, briefly, before it redraws.
         const figuresGate = gate();
         _allowanceHandler = async () => figuresGate.promise;
@@ -1490,9 +1376,9 @@ describe('the stored allowances ride with every load', () => {
         for (let i = 0; i < 5; i++) await tick();
         figuresGate.release([stored]);
         await load;
-        assert.equal(_allowanceReads.length, 1, 'the figures are read with the load');
+        assert.equal(fs.queries.filter(q => q.collection === 'alAllowances').length, 1, 'the figures are read with the load');
         assert.deepEqual(seen, [24], 'held when the banners redraw, not after');
-        assert.deepEqual(_reads.map(r => r.member), ['A. One'], 'and the member read is unchanged');
+        assert.deepEqual(reads().map(r => r.member), ['A. One'], 'and the member read is unchanged');
         _allowanceHandler = async () => [];
     });
 

@@ -1049,6 +1049,7 @@ describe('the over-allowance check follows the Boxing Day chain to every year it
         assert.deepEqual(allowanceYearsReached(P, [DEC28], [chain.filter(o => o !== box29)]), [2028, 2029]);
         assert.deepEqual(allowanceYearsReached(P, ['2029-01-08'], [[]]), [2028, 2029, 2030]);
         assert.deepEqual(allowanceYearsReached(P, ['2028-06-12'], [[]]), [2028, 2029]);
+        assert.deepEqual(allowanceYearsReached(P, ['2029-06-12', '2028-06-12'], [[]]), [2028, 2029, 2030], 'in year order, whatever order the days came in');
         // A day in lieu earned in EITHER picture counts: a save that records the work reaches on too.
         assert.deepEqual(allowanceYearsReached(P, ['2028-06-12'], [[], [box29]]), [2028, 2029, 2030]);
         assert.deepEqual(allowanceYearsReached(P, ['2028-06-12'], [[box29], []]), [2028, 2029, 2030]);

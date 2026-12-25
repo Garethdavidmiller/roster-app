@@ -67,9 +67,8 @@ lane is a choice: one that mocks a module (`mock.module`) needs `unit`, for its 
 from `test/fake-dom.mjs` (linkedom, vendored: nothing to install), drawn from the page's own markup where it can be, and
 `fake-dom-ratchet.test.mjs` caps the hand-built selector fakes left; both Firebase fakes hold an
 offline write until the connection returns, and refuse a field that is `undefined`, as the real SDK does. The browser
-suites' one (`test-fixtures/e2e-firebase-stub.js`) is signed in as the seeded session's member and lets their token read
-and write only what the rules would; a spec that needs another answer names a knob, each documented there. Every browser
-lane and its test process run on London time (`e2e/dev-server.mjs`), as every member of staff does.
+suites' one (`test-fixtures/e2e-firebase-stub.js`, which documents its knobs) lets the seeded member read and write only
+what the rules would. Every browser lane runs on London time.
 
 **When a test that reads source text breaks on wording or layout alone, fix the test, not only its
 string.** Test what the app DOES where you can: drive the real module (`notifCardWords` over every
@@ -194,11 +193,18 @@ Shift", "Absent", "Year to Date").
   `scripts/mutation-manifest.mjs` (a WIRING line on a path that moves money, decides access or names
   a person) broken in turn through `scripts/mutate.mjs`, with the narrowest Node suite that should
   notice run before and after. It fails when a mutant SURVIVES — a line no test would notice
-  breaking — or gives no verdict. Weekly and non-blocking in `mutation.yml`, because a full run takes
-  minutes and a survivor is a test to write, not a release to hold. It needs `npm ci` and `npm ci
-  --prefix functions` and nothing else; a line only a browser can see is the browser lanes' work and is
+  breaking — or gives no verdict. Weekly and non-blocking in `mutation.yml`: a survivor is a test to write,
+  not a release to hold. It needs `npm ci` and `npm ci --prefix functions`; a line only a browser can see is
   not listed. A STALE entry (its line edited away) does not wait for the schedule: `npm test` runs the
   sweep's `--check-only` (`mutation-sweep-script.test.mjs`), so re-aim the entry in the same commit.
+- **`npm run test:break -- <script.js>`** — `scripts/break-report.mjs`: every simple fault the script can
+  hold (an operator swapped, a guard forced, a call removed, a string changed), each made in a COPY of
+  the repository outside the tree, with the script's own Node tests run on it and the TESTS that failed
+  recorded. It answers which tests catch a fault no other test catches, and
+  which faults nothing catches. Run by hand, before and after reshaping tests: `--compare <the earlier
+  results>` fails on any fault caught before and missed now. Minutes for one script;
+  it needs `npm ci`, and is not in CI. A fault nothing catches is a line to READ: some change nothing
+  a person could see.
 - **At a later date** — `date-ahead.yml` runs `npm test` and `test:functions` weekly as if at the next New Year
   and three months on. Locally: `TEST_NOW=2027-01-02T10:00:00Z NODE_OPTIONS=--import=$PWD/scripts/shift-clock.mjs
   npm test` (the Node clock only; its header lists what it does not move).

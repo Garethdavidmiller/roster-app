@@ -11,18 +11,12 @@
  */
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
-/** A localStorage stand-in — ls.js reads the global. @type {Map<string, string>} */
-const store = new Map();
+/** A localStorage stand-in — ls.js reads the global. Its `log` is every call made of it, in order. */
+const { store, log } = installMemoryStorage();
 /** How many times anything was stored: the same bytes written again leave `store` looking untouched. */
-let writes = 0;
-globalThis.localStorage = /** @type {any} */ ({
-    getItem: (/** @type {string} */ k) => store.has(k) ? store.get(k) : null,
-    setItem: (/** @type {string} */ k, /** @type {string} */ v) => { writes++; store.set(k, String(v)); },
-    removeItem: (/** @type {string} */ k) => { store.delete(k); },
-    get length() { return store.size; },
-    key: (/** @type {number} */ i) => [...store.keys()][i] ?? null,
-});
+const writes = () => log.filter(([op]) => op === 'set').length;
 
 const snap = await import('../calendar-snapshot.js');
 const { CALENDAR_SNAPSHOT } = await import('../storage-keys.js');
@@ -89,10 +83,10 @@ describe('writing the copy', () => {
     test('an unchanged month is not rewritten on every render, but is re-stamped after a day', () => {
         snap.saveSnapshotMonths('G. Miller', { '2026-10': [rec('G. Miller', '2026-10-06')] }, NOW);
         const first = store.get(CALENDAR_SNAPSHOT);
-        const before = writes;
+        const before = writes();
         snap.saveSnapshotMonths('G. Miller', { '2026-10': [rec('G. Miller', '2026-10-06')] }, NOW + 1000);
         assert.equal(store.get(CALENDAR_SNAPSHOT), first);
-        assert.equal(writes, before, 'the same copy was stored again — a write on every render of the Calendar');
+        assert.equal(writes(), before, 'the same copy was stored again — a write on every render of the Calendar');
         snap.saveSnapshotMonths('G. Miller', { '2026-10': [rec('G. Miller', '2026-10-06')] }, NOW + 2 * DAY);
         assert.equal(stored().months['2026-10'].savedAt, NOW + 2 * DAY, 'so it does not age out while used');
     });

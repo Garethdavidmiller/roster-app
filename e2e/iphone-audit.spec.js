@@ -22,6 +22,7 @@
  */
 import { test, expect, withInventedMember } from './fixtures.js';
 import { seedMemberSession, seedSession, waitForPageAtRest } from './helpers.js';
+import { SCREENS, showScreen } from './screens.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { memberSlug } from '../paycalc-migrations.js';
 
@@ -36,32 +37,21 @@ const IPHONES = /** @type {const} */ ([
 ]);
 const LANDSCAPE = { name: 'iPhone 15 landscape', width: 852, height: 393 };
 
-/**
- * Every page staff and admins reach, who it is for, what says it has drawn, and the controls behind it.
- * @type {Array<{ page: string, url: string, who: string, drawn: string, opens: Array<{ name: string, open: (p: import('@playwright/test').Page) => Promise<void>, sheet: string, close: string }>, landscape?: boolean }>}
- */
-const PAGES = [
-    { page: 'Calendar', url: '/', who: STAFF, drawn: '.calendar-day[data-detail-shift-value]', landscape: true, opens: [
+/** Every screen staff and admins reach is read (screens.js: who each is for, and what says it has drawn). These are
+ *  the controls behind three of them, opened and read as well.
+ *  @type {Record<string, Array<{ name: string, open: (p: import('@playwright/test').Page) => Promise<void>, sheet: string, close: string }>>} */
+const OPENS = {
+    calendar: [
         { name: 'a day', open: p => p.locator('.calendar-day:not(.other-month)[data-detail-shift-value]').nth(9).click(), sheet: '#dayDetailContent', close: '#dayDetailContent .lb-close' },
         { name: 'the month picker', open: p => p.locator('.month-year').click(), sheet: '#monthJumpCard', close: '#monthJumpCancel' },
-    ] },
-    { page: 'Team View', url: '/', who: STAFF, drawn: 'tr.tv-my-row', landscape: true, opens: [] },
-    { page: 'Pay', url: '/paycalc.html', who: STAFF, drawn: '#netDisplay', landscape: true, opens: [
-        { name: 'the pay period list', open: p => p.locator('#periodSelectTrigger').click(), sheet: '.picker-sheet', close: '.picker-sheet .lb-close' },
-    ] },
-    { page: 'Settings', url: '/settings.html', who: STAFF, drawn: 'main', opens: [] },
-    { page: 'New CEA Link', url: '/newlink.html', who: STAFF, drawn: '#nlStatus .nl-counts', opens: [] },
-    { page: 'Links Selector', url: '/links-selector.html', who: STAFF, drawn: '.month-year', opens: [] },
-    { page: 'Admin', url: '/admin.html', who: ADMIN, drawn: '.day-row', landscape: true, opens: [
-        { name: 'the week date picker', open: p => p.locator('#weekNavLabel').click(), sheet: '.dp-content', close: '.dp-close' },
-    ] },
-    { page: 'Operations', url: '/operations.html', who: ADMIN, drawn: 'main', opens: [] },
-    { page: 'Staff guide', url: '/staff-guide.html', who: STAFF, drawn: 'main', opens: [] },
-    { page: 'Pay guide', url: '/paycalc-guide.html', who: STAFF, drawn: 'main', opens: [] },
-    { page: 'Railcard guide', url: '/railcard-guide.html', who: STAFF, drawn: 'main', opens: [] },
-    { page: 'Rangers guide', url: '/rangers-guide.html', who: STAFF, drawn: 'main', opens: [] },
-    { page: 'FIP guide', url: '/fip-guide.html', who: STAFF, drawn: 'main', opens: [] },
-];
+    ],
+    paycalc: [{ name: 'the pay period list', open: p => p.locator('#periodSelectTrigger').click(), sheet: '.picker-sheet', close: '.picker-sheet .lb-close' }],
+    admin: [{ name: 'the week date picker', open: p => p.locator('#weekNavLabel').click(), sheet: '.dp-content', close: '.dp-close' }],
+};
+/** The busiest screens, read on their side too. */
+const ON_ITS_SIDE = ['calendar', 'team', 'paycalc', 'admin'];
+/** One screen per entry here would be a screen read by nobody: each key is a screen. */
+for (const id of [...Object.keys(OPENS), ...ON_ITS_SIDE]) if (!SCREENS.some(s => s.id === id)) throw new Error(`iphone-audit: "${id}" is no screen (screens.js)`);
 
 /** Read what an iPhone shows badly on the page as it stands (header). Runs in the page. */
 /** @param {string|null} scope an opened sheet to read alone, or null for the whole page */
@@ -156,34 +146,29 @@ async function settled(page, sel) {
 
 {
     const design = 'Satin';
-    for (const p of PAGES) {
-        const sizes = [...IPHONES, ...(p.landscape ? [LANDSCAPE] : [])];
-        test(`iPhone audit: ${p.page} in ${design} — no sideways scroll, no cut-off words, nothing too small, no zooming field, every sheet on screen`, async ({ page }, info) => {
+    for (const p of SCREENS) {
+        const sizes = [...IPHONES, ...(ON_ITS_SIDE.includes(p.id) ? [LANDSCAPE] : [])];
+        test(`iPhone audit: ${p.label} in ${design} — no sideways scroll, no cut-off words, nothing too small, no zooming field, every sheet on screen`, async ({ page }, info) => {
             test.setTimeout(120_000);
             await withInventedMember(page, { name: STAFF, currentWeek: 8 });
-            if (p.who === ADMIN) await seedSession(page, ADMIN); else await seedMemberSession(page, p.who);
+            if (p.admin) await seedSession(page, ADMIN); else await seedMemberSession(page, STAFF);
             await page.addInitScript((keys) => { try { for (const f of keys) localStorage.setItem(f, '1'); } catch { /* */ } }, ['myb_pc_ns_migrated', `myb_pc_${memberSlug(STAFF)}_setup`, SELECTOR_WELCOME_SEEN]);
             /** @type {string[]} */ const findings = [];
             for (const size of sizes) {
                 await page.setViewportSize({ width: size.width, height: size.height });
-                await page.goto(p.url);
-                if (p.page === 'Team View') {   // the Calendar remembers Team View, so only the first size has to open it
-                    await page.locator('.calendar-day[data-detail-shift-value], tr.tv-my-row').first().waitFor({ state: 'attached' });
-                    if (!(await page.locator('tr.tv-my-row').count())) await page.locator('#teamViewBtn').click();
-                }
-                await page.locator(p.drawn).first().waitFor({ state: 'visible', timeout: 20_000 });
+                await showScreen(page, p);
                 // Fonts in, two frames for the page's own placing, and nothing still moving: awaited, where a 400ms sleep
                 // guessed it (test audit, 22 Dec 2026) — on a loaded runner a guess reads a page half way through a slide.
                 await page.evaluate(() => document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))));
                 await waitForPageAtRest(page);
                 for (const f of await page.evaluate(readFindings, null)) findings.push(`${size.name}: ${f}`);
                 const drawer = { name: 'the drawer', open: async (/** @type {import('@playwright/test').Page} */ pg) => { await pg.locator('#navMenuBtn').click(); }, sheet: '#navPanel', close: '#navPanelClose' };
-                for (const o of [drawer, ...p.opens]) {
+                for (const o of [drawer, ...(OPENS[p.id] ?? [])]) {
                     // A guide has no drawer. Every other page's burger must be THERE at a phone's size: skipped whenever it
                     // was not visible, a page that lost its burger passed with its drawer unread (test audit, 22 Dec 2026).
                     if (o === drawer) {
-                        if (/-guide\.html$/.test(p.url)) continue;
-                        await expect(page.locator('#navMenuBtn'), `premise: ${p.page} at ${size.name} has its burger`).toBeVisible();
+                        if (p.kind === 'guide') continue;
+                        await expect(page.locator('#navMenuBtn'), `premise: ${p.label} at ${size.name} has its burger`).toBeVisible();
                     }
                     await o.open(page);
                     // Until the sheet has stopped moving, not a fixed time: on CI's WebKit the slide outlasted 450ms, and the
@@ -198,8 +183,8 @@ async function settled(page, sel) {
                     await waitForPageAtRest(page);
                 }
             }
-            await info.attach(`${p.page} — ${design}`, { body: findings.join('\n') || 'nothing found', contentType: 'text/plain' });
-            expect(findings, `${p.page} in ${design} on an iPhone`).toEqual([]);
+            await info.attach(`${p.label} — ${design}`, { body: findings.join('\n') || 'nothing found', contentType: 'text/plain' });
+            expect(findings, `${p.label} in ${design} on an iPhone`).toEqual([]);
         });
     }
 }

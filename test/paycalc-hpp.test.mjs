@@ -591,6 +591,19 @@ describe('the lead block says what its figure was built from (paycalc-2-4)', () 
         assert.equal(_els.hppTile.classList.contains('hpp-result--none'), false, 'a figure is green');
     });
 
+    // £0.00 IS AN ANSWER; "Not estimated yet" IS NOT ONE (break-it report, 25 Dec 2026). The Year to Date side of that
+    // rule had a test and the payslips side had none: with a payslip that earned no premium never counting as an
+    // answer, every premium test passed.
+    test('from hours, a payslip entered that earned no premium: £0.00, never "Not estimated yet"', (t) => {
+        saveHours(45, { noSpecialHours: true });              // "no premium hours on this one" is an entry
+        _ls.set(hppModeKey(TY25), JSON.stringify({ mode: 'hours', exact: '' }));
+        paintAt(t, new Date(2026, 10, 10, 10), NOT_JAN);
+        assert.equal(hppFigureFor(TY25).source, 'hours');
+        assert.equal(_els.hppAmount.textContent, '£0.00');
+        assert.equal(_els.hppTile.classList.contains('hpp-result--none'), false, 'an answer, not the sunken "none" tile');
+        assert.equal(_ls.has(hppEstKey(TY25)), false, 'a £0 premium is not stored as an estimate');
+    });
+
     test('nothing entered, payslips chosen: sunken, "Not estimated yet", and why', (t) => {
         _ls.set(hppModeKey(TY25), JSON.stringify({ mode: 'hours', exact: '' }));
         paintAt(t, new Date(2026, 10, 10, 10), NOT_JAN);

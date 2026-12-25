@@ -15,51 +15,18 @@ import { test, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { domFrom, installDom } from './fake-dom.mjs';
+import { fakeSession } from './lib/fake-session.mjs';
+import { fakeFirestore } from './lib/fake-firestore.mjs';
 
-// ── The store: every collection a Map, so a write is read back by the card itself ──
-/** @type {Map<string, Map<string, any>>} */ const store = new Map();
-const col = (/** @type {string} */ name) => store.get(name) ?? /** @type {Map<string, any>} */ (store.set(name, new Map()).get(name));
-/** Collections whose read fails, and whose answer comes from this device's copy. */
-/** @type {Set<string>} */ const failing = new Set(), /** @type {Set<string>} */ cached = new Set();
-let minted = 0;
-/** The code a transaction fails with though it landed. @type {string|null} */ let landsThenFails = null;
-const snapOf = (/** @type {string} */ id, /** @type {any} */ data) => ({ id, exists: () => data !== undefined, data: () => data, metadata: { hasPendingWrites: false } });
-const apply = (/** @type {any[]} */ ops) => { for (const o of ops) { if (o.data) col(o.ref.col).set(o.ref.id, o.data); else col(o.ref.col).delete(o.ref.id); } };
-const writer = () => {
-    /** @type {any[]} */ const ops = [];
-    const set = (/** @type {any} */ ref, /** @type {any} */ data, /** @type {any} */ o) => ops.push({ ref, data: o?.merge ? { ...col(ref.col).get(ref.id), ...data } : data });
-    return { ops, set, update: (/** @type {any} */ ref, /** @type {any} */ data) => set(ref, data, { merge: true }), delete: (/** @type {any} */ ref) => ops.push({ ref }) };
-};
-mock.module('../firebase-client.js', { namedExports: {
-    db: null, COLLECTIONS: { overrides: 'overrides', leaveMoves: 'leaveMoves', alAllowances: 'alAllowances', alUploads: 'alUploads' },
-    collection: (/** @type {any} */ _db, /** @type {string} */ name) => ({ col: name }),
-    doc: (/** @type {any} */ a, /** @type {string} */ name, /** @type {string} */ id) => (a?.col ? { col: a.col, id: name ?? `new-${++minted}` } : { col: name, id }),
-    where: (/** @type {string} */ field, /** @type {string} */ op, /** @type {any} */ value) => ({ field, op, value }),
-    orderBy: () => assert.fail('the card reads by name, never everybody'), limit: () => assert.fail('…nor a capped list'),
-    query: (/** @type {any} */ ref, /** @type {any[]} */ ...w) => ({ ...ref, w }),
-    getDocs: async (/** @type {any} */ q) => {
-        if (failing.has(q.col)) throw Object.assign(new Error('no answer'), { code: 'unavailable' });
-        const docs = [...col(q.col)].filter(([, d]) => (q.w ?? []).every((/** @type {any} */ c) => (c.op === '==' ? d[c.field] === c.value : c.op === 'in' ? c.value.includes(d[c.field])
-            : c.op === '>=' ? d[c.field] >= c.value : c.op === '<' ? d[c.field] < c.value : assert.fail(`the card asked ${c.op}`)))).map(([id, d]) => snapOf(id, d));
-        return { docs, forEach: (/** @type {(d: any) => void} */ fn) => docs.forEach(fn), empty: !docs.length, metadata: { fromCache: cached.has(q.col) } };
-    },
-    getDoc: async (/** @type {any} */ ref) => snapOf(ref.id, col(ref.col).get(ref.id)),
-    getDocFromServer: async (/** @type {any} */ ref) => snapOf(ref.id, col(ref.col).get(ref.id)),
-    writeBatch: () => { const w = writer(); return { ...w, commit: async () => apply(w.ops) }; },
-    runTransaction: async (/** @type {any} */ _db, /** @type {Function} */ fn) => {
-        const w = writer();
-        const out = await fn({ ...w, get: async (/** @type {any} */ ref) => snapOf(ref.id, col(ref.col).get(ref.id)) });
-        apply(w.ops);
-        if (landsThenFails) throw Object.assign(new Error('?'), { code: landsThenFails });
-        return out;
-    },
-    serverTimestamp: () => { const at = Date.now(); return { toMillis: () => at }; }, deleteField: () => undefined,
-    whenOwnWritesSentFor: async () => true, whenOwnWritesSent: async () => true,
-    writeWithClaimRetry: async (/** @type {Function} */ fn) => fn(), trustedNow: async () => Date.now(),
-} });
-mock.module('../session.js', { namedExports: { sessionReady: Promise.resolve(), getSession: () => ({ name: 'G. Miller' }) } });
+// ── The store: the shared pretend Firestore, so a write is read back by the card itself. Its `uses` name everything
+// the card may call: it reads by name, never everybody (no `orderBy`) nor a capped list (no `limit`). ──
+const fs = fakeFirestore(mock, { uses: ['collection', 'doc', 'where', 'query', 'getDocs', 'getDoc', 'writeBatch', 'runTransaction',
+    'serverTimestamp', 'whenOwnWritesSentFor', 'writeWithClaimRetry', 'trustedNow'] });
+const col = fs.col;
+fakeSession(mock, { name: 'G. Miller' });
 mock.module('../overlay.js', { namedExports: { confirmDialog: async () => true, isOverlayOpen: () => false } });
 mock.timers.enable({ apis: ['Date'], now: new Date('2027-01-04T09:00:00Z') });
+fs.clock = Date.now();   // the server's clock is the page's today
 
 const { lineMoveFixture, MOVE_TODAY, MOVE_FROM } = await import('../e2e/line-move-fixture.js');
 const { teamMembers } = await import('../roster-data.js');
@@ -96,7 +63,7 @@ const leaveOf = (name = NAME) => [...col('overrides').values()].filter(r => r.me
 const booked = both.records.map((/** @type {any} */ r) => r.date).sort();
 
 beforeEach(() => {
-    store.clear(); failing.clear(); cached.clear(); landsThenFails = null;
+    fs.reset();
     for (const { id, createdAt, ...d } of fx.records) col('overrides').set(id, { ...d, createdAt: { toMillis: () => createdAt } });
     teamMembers.splice(0, teamMembers.length, both.member, swapped.member, settled.member);
     ({ document: doc } = domFrom(CARD));
@@ -172,7 +139,10 @@ test('somebody with a move just made and another ahead has a row for each, and e
 
 test('a save that landed with no clear answer is never called "nothing saved": the list says what is there', async () => {
     await check();
-    landsThenFails = 'internal';
+    fs.onCommit = unit => {   // it lands, and the answer is an error the device will not ask about again
+        for (const o of unit.ops) fs.serverWrite(o.path, o.data ? { ...(o.options?.merge ? col(o.collection).get(o.id) : {}), ...o.data } : null);
+        throw Object.assign(new Error('?'), { code: 'internal' });
+    };
     await press('line-move-save');
     assert.equal(said(), W.unsure);
     assert.ok(person().querySelector('.line-move-undo'), 'saved, with its Undo');
@@ -221,15 +191,15 @@ test('the days left are counted from the clerks’ stored allowance, before anyt
     assert.match(person().querySelector('.al-sheet-figures').textContent, new RegExp(`\\b${stored - both.records.length} days left`));
 });
 
-for (const [how, set, words] of /** @type {const} */ ([['fails', failing, W.readFailed], ['is answered from this device', cached, W.offline]])) {
+for (const [how, unread, words] of /** @type {const} */ ([['fails', fs.failReads, W.readFailed], ['is answered from this device', fs.cacheReads, W.offline]])) {
     test(`with the stored allowances unread (the read ${how}), no list is drawn, and an untick waits`, async () => {
         await check();
         await untick(toAdd[0]);
-        set.add('alAllowances');
+        const rule = unread({ collection: 'alAllowances' });
         await check();
         assert.equal($('#lineMoveResult').hidden, true);
         assert.equal(said(), words);
-        set.clear();
+        rule.times = 0;
         await check();
         assert.equal(box(toAdd[0]).checked, false);
         assert.equal(person().querySelector('.line-move-save').textContent.startsWith(saveWords(both.move)), false, 'the button still says a day is left');

@@ -8,13 +8,9 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
-/** @type {Map<string, string>} */ const store = new Map();
-globalThis.localStorage = /** @type {any} */ ({
-    getItem: (/** @type {string} */ k) => (store.has(k) ? store.get(k) : null),
-    setItem: (/** @type {string} */ k, /** @type {string} */ v) => { store.set(k, String(v)); },
-    removeItem: (/** @type {string} */ k) => { store.delete(k); },
-});
+const { store } = installMemoryStorage();
 const { recordDocDate, docDate, docDateLabel, checkLatest, noteUploaded, DOC_DATE_KEYS, huddleForDate: huddleForAnyDate, HUDDLE_NEXT_DAY_FROM_HOUR, HUDDLE_FLOW_UPLOADER } = await import('../doc-dates.js');
 const { recordLatestNewsletter, newsletterInMenu, NEWSLETTER_LATEST_KEY, DOC_DATES_CHANGED } = await import('../newsletter-recency.js');
 

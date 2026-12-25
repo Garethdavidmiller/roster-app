@@ -85,6 +85,18 @@ describe('requirePageAuth — hard page WITH role (operations: admin only)', () 
     test('named + plain staff → forbidden', () => assert.equal(requirePageAuth(snap('named', PLAIN), policy, ROLES.none).decision, 'forbidden'));
     test('signedOut → login (not forbidden — they could sign in as admin)', () => assert.equal(requirePageAuth(snap('signedOut'), policy).decision, 'login'));
     test('degraded → pending (NOT allow — degraded grants no authority)', () => assert.equal(requirePageAuth(snap('degraded', ADMIN), policy, ROLES.admin).decision, 'pending'));
+    // New CEA Link and the Links Selector each list three roles, and nothing here opened one holding a single role of
+    // them, so "any one" could not be told from "all three" (break-it report, 25 Dec 2026).
+    test('a page that lists several roles opens to a holder of ANY one of them, and to nobody who holds none', () => {
+        for (const page of ['newlink', 'selector']) {
+            const listed = /** @type {string[]} */ (PAGE_POLICIES[page].role);
+            assert.ok(listed.length > 1, `premise: ${page} lists more than one role`);
+            for (const role of listed) {
+                assert.equal(requirePageAuth(snap('named', PLAIN), PAGE_POLICIES[page], { [role]: true }).decision, 'allow', `${page}: ${role} alone`);
+            }
+            assert.equal(requirePageAuth(snap('named', PLAIN), PAGE_POLICIES[page], ROLES.none).decision, 'forbidden', `${page}: no role`);
+        }
+    });
 });
 
 describe('requirePage — convenience over real CONFIG', () => {

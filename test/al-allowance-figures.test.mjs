@@ -111,6 +111,17 @@ describe('a stored figure replaces the code’s, and nothing else', () => {
         assert.equal(entitlementFor(DISP_DUE, 2027, worked), 23, 'premise: 22 and the day');
         hold(DISP_DUE.name, 2027, 24);
         assert.equal(entitlementFor(DISP_DUE, 2027, worked), 25, '24 from the sheet, and the app’s own day');
+        // …and the line that explains it keeps that day apart, whatever the figure (break-it report, 25 Dec 2026: no
+        // test held a stored figure and a Boxing Day together, so ADDING the day to the base passed).
+        const parts = (/** @type {any} */ m) => dispatcherBreakdown({ member: m, year: 2027, overrides: [ov(m, '2026-12-26', 'rdw', '06:00-14:00')] });
+        assert.deepEqual(parts(DISP_DUE), { base: 22, lieu: 2, boxingDay: 1, boxingDayYears: [2026], proRated: false, fromSheet: true });
+        hold(DISP_DUE.name, 2027, 20);
+        assert.deepEqual(parts(DISP_DUE), { base: 20, lieu: 0, boxingDay: 1, boxingDayYears: [2026], proRated: false, fromSheet: true },
+            'a figure below the 22 is all base');
+        const proRated = { ...DISP_DUE, name: 'N. Invented', proRatedAL: { 2027: 12 } };
+        hold(proRated.name, 2027, 13);
+        assert.deepEqual(parts(proRated), { base: 13, lieu: 0, boxingDay: 1, boxingDayYears: [2026], proRated: true, fromSheet: true },
+            'a pro-rated year’s figure is never split');
     });
 });
 

@@ -15,16 +15,10 @@
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { domFrom } from './fake-dom.mjs';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
-/** A localStorage stand-in — ls.js reads the global. @type {Map<string, string>} */
-const store = new Map();
-globalThis.localStorage = /** @type {any} */ ({
-    getItem: (/** @type {string} */ k) => store.has(k) ? store.get(k) : null,
-    setItem: (/** @type {string} */ k, /** @type {string} */ v) => { store.set(k, String(v)); },
-    removeItem: (/** @type {string} */ k) => { store.delete(k); },
-    get length() { return store.size; },
-    key: (/** @type {number} */ i) => [...store.keys()][i] ?? null,
-});
+/** A localStorage stand-in — ls.js reads the global. */
+const { store } = installMemoryStorage();
 
 const { ownMonthsToStore, ownCopyWindow, createOwnCopy } = await import('../calendar-own-copy.js');
 const { monthKey, noteKnowledge, forget: resetKnowledge } = await import('../calendar-data-state.js');

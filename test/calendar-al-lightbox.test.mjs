@@ -14,7 +14,7 @@
  * and acted on that answer after it came back, so the late answer wrote the balance back.
  *
  * Driven through the real panel, the real access state, the real stored copy (calendar-snapshot.js)
- * and the real leave maths. Mocked: the DOM (only what the panels touch), Firestore (a read the test
+ * and the real leave maths, on index.html's own markup in a real DOM. Mocked: Firestore (a read the test
  * answers by hand), the lightbox lifecycle, the session, the access KIND and the member selector.
  * The access kind mirrors the real `getAccessType`: 'none' whenever the one access state has shut.
  * The names are invented.
@@ -22,6 +22,8 @@
 import { test, describe, mock, beforeEach, afterEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
+import { domFrom, installDom } from './fake-dom.mjs';
 
 // Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -32,66 +34,20 @@ const HTML = readFileSync(new URL('./index.html', REPO_ROOT_URL), 'utf8');
 const CAPTION_BASE = /<span class="ddc-eyebrow" id="dayDetailChangeFrom"[^>]*>([^<]*)<\/span>/.exec(HTML)?.[1] ?? '';
 
 // This device's storage — ls.js reads the global
-/** @type {Map<string, string>} */
-const store = new Map();
-globalThis.localStorage = /** @type {any} */ ({
-    getItem: (/** @type {string} */ k) => (store.has(k) ? store.get(k) : null),
-    setItem: (/** @type {string} */ k, /** @type {string} */ v) => { store.set(k, String(v)); },
-    removeItem: (/** @type {string} */ k) => { store.delete(k); },
-    key: (/** @type {number} */ i) => [...store.keys()][i] ?? null,
-    get length() { return store.size; },
-});
+const { store } = installMemoryStorage();
 
-// A DOM with exactly what the panels touch
-/** @param {string|null} id @param {string} [tag] */
-function fakeEl(id, tag = 'div') {
-    /** @type {Record<string, Function[]>} */
-    const listeners = {};
-    /** @type {Record<string, string>} */
-    const attrs = {};
-    const classes = new Set();
-    const el = {
-        id, tagName: tag.toUpperCase(), hidden: false, disabled: false, textContent: '', href: '',
-        isConnected: true, onclick: null,
-        /** @type {Record<string, string>} */ dataset: {},
-        /** @type {any[]} */ children: [],
-        get className() { return [...classes].join(' '); },
-        set className(v) { classes.clear(); for (const c of String(v).split(/\s+/)) if (c) classes.add(c); },
-        classList: {
-            add: (/** @type {string[]} */ ...c) => c.forEach(x => classes.add(x)),
-            remove: (/** @type {string[]} */ ...c) => c.forEach(x => classes.delete(x)),
-            toggle: (/** @type {string} */ c, /** @type {boolean} */ on) => { if (on) classes.add(c); else classes.delete(c); },
-            contains: (/** @type {string} */ c) => classes.has(c),
-        },
-        setAttribute(/** @type {string} */ k, /** @type {any} */ v) { attrs[k] = String(v); },
-        getAttribute(/** @type {string} */ k) { return attrs[k] ?? null; },
-        hasAttribute(/** @type {string} */ k) { return k in attrs; },
-        removeAttribute(/** @type {string} */ k) { delete attrs[k]; },
-        toggleAttribute(/** @type {string} */ k, /** @type {boolean} */ on) { if (on) attrs[k] = ''; else delete attrs[k]; },
-        addEventListener(/** @type {string} */ t, /** @type {Function} */ fn) { (listeners[t] ||= []).push(fn); },
-        fire(/** @type {string} */ t, /** @type {any} */ e = {}) { for (const fn of listeners[t] || []) fn(e); },
-        replaceChildren(/** @type {any[]} */ ...kids) { el.children = kids; },
-        append(/** @type {any[]} */ ...kids) { el.children.push(...kids); },
-        appendChild(/** @type {any} */ kid) { el.children.push(kid); return kid; },
-        focus() {},
-    };
-    return el;
-}
-/** @type {Map<string, any>} */
-const els = new Map();
-const byId = (/** @type {string} */ id) => { if (!els.has(id)) els.set(id, fakeEl(id)); return els.get(id); };
-// The could-not-load line keeps its markup's words: the panel reads them once, as it starts.
-byId('alLbError').textContent = 'Couldn’t load the leave figures — check your connection';
-// …and so does the day panel's change caption.
-byId('dayDetailChangeFrom').textContent = CAPTION_BASE;
-const statsEl = fakeEl(null);
-globalThis.document = /** @type {any} */ ({
-    getElementById: byId,
-    querySelector: (/** @type {string} */ sel) => (sel === '.al-lb-stats' ? statsEl : null),
-    querySelectorAll: () => [],
-    createElement: (/** @type {string} */ tag) => fakeEl(null, tag),
-    activeElement: null,
-});
+// The page: index.html's own body in a real DOM (test/fake-dom.mjs), so each panel finds the markup it ships with
+// — the could-not-load line's words and the day panel's change caption among it, which the panels read once, as they start.
+const { document: page, window: pageWindow } = domFrom(/<body[^>]*>([\s\S]*)<\/body>/.exec(HTML)?.[1] ?? '');
+installDom(page, pageWindow);
+const byId = (/** @type {string} */ id) => /** @type {any} */ (page.getElementById(id));
+/** An event reaching `id` as the browser sends one, carrying what the test says of it. @returns {any} */
+const fire = (/** @type {string} */ id, /** @type {string} */ type, /** @type {Record<string, any>} */ props = {}) => {
+    const e = new Event(type, { bubbles: true, cancelable: true });
+    for (const [k, value] of Object.entries(props)) Object.defineProperty(e, k, { value });
+    byId(id).dispatchEvent(e);
+    return e;
+};
 
 // Firestore: each read waits for the test to answer it
 // THE STAND-IN HONOURS THE QUERY. It used to ignore `where`, so a read that
@@ -201,7 +157,7 @@ const EXAMPLE = Object.freeze({ name: 'Q. Example', role: 'CEA', rosterType: 'ma
 /** Let every await after an answer run. */
 const settle = () => new Promise(r => setTimeout(r, 0));
 /** Open the leave panel, as the 🏖️ button does. */
-const openLeavePanel = () => byId('alBtn').fire('click');
+const openLeavePanel = () => fire('alBtn', 'click');
 /** Answer the oldest read still out, as the server would: with the rows its query lets through.
  *  @param {any[]} [rows] */
 async function answer(rows = []) {
@@ -340,12 +296,12 @@ describe('a year with no allowance says why, and ‹ stops at the member\'s firs
         shown = JOINER; displayYear = THIS_YEAR + 1;
         openLeavePanel();
         await answer();
-        byId('alLbPrevYear').fire('click');
+        fire('alLbPrevYear', 'click');
         await answer();
         assert.equal(byId('alLbYear').textContent, String(THIS_YEAR), 'their first year');
         assert.equal(byId('alLbPrevYear').getAttribute('aria-disabled'), 'true', '‹ steps back into a year before the start date');
         assert.notEqual(byId('alLbPrevYear').disabled, true, '`disabled` drops a focused ‹ to <body> inside the modal');
-        byId('alLbPrevYear').fire('click');
+        fire('alLbPrevYear', 'click');
         assert.equal(reads.length, 0, 'a click on ‹ still loaded the year before the start date');
         assert.equal(byId('alLbYear').textContent, String(THIS_YEAR));
     });
@@ -501,8 +457,7 @@ describe('a panel\'s ways out', () => {
     const cell = (dataset) => ({ dataset: { detailDay: 'Monday 16 November 2026', ...dataset } });
     test('a click inside the leave panel is handed to followLinkOutOf, for the leave panel', () => {
         followed = [];
-        const click = { type: 'click', button: 0, target: {} };
-        byId('alLightboxContent').fire('click', click);
+        const click = fire('alLightboxContent', 'click', { button: 0 });
         assert.equal(followed.length, 1, '"Record leave" and "Leave dates" stack Admin on the panel\'s own history entry');
         assert.equal(followed[0].e, click);
         assert.equal(followed[0].lb.overlay?.id, 'alLightbox', 'handed for the wrong lightbox, whose entry is not the top one');
@@ -510,8 +465,7 @@ describe('a panel\'s ways out', () => {
 
     test('a click inside the day panel is handed to followLinkOutOf, for the day panel', () => {
         followed = [];
-        const click = { type: 'click', button: 0, target: {} };
-        byId('dayDetailContent').fire('click', click);
+        fire('dayDetailContent', 'click', { button: 0 });
         assert.equal(followed.length, 1, '"Leave dates" stacks Admin on the day panel\'s own history entry');
         assert.equal(followed[0].lb.overlay?.id, 'dayDetailLightbox');
     });
@@ -553,9 +507,9 @@ describe('a panel\'s ways out', () => {
 // leaves Back, focus and the scroll lock as that panel's ✕ does. A handle wired to the other panel's close would
 // close the wrong dialog and leave this one's history entry behind.
 describe('each sheet\'s handle closes its own panel, through its own lightbox', () => {
-    /** Lay a panel out as a phone sheet for the drag: a height, a style, and the stylesheet's `--lb-sheet: 1`. */
-    const asSheet = (/** @type {string} */ id) => Object.assign(byId(id), { offsetHeight: 400, style: { setProperty() {}, removeProperty() {} } });
-    const pointer = (/** @type {number} */ y, /** @type {number} */ t) => ({ isPrimary: true, pointerId: 7, pointerType: 'touch', button: 0, clientY: y, timeStamp: t, preventDefault() {} });
+    /** Lay a panel out as a phone sheet for the drag: a height (the DOM here lays nothing out), and the stylesheet's `--lb-sheet: 1`. */
+    const asSheet = (/** @type {string} */ id) => Object.defineProperty(byId(id), 'offsetHeight', { value: 400, configurable: true });
+    const pointer = (/** @type {number} */ y, /** @type {number} */ t) => ({ isPrimary: true, pointerId: 7, pointerType: 'touch', button: 0, clientY: y, timeStamp: t });
     for (const [grab, panel, overlay] of [['alLightboxGrab', 'alLightboxContent', 'alLightbox'], ['dayDetailGrab', 'dayDetailContent', 'dayDetailLightbox']]) {
         test(`${overlay}: a tap on the handle, and a drag down it, each close ${overlay} once`, () => {
             const was = globalThis.getComputedStyle;
@@ -563,14 +517,15 @@ describe('each sheet\'s handle closes its own panel, through its own lightbox', 
             try {
                 asSheet(panel);
                 closes = [];
-                byId(grab).fire('click', { detail: 1 });
+                fire(grab, 'click', { detail: 1 });
                 assert.deepEqual(closes, [overlay], 'a tap on the handle');
                 closes = [];
-                byId(grab).fire('pointerdown', pointer(100, 0));
-                byId(grab).fire('pointermove', pointer(300, 400));
-                byId(grab).fire('pointerup', pointer(300, 800));
-                byId(grab).fire('click', { detail: 1 });   // the click that ends a drag is not a second close
+                fire(grab, 'pointerdown', pointer(100, 0));
+                fire(grab, 'pointermove', pointer(300, 400));
+                fire(grab, 'pointerup', pointer(300, 800));
                 assert.deepEqual(closes, [overlay], 'a drag past a quarter of the sheet');
+                fire(grab, 'click', { detail: 1 });   // the click that ends a drag is not a second close
+                assert.deepEqual(closes, [overlay], 'the click that ended the drag closed it a second time');
             } finally { globalThis.getComputedStyle = was; }
         });
     }
@@ -1072,10 +1027,10 @@ describe('panels audit: the panels’ remaining guards (G4–G8)', () => {
         displayYear = CONFIG.MAX_YEAR - 1;
         openLeavePanel();
         await answer([]);
-        byId('alLbNextYear').fire('click');
+        fire('alLbNextYear', 'click');
         await answer([]);
         assert.equal(byId('alLbNextYear').getAttribute('aria-disabled'), 'true');
-        byId('alLbNextYear').fire('click');
+        fire('alLbNextYear', 'click');
         assert.equal(reads.length, 0, '› loaded a year past the calendar’s last');
         assert.equal(byId('alLbYear').textContent, String(CONFIG.MAX_YEAR));
     });

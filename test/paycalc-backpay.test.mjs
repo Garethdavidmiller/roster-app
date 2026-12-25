@@ -41,30 +41,16 @@
  */
 import { test, describe, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { fakeSession, quietFirebase } from './lib/fake-session.mjs';
 
 const _ls = new Map();
-/** @type {any} */
-let _session = { name: 'Z. Member' };
 /** @type {any[]} */
 const _members = [];
 /** The bank holidays the calendar holds, for every year asked. @type {Date[]} */
 let _bankHolidays = [];
 
-mock.module('../firebase-client.js', { namedExports: {
-    auth: {}, authReady: Promise.resolve(), onAuthStateChanged: () => () => {},
-    signInWithEmailAndPassword: async () => {}, createUserWithEmailAndPassword: async () => {},
-    signInAnonymously: async () => {}, signOut: async () => {}, db: null,
-    collection: () => {}, query: () => {}, where: () => {},
-    getDocs: async () => ({ forEach: () => {}, docs: [] }),
-    COLLECTIONS: { overrides: 'overrides', clientErrors: 'clientErrors' },
-    nameToEmail: (/** @type {string} */ n) => n + '@test', normaliseSurname: (/** @type {string} */ n) => n,
-} });
-mock.module('../session.js', { namedExports: {
-    AUTH_KEY: 'myb_admin_session', SESSION_MS: 1,
-    getSession: () => _session, saveSession: () => {}, clearSession: async () => {},
-    ensureFirebaseSession: async () => {}, sessionReady: Promise.resolve(),
-    resolveSession: () => {},
-} });
+quietFirebase(mock);
+const who = fakeSession(mock, { name: 'Z. Member' });
 /** Keys whose NEXT read storage refuses, once (`lsGetChecked` answers `ok: false`, `lsGet` null, as
  *  ls.js's do under a transient SecurityError) — the read after it works. */
 const _refuseOnce = new Set();
@@ -262,7 +248,7 @@ function openCard({ mode = 'compute', viewed = YEAR_PERIODS[6], paidIn = PAID_IN
     _ls.set(SK.grade, 'cea');
     _bankHolidays = [];
     _members.length = 0;
-    _session = { name: 'Z. Member' };
+    who.signInAs('Z. Member');
     els.periodSelect.value = String(viewed.num);
     els.backPayPeriod.options = PERIODS.map(/** @param {any} x */ x => ({ value: String(x.num), selected: false }));
     els.backPayPeriod.value = paidIn == null ? '' : String(paidIn);

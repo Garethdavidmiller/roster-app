@@ -13,31 +13,14 @@
 import { test, describe, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
+import { fakeSession, quietFirebase } from './lib/fake-session.mjs';
 
 // The REAL ls.js over memory storage. `_fail`: keys whose read storage refuses (`lsGetChecked` answers `ok: false`,
 // `lsGet` null). `_delRefuse`: keys whose removal storage refuses (`lsDelVerified` answers false and the key stays).
 const { store: _ls, refuse: { read: _fail, remove: _delRefuse } } = installMemoryStorage();
-/** @type {{ name: string }|null} */
-let _session = null;
 
-mock.module('../firebase-client.js', {
-    namedExports: {
-        auth: {}, authReady: Promise.resolve(), onAuthStateChanged: () => () => {},
-        signInWithEmailAndPassword: async () => {}, createUserWithEmailAndPassword: async () => {},
-        signInAnonymously: async () => {}, signOut: async () => {}, db: null,
-        collection: () => {}, query: () => {}, where: () => {},
-        getDocs: async () => ({ forEach: () => {}, docs: [] }),
-        COLLECTIONS: { overrides: 'overrides', clientErrors: 'clientErrors' },
-        nameToEmail: (/** @type {string} */ n) => n + '@test', normaliseSurname: (/** @type {string} */ n) => n,
-    },
-});
-mock.module('../session.js', {
-    namedExports: {
-        AUTH_KEY: 'myb_admin_session', SESSION_MS: 1,
-        getSession: () => _session, saveSession: () => {}, clearSession: async () => {},
-        ensureFirebaseSession: async () => {}, sessionReady: Promise.resolve(), resolveSession: () => {},
-    },
-});
+quietFirebase(mock);
+const who = fakeSession(mock);
 const _realRosterData = await import('../roster-data.js?real');
 const { teamMembers } = await import('../roster-member-data.js');
 // The rows these tests sign in as, chosen by shape (payroll-anonymity.test.mjs).
@@ -136,14 +119,14 @@ function load(/** @type {string} */ name, /** @type {Record<string, string>} */ 
     t.mock.timers.enable({ apis: ['Date'], now: today });
     _ls.clear();
     for (const [k, v] of Object.entries(stored)) _ls.set(/** @type {any} */ (SK)[k], v);
-    _session = { name };
+    who.signInAs(name);
     P.setEarliestVisiblePeriod(teamMembers.find(m => m.name === name));
     openPage();
     G.loadGradeSetting();
 }
 const NOV_13 = new Date(2026, 10, 13, 10);
 
-afterEach(() => { P.setEarliestVisiblePeriod(null); _session = null; _fail.clear(); _delRefuse.clear(); });
+afterEach(() => { P.setEarliestVisiblePeriod(null); who.signOut(); _fail.clear(); _delRefuse.clear(); });
 
 describe('a grade saved before grades had dates is converted once, on load', () => {
     test('the promoted row: a saved CEA is one the roster gives, so the roster takes over, dates and all', (t) => {
@@ -164,7 +147,7 @@ describe('a grade saved before grades had dates is converted once, on load', () 
         t.mock.timers.enable({ apis: ['Date'], now: NOV_13 });
         _ls.clear();
         _ls.set(SK.grade, 'cea'); _ls.set(SK.gradeFrom, '50');
-        _session = { name: PROMOTED };
+        who.signInAs(PROMOTED);
         P.setEarliestVisiblePeriod(teamMembers.find(m => m.name === PROMOTED));
         openPage();
         _fail.add(SK.gradeFrom);
@@ -259,7 +242,7 @@ describe('the one-time note: a change of grade on the roster needs nothing doing
 });
 
 describe('saving the setting from the Grade box', () => {
-    beforeEach(() => { _session = { name: STEADY_CES }; });
+    beforeEach(() => { who.signInAs(STEADY_CES); });
 
     test('a grade chosen by hand is stored with the payslip it starts from', (t) => {
         load(STEADY_CES, { grade: 'roster' }, t, NOV_13);
@@ -338,7 +321,7 @@ describe('saving the setting from the Grade box', () => {
             && !m.managerOnly && !m.startDate && !m.roleHistory && !m.rosterChanges)?.name);
         const DEC_20 = new Date(2026, 11, 20, 10);
         load(CEA_ALL_YEAR, { grade: 'roster' }, t, DEC_20);
-        _session = { name: CEA_ALL_YEAR };
+        who.signInAs(CEA_ALL_YEAR);
         const today = String(P.todaysPeriodNum());
         assert.equal(page.gradeFrom.value, today, 'premise: built before the selector existed, with today’s payslip');
         page.periodSelect = { value: '57' };       // the selector is built, and the 23 Oct payslip is on screen
@@ -546,18 +529,18 @@ describe('loadGradeSetting with mayAsk: false', () => {
 
 describe('asSignedInMember: one look-up for one pass, never kept past it', () => {
     test('the member stands for the whole pass, a pass inside it included, and the next look-up asks again', () => {
-        _session = { name: STEADY_CES };
+        who.signInAs(STEADY_CES);
         const answer = G.asSignedInMember(() => {
-            _session = { name: PROMOTED };
+            who.signInAs(PROMOTED);
             return [G.getLoggedMember()?.name, G.asSignedInMember(() => G.getLoggedMember()?.name)];
         });
         assert.deepEqual(answer, [STEADY_CES, STEADY_CES]);
         assert.equal(G.getLoggedMember()?.name, PROMOTED);
     });
     test('a pass that throws lets go of its member too', () => {
-        _session = { name: STEADY_CES };
+        who.signInAs(STEADY_CES);
         assert.throws(() => G.asSignedInMember(() => { throw new Error('the pass'); }), /the pass/);
-        _session = { name: PROMOTED };
+        who.signInAs(PROMOTED);
         assert.equal(G.getLoggedMember()?.name, PROMOTED);
     });
 });
