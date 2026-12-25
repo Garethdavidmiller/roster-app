@@ -69,11 +69,7 @@ export function unreadPart({ entriesRead, ytdRead, settingsRead = true }) {
   return null;
 }
 
-/**
- * The status line's words for an unread part (rule 3).
- * @param {UnreadPart} part
- * @returns {string}
- */
+/** The status line's words for an unread part (rule 3). @param {UnreadPart} part @returns {string} */
 export function unreadLine(part) {
   return part === 'settings' ? SETTINGS_UNREAD_LINE : part === 'hpp' ? HPP_UNREAD_LINE
     : part === 'backpay' ? BP_UNREAD_LINE : part === 'ytd' ? YTD_UNREAD_LINE : UNREAD_LINE;

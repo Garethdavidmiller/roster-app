@@ -43,8 +43,7 @@ import { isDataEmpty } from './paycalc-format.js';
  *   total — the year's payslip count; employed — those the member works, which the projection extrapolates over;
  *   money fields — sums over `entered`;
  *   projectedNet — (recurring net ÷ entered) × employed + each ticked lump at its own net; 0 when nothing is entered;
- *   skipped — periods left out, `unread` of them intact in storage: a refused read, or a record that would not price
- *   (the rest damaged);
+ *   skipped — periods left out, `unread` of them intact (a refused read, or one that would not price), the rest damaged;
  *   missing — paydays of PAID payslips with no saved hours;
  *   unpriced — payslips worked under a role with no rates, which are in none of the counts above.
  *

@@ -52,14 +52,13 @@ export function getProRateFactor(p) {
   return !p || member?.noProRate ? 1 : calcProRateFactor(member?.startDate, p.start, p.cutoff);
 }
 
-/** The one tax year the retired opt-out flag can have been set in (see loadSettings). */
+/** The one tax year the retired opt-out flag can have been set in: NAMED, not today's, or a device first running this
+ *  after a rollover would put a deduction back on every payslip of it out of the scheme. */
 const LEGACY_OPT_OUT_YEAR = '2026/27';
 
 /**
- * What the two stored keys say: the timeline, or, where none was ever stored, the retired flag's spell from the FIRST
- * PAYSLIP OF 2026/27 (migrateLegacyOptOut says why). The timeline key's EXISTENCE retires the flag, so an emptied one
- * stays empty. THE YEAR IS NAMED, NOT TODAY'S, or a device first running this after a rollover would put a deduction
- * back on every 2026/27 payslip out of the scheme.
+ * What the two stored keys say: the timeline or, where none was EVER stored (an emptied one stays empty), the retired
+ * flag's spell from that year's first payslip (migrateLegacyOptOut says why).
  * @param {string|null} raw @param {string|null} legacy @returns {import('./paycalc-pension.js').PensionChange[]}
  */
 function timelineFrom(raw, legacy) {
@@ -71,12 +70,9 @@ function timelineFrom(raw, legacy) {
 /** The last timeline READ. @type {import('./paycalc-pension.js').PensionChange[]} */
 let _lastTimeline = [];
 
-/**
- * The pension timeline, read fresh: a stale copy makes a Settings save and the next recompute disagree. A read storage
- * REFUSES part-way through a visit gives the last one read, never "contributing", which would take a pension off an
- * opted-out member's pay with nothing on screen saying so. (Refused at the load, the page is unread.)
- * @returns {import('./paycalc-pension.js').PensionChange[]}
- */
+/** The pension timeline, read fresh: a stale copy makes a Settings save and the next recompute disagree. A read storage
+ *  REFUSES part-way through a visit gives the last one read, never "contributing", which would take a pension off an
+ *  opted-out member's pay unseen. @returns {import('./paycalc-pension.js').PensionChange[]} */
 function getPensionTimeline() {
   const tl = lsGetChecked(SK.pensionTimeline);
   const legacy = tl.ok && tl.value === null ? lsGetChecked(SK.pensionOptOut) : tl;
@@ -756,9 +752,8 @@ export function loadSettings({ again = false } = {}) {
     _slPaidOffEl.value = _slPaidOff ?? '';   // '' is "No — still deducted", the markup's first option
   }
   // ── PENSION STATUS: convert the retired boolean, then paint the controls ──
-  // The flag reads as its spell whether or not the conversion is kept (`timelineFrom`): not kept, the page still shows
-  // and prices the opt-out, the next Settings save stores it, and the next load converts again. Past the write gate, as
-  // every conversion a load runs (paycalc-store-parity.test.mjs says why).
+  // The flag reads as its spell whether or not this is kept (`timelineFrom`): the next save stores it, or the next load
+  // tries again. Past the write gate, as every conversion a load runs (paycalc-store-parity.test.mjs says why).
   const _curP = periodByNum(todaysPeriodNum());
   const _tl = timelineFrom(tlRaw, legacyOut);
   if (tlRaw === null && legacyOut === '1') lsSetVerified(SK.pensionTimeline, serialisePensionTimeline(_tl));

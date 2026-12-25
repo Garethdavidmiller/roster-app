@@ -93,10 +93,7 @@ export function hmPair(hId, mId) {
   return hm ?? { h: hoursTextReads(raw) ? intVal(hId) : 0, m: minutesTextReads(mins) ? intVal(mId) : 0 };
 }
 
-/**
- * @param {string} hId
- * @param {string} mId
- */
+/** @param {string} hId @param {string} mId */
 export function hhmmDec(hId, mId) { const { h, m } = hmPair(hId, mId); return h + m / 60; }
 
 /** @param {string} mId */
@@ -110,10 +107,7 @@ export function clampMins(mId) {
 }
 
 // The live decimal hint beneath an hours pair, created on first need. Null if the markup is missing.
-/**
- * @param {string} hId
- * @param {boolean} make
- */
+/** @param {string} hId @param {boolean} make */
 export function _decHintEl(hId, make) {
   const wrap = document.getElementById(hId)?.closest('.hhmm-wrap');
   if (!wrap) return null;
@@ -258,8 +252,8 @@ export const MONEY_NO_MINUS = '⚠ Type the amount without a minus sign';
 /** What a money box carries from the moment it is LEFT until it is typed in again. */
 export const MONEY_LEFT_ATTR = 'data-money-left';
 
-/** Mark a box whose figure the device did not keep, with the line `paintMoneyWarning` says under it until the box is
- *  typed in again; null once it is kept. @param {HTMLInputElement} input @param {string|null} line */
+/** Mark a box whose figure the device did not keep with the line `paintMoneyWarning` says until it is typed in again;
+ *  null once it is kept. @param {HTMLInputElement} input @param {string|null} line */
 export function markMoneyNotKept(input, line) {
   if (line) input.dataset.notKept = line; else delete input.dataset?.notKept;
 }
@@ -295,9 +289,8 @@ export function wireMoneyBoxesLeft(doc, ids) {
 }
 
 /**
- * A money box's own warning while its text cannot be read: `paintHoursWarning`'s recipe, with the box `aria-invalid`.
- * Or while the device has not kept its figure (`markMoneyNotKept`), which is no fault of the box's.
- * Writes only on a change, so a screen reader hears it once.
+ * A money box's own warning while its text cannot be read (`paintHoursWarning`'s recipe) or the device has not kept its
+ * figure (`markMoneyNotKept`, no fault of the box's). Writes only on a change, so a screen reader hears it once.
  * @param {string} id the money box's id
  * @returns {void}
  */

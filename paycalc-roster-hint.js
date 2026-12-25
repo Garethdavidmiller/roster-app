@@ -35,11 +35,7 @@ import { HM_PAIRS, HOURS_LABELS } from './paycalc-format.js';
 // The last rows rendered, so an identical string skips innerHTML's parse and layout.
 /** @type {string|null} */ let _lastRosterRowsHtml = null;
 
-/**
- * "7h 30m", "7h", or "30m".
- * @param {number|string} h
- * @param {number|string} m
- */
+/** "7h 30m", "7h", or "30m". @param {number|string} h @param {number|string} m */
 function fmtH(h, m) {
   if (h && m) return `${h}h ${m}m`;
   if (h)      return `${h}h`;
@@ -65,10 +61,7 @@ export function _confBadge(cat, fromOv, estimateHours = 0) {
   return null;
 }
 
-/**
- * Fill the collapsible day list.
- * @param {RosterDay[]} days
- */
+/** Fill the collapsible day list. @param {RosterDay[]} days */
 function renderRosterDayList(days) {
   const list = document.getElementById('rosterDayList');
   if (!list) return;
@@ -116,10 +109,7 @@ function _suggestIfBlank(elH, elM, hVal, mVal) {
 
 // ── SNAP PERSISTENCE ──
 
-/**
- * The key of a payslip's last roster snapshot.
- * @param {number|string} pNum
- */
+/** The key of a payslip's last roster snapshot. @param {number|string} pNum */
 export const snapKey = pNum => `${pcPrefix()}snap_${pNum}`;
 
 /**

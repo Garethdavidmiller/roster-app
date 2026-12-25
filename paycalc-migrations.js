@@ -55,16 +55,12 @@ export function memberSlug(/** @type {string=} */ name) {
 const _MEMBER_SLUGS = new Set(teamMembers.map(m => memberSlug(m.name)));
 
 /**
- * The member slug that OWNS a paycalc key, or null for genuinely unnamespaced legacy data (`myb_pc_rate`,
- * `myb_pc_p43`, …). It stops the ownership prompt offering ANOTHER member's data as claimable, and a backup
- * with its `slug` stripped passing as legacy (paycalc-transfer).
- *
- * A slug the roster NO LONGER names (a renamed or removed member) owns its keys too, or its data would be
- * offered to the next person to sign in. It is told from legacy by what the key IS: the remainder after the
- * slug is a pay key this app writes (`classifyPayKey`, the one authority), which no legacy key's remainder is.
- *
- * The segment is read IN EITHER CASE, though `memberSlug` writes only lower case: a backup file can carry
- * `myb_pc_ZZformer_p50`, and this is the ONE rule that says such a key has an owner.
+ * The member slug that OWNS a paycalc key, or null for genuinely unnamespaced legacy data (`myb_pc_rate`, `myb_pc_p43`,
+ * …). It stops the ownership prompt offering ANOTHER member's data as claimable, and a backup with its `slug` stripped
+ * passing as legacy (paycalc-transfer).
+ * A slug the roster NO LONGER names (a renamed or removed member) owns its keys too. It is told from legacy by what the
+ * key IS: the remainder after the slug is a pay key this app writes (`classifyPayKey`), which no legacy key's is. Read
+ * IN EITHER CASE, though `memberSlug` writes only lower: a backup file can carry `myb_pc_ZZformer_p50`.
  *  @param {string} key @returns {string|null}
  */
 export function keyOwnerSlug(key) {
@@ -136,7 +132,7 @@ export function markNotLegacy() {
   if (setup.ok && !setup.value) paySetVerified(setupYearsKey(), '1');
 }
 
-/** The mark that this member's tax years have been stamped "checked" once (`loadSettings`). @returns {string} */
+/** The mark that `loadSettings` has stamped this member's tax years "checked" once. */
 export function setupYearsKey() { return `${pcPrefix()}${SETUP_YEARS_MARKED}`; }
 
 /** @param {number} pNum @returns {string} */
@@ -207,10 +203,7 @@ export const NOTICE_HPP_KEY = 'myb_pc_hpp_notice_2526_5_shown';
 /** The active member's payslip-actuals storage key (namespaced → per-member). */
 function payslipActualsKey() { return `${pcPrefix()}actuals`; }
 
-/**
- * The one developer account with the payslip-actuals overlay.
- *  @param {{name?:string}|null|undefined} member
- */
+/** The one developer account with the payslip-actuals overlay. @param {{name?:string}|null|undefined} member */
 export function isActualsDev(member) { return member?.name === 'G. Miller'; }
 
 /** The active member's payslip actuals. {} when none are stored, the JSON will not parse, or it is no map
@@ -234,14 +227,10 @@ export function writePayslipActuals(map) {
 export function clearPayslipActuals() { return payDelVerified(payslipActualsKey()); }
 
 // The migrations' own flags (`_settleFlag`: '1', or a list of leftovers to tidy).
-/** The `cea_` rename is done. */
-const CEA_DONE_KEY = 'myb_pc_cea_migrated';
-/** The v8.82 pension patch is done. */
-const PENSION_PATCH_KEY = 'myb_pc_pension_v882_migrated';
-/** The ownership question is answered. */
-const NS_DONE_KEY = 'myb_pc_ns_migrated';
-/** The pending "mine", while its copy is unfinished: `{ by: <slug>, keys: [<legacy keys still to finish>] }`. */
-const NS_CLAIM_KEY = 'myb_pc_ns_claim';
+const CEA_DONE_KEY = 'myb_pc_cea_migrated';                  // the `cea_` rename
+const PENSION_PATCH_KEY = 'myb_pc_pension_v882_migrated';    // the v8.82 pension patch
+const NS_DONE_KEY = 'myb_pc_ns_migrated';                    // the ownership question
+const NS_CLAIM_KEY = 'myb_pc_ns_claim';                      // a pending "mine": { by: <slug>, keys: [<still to finish>] }
 
 /**
  * Device-level `myb_pc_*` keys that must NOT be namespaced: migration guards and "seen" flags. Everything else
@@ -680,8 +669,7 @@ export function runMigrations({ getPeriods, getLoggedMember, getPensionDefault }
     if (memberSlug(_nsMember?.name)) _rehomeMemberLevelYtd(new Set());
 
     // The single back-pay blob (myb_pc_<slug>_bp_state) → its award year's key, after the namespace is active. It can
-    // carry a rate the member typed, so it goes only once the year key holds it, and one that names no year, or will
-    // not read, is KEPT where it is.
+    // carry a rate the member typed: one that names no year, or will not read, is KEPT where it is.
     const _oldBpKey = `${pcPrefix()}bp_state`;
     const _oldBp = lsGetChecked(_oldBpKey).value;
     let _bpYear;

@@ -63,29 +63,22 @@ export const fmt = n => {
     return (n < 0 && s !== '0.00' ? '−' : '') + '£' + s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 };
 
-/**
- * A payslip's figure against an estimate, in words: "£148.46 less", "£12.00 more", or "the same" under a penny; never a
- * bare minus sign. Null with no estimate to compare.
- * @param {number|null} estimate @param {number} payslip @returns {string|null}
- */
+/** A payslip's figure against an estimate, in words, never a bare minus sign: "£148.46 less", "£12.00 more", or "the same"
+ *  under a penny. Null with no estimate. @param {number|null} estimate @param {number} payslip @returns {string|null} */
 export function gapInWords(estimate, payslip) {
     if (estimate == null || !(estimate > 0)) return null;
     const gap = Math.round((payslip - estimate) * 100) / 100;
     return Math.abs(gap) < 0.01 ? 'the same' : `${fmt(Math.abs(gap))} ${gap < 0 ? 'less' : 'more'}`;
 }
 
-/**
- * What a money box SHOWS for a stored figure: two decimals ("151.90"), as every other paint of it. One finer than a
- * penny, or that is not a number, is shown as it is stored, so the round trip is unchanged (invariant 2).
- * @param {unknown} v @returns {string}
- */
+/** What a money box SHOWS for a stored figure: two decimals, unless they would change it (invariant 2).
+ *  @param {unknown} v @returns {string} */
 export function moneyFieldText(v) {
     const two = Number(v).toFixed(2);
     return Number(two) === Number(v) ? two : String(v);
 }
 
-/** The payslips a total leaves out because they were worked under a role with no rates (invariant 13): said, not hidden.
- *  @param {number} n */
+/** What a total says of payslips worked under a role with no rates (invariant 13). @param {number} n */
 export const unpricedLeftOut = n => `These figures leave out ${plural(n, 'payslip')} worked in a grade this calculator has no rates for.`;
 
 /**

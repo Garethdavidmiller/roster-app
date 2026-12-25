@@ -226,9 +226,7 @@ export const HPP_PERCENT = `${(HPP_FRACTION * 100).toFixed(2)}%`;
 // does too, and the take-home is the shown rows' difference (`pricePayslip`): rounding only at display lets them differ
 // by a penny. Each helper first clears floating-point dust (58 × 0.08 is 58.000000000000004).
 const _clean = (/** @type {number} */ x) => Math.round(x * 1e9) / 1e9;
-/**
- * Income tax, rounded DOWN to the penny (HMRC's PAYE tax-table routines). @param {number} x
- */
+/** Income tax, rounded DOWN to the penny (HMRC's PAYE tax-table routines). @param {number} x */
 const taxPennies = x => Math.floor(_clean(x) * 100 + 1e-6) / 100;
 /**
  * National Insurance to the penny — SS (Contributions) Regs 2001, reg 12(1)(b), by HMRC's payroll specification: third

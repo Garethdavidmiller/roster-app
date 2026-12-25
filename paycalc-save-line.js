@@ -90,13 +90,11 @@ function unsavedWords(n, entriesSaved, counted) {
 }
 
 /**
- * What another tab's write re-reads: 'all', the settings and the payslip on screen; 'settings', them alone; or null, for
- * a key the page does not watch (`key` null is another tab's `clear()`).
- *
- * THE SETTINGS ARE ALWAYS READ AGAIN: every settings save writes all of them from the screen, so a skipped read ends with
- * this tab's old tax code and pension tick written over the other tab's. THE PAYSLIP IS NOT RELOADED OVER FIGURES THAT
- * ARE ON SCREEN ONLY: under this line's text, behind an open merge question (`asking`), or while anything is unread,
- * where Try again reads the payslip.
+ * What another tab's write re-reads: 'all', the settings and the payslip on screen; 'settings' alone; or null, for a key
+ * the page does not watch (`key` null is another tab's `clear()`).
+ * THE SETTINGS ALWAYS: a save writes all of them from the screen, so a skipped read ends with this tab's old tax code and
+ * pension tick over the other tab's. THE PAYSLIP NEVER over figures on screen only: under this line's text, behind an
+ * open merge question (`asking`), or while anything is unread (Try again reads it).
  * @param {{ key: string|null, watched: string[], unread: boolean, lineText: string|null, asking: boolean }} a
  * @returns {'all'|'settings'|null}
  */

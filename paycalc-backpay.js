@@ -169,10 +169,7 @@ export function applyBpMode(mode = '') {
   return m;
 }
 
-/**
- * Pre-fill the card's inputs for the VIEWED payslip's award year, then recompute.
- * @returns {BpResult}
- */
+/** Pre-fill the card's inputs for the VIEWED payslip's award year, then recompute. @returns {BpResult} */
 export function prefillBackPay() {
   _trackMemberEdits();
   const curP = periodByNum(currentPeriodNum());

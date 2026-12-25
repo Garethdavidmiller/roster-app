@@ -262,9 +262,8 @@ export function init() {
     /** @type {{ raw: string|null }} */
     let _base = { raw: null };
     let _asking = false;   // a merge question is open: no save until it is answered
-    /** The member's figures that a page gone unread has on screen only, for Try again to put back: a merge answer the
-     *  write gate refused (`_answer`), or the form under "Not saved" (`_becomeUnread`).
-     *  @type {{ pNum: number, baseRaw: string|null, data: Record<string, any> }|null} */
+    /** Figures a page gone unread has on screen only, for Try again: a merge answer refused (`_answer`), or the form
+     *  under "Not saved" (`_becomeUnread`). @type {{ pNum: number, baseRaw: string|null, data: Record<string, any> }|null} */
     let _held = null;
     /** `onPeriodChange`'s Year to Date read. What could not be READ is the write gate's (`setUnread`), set only in
      *  this file: while it is set nothing is priced and every pay-data write is refused. */
@@ -445,12 +444,11 @@ export function init() {
       if (pa && p) pa.value = periodDefaultPension(p).toFixed(2);
     }
 
-    /** The settings, read again part-way through a visit. The picker sheets repaint their triggers, which setting a
-     *  `value` does not. */
+    /** The settings again, mid-visit. The picker sheets repaint their triggers: setting a `value` does not. */
     const _loadSettingsAgain = () => { if (loadSettings({ again: true })) for (const repaint of Object.values(_sheets)) repaint(); };
 
-    /** The settings and this year's Year to Date figures read again AROUND a payslip whose figures are on screen only:
-     *  its boxes and the line about them stay. While the page is unread, Try again reads everything else.
+    /** The settings and Year to Date figures read again AROUND a payslip whose figures are on screen only: its boxes and
+     *  the line about them stay. On a page gone unread, Try again reads the rest.
      *  @param {import('./paycalc-periods.js').Period|undefined} p @param {import('./paycalc-calc.js').TaxYear|null} ty */
     function _rereadSettingsAround(p, ty) {
       if (!settingsRead()) return;   // Try again's to load
@@ -589,10 +587,9 @@ export function init() {
       ytdRead: () => _ytdRead,
       becomeUnread: _becomeUnread,
     });
-    // Each hours box's "needs a number" line first, before EVERY price, so a payslip loaded, cleared or filled over an
-    // unreadable box takes its line down; the money boxes' after it, as the pass itself repaints the premium card's.
-    // LAST, the calendar figures not saved (owner decision; paycalc-calendar-figures.js), re-derived once every path
-    // that changes a box or storage has run, and the welcome's list, which names what Settings shows.
+    // Each hours box's "needs a number" line on EVERY price, so a payslip loaded over an unreadable box takes it down;
+    // the money boxes' after the pass, which repaints the premium card's. LAST, the calendar figures not saved (owner
+    // decision; paycalc-calendar-figures.js), and the welcome's list, which names what Settings shows.
     const calculate = () => { for (const { hId, mId } of HM_PAIRS) { paintHoursWarning(hId); paintHoursWarning(mId, minutesTextReads, MINUTES_UNREADABLE); }
       _priced = _priceAndPaint(); for (const id of MONEY_BOXES) paintMoneyWarning(id);
       const pNum = currentPeriodNum(); _unsavedShown = markUnsavedCalendarFigures(pNum);

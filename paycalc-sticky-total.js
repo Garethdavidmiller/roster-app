@@ -64,10 +64,7 @@ export function scrollToClearBar({ field, visual, barHeight }) {
   return Math.max(0, Math.min(overlap, field.top - (visual.top + FIELD_GAP)));
 }
 
-/**
- * Wire the sticky take-home bar. Safe to call when the elements are absent.
- * @returns {void}
- */
+/** Wire the sticky take-home bar. Safe to call when the elements are absent. @returns {void} */
 export function initPaycalcStickyTotal() {
   const stickyBar  = document.getElementById('stickyTotal');
   const resultCard = document.querySelector('.result-card');

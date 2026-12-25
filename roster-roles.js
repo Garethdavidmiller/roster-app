@@ -19,8 +19,7 @@
 /** A calendar day as one comparable number (yyyymmdd), read from the Date's LOCAL fields. @param {Date} d */
 export function dayNumber(d) { return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
 
-/** Whole LOCAL calendar days from `a` to `b`, both inclusive, whatever hour each holds and whatever the clocks did
- *  between. @param {Date} a @param {Date} b */
+/** Whole LOCAL calendar days from `a` to `b`, both inclusive, whatever hour each holds. @param {Date} a @param {Date} b */
 export function daysInclusive(a, b) {
     return Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())
         - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 86_400_000) + 1;
