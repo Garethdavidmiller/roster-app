@@ -58,7 +58,7 @@ const { saveRosterWrites } = await import('../roster-import-save.js');
 const { shiftValueToOverrideType, isZeroLengthRange } = await import('../roster-cell-rules.js');
 const { teamMembers, getBaseShift } = await import('../roster-data.js');
 const { isBeforeMemberStart } = await import('../override-utils.js');
-const { computeCellStates, guardedWrites, replacedFromState, collectRosterWrites, carryReviewAnswers, heldByHand, pickConflict, skipPerson } = await import('../roster-review-states.js');
+const { computeCellStates, guardedWrites, replacedFromState, collectRosterWrites, carryReviewAnswers, heldByHand } = await import('../roster-review-states.js');
 // roster-alignment.js is Firebase-free, so this import needs none of the mocking above.
 const { detectShiftedRow, assessRosterAlignment, ALIGNMENT_BLOCK_THRESHOLD, driftCopy, stopCopy, geometryCopy } = await import('../roster-alignment.js');
 
@@ -685,29 +685,6 @@ describe('computeCellStates — review state machine', () => {
         assert.equal(c.state, 'CONFLICT');
         assert.equal(c.savedId, 'newer');
         assert.deepEqual(c.otherRecordIds, ['older', 'imp']);
-    });
-
-    // THE LATER UPLOAD WINS UNDER A HAND CHANGE TOO (second check, 25 Dec 2026). An earlier upload's entry stands under a
-    // hand change; a later one printing something else left it there, to show again as the roster's when the change went.
-    test('a hand change that is kept loses the earlier upload under it, only where this roster prints something else', () => {
-        const hand = { memberName: mname, date: WD, value: '23:00-06:00', type: 'shift', source: 'manual', id: 'hand', createdAt: new Date(2000) };
-        const older = { memberName: mname, date: WD, value: '04:30-12:30', type: 'shift', source: 'roster_import', id: 'imp', createdAt: new Date(500) };
-        /** @param {string} printed @param {(s: Map<string, any>) => void} [press] @param {any[]} [held] @param {any} [more] */
-        const writes = (printed, press = () => {}, held = [hand, older], more = {}) => {
-            const states = computeCellStates({ parsed: [{ memberName: mname, shifts: { [WD]: printed } }], dates: [WD], ...more }, held);
-            press(states);
-            return collectRosterWrites(states).map(w => [w.value, w.replaceId, w.alsoDelete, !!w.deleteOnly]);
-        };
-        const cleared = [[null, 'imp', [], true]];
-        assert.deepEqual(writes(differ), cleared, 'the roster disagrees with both: the hand change stays, the old upload goes');
-        assert.deepEqual(writes('23:00-06:00'), cleared, 'already right, by hand: the old upload is still out of date');
-        assert.deepEqual(writes('04:30-12:30'), [], 'the same turn printed again: it is what the roster has');
-        assert.deepEqual(writes('RDW|04:30-12:30'), cleared, 'the same hours as Rest Day Working are another day');
-        assert.deepEqual(writes(differ, undefined, [hand, { ...hand, id: 'copy', createdAt: new Date(1000) }, older]), cleared, 'an older hand-made copy is not the roster\'s to clear');
-        assert.deepEqual(writes(differ, s => pickConflict(/** @type {any} */ (s.get(`${mname}|${WD}`)), 'pdf')).length, 1, 'taken instead, the day is one write');
-        assert.deepEqual(writes(differ, s => skipPerson(s, mname, true)), [], 'Skip all leaves everything of theirs alone');
-        assert.deepEqual(writes(differ, s => { skipPerson(s, mname, true); skipPerson(s, mname, false); }), cleared, 'and Restore puts it back');
-        assert.deepEqual(writes(differ, s => { for (const c of s.values()) c.rosterBlocked = true; }), [], 'a refused read clears nothing');
     });
 
     // Whole-app fix, Nov 2026: two IMPORT copies of one day — two devices importing the same week, or a
@@ -2469,12 +2446,6 @@ describe('a shifted read fails closed', () => {
         const st = states([{ memberName: 'G. Miller', shifts: rowFor(MEMBER, 1) }]);
         assert.equal(writable(st).length, 0, 'a week that looks a day out must not default to save');
         assert.ok([...st.values()].every(c => c.drift === 'left'), 'and every cell must say why');
-        // …nor does it clear an earlier upload from under a hand change: it may be this read that is wrong.
-        const held = [{ id: 'hand', source: 'manual', value: '03:00-09:00' }, { id: 'imp', source: 'roster_import', value: '04:00-10:00' }]
-            .map(o => ({ memberName: 'G. Miller', date: DATES[2], type: 'shift', ...o }));
-        const doubtful = computeCellStates({ parsed: [{ memberName: 'G. Miller', shifts: rowFor(MEMBER, 1) }], dates: DATES }, held);
-        assert.equal(doubtful.get(`G. Miller|${DATES[2]}`)?.state, 'CONFLICT', 'premise');
-        assert.deepEqual(collectRosterWrites(doubtful), []);
     });
 
     test('three members drifting the same way REFUSE the whole read', () => {

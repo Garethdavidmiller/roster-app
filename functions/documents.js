@@ -81,31 +81,32 @@ function buildDocumentEndpoints({
      * the same one can arrive twice, and each would ring every phone. The first leaves `announceClaim` on the record (a
      * corrected file replaces the record and the mark with it, so a repeat after that can ring again), a value of its
      * own: Firestore runs a transaction again after a commit whose answer was lost, and that attempt must know its own
-     * claim from another delivery's. A record that is gone, or cannot be claimed, answers true, for `isLatestOfKind`'s
-     * reason.
-     * @param {string} collectionName @param {string} date @returns {Promise<boolean>}
+     * claim from another delivery's. A record that is gone, or cannot be claimed, is announced with no mark, for
+     * `isLatestOfKind`'s reason.
+     * @param {string} collectionName @param {string} date @returns {Promise<{ mine: boolean, mark?: string }>}
      */
     async function claimAnnouncement(collectionName, date) {
         const ref  = getFirestore().collection(collectionName).doc(date);
-        const mine = crypto.randomUUID();
+        const mark = crypto.randomUUID();
         try {
             return await getFirestore().runTransaction(async tx => {
                 const snap = await tx.get(ref);
-                if (!snap.exists) return true;
+                if (!snap.exists) return { mine: true };
                 const holder = (snap.data() || {}).announceClaim;
-                if (holder) return holder === mine;
-                tx.update(ref, { announceClaim: mine });
-                return true;
+                if (holder && holder !== mark) return { mine: false };
+                if (!holder) tx.update(ref, { announceClaim: mark });
+                return { mine: true, mark };
             });
         } catch (err) {
             console.warn(`[${collectionName}] could not claim the notice for ${date} — announcing it anyway:`, fieldsOf(err).message);
-            return true;
+            return { mine: true };
         }
     }
 
     /**
      * What every create trigger does: announce the document, once, if it is the latest of its kind. A push that fails
-     * is logged, never thrown.
+     * is logged, never thrown. One that reached nobody is tried ONCE more, because a repeat of the event may have stood
+     * aside for this one already; after that its own mark goes, so a later repeat is a second chance.
      * @param {string} collectionName @param {string} date
      * @param {string} label  the trigger's name, for the log
      * @param {() => Promise<number>} send  how many subscriptions took it
@@ -115,19 +116,22 @@ function buildDocumentEndpoints({
             console.log(`[${label}] ${date} is older than the latest of its kind — not announced as "Latest"`);
             return;
         }
-        if (!(await claimAnnouncement(collectionName, date))) {
+        const { mine, mark } = await claimAnnouncement(collectionName, date);
+        if (!mine) {
             console.log(`[${label}] ${date} was already announced — this event is a repeat`);
             return;
         }
         console.log(`[${label}] ${date} — fanning out push`);
-        let accepted = 0;
-        try {
-            accepted = await send();
-        } catch (err) {
-            console.warn(`[${label}] Push fan-out error:`, fieldsOf(err).message);
-        }
-        // Nobody was told, so a repeat of this event is a second chance, not a repeat.
-        if (!accepted) await getFirestore().collection(collectionName).doc(date).update({ announceClaim: FieldValue.delete() }).catch(() => {});
+        const sent = async () => {
+            try {
+                return await send();
+            } catch (err) {
+                console.warn(`[${label}] Push fan-out error:`, fieldsOf(err).message);
+                return 0;
+            }
+        };
+        if (await sent() || await sent() || !mark) return;
+        await getFirestore().collection(collectionName).doc(date).update({ announceClaim: FieldValue.delete() }).catch(() => {});
     }
 
     // It shares this domain's latest-of-kind question and the Huddle send, so HUDDLE_PUSH_PAUSED governs both doors.

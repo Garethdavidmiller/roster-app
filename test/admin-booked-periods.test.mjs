@@ -525,6 +525,14 @@ describe('periodDelete — what a row\'s ✕ deletes, and the line that says so'
             assert.match(r.said, /Sun 18 Oct, set as a rest day for this leave, is back on the roster\.$/);
         });
 
+        it('an absence the PDF printed under the leave shows once the leave goes, so the Sunday between stays at rest', () => {
+            for (const sunday of [of('sun', SUN, 'correction', 'RD'), of('sun', SUN, 'correction', 'RD', pdf)]) {
+                const r = ask([of('ps', SAT, 'sick', 'SICK', pdf), of('pm', MON, 'sick', 'SICK', pdf), of('sat', SAT, 'annual_leave', 'AL'),
+                    sunday, of('mon', MON, 'annual_leave', 'AL')], SAT, MON, 2);
+                assert.deepEqual([r.ids.sort(), r.said], [['mon', 'sat'], '✓ Deleted 2 days of Annual Leave for Q. Example']);
+            }
+        });
+
         it('a rest day the PDF printed under hand-made Sunday work is neither taken nor said to be back', () => {
             const r = ask([of('p', SUN, 'correction', 'RD', pdf), of('work', SUN, 'rdw', '09:00-17:00'),
                 of('sat', SAT, 'annual_leave', 'AL'), of('mon', MON, 'annual_leave', 'AL')], SAT, MON, 2);

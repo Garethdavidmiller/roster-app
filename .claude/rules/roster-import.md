@@ -82,9 +82,11 @@ upload may have been leave, an absence or Spare, and the normal day may be a res
 ### A day the guards REFUSE to record is SHOWN — the `GUARDED` row
 
 An absence on a base REST day, and anything on a Sunday, is normalised to `RD` by
-`normaliseCellValue` BEFORE `computeCellStates` picks a state, so without this row the cell is
-`MATCH` and is never drawn. **The write is right** (the overpay guard: full-pay absence applies only to days the
-member was rostered to WORK); the row stops the app silently ANSWERING the swapped-day question.
+`normaliseCellValue` BEFORE `computeCellStates` picks a state, so without this row the cell comes out
+`MATCH` and is never rendered. **The write
+behaviour is right** (the overpay guard: full-pay absence applies only to days the member was rostered
+to WORK); what the row prevents is the app silently ANSWERING the swapped-day question just because the
+fact arrived by PDF.
 
 **ANNUAL LEAVE ON A BASE REST DAY IS LEAVE, AND COUNTS** (owner, 30 Nov 2026: "If an original roster upload
 has an annual leave on a rest day then that should be treated as annual leave. If a later upload then puts it
@@ -96,8 +98,8 @@ so the new record's `replacedType` comes from the base roster (`importReplacedTy
 `replacedFromState` carries the old record's `source`), and `leaveYear` is carried as before. A HAND-MADE
 record is still evidence — leave written over one through a conflict's "Use new roster" costs what leave over
 it always has. **Hand-booked leave already on such a rest day, free, stays `COVERED`** (decided, 30 Nov 2026): a
-conflict would show "AL" on both sides, so the leave sheet and the week grid ask its cost. **Under a kept hand change too**: the Save clears an earlier
-upload's entry this roster no longer prints (`outdatedUnder`).
+conflict would show "AL" on both sides, so its cost is asked by the leave sheet and the week grid instead
+(`roster-review-states.js` says why).
 
 - A `GUARDED` row carries no tick, writes nothing, is excluded from the person's pending badge, and
   says which guard fired (`normaliseCellValue` returns `guarded`, so the reason is derived once).

@@ -428,8 +428,8 @@ export function shiftISODate(dateStr, deltaDays) {
  * …BUT ONLY A CORRECTION THAT BOOKING WROTE: `recordRangeOverrides` commits leave and corrections in one batch, so
  * their `createdAt`s are one instant; an edge correction with another stamp (a manager's own Rest Day) is kept.
  * INTERIOR Sundays go with the period.
- * EACH DAY IS ASKED FOR WHAT IT SHOWS (`winnersByDate`): a roster PDF's entry under a hand change is no leave, nor a
- * Sunday's rest day. What shows takes any other record of its kind on that day with it.
+ * EACH DAY IS ASKED FOR WHAT IT SHOWS (`winnersByDate`), now for what goes and AFTERWARDS for what is left: a roster PDF's
+ * entry under a hand change is no leave until that change is deleted, and then it is.
  * @param {Array<{id:string,memberName:string,date:string,type:string,value:string,createdAt?:any}>} allOverrides
  * @param {{type:string, memberName:string, start:string, end:string,
  *          isRestGap?: (dateStr: string) => boolean}} range  type is 'annual_leave' | 'sick'; start/end
@@ -441,8 +441,10 @@ export function computePeriodDeleteIds(allOverrides, { type, memberName, start, 
     const shown = winnersByDate(allOverrides, memberName);
     const leaveIds = new Set(allOverrides.filter(o => inRange(o) && o.type === type && shown.get(o.date)?.type === type).map(o => o.id));
     // Dates of AL/sick overrides (either type) that SURVIVE this delete.
+    const going = withOutrankedManualCopies(allOverrides, leaveIds);
     const remainingLeaveDates = new Set(
-        [...shown.values()].filter(o => (o.type === 'annual_leave' || o.type === 'sick') && !leaveIds.has(o.id)).map(o => o.date)
+        [...winnersByDate(allOverrides.filter(o => !going.has(o.id)), memberName).values()]
+            .filter(o => o.type === 'annual_leave' || o.type === 'sick').map(o => o.date)
     );
     // ACCEPTED TRADE-OFF: docs carry no booking identity, so this can FALSE-KEEP a stale RD. The opposite error
     // resurrects a WORKED shift inside someone's leave.

@@ -23,7 +23,7 @@ import { shapeClockBoxInPlace, readClockBox, noteClockBoxBefore } from './clock-
 import { paintUnreadableRow, commitEntry, redrawEntry, toggleEntry, entryClick, entryLeftAsRest } from './roster-entry-control.js';
 import { isZeroLengthRange, isTimeRange, cellOf } from './roster-cell-rules.js';
 import { computeCellStates, RDW_PREFIX, isRdwEncoded, stripRdw, isUnknownEncoded, stripUnknown, collectRosterWrites, reviewOutcome,
-    outcomeHtml, carryReviewAnswers, personSummary, alignmentOf, pressTick, skipRow, skipPerson, answerSwap, pickReading, toggleEntryOpen,
+    outcomeHtml, carryReviewAnswers, personSummary, alignmentOf, pressTick, skipRow, answerSwap, pickReading, toggleEntryOpen,
     pickConflict, unsavedWork, reviewAnswered } from './roster-review-states.js';
 import { reviewRow } from './roster-review-rows.js';
 import { formatDisplay } from './admin-period-dates.js';
@@ -828,7 +828,6 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 sec.classList.toggle('section-skipped', nowSkipped);
                 skipAllBtn.textContent = nowSkipped ? 'Restore' : 'Skip all';
                 skipAllBtn.setAttribute('aria-pressed', String(nowSkipped));
-                skipPerson(cellStates, memberName, nowSkipped);
                 sec.querySelectorAll('.roster-change-row').forEach(/** @param {Element} rowEl */ rowEl => {
                     const rowHtml = /** @type {HTMLElement} */ (rowEl);
                     const key = rowHtml.dataset.key ?? '';

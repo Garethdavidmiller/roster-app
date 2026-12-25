@@ -122,16 +122,7 @@ runs:
           "deploy shipped — this commit did **not** go out.")
         fi
 
-        BODY=$(printf '%s\n' \
-        "$HEADLINE" \
-        "" \
-        "| | |" \
-        "|---|---|" \
-        "| Workflow | \`${WORKFLOW}\` |" \
-        "| Commit | ${COMMIT} |" \
-        "| App version at this commit | ${VERSION} |" \
-        "| Run | ${RUN_URL} |" \
-        "" \
+        REST=$(printf '%s\n' \
         "### Why this needs looking at rather than ignoring" \
         "" \
         "The app is offline-first, so **installed phones keep working from cache** and will show no" \
@@ -153,6 +144,26 @@ runs:
         "   older version live." \
         "3. **If it is a real failure** — fix forward on a branch as usual. Do not weaken the gate." \
         "4. Close this issue once the live version matches." )
+        if [ "$RESULT" = "mirror" ]; then
+          REST=$(printf '%s\n' \
+          "### What to do" \
+          "" \
+          "Staff on the main address have this release: only the old Pages address was left behind, and the next" \
+          "release that passes brings it up to date. To do it now, open the Actions tab and choose **Run workflow** on" \
+          "\`${WORKFLOW}\`, on \`main\`: once that run passes, the mirror follows. Then close this issue.")
+        fi
+
+        BODY=$(printf '%s\n' \
+        "$HEADLINE" \
+        "" \
+        "| | |" \
+        "|---|---|" \
+        "| Workflow | \`${WORKFLOW}\` |" \
+        "| Commit | ${COMMIT} |" \
+        "| App version at this commit | ${VERSION} |" \
+        "| Run | ${RUN_URL} |" \
+        "" \
+        "$REST" )
 
         gh label create "$LABEL" --color B60205 \
           --description "A deploy workflow failed and production may be stale" 2>/dev/null || true

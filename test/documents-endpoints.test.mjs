@@ -993,13 +993,25 @@ describe('a repeated "created" event rings nobody twice', () => {
         test(`${name}: an announcement that failed, or reached nobody, is made again if the event is repeated`, async () => {
             for (const first of [new Error('no signal'), 0]) {
                 const b = build({ seed: { [path]: DOC } });
-                b.fanOuts.push(first);
+                b.fanOuts.push(first, first);
                 await b.eps[name].run(event);
+                assert.equal(b.sends.length, 2, 'tried once more at once: a repeat may have stood aside already');
                 assert.deepEqual(b.store.get(path), DOC, 'the mark was kept for a notice nobody had');
                 await b.eps[name].run(event);
                 await b.eps[name].run(event);
-                assert.equal(b.sends.length, 2, 'once more, and no more');
+                assert.equal(b.sends.length, 3, 'once more, and no more');
             }
+            // Two at once, and the first one's send fails: the second has stood aside, so the first tries again.
+            const both = build({ seed: { [path]: DOC } });
+            both.fanOuts.push(new Error('no signal'));
+            await Promise.all([both.eps[name].run(event), both.eps[name].run(event)]);
+            assert.equal(both.sends.length, 2, 'one failed and one told them');
+            // A delivery that could not claim holds no mark, so it takes nobody else's away.
+            const other = build({ seed: { [path]: { ...DOC, announceClaim: 'theirs' } } });
+            other.failTransaction(Object.assign(new Error('unavailable'), { code: 14 }));
+            other.fanOuts.push(0, 0);
+            await other.eps[name].run(event);
+            assert.equal(other.store.get(path).announceClaim, 'theirs');
         });
     }
 });

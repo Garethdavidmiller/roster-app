@@ -406,7 +406,8 @@ if (a[0] === 'api') {
         test('a release that went out says so, and that only the mirror was left behind', () => {
             const { body, calls } = notice({ RESULT: 'mirror' });
             assert.match(body, /\*\*Firebase Hosting went out, and the Pages mirror did not\.\*\*/);
-            assert.doesNotMatch(body, /did not deploy|did \*\*not\*\* go out/);
+            assert.doesNotMatch(body, /did not deploy|did \*\*not\*\* go out|can stay stale|once the live version matches/, 'the advice for a release that did not');
+            assert.match(body, /only the old Pages address was left behind/);
             assert.match(calls, /^issue create --title ⚠️ The Pages mirror was left behind /m);
         });
 
