@@ -1648,6 +1648,7 @@ describe('leave named only in a comment on a closed slot (AL_WORKBOOK.md §5; ow
     const key = (/** @type {string} */ d, /** @type {string} */ t) => `${grade}|${d}|${normaliseKey(t)}`;
     const said = { [january]: 'B Sample AL', [later]: 'B Sample' };
     const slots = { [key(january, 'B Sample AL')]: 'B. Sample', [key(later, 'B Sample')]: 'B. Sample' };
+    const NEXT = '2027-01-01';   // the sheet runs into the January after its own year
     /** @param {any} file */
     const found = file => file.days.filter((/** @type {any} */ d) => d.foundIn === 'slot-comment').map((/** @type {any} */ d) => [d.name, d.date, d.leaveYear]);
 
@@ -1658,16 +1659,19 @@ describe('leave named only in a comment on a closed slot (AL_WORKBOOK.md §5; ow
             [['slot-comment', key(january, 'B Sample AL'), ['B. Sample']], ['slot-comment', key(later, 'B Sample'), ['B. Sample']]]);
         assert.match(String(questions[0].pattern), /^\d\d:/);
     });
-    test('answered, a January day is the year before’s and any other is this year’s, and the next run asks nothing', async () => {
-        const { file, questions } = build(book(said), { answers: { ...ANSWERS, slots } });
+    test('answered, a day of the sheet’s own January is the year before’s and any other is this year’s, next January’s too; the next run asks nothing', async () => {
+        const all = { ...said, [NEXT]: 'B Sample AL' }, slotsOfAll = { ...slots, [key(NEXT, 'B Sample AL')]: 'B. Sample' };
+        const { file, questions } = build(book(all), { answers: { ...ANSWERS, slots: slotsOfAll } });
         assert.deepEqual(questions, []);
         assert.equal(file.version, 4);
-        assert.deepEqual(found(file), [['B. Sample', january, 2025], ['B. Sample', later, undefined]]);
+        assert.deepEqual(found(file), [['B. Sample', january, 2025], ['B. Sample', later, undefined], ['B. Sample', NEXT, 2026]]);
+        const read = await readLeaveFile(JSON.stringify(await sealLeaveFile(file)));
+        assert.equal(read.ok, true, 'and the card reads it');
         const plain = build(leaveWorkbook()).file.people.find((/** @type {any} */ p) => p.name === 'B. Sample');
         const p = file.people.find((/** @type {any} */ x) => x.name === 'B. Sample');
-        assert.equal(p.corrected.remaining, plain.corrected.remaining - 1, 'one day less: the January one is last year’s');
+        assert.equal(p.corrected.remaining, plain.corrected.remaining - 2, 'two days less: only this January’s is last year’s');
         const { nameMap, rulings } = await carriedFrom(JSON.stringify(await sealLeaveFile(file)));
-        const next = build(book(said), { answers: {}, previousMap: nameMap, previousRulings: rulings });
+        const next = build(book(all), { answers: {}, previousMap: nameMap, previousRulings: rulings });
         assert.deepEqual(next.questions.filter((/** @type {any} */ q) => q.kind === 'slot-comment'), []);
     });
     test('answered as not leave, marked RD or CL, or on their rest day, it is left out — and only the first is recorded', () => {

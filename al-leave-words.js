@@ -139,14 +139,14 @@ export function figuresLine(p) {
 /**
  * Why the sheet's own figure is corrected: days its total misses, a Sunday it counts, and the owner's rulings on the
  * sheet's defects (al-leave-file.js → `rulings`). The figure can rise or fall, so the words assume neither.
- * @param {import('./al-leave-compare.js').PersonComparison} p
+ * @param {import('./al-leave-compare.js').PersonComparison} p @param {number} year the sheet's
  */
-function correctionWords(p) {
+function correctionWords(p, year) {
     const count = (/** @type {(d: any) => boolean} */ f) => p.days.filter(f).length;
     const misspelt = count(d => d.foundIn === 'grid-misspelt');
     const blank = count(d => d.foundIn === 'column-e-uncounted');
     const sundays = count(d => d.kind === 'sunday-counted');
-    const slots = count(d => d.foundIn === 'slot-comment' && !paidByYearBefore({ ...d, leaveYear: d.sheetYear }));
+    const slots = count(d => d.foundIn === 'slot-comment' && !paidByYearBefore(d, year));
     /** @type {string[]} */ const parts = [];
     if (misspelt) parts.push(`its total misses ${misspelt} ${plural(misspelt, 'day', 'days')} under another spelling`);
     if (slots) parts.push(`it doesn’t count ${slots} ${plural(slots, 'day', 'days')} named only in a comment on a closed slot`);
@@ -181,7 +181,7 @@ const lowerFirst = s => s.charAt(0).toLowerCase() + s.slice(1);
 export function personNotes(p, year) {
     /** @type {string[]} */ const out = [];
     const s = p.sheet;
-    if (s && s.corrected !== s.remaining) out.push(correctionWords(p));
+    if (s && s.corrected !== s.remaining) out.push(correctionWords(p, year));
     if (s && p.carried > 0) {
         out.push(`The sheet carries ${s.carriedForward} ${plural(s.carriedForward, 'day', 'days')} forward from ${year - 1}; `
             + `the app takes ${p.carried} January ${plural(p.carried, 'day', 'days')} from ${year - 1}’s allowance instead, `

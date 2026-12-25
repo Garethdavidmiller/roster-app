@@ -155,7 +155,7 @@ import { dirname, resolve, relative, isAbsolute, join, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readXlsx, serialToIso, splitRef, colNumber } from './xlsx-read.mjs';
 import { LEAVE_FILE_FORMAT, LEAVE_FILE_VERSION, validateLeaveFile, sealLeaveFile, readLeaveFile, describeRefusal,
-    isSundayIso, isChristmasIso, isRealIsoDate, paidByYearBefore } from '../al-leave-file.js';
+    isSundayIso, isChristmasIso, isRealIsoDate, paidByYearBefore, leaveYearDue } from '../al-leave-file.js';
 import { leaveRecordability } from '../al-leave-compare.js';
 import { getBaseShift } from '../roster-data.js';
 import { parseISODate } from '../date-format.js';
@@ -1174,8 +1174,7 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
         const used = usedOf.get(answer);
         if (!used && rowsOf.has(answer)) continue;   // their row is still being asked about
         if (!used && !gradeOf.has(answer)) gradeOf.set(answer, s.grade);
-        addDay(answer, { name: answer, date, kind: 'leave', foundIn: 'slot-comment', countedBySheet: false,
-                         ...(date.startsWith(`${year}-01-`) ? { leaveYear: year - 1 } : {}) });
+        addDay(answer, { name: answer, date, kind: 'leave', foundIn: 'slot-comment', countedBySheet: false });
     }
     if (notLeave) notes.push(`${notLeave} ${notLeave === 1 ? 'comment' : 'comments'} on closed slots marked as something other than leave (left out)`);
 
@@ -1197,7 +1196,7 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
         const misspelt = days.filter(d => d.foundIn === 'grid-misspelt').length;
         const blankE = days.filter(d => d.foundIn === 'column-e-uncounted').length;
         const sundays = days.filter(d => d.kind === 'sunday-counted').length;
-        const slots = days.filter(d => d.foundIn === 'slot-comment' && !paidByYearBefore(d)).length;
+        const slots = days.filter(d => d.foundIn === 'slot-comment' && !paidByYearBefore(d, year)).length;
         const grade = used ? used.grade : gradeOf.get(name);
         if (!grade) { ask({ kind: 'unexpected', what: 'a person with neither a row nor a block' }); continue; }
         // The rulings applied to their rows, in one order, and what those on the used row say its Used
@@ -1226,7 +1225,7 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
     }
     const listed = new Set([...people.map(p => p.name), ...notImported.keys()]);
     const days = people.flatMap(p => [...(daysOf.get(p.name)?.values() ?? [])]
-        .map(d => (d.kind === 'leave' && d.date.startsWith(`${year + 1}-`) ? { ...d, leaveYear: year } : d)))
+        .map(d => { const leaveYear = leaveYearDue(d, year); return leaveYear === undefined ? d : { ...d, leaveYear }; }))
         .sort((a, b) => byCodeUnit(a.name, b.name) || byCodeUnit(a.date, b.date));
     /** The leave-file version that first carried each feature (al-leave-file.js reads up to LEAVE_FILE_VERSION). */
     const VERSION_FOR = { rulings: 2, countedTwice: 3, slots: 4 };

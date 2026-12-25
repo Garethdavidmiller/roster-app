@@ -244,12 +244,12 @@ export function londonDayOf(iso) {
 // ── The sums the sheet's own figures must agree with ──
 
 /**
- * Is this a day of the sheet's own January that the YEAR BEFORE pays for? A next-January day's `leaveYear` is the
- * sheet's own year, so only a comment on a closed slot can be one.
- * @param {{ foundIn: string, date: string, leaveYear?: number }} d @returns {boolean}
+ * Is this a day of the sheet's OWN January that the YEAR BEFORE pays for: one named only in a comment on a closed slot?
+ * Asked of the date and the sheet's year, never of `leaveYear`: the sheet runs into next January, whose `leaveYear` is
+ * the sheet's own.
+ * @param {{ foundIn: string, date: string }} d @param {number} year the sheet's @returns {boolean}
  */
-export const paidByYearBefore = d => d.foundIn === 'slot-comment' && d.leaveYear === Number(d.date.slice(0, 4)) - 1
-    && d.date.slice(5, 7) === '01';
+export const paidByYearBefore = (d, year) => d.foundIn === 'slot-comment' && d.date.startsWith(`${year}-01-`);
 
 /** The name map's parts a file may hold: `slots` from version 4.
  *  @param {{ version: number, nameMap?: { slots?: unknown } }} file @returns {string[]} */
@@ -268,13 +268,13 @@ function placeOk(d, version) {
 }
 
 /**
- * The `leaveYear` a day must carry: NEXT January comes out of this year's allowance; a day named only on a closed
- * slot of the sheet's own January, out of the year before's; any other day carries none.
- * @param {LeaveDay} d @param {number} year the sheet's @returns {number|undefined}
+ * The `leaveYear` a day must carry, which Stage 1 writes and `validateLeaveFile` holds it to: NEXT January comes out of
+ * this year's allowance; a day the year before pays for (`paidByYearBefore`), out of that year's; any other carries none.
+ * @param {{ kind: string, foundIn: string, date: string }} d @param {number} year the sheet's @returns {number|undefined}
  */
-function leaveYearDue(d, year) {
+export function leaveYearDue(d, year) {
     if (d.kind === 'leave' && d.date.startsWith(`${year + 1}-`)) return year;
-    return d.foundIn === 'slot-comment' && d.date.startsWith(`${year}-01-`) ? year - 1 : undefined;
+    return paidByYearBefore(d, year) ? year - 1 : undefined;
 }
 
 /** @param {LeavePerson} person @returns {SheetRow|null} the row the person's figures come from */
@@ -295,9 +295,10 @@ export function usedRow(person) {
  * A `slot-comment` day the year before pays for moves nothing here; one of this year's own is leave the total misses.
  * @param {LeavePerson} person
  * @param {LeaveDay[]} days that person's days
+ * @param {number} year the sheet's
  * @returns {string[]}
  */
-export function personSums(person, days) {
+export function personSums(person, days, year) {
     const out = [];
     const rows = Array.isArray(person.sheetRows) ? person.sheetRows : [];
     const row = usedRow(person);
@@ -328,7 +329,7 @@ export function personSums(person, days) {
     const misspelt = count(d => d.foundIn === 'grid-misspelt');
     const blankE = count(d => d.foundIn === 'column-e-uncounted');
     const sundays = count(d => d.kind === 'sunday-counted');
-    const slots = count(d => d.foundIn === 'slot-comment' && !paidByYearBefore(d));
+    const slots = count(d => d.foundIn === 'slot-comment' && !paidByYearBefore(d, year));
     const because = [misspelt && 'grid-misspelt', slots && 'slot-comment', blankE && 'column-e-blank', sundays && 'sunday-counted',
         typedOver && 'used-typed', doubles && 'double-slot', twice && 'column-e-twice'].filter(Boolean).sort();
     const c = person.corrected;
@@ -522,7 +523,7 @@ export function validateLeaveFile(file) {
         if ((p.rulings ?? []).some(r => r.kind === 'double-slot' && !grid.has(r.date))) bad(`people:${p.name}`);
     }
     // The file must agree with the sheet's own printed figures.
-    for (const p of people.values()) for (const sum of personSums(p, daysOf(p.name))) refuse({ code: `sum-${sum}`, name: p.name });
+    for (const p of people.values()) for (const sum of personSums(p, daysOf(p.name), file.year)) refuse({ code: `sum-${sum}`, name: p.name });
 
     refuseListedTwice(file, new Set(people.keys()), refuse);
     return finish();
