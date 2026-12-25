@@ -890,14 +890,15 @@ self.addEventListener("fetch", event => {
                 credentials: event.request.credentials,
                 mode:        event.request.mode === 'navigate' ? 'same-origin' : event.request.mode,
             })).catch(() => null);
-            // ctSafe: never cache a proxy interstitial under a JS/CSS path.
-            if (net && net.status === 200 && ctSafe(relPath, net)) {
-                cache.put(event.request, net.clone())
+            // A GOOD answer is a 2xx of the right type. Anything else — a 4xx/5xx (a transient 502 mid-deploy), or a
+            // proxy's or Wi-Fi sign-in page under a 200 — is neither kept nor served: the browser would refuse it as
+            // this file and stick the splash, so the NEWEST older copy answers instead.
+            const good = net && net.ok && ctSafe(relPath, net) ? net : null;
+            if (good && good.status === 200) {
+                cache.put(event.request, good.clone())
                     .catch(err => console.warn(`[SW ${APP_VERSION}] cache.put failed (quota?):`, err));
             }
-            // Prefer a GOOD (2xx) network response; on a 4xx/5xx (a transient 502 mid-deploy) fall back to the NEWEST
-            // older cached copy: a bad response to a <script type=module> would stick the splash.
-            return (net && net.ok ? net : null) || (await matchNewestManagedCache(event.request)) || Response.error();
+            return good || (await matchNewestManagedCache(event.request)) || Response.error();
         })().catch(() => matchNewestManagedCache(event.request)
             .then(r => r || fetch(event.request).catch(() => Response.error()))));
         // A rejected respondWith for a <script type=module> breaks the module graph and sticks the splash, so broken
