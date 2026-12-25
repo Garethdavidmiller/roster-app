@@ -1114,7 +1114,7 @@ roster-app/
     ├── jsconfig.json ← the Functions' strict type-check
     ├── doc-url-core.js ← who may be handed a document URL. It MIRRORS firestore.rules and takes a KIND, never a path
     ├── doc-link-rotation.js ← new keys for every stored document's link (EXC-007)
-    ├── london-clock.js ← an ISO date's instant in London. **Requires nothing**
+    ├── london-clock.js ← the London day of an instant, and whole-day sums on ISO dates. **Requires nothing**
     ├── roster-members.json ← GENERATED server-owned names and roles: `npm run generate:copies`
     └── package.json
 ```

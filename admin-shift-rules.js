@@ -11,7 +11,7 @@
  * ── WHAT THE MASTER ADMIN MAY OVERRIDE ──
  * Too little rest, too many days in a row, and a night of 12 hours by the clock that lasts 13 as the clocks go BACK
  * (`clocks`), may be saved by the master admin (`CONFIG.MASTER_ADMIN`) after reading the warning; everybody else is
- * refused, other admins included (owner decisions). A shift over 12 hours BY THE CLOCK is refused to everybody. Who is
+ * refused, other admins included (owner decisions). Any other shift over 12 hours is refused to everybody. Who is
  * asking is admin-week-save-flow.js's; `canOverride` here says only which rules allow it.
  *
  * ── DAYS IN A ROW (`checkDaysInARow`) ──

@@ -629,7 +629,7 @@ export function outcomeHtml(o) {
         ? `<p class="ro-hint">Ticked rows will save — select a ✓ to skip that row.${
             o.anySuspect ? ' Rows flagged as possibly a day out start unticked; tick only what you have checked against the PDF.' : ''}</p>`
         : '';
-    // An h3: it sits straight under the card's h2 (axe heading-order).
+    // One rank under the card's own heading, which is level 3 (axe heading-order).
     return `<h4 class="ro-h">When you save</h4>${lines.join('')}${hint}`;
 }
 
