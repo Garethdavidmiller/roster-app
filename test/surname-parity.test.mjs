@@ -3,7 +3,7 @@
  * Parity tests for the surname-derivation rule that is DELIBERATELY duplicated
  * across the ESM/CommonJS boundary:
  *   - browser:  normaliseSurname()  in auth-identity.js  (re-exported by firebase-client.js; behind every account email and surname default)
- *   - functions: surnameCore()      in functions/roster-parse-helpers.js (behind nameToEmail AND nameToPassword)
+ *   - functions: surnameCore()      in functions/auth-identity.js (behind nameToEmail AND nameToPassword)
  *
  * Cloud Functions are CommonJS and cannot import the browser ES module, so the
  * logic is copied. CLAUDE.md warns "If the rule ever changes, update both
@@ -27,7 +27,7 @@ import { createRequire } from 'module';
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const require = createRequire(REPO_ROOT_URL);
-const { nameToPassword } = require('./functions/roster-parse-helpers.js');
+const { nameToPassword } = require('./functions/auth-identity.js');
 // The browser-side PADDED password builder (auth-identity.js is pure ESM — importable here, unlike
 // firebase-client.js which pulls the Firebase CDN). This is the value ensureFirebaseSession actually
 // signs in with, so it must equal the functions-side nameToPassword byte-for-byte or a short-surname
@@ -98,7 +98,7 @@ describe('surname derivation — browser ↔ functions parity', () => {
         // The cores themselves, not only what is built from them: the functions core feeds both the
         // address and the password, so a drift here moves the account AND its default at once.
         const { normaliseSurname } = await import('../auth-identity.js');
-        const { surnameCore } = require('./functions/roster-parse-helpers.js');
+        const { surnameCore } = require('./functions/auth-identity.js');
         const { teamMembers } = await import('../roster-data.js');
         const names = [...teamMembers.map((/** @type {any} */ m) => m.name), ...NAMES,
             'X. Ünal', 'A. İnce', 'Z. Åberg', 'B. de la Cruz', '  L.  Spaced  Out  ', 'Madonna', ''];
@@ -112,7 +112,7 @@ describe('surname derivation — browser ↔ functions parity', () => {
     test('ONE copy per side, by source — every other use goes through it', () => {
         // The browser copy moved to auth-identity.js (v16.50); firebase-client.js re-exports it.
         const browserSrc   = readFileSync(new URL('./auth-identity.js', REPO_ROOT_URL), 'utf8');
-        const functionsSrc = readFileSync(new URL('./functions/roster-parse-helpers.js', REPO_ROOT_URL), 'utf8');
+        const functionsSrc = readFileSync(new URL('./functions/auth-identity.js', REPO_ROOT_URL), 'utf8');
         const count = (/** @type {string} */ src, /** @type {string} */ s) => src.split(s).length - 1;
         /** The body of a top-level function, from its declaration to the next top-level closing brace. */
         const body = (/** @type {string} */ src, /** @type {string} */ name) => {
@@ -130,7 +130,7 @@ describe('surname derivation — browser ↔ functions parity', () => {
         const localOf = (/** @type {string} */ name) => new RegExp(`\\b${name}: ([\\w$]+)`).exec(functionsSrc)?.[1] ?? name;
         // The functions side: the whole canonical expression exactly once, in the exported surname core, and both
         // builders reach it through that rather than a copy of their own.
-        assert.equal(count(functionsSrc, CANON), 1, 'functions/roster-parse-helpers.js must spell the surname rule exactly once');
+        assert.equal(count(functionsSrc, CANON), 1, 'functions/auth-identity.js must spell the surname rule exactly once');
         assert.equal(count(functionsSrc, "replace(/[^a-z]/g, '')"), 1, 'a second letters-only copy crept into the functions side');
         const surnameCore = holderOf(functionsSrc, CANON);
         assert.equal(surnameCore, localOf('surnameCore'), 'the one functions copy is surnameCore');
@@ -172,7 +172,7 @@ describe('surname derivation — browser ↔ functions parity', () => {
 // half, duplicated across the same ESM/CommonJS boundary for the same reason, and nothing checked it:
 //
 //   browser:   nameToEmail()  in auth-identity.js   — what the client SIGNS IN as
-//   functions: nameToEmail()  in functions/roster-parse-helpers.js — what setupRosterAuth PROVISIONS
+//   functions: nameToEmail()  in functions/auth-identity.js — what setupRosterAuth PROVISIONS
 //
 // It is the more consequential of the two. A drifted password is a failed sign-in with an error the
 // member can report; a drifted email means the server creates `x@myb-roster.local` while the client
@@ -184,7 +184,7 @@ describe('surname derivation — browser ↔ functions parity', () => {
 // functions' `surnameCore`). They agree today on every real name and on accents, apostrophes, hyphens,
 // particles and doubled spaces — so this is a drift guard, not a bug report.
 describe('nameToEmail parity across the browser / functions boundary', () => {
-    const { nameToEmail: fnEmail } = require('./functions/roster-parse-helpers.js');
+    const { nameToEmail: fnEmail } = require('./functions/auth-identity.js');
 
     test('both sides derive the same account email, on every real name and the awkward ones', async () => {
         const { nameToEmail: browserEmail } = await import('../auth-identity.js');

@@ -18,7 +18,7 @@
  * It returns the NAME, not a boolean, so a caller cannot check the binding and then read the unchecked field anyway.
  */
 
-const { nameToEmail } = require('./roster-parse-helpers');
+const { nameToEmail } = require('./auth-identity');
 
 /**
  * The member a decoded ID token genuinely belongs to, or `null`.

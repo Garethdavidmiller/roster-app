@@ -152,7 +152,7 @@ export function shiftValueToOverrideType(value, date = null) {
  * @returns {boolean}
  */
 export function isZeroLengthRange(value) {
-    const range = stripRdw(String(value));
+    /** @type {string} */ const range = stripRdw(String(value));
     if (!isTimeRange(range)) return false;
     // As minutes, so a one-digit hour on one side ("6:00-06:00") is the same clock time.
     const [from, to] = range.split('-').map(t => { const [h, m] = t.split(':'); return Number(h) * 60 + Number(m); });

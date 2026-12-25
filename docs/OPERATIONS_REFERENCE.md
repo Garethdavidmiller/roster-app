@@ -134,7 +134,7 @@ one").
 The `@myb-roster.local` domain is synthetic: nothing receives mail there.
 
 **Three copies of the email rule, kept equal:** `nameToEmail` / `normaliseSurname` in `auth-identity.js`, the CommonJS
-twin in `functions/roster-parse-helpers.js`, and `memberEmailFor` in `firestore.rules` (`storage.rules` repeats it,
+twin in `functions/auth-identity.js`, and `memberEmailFor` in `firestore.rules` (`storage.rules` repeats it,
 held equal by `rules-claim-gate.test.mjs`) — a mismatch with the rules copy locks that member out. `surname-parity.test.mjs` pins the first two, the whole-roster test in
 `firestore.rules.test.mjs` the third. The rules engine's `lower()` lowers A–Z only, so `memberEmailFor` maps İ
 (U+0130) and the Kelvin sign (U+212A) by hand.

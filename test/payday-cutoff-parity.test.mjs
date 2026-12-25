@@ -3,7 +3,7 @@
  * The pay-cutoff cycle, answered on both sides of the ESM/CommonJS boundary:
  *   - browser:   getPaydaysAndCutoffs() / isCutoffDate() in roster-data.js, from CONFIG.FIRST_PAYDAY and
  *                CONFIG.PAYDAY_INTERVAL_DAYS
- *   - functions: isPayCutoffDay() in functions/roster-parse-helpers.js, for the scheduled pay-reminder push.
+ *   - functions: isPayCutoffDay() in functions/pay-cycle.js, for the scheduled pay-reminder push.
  * If the two drift, the reminder goes out on the WRONG Saturday and nothing else says so:
  *   1. The anchor is GENERATED, not copied (25 Nov 2026) — `npm run generate:roster-members` writes
  *      CONFIG's anchor and interval into functions/roster-members.json (`payCycle`), and the function
@@ -23,7 +23,7 @@ import { createRequire } from 'module';
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const require = createRequire(REPO_ROOT_URL);
-const { isPayCutoffDay } = require('./functions/roster-parse-helpers.js');
+const { isPayCutoffDay } = require('./functions/pay-cycle.js');
 const { CONFIG, getPaydaysAndCutoffs } = await import('../roster-data.js');
 
 const DAY = 86_400_000;
@@ -33,7 +33,7 @@ describe('pay-cutoff cycle — browser ↔ functions parity', () => {
     test('the server takes its cycle from the generated roster-members.json, never a literal of its own', () => {
         // The anchor and interval are GENERATED into functions/roster-members.json (`payCycle`). An anchor written back into
         // the source is a hand-kept copy again, so the real module is loaded on ANOTHER cycle and must follow it.
-        const helpers = require.resolve('./functions/roster-parse-helpers.js'), members = require.resolve('./functions/roster-members.json');
+        const helpers = require.resolve('./functions/pay-cycle.js'), members = require.resolve('./functions/roster-members.json');
         const real = require(members);
         const onCycle = (/** @type {{ firstPayday: string, intervalDays: number }} */ payCycle) => {
             const [cachedHelpers, cachedMembers] = [require.cache[helpers], require.cache[members]];

@@ -37,11 +37,11 @@ const {
     applyColumnScanCrossCheck,
     normaliseScanValue,
     parseStrictIsoDate,
-    isPayCutoffDay,
-    nameToEmail,
-    nameToPassword,
-    fileSignatureMatches,
 } = require('./functions/roster-parse-helpers.js');
+// A name's account, the pay cycle and an upload's signature left for homes of their own (25 Dec 2026).
+const { nameToEmail, nameToPassword } = require('./functions/auth-identity.js');
+const { isPayCutoffDay } = require('./functions/pay-cycle.js');
+const { fileSignatureMatches } = require('./functions/request-helpers.js');
 // A blank cell's own rules have one home (nothing re-exports them).
 const { isPhysicallyBlank } = require('./functions/cell-day-rules.js');
 // The account rules and the reset-request queue's rules left roster-parse-helpers.js for modules of their own

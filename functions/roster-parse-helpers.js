@@ -1,8 +1,7 @@
 'use strict';
 
 /**
- * functions/roster-parse-helpers.js — pure parse and name-derivation helpers for functions/ (no Firebase, secrets or
- * HTTP).
+ * functions/roster-parse-helpers.js — pure parse helpers for functions/ (no Firebase, secrets or HTTP).
  *
  * **`.claude/rules/roster-import.md` IS THE CONTRACT FOR THIS PIPELINE — read it before changing anything here.** Every
  * rule in it is there because a week was written onto the wrong days, or nearly was.
@@ -609,90 +608,12 @@ function parseStrictIsoDate(str) {
     return isValidIsoDate(str) ? new Date(str + 'T12:00:00Z') : null;
 }
 
-// ── Pay cutoff detection ──
-
-/**
- * The pay cycle's anchor payday and length — GENERATED into roster-members.json from CONFIG.FIRST_PAYDAY and
- * CONFIG.PAYDAY_INTERVAL_DAYS (roster-data.js). Never write them here: change CONFIG and run `npm run
- * generate:roster-members`.
- */
-const PAY_CYCLE = require('./roster-members.json').payCycle;
-
-/**
- * True on a pay cutoff day (the Saturday before payday). Mirrors isCutoffDate() in roster-data.js.
- * @param {Date} date - midnight local date to check
- * @returns {boolean}
- */
-function isPayCutoffDay(date) {
-    // Anchored in UTC, so the arithmetic is correct on any server timezone.
-    const [anchorY, anchorM, anchorD] = String(PAY_CYCLE.firstPayday).split('-').map(Number);
-    const FIRST_PAYDAY_MS = Date.UTC(anchorY, anchorM - 1, anchorD, 12, 0, 0); // the anchor payday, noon UTC
-    const INTERVAL_DAYS   = PAY_CYCLE.intervalDays;
-    const MS_PER_DAY      = 86_400_000;
-    // The CALENDAR day at noon UTC, from the input's local parts (the caller builds `date` locally).
-    const dayNoonUtc = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0);
-    // The Saturday before a Friday payday.
-    const candidate = dayNoonUtc + 6 * MS_PER_DAY;
-    const diff = candidate - FIRST_PAYDAY_MS;
-    // abs, so the cycle is found before the anchor too.
-    return Math.round(Math.abs(diff) / MS_PER_DAY) % INTERVAL_DAYS === 0;
-}
-
-// ── Firebase Auth name helpers ──
-
-/** The SURNAME half of an account identity — every word after the first, lower-cased, letters a–z only. The server's
- * ONE copy; the browser's is `normaliseSurname` (auth-identity.js), held equal by surname-parity.test.mjs.
- *  @param {string} fullName @returns {string} */
-function surnameCore(fullName) { return fullName.split(' ').slice(1).join('').toLowerCase().replace(/[^a-z]/g, ''); }
-
-/**
- * The Firebase Auth email for a teamMembers name. Must stay in sync with nameToEmail() in auth-identity.js AND
- * `memberEmailFor` in firestore.rules — a mismatch with the rules copy locks that member out.
- * @param {string} fullName - e.g. "G. Miller" → "g.miller@myb-roster.local"
- */
-function nameToEmail(fullName) {
-    const initial = fullName.split(' ')[0].replace(/[^a-zA-Z]/g, '').toLowerCase();
-    return `${initial}.${surnameCore(fullName)}@myb-roster.local`;
-}
-
-/**
- * The default Firebase Auth password for a teamMembers name. Firebase requires 6 characters, so a short surname is
- * padded by repeating itself.
- * @param {string} fullName - e.g. "G. Miller" → "miller", "N. Tuck" → "tucktu"
- */
-function nameToPassword(fullName) {
-    const surname = surnameCore(fullName);
-    // An empty surname cannot be padded: a clear error rather than '' sent to Firebase.
-    if (!surname) throw new Error(`no usable surname in "${fullName}"`);
-    return surname.length >= 6 ? surname : surname.padEnd(6, surname);
-}
-
-/**
- * Do an upload's leading bytes match the type its filename claims? Keeps a mislabelled or spoofed file from reaching
- * Storage or the AI parser. PDF starts "%PDF-"; DOCX is a ZIP, "PK\x03\x04".
- * @param {Buffer} buf - decoded file bytes
- * @param {'pdf'|'docx'} fileType - the type claimed by the extension
- * @returns {boolean} true when the signature matches the claimed type
- */
-function fileSignatureMatches(buf, fileType) {
-    if (!buf || buf.length < 4) return false;
-    if (fileType === 'pdf') {
-        return buf.length >= 5 &&
-            buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44 && buf[3] === 0x46 && buf[4] === 0x2D;
-    }
-    if (fileType === 'docx') {
-        return buf[0] === 0x50 && buf[1] === 0x4B && buf[2] === 0x03 && buf[3] === 0x04;
-    }
-    return false;
-}
-
 // Nothing is re-exported from another module, so no name has two homes.
 
 module.exports = {
     normaliseShift,
     readPrintedCell,
     ACROSS_DAYS,
-    fileSignatureMatches,
     buildWeekDates,
     extractAIJson,
     HEADER_TO_INDEX,
@@ -704,8 +625,4 @@ module.exports = {
     normaliseScanValue,
     reviewLabel,
     parseStrictIsoDate,
-    isPayCutoffDay,
-    nameToEmail,
-    nameToPassword,
-    surnameCore,
 };

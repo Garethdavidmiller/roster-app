@@ -147,6 +147,25 @@ async function readRawBody(req, res, logTag, maxBytes) {
 }
 
 /**
+ * Do an upload's leading bytes match the type its filename claims? Keeps a mislabelled or spoofed file from reaching
+ * Storage or the AI parser. PDF starts "%PDF-"; DOCX is a ZIP, "PK\x03\x04".
+ * @param {Buffer} buf - decoded file bytes
+ * @param {'pdf'|'docx'} fileType - the type claimed by the extension
+ * @returns {boolean} true when the signature matches the claimed type
+ */
+function fileSignatureMatches(buf, fileType) {
+    if (!buf || buf.length < 4) return false;
+    if (fileType === 'pdf') {
+        return buf.length >= 5 &&
+            buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44 && buf[3] === 0x46 && buf[4] === 0x2D;
+    }
+    if (fileType === 'docx') {
+        return buf[0] === 0x50 && buf[1] === 0x4B && buf[2] === 0x03 && buf[3] === 0x04;
+    }
+    return false;
+}
+
+/**
  * Refuse where the staff list this server was released with cannot be used (`resolveRosterAuthConfig`): the admin is told
  * in words, because one covering for the owner can do nothing with a command, and the log says what puts it right.
  * @param {import('express').Response} res @param {string} why its `error`
@@ -156,4 +175,4 @@ function refuseBrokenRoster(res, why) {
     res.status(500).json({ error: `The server’s staff list names ${why === 'empty-admin' ? 'no admin' : 'nobody'}, so nothing was done. Tell whoever looks after the app’s code.` });
 }
 
-module.exports = { jsonBodyOf, readJsonBody, headerText, bearerToken, requireAdmin, readRawBody, refuseBrokenRoster };
+module.exports = { jsonBodyOf, readJsonBody, headerText, bearerToken, requireAdmin, readRawBody, fileSignatureMatches, refuseBrokenRoster };

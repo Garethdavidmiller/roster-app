@@ -11,9 +11,9 @@ const { onRequest } = require('firebase-functions/v2/https');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getStorage } = require('firebase-admin/storage');
 const crypto = require('crypto');
-const { parseStrictIsoDate, fileSignatureMatches } = require('./roster-parse-helpers');
+const { parseStrictIsoDate } = require('./roster-parse-helpers');
 const { pruneOldHuddles } = require('./huddle-retention');
-const { headerText } = require('./request-helpers');
+const { headerText, fileSignatureMatches } = require('./request-helpers');
 const { fieldsOf } = require('./caught');
 const { REGION } = require('./region');
 

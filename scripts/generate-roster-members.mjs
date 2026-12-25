@@ -47,7 +47,7 @@ export function buildRosterMembers() {
             manager:  CONFIG.MANAGER_NAMES,
         },
         // The pay cut-off cycle's anchor and length, for the scheduled pay reminder
-        // (`isPayCutoffDay`, functions/roster-parse-helpers.js). It was a pair of hand-kept literals
+        // (`isPayCutoffDay`, functions/pay-cycle.js). It was a pair of hand-kept literals
         // there, held to CONFIG by payday-cutoff-parity.test.mjs — so a new tax year's anchor, moved
         // in CONFIG alone, fired the reminder on the wrong Saturday until somebody copied it across.
         // The date is the anchor PAYDAY's calendar day, local to CONFIG.FIRST_PAYDAY; the server

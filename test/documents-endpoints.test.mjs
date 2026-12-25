@@ -52,7 +52,7 @@ const webpushPath = require.resolve('web-push', { paths: [fnDir] });
 
 /** The REAL server-owned roster — the pay reminder's audience is read from it. */
 const ROSTER = require('./functions/roster-members.json');
-const { nameToEmail } = require('./functions/roster-parse-helpers.js');
+const { nameToEmail } = require('./functions/auth-identity.js');
 
 const SERVER_TS = { __serverTimestamp: true };
 

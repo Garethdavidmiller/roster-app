@@ -19,7 +19,7 @@ const { getFirestore } = require('firebase-admin/firestore');
 const { getStorage } = require('firebase-admin/storage');
 const crypto = require('crypto');
 const { getAuth } = require('firebase-admin/auth');
-const { isPayCutoffDay } = require('./roster-parse-helpers');
+const { isPayCutoffDay } = require('./pay-cycle');
 const { buildPushPayload } = require('./push-notices');
 const { mayReceiveDocumentUrl, resolveKind, kindFromBody, signedUrlExpiry, SIGNED_URL_TTL_MS,
     isSignablePathForKind } = require('./doc-url-core');

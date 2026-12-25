@@ -116,9 +116,8 @@ const CAPS = {
     'calendar-access.js':      450,
     'paycalc-backpay.js':      850,
 
-    'functions/roster-parse-helpers.js':  750,   // ← 1,351 when capped (1,312 in Nov 2026), named "helpers", and the
-                                                 //   day-drift defence is among them. The clearest
-                                                 //   candidate in this block for a rule to leave.
+    'functions/roster-parse-helpers.js':  700,   // ← 1,351 when capped; the last rules that were not the parser's (a name's
+                                                 //   account, the pay cycle) left it on 25 Dec 2026
     'functions/index.js':                 550,   // the composition root; its exports ARE the deploy surface
     'functions/auth-endpoints.js':        650,
     'functions/documents.js':             500,

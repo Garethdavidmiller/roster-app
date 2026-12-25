@@ -353,7 +353,7 @@ has no field for a custom claim; only the Admin SDK can set one.
    Admin (or Owner) on `myb-roster`, and `functions/node_modules` installed (`cd functions && npm ci`):
    ```
    gcloud auth application-default login
-   node -e "console.log(require('./functions/roster-parse-helpers').nameToEmail('X. Surname'))"
+   node -e "console.log(require('./functions/auth-identity').nameToEmail('X. Surname'))"
    ```
    The second line prints the account address the app derives from the name, exactly as
    `nameToEmail` does. Save this **outside the repository** — it must never be committed — with your

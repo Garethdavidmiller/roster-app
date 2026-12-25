@@ -30,7 +30,7 @@ paths:
   - "functions/reset-request*.js"
   - "storage.rules"
   - "functions/member-identity.js"
-  - "functions/roster-parse-helpers.js"
+  - "functions/auth-identity.js"
 ---
 
 # Sign-in and sessions — area decisions
@@ -82,7 +82,7 @@ the Firebase *password* is applied separately by the password builders, `surname
 signed-in account is the page member's own (`myb/account-mismatch`; another tab can change it). The letters-only rule is spelled ONCE on each side:
 `lettersOnly` in `auth-identity.js`, which `normaliseSurname`,
 `credentialCandidatesFor` and `validateNewPassword` all go through, and `surnameCore` in
-`functions/roster-parse-helpers.js`, which `nameToEmail` and `nameToPassword()` share — Cloud
+`functions/auth-identity.js`, which `nameToEmail` and `nameToPassword()` share — Cloud
 Functions are CommonJS and cannot import browser ES modules, so unification requires a build step.
 If the rule ever changes, update both cores (`surname-parity.test.mjs` compares them across the whole
 roster and checks each side spells the rule once), and read AUTH_AND_SESSIONS.md 12 first:
