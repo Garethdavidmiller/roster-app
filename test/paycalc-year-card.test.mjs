@@ -190,6 +190,9 @@ beforeEach(() => {
 // A. THE CONTROL THAT FIXES THE EMPTINESS DISAPPEARS
 // ════════════════════════════════════════════════════════════════════════════════════════════════
 
+/** A ⚠️ a screen reader would read out: the words beside it say it already, as every other card's do. */
+const SPOKEN_GLYPH = /(?<!aria-hidden="true">)⚠️/;
+
 describe('the control that fixes the emptiness', () => {
     test('a member with NOTHING entered still gets the block, the count and the button', () => {
         // The v22.06 defect, and the reason this module exists. Before it, `!y.entered` returned
@@ -254,6 +257,7 @@ describe('the control that fixes the emptiness', () => {
         assert.doesNotMatch(_block.innerHTML, /yearso-row/);
         assert.doesNotMatch(_block.innerHTML, /If the rest of/);
         assert.match(_block.innerHTML, /Couldn’t read 1 saved payslip, so there is nothing to total yet/);
+        assert.doesNotMatch(_block.innerHTML, SPOKEN_GLYPH, 'the ⚠️ is drawn, never read out');
         // …and with EVERY payslip unreadable, nothing is missing — the block must still say so.
         for (const p of TY_PERIODS) localStorage.setItem(periodKey(p.num), '{corrupt');
         render();
@@ -269,6 +273,7 @@ describe('the control that fixes the emptiness', () => {
         render();
         assert.match(_block.innerHTML, /yearso-row/, 'premise: there are totals');
         assert.match(_block.innerHTML, /Couldn’t read 1 saved payslip, so these totals may be too low\./);
+        assert.doesNotMatch(_block.innerHTML, SPOKEN_GLYPH);
     });
 
     test('every paid payslip is NAMED, not just counted', () => {
@@ -718,6 +723,7 @@ describe('the premium paid in January 2027 is the 2025/26 one', () => {
         try {
             const refused = blockWith({ prior: true });
             assert.match(refused, /Couldn’t read your January payslip’s Holiday Pay Premium, so these figures may leave it out\./);
+            assert.doesNotMatch(refused, SPOKEN_GLYPH);
             // Not "different from the ticked block", which the warning alone makes true: the totals are exactly
             // the ones without the premium, as the warning says.
             assert.deepEqual(rowsOf(refused), WITHOUT, 'the premium is not in totals the card could not read');

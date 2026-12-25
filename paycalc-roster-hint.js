@@ -84,32 +84,34 @@ function renderRosterDayList(days) {
   }).join('');
 }
 
+/** Put a calendar figure in a pair of boxes, gold: the ONE place a figure becomes the calendar's.
+ *  @param {HTMLInputElement} elH @param {HTMLInputElement} elM @param {number} hVal @param {number} mVal */
+function _writePair(elH, elM, hVal, mVal) {
+  elH.value = String(hVal ?? '');
+  elM.value = minutesFieldText(mVal);   // "00", not "0" — display only
+  for (const el of [elH, elM]) el.classList.add('roster-suggested');
+}
+
+/** Empty a pair, and take its gold off. @param {HTMLInputElement} elH @param {HTMLInputElement} elM */
+function _clearPair(elH, elM) {
+  for (const el of [elH, elM]) { el.value = ''; el.classList.remove('roster-suggested'); }
+}
+
 /**
  * Fill one H/M pair if the member typed NEITHER box.
- * @param {string} hId
- * @param {string} mId
+ * @param {HTMLInputElement} elH
+ * @param {HTMLInputElement} elM
  * @param {any} hVal
  * @param {any} mVal
  */
-function _suggestIfBlank(hId, mId, hVal, mVal) {
-  const elH = /** @type {HTMLInputElement} */ (document.getElementById(hId));
-  const elM = /** @type {HTMLInputElement} */ (document.getElementById(mId));
-  if (!elH || !elM) return;
+function _suggestIfBlank(elH, elM, hVal, mVal) {
   // Zero for BOTH is no information, and a gold "0" would look like a confirmed "none". A 0 in one box (5h 0m) is real.
-  if ((hVal == null || hVal === 0) && (mVal == null || mVal === 0)) return;
+  if (!_hasFigure(hVal, mVal)) return;
   // ONE PAIR, ONE AUTHOR: filled independently, a typed 8h beside a blank minutes box takes the calendar's 30 and
   // prices 8h 30m, a figure nobody gave.
   const hEdited = elH.value !== '' && !elH.classList.contains('roster-suggested');
   const mEdited = elM.value !== '' && !elM.classList.contains('roster-suggested');
-  if (hEdited || mEdited) return;
-  if (hVal != null) {
-    elH.value = hVal ?? '';
-    elH.classList.add('roster-suggested');
-  }
-  if (mVal != null) {
-    elM.value = minutesFieldText(mVal);   // "00", not "0" — display only
-    elM.classList.add('roster-suggested');
-  }
+  if (!hEdited && !mEdited) _writePair(elH, elM, hVal, mVal);
 }
 
 // ── SNAP PERSISTENCE ──
@@ -126,13 +128,9 @@ export const snapKey = pNum => `${pcPrefix()}snap_${pNum}`;
  * @param {any} s
  */
 function _saveRosterSnap(pNum, s) {
+  const ids = HM_PAIRS.flatMap(({ hId, mId }) => [hId, mId]);
   try {
-    paySet(snapKey(pNum), JSON.stringify({
-      satH: s.satH, satM: s.satM, sunH: s.sunH, sunM: s.sunM,
-      bhH: s.bhH, bhM: s.bhM, bhOtH: s.bhOtH, bhOtM: s.bhOtM,
-      otH: s.otH, otM: s.otM, rdwH: s.rdwH, rdwM: s.rdwM,
-      boxH: s.boxH, boxM: s.boxM,
-    }));
+    paySet(snapKey(pNum), JSON.stringify(Object.fromEntries(ids.map(id => [id, s[id]]))));
   } catch { /* storage refused: the hours are saved apart; only their calendar mark is lost */ }
 }
 
@@ -422,48 +420,31 @@ export function _applyRosterSuggestion(s, force = false, { clearZeros = false, k
   // Count what was actually WRITTEN: "✓ Filled" after a tap that wrote nothing reads as a broken button.
   const written = [], cleared = [], kept = [];
   for (const { hId, mId, cat } of HM_PAIRS) {
-    const hVal = s[hId], mVal = s[mId];
+    const hVal = s[hId], mVal = s[mId], figure = _hasFigure(hVal, mVal);
     // `kept` names the rows it had a figure for, for the receipt.
-    if (keep?.has(cat)) { if (_hasFigure(hVal, mVal)) kept.push(cat); continue; }
+    if (keep?.has(cat)) { if (figure) kept.push(cat); continue; }
+    const elH = /** @type {HTMLInputElement} */ (document.getElementById(hId));
+    const elM = /** @type {HTMLInputElement} */ (document.getElementById(mId));
+    if (!elH || !elM) continue;
     // A CALENDAR FIGURE THE CALENDAR NO LONGER GIVES. When a record moves CATEGORY, a payslip filled before keeps its
     // old figure, still gold, while the new box fills: the same hours twice. So on COMPLETE data a still-gold box is
     // cleared when the calendar's answer for it is now nothing, in ANY category and on the background refresh too. A
     // hand-typed figure is never gold, so CLEARABLE_CATS below still protects it.
-    if (clearZeros && (hVal == null || hVal === 0) && (mVal == null || mVal === 0)) {
-      const elH = /** @type {HTMLInputElement} */ (document.getElementById(hId));
-      const elM = /** @type {HTMLInputElement} */ (document.getElementById(mId));
-      if (elH && elM && _calendarOwns(elH, elM)) {
-        elH.value = ''; elM.value = '';
-        elH.classList.remove('roster-suggested');
-        elM.classList.remove('roster-suggested');
-        cleared.push(cat);
-        continue;
-      }
-    }
-    if (force) {
-      const elH = /** @type {HTMLInputElement} */ (document.getElementById(hId));
-      const elM = /** @type {HTMLInputElement} */ (document.getElementById(mId));
-      if (!elH || !elM) continue;
+    if (clearZeros && !figure && _calendarOwns(elH, elM)) {
+      _clearPair(elH, elM);
+      cleared.push(cat);
+    } else if (!force) {
+      _suggestIfBlank(elH, elM, hVal, mVal);
+    } else if (figure) {
+      _writePair(elH, elM, hVal, mVal);
+      written.push(cat);
+    } else if (clearZeros && CLEARABLE_CATS.has(cat) && _hasEntry(cat)) {
       // Zero is TWO different answers: "the engine knows nothing" (never write: a gold 0 would look like a confirmed
       // none) and "the calendar says NONE" (a shift removed in Admin, whose stale 7h a Replace must take down). Only
       // `clearZeros` says which; it is never set in the base-only state, where the missing record might be exactly
       // the hours on screen.
-      if ((hVal == null || hVal === 0) && (mVal == null || mVal === 0)) {
-        if (clearZeros && CLEARABLE_CATS.has(cat) && (elH.value.trim() !== '' || elM.value.trim() !== '')) {
-          elH.value = ''; elM.value = '';
-          elH.classList.remove('roster-suggested');
-          elM.classList.remove('roster-suggested');
-          cleared.push(cat);
-        }
-        continue;
-      }
-      elH.value = hVal ?? '';
-      elM.value = minutesFieldText(mVal);
-      elH.classList.add('roster-suggested');
-      elM.classList.add('roster-suggested');
-      written.push(cat);
-    } else {
-      _suggestIfBlank(hId, mId, hVal, mVal);
+      _clearPair(elH, elM);
+      cleared.push(cat);
     }
   }
   // THE SNAPSHOT DESCRIBES WHAT IS SAVED: it tells a reload which saved figures came from the calendar. An explicit
@@ -579,10 +560,7 @@ export function fillCategoryFromRoster(cat, autosave) {
   const elH = /** @type {HTMLInputElement} */ (document.getElementById(hId));
   const elM = /** @type {HTMLInputElement} */ (document.getElementById(mId));
   if (elH && elM && hVal != null) {
-    elH.value = String(hVal);
-    elM.value = minutesFieldText(mVal);
-    elH.classList.add('roster-suggested');
-    elM.classList.add('roster-suggested');
+    _writePair(elH, elM, hVal, mVal);
     _mergeRosterSnap(currentPeriodNum(), [{ hId, mId, hVal, mVal }]);
   }
   autosave();

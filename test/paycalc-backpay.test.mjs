@@ -180,7 +180,7 @@ const IDS = [
     'bpIncludeTick', 'bpManualAmt', 'bpModeManual', 'bpModeCompute', 'bpAwardScope',
     'backPayTotalLabel', 'backPayPeriodWrap', 'bpEstimateNote', 'bpOrderWarn', 'bpRatesLine',
     'bpRateField', 'bpLondonField', 'bpRisePctField', 'bpModeManualWhy', 'bpComputeFields',
-    'bpManualWrap', 'periodSelect', 'bpRisePct',
+    'bpManualWrap', 'bpModeRow', 'periodSelect', 'bpRisePct',
     // Part 4 (Release 2): the box's hint, and the estimate kept beside the typed figure.
     'backPayTotalQ', 'bpManualHint', 'bpLedger', 'bpLedgerEst', 'bpLedgerPayslip', 'bpLedgerDiff', 'bpLedgerHint',
 ];
@@ -711,10 +711,27 @@ describe('a damaged saved card state is reset ALOUD, until the member re-checks 
         assert.ok(kept == null || typeof JSON.parse(kept) === 'object', 'the damaged text was left in storage');
         calcBackPay();                                        // opening the card renders again
         assert.match(els.backPayNotice.innerHTML, /couldn’t be read and were reset/);
+        // "The tick above" is on the lump's own payslip alone; this card is read from any payslip of the year.
+        assert.notEqual(els.periodSelect.value, String(PAID_IN), 'premise: another payslip is on screen');
+        assert.match(els.backPayNotice.innerHTML, /tick it again on the payslip it’s paid on\./);
 
         cardEvent('change', true);                            // the member re-checks a figure
         calcBackPay();
         assert.doesNotMatch(els.backPayNotice.innerHTML, /couldn’t be read/);
+    });
+
+    test('two years’ damaged cards: each says so on its own card, until that card is changed', () => {
+        openCard();
+        const [earlier, later] = [PERIOD_CONFIG.TAX_YEARS.find((/** @type {any} */ x) => x.label === '2025/26'), TY].map(ty => ({ ty: /** @type {any} */ (ty),
+            show() { els.periodSelect.value = String(48 + this.ty.first + 8); if (!restoreBpState()) prefillBackPay(); calcBackPay(); return els.backPayNotice.innerHTML; } }));
+        for (const { ty } of [earlier, later]) _ls.set(bpKey(ty), '{"mode":"manual"');   // truncated
+        assert.match(earlier.show(), /couldn’t be read and were reset/, 'premise');
+        assert.match(later.show(), /couldn’t be read and were reset/, 'premise');
+        assert.match(earlier.show(), /couldn’t be read and were reset/, 'the second year’s reset took the first one’s warning down');
+        cardEvent('change', true);                            // the member re-checks the earlier year's
+        assert.doesNotMatch(earlier.show(), /couldn’t be read/);
+        assert.match(later.show(), /couldn’t be read and were reset/, 'and only that year’s warning goes');
+        cardEvent('change', true);                            // leave the module as later cases expect
     });
 
     test('a saved state that is not an object is damage, never a deliberate all-blank clear', () => {
@@ -1081,6 +1098,17 @@ describe('an award whose months were all under a role with no rates is refused, 
         for (const id of ['bpRatesLine', 'bpEstimateNote', 'bpRateField', 'bpLondonField', 'bpRisePctField', 'bpOrderWarn']) {
             assert.equal(els[id].style.display, 'none', `#${id} still showed another grade’s rate or estimate`);
         }
+    });
+
+    test('…and no choice of where the figure comes from, nor a box for it: a figure typed there would reach nothing', () => {
+        openCard({ mode: 'manual' });
+        _members.push({ name: 'Z. Member', role: 'Management' });
+        calcBackPay();
+        const shown = () => ({ choice: !els.bpModeRow.hidden, box: !els.bpManualWrap.hidden, rates: els.bpComputeFields.style.display !== 'none' });
+        assert.deepEqual(shown(), { choice: false, box: false, rates: false });
+        _members[0].role = 'CEA';                                 // a year of theirs the card can price
+        calcBackPay();
+        assert.deepEqual(shown(), { choice: true, box: true, rates: false }, 'back, in the mode they were in');
     });
 });
 
@@ -1506,6 +1534,21 @@ describe('a year flagged as accepted is priced as an ESTIMATE, from figures the 
         assert.equal(els.bpRisePctField.style.display, 'none');
         assert.equal(els.bpEstimateNote.style.display, 'none');
     });
+
+    test('…and still refreshes its own figure after another tab saves the same year’s card', () => flagged(() => {
+        Object.assign(els.oldRate, { value: '20.00' }); Object.assign(els.newRateInput, { value: '' });
+        els.bpRisePct.value = '3';
+        cardEvent('input', true);
+        applyBpRisePct();                                         // saves the card, 20.60 in it
+        const saved = JSON.parse(String(_ls.get(bpKey(TY))));
+        assert.equal(saved.newR, '20.60', 'premise');
+        _ls.set(bpKey(TY), JSON.stringify({ ...saved, inc: '1' }));   // the lump ticked in the other tab
+        runCalcBackPay();
+        assert.equal(els.bpIncludeTick.checked, true, 'premise: the other tab’s card was taken up');
+        els.bpRisePct.value = '4';
+        applyBpRisePct();
+        assert.equal(els.newRateInput.value, '20.80');
+    }));
 
     test('"Pay rise %" fills a blank New box, and never overwrites one the member corrected', () => flagged(() => {
         Object.assign(els.oldRate, { value: '20.00' }); Object.assign(els.newRateInput, { value: '' });

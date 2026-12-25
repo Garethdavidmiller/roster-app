@@ -85,32 +85,53 @@ function _computedBasis(est, allLocked, r) {
  */
 const PENDING_AWARD_PCT = Object.freeze({});
 
-// The award year the boxes were last prefilled for: crossing a tax-year boundary clears the previous year's figures
-// and tick.
-/** @type {string|null} */
-let _lastAwardYear = null;
+// ── WHAT THIS PAGE VIEW KNOWS OF THE CARD ── Two records, so that nothing noted of one award year's card can be read
+// for another's: every fault this card has had of that kind was a loose flag outliving its year.
 
-// The grade the rate boxes were last filled under. A box with no figure on record keeps its contents, so a grade
-// change must blank it, or one grade's figure is priced against another's (see blobFitsGrade).
-/** @type {string|null} */
-let _bpGrade = null;
+/**
+ * What stays true of ONE award year's card for the page view, whichever year is on screen.
+ *  - `touched`: the member has changed it (PERSISTENCE, below, says why that decides a save); `dirty`: …since this tab
+ *    last saved it.
+ *  - `seen`: the saved text as this tab last read or wrote it; undefined until read here (newerSaveAction).
+ *  - `corrupt`: its saved card was UNREADABLE and reset. Its notice says so on EVERY render until the member changes the
+ *    card; not one-shot, as the coordinator renders twice in one tick.
+ *  - `unread`: storage REFUSED to read it (paycalc-unread.js rule 1). Nothing of the card is saved for it until a read
+ *    works: the card then holds DEFAULT figures, which would be written over the member's own.
+ *  - `paidInChosen`: its "paid in" payslip is the MEMBER'S. While an award is undecided the card only SUGGESTS today's,
+ *    and a suggestion saved would name a payslip nobody confirmed for months after.
+ * @typedef {{ touched: boolean, dirty: boolean, seen: string|null|undefined, corrupt: boolean, unread: boolean, paidInChosen: boolean }} BpYear
+ */
+/** @type {Map<string, BpYear>} */
+const _years = new Map();
+/** The record of the award year named `label`. @param {string} label @returns {BpYear} */
+function _year(label) {
+  let y = _years.get(label);
+  if (!y) _years.set(label, y = { touched: false, dirty: false, seen: undefined, corrupt: false, unread: false, paidInChosen: false });
+  return y;
+}
 
-// The award year whose saved card was UNREADABLE and reset. Its notice carries the warning on EVERY render until the
-// member changes that card; not one-shot, as the coordinator renders twice in one tick.
-/** @type {string|null} */
-let _bpCorruptYear = null;
-
-// The award year whose saved card storage REFUSED to read (paycalc-unread.js rule 1). Nothing of the card is saved for
-// it until a read works: the card then holds DEFAULT figures, which would be written over the member's own.
-/** @type {string|null} */
-let _bpUnreadYear = null;
+/**
+ * What the card's BOXES hold just now; replaced whole when they are filled for another award year (`_showYear`).
+ *  - `label`: the award year they were filled for.
+ *  - `grade`: the grade the rate boxes were filled under. A box with no figure on record keeps its contents, so a grade
+ *    change must blank it, or one grade's figure is priced against another's (blobFitsGrade).
+ *  - `manualKept`: the payslip's figure the box was last left with, or filled with from the saved card (`_manualText`).
+ *  - `autoNewRate`, `autoNewLondon`: what "Pay rise %" last put in the New boxes, so it may refresh its own figure and
+ *    never one the member has corrected.
+ * @typedef {{ label: string|null, grade: string|null, manualKept: string, autoNewRate: string, autoNewLondon: string }} BpBoxes
+ */
+/** @param {string|null} label @returns {BpBoxes} */
+const _emptyBoxes = label => ({ label, grade: null, manualKept: '', autoNewRate: '', autoNewLondon: '' });
+let _boxes = _emptyBoxes(null);
+/** The boxes are about to be filled for award year `label`: nothing noted of another year's is kept. @param {string} label */
+function _showYear(label) { if (_boxes.label !== label) _boxes = _emptyBoxes(label); }
 
 /** Append the reset warning while `label`'s state is the one that was reset. Called on EVERY calcBackPay exit.
  *  @param {HTMLElement} noticeEl @param {string|undefined} label */
 function _surfaceCorruptReset(noticeEl, label) {
-  if (!label || _bpCorruptYear !== label) return;
+  if (!label || !_year(label).corrupt) return;
   noticeEl.hidden = false;
-  noticeEl.innerHTML += `<span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Your saved back-pay entries couldn’t be read and were reset — re-check the figures and the tick above.</span>`;
+  noticeEl.innerHTML += `<span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Your saved back-pay entries couldn’t be read and were reset. Check the figures above again — and if you had added the lump sum to your take-home, tick it again on the payslip it’s paid on.</span>`;
 }
 
 /**
@@ -164,21 +185,17 @@ export function prefillBackPay() {
 
   // The award YEAR changed: clear the boxes, as the fills below are blank-guarded and a stale figure would persist.
   // Within a year this is skipped, preserving manual corrections.
-  if (_lastAwardYear !== ty.label) {
+  if (_boxes.label !== ty.label) {
     for (const el of [oldRateEl, newRateEl, oldLondonEl, newLondonEl, pctEl0]) if (el) el.value = '';
     const manualEl = document.getElementById('bpManualAmt');
     if (manualEl) /** @type {HTMLInputElement} */ (manualEl).value = '';
-    _manualKept = '';
     // The OPT-IN tick too: it is one shared checkbox, so a year with NO saved blob would inherit a lump never
     // opted into.
     const _tick = /** @type {HTMLInputElement|null} */ (document.getElementById('bpIncludeTick'));
     if (_tick) _tick.checked = false;
     applyBpMode(_defaultBpMode(ty));
-    _lastAwardYear = ty.label;
+    _showYear(ty.label);
   }
-  const modeRow = document.getElementById('bpModeRow');
-  if (modeRow) modeRow.hidden = false;
-
   // Rebuild the paid-in options for THIS award's tax year, keeping a still-valid selection. One from another award
   // year falls through to the default below, or a historic lump would land in a live period's take-home.
   const paidSel = /** @type {HTMLSelectElement} */ (document.getElementById('backPayPeriod'));
@@ -219,7 +236,7 @@ export function prefillBackPay() {
     });
     if (_target) _setSelectPeriod(paidSel, _target);
   }
-  _bpGrade = _grade;
+  _boxes.grade = _grade;
   return calcBackPay();
 }
 
@@ -228,46 +245,30 @@ export function prefillBackPay() {
 // app derives on every visit, and saving that would make merely OPENING the page write state that then counts as the
 // member's own data. A year that already has a saved blob keeps being saved (healing, and a deliberate clear).
 
-/** Award years whose card the MEMBER has changed in this page view. @type {Set<string>} */
-const _bpTouched = new Set();
 let _bpTouchWired = false;
 
-// TWO TABS ON ONE CARD: the rule is `newerSaveAction`'s (paycalc-backpay-state.js).
-/** The saved card text as this tab last read or wrote it, by storage key; no entry: not yet read here.
- *  @type {Map<string, string|null>} */
-const _bpSeen = new Map();
-/** Award years the member has changed in THIS tab since this tab last saved them. @type {Set<string>} */
-const _bpDirty = new Set();
-
-/** Award years whose "paid in" payslip is the MEMBER'S. While an award is undecided the card only SUGGESTS today's, and a
- *  suggestion saved would name a payslip nobody confirmed for months after. @type {Set<string>} */
-const _paidInChosen = new Set();
 /** The paid-in payslip to save: a decided award's own, one the member chose, or the one a typed figure came from; '' for a
  *  suggestion. @param {string} label @param {string} num */
-const _paidInToSave = (label, num) => awardFromForYear(label) || _paidInChosen.has(label)
+const _paidInToSave = (label, num) => awardFromForYear(label) || _year(label).paidInChosen
   || (_bpMode() === 'manual' && _manualText().trim() !== '') ? num : '';
 
-/** Adopt another tab's newer save of the viewed year's card, or stop saving one it removed. Runs before the card is
- *  read or saved. */
+/** TWO TABS ON ONE CARD: adopt another tab's newer save of the viewed year's card, or stop saving one it removed. The
+ *  rule is `newerSaveAction`'s (paycalc-backpay-state.js). Runs before the card is read or saved. */
 function _adoptNewerSave() {
-  const awardTy = viewedAwardTaxYear();
-  const key = bpKey(awardTy);
-  const action = newerSaveAction({ hasSeen: _bpSeen.has(key), seen: _bpSeen.get(key) ?? null,
-    dirty: _bpDirty.has(awardTy.label), unread: _bpUnreadYear === awardTy.label, read: () => lsGetChecked(key) });
-  if (action === 'adopt') restoreBpState();   // it records _bpSeen
-  else if (action === 'removed') { _bpSeen.set(key, null); _bpTouched.delete(awardTy.label); }
+  const awardTy = viewedAwardTaxYear(), y = _year(awardTy.label);
+  const action = newerSaveAction({ hasSeen: y.seen !== undefined, seen: y.seen ?? null,
+    dirty: y.dirty, unread: y.unread, read: () => lsGetChecked(bpKey(awardTy)) });
+  if (action === 'adopt') restoreBpState();   // it records what it saw
+  else if (action === 'removed') { y.seen = null; y.touched = false; }
 }
 
 // THE PAYSLIP'S FIGURE IS KEPT WHILE ITS BOX CANNOT BE READ (owner, 24 Dec 2026), as the confirmed premium is: "4o2.75"
 // left in the box neither takes the lump out of the take-home nor saves over it. Only a blank clears it. What is kept
 // moves when the box is LEFT, never per keystroke, or typing "402.75abc" would keep 402.75.
-/** The last figure the box was left with, or was filled with from the saved card. */
-let _manualKept = '';
-
 /** The payslip's figure as the card prices and saves it: the box's text, or the kept one while that is no figure. */
 function _manualText() {
   const text = _box('bpManualAmt')?.value ?? '';
-  return moneyTextComplete(text) ? text : _manualKept;
+  return moneyTextComplete(text) ? text : _boxes.manualKept;
 }
 
 /** Note the member changing the card, the banner's tick included. Capture phase, so it runs before the coordinator's
@@ -280,12 +281,12 @@ function _trackMemberEdits() {
   _bpTouchWired = true;
   const mark = (/** @type {Event} */ e) => {
     if (!e.bubbles) return;
-    const label = viewedAwardTaxYear().label;
-    _bpTouched.add(label);
-    _bpDirty.add(label);
-    if (e.type === 'change') _manualKept = _manualText();
-    if (e.type === 'change' && /** @type {Element|null} */ (e.target)?.id === 'backPayPeriod') _paidInChosen.add(label);
-    if (_bpCorruptYear === label) _bpCorruptYear = null;   // they are re-checking
+    const y = _year(viewedAwardTaxYear().label);
+    y.touched = y.dirty = true;
+    y.corrupt = false;   // they are re-checking
+    if (e.type !== 'change') return;
+    _boxes.manualKept = _manualText();
+    if (/** @type {Element|null} */ (e.target)?.id === 'backPayPeriod') y.paidInChosen = true;
   };
   card.addEventListener('input', mark, true);
   card.addEventListener('change', mark, true);
@@ -294,11 +295,11 @@ function _trackMemberEdits() {
 /** Persist the card's raw inputs for the VIEWED award year. */
 function _saveBpState() {
   try {
-    const awardTy = viewedAwardTaxYear();
+    const awardTy = viewedAwardTaxYear(), y = _year(awardTy.label);
     // What the boxes hold is not the member's, so nothing is written over the card that could not be read.
-    if (_bpUnreadYear === awardTy.label) return;
+    if (y.unread) return;
     // Nothing of the member's yet, and nothing saved before.
-    if (!_bpTouched.has(awardTy.label) && lsGet(bpKey(awardTy)) == null) return;
+    if (!y.touched && lsGet(bpKey(awardTy)) == null) return;
     const v = /** @param {string} id */ (id) => /** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value ?? '';
     const text = JSON.stringify({
       year: awardTy.label, grade: awardGrade(awardTy), mode: _bpMode(),
@@ -308,10 +309,7 @@ function _saveBpState() {
     });
     // Only a write READ BACK moves what this tab last saw; otherwise the older card still there would be adopted as
     // "another tab's newer save", undoing what the member had just done.
-    if (paySetVerified(bpKey(awardTy), text)) {
-      _bpSeen.set(bpKey(awardTy), text);
-      _bpDirty.delete(awardTy.label);
-    }
+    if (paySetVerified(bpKey(awardTy), text)) { y.seen = text; y.dirty = false; }
   } catch { /* storage unavailable — card still works, just not persisted */ }
 }
 
@@ -327,12 +325,12 @@ function _saveBpState() {
  */
 export function restoreBpState() {
   _trackMemberEdits();
-  const awardTy = viewedAwardTaxYear();
+  const awardTy = viewedAwardTaxYear(), y = _year(awardTy.label);
   const read = lsGetChecked(bpKey(awardTy));
-  if (!read.ok) { _bpUnreadYear = awardTy.label; return 'unread'; }
-  if (_bpUnreadYear === awardTy.label) _bpUnreadYear = null;
-  _bpSeen.set(bpKey(awardTy), read.value);
-  _paidInChosen.delete(awardTy.label);   // the saved card says, below
+  y.unread = !read.ok;
+  if (!read.ok) return 'unread';
+  y.seen = read.value;
+  y.paidInChosen = false;   // the saved card says, below
   /** @type {any} */ let s;
   try {
     s = JSON.parse(read.value || 'null');
@@ -341,17 +339,18 @@ export function restoreBpState() {
     if (s !== null && (typeof s !== 'object' || Array.isArray(s))) throw new TypeError('not a saved card state');
   } catch {
     // Corrupt: heal the bad key and flag the YEAR, so every render of its card says the entries were reset.
-    _bpCorruptYear = awardTy.label;
-    if (payDel(bpKey(awardTy))) _bpSeen.set(bpKey(awardTy), null);
+    y.corrupt = true;
+    if (payDel(bpKey(awardTy))) y.seen = null;
     s = null;
   }
   if (!s) return false;
+  _showYear(awardTy.label);
   // ONE pass that blanks and applies together: a field the blob doesn't carry must end up EMPTY, not keep the
   // previously viewed year's value.
   for (const { id, value } of bpFieldWrites(s)) {
     const _el = /** @type {HTMLInputElement|null} */ (document.getElementById(id));
     if (_el) _el.value = value;
-    if (id === 'bpManualAmt') _manualKept = value;
+    if (id === 'bpManualAmt') _boxes.manualKept = value;
   }
   // Saved under another grade: its figure in a box this grade has NO record for is that other grade's, so it is
   // blanked. calcBackPay writes the record into the rest.
@@ -363,12 +362,12 @@ export function restoreBpState() {
       if (v == null && _el) _el.value = '';
     }
   }
-  _bpGrade = _grade;
+  _boxes.grade = _grade;
   const paidSel = document.getElementById('backPayPeriod');
   // Rebuild the paid-in list BEFORE applying the saved selection, which would otherwise find no match.
   if (paidSel) buildBackPayPeriodSelect(firstPNumOf(awardTy), lastPNumOf(awardTy));
   if (paidSel && s.paidIn) _setSelectPeriod(paidSel, +s.paidIn);
-  if (s.paidIn) _paidInChosen.add(awardTy.label);
+  if (s.paidIn) y.paidInChosen = true;
   // A decided award hides the selector, so a missing or invalid saved paid-in falls back to the award payslip; at 0
   // the lump would drop to £0 with no way to fix it.
   if (paidSel && !(/** @type {HTMLSelectElement} */ (paidSel)).value) {
@@ -385,7 +384,6 @@ export function restoreBpState() {
   const incTick = /** @type {HTMLInputElement|null} */ (document.getElementById('bpIncludeTick'));
   if (incTick) incTick.checked = s.inc === '1';
   applyBpMode(s.mode || _defaultBpMode(awardTy));
-  _lastAwardYear = awardTy.label;
   return true;
 }
 
@@ -465,8 +463,8 @@ function _applyRateLocks(awardTy, grade) {
   const _auth = resolveAuthoritativeRates(awardTy, awardRatesFor(grade, awardTy?.label ?? ''));
   // The GRADE changed: a box the new grade has no record for still holds the old grade's figure. Blank it; the member
   // is its only source now.
-  const _gradeChanged = _bpGrade !== null && _bpGrade !== grade;
-  _bpGrade = grade;
+  const _gradeChanged = _boxes.grade !== null && _boxes.grade !== grade;
+  _boxes.grade = grade;
   for (const [_id, _v] of Object.entries(_auth)) {
     const _el = /** @type {HTMLInputElement|null} */ (document.getElementById(_id));
     if (!_el) continue;
@@ -523,6 +521,17 @@ const _display = (id, display) => { const el = document.getElementById(id); if (
 function _landOnItsPayslip(sel, from) {
   const target = resolvePaidInPeriod({ awardDecided: true, derivedPNum: paidInPeriodNum(getPeriods(), from), savedPNum: null, fallbackPNum: null });
   if (target && +sel.value !== target) _setSelectPeriod(sel, target);
+}
+/**
+ * "Where should this figure come from?" and the chosen way's boxes — or none of them, for a year the card refuses: a
+ * figure typed there would reach nothing. @param {boolean} on
+ */
+function _offerSources(on) {
+  const row = document.getElementById('bpModeRow'), typed = document.getElementById('bpManualWrap');
+  if (row) row.hidden = !on;
+  if (on) { applyBpMode(); return; }
+  _display('bpComputeFields', 'none');
+  if (typed) typed.hidden = true;
 }
 /** The "which payslip?" selector, shown only for an undecided award. @param {BpPass} pass */
 const _offerPaidIn = pass => _display('backPayPeriodWrap', pass.from ? 'none' : 'block');
@@ -712,6 +721,7 @@ function _calcBackPay() {
 
   // The award's months worked under a role with no rates: no lump, and no rate either, as awardRatesFor would hand back
   // CEA's, a guess (invariant 13). Every surface that states a rate or an estimate is hidden, not only the total.
+  _offerSources(!!grade);
   if (!grade) {
     for (const id of ['bpRatesLine', 'bpEstimateNote', 'bpRateField', 'bpLondonField', 'bpRisePctField', 'bpOrderWarn']) _display(id, 'none');
     const none = _noLump(pass, 'no-figures', `ℹ️ No back pay estimate: in the months the ${ty.label} award covers, the roster lists you in a grade this calculator has no rates for.`);
@@ -775,9 +785,6 @@ function _applyBpState({ bpAmount, bpPNum, bpIsEstimate = false, bpIncluded = fa
 /** Recompute the card from its boxes and adopt the result. */
 export function runCalcBackPay() { _applyBpState(calcBackPay()); }
 
-// Last values auto-filled into the New boxes, so applyBpRisePct can tell one it may refresh from one the member has
-// corrected by hand.
-let _bpAutoNewR = '', _bpAutoNewL = '';
 /** "Pay rise %" shortcut: fill New rate/London from Old × (1 + %). The New boxes stay editable, and a blank % keeps
  *  them fully manual. */
 export function applyBpRisePct() {
@@ -788,8 +795,8 @@ export function applyBpRisePct() {
     const newR = raiseByPercent(numVal('oldRate'),   pct);
     const newL = raiseByPercent(numVal('oldLondon'), pct);
     // Never over a hand-corrected figure.
-    if (newR && (newREl.value === '' || newREl.value === _bpAutoNewR)) { newREl.value = newR.toFixed(2); _bpAutoNewR = newREl.value; }
-    if (newL && (newLEl.value === '' || newLEl.value === _bpAutoNewL)) { newLEl.value = newL.toFixed(2); _bpAutoNewL = newLEl.value; }
+    if (newR && (newREl.value === '' || newREl.value === _boxes.autoNewRate)) { newREl.value = newR.toFixed(2); _boxes.autoNewRate = newREl.value; }
+    if (newL && (newLEl.value === '' || newLEl.value === _boxes.autoNewLondon)) { newLEl.value = newL.toFixed(2); _boxes.autoNewLondon = newLEl.value; }
   }
   runCalcBackPay();
 }
@@ -809,15 +816,15 @@ export function syncBackPayForViewedYear() {
   const restored = restoreBpState();
   if (restored === 'unread') return false;
   if (!restored) { refreshBackPayCard(); return true; }
-  // Re-seed the "these New values came from the %" markers, so a box corrected by hand is never re-filled. Read with
+  // Re-seed the "these New values came from the %" marks, so a box corrected by hand is never re-filled. Read with
   // `numVal`: `parseFloat` reads "1,234.56" as 1, and an auto-filled box would be taken for a corrected one.
   const _rv = /** @param {string} id */ id => /** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value ?? '';
   const _pct = pctVal('bpRisePct');
   if (_pct > 0) {
     const dR = raiseByPercent(numVal('oldRate')   || 0, _pct);
     const dL = raiseByPercent(numVal('oldLondon') || 0, _pct);
-    if (dR && _rv('newRateInput') === dR.toFixed(2)) _bpAutoNewR = _rv('newRateInput');
-    if (dL && _rv('newLondon')    === dL.toFixed(2)) _bpAutoNewL = _rv('newLondon');
+    if (dR && _rv('newRateInput') === dR.toFixed(2)) _boxes.autoNewRate = _rv('newRateInput');
+    if (dL && _rv('newLondon')    === dL.toFixed(2)) _boxes.autoNewLondon = _rv('newLondon');
   }
   runCalcBackPay();
   return true;
