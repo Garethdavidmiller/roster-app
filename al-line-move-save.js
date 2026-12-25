@@ -24,7 +24,7 @@ import { db, collection, query, where, getDocs, doc, writeBatch, serverTimestamp
 import { buildOverrideWrite } from './override-utils.js';
 import { dayKey, removeFor, writeFor } from './al-leave-plan.js';
 import { planUndo } from './al-leave-log.js';
-import { CACHED_READ, STORE_UNLOADED } from './al-leave-save.js';
+import { CACHED_READ, STORE_UNLOADED, mayHaveLanded } from './al-leave-save.js';
 import { withSlowSaveNotice } from './slow-save.js';
 import { NO_SERVER_CODES } from './claim-retry.js';
 import { APP_VERSION } from './roster-data.js';
@@ -36,8 +36,9 @@ import { formatISO } from './date-format.js';
  * @typedef {{ id: string, memberName: string, moveFrom: string, savedAt?: any, savedBy: string, appVersion: string, added: string[],
  *             removed: string[], removedReplaced: string[], removedYears: string[], left?: string[], undoneAt?: any }} MoveRecord
  *   `left`: the days left as they are; absent on a record written before 23 Dec 2026
-  * @typedef {{ ok: boolean, why: null|'changed'|'offline'|'failed', dates: string[], err: unknown }} Sent
-  *   `why` 'changed': a day was not what the check read, so nothing was written, and `dates` names it;
+  * @typedef {{ ok: boolean, why: null|'changed'|'offline'|'unsure'|'failed', dates: string[], err: unknown }} Sent
+  *   `why` 'changed': a day was not what the check read, so nothing was written, and `dates` names it; 'unsure': an
+  *   answer that does not prove nothing landed (al-leave-save.js → `mayHaveLanded`);
   *   `err`: for the words that tell an unknown outcome from a failure (claim-retry.js)
   */
 
@@ -96,7 +97,9 @@ async function send(commit) {
         const e = /** @type {{ code?: string, name?: string, dates?: string[] }|null|undefined} */ (err);
         if (refused && e?.code === refused) return { ok: false, why: 'changed', dates: e?.dates ?? [], err };
         console.error('[leave move] not saved:', e?.code ?? e?.name ?? 'unknown');
-        return { ok: false, why: NO_SERVER_CODES.has(e?.code) ? 'offline' : 'failed', dates: [], err };
+        // A store that never loaded sent nothing.
+        const why = NO_SERVER_CODES.has(e?.code) ? 'offline' : refused && mayHaveLanded(e?.code) ? 'unsure' : 'failed';
+        return { ok: false, why, dates: [], err };
     }
 }
 

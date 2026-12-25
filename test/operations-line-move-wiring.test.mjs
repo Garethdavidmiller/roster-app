@@ -22,6 +22,7 @@ const col = (/** @type {string} */ name) => store.get(name) ?? /** @type {Map<st
 /** Collections whose read fails, and whose answer comes from this device's copy. */
 /** @type {Set<string>} */ const failing = new Set(), /** @type {Set<string>} */ cached = new Set();
 let minted = 0;
+/** The code a transaction fails with though it landed. @type {string|null} */ let landsThenFails = null;
 const snapOf = (/** @type {string} */ id, /** @type {any} */ data) => ({ id, exists: () => data !== undefined, data: () => data, metadata: { hasPendingWrites: false } });
 const apply = (/** @type {any[]} */ ops) => { for (const o of ops) { if (o.data) col(o.ref.col).set(o.ref.id, o.data); else col(o.ref.col).delete(o.ref.id); } };
 const writer = () => {
@@ -49,6 +50,7 @@ mock.module('../firebase-client.js', { namedExports: {
         const w = writer();
         const out = await fn({ ...w, get: async (/** @type {any} */ ref) => snapOf(ref.id, col(ref.col).get(ref.id)) });
         apply(w.ops);
+        if (landsThenFails) throw Object.assign(new Error('?'), { code: landsThenFails });
         return out;
     },
     serverTimestamp: () => ({ toMillis: () => Date.now() }), deleteField: () => undefined,
@@ -93,7 +95,7 @@ const leaveOf = (name = NAME) => [...col('overrides').values()].filter(r => r.me
 const booked = both.records.map((/** @type {any} */ r) => r.date).sort();
 
 beforeEach(() => {
-    store.clear(); failing.clear(); cached.clear();
+    store.clear(); failing.clear(); cached.clear(); landsThenFails = null;
     for (const { id, createdAt, ...d } of fx.records) col('overrides').set(id, { ...d, createdAt: { toMillis: () => createdAt } });
     teamMembers.splice(0, teamMembers.length, both.member, swapped.member, settled.member);
     ({ document: doc } = domFrom(CARD));
@@ -136,6 +138,14 @@ test('leave the new line starts to charge is named to the admin, with what it do
     assert.equal(person().textContent.includes(KIND_WORDS.costs(toAdd.length)), false);
     assert.match(person().querySelector('.al-sheet-figures').textContent, / left$/);
     assert.ok(leaveOf(m.name).includes(day));
+});
+
+test('a save that landed with no clear answer is never called "nothing saved": the list says what is there', async () => {
+    await check();
+    landsThenFails = 'internal';
+    await press('line-move-save');
+    assert.equal(said(), W.unsure);
+    assert.ok(person().querySelector('.line-move-undo'), 'saved, with its Undo');
 });
 
 test('…and an Undo asks about it again still unticked, so the next Save cannot book it', async () => {

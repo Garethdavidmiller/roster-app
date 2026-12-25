@@ -384,6 +384,12 @@ describe('the Save', () => {
         txFails = Object.assign(new Error('queued saves'), { code: 'unavailable', unsent: true });
         const unsent = await saveLeavePlans([a, c], { uploadId: SAVE_ID });
         assert.equal(unsent.partial, false, 'a transaction that waited for this device’s own saves never started');
+        // Any other code short of the server's own refusal (a test of its own, below) may hide a commit too.
+        for (const code of ['internal', 'unknown', 'cancelled', 'aborted', undefined]) {
+            txFails = Object.assign(new Error('no answer'), { code });
+            const out = await saveLeavePlans([a, c], { uploadId: SAVE_ID });
+            assert.deepEqual([out.stopped, out.partial, [...out.unconfirmed]], ['failed', true, [[CEA.name, [WORK]]]], String(code));
+        }
     });
 
     test('an account gone mid-write stops everybody, unconfirmed — it may still send once they sign back in', async () => {
@@ -1394,6 +1400,8 @@ describe('booked leave on a new line: one person, one transaction', () => {
         assert.equal((await save()).why, 'offline');
         txFails = Object.assign(new Error('no'), { code: 'permission-denied' });
         assert.equal((await save()).why, 'failed');
+        txFails = Object.assign(new Error('?'), { code: 'internal' });
+        assert.equal((await save()).why, 'unsure', 'it may have landed, so it is never called "nothing saved"');
         cached = true;
         await assert.rejects(readMoveRecords('2027-01-01'), (/** @type {any} */ e) => e.code === CACHED_READ);
     });

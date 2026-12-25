@@ -25,6 +25,7 @@ export const MOVE_WORDS = Object.freeze({
     offline: 'You’re offline, so the leave couldn’t be read. Reconnect and check again.',
     readFailed: 'The leave couldn’t be read, so nothing is shown. Check your connection and try again.',
     saveOffline: 'No connection to the server. Reconnect, then check again to see whether this was saved.',
+    unsure: 'The server’s answer wasn’t clear. The list below shows what the app holds now.',
     recheckFailed: 'The leave couldn’t be read again, so the list below may be out of date. Check again before going on.',
     noName: 'Your name couldn’t be read, so nothing can be saved. Please sign out and back in.',
     mention: 'Nothing to change, but worth telling them',

@@ -18,7 +18,8 @@
  *
  * ── OFFLINE, NOTHING IS HELD ── `holdOffline: false`: a held batch would land unchecked hours later. Known offline →
  * nothing written; a part that cannot reach the server stops the Save; a lost ANSWER may have landed (`partial`),
- * settled by the read after.
+ * settled by the read after. ONLY THE SERVER'S OWN REFUSAL PROVES THAT NOTHING LANDED (`mayHaveLanded`): any other code
+ * is read back, or a Save that landed would say "nothing" and have no Undo.
  *
  * ── ONE PERSON AT A TIME, IN PARTS UNDER FIRESTORE'S LIMIT ── (`saveParts`). A refused part stops THAT person (their
  * later parts were planned from a now-wrong check); losing the server or the account stops everybody.
@@ -165,6 +166,11 @@ const adminStore = () => import('./admin-override-store.js').catch((/** @type {u
 /** Load the checked commit now, ahead of a Save. Never throws. @returns {Promise<boolean>} */
 export const preloadSaveStore = () => adminStore().then(() => true, () => false);
 
+/** The server's own refusals. A short list on purpose: a code left out costs one read, one wrongly in hides a write. */
+const REFUSED_CODES = new Set(['permission-denied', 'unauthenticated', 'invalid-argument', 'failed-precondition']);
+/** Could a write that failed with this code have landed all the same (header)? @param {string|undefined} code @returns {boolean} */
+export const mayHaveLanded = code => !REFUSED_CODES.has(String(code));
+
 /**
  * How a part's failure ends the Save, or null for a refusal, which ends only its person's part.
  * @param {any} err @param {string} refused the store's refusal code (`DELETE_REFUSED`)
@@ -180,7 +186,7 @@ function stopFor(err, refused) {
     // an earlier write's unknown outcome refused this one before it started.
     if (code === SIGNED_OUT_CODE) return { stopped: 'unconfirmed', partial: true };
     if (code === UNCONFIRMED_CODE) return { stopped: 'unconfirmed', partial: false };
-    return { stopped: 'failed', partial: false };
+    return { stopped: 'failed', partial: mayHaveLanded(code) };
 }
 
 /** @typedef {{ code?: string, name?: string, dates?: string[] }|null|undefined} SendError  what a refused or failed send throws */
@@ -276,7 +282,7 @@ export async function saveLeavePlans(plans, { uploadId, onProgress } = /** @type
         } catch (err) {
             const e = /** @type {SendError} */ (err);
             if (e?.code === ALLOWANCE_REFUSED) { out.allowancesRefused.push(plan.name); continue; }
-            return stoppedEarly(out, e, stopFor(e, DELETE_REFUSED) ?? { stopped: 'failed', partial: false }, 'an allowance');
+            return stoppedEarly(out, e, /** @type {NonNullable<ReturnType<typeof stopFor>>} */ (stopFor(e, DELETE_REFUSED)), 'an allowance');
         }
     }
     return out;

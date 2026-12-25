@@ -180,7 +180,7 @@ export function initLineMoveCard() {
 
     /** @param {import('./al-line-move-save.js').Sent} sent @param {string} name @param {string} what */
     const notSent = (sent, name, what) => (sent.why === 'changed' ? changedWords(name, sent.dates) : unconfirmedWriteLine(sent.err, what, 'the list below')
-        ?? (sent.why === 'offline' ? W.saveOffline : `${what === 'this Undo' ? 'Not undone' : `Nothing was saved for ${name}`}. Check your connection and try again.`));
+        ?? (sent.why === 'offline' ? W.saveOffline : sent.why === 'unsure' ? W.unsure : `${what === 'this Undo' ? 'Not undone' : `Nothing was saved for ${name}`}. Check your connection and try again.`));
 
     /** @param {Mover} p */
     const save = p => act(p.member.name, W.saving, async me => {
