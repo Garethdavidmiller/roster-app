@@ -108,7 +108,6 @@ test('each function is started, and limited, as it was designed to be', () => {
 });
 
 // ── EVERY HANDLER THAT CAN PUSH DECLARES THE VAPID SECRET (Sep 2026 review) ─────────────────────
-//
 // A Cloud Function only sees a Secret Manager value if the secret is in its own `secrets` option;
 // without it `VAPID_PRIVATE_KEY.value()` is '' in production, `setupWebPush` throws, and the handler's
 // best-effort push catch swallows it. So a handler can ship with the push wired, tested with a mocked
@@ -164,7 +163,6 @@ test('every handler that reaches setupWebPush declares the VAPID_PRIVATE_KEY sec
 });
 
 // ── EVERY NAME THE BROWSER CALLS IS A NAME THAT IS DEPLOYED (25 Nov 2026) ───────────────────────
-//
 // The browser reaches a function by NAME, through `functionUrl(name)` (function-url.js) — the one
 // address that was hand-written nine times. A function renamed or dropped on the server leaves the
 // client calling an address that 404s, and nothing else fails until somebody presses that button. So

@@ -794,7 +794,7 @@ roster-app/
 │   ├── any-ratchet.test.mjs ← no more `{any}` in a served script than today
 │   ├── stylesheet-ratchet.test.mjs ← stylesheet sizes
 │   ├── test-size-ratchet.test.mjs ← `test/` and `e2e/` sizes
-│   ├── comment-size-ratchet.test.mjs ← the served code's comment lines
+│   ├── comment-size-ratchet.test.mjs ← the served code's and the tests' comment lines
 │   ├── doc-size-ratchet.test.mjs ← every document's size
 │   ├── update-ratchets.test.mjs ← scripts/update-ratchets.mjs: it never raises
 │   ├── public-data-classification.test.mjs ← **the member table is served to anyone**: every field needs a classification

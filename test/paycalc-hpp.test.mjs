@@ -23,7 +23,7 @@ import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 // Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
-// ── Mock-controllable state ───────────────────────────────────────────────────
+// Mock-controllable state
 
 // The REAL ls.js over memory storage; `_fail` holds keys whose read storage refuses (`lsGetChecked` → `ok: false`).
 const { store: _ls, refuse: { read: _fail } } = installMemoryStorage();
@@ -97,7 +97,7 @@ mock.module('../roster-data.js', {
     },
 });
 
-// ── A fake document for the card ──────────────────────────────────────────────
+// A fake document for the card
 // Every id the card writes, as stubs that RECORD what they were given — a harness that discarded
 // writes could not tell "Estimated" from "Your figure", or a locked box from an open one.
 /** @type {Record<string, any>} */
@@ -179,7 +179,7 @@ const { setUnread } = await import('../paycalc-store.js');
 const { periodKey, hppEstKey, hppActualKey, hppIncKey, hppModeKey, ytdPayKey, ytdTaxKey, ytdSrcKey } = await import('../paycalc-migrations.js');
 const { getPeriods, CONFIG: PERIOD_CONFIG } = _realPeriods;
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+// Helpers
 
 function reset() {
     _ls.clear();
@@ -215,9 +215,7 @@ function assertPounds(actual, expected, msg) {
         `${msg ?? ''}: expected £${expected.toFixed(2)}, got £${actual.toFixed(2)}`);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // resolveHppForPeriod — "confirmed actual beats estimate" (incl. a confirmed £0)
-// ─────────────────────────────────────────────────────────────────────────────
 
 describe('resolveHppForPeriod', () => {
     beforeEach(reset);
@@ -245,7 +243,7 @@ describe('resolveHppForPeriod', () => {
     });
 });
 
-// ── priorHppToStore — what a typed prior-year premium is stored as (moved from the coordinator) ──
+// priorHppToStore — what a typed prior-year premium is stored as
 describe('priorHppToStore', () => {
     test('a payslip-style figure is stored clean, never as typed', () => {
         assert.equal(priorHppToStore('1,200'), '1200.00', 'stored verbatim, "1,200" read back as £1');
@@ -268,10 +266,6 @@ describe('priorHppToStore', () => {
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// isDataEmpty
-// ─────────────────────────────────────────────────────────────────────────────
-
 describe('isDataEmpty', () => {
     test('returns true when all fields are 0 / false (falsy)', () => {
         assert.ok(isDataEmpty({ satH: 0, satM: 0, bhH: 0, bhM: 0, bhOtH: 0, bhOtM: 0,
@@ -283,10 +277,6 @@ describe('isDataEmpty', () => {
         for (const d of [{ satH: 8 }, { slSkip: true }, { otherAdj: 50 }]) assert.equal(isDataEmpty(d), false, JSON.stringify(d));
     });
 });
-
-// ─────────────────────────────────────────────────────────────────────────────
-// _decodeHours
-// ─────────────────────────────────────────────────────────────────────────────
 
 describe('_decodeHours', () => {
     beforeEach(reset);
@@ -326,9 +316,7 @@ describe('savedPeriodPension — the pension a saved payslip is priced with (pay
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // _varPayForPeriod — P50 (2026/27, paid 10 Apr 2026), rate = 20.74, effContr = 140, proRate = 1
-// ─────────────────────────────────────────────────────────────────────────────
 
 describe('_varPayForPeriod', () => {
     beforeEach(reset);
@@ -421,9 +409,7 @@ describe('knownYtdLumps — non-premium lumps inside a Year to Date Taxable Pay 
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Invariant 7 — HPP is NEVER pro-rated for a joiner (.claude/rules/paycalc.md)
-// ─────────────────────────────────────────────────────────────────────────────
 // It accrues on the extras actually done, so a part-year premium is lower by itself; a pro-rate term
 // on top would scale it down a second time. The joining period's factor reaches this function's
 // neighbours (London and the pension are pro-rated in calculate()), which is what makes a stray
@@ -443,9 +429,7 @@ describe('_varPayForPeriod — no joiner pro-rate (invariant 7)', () => {
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // PART 4 — WHEN YOUR PAYSLIP ARRIVES (paycalc-2-3), on the lead year
-// ─────────────────────────────────────────────────────────────────────────────
 // Driven through the REAL `calcHPP` against the fake document and the real grid. The lead year's premium is
 // the figure that lands on the January payslip and can be ticked into its take-home, so what the card says
 // about it — where it came from, and whether the box beneath it is open — is what a member acts on in January.
@@ -544,9 +528,7 @@ describe('the confirm box opens once the January payslip can be in hand (paycalc
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // WHICH YEAR LEADS (§3.3) — the rule, pure, and as the card asks it
-// ─────────────────────────────────────────────────────────────────────────────
 describe('which year the card leads with', () => {
     beforeEach(reset);
     const lead = (/** @type {number} */ n, /** @type {any} */ o) => hppLeadTaxYear(P(n), getPeriods(), PERIOD_CONFIG.TAX_YEARS, o)?.label ?? null;
@@ -762,7 +744,7 @@ describe('the lead block says what its figure was built from (paycalc-2-4)', () 
     });
 });
 
-// ── ONE FIGURE PER YEAR (call 11) AND ONE YEAR PER BLOCK ─────────────────────────────────────────
+// ONE FIGURE PER YEAR (call 11) AND ONE YEAR PER BLOCK
 describe('one figure per tax year, from storage, and one year per block (Release 1)', () => {
     beforeEach(reset);
     const NOV17 = new Date(2026, 10, 17, 10);
@@ -873,14 +855,12 @@ describe('one figure per tax year, from storage, and one year per block (Release
         assert.deepEqual(keys(), first, 'byte-identical after opening again and changing nothing');
         assert.equal(_els.hppModeExact.checked, true, 'the lead block shows 2025/26\'s choice');
         assert.equal(_els.hppNextModeYtd.checked, true, 'the block after shows 2026/27\'s choice');
-        // Act on 2025/26 from here: choose its hours.
         _els.hppModeHours.checked = true;
         saveHppState(hppBlockYear('lead'), 'lead');
         calcHPP();
         assert.equal(JSON.parse(_ls.get(hppModeKey(TY25))).mode, 'hours');
         assert.equal(_ls.get(hppModeKey(TY26)), rough, '2026/27\'s choice is untouched');
         const fromHere = _ls.get(hppEstKey(TY25));
-        // The same act on a 2025/26 payslip stores the same figure.
         _viewPNum = 45; _resetDom(); calcHPP();
         assert.equal(_ls.get(hppEstKey(TY25)), fromHere, 'the same act on a 2025/26 payslip stores the same figure');
     });
@@ -942,9 +922,7 @@ describe('one figure per tax year, from storage, and one year per block (Release
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // THE ROUGH YEAR TO DATE PREMIUM AND THE BACK-PAY LUMP (paycalc-2-13, owner decision)
-// ─────────────────────────────────────────────────────────────────────────────
 // The 'ytd' estimate takes 7.69% of whatever premium pay is inside a Taxable Pay figure. Once the
 // payslip carrying the pay award's lump is covered, the lump is inside it — and its basic and London
 // arrears are not premium pay. They come out, computed from the RECORD; its premium arrears stay in.
@@ -1162,9 +1140,7 @@ describe('with the Year to Date figures detached, only PAID payslips count (payc
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // A SAVED AMOUNT-SOURCE CHOICE OF THE WRONG SHAPE (paycalc-2-7, paycalc-2-10)
-// ─────────────────────────────────────────────────────────────────────────────
 // Only this app writes the blob, always an object — so anything else came in through a backup made
 // elsewhere, which the import ladder lets through as a string. restoreHppState runs during start-up.
 
@@ -1243,9 +1219,7 @@ describe('knownYtdLumps — the award lump only once its payslip is covered', ()
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // THE JANUARY NOTICE (hpp_2526, run 5; owner, 24 Dec 2026)
-// ─────────────────────────────────────────────────────────────────────────────
 // The Pay page's notice sends a member back to the 2025/26 premium, to make an estimate or to adjust one.
 // Three things here, each against the REAL payslip grid this file loads: whose the premium is
 // (`premiumStillToEstimate`), what the card says about the one lump the 2025/26 figure cannot take
@@ -1513,7 +1487,7 @@ describe('the January notice\'s dates and link are the payslip grid\'s own', () 
     });
 });
 
-// ── WHILE ANYTHING IS UNREAD, THE CARD STORES NOTHING (paycalc-unread.js rule 4) ─────────────────
+// WHILE ANYTHING IS UNREAD, THE CARD STORES NOTHING (paycalc-unread.js rule 4)
 // calculate() still runs calcHPP while the payslip on screen is withheld, so the card keeps showing what
 // it can — but it is told to HOLD, and the write gate (paycalc-store.js) refuses its stores and deletes.
 // In "From Year to Date pay" the Taxable Pay box is blank and locked because its read failed, and the
@@ -1620,9 +1594,7 @@ describe('a calculation held by an unread read stores and deletes no premium', (
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // THE LINE-BY-LINE CHECK
-// ─────────────────────────────────────────────────────────────────────────────
 // Each case is a guard the audit mutated with every paycalc suite staying green; each names the
 // mutation it kills.
 

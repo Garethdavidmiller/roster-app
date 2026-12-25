@@ -26,7 +26,7 @@ import {
 import { teamMembers } from '../roster-data.js';
 
 
-// ── Every member has a namespace of their own (test audit, 7 Nov 2026) ─────────────────────────
+// Every member has a namespace of their own (test audit, 7 Nov 2026)
 // memberSlug's own comment says unique names mean unique slugs. They do not: punctuation and case
 // are dropped, so 'Q. Example' and 'Q Example' are the same slug. Two members sharing one would share
 // every key on a shared device and pass each other's backup identity check, and nothing checked the
@@ -65,7 +65,7 @@ describe('memberSlug — one namespace per member', () => {
     });
 });
 
-// ── localStorage stub ─────────────────────────────────────────────────────────
+// localStorage stub
 function makeLocalStorage(initial = {}) {
     const store = new Map(Object.entries(initial));
     return {
@@ -95,7 +95,7 @@ beforeEach(() => {
 });
 afterEach(() => { delete global.localStorage; });
 
-// ── pure key helpers ──────────────────────────────────────────────────────────
+// pure key helpers
 describe('pcPrefix / setPaycalcNamespace', () => {
     test('defaults to the legacy unnamespaced prefix', () => {
         assert.equal(pcPrefix(), 'myb_pc_');
@@ -124,7 +124,7 @@ describe('pcPrefix / setPaycalcNamespace', () => {
     });
 });
 
-// ── per-member namespace ownership (v14.25 prompt) ────────────────────────────
+// per-member namespace ownership (v14.25 prompt)
 describe('per-member namespace ownership', () => {
     // Seed shared (unnamespaced) member data plus device-level flags. Pre-set the
     // cea/pension guards so only the namespace logic is exercised.
@@ -232,7 +232,7 @@ describe('per-member namespace ownership', () => {
         assert.equal(global.localStorage.getItem('myb_pc_ns_migrated'), null);
     });
 
-    // ── Regression: must never touch ANOTHER member's namespaced data (v14.27 review) ──
+    // Regression: must never touch ANOTHER member's namespaced data (v14.27 review)
     // G. Miller and COLLEAGUE are both real teamMembers, so their slugs are recognised
     // and their namespaced keys are never mistaken for unclaimed legacy data. The colleague is
     // chosen by shape, not written down: the keys below hold a pay rate, and the Pages mirror
@@ -304,7 +304,7 @@ describe('hidden (leaver) member data is never treated as claimable legacy', () 
     });
 });
 
-// ── A NAMESPACE THE ROSTER NO LONGER NAMES (paycalc-3-5) ─────────────────────────────────────────
+// A NAMESPACE THE ROSTER NO LONGER NAMES (paycalc-3-5)
 // The block above relies on leavers staying on the roster as `hidden`. A RENAMED member (or a row
 // removed outright) leaves their pay data under a slug the roster no longer holds, and it was classed
 // as legacy: offered to whoever signed in next, re-keyed by "Yes, it's mine" to `myb_pc_<new>_<old>_…`
@@ -357,9 +357,9 @@ describe('a member namespace the roster no longer names is never claimable', () 
     });
 });
 
-// ── parseSavedPeriod — the shared saved-period decoder (back-pay + HPP) ────────
+// parseSavedPeriod — the shared saved-period decoder (back-pay + HPP)
 
-// ── THE RATE IS NEVER STORED, SO NOTHING BUILDS ONE (invariant 8; contracts-b-6, paycalc-3-15) ─────
+// THE RATE IS NEVER STORED, SO NOTHING BUILDS ONE (invariant 8; contracts-b-6, paycalc-3-15)
 // `runMigrations` still turned a legacy single `rate` into a per-tax-year `rates` key on every
 // device that had one — a key nothing has read since the rate became fixed by grade (v17.87), and one
 // every backup then carried as "your settings". A stale rate in storage is the failure class
@@ -465,8 +465,7 @@ describe('back-pay per-year migration (v17.86)', () => {
     });
 });
 
-// ── FAULT-INJECTED STORAGE: a migration must never delete what it could not move ────────────────
-//
+// FAULT-INJECTED STORAGE: a migration must never delete what it could not move
 // Added v21.86, after an external audit REPRODUCED permanent data loss here. The mechanism is not
 // exotic and it is not rare: `lsSet` swallows a storage exception on purpose (iOS private mode, a
 // full quota, a locked-down browser), so a write that failed looked exactly like one that worked.
@@ -602,7 +601,7 @@ describe('a migration that cannot write does not delete', () => {
     });
 });
 
-// ── A SOURCE THAT WILL NOT GO, LOAD AFTER LOAD (review of v26.95) ───────────────────────────────
+// A SOURCE THAT WILL NOT GO, LOAD AFTER LOAD (review of v26.95)
 // v26.95 made a move whose source would not be removed count as unfinished, so the one-shot flags
 // waited — and both migrations then re-ran over data that had ALREADY been copied:
 //   · on a shared phone, member B was asked "Is this your pay data?" about the tax code member A had
@@ -801,7 +800,7 @@ describe('a legacy source that will not be removed, load after load', () => {
     });
 });
 
-// ── A "MINE" THAT DOES NOT FINISH STAYS THE CLAIMANT'S (invariant 3) ────────────────────────────
+// A "MINE" THAT DOES NOT FINISH STAYS THE CLAIMANT'S (invariant 3)
 // Member A answered "mine"; one copy landed beside a source that would not go, another copy failed.
 // The withheld flag then read exactly like an unanswered question: once storage recovered, member B
 // was asked, and B's "mine" copied A's tax code and loan setting into B's namespace. The claim is
@@ -983,7 +982,7 @@ describe('a "mine" that does not finish stays the claimant\'s', () => {
         assert.equal(ls.getItem('myb_pc_code'), 'later');
     });
 
-    // ── an unreadable value is not an absent one ──
+    // an unreadable value is not an absent one
     test('a source read that fails once: the only copy is kept, and the question is not closed', () => {
         const ls = makeFaultStorage({ ...FLAGS, myb_pc_code: '1257L' });
         global.localStorage = ls;
@@ -1134,7 +1133,7 @@ describe('the other migrations: a read that fails decides nothing', () => {
     });
 });
 
-// ── THE PAYSLIP ACTUALS IMPORT: success is what storage reads back ──────────────────────────────
+// THE PAYSLIP ACTUALS IMPORT: success is what storage reads back
 describe('payslip actuals — saved and cleared only when storage confirms it', () => {
     const MAP = { '2025-04-11': { gross: 1, tax: 2, ni: 3, net: 4 } };
     test('a write that reads back is a save; a clear that reads back empty is a clear', () => {
@@ -1153,7 +1152,7 @@ describe('payslip actuals — saved and cleared only when storage confirms it', 
     });
 });
 
-// ── STORAGE AUDIT, 16 DEC 2026 — the Year to Date re-home and the claim's own guards ─────────────────────
+// STORAGE AUDIT, 16 DEC 2026 — the Year to Date re-home and the claim's own guards
 const { validateBackup, rekeyEntries, applyRestore } = await import('../paycalc-transfer.js');
 const { lsGetChecked } = await import('../ls.js');
 
@@ -1290,7 +1289,7 @@ describe('the v8.88 pension patch: a payslip that will not parse keeps the marke
     });
 });
 
-// ── WHICH PAYSLIPS, AND WHICH FIGURES, THE v8.88 PENSION PATCH REWRITES (test audit, 22 Dec 2026) ───
+// WHICH PAYSLIPS, AND WHICH FIGURES, THE v8.88 PENSION PATCH REWRITES (test audit, 22 Dec 2026)
 // The two tests of this patch above are about its MARKER, and both store £154.77 on a payslip paid 5 June
 // 2026 — the one case every version of the rule agrees on. What the patch must NOT touch had no test: with
 // the cut-over date dropped (every £154.77 rewritten, back through the months it was the right figure),

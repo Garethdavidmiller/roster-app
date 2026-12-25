@@ -87,6 +87,7 @@ const COMMENTS = `// @lane hygiene
 /** Comment lines allowed. */
 const CAPS = {
     'served code': 1_500,   // notes.js's 600 and the three in small.js and functions/other.js
+    'the tests':   500,
 };
 `;
 

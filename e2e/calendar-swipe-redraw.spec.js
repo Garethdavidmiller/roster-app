@@ -2,22 +2,17 @@
  * calendar-swipe-redraw.spec.js — the Calendar (index.html): the month swipe and the redraw — a read
  * or a name change held by a gesture, and keyboard focus kept across a grid rebuilt under it.
  *
- * Split by feature out of calendar.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one calendar-*.spec.js file needs is in calendar-helpers.js. Every file keeps the old file's
- * `beforeEach`, so each test still starts signed in as a member. The Calendar's access gate is
- * calendar-access.spec.js.
+ * What more than one calendar-*.spec.js file needs is in calendar-helpers.js.
  */
 import { test, expect } from './fixtures.js';
 import { seedMember, seedCalendarMember, seedMemberSession, isTouchProject } from './helpers.js';
 
-// ── Calendar access ─────────────────────────────────────────────────────────────────────────────
+// Calendar access
 // The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026; from
 // v20.12 the PIN opened it too), so a spec that simply loads index.html gets the sign-in card and none
 // of the roster. Every test in this file is about what the Calendar DOES once it is open, not about
 // the gate, so each page starts signed in as a member with no calendar picked on this device
-// (`seedCalendarMember`) — the member's own calendar. Until the PIN went it started on a PIN viewer,
-// whose `getSession()` was null; the tests that existed only for that state (the first-run prompt,
-// the station PC's Team View and bug report) went with it. The gate itself is calendar-access.spec.js.
+// (`seedCalendarMember`) — the member's own calendar. The gate itself is calendar-access.spec.js.
 test.beforeEach(async ({ page }) => { await seedCalendarMember(page); });
 
 /**
@@ -44,9 +39,7 @@ async function swipeMonth(page, dir) {
     //
     // The retry loop below already tolerates a swallowed gesture; it could not tolerate the
     // locator itself throwing, so the failure surfaced as a hard error rather than a retry.
-    //
-    // ── THE RETRY USED TO OVER-ADVANCE THE CAROUSEL (v22.48) ──────────────────────────────────
-    //
+    // THE RETRY USED TO OVER-ADVANCE THE CAROUSEL (v22.48)
     // The retry budget below was 2000ms, and a real transition takes LONGER than that on a loaded
     // machine. So the helper called a gesture that was working "swallowed", swiped again, and moved
     // TWO months in one call. The test then swiped back one and landed a month further out than it
@@ -162,7 +155,7 @@ test('calendar: a swipe to a new month is announced, as Prev and Next are', asyn
         .toBe('October 2026');
 });
 
-// ── A READ TEAM VIEW STARTED, LANDING DURING A SWIPE ONTO ITS MONTH (10 Nov 2026, cal-ui-5) ─────────
+// A READ TEAM VIEW STARTED, LANDING DURING A SWIPE ONTO ITS MONTH (10 Nov 2026, cal-ui-5)
 // The incoming month is built at pointerdown as "Checking this month". When its read — started by Team
 // View, then left — landed mid-gesture, its only waiter was Team View's repaint, which does nothing once
 // Team View is closed, and the commit found the month settled and asked for nothing: the live month sat
@@ -212,7 +205,7 @@ test('calendar: a month read by Team View that lands mid-swipe is drawn when the
         .toHaveAttribute('data-override-state', 'render');
 });
 
-// ── THE ONE WAIT FOR A SWIPE (Calendar step 3, v25.75 — calendar-redraw.js) ─────────────────────────
+// THE ONE WAIT FOR A SWIPE (Calendar step 3, v25.75 — calendar-redraw.js)
 // A draw replaces `#calendarDisplay`, and the swipe's three panels live in it. So a BACKGROUND draw — a
 // read landing, a name picked in the sheet — waits for the whole gesture, and since v25.75 both wait in
 // ONE queue. The rules are unit-tested in calendar-redraw.test.mjs against a clock the test owns; what
@@ -391,7 +384,7 @@ test('calendar: the swipe hint is hidden when its fade has run, however long the
     expect(await page.evaluate(() => localStorage.getItem('myb_swipe_hint_seen'))).toBe('1');
 });
 
-// ── KEYBOARD FOCUS SURVIVES A GRID REBUILT UNDER IT (10 Nov 2026, cal-ui-4) ─────────────────────────
+// KEYBOARD FOCUS SURVIVES A GRID REBUILT UNDER IT (10 Nov 2026, cal-ui-4)
 // Every re-render wipes #calendarDisplay. With focus dropped to <body>, PageUp/PageDown do nothing and
 // ← → change the MONTH instead of the day, so each of these left a keyboard user stranded.
 /** Which day cell holds focus, by its date words — or what does, when no day cell does. */

@@ -87,7 +87,7 @@ const _calc = await import('../paycalc-calc.js');
 const { computeYearSoFar } = await import('../paycalc-year-summary.js');
 const { computeGross, getThresholds, pricePayslip } = await import('../paycalc-calc.js');
 
-// ── Fixture ───────────────────────────────────────────────────────────────────
+// Fixture
 
 // A 4-payslip slice of 2026/27, all paydays after the 28 Aug 2026 award date (no rate step).
 // Offsets (p.num − 48) 12–15 → ty.first 12 / ty.last 15.
@@ -132,7 +132,7 @@ function reset() {
     _hasBoxing = () => false;
 }
 
-// ── Tests ─────────────────────────────────────────────────────────────────────
+// Tests
 
 describe('computeYearSoFar', () => {
     beforeEach(reset);
@@ -156,7 +156,7 @@ describe('computeYearSoFar', () => {
         assert.ok(Math.abs(y.projectedNet - (y.net / 2) * 4) < 0.01, 'projection = avg × year total');
     });
 
-    // ── THE CHRISTMAS PAYSLIP, WORKED BY HAND (test audit, 22 Dec 2026) ────────────────────────────
+    // THE CHRISTMAS PAYSLIP, WORKED BY HAND (test audit, 22 Dec 2026)
     // This suite's periods module answered "no bank holiday, no Boxing Day" for every payslip, so the three
     // hours boxes that exist only on such a payslip never reached the year: each of `bhHrs`, `bhOtHrs` and `bHrs`
     // could be handed to the gross as 0 with every pay suite green — on the payslip a member most wants checked.
@@ -187,7 +187,7 @@ describe('computeYearSoFar', () => {
         assert.equal(computeYearSoFar(TY, OPTS).taxable.toFixed(2), '3147.34');
     });
 
-    // ── A PAYSLIP WITH NO SPECIAL-RATE HOURS IS ENTERED WHEN SAID SO (18 Nov 2026) ─────────────
+    // A PAYSLIP WITH NO SPECIAL-RATE HOURS IS ENTERED WHEN SAID SO (18 Nov 2026)
     // Basic pay needs nothing typed, so on a Monday-to-Friday line every payslip saved only zeros —
     // "Not entered yet" for good, and its pay left out of these totals. Checked (the tick, or a fill on
     // the calendar's complete answer), it is entered, at its basic pay and London Allowance.
@@ -202,7 +202,7 @@ describe('computeYearSoFar', () => {
         assert.ok(Math.abs(y.net - basic.net) < 0.01);
     });
 
-    // ── "ENTERED" IS ONE ANSWER (owner, 18 Dec 2026) ───────────────────────────────────────────────
+    // "ENTERED" IS ONE ANSWER (owner, 18 Dec 2026)
     // A payslip holding only the member's own pension said "✓ Entries saved for this payslip" on its status
     // line while this block listed it under "Not entered yet" and left its pay out — two meanings of one word.
     // A pension alone is NOT entered, on both surfaces, because both ask `isDataEmpty`. Through what each
@@ -221,7 +221,7 @@ describe('computeYearSoFar', () => {
         }
     });
 
-    // ── AN OPT-OUT SPELL OUTRANKS A FIGURE SAVED BEFORE IT (whole-app review, Oct 2026) ────────
+    // AN OPT-OUT SPELL OUTRANKS A FIGURE SAVED BEFORE IT (whole-app review, Oct 2026)
     // The result card prices a payslip inside an opt-out spell with no pension — the field is locked
     // at £0.00 — even when the payslip still holds a figure saved while she was contributing. This
     // block read the saved figure first and deducted it: about £106 of take-home apart, one payslip.
@@ -248,8 +248,7 @@ describe('computeYearSoFar', () => {
         assert.notEqual(Math.round(y.projectedNet), Math.round((y.net / 1) * 4), 'must NOT project over all 4 periods');
     });
 
-    // ── THE JOINING PERIOD (seam 2 of the v23.63 mutation sweep) ──────────────────────────────
-    //
+    // THE JOINING PERIOD (seam 2 of the v23.63 mutation sweep)
     // The engine pro-rates TWO things on a joining payslip — the London Allowance and the pension —
     // and only one of them was ever exercised here. Every existing case sets the factor to 0 or 1,
     // where `× proRate` on the pension is either the identity or zeroes a payslip nothing else
@@ -397,7 +396,7 @@ describe('computeYearSoFar', () => {
         assert.ok(!y.missing.some(d => d.getTime() === P61.payday.getTime()), 'P61 predates employment');
     });
 
-    // ── THE YEAR IS THE SUM OF THE FIGURES A MEMBER READS (review, 16 Nov 2026) ───────────────────
+    // THE YEAR IS THE SUM OF THE FIGURES A MEMBER READS (review, 16 Nov 2026)
     // The result card rounds each payslip as it shows it (`pricePayslip`): pay after pension to the
     // penny, the take-home that less the deductions. This block summed the UNROUNDED figures, so a
     // year could come a penny or two away from the payslips a member adds up by hand.
@@ -415,7 +414,7 @@ describe('computeYearSoFar', () => {
         assert.notEqual(Math.round(unrounded * 100), Math.round(net * 100), 'premise: summing unrounded figures lands on another penny');
     });
 
-    // ── A TICKED LUMP THAT LANDS LATER IN THIS TAX YEAR (owner, 16 Dec 2026; periods audit B3/O1) ───────
+    // A TICKED LUMP THAT LANDS LATER IN THIS TAX YEAR (owner, 16 Dec 2026; periods audit B3/O1)
     // The lumps were added only inside the loop over PAID payslips, so a December visit's projection left
     // out January's ticked Holiday Pay Premium, and a ticked back-pay lump on a later payslip. Each now joins
     // the projection ONCE, at its own net, and never the per-payslip average or the "so far" rows.
@@ -498,7 +497,7 @@ describe('computeYearSoFar', () => {
     });
 });
 
-// ── ONE PRICING PIPELINE (Nov 2026 debt pass) ──────────────────────────────────────────────────────
+// ONE PRICING PIPELINE (Nov 2026 debt pass)
 // calculate() and computeYearSoFar each priced a payslip with their own copy of the deduction
 // sequence, and this file held a third. Both now call pricePayslip (paycalc-calc.js). What can still
 // part them is the INPUTS each resolves — the rate, the pension, the stop, the skip, the lump — so

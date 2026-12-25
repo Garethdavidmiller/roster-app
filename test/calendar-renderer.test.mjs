@@ -40,30 +40,23 @@ const FAKE_MEMBER = { name: 'G. Miller', currentWeek: 1, rosterType: 'main' };
 let _member = FAKE_MEMBER;
 
 // ── The REAL worked-day predicate, reached past the mock below ────────────────
-//
 // `mock.module` keys on the resolved module URL, so `?real` is a different module and is NOT
 // intercepted — and this import runs BEFORE any mock is registered, so `roster-data.js` links
 // against the real `override-utils.js` rather than the stub further down.
-//
 // It matters because this entry used to be a hand-written COPY of the predicate, which made the
-// renderer's consumer blind to the real one BY CONSTRUCTION: deleting `'SPARE'` from
-// `roster-data.js` left all 71 tests here green (measured), while a SPARE day for a permanent-shift
-// member silently drew as an early or late shift. That is "a harness that discards is a harness
-// that cannot see" in its other shape — a harness that RESTATES. The remaining faithful copies in
+// renderer's consumer blind to the real one: deleting `'SPARE'` from `roster-data.js` left every
+// test here green (measured), while a SPARE day for a permanent-shift member silently drew as an
+// early or late shift — a harness that RESTATES cannot see. The remaining faithful copies in
 // this mock are copies because their originals are not reachable this way (`override-utils.js` is
-// itself mocked below, and a whole-module mock has no partial form); this one had no such excuse.
+// itself mocked below, and a whole-module mock has no partial form).
 const { isWorkedShift: realIsWorkedShift } = await import('../roster-data.js?real');
 
 // ── The REAL override-utils, reached the same way ────────────────────────────
-//
-// `override-utils.js` imports nothing that needs a page, so it loads in Node exactly as it ships. It used to be
-// mocked as a page of hand-written COPIES — `resolveEffectiveShift`, `isOverrideDisplaySuppressed`,
-// `isOtherValue`, `parseOtherValue`, `OTHER_FLAVOURS` and `isRestShift` — which is the failure mode
-// CLAUDE.md names: a harness that RESTATES the rule cannot see the rule change. Two things it was
-// already hiding, both measured:
-//   · `OTHER_FLAVOURS` listed three flavours. The shipped table has six — Team Day, Union course
-//     and Meeting were added between v15.51 and v18.61 and never reached the copy, so every
-//     renderer test involving one was asserting against a table the app stopped having.
+// `override-utils.js` imports nothing that needs a page, so it loads in Node exactly as it ships. It used
+// to be mocked as a page of hand-written COPIES, the failure mode CLAUDE.md names: a harness that RESTATES
+// the rule cannot see the rule change. Two things it was hiding, both measured:
+//   · `OTHER_FLAVOURS` listed three flavours where the shipped table has six, so every renderer test
+//     involving one was asserting against a table the app stopped having.
 //   · `resolveEffectiveShift` reaches the Calendar, Team Week View AND Admin
 //     (CLAUDE.md's change-impact table). A copy here made this suite blind to all three.
 const realOverrideUtils = await import('../override-utils.js?real');
@@ -295,7 +288,6 @@ describe('createCalendarHeader', () => {
 });
 
 // ── buildCalendarContainer — the grid is WITHHELD until the month is known ───────────────
-//
 // These are the tests the shipped bug would have failed. Everything else in this file asserts what a
 // day cell looks like; none of it could tell you whether the cells should have been drawn at all.
 
@@ -352,7 +344,6 @@ describe('buildCalendarContainer — "As rostered" is a CLAIM, so it has to be e
         // 'RD' and the day falls into the unchanged branch — on a settled month, which is the one
         // state allowed to speak. The panel then said "\u2713 As rostered" over a rest day nobody was
         // ever rostered for, on a month a new starter can reach by pressing Prev.
-        //
         // "We do not know" and "there is nothing to know" are different silences, and only the first
         // was covered: every knowledge state above is about a read that may yet arrive, where this is
         // a date the roster has no opinion on at all.
@@ -521,7 +512,6 @@ describe('buildCalendarContainer — withheld grid', () => {
 });
 
 // ── ON PAPER: THE SAVED COPY'S LABEL, NEVER THE SYNC CHIP'S WORDS (CALENDAR_DATA.md 18) ─────────
-//
 // On screen the sync chip stands in for the stale note, one message at a time (index-loading.css hides
 // the note wherever a chip is). No print rule undid that, so a saved-copy month printed while the chip
 // showed carried "⚠ Couldn't update — try again" — a tap a sheet cannot take — instead of "Saved copy —
@@ -569,7 +559,6 @@ describe('a printed saved copy keeps its label, and the sync chip stays off the 
 });
 
 // ── monthOnScreen — what a month shows, asked by the grid AND the legend ───────────
-//
 // The legend asked this in calendar-app.js in two hand-written copies of the grid's rule. One rule
 // now, so it is tested here once and through the grid that draws by it.
 describe('monthOnScreen — the member\'s own copy stands in for a month still loading', () => {
@@ -758,14 +747,12 @@ describe('getSwipeDirection', () => {
 // ── buildCalendarContainer — shift class rendering ────────────────────────────
 
 // ── A DAY CELL'S NAME CONTAINS WHAT IT SHOWS (WCAG 2.5.3 Label in Name, v25.27) ────────────────────
-//
 // axe checks this word by word from 4.14: the words a cell prints must appear in its name, in order
 // and side by side, because somebody driving the phone by voice says what they see. The gate scans a
 // few states and so meets four kinds of day. This walks every kind the renderer can draw — each
 // badge, with a time and without, all six Other flavours and their three time slots ("RDW", a time,
 // nothing), a value nobody recognises, the two permanent-shift members, and the markers — through
 // the real renderer, reading what each cell PRINTS.
-//
 // The word rule is axe's, restated small: case-folded, a bracketed aside dropped, anything not a
 // letter or a digit a gap — emoji and the dash between two times included.
 const nameWords = (/** @type {string} */ s) => s.normalize('NFKD').toLowerCase().replace(/\([^()]*\)/g, ' ')
@@ -875,19 +862,14 @@ describe('buildCalendarContainer — shift classes', () => {
 });
 
 // ── WHAT THE RESTATED MOCK COULD NOT SEE ───────────────────────────────────────────────
-//
-// `override-utils.js` and `roster-data.js` were mocked as hand-written copies until the modules
-// themselves were imported above. A copy answers correctly for as long as somebody keeps copying,
-// and these two had stopped — so the cases below could not be written at all, because the harness
-// would have answered them from a rule the app no longer has.
-//
-// Organised by what each wrong answer costs a member reading the grid. The Sunday one is the
-// expensive direction and it is silent: a worked Sunday drawn as an ordinary turn tells somebody
-// their overtime is rostered time, and the rate it is worth is nowhere on the day.
+// The cases the hand-written copies of `override-utils.js` and `roster-data.js` could not see (the
+// real modules are imported above, where the reason is). Organised by what each wrong answer costs a
+// member reading the grid. The Sunday one is the expensive direction and it is silent: a worked Sunday
+// drawn as an ordinary turn tells somebody their overtime is rostered time.
 describe('buildCalendarContainer — the real resolver, against values the copy had no branch for', () => {
     test('a legacy WORKED override on a Sunday draws as RDW, not as a turn', () => {
         // `resolveEffectiveShift`, override-utils.js. Sundays are non-contracted for every
-        // grade, so work on one is always overtime; new writes are blocked at six places, but a
+        // grade, so work on one is always overtime; new writes are blocked at seven places, but a
         // hand-written or legacy `shift` document on a Sunday still has to DISPLAY honestly. The
         // mocked resolver had no branch for this at all — it returned the raw value, so the cell
         // took a worked-shift class and the badge read as an ordinary early turn.
@@ -939,31 +921,22 @@ describe('buildCalendarContainer — the real resolver, against values the copy 
 // ── buildCalendarContainer — special day markers ──────────────────────────────
 
 // ── WHAT THE ROSTER SAID BEFORE THE CHANGE ─────────────────────────────────────────────
-//
 // Reported from a phone: the day panel said "Early shift 07:00-16:00" and nothing said the week
-// underneath was a SPARE week. Those are different weeks of somebody's life — a spare week is one
-// with no assigned duties, so being given a turn on it is not the same fact as a rostered turn
-// being moved — and the panel had no way to tell them apart.
-//
+// underneath was a SPARE week — one with no assigned duties, so being given a turn on it is not the
+// same fact as a rostered turn being moved.
 // Organised by what a wrong answer COSTS. Saying nothing when the roster DID change is the reported
-// defect and is silent. Claiming a change that did not happen is worse in a different way: it
-// invites a member to query a shift with their manager that nobody ever altered.
+// defect and is silent. Claiming a change that did not happen invites a member to query a shift with
+// their manager that nobody ever altered.
 // A CHAINED CHANGE — WHAT THE PAIR CAN SAY, AND WHAT IT CANNOT (v22.79, external review).
-//
 // The left badge is `getBaseShift`: the member's own pattern, with start-date suppression, the
 // Christmas rules and any scheduled roster change applied. It is NOT the value that was on the day
 // immediately before the current one, and overrides chain — a rest day can be given an allocated
 // turn, and that turn can later be replaced by annual leave. The AL document keeps `replacedType`
-// so the entitlement maths stays right, but it does not keep the turn's VALUE, so the previous
-// shift is genuinely unrecoverable from what the calendar holds.
-//
+// but not the turn's VALUE, so the previous shift is unrecoverable from what the calendar holds.
 // Labelled only "Changed", the panel therefore stated a change that never happened — rest day
-// straight to annual leave — for somebody who was due to work 07:00-16:00 the moment before. The
-// data was never wrong; the sentence around it was, and it is the sentence a member reads.
-//
+// straight to annual leave — for somebody who was due to work 07:00-16:00 the moment before.
 // THE TWO HALVES ARE ONE TEST ON PURPOSE. Asserting the data is base-derived, and asserting the
-// label says so, are each true of the shipped defect when checked alone — which is exactly how the
-// `proposeCopyName` bug survived in the naming suite. They only mean something together.
+// label says so, are each true of the shipped defect when checked alone. They only mean something together.
 describe('a chained change says which value it is showing', () => {
     test('the left badge is the BASE ROSTER, and the panel names it as that', () => {
         // Base roster: a rest day. Somebody allocated 07:00-16:00 on it; annual leave then replaced
@@ -1296,7 +1269,6 @@ describe('rovingCellFor', () => {
 });
 
 // ── Christmas leave — the renderer draws what christmas-leave.js decides ───────────────
-//
 // The rules are tested in christmas-leave.test.mjs. What only this file can see is the WIRING: that
 // the grid asks them at all, that the day panel's "changed from" pair names what the member was
 // ROSTERED (not the rest day `getBaseShift` makes both days), and that a worked Boxing Day carries

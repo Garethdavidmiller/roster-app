@@ -25,10 +25,9 @@ let _cacheThrows   = false;
 // was narrowed to a single member (the retired provisional scope did exactly that).
 /** @type {any[]} */
 let _cacheQueries  = [];
-// DEFERRED READS — the only way to interleave two in-flight fetches deterministically. When on,
-// every getDocs call SNAPSHOTS the docs at issue time and then parks until the test releases it by
-// index, so a test can land the second read first and the first one late. That ordering is the
-// entire subject of the cache-ownership tests; a mock that resolves immediately cannot express it.
+// DEFERRED READS — the only way to interleave two in-flight fetches deterministically. When on, every getDocs call
+// SNAPSHOTS the docs at issue time and then parks until the test releases it by index, so a test can land the second
+// read first and the first one late — the entire subject of the cache-ownership tests.
 let _deferGetDocs = false;
 // Each parked read is released by calling its entry: with nothing it ANSWERS, with an error it
 // REJECTS — a read that fails after another has landed is half of the ordering tests.
@@ -46,11 +45,9 @@ function makeDoc(id, data) {
     return { id, data: () => data };
 }
 
-// EVERY query this module builds, as it was actually built. The fake used to answer
-// `where: () => ({})` and `collection: () => ({})`, which threw the constraints away — so no test
-// in this file could see what was ASKED FOR, only what came back, and the two are different passes
-// over the same state. Recorded as plain tuples; `queries` groups them per issued query, because
-// the module builds two shapes and "which read carried what" is the question.
+// EVERY query this module builds, as it was built. A fake that answers `where: () => ({})` throws the constraints
+// away, so no test could see what was ASKED FOR, only what came back. Recorded as plain tuples; `queries` groups them
+// per issued query, because the module builds two shapes and "which read carried what" is the question.
 /** @type {Array<[string, string, any]>} */
 let wheres = [];
 /** @type {string[]} */
@@ -91,10 +88,9 @@ mock.module('../firebase-client.js', {
         COLLECTIONS: { overrides: 'overrides' },
     },
 });
-// The legend asks christmas-leave.js about 25/26 December, which reads the member's
-// PATTERN and the shipped date helpers. Those are the real ones, reached past this mock the way
-// calendar-renderer.test.mjs reaches them (`?real` is a different URL, so it is not intercepted);
-// the pattern itself is a seam, like `getBaseShift`, so a test decides whether a member was due.
+// The legend asks christmas-leave.js about 25/26 December, which reads the member's PATTERN and the shipped date
+// helpers. Those are the real ones, reached past this mock as calendar-renderer.test.mjs reaches them (`?real` is a
+// different URL, so it is not intercepted); the pattern is a seam, like `getBaseShift`, so a test decides who was due.
 const realRosterData = await import('../roster-data.js?real');
 mock.module('../roster-data.js', {
     namedExports: {
@@ -120,13 +116,12 @@ const { setCalendarAccess } = await import('../calendar-access-state.js');
 // The REAL knowledge module — this suite is where a read's outcome becomes a claim about a month.
 const { monthKey, knowledgeOf, noteKnowledge, decideDisplay, forget: forgetKnowledge } = await import('../calendar-data-state.js');
 
-// Open the Calendar access gate for this whole file. Every read here refuses to run
-// without it — that is the point of the gate, and this suite is about what the reads DO once they
-// are permitted, not about whether they are. The gate itself is `calendar-access-gate.test.mjs`,
-// which asserts the opposite direction: that nothing gets through while it is shut.
+// Open the Calendar access gate for this whole file: every read refuses to run without it, and this suite is about
+// what the reads DO once permitted. The gate itself is `calendar-access-gate.test.mjs`, which asserts that nothing
+// gets through while it is shut.
 setCalendarAccess(true);
 
-// ── THIS DEVICE'S RECORD OF THE MONTHS IT HAS READ WHOLE (`WHOLE_MONTHS`) ───────────────────────────
+// THIS DEVICE'S RECORD OF THE MONTHS IT HAS READ WHOLE (`WHOLE_MONTHS`).
 // A device with no record names no month (owner, 16 Dec 2026: the old "no record keeps the old rule"
 // fallback is retired), so a test about a SAVED COPY says which months this device once read whole —
 // `holdWhole` — as a device that had opened the Calendar online would hold them. A plain Map behind the
@@ -146,7 +141,7 @@ function holdWhole(...keys) {
     _fileStorage.set('myb_cal_whole_months', JSON.stringify([...new Set([...had, ...keys])]));
 }
 
-// ── monthKey ──────────────────────────────────────────────────────────────────
+// monthKey
 
 describe('monthKey', () => {
     test('formats year/month as YYYY-MM with zero-padding', () => {
@@ -157,7 +152,7 @@ describe('monthKey', () => {
     });
 });
 
-// ── addFetchedMonths / clearFetchedMonth ──────────────────────────────────────
+// addFetchedMonths / clearFetchedMonth
 
 describe('addFetchedMonths / clearFetchedMonth', () => {
     test('addFetchedMonths prevents ensureOverridesCached from re-fetching', async () => {
@@ -188,26 +183,20 @@ describe('addFetchedMonths / clearFetchedMonth', () => {
     });
 });
 
-// ── WHAT WAS ACTUALLY ASKED FOR ────────────────────────────────────────────────────────
+// WHAT WAS ACTUALLY ASKED FOR. The tests above read this module's answers; these read its QUESTIONS — the date range
+// ("a harness that discards is a harness that cannot see", CLAUDE.md). The two directions are not symmetrical:
 //
-// Every test above reads this module's answers. None of them could read its QUESTIONS, because the
-// fake discarded `where()` and `collection()` — "a harness that discards is a harness that cannot
-// see" (CLAUDE.md), and the thing it could not see here is the date range.
+//   · An UNBOUNDED read is silent, and the expensive one. Drop either date bound and every other assertion in this
+//     file still passes: the per-month slice below `getDocs` filters what is WRITTEN, so the cache stays correct and
+//     the grid is identical — the app has simply asked Firestore for every override it has ever held, on mobile data,
+//     on every month navigation not already claimed. The module carries its own 1,900-document warning for this, and
+//     MAINTENANCE_CALENDAR.md has the collection on a path past 5,000. Measured: removing `where('date', '<=',
+//     endStr)` left the whole repository green.
+//   · A read scoped TOO TIGHTLY loses overrides off the end of the month, which is visible — the grid shows a base
+//     roster where a change was recorded, and somebody reports it.
 //
-// Organised by what a wrong question costs, and the two directions are not symmetrical:
-//
-//   · An UNBOUNDED read is silent and it is the expensive one. Drop either date bound and every
-//     assertion in this file still passes: the per-month slice below `getDocs` filters what is
-//     WRITTEN, so the cache stays correct and the grid is identical — the app has simply asked
-//     Firestore for every override it has ever held, on a phone, on mobile data, on every month
-//     navigation that is not already claimed. The module carries its own 1,900-document warning
-//     for exactly this, and MAINTENANCE_CALENDAR.md has the collection on a path past 5,000.
-//     Measured: removing `where('date', '<=', endStr)` left the whole repository green.
-//   · A read scoped TOO TIGHTLY loses overrides off the end of the month, which is visible — the
-//     grid shows a base roster where a change was recorded, and somebody reports it.
-//
-// The member scope is NOT re-pinned here: `calendar-access-gate.test.mjs` already drives it from
-// both sides, with a recording fake of its own, in the file that owns the access question.
+// The member scope is NOT re-pinned here: `calendar-access-gate.test.mjs` drives it from both sides, in the file that
+// owns the access question.
 describe('the QUESTION, not the answer — every read is bounded to the range it was asked for', () => {
     beforeEach(() => {
         rosterOverridesCache.clear();
@@ -250,9 +239,8 @@ describe('the QUESTION, not the answer — every read is bounded to the range it
     });
 
     test('the range spans WHOLE months — a 3-month fetch is one query, first to last', async () => {
-        // The initial fetch hands three months at once and relies on one round trip for the lot.
-        // Asserted because the alternative — a query per month — is a change nothing else would
-        // notice and three times the reads on the app's most-opened page.
+        // The initial fetch hands three months at once and relies on one round trip for the lot. Asserted because a
+        // query per month is a change nothing else would notice, and three times the reads on the most-opened page.
         await fetchOverridesForRange('2026-05-01', '2026-07-31');
         assert.equal(queries.length, 1, 'a multi-month range was split into separate reads');
         assert.deepEqual(queries[0].wheres, [
@@ -262,7 +250,7 @@ describe('the QUESTION, not the answer — every read is bounded to the range it
     });
 });
 
-// ── fetchOverridesForRange — duplicate resolution ─────────────────────────────
+// fetchOverridesForRange — duplicate resolution
 
 describe('fetchOverridesForRange duplicate resolution', () => {
     beforeEach(() => {
@@ -303,9 +291,8 @@ describe('fetchOverridesForRange duplicate resolution', () => {
     });
 });
 
-// ── getShiftTypesInMonth ──────────────────────────────────────────────────────
-// Uses unique member names per test to bypass the internal shiftTypesMonthCache
-// (keyed "memberName|year|month") and ensure each test computes fresh.
+// getShiftTypesInMonth. Uses unique member names per test to bypass the internal shiftTypesMonthCache (keyed
+// "memberName|year|month") and ensure each test computes fresh.
 
 describe('getShiftTypesInMonth', () => {
     beforeEach(() => {
@@ -406,7 +393,7 @@ describe('getShiftTypesInMonth', () => {
     });
 });
 
-// ── fetchOverridesForRange — deletion reconciliation ─────────────────
+// fetchOverridesForRange — deletion reconciliation
 
 describe('fetchOverridesForRange deletion reconciliation', () => {
     beforeEach(() => {
@@ -447,15 +434,11 @@ describe('fetchOverridesForRange deletion reconciliation', () => {
     });
 });
 
-// ── WHO OWNS A MONTH'S CACHE ENTRY ────────────────────────────────────────────────────
-//
-// The defect these pin is the one the first load's own ordering (calendar-initial-fetch.js →
-// `standing`) does NOT cover. That stops a late, overtaken read from REPAINTING; nothing stopped it
-// WRITING.
-// `reconcileRangeIntoCache` is authoritative for its range and EVICTS what its snapshot omits, so a
-// stale snapshot landing after a fresh one silently removed the fresh data from the cache — leaving
-// the screen correct at that instant and wrong on the next render, which is the worst shape a bug
-// can have: the symptom is detached in time from the cause.
+// WHO OWNS A MONTH'S CACHE ENTRY. The first load's own ordering (calendar-initial-fetch.js → `standing`) stops a late,
+// overtaken read from REPAINTING; nothing stopped it WRITING. `reconcileRangeIntoCache` is authoritative for its range
+// and EVICTS what its snapshot omits, so a stale snapshot landing after a fresh one silently removed the fresh data
+// from the cache — the screen correct at that instant and wrong on the next render, the symptom detached in time from
+// the cause.
 
 describe('_monthSlices', () => {
     test('splits a range into whole months, clamped to the range, across a year — the slices partition it exactly', () => {
@@ -562,10 +545,9 @@ describe('a late, superseded read must not write', () => {
     });
 
     test('a month read the CACHE answered never writes a month a server read already owns', async () => {
-        // The same rule where the other non-authoritative answer arrives.
-        // On a dead signal `getDocs` resolves from this device's cache, and that branch merges what it
-        // is handed; removing its ownership check left every suite green, and the older record the
-        // cache held overwrote the server's newer answer.
+        // The same rule where the other non-authoritative answer arrives. On a dead signal `getDocs` resolves from
+        // this device's cache, and that branch merges what it is handed; removing its ownership check left every suite
+        // green, and the older record the cache held overwrote the server's newer answer.
         _mockDocs = [AL('2035-11-10')];
         await fetchOverridesForRange('2035-11-01', '2035-11-30');
         assert.equal(rosterOverridesCache.get('A. Smith|2035-11-10')?.value, 'AL');
@@ -636,12 +618,11 @@ describe('a settled month is re-read once it is old (Oct 2026 review)', () => {
 });
 
 describe('a GRANT is a fresh start', () => {
-    // The bug this pins: losing access re-locks the Calendar and forgets what every month knew (the
-    // shut, `setCalendarAccess(false)`), but the months stayed CLAIMED in fetchedMonths. A re-lock and
-    // a fresh sign-in therefore came back to a Calendar that would never read anything again — every
-    // ensureOverridesCached a no-op against a claim from the previous session, every month stuck on
-    // "Checking this month", and a Try again that could not win. (Found under the staff PIN, retired
-    // 23 Nov 2026, whose rotation revoked every viewer; a lapsed or revoked sign-in takes the same path.)
+    // The bug this pins: losing access re-locks the Calendar and forgets what every month knew (the shut,
+    // `setCalendarAccess(false)`), but the months stayed CLAIMED in fetchedMonths. A re-lock and a fresh sign-in came
+    // back to a Calendar that would never read anything again — every ensureOverridesCached a no-op against the
+    // previous session's claim, every month stuck on "Checking this month", and a Try again that could not win. (A
+    // lapsed or revoked sign-in takes this path.)
     beforeEach(() => { rosterOverridesCache.clear(); _mockDocs = []; _getDocsThrows = false; });
     // These are the only tests in the file that SHUT the gate, and the module holds it process-wide —
     // leaving it shut silently disabled every read in every suite that ran afterwards.
@@ -677,12 +658,11 @@ describe('a GRANT is a fresh start', () => {
     });
 });
 
-// ── A RE-CHECK THAT FAILS (10 Nov 2026, external review F1) ─────────────────────────────────────────
-// A month read once and re-read later (the page came back into view after ten minutes) with no signal
-// stayed `authoritative`: knowledge was monotonic, so the failure could not be recorded, and the
-// morning's grid went on being drawn as current — "As rostered" included — with the "Saved copy —
-// couldn't check for changes" label never reached. These run the real `ensureOverridesCached` into
-// the real knowledge module, because the defect lived between the two.
+// A RE-CHECK THAT FAILS (10 Nov 2026, external review F1). A month read once and re-read later (the page came back into
+// view after ten minutes) with no signal stayed `authoritative`: knowledge was monotonic, so the failure could not be
+// recorded, and the morning's grid went on being drawn as current — "As rostered" included — with the "Saved copy —
+// couldn't check for changes" label never reached. These run the real `ensureOverridesCached` into the real knowledge
+// module, because the defect lived between the two.
 describe('a re-check that fails keeps the grid as the saved copy, never as current', () => {
     const HOUR = 3_600_000;
     beforeEach(() => {
@@ -869,11 +849,10 @@ describe('a re-check that fails keeps the grid as the saved copy, never as curre
     });
 });
 
-// ── AN ANSWER BELONGS TO THE GRANT THAT ASKED (10 Nov 2026, external review F2) ─────────────────────
-// The access gate was checked when a read was ISSUED, and a read takes time. An answer that landed
-// after access had been lost — or lost and granted again — was committed all the same: rows written
-// behind the lock card, and a month marked current over the new grant's own failed read. A REFUSAL
-// from an earlier grant was already ignored; these are the same rule for a success.
+// AN ANSWER BELONGS TO THE GRANT THAT ASKED (10 Nov 2026, external review F2). The access gate was checked when a read
+// was ISSUED, and a read takes time. An answer that landed after access had been lost — or lost and granted again —
+// was committed all the same: rows written behind the lock card, and a month marked current over the new grant's own
+// failed read. A REFUSAL from an earlier grant was already ignored; these are the same rule for a success.
 describe('an answer belongs to the grant that asked for it', () => {
     beforeEach(() => {
         rosterOverridesCache.clear(); _mockDocs = []; _mockCacheDocs = []; _getDocsThrows = false;
@@ -996,7 +975,7 @@ describe('an answer belongs to the grant that asked for it', () => {
         assert.equal(rosterOverridesCache.get('A. Smith|2068-03-10')?.value, 'AL');
     });
 
-    // ── THE READ TICKET: the one rule every outcome asks ─────────────────────────────
+    // THE READ TICKET: the one rule every outcome asks.
     // calendar-initial-fetch.test.mjs restates this rule in its stand-in for this module, so these are
     // what holds that restatement to the real thing.
     test('the read ticket: wanted under the grant it was issued in, while access is held', () => {
@@ -1060,10 +1039,9 @@ describe('an answer belongs to the grant that asked for it', () => {
     });
 });
 
-// ── A month read the SERVER did not answer (v24.48, external audit F1) ─────────────────────────────
-// Offline, `getDocs` resolves from this device's cache — a subset, possibly empty — and reconciling it
-// authoritatively evicted leave the device already held and marked the month current: a base shift on
-// screen with nothing saying it might be wrong.
+// A month read the SERVER did not answer (v24.48, external audit F1). Offline, `getDocs` resolves from this device's
+// cache — a subset, possibly empty — and reconciling it authoritatively evicted leave the device already held and
+// marked the month current: a base shift on screen with nothing saying it might be wrong.
 describe('ensureOverridesCached — a read answered by the offline cache', () => {
     beforeEach(() => { rosterOverridesCache.clear(); _mockDocs = []; _getDocsThrows = false; _getDocsFromCacheFlag = true; });
     afterEach(() => { _getDocsFromCacheFlag = false; });
@@ -1113,12 +1091,10 @@ describe('ensureOverridesCached — a read answered by the offline cache', () =>
     });
 });
 
-// ── ensureOverridesCached — far-month fetch failure is silent, safe, retryable ─
-// Finding #5 (far-month half): a far-month override fetch that fails must degrade
-// silently — no partial paint, no cache poisoning, and it must stay retryable.
-// Team Week View deliberately has NO override-load status indicator (.claude/rules/calendar.md
-// → Team Week View), so the guarantee here is clean silent fallback, verified by test. (The
-// MONTH grid does label a failed re-check: CALENDAR_DATA.md 18.)
+// ensureOverridesCached — a far-month fetch failure is silent, safe, retryable (finding #5): no partial paint, no
+// cache poisoning. Team Week View deliberately has NO override-load status indicator (.claude/rules/calendar.md →
+// Team Week View), so the guarantee is clean silent fallback. (The MONTH grid does label a failed re-check:
+// CALENDAR_DATA.md 18.)
 describe('ensureOverridesCached fetch failure', () => {
     beforeEach(() => {
         rosterOverridesCache.clear();
@@ -1127,14 +1103,11 @@ describe('ensureOverridesCached fetch failure', () => {
     });
 
     test('a failed far-month fetch repaints ONCE and leaves the cache untouched', async () => {
-        // A previously-cached override for an already-loaded month must survive: a failed
-        // fetch must never poison or clear existing good data (reconcile runs only on success).
+        // A previously-cached override for an already-loaded month must survive: a failed fetch must never poison or
+        // clear existing good data (reconcile runs only on success).
         //
-        // The repaint half inverts what this asserted before v20.40, and the reason is that the
-        // consequence of a failure changed. It used to be "the base roster stays", where a repaint
-        // would have redrawn the same wrong thing; it is now "the grid is withheld", where the
-        // repaint is what turns an indefinite "Checking this month" into a failure panel with a
-        // Try again. ONCE is the load-bearing word — see the loop below.
+        // The repaint: on a failure the grid is withheld, and the repaint is what turns an indefinite "Checking this
+        // month" into a failure panel with a Try again. ONCE is the load-bearing word — see the loop below.
         rosterOverridesCache.set('A. Smith|2027-01-10',
             { value: 'AL', type: 'annual_leave', note: '', source: 'manual', createdAt: { seconds: 500 } });
         _getDocsThrows = true;
@@ -1198,8 +1171,7 @@ describe('ensureOverridesCached fetch failure', () => {
     });
 });
 
-// ── fetchOverridesForRangeFromCache — phase 1 of the two-phase load (AUTH_AND_SESSIONS.md → "The two-phase load (E1)") ──
-//
+// fetchOverridesForRangeFromCache — phase 1 of the two-phase load (AUTH_AND_SESSIONS.md → "The two-phase load (E1)").
 // The contract that matters: it MERGES but never EVICTS. A local-cache snapshot is a possibly-stale
 // subset, so treating an absent key as a delete would make it a second authoritative reconciler
 // racing the server read — the v18.76 Team View bug. And it must never throw: a cache miss is the
@@ -1250,12 +1222,11 @@ describe('fetchOverridesForRangeFromCache', () => {
     });
 });
 
-// ── A SAVED COPY IS A MONTH THIS DEVICE ONCE HELD WHOLE (cal-data-3, 10 Nov 2026) ───────────────────
-// Offline, the device's Firestore cache answers a range read from every document it holds that
-// matches — including the rows the leave panel, Admin and the Pay Calculator read one MEMBER at a
-// time. So a month the Calendar had never loaded could come back with one member's rows, be called a
-// saved copy, and be drawn for everybody: a colleague's leave missing under "Saved copy". These install
-// a record of their own; the file's (`holdWhole`) starts every other test empty.
+// A SAVED COPY IS A MONTH THIS DEVICE ONCE HELD WHOLE (cal-data-3, 10 Nov 2026). Offline, the device's Firestore cache
+// answers a range read from every document it holds that matches — including the rows the leave panel, Admin and the
+// Pay Calculator read one MEMBER at a time. So a month the Calendar had never loaded could come back with one member's
+// rows, be called a saved copy, and be drawn for everybody: a colleague's leave missing under "Saved copy". These
+// install a record of their own; the file's (`holdWhole`) starts every other test empty.
 describe('a saved copy is only a month this device once held whole', () => {
     const KEY = 'myb_cal_whole_months';
     /** @type {Map<string, string>} */ let storage;
@@ -1345,13 +1316,11 @@ describe('a saved copy is only a month this device once held whole', () => {
     });
 });
 
-// ── A returning member's boot reads the cache ONCE, and for everyone ─────────────────────────
-//
-// The provisional paint (v22.97, retired 26 Sep 2026 by owner decision — DECISIONS.md) read ONE
-// member's rows out of the cache before the grant, and a second, unscoped read had to follow it.
-// Both defects it shipped lived in that pair of reads. With it gone a boot makes exactly one cache
-// read, over the whole window, after the one grant. Real calendar-overrides + calendar-data-state +
-// calendar-initial-fetch; only Firestore is faked.
+// A returning member's boot reads the cache ONCE, and for everyone. The provisional paint (retired 26 Sep 2026 by
+// owner decision — DECISIONS.md) read ONE member's rows out of the cache before the grant, with a second, unscoped
+// read after it, and both defects it shipped lived in that pair. A boot now makes exactly one cache read, over the
+// whole window, after the one grant. Real calendar-overrides + calendar-data-state + calendar-initial-fetch; only
+// Firestore is faked.
 describe('the initial fetch after a grant', async () => {
     const { initInitialFetch } = await import('../calendar-initial-fetch.js');
     const { knowledgeOf, forget: forgetKnowledge } = await import('../calendar-data-state.js');
@@ -1399,12 +1368,11 @@ describe('the initial fetch after a grant', async () => {
     });
 });
 
-// ── ACCESS LOST THROUGH THE FIRST LOAD FORGETS TOO (cal-data-6, 10 Nov 2026) ───────────────────────
-// The month read's route shut the gate AND forgot what every month knew; the first load's read and
-// its chip's retry shut the gate only. So after the next sign-in a month read under the old grant was
-// drawn as current — and stayed current, "As rostered" included, when the new grant's own read
-// failed. Driven through the REAL chip retry; `handleAccessLost` (calendar-access.js) is modelled by
-// the one step of it that touches this state, its `setCalendarAccess(false)`.
+// ACCESS LOST THROUGH THE FIRST LOAD FORGETS TOO (cal-data-6, 10 Nov 2026). The month read's route shut the gate AND
+// forgot what every month knew; the first load's read and its chip's retry shut the gate only. So after the next
+// sign-in a month read under the old grant was drawn as current — and stayed current, "As rostered" included, when the
+// new grant's own read failed. Driven through the REAL chip retry; `handleAccessLost` (calendar-access.js) is modelled
+// by the one step of it that touches this state, its `setCalendarAccess(false)`.
 describe('losing access through the first load\'s chip forgets what the old grant knew', async () => {
     const { initInitialFetch } = await import('../calendar-initial-fetch.js');
     const { hasOverrideAccess } = await import('../calendar-overrides.js');
@@ -1479,7 +1447,7 @@ describe('losing access through the first load\'s chip forgets what the old gran
     });
 });
 
-// ── A MONTH THAT LOADS BY ITSELF WITHDRAWS THE FIRST LOAD'S "COULDN'T UPDATE" (cal-data-5) ────────
+// A MONTH THAT LOADS BY ITSELF WITHDRAWS THE FIRST LOAD'S "COULDN'T UPDATE" (cal-data-5).
 // The failure render re-reads the month on screen. When that read worked — a blip — the grid was
 // drawn as current and the header watcher put "Couldn't update — try again" back above it after every
 // render, until somebody pressed it. The real first load, the real month read and the real knowledge
@@ -1577,9 +1545,8 @@ describe('the first load\'s failure chip and a month that then loads by itself',
     });
 });
 
-// ── THE DATA AUDIT'S FIXES AND TEST GAPS ───────────────────────────────────────────────
-// Each test below either pins a fix the audit asked for or covers a guard every mutation of which
-// survived the suite (cal-audit/data.md §3–4).
+// THE DATA AUDIT'S FIXES AND TEST GAPS. Each test below either pins a fix the audit asked for or covers a guard every
+// mutation of which survived the suite (cal-audit/data.md §3–4).
 describe('the data audit', () => {
     const HOUR = 3_600_000;
     const AL = (/** @type {string} */ id, /** @type {string} */ member, /** @type {string} */ date) => makeDoc(id, {

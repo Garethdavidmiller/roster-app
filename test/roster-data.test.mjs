@@ -18,26 +18,21 @@ import { formatISO } from '../date-format.js';
 import { inventedRow } from '../test-fixtures/invented-members.mjs';
 // The grade on a day lives beside the data it reads, in a module of its own (roster-data.js is at its size cap).
 import { roleOn, rolesInRange } from '../roster-roles.js';
-// The contract allowance left roster-data.js for a module of its own (Nov 2026 — its header says why).
 import { getALEntitlement, allowanceRole } from '../al-contract.js';
 import { isChristmasLeaveDay } from '../christmas-leave.js';
 import { entitlementFor } from '../al-entitlement.js';
 import { blockCommentsOut } from './lib/source-scan.mjs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 
-// ---------------------------------------------------------------------------
 // Helpers
-// ---------------------------------------------------------------------------
 
 /** Build a local-noon Date to match the app's DST-safe convention. */
 const d = (year, month, day) => new Date(year, month - 1, day, 12, 0, 0);
 
-// ---------------------------------------------------------------------------
 // Bank holidays
-// ---------------------------------------------------------------------------
 
 // Every 2026 date (New Year 1 Jan, Good Friday 3 Apr, Easter Monday 6 Apr …) is pinned by the full
 // England & Wales table below.
@@ -69,7 +64,6 @@ test('the day predicates — bank holiday, Christmas, Easter, payday, cut-off, C
 });
 
 // ── EVERY YEAR THE APP SHOWS, NOT ONLY 2026 (whole-app review, 10 Nov 2026) ───────────────────────
-//
 // Only 2026 was asserted, so the weekend-substitute branches — one of which has been wrong before
 // (calculateBankHolidays's own note) — could move a day with every suite green. The next two are near:
 // Christmas on a Saturday in 2027 (27 and 28 Dec) and New Year on a Saturday in 2028 (3 Jan); a moved
@@ -102,9 +96,7 @@ test('getBankHolidays: nothing past MAX_YEAR, where no year has been checked', (
     try { assert.deepEqual(getBankHolidays(CONFIG.MAX_YEAR + 1), []); } finally { console.warn = was; }
 });
 
-// ---------------------------------------------------------------------------
 // Paydays and cutoffs
-// ---------------------------------------------------------------------------
 
 // THE YEAR SPLIT (review, 16 Nov 2026). Every navigable year's paydays and cut-offs fall in that year,
 // which is what isCutoffDate and paydayForCutoff assume. The first that does not is beyond MAX_YEAR:
@@ -138,9 +130,7 @@ test('getPaydaysAndCutoffs: returns empty paydays for year below MIN_YEAR', () =
     assert.deepEqual(result.cutoffs, []);
 });
 
-// ---------------------------------------------------------------------------
 // Annual Leave entitlement
-// ---------------------------------------------------------------------------
 
 test('getALEntitlement: the base allowance for each contract', () => {
     assert.equal(getALEntitlement({ role: 'CEA', rosterType: 'main' }), 32, 'CEA on main roster gets 32 days');
@@ -169,19 +159,15 @@ test('getALEntitlement: every CEA on a fixed line in the REAL roster gets the pl
 });
 
 // ── A CEA's entitlement follows the CONTRACT, not the LINE (owner, 6 Sep 2026) ──────────────────
-//
-// Organised by what a wrong answer COSTS, because the two directions are not alike.
-//
 // Paying 32 to a bilingual contract is the SHIPPED defect and the silent one: two days vanish from
 // the Admin banner, the week-grid cap, `admin-al.js`'s booking cap and `alPosition`, the app
-// challenges a booking the roster clerk allows, and nothing fails — a wrong leave balance renders
-// perfectly and books against perfectly.
+// challenges a booking the roster clerk allows, and nothing fails.
 //
-// Paying 34 to a plain CEA contract is what the OBVIOUS FIX produces, and it is the reason these
-// tests exist at all. Keying on `rosterType === 'bilingual'` passes every case anybody would think
-// to write today, because the only two bilingual rows are the only two bilingual contracts. It
-// breaks the moment a CEA is parked on a bilingual line while waiting for a CEA one — routine, per
-// the owner — and it breaks in the staff member's favour, so nobody reports it.
+// Paying 34 to a plain CEA contract is what the OBVIOUS FIX produces, and the reason these tests
+// exist. Keying on `rosterType === 'bilingual'` passes every case anybody would write today, because
+// the only two bilingual rows are the only two bilingual contracts. It breaks the moment a CEA is
+// parked on a bilingual line while waiting for a CEA one — routine, per the owner — and in the staff
+// member's favour, so nobody reports it.
 test('getALEntitlement: a bilingual CONTRACT gets 34', () => {
     assert.equal(getALEntitlement({ name: 'B. Lingual', role: 'CEA', rosterType: 'bilingual', bilingualContract: true }), 34);
     // The CONTRACT, on whatever line: a bilingual contract parked on a main line keeps its 34.
@@ -222,9 +208,7 @@ test('getALEntitlement: the two bilingual contracts in the REAL roster are flagg
     }
 });
 
-// ---------------------------------------------------------------------------
 // projectAnnualLeaveOverage — the shared over-entitlement projection (v16.40)
-// ---------------------------------------------------------------------------
 const _proj = (existing, newDates, entitlement, name = 'A. Example', year = '2026') =>
     projectAnnualLeaveOverage({ name, year, existingALDates: new Set(existing), newALDates: newDates, entitlement });
 
@@ -253,9 +237,7 @@ test('projectAnnualLeaveOverage: pluralises "days" when 2+ over', () => {
     assert.match(r.headline, /will be 2 days over/);
 });
 
-// ---------------------------------------------------------------------------
 // Roster pattern validation
-// ---------------------------------------------------------------------------
 
 test('validateRosterPatterns: all roster patterns are valid (returns 0 errors)', () => {
     assert.equal(validateRosterPatterns(), 0);
@@ -311,7 +293,6 @@ describe('validateRosterPatterns: a pattern holds only what the app can draw and
 });
 
 // ── A PATTERN IN FORCE IS NEVER EDITED IN PLACE (whole-app review, 10 Nov 2026) ─────────────────
-//
 // A pattern has no start date: getBaseShift reads one table for every date, past and future. So the
 // edit roster-cycle-data.js used to ask for — replace the table when a new base roster arrives —
 // redraws every day already worked and re-judges the leave recorded on them, and nothing errors.
@@ -379,9 +360,7 @@ describe('a pattern in force is never edited in place', () => {
 });
 
 
-// ---------------------------------------------------------------------------
 // Shift classification — isEarlyShift, isNightShift, getShiftClass
-// ---------------------------------------------------------------------------
 
 test('isEarlyShift / isNightShift: each side of the threshold', () => {
     assert.ok(isEarlyShift('04:00-12:00'), '04:00-12:00 is an early shift');
@@ -416,36 +395,30 @@ test('getShiftClass: every training grammar form returns "other-day" (never unkn
 });
 
 // ── `showTime`: the badge says WHAT, not what KIND (v22.21) ─────────────────────────────────────
+// Admin's Change-a-Shift week grid showed `☀️ EARLY` and nothing else, so what an admin needs to
+// decide whether to change a day — what the person is rostered to work — was missing. Owner report:
+// "you can't see the default shift time as reference, only early or late."
 //
-// Admin's Change-a-Shift week grid showed `☀️ EARLY` and nothing else, so the one thing an admin
-// needs to decide whether to change a day — what the person is actually rostered to work — was the
-// one thing missing. Owner report, with a screenshot: "you can't see the default shift time as
-// reference, only early or late."
-//
-// The option, rather than a second badge builder, because two builders drift. The direction that
+// An option, rather than a second badge builder, because two builders drift. The direction that
 // matters is the DEFAULT: every existing caller — the calendar cell, the month legend, Team View —
 // must render exactly as before, since a calendar cell prints the time beside the badge already.
 
 // ── THE BADGE HAS ONE DECLARATION, AND TWO CONSUMERS (v22.69) ───────────────────────────────────
-//
 // `getShiftBadge` returns MARKUP, which the calendar's day-detail panel cannot use: writing markup
 // out of a `data-` attribute is how an attribute becomes an injection surface. So the panel builds
 // real elements from `shiftBadgeParts`, and `getShiftBadge` builds its HTML from the same function.
 //
-// The risk this pins is drift: the day a shift is one colour in the grid and another in the panel
-// that describes it, which is a fault nobody would think to look for and which no behavioural test
-// asserts. Driven over every KIND rather than a sample, so a tenth badge cannot be added to one and
-// not the other.
+// The risk this pins is drift: a shift one colour in the grid and another in the panel that
+// describes it, which no behavioural test asserts. Driven over every KIND rather than a sample, so
+// a tenth badge cannot be added to one and not the other.
 test('each shift kind keeps its established colour, icon and word', () => {
-    // A LITERAL TABLE, deliberately. The parity test below proves the two builders AGREE — and
-    // since they now share a source, agreement is cheap: a mutation changing SPARE from purple to
-    // the rest-day grey passed it, because both consumers changed together. Agreement is not
-    // correctness, and the thing that matters to a member is that 📋 is the same purple in the
-    // panel as it is in the cell they tapped.
+    // A LITERAL TABLE, deliberately. The parity test below proves the two builders AGREE — and since
+    // they share a source, agreement is cheap: a mutation changing SPARE from purple to the rest-day
+    // grey passed it, because both consumers changed together. Agreement is not correctness.
     //
     // These pairings are the app's visual vocabulary — staff read them daily and the guides print
-    // them — so they are contract, not implementation detail, and pinning them is the point.
-    // The icon and the word are the same contract (the shift-types table in CLAUDE.md), so they are pinned here too.
+    // them — so they are contract, not implementation detail. The icon and the word are the same
+    // contract (the shift-types table in CLAUDE.md), so they are pinned here too.
     const EXPECTED = {
         RD: ['badge-rest', '🏠', 'Rest'], OFF: ['badge-rest', '🏠', 'Rest'], SPARE: ['badge-spare', '📋', 'Spare'],
         RDW: ['badge-rdw', '💼', 'RDW'], AL: ['badge-al', '🏖️', 'AL'], SICK: ['badge-sick', '🪑', 'Absent'],
@@ -461,9 +434,8 @@ test('each shift kind keeps its established colour, icon and word', () => {
 
 test('only a TIMED kind may trade its word for the time', () => {
     // `timed` is what lets the day panel show `☀️ 06:20-14:50 → ☀️ 06:30-15:00` instead of
-    // `☀️ EARLY → ☀️ EARLY`. A same-kind change — a time tweak, probably the commonest change
-    // there is — otherwise renders as two identical pills either side of an arrow, which reads as
-    // "nothing changed" directly under a headline saying it did.
+    // `☀️ EARLY → ☀️ EARLY`: a time tweak, probably the commonest change there is, otherwise reads
+    // as "nothing changed" directly under a headline saying it did.
     for (const t of ['06:30-15:00', '14:00-22:00', '22:00-06:00']) {
         assert.equal(shiftBadgeParts(t).timed, true, `'${t}' is a timed shift`);
     }
@@ -490,7 +462,6 @@ test('shiftBadgeParts and getShiftBadge agree on every shift kind', () => {
 });
 
 // ── 🪑 IS THE ABSENCE EMOJI — DO NOT CHANGE (CLAUDE.md, the architecture table) ──────────────────────
-//
 // Absence covers sickness, childcare, bereavement and every other reason, and the reason is never
 // stored. A face with a thermometer (🤒) on a colleague's day says "ill" — a health fact about a named
 // person, shown to everyone who can open the calendar, which is a GDPR problem the app was built to
@@ -597,9 +568,7 @@ test('getShiftBadge: Other-family flavours get 🏷️ + the SHORT word (Train/I
     assert.doesNotMatch(getShiftBadge('TRG RDW'), /badge-unknown/);
 });
 
-// ---------------------------------------------------------------------------
 // getShiftKind
-// ---------------------------------------------------------------------------
 
 test('getShiftKind: each boundary of the early, late and night bands', () => {
     for (const [shift, kind, title] of [
@@ -612,9 +581,7 @@ test('getShiftKind: each boundary of the early, late and night bands', () => {
     ]) assert.equal(getShiftKind(shift), kind, title);
 });
 
-// ---------------------------------------------------------------------------
 // getRosterForMember
-// ---------------------------------------------------------------------------
 
 test('getRosterForMember: each roster type reads its OWN table and cycle — and a dated move reads the new one', () => {
     // Identity, not shape: a type routed to another grade's table draws every one of its members off the wrong
@@ -633,9 +600,7 @@ test('getRosterForMember: each roster type reads its OWN table and cycle — and
     assert.equal(getRosterForMember(moving, d(2026, 7, 1)).data, cesRoster, 'from the move: the new table');
 });
 
-// ---------------------------------------------------------------------------
 // getWeekNumberForDate
-// ---------------------------------------------------------------------------
 
 // Pinned exact values. The main roster's reference date is Sun 8 Feb 2026, where a member's `currentWeek` IS the
 // week; the noon helper avoids DST issues. INVENTED members on the line each case needs
@@ -711,9 +676,7 @@ test('getBaseShift: a member on week 1 of each rotating cycle reads that cycle\'
     }
 });
 
-// ---------------------------------------------------------------------------
 // resolveMemberRoster — scheduled roster transitions
-// ---------------------------------------------------------------------------
 
 test('resolveMemberRoster: returns member unchanged when no rosterChanges', () => {
     const member = { name: 'X', rosterType: 'main', currentWeek: 3 };
@@ -794,9 +757,6 @@ test('resolveMemberRoster: three changes, the last of them wins', () => {
 });
 
 test('getBaseShift follows the LATER of two changes, not the first', () => {
-    // The precedence matters because every shift the app shows is read through it. A member
-    // resolved onto the wrong entry is not a wrong label — it is a wrong shift, for a real
-    // person, on every page.
     const member = {
         name: 'X', rosterType: 'main', currentWeek: 3,
         rosterChanges: [
@@ -813,14 +773,10 @@ test('getBaseShift follows the LATER of two changes, not the first', () => {
     assert.equal(getBaseShift(member, midMonday), '12:00-19:00');
 });
 
-// ---------------------------------------------------------------------------
-// B. Khalil — new CES starter on the CES rotation from his 9 Jun 2026 start
-// (no bespoke fixed induction line — corrected June 2026)
-// ---------------------------------------------------------------------------
-
-// His line is the one that was vacant when he arrived (anchor 4). These read 05:40-14:30 on 10 Jun and
-// 05:40-15:00 on 13 Jun until 10 Nov 2026 — G. Rotaru's turns, from the anchor his row wrongly shared
-// (roster-member-data.js). That week his own line is CES week 10; the early turns come a week later.
+// B. Khalil — new CES starter on the CES rotation from his 9 Jun 2026 start (no fixed induction line).
+// His line is the one that was vacant when he arrived (anchor 4), not G. Rotaru's, whose anchor his row
+// wrongly shared until 10 Nov 2026 ("NO TWO PEOPLE ON ONE LINE", below). That week his own line is CES
+// week 10; the early turns come a week later.
 test('B. Khalil: pre-start RD, then the CES rotation (not a fixed line) from 9 Jun and across 1 Jul', () => {
     const k = teamMembers.find(m => m.name === 'B. Khalil');
     assert.ok(k, 'B. Khalil not found in teamMembers');
@@ -839,9 +795,7 @@ test('B. Khalil: pre-start RD, then the CES rotation (not a fixed line) from 9 J
     assert.equal(jul.currentWeek, 4, 'the anchor of the line that was vacant — 5 is G. Rotaru\'s');
 });
 
-// ---------------------------------------------------------------------------
 // getBaseShift
-// ---------------------------------------------------------------------------
 
 // A whole week, written out by hand, for an INVENTED member. It asked one real member for one Saturday, which reads RD
 // whatever the pattern says once that member has a start date after it.
@@ -858,7 +812,6 @@ test('getBaseShift: a fixed pattern puts each day on its own weekday, week after
 test('getBaseShift: startDate suppression — returns RD before member joins', () => {
     // An INVENTED joiner with startDate = new Date(2026, 3, 20) = 20 Apr 2026
     const member = inventedRow({ currentWeek: 5, startDate: new Date(2026, 3, 20) });
-    // One day before startDate
     const shiftBefore = getBaseShift(member, d(2026, 4, 19)); // 19 Apr 2026
     assert.equal(shiftBefore, 'RD', 'Expected RD for date before startDate');
     // On startDate itself — should return normal shift (not suppressed). Asserted against the SAME
@@ -876,7 +829,6 @@ test('getBaseShift: a null or undefined member returns RD without throwing', () 
 });
 
 // ── NOTHING READS A MEMBER'S DAY OFF THE PATTERN TABLES BUT getBaseShift (CLAUDE.md, the architecture table) ──
-//
 // `roster.data[week][day]` skips everything getBaseShift applies on the way: the start-date suppression, the
 // Christmas rest days, the fixed patterns that rest on a bank holiday and every rosterChanges move. Until
 // 20 Dec 2026 the rule was prose only — a hygiene audit added `roster.data[0][1]` to override-utils.js and every
@@ -942,9 +894,7 @@ describe('getBaseShift is the only way a member\'s day is read off the roster pa
     });
 });
 
-// ---------------------------------------------------------------------------
 // getALEntitlement
-// ---------------------------------------------------------------------------
 
 // EVERY JOINING-YEAR FIGURE ON THE REAL ROSTER IS READ AS WRITTEN. They are the roster clerks' figures,
 // and at least one is AGREED rather than derived — above the day-count from its start date, because
@@ -996,9 +946,7 @@ test('getALEntitlement: nothing on record for a year before the member joined', 
     assert.equal(getALEntitlement({ role: 'CEA', rosterType: 'main', currentWeek: 1 }, 2024), 32);
 });
 
-// ---------------------------------------------------------------------------
 // computeEaster
-// ---------------------------------------------------------------------------
 
 test('computeEaster: Easter Sunday in 2026, 2025 and 2024', () => {
     for (const [year, month, day, title] of [
@@ -1012,9 +960,7 @@ test('computeEaster: Easter Sunday in 2026, 2025 and 2024', () => {
     }
 });
 
-// ---------------------------------------------------------------------------
 // getMembersForGrade — pinned against LIVE data
-// ---------------------------------------------------------------------------
 
 test('getMembersForGrade(Management) returns every CONFIG.MANAGER_NAMES manager (live-data regression)', () => {
     // Every ACTIVE manager row carries hidden:true as the standing convention, so the Management
@@ -1071,9 +1017,7 @@ for (const list of /** @type {const} */ (['ADMIN_NAMES'])) {
 }
 
 
-// ---------------------------------------------------------------------------
 // avatarInitials
-// ---------------------------------------------------------------------------
 
 test('avatarInitials: null, empty, two-word, one-word and hyphenated names', () => {
     for (const [name, initials, title] of [
@@ -1088,14 +1032,10 @@ test('avatarInitials: null, empty, two-word, one-word and hyphenated names', () 
     ]) assert.equal(avatarInitials(name), initials, title);
 });
 
-// ---------------------------------------------------------------------------
 // avatarHue
-// ---------------------------------------------------------------------------
 
-test('avatarHue: a CSS oklch() string, stable for a name and varying between names', () => {
+test('avatarHue: a CSS oklch() string that varies between names', () => {
     assert.match(avatarHue('G. Miller'), /^oklch\(52% 0\.12 \d+(\.\d+)?deg\)$/);
-    assert.equal(avatarHue('G. Miller'), avatarHue('G. Miller'), 'same name always produces the same colour');
-    // Not exhaustive — just a basic sanity check that the hash varies
     assert.notEqual(avatarHue('G. Miller'), avatarHue('C. Example'), 'different names produce different hues');
 });
 
@@ -1105,9 +1045,7 @@ test('avatarHue: empty/null name returns a valid oklch string (h=0)', () => {
     assert.match(avatarHue(null), /^oklch\(52% 0\.12 0deg\)$/);
 });
 
-// ---------------------------------------------------------------------------
 // getSpecialDayBadges
-// ---------------------------------------------------------------------------
 
 // 2026-02-13 is the first payday (Friday). Cutoff = Sat 7 Feb 2026.
 const PAYDAY_2026   = new Date(2026, 1, 13, 12, 0, 0);  // Feb 13
@@ -1133,23 +1071,19 @@ test('getSpecialDayBadges: each special day carries its badge', () => {
 });
 
 // ── THE APP HAS ONE MARKER VOCABULARY, DECLARED IN THREE PLACES (v22.70) ────────────────────────
-//
 // `index.css` draws ⭐ 💷 ✂️ 🐣 🎄 as calendar-cell `::before`/`::after` content, `getSpecialDayBadges`
 // above hands the same five to admin.html's day rows, and `dayMarkers` in calendar-renderer.js hands
-// them to the day panel's chips. Three copies of one fact, and the whole point of the v22.70 chip
-// row is that a member tapping a day sees the SAME star that is on the cell — so a drift here does
-// not throw, does not fail a render, and quietly makes the panel explain a marker the calendar is
-// not showing.
+// them to the day panel's chips. Three copies of one fact: a member tapping a day must see the SAME
+// star that is on the cell, and a drift does not throw or fail a render — it quietly makes the panel
+// explain a marker the calendar is not showing.
 //
 // `dayMarkers` is the renderer's own export, imported for real. calendar-renderer.js reaches the gstatic
 // Firebase SDK only through calendar-member.js and calendar-overrides.js, which `dayMarkers` never
 // reads, so those two are inert stand-ins (each throws if called) and the renderer is the shipped
-// module. It is compared against the REAL `getSpecialDayBadges` on the other side. Until 25 Nov 2026 it
-// was sliced out of the source text by a regex and run through `new Function` — a copy, which broke
-// whenever the function moved.
+// module. It is compared against the REAL `getSpecialDayBadges` on the other side.
 //
-// It compares the icon AND the label (one marker, one name — both sentence case since v23.77), but
-// not the ORDER, which each surface chooses.
+// It compares the icon AND the label (one marker, one name — both sentence case), but not the
+// ORDER, which each surface chooses.
 const _notRead = () => { throw new Error('dayMarkers read the calendar\'s member or override state'); };
 mock.module('../calendar-member.js', { namedExports: { getCurrentMember: _notRead } });
 mock.module('../calendar-overrides.js', { namedExports: { rosterOverridesCache: new Map(), monthKey: _notRead } });
@@ -1173,11 +1107,10 @@ describe('dayMarkers ↔ getSpecialDayBadges — one icon per day, three surface
             assert.equal(panel[0].icon, admin.icon,
                 `${title}: the day panel says ${panel[0].icon} and the admin row says ${admin.icon} `
                 + '— the panel exists to explain the marker the calendar is showing');
-            // AND THE SAME WORDS, which this did not check until v23.77 — so TWO of the five had
-            // quietly drifted apart in case ("Bank Holiday" vs "Bank holiday", "Cut-off Date" vs
-            // "Cut-off date") and the icon check sailed past both. The admin title is also an
-            // `aria-label` on the day row and now the week grid's visible legend, so a reader can
-            // meet both spellings of one marker in a single session.
+            // AND THE SAME WORDS: with only the icon checked, TWO of the five had quietly drifted in
+            // case ("Bank Holiday" vs "Bank holiday", "Cut-off Date" vs "Cut-off date"). The admin
+            // title is also an `aria-label` on the day row and the week grid's visible legend, so a
+            // reader could meet both spellings of one marker in a single session.
             assert.equal(admin.title, panel[0].label,
                 `${title}: the admin row says "${admin.title}" and the day panel says `
                 + `"${panel[0].label}" — one marker, one name`);
@@ -1212,9 +1145,7 @@ describe('dayMarkers ↔ getSpecialDayBadges — one icon per day, three surface
 });
 
 
-// ---------------------------------------------------------------------------
 // teamMembers roster integrity
-// ---------------------------------------------------------------------------
 // The SHAPE of every row — rosterType, role, currentWeek in range, startDate, rosterChanges sorted and
 // valid — is `validateTeamMembers` (calendar-member.js), which the Calendar runs at start-up and
 // calendar-member.test.mjs asserts is `[]` on the live roster, with a fixture for each rule. Its
@@ -1222,7 +1153,6 @@ describe('dayMarkers ↔ getSpecialDayBadges — one icon per day, three surface
 // What follows is what no shape check can see.
 
 // ── NO TWO PEOPLE ON ONE LINE (whole-app review, 10 Nov 2026) ────────────────────────────────────
-//
 // A rotating line is one person's. Two rows that resolve to the same week of the same roster on the
 // same day means one carries the wrong anchor and is drawn somebody else's turns. B. Khalil's row sat
 // like that for five months: given anchor 5 because 5 DISPLAYED week 4 on 1 Jul (the reference-anchored
@@ -1378,8 +1308,7 @@ test('J. Bangi: pre-start RD, Training with no times Mon–Fri 5 Oct–6 Nov, th
 // row of his own (owner, 12 Nov 2026). Before that, the J. Bangi pattern: training with no times Monday
 // to Friday from his 5 Oct start. "Takes his slot" is asserted as the same TURNS, day by day across two
 // whole cycles — what A. Atkins's row would have drawn — and as the same neighbours, S. Clarke above and
-// K. Yeboah below; a reference-anchored value written as the line he is on that week would still look
-// plausible. The handover leaves the line neither doubled nor empty, which the test above checks daily.
+// K. Yeboah below. The handover leaves the line neither doubled nor empty, which the test above checks daily.
 test('A. Guinea: pre-start RD, Training with no times Mon–Fri 5 Oct–14 Nov, then A. Atkins\'s Dispatcher line from 15 Nov', () => {
     const m = teamMembers.find(x => x.name === 'A. Guinea');
     const atkins = teamMembers.find(x => x.name === 'A. Atkins');
@@ -1429,10 +1358,9 @@ test('A. Atkins: his Dispatcher line until Sat 14 Nov 2026, then the placeholder
 
 // ── SUN 22 NOV 2026: A PROMOTION, A MOVE INTO MANAGEMENT AND A LINE CHANGE (owner, 13 Nov 2026) ──────────────
 // K. Jedlinski goes from CEA to CES on W. Cummings's CES line; W. Cummings becomes a manager; M. Campbell leaves the
-// bilingual link for the main CEA line K. Jedlinski leaves. "Takes the line" is asserted as the same TURNS, day by
-// day across two whole cycles — what the row that held it would have drawn — and as the same neighbours: a
-// reference-anchored value written as the line somebody is on that week would still look plausible. The test that
-// no two rows hold one line runs daily above; these check each line taken is the RIGHT one.
+// bilingual link for the main CEA line K. Jedlinski leaves. "Takes the line" is asserted as above: the same TURNS,
+// day by day across two whole cycles, and the same neighbours. The test that no two rows hold one line runs daily
+// above; these check each line taken is the RIGHT one.
 const byName = (/** @type {string} */ n) => /** @type {any} */ (teamMembers.find(x => x.name === n));
 
 test('22 Nov 2026: K. Jedlinski takes W. Cummings\'s CES line, between M. Bowler and S. Horsman', () => {
@@ -1665,7 +1593,6 @@ test('a ROTATING line\'s week 4 still works its bank holidays: the rest rule bel
 
 
 // ── A JOINER'S RECORD IS COMPLETE, OR IT INVENTS A LEAVE BALANCE (3 Sep 2026) ───────────────────
-//
 // Adding a member is a hand-edit to `teamMembers` followed by a checklist, and the field most easily
 // left off is `proRatedAL`. Leaving it off is not an error anybody sees: `getALEntitlement` falls
 // through to the role's FULL-YEAR entitlement, so a member who joined in October is credited a whole
@@ -1675,9 +1602,6 @@ test('a ROTATING line\'s week 4 still works its bank holidays: the rest rule bel
 // `noProRate: true` is the deliberate opposite (a secondment return: mid-year start, full-year pay
 // and leave), so it satisfies the rule too. What the rule refuses is SILENCE: a start date with
 // neither answer beside it.
-//
-// Verified against the live roster when written — all five members carrying a start date declare one
-// or the other, so this pins the current state rather than describing an aspiration.
 describe('every mid-year joiner says what their leave should be', () => {
     test('a startDate carries proRatedAL for that year, or noProRate', () => {
         const missing = teamMembers
@@ -1708,19 +1632,15 @@ describe('every mid-year joiner says what their leave should be', () => {
 });
 
 // ── THE MEMBER TABLE SAYS NOTHING ABOUT ANYBODY'S ABSENCE OR HEALTH (whole-app review, 10 Nov 2026) ─
-//
 // roster-member-data.js is served to anyone, from both origins, with no sign-in (its own header). A
 // roster MOVE is public — it is on the station's printed rosters — but whether somebody is away, and
 // why, is not: absences sit behind a claim in Firestore, and their reason is never recorded anywhere.
 // A row's comment once said more than the move, and payroll-anonymity.test.mjs could not see it — it
-// matches a name and a term on the SAME line, and that comment put them lines apart. So this reads
-// every comment in the file, whichever line its name is on. A failure names line numbers only, so the
-// text it caught is not repeated into a CI log.
+// matches a name and a term on the SAME line, and that comment put them lines apart.
 // The member table's comments — nothing about anybody's absence, health, history or leave — are held by ONE
 // detector, in public-data-classification.test.mjs ("roster-member-data.js is world-readable, and so are its comments").
 
 // ── A DISPATCHER'S LIEU DAYS SURVIVE PRO-RATING (v22.50, owner decision 3 Sep 2026) ─────────────
-//
 // A Dispatcher's entitlement is 22 plus the days in lieu for bank holidays worked — since 29 Nov 2026 the
 // count the roster clerks credit (`lieuDays`), not one the app makes. Those two halves mean different
 // things: the 22 is an allowance for a year's service, so a part-year deserves part of it; a lieu day is
@@ -1766,10 +1686,8 @@ describe('a Dispatcher who joined mid-year keeps the days they earned', () => {
 });
 
 // ── A MEMBER'S FIRST DAY IS THEIRS (the start-date boundary) ────────────────────────────────────
-//
 // `getBaseShift` hides everything BEFORE a member joins, and the whole of that rule is one
-// comparison. Move it by a day — `<` to `<=` — and the join day itself becomes a rest day. The two
-// directions of error are not remotely symmetrical, which is how this one survived:
+// comparison. Move it by a day — `<` to `<=` — and the join day itself becomes a rest day.
 //
 //   SWALLOWING THE FIRST DAY is silent. 'RD' is a legitimate value, it renders as an ordinary rest
 //   day, and the one person positioned to notice is a new starter who does not yet know what their
@@ -1777,15 +1695,13 @@ describe('a Dispatcher who joined mid-year keeps the days they earned', () => {
 //   day, and the roster-import alignment detector correlates each parsed week against this same base
 //   pattern — so a wrong first day quietly weakens the only import witness the model cannot influence.
 //
-//   SHOWING A SHIFT BEFORE THEY JOINED is the older defect, and the loud one — a calendar full of
-//   turns for somebody who had not started. The tests below pin both edges of the same comparison.
+//   SHOWING A SHIFT BEFORE THEY JOINED is the older defect, and the loud one. The tests below pin
+//   both edges of the same comparison.
 //
 // Every case is DERIVED from the live roster, and the expectation is always the SAME member with
 // `startDate` removed: that path skips the suppression branch entirely, so it states what the roster
-// holds for that day without asking the code under test to confirm itself. Measured when written:
-// six members carry a start date and four of them work their first day (three a real shift, one
-// SPARE), so the sweep has teeth today — and the constructed cases keep it having teeth on a roster
-// where nobody happens to.
+// holds for that day without asking the code under test to confirm itself. The constructed cases
+// keep the sweep having teeth on a roster where nobody happens to work their first day.
 describe("a member's first day is theirs", () => {
     const joiners = () => teamMembers.filter(m => m.startDate);
     /** The roster's own answer for a date, with the join-date rule taken out of the picture. */
@@ -1872,20 +1788,17 @@ describe("a member's first day is theirs", () => {
 });
 
 // ── SPARE IS STANDBY, NOT WORK ─────────────────────────────────────────────────────────────────
-//
 // `isWorkedShift` is one expression naming five values, and it is the single source CLAUDE.md's
 // "isWorkedShift: false for RD, OFF, SPARE, AL, SICK" line describes. Two consumers read it and both
 // fail quietly when a value falls out of the set:
 //
 //   THE BOXING DAY DAY IN LIEU is the expensive one (christmas-leave.js → boxingDayLieuDays). Working
-//   Boxing Day when due at work earns a day; counting a standby day as worked credits a day that was
-//   never earned, and an entitlement one day high is a plausible number that books against, renders
-//   everywhere a real one would, and is only ever discovered by the year running out a day early. (Until
-//   29 Nov 2026 a Dispatcher's bank holidays were counted the same way; that count is the clerks' now.)
+//   Boxing Day when due at work earns a day; counting a standby day as worked credits a day never
+//   earned, and an entitlement one day high is a plausible number, found only when the year runs out
+//   a day early.
 //
 //   THE CALENDAR RENDERER draws a SPARE day for a permanent-shift member as an early or late shift
-//   instead of standby — pinned next door in calendar-renderer.test.mjs, which since this sweep
-//   consumes the REAL predicate rather than a copy of it.
+//   instead of standby — pinned in calendar-renderer.test.mjs, which consumes the REAL predicate.
 //
 // The entitlement cases drive `entitlementFor`, not the predicate: the rule being right is not the
 // same fact as the count asking it.

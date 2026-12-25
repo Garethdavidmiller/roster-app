@@ -13,7 +13,6 @@ import { getPensionForPeriod } from '../paycalc-calc.js';
 import { periodByNum } from '../paycalc-periods.js';
 
 // ── NOT IN THE PENSION SCHEME (v21.64) ───────────────────────────────────────────────────────────
-//
 // The reported defect was invisible on the payslip the member was looking at. She typed £0, it held,
 // and it reverted on every OTHER payslip — because a payslip with no saved figure falls back to the
 // scheme default, and "is she in the scheme?" was never a question the app asked. So the assertion
@@ -102,7 +101,6 @@ test('paycalc: a pension typed above the payslip\'s total pay shows the warning,
 });
 
 // ── THE LOCK AND THE £ AGREE ON FIRST PAINT (72-hour review) ─────────────────────────────────────
-//
 // A payslip inside an opt-out spell that still carries an explicit saved pension (typed before she
 // left, or frozen by an older Save) was PRICED with that deduction and then had its field locked to
 // £0.00 — the lock ran after calculate(), with no recalc. The page read "£0.00 pension" over a
@@ -131,7 +129,6 @@ test('paycalc: an opted-out payslip with an old saved pension is priced at the �
 });
 
 // ── AND IT MUST NOT REACH BACKWARDS (v21.78) ─────────────────────────────────────────────────────
-//
 // The defect external review found in the v21.64 opt-out, reproduced here before it was fixed: a
 // 2025/26 payslip with real hours went from a £160.78 pension deduction to £0.00, and its take-home
 // rose by £115.92, because the member ticked a box in August 2026.
@@ -191,7 +188,6 @@ test('paycalc: leaving the pension scheme does not rewrite earlier payslips', as
 });
 
 // ── THE TWO EDITS THE CARD MAKES, IN A BROWSER (v21.80) ──────────────────────────────────────────
-//
 // The rules are unit-tested in paycalc-pension.test.mjs; what is tested HERE is the wiring, which
 // is where both defects were. Each was silent on screen and each corrected itself out of sight on
 // the next reload, which is the only reason neither showed up in a manual pass:

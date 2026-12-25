@@ -57,7 +57,7 @@ const lSpexample = inventedRow({ name: 'L. Spexample', currentWeek: 1 });
 //   2026-01-24 (Sat)  → SPARE Saturday
 // Neither is a bank holiday.
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+// Helpers
 
 function mockSnap(docs) {
   return { forEach: cb => docs.forEach(d => cb({ data: () => d })) };
@@ -91,7 +91,7 @@ function assertFields(/** @type {any} */ s, /** @type {Record<string, unknown>} 
   assert.deepEqual(Object.fromEntries(Object.keys(want).map(k => [k, s[k]])), want);
 }
 
-// ── getRosterSuggestion ───────────────────────────────────────────────────────
+// getRosterSuggestion
 
 describe('getRosterSuggestion — base roster', () => {
 
@@ -180,7 +180,6 @@ describe('getRosterSuggestion — overrides via _setOverridesForTest', () => {
   });
 
   test('weekday override at exact base duration → no overtime', () => {
-    // Exactly matches base — no special category → null
     assert.strictEqual(suggestOn('2026-04-13', cReexample, rec('shift', '12:00-19:00')), null);
   });
 
@@ -214,8 +213,7 @@ describe('getRosterSuggestion — overrides via _setOverridesForTest', () => {
 
 });
 
-// ── Shifts that run past midnight, and a rostered Saturday that ran long ──
-//
+// Shifts that run past midnight, and a rostered Saturday that ran long
 // Every case above uses daytime CEA shifts, so the wrap past midnight (`_spanMins`), which measures the
 // worked shift and the base shift it is capped against, could be deleted, or "fixed" to `mins = -mins`,
 // with this file green. CES lines finish after midnight routinely, and their Saturdays and Sundays carry
@@ -259,7 +257,7 @@ describe('getRosterSuggestion — overnight shifts and long Saturdays', () => {
   });
 });
 
-// ── Spare weeks: RDW vs contracted Saturday ───────────────────────────────────
+// Spare weeks: RDW vs contracted Saturday
 // Confirmed operational rule (Gareth, Jul 2026): in a spare week a worked Saturday is one of the
 // four CONTRACTED days (paid as a rostered Saturday, 1.25×) — UNLESS the roster specifically marks
 // it RDW, in which case it is rest-day-worked. And an RDW written on any spare-week day is picked
@@ -290,7 +288,7 @@ describe('getRosterSuggestion — spare weeks (RDW vs contracted Saturday)', () 
 
 });
 
-// ── Training / Induction / Assessment (OTHER_DAYS.md) ─────────────────────
+// Training / Induction / Assessment (OTHER_DAYS.md)
 // Training pays as the day underneath (resolveOtherPay): weekday → contracted
 // basic (nothing to suggest), BH → bh bucket, actual times → base-cap + excess→OT,
 // TRG RDW → rdw bucket (8h default, member-adjusted). Sundays can never be training.
@@ -429,7 +427,7 @@ describe('getRosterSuggestion — training days', () => {
 
 });
 
-// ── Absence = full pay (owner decision) ─────────────────────────────────────
+// Absence = full pay (owner decision)
 // A sick/absent day (incl. HA hospital appointments and OD long-term-sick markings)
 // pays exactly as the day underneath: premium days keep their premium at base hours;
 // a base REST day contributes nothing (the overpay guard for blanket Mon–Fri OD weeks).
@@ -478,7 +476,7 @@ describe('getRosterSuggestion — absence pays as the day underneath (full pay)'
 
 });
 
-// ── fetchOverridesForPeriod — priority ────────────────────────────────────────
+// fetchOverridesForPeriod — priority
 
 describe('fetchOverridesForPeriod — override priority', () => {
 
@@ -550,7 +548,7 @@ describe('fetchOverridesForPeriod — override priority', () => {
 
 });
 
-// ── EACH PAYSLIP KEEPS ITS OWN RECORDED CHANGES (the paycalc-2-8 lead) ────────────────────────────
+// EACH PAYSLIP KEEPS ITS OWN RECORDED CHANGES (the paycalc-2-8 lead)
 // The year fill fetches payslip after payslip into this module while the payslip on screen stays
 // put. With one map and one "loaded", that payslip read 'loaded' and priced itself from the last
 // payslip the fill had reached — its recorded Saturday back to nothing — and its Replace cleared
@@ -617,7 +615,7 @@ describe('getRosterSuggestion — each payslip reads its own recorded changes', 
   });
 });
 
-// ── ONLY 26 DECEMBER IS BOXING DAY (17 Nov 2026) ──────────────────────────────────────────────────
+// ONLY 26 DECEMBER IS BOXING DAY (17 Nov 2026)
 // The bank-holiday list drops 26 December alone (it is priced at 3× on its own) — a `month === 11 &&
 // date === 26` whose `&&` could become `||` with this file green, taking Christmas Day, the substitute
 // bank holiday and any 26th out of the bank holidays (their hours lost). An Other-family rest day is
@@ -661,7 +659,7 @@ describe('getRosterSuggestion — only 26 December is Boxing Day', () => {
   });
 });
 
-// ── Sunday-on-BH payroll rule ─────────────────────────────────────────────────
+// Sunday-on-BH payroll rule
 describe('getRosterSuggestion — Sunday-on-BH payroll rule', () => {
 
   test('Sunday-on-BH: Sunday wins (sun bucket at 1.5×, not bh bucket)', () => {
@@ -681,7 +679,7 @@ describe('getRosterSuggestion — Sunday-on-BH payroll rule', () => {
 
 });
 
-// ── A SHIFT CHANGE ON A WEEKDAY REST DAY IS NEVER INFERRED (invariant 11; contracts-b-5) ──────────
+// A SHIFT CHANGE ON A WEEKDAY REST DAY IS NEVER INFERRED (invariant 11; contracts-b-5)
 // The first half of paycalc.md invariant 11 — swap shifts and rest-day weekday changes are never
 // inferred — rests on ONE condition in `dayParts`, `rostered !== null`: a rest-day base has no rostered
 // shift, so without it the whole shift is "excess" and is offered as Overtime 1.25, which
@@ -708,7 +706,7 @@ describe('getRosterSuggestion — a shift change on a weekday rest day', () => {
   });
 });
 
-// ── A RECORD DATED BEFORE THE MEMBER STARTED (paycalc-3-6) ───────────────────────────────────────
+// A RECORD DATED BEFORE THE MEMBER STARTED (paycalc-3-6)
 // Every display layer suppresses a recorded change dated before a member's start date
 // (`isBeforeMemberStart`, override-utils.js: "Always call this helper"), so the Calendar shows a rest
 // day there. The suggestion engine did not ask, and counted the record — then the page applied it to
@@ -731,7 +729,7 @@ describe('getRosterSuggestion — a record dated before the member\'s start date
   });
 });
 
-// ── A TRAINING DAY FROM THE PATTERN ON A BANK HOLIDAY (owner decision) ──────────────────────
+// A TRAINING DAY FROM THE PATTERN ON A BANK HOLIDAY (owner decision)
 // Fixed pattern 3 is a bare TRG Monday to Friday — no times — and the engine prices only a timed
 // day, so a bank holiday inside a trainee's weeks suggested no "Bank Holiday Rostered" hours at all,
 // where the 09:00-16:00 line it stands for suggests 7. The owner's answer: suggest the 7 hours,
@@ -836,7 +834,7 @@ describe('getRosterSuggestion — a bare Training day from the pattern on a bank
   });
 });
 
-// ── PAY FOLLOWS WHAT THE CALENDAR SHOWS (owner decision) ───────────────────────
+// PAY FOLLOWS WHAT THE CALENDAR SHOWS (owner decision)
 // The Calendar does not draw leave on a Sunday (`isOverrideDisplaySuppressed`, display layer 5): a legacy
 // record there shows the base, so a rostered Sunday reads as worked. The engine restated the Sunday and
 // Christmas rules inline for Other days and absence only, and priced that Sunday as leave — nothing — while
@@ -867,7 +865,7 @@ describe('getRosterSuggestion — a record the Calendar does not draw is priced 
   });
 });
 
-// ── A WHOLE PAYSLIP, FIRST DAY TO CUT-OFF DAY (test audit, 22 Dec 2026) ─────────────────────────────
+// A WHOLE PAYSLIP, FIRST DAY TO CUT-OFF DAY (test audit, 22 Dec 2026)
 // Every case above asks about ONE day, so a category never held two days and a period never had a first
 // and a last. With every `+=` in the day loop turned into `=` (each category keeping its LAST day only),
 // and with the loop stopping the day before the cut-off, the whole Node pay suite stayed green — and a
@@ -947,7 +945,7 @@ describe('getRosterSuggestion — a whole payslip adds every day of a category, 
   });
 });
 
-// ── THE FETCH LOOP RANKS TWO RECORDS FOR ONE DAY (periods audit G1, G2) ───────────────────────────────
+// THE FETCH LOOP RANKS TWO RECORDS FOR ONE DAY (periods audit G1, G2)
 describe('fetchOverridesForPeriod — which record a day keeps, and a fetch the reset outdated', () => {
   const date = '2026-04-11';   // C. Reexample: a Saturday rest day, so a recorded shift is Saturday hours
   const manual = { date, memberName: 'C. Reexample', type: 'shift', value: '10:00-19:00', source: 'manual', createdAt: { toMillis: () => 1000 } };

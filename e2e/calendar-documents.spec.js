@@ -2,24 +2,20 @@
  * calendar-documents.spec.js — the Calendar (index.html): the Daily Huddle, the Weekly Retail Circular
  * and the Marylebone Newsletter — the buttons, the drawer, the viewers and their links.
  *
- * Split by feature out of calendar.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one calendar-*.spec.js file needs is in calendar-helpers.js. Every file keeps the old file's
- * `beforeEach`, so each test still starts signed in as a member. The Calendar's access gate is
- * calendar-access.spec.js.
+ * What more than one calendar-*.spec.js file needs is in calendar-helpers.js. Each test starts signed
+ * in as a member (the `beforeEach` below). The Calendar's access gate is calendar-access.spec.js.
  */
 import { test, expect, isoDaysAgo, withKnownNewsletter, withServerNewsletter, withInventedMember } from './fixtures.js';
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
 import { seedMember, seedCalendarMember, seedMemberSession, chooseType, trackEndpointUse, endpointUse } from './helpers.js';
 import { openMenu, drawerAsDialog } from './admin-helpers.js';
 
-// ── Calendar access ─────────────────────────────────────────────────────────────────────────────
-// The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026; from
-// v20.12 the PIN opened it too), so a spec that simply loads index.html gets the sign-in card and none
-// of the roster. Every test in this file is about what the Calendar DOES once it is open, not about
-// the gate, so each page starts signed in as a member with no calendar picked on this device
-// (`seedCalendarMember`) — the member's own calendar. Until the PIN went it started on a PIN viewer,
-// whose `getSession()` was null; the tests that existed only for that state (the first-run prompt,
-// the station PC's Team View and bug report) went with it. The gate itself is calendar-access.spec.js.
+// Calendar access
+// The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026), so a
+// spec that simply loads index.html gets the sign-in card and none of the roster. Every test in this
+// file is about what the Calendar DOES once it is open, not about the gate, so each page starts signed
+// in as a member with no calendar picked on this device (`seedCalendarMember`) — the member's own
+// calendar. The gate itself is calendar-access.spec.js.
 test.beforeEach(async ({ page }) => { await seedCalendarMember(page); });
 
 // THE DOCUMENT VIEWER'S TITLE SITS ON THE ✕ LINE (polish round 2) — the day panel's shape. It used to
@@ -56,7 +52,7 @@ for (const width of [320, 350, 380, 402, 1280]) {
     });
 }
 
-// ── LESS MOTION MEANS THE HUDDLE APPEARS, NOT SLIDES (whole-app review, 10 Nov 2026) ─────────────
+// LESS MOTION MEANS THE HUDDLE APPEARS, NOT SLIDES (whole-app review, 10 Nov 2026)
 // Every lightbox on this page opens without movement for a member who has asked for reduced motion;
 // the Huddle viewer, its own full-screen panel, still slid up the screen's whole height. Sampled every
 // frame from the tap, one-shot: its top edge must never leave the top of the screen. The first EIGHT frames
@@ -236,7 +232,7 @@ test('huddle: a cold tap with no Huddle uploaded says so, once the server has', 
     await expect(page.locator('#huddleViewerBody')).toContainText('No Daily Huddle has been uploaded yet', { timeout: 15_000 });
 });
 
-// ── THE SIGNED LINK MUST BE FOR THE FILE ON SCREEN (v24.33, external review of v24.32) ─────────────
+// THE SIGNED LINK MUST BE FOR THE FILE ON SCREEN (v24.33, external review of v24.32)
 // The server signs whatever is latest when IT looks; the page holds whatever was latest when Firestore
 // was read. An upload between the two made them different files. The server now names the file it
 // signed, and each surface passes the path of the document it holds — these pin that WIRING, which the
@@ -302,7 +298,7 @@ for (const [held, signed, expected] of [
     });
 }
 
-// ── NO TAB CAME BACK: THE APP STAYS AROUND THE DOCUMENT (v24.61, iOS audit B5) ─────────────────────
+// NO TAB CAME BACK: THE APP STAYS AROUND THE DOCUMENT (v24.61, iOS audit B5)
 // In a home-screen app on iOS the drawer's blank `window.open` can return null. The old fallback
 // navigated THIS page to the storage url — a bare PDF with no header, no drawer and no way back but
 // the OS. Now the in-app viewer opens instead, whose Open button is a real tap on a real document.
@@ -412,7 +408,7 @@ test('circular: offline with nothing cached, the viewer and the drawer say they 
     await expect(page.locator('#navComingSoonLightbox')).not.toContainText('has been uploaded yet');
 });
 
-// ── THE NEWSLETTER'S ☰ BUTTON FOLLOWS ITS LATEST ISSUE (owner, 14 Nov 2026) ─────────────────────────────
+// THE NEWSLETTER'S ☰ BUTTON FOLLOWS ITS LATEST ISSUE (owner, 14 Nov 2026)
 // It shows while the latest issue is under six weeks old, and comes back with the next upload
 // (newsletter-recency.js). The Calendar asks as its documents open; every page's drawer reads the answer
 // this device keeps, again at every open. A device that has never asked offers no issue. Each test sets
@@ -544,8 +540,7 @@ test('newsletter: off the ☰ menu, a notification\'s #newsletter still opens th
     await expect(page.locator('#docViewerTitle')).toContainText('Marylebone Newsletter');
 });
 
-// ── THE HUDDLE BUTTON WORKS THE MOMENT IT IS DRAWN (v24.23) ────────────────────────────────────────
-//
+// THE HUDDLE BUTTON WORKS THE MOMENT IT IS DRAWN (v24.23)
 // v24.19 drew "📄 Open Huddle" and only attached its click handler AFTER a short-lived link came back
 // from the server — up to eight seconds on a cold function, longer on a weak signal — so a member who
 // tapped straight away got a button that did nothing. The link request is HELD open here for the whole
@@ -558,7 +553,6 @@ test('huddle: the Open button works immediately, while the short-lived link is s
         /** @type {any} */ (window).__opened = [];
         window.open = /** @type {any} */ ((url) => { /** @type {any} */ (window).__opened.push(String(url)); return null; });
     }, STORED);
-    // The link request never answers — the slow signal, frozen.
     await page.route('**/getDocumentUrl', () => new Promise(() => {}));
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/#huddle');
@@ -569,7 +563,7 @@ test('huddle: the Open button works immediately, while the short-lived link is s
         .toEqual([STORED]);
 });
 
-// ── THE HUDDLE VIEWER IN THE BROWSER (whole-app review, 10 Nov 2026) ──────────────────────────────
+// THE HUDDLE VIEWER IN THE BROWSER (whole-app review, 10 Nov 2026)
 // What only a real browser shows: the history a tap leaves, what is drawn on top of what, the real
 // sanitiser, and the keyboard. calendar-huddle-viewer.test.mjs drives the module's own seams.
 const HUDDLE_PDF = 'https://firebasestorage.googleapis.com/v0/b/myb-roster.appspot.com/o/huddles%2F2026-09-25.pdf?alt=media&token=e2e';
@@ -714,13 +708,11 @@ test('huddle: a long plan scrolls from the keyboard — the body is a Tab stop i
         .toBeGreaterThan(0);
 });
 
-// ON A LAPTOP THE HUDDLE IS ONE CENTRED COLUMN. Its band and reading measure were the previous design's (laptop polish,
-// 13 Nov 2026): the viewer was full-bleed, and the table and the prose each took the band. Satin's viewer is a sheet of
-// reading width, the title, prose and table on its edges, which satin-pages.spec.js measures ("on a computer a Word
-// Huddle is one centred column"); this file's version went with the Calendar's move to Satin only (2.11).
+// ON A LAPTOP THE HUDDLE IS ONE CENTRED COLUMN: Satin's viewer is a sheet of reading width, the title, prose and
+// table on its edges, which satin-pages.spec.js measures ("on a computer a Word Huddle is one centred column").
 
-// ── THE DAILY HUDDLE IN ONE TAP WHEN IT IS A FILE (owner, 11 Dec 2026: "Why does the huddle require an extra button when
-// it is a pdf but the retail circular pops up straight away?") ───────────────────────────────────────────────────────
+// THE DAILY HUDDLE IN ONE TAP WHEN IT IS A FILE (owner, 11 Dec 2026: "Why does the huddle require an extra button when
+// it is a pdf but the retail circular pops up straight away?")
 // The ☰ row was a link to the Calendar's viewer, whose PDF Huddle needed "Open Huddle" — a second tap. Now, when this
 // device last heard the latest Huddle is a file, the row opens it as the Circular's does; a Huddle the app converted
 // still goes to the viewer, where it is read in place.
@@ -802,7 +794,7 @@ test('drawer Huddle on Admin: a PDF Huddle opens in a new tab without asking abo
     await expect(row.locator('.day-start')).toHaveValue('06:00');
 });
 
-// ── A DOCUMENT OPEN IS TIMED, THROUGH THE REAL VIEWERS (App Speed, 20 Dec 2026) ──────────────────────────
+// A DOCUMENT OPEN IS TIMED, THROUGH THE REAL VIEWERS (App Speed, 20 Dec 2026)
 // The timing's rules are pinned in perf-reporter.test.mjs; what only a page can show is that the viewers SETTLE
 // it — a document on screen writes `docOpen`, "Couldn't load" writes `docFailed` — and that the admin's own opens
 // write nothing. A NON-ADMIN member: the admin's would pass on an empty list.

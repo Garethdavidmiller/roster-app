@@ -1,30 +1,25 @@
 // @ts-check
 // @lane functions
 /**
- * documents-endpoints.test.mjs — the DOCUMENT domain's handlers EXECUTED, against a fake
- * Firestore, a fake Storage and a recording push transport.
+ * documents-endpoints.test.mjs — the DOCUMENT domain's handlers EXECUTED, against a fake Firestore, a fake Storage and
+ * a recording push transport.
  *
  * Run with: npm run test:functions   (needs firebase-admin/firebase-functions from functions/node_modules)
  *
- * This was the review's one named wiring gap: documents-client.test.mjs covers the BROWSER's upload
- * ordering, and functions-surface pins that these handlers EXIST — but nothing ever ran one. The
- * cases are organised by what a wrong answer COSTS, and the costs are not symmetrical:
+ * documents-client.test.mjs covers the BROWSER's upload ordering, and functions-surface pins that these handlers
+ * EXIST; this runs them. The cases are organised by what a wrong answer COSTS, and the costs are not symmetrical:
  *
- *  - A DOUBLE PUSH is the loud failure: every subscribed phone pings twice for one Huddle. Three
- *    separate guards exist (the atomic create-vs-resend transaction in ingestHuddle, the
- *    power-automate skip in onHuddleCreated, and create-only trigger semantics) and each is one
- *    innocent edit from gone — so each is pinned from BOTH sides: the send that must happen, and
- *    the send that must not.
- *  - A SILENT NON-PUSH is the quiet one: staff simply never learn a document arrived, and nothing
- *    anywhere errors.
- *  - A WRITE THAT SHOULDN'T EXIST is the durable one: an unauthenticated body reaching Storage, or
- *    a rollback deleting an object a commit-ambiguous transaction may have published (the
- *    upload-commit lesson, server side: uncertainty is not permission to delete).
+ *  - A DOUBLE PUSH is the loud failure: every subscribed phone pings twice for one Huddle. Three separate guards exist
+ *    (the atomic create-vs-resend transaction in ingestHuddle, the power-automate skip in onHuddleCreated, and
+ *    create-only trigger semantics) and each is one innocent edit from gone — so each is pinned from BOTH sides: the
+ *    send that must happen, and the send that must not.
+ *  - A SILENT NON-PUSH is the quiet one: staff never learn a document arrived, and nothing anywhere errors.
+ *  - A WRITE THAT SHOULDN'T EXIST is the durable one: an unauthenticated body reaching Storage, or a rollback deleting
+ *    an object a commit-ambiguous transaction may have published (uncertainty is not permission to delete).
  *
- * The fakes go into require.cache BEFORE documents.js loads (the auth-endpoints pattern — since
- * the firebase-admin v14 migration the injection points are the MODULAR paths, where the handlers
- * actually import from). firebase-functions and roster-parse-helpers are REAL, so payload
- * assertions exercise the real buildPushPayload and the real file-signature/date validators.
+ * The fakes go into require.cache BEFORE documents.js loads, at the MODULAR firebase-admin paths the handlers import
+ * from. firebase-functions and roster-parse-helpers are REAL, so payload assertions exercise the real buildPushPayload
+ * and the real file-signature/date validators.
  */
 import { describe, test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -33,7 +28,7 @@ import { EventEmitter } from 'node:events';
 import { createRequire } from 'node:module';
 import { teamMembers, gradeForRole } from '../roster-data.js';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const require = createRequire(REPO_ROOT_URL);
@@ -80,7 +75,7 @@ function rosterAccounts(override) {
     };
 }
 
-// ── fakes ──────────────────────────────────────────────────────────────────────────────────────
+// fakes
 
 /** @param {Record<string, any>} seed  path → doc data, e.g. {'huddles/2026-08-29': {...}} */
 function makeDb(seed = {}) {
@@ -140,9 +135,8 @@ function makeDb(seed = {}) {
                 const docs = [...store.keys()].filter(p => p.startsWith(`${name}/`)).map(p => narrowed(snapFor(p), fields));
                 return { empty: docs.length === 0, docs };
             } }),
-            // `orderBy(field, 'desc').limit(n).select(…).get()` — what getDocumentUrl uses to find the LATEST
-            // of a kind. Sorts on the real field rather than on insertion order, so a seed written
-            // out of date order still answers correctly; that is the whole point of the query.
+            // `orderBy(field, 'desc').limit(n).select(…).get()` — what getDocumentUrl uses to find the LATEST of a kind. Sorts
+            // on the real field, not insertion order, so a seed written out of date order still answers correctly.
             orderBy: (/** @type {string} */ field, /** @type {string} */ dir) => {
                 assert.equal(dir, 'desc', 'only the latest-first ordering is faked');
                 const sorted = () => [...store.keys()]
@@ -312,12 +306,10 @@ function build({ seed = {}, objects = [], keys = {}, maxFileBytes = 20 * 1024 * 
     // The token world. `tokenClaims === null` means verifyIdToken THROWS — an absent, expired or
     // REVOKED token are the same refusal to the handler and must stay so.
     let tokenClaims = /** @type {any} */ (null);
-    // A REVOKED token is a separate state, not another `null` (test audit, 7 Nov 2026). The real SDK
-    // verifies a revoked token perfectly by signature and refuses it only when the caller passes
-    // `checkRevoked = true`; this fake used to ignore the argument and model revocation as a throw
-    // that happened either way, so dropping `true` from the handler left every test green — and a
-    // disabled member, or (while the staff PIN lived) a viewer whose PIN was rotated, could have gone on minting document links
-    // for the rest of the token's hour.
+    // A REVOKED token is a separate state, not another `null` (test audit, 7 Nov 2026). The real SDK verifies a
+    // revoked token by signature and refuses it only when the caller passes `checkRevoked = true`; a fake that ignored
+    // the argument left every test green with `true` dropped from the handler — and a disabled member could have gone
+    // on minting document links for the rest of the token's hour.
     let tokenRevoked = false;
     stub(authPath, { getAuth: () => ({
         verifyIdToken: async (/** @type {string} */ t, /** @type {boolean} */ checkRevoked) => {
@@ -369,7 +361,7 @@ function build({ seed = {}, objects = [], keys = {}, maxFileBytes = 20 * 1024 * 
         setRevoked: (/** @type {boolean} */ r) => { tokenRevoked = r; }, ...fsFake, ...stFake };
 }
 
-// ── request/response fakes ─────────────────────────────────────────────────────────────────────
+// request/response fakes
 
 const PDF_BYTES = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n');
 
@@ -417,7 +409,7 @@ async function ingest(/** @type {any} */ eps, /** @type {any} */ reqOpts) {
     return out;
 }
 
-// ── ingestHuddle ───────────────────────────────────────────────────────────────────────────────
+// ingestHuddle
 
 /** An admin's token: the tier counts only at a roster address (`holdsRole`). */
 const ADMIN_CLAIMS = { admin: true, email: 'g.miller@myb-roster.local' };
@@ -703,13 +695,11 @@ describe('ingestHuddle — a commit that landed is finished, even when every ans
     });
 });
 
-// ── A BIG .docx MUST NOT TAKE THE INGEST DOWN (functions-core-3, whole-app check 10 Nov 2026) ───
-//
-// The ingest accepts files up to 20 MB and declared no memory, so it ran on the platform default
-// (256 MiB). Measured on its own sequence: converting a 10 MB .docx peaks near 240 MB, a 19 MB one
-// near 350 MB, before the Storage and Firestore clients — and the HTML that comes out of anything
-// that size is millions of characters, far over the cap, and thrown away. A killed instance writes
-// nothing, notifies nobody, and staff keep reading yesterday's Huddle.
+// A BIG .docx MUST NOT TAKE THE INGEST DOWN (functions-core-3, whole-app check 10 Nov 2026). The ingest accepts files
+// up to 20 MB and declared no memory, so it ran on the platform default (256 MiB). Measured: converting a 10 MB .docx
+// peaks near 240 MB, a 19 MB one near 350 MB, before the Storage and Firestore clients — and the HTML out of anything
+// that size is millions of characters, far over the cap, and thrown away. A killed instance writes nothing, notifies
+// nobody, and staff keep reading yesterday's Huddle.
 describe('a large .docx Huddle is stored without a conversion whose HTML could never be kept', () => {
     const mammothPath = require.resolve('mammoth', { paths: [fnDir] });
     /** A file that passes the .docx signature check, of exactly `bytes` bytes. */
@@ -774,17 +764,14 @@ describe('a large .docx Huddle is stored without a conversion whose HTML could n
     });
 });
 
-// ── the retention sweep, by what it DESTROYS ───────────────────────────────────────────────────
+// The retention sweep, by what it DESTROYS. pruneOldHuddles runs INSIDE the ingest request, against a collection that
+// same request has just written to. The costs are not symmetrical:
 //
-// pruneOldHuddles runs INSIDE the ingest request, against a collection that same request has just
-// written to. The costs are not symmetrical:
-//
-//  - DESTROYING THE UPLOAD IT WAS CALLED ABOUT is silent and total. A back-dated Huddle — a
-//    catch-up upload, or a Power Automate run whose date header lags — lands outside the retention
-//    window the instant it is written, so the sweep's own query returns it. The doc goes, the
-//    prefix sweep takes the object uploaded seconds earlier, staff have already been pushed a
-//    notification for it, and the endpoint answers 200 with a storageUrl that 404s. Nothing logs a
-//    failure, because nothing failed. `excludeDate` is the whole defence.
+//  - DESTROYING THE UPLOAD IT WAS CALLED ABOUT is silent and total. A back-dated Huddle — a catch-up upload, or a
+//    Power Automate run whose date header lags — lands outside the retention window the instant it is written, so the
+//    sweep's own query returns it. The doc goes, the prefix sweep takes the object uploaded seconds earlier, staff
+//    have already been pushed a notification for it, and the endpoint answers 200 with a storageUrl that 404s. Nothing
+//    logs a failure, because nothing failed. `excludeDate` is the whole defence.
 //  - Leaving a genuinely stale huddle behind only costs storage, and the next ingest sweeps it.
 describe('the retention sweep — the upload it was called about is never its own victim', () => {
     test('a back-dated huddle survives the sweep its own ingest triggers', async () => {
@@ -849,12 +836,10 @@ describe('the retention sweep — the upload it was called about is never its ow
     });
 });
 
-// ── THE SWEEP DELETES ONLY WHAT IT SELECTED (v25.89, external review) ──────────────────────────
-//
-// It deleted an expired date's document and then every object under `huddles/<date>`. A replacement
-// upload completing between the two kept its new document and lost its file: a Huddle pointing at
-// nothing. Now the document is deleted only if it is still the version the query found, only that
-// version's object is deleted by name, and an orphan goes only when no upload can still own it.
+// THE SWEEP DELETES ONLY WHAT IT SELECTED (v25.89, external review). It deleted an expired date's document and then
+// every object under `huddles/<date>`. A replacement upload completing between the two kept its new document and lost
+// its file: a Huddle pointing at nothing. Now the document is deleted only if it is still the version the query found,
+// only that version's object is deleted by name, and an orphan goes only when no upload can still own it.
 describe('the retention sweep deletes only what it selected — never a replacement landing mid-sweep', () => {
     const OLD = 'huddles/2026-04-01-old.pdf', NEW = 'huddles/2026-04-01-new.pdf';
     const staleSeed = () => build({
@@ -932,7 +917,7 @@ describe('the retention sweep deletes only what it selected — never a replacem
     });
 });
 
-// ── the three Firestore triggers ───────────────────────────────────────────────────────────────
+// The three Firestore triggers
 
 describe('the create triggers — who notifies, and the halves of the double-push guard', () => {
     const snapEvent = (/** @type {string} */ date, /** @type {any} */ data) =>
@@ -970,7 +955,7 @@ describe('the create triggers — who notifies, and the halves of the double-pus
     });
 });
 
-// ── A "CREATED" EVENT CAN ARRIVE TWICE (25 Dec 2026) ────────────────────────────────────────────
+// A "CREATED" EVENT CAN ARRIVE TWICE (25 Dec 2026)
 // Google delivers these events at least once, and each delivery rang every phone.
 describe('a repeated "created" event rings nobody twice', () => {
     for (const [name, collection] of [['onHuddleCreated', 'huddles'], ['onCircularCreated', 'circulars'], ['onNewsletterCreated', 'newsletters']]) {
@@ -999,17 +984,15 @@ describe('a repeated "created" event rings nobody twice', () => {
     }
 });
 
-// ── "Latest" means the latest — and a hand upload never silences the automatic one ──────────────
-//
-// Whether staff were told used to be decided by "was a document CREATED for this date". Two real
-// sequences break that (functions-core-1, whole-app check 10 Nov 2026):
-//  · The card files a hand upload under TODAY; the automatic flow files the evening Huddle under the
-//    day it was RECEIVED — also today. So a Huddle uploaded by hand in the morning made that
-//    evening's automatic Huddle a "re-send", and nobody was told the next day's plan had arrived.
-//  · A back-filled OLDER document was announced as "Latest …", and the tap opened the newer one
-//    staff had already read.
-// The re-send guard keeps its real job: the automatic flow arriving on its OWN earlier upload (a
-// retry, or two concurrent runs) stays silent.
+// "Latest" means the latest — and a hand upload never silences the automatic one. Whether staff were told used to be
+// decided by "was a document CREATED for this date". Two real sequences break that (functions-core-1, whole-app check
+// 10 Nov 2026):
+//  · The card files a hand upload under TODAY; the automatic flow files the evening Huddle under the day it was
+//    RECEIVED — also today. So a Huddle uploaded by hand in the morning made that evening's automatic Huddle a
+//    "re-send", and nobody was told the next day's plan had arrived.
+//  · A back-filled OLDER document was announced as "Latest …", and the tap opened the newer one staff had already read.
+// The re-send guard keeps its real job: the automatic flow arriving on its OWN earlier upload (a retry, or two
+// concurrent runs) stays silent.
 describe('a notice says "Latest" only of the latest, and a hand upload never silences the automatic Huddle', () => {
     const snapEvent = (/** @type {string} */ date, /** @type {any} */ data) =>
         ({ params: { date }, data: data === undefined ? undefined : { data: () => data } });
@@ -1075,7 +1058,7 @@ describe('a notice says "Latest" only of the latest, and a hand upload never sil
     });
 });
 
-// ── the scheduler ──────────────────────────────────────────────────────────────────────────────
+// The scheduler
 
 describe('sendPayReminderNotification — a daily schedule that must fire on exactly the cutoff Saturdays', () => {
     test('an ordinary day sends nothing', async () => {
@@ -1101,17 +1084,14 @@ describe('sendPayReminderNotification — a daily schedule that must fire on exa
     });
 });
 
-// ── WHOSE PHONES the pay reminder reaches (owner decision, 10 November 2026) ────────────────────
+// WHOSE PHONES the pay reminder reaches (owner decision, 10 November 2026). The block above stubs the transport, which
+// answers "was it sent" and not "to whose phone". A targeted send is only as narrow as the uids it is handed AND the
+// owner query that turns them into devices, so this block runs the REAL push.js — its owner query, its endpoint guard,
+// its fail-closed branches — against a fake web-push that records the ENDPOINTS it was asked to reach.
 //
-// The block above stubs the transport, which answers "was it sent" and not "to whose phone". A
-// targeted send is only as narrow as the uids it is handed AND the owner query that turns them into
-// devices, so this block runs the REAL push.js — its owner query, its endpoint guard, its fail-closed
-// branches — against a fake web-push that records the ENDPOINTS it was asked to reach.
-//
-// The expected audience is not typed here. It comes from the client's own `gradeForRole`, the
-// function the Pay Calculator turns a member away with, so pricing another grade there without
-// adding it to PAY_REMINDER_GRADES (functions/pay-reminder.js) fails this block rather than missing
-// those members.
+// The expected audience is not typed here: it comes from the client's own `gradeForRole`, the function the Pay
+// Calculator turns a member away with, so pricing another grade there without adding it to PAY_REMINDER_GRADES
+// (functions/pay-reminder.js) fails this block rather than missing those members.
 
 /** Everybody the Pay Calculator prices, among the people on the roster today (a leaver is hidden). */
 const PRICED = new Set(teamMembers
@@ -1315,7 +1295,7 @@ describe('push-copy — every notification the app sends fits the design languag
     test('title ≤ 40 and body ≤ 80, never clipped; no "!", no emoji in the body, no straight apostrophe; a tag with its own TTL', async () => {
         const all = await everyNotification();
         // Every feature the builder knows is in the table — read from the builder, so a feature added or retired
-        // there (the New link push went on 27 Nov 2026) cannot leave a hand-kept count behind.
+        // there cannot leave a hand-kept count behind.
         const { NOTIFICATION_FEATURES } = require('./functions/push-notices.js');
         const known = new Set(Object.values(NOTIFICATION_FEATURES).map((/** @type {any} */ f) => f.tag));
         assert.deepEqual([...new Set(all.map(n => n.payload.tag))].sort(), [...known].sort(), 'every notifying feature is in the table, and nothing else');
@@ -1337,11 +1317,9 @@ describe('push-copy — every notification the app sends fits the design languag
     });
 });
 
-// ── getDocumentUrl — the short-lived URL (v24.16) ──────────────────────────────────────────────
-//
-// EXECUTED, not merely defined. `functions-surface.test.mjs` proves this endpoint exists; v20.50 is
-// the standing lesson about the difference — an endpoint signed off on a 405 and a 401, neither of
-// which reaches the line that mints anything.
+// getDocumentUrl — the short-lived URL (v24.16). EXECUTED, not merely defined: `functions-surface.test.mjs` proves this
+// endpoint exists, and v20.50 is the standing lesson about the difference — an endpoint signed off on a 405 and a 401,
+// neither of which reaches the line that mints anything.
 //
 // Organised by what each wrong answer costs:
 //   · a door too wide      → a way to read a document firestore.rules refuses
@@ -1483,10 +1461,9 @@ describe('getDocumentUrl — the caller names a KIND and never a path', () => {
 
 describe('getDocumentUrl — the body may not be parsed, and that must not read as a bad kind', () => {
 
-    // THE WIRING, not the rule. `kindFromBody` is unit-tested in doc-url-core.test.mjs, but a
-    // handler reading `req.body.kind` directly would pass every one of those and still refuse a
-    // perfectly good request whose Content-Type was not application/json. Reverting the handler to
-    // `req.body.kind` passes the whole of the rest of this file, which is why this block exists.
+    // THE WIRING, not the rule. `kindFromBody` is unit-tested in doc-url-core.test.mjs, but a handler reading
+    // `req.body.kind` directly would pass every one of those and still refuse a good request whose Content-Type was not
+    // application/json. Reverting the handler to `req.body.kind` passes the rest of this file: hence this block.
     test('a RAW BUFFER body is honoured, exactly as a parsed object is', async () => {
         const w = build({ seed: PUBLISHED });
         w.setClaims(MEMBER_GM);
@@ -1533,10 +1510,9 @@ describe('getDocumentUrl — the URL is SHORT-LIVED, which is the whole point', 
     });
 
     test('the response names the FILE it signed — the exact path, not merely the kind (v24.33)', async () => {
-        // The client reads "the latest" from Firestore and this endpoint reads it again; an upload
-        // between the two leaves the client holding one document and a url for another. The path is
-        // versioned per upload, so it is what the client compares — and it must be the path the
-        // SIGNER was given, or the comparison is checking a claim rather than the file.
+        // The client reads "the latest" from Firestore and this endpoint reads it again; an upload between the two
+        // leaves the client holding one document and a url for another. The path is versioned per upload, so it is what
+        // the client compares — and it must be the path the SIGNER was given, or it checks a claim, not the file.
         const w = build({ seed: PUBLISHED });
         w.setClaims(ADMIN_CLAIMS);
         for (const kind of ['huddle', 'circular', 'newsletter']) {
@@ -1591,17 +1567,14 @@ describe('getDocumentUrl — a signing failure must not strand a member', () => 
     });
 });
 
-// ── The two v24.18 properties, both invisible from the response ────────────────────────────────
-//
-// Neither of these changes a status code or a body, so every test above passes either way. That is
-// precisely why they need their own block: an endpoint can be correct to its caller and wrong to
-// the person it is about, or wrong about which FILE it just released.
+// The two v24.18 properties, both invisible from the response. Neither changes a status code or a body, so every test
+// above passes either way: an endpoint can be correct to its caller and wrong to the person it is about, or wrong
+// about which FILE it just released.
 describe('getDocumentUrl — it signs the kind it was asked for, and says nothing about who asked', () => {
 
     test('a document whose storagePath belongs to another collection is REFUSED, not signed', async () => {
-        // The external review's finding, driven through the real handler. The signer bypasses
-        // storage.rules, so this path would otherwise have come back as a working read URL for a
-        // file the circulars read rule never covered.
+        // The external review's finding, driven through the real handler. The signer bypasses storage.rules, so this
+        // path would otherwise have come back as a working read URL for a file the circulars read rule never covered.
         const w = build({ seed: {
             'circulars/2026-08-28': { date: '2026-08-28', storagePath: 'roster/2026-08-28.pdf', fileType: 'pdf' },
         } });
@@ -1632,10 +1605,9 @@ describe('getDocumentUrl — it signs the kind it was asked for, and says nothin
     });
 
     test('no successful signing writes a member name to the log', async () => {
-        // Once the client calls this endpoint, every document a member opens goes through here. A
-        // named log line would make that a named access trail, at the exact release that shipped
-        // the privacy improvement — and against how the app treats the same question elsewhere:
-        // `recordOpen` sends an increment and keeps the identity on-device.
+        // Once the client calls this endpoint, every document a member opens goes through here. A named log line would
+        // make that a named access trail — against how the app treats the same question elsewhere: `recordOpen` sends
+        // an increment and keeps the identity on-device.
         const said = [];
         const realLog = console.log;
         console.log = (...a) => { said.push(a.map(String).join(' ')); };
@@ -1658,12 +1630,10 @@ describe('getDocumentUrl — it signs the kind it was asked for, and says nothin
     });
 });
 
-// ── rotateDocumentLinks ─────────────────────────────────────────────────────────────────────────
-//
-// The rotation's own rules are doc-link-rotation.test.mjs, against plain fakes. These run the REAL
-// handler — the admin door, the body that turns a preview into a run, the 503 that promises nothing
-// changed — through to the resulting records and keys, because a perfect helper behind the wrong
-// door, or behind a body reader that took "true" for true, is the failure those tests cannot see.
+// rotateDocumentLinks. The rotation's own rules are doc-link-rotation.test.mjs, against plain fakes. These run the REAL
+// handler — the admin door, the body that turns a preview into a run, the 503 that promises nothing changed — through
+// to the resulting records and keys, because a perfect helper behind the wrong door, or behind a body reader that took
+// "true" for true, is the failure those tests cannot see.
 
 /** Drive rotateDocumentLinks and wait for its answer. */
 async function askToRotate(/** @type {any} */ eps, /** @type {any} */ body,

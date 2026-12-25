@@ -35,7 +35,6 @@ const P = 'myb_pc_gmiller_';
 const k = (/** @type {string} */ tail) => P + tail;
 
 // ── CONTRACT 1: THE CLASSIFIER KNOWS EVERY KEY THE APP ACTUALLY BUILDS ──────────────────────────
-//
 // Read from SOURCE rather than by importing, because two of the three modules that build pay keys
 // (paycalc-settings.js, paycalc-roster-hint.js) reach the gstatic Firebase SDK through their own
 // imports and cannot load in Node at all. Scanning the tree is also the STRONGER check: it sees a

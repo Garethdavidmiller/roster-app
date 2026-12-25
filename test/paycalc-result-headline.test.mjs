@@ -191,7 +191,6 @@ describe('the visible label and the accessible name say the same thing', () => {
 });
 
 // ── THE BAR'S NAME CONTAINS WHAT THE STRIP SHOWS (WCAG 2.5.3 Label in Name, v25.27) ──────────────
-//
 // axe checks it word by word from 4.14: the strip's visible words — its label, then the amount — must
 // stand in the bar's accessible name in that order and side by side, because somebody driving the
 // phone by voice says what they see. Driven through the real render, on every branch the label has,

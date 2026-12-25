@@ -11,7 +11,7 @@
 // that fails purely because today's date passed a Next-review month would break unrelated
 // commits (a time bomb). The review cadence is a documented manual process (like the monthly
 // notice cleanup) driven by the Next column — this test only guarantees that column exists and
-// is coherent (Next strictly after Reviewed). Part of `npm run test:hygiene`.
+// is coherent (Next strictly after Reviewed).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,7 +19,7 @@ import { readFileSync } from 'node:fs';
 import { GUIDE_PAGES } from '../scripts/app-pages.mjs';
 import { PROVISIONAL_MARKERS } from '../scripts/guide-index-lib.mjs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const SRC = readFileSync(new URL('./docs/GUIDE_SOURCES.md', REPO_ROOT_URL), 'utf8');
@@ -43,7 +43,7 @@ const CLASSES = new Set(['National', 'Local', 'Tip', 'Fact', 'Contact', 'Draft',
  * "not checked yet" about a claim that HAS been checked and cannot be settled — the misreading that
  * sends them back to the same page for the same answer.
  *
- * ── CLAIM-LEVEL EVIDENCE (v20.37) ──────────────────────────────────────────────────────────────
+ * CLAIM-LEVEL EVIDENCE (v20.37)
  * Each class lists the markers that satisfy it. It was one marker per class, which silently assumed
  * THE WHOLE CARD is the unit of uncertainty — and that assumption had a cost the Shakespeare
  * Explorer card was paying: one unresolved break-of-journey footnote forced `.rr-card--conflict`
@@ -227,7 +227,7 @@ test('the railcard time-rule cards flagged in the audit are present and classifi
     }
 });
 
-// ── Block ↔ source linkage (v17.59, Tier 3) ────────────────────────────────
+// Block ↔ source linkage (v17.59, Tier 3)
 // The structural checks above prove the register is COHERENT; they can't prove it is
 // CONNECTED to the guides it vouches for. That gap is exactly how the Germany/Hungary/Italy
 // FIP errors shipped — a wrong claim sat in the HTML with a "correct" register row nobody
@@ -235,7 +235,6 @@ test('the railcard time-rule cards flagged in the audit are present and classifi
 // attribute naming its register row; these tests enforce the two-way contract:
 //   • every attribute in the HTML points at a real register row (no orphan refs), and
 //   • every anchored guide's register row is referenced by at least one block (no dead rows).
-// So a claim can no longer drift from the source that certifies it, in either direction.
 
 // Every guide page, by its register Guide value (railcard-guide.html is "railcard"). FROM THE ONE PAGE
 // LIST, scripts/app-pages.mjs: this was a hand-kept three, so a dangling data-guide-source on the Staff
@@ -307,8 +306,7 @@ test('every anchored guide\'s register row is referenced by at least one guide b
     }
 });
 
-// ── The rendered "Checked" date must match the register (v19.05) ─────────────
-//
+// The rendered "Checked" date must match the register (v19.05)
 // The two-way ref contract above proves each claim is ANCHORED to a row. It does not check the one
 // thing staff actually read: the date. Nine FIP country cards render "✓ Checked Jul 2026 — carrier
 // rules change; reconfirm with RDG before you travel", hand-copied from the row's `Reviewed` column
@@ -412,8 +410,7 @@ test('every rendered "checked" date is the oldest Reviewed date of the rows its 
     assert.ok(fipCards.length >= 30, `expected every FIP country and ferry card to show a date, found ${fipCards.length}`);
 });
 
-// ── EVERY COUNTRY AND FERRY CARD SHOWS ITS EVIDENCE STATE (v20.31) ──────────────────────────────
-//
+// EVERY COUNTRY AND FERRY CARD SHOWS ITS EVIDENCE STATE (v20.31)
 // The test above proves a date that IS shown is honest. It says nothing about a card that shows
 // none — and that is the gap the page fell into. Between v20.25 and v20.30 the country audit ran a
 // card at a time, each pass adding a "✓ Checked …" line to the cards it had just verified. By the
@@ -468,8 +465,7 @@ test('every FIP country and ferry card states its evidence state', () => {
 });
 
 test('the FIP country-finder note makes NO page-wide checked claim', () => {
-    // ── THE BLANKET DATE IS RETIRED (v20.25) ───────────────────────────────────────────────────
-    //
+    // THE BLANKET DATE IS RETIRED (v20.25)
     // The note used to say "These country cards were last reviewed Jul 2026". That is a single
     // claim standing in for 32 separate ones, and it can only ever be wrong in one of two
     // directions: stale, or — the moment ONE card is re-verified — an over-claim covering 31 cards
@@ -492,8 +488,7 @@ test('the FIP country-finder note makes NO page-wide checked claim', () => {
         'the note must say what an UNDATED card means — silence reads as "fine" otherwise');
 });
 
-// ── THE QUALIFYING PERIOD IS PUBLISHED, AND THE GUIDE MUST STATE IT (v20.34) ─────────────────────
-//
+// THE QUALIFYING PERIOD IS PUBLISHED, AND THE GUIDE MUST STATE IT (v20.34)
 // The guide carried "you generally qualify after 12 months' service" for its whole life. v20.32
 // removed it and asserted — in the guide AND, more damagingly, in the register — that NO qualifying
 // period was published in any Rail Staff Travel source. An external review caught it: RST's FAQ page
@@ -538,7 +533,7 @@ test('FIP eligibility states the published one-year qualifying period, cited to 
     }
 });
 
-// ── ONE FACT, ONE ANSWER, WHEREVER THE PAGE SAYS IT (whole-app review, 10 Nov 2026) ─────────────
+// ONE FACT, ONE ANSWER, WHEREVER THE PAGE SAYS IT (whole-app review, 10 Nov 2026)
 // The FIP guide stated two facts twice and disagreed with itself both times: the undated-box penalty
 // was "the box", "two boxes" and "the next box" in three places, and the adjoining-carrier box named
 // the Irish Sea as a crossing a coupon is used on while the Irish Sea card says its allocation is
@@ -643,11 +638,8 @@ test('rangers: a box to date belongs to the Flexi Rover, never to a ticket for c
     }
 });
 
-// Non-failing diagnostic: surface rows whose manual review is due. Deliberately NOT an assertion —
-// a today-driven failure would break unrelated commits (the same reason the whole file is a
-// structural guard, not a date tripwire). It just prints a reminder so the manual cadence in
-// GUIDE_SOURCES.md has a nudge in CI logs.
-//
+// Non-failing diagnostic: surface rows whose manual review is due, so the manual cadence in
+// GUIDE_SOURCES.md has a nudge in CI logs. Deliberately NOT an assertion — the header says why.
 // IT SPEAKS BEFORE THE MONTH, NOT AFTER IT (whole-app review, 10 Nov 2026). It used to list only
 // rows whose Next month had already PASSED, so a row due this month printed nothing until the 1st
 // of the next — and 28 rows due in November 2026 would all have turned "overdue" on 1 December with
@@ -701,8 +693,7 @@ test('the review reminder names a row in the month before it falls due, and in i
     }
 }
 
-// ── A DRAFT ROW MUST BE VISIBLE ON THE PAGE IT CERTIFIES (v20.05) ───────────────────────────────
-//
+// A DRAFT ROW MUST BE VISIBLE ON THE PAGE IT CERTIFIES (v20.05)
 // The register knowing a claim is unverified is worth nothing if the staff member reading the guide
 // cannot tell. This is the `link-designer-deletion.js` lesson in a different file: the bin promised a 30-day
 // countdown for ten versions after the purge was switched off, and what that cost was not the
@@ -711,8 +702,7 @@ test('the review reminder names a row in the month before it falls due, and in i
 // So: every block anchored to a provisional row must carry that CLASS's own per-card marker, and any
 // guide holding provisional rows must carry a banner that names which states are present. The banner
 // alone is not enough — it scrolls away, and a printed or screenshotted card outlives it.
-//
-// ── AND THE STATE IS NOW PER-PRODUCT, NOT PER-PAGE (v20.10) ────────────────────────────────────
+// AND THE STATE IS NOW PER-PRODUCT, NOT PER-PAGE (v20.10)
 // The Rangers & Rovers guide shipped entirely Draft behind one page-wide banner. Once the owner had
 // checked the products at source, that banner was actively misleading in the OTHER direction: eight
 // well-sourced products and two contradictory ones presented as equally uncertain, so a reader could
@@ -830,8 +820,7 @@ test('every Conflict row describes the disagreement it found', () => {
     }
 });
 
-// ── MARYLEBONE-FIRST SEMANTICS (v20.37) ─────────────────────────────────────────────────────────
-//
+// MARYLEBONE-FIRST SEMANTICS (v20.37)
 // The guide used to answer "does Chiltern participate somewhere?" and the answer was printed as the
 // card's primary status. That is the wrong question at this gateline, and the page proved it: the
 // West Midlands Day Ranger read "On us? ✓ Yes" while being unusable at Marylebone — its area stops
@@ -1055,7 +1044,7 @@ test('rangers: a break-of-journey conflict does not make the whole product look 
         'the break-of-journey conflict must be carried by its own claim-level callout');
 });
 
-// ── RANGERS: WHAT THE GUIDES AUDIT FOUND UNGUARDED (16 Dec 2026) ─────────────────────────────────────────────
+// RANGERS: WHAT THE GUIDES AUDIT FOUND UNGUARDED (16 Dec 2026)
 // Each test below was written after a mutation of the page passed every suite: the stripe, the tokens, the gateline
 // facts and the conflict callout's colour were all free to change. They are concepts, not sentences.
 
@@ -1200,8 +1189,7 @@ test('rangers: absence from the page is never presented as invalidity', () => {
     assert.doesNotMatch(RR_HTML, /only these tickets are valid/i);
 });
 
-// ── RAILCARD: THE MARYLEBONE OPERATIONAL CONTRACT (v20.38) ──────────────────────────────────────
-//
+// RAILCARD: THE MARYLEBONE OPERATIONAL CONTRACT (v20.38)
 // Every test below pins a claim that, if it regressed, would make a Marylebone staff member refuse
 // a valid discounted ticket or accept an invalid one. Two of them pin errors that ACTUALLY SHIPPED
 // and stood for months — the Network boundary and "16-17 is digital only" — which is why they are
@@ -1476,7 +1464,7 @@ test('railcard: every substantive card carries evidence (FIP/Rangers coverage st
     }
 });
 
-// ── RAILCARD: THE LINE-BY-LINE AUDIT, 16 DEC 2026 ─────────────────────────────────────────────────────
+// RAILCARD: THE LINE-BY-LINE AUDIT, 16 DEC 2026
 
 test('railcard: every place that says who travels on Family & Friends keeps the under-5 exception', () => {
     // Three places required "a child aged 5–15" and the Under-5s gotcha said the opposite — the terms
@@ -1700,7 +1688,7 @@ test('fip: every red box and every refusal sits inside a block that cites its so
     assert.deepEqual(bare, [], 'a refusal on the FIP guide with no source behind it');
 });
 
-// ── A SUMMARY NAMES ONLY THE MARKERS THE PAGE SHOWS (whole-app check, Nov 2026) ────────────────────────────
+// A SUMMARY NAMES ONLY THE MARKERS THE PAGE SHOWS (whole-app check, Nov 2026)
 // The Railcard banner said its one unsourced line "is marked Draft", and nothing on the page says Draft: the line
 // reads "not established". Both footers said "each card's own pill gives its date", over three Railcard cards with
 // no pill at all and a Rangers card whose pill is its source conflict. A summary that names a marker the page does

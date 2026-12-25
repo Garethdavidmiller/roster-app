@@ -43,7 +43,6 @@ describe('formatClockInput — a numeric keypad has no colon, so the box supplie
 });
 
 // ── A BOX IS FILLED ONE KEY AT A TIME (whole-app review, Oct 2026) ───────────────────────────────
-//
 // Every assertion above feeds a WHOLE string, and "2400" passed as a whole string while the box
 // saved 02:40: after "240" the shaper read a dropped zero, the box held "02:40" — five characters,
 // full — and the last 0 of a midnight finish was never typed. `type` fills a maxlength-5 box the

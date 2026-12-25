@@ -1,8 +1,6 @@
 // @lane hygiene
 // guide-app-parity.test.mjs — the Staff & Admin Guide restates lists the app keeps in ONE place.
-//
 // ── WHY THIS EXISTS (v25.82) ────────────────────────────────────────────────────────────────────
-//
 // The guide is prose, and nothing compared it with the code it describes, so it fell behind three
 // times without anything failing: the staff PIN began opening Trains (v24.84) and the guide's PIN
 // paragraph — and the Calendar's own sign-in card — still listed "the guides" instead, which are

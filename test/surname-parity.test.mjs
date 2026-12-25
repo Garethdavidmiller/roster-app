@@ -167,7 +167,6 @@ describe('surname derivation — browser ↔ functions parity', () => {
 });
 
 // ── THE ACCOUNT EMAIL — the identifier itself, and it was NOT guarded (v19.98) ──────────────────
-//
 // Everything above guards the PASSWORD half of the identity derivation. `nameToEmail` is the other
 // half, duplicated across the same ESM/CommonJS boundary for the same reason, and nothing checked it:
 //

@@ -2,8 +2,7 @@
  * paycalc-grades.spec.js — the Pay Calculator (paycalc.html): grades and roles — the unsupported-role
  * card, a manager, a promotion, and a grade chosen by hand.
  *
- * Split by feature out of paycalc.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows chosen by shape.
+ * What more than one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows chosen by shape.
  * Some tests still sign in as a long-standing roster row by name; payroll-anonymity.test.mjs keeps any
  * payroll figure from being written beside one.
  */
@@ -20,8 +19,7 @@ import { nameToEmail } from '../auth-identity.js';
 const PROMOTED_PC = `myb_pc_${memberSlug(PROMOTED)}_`;
 const STEADY_CES_PC = `myb_pc_${memberSlug(STEADY_CES)}_`;
 
-// ── A ROLE WITH NO CONFIRMED RATES GETS NO FIGURE (v21.78) ───────────────────────────────────────
-//
+// A ROLE WITH NO CONFIRMED RATES GETS NO FIGURE (v21.78)
 // The grade lookup treated "no grade stored" as CEA at every consumer, so the ten Dispatchers and
 // the seven manager accounts could open this page and be handed a complete, polished take-home
 // estimate computed at somebody else's rate. Nothing on screen said so, and nothing failed.
@@ -116,7 +114,7 @@ test('paycalc: a manager is told who the calculator is for — with nothing prom
     expect(errors, 'Uncaught JS exceptions on the manager card').toHaveLength(0);
 });
 
-// ── THE ROLE AT THE TIME (owner, 16 Nov 2026) ──────────────────────────────────────────────────
+// THE ROLE AT THE TIME (owner, 16 Nov 2026)
 // A CES promoted into management keeps the CES payslips: the page admits them by the grade held on the
 // days it shows (pay-audience.js), prices the CES payslip at the CES rate, and gives each payslip with
 // a day under the new role NO figure — the rendered £ is the assertion, not the helper's answer, and
@@ -283,7 +281,7 @@ for (const [name, role, grade, otherGrade] of [
     });
 }
 
-// ── THE ROSTER NAMES A DIFFERENT GRADE (owner, 10 Nov 2026) ──────────────────────────────────────
+// THE ROSTER NAMES A DIFFERENT GRADE (owner, 10 Nov 2026)
 // A saved grade outranks the roster role, so a member the roster moved from CEA to CES kept CEA rates
 // with nothing on the page saying so. Now the page ASKS — one line at the top — and both answers stick.
 /** A CES on the roster whose device still has CEA saved — the member the roster moved. */
@@ -346,7 +344,7 @@ test('paycalc: "Keep CEA" keeps the member\'s own grade, and is not asked again'
     expect(errors).toHaveLength(0);
 });
 
-// ── A PROMOTION PRICES EACH PAYSLIP AT THE GRADE HELD ON ITS DAYS (owner, 13 Nov 2026) ──────────
+// A PROMOTION PRICES EACH PAYSLIP AT THE GRADE HELD ON ITS DAYS (owner, 13 Nov 2026)
 // The roster dates a grade (`roleHistory`, roster-roles.js): this row is a CEA up to Sat 21 Nov 2026
 // and a CES from the Sunday. Each payslip is priced at the grade held on its days (paycalc-grade.js):
 // paid 20 Nov, all CEA; paid 18 Dec, 7 days as a CEA and 21 as a CES — £22.3225 an hour, explained in
@@ -563,7 +561,7 @@ test('paycalc: a CES period before the 2025 award says the rate before it is not
     await expect(page.locator('#rateStepNote')).toBeHidden();
 });
 
-// ── WHAT FOLLOWS THE GRADE WITHOUT A SAVE (shell audit B3/B4, 16 Dec 2026) ─────────────────────────────────
+// WHAT FOLLOWS THE GRADE WITHOUT A SAVE (shell audit B3/B4, 16 Dec 2026)
 // A grade chosen in Settings re-prices the payslip at once (`_onGradeChange`), but two things on screen stayed on the
 // old grade until the payslip changed: the Settings header's £/hr, and the line saying a CES payslip pays the CEA
 // pension figure. A year the member has checked, so the header quotes a rate.
@@ -595,7 +593,7 @@ test('paycalc: choosing CES by hand repaints the Settings header\'s £/hr and th
     expect(errors).toHaveLength(0);
 });
 
-// ── THE REFUSAL CARD'S DRAWER HAS A SESSION TO READ WITH (shell audit, technical debt) ─────────────────────
+// THE REFUSAL CARD'S DRAWER HAS A SESSION TO READ WITH (shell audit, technical debt)
 // `_showUnsupportedRole` wired the drawer with no `authReady`, and with `establish: false` nothing started the
 // member's Firebase session on that path, so the drawer's Circular and Newsletter reads ran with no claim.
 test('paycalc: the unsupported-role card starts the member\'s session for the drawer\'s reads', async ({ page }) => {
@@ -608,7 +606,7 @@ test('paycalc: the unsupported-role card starts the member\'s session for the dr
     expect(errors).toHaveLength(0);
 });
 
-// ── ANOTHER TAB'S CHOICE OF GRADE IS READ HERE, AND ASKS NOTHING MID-VISIT (shell audit, technical debt) ────
+// ANOTHER TAB'S CHOICE OF GRADE IS READ HERE, AND ASKS NOTHING MID-VISIT (shell audit, technical debt)
 // The settings re-read on another tab's change ran as a first look, so it raised the grade question under the
 // member's finger part-way through a visit. It reads the grade — this payslip is re-priced — and asks nothing.
 test('paycalc: a grade chosen in another tab re-prices this one without raising the grade question', async ({ page }) => {

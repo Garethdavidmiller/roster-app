@@ -2,8 +2,7 @@
  * paycalc-notices.spec.js — the Pay Calculator (paycalc.html): the notices and the Holiday Pay Premium
  * — the January pointer, the Year to Date and premium notices, and a joiner's premium.
  *
- * Split by feature out of paycalc.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows chosen by shape.
+ * What more than one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows chosen by shape.
  * Some tests still sign in as a long-standing roster row by name; payroll-anonymity.test.mjs keeps any
  * payroll figure from being written beside one.
  */
@@ -14,7 +13,7 @@ import { JOINER, LONG_SERVING, LONG_SERVING_PC, PAY_2026_27_DAY, watchNoticeDeci
 
 const JOINER_PC = `myb_pc_${memberSlug(JOINER)}_`;
 
-// ── THE JANUARY POINTER POINTS AT A BOX THAT CAN TAKE THE FIGURE (whole-app check, 10 Nov 2026) ──
+// THE JANUARY POINTER POINTS AT A BOX THAT CAN TAKE THE FIGURE (whole-app check, 10 Nov 2026)
 // The Year to Date card's "enter the confirmed figure from it in the Holiday Pay Premium card"
 // showed on the January payslip whatever that card could do: before the payslip was paid, when the
 // confirm box is locked, and to a member who joined after that premium's year, for whom the whole
@@ -52,7 +51,7 @@ test('paycalc: the January premium pointer waits for the payslip, then points at
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
-// ── THE PASS THAT STORES LAST YEAR'S PREMIUM ALSO OFFERS IT (whole-app check, 10 Nov 2026) ─────────
+// THE PASS THAT STORES LAST YEAR'S PREMIUM ALSO OFFERS IT (whole-app check, 10 Nov 2026)
 // calculate() read last year's stored premium for the January banner, then ran calcHPP — which is
 // what works that premium out and stores it (keepYearFigure, for the lead year). So the pass
 // that stored it painted the banner from nothing, and the HPP card and the banner disagreed until
@@ -199,7 +198,7 @@ test('paycalc: the data-ownership prompt opens for legacy data, and alone', asyn
     // evidence that the suite stays green; it will.
 });
 
-// ── The Holiday Pay Premium notice (hpp_2526, run 5; owner, 24 Dec 2026) ─────────────────────────
+// The Holiday Pay Premium notice (hpp_2526, run 5; owner, 24 Dec 2026)
 // The Pay page's one notice, re-posted for every member with a 2025/26 payslip: a rough estimate made before the card asked
 // for last January's premium reads too high, so they are asked back to take it out; and somebody with none is told where
 // to start. Its button opens the premium card where they are. Its wiring is pinned in paycalc-notice-order.test.mjs and its

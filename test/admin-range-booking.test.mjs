@@ -3,60 +3,42 @@
  * admin-range-booking.test.mjs — THE SHARED SAVE PATH BEHIND ANNUAL LEAVE AND ABSENCE.
  * Run with: node --experimental-test-module-mocks scripts/run-tests.mjs test/admin-range-booking.test.mjs
  *
- * ── WHY THIS FILE EXISTS ────────────────────────────────────────────────────────────────────────
+ * WHY THIS FILE EXISTS. `admin-range-booking.js` is the factory BOTH date-range booking sections are built from — the
+ * Annual Leave card and the Absence card, with different config — and neither it nor either wrapper had a test. It
+ * decides which member and which dates reach `recordRangeOverrides`, and it owns every word an admin is shown when
+ * that write does not land.
+ * That is the repo's named blind spot — "the rule tested, the wiring not". `recordRangeOverrides` is well covered
+ * next door, including both Sunday rules; what NOTHING covered is the 90 lines that collect the arguments and
+ * interpret the outcome. A perfect writer called with the wrong member writes a perfectly valid override onto the
+ * wrong person.
  *
- * `admin-range-booking.js` is the skeleton BOTH date-range booking sections are built from — the
- * Annual Leave card and the Absence card are one factory with different config — and it had no
- * test of any kind. Neither did either wrapper. A sweep of the tree found it one of exactly two
- * runtime modules that no unit test and no e2e spec reaches, and it is far the more consequential:
- * it decides which member and which dates reach `recordRangeOverrides`, and it owns every word an
- * admin is shown when that write does not land.
+ * ORGANISED BY WHAT A WRONG ANSWER COSTS, not by function: every function here is trivially right in isolation and
+ * the failures are all in what gets passed or what happens afterwards.
+ *   A. WRITING THE WRONG DAYS. The expensive direction, and silent: an override is a valid document whatever it says,
+ *      the card shows a tick, and the error surfaces weeks later as somebody's leave balance or a shift nobody is
+ *      covering. The over-allowance check belongs here too — the AL over-entitlement gate: a veto that stops vetoing
+ *      books leave nobody has, with the confirm bar never shown.
+ *   B. A CONTROL THAT NEVER COMES BACK. The defect `admin-saved-changes.test.mjs` was written for, one card up: a
+ *      button that disables and relabels itself, and restores both somewhere that does not always run. Here the
+ *      restore is in a `finally` — the fix, pinned before somebody "simplifies" it back into the `catch`.
+ *   C. WHAT THE ADMIN IS TOLD. Five outcomes, five different real situations, NOT interchangeable. The one that
+ *      matters most is `partialCommit`: a long range that failed part-way after earlier chunks committed. Reporting
+ *      that as a plain failure tells an admin to retry a write that has already half-landed — a failure must never
+ *      claim it did not happen (`fetch-timeout.js` states the same rule).
  *
- * That is this repo's own named blind spot — "the rule tested, the wiring not". `recordRangeOverrides`
- * is well covered next door, including both Sunday rules. What was covered by NOTHING is the 90 lines
- * that collect the arguments and interpret the outcome. A perfect writer called with the wrong
- * member writes a perfectly valid override onto the wrong person.
+ * THE HARNESS. `admin-overrides.js` is mocked only because it imports the gstatic Firebase SDK and cannot load in
+ * Node. Everything else is REAL:
+ *   · `roster-data.js`, so `teamMembers` is the real roster. The save looks a member up by name to pass `memberObj`
+ *     into the allowance check; a fixture roster would let that lookup silently start failing.
+ *   · `getDateRange`, reached past its own mock via `?real`: it decides which dates the write receives, the
+ *     load-bearing half of this module. Only `buildRangePicker` — the widget, which needs `window.matchMedia` and a
+ *     month grid — is stubbed.
+ *   · `status-text.js`, so `setStatus`'s glyph split is exercised rather than assumed, and the fake element composes
+ *     `textContent` over appended children the way the platform does.
+ * The save handler is reached by FIRING THE REAL LISTENER the factory attaches. It is not exported, and the point is
+ * the wiring.
  *
- * ── ORGANISED BY WHAT A WRONG ANSWER COSTS ──────────────────────────────────────────────────────
- *
- * Not by function, because every function here is trivially right in isolation and the failures are
- * all in what gets passed or what happens afterwards.
- *
- *   A. WRITING THE WRONG DAYS. The expensive direction, and silent: an override is a valid document
- *      whatever it says, the card shows a tick, and the error surfaces weeks later as somebody's
- *      leave balance or a shift nobody is covering. The over-allowance check belongs here too — it is the
- *      AL over-entitlement gate, and a veto that stops vetoing books leave nobody has, with the
- *      confirm bar never shown.
- *   B. A CONTROL THAT NEVER COMES BACK. The exact defect `admin-saved-changes.test.mjs` was written
- *      for, one card up: a button that disables and relabels itself, and restores both somewhere
- *      that does not always run. Here the restore is in a `finally` — which is the fix, so it is
- *      pinned before somebody "simplifies" it back into the `catch`.
- *   C. WHAT THE ADMIN IS TOLD. Five outcomes, five different real situations, and they are NOT
- *      interchangeable. The one that matters most is `partialCommit`: a long range that failed
- *      part-way after earlier chunks committed. Reporting that as a plain failure tells an admin to
- *      retry a write that has already half-landed — the same rule `fetch-timeout.js` states for its
- *      own domain, that a failure must never claim it did not happen.
- *
- * ── THE HARNESS ─────────────────────────────────────────────────────────────────────────────────
- *
- * `admin-overrides.js` is mocked because it imports the gstatic Firebase SDK and cannot load in
- * Node — that is the only reason. Everything else is REAL and deliberately so:
- *
- *   · `roster-data.js` is the real module, so `teamMembers` is the real roster. The save looks a
- *     member up by name to pass `memberObj` into the allowance check; a fixture roster would let that lookup
- *     silently start failing without any test noticing.
- *   · `getDateRange` is the REAL implementation, reached past its own mock via `?real`. It decides
- *     which dates the write receives, which is the load-bearing half of this module. Only
- *     `buildRangePicker` — the widget, which needs `window.matchMedia` and a month grid — is stubbed.
- *   · `status-text.js` is real, so `setStatus`'s glyph split is exercised rather than assumed, and
- *     the fake element composes `textContent` over appended children the way the platform does.
- *
- * The save handler is reached by FIRING THE REAL LISTENER the factory attaches. It is not exported,
- * and the point is the wiring.
- *
- * ── TEETH ───────────────────────────────────────────────────────────────────────────────────────
- *
- * Mutation-verified; each mutation and what caught it is recorded beside the case it belongs to.
+ * TEETH: mutation-verified; each mutation and what caught it is recorded beside the case it belongs to.
  */
 
 import { test, describe, beforeEach, afterEach, mock } from 'node:test';
@@ -77,10 +59,9 @@ function makeEl(/** @type {string} */ id) {
         innerHTML: '',
         className: '',
         disabled: false,
-        // `textContent` COMPOSES over children, as the real DOM does. `setStatus` appends an
-        // aria-hidden span plus a text node and its whole design rests on `textContent` reading the
-        // original string back; a fake storing a flat string would pass against a setStatus that
-        // appended nothing at all.
+        // `textContent` COMPOSES over children, as the real DOM does. `setStatus` appends an aria-hidden span plus a
+        // text node and rests on `textContent` reading the original string back; a fake storing a flat string would
+        // pass against a setStatus that appended nothing at all.
         get textContent() { return own + kids.map((/** @type {any} */ k) => k.textContent).join(''); },
         set textContent(v) { own = String(v ?? ''); kids = []; },
         /** The appended children, so a test can see STRUCTURE (a nowrap span), not only the text. */
@@ -191,11 +172,9 @@ let _pickerRefreshes = 0;
 mock.module('../admin-rangepicker.js', {
     namedExports: {
         getDateRange: (/** @type {string} */ a, /** @type {string} */ b) => realGetDateRange(a, b),
-        // The widget is stubbed, but `reset()` CLEARS BOTH INPUTS exactly as the real one does
-        // (admin-rangepicker.js: `fromInput.value = toInput.value = ''`). That is not decoration:
-        // the whole point of the post-save `updatePreview()` is that it runs against a range that
-        // is now empty, so a stub which kept the dates would report the button as live and hide
-        // the very state this file asserts.
+        // The widget is stubbed, but `reset()` CLEARS BOTH INPUTS as the real one does (admin-rangepicker.js:
+        // `fromInput.value = toInput.value = ''`): the post-save `updatePreview()` runs against a range that is now
+        // empty, so a stub which kept the dates would report the button as live and hide the state this file asserts.
         buildRangePicker: (/** @type {string} */ _prefix, /** @type {any} */ opts) => {
             _pickerOpts = opts;
             return {
@@ -291,9 +270,7 @@ beforeEach(() => {
 });
 afterEach(() => { mock.timers.reset(); });
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 // A. WRITING THE WRONG DAYS
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 
 describe('writing the wrong days', () => {
     test('the write carries the member and the dates that are on screen', async () => {
@@ -412,9 +389,7 @@ describe('writing the wrong days', () => {
     });
 });
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 // B. A CONTROL THAT NEVER COMES BACK
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 
 describe('a control that never comes back', () => {
     test('after a FAILED save the button is usable again', async () => {
@@ -515,9 +490,7 @@ describe('a control that never comes back', () => {
     });
 });
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 // C. WHAT THE ADMIN IS TOLD
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 
 describe('what the admin is told', () => {
     /** Run a save whose write rejects with `err`, and return the feedback element. */
@@ -659,10 +632,7 @@ describe('what the admin is told', () => {
     });
 });
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 // D. NO REST-DAY QUESTION: THE PROJECTION ALONE DECIDES THE BUTTON (owner, 30 Nov 2026)
-// ════════════════════════════════════════════════════════════════════════════════════════════════
-//
 // The range card asked "was it a swapped working day?" from v23.75 and refused to save unanswered. The
 // owner retired it: "The multi-day annual leave pickers should continue to skip rest days." So the factory
 // draws no question, and whether Save has anything to record is the projection's.
@@ -682,10 +652,7 @@ describe('D. the range asks no rest-day question', () => {
     });
 });
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 // E. THE RECEIPT NAMES WHAT IT LEFT ALONE, AND WHO IT WAS FOR (polish round 2)
-// ════════════════════════════════════════════════════════════════════════════════════════════════
-//
 // .claude/rules/admin.md → "AL on a rest day": the range SKIPS every rest day (owner, 30 Nov 2026) and the
 // save receipt NAMES the days it left alone. Before v23.88 this card said only "Recorded N days", so a skipped
 // rest day vanished from the one line the manager reads after pressing Save. These run the REAL projection,
@@ -799,9 +766,7 @@ describe("the receipt keeps the member's name on one line", () => {
     });
 });
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 // THE WHOLE-APP CHECK (10 Nov 2026). Each case below fails on the code before the fix.
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 
 const iso10 = (/** @type {Date} */ d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 /** Whether `m` works `date` on the base roster — a named shift, not a Spare day: since 21 Nov 2026 a

@@ -384,8 +384,7 @@ describe('perfVerdict — a verdict is a CLAIM, and needs enough to make one (v2
 });
 
 describe('perfVerdict', () => {
-    // ── THE COUNTS BELOW ARE ×10 THEIR ORIGINALS, AND THE RATIOS ARE UNTOUCHED (v21.16) ──────────
-    //
+    // THE COUNTS BELOW ARE ×10 THEIR ORIGINALS, AND THE RATIOS ARE UNTOUCHED (v21.16)
     // Every fixture here was ten samples, which is now below `THIN_SAMPLE` and short-circuits to a
     // thin verdict before any tone threshold is reached. These tests are about the THRESHOLDS, so
     // they need enough samples for a threshold to apply at all; scaling by ten preserves 30% slow,
@@ -488,8 +487,7 @@ describe('summariseEarlyRoster', () => {
 
 });
 
-// ── earlyRosterShareLabel — how often the copy had the chance (v24.89, the 48-hour review) ───────
-//
+// earlyRosterShareLabel — how often the copy had the chance (v24.89, the 48-hour review)
 // The share was divided by every version's `ready`, so in the month the metric shipped the opens of
 // versions that CANNOT report a copy sat under it. This is the reviewer's case, to the percent.
 describe('earlyRosterShareLabel', () => {
@@ -605,7 +603,7 @@ describe('summariseUpdateOpens', () => {
     });
 });
 
-// ── One write per page open, not fifteen (review F5) ───────────────────────────────────────────
+// One write per page open, not fifteen (review F5)
 // Every sample used to be its own setDoc to analytics/perf_<month>, and a Calendar open makes a dozen
 // or more of them — all queued on Firestore's one operation queue beside the roster's own reads.
 describe('createPerfBatcher — samples coalesce into one merged write', () => {
@@ -680,7 +678,7 @@ describe('perfVerdict — "mostly quick" is a MAJORITY claim (v24.96, the 72-hou
     });
 });
 
-// ════ THE APP SPEED REVIEW (Oct 2026) — the maths a reader was shown wrong ════════════════════════
+// THE APP SPEED REVIEW (Oct 2026) — the maths a reader was shown wrong
 
 describe('the three percentages always add to 100 (largest remainder)', () => {
     const bands = (q, o, sl) => summarisePerf(samplesFrom([
@@ -910,7 +908,7 @@ describe('a version label never doubles its "v"', () => {
     });
 });
 
-// ── OPENS LEFT BEFORE USABLE, AND DOCUMENT OPENS (App Speed, 20 Dec 2026) ───────────────────────────
+// OPENS LEFT BEFORE USABLE, AND DOCUMENT OPENS (App Speed, 20 Dec 2026)
 describe('summariseLeftBeforeReady', () => {
     const key = (/** @type {string} */ v, /** @type {string} */ page, /** @type {string} */ metric, /** @type {string} */ bucket) =>
         perfSampleKey({ version: v, page, metric, bucket, mode: 'standalone', device: 'ios' });

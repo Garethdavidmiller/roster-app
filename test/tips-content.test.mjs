@@ -22,9 +22,7 @@
  * that every `?` button has content behind it. They say nothing about whether the wording is any good.
  *
  * Each page's `CARD_TIPS` is IMPORTED from its tips module, so what is checked is the object the page
- * renders, built from the constants its own module imports. Until 25 Nov 2026 the object literal was
- * cut out of the source text by brace-matching and evaluated with a hand-passed list of constants —
- * a copy, and a list that had to be kept in step with each module's imports by hand. Where a test
+ * renders, built from the constants its own module imports. Where a test
  * needs a tip built from a DIFFERENT constant (a stand-in, to prove the words follow it), the
  * constant's module is replaced for one fresh import of the tips module (`tipsWith`), which is why
  * this file is in the unit lane.
@@ -34,7 +32,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { RESET_BTN_LABEL } from '../login-markup.js';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 /**
@@ -159,7 +157,7 @@ describe('paycalc-help.js — HELP_CONTENT', () => {
     });
 });
 
-// ── WHAT OPERATIONS' RESET QUEUE QUOTES (Nov 2026 review) ───────────────────────────────────────
+// WHAT OPERATIONS' RESET QUEUE QUOTES (Nov 2026 review)
 // The queue's hint quoted "ask the admin to reset my password" while the sign-in link reads "Can’t get
 // in? Ask the admin to reset your password" — a quote nobody could find on the screen it names. Both
 // the hint and the ? panel are held to the link's own words, imported from the card's markup (login-markup.js).
@@ -177,7 +175,7 @@ describe('operations — the reset queue quotes the sign-in link as it reads', (
     });
 });
 
-// ── WHAT OPERATIONS' DOCUMENT CARDS PROMISE (whole-app check, 17 Nov 2026) ──────────────────────
+// WHAT OPERATIONS' DOCUMENT CARDS PROMISE (whole-app check, 17 Nov 2026)
 // Three lines told the admin something the app does not do. The Huddle header said staff open "today's"
 // — the ☰ link opens the newest Huddle by its date, whichever day that is. The ? panel said a Word Huddle
 // is "displayed inside the app" — one whose converted page is over the cap, or uploaded while the
@@ -244,7 +242,7 @@ describe('operations — the document cards promise only what the app does', () 
     });
 });
 
-// ── WHAT SETTINGS SAYS YOU WILL GET (Nov 2026 review) ───────────────────────────────────────────
+// WHAT SETTINGS SAYS YOU WILL GET (Nov 2026 review)
 // The Notifications card lists the kinds of notification a member agrees to; its ? panel lists them
 // again. The card gained "Timetable changes" at v24.97 (retired 14 Dec 2026) and the panel did not, under a comment insisting
 // it named every kind. Each list is held to the other: every kind on the card is named in the panel's
@@ -272,7 +270,7 @@ describe('settings — the ? panel names the notifications the card lists', () =
     });
 });
 
-// ── THE PAY REMINDER SAYS WHO IT REACHES (whole-app check, 10 Nov 2026) ─────────────────────────
+// THE PAY REMINDER SAYS WHO IT REACHES (whole-app check, 10 Nov 2026)
 // Since contracts-b-3 the server sends it only to the grades the Pay Calculator prices, and the panel
 // still promised it to everybody — a Dispatcher or a manager agreed to a reminder that never comes.
 // The grades are read from the server's own list, so the panel and the send cannot part.
@@ -298,7 +296,7 @@ describe('settings — the ? panel says who the pay reminder is for', () => {
     });
 });
 
-// ── …AND SO DOES EVERY OTHER PLACE THAT PROMISES IT (whole-app check, 17 Nov 2026) ──────────────────
+// …AND SO DOES EVERY OTHER PLACE THAT PROMISES IT (whole-app check, 17 Nov 2026)
 // The ? panel was put right on 10 Nov; the card's subtitle and list, its two status lines, the Calendar's
 // notification strip and the Staff Guide still promised the reminder to everybody. A page that knows the
 // member shows it only to a member it is sent to — the card's pay pieces start hidden, and notif-card.js and
@@ -397,7 +395,7 @@ describe('the pay reminder is promised only to the grades it is sent to, everywh
     });
 });
 
-// ── THE iPHONE INSTALL STEPS: ONE WORDING (Dec 2026) ─────────────────────────────────────────────
+// THE iPHONE INSTALL STEPS: ONE WORDING (Dec 2026)
 // Three pages give them, and two named Safari and where its toolbar sits — wrong in every other iPhone browser, and in
 // Safari itself from iOS 26. settings.html states the rule: name the CONTROL, never the browser or the position.
 test('the iPhone install steps say where Share is in one wording, and never where on the screen or in which browser', () => {
@@ -412,7 +410,7 @@ test('the iPhone install steps say where Share is in one wording, and never wher
     }
 });
 
-// ── WHAT THE WORK EMAIL IS FOR (Nov 2026 review) ────────────────────────────────────────────────
+// WHAT THE WORK EMAIL IS FOR (Nov 2026 review)
 // CLAUDE.md's wording convention: the email is for "account recovery", and "Self-service recovery isn't
 // available yet. For now, ask the admin if you forget your password." The card says exactly that; its ?
 // panel kept the roadmap promise the convention replaced ("one day you can reset your own password by
@@ -435,7 +433,7 @@ describe('settings — the Work Email ? panel says what the card says the email 
     });
 });
 
-// ── …AND NEITHER DO THE CARD AND THE GUIDE (whole-app check, 17 Nov 2026) ─────────────────────────
+// …AND NEITHER DO THE CARD AND THE GUIDE (whole-app check, 17 Nov 2026)
 // The card's explainer added "saving your email means it will be ready when it is", and the Staff Guide
 // "worth adding now, ready for when it is" and "the surname default is on its way out": undated promises
 // a reader takes as a plan. The convention states what works today, and both now say exactly that.
@@ -455,7 +453,7 @@ describe('the work email and password lines state today, and promise nothing', (
     });
 });
 
-// ── WHO CAN SEE THE SAVED EMAIL IS SAID OF THE EMAIL (18 Nov 2026) ───────────────────────────────
+// WHO CAN SEE THE SAVED EMAIL IS SAID OF THE EMAIL (18 Nov 2026)
 // The 17 Nov wording put "…ask the admin if you forget your password." straight before "Only you and the
 // admin can see it", so the nearest noun was the password — which nobody can see, as the Password card's
 // own ? panel says. The card, its ? panel and the Staff Guide name the email, so the "it" has nothing to
@@ -474,7 +472,7 @@ describe('who can see the saved work email is said of the email, never of the pa
     }
 });
 
-// ── THE DAY PANEL'S "CHANGED" LINE (whole-app check, 17 Nov 2026) ────────────────────────────────
+// THE DAY PANEL'S "CHANGED" LINE (whole-app check, 17 Nov 2026)
 // The guide said a changed day shows "what your manager recorded instead", and members record their own
 // leave and absence — the guide says so itself a little further down.
 describe('the Staff Guide does not say only a manager changes a day', () => {
@@ -541,7 +539,7 @@ for (const { js, html, noCardHeading } of PAGES) {
                 'lost its ? button or the key was renamed on one side only.');
         });
 
-        // ── HOUSE STYLE, AS RENDERED (lightbox review R2, Nov 2026) ─────────────────────────────────
+        // HOUSE STYLE, AS RENDERED (lightbox review R2, Nov 2026)
         // Visible copy uses ’ and “ ”, and a straight quote had drifted into four of these modules (36
         // apostrophes and 4 double quotes) because nothing looked. Read as the lightbox shows it, tags
         // stripped, so an attribute's own quotes (an href) are not counted.
@@ -574,7 +572,7 @@ for (const { js, html, noCardHeading } of PAGES) {
     });
 }
 
-// ── THE LEAVE SHEET'S AGE LIMIT IS THE FILE'S OWN CONSTANT (R2-19) ──────────────────────────────
+// THE LEAVE SHEET'S AGE LIMIT IS THE FILE'S OWN CONSTANT (R2-19)
 // "14 days" was typed twice in the panel while al-leave-file.js holds LEAVE_FILE_MAX_AGE_DAYS. Built
 // with a stand-in, the panel must say the stand-in in both places.
 describe('operations-tips.js — the leave sheet panel reads LEAVE_FILE_MAX_AGE_DAYS', () => {
@@ -590,7 +588,7 @@ test('admin-tips.js — the rest and days-in-a-row line follows the rules Save a
     assert.match(text, /less than <strong>11 hours’ rest<\/strong>.*more than <strong>9 days in a row<\/strong>/);
 });
 
-// ── THE LEAVE SHEET'S SAVE SAYS WHAT IT WRITES OVER (30 Nov 2026) ────────────────────────────────
+// THE LEAVE SHEET'S SAVE SAYS WHAT IT WRITES OVER (30 Nov 2026)
 // The panel said the Save "never writes over a shift or work recorded there" after the Save had begun to ask
 // before writing leave over a shift or an absence (al-leave-plan.js → `isShiftQuestion`, `isAbsenceQuestion`).
 describe('operations-tips.js — the leave sheet panel says what the Save never writes over, and what it asks first', () => {

@@ -20,7 +20,7 @@
 import { test, describe, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const _store = new Map();
@@ -151,7 +151,7 @@ describe('fillFromRoster — the period on screen when the fetch returns is the 
     });
 });
 
-// ── A FILLED MINUTES BOX READS "00", NOT "0" (polish round 2) ────────────────────────────────────
+// A FILLED MINUTES BOX READS "00", NOT "0" (polish round 2)
 // The calendar fill wrote the engine's number straight in, so 16h showed "16 : 0" beside empty boxes
 // reading "0 : 00" (their placeholder). The fix is DISPLAY ONLY — every reader parses the box — so
 // this pins both halves: the fill shows two digits, and what it saved is the number, unchanged.
@@ -175,7 +175,7 @@ describe('fillFromRoster — the minutes box shows two digits', () => {
     });
 });
 
-// ── THE GOLD COMES BACK ON BOTH HALVES OF A WHOLE-HOUR FILL (48-hour review) ───────────────────
+// THE GOLD COMES BACK ON BOTH HALVES OF A WHOLE-HOUR FILL (48-hour review)
 describe('restoring the calendar-fill highlight after a reload', () => {
     test('a whole-hour fill (16h 0m) highlights the MINUTES box too, which writeFormData left blank', () => {
         setupDom('1');
@@ -211,8 +211,7 @@ describe('restoring the calendar-fill highlight after a reload', () => {
     });
 });
 
-// ── ONE PAIR, ONE AUTHOR (whole-app review, Oct 2026) ──────────────────────────────────────────
-//
+// ONE PAIR, ONE AUTHOR (whole-app review, Oct 2026)
 // The background refresh fills only what the member has not typed — and used to judge that per BOX.
 // A payslip saved as RDW 8h 0m reloads as "8" beside a BLANK minutes box (writeFormData writes a
 // saved 0 as blank), so a calendar 7h 30m kept the typed 8 and put its 30 in the blank: 8h 30m, a
@@ -284,7 +283,7 @@ describe('the background fill treats an hours box and its minutes box as ONE fig
     });
 });
 
-// ── A DEFAULT IS NEVER DRESSED AS A RECORD (paycalc.md, invariant 1) ──────────────────────────
+// A DEFAULT IS NEVER DRESSED AS A RECORD (paycalc.md, invariant 1)
 // The suggestion engine flags the buckets holding a default; this is what the member then reads.
 // The 7h Training-day default on a bank holiday (owner, 7 Nov 2026) arrives in the `bh` bucket,
 // where an unflagged row carries no badge at all and so reads as a figure taken from the roster.
@@ -412,7 +411,7 @@ describe('the estimate badge reaches the rendered row', () => {
     });
 });
 
-// ── THE FILL'S RECEIPT NEVER OFFERS AN UNDO THERE IS NOT (paycalc-3-11) ──────────────────────────
+// THE FILL'S RECEIPT NEVER OFFERS AN UNDO THERE IS NOT (paycalc-3-11)
 // It used to end 'select "Clear all entries" to undo'. That button empties the WHOLE payslip — the
 // overtime typed from notes, a correction, a pension, the payslip check — and the figures a Replace
 // overwrote do not come back. A member who followed the receipt lost more than the fill.
@@ -527,7 +526,7 @@ describe('filling one row from the keyboard keeps the keyboard on that row', () 
     });
 });
 
-// ── FILLING ONE ROW WRITES THAT ROW, SAVES IT, AND MARKS IT AS THE CALENDAR'S (test audit, 22 Dec 2026) ──
+// FILLING ONE ROW WRITES THAT ROW, SAVES IT, AND MARKS IT AS THE CALENDAR'S (test audit, 22 Dec 2026)
 // The test above is about where the keyboard lands; nothing read what the tap WROTE. With the hours and
 // minutes swapped into each other's boxes, the save never called, or the snapshot never written, every
 // test of this file passed.
@@ -547,7 +546,7 @@ describe('filling one row from the calendar', () => {
     });
 });
 
-// ── THE JOINER NOTICE APPEARS ONLY WHEN SOMETHING WAS SCALED (paycalc-3-12) ──────────────────────
+// THE JOINER NOTICE APPEARS ONLY WHEN SOMETHING WAS SCALED (paycalc-3-12)
 // A member who starts on the Monday after a period's opening Sunday works a whole period by the
 // pay count (28 of 28), so nothing is pro-rated — and the notice said so as if it were news:
 // "contracted hours 140 of 140, London Allowance and pension contribution scaled to 28 of 28 days".
@@ -632,8 +631,7 @@ function input() {
     };
 }
 
-// ── THE SNAPSHOT DESCRIBES WHAT IS SAVED (paycalc-3-1) ───────────────────────────────────────────
-//
+// THE SNAPSHOT DESCRIBES WHAT IS SAVED (paycalc-3-1)
 // The snapshot is how a reload knows which SAVED figures came from the calendar (and so may follow
 // it). The background refresh on view is display-only — it puts the calendar's latest figure in the
 // box and saves nothing — but it used to rewrite the snapshot anyway. So a payslip filled at 8h of
@@ -722,8 +720,7 @@ describe('the background refresh never moves the snapshot of a saved figure', ()
     });
 });
 
-// ── THE CARD AND THE FILL ASK ABOUT THEIR OWN PAYSLIP (the paycalc-2-8 lead) ─────────────────────
-//
+// THE CARD AND THE FILL ASK ABOUT THEIR OWN PAYSLIP (the paycalc-2-8 lead)
 // While the year fill runs, the suggestion module's last fetch is another payslip's — so a bare
 // "loaded" was THAT payslip's answer. The payslip on screen then skipped its own fetch, priced itself
 // without its recorded changes (a worked Sunday back to its base hours), cleared what the other
@@ -801,8 +798,7 @@ describe('the card and the fill ask about the payslip on screen, not the last on
     });
 });
 
-// ── THE BACKGROUND REFRESH A PERIOD CHANGE STARTS (periods audit B1 and G7, 16 Dec 2026) ─────────────
-//
+// THE BACKGROUND REFRESH A PERIOD CHANGE STARTS (periods audit B1 and G7, 16 Dec 2026)
 // `refreshFromCalendarInBackground` had no unit test at all: not its switched-payslip guard, the
 // in-flight-edit and corrupt-blob guards, nor the clear. And the clear was incomplete: it asked the
 // engine raw, so when the calendar's COMPLETE answer was "no special-rate day at all" (null), a stale gold
@@ -934,7 +930,7 @@ describe('the background refresh a period change starts', () => {
     });
 });
 
-// ── THE CALENDAR'S "NONE" ON A SINGLE FILL, AND THE BUTTON THAT CLEARS (periods audit G3, G6) ─────────
+// THE CALENDAR'S "NONE" ON A SINGLE FILL, AND THE BUTTON THAT CLEARS (periods audit G3, G6)
 describe('a payslip whose calendar now has nothing special', () => {
     beforeEach(() => { mock.timers.enable({ apis: ['setTimeout'] }); });
     afterEach(() => { mock.timers.reset(); });
@@ -1014,7 +1010,7 @@ describe('a payslip whose calendar now has nothing special', () => {
     });
 });
 
-// ── "REPLACE" ASKS WHAT IS THE MEMBER'S, NOT WHAT IS IN THE BOXES (D1, the Pay plan of 19 Dec 2026) ────
+// "REPLACE" ASKS WHAT IS THE MEMBER'S, NOT WHAT IS IN THE BOXES (D1, the Pay plan of 19 Dec 2026)
 // The background refresh puts the calendar's figures into the boxes in gold, display-only. The button read
 // "Replace with calendar values" over them on a payslip with nothing saved, against the page's own help
 // ("Once you've typed values, the same button reads Replace…").
@@ -1079,7 +1075,7 @@ describe('the Fill button names what a tap would do to the member\'s own figures
     });
 });
 
-// ── THE RECEIPT PUTS BACK ONLY ITS OWN TEXT (periods audit G4; review, 21 Nov 2026) ──────────────────
+// THE RECEIPT PUTS BACK ONLY ITS OWN TEXT (periods audit G4; review, 21 Nov 2026)
 describe('the fill receipt, eight seconds on', () => {
     beforeEach(() => { mock.timers.enable({ apis: ['setTimeout'] }); });
     afterEach(() => { mock.timers.reset(); });

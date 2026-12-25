@@ -48,7 +48,6 @@ test.describe('new link', () => {
         await expect(page.locator('body')).not.toContainText(/Preview —|Who it would reach/);
         // nothing on the page names a recommendation (owner, 2 Nov 2026: "No, three evenly")
         await expect(page.locator('main')).not.toContainText(/recommend/i);
-        // what changes — gains AND costs
         await expect(page.locator('.nl-side--gain li').first()).toBeVisible();
         await expect(page.locator('.nl-side--cost li').first()).toBeVisible();
         expect(errors).toEqual([]);
@@ -57,7 +56,7 @@ test.describe('new link', () => {
     // The page passes TODAY to the status line (test audit, 7 Nov 2026): the tenses are renderStatus's unit tests, and what
     // only a browser shows — that the page hands it the real date AS IT LOADS — is read in the tests below, each on its own
     // day: 20 December ("comes back on a later day", and "which design was chosen"), January ("left open past midnight")
-    // and February (its second half). The three tests of their own that read the same lines went (test audit, 21 Dec 2026).
+    // and February (its second half).
 
     // AN INSTALLED APP IS NOT RELOADED WHEN IT IS REOPENED (iPhone audit, Nov 2026): iOS keeps it resident for days, and
     // the status was worked out once, at load. It is drawn again whenever the page comes back — and only when the day
@@ -105,7 +104,6 @@ test.describe('new link', () => {
         await expect(page.locator('#nlStatus')).not.toContainText(/starts (on|in)|carries on until then/);
         await expect(page.locator(`.nl-weeks-one[data-weeks="${WON.id}"] .nl-flag`)).toHaveText(/^\s*(⚠️)?\s*The new link$/);
         // "NOT YOUR ROSTER YET" ONLY WHILE IT IS TRUE (15 Dec 2026), and the other two stay proposals either side of the start
-        // (a test of its own until the test audit of 21 Dec 2026, which loaded the page on each side of it to read the same flags)
         await expect(page.locator(`.nl-weeks-one[data-weeks="${OTHER.id}"] .nl-flag`)).toContainText('A proposal — not your roster');
     });
 
@@ -147,7 +145,6 @@ test.describe('new link', () => {
         await expect(shown).toHaveCount(1);
         await expect(shown.locator('caption').first()).toContainText(NAME);
         await expect(shown.locator('.nl-flag')).toHaveText(/The new link — not on your roster yet/);
-        // the record: folded, and whole once opened
         await expect(page.locator('#nlDifferBody')).not.toHaveClass(/\bopen\b/);
         await expect(page.locator('#nlOtherHint')).toHaveText(`${PROPOSALS.filter(p => p !== WON).map(proposalDisplayName).join(' and ')}, as they were shortlisted`);
         await page.locator('#nlDifferChevron').click();
@@ -168,7 +165,6 @@ test.describe('new link', () => {
         await page.goto('/newlink.html');
 
         const panel = page.locator('#nlPersonaPanel');
-        // nothing chosen: the six short answers
         await expect(panel.locator('.nl-gists li')).toHaveCount(6);
 
         const earlies = page.locator('[data-persona="earlies"]');
@@ -426,7 +422,7 @@ test.describe('new link', () => {
         await expect(frame).toHaveAttribute('aria-label', /^Balanced V6’s 26 weeks$/);
     });
 
-    // ── THE PACK OPENS ON THE PAGE, IN THE APP'S PDF VIEWER (owner, 10 Nov 2026) ─────────────────────────────────────
+    // THE PACK OPENS ON THE PAGE, IN THE APP'S PDF VIEWER (owner, 10 Nov 2026)
     // "The pdfs on the new links page don't have a close button like the huddle pdf does. This is particularly an issue on
     // iphone": an app installed from the github.io address opened them in its own window, where an iPhone has no way back.
     // They now open in pdf-viewer.js — drawn by the vendored PDF.js, in a panel with a ✕. The files are served here from
@@ -1029,7 +1025,7 @@ test.describe('new link', () => {
     // the managers"): a colleague on a normal CEA contract, in no list of the page's own, and a manager, each from the drawer —
     // and the admin, and S. Silva, the new link's contact (newlink-config.js → CONTACT), who saw the page before colleagues
     // did, in its preview (owner, 4 Nov 2026: "open up the new links page to S. Silva"; CONFIG.NEWLINK_PREVIEW), and now sees
-    // what colleagues do (one test each until the test audit of 21 Dec 2026).
+    // what colleagues do.
     for (const [who, member] of [
         ['a colleague on a normal CEA contract', someone('normal CEA contract', m => m.role === 'CEA' && !m.bilingualContract)],
         ['a manager', CONFIG.MANAGER_NAMES[0]],

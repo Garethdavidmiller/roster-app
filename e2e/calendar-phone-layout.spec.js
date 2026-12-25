@@ -2,23 +2,18 @@
  * calendar-phone-layout.spec.js — the Calendar (index.html): the page at phone widths and under text
  * scaling — the legend, the action row, the month heading, the week row and the loading shape.
  *
- * Split by feature out of calendar.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one calendar-*.spec.js file needs is in calendar-helpers.js. Every file keeps the old file's
- * `beforeEach`, so each test still starts signed in as a member. The Calendar's access gate is
- * calendar-access.spec.js.
+ * What more than one calendar-*.spec.js file needs is in calendar-helpers.js.
  */
 import { test, expect } from './fixtures.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
 import { seedMember, seedCalendarMember, seedMemberSession, isTouchProject, scaleText, waitForPageAtRest } from './helpers.js';
 
-// ── Calendar access ─────────────────────────────────────────────────────────────────────────────
+// Calendar access
 // The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026; from
 // v20.12 the PIN opened it too), so a spec that simply loads index.html gets the sign-in card and none
 // of the roster. Every test in this file is about what the Calendar DOES once it is open, not about
 // the gate, so each page starts signed in as a member with no calendar picked on this device
-// (`seedCalendarMember`) — the member's own calendar. Until the PIN went it started on a PIN viewer,
-// whose `getSession()` was null; the tests that existed only for that state (the first-run prompt,
-// the station PC's Team View and bug report) went with it. The gate itself is calendar-access.spec.js.
+// (`seedCalendarMember`) — the member's own calendar. The gate itself is calendar-access.spec.js.
 test.beforeEach(async ({ page }) => { await seedCalendarMember(page); });
 
 // A BALANCED LEGEND AT 1024px (polish round 2). As a flex row the keys wrapped greedily, so a busy
@@ -63,7 +58,7 @@ test('calendar: a legend that wraps at 1024px wraps into EVEN lines', async ({ p
         .toBeGreaterThan(0.6);
 });
 
-// ─── THE BAR'S FIVE STAY ON SCREEN, AT EVERY WIDTH AND TEXT SIZE ─────────────────────────────────
+// THE BAR'S FIVE STAY ON SCREEN, AT EVERY WIDTH AND TEXT SIZE
 // The widths are the lesson, so the history stays. A 360px Samsung's quick-action row overflowed by 6px at the default
 // size (v22.62) — the mobile project is 393px and the baselines 390px, so every automated eye sat just above the
 // threshold; then it wrapped 4 + 1, a lone Pay reading as a fault (v22.83); then Android's text size needed a compact
@@ -120,7 +115,7 @@ for (const [width, k] of [[320, 1], [333, 1], [360, 1], [375, 1], [412, 1], [320
     });
 }
 
-// ─── THE MONTH'S ARROWS, AND THE ONE THING NO OVERFLOW CHECK CAN SEE ────────────────────────────
+// THE MONTH'S ARROWS, AND THE ONE THING NO OVERFLOW CHECK CAN SEE
 // v22.63 fixed the quick-action row and nobody re-measured the nav row directly above it. At 320px
 // it was 334px into 300px, so `← Prev` and `Next →` each hung 14px off an edge and were cut by the
 // body's `overflow-x: clip`. Letting the member-select group shrink fixed that and introduced a
@@ -192,7 +187,7 @@ for (const [width, k] of [[320, 1], [360, 1], [360, 1.3], [360, 1.5], [390, 1], 
     });
 }
 
-// ─── THE PAGE TITLE NEVER COVERS THE BURGER (whole-app review, 10 Nov 2026) ─────────────────────
+// THE PAGE TITLE NEVER COVERS THE BURGER (whole-app review, 10 Nov 2026)
 // The title is centred on the page over the header, and Android's text size grows its words while
 // the viewport stays put, so at 360px and 1.5× the logo covered the right half of ☰ — a tap there
 // opened About instead of the menu — and at 2× the title ran off both edges. Its width is now capped
@@ -238,7 +233,7 @@ const settleMotion = (/** @type {import('@playwright/test').Page} */ page) => pa
     document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity)
         .map((a) => a.finished.catch(() => null))));
 
-// ─── THE HEADER LOGO KEEPS STILL FOR A MEMBER WHO ASKED FOR LESS MOTION (whole-app fix, 10 Nov 2026) ─
+// THE HEADER LOGO KEEPS STILL FOR A MEMBER WHO ASKED FOR LESS MOTION (whole-app fix, 10 Nov 2026)
 // The logo opens About, and under a mouse it grows to 1.12× — decoration that exists to move. The
 // sub-pages' logo stops for reduced motion (shared.css .app-icon); this one went on growing, on a
 // 0.12s transition, exactly as it does for everybody else. The premise is measured first, so the
@@ -264,7 +259,7 @@ test('calendar: with reduced motion the header logo does not grow under the mous
     expect(still.duration, 'and no transition to run one').toBeLessThan(0.001);
 });
 
-// ─── A MONTH ARROW AT A BOUND OFFERS A MOUSE NOTHING (whole-app fix, 10 Nov 2026) ─────────────────
+// A MONTH ARROW AT A BOUND OFFERS A MOUSE NOTHING (whole-app fix, 10 Nov 2026)
 // At the last month the Calendar shows, Next is `aria-disabled` (`paintEndButton`, calendar-month-nav.js) — never `disabled`, which
 // drops a keyboard user's focus — and pressing it does nothing. It still darkened and lifted under the mouse, so to a
 // mouse it looked like a way forward; Prev beside it still answers. IN SATIN (the Calendar's only design since 2.11) the
@@ -346,7 +341,7 @@ test('calendar: a strip shown above the month joins it, however it is shown, and
     expect(await corner(), 'the strip gone, the month takes back the sheet\'s corners').toBeGreaterThan(20);
 });
 
-// ─── THE LOADING SHAPE IS THE GRID'S SHAPE (whole-app fix, 10 Nov 2026) ───────────────────────────
+// THE LOADING SHAPE IS THE GRID'S SHAPE (whole-app fix, 10 Nov 2026)
 // The boot skeleton exists so that nothing moves when the real grid replaces it, and says its sizes are
 // the real grid's. Its corners were the desktop cell's 16px at every width, where a phone's cells and
 // day heads are 6px. The real skeleton is mounted (calendar-lock-slot.js), over a drawn month. IN SATIN (2.11) a day's head
@@ -372,7 +367,7 @@ for (const width of [390, 800]) {
     });
 }
 
-// ─── WHILE DECEMBER LOADS, THE 25TH SHIMMERS WHOLE (whole-app fix, 10 Nov 2026) ────────────────────
+// WHILE DECEMBER LOADS, THE 25TH SHIMMERS WHOLE (whole-app fix, 10 Nov 2026)
 // The loading shimmer and the Christmas tree are both a cell's ::after at equal specificity. The shimmer
 // won but kept the tree's translateX(-50%), so on the 25th it swept half the cell, shifted off its left
 // edge. The class the first load sets while its read is out (calendar-initial-fetch.js) is set by hand:
@@ -391,7 +386,7 @@ test('calendar: while December loads, the 25th\'s shimmer covers its own cell', 
         'the shimmer is not moved by the tree\'s transform').toBe('none');
 });
 
-// ─── THE MONTH HEADING ROW IS ONE LINE, AND THE MONTH NAME NEVER SPLITS (v22.86 → v22.87) ────────
+// THE MONTH HEADING ROW IS ONE LINE, AND THE MONTH NAME NEVER SPLITS (v22.86 → v22.87)
 // A LINK THAT NAMES A DATE OPENS ITS MONTH, a future one included (whole-app review, Oct 2026). The
 // Pay Calculator's "View these dates in your roster calendar" passed ?date= and nothing read it.
 test('calendar: ?date= opens the month it names, once', async ({ page }) => {
@@ -450,7 +445,7 @@ for (const [width, scale] of [[320, 1.0], [360, 1.0], [390, 1.0], [412, 1.0], [3
     });
 }
 
-// ─── THE WEEK ROW: ‹ THE DATE ›, AND UNDER IT WHERE YOU ARE ─────────────────────────────────────────────────
+// THE WEEK ROW: ‹ THE DATE ›, AND UNDER IT WHERE YOU ARE
 // v22.85 put the way back in a glyph-only ↩ beside the grade tabs, which had to be decoded; a gold pill above the bar
 // covered the "Swipe table" hint. The centre is Admin's (owner, 21 Dec 2026): the date over "This week" or "📍 Back to
 // this week". Pinned: one line under the date on EVERY week, so the grid never moves between them; the arrows centred on

@@ -16,7 +16,7 @@
  * `<input type="time">` ban lived in two module headers and would have survived a third
  * `type="time"` being typed anywhere else. This file is the guard for the whole class.
  *
- * ── WHAT EACH CONTRACT PROTECTS ────────────────────────────────────────────────────────────────
+ * WHAT EACH CONTRACT PROTECTS
  *
  *  1. No `title` attribute anywhere served. A `title` is an OS tooltip — the platform's font,
  *     delay and box, and nothing at all on touch. Where the text mattered it now lives in the
@@ -95,9 +95,8 @@
  * What it cannot see: the surfaces that are the platform's by nature — the file picker, the print
  * dialog, Web Push, the install prompt, and the keyboard with its AutoFill bar. Those are correct
  * and the audit says so; this file is about the ones that were a choice. Note the line contract 10
- * draws through autofill, because the first version of this paragraph put the whole of it on the
- * platform's side: OFFERING a saved password is the platform's and is left alone; REPAINTING the
- * app's own field to say so is not, and is covered.
+ * draws through autofill: OFFERING a saved password is the platform's and is left alone; REPAINTING
+ * the app's own field to say so is not, and is covered.
  */
 
 import { test } from 'node:test';
@@ -106,7 +105,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { REDIRECT_PAGES } from '../scripts/app-pages.mjs';
 import { IS_PAGE, pageBlockComments, blockCommentsOutsideStrings } from './lib/source-scan.mjs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const ROOT = new URL('./', REPO_ROOT_URL);
@@ -134,7 +133,7 @@ const CSS  = readdirSync(ROOT).filter(f => f.endsWith('.css'));
 /** Served root modules — not the tests, not the e2e specs, not the functions. */
 const JS   = readdirSync(ROOT).filter(f => f.endsWith('.js') && !f.endsWith('.test.mjs'));
 
-// ── 1. no title attribute ───────────────────────────────────────────────────────────────────────
+// 1. no title attribute
 test('no served page and no module puts a `title` attribute on anything', () => {
     const offenders = [];
     // `(?<![-\w])` keeps `data-cs-title="…"` and `subtitle="…"` out; `<title>` is an element and
@@ -162,13 +161,13 @@ test('no served page and no module puts a `title` attribute on anything', () => 
         + 'the `?` panel or the accessible name (DECISIONS.md → Tooltips)');
 });
 
-// ── 2. no accent-color ──────────────────────────────────────────────────────────────────────────
+// 2. no accent-color
 test('no stylesheet tints an OS-drawn control with accent-color', () => {
     const offenders = CSS.filter(f => /accent-color\s*:/.test(strip(read(f))));
     assert.deepEqual(offenders, [], 'the checkbox and radio are drawn in shared.css; recolour with --check-fill');
 });
 
-// ── 3 + 4. one recipe, and the recipe exists ────────────────────────────────────────────────────
+// 3 + 4. one recipe, and the recipe exists
 /** The class handles the markup gives its checkboxes and radios — the input's own class, and the
  *  class of the element wrapping it — read from every page and every module that emits one. */
 function checkboxHandles() {
@@ -243,7 +242,7 @@ test('shared.css draws the checkbox and the radio', () => {
     assert.match(src, /print-color-adjust:\s*exact/, 'the checked fill is a background — it must survive printing');
 });
 
-// ── 13. the forced-colours contract ─────────────────────────────────────────────────────────────
+// 13. the forced-colours contract
 test('the checkbox/radio recipe states itself in the user\'s forced-colours palette', () => {
     const src = strip(read('shared-base.css'));
     const at = src.indexOf('@media (forced-colors: active)');
@@ -282,7 +281,7 @@ test('the checkbox/radio recipe states itself in the user\'s forced-colours pale
     assert.match(block, /box-shadow:\s*none/,           'box-shadow is normally forced away; the opt-out restores the brand ring unless it is removed');
 });
 
-// ── 14. a chosen control is ringed in the theme's Highlight, and every block is the theme's ─────
+// 14. a chosen control is ringed in the theme's Highlight, and every block is the theme's
 test('every forced-colours block uses the theme\'s colours, and shared.css rings a chosen control in Highlight', () => {
     /** The body of every `@media (forced-colors: active)` block in a stylesheet. @param {string} src */
     const blocks = src => {
@@ -354,7 +353,7 @@ test('every forced-colours block uses the theme\'s colours, and shared.css rings
         'a chosen guide chip that takes keyboard focus must still show it, as the app\'s chosen controls do');
 });
 
-// ── 5. no resize grip ───────────────────────────────────────────────────────────────────────────
+// 5. no resize grip
 test('no stylesheet lets the OS draw a textarea resize grip', () => {
     const offenders = [];
     for (const f of CSS) {
@@ -392,7 +391,7 @@ test('every textarea the app ships has a `resize: none` rule that reaches it', (
         'these textareas keep the OS resize grip: give each a `resize: none` rule');
 });
 
-// ── 6. no time input ────────────────────────────────────────────────────────────────────────────
+// 6. no time input
 test('no <input type="time"> is served', () => {
     const offenders = [];
     for (const f of [...HTML, ...JS]) {
@@ -408,7 +407,7 @@ test('no <input type="time"> is served', () => {
     assert.deepEqual(offenders, [], 'the OS time widget renders 12-hour from the device setting (roster-entry-control.js) — use a text field');
 });
 
-// ── 15. no date input the OS draws ──────────────────────────────────────────────────────────────
+// 15. no date input the OS draws
 test('every <input type="date"> is enhanced by date-picker.js, or a value holder nobody can reach', () => {
     // NOTHING GUARDED THIS (test audit, 7 Nov 2026): dropping 'rosterWeekEnding' from Operations'
     // `initDatePickers` list handed that field back to the OS calendar and both lanes stayed green —
@@ -450,7 +449,7 @@ test('every <input type="date"> is enhanced by date-picker.js, or a value holder
         + 'a hidden value holder behind openDatePicker (date-picker.js)');
 });
 
-// ── 7. no native dialog ─────────────────────────────────────────────────────────────────────────
+// 7. no native dialog
 test('no module opens a native alert, confirm or prompt', () => {
     const offenders = [];
     for (const f of JS) {
@@ -466,7 +465,7 @@ test('no module opens a native alert, confirm or prompt', () => {
     assert.deepEqual(offenders, [], 'use confirmDialog / promptDialog from overlay.js');
 });
 
-// ── 8. element-styled inputs exclude the drawn controls ─────────────────────────────────────────
+// 8. element-styled inputs exclude the drawn controls
 test('a rule that styles bare `input` by element excludes the checkbox and radio', () => {
     const SKIN = /(?:^|[\s;{])(?:width|height|min-height|min-width|padding|border|border-radius|background|background-color|font-size|box-shadow)\s*:/;
     // A bare `input` token: not `input[type=…]`, not `input.class`, not inside `:has(…)` (a row rule).
@@ -486,7 +485,7 @@ test('a rule that styles bare `input` by element excludes the checkbox and radio
         + 'app-drawn box and out-specifies or ties the recipe (paycalc\'s `.field input` did exactly that)');
 });
 
-// ── 9. the password field's own OS buttons ──────────────────────────────────────────────────────
+// 9. the password field's own OS buttons
 test('the OS password reveal and credentials buttons are suppressed', () => {
     const shared = strip(read('shared-base.css'));
     const missing = [];
@@ -505,7 +504,7 @@ test('the OS password reveal and credentials buttons are suppressed', () => {
         'leave Safari\'s strong-password offer alone — the app draws no alternative to it');
 });
 
-// ── 10. autofill may not repaint the field, and may not eat the focus ring ───────────────────────
+// 10. autofill may not repaint the field, and may not eat the focus ring
 test('autofill is pinned to --field-bg, and its focus state keeps the ring', () => {
     const shared = strip(read('shared-base.css'));
     const rules = [...shared.matchAll(/([^{}]*:-webkit-autofill[^{}]*)\{([^}]*)\}/g)];
@@ -523,7 +522,7 @@ test('autofill is pinned to --field-bg, and its focus state keeps the ring', () 
         + 'which is the app\'s only invisible design system (focus-ring-parity.test.mjs)');
 });
 
-// ── 11. selection, placeholder and caret — in both stylesheets that need them ────────────────────
+// 11. selection, placeholder and caret — in both stylesheets that need them
 test('::selection, ::placeholder and caret-color are declared for the app AND the guides', () => {
     // The guides deliberately load no app stylesheet, so shared.css reaches 7 of the 12 served
     // pages. Both files, or the other five keep the platform's colours.
@@ -546,7 +545,7 @@ test('::selection, ::placeholder and caret-color are declared for the app AND th
     }
 });
 
-// ── 12. no dictionary underlines on data ────────────────────────────────────────────────────────
+// 12. no dictionary underlines on data
 test('every served page turns spellcheck off at the body', () => {
     // The legacy redirect stubs (v22.48; the Link Designer's old address since v27.10) carry no
     // fields at all — they are a <meta refresh> and a link. page-contract-parity gives them their own

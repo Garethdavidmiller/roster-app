@@ -311,7 +311,7 @@ test.describe('links selector', () => {
         await page.locator('#nextMonth').click();
         await expect(shown('legend-easter')).toBeVisible();
         // a swipe back to February takes the 🐣 away, as the Calendar's swipe commit does
-        // In sight: since the move to Satin only (v29.19) the page's head and note put a phone's fold above the month's middle.
+        // In sight first: a phone's fold is above the month's middle (the first swipe test says why).
         await page.locator('#calendarDisplay').scrollIntoViewIfNeeded();
         const box = /** @type {{ x: number, y: number, width: number, height: number }} */ (await page.locator('#calendarDisplay').boundingBox());
         const y = box.y + Math.min(box.height / 2, 200);
@@ -1003,7 +1003,7 @@ test.describe('links selector', () => {
         await seedSession(page, ADMIN);
         await page.goto(`/links-selector.html?proposal=${CODE}&line=1&view=year`);
         await expect(page.locator('#selectorPrintChoice')).toContainText('the year 2027');
-        // In sight: since the move to Satin only (v29.19) the page's head and note put a phone's fold above the month's middle.
+        // In sight first: a phone's fold is above the month's middle (the first swipe test says why).
         await page.locator('#calendarDisplay').scrollIntoViewIfNeeded();
         const box = /** @type {{ x: number, y: number, width: number, height: number }} */ (await page.locator('#calendarDisplay').boundingBox());
         const y = box.y + Math.min(box.height / 2, 200);
@@ -1150,7 +1150,7 @@ test.describe('links selector — the new link alone', () => {
     });
 });
 
-// ── THE AUDIT OF 15 DEC 2026 ─────────────────────────────────────────────────────────────────────────────────────────
+// THE AUDIT OF 15 DEC 2026
 // Each test drives one finding of the line-by-line check through the real page: paper, High Contrast, the page with
 // Satin failed, a refused reader's About, the keyboard on a day before the start, and the words a view change keeps.
 test.describe('links selector — paper, High Contrast and the edges', () => {

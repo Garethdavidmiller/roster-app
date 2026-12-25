@@ -156,14 +156,12 @@ describe('splitAtYearEnd — every date in the year it falls in, exactly once', 
     });
 });
 
-// ── THE CHRISTMAS ROW: on every year already on screen, and deletable when it is stored ──────────
-//
+// THE CHRISTMAS ROW: on every year already on screen, and deletable when it is stored
 // 6 Nov 2026 review. The list's Christmas map stopped at this calendar year, so a later year on
 // screen anyway (it had bookings, or the Calendar's link pinned it) showed no Christmas row, and a
 // link to a year holding only Christmas fell back to another year. And the row had no ✕, so a leave
-// RECORD stored on a Christmas day could not be deleted from the list at all. The real render, with
-// a DOM just big enough to build rows and press buttons.
-// ── A DOM JUST BIG ENOUGH TO BUILD ROWS AND PRESS BUTTONS ───────────────────────────────────────
+// RECORD stored on a Christmas day could not be deleted from the list at all.
+// A DOM JUST BIG ENOUGH TO BUILD ROWS AND PRESS BUTTONS
 // `querySelector(All)` understands the one shape the module asks — dot-joined classes — and `focus`
 // moves the fake document's `activeElement`, so where focus lands after a delete can be read back.
 /** @type {{ activeElement: any }} */ const _focusDoc = { activeElement: null };
@@ -274,9 +272,7 @@ describe('the Christmas row — every year already on screen, and a stored recor
     });
 });
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 // WHAT A ROW'S ✕ DELETES, WHAT A ROW SAYS, AND WHERE FOCUS GOES (whole-app check, 10 Nov 2026)
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 
 /**
  * Render one list with stand-in rules and return what a test needs: the body, the rows' ✕ in
@@ -423,7 +419,7 @@ describe('the ✕, through the real pipeline, leaves nothing of the booking behi
     });
 });
 
-// ── A STORED CHRISTMAS DAY IS THE CHRISTMAS ROW'S, AND THE LINE SAYS WHAT WENT (review, Nov 2026) ─────
+// A STORED CHRISTMAS DAY IS THE CHRISTMAS ROW'S, AND THE LINE SAYS WHAT WENT (review, Nov 2026)
 // A December period's ✕ reached on through the rest days to a leave record stored on Christmas Day — a
 // day the Christmas row lists with a ✕ of its own — and took it unsaid; and every row's line counted only
 // the days it listed, never the uncounted ones it took with them.
@@ -780,6 +776,5 @@ describe('the two-tap ✕ and a slow delete', () => {
 // re-arm). That a row's ✕ arms THROUGH `twoTap` is held above: the Christmas row's ✕ and the slow delete
 // both go red when the row arms any other way.
 
-// ── THE DELETE IS IN FLIGHT FROM THE CONFIRMING TAP (review, 22 Nov 2026) ──────────────────────────
-// Was a source guard over admin-app.js, which imports Firebase. The delete is admin-period-delete.js now,
-// with every dependency injected, and admin-period-delete.test.mjs asserts it through the real function.
+// THE DELETE IS IN FLIGHT FROM THE CONFIRMING TAP (review, 22 Nov 2026)
+// Asserted in admin-period-delete.test.mjs, through the real admin-period-delete.js with every dependency injected.

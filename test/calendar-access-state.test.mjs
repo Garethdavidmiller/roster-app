@@ -266,7 +266,6 @@ describe('the roster gate and the document gate cannot disagree', () => {
 });
 
 // ── WHERE THE WRITE LIVES, AND WHAT THE COORDINATOR NO LONGER DOES (from the source) ─────────────
-//
 // `calendar-app.js` builds the whole page at module scope and cannot be loaded here, so these read
 // it. That is weaker than running it, and e2e/calendar-access.spec.js is what runs it — but the browser
 // suite cannot say "nobody else writes this", and that is the half that keeps the next route honest.

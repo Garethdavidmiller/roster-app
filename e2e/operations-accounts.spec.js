@@ -289,13 +289,11 @@ test('operations reset requests: clearing two rows quickly leaves neither behind
     await expect(page.locator('.rr-row')).toHaveCount(2);
 
     // Two Clears in quick succession — the second lands while the first's refresh is still open.
-    //
-    // The FIRST is a real click, which is what proves the button is genuinely clickable. The SECOND
-    // is dispatched in-page, and that is not a shortcut: the card re-renders while the delayed reads
-    // land, so a driven click spends its budget on Playwright's actionability wait — "element is not
-    // stable", then "detached from the DOM, retrying" — and on WebKit under CI load it never lands
-    // at all, timing out at 30s having never exercised the concurrency this test exists for. Keyed
-    // by `data-member` rather than by index, because after the first Clear the indices have moved.
+    // The FIRST is a real click, which proves the button is genuinely clickable. The SECOND is
+    // dispatched in-page, and that is not a shortcut: the card re-renders while the delayed reads
+    // land, so a driven click spends its budget on Playwright's actionability wait, and on WebKit
+    // under CI load it never lands at all, timing out at 30s having never exercised the concurrency
+    // this test exists for. Keyed by `data-member`, because after the first Clear the indices have moved.
     await page.locator('.btn-rr-clear[data-member="A. Haexample"]').click();
     await page.evaluate(() => {
         /** @type {HTMLButtonElement|null} */
@@ -1165,7 +1163,6 @@ for (const [what, o, shown] of /** @type {Array<[string, any, boolean]>} */ ([
 // never be reported as "that failed" — the abort stops us waiting, not the server working. The
 // admin who is told the reset failed goes and tells the member their old password still works,
 // when their account may already be on the surname default with their other sessions revoked.
-//
 // Only a browser can see this: the message is composed in firebase-client.js (and was correct
 // throughout), and the defect was the coordinator discarding it into a console warning.
 test('operations: a reset whose server never answers is not reported as a failure', async ({ page }) => {
@@ -1205,12 +1202,9 @@ test('operations: a reset whose server never answers is not reported as a failur
 
 test('operations: no account-status name is truncated at phone width', async ({ page }) => {
     /*
-     * The NAME is what identifies a row on a long list, and at 375px it was the element being
-     * cut, while a chip reading the same fifteen characters ("Surname default") on every unmigrated row kept its full width
-     * (v21.72). Truncating the one unique thing to make room for the one identical thing is
-     * exactly backwards, and no behavioural test could see it: every assertion about this card
-     * passed throughout, because the DOM text was always complete. Only the pixels were wrong.
-     *
+     * The NAME is what identifies a row on a long list, and at 375px it was the element being cut, while
+     * a chip reading the same "Surname default" on every unmigrated row kept its full width (v21.72). No
+     * behavioural test could see it: the DOM text was always complete. Only the pixels were wrong.
      * `scrollWidth > clientWidth` is the ellipsis itself, asked of the real rendered row.
      */
     await page.setViewportSize({ width: 375, height: 2000 });
@@ -1247,17 +1241,14 @@ test('operations: at 320px the work-email Save under its field is the field\'s w
 });
 
 // ── Staff Login Accounts: the provisioning audit (v22.53) ───────────────────────────────────────
-//
 // The rule is unit-tested next door and the card's own decisions in operations-account-setup.test.mjs; what only
 // a browser answers is that the real card, on a real page load, reaches the endpoint and puts the
 // answer where the admin will see it — including into the strip, which lives in a different module
 // and is fed by a callback nothing else exercises end to end.
-//
 // The second test is the one worth having. The endpoint is UNREACHABLE in most other specs in this
-// file (no route is registered, so the call simply fails), which means they exercise the failure
-// path — where the audit reports nothing because it does not know. That is the intended behaviour
-// and it is also indistinguishable from the audit not being wired at all, so it gets an assertion
-// of its own rather than being left as a happy accident.
+// file (no route is registered), so they exercise the failure path — where the audit reports nothing
+// because it does not know. That is intended, and indistinguishable from the audit not being wired at
+// all, so it gets an assertion of its own.
 
 const GAPS_URL = 'https://europe-west2-myb-roster.cloudfunctions.net/getAccountSetupGaps';
 

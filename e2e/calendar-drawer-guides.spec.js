@@ -2,24 +2,19 @@
  * calendar-drawer-guides.spec.js — the Calendar (index.html): the drawer, the guide links and the
  * guide search, the telemetry the Calendar sends, and the bug report.
  *
- * Split by feature out of calendar.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one calendar-*.spec.js file needs is in calendar-helpers.js. Every file keeps the old file's
- * `beforeEach`, so each test still starts signed in as a member. The Calendar's access gate is
- * calendar-access.spec.js.
+ * What more than one calendar-*.spec.js file needs is in calendar-helpers.js. Each test starts signed
+ * in as a member (`beforeEach`). The Calendar's access gate is calendar-access.spec.js.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
 import { seedSession, seedMember, openGuideLink, seedCalendarMember, seedMemberSession } from './helpers.js';
 import { openGuideSearch, openAbout } from './calendar-helpers.js';
 import { openMenu, drawerAsDialog } from './admin-helpers.js';
 
-// ── Calendar access ─────────────────────────────────────────────────────────────────────────────
-// The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026; from
-// v20.12 the PIN opened it too), so a spec that simply loads index.html gets the sign-in card and none
-// of the roster. Every test in this file is about what the Calendar DOES once it is open, not about
-// the gate, so each page starts signed in as a member with no calendar picked on this device
-// (`seedCalendarMember`) — the member's own calendar. Until the PIN went it started on a PIN viewer,
-// whose `getSession()` was null; the tests that existed only for that state (the first-run prompt,
-// the station PC's Team View and bug report) went with it. The gate itself is calendar-access.spec.js.
+// Calendar access
+// The Calendar opens only for a signed-in member (the staff PIN was retired, 23 Nov 2026), so a spec
+// that simply loads index.html gets the sign-in card and none of the roster. Every test in this file
+// is about what the Calendar DOES once it is open, so each page starts signed in as a member with no
+// calendar picked on this device (`seedCalendarMember`) — the member's own calendar.
 test.beforeEach(async ({ page }) => { await seedCalendarMember(page); });
 
 // ("The drawer opens on the burger" is every drawer test's first step: calendar-access.spec.js asks it outright, of the
@@ -118,7 +113,7 @@ test('admin: a drawer guide link comes back to Admin, not the calendar', async (
     await page.waitForURL(/admin\.html/, { timeout: 4000 });
 });
 
-// ── Cross-guide search (v22.02) ──────────────────────────────────────────────────────────────
+// Cross-guide search (v22.02)
 // The unit suites cover the matching rules and the index's truth; these cover what only a browser
 // can — that the LAZY module actually loads on focus, that results really do ride nav-panel's
 // delegated guide-link handler (counting/?from=/history come from there), and that the drawer's
@@ -207,7 +202,7 @@ test('guide: an off-allowlist ?from= leaves the back arrow untouched', async ({ 
 
 
 
-// ── THE CALENDAR MUST PASS THE IDENTITY THE TELEMETRY TRUSTS (v19.86, external review P2) ──
+// THE CALENDAR MUST PASS THE IDENTITY THE TELEMETRY TRUSTS (v19.86, external review P2)
 // `recordUsage`'s identity excludes the developer's own sessions and keys the active-account counts. It is
 // the SESSION's name, never the Calendar's selection: a selection says whose roster is on screen, not who is
 // looking, and keyed on it a station PC left on the admin's row dropped every staff open there (v25.00).
@@ -233,8 +228,8 @@ async function recordUsageCalls(page) {
 
 test('calendar: the usage counter gets the member signed in, never the calendar shown', async ({ page }) => {
     await withInventedMember(page, { name: 'S. Siexample', currentWeek: 17 });
-    // The selection was a second, dedup-only argument while the staff PIN opened the Calendar to nobody in
-    // particular; it went with the PIN (18 Dec 2026). Only the session is handed over now.
+    // Only the session is handed over: the selection, a second dedup-only argument, went with the PIN
+    // (18 Dec 2026).
     await recordUsageCalls(page);
     await seedMember(page, 'S. Siexample');   // the beforeEach's member, looking at a colleague's calendar
     await page.goto('/');
@@ -245,7 +240,7 @@ test('calendar: the usage counter gets the member signed in, never the calendar 
     expect(call).toEqual({ page: 'calendar', signedIn: 'G. Miller' });
 });
 
-// ── EACH GUIDE MUST COUNT AS ITSELF (v19.95) ─────────────────────────────────────────────────────
+// EACH GUIDE MUST COUNT AS ITSELF (v19.95)
 // The guides are static pages with no Firebase, so the drawer tap is the only place an open can be
 // counted, and the id has to be chosen from the link that was clicked. Until v19.95 that was a
 // substring test on the href covering two of the four guides — and the two added here are exactly
@@ -313,17 +308,13 @@ test('nav drawer: every pill label starts on the same x, including the current p
      * Measured through a Range over the pill's own text node — the padding box never moved, so a
      * bounding-rect check on the pill would pass on the broken layout.
      *
-     * RELATIVE TO EACH PILL, AND WITH A TOLERANCE (v21.82). This compared absolute x across pills
-     * and was exactly equal on Chromium, so it read as a clean assertion — but it failed
-     * intermittently on Mobile Safari, and the same commit passed one run and failed the next.
-     * The reported numbers say why: the whole drawer was still SLIDING (left −184 then −163 on the
-     * retry), so the rects were being read mid-transition at fractional offsets, and a Range rect
-     * measures GLYPH INK rather than the text origin — the 📅 in the Calendar pill reported 2px
-     * left of every other pill's emoji, on both attempts, while all the others agreed exactly.
-     *
-     * Both problems disappear by asking the question the bug actually poses: how far into ITS OWN
-     * pill does each label start? That is immune to where the drawer has slid to, and the defect
-     * it guards moved a label 19px — so a 3px tolerance for emoji ink leaves it every tooth it had.
+     * RELATIVE TO EACH PILL, AND WITH A TOLERANCE (v21.82). Absolute x across pills was exactly equal
+     * on Chromium and failed intermittently on Mobile Safari: the whole drawer was still SLIDING (left
+     * −184 then −163 on the retry), so the rects were read mid-transition, and a Range rect measures
+     * GLYPH INK rather than the text origin — the 📅 in the Calendar pill reported 2px left of every
+     * other pill's emoji, on both attempts. How far into ITS OWN pill each label starts is immune to
+     * where the drawer has slid to, and the defect it guards moved a label 19px — so a 3px tolerance
+     * for emoji ink leaves it every tooth it had.
      *
      * MEASURED ONCE THINGS HAVE STOPPED MOVING (v21.88). The relative measurement removed the
      * slide, but not the other half: a Range reads GLYPH INK, and glyph ink depends on which font

@@ -1,18 +1,11 @@
 // @lane rules
 /**
- * Firestore security rules integration tests.
+ * Firestore security rules integration tests. Run: npm run test:rules (it starts and stops the emulator).
  *
- * Run:  npm run test:rules
- *       (firebase emulators:exec starts the Firestore emulator, runs these tests, stops it)
- *
- * Covers every top-level collection in firestore.rules — overrides, huddles, circulars,
- * newsletters, staffContact, passwordStatus, resetRequests,
- * clientErrors, errorLogNotice, oneOffPushes, alUploads, leaveMoves, alAllowances, pushSubscriptions and
- * analytics — and two stores no rule matches any more: `viewerAttempts`, the retired staff PIN's
- * throttle, and `overtimeWindows`, the archived Overtime page's (its data deleted 19 Dec 2026). The rules file is the authority, and a new collection there needs its own
- * describe here.
- *
- * Each collection tests: auth boundaries, field validation, enum/format guards.
+ * Covers every top-level collection in firestore.rules, and two stores no rule matches any more:
+ * `viewerAttempts`, the retired staff PIN's throttle, and `overtimeWindows`, the archived Overtime page's.
+ * The rules file is the authority, and a new collection there needs its own describe here.
+ * Each collection tests auth boundaries, field validation and enum/format guards.
  */
 import { test, describe, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -37,7 +30,7 @@ import {
     query, where, limit, deleteField, FieldPath, orderBy, onSnapshot, runTransaction,
 } from 'firebase/firestore';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const __dir = fileURLToPath(REPO_ROOT_URL);
@@ -72,11 +65,10 @@ function anonymousSessionDb(uid = 'uid_anon') {
 /** Authenticated admin (admin custom claim). */
 function adminDb()                     { return testEnv.authenticatedContext('uid_admin', { admin: true, email: 'g.miller@myb-roster.local' }).firestore(); }
 /**
- * The claims a REAL member's token carries (v24.23, v24.27). A `name` is believed only when the
- * session signed in with a password, its email is the one that name derives to, AND the server has
- * stamped `member` with that name — see the header of the
- * member helpers in firestore.rules. Every member-shaped context in this file goes through this, so
- * a test that forgot the binding would be testing a token production never issues.
+ * The claims a REAL member's token carries (v24.23, v24.27). A `name` is believed only when the session
+ * signed in with a password, its email is the one that name derives to, AND the server has stamped
+ * `member` with that name (firestore.rules, the member helpers' header). Every member-shaped context
+ * here goes through this, so a test that forgot the binding would test a token production never issues.
  * @param {string} name @param {Record<string, any>} [extra]
  */
 function memberClaims(name, extra = {}) {
@@ -90,11 +82,9 @@ function namedDb(name, uid = 'uid_n')  { return testEnv.authenticatedContext(uid
 /** Authenticated manager (manager + name claims) — writes overrides on behalf of any member (B2). */
 function managerDb(name, uid = 'uid_mgr') { return testEnv.authenticatedContext(uid, memberClaims(name, { manager: true })).firestore(); }
 
-/** A LEFTOVER staff-PIN session (v20.12; the PIN retired 23 Nov 2026). The token its custom-token
- *  sign-in carries: exactly one claim, `calendarViewer`, and no `name`. It was a CAPABILITY that could
- *  read the Calendar; since the PIN's server release it grants NOTHING, and a device may still hold one
- *  until the owner deletes the account. Modelled with the real uid so a rule that ever keyed on the
- *  uid rather than the claim would be caught here too. */
+/** A LEFTOVER staff-PIN session (the PIN retired 23 Nov 2026): one claim, `calendarViewer`, and no `name`.
+ *  It grants NOTHING now, and a device may still hold one until the owner deletes the account. Modelled
+ *  with the real uid so a rule that ever keyed on the uid rather than the claim would be caught here too. */
 function viewerDb() { return testEnv.authenticatedContext('calendar-viewer', { calendarViewer: true, firebase: { sign_in_provider: 'custom' } }).firestore(); }
 
 // ── Data builders ─────────────────────────────────────────────────────────────
@@ -208,21 +198,11 @@ function realDocumentClient(/** @type {any} */ db, /** @type {{ storage?: Record
     });
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// overrides
-// ─────────────────────────────────────────────────────────────────────────────
-
 describe('overrides', () => {
-    // ── READ (v20.12): a real member or the admin. Nobody else — since the staff PIN's server
-    // release, not a leftover PIN session either. ─────────────────────────────────────────────
-    //
-    // This collection was `allow read;` — no auth at all — until v20.12. These four tests are the
-    // proof that the door is shut, and the anonymous one is the substance of it: the Calendar used
-    // to sign every visitor in anonymously, so a rule written as `request.auth != null` would look
-    // closed and admit exactly the people it was meant to exclude (the trap an earlier
-    // collection's read rule fell into until v19.39).
-    // (From v20.16 an `allow read;` HOLD line kept the collection public while the client that
-    // satisfies this rule soaked; it was removed, and these tests flipped to refusals, on 26 Aug 2026.)
+    // ── READ: a real member or the admin, and nobody else — not a leftover PIN session either ──
+    // This collection was `allow read;` until v20.12. The anonymous case is the substance: the Calendar
+    // used to sign every visitor in anonymously, so a rule written as `request.auth != null` would look
+    // closed and admit exactly the people it was meant to exclude.
 
     test('UNAUTHENTICATED cannot read the collection', async () => {
         await assertFails(getDocs(collection(anonDb(), 'overrides')));
@@ -242,8 +222,7 @@ describe('overrides', () => {
     });
 
     test('a leftover STAFF-PIN session cannot read (the PIN\'s server release)', async () => {
-        // It read the whole collection until the release; it is now a stranger here, by its claim and
-        // by its uid alike.
+        // It read the whole collection until the release; now a stranger here, by claim and by uid alike.
         await assertFails(getDocs(collection(viewerDb(), 'overrides')));
         await assertFails(getDoc(doc(viewerDb(), 'overrides', uid())));
     });
@@ -261,11 +240,9 @@ describe('overrides', () => {
     });
 
     test('auth can create with all valid type+value combinations', async () => {
-        // These mirror the real client write contract — TYPES[*].fixedValue in
-        // admin-overrides.js (spare_shift→SPARE, annual_leave→AL, correction→RD,
-        // sick→SICK) and the plain HH:MM-HH:MM range that operations-roster-upload.js
-        // writes for the timed types. Do NOT model spare_shift as a time range:
-        // the app never writes that, and doing so masked a rule/app mismatch.
+        // These mirror the real client write contract: TYPES[*].fixedValue in admin-overrides.js, and the
+        // plain HH:MM-HH:MM range operations-roster-upload.js writes for the timed types. Do NOT model
+        // spare_shift as a time range: the app never writes that, and doing so masked a rule/app mismatch.
         const TYPE_VALUE_MAP = {
             spare_shift:  'SPARE',
             shift:        '14:30-22:30',
@@ -492,13 +469,10 @@ describe('overrides — replacedType (v21.55)', () => {
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// overrides — leaveYear (v25.18). A January leave day may come out of the PREVIOUS year's allowance
-// (owner, 3 Nov 2026). The rules hold the shape: annual leave, dated in January, naming the year
-// before as a whole number. Who may set it is the isolation the rest of the document already has —
-// a member on their own leave, a manager or the admin on anyone's — and these pin that it did not
-// widen or narrow. The cap ("no more than last year has left") is a count, which rules cannot take.
-// ─────────────────────────────────────────────────────────────────────────────
+// A January leave day may come out of the PREVIOUS year's allowance (owner, 3 Nov 2026). The rules hold
+// the shape: annual leave, dated in January, naming the year before as a whole number. Who may set it is
+// the isolation the document already has, and these pin that it did not widen or narrow. The cap ("no
+// more than last year has left") is a count, which rules cannot take.
 describe('overrides — leaveYear (v25.18)', () => {
     const JAN = (over = {}) => ({ ...VALID_OVERRIDE(), date: '2027-01-04', leaveYear: 2026, ...over });
 
@@ -540,13 +514,11 @@ describe('overrides — leaveYear (v25.18)', () => {
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // THE APP'S OWN PAYLOADS MEET THE RULES (Oct 2026 review). Every other override test here writes a
 // hand-built object, so nothing tied the fields `buildOverrideWrite` produces to the rules' field
 // list: a builder change could add a key the rules refuse, and every write in production would be
 // denied with every suite green. These write the REAL builder's output, as each identity sends it.
 // They are also the proof for the provenance pins (who saved it, when, and how).
-// ─────────────────────────────────────────────────────────────────────────────
 describe('overrides — the real builder, and provenance the writer cannot forge', () => {
     /** A real admin: password sign-in, bound name — what Operations actually runs as. */
     const namedAdminDb = () => testEnv.authenticatedContext('uid_admin_named', memberClaims('G. Miller', { admin: true })).firestore();
@@ -604,12 +576,9 @@ describe('overrides — the real builder, and provenance the writer cannot forge
         await assertSucceeds(setDoc(doc(namedAdminDb(), 'overrides', uid()), named(99)));
     });
 
-    // ── THE LEAVE SHEET SAVE'S MARK (v26.14) ─────────────────────────────────────────────────
-    //
     // `uploadId` names the Annual Leave sheet Save that wrote a leave record, so that Save's Undo can
-    // tell its own writes from a later change (firestore.rules → overrides). Backend-first: these
-    // prove the rules ACCEPT what the Save will send — the builder's own output — before any client
-    // sends it, and refuse a mark anybody else could use to make their change look like the Save's.
+    // tell its own writes from a later change (firestore.rules → overrides). These prove the rules ACCEPT
+    // the builder's own output, and refuse a mark anybody else could use to pass a change off as the Save's.
     describe('uploadId — the leave sheet Save\'s mark on its own writes (v26.14)', () => {
         const ID = 'Ab3dEf6hIj9kLm2nOp5q';   // the shape of a Firestore auto-id, which the log's id is
         const LEAVE = { memberName: 'S. Boyexample', type: 'annual_leave', value: 'AL', changedBy: 'G. Miller' };
@@ -684,16 +653,11 @@ describe('overrides — the real builder, and provenance the writer cannot forge
         });
     });
 
-    // ── THE CHECK BEFORE A SAVE (v25.90) ─────────────────────────────────────────────────────
-    //
-    // Every online save now commits through ONE transaction that first READS each day it is about
-    // to write (`commitChecked`, admin-override-store.js), and on the first save of a day that
-    // document does not exist yet. So the read rule must let every identity that saves read a
-    // document that is NOT THERE. Today it can, because it never consults `resource`. A read rule
-    // that one day did — an owner check, say — would refuse that read for a missing document, and
-    // with it every first save of a day by every identity, reported as a permission failure rather
-    // than as a colleague's change. This runs the real shape for each identity that saves: read
-    // the empty day, then write it, inside one transaction.
+    // THE CHECK BEFORE A SAVE. Every online save commits through ONE transaction that first READS each
+    // day it is about to write (`commitChecked`, admin-override-store.js), and on a day's first save that
+    // document does not exist. So the read rule must let every identity that saves read a document that
+    // is NOT THERE. It can today, because it never consults `resource`; a read rule that one day did (an
+    // owner check, say) would refuse every first save of a day, reported as a permission failure.
     test('every identity that saves may READ a day with no record yet, then write it, in one transaction (v25.90)', async () => {
         const cases = [
             { db: namedDb('G. Miller'), member: 'G. Miller', changedBy: 'G. Miller', who: 'a member, their own day' },
@@ -712,12 +676,8 @@ describe('overrides — the real builder, and provenance the writer cannot forge
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// overrides — per-member write isolation (STRICT, B3)
-// namedDb(name) carries a real member's claims (`memberClaims`: the name, bound by `member`, a
-// password sign-in and the derived email); managerDb adds manager:true; adminDb carries admin:true;
-// staffDb carries NO claim (a claim-less session — DENIED under B3 strict).
-// ─────────────────────────────────────────────────────────────────────────────
+// namedDb(name) carries a real member's claims (`memberClaims`); managerDb adds manager:true; adminDb
+// carries admin:true; staffDb carries NO claim (a claim-less session, DENIED under B3 strict).
 describe('overrides — per-member isolation (STRICT, B3)', () => {
     const OWN = (name) => ({ ...VALID_OVERRIDE(), memberName: name });
 
@@ -823,13 +783,9 @@ describe('overrides — per-member isolation (STRICT, B3)', () => {
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// huddles, circulars, newsletters — one rule, `docUploadOk(folder, …)`, CALLED once per collection
-// ─────────────────────────────────────────────────────────────────────────────
-
-// Each collection is driven through every case, because a call that passed the wrong folder, or a block that
-// lost a clause, fails nothing in the other two. (Three near-identical describes until 21 Dec 2026, which ran
-// the storagePath shapes on circulars alone and never tested the 250 KB cap on a Huddle's converted text.)
+// huddles, circulars, newsletters: one rule, `docUploadOk(folder, …)`, CALLED once per collection. Each
+// collection is driven through every case, because a call that passed the wrong folder, or a block that
+// lost a clause, fails nothing in the other two.
 describe('huddles / circulars / newsletters — who reads, who writes, and the record\'s shape', () => {
     for (const [coll, make] of /** @type {const} */ ([['huddles', VALID_HUDDLE], ['circulars', VALID_CIRCULAR], ['newsletters', VALID_CIRCULAR]])) {
         // READ REQUIRES ACCESS (v23.18 — was `anon can read`). The same two doors as `overrides` (a bound member or
@@ -901,12 +857,10 @@ describe('huddles / circulars / newsletters — who reads, who writes, and the r
             await assertFails(setDoc(...dayDoc(adminDb(), coll, make, { date: '2026/06/25' })), 'slashes');
         });
 
-        // ── storagePath is bound to its OWN collection (v24.18, external review of v24.17) ─────────
-        // Until v24.18 this field was in `hasOnly` and otherwise unchecked, which was defensible while a wrong
-        // value could only break a link. `getDocumentUrl` signs whatever path it reads, through the Admin SDK,
-        // which bypasses storage.rules — so a record carrying another collection's path is a privileged read of
-        // a file this rule never meant to release. The endpoint refuses it too (`isSignablePathForKind`); this is
-        // the layer that stops it being STORED, the only one that helps for a record written before that check.
+        // storagePath is bound to its OWN collection (v24.18). `getDocumentUrl` signs whatever path it reads,
+        // through the Admin SDK, which bypasses storage.rules — so a record carrying another collection's path
+        // is a privileged read of a file this rule never meant to release. The endpoint refuses it too
+        // (`isSignablePathForKind`); this layer stops it being STORED.
         test(`${coll}: a storagePath outside its own folder, or of any other shape, is refused`, async () => {
             const other = coll === 'huddles' ? 'circulars' : 'huddles';
             for (const [label, storagePath] of [
@@ -936,10 +890,6 @@ describe('huddles / circulars / newsletters — who reads, who writes, and the r
         }
     });
 });
-
-// ─────────────────────────────────────────────────────────────────────────────
-// staffContact
-// ─────────────────────────────────────────────────────────────────────────────
 
 describe('staffContact', () => {
     const MEMBER = 'G. Miller';
@@ -1115,8 +1065,7 @@ describe('staffContact', () => {
 
     // A COLLEAGUE AND A MANAGER, not only a claim-less session: with `staffDb` the only refusal, the
     // delete rule widened to any named member (`memberName() != null`) left every test here green,
-    // and any member could have erased a colleague's saved work email. The read rule had a manager
-    // test since the 7 Nov audit; the writes did not.
+    // and any member could have erased a colleague's saved work email.
     test('a colleague and a manager can neither delete nor replace another member\'s work email', async () => {
         const owner = 'R. Sample';
         await setDoc(doc(namedDb(owner, 'uid_rsample'), 'staffContact', owner), VALID_CONTACT(owner));
@@ -1131,12 +1080,10 @@ describe('staffContact', () => {
     });
 });
 
-// ── resetRequests — the reset-request queue (AUTH_AND_SESSIONS.md → "The reset-request queue") ─────────────────
-// This collection is written ONLY by the requestPasswordReset Cloud Function via the Admin SDK, which
-// bypasses rules — so the interesting assertions are that EVERY client write fails, including the
-// admin's. The reason is worth restating here because it looks over-tight: the member who needs this
-// has forgotten their password, so they have no Firebase identity at all and cannot be the writer.
-// Rather than open the collection to unauthenticated writes, the endpoint owns writing entirely.
+// ── resetRequests — the reset-request queue (AUTH_AND_SESSIONS.md → "The reset-request queue") ──
+// Written ONLY by the requestPasswordReset Cloud Function via the Admin SDK, which bypasses rules, so
+// EVERY client write must fail, the admin's included. It looks over-tight but is not: the member who
+// needs this has forgotten their password, so has no Firebase identity and cannot be the writer.
 describe('resetRequests (the reset-request queue)', () => {
     const NAME = 'G. Miller';
 
@@ -1149,8 +1096,7 @@ describe('resetRequests (the reset-request queue)', () => {
         await assertSucceeds(getDoc(doc(adminDb(), 'resetRequests', NAME)));
     });
 
-    // A MANAGER IS NOT AN ADMIN for this collection (test audit, 7 Nov 2026: adding `|| manager` to the
-    // read rule left every rules test green — managers were tested only on overrides and Overtime).
+    // A MANAGER IS NOT AN ADMIN for this collection (test audit, 7 Nov 2026; the reason is at staffContact).
     test('a manager cannot read the reset-request queue', async () => {
         await assertFails(getDoc(doc(managerDb('D. Waexample'), 'resetRequests', NAME)));
     });
@@ -1239,8 +1185,7 @@ describe('passwordStatus (AUTH_AND_SESSIONS.md → "Password migration status")'
     test("a DIFFERENT named member cannot read someone else's record", async () => {
         await assertFails(getDoc(doc(namedDb('S. Siexample'), 'passwordStatus', NAME)));
     });
-    // A MANAGER IS NOT AN ADMIN for this collection (test audit, 7 Nov 2026: adding `|| manager` to the
-    // read rule left every rules test green — managers were tested only on overrides and Overtime).
+    // A MANAGER IS NOT AN ADMIN for this collection (test audit, 7 Nov 2026; the reason is at staffContact).
     test("a manager cannot read a colleague's password record", async () => {
         await assertFails(getDoc(doc(managerDb('D. Waexample'), 'passwordStatus', NAME)));
     });
@@ -1302,10 +1247,9 @@ describe('passwordStatus (AUTH_AND_SESSIONS.md → "Password migration status")'
         await assertFails(setDoc(doc(adminDb(), 'passwordStatus', NAME), { passwordSetAt: serverTimestamp() }));
     });
     test('the REAL admin token shape {admin,name} still cannot write another member\'s record', async () => {
-        // Production admins carry BOTH claims ({ admin: true, name: 'G. Miller' }) — setupRosterAuth's
-        // admin tier. The create/update rule keys off `token.name == memberName`, so an admin can only
-        // self-write; another member's doc still fails even WITH the admin claim (the `adminDb()` case
-        // above passes partly because it has no name claim — this proves the constraint on the real token).
+        // Production admins carry BOTH claims ({ admin: true, name: 'G. Miller' }). The create/update rule
+        // keys off `token.name == memberName`, so an admin can only self-write; another member's doc fails
+        // even WITH the admin claim (the `adminDb()` case above passes partly because it has no name claim).
         const adminNamed = testEnv.authenticatedContext('uid_admin', memberClaims('G. Miller', { admin: true })).firestore();
         await assertFails(setDoc(doc(adminNamed, 'passwordStatus', 'S. Siexample'), { passwordSetAt: serverTimestamp() }));
         // …and CAN still stamp their OWN record (an admin is also a member setting their own password).
@@ -1327,13 +1271,8 @@ describe('passwordStatus (AUTH_AND_SESSIONS.md → "Password migration status")'
 });
 
 
-// ─────────────────────────────────────────────────────────────────────────────
-// clientErrors
-// ─────────────────────────────────────────────────────────────────────────────
-
 describe('clientErrors', () => {
-    // A MANAGER IS NOT AN ADMIN for this collection (test audit, 7 Nov 2026: adding `|| manager` to the
-    // read rule left every rules test green — managers were tested only on overrides and Overtime).
+    // A MANAGER IS NOT AN ADMIN for this collection (test audit, 7 Nov 2026; the reason is at staffContact).
     test('a manager cannot read the error log', async () => {
         await assertFails(getDoc(doc(managerDb('D. Waexample'), 'clientErrors', 'any')));
     });
@@ -1376,9 +1315,8 @@ describe('clientErrors', () => {
         );
     });
 
-    // `context` (v28.78) is accepted a release before the client writes it, and is optional: a record
-    // from an older client, without it, must still pass (the test above), or every phone not yet
-    // updated would lose its reports the moment the rules deploy.
+    // `context` (v28.78) is optional: a record from an older client, without it, must still pass (the
+    // test above), or every phone not yet updated would lose its reports the moment the rules deploy.
     test('auth can create a report that says where it ran (context)', async () => {
         await assertSucceeds(addDoc(collection(memberDb(), 'clientErrors'), {
             ...VALID_ERROR(), context: 'address: pages · installed: yes · caught: before sign-in',
@@ -1450,11 +1388,10 @@ describe('clientErrors', () => {
         await assertSucceeds(deleteDoc(doc(adminDb(), 'clientErrors', ref.id)));
     });
 
-    // THE REAL WRITER (test audit, 7 Nov 2026). Every case above writes VALID_ERROR. This is the
-    // production `logClientError`, at the caps error-reporter.js slices to (message 300, stack 800,
-    // user agent 150), for a member — and REFUSED for a leftover staff-PIN session, which reported
-    // too until the PIN's server release. A refusal for a member is one the reporter would swallow,
-    // leaving the Error Log empty exactly when something is wrong.
+    // THE REAL WRITER (test audit, 7 Nov 2026). Every case above writes VALID_ERROR. This is the production
+    // `logClientError`, at the caps error-reporter.js slices to (message 300, stack 800, user agent 150),
+    // for a member — and REFUSED for a leftover staff-PIN session. A refusal for a member is one the
+    // reporter would swallow, leaving the Error Log empty exactly when something is wrong.
     test('the real error writer is accepted at the reporter\'s caps for a member, and refused for a leftover PIN session', async () => {
         for (const [db, memberName, accepted] of [[memberDb(), 'S. Boyexample', true], [viewerDb(), 'unknown', false]]) {
             /** @type {Promise<unknown>[]} */ const writes = [];
@@ -1473,9 +1410,7 @@ describe('clientErrors', () => {
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // errorLogNotice — the admin's Error Log notification record (v26.04)
-// ─────────────────────────────────────────────────────────────────────────────
 
 describe('errorLogNotice (the Error Log notification record)', () => {
     // Written only by the scheduled function, through the Admin SDK. A client that could WRITE it could
@@ -1505,8 +1440,7 @@ describe('errorLogNotice (the Error Log notification record)', () => {
     });
 
     test('the closed record closes nothing else: the admin still reads the Error Log itself', async () => {
-        // Guard the guard — every assertion above is an assertFails, which a rules file denying
-        // everything would also pass.
+        // Guard the guard: every assertion above is an assertFails, which a deny-everything rules file passes.
         await addDoc(collection(memberDb(), 'clientErrors'), VALID_ERROR());
         await assertSucceeds(getDocs(collection(adminDb(), 'clientErrors')));
     });
@@ -1569,9 +1503,7 @@ describe('alAllowances (a year\'s leave allowance from the clerks\' sheet)', () 
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // leaveMoves — booked leave put right for a new line, and its Undo (DATA_MODEL.md → leaveMoves)
-// ─────────────────────────────────────────────────────────────────────────────
 
 describe('leaveMoves (leave put right when a line changes)', () => {
     // Every person is INVENTED, the admin included, as in the alUploads tests below.
@@ -1667,9 +1599,7 @@ describe('leaveMoves (leave put right when a line changes)', () => {
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // alUploads — the annual leave uploader's log (v26.11; DATA_MODEL.md → alUploads)
-// ─────────────────────────────────────────────────────────────────────────────
 
 describe('alUploads (the annual leave uploader\'s log)', () => {
     // A log names colleagues against their leave days, so every person here is INVENTED, the admin
@@ -1807,9 +1737,8 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
         }
     });
 
-    // Owner, 29 Nov 2026: "the workbook is the highest authority" — a Save also REMOVES leave the app holds
-    // and the sheet does not, and its Undo puts it back. Backend-first: the log may carry `removed`, an undo
-    // `restored`; both optional, so the release live before writes neither and is still accepted.
+    // Owner, 29 Nov 2026: "the workbook is the highest authority" — a Save also REMOVES leave the app holds and
+    // the sheet does not, and its Undo puts it back. A log may carry `removed`, an undo `restored`; both optional.
     test('removed: an optional list of the days a Save took out, capped like the log', async () => {
         const db = loggingAdminDb();
         await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), removed: ['C. Specimen|2026-08-03'] }));
@@ -1978,14 +1907,13 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
     });
 });
 
-// ── A DOCUMENT'S STORED LINK MOVES ONLY WITH ITS FILE (13 Nov 2026) ──────────────────────────
-// The SDK sends an upload's record write again when its acknowledgement was lost, possibly hours
-// later. If Operations → Document links had moved the record onto a new key in between (the Admin
-// SDK, which these rules do not see), the re-send put the first link back, and once the run had taken
-// the old key away the stored link opened nothing. So a browser write that keeps the path may not
-// change the link. Every collection is checked, because the rule is CALLED once per block, and a call
-// left out of one block fails nothing in the other two. The record is seeded with the rules off, as
-// the server writes it.
+// ── A DOCUMENT'S STORED LINK MOVES ONLY WITH ITS FILE (13 Nov 2026) ──
+// The SDK sends an upload's record write again when its acknowledgement was lost, possibly hours later.
+// If Operations → Document links had moved the record onto a new key in between (the Admin SDK, which
+// these rules do not see), the re-send put the first link back, and once the old key had gone the stored
+// link opened nothing. So a browser write that keeps the path may not change the link. Every collection
+// is checked, because the rule is CALLED once per block. The record is seeded with the rules off, as the
+// server writes it.
 describe('huddles / circulars / newsletters — the stored link moves only with its file', () => {
     const FIRST = 'https://storage.example.com/x?alt=media&token=first';
     const REPLACED = 'https://storage.example.com/x?alt=media&token=after-replace';
@@ -2099,10 +2027,6 @@ describe('huddles / circulars / newsletters — the real upload writer', () => {
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// pushSubscriptions
-// ─────────────────────────────────────────────────────────────────────────────
-
 describe('pushSubscriptions', () => {
     test('a signed-in member can create a valid subscription', async () => {
         await assertSucceeds(setDoc(doc(memberDb(), 'pushSubscriptions', uid()), VALID_SUB()));
@@ -2112,11 +2036,10 @@ describe('pushSubscriptions', () => {
         await assertFails(setDoc(doc(anonDb(), 'pushSubscriptions', uid()), VALID_SUB()));
     });
 
-    // THE FIELD CHECKS ARE RUN AS A SIGNED-IN MEMBER (test audit, 7 Nov 2026). These five used
-    // `anonDb()`, which is refused by `request.auth != null` before any field is looked at, so the
-    // whole 13-condition validation block could be deleted with all 405 rules tests green. A member
-    // passes the sign-in check, so only the field rule can refuse them; the four after them cover the
-    // limits nothing tested at all.
+    // THE FIELD CHECKS ARE RUN AS A SIGNED-IN MEMBER (test audit, 7 Nov 2026). With `anonDb()` they were
+    // refused by `request.auth != null` before any field was looked at, so the whole validation block
+    // could be deleted with every rules test green. A member passes the sign-in check, so only the field
+    // rule can refuse them.
     test('a member cannot create with missing endpoint', async () => {
         const { endpoint: _e, ...missing } = VALID_SUB();
         await assertFails(setDoc(doc(memberDb(), 'pushSubscriptions', uid()), missing));
@@ -2248,13 +2171,11 @@ describe('pushSubscriptions', () => {
         await assertFails(deleteDoc(doc(staffDb(), 'pushSubscriptions', id)));
     });
 
-    // A SIGN-OUT AFTER AN EARLIER SIGN-OUT (whole-app fix, 10 Nov 2026). Signing out deletes this
-    // device's record and keeps the browser subscription, and only a signed-in Calendar load saves the
-    // record again. A member who next signs in on another page and signs out again deletes a record
-    // that is not there: `resource` is null, `resource.data` was an error, the delete was refused, and
+    // A SIGN-OUT AFTER AN EARLIER SIGN-OUT (whole-app fix, 10 Nov 2026). Signing out deletes this device's
+    // record, and only a signed-in Calendar load saves it again. A member who signs in on another page and
+    // signs out again deletes a record that is not there: `resource` is null, the delete was refused, and
     // `releaseDevicePush` (notif.js) read the refusal as "not the owner" and dropped the browser
-    // subscription — notifications off, with nobody having switched them off. Same shape, and same
-    // remedy, as deleting an override that is already gone (v25.07).
+    // subscription — notifications off, with nobody having switched them off.
     test('a member or the admin CAN delete a subscription that is already gone — a no-op', async () => {
         await assertSucceeds(deleteDoc(doc(memberDb('uid_owner'), 'pushSubscriptions', goneId())));
         await assertSucceeds(deleteDoc(doc(adminDb(), 'pushSubscriptions', goneId())));
@@ -2412,17 +2333,13 @@ describe('pushSubscriptions — a sign-in from before the member\'s last reset s
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // analytics (anonymous usage counters)
-// ─────────────────────────────────────────────────────────────────────────────
 
 describe('analytics', () => {
-    // ── THE MONTH IS THE PRESENT ONE (whole-app fix, 10 Nov 2026) ─────────────────────────────
-    // The rules accept a `pv_`/`perf_` document only for this month or one either side, by the
-    // SERVER's clock (UTC), so every case here writes a month computed at the moment it runs, never a
-    // literal. These cases used twelve different months purely to stay out of each other's way; with
-    // three writable months, `beforeEach` clears those documents instead, so each case still starts
-    // from a document that does not exist.
+    // ── THE MONTH IS THE PRESENT ONE (whole-app fix, 10 Nov 2026) ──
+    // The rules accept a `pv_`/`perf_` document only for this month or one either side, by the SERVER's
+    // clock (UTC), so every case writes a month computed as it runs, never a literal. With only three
+    // writable months, `beforeEach` clears those documents so each case starts from one that does not exist.
     /** "YYYY-MM", `offset` months from now by UTC — the clock the rules read. */
     const monthAt = (offset = 0) => {
         const now = new Date();
@@ -2523,11 +2440,10 @@ describe('analytics', () => {
     });
 
     // A RETIRED ID (whole-app fix, 10 Nov 2026). Rules judge the RESULTING document, and the allowlist
-    // used to be applied to every key in it. So an id taken off the list — which the parity test
-    // demands as soon as no client writes it — left this month's document holding a key the list
-    // refused, and every later page view, on every page, was refused until the month ended (the
-    // writer swallows the refusal, so the Usage card just stopped). The list now judges what a
-    // write ADDS or CHANGES; a key the document already holds is left alone.
+    // used to be applied to every key in it. So an id taken off the list left this month's document
+    // holding a key the list refused, and every later page view, on every page, was refused until the
+    // month ended (the writer swallows the refusal, so the Usage card just stopped). The list now judges
+    // what a write ADDS or CHANGES; a key the document already holds is left alone.
     // Both this UTC month and the month the real writer names by the local clock (the same month
     // except near a boundary); `beforeEach` clears either.
     const seedWithRetiredId = () => testEnv.withSecurityRulesDisabled(async ctx => {
@@ -2612,12 +2528,10 @@ describe('analytics', () => {
         await assertSucceeds(setDoc(doc(memberDb(), 'analytics', perfId()), VALID_PERF()));
     });
 
-    // ── THE REAL WRITER, NOT A HAND-WRITTEN EXAMPLE (App Speed review, Oct 2026) ──────────────────
-    // Every case here writes a literal. A field the client added would pass all of them and then be
-    // refused in production — and the client SWALLOWS that refusal (analytics is best-effort), so the
-    // App Speed card would simply stop changing, with nothing anywhere to say why. This drives the
-    // real `recordPerfSample` → batcher → merged `setDoc`, with the real SDK, against the emulator: a
-    // first write, and a merge onto it, which is the write every later open of the month makes.
+    // ── THE REAL WRITER, NOT A HAND-WRITTEN EXAMPLE (App Speed review, Oct 2026) ──
+    // The reason is at "The REAL client writers" above: a swallowed refusal just stops the App Speed card.
+    // This drives the real `recordPerfSample` → batcher → merged `setDoc` against the emulator: a first
+    // write, and a merge onto it, which is the write every later open of the month makes.
     test('the real speed-sample writer is accepted — a first write and the merge onto it', async () => {
         /** @type {Promise<unknown>[]} */ const writes = [];
         const client = buildAnalyticsClient({
@@ -2800,9 +2714,8 @@ describe('analytics', () => {
         await assertFails(deleteDoc(doc(adminDb(), 'analytics', pvId())));
     });
 
-    // These exercise the EXACT FieldValue.increment() payloads the app writes
-    // (recordPageView / recordActiveAccount), not plain numbers — so the rule is
-    // validated against the real client contract, not an invented stand-in.
+    // These exercise the EXACT FieldValue.increment() payloads the app writes (recordPageView /
+    // recordActiveAccount), not plain numbers: the real client contract, not an invented stand-in.
     test('real increment() page-view write (merge create) is allowed', async () => {
         await assertSucceeds(setDoc(
             doc(memberDb(), 'analytics', pvId()),
@@ -2833,11 +2746,9 @@ describe('analytics', () => {
         ));
     });
 
-    // v25.00: a rolling count MOVES to the latest active day (usage-stats.rollingMove) — +1 on today
-    // and -1 on the day it left, in ONE merged write. The rules never enforced increment-only, so
-    // this needs no rules change; what it must not do is trip the anti-wipe guard (it removes no
-    // key). It worked for the staff-PIN viewer too until the PIN's server release; a leftover PIN
-    // session is now refused it, as every write.
+    // A rolling count MOVES to the latest active day (usage-stats.rollingMove): +1 on today and -1 on the
+    // day it left, in ONE merged write. The rules never enforced increment-only; what it must not do is trip
+    // the anti-wipe guard (it removes no key). A leftover PIN session is refused it, as every write.
     test('real MOVED-count write (+1 today, -1 on the old day) is allowed for a member, and refused for a leftover PIN session', async () => {
         await testEnv.withSecurityRulesDisabled(async ctx => {
             await setDoc(doc(ctx.firestore(), 'analytics', 'activeAccounts'), { months: { '2026-06': 3 }, daily: { '2026-06-20': 2 } });
@@ -2850,17 +2761,12 @@ describe('analytics', () => {
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// A leftover staff-PIN session — it grants NOTHING (v20.12; the PIN's server release, Nov 2026)
-// ─────────────────────────────────────────────────────────────────────────────
-//
-// From v20.12 the viewer was a CAPABILITY — one claim, no `name` — that could read the Calendar and
-// the three documents and add to the Error Log and the usage counters. The PIN was retired on 23 Nov
-// 2026 and its server release took every one of those grants away; a device can still hold such a
-// session until the owner deletes the `calendar-viewer` account. So this block walks the WHOLE
-// surface, reads and writes alike, and the question at each is now: does a leftover PIN session get
-// anything at all? If any of these ever flips to `assertSucceeds`, a retired shared code is a
-// credential again.
+// A leftover staff-PIN session grants NOTHING. The viewer was a CAPABILITY (one claim, no `name`) that
+// could read the Calendar and the three documents and add to the Error Log and the usage counters. The
+// PIN was retired on 23 Nov 2026 and its server release took every grant away; a device can still hold
+// such a session until the owner deletes the `calendar-viewer` account. So this block walks the WHOLE
+// surface, reads and writes alike. If any of these ever flips to `assertSucceeds`, a retired shared code
+// is a credential again.
 describe('a leftover staff-PIN session — refused everywhere', () => {
 
     test('it CANNOT read the Calendar or the three documents', async () => {
@@ -2973,8 +2879,7 @@ describe('a leftover staff-PIN session — refused everywhere', () => {
     });
 
     test('a member is unaffected — the isolation rules still work exactly as before', async () => {
-        // Guard the guard. Every assertion above is a `assertFails`, and a rules file that denied
-        // everything to everybody would satisfy all of them.
+        // Guard the guard: every assertion above is an `assertFails`, which a deny-everything rules file passes.
         await assertSucceeds(setDoc(doc(namedDb('G. Miller'), 'overrides', uid()), VALID_OVERRIDE()));
         await assertSucceeds(getDocs(collection(namedDb('G. Miller'), 'overrides')));
         await assertSucceeds(setDoc(doc(managerDb('S. Siexample'), 'overrides', uid()), VALID_OVERRIDE()));
@@ -2983,12 +2888,10 @@ describe('a leftover staff-PIN session — refused everywhere', () => {
     });
 });
 
-// ── overtimeWindows — ARCHIVED with the Overtime page (owner, 4 Dec 2026) ─────────────────────
-//
-// No client reads, writes or deletes it, the admin included. What the beta stored was deleted on 19 Dec 2026 by a
-// one-off admin card (v29.78), and the admin's temporary read and delete went with the card (v29.90). Each level is
-// tried by name: a rule that "obviously" covers every level is exactly the kind of claim that has turned out wrong
-// here before.
+// ── overtimeWindows — ARCHIVED with the Overtime page (owner, 4 Dec 2026) ──
+// No client reads, writes or deletes it, the admin included (its data was deleted on 19 Dec 2026). Each level
+// is tried by name: a rule that "obviously" covers every level is the kind of claim that has turned out
+// wrong here before.
 describe('overtimeWindows (archived)', () => {
     const WEEK = '2026-09-05';
     const PATHS = [
@@ -3043,7 +2946,6 @@ describe('overtimeWindows (archived)', () => {
 });
 
 // ── A `name` IS BELIEVED ONLY FROM THE MEMBER'S OWN ACCOUNT (v24.23 — critical) ────────────────────
-//
 // Firebase fills a token's `name` from the account's DISPLAY NAME, which any session may set for
 // itself. Until v24.23 every member rule trusted that field on sight, and the audit proved in the
 // emulator that an anonymous session calling itself "G. Miller" could read every override, read his
@@ -3137,14 +3039,10 @@ describe('a name claim is believed only from the member\'s own account (v24.23)'
     });
 });
 
-// ── THE VIEWER CLAIM IS BELIEVED ON NO SESSION AT ALL (the staff PIN's server release, Nov 2026) ───
-//
-// `calendarViewer` is a custom claim on the SHARED `calendar-viewer` account. From the Sep 2026 review
-// until the PIN's server release it counted only on the custom-token session the unlock minted,
-// because any PIN holder could link an email/password to that account and a later PASSWORD sign-in
-// would have carried the claim for good. Now it counts on none: whichever way a session on that
-// account signed in — the PIN's own custom token, a linked password, or anonymously — and until the
-// owner deletes the account, it reads nothing.
+// ── THE VIEWER CLAIM IS BELIEVED ON NO SESSION AT ALL (the staff PIN's server release, Nov 2026) ──
+// `calendarViewer` is a custom claim on the SHARED `calendar-viewer` account, and any PIN holder could
+// link an email/password to that account. Whichever way a session on it signed in — the PIN's own custom
+// token, a linked password, or anonymously — and until the owner deletes the account, it reads nothing.
 describe('the calendarViewer claim is believed on no session at all', () => {
     const as = (/** @type {Record<string, any>} */ claims) =>
         testEnv.authenticatedContext('calendar-viewer', claims).firestore();

@@ -1,25 +1,23 @@
 // @lane unit
 /**
  * Unit tests for nav-panel.js — the drawer. The App Notices archive's rules are notice-archive.js's, and
- * are tested in notice-archive.test.mjs (they moved there with the pages' imports, Nov 2026).
+ * are tested in notice-archive.test.mjs.
  * Run with: node --experimental-test-module-mocks scripts/run-tests.mjs test/nav-panel.test.mjs
  *
- * nav-panel.js imports browser-only modules (notif.js, overlay.js, ls.js) that
- * touch window/navigator at load. They are mocked so the module imports cleanly
- * in Node; ls.js is backed by an in-memory store the tests seed and inspect.
+ * nav-panel.js imports browser-only modules (notif.js, overlay.js, ls.js) that touch window/navigator at
+ * load. They are mocked so it imports cleanly in Node; ls.js is backed by an in-memory store the tests use.
  */
 
 import { test, describe, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-// The REAL isSafeStorageUrl — it lives in the pure, import-free storage-utils.js (firebase-client.js
-// re-exports it), so the mock below uses production behaviour directly instead of a hand-copied
-// mirror that could drift from the real bucket-allowlist rule.
+// The REAL isSafeStorageUrl, from the import-free storage-utils.js, so the mock below uses production
+// behaviour instead of a hand-copied mirror that could drift from the real bucket-allowlist rule.
 import { isSafeStorageUrl, officeViewerUrl, resolveDocumentOpenUrl } from '../storage-utils.js';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 import { domFrom, installDom } from './fake-dom.mjs';
 import { NAV_GUIDES } from '../nav-destinations.js';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 // In-memory localStorage backing the ls.js mock — seeded/read directly by tests.
@@ -377,13 +375,12 @@ describe('every way out of the drawer takes its history entry with it', () => {
     });
 });
 
-// ── The drawer's two hand-made lightboxes (test audit, 7 Nov 2026) ─────────────────────────────────
-// App Notices and the coming-soon panel run their own lifecycle — they share the drawer's history
-// entry, so createLightbox cannot own them — and nothing here had ever opened one: deleting their
-// 500 ms fallback, or breaking Escape, passed this file. overlay-parity finds a hand-rolled overlay by
-// its dismissOverlay import, which these do not have, so it could not see them either. Driven
-// through the real drawer: the burger opens it, a tap on the panel's link opens the lightbox. Their fade
-// out is overlay-fade.js's, which overlay.js's mock leaves real.
+// ── The drawer's two hand-made lightboxes (test audit, 7 Nov 2026) ──
+// App Notices and the coming-soon panel run their own lifecycle (they share the drawer's history entry,
+// so createLightbox cannot own them), and nothing here had ever opened one: deleting their 500 ms
+// fallback, or breaking Escape, passed this file, and overlay-parity cannot see them (they import no
+// dismissOverlay). Driven through the real drawer: the burger opens it, a tap on the panel's link opens
+// the lightbox. Their fade out is overlay-fade.js's, which overlay.js's mock leaves real.
 
 /** An element with a working classList, several listeners per event (`once` honoured), and focus. */
 function liveEl(/** @type {string[]} */ classes = []) {
@@ -482,9 +479,8 @@ function mountLive(opts = {}) {
     return { $, press, openFromDrawer, page, els };
 }
 
-// The info panel (`#navComingSoonLightbox`) is reached by a document tap the drawer answers in place: here the
-// document gate refusing, which answers at once. (A `comingSoon` link reached it too, until the extension point
-// was removed for want of a user, Nov 2026.)
+// The info panel (`#navComingSoonLightbox`) is reached by a document tap the drawer answers in place: here
+// the document gate refusing, which answers at once.
 const LIGHTBOXES = [
     { name: 'App Notices', link: '.nav-panel-link--notices',  box: 'navNoticesLightbox',    close: 'navNoticesClose',    opener: 'openNotices',    handle: 'noticesLb', opts: {} },
     { name: 'info panel',  link: '.nav-panel-link--circular', box: 'navComingSoonLightbox', close: 'navComingSoonClose', opener: 'openComingSoon', handle: 'csLb',      opts: { canReadDocuments: () => false } },
@@ -848,11 +844,10 @@ describe('opening the latest Circular stays inside its 8-second budget', () => {
     });
 });
 
-// ── A REFRESH NEVER PAINTS OVER A TAP — IN FLIGHT, OR AFTER ITS ANSWER (24-hour check, 22 Nov 2026) ───────
-// The drawer closed and reopened during a slow toggle started a refresh numbered ABOVE the tap's, whose read
-// began before the toggle settled and answered after it: the old 🔕 was painted over the tap's 🔔 — the
-// symptom `_bellGen` was written for, back through a second door. (The first, a tap during the open's own slow read, is
-// nav-bell.test.mjs's.)
+// ── A REFRESH NEVER PAINTS OVER A TAP — IN FLIGHT, OR AFTER ITS ANSWER (24-hour check, 22 Nov 2026) ──
+// The drawer closed and reopened during a slow toggle started a refresh numbered ABOVE the tap's, whose
+// read began before the toggle settled and answered after it: the old 🔕 was painted over the tap's 🔔 —
+// the symptom `_bellGen` was written for. (A tap during the open's own slow read is nav-bell.test.mjs's.)
 describe('the bell: a drawer reopened during a slow toggle never paints the state from before the tap', () => {
     afterEach(() => { peekState = async () => 'off-default'; enableNotif = async () => 'on'; });
     const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };

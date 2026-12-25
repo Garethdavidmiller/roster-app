@@ -31,12 +31,6 @@
  *
  * The PNG decoder below is 25 lines of `node:zlib` rather than a dependency: the images are 20px
  * squares, and the no-install lane is a property of this repo worth not spending.
- *
- * ITS OWN FIRST CUT HAD A HOLE, recorded rather than tidied away: comparing whole histograms, the
- * broken CSS PASSED the unchecked-versus-checked case, because a white tick antialiased against a
- * white fill leaves a few off-white pixels and "different histogram" is not "a reader can tell".
- * Where the FILL should change, the fill is now what is asserted; the histogram is kept only for
- * the pair whose fill is identical by design.
  */
 import { test, expect } from './fixtures.js';
 import { seedSession, seedMemberSession, seedCalendarMember, stubPerfReads, stubUsageReads, openRosterReview, isTouchProject } from './helpers.js';
@@ -46,7 +40,7 @@ import { openInvented, savedPayslips } from './paycalc-helpers.js';
 import zlib from 'node:zlib';
 
 // One engine for the whole file: forced-colours emulation is Chromium's alone. The CSS's shape is pinned where it runs
-// everywhere, native-surface-parity contract 13. (Each describe said so for itself until the test audit, 21 Dec 2026.)
+// everywhere, native-surface-parity contract 13.
 test.skip(({ browserName }) => browserName !== 'chromium',
     'forced-colors emulation is Chromium-only; the CSS shape is pinned in native-surface-parity contract 13');
 
@@ -165,8 +159,7 @@ test.describe('Windows High Contrast — the drawn checkbox and radio', () => {
     });
 });
 
-// ── A CHOSEN CONTROL, ON THE REAL PAGES (v25.21) ─────────────────────────────────────────────────
-//
+// A CHOSEN CONTROL, ON THE REAL PAGES (v25.21)
 // Every chosen tab, segment, chip and date in this app is a FILL, and a forced-colours theme
 // repaints every fill as Canvas — so until v25.21 a chosen control under Windows High Contrast
 // painted exactly like the one beside it. Two pages said otherwise with border rules of their own,
@@ -447,7 +440,7 @@ test.describe('Windows High Contrast — a guide keeps its edges', () => {
 
 /**
  * A mark's inked pixels — those that differ from its corner, outside the mark — whether its middle is inked, and its
- * whole histogram. (Written for the retired Trains page's stopping-grid dots; the Calendar's ☰ below uses it now.)
+ * whole histogram.
  * @param {import('@playwright/test').Locator} loc
  */
 async function ink(loc) {
@@ -463,7 +456,7 @@ async function ink(loc) {
     return { n, mid, all: colourCounts(buf).all };
 }
 
-// ── OPERATIONS UNDER HIGH CONTRAST (drawing audit B1 and B2, 16 Dec 2026) ─────────────────────────────────────────────
+// OPERATIONS UNDER HIGH CONTRAST (drawing audit B1 and B2, 16 Dec 2026)
 // The admin works Operations at a station PC, and Windows is where High Contrast lives. Satin draws nearly every
 // Operations control with a background and an inset shadow on `border: 0`: the theme repaints the one as Canvas and
 // drops the other, so "Upload Huddle", "Set up accounts", Reset, Set email, Skip all, the date fields and the rest

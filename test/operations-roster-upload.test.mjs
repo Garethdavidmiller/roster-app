@@ -2,31 +2,26 @@
 /**
  * operations-roster-upload.test.mjs — the roster import, from the parsed cell to what a Save writes.
  *
- * It began as tests for `shiftValueToOverrideType` (the parsed-value → Firestore override `type`
- * classification, hoisted to module scope + exported at v15.34 so it is unit-testable) and has
- * grown with the pipeline it guards: the review state machine (`computeCellStates`, since v23.52
- * in roster-review-states.js and re-exported from here), the chunked save and its stale-claim
- * retry, the review table's pure formatters, and the day-drift gate — `detectShiftedRow`, the
- * circuit breaker, and the words each of them puts on screen.
+ * It covers `shiftValueToOverrideType`, the review state machine (`computeCellStates`), the chunked
+ * save and its stale-claim retry, the review table's pure formatters, and the day-drift gate —
+ * `detectShiftedRow`, the circuit breaker, and the words each of them puts on screen.
  * Run with: node --experimental-test-module-mocks scripts/run-tests.mjs test/operations-roster-upload.test.mjs
  *
- * The blocks written since v22.16 are organised by what a WRONG ANSWER COSTS rather than by
- * function, and the costs here are not symmetrical. Writing a week onto the wrong days, or
- * dropping a shift somebody actually worked, is SILENT: the review renders a perfectly ordinary
- * roster and nobody has a reason to look twice. Refusing a good read, or asking about a cell that
- * needed no question, costs a re-upload or a tap. Each block leans hard on the first and keeps
- * only enough of the second to stop its gate becoming one nobody can get past.
+ * The later blocks are organised by what a WRONG ANSWER COSTS rather than by function, and the costs
+ * are not symmetrical. Writing a week onto the wrong days, or dropping a shift somebody worked, is
+ * SILENT: the review renders an ordinary roster and nobody has a reason to look twice. Refusing a good
+ * read, or asking about a cell that needed no question, costs a re-upload or a tap. Each block leans
+ * hard on the first and keeps only enough of the second to stop its gate becoming one nobody can pass.
  *
- * firebase-client.js is mocked via mock.module() because it imports Firebase
- * from CDN URLs that are unreachable in Node. roster-data.js, override-utils.js and
- * roster-alignment.js are pure and imported for real.
+ * firebase-client.js is mocked via mock.module() because it imports Firebase from CDN URLs that are
+ * unreachable in Node. roster-data.js, override-utils.js and roster-alignment.js are pure, imported for real.
  */
 
 import { test, describe, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 // ── Mock-controllable state for the roster-upload save-path tests ───────────────
@@ -98,12 +93,10 @@ mock.module('../firebase-client.js', {
             _batchOps.push(ops);
         },
         serverTimestamp: () => 'TS',
-        // Asked through `whenOwnWritesSentFor` since 24 Nov 2026, with every record the part touches —
-        // recorded, because the fallback asks exactly those, and a set left off would let an older
-        // queued write of this account's land over the import's.
+        // Asked with every record the part touches — recorded, because the fallback asks exactly those, and
+        // a set left off would let an older queued write of this account's land over the import's.
         whenOwnWritesSentFor: async (/** @type {Iterable<any>} */ refs) => { _ownWritesAsked++; _ownWritesFor.push([...refs].map(r => r.id)); return _ownWritesSent(); },
-        // Faithful mini-implementation of the real helper: run the thunk; on permission-denied,
-        // "force a token refresh" (counter) and retry once; any other error rethrows immediately.
+        // Faithful mini-implementation of the real helper: on permission-denied, refresh the token and retry once.
         writeWithClaimRetry: async (/** @type {Function} */ fn) => {
             try { return await fn(); }
             catch (err) {
@@ -133,8 +126,7 @@ const { shiftValueToOverrideType, isZeroLengthRange } = await import('../roster-
 const { teamMembers, getBaseShift } = await import('../roster-data.js');
 const { isBeforeMemberStart } = await import('../override-utils.js');
 const { computeCellStates, guardedWrites, replacedFromState, collectRosterWrites, carryReviewAnswers, heldByHand } = await import('../roster-review-states.js');
-// The alignment rules moved OUT of the coordinator at v22.16 (roster-alignment.js) — a Firebase-free
-// module, so this import needs none of the mocking above.
+// roster-alignment.js is Firebase-free, so this import needs none of the mocking above.
 const { detectShiftedRow, assessRosterAlignment, ALIGNMENT_BLOCK_THRESHOLD, driftCopy, stopCopy, geometryCopy } = await import('../roster-alignment.js');
 
 // 2026-06-21 is a Sunday; 2026-06-15 is a Monday.
@@ -171,11 +163,8 @@ describe('shiftValueToOverrideType — training (OTHER_DAYS.md)', () => {
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// saveRosterWrites — stale-claim retry parity (v15.70; the v15.48/v15.69
-// review fix — roster-import saves now self-heal a stale admin/manager claim,
-// like every other Admin write path).
-// ─────────────────────────────────────────────────────────────────────────────
+// saveRosterWrites — stale-claim retry parity (v15.70, a review fix): roster-import saves self-heal
+// a stale admin/manager claim, like every other Admin write path.
 
 describe('saveRosterWrites — stale-claim retry parity', () => {
     beforeEach(() => { _idTokenRefreshes = 0; _refreshShouldFail = false; _batchOps.length = 0; _commitBehavior = () => {}; });
@@ -234,10 +223,9 @@ describe('saveRosterWrites — stale-claim retry parity', () => {
     });
 
     test('weekday RDW import (RDW-encoded value from computeCellStates) saves type rdw, not shift', async () => {
-        // Regression: a weekday rest-day-worked import used to save the BARE time → type 'shift'
-        // (RDW overtime dropped from the calendar badge + paycalc RDW pre-fill). computeCellStates
-        // now hands saveRosterWrites the RDW-encoded value; the save must write {type:'rdw'}
-        // with the plain time (the RDW| encoding stripped).
+        // Regression: a weekday rest-day-worked import saved the BARE time → type 'shift', dropping the RDW
+        // overtime from the calendar badge and the paycalc pre-fill. The save must write {type:'rdw'} with
+        // the plain time (the RDW| encoding stripped).
         await saveRosterWrites(
             [{ memberName: 'G. Miller', date: MON, value: 'RDW|14:30-22:00', baseShift: 'RD' }], 'G. Miller');
         const sets = _batchOps[0].filter(o => o.op === 'set');
@@ -368,7 +356,6 @@ describe('saveRosterWrites — stale-claim retry parity', () => {
 });
 
 // ── The Save is checked against what the review LOADED (v25.92) ─────────────────────────────────
-//
 // Between the read and the Save a manager can change one of the same days. A record the import ADDS
 // cannot hide theirs (a manual record outranks an import); a record it DELETES can destroy their newer
 // version. So a part that deletes is one transaction that re-reads what it deletes (roster-import-save.js).
@@ -676,10 +663,7 @@ describe('fetchOverridesForWeek — fail-closed conflict read (v16.25 regression
         await assert.rejects(
             () => fetchOverridesForWeek(['2026-06-15', '2026-06-16']),
             (/** @type {any} */ err) => {
-                // The tag is what routes the parse handler to fail-closed (hide review, clear
-                // _cellStates, show "Couldn't check the changes already saved"). Without it the
-                // handler would treat the failure as a generic error, and a [] return would have
-                // let the review apply blind — the exact Tier-1 bug.
+                // The tag routes the parse handler to fail-closed; without it the failure is a generic error.
                 assert.equal(err.conflictReadFailed, true);
                 assert.equal(err.message, 'CONFLICT_READ_FAILED');
                 return true;
@@ -728,7 +712,7 @@ describe('fetchOverridesForWeek — fail-closed conflict read (v16.25 regression
     });
 });
 
-// ── computeCellStates — the review state machine (hoisted to module scope + exported v16.37) ──
+// ── computeCellStates — the review state machine ──
 // Uses a real main-roster member and reads the actual base shift at setup, so the expectations
 // track the real getBaseShift source rather than a brittle mock.
 describe('computeCellStates — review state machine', () => {
@@ -767,7 +751,7 @@ describe('computeCellStates — review state machine', () => {
 
     // Whole-app review, Oct 2026: a pre-v24.48 duplicate manual record the winner outranks still
     // outranks an import, so "Use new roster" replacing only the winner left it to resurface. An
-    // import under it is taken too since Nov 2026 (below) — this test used to pin it as left alone.
+    // import under it is taken too (Nov 2026, below).
     test('a CONFLICT carries every other record of its day — the older manual copy and the import — never the winner', () => {
         const c = run(differ, [
             { memberName: mname, date: WD, value: '23:00-06:00', type: 'shift', source: 'manual', id: 'newer', createdAt: new Date(2000) },
@@ -817,7 +801,7 @@ describe('computeCellStates — review state machine', () => {
     // A LEAVER IS NEVER REVIEWED (test audit, 7 Nov 2026). `hidden` is how a leaver is recorded, and
     // the server reads names from its own generated copy, which lags until somebody regenerates it —
     // so a leaver still printed on the sheet can come back. Without the filter their week became
-    // pre-ticked rows, saved with everybody else's. Nothing tested it.
+    // pre-ticked rows, saved with everybody else's.
     test('a leaver on the sheet gets no review row, and Save writes nothing for them', () => {
         const leaver = teamMembers.find(/** @param {any} m */ m => m.hidden && !m.managerOnly);
         assert.ok(leaver, 'needs a leaver on the roster');
@@ -860,15 +844,12 @@ describe('computeCellStates — review state machine', () => {
     });
 
     // ── THE APP DECIDED SOMETHING; IT MAY NOT REPORT THAT AS A MATCH (v23.97) ────────────────
-    //
     // Leave or an absence on a base rest day is normalised to RD before the state is chosen, so
-    // `RD === RD` and the cell came out MATCH — a state whose own definition is "PDF matches base
-    // roster, nothing to do". The PDF said leave. The base says rest. Those do not match, and
-    // MATCH rows are not RENDERED, so the day left the review entirely.
-    //
-    // The write behaviour is unchanged for an ABSENCE and these tests pin that too: nothing is written,
-    // because the v16.19 overpay guard is right. What changed is that the admin is told. ANNUAL LEAVE is
-    // no longer guarded (owner, 30 Nov 2026): the roster's leave on a base rest day is leave, and counts.
+    // `RD === RD` and the cell came out MATCH — "PDF matches base roster, nothing to do". The PDF said
+    // leave and the base says rest, and MATCH rows are not RENDERED, so the day left the review.
+    // For an ABSENCE nothing is written still (the v16.19 overpay guard is right); what changed is that
+    // the admin is told. ANNUAL LEAVE is no longer guarded (owner, 30 Nov 2026): the roster's leave on a
+    // base rest day is leave, and counts.
     describe('a value the guards refuse to record is GUARDED, not MATCH', () => {
         const restMember = teamMembers.find(/** @param {any} m */ m =>
             !m.hidden && !m.managerOnly && getBaseShift(m, new Date(WD + 'T12:00:00')) === 'RD');
@@ -971,11 +952,10 @@ describe('computeCellStates — review state machine', () => {
             assert.equal(run(base).guarded, null);
         });
 
-        // REVERSED Oct 2026 (production review). This test used to pin REMOVE_IMPORT — ticked, so the
-        // default Save DELETED the old import and asked nothing. That is the mechanism that deleted
-        // confirmed leave: an answered swap is itself a roster_import, and the next upload of the
-        // SAME PDF treated it as stale. A different old import on the day now asks the question;
-        // the same one is COVERED. Neither is a default delete.
+        // REVERSED Oct 2026 (production review). The default Save used to DELETE the old import (a ticked
+        // REMOVE_IMPORT) and ask nothing — the mechanism that deleted confirmed leave: an answered swap is
+        // itself a roster_import, and the next upload of the SAME PDF treated it as stale. A different old
+        // import on the day now asks the question; the same one is COVERED. Neither is a default delete.
         // The rest day is one the base has caught up with (a move to a new line): COVERED, it said nothing at all.
         for (const [type, value] of [['shift', '07:00-15:00'], ['correction', 'RD']]) test(`an old import of ${value} under a guarded absence day ASKS — never a default delete, never silent`, () => {
             assert.ok(restMember);
@@ -1120,11 +1100,10 @@ describe('computeCellStates — review state machine', () => {
     });
 
     test('a flagged cell over a MANUAL override records that a saved entry is at stake', () => {
-        // Picking a reading writes with replaceId = the existing doc, so it REPLACES whatever is
-        // there. For a previous import that is correct and routine. For a MANUAL entry it is the one
-        // thing the review table otherwise guarantees never happens silently — a readable PDF value
-        // in this situation becomes a CONFLICT row that shows "Saved: X" and asks. The flagged row
-        // has to carry the same information, so the renderer can show it.
+        // Picking a reading writes with replaceId = the existing doc, so it REPLACES whatever is there.
+        // For a previous import that is routine. For a MANUAL entry it is the one thing the review table
+        // otherwise never does silently — a readable PDF value there becomes a CONFLICT row that shows
+        // "Saved: X" and asks. The flagged row has to carry the same information, so the renderer can show it.
         const c = computeCellStates(
             {
                 parsed:  [{ memberName: mname, shifts: { [WORKDAY]: 'UNKNOWN|AL or Rest day? (PDF unclear)' } }],
@@ -1184,13 +1163,11 @@ describe('computeCellStates — review state machine', () => {
     });
 
     // ── RDW-parity is part of COVERED (v16.23; pinned v23.52) ────────────────────────────────
-    // Found by MUTATION during the roster-review-states.js extraction: removing the type-parity
-    // term from `rdwMatches` left every assertion in this file green. The rule was argued at length
-    // beside the code and protected by nothing — which is the exact asymmetry CLAUDE.md names, and
-    // it costs REAL MONEY in one direction: a stored {type:'shift'} and an incoming RDW| compare
-    // equal on the bare time, so without the check a shift→rest-day-working reclassification is
-    // swallowed as COVERED and the overtime is never recorded. Both directions are pinned, plus the
-    // two neighbouring cases that must NOT alarm.
+    // Found by MUTATION: removing the type-parity term from `rdwMatches` left every assertion in this
+    // file green. It costs REAL MONEY in one direction: a stored {type:'shift'} and an incoming RDW|
+    // compare equal on the bare time, so without the check a shift→rest-day-working reclassification is
+    // swallowed as COVERED and the overtime is never recorded. Both directions are pinned, plus the two
+    // neighbouring cases that must NOT alarm.
     const TIME = '14:30-22:00';
     /** @param {string} parsedVal @param {any} ex @param {string} [date] */
     const runOver = (parsedVal, ex, date = WORKDAY) =>
@@ -1270,7 +1247,6 @@ describe('computeCellStates — review state machine', () => {
     });
 
     test('a Sunday "AL" is normalised to RD — never written as AL', () => {
-        // SUN (2026-06-21) is the module-level Sunday constant.
         const c = computeCellStates(
             { parsed: [{ memberName: mname, shifts: { [SUN]: 'AL' } }], dates: [SUN] }, [],
         ).get(`${mname}|${SUN}`);
@@ -1279,11 +1255,9 @@ describe('computeCellStates — review state machine', () => {
 });
 
 // ── WHAT ONE SAVE WRITES (test audit, 7 Nov 2026) ───────────────────────────────────────────────
-// Until this audit the collector was inline in the Save click handler, which imports Firebase from a
-// CDN, so a regex over its source was the only thing that could pin it — and most of its rules had
-// nothing on them at all: DIFF and CONFLICT write the DISPLAYED value, an unticked or unanswered row
-// writes nothing, a picked reading writes its own display, and a write takes the day's duplicate
-// manual records with it. It is now `collectRosterWrites`, held here by what it returns.
+// `collectRosterWrites`, held by what it returns. Its rules had nothing on them before the audit: DIFF
+// and CONFLICT write the DISPLAYED value, an unticked or unanswered row writes nothing, a picked
+// reading writes its own display, and a write takes the day's duplicate manual records with it.
 describe('collectRosterWrites — what one Save writes', () => {
     const D = '2026-06-16';
     /** One cell, keyed X|D, carrying the fields every state has. */
@@ -1764,27 +1738,17 @@ describe('computeCellStates — two readings of a Sunday cell', () => {
 });
 
 // ── AN ABSENCE ALREADY ON RECORD MUST NOT SWALLOW A WORKED SHIFT ───────────────────────────────
-//
 // The manual branch of `computeCellStates` has one exemption: a hand-recorded AL or absence on a
 // day the member's BASE roster has as a rest day, where the PDF also shows rest, is COVERED rather
 // than CONFLICT. It exists because "Use new roster" on such a CONFLICT writes correction/RD and
-// DELETES the annual leave (v16.19) — so a question nobody needed to be asked is one careless tap
-// from destroying a real leave day.
-//
-// The exemption is three conjuncts wide, and the third — `normParsed === 'RD'` — is the one that
-// keeps it from applying when the PDF disagrees. Found by MUTATION: delete it and every test in
-// this file stays green, while a manual AL on a rest day with `RDW|09:00-17:00` in the PDF moves
-// from CONFLICT to COVERED. The comment beside the line states the rule exactly — "If the PDF
-// instead shows a worked shift (an RDW on the rest day), fall through to CONFLICT so the genuine
-// shift isn't dropped" — and that sentence was documented and not protected.
-//
-// The two costs, and they are not the same size:
-//
-//   DROPPING THE SHIFT is silent and it is money. The row renders COVERED, which on this surface
-//     means "nothing to do", so there is nothing to approve and nothing to notice. The rest-day
-//     working never reaches the calendar badge or paycalc's RDW pre-fill, and the day goes on
-//     reading as leave for somebody who came in and worked it.
-//
+// DELETES the annual leave (v16.19) — one careless tap from destroying a real leave day.
+// The third conjunct — `normParsed === 'RD'` — keeps the exemption from applying when the PDF
+// disagrees. Found by MUTATION: delete it and every test in this file stayed green, while a manual AL
+// on a rest day with `RDW|09:00-17:00` in the PDF moved from CONFLICT to COVERED.
+// The two costs are not the same size:
+//   DROPPING THE SHIFT is silent and it is money. The row renders COVERED ("nothing to do"), so
+//     there is nothing to approve or notice. The rest-day working never reaches the calendar badge
+//     or paycalc's RDW pre-fill, and the day goes on reading as leave for somebody who worked it.
 //   ASKING WHEN NOTHING CHANGED is the v16.19 defect and is not free either — but it is a row on
 //     screen, with "Saved: AL" beside it, that an admin can answer. So both directions are pinned.
 describe('an absence already on record must not swallow a worked shift', () => {
@@ -1794,12 +1758,10 @@ describe('an absence already on record must not swallow a worked shift', () => {
     /**
      * A non-Sunday date this member's BASE roster has as a rest day.
      *
-     * FOUND rather than named. The guard needs all three of its conditions to be genuinely in play,
-     * and two of them are facts about the roster on a particular date; a hardcoded member and day
-     * would hold until the next rota edit and then start passing for the wrong reason — the branch
-     * would simply stop being reached, and an unreached branch is green. (Sundays are excluded
-     * because they have their own rule: `normaliseCellValue` rewrites a Sunday absence to RD
-     * before this branch can see it, so the test would be about the Sunday layer instead.)
+     * FOUND rather than named: a hardcoded member and day would hold until the next rota edit and then
+     * pass for the wrong reason — the branch would stop being reached, and an unreached branch is green.
+     * (Sundays are excluded because `normaliseCellValue` rewrites a Sunday absence to RD before this
+     * branch can see it, so the test would be about the Sunday layer instead.)
      */
     const RESTDAY = (() => {
         for (let d = 1; d <= 28; d++) {
@@ -1845,10 +1807,9 @@ describe('an absence already on record must not swallow a worked shift', () => {
     }
 
     test('the exemption is about a REST DAY — the same disagreement on a worked day was never exempt', () => {
-        // A guard on the guard. If the fixture above ever stopped finding a true base rest day,
-        // every CONFLICT assertion in this block would pass for the wrong reason: the exemption
-        // would not be reachable at all. This pins the neighbouring case explicitly, so the two
-        // together say the branch is live.
+        // A guard on the guard. If the fixture above stopped finding a true base rest day, every CONFLICT
+        // assertion in this block would pass for the wrong reason: the exemption would not be reachable.
+        // This pins the neighbouring case, so the two together say the branch is live.
         const WORKDAY = (() => {
             for (let d = 1; d <= 28; d++) {
                 const iso = `2026-06-${String(d).padStart(2, '0')}`;
@@ -1909,30 +1870,22 @@ describe('detectShiftedRow', () => {
 });
 
 // ── HOW MUCH DRIFT IT TAKES TO BE SUSPECT — the detector's SENSITIVITY ─────────────────────────
-//
 // `detectShiftedRow` calls a row drifted only when the ±1 alignment matches at least THREE MORE
 // days than the honest one. That three is the entire sensitivity of the app's only AI-independent
-// witness, and it was the one number in the function nothing was checking: `ALIGNMENT_BLOCK_THRESHOLD`
-// is pinned by the breaker tests below, and the 5-of-7 floor beside this bar by its own block below
-// ("THE 5-OF-7 FLOOR"), while the bar that actually decides how much gets seen could be moved by one,
-// in either direction, with the whole suite green. Found by mutation, not by reading.
-//
-// What each direction costs:
-//
+// witness, and nothing was checking it (`ALIGNMENT_BLOCK_THRESHOLD` and the 5-of-7 floor are pinned
+// by their own blocks below): it could be moved by one, in either direction, with the whole suite
+// green. Found by mutation, not by reading. What each direction costs:
 //   RAISING IT halves the witness, silently. MEASURED over the real roster with every member's week
-//     left-shifted (24 Dec 2026): 23 of 45 rows are detected at a bar of three, and 12 at four. The breaker needs
-//     THREE suspects to refuse a read, so roughly halving per-member detection roughly halves the
-//     chance a genuinely misread week is refused at all — and every row of an unrefused read stays
-//     TICKED, so the default action on it is to save a week onto the wrong days for real staff.
-//
+//     left-shifted (24 Dec 2026): 23 of 45 rows are detected at a bar of three, and 12 at four. The
+//     breaker needs THREE suspects to refuse a read, so roughly halving per-member detection roughly
+//     halves the chance a genuinely misread week is refused at all — and every row of an unrefused read
+//     stays TICKED, so the default action on it is to save a week onto the wrong days for real staff.
 //   LOWERING IT starts refusing honest reads. At two, 32 of those 45 would be called suspect on a
 //     week that was read perfectly, and there is deliberately no per-row override and no "save
 //     anyway": the roster would be three coincidences away from an import nobody can complete.
-//
 // So the assertion with teeth is the BOUNDARY, from both sides — exactly three is suspect, exactly
 // two is not. One synthetic drifted row proves neither: the fixtures in the block above improve by
-// six or seven, so they survive a bar of four, five OR six unchanged, which is precisely how this
-// stayed unguarded while looking well covered.
+// six or seven, so they survive a bar of four, five OR six unchanged.
 describe('detectShiftedRow — the improvement bar, from both sides', () => {
     const DATES  = ['2026-08-02', '2026-08-03', '2026-08-04', '2026-08-05', '2026-08-06', '2026-08-07', '2026-08-08'];
     const ROSTER = teamMembers.filter(/** @param {any} m */ m => !m.hidden && !m.managerOnly);
@@ -1948,12 +1901,11 @@ describe('detectShiftedRow — the improvement bar, from both sides', () => {
     /**
      * How many days better such a read lines up at ±1 than at 0.
      *
-     * FIXTURE ARITHMETIC, not a second copy of the rule. The row IS this member's base pattern at
-     * ±1, so the shifted alignment matches all seven days by construction; the improvement over the
-     * honest alignment is therefore just seven minus the days on which their week already looks the
-     * same as the neighbouring one. Nothing here knows or restates what the detector DOES with that
-     * number — which is the whole point: a helper that re-derived the verdict would agree with any
-     * bar the detector happened to be using, including a mutated one.
+     * FIXTURE ARITHMETIC, not a second copy of the rule. The row IS this member's base pattern at ±1,
+     * so the shifted alignment matches all seven days; the improvement is seven minus the days on which
+     * their week already looks the same as the neighbouring one. Nothing here restates what the detector
+     * DOES with that number: a helper that re-derived the verdict would agree with any bar the detector
+     * happened to be using, including a mutated one.
      */
     const improvement = (/** @type {any} */ m, /** @type {number} */ off) =>
         7 - DATES.filter(d => norm(baseOf(m, d, off)) === norm(baseOf(m, d, 0))).length;
@@ -1962,8 +1914,8 @@ describe('detectShiftedRow — the improvement bar, from both sides', () => {
     const cohort = (/** @type {number} */ off, /** @type {number} */ n) =>
         ROSTER.filter(m => improvement(m, off) === n);
 
-    // The bar is written TWICE in the function — once per direction — so a mutation of one line
-    // would survive a test of the other. Both are driven.
+    // The bar is written TWICE in the function, once per direction, so a mutation of one line would
+    // survive a test of the other. Both are driven.
     for (const [off, verdict] of /** @type {[number, 'left'|'right'][]} */ ([[1, 'left'], [-1, 'right']])) {
         describe(`${verdict} drift`, () => {
             test('a week that lines up exactly THREE days better IS suspect', () => {
@@ -2007,12 +1959,11 @@ describe('detectShiftedRow — the improvement bar, from both sides', () => {
 });
 
 // ── THE 5-OF-7 FLOOR, FROM BOTH SIDES (test audit, 7 Nov 2026) ──────────────────────────────────
-//
 // Beside the improvement bar sits a second number: the ±1 alignment must match at least FIVE days.
-// It was once thought pinned; it was only for raising the LEFT one, and only incidentally. Raising the right floor to six left every suite green — measured on a realistic right
-// slide over the real roster, the detector's catches fell from 314 rows to 133 — and removing either
-// floor, or lowering the left one to four, survived too.
-//
+// It was pinned only for raising the LEFT floor, and only incidentally. Raising the right floor to
+// six left every suite green — measured on a realistic right slide over the real roster, the
+// detector's catches fell from 314 rows to 133 — and removing either floor, or lowering the left one
+// to four, survived too.
 // The fixture: a member's own week read one day out (it matches all seven days at ±1 by
 // construction), with every day blanked to UNKNOWN except `keep` days whose value DIFFERS from the
 // honest alignment. UNKNOWN carries no signal, so the ±1 score is exactly `keep` and the honest score
@@ -2067,7 +2018,6 @@ describe('detectShiftedRow — the 5-of-7 floor, from both sides', () => {
 });
 
 // ── A TIE IS A LEFT SLIDE, AT BOTH LEVELS (review, Nov 2026) ───────────────────────────────────
-//
 // Where both one-day-out alignments fit a row equally, or as many rows slide each way, the answer
 // is LEFT — the slide a skipped blank Sunday column produces, the failure this breaker was built for.
 // It decides which side of the breaker's count a tied row joins, and which cause the stop banner
@@ -2111,9 +2061,8 @@ describe('detectShiftedRow / assessRosterAlignment — a tie is read as the left
 });
 
 // ── shiftDisplay / savedShiftDisplay — the review table's pure formatters (v18.85) ─────────────
-// Both were module-private and reachable only through the DOM-heavy review table, so their
-// branches (unreadable sentinel, RDW re-encoding, Other-family detail, Sunday promotion) went
-// unpinned. They are pure, so they are worth asserting directly.
+// Pure, so asserted directly: reached only through the DOM-heavy review table, their branches
+// (unreadable sentinel, RDW re-encoding, Other-family detail, Sunday promotion) went unpinned.
 
 describe('shiftDisplay', () => {
     test('an UNREADABLE cell shows the raw text, escaped, and no badge', () => {
@@ -2156,8 +2105,7 @@ describe('shiftDisplay', () => {
     });
 
     test('an Other-family value shows its RDW marker and times, not the badge alone', () => {
-        // TRG vs TRG RDW decides between "nothing to pay" and the 8h RDW default, so the review
-        // must surface the difference.
+        // TRG vs TRG RDW decides between "nothing to pay" and the 8h RDW default: the review must show which.
         assert.match(shiftDisplay('TRG RDW'), /RDW/);
         assert.match(shiftDisplay('IND 09:00-17:00'), /09:00-17:00/);
         const bare = shiftDisplay('TRG');
@@ -2190,7 +2138,6 @@ describe('savedShiftDisplay', () => {
 });
 
 // ── ZERO-LENGTH RANGES CANNOT REACH FIRESTORE (v20.39, audit §24) ──────────────────────────────
-//
 // The server refuses equal start/end in `normaliseShift`. This is the second lock on the same door,
 // and it is not redundant: the review table's CONFLICT picker lets an admin choose between two
 // candidate readings, and a hand-edited cell takes this path without passing the server normaliser
@@ -2212,8 +2159,7 @@ describe('isZeroLengthRange', () => {
     });
 
     test('ignores non-time values rather than guessing at them', () => {
-        // AL / SICK / SPARE / the Other family all pass through this path; a loose regex here would
-        // start dropping them.
+        // AL / SICK / SPARE / the Other family all pass through this path; a loose regex would drop them.
         for (const v of ['AL', 'SICK', 'SPARE', 'RD', 'TRG RDW', 'UNKNOWN|08:00', '']) {
             assert.equal(isZeroLengthRange(v), false, `${v} must not be treated as a zero-length range`);
         }
@@ -2240,34 +2186,23 @@ describe('the review entry control refuses equal start and end', () => {
 });
 
 // ── FAILING CLOSED ON A SHIFTED READ (v22.16, external review) ────────────────────────────────
-//
 // ORGANISED BY WHAT EACH WRONG ANSWER COSTS, and the two directions are not remotely symmetric.
-//
 //   ACCEPTING A SHIFTED READ writes an entire week onto the wrong days for real staff — silently,
 //     because a shifted row still looks like a perfectly ordinary roster. It is then acted on:
 //     people come in on the wrong day and pay is calculated from it. That is the shipped defect,
 //     and it survived because the last line of defence was a WARNING above a fully-ticked list.
-//
 //   REFUSING A GOOD READ costs the admin a re-upload. Annoying, visible, and instantly correctable.
-//
-// So these tests lean hard on the first and keep only enough of the second to stop the gate
-// becoming one nobody can get past.
-//
 // Driven through `computeCellStates` — the ENTRY POINT — not through `detectShiftedRow`, which is
-// already tested above and was already correct. The defect was never the detector; it was what the
-// pipeline DID with what the detector said. A perfect helper whose answer is discarded is exactly
-// the failure shape this repo names in CLAUDE.md.
+// tested above and was already correct. The defect was never the detector; it was what the pipeline
+// DID with what the detector said.
 
 // ── THE SAFETY RULE THAT DISARMED THE SAFETY NET (v22.19) ───────────────────────────────────────
-//
 // v22.16 flagged every plain-time Sunday on the SERVER as UNREADABLE, reasoning that a genuinely
 // worked Sunday carries an RDW marker. Three real rosters disproved the premise (21 worked Sundays,
 // none marked). But the sharper problem is what it did to THIS detector.
-//
 // `detectShiftedRow` scores only cells that are not UNKNOWN. On a left-shifted row the Sunday cell
 // holds MONDAY's real value — which matches the base roster at offset +1, so it is a positive
 // contributor to exactly the score that identifies the drift. Flagging it deleted that.
-//
 // MEASURED over the whole roster, every row left-shifted (24 Dec 2026): 23 members are detected
 // without the flag and 16 with it. With a batch threshold of three, losing any can take a read
 // from REFUSED to accepted — which is the hazard, and it is why the fix was to remove the
@@ -2299,10 +2234,9 @@ describe('a flagged Sunday is drift evidence deleted', () => {
     });
 
     test('an UNKNOWN cell contributes nothing to the score — the mechanism, stated once', () => {
-        // WHICH member loses its detection depends on the week, so the fixture FINDS one rather
-        // than naming one. A hardcoded name here passed on the week it was written against and
-        // would have gone quietly wrong on the next — the same class of staleness the roster
-        // fixtures elsewhere in this file are built from the real detector to avoid.
+        // WHICH member loses its detection depends on the week, so the fixture FINDS one rather than
+        // naming one: a hardcoded name passed on the week it was written against and would have gone
+        // quietly wrong on the next.
         const roster = teamMembers.filter(/** @param {any} m */ m => !m.hidden && !m.managerOnly);
         const victim = roster.find(/** @param {any} m */ (m) => {
             const row = leftShifted(m);
@@ -2318,7 +2252,6 @@ describe('a flagged Sunday is drift evidence deleted', () => {
 });
 
 // ── The PDF's own grid, folded into the same verdict (v22.31) ──────────────────────────────────
-//
 // The server (functions/roster-geometry.js) refuses a row whose AI-read day lands in a physically
 // EMPTY cell and returns those names as `geometryRefused`. These pin that the client treats such a
 // row exactly as it treats a base-roster drift — unticked, explained, counted by the breaker —
@@ -2330,7 +2263,6 @@ describe('a row the PDF\'s own grid refused fails closed the same way', () => {
     const honest = (/** @type {any} */ m) => Object.fromEntries(DATES.map(d => [d, getBaseShift(m, new Date(d + 'T12:00:00'))]));
     const others = teamMembers.filter(/** @param {any} m */ m => !m.hidden && !m.managerOnly && m.rosterType === 'main' && m.name !== 'G. Miller');
     const states = (/** @type {any} */ parsedResult) => computeCellStates(parsedResult, []);
-    // ('REMOVE_INPUT' stood here beside REMOVE_IMPORT — no such state exists; test audit, 7 Nov 2026.)
     const writable = (/** @type {Map<string,any>} */ st) =>
         [...st.values()].filter(c => (c.state === 'DIFF' || c.state === 'REMOVE_IMPORT') && c.chosen !== false);
 
@@ -2422,8 +2354,7 @@ describe('a row the PDF\'s own grid refused fails closed the same way', () => {
         assert.ok(!a.geometryRefused.includes(leaver.name));
     });
 
-    // The detector's coverage is NOT uniform, and the repo described it as "the one AI-independent
-    // witness" without ever saying so. A flat Mon–Fri line gives a one-day shift only two moved
+    // The detector's coverage is NOT uniform. A flat Mon–Fri line gives a one-day shift only two moved
     // cells, never the three the threshold needs — so the signal is genuinely absent rather than
     // missed. Pinned in BOTH directions: the blindness is real and must not be mistaken for a bug,
     // and the rotating links must keep working, because the tempting "fix" is to lower the
@@ -2464,7 +2395,6 @@ describe('a row the PDF\'s own grid refused fails closed the same way', () => {
     });
 
     // ── did the witness run at all? ──
-    // Organised by what each wrong answer COSTS, and the two directions are not symmetrical.
     // SAYING NOTHING when the check did not run is the shipped defect: it is silent, it is
     // indistinguishable from the check having agreed with every cell, and the admin then saves a
     // week believing two independent readings matched. SAYING SOMETHING when it ran on everybody
@@ -2567,18 +2497,16 @@ describe('a shifted read fails closed', () => {
      *
      * Not cherry-picking: `detectShiftedRow` is deliberately conservative, because a member whose
      * pattern looks similar on adjacent days scores the same at every offset and must stay silent
-     * rather than false-alarm. Building the scenario out of members the detector can actually see
-     * is what makes these tests about the GATE. A fixture that quietly included a silent member
-     * would fail for a reason that has nothing to do with what is under test — which is exactly
-     * what the first version of this block did.
+     * rather than false-alarm. Building the scenario out of members the detector can see is what makes
+     * these tests about the GATE: a silent member in the fixture would fail them for a reason that has
+     * nothing to do with what is under test.
      */
     const DRIFTABLE = teamMembers.filter(/** @param {any} m */ m =>
         !m.hidden && !m.managerOnly && m.rosterType === 'main'
         && detectShiftedRow(m, rowFor(m, 1), DATES) === 'left');
 
     /** The same, for the OTHER direction. Detectability is per-direction and per-member — a member
-     *  the detector sees drifting left is not automatically one it sees drifting right, which the
-     *  first version of the opposite-directions case below assumed and got wrong. */
+     *  the detector sees drifting left is not automatically one it sees drifting right. */
     const RIGHT_DRIFTABLE = teamMembers.filter(/** @param {any} m */ m =>
         !m.hidden && !m.managerOnly && m.rosterType === 'main'
         && detectShiftedRow(m, rowFor(m, -1), DATES) === 'right');
@@ -2672,7 +2600,6 @@ describe('a shifted read fails closed', () => {
         // cell. The e2e proves the first — clicking every tick leaves them all off. It CANNOT reach
         // the second, because with the first in place `chosen` can never become true, so deleting
         // the collector's guard leaves the whole browser suite green. That was found by mutation.
-        //
         // THE HARD GATE test in its own describe holds `collectRosterWrites` by what it returns. What only the
         // source can show is that the one save here is handed that answer and nothing else: a handler that built
         // its own list again would bypass the gate with every browser test green. Comments are stripped first, so
@@ -2702,7 +2629,6 @@ describe('a shifted read fails closed', () => {
 });
 
 // ── THE REST-DAY GUARD ASKS, ON EVERY ROUTE (whole-app review, Oct 2026) ─────────────────────────
-//
 // Two routes still answered the swap question in silence after v24.42 made the parsed path ask it.
 // Each is pinned here at the rule the save path reads; e2e/operations-roster.spec.js drives both to the write.
 
@@ -2796,9 +2722,8 @@ describe('an absence ENTERED on a base rest day asks the swap question (D1); lea
     });
 
     test('the save path carries the answer: a "swapped" entry is written with swapped=true', async () => {
-        // Through the real entry control and the real save collector. This was a regex over the click
-        // handler until the collector became a pure function (7 Nov 2026); e2e/operations-roster.spec.js
-        // still drives the browser path to the payload.
+        // Through the real entry control and the real save collector; e2e/operations-roster.spec.js drives
+        // the browser path to the payload.
         const { commitEntry, entryClick } = await import('../roster-entry-control.js');
         const { name, date } = restDayFixture();
         const s = { state: 'UNREADABLE', parsedShift: 'UNKNOWN|x', baseShift: 'RD', date, savedId: null, otherRecordIds: [],
@@ -2935,10 +2860,8 @@ describe('the roster parse is never abandoned before the server could finish', (
 // ── A READ CUT OFF IN TRANSIT IS NOT A SLOW READ (7 Nov 2026, iPhone audit) ─────────────────────
 // Safari reports EVERY network failure as "Load failed", and the import answered all of them with
 // "the PDF may be large" — so a phone that lost its signal two seconds in, or was left for another
-// app while the read ran, sent the admin to shrink a PDF that was fine. `parseFailureLine` is
-// exported (25 Nov 2026) and imported here; until then it was sliced out of the source by name and run
-// through `new Function`, which checked a copy and broke on a reflow. The click handler that feeds it is
-// driven in e2e/operations-roster.spec.js.
+// app while the read ran, sent the admin to shrink a PDF that was fine. The click handler that feeds
+// `parseFailureLine` is driven in e2e/operations-roster.spec.js.
 describe('a roster read that fails in transit says what happened', () => {
     const line = parseFailureLine, expectedMs = PARSE_EXPECTED_MS;
 
@@ -3291,7 +3214,6 @@ describe('defaultWeekEnding — the week ending the upload form offers first', a
 });
 
 // ── A REFUSED SAVE KEEPS THE ADMIN'S ANSWERS (v25.94, the 13 Nov review) ─────────────────────────
-//
 // v25.92's refusal re-read the week and recomputed every row, so every answer went back to its
 // default — an unticked row came back ticked and the second Save wrote it, while the message named
 // only the changed day. These hold `carryReviewAnswers` to real `computeCellStates` rows, and the
@@ -3423,10 +3345,9 @@ describe('upload to review: an uncertain weekday cell is shown as "check the PDF
 });
 
 // ── ONE PERSON'S SECTION, AND ONE ROW'S MARKUP (25 Nov 2026) ─────────────────────────────────────
-// Both were inline in the render loop, reachable only through a page. `personSummary`
-// (roster-review-states.js) decides which days get a row, what the badge counts and whether Skip all is
-// offered; `reviewRow` (roster-review-rows.js) draws a row per state. Driven with cell states shaped as
-// computeCellStates makes them, and this module's real `shiftDisplay`.
+// `personSummary` (roster-review-states.js) decides which days get a row, what the badge counts and
+// whether Skip all is offered; `reviewRow` (roster-review-rows.js) draws a row per state. Driven with
+// cell states shaped as computeCellStates makes them, and this module's real `shiftDisplay`.
 const { personSummary } = await import('../roster-review-states.js');
 const { guardedRowHtml: guardedRowHtmlForRows } = await import('../roster-review-rows.js');
 const { reviewRow } = await import('../roster-review-rows.js');

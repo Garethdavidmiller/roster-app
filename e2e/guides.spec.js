@@ -1,8 +1,6 @@
 /**
- * guides.spec.js — the guide pages: the FIP guide and the shared guide shell.
- *
- * Split out of pages.spec.js on 3 Nov 2026, test for test and unchanged: the tests that span
- * pages, and the shared drawer, dialogs and sheets, stay there.
+ * guides.spec.js — the guide pages: the FIP guide and the shared guide shell. The tests that span
+ * pages, and the shared drawer, dialogs and sheets, are in pages.spec.js.
  */
 import { readFileSync } from 'node:fs';
 import { test, expect, withInventedMember } from './fixtures.js';
@@ -25,18 +23,14 @@ test('fip: a country jump-link opens that country section (C1)', async ({ page }
 });
 
 // ── A DEEP LINK LANDS CLEAR OF THE STICKY STACK (whole-app review, 10 Nov 2026) ────────────────
-// Every drawer search result is a deep link into a guide. The browser scrolls to the fragment as
-// soon as the target is laid out, with the stylesheets' fallback scroll-margin — shorter than the
-// real header + chip bar on a phone, whose subtitle wraps — and stops re-applying it once the page
-// has loaded. The scripts measure the real stack only on `document.fonts.ready` and the header's
-// ResizeObserver, and on a phone serving everything from its cache the load finishes first: a
-// result opened with its own heading under the chip bar (Rangers 48px, Railcard 28px, the FIP
-// booking table and ferry cards 21px, at 375px).
-//
-// On a fast local server that order is a RACE, which the old code won most of the time — so these
-// tests FORCE the phone's order. An init script holds both measurement triggers until the test
-// releases them, after `load`. The page's own code is untouched; only WHEN the platform answers it
-// changes.
+// Every drawer search result is a deep link into a guide. The browser lands the fragment with the
+// stylesheets' fallback scroll-margin — shorter than the real header + chip bar on a phone — and
+// stops re-applying it after load. The scripts measure the real stack only on `document.fonts.ready`
+// and the header's ResizeObserver, and on a phone serving from its cache the load finishes first: a
+// result opened with its heading under the chip bar (up to 48px at 375px).
+// On a fast local server that order is a RACE the old code mostly won, so these tests FORCE the
+// phone's order: an init script holds both measurement triggers until the test releases them, after
+// `load`. The page's own code is untouched; only WHEN the platform answers it changes.
 /** @param {import('@playwright/test').Page} page */
 async function holdGuideMeasurement(page) {
     await page.addInitScript(() => {
@@ -70,11 +64,10 @@ async function settleFrames(page) {
     await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 200)))));
 }
 /**
- * Tap a chip and wait for its jump to END — never a set time (17 Nov 2026). A smooth scroll takes as long as the
- * engine takes: CI's Safari engine outlasted the 1.8 s these tests used to sleep, and a sleep that a slow engine
- * outruns fails a test about something else. The page judges a jump at scrollend (guide-chips.js), and its own
- * listener was added at load, so it has run by the time this one resolves. `between` runs after the tap and
- * before the wait — an interruption. Resolves 'scrollend', or says none came in 10 s; callers assert it.
+ * Tap a chip and wait for its jump to END — never a set time (17 Nov 2026): CI's Safari engine outlasted the
+ * 1.8 s these tests used to sleep. The page judges a jump at scrollend (guide-chips.js), and its own listener
+ * was added at load, so it has run by the time this one resolves. `between` runs after the tap and before the
+ * wait — an interruption. Resolves 'scrollend', or says none came in 10 s; callers assert it.
  * @param {import('@playwright/test').Page} page @param {import('@playwright/test').Locator} chip
  * @param {() => Promise<unknown>} [between]
  */
@@ -145,10 +138,9 @@ for (const [guide, id] of /** @type {Array<[string, string]>} */ ([
     });
 }
 
-// The other half: the re-landing is for a page still LANDING. A reader who has already moved the
-// page is left where they put it, and so is a reload, which restores the reader's own position
-// rather than the fragment. The nudge is small on purpose — the target stays inside the band where
-// a re-land would act, so only the two guards stand between the reader and a jump.
+// The re-landing is for a page still LANDING: a reader who has moved the page is left there, and so is
+// a reload, which restores the reader's own position. The nudge is small on purpose — the target stays
+// inside the band where a re-land would act, so only the two guards stand between the reader and a jump.
 test('guides: a deep link does not pull back a reader who has moved, or a reload', async ({ page }, info) => {
     await page.setViewportSize({ width: 375, height: 740 });
     await holdGuideMeasurement(page);
@@ -190,9 +182,8 @@ test('guides: a deep link leaves alone a page scrolled away without a touch or a
 // No stylesheet knows the sticky stack's height: with the phone's text one step up the title wraps, and a
 // search result opened its heading under the header — 25px at 375px, 60px at 1.3×. The text is scaled as
 // Android scales it (every used size multiplied, each read before any is written) at DOMContentLoaded, so
-// it is in place before the browser lands, and the measurement is held until after `load`, the phone's
-// order, as above. These guides had only the header then, measured by guide-back.js; since v25.80 they
-// carry a chip bar under it, measured with it by guide-chips.js, so a landing must clear the whole stack.
+// it is in place before the browser lands; the measurement is held until after `load`, as above. These
+// guides carry a chip bar under the header (guide-chips.js measures both), so a landing clears the whole stack.
 /** @param {import('@playwright/test').Page} page @param {number} k */
 async function scaleTextBeforeLanding(page, k) {
     await page.addInitScript((mult) => document.addEventListener('DOMContentLoaded', () => {
@@ -215,11 +206,9 @@ function underStack(page, id) {
     }, id);
 }
 
-// THE WIDTHS ARE WHERE THE TITLE USED TO WRAP. Before the chip bar, a deep link landed under the header only when
-// the header outgrew the stylesheet's 90px, which at one text step up was the title wrapping — "📘 Staff & Admin
-// Guide" did at 375px by 5px, so 360px, where it wrapped by 20px; the Pay Calculator Guide's at 375px. Since v29.24
-// the header holds only the masthead and the title is in the door (`.sp-gdoor`), so these are now simply narrow
-// widths at one text step up; the measurement follows whatever height the header and bar stack reach.
+// THE WIDTHS ARE WHERE THE TITLE USED TO WRAP at one text step up (360px and 375px). The header now holds only
+// the masthead, with the title in the door (`.sp-gdoor`), so these are simply narrow widths; the measurement
+// follows whatever height the header and bar stack reach.
 const STAFF_GUIDE_ONE_STEP_UP = 360;
 for (const [guide, id, k, width] of /** @type {Array<[string, string, number, number]>} */ ([
     ['staff-guide', 'sg-change-a-shift', 1.15, STAFF_GUIDE_ONE_STEP_UP],
@@ -326,10 +315,9 @@ test('guides: on a document guide, once the page has landed, a later change to t
     expect(Math.abs(after.top - top), `a header change after the landing moved the reader (the heading went from ${top}px to ${after.top}px)`).toBeLessThanOrEqual(2);
 });
 
-// A margin measured from the HEADER alone is short of the sticky stack by the whole bar. guide-back.js wrote one on
-// the two document guides until they gained their bars (v25.80), and a second script measuring the header would be
-// hidden by script order (the chip-bar script writes last) — so every margin WRITTEN is recorded, not just the one
-// that ends up on the card.
+// A margin measured from the HEADER alone is short of the sticky stack by the whole bar. A second script measuring
+// the header would be hidden by script order (the chip-bar script writes last) — so every margin WRITTEN is
+// recorded, not just the one that ends up on the card.
 test('guides: on every guide, every scroll margin written clears the header and the chip bar', async ({ page }) => {
     await page.addInitScript(() => {
         /** @type {number[]} */
@@ -381,13 +369,11 @@ test('fip: the country finder filters cards, shows a no-match, and clears', asyn
     await expect(page.locator('#countryClear')).toBeHidden();
     await expect(page.locator('#countryCount')).toBeHidden();
 
-    // Filter to Spain: Spain stays, an unrelated country (Norway) is hidden, count + clear appear.
     await search.fill('spain');
     await expect(page.locator('#country-es')).toBeVisible();
     await expect(page.locator('#country-no')).toBeHidden();
-    // Counted from the DOM, never written down. The literal 25 outlived the guide by one release:
-    // the v20.25 country pass took it to 32 and this assertion failed on correct behaviour. CARDS,
-    // not countries (whole-app check, Nov 2026): one of them is Lake Constance's ferries.
+    // Counted from the DOM, never written down: a literal failed on correct behaviour the release the guide
+    // grew. CARDS, not countries (whole-app check, Nov 2026): one of them is Lake Constance's ferries.
     const totalCards = await page.locator('[id^="country-"]').count();
     await expect(page.locator('#countryCount')).toContainText(`of ${totalCards} cards`);
     await expect(page.locator('#countryCount')).not.toContainText('countries');
@@ -395,12 +381,10 @@ test('fip: the country finder filters cards, shows a no-match, and clears', asyn
     // The A–Z chip for a hidden country is hidden too (kept in lockstep with its card).
     await expect(page.locator('.country-jump a[href="#country-no"]')).toBeHidden();
 
-    // Gibberish → no-match message; every card hidden.
     await search.fill('qwertyzzz');
     await expect(page.locator('#countryNoMatch')).toBeVisible();
     await expect(page.locator('#country-es')).toBeHidden();
 
-    // Clear button resets everything.
     await page.locator('#countryClear').click();
     await expect(page.locator('#country-no')).toBeVisible();
     await expect(page.locator('#countryNoMatch')).toBeHidden();
@@ -454,10 +438,9 @@ test('fip: the country finder folds accents and matches the start of a word', as
     await expect(page.locator('#country-dk'), '"kobenhavn" finds København').toBeVisible();
 });
 
-// Whole-app review, Nov 2026: the booking steps say "see Czechia and Slovakia", and typing "Czechia"
-// into the finder just below them answered "No countries or operators match" — the card was titled
-// "Czech Republic", and the finder matches the start of a word. So every country the page's own
-// booking table names must find a card TITLED with that name, which is what a reader is looking at.
+// Whole-app review, Nov 2026: the booking steps say "see Czechia and Slovakia", and typing "Czechia" into
+// the finder below answered "No countries or operators match" — the card was titled "Czech Republic". So
+// every country the page's own booking table names must find a card TITLED with that name.
 // And a miss says what the finder covers: Eurostar and the ferries are sections of their own.
 test('fip: the finder finds every country by the name the booking table gives it', async ({ page }) => {
     await page.goto('/fip-guide.html');
@@ -486,7 +469,6 @@ test('fip: the section chip-bar jumps to a section and marks it current', async 
     await chip.click();
     await expect(page.locator('#sec-mistakes')).toBeInViewport();
     await expect(chip).toHaveAttribute('aria-current', 'true');
-    // Clicking a different chip moves the current marker.
     const other = page.locator('.chip-bar .chip[data-target="sec-booking"]');
     await other.click();
     await expect(other).toHaveAttribute('aria-current', 'true');
@@ -494,10 +476,10 @@ test('fip: the section chip-bar jumps to a section and marks it current', async 
     expect(errors, `fatal errors: ${errors.join('; ')}`).toEqual([]);
 });
 
-// A CHOSEN CHIP'S WORDS EASE WITH ITS FILL (whole-app review, Nov 2026). Choosing a section repaints its chip (navy
-// with white words then; a breath of navy with navy words since Satin, guide-shell.css), and the chip eased only its
-// fill: for part of the 150ms the words were white on a still-white chip (and navy on a still-navy one going back). The axe scan waits out transitions, so it cannot see this — frozen here a
-// tenth of the way into the change, where the words must still be told from the fill they sit on.
+// A CHOSEN CHIP'S WORDS EASE WITH ITS FILL (whole-app review, Nov 2026). Choosing a section repaints its chip
+// (guide-shell.css), and the chip eased only its fill: for part of the 150ms the words were the colour of the fill
+// under them. The axe scan waits out transitions, so it cannot see this — frozen here a tenth of the way into the
+// change, where the words must still be told from the fill they sit on.
 test('guides: a section chip\'s label stays readable while the chip changes colour', async ({ page }) => {
     await page.goto('/railcard-guide.html');
     const ratio = await page.locator('.chip-bar .chip').nth(1).evaluate(el => {
@@ -534,11 +516,10 @@ test('fip: scrollspy marks the chip for the section scrolled into view', async (
     await expect(page.locator('.chip[data-target="sec-need"]')).toHaveAttribute('aria-current', 'true');
 });
 
-// Whole-app review, Nov 2026: the Railcard and Rangers bars had drifted from the FIP one above. With
-// Reduce Motion on they still animated a scroll of several thousand pixels, and after a jump the chip
-// they marked current stayed current wherever the reader went — "Digital" lit over the quick check.
-// The scroll's behaviour is read off the call itself, because an instant and a smooth jump end in the
-// same place and a test that only looked at the landing could not tell them apart.
+// Whole-app review, Nov 2026: the Railcard and Rangers bars had drifted from the FIP one above. With Reduce
+// Motion on they still animated a scroll of several thousand pixels, and after a jump the chip they marked
+// current stayed current wherever the reader went. The scroll's behaviour is read off the call itself: an
+// instant and a smooth jump end in the same place, so a test that only looked at the landing could not tell.
 for (const [guide, first, last, phone] of /** @type {Array<[string, string, string, boolean?]>} */ ([
     ['railcard-guide', 'rc-quick', 'rc-digital'],
     ['rangers-guide', 'rr-quick', 'rr-checks'],
@@ -579,10 +560,9 @@ for (const [guide, first, last, phone] of /** @type {Array<[string, string, stri
 }
 
 // ── THE DOCUMENT GUIDES' BAR (v25.80) ───────────────────────────────────────────────────────────────
-// The Staff and Pay Calculator guides set their sections in two columns from 641px, so on a desktop two sections
-// begin on the same line and the scroll position cannot say which one is being read: the one-column rule would
-// name a right-hand section while the left was being read. There a chip is current only after a jump to it, and
-// only until the reader moves on; at a phone's width the bar follows the reader, as every guide's does.
+// The Staff and Pay Calculator guides set their sections in two columns from 641px, so two sections begin on the
+// same line and the scroll position cannot say which is being read. There a chip is current only after a jump to
+// it, and only until the reader moves on; at a phone's width the bar follows the reader, as every guide's does.
 test('guides: on two columns no chip claims the section, and a chip jumped with holds until the reader moves', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'two desktop columns, scrolled with a wheel');
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -607,10 +587,9 @@ test('guides: on two columns no chip claims the section, and a chip jumped with 
 });
 
 // …but not a jump the reader took back. A finger that stops the smooth scroll halfway leaves the page where the
-// reader wants it, and the scroll settling there must not read as the jump arriving: the chip would claim a
-// section the reader is not at. A wheel does not stop Chromium's smooth scroll, and a headless finger cannot, so
-// the interruption here is the one a test can make every time: an instant scroll while the jump is in flight,
-// which cancels it as a finger does.
+// reader wants it, and the scroll settling there must not read as the jump arriving. A wheel does not stop
+// Chromium's smooth scroll, and a headless finger cannot, so the interruption is one a test can make every time:
+// an instant scroll while the jump is in flight, which cancels it as a finger does.
 test('guides: a jump the reader interrupts does not hold its chip where the reader stopped', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/paycalc-guide.html');
@@ -628,17 +607,15 @@ test('guides: a jump the reader interrupts does not hold its chip where the read
 
 // A JUMP'S CHIP HOLDS where the page cannot scroll its section up to the line. At the bottom of a page the
 // one-column rule lights the LAST chip whatever was chosen, so a reader who tapped "Back pay" saw "Moving your
-// data" lit. A tall window makes the near-the-end case on any machine, and it is SIZED FROM THE PAGE: the section's
-// distance from the foot, plus the header and bar above it, plus 200px, so the section comes to rest 200px under the
-// bar however the text wraps (a fixed 1800px stopped making the case when v25.82 added a note below "Back pay").
-//
+// data" lit. A tall window makes the near-the-end case on any machine, SIZED FROM THE PAGE: the section's distance
+// from the foot, plus the header and bar above it, plus 200px, so the section rests 200px under the bar however
+// the text wraps (a fixed 1800px stopped making the case when a note was added below "Back pay").
 // …AND THE SHARED SCRIPT JUDGES A JUMP WHEN IT ENDS, NOT WHEN 1.5 s HAVE PASSED (17 Nov 2026). Its 1.5 s timer used
 // to judge every jump, so one that outlasted it — CI's Safari engine drew a tall window that slowly — was judged in
 // flight, as though the reader had stopped it, and its chip let go. A slow machine cannot be ordered up, so the timer
-// is made to fire mid-jump instead: the page's clock is paused, the chip tapped, and 1.6 s of the page's time passed
-// at once while the real scroll is still moving. Where scrollend exists the timer is now only a net, so nothing is
-// judged until the jump ends. Run on a document guide and on the FIP guide, which loads its own page script beside
-// guide-chips.js (it carried a copy of the bar of its own until Nov 2026, and the slow jump was first seen there).
+// is made to fire mid-jump: the page's clock is paused, the chip tapped, and 1.6 s of the page's time passed at once
+// while the real scroll is still moving. Where scrollend exists the timer is only a net. Run on a document guide
+// and on the FIP guide, which loads its own page script beside guide-chips.js (the slow jump was first seen there).
 for (const { file, id, width } of [
     { file: 'paycalc-guide.html', id: 'pg-pay-rise-back-pay', width: 375 },
     { file: 'fip-guide.html', id: 'sec-ferries', width: 1280 },
@@ -689,8 +666,7 @@ for (const { file, id, width } of [
         expect(geo.top, 'premise: and the section is still well below the bar').toBeGreaterThan(geo.bar + 20);
         await expect(chip, 'judged in flight, the chip let go and the last one was lit').toHaveAttribute('aria-current', 'true');
         await expect(page.locator('.chip-bar .chip[aria-current]'), 'one chip, the one chosen').toHaveCount(1);
-        // …until the reader moves on: then the bar follows the reader again. (These two cases each had a test of
-        // their own, without the paused clock, until the test audit, 21 Dec 2026.)
+        // …until the reader moves on: then the bar follows the reader again.
         await page.evaluate(() => window.scrollTo(0, 0));
         await expect(page.locator('.chip-bar .chip').first(), 'moved on: the bar follows the reader again').toHaveAttribute('aria-current', 'true');
     });
@@ -729,20 +705,18 @@ for (const { file } of GUIDE_PAGES) {
     });
 }
 
-// ONE SECTION HEADING ON ALL FIVE GUIDES (v25.84). There were three: the document guides' gold dash (with a rule that
-// never showed — it was the page's own colour), the Railcard and FIP guides' rule with a gold bar under it, and the
-// Rangers guide's grey words with no gold at all. The look is now one rule in guide-shell.css; it is read off each
-// rendered page here, because a page rule that outranks the shell's would bring a fourth back without a word.
+// ONE SECTION HEADING ON ALL FIVE GUIDES (v25.84). There were three looks; now there is one rule in guide-shell.css,
+// read off each rendered page here, because a page rule that outranks the shell's would bring a fourth back silently.
 // AND THE RULE HAS TO SHOW. The document guides' hairline was declared, solid and 1px for months while drawn in the
 // colour of the ground under it, so every check of it passed and nobody saw one. Its contrast with that ground is
-// measured here — the ground being whatever the heading actually sits on, found by walking up to the first ancestor
-// with a fill. The floor is "visible at all", not an accessibility figure: the rule is decoration (the navy words
-// carry the heading), so WCAG's 3:1 for graphics does not apply; the invisible one measured 1.00.
-// WHAT IS DRAWN, NOT WHAT IS DECLARED (guides check, 16 Dec 2026). Since Satin (v29.24) the screen hides the dash and
-// the hairline after the words (`display: none` on both) and draws a hairline ABOVE every heading after the first
-// instead; paper keeps the dash, now navy, and the hairline after. This test read the hidden pseudo-elements' border
-// colours — which `getComputedStyle` still returns for a box that is not drawn — and passed "the gold dash before the
-// words" on a screen that drew no dash. So it reads `display` first: on screen the top rule, on paper the dash.
+// measured here — the ground being the first ancestor with a fill. The floor is "visible at all", not an
+// accessibility figure: the rule is decoration (the navy words carry the heading), so WCAG's 3:1 for graphics does
+// not apply; the invisible one measured 1.00.
+// WHAT IS DRAWN, NOT WHAT IS DECLARED (guides check, 16 Dec 2026). The screen hides the dash and the hairline after
+// the words (`display: none` on both) and draws a hairline ABOVE every heading after the first; paper keeps the dash
+// and the hairline after. This test read the hidden pseudo-elements' border colours — which `getComputedStyle` still
+// returns for a box that is not drawn — and passed "the gold dash before the words" on a screen that drew no dash.
+// So it reads `display` first: on screen the top rule, on paper the dash.
 test('guides: every guide draws its section headings the same way', async ({ page }) => {
     /** @type {Record<string, unknown>[]} */
     const seen = [];
@@ -1133,12 +1107,11 @@ test('guides: a chip bar too long for the desktop column wraps; one that fits, o
 // A WRAPPING BAR CHANGES HEIGHT ON ITS OWN. A window made taller across 600px wraps the bar onto a second row
 // with no change to the header, and the scroll margins, measured for one row, landed a jump under the second
 // (bug and regression check, 12 Nov 2026). 900px wide, where the height still decides: from 1024px a bar wraps
-// at any height (13 Nov 2026). The page scripts watch the bar's size as well as the header's — FIP's
-// own script too. FIP's eight chips are a few pixels either side of fitting at the narrow end of the wrap range,
-// depending on the engine's text widths (CI's Chromium fitted them at 660px where this author's did not), so the
-// test widens them, making that bar too long for the window wherever it runs: what is under test is the script's
-// answer to the bar changing height, not where FIP's own wrap begins. A style SET from script, because the
-// pages' CSP refuses an injected <style> element.
+// at any height (13 Nov 2026). The page scripts watch the bar's size as well as the header's — FIP's own too.
+// FIP's eight chips are a few pixels either side of fitting at the narrow end of the wrap range, depending on the
+// engine's text widths, so the test widens them: what is under test is the script's answer to the bar changing
+// height, not where FIP's own wrap begins. A style SET from script, because the pages' CSP refuses an injected
+// <style> element.
 test('guides: a window made taller, so the bar wraps, still lands a jump below the bar', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a desktop window resized');
     const rows = () => page.evaluate(() => new Set([...document.querySelectorAll('.chip-bar .chip')]
@@ -1249,9 +1222,8 @@ test('fip: a link that shows a phone number dials it, and the website is its own
 });
 
 // Owner decision, 10 Nov 2026: every phone number a guide SHOWS can be tapped to call. The FIP guide had
-// one call button and six numbers you could only copy — Trainseurope three times, the SNCF line and two
-// Stena numbers — and on a phone, at a ticket office abroad, the tap is the point. Read off the rendered
-// text, so a number added later in any guide is held to the same rule without anybody listing it here.
+// one call button and six numbers you could only copy, and on a phone, at a ticket office abroad, the tap is
+// the point. Read off the rendered text, so a number added later in any guide is held to the same rule.
 test('guides: every phone number a guide shows is a link that dials it', async ({ page }) => {
     for (const { url } of GUIDE_PAGES) {
         await page.goto(url);
@@ -1276,15 +1248,12 @@ test('guides: every phone number a guide shows is a link that dials it', async (
     }
 });
 
-// Whole-app review, Nov 2026 (a lead from the PWA reader): every app page names its tab icon, and the
-// guides named none, so a browser fell back to the ORIGIN's /favicon.ico — which neither origin has,
-// and which on the Pages mirror is a different site altogether. Each guide now asks for the app's
-// own icon.
-//
-// The icon is LOADED here, not waited for. Whether a browser fetches a tab icon at all is its own affair: CI's
-// headless Chromium and WebKit never do, so a wait for the request timed out on the three guides with no <img>
-// of the same file — the Staff and Pay Calculator guides passed only because their header logo is one
-// (10 Nov 2026). What a browser falls back from is a page that names no icon, or names one that is not there.
+// Whole-app review, Nov 2026: every app page names its tab icon, and the guides named none, so a browser
+// fell back to the ORIGIN's /favicon.ico — which neither origin has, and which on the Pages mirror is a
+// different site altogether. Each guide now asks for the app's own icon.
+// The icon is LOADED here, not waited for: whether a browser fetches a tab icon at all is its own affair, and
+// CI's headless Chromium and WebKit never do, so a wait for the request timed out (10 Nov 2026). What a browser
+// falls back from is a page that names no icon, or names one that is not there.
 for (const guide of GUIDE_PAGES.map(p => p.file.replace(/\.html$/, ''))) {
     test(`${guide}: names the app's own tab icon, so the browser never falls back to /favicon.ico`, async ({ page }) => {
         await page.goto(`/${guide}.html`);
@@ -1302,10 +1271,9 @@ for (const guide of GUIDE_PAGES.map(p => p.file.replace(/\.html$/, ''))) {
 
 test('fip: a "popular" shortcut opens its country, clearing an active filter first', async ({ page }) => {
     await page.goto('/fip-guide.html');
-    // Filter so France is hidden, then tap the popular France shortcut: it must clear the filter,
-    // reveal France, and open it. Not "spain": the finder reads each card's whole text, and since
-    // Nov 2026 France's card names TGV OUIGO Spain among the trains FIP does not cover, which is
-    // exactly what somebody searching "spain" should see. Only Portugal's card says "Portugal".
+    // Filter so France is hidden, then tap the popular France shortcut: it must clear the filter, reveal
+    // France, and open it. Not "spain": the finder reads each card's whole text, and France's card names
+    // TGV OUIGO Spain among the trains FIP does not cover. Only Portugal's card says "Portugal".
     await page.locator('#countrySearch').fill('portugal');
     await expect(page.locator('#country-fr')).toBeHidden();
     await page.locator('.cf-popular a[href="#country-fr"]').click();
@@ -1390,27 +1358,20 @@ test('fip: the call and booking buttons, and a country row, answer a mouse', asy
 });
 
 // ── FIP: the booking-reach table (v20.31–32) ───────────────────────────────────────────────────
-//
-// This is the only table on the guide, and it exists because "can I book this before I leave?" was
-// the question the page could not answer. Two things about it can break WITHOUT anything throwing,
-// which is why they are tested rather than eyeballed:
-//
-//   1. The country finder selects cards by `[id^="country-"]`. The table is a <details> sitting in
-//      a different section, so it must be invisible to the filter — if a future id or selector
-//      change swept it in, typing a country name would hide the table that answers the question
-//      about that country. Nothing would error; the table would just vanish.
-//
-//   2. Below 560px the rows STACK, and each cell states its own column through a `data-label`
-//      ::before. Before that, the international column clipped at the card edge with no scroll
-//      affordance — so "Trains to Romania only" read as "Trai…", and a truncated answer looks like
-//      a whole one. The stacked layout is a CSS media query over generated content: a static test
-//      cannot see it and a unit test has no layout, so it takes a real browser at a real width.
+// The only table on the guide: it answers "can I book this before I leave?". Two things about it can
+// break WITHOUT anything throwing:
+//   1. The country finder selects cards by `[id^="country-"]`. The table is a <details> in a different
+//      section, so it must be invisible to the filter — were it swept in, typing a country name would
+//      hide the table that answers the question about that country.
+//   2. Below 560px the rows STACK, and each cell states its own column through a `data-label` ::before.
+//      Before that, the international column clipped at the card edge — "Trains to Romania only" read
+//      as "Trai…", and a truncated answer looks like a whole one. A CSS media query over generated
+//      content: a static test cannot see it and a unit test has no layout, so it takes a real browser.
 test('fip: the booking-reach table answers per country, and the finder leaves it alone', async ({ page }) => {
     await page.goto('/fip-guide.html');
     const table = page.locator('#booking-table');
     await table.evaluate(el => { el.open = true; });
 
-    // Every country RST lists gets a row, and the three answer classes all render.
     await expect(table.locator('tbody tr')).toHaveCount(22);
     // Match on the ROW HEADER, not row text: several rows name another country in their
     // international column ("TER/IC to Belgium"), so `hasText` picks up three rows for Belgium.
@@ -1456,7 +1417,6 @@ test('fip: the booking table stacks with labelled cells on a phone', async ({ pa
         .evaluateAll(tds => tds.filter(td => td.scrollWidth > td.clientWidth + 1).length);
     expect(overflow).toBe(0);
 
-    // The page itself must not scroll sideways either.
     const bodyOverflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(bodyOverflow).toBeLessThanOrEqual(0);
@@ -1488,13 +1448,11 @@ test('guides: the section chips start where the content column\'s text does, on 
     }
 });
 
-// …and the header above them (desktop audit, Nov 2026). Its ← and ⤓ PDF sat at the window's edges —
-// the ← at x=16 over text starting at x=596 at 1920 — on all five guides, so the two controls read as
-// the browser's rather than the page's. From 800px the navy band stays full-bleed and its contents
-// take the column's edges, as the chips do; a phone keeps its 16px gutter. The amber source banner
-// between them (railcard, rangers) sat 16px left of both, and takes the same edges — since Satin as a sunken
-// BOX, which ran to the window's edges while its words kept the column (guides check, 16 Dec 2026): the box now
-// stops at the column's edges, as the door and the cards do, and its words sit inside it.
+// …and the header above them (desktop audit, Nov 2026). Its ← and ⤓ PDF sat at the window's edges on all
+// five guides, so the two controls read as the browser's rather than the page's. From 800px the navy band
+// stays full-bleed and its contents take the column's edges, as the chips do; a phone keeps its 16px gutter.
+// The amber source banner between them (railcard, rangers) is a sunken BOX that ran to the window's edges
+// while its words kept the column (guides check, 16 Dec 2026): it now stops at the column's edges too.
 test('guides: from 800px the header\'s ‹ and the door\'s ⤓ sit on the content column\'s edges', async ({ page }) => {
     let banners = 0;
     for (const { file, column } of GUIDE_PAGES) {
@@ -1552,9 +1510,8 @@ test('guides: from 800px the header\'s ‹ and the door\'s ⤓ sit on the conten
 // The 760px column held the card guides' 12–14px prose at 110–140 characters a line on a desktop
 // (desktop audit, Nov 2026). From 1024px a paragraph keeps the app's reading measure (css-tokens.md →
 // "Reading measure"; 64ch — the low end of its 64–72ch, because 68ch measured 102 characters on CI's
-// render of one Railcard paragraph); a phone is untouched. Counted in
-// CHARACTERS, by measuring each paragraph's own text in its own font, because "too long" is a count
-// of letters, not of pixels.
+// render of one Railcard paragraph); a phone is untouched. Counted in CHARACTERS, by measuring each
+// paragraph's own text in its own font, because "too long" is a count of letters, not of pixels.
 test('guides: a paragraph keeps a reading measure on a desktop, and a phone is untouched', async ({ page }) => {
     /** The most characters any full line of a `main` paragraph holds. */
     const longest = () => page.evaluate(() => {
@@ -1672,11 +1629,10 @@ test('railcard: the banner keeps its full stop, CHECK wears no card, and the far
 
 // THE RAILCARD KEEPS EVERY WORD UNDER THE LARGEST TEXT (guides audit, 16 Dec 2026). At Android's 2× on a 360px phone
 // the gotchas' tag column (100px, never wrapping) left the words narrower than their longest word, and `.gotchas
-// { overflow: hidden }` CUT them — "aged 5–15", "Oyster ca…", "contactle…" — where "nothing runs past a phone's edge"
-// cannot look, because it counts text inside a clipping box as that box's business. So this reads every run of text
-// against the card that clips it. The evidence pill ran 10px past the phone too (`nowrap`), and "With annual season
-// ticket" and two long compounds 27px past a 320px one. Measured before the fix: 360 × 2 scrolled 17px and cut nine
-// runs; 320 × 2 scrolled 57px and cut twenty-nine.
+// { overflow: hidden }` CUT them — "Oyster ca…", "contactle…" — where "nothing runs past a phone's edge" cannot
+// look, because it counts text inside a clipping box as that box's business. So this reads every run of text
+// against the card that clips it. Measured before the fix: 360 × 2 scrolled 17px and cut nine runs; 320 × 2
+// scrolled 57px and cut twenty-nine.
 test('railcard: under the largest text no word is cut or runs past a phone @layout', async ({ page }) => {
     for (const [width, k] of [[360, 2], [320, 2], [390, 2]]) {
         await page.setViewportSize({ width, height: 800 });
@@ -1796,15 +1752,14 @@ test('rangers: on a desktop the quick answer\'s type steps up to fill its box, a
     await page.emulateMedia({ media: 'screen' });
 });
 
-// The Staff guide drew every Calendar button it describes in navy, while the real ones were coloured (desktop audit,
-// Nov 2026) — five buttons a reader could not match to the screen by sight. AND ITS SHAPE (v25.82): a pill where the
-// screen had a button. SATIN'S BAR SINCE THE CALENDAR'S MOVE TO SATIN ONLY (2.11): the buttons are words on the navy bar,
-// each under its emoji on a pale tile tinted in the button's colour, and the guide still drew the old coloured blocks.
-// So three things are read off the REAL Calendar and compared within a whisker (the guides keep their own palette,
-// which mirrors the app's by eye: guide-colour-parity.test.mjs): the bar behind the button (its first ancestor with a
-// fill), the word's ink over that bar, and the emoji's tile — its fill, its inset ring (guides check, 16 Dec 2026: a
-// tile drawn with Team's ring on Pay's fill passed without it), and its corner as a share of its height, since the
-// drawn tile is deliberately smaller than the real one.
+// The Staff guide's drawings of the Calendar's buttons have twice drifted from the real ones (desktop audit, Nov
+// 2026; v25.82), so a reader could not match them to the screen by sight. The buttons are words on the navy bar,
+// each under its emoji on a pale tile tinted in the button's colour. So three things are read off the REAL Calendar
+// and compared within a whisker (the guides keep their own palette, which mirrors the app's by eye:
+// guide-colour-parity.test.mjs): the bar behind the button (its first ancestor with a fill), the word's ink over
+// that bar, and the emoji's tile — its fill, its inset ring (guides check, 16 Dec 2026: a tile drawn with Team's
+// ring on Pay's fill passed without it), and its corner as a share of its height, since the drawn tile is
+// deliberately smaller than the real one.
 test('staff guide: each button it describes is drawn as the real one on the Calendar\'s bar', async ({ page }) => {
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/');
@@ -1897,10 +1852,8 @@ test('staff guide: "Tap a day" names every button the day panel can show', async
 // `.badge-*` beside it), so a reader could not match a row here to the row on the page by sight. Read
 // off the Pay page's own badges — built from its classes on the page itself, as the Night key test
 // below does — and compared within the same whisker as the buttons above: the guides restate the
-// colours, because they load none of the app's tokens.
-// SATIN'S BADGES SINCE v29.35: Pay's move to Satin only (2.8) found the guide still restating today's colours (a worked
-// Sunday blue, Boxing Day gold) while the page draws both in Rest Day Working's raspberry. The edge is now an inset
-// ring on both sides, so it is read off the box-shadow, never a border Satin does not draw.
+// colours, because they load none of the app's tokens. The edge is an inset ring on both sides, so it
+// is read off the box-shadow, never a border Satin does not draw.
 test('pay guide: each rate wears the colours of its row\'s badge on the Pay page', async ({ page }) => {
     const KINDS = ['sat', 'sun', 'bh', 'ot', 'rdw', 'box', 'peer'];
     // AS PAINTED (test audit, gaps closed 22 Dec 2026): each colour was read off a canvas with its alpha thrown away, so a
@@ -1980,9 +1933,8 @@ test('staff guide: the on-screen banner\'s title has no top margin, as on paper'
 
 // A GRID TRACK IS ONLY AS NARROW AS ITS WIDEST CHILD ALLOWS (css-tokens.md), on the document guides (whole-app review,
 // Nov 2026). `.cols` had bare `1fr` tracks, so with the text enlarged one child that will not shrink — the Staff Guide's
-// two-column badge key — widened the column past a phone's edge, and every paragraph, heading and table in it ran off
-// the right. The text is scaled as Android's font scale scales it (`scaleText`): every size multiplied, the viewport
-// left alone.
+// two-column badge key — widened the column past a phone's edge, and everything in it ran off the right. The text
+// is scaled as Android's font scale scales it (`scaleText`): every size multiplied, the viewport left alone.
 // The guides' 13px label size (v26.24) raised two floors of their own, found at 360px and 320px rather than at 375:
 // the Shift Types table's narrowest width (its middle column's longest word, at 1.5× — the table ran 17px past a
 // 360px phone) and the tips' grid, which had no rule to stack and ran past a 320px one. Hence three widths, and the
@@ -2443,13 +2395,10 @@ test('staff guide: the iPhone install card says to add it from the Calendar, and
 // Every country and ferry card states when it was checked. guide-sources.test.mjs proves the line is
 // PRESENT in the markup and that its date matches the register; this proves it is actually VISIBLE
 // once the card is open — a static check cannot tell an evidence line from one a stylesheet hides.
-//
-// THE DATE IS READ FROM THE REGISTER, not written here (test audit, 7 Nov 2026 — UI-18). This
-// expected 'Checked Aug 2026' as a literal, and the Czech row is due for review again in December
-// 2026: the re-review it asks for — register row and card updated together, exactly as the static
-// test requires — would have broken this test for doing the right thing. A card citing several rows shows
-// the OLDEST `Reviewed` of them (guide-sources.test.mjs), so that is the date expected here — taken over every
-// row the card's own `data-guide-source` names, not the first alone, which agreed only while the two matched.
+// THE DATE IS READ FROM THE REGISTER, not written here (test audit, 7 Nov 2026 — UI-18): a literal
+// 'Checked Aug 2026' would have broken this test the day a row was re-reviewed as the register asks.
+// A card citing several rows shows the OLDEST `Reviewed` of them (guide-sources.test.mjs), so that is
+// the date expected — taken over every row the card's own `data-guide-source` names, not the first alone.
 test('fip: an opened country card shows its checked date', async ({ page }) => {
     const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const register = readFileSync(new URL('../docs/GUIDE_SOURCES.md', import.meta.url), 'utf8');
@@ -2570,10 +2519,9 @@ test('guides: on a phone the chip bar takes each side\'s own safe-area inset', a
 
 // ── WITH NO SCRIPT, THE CHIP BAR NEVER PARKS UNDER THE HEADER (whole-app fix, 10 Nov 2026) ────────────────────
 // The bar's sticky `top` is the header's height, which only the page's script measures; the stylesheet's own
-// figure is a guess. Stuck at it with no script, the bar sat under the header's last 24–41px at 360–390px (the
-// header is 78px on FIP and 95px on Railcard and Rangers there, up to 138px at 320px). No one guess fits every
-// header — taller than FIP's, it pushes that bar, which sits straight under the header, down over the page — and
-// with no script the chips do nothing anyway (a script wires them), so the bar stays where the page puts it.
+// figure is a guess. Stuck at it with no script, the bar sat under the header's last 24–41px at 360–390px. No one
+// guess fits every header, and with no script the chips do nothing anyway (a script wires them), so the bar
+// stays where the page puts it.
 test.describe('guides with JavaScript off', () => {
     test.use({ javaScriptEnabled: false });
 
@@ -2673,12 +2621,11 @@ test('staff guide: the badge grid stacks when its pair no longer fits, so larger
 });
 
 // ── THE GUIDES' THREE TEXT SIZES (v26.24, owner, 16 Nov 2026) ───────────────────────────────────────────
-// Each guide had its own sizes, 10.5px to 15px: the Railcard guide's working text was 11.5–12px, the Staff
-// and Pay guides' 12–12.5px and grey, the Rangers guide's 12.5–13px and FIP's 13–15px — four of the five
-// smaller than the app's 14px body. Now every guide sets its words in the app's own three steps, declared
-// once in guide-shell.css: 14px to read, 13px for boxes, rows and tables, 12px for sources and sub-lines.
-// What keeps a size of its own is named here with its reason, so a new size is one of the three or is argued
-// for in this list. Read on screen at a phone's width, with every FIP country open.
+// Each guide had its own sizes, 10.5px to 15px — four of the five smaller than the app's 14px body. Now every
+// guide sets its words in the app's own three steps, declared once in guide-shell.css: 14px to read, 13px for
+// boxes, rows and tables, 12px for sources and sub-lines. What keeps a size of its own is named here with its
+// reason, so a new size is one of the three or is argued for in this list. Read on screen at a phone's width,
+// with every FIP country open.
 const KEEPS_ITS_OWN_SIZE = {
     'h1, h2': 'the header title and the section headings — one shared recipe, tested above',
     '.page-header, .chip-bar, .guide-header': 'the shell\'s header and chips, and the document guides\' printed banner',
@@ -2823,8 +2770,7 @@ test('guides: every guide starts its first line the same space below the header 
 // Rangers guides' ("check the retail system"), which a FIP traveller cannot follow: the page says to ask
 // Rail Staff Travel. A Rangers conflict keeps its own words.
 test('guide search: the FIP guide\'s Vilnius–Riga conflict is flagged on its cards, with that guide\'s advice, and the count is whole', async ({ page }) => {
-    // The drawer is the same on every page; Settings admits any named member, so an invented one serves (Trains did,
-    // until it was retired, 20 Dec 2026).
+    // The drawer is the same on every page; Settings admits any named member, so an invented one serves.
     await seedMemberSession(page, await withInventedMember(page));
     await page.goto('/settings.html');
     await expect(page.locator('#settingsSummary')).toBeVisible();
@@ -2990,11 +2936,10 @@ test('fip: a link to a card near the end lights its own section\'s chip, through
     await expect(page.locator('.chip-bar .chip[aria-current]')).toHaveCount(1);
 });
 
-// A GUIDE IS SATIN FROM ITS FIRST PAINT, WITH NO SCRIPT AT ALL (Satin only, v29.24). Until the
-// move a module dressed each guide once the page was parsed, so on a Back press or a slow connection the guide showed in the
-// previous design first, and the head held its contents back for up to 3 seconds while it waited (the second Satin sweep,
-// 11 Dec 2026). The masthead, the door and the body class are the guide's markup now: with every script refused, the guide is
-// still drawn in Satin, its title in the door and the bar the app's.
+// A GUIDE IS SATIN FROM ITS FIRST PAINT, WITH NO SCRIPT AT ALL (Satin only, v29.24). A module used to dress each
+// guide once the page was parsed, so on a Back press or a slow connection the guide showed in the previous design
+// first, and the head held its contents back for up to 3 seconds (the second Satin sweep, 11 Dec 2026). The masthead,
+// the door and the body class are the guide's markup now: with every script refused, the guide is still drawn in Satin.
 test.describe('guides: Satin with no script', () => {
 // The route must see every script: a service worker would serve them from its cache, past the route.
 test.use({ serviceWorkers: 'block' });

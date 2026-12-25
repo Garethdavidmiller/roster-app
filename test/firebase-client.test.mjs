@@ -4,7 +4,7 @@
  *
  * Run: node scripts/run-tests.mjs test/firebase-client.test.mjs   (part of `npm run test:unit`)
  *
- * ── WHY THIS FILE EXISTS ────────────────────────────────────────────────────────────────────────
+ * WHY THIS FILE EXISTS
  *
  * `firebase-client.js` was the one part of the client no test could reach. It imports the Firebase
  * SDK from the gstatic CDN, Node refuses an `https:` specifier at resolution, and `mock.module`
@@ -16,7 +16,7 @@
  * A resolve hook (`test-fixtures/firebase-sdk/resolve-gstatic.mjs`) now answers those URLs with a
  * recording fake of the three SDK modules, so the real `firebase-client.js` loads and runs here.
  *
- * ── WHAT IS COVERED, AND WHY THOSE ──────────────────────────────────────────────────────────────
+ * WHAT IS COVERED, AND WHY THOSE
  *
  * Not everything: a test for every export would be brittle code by the yard. The calls chosen are
  * the ones where a wrong answer costs ACCESS, IDENTITY or a CREDENTIAL, organised by that cost —
@@ -35,7 +35,7 @@ import { register } from 'node:module';
 import { test, describe, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 register('./test-fixtures/firebase-sdk/resolve-gstatic.mjs', REPO_ROOT_URL);
@@ -67,7 +67,7 @@ const keyBytes = (n, fill) => new Uint8Array(n).fill(fill).buffer;
 const subscription = (endpoint, { p256dh = keyBytes(65, 1), auth = keyBytes(16, 2) } = {}) =>
     ({ endpoint, getKey: (k) => (k === 'p256dh' ? p256dh : auth) });
 
-// ── push subscriptions ────────────────────────────────────────────────────────────────────────
+// push subscriptions
 
 describe('a push subscription carries its owner', () => {
     test('the signed-in uid is stamped, so only that identity can delete it', async () => {
@@ -129,7 +129,7 @@ describe('a push subscription carries its owner', () => {
     });
 });
 
-// ── a member's own documents ──────────────────────────────────────────────────────────────────
+// a member's own documents
 
 describe('a work email is written under the member it belongs to', () => {
     test('doc id and field agree, the time is the server\'s, and other fields survive', async () => {
@@ -167,7 +167,7 @@ describe('a work email is written under the member it belongs to', () => {
     });
 });
 
-// ── OFFLINE, A WRITE IS ANSWERED ONLY WHEN THE CONNECTION COMES BACK (12 Dec 2026) ──────────────────────
+// OFFLINE, A WRITE IS ANSWERED ONLY WHEN THE CONNECTION COMES BACK (12 Dec 2026)
 // The fake SDK used to resolve an offline write at once, so "Saving…" → "Saved" passed here while the phone sat on
 // "Saving…" until it had signal. These pin the fake to the real SDK's shape, through the real module: the write is in
 // the cache at once (a read sees it, pending), and its promise settles only when the server has it.
@@ -206,7 +206,7 @@ describe('offline, a write waits for the connection — as the real SDK does', (
     });
 });
 
-// ── CLEARING A RESET REQUEST (test audit, Dec 2026) ─────────────────────────────────────────────────
+// CLEARING A RESET REQUEST (test audit, Dec 2026)
 // `clearResetRequest` had no test here at all: its delete could go out bare, with no claim retry and outside the
 // write gate, and all 96 passed. It is the admin's write, and the admin's claim is the one most often newer
 // than the token on the device that has just been made an admin's.
@@ -235,7 +235,7 @@ describe('clearing a reset request the admin has actioned', () => {
     });
 });
 
-// ── A WRITE THE RULES REFUSED STAYS A REFUSAL (review, 17 Nov 2026) ─────────────────────────────────
+// A WRITE THE RULES REFUSED STAYS A REFUSAL (review, 17 Nov 2026)
 // Refusal and revocation at once: the write is refused, the forced refresh is refused because the
 // account was disabled or its sessions revoked, and the SDK signs the account out BEFORE the refresh
 // re-throws. With the sign-out watch around the whole retry, that sign-out won: the refusal was
@@ -263,7 +263,7 @@ describe('a write the rules refused stays a refusal when the token refresh signs
     });
 });
 
-// ── …AND A RETRY IS NEVER MADE AS ANOTHER ACCOUNT (17 Nov 2026) ─────────────────────────────────────
+// …AND A RETRY IS NEVER MADE AS ANOTHER ACCOUNT (17 Nov 2026)
 // A shared browser: another tab signs a different member in while the forced refresh is on its way. The
 // retry went out as THEM — the SDK attaches whoever is signed in when a request is made — and was then
 // reported "not confirmed", which also refused every later write on the page. The first attempt was
@@ -288,7 +288,7 @@ describe('a retry is never sent as an account that signed in during the token re
     });
 });
 
-// ── THE ACCOUNT GOES WHILE A WRITE IS OUT — RUN, NOT READ (test audit, gaps closed 22 Dec 2026) ──────────────
+// THE ACCOUNT GOES WHILE A WRITE IS OUT — RUN, NOT READ (test audit, gaps closed 22 Dec 2026)
 // Two lines of firebase-client.js were held only by claim-retry.test.mjs READING them: `writeWithClaimRetry` going
 // through the write gate, and the push record's save being bounded by its account. With either removed every test
 // that RAN the module passed. These run them: a write held open by the fake SDK, and the account taken away.
@@ -418,7 +418,7 @@ describe('the password stamp', () => {
     });
 });
 
-// ── credentials ───────────────────────────────────────────────────────────────────────────────
+// credentials
 
 describe('every member\'s password status (the admin\'s table)', () => {
     test('a row is named by its document id — a stored `memberName` field can never rename it', async () => {
@@ -578,7 +578,7 @@ describe('re-authentication before a password change', () => {
     });
 });
 
-// ── the server endpoints ──────────────────────────────────────────────────────────────────────
+// the server endpoints
 
 describe('admin endpoints are called with a FORCE-REFRESHED token', () => {
     // A token minted before the admin claim was revoked is still valid by signature for up to an
@@ -686,7 +686,7 @@ describe('the short-lived document URL', () => {
     });
 });
 
-// ── WHICH document is "the latest" (docs-notifs-1, 18 Dec 2026) ───────────────────────────────────
+// WHICH document is "the latest" (docs-notifs-1, 18 Dec 2026)
 // What every member's ☰ menu, the Calendar's viewers and Operations' rows open is `orderBy('date', 'desc'), limit(1)`
 // — and nothing held it: the fakes discarded orderBy, so the client flipped to 'asc' (the OLDEST document still kept)
 // passed every test. The fake SDK now applies it, and these read through the REAL firebase-client.js. The older
@@ -721,7 +721,7 @@ describe('the latest Huddle, Circular and Newsletter is the one with the newest 
     });
 });
 
-// ── the fire-and-forget writers ───────────────────────────────────────────────────────────────
+// the fire-and-forget writers
 
 describe('fire-and-forget writers never throw into the page', () => {
     test('logClientError records the error, unresolved, on the server clock', async () => {
@@ -792,14 +792,12 @@ describe('fire-and-forget writers never throw into the page', () => {
     });
 });
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 // THE ADMIN SCREENS' READS (26 Sep 2026) — the gap KNOWN_LIMITATIONS recorded after the first pass.
 // Each of the three is the only thing between the admin and a wrong picture: the Error Log is where
 // problems are SEEN, and the two cards are how the app's own health and adoption are judged. The
 // arithmetic under them is unit-tested in client-errors / usage-stats / perf-stats; what is tested
 // here is the Firestore I/O around it — which documents, which query, and that housekeeping never
 // takes the read down with it.
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 
 const DAY = 24 * 60 * 60 * 1000;
 /** Seed one clientErrors record. */
@@ -848,7 +846,7 @@ describe('the Error Log read', () => {
         assert.deepEqual(errors.map((e) => e.id), ['open']);
     });
 
-    // ── THE SWEEP'S CLOCK IS THE TOKEN SERVICE'S (whole-app check, 17 Nov 2026) ──────────────────────
+    // THE SWEEP'S CLOCK IS THE TOKEN SERVICE'S (whole-app check, 17 Nov 2026)
     // It took its cut-off from this device: three months fast, a record resolved ten days before went.
     // The cut-off is now when the admin's ID token was issued — the real wiring, through the real SDK
     // shape — and with nobody signed in there is no such time, and no sweep.
@@ -965,14 +963,12 @@ describe('the Usage read', () => {
     });
 });
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 // A READ THE OFFLINE CACHE ANSWERED IS A FAILED LOAD (settings-ops-1, Nov 2026). Offline, the SDK does
 // not fail these reads: it answers from this device's cache, as of whenever it last heard — an empty
 // reset queue included. Operations painted that as the server's answer: "✓ No outstanding requests"
 // beside a member who was locked out, and "0/51" on a device that had never held the table. Each read
 // now rejects with `unavailable`, the SDK's own offline code, so every card's "Couldn't load … Try
 // again" path answers instead. The cards themselves are driven in e2e/operations.spec.js.
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 
 /** The SDK's own code for "the client is offline" — what an uncached read already rejects with. */
 const offline = (/** @type {any} */ e) => e?.code === 'unavailable';
@@ -1051,7 +1047,7 @@ describe('a read the offline cache answered is a failed load (settings-ops-1)', 
     });
 });
 
-// ── AUTH IS INITIALISED WITHOUT THE POPUP/REDIRECT RESOLVER (Oct 2026 production review) ─────────────
+// AUTH IS INITIALISED WITHOUT THE POPUP/REDIRECT RESOLVER (Oct 2026 production review)
 // `getAuth()` installs that resolver, and on mobile, Safari and iOS the SDK initialises it proactively and
 // AWAITS it before restoring the signed-in user: Google's `apis.google.com` script plus a hidden
 // `firebaseapp.com` iframe on the critical path of every iPhone launch, for a sign-in method this app has
@@ -1071,7 +1067,7 @@ describe('Auth is initialised with initializeAuth — never getAuth, never a pop
     });
 });
 
-// ── A RESTORED MEMBER IS KEPT ON THIS DEVICE (sign-in check, 11 Nov 2026) ───────────────────────────
+// A RESTORED MEMBER IS KEPT ON THIS DEVICE (sign-in check, 11 Nov 2026)
 // `authBootstrap` migrates whoever this browser restored onto the member chain (IndexedDB first). Until
 // the staff PIN's cleanup release (27 Nov 2026) a restored PIN account was kept to the tab instead; that
 // branch went with the account. A fresh copy of the module boots against the user, because the copy the
@@ -1097,7 +1093,7 @@ describe('authBootstrap — a restored member is kept on this device', () => {
     });
 });
 
-// ── THE RESET PROBE THAT COULD NOT ASK SAYS "UNKNOWN", NEVER "NEVER RESET" (sign-in check) ──────────
+// THE RESET PROBE THAT COULD NOT ASK SAYS "UNKNOWN", NEVER "NEVER RESET" (sign-in check)
 // 0 means "never reset", which lets a silent sign-in go ahead on the surname default; null means it
 // could not be confirmed, and the caller withholds that (AUTH_AND_SESSIONS 23). The catch answering 0
 // survived fourteen suites — a phone that lost the network mid-probe would have been let back in.
@@ -1130,7 +1126,7 @@ describe('probeResetAtMs — every way the probe ends', () => {
     });
 });
 
-// ── a checked write first waits for this device's own queued writes (v25.95) ─────────────────────
+// a checked write first waits for this device's own queued writes (v25.95)
 // The rule (bounded, a rejection passed on) is ownWritesSent in claim-retry.js, tested there. What is
 // tested HERE is the wiring: that the export asks the SDK about the app's own Firestore — a wait
 // pointed at another instance would answer "nothing queued" at once, and every check would run
@@ -1173,7 +1169,7 @@ describe('whenOwnWritesSent — the whole-queue wait (the e2e suite\'s drain che
     });
 });
 
-// ── online, the records the save touches are asked first (27 Nov 2026) ─────────────────────────────
+// online, the records the save touches are asked first (27 Nov 2026)
 // The rule is claim-retry.js's (ownWritesSentFor, tested there). The WIRING is tested here: that the
 // export reads the records from THIS Firestore's CACHE (a server read would wait on the network the
 // check exists to avoid waiting on), asks the same SDK wait as `whenOwnWritesSent` when one is still
@@ -1209,8 +1205,7 @@ describe('whenOwnWritesSentFor — the records from this device\'s cache, then t
     });
 });
 
-// ── the writers stay inside the rules' field lists ───────────────────────────────────────────
-//
+// the writers stay inside the rules' field lists
 // `npm run test:rules` runs the real writers of some collections against the emulator; these three
 // write through firebase-client.js, which the emulator suite does not load. So the payload each REAL
 // writer hands the SDK is checked here against every `hasOnly([...])` its collection's rules block

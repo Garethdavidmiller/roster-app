@@ -136,9 +136,7 @@ async function seedFile(path) {
     });
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // huddles, circulars, newsletters — ONE block (`match /{folder}/{fileName}`, `isDocFolder`), driven per folder
-// ─────────────────────────────────────────────────────────────────────────────
 // Three identical describes until 21 Dec 2026. The refusals name every token production issues to staff — a
 // member's, and a manager's, who writes leave and shifts on anyone's behalf — beside a claimless session and
 // none: an OVERWRITE matters most, since getDocumentUrl signs whatever object sits at the stored path, so a
@@ -208,9 +206,7 @@ describe('the real admin is never locked out', () => {
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // catch-all — paths outside the three named collections are denied entirely
-// ─────────────────────────────────────────────────────────────────────────────
 
 describe('catch-all', () => {
     test('authenticated staff cannot read an arbitrary path', async () => {
@@ -252,9 +248,7 @@ describe('catch-all', () => {
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // the 20 MB cap, at its boundary — exactly 20 MiB is stored, one byte more is refused
-// ─────────────────────────────────────────────────────────────────────────────
 // Inclusive, as the client (`> MAX_UPLOAD_BYTES` refuses) and ingestHuddle (`> MAX_FILE_BYTES`) are:
 // upload-cap-parity.test.mjs holds the three numbers equal; this proves the rule's own behaviour.
 

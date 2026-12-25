@@ -210,7 +210,6 @@ describe('Track E — the canonical rollout sequence', () => {
 });
 
 // ── C5: A DECISION THAT HAS NOT BEEN TAKEN ─────────────────────────────────────────────────────
-//
 // "C5 — the open decision" sets out a second route to retiring the surname: once one-time recovery
 // codes exist, the remaining surname credentials could be replaced server-side, which answers the
 // CREDENTIAL question without touching the READ question that Track E owns. That is a materially

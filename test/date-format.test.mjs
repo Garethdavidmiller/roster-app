@@ -221,9 +221,7 @@ describe('an unusable date does not render as arithmetic', () => {
 
 // The ISO day and its predicates — moved from roster-data.test.mjs (whole-app review, Dec 2026).
 
-// ---------------------------------------------------------------------------
 // parseISODate
-// ---------------------------------------------------------------------------
 
 test('parseISODate: parses YYYY-MM-DD to the correct local calendar day at noon', () => {
     const d = parseISODate('2026-03-18');
@@ -239,9 +237,7 @@ test('parseISODate: round-trips with formatISO', () => {
     }
 });
 
-// ---------------------------------------------------------------------------
 // isSunday
-// ---------------------------------------------------------------------------
 
 test('sundayOf: the Sunday a week starts on — itself on a Sunday, last year\'s across New Year, and over a clock change', () => {
     assert.equal(sundayOf('2026-06-14'), '2026-06-14');
@@ -258,9 +254,7 @@ test('isSunday: true on a Sunday, false on every other day', () => {
     assert.equal(isSunday('2026-06-17'), false, 'returns false for a mid-week day');   // June 17 2026 is Wednesday
 });
 
-// ---------------------------------------------------------------------------
 // isSameDay
-// ---------------------------------------------------------------------------
 
 test('isSameDay: compares the calendar day only', () => {
     assert.equal(isSameDay(new Date(2026, 5, 15, 12), new Date(2026, 5, 15, 12)), true, 'same date returns true');

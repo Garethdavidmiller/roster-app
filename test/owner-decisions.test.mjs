@@ -28,6 +28,9 @@ const HELD = [
         file: 'roster-data.js', holds: /timeStr === 'SICK'\)\s*return \{ cls: 'badge-sick',\s*emoji: '🪑', word: 'Absent' \}/ },
     { decision: 'The page is called "Admin"', words: '"Admin" = administration. Intentional. Do not rename (CLAUDE.md)',
         file: 'nav-destinations.js', holds: /id: 'admin',\s*label: '📝 Admin'/ },
+    { decision: 'Every session teaches: Gareth is not a coder, and every message explains as it goes',
+        words: '"Educate me as a non coder as you go"; "The sessions stopped explaining at some point" (25 Dec 2026)',
+        file: 'CLAUDE.md', holds: /is \*\*not a coder: teach as you go, in every message\*\*/ },
     { decision: 'The upload buttons read "Choose file", not "Choose PDF"', words: 'intentional: a Huddle can be PDF or Word (CLAUDE.md)',
         file: 'operations.html', holds: /<label for="huddleFileInput"[^>]*>Choose file<\/label>/ },
 ];

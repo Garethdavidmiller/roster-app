@@ -28,7 +28,7 @@ import { SPREAD, BASES, BROWSER_REFUSED_PORTS, portFor, devServerPort, devServer
 import { STILL_BUMPS, configProjects, shardEntries, specList } from '../scripts/generate-copies.mjs';
 import { SHARD_WEIGHTS, LANE_JOBS, laneFor } from '../scripts/ci-shards.mjs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const WF_DIR = '.github/workflows';
@@ -140,7 +140,7 @@ describe('every workflow job is bounded', () => {
     }
 });
 
-// ── COMPOSITE ACTIONS MUST STAY INSIDE THE LINTER'S REACH (Aug 2026) ───────────────────────────
+// COMPOSITE ACTIONS MUST STAY INSIDE THE LINTER'S REACH (Aug 2026)
 // `.github/actions/**` was outside both workflow-lint's trigger and its glob when the first
 // composite action was written — so nothing parsed its YAML, and the first one written had a real
 // error in it (an unquoted `description:` containing `issues: write`, whose `: ` YAML reads as a
@@ -149,7 +149,7 @@ describe('every workflow job is bounded', () => {
 // This lives HERE for the same reason the toolchain checks above do: workflow-lint cannot guard its
 // OWN coverage. Drop `.github/actions/**` from its trigger or its glob and the linter still runs,
 // still passes, and silently stops looking at actions — which is precisely how the gap opened in
-// the first place. This suite runs on every branch regardless of which files moved.
+// the first place.
 describe('workflow-lint reaches composite actions', () => {
     const ACTIONS_DIR = '.github/actions';
     const actionDirs = readdirSync(ACTIONS_DIR, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name);
@@ -193,8 +193,7 @@ describe('workflow-lint reaches composite actions', () => {
     });
 });
 
-// ── A DEPLOY FAILURE MUST REACH SOMEBODY, INCLUDING ONE THAT KILLS THE JOB BEFORE ITS STEPS ─────
-//
+// A DEPLOY FAILURE MUST REACH SOMEBODY, INCLUDING ONE THAT KILLS THE JOB BEFORE ITS STEPS
 // The reporter was originally the deploy job's own last step under `if: failure()`, and the comment
 // beside it said that covered "EVERY step above". It did. What it could not cover is a job that
 // never reaches a step: on 14 Aug 2026 the rules deploy failed in `Prepare all required actions`
@@ -428,8 +427,7 @@ if (a[0] === 'api') {
     });
 });
 
-// ── THE SUITE MUST NOT RUN TWICE, AND MUST NOT SKIP ITSELF (1 Sep 2026) ────────────────────────────
-//
+// THE SUITE MUST NOT RUN TWICE, AND MUST NOT SKIP ITSELF (1 Sep 2026)
 // Two separate ways this repo burned a full ten-job suite on nothing, on 1 Sep 2026:
 //
 //   1. `push` and `pull_request` both trigger e2e.yml, so a pushed branch with a PR open ran
@@ -688,20 +686,15 @@ describe('e2e.yml runs once per branch, and only on new work', () => {
     });
 });
 
-// ── EVERY SHARD LIST IS WRITTEN FROM ONE TABLE (18 Dec 2026) ──────────────────────────────────────
-//
+// EVERY SHARD LIST IS WRITTEN FROM ONE TABLE (18 Dec 2026)
 // Each browser lane is a matrix of `{ project, shard, shards, weights }` jobs — e2e.yml's smoke and webkit,
-// deploy-hosting.yml's smoke (the release gate) and webkit-nightly.yml. They were written
-// out by hand, and this file held them to the configs and to each other with about twenty tests: a project
+// deploy-hosting.yml's smoke (the release gate) and webkit-nightly.yml. Written out by hand, a project
 // added to a config but not to a list, or one shard of one left out, stopped running while every job stayed
-// green (3 and 10 Nov 2026); the PR lane and the gate had to cut the suite in the same places, weights included
-// (12 and 17 Nov); each weight list had to have one weight per shard, none zero; the iPhone had to run on every
-// push and desktop Safari nightly (29 Nov).
+// green (3 and 10 Nov 2026).
 // Since 18 Dec 2026 `npm run generate:copies` WRITES every list from each config's projects and
 // scripts/ci-shards.mjs — the weights, and `laneFor`, which decides where each project runs — and
-// generated-copies.test.mjs holds them current. So none of those failures can happen any more, and the tests
-// that looked for them are gone. What stays: the lane decision as a rule, the generator's refusals, and how
-// each job USES its entry.
+// generated-copies.test.mjs holds them current. What stays here: the lane decision as a rule, the generator's
+// refusals, and how each job USES its entry.
 /** A job's block in a workflow file, by name: '' (and start -1) where the file has no such job. @param {string} file @param {string} name */
 function jobBlock(file, name) {
     const src = readFileSync(join(WF_DIR, file), 'utf8');
@@ -802,8 +795,7 @@ describe('the PR lane runs the Chromium suite exactly as the Hosting deploy\'s g
     });
 });
 
-// ── EVERY DEPLOY WAITS FOR ITS WHOLE GATE, AND ONLY THE DEPLOY CAN SIGN IN (10 and 17 Nov 2026) ────
-//
+// EVERY DEPLOY WAITS FOR ITS WHOLE GATE, AND ONLY THE DEPLOY CAN SIGN IN (10 and 17 Nov 2026)
 // The Hosting deploy's tests moved into jobs of their own on 10 Nov 2026 (deploy-hosting.yml's comment
 // at the top of `jobs:` has the account), and the Functions and Rules deploys took the same shape on
 // 17 Nov 2026, so what running in one job used to guarantee — every test before the upload, every
@@ -851,8 +843,7 @@ describe('the Hosting deploy waits for its whole gate', () => {
     });
 });
 
-// ── A FEW SAFARI TESTS GATE THE RELEASE (owner, 17 Nov 2026) ─────────────────────────────────────
-//
+// A FEW SAFARI TESTS GATE THE RELEASE (owner, 17 Nov 2026)
 // Until 17 Nov 2026 WebKit stayed out of this gate (owner, 8 Sep 2026), and the test that held that is
 // replaced by these. The owner asked for a few Safari tests to gate every release, and they run in ONE
 // job on the iPhone's engine: every page opening (e2e/every-page.spec.js) and the signed-in journeys'
@@ -985,8 +976,7 @@ for (const [file, wantGate] of /** @type {[string, string[]][]} */ ([
     });
 }
 
-// ── THE HOSTING DEPLOY SKIPS ONLY WHAT THE PR LANE PROVED, ON THE SAME TREE (17 Nov 2026) ─────────
-//
+// THE HOSTING DEPLOY SKIPS ONLY WHAT THE PR LANE PROVED, ON THE SAME TREE (17 Nov 2026)
 // deploy-hosting.yml's `tested` job lets the gate jobs stand aside when e2e.yml's `tested` job has
 // recorded the tree main now holds (both comments have the account). That is a release gate given a
 // way round itself, so every link in it is pinned: the record is made only after the PR lane's
@@ -1082,8 +1072,7 @@ describe('the Hosting deploy skips only what the PR lane proved, on the same tre
     });
 });
 
-// ── THE WEBKIT LANE RUNS EVERY PROJECT, AND EVERY SHARD OF EACH (3 Nov 2026) ─────────────────────
-//
+// THE WEBKIT LANE RUNS EVERY PROJECT, AND EVERY SHARD OF EACH (3 Nov 2026)
 // The webkit job lists its jobs one by one: the iPhone's in e2e.yml, on every push, and desktop Safari's in
 // webkit-nightly.yml, every night (owner, 29 Nov 2026). A project or a shard left out of a list never runs, with every
 // job green — so the lists are WRITTEN from playwright.webkit.mjs by scripts/generate-copies.mjs and held by
@@ -1103,8 +1092,7 @@ describe('each WebKit job runs its own entry', () => {
     });
 });
 
-// ── A DEPLOY QUEUES; IT IS NEVER CANCELLED, AND NEVER RACES ITSELF (1 Sep 2026) ────────────────
-//
+// A DEPLOY QUEUES; IT IS NEVER CANCELLED, AND NEVER RACES ITSELF (1 Sep 2026)
 // Two pushes to main used to deploy in parallel, each spending ~11 minutes on tests first. Nothing
 // ordered them, so the slower-testing FIRST push released second and staff got the older tree —
 // both runs green, nothing anywhere reporting it. A `concurrency` group with
@@ -1191,8 +1179,7 @@ describe('the deploy workflows serialise rather than race', () => {
     });
 });
 
-// ── A PRODUCTION DEPLOY RUNS ONLY FROM `main` (v22.32, external review) ─────────────────────────
-//
+// A PRODUCTION DEPLOY RUNS ONLY FROM `main` (v22.32, external review)
 // All three deploy workflows accept `workflow_dispatch`, which carries no branch restriction, and
 // their concurrency groups QUEUE — but GitHub keeps one pending run per group, so a newer pending
 // run displaces the previous one. Across branches that means a manual dispatch of branch C can
@@ -1322,8 +1309,7 @@ process.stdout.write(execFileSync('jq', ['-r', jq], { input: JSON.stringify(body
 `, { mode: 0o755 });
 }
 
-// ── THE MIRROR PUBLISHES ONLY A RELEASE THIS REPOSITORY MADE (whole-app review, 10 Nov 2026) ────
-//
+// THE MIRROR PUBLISHES ONLY A RELEASE THIS REPOSITORY MADE (whole-app review, 10 Nov 2026)
 // deploy-mirror.yml used to recognise "a commit Hosting released" by three things a stranger can
 // supply: the triggering workflow's NAME, its branch name and its conclusion. A fork's pull request
 // that renames a one-step workflow "Deploy Firebase Hosting" and calls its branch `main` ends
@@ -1489,8 +1475,7 @@ describe('the Pages mirror publishes only a release this repository made', () =>
     });
 });
 
-// ── A RE-RUN NEVER PUTS AN OLDER TREE LIVE (whole-app review, 10 Nov 2026) ──────────────────────
-//
+// A RE-RUN NEVER PUTS AN OLDER TREE LIVE (whole-app review, 10 Nov 2026)
 // A re-run replays its run's own commit, up to 30 days later, and the deploy-failure notice used to
 // say "re-run the workflow". Release A fails, B deploys, A is re-run: A's older tree goes live over
 // B with a green run — and for Rules that is older SECURITY rules, with nothing watching. The three
@@ -1596,8 +1581,7 @@ describe('a re-run never puts an older tree live', () => {
     });
 });
 
-// ── THE VISUAL LANE IS REPORT-ONLY, AND THEREFORE HAS TO SPEAK (2 Sep 2026) ────────────────────
-//
+// THE VISUAL LANE IS REPORT-ONLY, AND THEREFORE HAS TO SPEAK (2 Sep 2026)
 // Two halves of one decision, and each is worthless without the other.
 //
 // The lane must NOT gate: pixel diffs are environment-sensitive, and a release blocked on a
@@ -1618,10 +1602,9 @@ describe('a re-run never puts an older tree live', () => {
 //
 // THE TWO VOICES ARE A JOB OF THEIR OWN (review, 18 Nov 2026). Each lane is now two jobs. The lane
 // (`visual`, `visual-webkit`) installs, takes the screenshots and compares them, and holds no write.
-// Its report job installs nothing and holds the writes the comment and the check run need, because
-// an install script can put a program of its own on the PATH of every later step in its job, so a
-// token handed to any step of the job that installs is in its reach. The contracts follow each voice
-// into the job it now lives in; the last one keeps the split.
+// Its report job installs nothing and holds the writes the comment and the check run need (rule 3 of
+// "NO INSTALL SCRIPT RUNS BESIDE A TOKEN IT COULD USE", near the end of this file). The contracts follow
+// each voice into the job it now lives in; the last one keeps the split.
 for (const [JOB, REPORT, MARKER, CHECK] of [
     ['visual', 'visual-report', '<!-- visual-baseline-drift -->', 'visual baselines'],
     ['visual-webkit', 'visual-webkit-report', '<!-- visual-baseline-drift-webkit -->', 'visual baselines (webkit)'],
@@ -2088,8 +2071,7 @@ describe('every workflow that installs also caches the install', () => {
     }
 });
 
-// ── THE LOCAL TEST SERVER NEVER PICKS A PORT THE BROWSER REFUSES (3 Nov 2026) ──────────────────────
-//
+// THE LOCAL TEST SERVER NEVER PICKS A PORT THE BROWSER REFUSES (3 Nov 2026)
 // e2e/dev-server.mjs derives each checkout's port, base + (path hash % SPREAD), so two worktrees USUALLY
 // get two ports; when they do not, e2e/server-identity.mjs refuses the other checkout's server
 // (server-identity.test.mjs). Chromium refuses port 4045 outright (net::ERR_UNSAFE_PORT, before
@@ -2185,8 +2167,7 @@ describe('the local test server never picks a port the browser refuses', () => {
     });
 });
 
-// ── THE DEPLOY GATE SURVIVES ONE TRANSIENT FAILURE, AND SAYS IT DID (v23.45) ────────────────────
-//
+// THE DEPLOY GATE SURVIVES ONE TRANSIENT FAILURE, AND SAYS IT DID (v23.45)
 // `playwright.config.mjs` is the DEPLOY GATE's config as well as branch CI's, so a single flaky
 // test there does not cost a re-run — it costs a release. v23.42 merged, its gate failed on
 // `route.fetch: read ECONNRESET` against the local webServer on the 1,130th test, and the version
@@ -2213,8 +2194,7 @@ describe('the smoke config retries in CI and nowhere else', () => {
     });
 });
 
-// ── The currency canary must be able to tell a deploy from a fault ──────────────────────────────
-//
+// The currency canary must be able to tell a deploy from a fault
 // `production-currency.yml` is the one workflow whose failure mode is CREDIBILITY. It emails the
 // owner, and it is wrong exactly when a release is slower than its window — so its false alarms
 // arrive on a good day, which is the fastest way to teach someone to ignore a channel. It has now
@@ -2457,8 +2437,7 @@ describe('the currency canary stands down for a deploy in flight', () => {
     });
 });
 
-// ── The live check looks twice before it tells anybody (6 Nov 2026) ─────────────────────────────
-//
+// The live check looks twice before it tells anybody (6 Nov 2026)
 // live-health.yml reports on the deploy-failure thread, which emails the owner. Three of its four
 // alerts from 6 Oct to 2 Nov were one GitHub Pages 503 in one run, gone by the next, so a failed
 // first look is now followed by a second a minute later, and only a second failure is reported
@@ -2620,8 +2599,7 @@ describe('the live check looks twice before it reports', () => {
     });
 });
 
-// ── A run-script that dedents out of its own block scalar ───────────────────────────────────────
-//
+// A run-script that dedents out of its own block scalar
 // THE BUG THIS EXISTS FOR WAS MADE TWICE IN ONE SESSION, BOTH TIMES WHILE FIXING SOMETHING ELSE.
 // A `run: |` block scalar ends at the first line indented LESS than the block. Pipe a script into
 // `python3 -c "` and write its body at column 0 — which is what Python requires — and the scalar
@@ -2903,7 +2881,7 @@ describe('a stalled apt mirror costs a retry, not the job (23–24 Oct 2026)', (
     });
 });
 
-// ── EVERY LANE RUNS ITS OWN COMMAND (test audit, 7 Nov 2026) ───────────────────────────────────────
+// EVERY LANE RUNS ITS OWN COMMAND (test audit, 7 Nov 2026)
 // Each of these was replaced with `echo skipped` and every workflow suite stayed green: the job still
 // existed, still ran, still went green. The rules lane matters most — it is the only place the real
 // `buildOverrideWrite` output meets the rules for a change that touches no rules file, because
@@ -2946,8 +2924,7 @@ describe('every CI lane runs the command it is there for', () => {
     });
 });
 
-// ── THE RACE DETECTOR FILES WHAT IT FINDS, ONCE, AND COUNTS ONLY RACES (10 Nov 2026 review) ─────
-//
+// THE RACE DETECTOR FILES WHAT IT FINDS, ONCE, AND COUNTS ONLY RACES (10 Nov 2026 review)
 // race-detector.yml found races and could not file them: it has no checkout, and gh's issue and
 // label commands look for one, so every call failed, a warning went to a green hourly log, and no
 // `ci-race` issue could appear — which reads as "no races", the very question DECISIONS.md is waiting
@@ -3063,8 +3040,7 @@ console.error('stub gh: unexpected ' + a.join(' ')); process.exit(2);
     });
 });
 
-// ── A LANE UPLOADS THE FOLDER ITS OWN PLAYWRIGHT CONFIG WRITES (10 Nov 2026 review) ──────────────
-//
+// A LANE UPLOADS THE FOLDER ITS OWN PLAYWRIGHT CONFIG WRITES (10 Nov 2026 review)
 // live-health.yml and offline.yml uploaded `playwright-report/` on failure, and their configs report
 // to the log only — only the html reporter writes that folder — so a failure left no artefact and
 // the traces `retain-on-failure` keeps in `test-results/` went with the runner. The rule, for every
@@ -3122,8 +3098,7 @@ describe('a lane uploads the folder its own Playwright config writes', () => {
     });
 });
 
-// ── THE LIVE-SITE ALERT DOES NOT SEND ITS READER AWAY FROM AN OUTAGE (10 Nov 2026 review) ─────────
-//
+// THE LIVE-SITE ALERT DOES NOT SEND ITS READER AWAY FROM AN OUTAGE (10 Nov 2026 review)
 // The direct-connection probe reads web.app's robots.txt, and anything but a 200 — web.app answering
 // 404 or 5xx for everything, the worst outage there is — failed every page on that assertion before
 // any page opened. The issue's first hint then said such a failure was "a TLS or DNS answer, not an
@@ -3143,8 +3118,7 @@ describe('the live-site alert does not send its reader away from an outage', () 
     });
 });
 
-// ── A DEPLOY JOB LEAVES NO GIT TOKEN ON DISK (10 Nov 2026 review) ────────────────────────────────
-//
+// A DEPLOY JOB LEAVES NO GIT TOKEN ON DISK (10 Nov 2026 review)
 // The checkout's default keeps the job's token on disk for the whole job, where every dependency's
 // install script can read it — and nothing in a deploy job uses it: the Hosting upload check only
 // lists files, and the re-run check asks the API with the token it is handed. The mirror's deploy
@@ -3163,8 +3137,7 @@ describe('a deploy job leaves no git token on disk', () => {
     }
 });
 
-// ── NO INSTALL SCRIPT RUNS BESIDE A TOKEN IT COULD USE (review, 18 Nov 2026) ───────────────────────
-//
+// NO INSTALL SCRIPT RUNS BESIDE A TOKEN IT COULD USE (review, 18 Nov 2026)
 // The deploy workflows were made safe a job at a time (the blocks above); the others were not.
 // live-health.yml checked out with the token kept on disk and then ran `npm ci` — every dependency's
 // install script — in its one job, under an `issues: write` granted at the top of the file. e2e.yml's
@@ -3262,7 +3235,7 @@ describe('no install script runs beside a token it could use', () => {
     }
 });
 
-// ── THE MIRROR'S PRECACHE CHECK PASSES ON THIS TREE (Link Designer rename, 27 Nov 2026) ─────────────
+// THE MIRROR'S PRECACHE CHECK PASSES ON THIS TREE (Link Designer rename, 27 Nov 2026)
 // deploy-mirror.yml refuses to publish a site missing any file the service worker precaches, reading
 // the lists with a regular expression. An apostrophe in a comment inside one paired with the next quote,
 // the check read nonsense, and the mirror stayed on the old release while every suite here was green. So
@@ -3307,7 +3280,7 @@ test('deploy-mirror.yml: its precache check refuses a site missing one of the ge
     }
 });
 
-// ── EVERY BROWSER CACHE KEY A JOB RESTORES IS ONE MAIN WARMS (whole-app check, 18 Dec 2026) ─────────
+// EVERY BROWSER CACHE KEY A JOB RESTORES IS ONE MAIN WARMS (whole-app check, 18 Dec 2026)
 // GitHub scopes a cache entry to the ref that saved it, and a pull request reads only its own and main's
 // (warm-browser-cache.yml says why). e2e.yml's signed-in job restored `chromium-webkit`, a key nothing on
 // main ever saved, so every pull request downloaded both phone engines again. Each restore's key must be

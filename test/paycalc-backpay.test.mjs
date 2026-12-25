@@ -4,57 +4,40 @@
  *
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/paycalc-backpay.test.mjs   (`npm run test:unit`)
  *
- * ── WHY THIS FILE EXISTS ────────────────────────────────────────────────────────────────────────
+ * WHY THIS FILE EXISTS. The RULES under `calcBackPay` are pure and pinned (`_accrueBackPayPeriod`,
+ * `awardWindowFactor`, `resolveAuthoritativeRates`, `paidInPeriodNum`). The ASSEMBLY had nothing: one 300-line
+ * DOM-bound function reading eleven inputs off the page and filtering the period grid four ways. That is the "rule
+ * tested, the wiring not" risk CLAUDE.md names, on the app's largest single money figure, and a mutation sweep found
+ * two probes inside it that survived. `calcBackPay` needs only `document.getElementById`, `document.querySelector`
+ * and localStorage, so a fake `document` of about twenty stub elements drives the real function to its real return.
  *
- * The RULES under `calcBackPay` were extracted and tested years ago — `_accrueBackPayPeriod` does the
- * money, `awardWindowFactor` scales the first period, `resolveAuthoritativeRates` decides which
- * figures are on record, `paidInPeriodNum` finds the payslip. Every one of them is pure and pinned.
- * The ASSEMBLY had nothing: one 300-line DOM-bound function reading eleven inputs off the page,
- * filtering the period grid four ways and handing the result back to the coordinator, with no test
- * of any kind. That is the "rule tested, the wiring not" risk CLAUDE.md names, on the app's largest
- * single money figure, and a mutation sweep found two probes inside it that survived.
+ * ORGANISED BY WHAT A WRONG ANSWER COSTS. This is money the member is owed, arriving once a year on one payslip, and
+ * the app is their only way to check it before it lands:
  *
- * It is testable at all because `calcBackPay` needs only `document.getElementById`,
- * `document.querySelector` and localStorage — no layout, no events, no Firebase. A fake `document`
- * of about twenty stub elements drives the real function to its real return value.
+ *   · TOO HIGH is the one with history. Counting the first period of the award window WHOLE made the lump 19% high —
+ *     £977.69 against the £821.68 actually paid (VAL-PAY-001). A member shown £977 has a grievance the payroll office
+ *     cannot settle, and nothing about the number looks wrong. Every filter in the loop can produce it: a period past
+ *     the award date, the paid-in payslip itself, a period from another tax year.
+ *   · TOO LOW is quieter but not harmless: the member is told they are owed less than they are and has no reason to
+ *     query the payslip.
+ *   · CLAIMED WITHOUT A PAYSLIP TO PUT IT ON reaches the take-home figure: `calcBackPay`'s return feeds the opt-in
+ *     tick, so a non-zero lump with no paid-in period would land the money on whatever payslip was on screen.
  *
- * ── ORGANISED BY WHAT A WRONG ANSWER COSTS ──────────────────────────────────────────────────────
+ * THE EXPECTED FIGURES ARE DERIVED, never written down: the award window is rebuilt from the tax-year table and the
+ * award date, and priced with the same pure accrual the loop calls. A hardcoded £ would have to be re-typed on every
+ * pay award, which is when this file most needs to be true. ONE figure is written down on purpose: the settled
+ * 2026/27 lump of £476.18, worked by hand in the first case, so the derivation and the accrual cannot be wrong
+ * together (test audit, 22 Dec 2026).
  *
- * This figure is money the member is owed, arriving once a year on one payslip, and the app is their
- * only way to check it before it lands. The directions are not symmetrical:
+ * WHY THE CLOCK IS NOT MOCKED. `calcBackPay` reads the real clock in `Math.min(bpPNum - 1, todaysPeriodNum())`. Every
+ * case uses the 2026/27 award, whose paid-in payslip is 28 Aug 2026 — so `bpPNum - 1` is the smaller for any date
+ * after that, and time only moves forward. `the window is closed by the award date` asserts that assumption.
  *
- *   · TOO HIGH is the one with history. Counting the first period of the award window WHOLE made the
- *     lump 19% high — £977.69 against the £821.68 actually paid (VAL-PAY-001). A member who has been
- *     shown £977 has a grievance the payroll office cannot settle, and nothing about the number looks
- *     wrong. Every filter in the loop can produce it: a period past the award date, the paid-in
- *     payslip itself, a period from another tax year.
- *   · TOO LOW is quieter but not harmless: the member is told they are owed less than they are and
- *     has no reason to query the payslip.
- *   · CLAIMED WITHOUT A PAYSLIP TO PUT IT ON is the third, and it is the one that reaches the
- *     take-home figure: `calcBackPay`'s return feeds the opt-in tick, so a non-zero lump with no
- *     paid-in period would land the money on whatever payslip happened to be on screen.
- *
- * THE EXPECTED FIGURES ARE DERIVED, never written down: the award window is rebuilt from the tax-year
- * table and the award date, and priced with the same pure accrual the loop calls. A hardcoded £ would
- * have to be re-typed on every pay award, which is exactly when this file most needs to be true.
- * ONE figure is the exception, and is written down on purpose: the settled 2026/27 lump of £476.18, worked by
- * hand in the first case, so the derivation and the accrual cannot be wrong together (test audit, 22 Dec 2026).
- *
- * ── WHY THE CLOCK IS NOT MOCKED ─────────────────────────────────────────────────────────────────
- *
- * `calcBackPay` reads `todaysPeriodNum()`, which reads the real clock, in `Math.min(bpPNum - 1,
- * todaysPeriodNum())`. Every case here uses the 2026/27 award, whose paid-in payslip is 28 Aug 2026
- * — so `bpPNum - 1` is the smaller of the two for any date after that, and time only moves forward.
- * The cap is therefore deterministic without a clock seam, and `the window is closed by the award
- * date` asserts the assumption rather than resting on it.
- *
- * A CASE ABOUT A DATE pins the clock itself, and puts it back (a payslip's cut-off, a payday, the year on
- * screen). TWO MORE pin it to `IN_2026_27`: a first visit to a year with nothing saved
- * opens on the amount source `_defaultBpMode` picks, and that DOES read the clock — today's award is worked
- * out, a past one asks for the payslip's figure. With a 2027/28 row in the tax-year table and the clock at
- * 20 May 2027 both cases found 2026/27 a past award, a card in "enter the amount" with no lump, and failed;
- * one of them only when run alone, because the module remembers the year it last filled (gap-closing,
- * 22 Dec 2026).
+ * A CASE ABOUT A DATE pins the clock itself, and puts it back. TWO MORE pin it to `IN_2026_27`: a first visit to a
+ * year with nothing saved opens on the amount source `_defaultBpMode` picks, and that DOES read the clock — today's
+ * award is worked out, a past one asks for the payslip's figure. With a 2027/28 row in the tax-year table and the
+ * clock at 20 May 2027 both cases found 2026/27 a past award and failed; one only when run alone, because the module
+ * remembers the year it last filled (gap-closing, 22 Dec 2026).
  */
 import { test, describe, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
@@ -119,10 +102,9 @@ mock.module('../paycalc-roster-suggestions.js', { namedExports: {
     getRosterSuggestion: async () => ({}), fetchOverridesForPeriod: async () => {},
 } });
 
-// ── a fake document ─────────────────────────────────────────────────────────────────────────────
-// Everything `calcBackPay` touches and nothing it does not. The stubs RECORD what was written —
-// `textContent`, `innerHTML`, `value`, `readOnly` — because half of what this function does is say
-// what it did, and a harness that discarded those could not tell a £476 lump from a £0 one.
+// A fake document: everything `calcBackPay` touches and nothing else. The stubs RECORD what was written —
+// `textContent`, `innerHTML`, `value`, `readOnly` — because half of what this function does is say what it did, and a
+// harness that discarded those could not tell a £476 lump from a £0 one.
 /** @type {Record<string, any>} */
 const els = {};
 const doc = {
@@ -211,7 +193,7 @@ const { getEffectiveContr, getProRateFactor } = await import('../paycalc-setting
 const { _decodeHours } = await import('../paycalc-hpp-reads.js');
 const { fdShort: fd } = await import('../paycalc-format.js');
 
-// ── the 2026/27 award ───────────────────────────────────────────────────────────────────────────
+// The 2026/27 award
 const TY = PERIOD_CONFIG.TAX_YEARS.find(/** @param {any} t */ t => t.label === '2026/27');
 const AWARD_FROM = awardFromForYear(TY.label);
 const PERIODS = getPeriods();
@@ -219,9 +201,8 @@ const YEAR_PERIODS = PERIODS.filter(/** @param {any} p */ p => p.num - 48 >= TY.
 /** The payslip the lump lands on — derived the way the card derives it. */
 const PAID_IN = paidInPeriodNum(PERIODS, AWARD_FROM);
 /**
- * The window, stated INDEPENDENTLY of the loop's own filters: every payslip of the award's tax year
- * paid before the award was applied. The loop reaches the same set by three separate tests; if it
- * stops doing so, the totals below move.
+ * The window, stated INDEPENDENTLY of the loop's own filters: every payslip of the award's tax year paid before the
+ * award was applied. The loop reaches the same set by three separate tests; if it stops, the totals below move.
  */
 const WINDOW = YEAR_PERIODS.filter(/** @param {any} p */ p => p.payday < AWARD_FROM);
 /** A day on which 2026/27 is the award being earned (10 Nov 2026), for the cases whose answer depends on that. */
@@ -287,9 +268,8 @@ function openCard({ mode = 'compute', viewed = YEAR_PERIODS[6], paidIn = PAID_IN
     els.backPayPeriod.value = paidIn == null ? '' : String(paidIn);
     els.bpModeCompute.checked = mode === 'compute';
     els.bpModeManual.checked = mode === 'manual';
-    // Deliberately WRONG figures in the four rate boxes. A settled award is on record, so
-    // `calcBackPay` must overwrite them — if it ever priced off what the page happened to hold, the
-    // totals below would be built from these.
+    // Deliberately WRONG figures in the four rate boxes. A settled award is on record, so `calcBackPay` must overwrite
+    // them — if it ever priced off what the page happened to hold, the totals below would be built from these.
     els.oldRate.value = '1.00';
     els.newRateInput.value = '2.00';
     els.oldLondon.value = '3.00';
@@ -298,7 +278,7 @@ function openCard({ mode = 'compute', viewed = YEAR_PERIODS[6], paidIn = PAID_IN
 
 beforeEach(() => openCard());
 
-// ── THE FIGURE ──────────────────────────────────────────────────────────────────────────────────
+// THE FIGURE
 
 describe('the lump a member is actually shown', () => {
     test('the real card, end to end, produces the window priced at the rates on record', () => {
@@ -377,12 +357,10 @@ describe('the lump a member is actually shown', () => {
     });
 
     test('one row per payslip, and the rows sum EXACTLY to the headline', () => {
-        // The member cross-checks the breakdown against the hero by hand, so the headline is summed
-        // from PENNY-ROUNDED rows and not from the raw accruals. The fixture deliberately carries
-        // untidy minutes on several payslips: with whole hours every accrual here lands on an exact
-        // penny and the rounding is invisible, which is how a total a penny adrift from the rows
-        // printed beneath it could ship. Equality, not a tolerance — a tolerance is the thing being
-        // tested.
+        // The member cross-checks the breakdown against the hero by hand, so the headline is summed from PENNY-ROUNDED
+        // rows, not the raw accruals. The fixture deliberately carries untidy minutes on several payslips: with whole
+        // hours every accrual lands on an exact penny and the rounding is invisible, which is how a total a penny
+        // adrift from its rows could ship. Equality, not a tolerance — a tolerance is the thing being tested.
         for (const [i, p] of WINDOW.entries()) {
             _ls.set(periodKey(p.num), JSON.stringify({ otH: 3, otM: 7 + i, sunH: 2, sunM: 23 }));
         }
@@ -406,25 +384,21 @@ describe('the lump a member is actually shown', () => {
     });
 });
 
-// ── THE WINDOW ──────────────────────────────────────────────────────────────────────────────────
+// THE WINDOW
 
-// THE LOWER END OF THE WINDOW IS HELD BY ONE LINE, AND IT IS NOT THE ONE THAT LOOKS LIKE IT.
-// Two things appear to bound the window from below — the tax-year fence inside `awardWindow`
-// (`periodsInTaxYear`, which also starts it at the year's first payslip) and `awardWindowFactor`.
-// Through the card, removing the fence leaves every case here green: `awardWindowFactor` returns 0
-// for a period whose cut-off falls before the backdate, so a March payslip accrues £0 and is never
-// rowed. The fence is cheap and correct and worth keeping — it stops the loop rather than pricing
-// it to nothing, and `awardGrade` and the premium's lump split have no factor behind it — so it is
-// pinned on `awardWindow` itself, below; the money property is the factor's, and that is the line
-// the first case here pins. Recorded rather than hidden behind cases invented to make each guard
-// look protected.
+// THE LOWER END OF THE WINDOW IS HELD BY ONE LINE, AND IT IS NOT THE ONE THAT LOOKS LIKE IT. Two things appear to
+// bound the window from below — the tax-year fence inside `awardWindow` (`periodsInTaxYear`, which also starts it at
+// the year's first payslip) and `awardWindowFactor`. Through the card, removing the fence leaves every case here
+// green: `awardWindowFactor` returns 0 for a period whose cut-off falls before the backdate, so a March payslip
+// accrues £0 and is never rowed. The fence is worth keeping — it stops the loop rather than pricing it to nothing,
+// and `awardGrade` and the premium's lump split have no factor behind it — so it is pinned on `awardWindow` itself,
+// below; the money property is the factor's, which the first case here pins. Recorded rather than hidden behind
+// cases invented to make each guard look protected.
 describe('which payslips the window contains', () => {
     test('the FIRST payslip of the award year is a fraction of the others', () => {
-        // Invariant 14 (VAL-PAY-001). A period is 28 days of shifts and the award backdates to
-        // 1 April, so the year's first payslip is mostly March work and owes only the days from the
-        // 1st. Counting it whole made the app 19% high against the real payslip — and the line that
-        // does it, `windowFactor: awardWindowFactor(p, _backdateDate)`, carries a comment saying
-        // deleting it leaves every unit test green. It no longer does.
+        // Invariant 14 (VAL-PAY-001). A period is 28 days of shifts and the award backdates to 1 April, so the year's
+        // first payslip is mostly March work and owes only the days from the 1st. Counting it whole made the app 19%
+        // high against the real payslip. The line that does it: `windowFactor: awardWindowFactor(p, _backdateDate)`.
         const exp = expectedLump();
         const flat = expectedLump({ windowFactor: false });
         assert.ok(flat.total - exp.total > 50,
@@ -472,10 +446,9 @@ describe('which payslips the window contains', () => {
     });
 
     test('an entered payslip raises the lump by exactly its premium hours\' arrears', () => {
-        // The window periods have no saved hours in the fixture, so they accrue contracted arrears
-        // only — a normal week is owed the rise whether or not the member has filled it in. Saving
-        // premium hours into one of them must move the figure by what those hours are owed, or the loop
-        // is not reading storage (or is reading it for the wrong payslip).
+        // The window periods have no saved hours in the fixture, so they accrue contracted arrears only — a normal
+        // week is owed the rise whether or not the member has filled it in. Saving premium hours into one must move the
+        // figure by what those hours are owed, or the loop is not reading storage (or reads the wrong payslip).
         const hours = { otH: 20, otM: 0, sunH: 12, sunM: 0 };
         const before = calcBackPay().bpAmount;
         _ls.set(periodKey(WINDOW[2].num), JSON.stringify(hours));
@@ -487,10 +460,9 @@ describe('which payslips the window contains', () => {
     });
 });
 
-// ── THE AWARD WINDOW, ONE DEFINITION (Nov 2026 debt pass) ───────────────────────────────────────
-// calcBackPay, awardGrade and the premium's lump split each wrote the window out; awardWindow is it
-// now, and each caller passes the cap it applied before. These pin the function on its own, because
-// through the card two of its three edges are redundant with something else (the cases above).
+// THE AWARD WINDOW, ONE DEFINITION (Nov 2026 debt pass). calcBackPay, awardGrade and the premium's lump split each
+// pass `awardWindow` their own cap. These pin the function on its own, because through the card two of its three
+// edges are redundant with something else (the cases above).
 describe('the award window', () => {
     const LAST_YEAR = PERIODS.filter(/** @param {any} p */ p => p.num < YEAR_PERIODS[0].num);
 
@@ -516,14 +488,13 @@ describe('the award window', () => {
     });
 });
 
-// ── THE PAYSLIP IT LANDS ON ─────────────────────────────────────────────────────────────────────
+// THE PAYSLIP IT LANDS ON
 
 describe('the lump is never claimed without a payslip to put it on', () => {
     test('no paid-in period → the figure is computed and reported as landing nowhere', () => {
-        // `newBpPNum` gates both returned money fields. The coordinator adds `bpAmount` to whichever
-        // payslip `bpPNum` names, so a non-zero amount with a zero period is money on an arbitrary
-        // payslip. The card still SHOWS the total — the estimate stays discoverable — which is why
-        // the on-screen figure is asserted to be non-zero in the same breath.
+        // `newBpPNum` gates both returned money fields. The coordinator adds `bpAmount` to whichever payslip `bpPNum`
+        // names, so a non-zero amount with a zero period is money on an arbitrary payslip. The card still SHOWS the
+        // total — the estimate stays discoverable — so the on-screen figure is asserted to be non-zero too.
         openCard({ paidIn: null });
         els.backPayPeriod.options.length = 0;   // a card whose selector was never populated
         const out = calcBackPay();
@@ -545,7 +516,7 @@ describe('the lump is never claimed without a payslip to put it on', () => {
     });
 });
 
-// ── ENTER-THE-FIGURE-FROM-YOUR-PAYSLIP ──────────────────────────────────────────────────────────
+// ENTER-THE-FIGURE-FROM-YOUR-PAYSLIP
 
 describe('manual mode returns what the member typed, and nothing else', () => {
     test('the typed figure is the lump, with no accrual behind it', () => {
@@ -595,11 +566,10 @@ describe('manual mode returns what the member typed, and nothing else', () => {
     });
 
     test('a typed figure with no payslip to put it on is reported as landing nowhere', () => {
-        // The manual branch is where the figure is a real number the member typed rather than something
-        // the app computed, so a gate that stopped reading would put a stated £ on whatever payslip is open.
-        // No payslip means none in the member's hand, so "Enter the amount from your payslip" is closed and
-        // the card falls back to working it out: that gate (`_payslipExists`) is the ONLY one — the manual
-        // branch relies on it for its paid-in payslip, and lost its own unreachable copy.
+        // The manual branch is where the figure is a number the member typed, not one the app computed, so a gate that
+        // stopped reading would put a stated £ on whatever payslip is open. No payslip means none in the member's hand,
+        // so "Enter the amount from your payslip" is closed and the card falls back to working it out: that gate
+        // (`_payslipExists`) is the ONLY one — the manual branch relies on it for its paid-in payslip.
         openCard({ mode: 'manual', paidIn: null });
         els.backPayPeriod.options.length = 0;
         els.bpManualAmt.value = '1,234.56';
@@ -612,8 +582,8 @@ describe('manual mode returns what the member typed, and nothing else', () => {
     });
 });
 
-// ── WHEN THE PAYSLIP'S FIGURE CAN BE COPIED (paycalc-2-3) ───────────────────────────────────────
-// The clock moves only inside the case: the gate is ABOUT the date.
+// WHEN THE PAYSLIP'S FIGURE CAN BE COPIED (paycalc-2-3). The clock moves only inside the case: the gate is ABOUT the
+// date.
 describe('"Enter the amount from your payslip" opens once that payslip can be in hand', () => {
     const PAID = /** @type {any} */ (PERIODS.find(/** @param {any} p */ p => p.num === PAID_IN));
 
@@ -631,10 +601,9 @@ describe('"Enter the amount from your payslip" opens once that payslip can be in
     });
 });
 
-// ── AN AWARD FLAGGED AS ACCEPTED (paycalc-2-23) ─────────────────────────────────────────────────
-// The "accepted, not yet paid" branch is dormant: no year carries `rateUnconfirmed`. When the next
-// one does, the percentage it opens with must be THAT year's. The old free-standing constant still
-// held 2026/27's 3.6% after it was paid, so flagging any later year offered last year's rise as an
+// AN AWARD FLAGGED AS ACCEPTED (paycalc-2-23). The "accepted, not yet paid" branch is dormant: no year carries
+// `rateUnconfirmed`. When the next one does, the percentage it opens with must be THAT year's. The old free-standing
+// constant still held 2026/27's 3.6% after it was paid, so flagging any later year offered last year's rise as an
 // accepted award and priced a lump from it.
 describe('a year flagged as accepted opens with its own offered percentage, or none', () => {
     test('a flagged year with no percentage on record opens blank and prices nothing', () => {
@@ -661,10 +630,9 @@ describe('a year flagged as accepted opens with its own offered percentage, or n
     });
 });
 
-// ── VIEWING IS NOT ENTERING (paycalc-2-6) ───────────────────────────────────────────────────────
-// Every recompute used to save the card, so merely opening the page wrote back-pay state, and every
-// "does this device hold pay data?" question answered yes about data nobody entered. ORDER MATTERS
-// in this block: the module remembers a member's change for the rest of the page view, as it should.
+// VIEWING IS NOT ENTERING (paycalc-2-6). Every recompute used to save the card, so merely opening the page wrote
+// back-pay state, and every "does this device hold pay data?" question answered yes about data nobody entered. ORDER
+// MATTERS in this block: the module remembers a member's change for the rest of the page view, as it should.
 describe('merely viewing writes nothing; the member\'s first change does', () => {
     test('a first visit computes the default lump and saves NOTHING', (t) => {
         t.mock.timers.enable({ apis: ['Date'], now: IN_2026_27 });   // "the default" is worked out only for today's award
@@ -696,7 +664,7 @@ describe('merely viewing writes nothing; the member\'s first change does', () =>
     });
 });
 
-// ── A DAMAGED SAVED STATE IS RESET ALOUD (paycalc-2-10) ─────────────────────────────────────────
+// A DAMAGED SAVED STATE IS RESET ALOUD (paycalc-2-10)
 describe('a damaged saved card state is reset ALOUD, until the member re-checks it', () => {
     test('the warning survives the second render of the same tick, and every render after', () => {
         openCard();
@@ -768,11 +736,10 @@ describe('a reset warning on a card with no figures follows nothing an earlier r
     });
 });
 
-// ── A GRADE CHANGE NEVER PRICES ONE GRADE'S FIGURE IN ANOTHER'S BOX (paycalc-2-9) ────────────────
-// The CES 2025/26 award has no old rate on record, so that box keeps what it holds — and after a
-// change from CEA it held CEA's £20.06, unlocked, against CES's £21.81: "Yours is roughly £1,569.85"
-// for a rise nobody was given. The grade is switched the way the Settings card switches it, and put
-// back, because the settings module caches it for the whole file.
+// A GRADE CHANGE NEVER PRICES ONE GRADE'S FIGURE IN ANOTHER'S BOX (paycalc-2-9). The CES 2025/26 award has no old rate
+// on record, so that box keeps what it holds — and after a change from CEA it held CEA's £20.06, unlocked, against
+// CES's £21.81: "Yours is roughly £1,569.85" for a rise nobody was given. The grade is switched the way the Settings
+// card switches it, and put back, because the settings module caches it for the whole file.
 const { saveSettings } = await import('../paycalc-settings.js');
 const TY25 = /** @type {any} */ (PERIOD_CONFIG.TAX_YEARS.find(/** @param {any} t */ t => t.label === '2025/26'));
 const VIEW_25 = /** @type {any} */ (PERIODS.find(/** @param {any} p */ p => p.num === 48 + TY25.first + 6));
@@ -859,11 +826,10 @@ describe('a grade change never prices one grade\'s figure in another\'s box', ()
     });
 
     test('a CES member\'s card opens filled from CES\'s record, so the box CES has none for opens blank', () => {
-        // The card as the page opens it: prefillBackPay fills the boxes, then calcBackPay re-checks
-        // them against the record of the grade the award's months were worked under (awardGrade).
-        // Opened from CEA's record, the old rate CES has none for showed CEA's £20.06, unlocked, and
-        // priced a rise from it as the member's own. (The prefill's own grade is only a first fill:
-        // broken alone, calcBackPay's re-check still blanks that box — paycalc-2-9.)
+        // The card as the page opens it: prefillBackPay fills the boxes, then calcBackPay re-checks them against the
+        // record of the grade the award's months were worked under (awardGrade). Opened from CEA's record, the old
+        // rate CES has none for showed CEA's £20.06, unlocked, and priced a rise from it as the member's own. (The
+        // prefill's own grade is only a first fill: broken alone, calcBackPay's re-check still blanks that box.)
         try {
             openCard({ viewed: VIEW_25 });
             setGrade('ces');
@@ -888,7 +854,7 @@ describe('a grade change never prices one grade\'s figure in another\'s box', ()
     });
 });
 
-// ── RELEASE 2: THE CARD'S FOUR PARTS, THROUGH THE REAL calcBackPay ─────────────────────────────────
+// RELEASE 2: THE CARD'S FOUR PARTS, THROUGH THE REAL calcBackPay.
 // The evolution plan's Release 2 (Appendix B, "2, back pay"). April's row says how many of its days count (C9),
 // from the SAME count that scales its £; a figure typed from the payslip keeps the ESTIMATE beside it (C6) — the
 // one accrual, never the typed figure, and never one with no rate pair to price it (invariant 1); and the card
@@ -1035,7 +1001,7 @@ describe('the card reports what it shows on every path, and keeps it (state)', (
     });
 });
 
-// ── A MEMBER WHO STARTED AFTER THE AWARD'S WINDOW (paycalc-2-17) ────────────────────────────────
+// A MEMBER WHO STARTED AFTER THE AWARD'S WINDOW (paycalc-2-17)
 describe('a member who started after the award\'s window is told so, not "your payslip … yet"', () => {
     // @guards contracted-hours-pro-rated
     test('every window payslip before their start: the joined-after state', () => {
@@ -1063,10 +1029,9 @@ describe('a member who started after the award\'s window is told so, not "your p
     });
 });
 
-// ── THE ROLE AT THE TIME (owner decision) ─────────────────────────────────────────────────────
-// The page admits a member by the grade held on the days it shows, so a member can reach this card
-// whose award months were all under a role with no rates. The card once priced a manager's "back pay" at
-// the CEA award — a guess. `awardGrade` now refuses (and `awardRatesFor` answers null for an unknown grade).
+// THE ROLE AT THE TIME (owner decision). The page admits a member by the grade held on the days it shows, so a member
+// can reach this card whose award months were all under a role with no rates. The card once priced a manager's "back
+// pay" at the CEA award — a guess. `awardGrade` now refuses (and `awardRatesFor` answers null for an unknown grade).
 describe('an award whose months were all under a role with no rates is refused, never priced as CEA\'s', () => {
     test('no lump, nothing offered for the take-home, and the card says why', () => {
         openCard();
@@ -1113,7 +1078,7 @@ describe('an award whose months were all under a role with no rates is refused, 
     });
 });
 
-// ── BACK PAY NEVER REACHES THE HOLIDAY PREMIUM (invariant 5; contracts-b-6 part b) ──────────────
+// BACK PAY NEVER REACHES THE HOLIDAY PREMIUM (invariant 5; contracts-b-6 part b).
 // The premium estimate prices every payslip of the year at the SETTLED rate, which already carries
 // the award; the lump's premium share is that same uplift, so feeding it in as well would count it
 // twice (by 7.69% of the lump's premium share). The only guard was structural — `calcHPP()` takes no argument —
@@ -1157,7 +1122,7 @@ describe('back pay never reaches the holiday premium (invariant 5)', () => {
     });
 });
 
-// ── A SAVED CARD STORAGE WOULD NOT READ IS NOT "NOTHING SAVED" (paycalc-unread.js rule 1) ─────────────
+// A SAVED CARD STORAGE WOULD NOT READ IS NOT "NOTHING SAVED" (paycalc-unread.js rule 1).
 // `restoreBpState` read the year's saved card with a plain `lsGet`, which answers null for a refused read
 // exactly as for nothing saved. So `syncBackPayForViewedYear` — what the coordinator runs on every change of
 // payslip — prefilled the DEFAULT card, and the recompute after it, its own read of the key now working,
@@ -1190,9 +1155,8 @@ describe('a saved card storage would not read is held, never prefilled and saved
     });
 });
 
-// ── THE LINE-BY-LINE CHECK ───────────────────────────────────────────
-// Each case below is a guard the audit mutated with every paycalc suite staying green. Each names the
-// mutation it kills; a case that cannot see its own premise says so first.
+// THE LINE-BY-LINE CHECK. Each case below is a guard the audit mutated with every paycalc suite staying green. Each
+// names the mutation it kills; a case that cannot see its own premise says so first.
 
 describe('a saved payslip\'s peer days are read as a NUMBER, as every other reader reads them (B1)', () => {
     test('text that is not a figure keeps that payslip\'s whole arrears in the lump', () => {
@@ -1694,14 +1658,9 @@ describe('a tax year with no award on record locks nothing, and its lump is an e
     });
 });
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
-// THE PURE RULES UNDER THE ASSEMBLY — moved here from paycalc-periods.test.mjs (paycalc-3-12), so a reader
-// of paycalc-backpay.js or paycalc-backpay-accrual.js finds their tests beside the assembly's.
-// ════════════════════════════════════════════════════════════════════════════════════════════════
+// THE PURE RULES UNDER THE ASSEMBLY, beside the assembly's tests (paycalc-backpay.js, paycalc-backpay-accrual.js).
 
-// ─────────────────────────────────────────────────────────────────────────────
 // paycalc-backpay.js — raiseByPercent (the "Pay rise %" shortcut maths)
-// ─────────────────────────────────────────────────────────────────────────────
 
 describe('raiseByPercent', () => {
     test('applies a 3.6% rise to the CEA hourly rate', () => {
@@ -1715,23 +1674,16 @@ describe('raiseByPercent', () => {
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// THE AWARD WINDOW — the first period is a FRACTION (VAL-PAY-001 settled)
-// ─────────────────────────────────────────────────────────────────────────────
+// THE AWARD WINDOW — the first period is a FRACTION (VAL-PAY-001 settled). The defect was found by comparing the card
+// with a real payslip, not by any test: the app estimated £977.69 where payroll paid £821.68, 19% high. A period is 28
+// days of SHIFTS paid six days after its cut-off, so a tax year's first period covers work done largely in MARCH — and
+// the award is backdated to 1 April. The accrual counted that period whole.
 //
-// The defect these pin was found by comparing the card against a real payslip rather than by any
-// test: the app estimated £977.69 where payroll paid £821.68, 19% high. A period is 28 days of
-// SHIFTS paid six days after its cut-off, so the first period of a tax year covers work done
-// largely in MARCH — and the award is backdated to 1 April. The accrual counted that period whole.
-//
-// The London Allowance is what makes this checkable to the penny, and it is the reason these cases
-// lead with it: its uplift is a flat per-period amount with no hours in it, so it isolates the
-// WINDOW from the hours, the caps and the multipliers. Everything else in the lump is entangled
-// with what the member happened to work.
+// These cases lead with the London Allowance because it makes this checkable to the penny: its uplift is a flat
+// per-period amount with no hours in it, so it isolates the WINDOW from the hours, the caps and the multipliers.
 describe('awardWindowFactor — how much of a period the award actually covers', () => {
-    // The REAL 2026/27 grid, from getPeriods(): p50 paid 10 Apr covers shifts 8 Mar – 4 Apr, and
-    // p51 paid 8 May covers 5 Apr – 2 May. Written out rather than derived so the case still
-    // describes a concrete payslip if the anchor ever moves.
+    // The REAL 2026/27 grid, from getPeriods(): p50 paid 10 Apr covers shifts 8 Mar – 4 Apr, and p51 paid 8 May covers
+    // 5 Apr – 2 May. Written out, not derived, so the case still describes a concrete payslip if the anchor moves.
     const APRIL_1  = _awardBackdateDate({ label: '2026/27' });
     const P50 = { start: new Date(2026, 2, 8, 12), cutoff: new Date(2026, 3, 4, 12) };
     const P51 = { start: new Date(2026, 3, 5, 12), cutoff: new Date(2026, 4, 2, 12) };
@@ -1778,9 +1730,7 @@ describe('awardWindowFactor — how much of a period the award actually covers',
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // paycalc-backpay-accrual.js — _accrueBackPayPeriod (pure per-period back-pay arithmetic)
-// ─────────────────────────────────────────────────────────────────────────────
 describe('_accrueBackPayPeriod', () => {
     // Real 2025/26 CEA award figures: rate £20.06 → £20.74, London £267.08 → £276.16.
     const RATE_DIFF   = 20.74 - 20.06;   // 0.68/hr
@@ -1806,11 +1756,9 @@ describe('_accrueBackPayPeriod', () => {
     });
 
     test('windowFactor scales the WHOLE period — premiums included — and defaults to 1', () => {
-        // Premiums are scaled too, deliberately. Payroll paid the part-week's premiums in full, but
-        // hours here are stored per PERIOD with nothing finer to apportion, so this approximates by
-        // a few pounds on one period a year rather than inventing a weekly split from period
-        // totals. The default of 1 is what makes every existing case above still describe the
-        // ordinary period.
+        // Premiums are scaled too, deliberately. Payroll paid the part-week's premiums in full, but hours here are
+        // stored per PERIOD with nothing finer to apportion, so this approximates by a few pounds on one period a year
+        // rather than inventing a weekly split. The default of 1 keeps every case above describing the ordinary period.
         const hours = { rdwHrs: 8, sunHrs: 8 };
         const full = _accrueBackPayPeriod({ ...base, hours });
         const part = _accrueBackPayPeriod({ ...base, hours, windowFactor: 4 / 28 });
@@ -1861,9 +1809,7 @@ describe('_accrueBackPayPeriod', () => {
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // paycalc-backpay-accrual.js — paidInPeriodNum (which payslip carries a decided award's lump)
-// ─────────────────────────────────────────────────────────────────────────────
 describe('paidInPeriodNum', () => {
     // Real 2026/27 paydays: P53 = 3 Jul, P54 = 31 Jul, P55 = 28 Aug, P56 = 25 Sep.
     const periods = [
@@ -1891,9 +1837,7 @@ describe('paidInPeriodNum', () => {
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 // paycalc-backpay.js — bpStoryHtml (the plain-English story strip)
-// ─────────────────────────────────────────────────────────────────────────────
 describe('bpStoryHtml', () => {
     // The real current case: the 2026/27 award, decided (paid from the 28 Aug 2026 payslip),
     // viewed before that payday. Part 1 of the card: when, and for what — the figure is part 2's.

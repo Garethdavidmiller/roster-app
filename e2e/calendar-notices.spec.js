@@ -2,8 +2,7 @@
  * calendar-notices.spec.js — the Calendar (index.html): the install strip and the one-time notices —
  * install, New link, Team View and the Links Selector — and their order.
  *
- * Split by feature out of calendar.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one calendar-*.spec.js file needs is in calendar-helpers.js. Every file keeps the old file's
+ * What more than one calendar-*.spec.js file needs is in calendar-helpers.js. Every file keeps the old file's
  * `beforeEach`, so each test still starts signed in as a member. The Calendar's access gate is
  * calendar-access.spec.js.
  */
@@ -13,14 +12,12 @@ import { CALENDAR_NOTICES } from '../calendar-notice-list.js';
 import { collectFatalErrors, seedSession, seedMember, seedCalendarMember, seedMemberSession, isTouchProject, clearNoticeFlags, waitForOverlayAtRest } from './helpers.js';
 import { openMenu } from './admin-helpers.js';
 
-// ── Calendar access ─────────────────────────────────────────────────────────────────────────────
+// Calendar access
 // The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026; from
 // v20.12 the PIN opened it too), so a spec that simply loads index.html gets the sign-in card and none
 // of the roster. Every test in this file is about what the Calendar DOES once it is open, not about
 // the gate, so each page starts signed in as a member with no calendar picked on this device
-// (`seedCalendarMember`) — the member's own calendar. Until the PIN went it started on a PIN viewer,
-// whose `getSession()` was null; the tests that existed only for that state (the first-run prompt,
-// the station PC's Team View and bug report) went with it. The gate itself is calendar-access.spec.js.
+// (`seedCalendarMember`) — the member's own calendar.
 test.beforeEach(async ({ page }) => { await seedCalendarMember(page); });
 
 /**
@@ -32,8 +29,7 @@ test.beforeEach(async ({ page }) => { await seedCalendarMember(page); });
  */
 const pageTimePasses = (page, ms) => page.evaluate((n) => new Promise(resolve => setTimeout(resolve, n)), ms);
 
-// ── The install strip, and the one thing about it a unit test cannot see (v22.28) ────────────────
-//
+// The install strip, and the one thing about it a unit test cannot see (v22.28)
 // The rules in `install-prompt.js` are small enough to look obviously right; the WIRING is where
 // this feature can fail, and it fails silently in both directions. So these drive the real page.
 //
@@ -93,8 +89,7 @@ test('install strip: pressing Install fires the browser prompt and does not come
     await expect(page.locator('#installPrompt')).toBeHidden();
 });
 
-// ── AN UNREADABLE `--prompt-available` FAILS CLOSED (v22.32, external review) ───────────────────
-//
+// AN UNREADABLE `--prompt-available` FAILS CLOSED (v22.32, external review)
 // `canBeSeen` read `!== '0'` first, which meant an UNREADABLE property ('' from a browser with no
 // custom-property support) counted as "yes": we would capture `beforeinstallprompt`, suppressing
 // the browser's own install promotion, while the strip stayed CSS-hidden. No offer from anyone —
@@ -153,8 +148,7 @@ test('install strip: on desktop it leaves the browser its OWN install offer', as
     await expect(page.locator('#installPrompt')).toBeHidden();
 });
 
-// ── The install notice: the strip's whole case, made once (v24.91) ────────────────────────────────
-//
+// The install notice: the strip's whole case, made once (v24.91)
 // What calendar-notices.test.mjs cannot see, because it fakes install-prompt.js: that the REAL
 // detection reads a real phone's browser the way the notice needs, that the browser's real install
 // offer reaches the notice's button, and that the strip really leaves the screen. The rules
@@ -352,8 +346,7 @@ test('install notice: never on a desktop — and not flagged there, so the membe
     expect(errors).toHaveLength(0);
 });
 
-// ── The New link notice: only where the page would let them in, after the install notice (v25.61) ───
-//
+// The New link notice: only where the page would let them in, after the install notice (v25.61)
 // What calendar-notices.test.mjs cannot see, because it fakes the page: that a real colleague's real
 // sign-in reaches the gate, that the link really lands them ON the New link page (which turns away
 // anybody the notice should not have told), and that on a real phone the order holds across reloads.
@@ -516,8 +509,7 @@ test('on a phone, the New link notice comes the load after the install notice �
     expect(errors).toHaveLength(0);
 });
 
-// ── The queue across real reloads: the install notice, then Team View, one a load ──
-//
+// The queue across real reloads: the install notice, then Team View, one a load
 // What calendar-notices.test.mjs cannot see: the order holding on a real page across real reloads, each flag surviving a
 // reload exactly as a dismissal leaves it. Who waits for what, and every date, are pinned there. The session is seeded
 // WITHOUT the seeders' notice flags, as in the order tests above: here the flags are the subject.
@@ -604,8 +596,7 @@ test('Team View notice: its button opens Team Week View, and it fits the smalles
     expect(errors).toHaveLength(0);
 });
 
-// ── The Links Selector notice: what the page is, with a link to it, 28 November – 11 December (owner, 28 Nov 2026) ──
-//
+// The Links Selector notice: what the page is, with a link to it, 28 November – 11 December (owner, 28 Nov 2026)
 // Who gets it, the order and every date are pinned in calendar-notices.test.mjs. What only a browser shows: the card fits the two smallest phones the app is measured at, and its link opens
 // the page for somebody the page admits.
 const SELECTOR_NOTICE_DAY = new Date('2026-11-30T09:00:00Z');
@@ -659,8 +650,7 @@ test('Links Selector notice: never for a colleague the page turns away — and n
     expect(errors).toHaveLength(0);
 });
 
-// ── The history notice: the Balcombe Street siege, beside the station, 2 Dec – 31 Jan (owner, 2 Dec 2026) ──
-//
+// The history notice: the Balcombe Street siege, beside the station, 2 Dec – 31 Jan (owner, 2 Dec 2026)
 // Who gets it, the order and the dates are calendar-notices.test.mjs's. What only a browser shows: it opens once
 // the Links Selector notice is answered (the seeders answer every notice before it); the photo REALLY loads, from the
 // app's own origin (the CSP's img-src allows nothing else); the card fits the phones the app is measured at, photo and
@@ -748,10 +738,10 @@ test('History notice: its quiet second link, the BBC programme, opens a new page
 /** A day in the Great Central notice's run, the second history notice: App Notices' tests below file records on it. */
 const GREAT_CENTRAL_DAY = new Date('2026-12-05T09:00:00Z');
 
-// ── History notices two to twelve: the Great Central (5 Dec) to A Christmas Carol (24 Dec), one every other day ──
+// History notices two to twelve: the Great Central (5 Dec) to A Christmas Carol (24 Dec), one every other day
 // Who and the order are calendar-notices.test.mjs's, the words notice-words.test.mjs's. Here: each opens once the one before is
 // answered, its photo really loads from the app's own origin, the card fits, and its article opens in a new page with
-// the Calendar left where it was. (The second to fourth had a hand-written test each until the test audit, 21 Dec 2026.)
+// the Calendar left where it was.
 for (const [prefix, day, title, href] of /** @type {const} */ ([
     ['greatCentralNotice', '2026-12-05', 'When Marylebone ran to Manchester', 'https://en.wikipedia.org/wiki/Great_Central_Main_Line'],
     ['beatlesNotice', '2026-12-07', 'The Beatles at Marylebone', 'https://www.bfi.org.uk/features/how-beatles-london-looks-today-60-years-hard-days-night'],
@@ -808,7 +798,7 @@ for (const [prefix, day, title, href] of /** @type {const} */ ([
     }
 }
 
-// ── A notice's photo, whole (owner, 4 Dec 2026; notice-photo-viewer.js) ──
+// A notice's photo, whole (owner, 4 Dec 2026; notice-photo-viewer.js)
 // The unit test holds the fill; only a browser shows the layering: the photo opens OVER its notice, Escape and Back each
 // close the photo and leave the notice up, and the photo sits inside the screen with the app's 16px margin.
 test('History notice: a tap on its photo shows it whole over the notice — Escape and Back close the photo, not the notice', async ({ page }) => {
@@ -864,7 +854,7 @@ for (const [width, height] of [[667, 375], [1280, 600]]) {
     });
 }
 
-// ── "Read in full": App Notices shows a notice again (owner, 4 Dec 2026) ──
+// "Read in full": App Notices shows a notice again (owner, 4 Dec 2026)
 // Which records offer it and the gate it opens through are calendar-notices.test.mjs's and notice-archive.test.mjs.
 // What only a browser shows: the card says so, the drawer goes before the notice opens (no step of the drawer's left
 // for Back), and from another page the record leads to the Calendar, which opens the notice and drops the request

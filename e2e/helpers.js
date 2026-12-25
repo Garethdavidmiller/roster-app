@@ -1,9 +1,5 @@
 // @ts-check
-// Shared helpers for the Playwright specs. Extracted from smoke.spec.js when it was split
-// into per-area files (v17.46) so every spec draws from one source. Imported by
-// the calendar-*, paycalc-* and admin-* specs (each set split by feature on 25 Nov 2026), auth.spec.js,
-// pages.spec.js, responsive.spec.js, and the other per-page specs split out of pages.spec.js (links,
-// operations, settings, guides).
+// Shared helpers for the Playwright specs, so every spec draws from one source.
 
 import { expect } from '@playwright/test';
 import { shouldReport } from '../client-errors.js';
@@ -111,7 +107,7 @@ export function clearNoticeFlags(page, keys = [...CALENDAR_NOTICE_FLAGS]) {
 /**
  * Seed a session that does NOT come back after the page reloads itself.
  *
- * ── WHY THIS EXISTS (v21.27) ────────────────────────────────────────────────────────────────────
+ * WHY THIS EXISTS (v21.27)
  *
  * `seedSession` above uses `addInitScript`, which Playwright re-runs on EVERY navigation — a
  * reload included. That is right for almost every test, and exactly wrong for the ones that
@@ -166,7 +162,7 @@ export async function signInThroughOverlay(page, fullName, { submit = true } = {
 }
 
 
-// ── Roster review table ───────────────────────────────────────────────────────────────────────
+// Roster review table
 // The review table only exists after a successful PDF parse, so reaching it means stubbing the
 // Cloud Function and driving the real upload flow. Defined ONCE here because two suites need it:
 // the opt-in visual baseline (composition) and the CI-gated smoke test (wiring). A copy in each
@@ -264,10 +260,9 @@ export async function openRosterReview(page, parseOverride = null, opts = {}) {
  * Open the drawer and expand its "Reference" section, then return the named guide link.
  *
  * Written once because four specs needed it, and four inline copies is how a collapse-state change
- * becomes a four-file edit. That paid off immediately: the section was collapsed by default at
- * v20.06 and expanded again at v20.09, and because `openReference` only clicks when it finds the
- * section CLOSED, neither change touched a spec. A helper that clicked unconditionally would have
- * closed the section at v20.09 and failed all four.
+ * becomes a four-file edit. `openReference` only clicks when it finds the section CLOSED (its own
+ * note says why): a helper that clicked unconditionally would have closed the section at v20.09 and
+ * failed all four.
  *
  * @param {import('@playwright/test').Page} page
  * @param {string} label - the guide's visible label, e.g. 'Railcard Guide'
@@ -298,7 +293,7 @@ export async function openReference(page) {
     if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
 }
 
-// ── Calendar access: a named member (the staff PIN retired, 23 Nov 2026) ───────────────────────
+// Calendar access: a named member (the staff PIN retired, 23 Nov 2026)
 
 /**
  * Seed a signed-in MEMBER for the Calendar: the local session AND the Firebase identity.
@@ -446,7 +441,7 @@ export async function chooseType(row, type) {
 /**
  * Click a confirm/prompt dialog's action button once the dialog has stopped moving.
  *
- * ── WHY THIS EXISTS (v21.88) ────────────────────────────────────────────────────────────────────
+ * WHY THIS EXISTS (v21.88)
  *
  * `createLightbox` fades a dialog in over ~300ms. Playwright's actionability check refuses to click
  * a moving element and retries — which is correct, and usually invisible, because on Chromium the
@@ -528,8 +523,7 @@ export async function clickDialogConfirm(page, selector = '.dialog-btn-confirm',
     return true;
 }
 
-// ── One served analytics-client.js, however many stubs patch it (16 Dec 2026) ─────────────────────
-//
+// One served analytics-client.js, however many stubs patch it (16 Dec 2026)
 // Usage, App Speed and the Error Log all read through analytics-client.js, and each card's stub used to
 // route that file on its own. Playwright hands a request to the LAST route registered, and that route's
 // `route.fetch()` goes to the network, NOT to the route before it — so a test that stubbed two cards
@@ -572,18 +566,15 @@ export async function patchAnalyticsClient(page, key, anchor, inject) {
     });
 }
 
-// ── App Speed fixture ───────────────────────────────────────────────────────────────────────────
-//
+// App Speed fixture
 // Shared for the same reason `openRosterReview` is: the surface only exists once real analytics have
 // arrived, so BOTH the opt-in visual baseline and the CI truncation guard need the same seed, and
 // two copies of it would drift into testing two different cards. The shape is deliberately UNEVEN —
 // a fast Calendar, a slow paycalc, a thin page, a page that reports no "Usable" — because a uniform
 // fixture makes every bar the same width and locks in a picture that cannot show a layout fault.
-//
-// Trimmed with the card (App Speed review, Oct 2026): the retired blocks' metrics are gone, and what
-// is seeded is what "A closer look" reads — the stored copy, the wait after a release, and Usable by
-// app version and by how it was opened. Versions sit on BOTH sides of the measurement change, so the
-// card's two-ways-of-timing note and the version split's own note both render.
+// What is seeded is what "A closer look" reads (App Speed review, Oct 2026) — the stored copy, the wait
+// after a release, and Usable by app version and by how it was opened. Versions sit on BOTH sides of the
+// measurement change, so the card's two-ways-of-timing note and the version split's own note both render.
 /** @returns {Record<string, number>} each sample's count, under the key the app writes it at */
 function perfSamples() {
     /** @type {Record<string, number>} */
@@ -819,7 +810,7 @@ export function endpointUse(page, name) {
     return page.evaluate((n) => (/** @type {any} */ (window).__endpointUse || {})[n] || { calls: 0, bodiesRead: 0 }, name);
 }
 
-// ── LAYOUT PROBES SHARED BY THE PAGE SPECS (moved from pages.spec.js, 3 Nov 2026) ─────────────
+// LAYOUT PROBES SHARED BY THE PAGE SPECS
 // Why text is scaled rather than the viewport narrowed: the comment above the "large text does
 // not shave the page" tests in pages.spec.js.
 /**
@@ -1001,7 +992,7 @@ export async function openCardTips(page, key) {
     await q.click();
 }
 
-// ── COLOURS AS THEY ARE PAINTED (test audit, gaps closed 22 Dec 2026) ───────────────────────────────────────────────
+// COLOURS AS THEY ARE PAINTED (test audit, gaps closed 22 Dec 2026)
 // A computed colour is not always `rgb(r, g, b)`: Chromium hands back `oklch(0.931 0 0)`, `oklab(…)` or `color(srgb …)` for
 // anything written that way, and a test that reads the NUMBERS out of that text measures nothing (a hairline set to its
 // ground's own lightness once "measured" 2.4:1). Five tests each carried their own canvas and their own contrast sum to

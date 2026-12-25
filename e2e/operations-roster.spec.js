@@ -49,21 +49,16 @@ test('operations: an untouched roster week moves on when Thursday comes; a picke
 });
 
 // ── Roster review: a state's marker must reach EVERY row type (v24.02, CI-gated) ──────────────
-//
 // Both halves of this were shipped broken at v24.00 and neither the a11y gate nor the visual
 // baseline could see it, because BOTH were written against a fixture whose conflict values happen
 // to be TIMES and whose rows happen to be DIFF.
-//
 //   1. `.cv-dim` marks the option a conflict row will NOT apply. It was changed from a fade to
 //      `text-decoration: line-through` — which does not inherit into an atomic inline box, and
 //      `.shift-badge` is `display: inline-flex`. A time is a plain span and gets struck; a BADGE
-//      (Rest, AL, Spare, an Other flavour with no time) did not, so the two options on the one
-//      control that exists to tell them apart rendered identically.
-//   2. A set-aside row recedes onto the sunken surface. That was three declarations, each beside
-//      the state it described, and all three lost the cascade to `.roster-change-conflict` and
-//      `.roster-change-unreadable` — same specificity, declared later. Measured in a refused read:
-//      the conflict row came out LIGHTER than the rows that did recede.
-//
+//      (Rest, AL, Spare, an Other flavour with no time) did not, so the two options looked the same.
+//   2. A set-aside row recedes onto the sunken surface. That was three declarations, all of which
+//      lost the cascade to `.roster-change-conflict` and `.roster-change-unreadable` — same
+//      specificity, declared later: the conflict row came out LIGHTER than the rows that did recede.
 // So this asserts the marker against every row type the table can produce, not against one.
 test('operations: a not-chosen conflict value is struck through, badge or time', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 900 });
@@ -487,13 +482,10 @@ test('operations: a flagged roster cell can be resolved from the review table', 
     expect([paths.length, new Set(paths).size, paths.every((/** @type {string} */ p) => /^overrides\/[^/]+$/.test(p))], 'four new records, none over another').toEqual([4, 4, true]);
 });
 
-// "Skip all" must skip the row the admin was LEAST sure about (v21.94).
-//
-// `UNREADABLE` gained a writable `chosen` when the two-way pick shipped at v19.32; this handler
-// predates it and branched only on DIFF/REMOVE_IMPORT/CONFLICT. So an admin who picked a reading and
-// then pressed Skip all got a dimmed, `inert` section whose picked value was STILL WRITTEN by Save,
-// with the chosen button keeping its highlight under the overlay.
-//
+// "Skip all" must skip the row the admin was LEAST sure about (v21.94). `UNREADABLE` gained a
+// writable `chosen` when the two-way pick shipped at v19.32; this handler predates it and branched
+// only on DIFF/REMOVE_IMPORT/CONFLICT. So an admin who picked a reading and then pressed Skip all got
+// a dimmed, `inert` section whose picked value was STILL WRITTEN by Save.
 // Driven through the real review table, because the bug was a missing branch in a delegated handler
 // — there is no rule to unit-test, and the section state is inside a closure. The Save button's
 // label is the observable consequence: with everything skipped it must offer nothing at all.
@@ -676,19 +668,15 @@ test('operations: the review table Skip button is not the success colour', async
 
 
 // ── A SHIFTED READ IS REFUSED, IN A REAL BROWSER (v22.16, external review) ─────────────────────
-//
 // The rules are unit-tested in operations-roster-upload.test.mjs. What only a browser can answer is
 // whether the WIRING holds: that the refusal reaches the screen, that the Save button stops
 // offering to save, and — the one that matters — that pressing it writes NOTHING. The batch mock
 // records every `set()` payload (`window.__E2E.batchWrites`), so this asserts on what was actually
-// written rather than on a summary line claiming a count. Those are two separate passes over the
-// same state, and asserting the counter alone has no teeth: that lesson is already recorded in
-// this file for the roster review picker.
+// written rather than on a summary line claiming a count: asserting the counter alone has no teeth.
 test('operations: a roster read that looks a day out is refused, and writes nothing', async ({ page }) => {
-    // The fixture is built from the REAL detector against the REAL roster, not hard-coded names
-    // that go stale the next time somebody joins. That is possible because the alignment rules left
-    // the coordinator at v22.16 — `roster-alignment.js` imports no Firebase, so it loads in Node,
-    // where `operations-roster-upload.js` cannot (it reaches the gstatic SDK).
+    // The fixture is built from the REAL detector against the REAL roster, not hard-coded names that
+    // go stale the next time somebody joins: `roster-alignment.js` imports no Firebase, so it loads in
+    // Node, where `operations-roster-upload.js` cannot (it reaches the gstatic SDK).
     const { teamMembers, getBaseShift } = await import('../roster-data.js');
     const { detectShiftedRow } = await import('../roster-alignment.js');
     const DATES = ['2026-08-02', '2026-08-03', '2026-08-04', '2026-08-05', '2026-08-06', '2026-08-07', '2026-08-08'];
@@ -713,7 +701,6 @@ test('operations: a roster read that looks a day out is refused, and writes noth
         parsed: drifted,
     });
 
-    // The refusal is stated, and names who.
     const stop = page.locator('.roster-alignment-stop');
     await expect(stop).toBeVisible();
     await expect(stop).toContainText('has not been saved');
@@ -757,11 +744,10 @@ test('operations: a roster read that looks a day out is refused, and writes noth
         const b = /** @type {HTMLButtonElement} */ (document.getElementById('rosterApplyBtn'));
         if (b) { b.disabled = false; b.click(); }
     });
-    // THE SAVE HAS ANSWERED before its writes are counted (test audit, 7 Nov 2026 — this was a
-    // 500ms sleep before a count of zero, which also holds for a save that had not run yet). Either
-    // way it ends with a line in the feedback: "Nothing to save" when the gate held, "Done — N
-    // changes applied" once a batch has been written. So the count below is read after the
-    // decision, and a gate that failed shows as writes rather than as a timeout.
+    // THE SAVE HAS ANSWERED before its writes are counted (test audit, 7 Nov 2026): a count of zero
+    // also holds for a save that had not run yet. Either way it ends with a line in the feedback:
+    // "Nothing to save" when the gate held, "Done — N changes applied" once a batch has been written.
+    // So the count below is read after the decision, and a failed gate shows as writes, not a timeout.
     await expect(page.locator('#rosterApplyFeedback')).toHaveText(/Nothing to save|Done —/);
     const writes = await page.evaluate(() => (/** @type {any} */ (window).__E2E?.batchWrites || []).length);
     expect(writes, 'a refused read must write nothing even if every row is forced on').toBe(0);
@@ -805,7 +791,6 @@ test('operations: the review HANDS OVER the original PDF to check against', asyn
     // Every message this release adds ends in "check it against the PDF". Until v22.16 the file had
     // effectively left the workflow once the parse returned, so failing closed asked the admin to
     // consult something they could no longer reach.
-    //
     // THIS TEST USED TO ASSERT THE BUTTON WAS VISIBLE, and it was — for six releases, over a
     // `window.open` of a blob: URL that painted a blank tab, because a blob document inherits this
     // page's `object-src 'none'` and Chrome's PDF viewer is a plugin embed. Visible is not working.
@@ -902,15 +887,13 @@ test('operations: a Christmas-week roster leaves 25 and 26 December unticked, an
 });
 
 // ── A DAY THE IMPORT DECLINED TO RECORD MUST STILL APPEAR (v23.97) ────────────────────────────
-//
 // `computeCellStates` normalises an absence on a base rest day to RD before it picks a state, so the
 // comparison saw `RD === RD` and returned MATCH — and MATCH rows are not rendered. The PDF said
-// Absent; the admin was shown nothing at all for that day. (Leave did the same until 30 Nov 2026, when
-// the owner ruled the roster's leave on a rest day is leave: the two tests above this block.)
-//
+// Absent; the admin was shown nothing at all for that day. (Leave did the same until the owner ruled,
+// 30 Nov 2026, that the roster's leave on a rest day is leave: the two tests above this block.)
 // The unit tests pin the state. Only a browser can answer the half that made it invisible: whether
-// a row is actually DRAWN, since the defect was never in the classification's value — it was in a
-// rendering predicate two hundred lines away that listed four states and not this one.
+// a row is actually DRAWN, since the defect was in a rendering predicate two hundred lines away
+// that listed four states and not this one.
 test('operations: a rest day the roster marked as Absent is shown, and writes nothing', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     // 2026-08-05 is a base REST day for this member and carries no saved override (2026-08-04 is
@@ -960,7 +943,6 @@ test('operations: a rest day the roster marked as Absent is shown, and writes no
 });
 
 // ── …AND THE ADMIN CAN SAY IT WAS A SWAPPED WORKING DAY, IN PLACE (v24.42, owner) ─────────────
-//
 // "Why can't I enter the correct shift there?" v24.41 sent the admin to Change a Shift, where a bare
 // absence on a base rest day is hidden. The row now asks. Driven to the WRITE, because the counter
 // and the collector are separate passes and a Save label promising a change that is not written is
@@ -1041,7 +1023,6 @@ test('operations: re-uploading a roster leaves an already-recorded swapped absen
 });
 
 // ── THE REVIEW ON A PHONE (v24.90, owner's screenshot) ───────────────────────────────────────
-//
 // "This looks messy": on a phone set to large text a guarded row's ABSENT badge drew over its own
 // "Not recorded" tag ("IOT RECORDED"), "New roster" wrapped onto two lines, and people with nothing
 // to approve wore a "0" badge and a Skip all. Each was invisible at the size the tests ran at.
@@ -1166,7 +1147,6 @@ test('operations: a person whose only row asks the swap question gets a Skip all
 });
 
 // ── ANSWERING AN UNREADABLE CELL IN PLACE (v22.17) ────────────────────────────────────────────
-//
 // The composition rule is unit-tested in override-utils.test.mjs. What only a browser answers is
 // whether the control REACHES the write — and that is the whole point of the feature, because the
 // thing it replaces was a dead end that sent the admin to another page with a name and a date to
@@ -1221,7 +1201,6 @@ test('operations: entry times typed without a colon are shaped into real times a
     await expect(row.locator('.roster-entry-time[data-part="to"]')).toHaveValue('14:00');
     await expect(row.locator('.roster-entry-hint')).toContainText('will be saved');
     await page.locator('#rosterApplyBtn').click();
-    // The save's receipt, not a 700ms sleep (test audit, 7 Nov 2026) — see the test above.
     await expect(page.locator('#rosterApplyFeedback')).toContainText(/Done — \d+ changes? applied/);
     const written = await page.evaluate(() =>
         (/** @type {any} */ (window).__E2E?.batchWrites || []).filter(/** @param {any} w */ w => w.date === '2026-08-05'));
@@ -1242,7 +1221,6 @@ test('operations: an entered RDW is written as RDW, not as an ordinary shift', a
     await row.locator('.roster-entry-time[data-part="from"]').fill('09:00');
     await row.locator('.roster-entry-time[data-part="to"]').fill('17:00');
     await page.locator('#rosterApplyBtn').click();
-    // The save's receipt, not a 700ms sleep (test audit, 7 Nov 2026) — see the test above.
     await expect(page.locator('#rosterApplyFeedback')).toContainText(/Done — \d+ changes? applied/);
     const written = await page.evaluate(() =>
         (/** @type {any} */ (window).__E2E?.batchWrites || []).filter(/** @param {any} w */ w => w.date === '2026-08-05'));
@@ -1309,11 +1287,9 @@ test('operations: the entry control never offers a type Sunday forbids', async (
 test('operations: an options row keeps its own words while an entry is half-finished', async ({ page }) => {
     // TWO ROW SHAPES share `paintUnreadableRow` and they do not share a vocabulary. The row that offers
     // candidate readings calls its control "Neither — enter it"; the row with no readings says
-    // "Enter the shift". It spoke only the second row's dialect, so on an options row
-    // an incomplete draft renamed the open control to the OTHER row's phrase. Latent since v22.17
-    // (only the keystroke path reached it); v22.50 routed every pill click through the same call,
-    // so it fired on the first tap.
-    //
+    // "Enter the shift". It spoke only the second row's dialect, so on an options row an incomplete
+    // draft renamed the open control to the OTHER row's phrase — on the first tap, since v22.50 routed
+    // every pill click through the same call.
     // The TAG follows one rule on both shapes since polish round 2 (owner-approved): the
     // "couldn't read" style until something will be written, the decision style once it will. So a
     // half-finished draft on an unanswered row is still `act-read` — and a row whose READING is
@@ -1492,10 +1468,9 @@ test.describe('operations: the roster read, cut off', () => {
         await expect(trigger, 'the read is over: the trigger follows its field back').toBeEnabled();
     });
 
-    // Whole-app fix, Nov 2026 (import-client-12): the form is locked while a read is out, but the
-    // week sits behind the date picker's trigger, which ignores its input's `disabled` — so a week
-    // picked mid-read changed the form while the review that came back was for the week SENT. The
-    // picker sets the value and fires `change` (date-picker.js's contract), which is what this does.
+    // import-client-12 again: a week picked mid-read changed the form while the review that came back
+    // was for the week SENT. The picker sets the value and fires `change` (date-picker.js's contract),
+    // which is what this does.
     test('a week picked while the read is out is put back — the form keeps the week that was sent', async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.route('**/parseRosterPDF*', () => { /* never answered: the read is still running */ });

@@ -22,7 +22,7 @@ import { serveInventedRows, inventedRow } from '../test-fixtures/invented-member
 // roster are served on it, each on a main-line week.
 serveInventedRows(teamMembers, [inventedRow({ name: 'S. Siexample', currentWeek: 17 }), inventedRow({ name: 'M. Roexample', currentWeek: 4 })]);
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const require = createRequire(REPO_ROOT_URL);
@@ -44,9 +44,7 @@ const { isPayCutoffDay } = require('./functions/pay-cycle.js');
 const { fileSignatureMatches } = require('./functions/request-helpers.js');
 // A blank cell's own rules have one home (nothing re-exports them).
 const { isPhysicallyBlank } = require('./functions/cell-day-rules.js');
-// The account rules and the reset-request queue's rules left roster-parse-helpers.js for modules of their own
-// (25 Nov 2026); their tests stayed here. The push payload builder's and the push guards' went to
-// push-notices.test.mjs (18 Dec 2026), so the notification rules load with a file about notifications.
+// The account rules and the reset-request queue's rules have modules of their own; their tests stayed here.
 const {
     parseSetupActionFlags,
     resolveRosterAuthConfig,
@@ -205,7 +203,6 @@ describe('normaliseShift', () => {
     });
 
     // ── THE CODE LIST IS NOT WHY AN ABSENCE ARRIVES AS A REST DAY ──────────────────────────────
-    //
     // Written when CL was added (Sep 2026), because the report that prompted it was "OD was picked
     // up as a rest day" and the code list was the first place anyone looked. It was not the cause,
     // and this test says so in the one direction that can go wrong silently: an UNRECOGNISED code
@@ -632,10 +629,8 @@ describe('buildSafeEntries', () => {
     });
 
     // ── "NA" AND "NS" ARE REST DAYS, ON EVERY DAY (v25.38) ──────────────────────────────────────
-    //
     // The owner's ruling, 6 Nov 2026: "NA and NS should be treated as rest days on the roster
-    // uploader", Sundays included. NA had been an absence Monday to Saturday (v24.22) and, before
-    // that, a question (v24.20) — and each earlier rule differed precisely BY DAY, so these pin the
+    // uploader", Sundays included. Each earlier rule differed precisely BY DAY, so these pin the
     // answer on all seven, for both codes and every spelling.
     describe('a cell marked "not available"', () => {
         const row = (day, value) => ({
@@ -703,8 +698,7 @@ describe('buildSafeEntries', () => {
         assert.equal(entries[0].shifts['2026-03-29'], 'AL');            // sunday → Sun
         assert.equal(entries[0].shifts['2026-03-30'], '05:30-11:30');  // monday → Mon
     });
-    // Named "missing key defaults to RD" until the test audit (7 Nov 2026) — the rule before v22.19.
-    // Only a SUNDAY does now; the full rule is pinned in the "MISSING CELLS" block further down.
+    // A missing key defaults to RD on a SUNDAY only (since v22.19): the full rule is the "MISSING CELLS" block below.
     test('a missing SUNDAY key defaults to RD — a missing weekday does not', () => {
         const entries = buildSafeEntries(
             [{ memberName: 'N. Tuexample', Mon: 'AL' }], // all other days omitted
@@ -729,16 +723,12 @@ describe('buildSafeEntries', () => {
         assert.equal(Object.keys(entries[0].shifts).length, 7);
     });
     // ── "the model said empty" vs "the model said nothing" (v22.30) ─────────────────────────
-    //
-    // These are different facts and only one is evidence. The prompt has required a key for every
-    // column header since v22.25 — "A blank cell = BLANK. Write the key, then write BLANK. Do not
-    // skip it." — so an ABSENT key means the model disobeyed, which is a signal about the READ,
-    // not about the member. On Sunday both still resolve to RD, so the difference is invisible in
-    // the review (every member's base Sunday is RD, so RD-vs-RD raises no row) and the warning is
-    // the only place it can surface. It did not: both logged "no cell read for [Sun]", including
-    // the case where the cell WAS read and reported empty, so the compliance rate that would
-    // settle whether an absent Sunday key should go to review was not measurable.
-    //
+    // Different facts, and only one is evidence. The prompt has required a key for every column
+    // header since v22.25, so an ABSENT key means the model disobeyed: a signal about the READ, not
+    // about the member. On Sunday both still resolve to RD, so the difference is invisible in the
+    // review and the warning is the only place it can surface. It did not: both logged "no cell read
+    // for [Sun]", including the case where the cell WAS read and reported empty, so the compliance
+    // rate that would settle whether an absent Sunday key should go to review was not measurable.
     // Asserted on the LOG because the behaviour is deliberately unchanged — which is also why the
     // RD assertions below are here: they pin that this split stayed diagnostic.
     describe('a reported blank and an unanswered day are told apart in the warning', () => {
@@ -848,8 +838,6 @@ describe('applySundayScanCorrections', () => {
     // Full-week entries: dates[0]=Sun … dates[6]=Sat.
     const fullWeek = (vals) => ({ memberName: 'G. Miller', shifts: Object.fromEntries(DATES.map((d, i) => [d, vals[i]])) });
     // The empty trailing slot as it arrives since v22.25: the "no Saturday cell was read" question.
-    // These fixtures used `'RD'`, its pre-v22.25 shape, until a printed rest Saturday stopped counting
-    // as empty (6 Nov 2026 review — the test after the AL/SPARE one).
     const EMPTY_SAT = blankCellMeaning(6, 'Saturday');
 
     test('Case A day-shift: scan=blank, Sun has a value, Sat empty → RIGHT-shift the whole week', () => {
@@ -949,12 +937,11 @@ describe('applySundayScanCorrections', () => {
 });
 
 // ── Case A on the blank contract the model has used since v22.25 ─────────────────────────────
-//
-// The fixtures above hand the repair a Saturday of 'RD', which is what the model's EMPTY trailing
-// slot looked like before v22.25. Since then it reports that slot as "BLANK", and buildSafeEntries
-// turns a blank Saturday into the "no Saturday cell was read" question — so the clean-repair test
-// (`Saturday === 'RD'`) never matched a real left-shift again, and every one took the partial branch.
-// These drive the real sequence the handler runs, from the model's own shape.
+// The fixtures above hand the repair a Saturday of 'RD', the model's EMPTY trailing slot before
+// v22.25. Since then it reports that slot as "BLANK", and buildSafeEntries turns a blank Saturday into
+// the "no Saturday cell was read" question — so the clean-repair test (`Saturday === 'RD'`) never
+// matched a real left-shift again, and every one took the partial branch. These drive the real
+// sequence the handler runs, from the model's own shape.
 describe('Case A — a left-shifted row whose empty Saturday arrives as BLANK', () => {
     const DATES = buildWeekDates('2026-10-03');
     const HEADERS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -1087,7 +1074,6 @@ describe('Case A — a left-shifted row whose empty Saturday arrives as BLANK', 
 });
 
 // ── A ROW READ THAT WAS RIGHT IS NEVER MOVED (import-server-1, whole-app fix, Nov 2026) ─────────
-//
 // The clean right-shift fires when the Sunday scan saw an empty cell and the Sunday slot holds
 // anything but a rest day. Two things put something there that the row read never claimed: the
 // cross-check's own question, when the COLUMN scan misread an empty Sunday as a shift; and an empty
@@ -1141,7 +1127,6 @@ describe('a correctly read week is never moved by the Sunday repair', () => {
 });
 
 // ── THE FAILURE THE THREE CHANNELS CANNOT SEE ───────────────────────────────────────────────
-//
 // The row read, `sundayScan` and `columnScan` all come from ONE model call looking at ONE PDF.
 // They are not independent evidence. When the model visually collapses the blank Sunday cell and
 // repeats that positional mistake in all three, every server-side check AGREES with the wrong
@@ -1151,24 +1136,19 @@ describe('a correctly read week is never moved by the Sunday repair', () => {
 // finding. What it pins is that the server does not pretend otherwise, and that it leaves the
 // evidence the CLIENT's circuit breaker needs intact.
 //
-// ── WHAT v22.19 CHANGED, AND WHY THIS BLOCK WAS PART OF THE PROBLEM ─────────────────────────
-//
-// v22.16 added `flagUnmarkedSundayTimes`, on the premise that a genuinely worked Sunday carries an
-// RDW marker on the paper roster. **Three real rosters disproved it**: 21 worked Sundays across
-// the CEA, Supervisor and Dispatch sheets, not one marked, while all 10 RDW markers sit on Mon–Sat.
-// RDW means a REST DAY being worked; Sunday is uncontracted, so its work is inherently overtime and
-// the sheet never labels it. The rule is gone.
-//
-// Two things about how this file failed to catch that are worth keeping:
-//
+// WHAT v22.19 CHANGED. v22.16 added `flagUnmarkedSundayTimes`, on the premise that a genuinely
+// worked Sunday carries an RDW marker on the paper roster. **Three real rosters disproved it**: 21
+// worked Sundays across the CEA, Supervisor and Dispatch sheets, not one marked. RDW means a REST
+// DAY being worked; Sunday is uncontracted, so its work is inherently overtime and the sheet never
+// labels it. The rule is gone. Two things about how this file failed to catch that are worth keeping:
 //   · **Its `columnScan` fixture was the wrong shape.** Production indexes `columnScan[day][member]`;
-//     the fixture was `{member: {day: …}}`, so `columnScan['Sun']` was undefined, the cross-check
-//     found no signal for anybody, and the test named "all three channels agreeing" was in fact
-//     exercising two. Fixed below, and `colScanOf` builds it so a third shape cannot appear.
+//     the fixture was `{member: {day: …}}`, so `columnScan['Sun']` was undefined and the test named
+//     "all three channels agreeing" was exercising two. `colScanOf` builds it now, so a third shape
+//     cannot appear.
 //   · **The removed rule DISARMED the circuit breaker it was written to serve.** `detectShiftedRow`
 //     ignores UNKNOWN cells, and on a left-shifted row the Sunday cell holds Monday's real value —
-//     which is a MATCH at offset +1, i.e. the single strongest piece of drift evidence in the row.
-//     Flagging it to UNKNOWN deleted exactly that. The last test here is the end-to-end proof.
+//     a MATCH at offset +1, the single strongest piece of drift evidence in the row. Flagging it to
+//     UNKNOWN deleted exactly that. The last test here is the end-to-end proof.
 
 describe('a consistently shifted read — all three channels agreeing on the same wrong alignment', () => {
     const DATES = [
@@ -1223,10 +1203,8 @@ describe('a consistently shifted read — all three channels agreeing on the sam
     });
 
     test('the shifted Sunday SURVIVES as a plain time — it is the drift evidence, not a defect', () => {
-        // v22.16 turned this into UNKNOWN. That reads as caution and is the opposite: on a
-        // left-shifted row this cell holds MONDAY's real value, so it matches the base roster at
-        // offset +1 and is the strongest single signal `detectShiftedRow` has. Deleting it is how
-        // the safety rule disarmed the safety net.
+        // v22.16 turned this into UNKNOWN, which disarmed the breaker (the header's second point): on a
+        // left-shifted row this cell holds MONDAY's real value, the strongest signal `detectShiftedRow` has.
         const shifts = pipeline(SHIFTED, { 'G. Miller': '06:00-14:00' }, colScanOf(['G. Miller', SHIFTED]));
         assert.equal(shifts[SUN], '06:00-14:00', 'passed through, not flagged');
     });
@@ -1280,12 +1258,10 @@ describe('a consistently shifted read — all three channels agreeing on the sam
     });
 
     test('a Mon–Sat-only roster does NOT give every member an unreadable Sunday', () => {
-        // This asserted the opposite for one iteration, on a rule invented rather than measured:
-        // "the exemption is about the Sunday COLUMN existing". It is not. A roster with no Sunday
-        // column is a FORMAT — `hasSundayColumn` in index.js exists for it — and flagging index 0
-        // there would put ~44 unreadable rows in front of an admin on every upload, for a day the
-        // sheet does not claim to cover. A blank Sunday cell and an absent Sunday column have the
-        // same honest answer: not rostered on Sunday.
+        // A roster with no Sunday column is a FORMAT — `hasSundayColumn` in index.js exists for it —
+        // and flagging index 0 there would put ~44 unreadable rows in front of an admin on every
+        // upload, for a day the sheet does not claim to cover. A blank Sunday cell and an absent Sunday
+        // column have the same honest answer: not rostered on Sunday.
         const monSat = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
         const entries = buildSafeEntries([{ memberName: 'G. Miller', Mon: 'RD' }], monSat, DATES);
         assert.equal(entries[0].shifts[SUN], 'RD');
@@ -1305,12 +1281,10 @@ describe('a consistently shifted read — all three channels agreeing on the sam
 
     test('THE REGRESSION: flagging the Sunday would have disarmed the circuit breaker', () => {
         // Three members, all left-shifted — the batch signature `assessRosterAlignment` refuses on.
-        // What matters is that each row still carries SEVEN readable cells, because
-        // `detectShiftedRow` scores only cells that are not UNKNOWN and needs >= 5 of 7 at +/-1.
-        // Each week is the member's OWN base week read one day left, and the breaker is RUN on what
-        // the server hands over (test audit, 7 Nov 2026). The breaker scores a read against the base
-        // roster, so the made-up week this used before could never trip it: the test claimed the
-        // breaker and never called it, and a breaker that refused nothing left it green.
+        // Each row still carries SEVEN readable cells, because `detectShiftedRow` scores only cells
+        // that are not UNKNOWN and needs >= 5 of 7 at +/-1. Each week is the member's OWN base week
+        // read one day left, and the breaker is RUN on what the server hands over (test audit, 7 Nov
+        // 2026): a made-up week could never trip it, so the test claimed the breaker and never called it.
         const members = ['G. Miller', 'S. Siexample', 'M. Roexample'];
         const leftRead = Object.fromEntries(members.map(name => {
             const member = teamMembers.find(m => m.name === name);
@@ -1678,9 +1652,8 @@ describe('applyColumnScanCrossCheck', () => {
 
     // The TRUE week used throughout, as an honest row read gives it since v22.25: an EMPTY Sunday (a
     // rest day) and an EMPTY Wednesday (the unread-cell question) — the cell a drifting row read drops
-    // — with the other days off PRINTED. Until Nov 2026 these fixtures wrote both empty cells as RD,
-    // the shape from before the BLANK token, which is how a repair writing the dropped Wednesday as a
-    // rest day passed for correct (import-server-4).
+    // — with the other days off PRINTED. Written as RD, both empty cells let a repair that wrote the
+    // dropped Wednesday as a rest day pass for correct (import-server-4).
     const TRUE_ROW  = ['RD', '06:00-14:00', '07:00-15:00', blankCellMeaning(3, 'Wednesday'), '08:00-16:00', '09:00-17:00', 'RD'];
     const TRUE_SCAN = ['blank', '06:00-14:00', '07:00-15:00', 'blank', '08:00-16:00', '09:00-17:00', 'RD'];
     // The row read that dropped the empty Wednesday: Thursday on, one day left, and the slot it ran out
@@ -1811,9 +1784,8 @@ describe('applyColumnScanCrossCheck', () => {
     // THE REPAIR'S TWO THRESHOLDS, AT THEIR EDGES (test audit, 7 Nov 2026). A repair needs at least
     // two disagreeing days and five signalled ones. The isolated-cell case above puts its one
     // disagreement on Thursday, where neither shift could ever verify, so it never tests the "two";
-    // and the "<5" case then used three signalled days, so a floor of four passed it too. Both lowered
-    // thresholds left every suite green. The four-day case below is the "<5" case now (the three-day
-    // one was removed as a subset of it, Dec 2026).
+    // and a "<5" case with three signalled days passed a floor of four too. Both lowered thresholds
+    // left every suite green.
     test('ONE disagreement on a Saturday is a question — never silently "repaired" to a rest day', () => {
         // Saturday is the one place a lone disagreement CAN verify as a shift (nothing follows it), so
         // with the "two" lowered to one, a worked Saturday the scan read as blank is rewritten — once to
@@ -1955,8 +1927,7 @@ describe('applyColumnScanCrossCheck — review-fix hardening', () => {
 
     test('PIPELINE ORDER: a columnScan lazily COPIED from a drifted row must not reverse the Sunday repair', () => {
         // True week: blank Sunday, then m t w th f s. Row read is the classic full-row LEFT drift,
-        // its empty trailing Saturday arriving as the blank-Saturday question (since v22.25; this
-        // fixture said 'RD', the older shape, until a printed rest Saturday stopped counting as empty).
+        // its empty trailing Saturday arriving as the blank-Saturday question (since v22.25).
         const drifted  = ['06:00-14:00', '07:00-15:00', '08:00-16:00', 'RD', '09:00-17:00', '10:00-18:00', blankCellMeaning(6, 'Saturday')];
         const trueWeek = ['RD', '06:00-14:00', '07:00-15:00', '08:00-16:00', 'RD', '09:00-17:00', '10:00-18:00'];
         const entries  = [{ memberName: 'G. Miller', shifts: shiftsOf(drifted) }];
@@ -2327,13 +2298,10 @@ describe('summariseSignIns', () => {
 // about a caller walking the PUBLIC roster and filing one request per name, which produced one
 // targeted push each (external review). Fifty buzzes is both the nuisance and the reason a genuine
 // request would then be ignored.
-//
 // The timestamps are the other rows' `notifiedAt` — when a push was ACCEPTED — not their
-// `requestedAt` (v21.85, external review). The old criterion read "another request arrived recently"
-// as "the admin was told recently", so a first push that failed silenced the next member's real
-// request for the rest of the window. These cases are unchanged in shape because the function only
-// ever compared millis; what changed is which millis the endpoint hands it, and that is asserted in
-// auth-endpoints.test.mjs where the two meet.
+// `requestedAt` (v21.85, external review): read as "another request arrived recently", a first push
+// that failed silenced the next member's real request for the rest of the window. Which millis the
+// endpoint hands this function is asserted in auth-endpoints.test.mjs, where the two meet.
 describe('shouldNotifyAdmin', () => {
     const FIVE_MIN = 5 * 60 * 1000;
     const NOW = 1_700_000_000_000;
@@ -2371,17 +2339,13 @@ describe('shouldNotifyAdmin', () => {
 });
 
 // ── EQUAL START/END IS NOT A SHIFT (v20.39, whole-app audit §23/24) ─────────────────────────────
-//
-// Duration maths across this app treats end <= start as an OVERNIGHT WRAP — which is right for
-// 22:00-06:00 and catastrophic for 08:00-08:00, because the wrap turns a zero-length range into a
-// TWENTY-FOUR HOUR one. Manual entry already refuses it. The AI roster path did not, and nothing
-// downstream re-checked: the review table renders it as a syntactically fine time, an admin applies
-// it, and the pay calculator later reads a 24-hour worked day.
-//
-// It is a low-probability input (an OCR slip, or a genuinely mis-typed paper roster) with an
-// expensive outcome, which is exactly the shape that earns a guard rather than a comment. The
-// correct result is NOT a silent correction — nobody knows what the cell really said — so it must
-// become UNKNOWN and go to human review, like every other unreadable cell.
+// Duration maths across this app treats end <= start as an OVERNIGHT WRAP — right for 22:00-06:00
+// and catastrophic for 08:00-08:00, because the wrap turns a zero-length range into a TWENTY-FOUR
+// HOUR one. Manual entry already refuses it. The AI roster path did not, and nothing downstream
+// re-checked: the review table renders it as a fine time, an admin applies it, and the pay
+// calculator later reads a 24-hour worked day.
+// The correct result is NOT a silent correction — nobody knows what the cell really said — so it
+// must become UNKNOWN and go to human review, like every other unreadable cell.
 test('normaliseShift: equal start and end is never accepted as a worked shift — RDW on BOTH orderings too', () => {
     // RDW is overtime, so a 24-hour reading there is the most expensive version of the bug. The control — genuine
     // overnight and same-clock-hour ranges still read — is in the single-readings table above.
@@ -2395,16 +2359,13 @@ test('normaliseShift: equal start and end is never accepted as a worked shift �
 });
 
 // ── A PHYSICALLY BLANK WEEKDAY, ALL THE WAY THROUGH THE PIPELINE (1 Sep 2026, external review) ──
-//
 // v22.19 established that a blank cell is an ANSWER on Sunday and a QUESTION every other day, and
 // wrote that rule into `buildSafeEntries`. The rule was correct and unreachable: the prompt still
 // told the model "a blank cell = RD" in three places, so an obedient model returned an explicit
-// "RD" for a physically empty Wednesday, the key arrived present and non-empty, and the fail-closed
-// branch never ran. Reproduced through these very helpers: five blank weekdays, five explicit Rest
-// Days, nothing warned. On the duplicate-sheet case — one person on a second roster who works only
-// its Saturday — that is a second import proposing to overwrite the shifts the primary import just
-// wrote.
-//
+// "RD" for a physically empty Wednesday and the fail-closed branch never ran: five blank weekdays,
+// five explicit Rest Days, nothing warned. On the duplicate-sheet case — one person on a second
+// roster who works only its Saturday — that is a second import proposing to overwrite the shifts
+// the primary import just wrote.
 // WHY THESE CASES AND NOT A UNIT TEST OF ONE FUNCTION. Every function involved was already correct
 // in isolation; the defect was in what the pipeline was FED. So each case drives the real sequence
 // the handler runs — buildSafeEntries → applyColumnScanCrossCheck → applySundayScanCorrections —
@@ -2445,14 +2406,13 @@ describe('a physically blank weekday never becomes a rest day', () => {
     });
 
     // NO CASE HERE FOR "THE MODEL IGNORES THE INSTRUCTION". It was written, and it asserted a
-    // cross-check that has since been removed as unsound — see the note on
-    // `readMemberColumns` in functions/roster-parse-helpers.js. The residual is real on the PDF path: if the model writes "RD" for
-    // a physically empty weekday, nothing downstream can tell that from a printed RD, and the day is
-    // imported as a rest day. (A grid read has no model to ignore anything: the empty cell itself is the
-    // question — functions/roster-grid-read.js.) It is recorded in
-    // KNOWN_LIMITATIONS.md rather than asserted here, because a test that pins today's shortfall as
-    // the expected answer is how this repo ended up defending the ambiguous-commit defect for ten
-    // versions.
+    // cross-check since removed as unsound — see the note on `readMemberColumns` in
+    // functions/roster-parse-helpers.js. The residual is real on the PDF path: if the model writes "RD"
+    // for a physically empty weekday, nothing downstream can tell that from a printed RD, and the day
+    // is imported as a rest day. (A grid read has no model to ignore anything: the empty cell itself is
+    // the question — functions/roster-grid-read.js.) It is recorded in KNOWN_LIMITATIONS.md rather than
+    // asserted here, because a test that pins today's shortfall as the expected answer is how this repo
+    // ended up defending the ambiguous-commit defect for ten versions.
 
     test('a genuine printed rest-day week is left completely alone', () => {
         // The failure direction a hasty fix produces. Rest days are the commonest cell on the
@@ -2510,18 +2470,13 @@ describe('a physically blank weekday never becomes a rest day', () => {
 // ── summariseAccountGaps ──────────────────────────────────────────────────────
 
 /**
- * Organised by what each wrong answer COSTS, because the two directions are not remotely
- * symmetrical and only one of them is silent.
- *
+ * Organised by what each wrong answer COSTS: the two directions are not symmetrical, and only one is silent.
  * MISSING A REAL GAP is the shipped failure this function was written for: a new starter with no
  * account, a new manager with no claim, a leaver still able to sign in. Nothing errors, every other
- * screen shows them as fine, and it is found when somebody complains — weeks later, in the leaver's
- * case possibly never.
- *
+ * screen shows them as fine, and it is found when somebody complains — weeks later, or never.
  * INVENTING ONE is the failure a hasty fix produces, and it is the one that kills the feature. The
  * strip this feeds disappears when clean, so its presence IS the signal; an item that is wrong, or
- * that is always there, costs the admin nothing to start ignoring — and then the real one, when it
- * comes, is ignored with it.
+ * always there, costs the admin nothing to start ignoring — and then the real one is ignored with it.
  */
 describe('summariseAccountGaps', () => {
     const CFG = {

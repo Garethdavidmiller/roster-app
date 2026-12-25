@@ -1,11 +1,7 @@
 /**
  * calendar-team-view.spec.js — the Calendar (index.html): Team Week View — the week it opens on, the
- * week jump, its table, its date row and its swipe hint.
- *
- * Split by feature out of calendar.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one calendar-*.spec.js file needs is in calendar-helpers.js. Every file keeps the old file's
- * `beforeEach`, so each test still starts signed in as a member. The Calendar's access gate is
- * calendar-access.spec.js.
+ * week jump, its table, its date row and its swipe hint. What more than one calendar-*.spec.js file
+ * needs is in calendar-helpers.js. The Calendar's access gate is calendar-access.spec.js.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
 import { teamMembers, getBaseShift, getPatternShift, SHIFT_TIME_REGEX } from '../roster-data.js';
@@ -13,13 +9,11 @@ import { inventedRow } from '../test-fixtures/invented-members.mjs';
 import { seedMember, seedCalendarMember, seedMemberSession, isTouchProject, waitForPageAtRest } from './helpers.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
-// The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026; from
-// v20.12 the PIN opened it too), so a spec that simply loads index.html gets the sign-in card and none
-// of the roster. Every test in this file is about what the Calendar DOES once it is open, not about
-// the gate, so each page starts signed in as a member with no calendar picked on this device
-// (`seedCalendarMember`) — the member's own calendar. Until the PIN went it started on a PIN viewer,
-// whose `getSession()` was null; the tests that existed only for that state (the first-run prompt,
-// the station PC's Team View and bug report) went with it. The gate itself is calendar-access.spec.js.
+// The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026), so a
+// spec that simply loads index.html gets the sign-in card and none of the roster. Every test in this
+// file is about what the Calendar DOES once it is open, not about the gate, so each page starts signed
+// in as a member with no calendar picked on this device (`seedCalendarMember`) — the member's own
+// calendar. The gate itself is calendar-access.spec.js.
 test.beforeEach(async ({ page }) => { await seedCalendarMember(page); });
 
 // THE ROW TEAM VIEW MARKS AS THE READER'S OWN IS THE MEMBER SIGNED IN (17 Nov 2026) — through the page's
@@ -147,8 +141,6 @@ test('calendar: → on the focused team week table scrolls it, and the week stay
 });
 
 test('calendar: Team View opens on the grade of the name picked, and a tab the reader chooses stays chosen', async ({ page }) => {
-    // (Until the staff PIN was retired this began on a first run, nobody chosen, where Team View opened
-    // on the first grade. A signed-in member always has a calendar on screen, so that state is gone.)
     const ces = teamMembers.find(m => !m.hidden && m.role === 'CES');
     expect(ces, 'premise: the roster has a CES').toBeTruthy();
     await page.goto('/');
@@ -167,9 +159,8 @@ test('calendar: Team View opens on the grade of the name picked, and a tab the r
 // ─── THE TEAM VIEW'S WEEK LABEL MUST NOT SIT ON ITS ARROWS ───────────────────────────────────────
 // Reported from a 412px phone: the full-month label ("30 August – 5 September 2026") measured 245px
 // against a centre column of 167–237px, so it wrapped and — because the centre is `flex: 1` — its
-// painted box ran flush against both arrows at ZERO px. On screen "2026" sat against "← Prev".
-// The label is now the short form the Admin week grid already uses, and the row carries a gap, so
-// the worst case is a tidy two lines rather than a collision.
+// painted box ran flush against both arrows: "2026" sat against "← Prev". The label is now the short
+// form the Admin week grid uses, and the row carries a gap, so the worst case is a tidy two lines.
 for (const [width, fontPx] of [[320, 14], [360, 14], [390, 14], [412, 14], [412, 20]]) {
     test(`calendar: the team week label clears its arrows at ${width}px / ${fontPx}px text`, async ({ page }) => {
         // THE REPORTED WEEK, the longest label there is: on the real clock most weeks lie in one month, and in half the
@@ -259,7 +250,6 @@ test('calendar: the team week is ANNOUNCED with the full month name, not the on-
 });
 
 // ── A STARTER'S TRAINING WEEKS (v25.40, owner 6 Nov 2026) ───────────────────────────────────────
-//
 // M. Caexample's weekdays from her start to 6 Nov are a bare 'TRG' in her BASE pattern
 // (fixedRoster[3]) — "Training flavour with no shift times". The data is pinned in
 // roster-data.test.mjs; this is what a member SEES, which no unit test reaches: the Training badge
@@ -311,11 +301,9 @@ test('team week: a worked shift is labelled in the Calendar\'s words', async ({ 
 
 // ── THE TEAM WEEK JUMP (v23.64) ───────────────────────────────────────────────
 // Prev/Next move one week at a time, so the label is the only way to reach a week that is not
-// adjacent. The RULES are elsewhere — `getSunday` is the team view's own and already exercised by
-// every render — so what is pinned here is the WIRING, which is all a browser can see: that the
-// label reaches the app's own picker at all, and that the week it lands on is the week containing
-// the picked day rather than the one before it.
-//
+// adjacent. The RULES are elsewhere (`getSunday`, exercised by every render), so what is pinned here
+// is the WIRING: that the label reaches the app's own picker at all, and that the week it lands on is
+// the week containing the picked day rather than the one before it.
 // TWO THINGS MAKE THE SECOND HALF BITE, and without either it passes with the bug in — measured,
 // not assumed. The value holder is an `<input type="date">` whose value is a bare `YYYY-MM-DD`, and
 // `new Date(str)` on one of those is UTC MIDNIGHT: the previous day anywhere behind UTC. So
@@ -462,18 +450,15 @@ test('calendar: a Team View week across New Year names both years, shown and spo
 });
 
 // ── THE TEAM WEEK'S DATE ROW STAYS ABOVE THE NAMES ON A PHONE (7 Nov 2026, iPhone audit) ─────────
-//
 // `.team-table-wrap { overflow-x: auto }` makes the wrapper the header's scroll container, and the
 // other axis then computes to `auto` too — so below 1024px, where nothing limited its height, the
 // wrapper was as tall as the table, never scrolled, and the sticky date row went off the top with
 // the page. A member reading the twentieth name had no day or date above the column. Now the
 // wrapper is capped there and the names scroll under the date row inside it.
-//
 // The assertion that bites is "a name other than the first is directly under the date row": with
 // the header gone off the screen, or moving WITH the names, the row beneath it is the first one at
 // every size. Landscape is in the list because there the page must scroll as well, and every row
 // still has to be reachable.
-//
 // THE DESKTOP HAD IT TOO (desktop audit, Nov 2026), whatever index.css's comment said: at 1366×650 the
 // page scrolled 284px and the date row ended at −35px. And at 1920×1080, where the grade fits, the
 // card ran 146px past its last name — so there the assertion is the other one: the box ends where the
@@ -698,11 +683,10 @@ for (const [width, height] of /** @type {const} */ ([[1024, 600], [1024, 700], [
     });
 }
 
-// …and its help is reachable whole there. Until 25 Nov 2026 it was a glass panel of its own, sized to be read
-// without scrolling on a 593px window (laptop polish, 13 Nov 2026). It is the app's shared white Tips panel now
-// (owner: every ? looks the same), which scrolls on a short window as every other page's does — so what must hold
-// is the shared panel's own promise: it stays inside the window, and scrolled to its end its title and ✕ are still
-// in sight, so nothing reads as cut off with no way out.
+// …and its help is reachable whole there. It is the app's shared white Tips panel (owner: every ? looks
+// the same), which scrolls on a short window as every other page's does — so what must hold is the shared
+// panel's own promise: it stays inside the window, and scrolled to its end its title and ✕ are still in
+// sight, so nothing reads as cut off with no way out.
 for (const [width, height] of /** @type {const} */ ([[1280, 593], [1366, 650]])) {
     test(`calendar: on a laptop the Team View help stays in the window, its title in sight when scrolled, ${width}×${height}`, async ({ page }, info) => {
         test.skip(isTouchProject(info), 'a laptop window');

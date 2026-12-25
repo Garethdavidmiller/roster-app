@@ -21,12 +21,10 @@
  * name, a duplicate name), because a guard that is confidently wrong about its own reach is how
  * "the AI complied" became a safety mechanism for six versions.
  *
- * The adapter is tested through the REAL pdfjs against a PDF built by hand in this file — the
- * repository holds no roster PDFs (private data), and a fixture that draws its own rules and places
- * its own text is the only way to prove the ops-list reading and the coordinate arithmetic on the
- * actual library, not on a restatement of it. The builder writes PDF 1.4 by hand: a page, Helvetica,
- * stroked `m`/`l`/`S` segments for the rules, `BT … Tj ET` for the text. Any xref mistake and pdfjs
- * refuses the file, which the garbage-bytes case also relies on.
+ * The adapter is tested through the REAL pdfjs against a PDF built by hand — the repository holds no
+ * roster PDFs (private data), and a fixture that draws its own rules and places its own text is the only
+ * way to prove the ops-list reading and the coordinate arithmetic on the actual library, not on a
+ * restatement of it. Any xref mistake and pdfjs refuses the file, which the garbage-bytes case relies on.
  */
 
 import { test, describe } from 'node:test';
@@ -34,24 +32,18 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'module';
 import { pathToFileURL } from 'node:url';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 const require = createRequire(REPO_ROOT_URL);
 
 // ── IS THE REAL pdfjs HERE, AND SHOULD IT BE? ──────────────────────────────────────────────────
-//
 // The block at the bottom drives the REAL parser, so it needs `pdfjs-dist` — a dependency of
-// `functions/`, which a bare checkout does not have. Without this, that block produced FIVE failing
-// assertions on an unzipped archive, and an external reviewer had to decide for themselves that
-// they were environmental rather than defects. That judgement should not be theirs to make: a
-// reviewer cannot tell "this did not run" from "this is broken" by reading a red assertion, and
-// the repo already has the honest form of this — `module-parse.test.mjs` skips with its reason
-// named when its flag is absent.
-//
-// So it skips, and says why. What it must NEVER do is go quiet where the dependency IS installed:
-// there a failed import is a real breakage (a bad install, a version that moved off the pin the
-// adapter reads), and skipping it would leave the roster import's only non-AI witness untested
-// with the suite green. Hence two questions, not one — is it loadable, and is it supposed to be.
+// `functions/`, which a bare checkout does not have. There it produced FIVE failing assertions, and a
+// reviewer cannot tell "this did not run" from "this is broken" by reading a red assertion. So it
+// skips, and says why. What it must NEVER do is go quiet where the dependency IS installed: there a
+// failed import is a real breakage (a bad install, a version that moved off the pin the adapter
+// reads), and skipping it would leave the roster import's only non-AI witness untested with the suite
+// green. Hence two questions, not one — is it loadable, and is it supposed to be.
 const PDFJS_SPECIFIER = 'pdfjs-dist/legacy/build/pdf.mjs';
 // ASKED FROM WHERE THE ADAPTER ASKS (test audit, 7 Nov 2026). `functions/roster-geometry.js` imports
 // pdfjs by bare name, so Node looks in `functions/node_modules` first. This file sits at the root, and
@@ -78,11 +70,9 @@ const { applySundayScanCorrections, settleDisputedSundays } = require('./functio
 
 import { VX, COL_X, NAME_X, DATES, ROSTER_FIXTURE, rosterPage, buildPdf } from '../test-fixtures/roster-pdf.mjs';
 
-// The measured grid, the hand-built PDF and the roster it draws now live in
-// `test-fixtures/roster-pdf.mjs`, so that `index-endpoints.test.mjs` can drive the REAL handler at
-// the SAME document this file proves the adapter against. Two fixtures would drift, and the one the
-// handler used would slowly stop resembling the one the adapter is trusted on — see that file's
-// header for why the joining test exists at all (v24.12 shipped exactly that gap).
+// The measured grid, the hand-built PDF and the roster it draws live in `test-fixtures/roster-pdf.mjs`,
+// so that `index-endpoints.test.mjs` can drive the REAL handler at the SAME document this file proves the
+// adapter against. Two fixtures would drift (v24.12 shipped exactly that gap; see that file's header).
 
 /** The member rows of one page, or null where it holds no roster grid. @param {any} page */
 const rowsOf = page => /** @type {any} */ (readGridPage(page))?.rows ?? null;
@@ -267,7 +257,6 @@ describe('rulesFromOperatorList — the drawn rules', () => {
 });
 
 // ── The sheet's own week (roster-week-heading.js — import-server-2) ─────────────────────────────
-//
 // Measured on a real CEA roster (10 Nov 2026): page 1 prints the label "Week Ending:" and a
 // DD/MM/YYYY date above the grid, as two text runs on one line; continuation pages do not repeat it,
 // and the footer's "Print Date:" carries a date that is never the week. Every run below is
@@ -480,7 +469,6 @@ describe('matchGeometryRow — one row, or none', () => {
     });
 
     // ── THE TIE THAT IS BROKEN, AND THE THREE THAT ARE NOT ─────────────────────────────────────
-    //
     // Found on a real Dispatch sheet: an EMPTY `S Faexample` placeholder row sits above the real
     // `S. Faexample` row. The two tokenise identically, so the rule above refused both and that member
     // got NO geometry signal on any Dispatch import — the witness quietly skipping one person every
@@ -683,7 +671,6 @@ describe('applyGeometryWitness — refused, not weighed', () => {
 });
 
 // ── THREE THINGS THE GRID READ GOT WRONG (review, Nov 2026) ─────────────────────────────────────
-//
 // Each was a week written onto somebody's days with every check agreeing. A cell printing only a dash
 // counted as OCCUPIED, though every read calls it blank, so a shift read onto a dash-printed Sunday
 // could never be refused. The header row was dropped unread, so a template printed Monday first
@@ -790,15 +777,10 @@ describe('a printed dash, the day header, and a row two members share', () => {
 });
 
 // ── geometryCoverage — the figure the ADMIN reads ──────────────────────────────────────────────
-//
-// A separate block from the witness above because it answers a different question. The witness asks
-// *is this cell supportable?* and gets it right; this asks *how much of what you are looking at did
-// I check?* — and until v22.45 it answered about rows the admin would never see.
-//
-// Organised by what a wrong answer costs, and here the loud direction is the one that shipped:
-//   · UNDER-STATING coverage cries wolf. A fully-checked review wearing "1 of 2 rows checked —
-//     check the rest carefully" teaches an admin the banner is noise, and a witness nobody reads is
-//     a witness that is not there.
+// The witness asks *is this cell supportable?*; this asks *how much of what you are looking at did I
+// check?* — and until v22.45 it answered about rows the admin would never see. By what a wrong answer costs:
+//   · UNDER-STATING coverage cries wolf. A fully-checked review wearing "1 of 2 rows checked — check the
+//     rest carefully" teaches an admin the banner is noise.
 //   · OVER-STATING it is silent and far worse: "complete" over rows nothing looked at. The
 //     `ran: false` case is the whole trap, because `unmatched` is empty when the witness never ran,
 //     so a naive recount would call every row checked.
@@ -873,13 +855,10 @@ describe('geometryCoverage — counted over the rows that reach the review', () 
 
 // ── The adapter, through the REAL pdfjs on a PDF built by hand ─────────────────────────────────
 
-// An OPTIONAL check that can extend the critical path without bound is not optional (v22.39
-// external review). Organised by what each wrong answer costs, and they are opposite in kind:
-//
-//   WAITING FOR EVER holds a finished parse — the model has already answered, the review is ready
-//   to render — until the Cloud Function's own 120s timeout kills the whole request. The admin
-//   gets an error for an import that actually worked.
-//
+// An OPTIONAL check that can extend the critical path without bound is not optional (v22.39 external
+// review). The two wrong answers are opposite in kind:
+//   WAITING FOR EVER holds a finished parse (the model has answered, the review is ready to render) until
+//   the Cloud Function's own 120s timeout kills the request: an error for an import that actually worked.
 //   GIVING UP TOO EASILY loses the only witness the model cannot influence, on a file that would
 //   have been read a moment later. That is why the budget is on the WAIT and not on the work: the
 //   extraction has already had the entire model call for free before the clock starts.
@@ -917,9 +896,8 @@ describe('the budgets — an optional witness may not hold the request open', ()
             'the work budget bounds CPU and must outlive the wait, which bounds the request');
     });
 
-    // The only test in this block that needs pdfjs: the other three are pure. Skipped on the
-    // same terms as the real-pdfjs block below, so a bare checkout reports a skip rather than
-    // an assertion failure a reviewer has to judge as environmental.
+    // The only test in this block that needs pdfjs: the other three are pure. Skipped on the same
+    // terms as the real-pdfjs block below.
     test('the work budget stops between pages and KEEPS what it read', { skip: REAL_PDFJS_SKIP }, async () => {
         // Partial evidence is real evidence about the rows it covers — and `partial` is now stated
         // in the review, so stopping early is reported rather than silently narrowed.

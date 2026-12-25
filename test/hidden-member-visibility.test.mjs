@@ -64,9 +64,7 @@ const { noteKnowledge, forget: forgetKnowledge } = await import('../calendar-dat
 const HIDDEN  = teamMembers.filter(m => m.hidden);
 const VISIBLE = teamMembers.filter(m => !m.hidden);
 
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 // Preconditions — these tests are only worth anything while the roster can actually leak
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 
 describe('preconditions', () => {
     test('the live roster still has hidden rows to leak, and visible ones to lose', () => {
@@ -84,9 +82,7 @@ describe('preconditions', () => {
     });
 });
 
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 // DRAWING A HIDDEN ROW — the Team Week View, executed
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
  * Renders the team grid for one grade and returns the markup it wrote.
@@ -163,9 +159,7 @@ describe('the Team Week View never draws a hidden row', () => {
     });
 });
 
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 // …AND A WEEK IT DOES NOT KNOW DRAWS NOBODY AT ALL — CALENDAR_DATA.md invariant 1, on this surface
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 //
 // The harness above seeds every month `authoritative` and asserts the grid IS drawn. This is the other
 // direction (10 Nov 2026, contracts-a-2): a week whose overrides have not loaded, or failed to, must
@@ -243,7 +237,6 @@ describe('the Team Week View draws no row for a week it does not know (CALENDAR_
 });
 
 // OFFERING A HIDDEN ROW — every other list, read at its source
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 
 describe('no page offers a hidden row', () => {
     test('every place a served module walks the roster asks about `hidden`, or says here why it need not', () => {
@@ -274,9 +267,7 @@ describe('no page offers a hidden row', () => {
     });
 });
 
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 // …AND THE ROW IT MARKS AS THE READER'S OWN IS THE MEMBER SIGNED IN (17 Nov 2026)
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 //
 // Executed through the same harness, because it is the same grid. The mark followed the PICKER: on a
 // colleague's calendar it called the colleague "you", and on the staff PIN it marked whoever was
@@ -326,9 +317,7 @@ describe('the row marked as the reader\'s own is the member signed in — never 
     });
 });
 
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 // THE COPIES SAY THE SAME THING
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 
 describe('the copies agree', () => {
     test('the team grid filters on `hidden` alone, exactly as the admin pickers do', () => {

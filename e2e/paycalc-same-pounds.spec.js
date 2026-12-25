@@ -37,8 +37,8 @@
  * find the moved £, do not re-record. Recording runs the cases one after another in one worker, as each writes
  * its own entry into the one file.
  *
- * The states are the plan's Appendix B, "0a, the cases added for the three features". The ones today's code
- * cannot put on screen are listed at the foot of this file, with why.
+ * The states are the plan's Appendix B, "0a, the cases added for the three features". The two that
+ * could not be put on screen at first are at the foot of this file, with where each is held now.
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { test, expect, withInventedMember } from './fixtures.js';
@@ -74,7 +74,7 @@ function writeRecord(kind, premises, id, visits) {
     writeFileSync(FIXTURE, `${JSON.stringify(sorted(rec), null, 2)}\n`);
 }
 
-// ── THE MEMBERS — INVENTED, ON REAL PATTERNS ───────────────────────────────────────────────────────
+// THE MEMBERS — INVENTED, ON REAL PATTERNS
 /** @type {Record<string, Record<string, unknown>>} */
 const MEMBERS = {
     // A main-line CEA employed throughout: every case but two.
@@ -85,7 +85,7 @@ const MEMBERS = {
     joiner: { name: 'J. Joinexample', currentWeek: 1, rosterType: 'main', role: 'CEA', startDate: new Date(2026, 8, 7) },
 };
 
-// ── THE HOURS — ONE PURE FUNCTION OF THE PAYSLIP ───────────────────────────────────────────────────
+// THE HOURS — ONE PURE FUNCTION OF THE PAYSLIP
 // Every payslip a case seeds or types has these hours unless the case says otherwise. NO BOXING DAY HOURS
 // anywhere but the Boxing Day case: the 3× mutation (the plan's Appendix B) must turn that case alone red.
 // Internal payslip numbers: 2025/26 is p37 (11 Apr 2025) to p49 (13 Mar 2026); 2026/27 is p50 (10 Apr 2026) to
@@ -140,7 +140,7 @@ const setBpTick = (page, on) => page.evaluate(v => {
 
 /** @type {Case[]} */
 const CASES = [
-    // ── THE PREMIUM ───────────────────────────────────────────────────────────────────────────────
+    // THE PREMIUM
     // The payslips source, 13 of 13: last year's block on the January payslip that carries it.
     { id: 'premium-payslips-13-of-13', member: 'cea', clock: '2026-12-19T09:00:00Z',
       seed: { ...Y2526, ...Y2627(59) }, visits: [{ name: 'jan-2027', payday: '2027-01-15' }] },
@@ -213,7 +213,7 @@ const CASES = [
       seed: { ...Y2526, ...Y2627(59) },
       visits: [{ name: 'jan-2027', payday: '2027-01-15', hours: { ...hoursFor(60), boxH: 7, boxM: 30 } }] },
 
-    // ── BACK PAY ─────────────────────────────────────────────────────────────────────────────────
+    // BACK PAY
     // Computed, with the April row, on the award payslip (28 Aug 2026): unticked, then ticked. Ticking moves the
     // take-home and leaves the premium estimate where the hours put it (invariant 5, back pay ticked the same year).
     { id: 'back-pay-computed-on-award-payslip', member: 'cea', clock: '2026-12-19T09:00:00Z',
@@ -250,7 +250,7 @@ const CASES = [
     { id: 'back-pay-empty-window', member: 'cea', clock: '2026-03-01T09:00:00Z',
       seed: { ...Y2526 }, visits: [{ name: 'aug-2026', payday: '2026-08-28' }] },
 
-    // ── YEAR TO DATE ─────────────────────────────────────────────────────────────────────────────
+    // YEAR TO DATE
     // Figures from 23 Oct (p57, the year's 8th payslip) that fit 1257L, used on 20 Nov.
     { id: 'ytd-fit-ordinary-payslip', member: 'cea', clock: '2026-12-19T09:00:00Z',
       seed: { ...Y2526, ...Y2627(59), ...ytd('2026/27', '57', '21000', '2651.80') },
@@ -291,7 +291,7 @@ const CASES = [
       visits: [{ name: 'mar-2026', payday: '2026-03-13' }] },
 ];
 
-// ── IN THE PAGE ───────────────────────────────────────────────────────────────────────────────────
+// IN THE PAGE
 /** The member's premises, read by NAME from the roster the page loaded. @param {import('@playwright/test').Page} page @param {string} name */
 const readPremises = (page, name) => page.evaluate(async (who) => {
     // @ts-expect-error -- runs IN THE PAGE, where './' is the site root
@@ -443,7 +443,7 @@ for (const c of CASES) {
     });
 }
 
-// ── THE TWO STATES 0a COULD NOT PUT ON SCREEN — Release 1 made both expressible ─────────────────────
+// THE TWO STATES 0a COULD NOT PUT ON SCREEN — Release 1 made both expressible
 // · "Act on 2025/26 from a 2026/27 payslip": e2e/paycalc-premium.spec.js ("premium (C2)") fills 2025/26 from the
 //   premium card on a 2026/27 payslip and on a 2025/26 one, and holds the two years' keys equal.
 // · "Call 11's ledger": the two `premium-call-11-*` cases above, recorded on the code before Release 1 and

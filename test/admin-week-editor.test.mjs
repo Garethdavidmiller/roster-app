@@ -3,7 +3,7 @@
 /**
  * admin-week-editor.test.mjs — the week grid, by what a wrong answer COSTS.
  *
- * This module had no unit suite at all. Its own header names three rules whose failure is silent,
+ * The module's own header names three rules whose failure is silent,
  * and this file is organised around them rather than around its exports, because every one of them
  * is a statement the screen makes confidently while being wrong.
  *
@@ -25,7 +25,7 @@
  *   exists so a manager can see what the day already was before they change it. "Early" is a
  *   classification; 07:00–15:00 is the fact they are checking against the paper roster.
  *
- * ── WHAT THE DOM HERE IS, AND WHAT IT IS NOT ───────────────────────────────────────────────────
+ * WHAT THE DOM HERE IS, AND WHAT IT IS NOT
  *
  * A hand-rolled fake, because the no-dependency lane (`npm run test:nodeps`) has to keep running on
  * a bare checkout. It stores `innerHTML` as a string rather than parsing it, which is why the grid
@@ -44,7 +44,7 @@
 import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
-// ── The fake document ──────────────────────────────────────────────────────────────────────────
+// The fake document
 
 /** @type {Map<string, any>} */
 const byId = new Map();
@@ -99,7 +99,7 @@ globalThis.document = {
     head: { appendChild() {} },
 };
 
-// ── admin-override-store is the staged load: what the grid is allowed to assume it knows ───────
+// admin-override-store is the staged load: what the grid is allowed to assume it knows
 let _authority = true;
 let _failed    = false;
 const _loadCalls = [];
@@ -167,16 +167,12 @@ beforeEach(() => {
     _changed.length   = 0;
 });
 
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 // THROWING AWAY STAGED WORK
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 
 describe('staged work is noticed in BOTH directions', () => {
     test('a prefilled row that has been UN-TICKED is staged — the half that shipped wrong', () => {
-        // This is the expensive direction and the quiet one: the admin has removed a saved change
-        // and there is now nothing on the row to look unsaved. A refresh that does not see it
-        // repaints the row back and the removal is gone, with the dirty flag still set — which is
-        // what left the phantom unsaved-changes warning and blocked the week swipe.
+        // The expensive direction and the quiet one (the header's first rule): a refresh that does not
+        // see the removal repaints the row back, and the removal is gone with the dirty flag still set.
         grid([row({ existingId: 'ov1' })]);
         assert.equal(_hasStagedEdits(), true,
             'a prefilled row with its type removed is a staged DELETION, not an empty row');
@@ -307,9 +303,7 @@ describe('the Save button counts the same rows _hasStagedEdits does', () => {
     });
 });
 
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 // AN UNREAD WEEK IS NOT AN EMPTY WEEK
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 
 describe('a member whose saved changes have not arrived', () => {
     function renderFor(name, dateStr = '2026-09-07') {
@@ -420,9 +414,7 @@ describe('a member whose saved changes have not arrived', () => {
     });
 });
 
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 // THE BASE COLUMN STATES THE TIME
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 
 describe('the "Base roster" column says what the day WAS', () => {
     /** Builds the real grid for the week containing `dateStr` and returns its seven rows. */
@@ -635,9 +627,7 @@ describe('the "Base roster" column says what the day WAS', () => {
     });
 });
 
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 // THE ROW'S OWN STATE — every path that turns a row on or off (review A6, A18, A9)
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 
 const { _activateRow, _deactivateRow } = await import('../admin-week-row-state.js');
 const { setSaveInFlight, sendingDays } = await import('../admin-week-editor.js');
@@ -756,9 +746,7 @@ test('what the week\'s own save sends is held while it is in flight, and only th
     setSaveInFlight(false);
 });
 
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 // A WEEK'S STAGED ROWS AS A KEPT DRAFT (iPhone audit, Nov 2026)
-// ───────────────────────────────────────────────────────────────────────────────────────────────
 // iOS discards a hidden page and a swipe back asks nothing, so Admin keeps the staged rows when the
 // page is hidden and offers them on the next load (unsaved-draft.js). What can go wrong silently is
 // the round trip: a control the save reads that the draft drops, a row put back over a record that
@@ -1107,7 +1095,7 @@ describe('a week of staged rows, kept and put back', () => {
     });
 });
 
-// ── A ROW DRAWN FROM ITS SAVED RECORD (prefillRow) ───────────────────────────────────────────────
+// A ROW DRAWN FROM ITS SAVED RECORD (prefillRow)
 // What a manager reads as "already recorded" on each day. Each kind of record is drawn differently:
 // times split out of a shift, none for a fixed type, an Other day read through its grammar, and
 // Spare shown under Other.
@@ -1155,7 +1143,7 @@ describe('prefillRow draws a row as its saved record', () => {
     });
 });
 
-// ── THE WEEK LABEL NAMES ITS YEAR (owner, 10 Dec 2026: "The year is missing from the admin date picker") ──────
+// THE WEEK LABEL NAMES ITS YEAR (owner, 10 Dec 2026: "The year is missing from the admin date picker")
 // From 29 Nov 2026 to 10 Dec 2026 a week in this year named none.
 const { shortWeekLabel, updateWeekNavLabel } = await import('../admin-week-editor.js');
 describe('the week navigator drawn for a date', () => {

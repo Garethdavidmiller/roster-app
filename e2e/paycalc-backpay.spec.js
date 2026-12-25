@@ -2,8 +2,8 @@
  * paycalc-backpay.spec.js — the Pay Calculator (paycalc.html): the two opt-in lumps — back pay and the
  * Holiday Pay Premium — and the take-home £ and loan rows.
  *
- * Split by feature out of paycalc.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows chosen by shape.
+ * What more than one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows
+ * chosen by shape.
  * Some tests still sign in as a long-standing roster row by name; payroll-anonymity.test.mjs keeps any
  * payroll figure from being written beside one.
  */
@@ -16,8 +16,7 @@ import { PAY_2026_27_DAY, poundsOf, PT_QUIET, openInvented, engineTakeHome, summ
 import { HM_PAIRS } from '../paycalc-format.js';
 import { teamMembers } from '../roster-data.js';
 
-// ── THE BACK-PAY LUMP, AS THE PAGE ACTUALLY SHOWS IT (v21.82) ────────────────────────────────────
-//
+// THE BACK-PAY LUMP, AS THE PAGE ACTUALLY SHOWS IT (v21.82)
 // The award window fix (v21.79, VAL-PAY-001) was documented in six places and guarded in none.
 // `awardWindowFactor` is unit-tested, and `_accrueBackPayPeriod` is unit-tested to honour the
 // factor it is handed — but nothing checked that `calcBackPay` HANDS it one. Deleting that single
@@ -53,7 +52,7 @@ test('paycalc: the back-pay lump scales the first period of the award window', a
     expect(errors, 'Uncaught JS exceptions on the back-pay card').toHaveLength(0);
 });
 
-// ── AN OLD RATE THAT IS NOT LOWER PRICES NOTHING, AND SAYS WHY (5 Dec 2026) ──────────────────────
+// AN OLD RATE THAT IS NOT LOWER PRICES NOTHING, AND SAYS WHY (5 Dec 2026)
 // A CES member's 2025/26 old rate is not on record, so that one box is theirs to type. Typed HIGHER
 // than the new rate (a one-digit slip, or the boxes swapped), the card used to run the window with no
 // rate difference and offer the London Allowance arrears alone — tens of pounds — as "Yours is
@@ -91,8 +90,7 @@ test('paycalc: a back-pay old rate typed above the new one shows no lump, and sa
     expect(errors, 'Uncaught JS exceptions on the back-pay card').toHaveLength(0);
 });
 
-// ── THE TWO OPT-IN LUMPS: THE TICK IS THE GATE, AND THE BANNER MUST AGREE WITH THE £ ─────────────
-//
+// THE TWO OPT-IN LUMPS: THE TICK IS THE GATE, AND THE BANNER MUST AGREE WITH THE £
 // Back pay and the Holiday Pay Premium are both OFF by default (owner, Jul 2026). `takeHomeInputs`
 // (paycalc-calc.js) adds each only when its own include flag is set:
 //
@@ -103,14 +101,9 @@ test('paycalc: a back-pay old rate typed above the new one shows no lump, and sa
 // in the repo failed. The
 // estimate silently gains £476.18 of back pay, or £1,843.01 of premium, while the banner directly
 // beneath it still reads "could land on this payslip — not added to this estimate".
-//
-// That contradiction is precisely the failure `paycalc-money-banner.test.mjs` exists to prevent,
-// reached from the side it cannot see: that suite pins the SENTENCE against the `included` flag it
-// is handed, and nothing pins the ARITHMETIC to the same flag. So these two tests assert the pair
-// together — the words and the figure, in the same browser, as one fact — because a member reading
-// "not added" over a number that contains it has no way to notice, and the two states differ by
-// hundreds of pounds with both looking equally plausible.
-//
+// `paycalc-money-banner.test.mjs` pins the SENTENCE against the `included` flag it is handed, and
+// nothing pinned the ARITHMETIC to the same flag. So these two tests assert the pair together — the
+// words and the figure, in the same browser, as one fact.
 // The assertions are on the MOVEMENT and on the engine, not on a hardcoded take-home: ticking must raise the
 // figure, un-ticking must put it back exactly, and each £ is the pay engine's for the Taxable Pay the summary
 // shows with the lump and without it (`engineTakeHome`). Under either mutation the movement is ZERO in both
@@ -255,7 +248,7 @@ async function typeZeros(page) {
     await expect(page.locator('input.roster-suggested'), 'no box is left in the calendar’s gold').toHaveCount(0);
 }
 
-// ── HOURS INSIDE THE AWARD WINDOW MOVE THE LUMP AT ONCE (whole-app check, 10 Nov 2026) ──
+// HOURS INSIDE THE AWARD WINDOW MOVE THE LUMP AT ONCE (whole-app check, 10 Nov 2026)
 // The lump accrues from SAVED hours, and saving hours re-priced everything but it: 20 hours of overtime
 // on the 5 Jun payslip left the card on £476.18 until the member moved away and back (£494.93). The
 // figure must move on the edit, to exactly what a fresh look gives — and to the figure worked by hand.
@@ -316,7 +309,7 @@ test('paycalc: clearing a payslip inside the award window re-prices the back-pay
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
-// ── A LUMP TYPED FROM THE PAYSLIP IS NOT AN ESTIMATE TO SHARPEN (whole-app check, 10 Nov 2026) ────
+// A LUMP TYPED FROM THE PAYSLIP IS NOT AN ESTIMATE TO SHARPEN (whole-app check, 10 Nov 2026)
 // The banner's second line — "For the best estimate, fill in your hours on each payslip back to
 // 1 April …" — is the way to improve a lump WORKED OUT from hours. Typed from the payslip it is the
 // payslip's own figure, and hours change nothing, so the line has nothing to say there.
@@ -356,7 +349,7 @@ test('paycalc: a back-pay lump typed from the payslip is not told to fill in hou
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
-// ── THE TAKE-HOME £ IS THE ENGINE'S OWN FIGURE FOR WHAT IS ON SCREEN (test audit, 7 Nov 2026) ─────
+// THE TAKE-HOME £ IS THE ENGINE'S OWN FIGURE FOR WHAT IS ON SCREEN (test audit, 7 Nov 2026)
 // Every other test in this file checks that the figure MOVES, or that it agrees with itself on a
 // second look. None said what it should BE, so `calculate()` could assemble the pieces wrongly with
 // every lane green: charging NI on the pay before the pension comes off cost about £12 a payslip and

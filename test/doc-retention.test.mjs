@@ -321,7 +321,6 @@ describe('and it still actually sweeps', () => {
 });
 
 // ── THE SERVER'S TWIN: the Huddle sweep's cutoff (functions/huddle-retention.js) ────────────────
-//
 // The same month-end clamp, copied into CommonJS, deleting Huddles (document AND file) on every
 // ingest. Its clamp stood unprotected until the whole-app check of 18 Dec 2026 showed that removing
 // it stayed green in every lane: an ingest on 31 May would then compute "31 Feb" → 3 Mar and delete
