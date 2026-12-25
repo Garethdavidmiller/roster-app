@@ -499,6 +499,9 @@ function changeDetail(day, shiftLabel, known) {
         // start date, where everything is `RD` and the panel would confirm a rest day nobody was rostered for.
         return { detailAsRostered: known && !day.preStart ? '1' : undefined };
     }
+    // CHRISTMAS LEAVE IS THE ROSTER'S OWN RULE, so nobody changed the day: the panel says what it would have been, with no
+    // "Changed" and no "Last saved by", even where a record it overrules lies underneath.
+    if (christmasLeave) return { detailWouldBe: rosteredShift, detailWouldBeSaid: shiftWords(rosteredShift) };
     return {
         detailBase: shiftWords(rosteredShift),
         // The raw VALUES: the panel derives colour and emoji from `shiftBadgeParts`, as the cell does, and nothing
@@ -509,9 +512,7 @@ function changeDetail(day, shiftLabel, known) {
         // The new value WITH its time, for the spoken sentence: "changed to Late shift" says nothing about a change
         // that is only a time.
         detailNowSaid: shiftLabel + rdwHours(day),
-        // Christmas leave comes from the roster, so a suppressed document underneath must not lend it a "changed
-        // by" line.
-        detailBy: christmasLeave ? undefined : changeProvenance(override?.source, override?.changedBy) || undefined,
+        detailBy: changeProvenance(override?.source, override?.changedBy) || undefined,
     };
 }
 

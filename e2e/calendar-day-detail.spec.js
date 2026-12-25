@@ -1370,8 +1370,8 @@ test('day detail: the ring follows the day when the grid is redrawn behind the o
     await expect(page.locator('#calendarDisplay .dd-open-day')).toHaveCount(0);
 });
 
-// A PILL'S LINE GROWS WITH ITS WORDS (Operations' B9, for the pills that missed it; 22 Dec 2026): on a fixed 18px line, at 2× text the
-// words stood taller than their tint. 18px stays the floor, so at the normal size nothing moves.
+// A PILL'S LINE GROWS WITH ITS WORDS (Operations' B9, for the pills that missed it; 22 Dec 2026): on a fixed line, at 2× text the
+// words stood taller than their tint.
 test('day detail: at 2× text a marker\'s chip is as tall as its words', async ({ page }) => {
     await seedMember(page);
     await page.clock.setFixedTime(new Date('2027-01-20T10:00:00Z'));
@@ -1381,7 +1381,7 @@ test('day detail: at 2× text a marker\'s chip is as tall as its words', async (
     const chip = page.locator('#dayDetailExtras .ddm-chip').first();
     await expect(chip).toBeVisible();
     const m = () => chip.evaluate(el => { const c = getComputedStyle(el); return { line: parseFloat(c.lineHeight), size: parseFloat(c.fontSize) }; });
-    expect((await m()).line, 'premise: 18px at the normal size').toBe(18);
+    expect((await m()).line, 'premise: 14px words on a 22.4px line at the normal size').toBeCloseTo(22.4, 1);
     await scaleText(page, 2);
     const big = await m();
     expect(big.line, `${big.size}px words on a ${big.line}px line`).toBeGreaterThanOrEqual(big.size * 1.2);

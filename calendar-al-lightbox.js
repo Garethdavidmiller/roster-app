@@ -30,7 +30,7 @@ import { onWithOffered } from './calendar-team-onwith.js';
 import { readLeaveBalance, saveLeaveBalance, sweepRetiredLeaveKeys } from './calendar-snapshot.js';
 import { readAllowances, allowanceState, allowanceHeld, allowanceSheetLine, onAllowanceSettled, scopeKey } from './al-allowance-state.js';
 import { wireSheetDrag } from './sheet-drag.js';
-import { liftDayAboveSheet, daySheetKind } from './calendar-day-sheet.js';
+import { liftDayAboveSheet, daySheetKind, sayToday } from './calendar-day-sheet.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** Write a line, or take it off the panel when there is nothing to say. @param {HTMLElement|null} el @param {string|null|undefined} text */
@@ -54,7 +54,7 @@ function christmasDayLine(d) {
   if (day) return christmasDueLine(day);
   // Leave RECORDED on a Christmas day is not the pattern's, so it is not "due at work", only free.
   const kept = d.detailChristmasRecorded;
-  if (kept) return `${kept}: annual leave recorded here does not come off the allowance.`;
+  if (kept) return `Annual leave recorded on ${kept} doesn’t come off the allowance.`;
   const worked = asYear(d.detailBoxingYear);
   return worked ? boxingDayWorkedLine(worked) : '';
 }
@@ -78,6 +78,7 @@ function cutoffLine(payday) {
  * @param {DOMStringMap} d
  */
 function changeSaid(d) {
+  if (!d.detailNowShift) return `Would have been: ${d.detailWouldBeSaid}`;
   const now = d.detailNowSaid || d.detailShift || '';
   const said = d.detailFromChristmas === '1' ? `Changed from Christmas leave to ${now}` : `Base roster ${d.detailBase}, changed to ${now}`;
   return said.trim() + (d.detailBy ? `. ${d.detailBy}` : '');
@@ -87,7 +88,6 @@ function changeSaid(d) {
 function _markerChip(m) {
   const chip = document.createElement('span');
   chip.className = 'ddm-chip';
-  if (m.label === 'Today') chip.classList.add('sp-now');
   const ic = document.createElement('span');
   ic.className = 'ddm-icon';
   ic.setAttribute('aria-hidden', 'true');
@@ -524,6 +524,7 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
   const dateEl   = /** @type {HTMLElement} */ (document.getElementById('dayDetailDate'));
   const weekEl   = /** @type {HTMLElement} */ (document.getElementById('dayDetailWeek'));
   const dayWhoEl = document.getElementById('dayDetailWho');
+  const nowEl    = document.getElementById('dayDetailNow');
   const asRostEl = /** @type {HTMLElement} */ (document.getElementById('dayDetailAsRostered'));
   const glyphEl  = /** @type {HTMLElement} */ (document.getElementById('dayDetailShiftGlyph'));
   const wordsEl  = /** @type {HTMLElement} */ (document.getElementById('dayDetailShiftWords'));
@@ -684,22 +685,22 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
 
   /**
    * THE CHANGE: the badge the grid would have drawn for what the roster gave, struck through (index-loading.css). What
-   * the day is NOW is the card above it, with its "Changed" chip. Shown only when an override changed the day. Real
+   * the day is NOW is the card above it, with its "Changed" chip. Shown only when an override changed the day — or, on
+   * Christmas leave, which nobody changed, as what the day "would have been": not struck, and with no chip. Real
    * elements with `textContent`, never `innerHTML`: markup stashed in a `data-` attribute is an injection surface.
    * @param {DOMStringMap} d
    */
   function drawChange(d) {
-    const from = d.detailBaseShift;
-    const changed = !!(from && d.detailNowShift);
-    if (changed) {
+    const from = d.detailWouldBe ?? (d.detailNowShift && d.detailBaseShift);
+    if (from) {
       pairEl.replaceChildren(_badge(from));
       line(byEl, d.detailBy);
       // The badge is the BASE ROSTER, not the previous value — or, on 25 or 26 December where a record changed a
       // day of Christmas leave, that leave — and the caption says which (the renderer decides).
-      if (fromEl) fromEl.textContent = d.detailFromChristmas === '1' ? 'Changed from Christmas leave' : FROM_BASE;
+      if (fromEl) fromEl.textContent = d.detailWouldBe ? 'Would have been' : d.detailFromChristmas === '1' ? 'Changed from Christmas leave' : FROM_BASE;
     }
-    if (saidEl) saidEl.textContent = changed ? changeSaid(d) : '';
-    changeEl.hidden = !changed;
+    if (saidEl) saidEl.textContent = from ? changeSaid(d) : '';
+    changeEl.hidden = !from;
     // "As rostered" shows ONLY where the renderer saw a server read settle for the month. Its ABSENCE is not the
     // opposite claim: on a last-known-good month neither line renders (calendar-data-state.js).
     if (asRostEl) asRostEl.hidden = !d.detailAsRostered;
@@ -713,9 +714,10 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
   function drawMarkers(d) {
     /** @type {{icon?:string,label?:string}[]} */ let markers;
     try { markers = d.detailMarkers ? JSON.parse(d.detailMarkers) : []; } catch { markers = []; }
-    if (markers.length) extrasEl.replaceChildren(...markers.map(_markerChip));
+    const chips = sayToday(nowEl, markers);
+    if (markers.length) extrasEl.replaceChildren(...chips.map(_markerChip));
     else extrasEl.textContent = d.detailExtras || '';
-    extrasEl.hidden = !markers.length && !d.detailExtras;
+    extrasEl.hidden = markers.length ? !chips.length : !d.detailExtras;
   }
 
   /**
@@ -767,7 +769,7 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
     if (!dayPanel) return;
     dayPanel.dataset.kind = daySheetKind(cell);
     dayPanel.toggleAttribute('data-today', !!cell.classList?.contains('today'));
-    dayPanel.toggleAttribute('data-changed', !changeEl.hidden);
+    dayPanel.toggleAttribute('data-changed', !changeEl.hidden && !cell.dataset.detailWouldBe);
   }
 
   return { open: openDayDetail, close: () => { detailLb?.close(); } };

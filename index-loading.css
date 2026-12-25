@@ -549,13 +549,14 @@
     #dayDetailLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
     #dayDetailContent { --k: var(--border-mid); --ink: var(--text-mid); }
     #dayDetailContent { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); background: var(--surface); border: 0; color: var(--text-dark); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); }
-    .day-detail-week, .day-detail-who { width: auto; max-width: none; margin: 0; padding: 0; background: none; border-radius: 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; line-height: 1.4; }
+    .day-detail-now, .day-detail-who, .day-detail-week { width: auto; max-width: none; margin: 0; padding: 0; background: none; border-radius: 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; line-height: 1.4; }
     .dds-words { grid-area: words; color: var(--ink); font-size: var(--type-body); font-weight: 600; }
     .day-detail-shift:not(:has(.dds-time:not([hidden]))) .dds-words { grid-row: 1 / span 2; font-weight: 700; font-size: var(--type-title); }
+    .day-detail-shift:not(:has(.dds-time:not([hidden]))) .dds-glyph { grid-row: 1 / span 2; }   /* level with the one line of words */
     #dayDetailContent[data-kind="rest"] .day-detail-shift { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); }
-    #dayDetailContent[data-today] .day-detail-shift { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white), 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold); }
-    .ddm-chip { background: var(--surface-sunken); outline: 0; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-weight: 700; line-height: max(18px, 1.25em); padding-block: 0; }
-    .ddm-chip.sp-now { background: color-mix(in oklab, var(--accent-gold) 10%, white); box-shadow: inset 0 0 0 1.5px var(--accent-gold); color: var(--gold-text); }
+    #dayDetailContent[data-today] .day-detail-shift { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white), 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold); margin-block: 5px 3px; }   /* the ring's own width kept clear of the words */
+    .ddm-chip { background: var(--surface-sunken); outline: 0; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-weight: 700; line-height: max(22px, 1.6em); padding-block: 0; }
+    .day-detail-now { color: var(--gold-text); font-weight: 700; }   /* gold is now, as the card's ring says */
     .day-detail-pay-btn { --t: var(--green); }
     .day-detail-leave-btn { --t: var(--al); }
     .day-detail-absence-btn { --t: var(--absence); }
@@ -567,7 +568,8 @@
     .ddc-eyebrow { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
     .ddc-badge.badge-unknown { border: 0; }
     .ddc-badge.badge-rest { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); --ink: var(--text-mid); }
-    .ddc-pair > .ddc-badge:first-child > span:not([aria-hidden]) { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+    /* Struck where it was CHANGED, and lightly: what it was still has to be read. What a day "would have been" is not struck. */
+    #dayDetailContent[data-changed] .ddc-badge > span:not([aria-hidden]) { text-decoration: line-through 1.5px color-mix(in srgb, currentColor 55%, transparent); }
     #dayDetailContent[data-changed] .dds-words::after { content: 'Changed'; content: 'Changed' / ''; margin-left: 8px; padding: 1px 7px; border-radius: var(--radius-pill); vertical-align: 1px; background: var(--primary-blue); color: white; font-size: var(--type-badge); font-weight: 600; }
     #dayDetailContent { flex-direction: row; flex-wrap: wrap; align-content: flex-start; gap: 8px; }
     #dayDetailContent > * { flex: 1 1 100%; }
@@ -583,7 +585,6 @@
        the inline sizes a scaled page states (e2e `scaleText`); relative, so it keeps the scale. */
     @container dd-shift (max-width: 7.2em) { .dds-time { font-size: 1em !important; } }
     @media (max-width: 359px) { @container dd-shift (max-width: 8.6em) { .dds-time { font-size: 1em !important; } } }
-    .day-detail-head:has(.day-detail-week:not([hidden])) .day-detail-who::after { content: '·'; margin: 0 7px; color: var(--border-mid); }
     #dayDetailClose::before { content: ''; position: absolute; inset: -4px -4px -9px; }
     #dayDetailClose:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     #dayDetailContent { --sheet-pad-x: 20px; padding-inline: 20px; }

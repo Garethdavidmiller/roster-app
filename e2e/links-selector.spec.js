@@ -239,7 +239,7 @@ test.describe('links selector', () => {
         const xmas = page.locator('.calendar-day[data-detail-day="Saturday 25 December 2027"]');
         await expect(xmas).toHaveAttribute('data-detail-shift-value', 'AL');
         await xmas.click();
-        await expect(page.locator('#dayDetailChristmas')).toContainText('Christmas Day: due at work, so this is annual leave');
+        await expect(page.locator('#dayDetailChristmas')).toContainText('Due at work on Christmas Day, so this is annual leave');
     });
 
     test('the keyboard is the Calendar\'s: arrows walk the days, PgDn changes month, Enter opens a day, T comes back', async ({ page }) => {
@@ -472,7 +472,7 @@ test.describe('links selector', () => {
         await page.goto(`/links-selector.html?proposal=${CODE}&line=${line}`);
         for (let n = 0; n < 23; n++) await page.locator('#nextMonth').click();
         await page.locator('.calendar-day[data-detail-day="Tuesday 26 December 2028"]').click();
-        await expect(page.locator('#dayDetailChristmas')).toHaveText('Boxing Day: due at work, so this is annual leave. It does not come off the allowance.');
+        await expect(page.locator('#dayDetailChristmas')).toHaveText('Due at work on Boxing Day, so this is annual leave. It doesn’t come off the allowance.');
     });
 
     test('coming back to the app with a day open: closing it gives the keyboard back to that day', async ({ page }) => {

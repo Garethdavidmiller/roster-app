@@ -41,7 +41,7 @@ import { markPageReady, clearLoginStart } from './perf-reporter.js';
 import { enhanceSelect } from './select-sheet.js';
 import { SELECTOR_CHOICE, SELECTOR_WELCOME_SEEN } from './storage-keys.js';
 import { wireSheetDrag } from './sheet-drag.js';
-import { liftDayAboveSheet, daySheetKind } from './calendar-day-sheet.js';
+import { liftDayAboveSheet, daySheetKind, sayToday } from './calendar-day-sheet.js';
 import { initSwipeHandler, isSwipeCooldown, isSwipeGestureActive, abandonPendingGesture } from './calendar-swipe.js';
 import { rovingCellFor } from './calendar-renderer.js';
 import { paintEndButton } from './calendar-month-nav.js';
@@ -208,6 +208,7 @@ function wireDayPanel(el) {
         /** @type {Array<{ icon: string, label: string }>} */
         let markers;
         try { markers = d.detailMarkers ? JSON.parse(d.detailMarkers) : []; } catch { markers = []; }
+        markers = sayToday(el('dayDetailNow'), markers);
         extras.replaceChildren(...markers.map(m => {
             const chip = document.createElement('span');
             chip.className = 'ddm-chip';

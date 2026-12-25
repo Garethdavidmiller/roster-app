@@ -133,9 +133,11 @@
             justify-content: flex-start;
             padding-right: 44px;
         }
-        .day-detail-week { text-align: center; order: 2; }
-        .day-detail-week[hidden] { display: none !important; }
-        .day-detail-who { overflow-wrap: anywhere; order: 1; }
+        /* Each part carries the dot BEFORE it, and the line is clipped by a dot's width on the left: so the first has none,
+           and nor does one that wraps, which on a narrow phone left a dot hanging at the end of the line above. */
+        .day-detail-meta { --dot: 17px; display: flex; flex-wrap: wrap; width: calc(100% + var(--dot)); margin-left: calc(-1 * var(--dot)); clip-path: inset(0 0 0 var(--dot)); }
+        .day-detail-meta > *::before { content: '·'; content: '·' / ''; display: inline-block; width: var(--dot); text-align: center; color: var(--border-mid); }
+        .day-detail-who { overflow-wrap: anywhere; }
         /* THE SHIFT, LED BY ITS OWN KIND GLYPH (the cell's, from `shiftBadgeParts`). NORMAL TEXT FLOW, NOT A
            FLEX ROW: as a flex column the glyph stayed centred against a wrapped line, away from its words. */
         .day-detail-shift {
@@ -193,13 +195,6 @@
         .day-detail-change,
         .day-detail-asrostered,
         .day-detail-markers { width: 100%; border-top: 0; padding-top: 0; }
-        /* `~`, NOT `+`: "anything above" is what is meant — a block inserted between ("As rostered")
-           breaks an adjacent-sibling selector. The two are never both live: a day was changed or not. */
-        .day-detail-change:not([hidden]) ~ .day-detail-markers,
-        .day-detail-asrostered:not([hidden]) ~ .day-detail-markers {
-            border-top: none;
-            padding-top: 6px;
-        }
         .day-detail-change { display: flex; padding-top: 2px; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
         .day-detail-change[hidden] { display: none !important; }
         /* "AS ROSTERED" — the change block's other state, the quietest line: it CONFIRMS. `display: flex`

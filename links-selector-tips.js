@@ -54,7 +54,7 @@ function selectorTips(now) {
                     : 'Days before the link starts show your roster today, where you have one, quietly inside a dashed edge: you work it until then.' },
                 { icon: '📋', html: `A <strong>cover week</strong> shows as Spare: ${COVER_WEEK_WORDS}` },
                 { icon: '💼', html: SUNDAY_OVERTIME_WORDS },
-                { icon: '🎄', html: 'On Christmas Day and Boxing Day, a day you’d be due at work is annual leave that does not come off the allowance.' },
+                { icon: '🎄', html: 'On Christmas Day and Boxing Day, a day you’d be due at work is annual leave that doesn’t come off the allowance.' },
                 { icon: '🚫', html: 'No leave, absence or changed shift is shown: only the link itself.' },
             ] },
             { heading: 'The totals', items: [
