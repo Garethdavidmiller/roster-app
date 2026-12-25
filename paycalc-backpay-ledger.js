@@ -15,7 +15,7 @@
  * (`bp-total`), and these are only a display beside it.
  */
 
-import { fmt, fdLong, gapInWords } from './paycalc-format.js';
+import { fmt, fdLong, gapInWords, unpricedLeftOut } from './paycalc-format.js';
 import { $, setText } from './paycalc-inputs.js';
 import { formatISO } from './date-format.js';
 import { openCard } from './card-collapse.js';
@@ -34,22 +34,22 @@ export function bpDifference(estimate, payslip) {
 
 /**
  * What part 4 needs of the accrual: its total as the estimate (null with no usable rate pair, or where nothing
- * accrued), and how complete it is.
+ * accrued), and how complete it is. `unpriced`: payslips it leaves out, worked in a grade with no rates.
  * @param {import('./paycalc-backpay-accrual.js').BackPayAccrual|null} est
- * @returns {{ estimate: number|null, skipped: number, missing: number }}
+ * @returns {{ estimate: number|null, skipped: number, missing: number, unpriced: number }}
  */
 export function ledgerEstimate(est) {
-  if (!est) return { estimate: null, skipped: 0, missing: 0 };
-  return { estimate: est.total > 0 ? est.total : null, skipped: est.skipped.length, missing: est.missing.length };
+  if (!est) return { estimate: null, skipped: 0, missing: 0, unpriced: 0 };
+  return { estimate: est.total > 0 ? est.total : null, skipped: est.skipped.length, missing: est.missing.length, unpriced: est.unpriced };
 }
 
 /**
  * Part 4's words and rows. `payslip` is the typed figure (null or 0: no rows); `estimate` null draws "—"; `skipped`
- * payslips could not be read and `missing` ones had no hours saved. Either makes the estimate low, and the hint says
+ * payslips could not be read, `missing` ones had no hours saved and `unpriced` ones are left out. Each makes the estimate low, and the hint says
  * so, or a payslip figure above it would read as payroll's mistake.
  * Called on EVERY exit of calcBackPay, so no row outlives the render that drew it and the hint always names the
  * payslip that carries the lump.
- * @param {{ estimate: number|null, payslip: number|null, payday: Date|null, skipped?: number, missing?: number }|null} s
+ * @param {{ estimate: number|null, payslip: number|null, payday: Date|null, skipped?: number, missing?: number, unpriced?: number }|null} s
  */
 export function renderBpLedger(s) {
   const ledger = $('bpLedger');
@@ -64,7 +64,8 @@ export function renderBpLedger(s) {
   setText('bpLedgerEst', est != null ? fmt(est) : '—');
   setText('bpLedgerPayslip', fmt(payslip));
   setText('bpLedgerDiff', diff ? diff.short : '—');
-  setText('bpLedgerHint', diff ? `${diff.sentence}${_lowNotes(s.missing ?? 0, s.skipped ?? 0)}` : 'There’s no estimate to compare it with.');
+  setText('bpLedgerHint', diff ? `${diff.sentence}${_lowNotes(s.missing ?? 0, s.skipped ?? 0)}${s.unpriced ? ` ${unpricedLeftOut(s.unpriced, 'The estimate leaves')}` : ''}`
+    : 'There’s no estimate to compare it with.');
 }
 
 /** Why the estimate may be low. @param {number} missing @param {number} skipped @returns {string} */

@@ -76,23 +76,27 @@ export function wireHppInputs({ calculate }) {
             _commitYtdInPlace(block, calculate, true);
         });
         ytdBox?.addEventListener('change', () => _commitYtdInPlace(block, calculate, false));
+        const said = document.getElementById(ids.ytdWarn)?.classList;
+        ytdBox?.addEventListener('focusout', () => { if (said?.contains('show') && !said.contains('is-fault')) _commitYtdInPlace(block, calculate, false); });
     }
     document.getElementById('hppNextToggle')?.addEventListener('click', toggleHppNext);
 
     // On `change`, NEVER on `input`: commitHppActual says why. NO GUARD OF ITS OWN: while anything is unread its box
     // may be blank because its own read failed, and the write gate refuses the store or delete.
-    const confirmed = /** @type {HTMLInputElement} */ (document.getElementById('priorHppActualInput'));
-    confirmed.addEventListener('change', () => {
-        markMoneyNotKept(confirmed, commitHppActual(hppBlockYear('lead'), confirmed.value) ? null : _notKeptLine());
-        calculate();
-    });
+    const commitOnLeaving = (/** @type {string} */ id, /** @type {() => Parameters<typeof commitHppActual>[0]} */ yearOf, /** @type {() => void} */ then) => {
+        const box = /** @type {HTMLInputElement} */ (document.getElementById(id));
+        const commit = () => { markMoneyNotKept(box, commitHppActual(yearOf(), box.value) ? null : _notKeptLine()); then(); };
+        box.addEventListener('change', commit);
+        // ONE THE DEVICE DID NOT KEEP is tried again each time its box is left, and on Enter: the same figure typed
+        // again fires no `change`.
+        const again = () => { if (box.dataset.notKept) commit(); };
+        box.addEventListener('focusout', again);
+        box.addEventListener('keydown', (e) => { if (e.key === 'Enter') again(); });
+    };
+    commitOnLeaving('priorHppActualInput', () => hppBlockYear('lead'), calculate);
     // The premium already inside the lead year's Year to Date pay is the year BEFORE's, under that year's own key.
-    const before = /** @type {HTMLInputElement} */ (document.getElementById('hppBeforeIn'));
-    before.addEventListener('change', () => {
-        const lead = hppBlockYear('lead');
-        markMoneyNotKept(before, commitHppActual(lead && yearBefore(lead), before.value) ? null : _notKeptLine());
-        _afterTap(calculate);   // the card changes height: never under the tap that left the box
-    });
+    commitOnLeaving('hppBeforeIn', () => { const lead = hppBlockYear('lead'); return lead && yearBefore(lead); },
+        () => _afterTap(calculate));   // the card changes height: never under the tap that left the box
 }
 
 /** Under a box whose figure the device did not keep. */

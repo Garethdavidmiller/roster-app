@@ -443,6 +443,9 @@ function reportSettingsWrite(ok, line = SETTINGS_NOT_SAVED) {
   else { clearCardLine(SETTINGS_NOT_SAVED, SETTINGS_SAVED); clearWelcomeWarning(); }
 }
 
+/** Does the card say the last settings write was not kept? Its boxes then hold what no storage does. @returns {boolean} */
+export const settingsNotKept = () => document.getElementById('settingsSaveFeedback')?.textContent === SETTINGS_NOT_SAVED;
+
 /** Persist every setting, on every input change. Confirming and folding the card are confirmSettings'.
  *  Every write goes through the gate and is read back: a setting the device did not keep says so on the card.
  *  @returns {boolean} true only when every write read back */

@@ -94,8 +94,8 @@ function _rebuildSK() {
     // RETIRED, still declared: a member-level default nothing reads — each payslip keeps its own figure, else
     // takes its period default.
     SK.pension = `${p}pension`;
-    // RETIRED, still DECLARED: '1' = not in the pension scheme. Nothing writes it; `loadSettings` reads it once
-    // to build a timeline, so deleting the declaration would strand a device that still has it. (Never an amount
+    // RETIRED, still DECLARED: '1' = not in the pension scheme. Nothing writes it; it is read as the spell it meant
+    // until the timeline is kept, so deleting the declaration would strand a device that still has it. (Never an amount
     // of £0: a value equal to the period default stores as null, so it would erase itself.)
     SK.pensionOptOut = `${p}pension_optout`;
     // WHEN the member was in the pension scheme, as a list of changes (paycalc-pension.js). Not a flag: that

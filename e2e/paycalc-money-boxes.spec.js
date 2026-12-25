@@ -184,6 +184,13 @@ test('money boxes: a premium figure the device did not keep stays in its box and
     }, on);
     await openCard(page, 'hppCardToggle', 'hppCardBody');
     await expect(page.locator('#hppLedgerEst'), 'premise').toHaveText('£390.00');
+    /** Is there something a release's reload would lose? Asked as a notification's tap asks it (sw-register.js). */
+    const busy = () => page.evaluate(() => new Promise(done => {
+        const c = new MessageChannel();
+        c.port1.onmessage = e => done(e.data.busy);
+        navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'myb-busy?' }, ports: [c.port2] }));
+    }));
+    expect(await busy(), 'premise: nothing waiting').toBe(false);
     await full(true);
     for (const [id, typed] of [['priorHppActualInput', '612.40'], ['hppExactAmt', '580.00']]) {
         await type(page, id, typed);
@@ -194,16 +201,54 @@ test('money boxes: a premium figure the device did not keep stays in its box and
     }
     await expect(page.locator('#hppLedgerPayslip'), 'what is stored, never what was not').toHaveText('£401.10');
     await expect(page.locator('#hppLedgerEst')).toHaveText('£390.00');
+    expect(await busy(), 'a reload would lose them').toBe(true);
+    // The line is a status, read aloud each time it is written: once, never at every key.
+    const writes = await page.evaluateHandle(() => {
+        const n = { writes: 0 };
+        new MutationObserver(() => { n.writes++; }).observe(/** @type {Node} */ (document.getElementById('hppExactAmtUnreadable')), { childList: true, subtree: true, characterData: true });
+        return n;
+    });
+    await page.locator('#hppExactAmt').press('ControlOrMeta+a');
+    await page.locator('#hppExactAmt').pressSequentially('575.25');
+    expect(await writes.evaluate(n => n.writes), 'the line was written again as the figure was typed').toBe(0);
     await full(false);
+    // THE SAME FIGURE AGAIN, the way a member tries it: selected and typed over, so the box ends as it began and no
+    // `change` fires (second check, 25 Dec 2026; this test emptied the box first, which hid it). Or left untouched.
     for (const [id, typed] of [['priorHppActualInput', '612.40'], ['hppExactAmt', '580.00']]) {
-        await type(page, id, '');
-        await type(page, id, typed);
+        await page.locator(`#${id}`).press('ControlOrMeta+a');
+        await page.locator(`#${id}`).pressSequentially(typed);
+        await page.locator(`#${id}`).press('Tab');
         await expect(page.locator(`#${id}Unreadable`)).toBeHidden();
     }
+    expect(await busy(), 'both kept').toBe(false);
     await expect(page.locator('#hppLedgerPayslip')).toHaveText('£612.40');
     await expect(page.locator('#hppLedgerEst')).toHaveText('£580.00');
     expect(await page.evaluate(k => localStorage.getItem(k), `${pc}hpp_actual_2025_26`)).toBe('612.40');
     expect(errors).toHaveLength(0);
+});
+
+// The box for the premium already inside last year's pay, and the rough source's Taxable Pay box: the same second try.
+test('money boxes: the premium card’s other two boxes try a refused figure again on Enter, or when they are left, as it was typed', async ({ page }) => {
+    const pc = await openInvented(page, { name: 'M. Moneyexample', clock: '2027-01-20T09:00:00Z', payday: '2027-01-15', size: SIZE,
+        seed: { ...payslips(37, 59), hpp_mode_2025_26: JSON.stringify({ mode: 'ytd', exact: '' }) } });
+    const stored = (/** @type {string} */ k) => page.evaluate(key => localStorage.getItem(key), `${pc}${k}`);
+    const full = (/** @type {boolean} */ on) => page.evaluate((refuse) => {
+        const w = /** @type {any} */ (window), real = w.__real ??= Storage.prototype.setItem;
+        Storage.prototype.setItem = refuse ? () => { throw new DOMException('quota', 'QuotaExceededError'); } : real;
+    }, on);
+    await openCard(page, 'hppCardToggle', 'hppCardBody');
+    for (const [id, warn, key, figure, press] of [['hppYtdPayIn', 'hppYtdPayWarn', 'ytd_pay_2025_26', '38000', 'Tab'],
+        ['hppBeforeIn', 'hppBeforeInUnreadable', 'hpp_actual_2024_25', '151.86', 'Enter']]) {
+        await full(true);
+        await type(page, id, figure);
+        await expect(page.locator(`#${warn}`)).toHaveText('⚠ Not saved — this device didn’t keep it. Try again.');
+        expect(await stored(key), 'premise').toBeNull();
+        await full(false);
+        await page.locator(`#${id}`).focus();
+        await page.locator(`#${id}`).press(press);
+        await expect.poll(async () => Number(await stored(key)), { message: `${id} was never tried again` }).toBe(Number(figure));
+        await expect(page.locator(`#${warn}`)).toBeHidden();
+    }
 });
 
 test('money boxes: back pay — the payslip’s figure', async ({ page }) => {

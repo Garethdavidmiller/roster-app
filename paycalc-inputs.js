@@ -252,8 +252,9 @@ export const MONEY_NO_MINUS = '⚠ Type the amount without a minus sign';
 /** What a money box carries from the moment it is LEFT until it is typed in again. */
 export const MONEY_LEFT_ATTR = 'data-money-left';
 
-/** Mark a box whose figure the device did not keep with the line `paintMoneyWarning` says until it is typed in again;
- *  null once it is kept. @param {HTMLInputElement} input @param {string|null} line */
+/** Mark a box whose figure the device did not keep with the line `paintMoneyWarning` says UNTIL A SAVE OF IT READS BACK;
+ *  null then. Typing never ends it: the same figure typed again fires no `change`, so with the mark gone nothing would
+ *  save it and nothing would say so. @param {HTMLInputElement} input @param {string|null} line */
 export function markMoneyNotKept(input, line) {
   if (line) input.dataset.notKept = line; else delete input.dataset?.notKept;
 }
@@ -281,7 +282,7 @@ export function wireMoneyBoxesLeft(doc, ids) {
     const box = /** @type {HTMLInputElement|null} */ (e.target);
     if (!box || !ids.includes(box.id)) return;
     if (left) box.setAttribute(MONEY_LEFT_ATTR, '1');
-    else { box.removeAttribute(MONEY_LEFT_ATTR); markMoneyNotKept(box, null); }
+    else box.removeAttribute(MONEY_LEFT_ATTR);
     paintMoneyWarning(box.id);
   };
   doc.addEventListener('change', (e) => mark(e, true), true);
@@ -290,15 +291,15 @@ export function wireMoneyBoxesLeft(doc, ids) {
 
 /**
  * A money box's own warning while its text cannot be read (`paintHoursWarning`'s recipe) or the device has not kept its
- * figure (`markMoneyNotKept`, no fault of the box's). Writes only on a change, so a screen reader hears it once.
+ * figure (`markMoneyNotKept`, no fault of the box's). Writes only when the words change, so a screen reader hears each once.
  * @param {string} id the money box's id
  * @returns {void}
  */
 export function paintMoneyWarning(id) {
   const input = /** @type {HTMLInputElement|null} */ (document.getElementById(id));
   if (!input) return;
-  const notKept = input.dataset?.notKept;
-  const show = !!notKept || moneyBoxUnread(input);
+  const unread = moneyBoxUnread(input), notKept = unread ? '' : input.dataset?.notKept;
+  const show = unread || !!notKept;
   const wid = `${id}Unreadable`;
   let warn = document.getElementById(wid);
   if (!warn) {
@@ -313,11 +314,12 @@ export function paintMoneyWarning(id) {
     const named = (input.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
     input.setAttribute('aria-describedby', [...named, wid].join(' '));
   }
-  if (show === warn.classList.contains('show')) return;
-  const minus = parseSmartFloatOrNull(input.value) != null && parseAmountOrNull(input.value) == null;
-  if (show) setStatus(warn, notKept || (minus ? MONEY_NO_MINUS : MONEY_UNREADABLE));
+  const minus = unread && parseSmartFloatOrNull(input.value) != null && parseAmountOrNull(input.value) == null;
+  const words = notKept || (minus ? MONEY_NO_MINUS : MONEY_UNREADABLE);
+  if (show === warn.classList.contains('show') && (!show || warn.textContent === words)) return;
+  if (show) setStatus(warn, words);
   else warn.textContent = '';
-  _paintFault(input, warn, show, show && !notKept);
+  _paintFault(input, warn, show, unread);
 }
 
 /**

@@ -39,7 +39,7 @@ import {
   getLoggedMember, getPensionDefault,
   applyPensionOptOutUI, periodDefaultPension,
   updateRateForPeriod, updateYtdForTaxYear, paintSettingsForYear,
-  saveSettings, confirmSettings, loadSettings, settingsRead, wireSettingsCard, paintWelcomeFor,
+  saveSettings, confirmSettings, loadSettings, settingsRead, settingsNotKept, wireSettingsCard, paintWelcomeFor,
 } from './paycalc-settings.js';
 import { confirmFromWelcome } from './paycalc-welcome.js';
 import {
@@ -93,8 +93,8 @@ const paycalcDocsGate = (name) => () => !!name && getSession()?.name === name;
 /**
  * IS THERE WORK ON SCREEN ONLY? Asked before a release's reload and a notification tap (sw-register.js), which
  * could otherwise throw away figures the device had refused (owner decision). Pay saves on every keystroke, so
- * only these are busy: "⚠ Not saved" is up (`_commit`), a merge question is open, or a merge answer is held
- * (`_held`). An unread line with nothing held is not: nothing typed is waiting, and a reload is the fresh read.
+ * only these are busy: "⚠ Not saved" is up (`_commit`), under a money box too (`markMoneyNotKept`), a merge question
+ * is open, or a merge answer is held (`_held`). An unread line with nothing held is not: nothing typed is waiting, and a reload is the fresh read.
  * MODULE-LEVEL, late-bound: an in-place sign-in runs init() twice but the service worker registers once, so that
  * first registration must ask whichever init() is current.
  * @type {() => boolean}
@@ -273,7 +273,7 @@ export function init() {
     let _unsavedShown = 0, _priced = false;
     /** The "not saved" line, its Retry and its live region (rules: paycalc-save-line.js). */
     const _line = createSaveLine();
-    _payBusy = () => _asking || !!_held || (!!_line.text && !unreadNow());
+    _payBusy = () => _asking || !!_held || (!!_line.text && !unreadNow()) || !!document.querySelector('[data-not-kept]');
     const NOT_SAVED = '⚠ Not saved — try again';
     const NOT_SAVED_ASK = '⚠ Not saved — this payslip was also changed in another tab';
     /**
@@ -397,7 +397,8 @@ export function init() {
       const pNum = currentPeriodNum(), p = periodByNum(pNum);
       const ty = p ? taxYearForPeriod(p) : null;
       const watched = [...Object.values(SK), ...(ty ? [ytdPayKey(ty), ytdTaxKey(ty), ytdSrcKey(ty)] : [])];
-      const reread = settingsReread({ key, watched, unread: !!unreadNow(), lineText: _line.text, asking: _asking });
+      // Settings typed here that the device refused are on screen only: left alone, as the card says Try again.
+      const reread = settingsNotKept() ? null : settingsReread({ key, watched, unread: !!unreadNow(), lineText: _line.text, asking: _asking });
       if (reread === 'all') { _loadSettingsAgain(); onPeriodChange(); return; }
       if (reread) _rereadSettingsAround(p, ty);
       if (key !== null && key !== periodKey(pNum)) {

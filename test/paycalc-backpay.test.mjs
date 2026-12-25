@@ -174,7 +174,7 @@ const { calcBackPay, prefillBackPay, restoreBpState, syncBackPayForViewedYear, b
     await import('../paycalc-backpay.js');
 const { _accrueBackPayPeriod, awardWindowFactor, awardWindowDays, _awardBackdateDate, paidInPeriodNum, awardWindow } =
     await import('../paycalc-backpay-accrual.js');
-const { bpDifference, ledgerEstimate } = await import('../paycalc-backpay-ledger.js');
+const { bpDifference, ledgerEstimate, renderBpLedger } = await import('../paycalc-backpay-ledger.js');
 const { getEffectiveContr, getProRateFactor } = await import('../paycalc-settings.js');
 const { _decodeHours } = await import('../paycalc-hpp-reads.js');
 const { fdShort: fd } = await import('../paycalc-format.js');
@@ -948,6 +948,16 @@ describe('a figure typed from the payslip keeps the estimate beside it (C6)', ()
         assert.equal(ledgerEstimate(nothing).estimate, null);
         assert.equal(ledgerEstimate({ ...nothing, total: 16.42 }).estimate, 16.42);
         assert.equal(ledgerEstimate(null).estimate, null);
+    });
+
+    // Promoted out of a grade with rates part-way through the award: the estimate leaves those payslips out, and part 4 says so as part 2 does.
+    test('payslips the estimate leaves out for want of a rate are said beside the difference', () => {
+        const est = { rows: [], total: 300, inWindow: 5, employed: 5, entered: 5, missing: [], skipped: [], unread: 0, unpriced: 1 };
+        const payday = WINDOW[0].payday;
+        renderBpLedger({ ...ledgerEstimate(est), payslip: 402.75, payday });
+        assert.equal(els.bpLedgerHint.textContent, 'Your payslip’s back pay is £102.75 more than the estimate. The estimate leaves out 1 payslip worked in a grade this calculator has no rates for.');
+        renderBpLedger({ ...ledgerEstimate({ ...est, unpriced: 0 }), payslip: 402.75, payday });
+        assert.doesNotMatch(els.bpLedgerHint.textContent, /leaves out/);
     });
 });
 

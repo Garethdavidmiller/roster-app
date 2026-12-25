@@ -78,8 +78,8 @@ export function moneyFieldText(v) {
     return Number(two) === Number(v) ? two : String(v);
 }
 
-/** What a total says of payslips worked under a role with no rates (invariant 13). @param {number} n */
-export const unpricedLeftOut = n => `These figures leave out ${plural(n, 'payslip')} worked in a grade this calculator has no rates for.`;
+/** What a total says of payslips worked under a role with no rates (invariant 13). @param {number} n @param {string} [subject] */
+export const unpricedLeftOut = (n, subject = 'These figures leave') => `${subject} out ${plural(n, 'payslip')} worked in a grade this calculator has no rates for.`;
 
 /**
  * An hourly rate: "£21.49", or for one that is not whole pence as many places as it has, up to `places`: "£22.3225". A

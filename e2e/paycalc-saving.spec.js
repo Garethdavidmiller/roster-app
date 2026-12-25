@@ -784,6 +784,34 @@ for (const { name, line, satH, begin, end } of WAYS) {
     });
 }
 
+// Settings typed here and refused are on screen only, like the payslip's figures: another tab's change does not take them.
+test('paycalc: a tax code and Year to Date figure this device refused stay on screen when another tab changes a setting', async ({ page }) => {
+    await page.clock.setFixedTime(DAY);
+    await openOctober(page, { satH: 3, satM: 0 });
+    const b = await appTab(page.context());
+    await openOctober(b, null);
+    const mine = await page.locator('#taxCode').inputValue() === '1100L' ? '1150L' : '1100L';
+    for (const line of ['✓ Entries saved for this payslip', '⚠ Not saved — try again']) {   // the payslip kept, then refused too
+        const all = await page.evaluate(() => { const w = /** @type {any} */ (window), p = Storage.prototype; w.__set ??= p.setItem; p.setItem = () => { throw new DOMException('quota', 'QuotaExceededError'); }; return true; });
+        expect(all).toBe(true);
+        if (line.startsWith('⚠')) await page.locator('#satH').fill('7');
+        await setBox(page, 'taxCode', mine);
+        await setBox(page, 'ytdPay', '23456.78');
+        await expect(page.locator('#settingsSaveFeedback')).toHaveText('⚠ Not saved — this device didn’t keep your settings. Try again.');
+        const net = await page.locator('#netDisplay').textContent();
+        const loan = !await b.locator('#pgLoanCheck').isChecked();
+        await setBox(b, 'pgLoanCheck', loan);
+        await expect.poll(() => page.evaluate(() => localStorage.getItem('myb_pc_gmiller_pg_loan')), { message: 'premise: the other tab saved' }).toBe(loan ? '1' : '');
+        await page.waitForTimeout(150);   // its storage event, heard here
+        await expect(page.locator('#taxCode'), line).toHaveValue(mine);
+        await expect(page.locator('#ytdPay')).toHaveValue('23456.78');
+        await expect(page.locator('#netDisplay')).toHaveText(net ?? '');
+    }
+    await page.evaluate(() => { Storage.prototype.setItem = /** @type {any} */ (window).__set; });
+    await setBox(page, 'ytdTax', '2100');
+    await expect.poll(() => page.evaluate(k => localStorage.getItem(k), CODE), { message: 'the next try saves what is on screen' }).toBe(mine);
+});
+
 // The other way round: the box this tab had locked at £0.00 must not stay there, or Retry saves "no pension" as the
 // payslip's own figure.
 test('paycalc: an opt-out ended in another tab under "Not saved" gives the payslip its own pension back here', async ({ page }) => {
