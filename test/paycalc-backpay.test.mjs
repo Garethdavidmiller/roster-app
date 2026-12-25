@@ -97,6 +97,7 @@ mock.module('../ls.js', { namedExports: {
     lsDel: (/** @type {string} */ k) => { _ls.delete(k); }, lsDelVerified: (/** @type {string} */ k) => { _ls.delete(k); return true; },
     lsKeys: () => [..._ls.keys()], lsGetChecked: (/** @type {string} */ k) => (_refused(k) ? { ok: false, value: null } : { ok: true, value: _ls.has(k) ? _ls.get(k) : null }), lsKeysChecked: () => ({ ok: true, keys: [..._ls.keys()] }),
     lsSetVerified: (/** @type {string} */ k, /** @type {any} */ v) => { _writes.push([k, String(v)]); if (_dropWrites.has(k)) return false; _ls.set(k, String(v)); return true; },
+    lsSetBothVerified: () => { throw new Error('no back-pay path writes a pair'); },
     lsMove: (/** @type {string} */ a, /** @type {string} */ b, /** @type {any} */ v) => {
         const val = v === undefined ? (_ls.has(a) ? _ls.get(a) : null) : v;
         if (val === null) return false;
@@ -1493,6 +1494,19 @@ describe('the lump\'s non-premium share is the card\'s lump to the penny, with n
         assert.ok(Math.abs(raw - out.bpAmount) > 1e-9, 'premise: the unrounded sum differs, or the rounding is not exercised');
     });
 
+    // Invariant 13 on the one money surface without it: such a payslip counted at a CEA's hours times the rise.
+    test('a payslip worked under a role with no rates is left out of the lump, and the card says so', () => {
+        _members.push({ name: 'Z. Member', role: 'CEA' });
+        const whole = calcBackPay().bpAmount;
+        const { rows } = expectedLump();
+        const after = (/** @type {number} */ from) => rows.slice(from).reduce((sum, r) => sum + r.row, 0);
+        assert.ok(Math.abs(whole - after(0)) < 1e-6, 'premise: a CEA throughout');
+        _members.pop();
+        _members.push({ name: 'Z. Member', role: 'CEA', roleHistory: [{ role: 'Dispatcher', until: new Date(WINDOW[1].cutoff.getFullYear(), WINDOW[1].cutoff.getMonth(), WINDOW[1].cutoff.getDate()) }] });
+        assert.ok(Math.abs(calcBackPay().bpAmount - after(2)) < 1e-6, 'two payslips as a Dispatcher were priced as a CEA\'s');
+        assert.match(els.backPayNotice.innerHTML, /leave out 2 payslips worked in a grade this calculator has no rates for/);
+    });
+
     test('a rate or London pair the wrong way round is refused, never priced', () => {
         const a = args();
         assert.equal(awardLumpNonPremium({ ...a, auth: { oldRate: 21, newRateInput: 20, oldLondon: 270, newLondon: 280 } }), null);
@@ -1504,9 +1518,10 @@ describe('the lump\'s non-premium share is the card\'s lump to the penny, with n
         // The two are put right differently: open it again, or enter its hours again (paycalc-unread.js → `skippedAdvice`).
         const [refused, damaged, broken] = WINDOW, warn = console.warn; console.warn = () => {};
         try {
-            const out = accrueAwardWindow({ window: [refused, damaged, broken], rateDiff: 1, londonDiff: 0, backdate: null, proRateFactor: () => 1,
+            const out = accrueAwardWindow({ window: [refused, damaged, broken], rateDiff: 1, londonDiff: 0, backdate: null, proRateFactor: () => 1, priced: () => true,
                 read: p => (p === broken ? { data: {} } : { error: true, unread: p === refused }), effContr: () => 140, hours: () => { throw new Error('not hours'); } });
-            assert.deepEqual([out.skipped, out.unread, out.total], [[refused.payday, damaged.payday, broken.payday], 1, 0]);
+            assert.deepEqual([out.skipped, out.total], [[refused.payday, damaged.payday, broken.payday], 0]);
+            assert.equal(out.unread, 2, 'the one that was read and would not price is intact too: never "enter its hours again"');
         } finally { console.warn = warn; }
     });
 });

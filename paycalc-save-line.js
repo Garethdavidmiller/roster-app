@@ -90,14 +90,19 @@ function unsavedWords(n, entriesSaved, counted) {
 }
 
 /**
- * Does another tab's write re-read the settings and reload the payslip on screen? Only for a key the page watches
- * (`null` is another tab's `clear()`), and NEVER while anything is unread (Try again is then the only read) or while
- * this line holds text: the failed write's figures are on screen only, and the reload would throw them away.
- * @param {{ key: string|null, watched: string[], unread: boolean, lineText: string|null }} a
- * @returns {boolean}
+ * What another tab's write re-reads: 'all', the settings and the payslip on screen; 'settings', them alone; or null, for
+ * a key the page does not watch (`key` null is another tab's `clear()`).
+ *
+ * THE SETTINGS ARE ALWAYS READ AGAIN: every settings save writes all of them from the screen, so a skipped read ends with
+ * this tab's old tax code and pension tick written over the other tab's. THE PAYSLIP IS NOT RELOADED OVER FIGURES THAT
+ * ARE ON SCREEN ONLY: under this line's text, behind an open merge question (`asking`), or while anything is unread,
+ * where Try again reads the payslip.
+ * @param {{ key: string|null, watched: string[], unread: boolean, lineText: string|null, asking: boolean }} a
+ * @returns {'all'|'settings'|null}
  */
-export function settingsReread({ key, watched, unread, lineText }) {
-  return (key === null || watched.includes(key)) && !unread && !lineText;
+export function settingsReread({ key, watched, unread, lineText, asking }) {
+  if (key !== null && !watched.includes(key)) return null;
+  return unread || lineText || asking ? 'settings' : 'all';
 }
 
 /** @typedef {'form'|'setting'} LineFrom */
@@ -106,6 +111,7 @@ export function settingsReread({ key, watched, unread, lineText }) {
  * The page's one "not saved" line.
  * @returns {{
  *   readonly text: string|null,
+ *   readonly aboutForm: boolean,
  *   readonly retry: (() => void)|null,
  *   fail: (text: string, opts?: { from?: LineFrom, retry?: (() => void)|null, fields?: string[] }) => void,
  *   settingFields: (fields: string[]) => string[],
@@ -130,6 +136,8 @@ export function createSaveLine() {
 
   return {
     get text() { return text; },
+    /** Is it up over the payslip's own figures, which are then on screen only? */
+    get aboutForm() { return !!text && from === 'form'; },
     get retry() { return retry; },
 
     /** A write failed: put the line up, unless a form line outranks this setting's (rules 1, 2). */

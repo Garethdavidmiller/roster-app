@@ -21,7 +21,7 @@ import assert from 'node:assert/strict';
 const _ls = new Map();
 /** Keys whose write the fake storage REFUSES (the write throws or is dropped): `lsSetVerified` answers false. */
 const _refuse = new Set();
-/** Keys whose NEXT checked read storage refuses, once (`lsGetChecked` answers `ok: false`, as ls.js's does
+/** Keys whose NEXT read storage refuses, once (`lsGetChecked` answers `ok: false` and `lsGet` null, as ls.js's do
  *  under a transient SecurityError) — the read after it works. */
 const _refuseReadOnce = new Set();
 let _session = null;
@@ -50,8 +50,12 @@ mock.module('../session.js', {
 });
 mock.module('../ls.js', {
     namedExports: {
-        lsGet: k => _ls.has(k) ? _ls.get(k) : null,
-        lsSet: (k, v) => { _ls.set(k, String(v)); },
+        lsGet: k => _refuseReadOnce.delete(k) || !_ls.has(k) ? null : _ls.get(k),
+        lsSet: (k, v) => { if (!_refuse.has(k)) _ls.set(k, String(v)); },
+        lsSetBothVerified: (/** @type {string} */ a, /** @type {string} */ va, /** @type {string} */ b, /** @type {string} */ vb) => {
+            if (_refuse.has(a) || _refuse.has(b)) return false;
+            _ls.set(a, va); _ls.set(b, vb); return true;
+        },
         lsDel: k => { _ls.delete(k); }, lsDelVerified: (/** @type {string} */ k) => { _ls.delete(k); return true; }, lsKeys: () => [..._ls.keys()], lsGetChecked: (/** @type {string} */ k) => (_refuseReadOnce.delete(k) ? { ok: false, value: null } : { ok: true, value: _ls.has(k) ? _ls.get(k) : null }), lsKeysChecked: () => ({ ok: true, keys: [..._ls.keys()] }),
         // Real semantics, not an always-succeeds stub: the Map cannot fail, so these mirror
         // what ls.js does when storage works.
@@ -1193,6 +1197,28 @@ describe('a Settings save stores the loan answers and the Year to Date pair, and
         assert.equal(_ls.get(SK.pgLoan), '1');
     });
 
+    // Written one at a time, a plan that landed beside a tick that did not was, on the next load, a member with no loan.
+    test('…and where the device will not keep the tick, the plan is not written alone, so the next load converts it', async () => {
+        _ls.set(SK.sl, 'postgrad');
+        _refuse.add(SK.pgLoan);
+        try { await cardOn2627(); } finally { _refuse.clear(); }
+        assert.equal(card.pgLoanCheck.checked, true, 'this visit still deducts the loan');
+        assert.equal(_ls.get(SK.sl), 'postgrad', 'half the conversion was kept: a member with no loan at all');
+        S.loadSettings();
+        assert.deepEqual([_ls.get(SK.sl), _ls.get(SK.pgLoan), card.pgLoanCheck.checked], ['none', '1', true]);
+    });
+
+    test('Year to Date figures changed elsewhere are painted over a box left focused, or the next save puts the old ones back', async () => {
+        const ty = TY('2026/27');
+        _ls.set(M.ytdPayKey(ty), '10000.00');
+        await cardOn2627();
+        global.document.activeElement = card.ytdPay;
+        _ls.set(M.ytdPayKey(ty), '12000.00');            // another tab
+        S.updateYtdForTaxYear(ty);
+        S.saveSettings();
+        assert.equal(_ls.get(M.ytdPayKey(ty)), '12000.00');
+    });
+
     test('a load leaves today\'s own pension figure in the box — the scheme\'s for a member in it, £0 for one out of it', async () => {
         await cardOn2627();
         const today = P.periodByNum(P.todaysPeriodNum());
@@ -1265,6 +1291,30 @@ describe('the retired opt-out flag is not converted a second time', () => {
         assert.notEqual(_ls.get(SK.pensionTimeline) ?? '[]', '[]', 'premise of the test above: the flag does convert');
         assert.equal(card.pensionOptOutCheck.checked, true);
     });
+
+    // Not kept, the conversion left "contributing" on screen; the next setting saved that as an empty timeline, which
+    // ends the conversion for good, and every payslip was priced with a pension from then on.
+    test('a conversion the device did not keep still reads as opted out, and the next setting stores the spell', async () => {
+        _ls.set(SK.pensionOptOut, '1');
+        const today = P.periodByNum(P.todaysPeriodNum());
+        await settingsCard(today.num);
+        _refuse.add(SK.pensionTimeline);
+        try { S.loadSettings(); } finally { _refuse.clear(); }
+        assert.equal(_ls.has(SK.pensionTimeline), false, 'premise: nothing was kept');
+        assert.equal(card.pensionOptOutCheck.checked, true, 'an opted-out member is shown as contributing');
+        assert.equal(periodDefaultPension(today), 0, 'and priced with a pension');
+        assert.equal(S.saveSettings(), true);
+        assert.equal(JSON.parse(_ls.get(SK.pensionTimeline)).at(-1).out, true, 'the next setting stored "contributing" over the opt-out');
+    });
+
+    test('a read of the timeline refused after the load prices nobody as contributing', async () => {
+        const today = P.periodByNum(P.todaysPeriodNum());
+        _ls.set(SK.pensionTimeline, JSON.stringify([{ from: today.num, out: true }]));
+        await settingsCard(today.num);
+        S.loadSettings();
+        _refuseReadOnce.add(SK.pensionTimeline);
+        assert.equal(periodDefaultPension(today), 0, 'one refused read put the full pension on an opted-out member\'s payslip');
+    });
 });
 
 // ── THE PENSION CONTROLS NEVER WIPE A PAYSLIP'S OWN FIGURE (paycalc-3-3) ─────────────────────────
@@ -1317,7 +1367,7 @@ describe('the pension controls keep a payslip\'s own figure (paycalc-3-3)', () =
         assert.equal(card.pensionAmt.disabled, true);
         assert.equal(storedPension(V), 50, 'the tick wrote the lock\'s £0.00 over the payslip\'s own figure');
         card.pensionOptOutCheck.checked = false; card.pensionOptOutCheck.fire('change');
-        assert.equal(card.pensionAmt.value, '50', 'the untick painted the scheme default over her own figure');
+        assert.equal(card.pensionAmt.value, '50.00', 'the untick painted the scheme default over her own figure');
         assert.equal(storedPension(V), 50);
     });
 
@@ -1327,7 +1377,7 @@ describe('the pension controls keep a payslip\'s own figure (paycalc-3-3)', () =
         await open(V, { otH: 4, otM: 0, pension: 50 });
         assert.equal(card.pensionAmt.disabled, false, 'premise: she was still paying in on this payslip');
         card.pensionOptOutFrom.value = String(V + 3); card.pensionOptOutFrom.fire('change');
-        assert.equal(card.pensionAmt.value, '50', 'a payslip the correction never touched lost its figure');
+        assert.equal(card.pensionAmt.value, '50.00', 'a payslip the correction never touched lost its figure');
         assert.equal(storedPension(V), 50);
     });
 

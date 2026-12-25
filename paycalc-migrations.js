@@ -390,11 +390,13 @@ const NS_DONE_KEY = 'myb_pc_ns_migrated';
 
 /**
  * A genuinely unnamespaced legacy pay key. Another member's namespaced data is NOT legacy, so it is never
- * offered, moved or cleared.
+ * offered, moved or cleared; nor is a kind this version does not know, which may be a former member's, written by a
+ * later version. Every kind written before namespacing is known.
  *  @param {string} k @returns {boolean}
  */
 function _isLegacyPayKey(k) {
-    return k.startsWith('myb_pc_') && !DEVICE_KEYS.has(k) && keyOwnerSlug(k) === null;
+    return k.startsWith('myb_pc_') && !DEVICE_KEYS.has(k) && keyOwnerSlug(k) === null
+        && classifyPayKey(k.slice('myb_pc_'.length)).kind !== 'unknown';
 }
 
 /** Does the device hold legacy pay data? A failed enumeration answers false: nobody is asked about data
@@ -674,19 +676,12 @@ export function runMigrations({ getPeriods, getLoggedMember, getPensionDefault }
     // a "mine" that moved a pair the first pass could not read. It never writes over a per-year figure.
     if (memberSlug(_nsMember?.name)) _rehomeMemberLevelYtd(new Set());
 
-    // The single back-pay blob (myb_pc_<slug>_bp_state) → its award year's key, after the namespace is active.
-    try {
-        const _oldBp = lsGet(`${pcPrefix()}bp_state`);
-        if (_oldBp) {
-            const _parsed = JSON.parse(_oldBp);
-            const _yr = _parsed && typeof _parsed.year === 'string' ? _parsed.year : null;
-            if (_yr) {
-                const _yk = `${pcPrefix()}bp_state_${taxYearSlug(_yr)}`;
-                // The blob can carry a rate the member typed, so it goes only once the year key holds it.
-                _rehomeLegacyValue(`${pcPrefix()}bp_state`, _yk, _oldBp);
-            } else {
-                lsDel(`${pcPrefix()}bp_state`);   // no year label — nowhere to re-home it to
-            }
-        }
-    } catch { try { lsDel(`${pcPrefix()}bp_state`); } catch { /* storage unavailable */ } }
+    // The single back-pay blob (myb_pc_<slug>_bp_state) → its award year's key, after the namespace is active. It can
+    // carry a rate the member typed, so it goes only once the year key holds it, and one that names no year, or will
+    // not read, is KEPT where it is.
+    const _oldBpKey = `${pcPrefix()}bp_state`;
+    const _oldBp = lsGetChecked(_oldBpKey).value;
+    let _bpYear;
+    try { _bpYear = JSON.parse(_oldBp ?? 'null')?.year; } catch { /* unreadable: kept */ }
+    if (_oldBp && /^\d{4}\/\d{2}$/.test(_bpYear)) _rehomeLegacyValue(_oldBpKey, bpKey({ label: _bpYear }), _oldBp);
 }

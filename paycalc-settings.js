@@ -19,9 +19,9 @@ import {
   getGradeSetting, gradeDaysFor, getContr, getLoggedMember,
   saveGradeSetting, loadGradeSetting, isPeriodPriced, unpricedLineFor, gradeSettingRead,
 } from './paycalc-grade-setting.js';
-import { lsGet, lsSet, lsSetVerified, lsGetChecked } from './ls.js';
+import { lsGet, lsSet, lsSetVerified, lsSetBothVerified, lsGetChecked } from './ls.js';
 import { paySetVerified, unreadNow } from './paycalc-store.js';
-import { fdShort } from './paycalc-format.js';
+import { fdShort, moneyFieldText } from './paycalc-format.js';
 import { setStatus } from './status-text.js';
 import { pensionToStore } from './paycalc-form-data.js';
 import { notSavedWhileUnread } from './paycalc-unread.js';
@@ -55,10 +55,33 @@ export function getProRateFactor(p) {
 /** The one tax year the retired opt-out flag can have been set in (see loadSettings). */
 const LEGACY_OPT_OUT_YEAR = '2026/27';
 
-/** The pension timeline, read fresh: a stale copy makes a Settings save and the next recompute disagree.
- *  @returns {import('./paycalc-pension.js').PensionChange[]} */
+/**
+ * What the two stored keys say: the timeline, or, where none was ever stored, the retired flag's spell from the FIRST
+ * PAYSLIP OF 2026/27 (migrateLegacyOptOut says why). The timeline key's EXISTENCE retires the flag, so an emptied one
+ * stays empty. THE YEAR IS NAMED, NOT TODAY'S, or a device first running this after a rollover would put a deduction
+ * back on every 2026/27 payslip out of the scheme.
+ * @param {string|null} raw @param {string|null} legacy @returns {import('./paycalc-pension.js').PensionChange[]}
+ */
+function timelineFrom(raw, legacy) {
+  if (raw !== null || legacy !== '1') return parsePensionTimeline(raw);
+  const first = getPeriods().find(/** @param {Period|null|undefined} x */ x => taxYearForPeriod(x)?.label === LEGACY_OPT_OUT_YEAR);
+  return migrateLegacyOptOut(true, first?.num ?? null);
+}
+
+/** The last timeline READ. @type {import('./paycalc-pension.js').PensionChange[]} */
+let _lastTimeline = [];
+
+/**
+ * The pension timeline, read fresh: a stale copy makes a Settings save and the next recompute disagree. A read storage
+ * REFUSES part-way through a visit gives the last one read, never "contributing", which would take a pension off an
+ * opted-out member's pay with nothing on screen saying so. (Refused at the load, the page is unread.)
+ * @returns {import('./paycalc-pension.js').PensionChange[]}
+ */
 function getPensionTimeline() {
-  return parsePensionTimeline(lsGet(SK.pensionTimeline));
+  const tl = lsGetChecked(SK.pensionTimeline);
+  const legacy = tl.ok && tl.value === null ? lsGetChecked(SK.pensionOptOut) : tl;
+  if (tl.ok && legacy.ok) _lastTimeline = timelineFrom(tl.value, legacy.value);
+  return _lastTimeline;
 }
 
 /** @param {import('./paycalc-pension.js').PensionChange[]} timeline @returns {boolean} whether it read back */
@@ -160,7 +183,7 @@ export function wirePensionControls({ autosave, unread = () => {} }) {
   const _repaint = (/** @type {number|null} */ own, /** @type {Period|undefined} */ p) => {
     const amt = _amt();
     if (!amt || amt.disabled) return;
-    amt.value = own != null ? String(own) : periodDefaultPension(p).toFixed(2);
+    amt.value = moneyFieldText(own ?? periodDefaultPension(p));
   };
   // Behind a locked £0.00 the payslip's own figure is put back after the save, so it lies dormant rather than lost.
   const _persist = (/** @type {number|null} */ own, /** @type {Period|undefined} */ p) => {
@@ -379,8 +402,9 @@ export function updateYtdForTaxYear(ty) {
   const ok = pay.ok && tax.ok;
   _ytdUnreadYear = ok ? null : ty.label;
   payEl.disabled = taxEl.disabled = !ok;
-  if (document.activeElement !== payEl) payEl.value = pay.value || '';
-  if (document.activeElement !== taxEl) taxEl.value = tax.value || '';
+  // A box left focused when the member went to another tab is painted too, or its old figure is saved back over theirs.
+  payEl.value = pay.value || '';
+  taxEl.value = tax.value || '';
   return ok;
 }
 
@@ -461,8 +485,9 @@ export function saveSettings() {
     const _fromEl = /** @type {HTMLSelectElement|null} */ (document.getElementById('pensionOptOutFrom'));
     const _fromNum = parseInt(_fromEl?.value ?? '', 10);
     // CHECKED: an unread timeline parses as "contributing", which would then be written over an opt-out spell.
+    // Nothing stored may be the retired flag, where its conversion was not kept.
     const _tlRead = lsGetChecked(SK.pensionTimeline);
-    const _tl = parsePensionTimeline(_tlRead.value);
+    const _tl = _tlRead.value === null ? getPensionTimeline() : parsePensionTimeline(_tlRead.value);
     // A select that names no payslip leaves a spell ON RECORD where it began: the payslip on screen would MOVE it.
     const _recorded = _optOut.checked ? optOutStartsAt(_tl) : null;
     const _from = Number.isFinite(_fromNum) ? _fromNum : (_recorded ?? currentPeriodNum());
@@ -725,8 +750,8 @@ export function loadSettings({ again = false } = {}) {
   let sl = slRaw, pgLoan = pgRaw;
   _codeEl.value = code != null ? code.toUpperCase() : _codeDefault;
   // Migration: a saved 'postgrad' plan becomes plan 'none' + the separate Postgraduate Loan flag, once — past the write
-  // gate, as the opt-out's conversion below.
-  if (sl === 'postgrad') { sl = 'none'; pgLoan = '1'; lsSet(SK.sl, 'none'); lsSet(SK.pgLoan, '1'); }
+  // gate, as the opt-out's conversion below. BOTH OR NEITHER: 'none' alone is a member with no loan at all.
+  if (sl === 'postgrad') { sl = 'none'; pgLoan = '1'; lsSetBothVerified(SK.sl, sl, SK.pgLoan, pgLoan); }
   _slEl.value = sl ?? _slDefault;
   /** @type {HTMLInputElement} */ (document.getElementById('pgLoanCheck')).checked = pgLoan === '1';
   // A saved payslip the options no longer reach is offered first: a value no option carries selects NOTHING, which
@@ -737,28 +762,23 @@ export function loadSettings({ again = false } = {}) {
     _slPaidOffEl.value = _slPaidOff ?? '';   // '' is "No — still deducted", the markup's first option
   }
   // ── PENSION STATUS: convert the retired boolean, then paint the controls ──
-  //
-  // The retired flag carried no date. It becomes a change dated to the FIRST PAYSLIP OF 2026/27 (migrateLegacyOptOut
-  // says why). The timeline key's EXISTENCE ends the conversion, so an emptied one stays empty. The YEAR IS NAMED, NOT
-  // TODAY'S, or a device first running this after a rollover would put a deduction back on every 2026/27 payslip out
-  // of the scheme.
+  // The flag reads as its spell whether or not the conversion is kept (`timelineFrom`): not kept, the page still shows
+  // and prices the opt-out, the next Settings save stores it, and the next load converts again. Past the write gate, as
+  // every conversion a load runs (paycalc-store-parity.test.mjs says why).
   const _curP = periodByNum(todaysPeriodNum());
-  let _tl = parsePensionTimeline(tlRaw);
-  if (tlRaw === null && legacyOut === '1') {
-    const _firstOfYear = getPeriods().find(/** @param {Period|null|undefined} x */ x => taxYearForPeriod(x)?.label === LEGACY_OPT_OUT_YEAR)?.num ?? null;
-    const _migrated = migrateLegacyOptOut(true, _firstOfYear);
-    // Past the write gate, as every conversion a load runs (paycalc-store-parity.test.mjs says why): refused, it would
-    // leave "contributing" on screen for the next Settings save to write over the opt-out.
-    if (lsSetVerified(SK.pensionTimeline, serialisePensionTimeline(_migrated))) _tl = _migrated;   // shown only once it is what storage holds
-  }
+  const _tl = timelineFrom(tlRaw, legacyOut);
+  if (tlRaw === null && legacyOut === '1') lsSetVerified(SK.pensionTimeline, serialisePensionTimeline(_tl));
   // The TICK states today's position; the SELECT states when the current spell began.
   const _optOutEl = /** @type {HTMLInputElement|null} */ (document.getElementById('pensionOptOutCheck'));
   if (_optOutEl) _optOutEl.checked = optOutStartsAt(_tl) !== null;
   buildPensionFromSelect(_tl);
   // Today's default, so the box is never left on static text; loadPeriodData paints the payslip's own a moment later.
-  /** @type {HTMLInputElement} */ (document.getElementById('pensionAmt')).value =
-    isPensionOptedOut(_curP) ? '0.00' : periodDefaultPension(_curP).toFixed(2);
-  applyPensionOptOutUI(_curP);
+  // Not on a re-read: the box is then the payslip's on screen, and may hold a figure not yet saved.
+  if (!again) {
+    /** @type {HTMLInputElement} */ (document.getElementById('pensionAmt')).value =
+      isPensionOptedOut(_curP) ? '0.00' : periodDefaultPension(_curP).toFixed(2);
+    applyPensionOptOutUI(_curP);
+  }
   // Closed in the HTML; opened only for a first-time user, on a first look.
   if (!done) {
     if (!again) setSettingsCardOpen(true);

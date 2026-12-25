@@ -16,13 +16,13 @@
 import { taxYearForPeriod } from './paycalc-calc.js';
 import { CONFIG, getPeriods, currentPeriodNum, viewedPeriod, isTaxYearVisible } from './paycalc-periods.js';
 import { lsGetChecked } from './ls.js';
-import { paySet, payDel } from './paycalc-store.js';
+import { paySet, paySetVerified, payDel } from './paycalc-store.js';
 import { hppEstKey, hppActualKey, hppModeKey } from './paycalc-migrations.js';
 import { parseSmartFloat } from './number-utils.js';
 import { hppLeadTaxYear } from './paycalc-hpp-schedule.js';
 import { resolveHppForPeriod, readHppState, _hoursEstimate, estimateToStore } from './paycalc-hpp-reads.js';
 import { ytdRoughHpp, premiumSource, premiumStillToEstimate } from './paycalc-hpp-rough.js';
-import { HPP_BLOCKS, renderHppLead, renderHppNext } from './paycalc-hpp-card.js';
+import { HPP_BLOCKS, renderHppLead, renderHppNext, showTypedFigure } from './paycalc-hpp-card.js';
 import { renderHppConfirm } from './paycalc-hpp-confirm.js';
 /** @typedef {import('./paycalc-hpp-card.js').HppBlock} HppBlock */
 /** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
@@ -135,11 +135,12 @@ export function applyHppMode(mode = '', block = 'lead') {
   if (exactWrap) exactWrap.hidden = m !== 'exact';
 }
 
-/** Persist a block's mode + typed figure for ITS tax year (one JSON blob, `hppModeKey`). @param {TaxYear|null} ty @param {HppBlock} [block] */
+/** Persist a block's mode + typed figure for ITS tax year (one JSON blob, `hppModeKey`). @param {TaxYear|null} ty @param {HppBlock} [block]
+ *  @returns {boolean} false when the device did not keep it */
 export function saveHppState(ty, block = 'lead') {
-  if (!ty) return;
+  if (!ty) return true;
   const exactEl = /** @type {HTMLInputElement|null} */ (document.getElementById(HPP_BLOCKS[block].exactInput));
-  paySet(hppModeKey(ty), JSON.stringify({ mode: _blockMode(block), exact: exactEl ? exactEl.value : '' }));
+  return paySetVerified(hppModeKey(ty), JSON.stringify({ mode: _blockMode(block), exact: exactEl ? exactEl.value : '' }));
 }
 
 /** Fill a block from its tax year's saved choice (unreadable → 'hours'). `readHppState` is total, because this runs
@@ -149,7 +150,7 @@ export function restoreHppState(ty, block = 'lead') {
   if (!ty) return;
   const s = readHppState(ty);
   const exactEl = /** @type {HTMLInputElement|null} */ (document.getElementById(HPP_BLOCKS[block].exactInput));
-  if (exactEl && document.activeElement !== exactEl) exactEl.value = s.exact;
+  if (exactEl) showTypedFigure(exactEl, s.exact, ty.label);
   const src = premiumSource(ty, s);
   applyHppMode(src === 'unknown' ? 'hours' : src, block);
 }

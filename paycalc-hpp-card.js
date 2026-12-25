@@ -11,6 +11,7 @@
  */
 
 import { moneyTextComplete } from './number-utils.js';
+import { markMoneyNotKept } from './paycalc-inputs.js';
 import { premiumView, premiumNoteHtml } from './paycalc-hpp-view.js';
 /** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
 /** @typedef {import('./paycalc-periods.js').Period} Period */
@@ -20,14 +21,15 @@ import { premiumView, premiumNoteHtml } from './paycalc-hpp-view.js';
 /** @typedef {{ viewedTy: TaxYear|null, viewedP: Period|undefined, hold: boolean }} HppCtx */
 
 /**
- * Put a premium read off a payslip back in its box. Never over the member's own text while it is not a figure: it
- * stays, with its reason under it, but only on the payslip it was typed for. Carried to another, a "." would hide that
- * payslip's confirmed premium, and clearing it would then delete that premium (`data-for` names whose text the box
- * holds).
- * @param {HTMLInputElement} input @param {string|null} raw the figure as stored @param {string} on the payslip, in words
+ * Put a stored premium figure back in its box. Never over the member's own text while it is not a figure, or one the
+ * device did not keep: it stays, with its reason under it, but only on the payslip or year it was typed for. Carried to
+ * another, a "." would hide that payslip's confirmed premium, and clearing it would then delete that premium
+ * (`data-for` names whose text the box holds).
+ * @param {HTMLInputElement} input @param {string|null} raw the figure as stored @param {string} on whose it is, in words
  */
 export function showTypedFigure(input, raw, on) {
-  if (document.activeElement !== input && (input.dataset.for !== on || moneyTextComplete(input.value))) input.value = raw || '';
+  const theirs = input.dataset.for === on && (!!input.dataset.notKept || !moneyTextComplete(input.value));
+  if (document.activeElement !== input && !theirs) { input.value = raw || ''; markMoneyNotKept(input, null); }
   input.dataset.for = on;
 }
 

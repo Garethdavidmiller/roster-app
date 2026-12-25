@@ -16,7 +16,7 @@
  * the box: its read may be the failed one.
  */
 
-import { paySet, payDel } from './paycalc-store.js';
+import { paySetVerified, payDelVerified } from './paycalc-store.js';
 import { hppActualKey } from './paycalc-migrations.js';
 import { priorHppToStore } from './paycalc-hpp-reads.js';
 import { showTypedFigure } from './paycalc-hpp-card.js';
@@ -31,12 +31,14 @@ import { confirmView } from './paycalc-hpp-view.js';
  * "12abc" and "." alike: the box keeps the member's text and says why under it (moneyBoxUnread).
  * @param {{ label: string }|null} ty  the lead year, or the year before it from the rough estimate's box
  * @param {string} raw - the field's text
+ * @returns {boolean} false when the device did not keep it: the caller says so, and the card goes on showing what is
+ *   stored (text that is not a figure asks for no write, so it is no failure)
  */
 export function commitHppActual(ty, raw) {
-  if (!ty) return;
-  if (String(raw ?? '').trim() === '') { payDel(hppActualKey(ty)); return; }
+  if (!ty) return true;
+  if (String(raw ?? '').trim() === '') return payDelVerified(hppActualKey(ty));
   const v = priorHppToStore(raw);
-  if (v != null) paySet(hppActualKey(ty), v);   // not a figure: deletes nothing
+  return v == null || paySetVerified(hppActualKey(ty), v);   // not a figure: deletes nothing
 }
 
 /** @param {string} id */

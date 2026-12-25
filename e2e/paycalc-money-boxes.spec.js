@@ -173,6 +173,39 @@ test('money boxes: a "." left in the premium box keeps the confirmed figure and 
     expect(errors).toHaveLength(0);
 });
 
+// The write was unverified: on a full device the box went back to the old figure at the next repaint, without a word.
+test('money boxes: a premium figure the device did not keep stays in its box and says so, and the card keeps the stored one', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const pc = await openInvented(page, { name: 'M. Moneyexample', clock: '2027-01-20T09:00:00Z', payday: '2027-01-15', size: SIZE,
+        seed: { ...payslips(37, 59), hpp_actual_2025_26: '401.10', hpp_mode_2025_26: JSON.stringify({ mode: 'exact', exact: '390.00' }) } });
+    const full = (/** @type {boolean} */ on) => page.evaluate((refuse) => {
+        const w = /** @type {any} */ (window), real = w.__real ??= Storage.prototype.setItem;
+        Storage.prototype.setItem = refuse ? () => { throw new DOMException('quota', 'QuotaExceededError'); } : real;
+    }, on);
+    await openCard(page, 'hppCardToggle', 'hppCardBody');
+    await expect(page.locator('#hppLedgerEst'), 'premise').toHaveText('£390.00');
+    await full(true);
+    for (const [id, typed] of [['priorHppActualInput', '612.40'], ['hppExactAmt', '580.00']]) {
+        await type(page, id, typed);
+        await expect(page.locator(`#${id}Unreadable`)).toHaveText('⚠ Not saved — this device didn’t keep it. Try again.');
+        await expect(page.locator(`#${id}Unreadable`)).toBeVisible();
+        await expect(page.locator(`#${id}`), 'the figure typed is still there').toHaveValue(typed);
+        await expect(page.locator(`#${id}`), 'and there is nothing wrong with it').not.toHaveAttribute('aria-invalid', /.*/);
+    }
+    await expect(page.locator('#hppLedgerPayslip'), 'what is stored, never what was not').toHaveText('£401.10');
+    await expect(page.locator('#hppLedgerEst')).toHaveText('£390.00');
+    await full(false);
+    for (const [id, typed] of [['priorHppActualInput', '612.40'], ['hppExactAmt', '580.00']]) {
+        await type(page, id, '');
+        await type(page, id, typed);
+        await expect(page.locator(`#${id}Unreadable`)).toBeHidden();
+    }
+    await expect(page.locator('#hppLedgerPayslip')).toHaveText('£612.40');
+    await expect(page.locator('#hppLedgerEst')).toHaveText('£580.00');
+    expect(await page.evaluate(k => localStorage.getItem(k), `${pc}hpp_actual_2025_26`)).toBe('612.40');
+    expect(errors).toHaveLength(0);
+});
+
 test('money boxes: back pay — the payslip’s figure', async ({ page }) => {
     const errors = collectFatalErrors(page);
     const pc = await openInvented(page, { name: 'M. Moneyexample', clock: '2026-08-24T09:00:00Z', payday: '2026-08-28', size: SIZE, seed: payslips(50, 54) });

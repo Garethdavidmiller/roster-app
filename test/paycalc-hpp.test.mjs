@@ -716,7 +716,7 @@ describe('the lead block says what its figure was built from (paycalc-2-4)', () 
 
     // A payslip it could not read: one storage REFUSED is intact and needs only opening again; only a
     // DAMAGED one needs its hours entered again (paycalc-unread.js → skippedAdvice).
-    test('a payslip it could not read: opened again if storage refused it, re-entered only if damaged; never stored', (t) => {
+    test('a payslip it could not read: opened again if storage refused it, re-entered only if damaged; never stored', async (t) => {
         saveHours(45, { sunH: 10, sunM: 0 });
         saveHours(46, { sunH: 10, sunM: 0 });
         _ls.set(hppEstKey(TY25), '999.00');
@@ -734,6 +734,14 @@ describe('the lead block says what its figure was built from (paycalc-2-4)', () 
         _resetDom();
         calcHPP();
         assert.match(_els.hppBasis.textContent, /open that payslip above and enter the hours again/);
+        // One that was READ and would not price is intact: its hours are never asked for again.
+        const reads = await import('../paycalc-hpp-reads.js'), settled = _settledRate;
+        _ls.delete(periodKey(45));
+        _settledRate = () => { throw new Error('will not price'); };
+        try {
+            const h = reads._hoursEstimate(TY25, getPeriods());
+            assert.deepEqual([h.skipped, h.unread], [[46], 1]);
+        } finally { _settledRate = settled; }
     });
 
     test('a joiner\'s payslip from before their start counts in neither the £, the stored figure nor the count', (t) => {

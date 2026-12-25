@@ -58,7 +58,7 @@ import { recordUsage } from './usage-reporter.js';
 import { recordPageLatency, markPageReady, clearLoginStart } from './perf-reporter.js';
 import { SK, pcPrefix, periodKey, runMigrations, parseSavedPeriod, ytdPayKey, ytdTaxKey, ytdSrcKey } from './paycalc-migrations.js';
 import { initPaycalcLightboxes, initPaycalcAbout } from './paycalc-lightboxes.js';
-import { HM_PAIRS } from './paycalc-format.js';
+import { HM_PAIRS, moneyFieldText } from './paycalc-format.js';
 import { paintPayslipHeader, buildTyTabs, stampPaycalcPrintLine, periodFace, drawNowDot } from './paycalc-payslip-header.js';
 import { initYearCard } from './paycalc-year-card.js';
 import { wireIosTap, commitFocusedField, paintHoursWarning, minutesTextReads, MINUTES_UNREADABLE, paintMoneyWarning, wireMoneyBoxesLeft, MONEY_BOXES } from './paycalc-inputs.js';
@@ -186,7 +186,6 @@ export function init() {
 
     function onPeriodChange() {
       _clearConfirm.reset();   // switching payslip disarms a pending two-tap Clear
-      _held = null;            // a held merge answer is Try again's alone (`_loadAgain`)
       const pNum    = +/** @type {HTMLSelectElement} */ (document.getElementById('periodSelect')).value;
       const p       = periodByNum(pNum);
       if (!p) return;
@@ -263,7 +262,8 @@ export function init() {
     /** @type {{ raw: string|null }} */
     let _base = { raw: null };
     let _asking = false;   // a merge question is open: no save until it is answered
-    /** A merge answer the write gate refused while unread, for Try again to put back (`_answer`).
+    /** The member's figures that a page gone unread has on screen only, for Try again to put back: a merge answer the
+     *  write gate refused (`_answer`), or the form under "Not saved" (`_becomeUnread`).
      *  @type {{ pNum: number, baseRaw: string|null, data: Record<string, any> }|null} */
     let _held = null;
     /** `onPeriodChange`'s Year to Date read. What could not be READ is the write gate's (`setUnread`), set only in
@@ -299,7 +299,11 @@ export function init() {
       for (const f of only) document.getElementById(f)?.classList.remove('roster-suggested');   // a typed figure now
       const { adjNegative } = writeFormData(data, { only });
       if (only.has('otherAdj')) { _adj.negative = adjNegative; _adj.paint(); }
-      if (only.has('pension') && data.pension == null) _paintDefaultPension(periodByNum(currentPeriodNum()));
+      if (only.has('pension')) {
+        const p = periodByNum(currentPeriodNum());
+        if (data.pension == null) _paintDefaultPension(p);
+        applyPensionOptOutUI(p);   // an opt-out read since keeps its lock and its £0.00
+      }
     }
 
     /** Store `data` and say "saved" only once it reads back. @param {number} pNum @param {Record<string, any>} data
@@ -383,27 +387,25 @@ export function init() {
     // kept page is frozen and hears none of them, so its return reads everything again, as a clear() does.
     // A SETTING, or this year's Year to Date figures: read them again. Every settings save writes EVERY setting from
     // this tab's screen, so a stale tab would write its old tax code and figures over the new ones. `again`: no grade
-    // question mid-visit. When it does NOT re-read is `settingsReread` (paycalc-save-line.js). A re-read reloads the
-    // payslip too.
+    // question mid-visit. The payslip is reloaded too, except over figures on screen only (`settingsReread`,
+    // paycalc-save-line.js).
     // THE PAYSLIP ON SCREEN: brought up to date now where nothing this tab changed is in the way. Only a prompt:
     // `_savePeriod` checks storage itself, as a tab can miss the event.
     // ANY OTHER PAY FIGURE of this member's (the premium, back pay, another payslip's hours): the cards and the take-home
     // are worked out again from what is stored, and the payslip on screen is left alone.
     /** @param {string|null} key */
     const _writtenElsewhere = (key) => {
-      if (_asking) return;
       const pNum = currentPeriodNum(), p = periodByNum(pNum);
       const ty = p ? taxYearForPeriod(p) : null;
       const watched = [...Object.values(SK), ...(ty ? [ytdPayKey(ty), ytdTaxKey(ty), ytdSrcKey(ty)] : [])];
-      if (settingsReread({ key, watched, unread: !!unreadNow(), lineText: _line.text })) {
-        if (loadSettings({ again: true })) for (const repaint of Object.values(_sheets)) repaint();
-        onPeriodChange();
-        return;
-      }
+      const reread = settingsReread({ key, watched, unread: !!unreadNow(), lineText: _line.text, asking: _asking });
+      if (reread === 'all') { _loadSettingsAgain(); onPeriodChange(); return; }
+      if (reread) _rereadSettingsAround(p, ty);
       if (key !== null && key !== periodKey(pNum)) {
-        if (key.startsWith(pcPrefix()) && !unreadNow() && syncBackPayForViewedYear()) calculate();
+        if (!reread && key.startsWith(pcPrefix()) && !unreadNow() && syncBackPayForViewedYear()) calculate();
         return;
       }
+      if (_asking) return;   // the answer reads the payslip again itself
       const disk = lsGetChecked(periodKey(pNum));
       if (!disk.ok) return;                 // unread is not "cleared"
       const diskRaw = disk.value;
@@ -443,19 +445,44 @@ export function init() {
       if (pa && p) pa.value = periodDefaultPension(p).toFixed(2);
     }
 
-    /** Try again: the settings, where unread, then the payslip, afresh. The picker sheets repaint their triggers,
-     *  which setting a `value` does not. */
+    /** The settings, read again part-way through a visit. The picker sheets repaint their triggers, which setting a
+     *  `value` does not. */
+    const _loadSettingsAgain = () => { if (loadSettings({ again: true })) for (const repaint of Object.values(_sheets)) repaint(); };
+
+    /** The settings and this year's Year to Date figures read again AROUND a payslip whose figures are on screen only:
+     *  its boxes and the line about them stay. While the page is unread, Try again reads everything else.
+     *  @param {import('./paycalc-periods.js').Period|undefined} p @param {import('./paycalc-calc.js').TaxYear|null} ty */
+    function _rereadSettingsAround(p, ty) {
+      if (!settingsRead()) return;   // Try again's to load
+      _loadSettingsAgain();
+      if (unreadNow() || !p || !ty) return;
+      updateRateForPeriod(ty, p);
+      const figuresRead = updateYtdForTaxYear(ty);
+      _ytdRead = refreshYtdSrc(ty, { figuresRead }) && figuresRead;
+      paintSettingsForYear(ty, p);
+      // The pension box is the payslip's: only a lock taken off elsewhere is painted over, with its own figure.
+      const amt = /** @type {HTMLInputElement|null} */ (document.getElementById('pensionAmt'));
+      if (amt?.disabled) amt.value = moneyFieldText(parseSavedPeriod(_base.raw).data?.pension ?? periodDefaultPension(p));
+      applyPensionOptOutUI(p);
+      runCalcBackPay();
+      if (_ytdRead) calculate(); else _becomeUnread('ytd');   // settings refused: calculate() says so itself
+    }
+
+    /** Try again: the settings, where unread, then the payslip, afresh. */
     function _loadAgain() {
-      const held = _held;   // onPeriodChange forgets it
+      const held = _held;   // the fresh load forgets it
       if (!settingsRead() && loadSettings()) for (const repaint of Object.values(_sheets)) repaint();
       onPeriodChange();
       if (!held || currentPeriodNum() !== held.pNum) return;
       if (unreadNow()) _held = held;   // held for the next Try again
       else _reapplyHeld(held);
     }
-    /** A read refused while PRICING (the January premium, `readPayslipHpp`): the page goes unread, as at a load.
+    /** A read refused while PRICING (the January premium, `readPayslipHpp`): the page goes unread, as at a load, with
+     *  the figures typed under "Not saved" held for Try again.
      *  @param {import('./paycalc-unread.js').UnreadPart} part */
     function _becomeUnread(part) {
+      const pNum = currentPeriodNum(), data = _readForm(pNum, _base.raw);
+      if (_line.aboutForm && !unreadNow() && formChangedSince(_base, data, _goldFields())) _held = { pNum, baseRaw: _base.raw, data };
       setUnread(part); _periodLoadWasCorrupt = true;
       _line.fail(unreadLine(part), { retry: _loadAgain });
       paintUnread(part); updateSaveStatus(currentPeriodNum()); calculate();
@@ -472,6 +499,7 @@ export function init() {
       const _parsed = parseSavedPeriod(_raw);
       if (_parsed.data) d = _parsed.data;
       _base = { raw: _raw };
+      _held = null;   // a held answer is Try again's alone (`_loadAgain`)
       _line.reset();
       const _unread = unreadPart({ entriesRead: _read.ok, ytdRead: _ytdRead, settingsRead: settingsRead() });
       setUnread(_unread);   // nothing writes to pay data until this is null
@@ -561,11 +589,12 @@ export function init() {
       ytdRead: () => _ytdRead,
       becomeUnread: _becomeUnread,
     });
-    // Each box's "needs a number" line first, before EVERY price, so a payslip loaded, cleared or filled over an
-    // unreadable box takes its line down. LAST, the calendar figures not saved (owner decision;
-    // paycalc-calendar-figures.js), re-derived once every path that changes a box or storage has run, and the
-    // welcome's list, which names what Settings shows.
-    const calculate = () => { for (const { hId, mId } of HM_PAIRS) { paintHoursWarning(hId); paintHoursWarning(mId, minutesTextReads, MINUTES_UNREADABLE); } for (const id of MONEY_BOXES) paintMoneyWarning(id); _priced = _priceAndPaint();
+    // Each hours box's "needs a number" line first, before EVERY price, so a payslip loaded, cleared or filled over an
+    // unreadable box takes its line down; the money boxes' after it, as the pass itself repaints the premium card's.
+    // LAST, the calendar figures not saved (owner decision; paycalc-calendar-figures.js), re-derived once every path
+    // that changes a box or storage has run, and the welcome's list, which names what Settings shows.
+    const calculate = () => { for (const { hId, mId } of HM_PAIRS) { paintHoursWarning(hId); paintHoursWarning(mId, minutesTextReads, MINUTES_UNREADABLE); }
+      _priced = _priceAndPaint(); for (const id of MONEY_BOXES) paintMoneyWarning(id);
       const pNum = currentPeriodNum(); _unsavedShown = markUnsavedCalendarFigures(pNum);
       _paintSaveStatus(/** @type {HTMLElement} */ (document.getElementById('saveStatus')), pNum); paintWelcomeFor(viewedPeriod()); };
 

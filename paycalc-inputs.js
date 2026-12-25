@@ -187,12 +187,12 @@ export function paintTaxCodeWarning({ code, recognised }) {
 /**
  * A box whose text cannot be used, and its line: the box is marked at fault (`aria-invalid`, which shared-base.css draws)
  * and the line takes the error's ink. A line that only asks the member to CHECK a figure it has used (`#satWarn`,
- * `#pensionWarn`) never comes here, and stays the caution's orange.
- * @param {Element} input @param {Element} warn @param {boolean} show
+ * `#pensionWarn`) never comes here, and stays the caution's orange, as does a usable figure not kept (`fault` false).
+ * @param {Element} input @param {Element} warn @param {boolean} show @param {boolean} [fault]
  */
-function _paintFault(input, warn, show) {
-    if (show) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
-    warn.classList.toggle('is-fault', true);
+function _paintFault(input, warn, show, fault = show) {
+    if (fault) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+    warn.classList.toggle('is-fault', fault);
     warn.classList.toggle('show', show);
 }
 
@@ -261,6 +261,12 @@ function moneyBoxUnread(input) {
   return left ? !moneyTextComplete(input.value) : !moneyTextReads(input.value);
 }
 
+/** Mark a box whose figure the device did not keep, with the line `paintMoneyWarning` says under it until the box is
+ *  typed in again; null once it is kept. @param {HTMLInputElement} input @param {string|null} line */
+export function markMoneyNotKept(input, line) {
+  if (line) input.dataset.notKept = line; else delete input.dataset?.notKept;
+}
+
 /**
  * Mark a money box LEFT on `change` and typed-in again on its next `input`, then paint its warning. In the CAPTURE
  * phase, so the mark is in place before the box's own handlers re-price the page; focus cannot say, because `change`
@@ -271,7 +277,8 @@ export function wireMoneyBoxesLeft(doc, ids) {
   const mark = (/** @type {Event} */ e, /** @type {boolean} */ left) => {
     const box = /** @type {HTMLInputElement|null} */ (e.target);
     if (!box || !ids.includes(box.id)) return;
-    if (left) box.setAttribute(MONEY_LEFT_ATTR, '1'); else box.removeAttribute(MONEY_LEFT_ATTR);
+    if (left) box.setAttribute(MONEY_LEFT_ATTR, '1');
+    else { box.removeAttribute(MONEY_LEFT_ATTR); markMoneyNotKept(box, null); }
     paintMoneyWarning(box.id);
   };
   doc.addEventListener('change', (e) => mark(e, true), true);
@@ -280,6 +287,7 @@ export function wireMoneyBoxesLeft(doc, ids) {
 
 /**
  * A money box's own warning while its text cannot be read: `paintHoursWarning`'s recipe, with the box `aria-invalid`.
+ * Or while the device has not kept its figure (`markMoneyNotKept`), which is no fault of the box's.
  * Writes only on a change, so a screen reader hears it once.
  * @param {string} id the money box's id
  * @returns {void}
@@ -287,7 +295,8 @@ export function wireMoneyBoxesLeft(doc, ids) {
 export function paintMoneyWarning(id) {
   const input = /** @type {HTMLInputElement|null} */ (document.getElementById(id));
   if (!input) return;
-  const show = moneyBoxUnread(input);
+  const notKept = input.dataset?.notKept;
+  const show = !!notKept || moneyBoxUnread(input);
   const wid = `${id}Unreadable`;
   let warn = document.getElementById(wid);
   if (!warn) {
@@ -304,9 +313,9 @@ export function paintMoneyWarning(id) {
   }
   if (show === warn.classList.contains('show')) return;
   const minus = parseSmartFloatOrNull(input.value) != null && parseAmountOrNull(input.value) == null;
-  if (show) setStatus(warn, minus ? MONEY_NO_MINUS : MONEY_UNREADABLE);
+  if (show) setStatus(warn, notKept || (minus ? MONEY_NO_MINUS : MONEY_UNREADABLE));
   else warn.textContent = '';
-  _paintFault(input, warn, show);
+  _paintFault(input, warn, show, show && !notKept);
 }
 
 /**

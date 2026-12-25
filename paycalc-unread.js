@@ -34,7 +34,8 @@
  *    year's list would store one of THAT year's payslips), and no source is stamped for figures not stored.
  *    THE HOLIDAY PAY PREMIUM CARD: a blank, unread Taxable Pay box would read as £0 and delete the stored premium.
  * 5. TRY AGAIN IS A FRESH LOAD of the payslip, and of the settings where they were unread: on success the line goes
- *    silently (paycalc-save-line.js rule 5).
+ *    silently (paycalc-save-line.js rule 5). Figures that were under "Not saved" when the page went unread are put back
+ *    over it and saved as an edit (paycalc-app.js → `_held`).
  *
  * Tests: paycalc-unread.test.mjs, e2e/paycalc-unread.spec.js.
  */
