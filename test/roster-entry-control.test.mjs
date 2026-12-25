@@ -104,11 +104,11 @@ describe('the pills: one per type, the chosen one on, the forbidden ones off', (
             'Only RDW and Rest Day can be recorded on a Sunday — Sunday work is always Rest Day Working (RDW).');
     });
 
-    test('on Christmas Day only the Other pill is off — no Other day there', () => {
+    test('on Christmas Day only the Other pill is off, and the note says why', () => {
         const d = control(cell({ date: XMAS, christmas: true }), XMAS);
         const off = Object.entries(pillStates(d)).filter(([, v]) => v.off).map(([k]) => k);
         assert.deepEqual(off, ['other']);
-        assert.equal(d.querySelector('.roster-entry-sunday'), null);
+        assert.equal(d.querySelector('.roster-entry-sunday')?.textContent, 'An Other day can’t be recorded on Christmas Day.');
     });
 });
 

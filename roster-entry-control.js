@@ -31,11 +31,10 @@
  * as the admin types.
  */
 
-import { isChristmasRD } from './roster-data.js';
-import { isSunday, parseISODate } from './date-format.js';
+import { isSunday } from './date-format.js';
 import { escapeHtml as esc } from './html-utils.js';
 import { TYPES, PILL_TYPES } from './admin-shift-types.js';
-import { manualCellValue, isForbiddenOnSunday, composeOtherValue, isRestShift, OTHER_FLAVOURS } from './override-utils.js';
+import { manualCellValue, isForbiddenOnSunday, composeOtherValue, isRestShift, christmasDayName, OTHER_FLAVOURS } from './override-utils.js';
 import { normaliseCellValue, isZeroLengthRange } from './roster-cell-rules.js';
 import { restOverRest, answerIsBase } from './roster-review-states.js';
 
@@ -99,17 +98,17 @@ export function unreadNote(st) {
 export function entryControlHtml(key, s, date) {
     const d = s.draft || { type: null, from: '', to: '' };
     const sun = isSunday(date);
-    // 25 and 26 December can never be Other days (owner decision), so the pill is not offered.
-    const xmas = isChristmasRD(parseISODate(date));
+    // 25 and 26 December can never be Other days (owner decision), so the pill is off, and the note says why.
+    const xmas = christmasDayName(date);
     const pills = PILL_TYPES.map(t => {
-        const off = (sun && isForbiddenOnSunday(t)) || (xmas && t === 'other');
+        const off = (sun && isForbiddenOnSunday(t)) || (!!xmas && t === 'other');
         return `<button type="button" class="roster-entry-pill${d.type === t ? ' is-on' : ''}"
             data-key="${esc(key)}" data-entry-type="${t}" aria-pressed="${d.type === t}"
             ${off ? 'disabled' : ''}>${esc(TYPES[t].pill)}</button>`;
     }).join('');
     // The note names what is LEFT on a Sunday, read from `isForbiddenOnSunday` (rule 2): naming what is refused would
     // be one more copy of the list.
-    const sunNote = !sun ? '' : `<p class="roster-entry-sunday">Only ${
+    const offNote = !sun ? (xmas ? `<p class="roster-entry-sunday">An Other day can\u2019t be recorded on ${xmas}.</p>` : '') : `<p class="roster-entry-sunday">Only ${
         esc(PILL_TYPES.filter(t => !isForbiddenOnSunday(t)).map(t => TYPES[t].pill).join(' and '))
     } can be recorded on a Sunday — Sunday work is always Rest Day Working (RDW).</p>`;
     const isOther   = d.type === 'other';
@@ -141,7 +140,7 @@ export function entryControlHtml(key, s, date) {
     return `<div class="roster-entry" data-key="${esc(key)}">
         <p class="roster-entry-q">${Q_TYPE}</p>
         <div class="roster-entry-pills" role="group" aria-label="Choose the shift type">${pills}</div>
-        ${sunNote}
+        ${offNote}
         ${otherOpts}
         ${swapQ}
         ${needsTime ? `<div class="roster-entry-times">
