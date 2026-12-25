@@ -134,7 +134,6 @@
         color: var(--error-text);
     }
     .save-retry[hidden] { display: none; }
-    .save-retry:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     .clear-btn {
         background: none;
         border: none;
@@ -148,7 +147,6 @@
         font-weight: 600;
         min-height: 30px;
     }
-    .clear-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     /* THE SMALL TEXT CONTROLS GET THE APP'S INVISIBLE HIT AREA under a thumb (the `.btn-card-tips` pattern):
        drawn 13–16px tall they fail the tap-target ratchet (e2e/pages.spec.js). It grows vertically and only
        a little sideways, never reaching a neighbour, and the layout does not move. Coarse pointers only. */

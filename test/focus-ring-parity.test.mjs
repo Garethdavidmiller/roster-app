@@ -304,16 +304,15 @@ test('an outline set in a base rule has a focus rule beside it, or is a decorati
         'a focus rule for one selector of a list does not excuse the rest of it');
 });
 
-// ── 5. What the fallback does not reach names a ring of its own (22 Dec 2026) ───────────────────────────────────────────────
-// shared-base.css's fallback covers `a`, `button`, `[role="button"]` and `[tabindex="0"]`. A `<textarea>` and a `<summary>` are none
-// of those, and one with no rule shows only the browser's own thin ring. The text areas are read off the pages; the folds are
-// built by script, so theirs are named.
-test('every textarea, and each fold\'s summary, carries the app\'s focus outline', () => {
+// ── 5. What the shared ring does not reach names one of its own (22 Dec 2026) ──────────────────────────────────────────────
+// shared-base.css rings every link, button, fold and `[tabindex="0"]`, so none of them needs a rule. A `<textarea>` is a field:
+// with no rule it shows only the browser's own thin ring. The text areas are read off the pages.
+test('the shared ring reaches every link, button and fold, and every textarea carries the app\'s focus outline', () => {
+    const outlined = APP_CSS.flatMap(f => [...read(f).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)])
+        .filter(m => /outline:\s*var\(--focus-outline\)/.test(m[2])).flatMap(m => selectorList(m[1].trim().replace(/\s+/g, ' ')));
+    assert.ok(outlined.includes(':where(a, button, summary, [role="button"], [tabindex="0"]):focus-visible'), 'shared-base.css → THE FOCUS RING');
     const textareas = APP_PAGES.flatMap(p => [...read(p.file).matchAll(/<textarea\b[^>]*\bclass="([\w-]+)/g)].map(m => `.${m[1]}`));
     assert.ok(textareas.length >= 3, `premise: the pages' text areas are read (${textareas})`);
-    const rules = APP_CSS.flatMap(f => [...read(f).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)])
-        .filter(m => /outline:\s*var\(--focus-outline\)/.test(m[2])).flatMap(m => selectorList(m[1].trim().replace(/\s+/g, ' ')));
-    const bare = [...textareas, '.al-sheet-person-head', '.al-sheet-group-head', '.al-sheet-more > summary', '.save-receipt > summary', '.error-stack-details > summary']
-        .filter(sel => !rules.includes(`${sel}:focus-visible`));
-    assert.deepEqual(bare, [], 'no focus outline of its own, and the fallback does not reach it');
+    const bare = textareas.filter(sel => !outlined.includes(`${sel}:focus-visible`));
+    assert.deepEqual(bare, [], 'no focus outline of its own, and the shared ring does not reach a field');
 });

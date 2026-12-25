@@ -346,7 +346,6 @@ label.field-eyebrow { display: block; }
 .tips-lb-glossary-words { text-decoration: underline; text-underline-offset: 2px; }   /* on the WORDS: a flex button hands its underline to the 📖 too */
 @media (hover: hover) and (pointer: fine) { .tips-lb-glossary:hover .tips-lb-glossary-words { text-decoration-thickness: 2px; } }
 .tips-lb-glossary:active { opacity: 0.6; }
-.tips-lb-glossary:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 
 /* ---- Waiting for signal (slow-save.js) — here because the roster upload runs on OPERATIONS, without admin.css.
    One live line while a write waits on the server, ABOVE the save toast's lane (the toast can arrive while it
@@ -429,7 +428,6 @@ label.field-eyebrow { display: block; }
     .dp-quick-btn::after { content: ''; position: absolute; inset: -4px -2px; }
     .dp-quick-now::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--accent-gold); vertical-align: 1px; }
     .dp-quick-btn:disabled { color: var(--text-light); background: var(--surface-sunken); }
-    .dp-quick-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     #monthJumpCard { padding: 18px 16px max(16px, env(safe-area-inset-bottom)); }
     #monthJumpCard > h2 { margin: 2px 0 14px; }
     .month-jump-selects { gap: 8px; }

@@ -426,11 +426,6 @@
             transition: background var(--dur-fast);
         }
 
-        /* Navy: the ring sits 2px out on the white card, where gold is ~1.5:1 (desktop audit, Nov 2026). */
-        .week-nav-btn:focus-visible {
-            outline: var(--focus-outline);
-            outline-offset: 2px;
-        }
 
         @media (min-width: 1024px) {
             .week-nav-today { min-width: 84px; }

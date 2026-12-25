@@ -116,7 +116,6 @@
             font-family: inherit;
             transition: border-color var(--dur-fast), color var(--dur-fast);
         }
-        .btn-show-all-overrides:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 
         /* ── Other sub-controls (OTHER_DAYS.md) — flavour + RDW tick, shown while the
            Other pill is active. Composed into FLAVOUR[" RDW"][" HH:MM-HH:MM"] on save. ── */
@@ -211,7 +210,6 @@
             padding: 2px 0;
             list-style: revert;                     /* keep the platform disclosure triangle */
         }
-        .save-receipt > summary:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
         .save-receipt ul {
             margin: 4px 0 0;
             padding-left: 18px;

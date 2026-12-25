@@ -192,8 +192,6 @@
         .calendar-pending-retry:active,
         .tv-retry:active { transform: scale(var(--press-scale)); }
         @media (hover: hover) and (pointer: fine) { .tv-retry:hover { background: var(--primary-blue-dark); } }
-        .calendar-pending-retry:focus-visible,
-        .tv-retry:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 
         /* Team view's equivalent — a row inside the week table, so the grade tabs and week
            navigation stay usable and somebody can move to a week that IS known. */
@@ -428,10 +426,8 @@
     .calendar-header > .sync-chip.sync-chip-error::before { content: ''; position: absolute; inset: 0 -4px -20px; }
     .top-prompt-steps strong { color: var(--primary-blue); font-weight: 700; }
     .top-prompt-later, .top-prompt-action { flex: 1 1 0; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-button); font-size: var(--type-button); font-weight: 600; }
-    .top-prompt-action:focus-visible, .top-prompt-later:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     .top-prompt:has(> .top-prompt-dismiss) .top-prompt-text { flex: 1 1 calc(100% - 52px); }
     .top-prompt-dismiss::before { content: ''; position: absolute; inset: -4px; }
-    .top-prompt-dismiss:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     /* A strip shown above the month joins it under a hairline. Asked by the HIDE path (`display: none` or `hidden`), not
        the `display: flex` it once keyed on, so a strip shown any other way still joins (drawing audit T4). */
     @media (max-width: 1023px) {   /* where a strip can be seen (index-layouts.css hides it from 1024px): a tablet turned sideways keeps its corners */
@@ -595,7 +591,6 @@
     .al-lb-icon { align-self: center; margin: 0; width: 40px; height: 40px; display: grid; place-items: center; font-size: var(--type-title); background: color-mix(in oklab, var(--al) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 46%, white); border-radius: 10px; }
     .al-lb-yearbtn::before { content: ''; position: absolute; inset: -4px; }
     @media (hover: hover) and (pointer: fine) { .al-lb-yearbtn:hover:not([aria-disabled="true"]), .tv-week-nav:hover { background: color-mix(in oklab, var(--primary-blue) 14%, white); color: var(--primary-blue); } }
-    .al-lb-yearbtn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     .al-lb-stat + .al-lb-stat { border-left: 1px solid color-mix(in oklab, var(--al) 26%, white); }
     #alLbRemaining { color: var(--al-text); }
     #alLbRemaining.empty { color: var(--error-text); }
@@ -609,7 +604,6 @@
     .al-lb-carry { color: var(--text-mid); text-align: left; margin: 2px 0 0; font-size: var(--type-small); line-height: 1.4; max-width: none; text-wrap: pretty; }
     .al-lb-actions > .al-lb-link.sp-admin { --t: var(--border-mid); }
     .al-lb-actions .sp-tile { display: grid; place-items: center; flex: none; background: color-mix(in oklab, var(--t) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 46%, white); width: 32px; height: 32px; border-radius: 10px; font-size: var(--type-medium); }
-    .al-lb-link:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     #alLightboxContent > .al-lb-icon { grid-column: 1; grid-row: 2 / span 2; }
     #alLightboxContent > .al-lb-title { grid-column: 2; grid-row: 2; }
     #alLightboxContent > .al-lb-who { grid-column: 2; grid-row: 3; margin-top: -4px; }
@@ -650,7 +644,6 @@
     .back-now::before { content: ''; position: absolute; inset: -1px -6px -15px; }
     body .team-week-center :is(.back-now, .now-line) { min-height: 22px; }   /* a line of its own here, so no taller than its words need */
     .team-week-center .back-now::before { inset: -1px -6px -21px; }
-    .back-now:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     @media (hover: hover) and (pointer: fine) { .back-now:hover { text-decoration: underline; text-underline-offset: 3px; } }
     /* A MOUSE GETS HOVER on the Calendar's own controls: its colour a shade deeper (SATIN_DESIGN_LANGUAGE.md §7.1). A day, the
        month's arrows, the bar and every pop-up's shared parts are shared-cards.css's. Held by e2e/hover.spec.js. */
@@ -840,5 +833,4 @@
        top left, over the page and the rail; beside the rail only, where the menu is the last Tab stop. */
     .skip-link { position: fixed; top: 16px; left: 16px; z-index: calc(var(--z-drawer) + 1); display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: var(--radius-button); background: white; box-shadow: var(--shadow-3); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
     .skip-link:not(:focus) { width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; white-space: nowrap; clip-path: inset(50%); }
-    .skip-link:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     body:not(.sp-rail) .skip-link { display: none; }

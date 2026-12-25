@@ -43,7 +43,6 @@
             cursor: pointer;
             white-space: nowrap;
         }
-        .btn-bulk-delete:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 
         /* ONE BLOCK, DELIBERATELY. The width rules used to sit in a second
            `.overrides-month-filter` block twelve lines above this one, and equal specificity twelve
@@ -206,8 +205,6 @@
             transition: color var(--dur-fast) var(--ease-standard),
                         background var(--dur-fast) var(--ease-standard);
         }
-        .btn-edit:focus-visible,
-        .btn-delete:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
         .btn-delete.confirming {
             width: auto;
             padding: 0 12px;

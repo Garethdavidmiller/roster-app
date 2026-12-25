@@ -155,7 +155,6 @@ body { font-size: var(--type-body); color: var(--text-dark); }
 .nl-back-row { margin: 16px 0 0; }
 .nl-back { padding: 8px 14px; cursor: pointer; touch-action: manipulation; transition: transform var(--dur-fast) var(--ease-standard); display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin: 14px 0 0; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
 .nl-back:active { transform: scale(var(--press-scale)); }
-.nl-back:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 
 /* ── The weeks ────────────────────────────────────────────────────────────────────────────────── */
 /* A PROPOSAL, NEVER A ROSTER (newlink-render.js → rule 2): a dashed frame and a flag above it, week numbers and no dates —
@@ -543,7 +542,6 @@ body[data-app-page="newlink"] .nl-flag { display: inline-flex; align-items: cent
     .pdf-viewer-close::before, .pdf-viewer-zoom-btn::before { content: ''; position: absolute; inset: -4px; }
     .pdf-viewer-status, .pdf-viewer-foot { color: var(--text-mid); }
     .pdf-viewer-foot a { color: var(--primary-blue); font-weight: 600; }
-    .pdf-viewer-close:focus-visible, .pdf-viewer-zoom-btn:focus-visible, .pdf-viewer-retry:focus-visible, .pdf-viewer-foot a:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     .pdf-viewer-pages:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
     .nl-gists li:last-child { padding-bottom: 0; }
     .nl-tab::after { content: ''; position: absolute; inset: -7px -2px; }

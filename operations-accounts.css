@@ -376,5 +376,4 @@
     flex: 0 0 auto;
     margin-left: auto;
 }
-.btn-rr-clear:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 .btn-rr-clear:disabled { opacity: 0.5; cursor: default; }

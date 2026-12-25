@@ -79,10 +79,6 @@
             transition: border-color var(--dur-fast), color var(--dur-fast);
         }
 
-        .btn-bulk-select:focus-visible {
-            outline: var(--focus-outline);
-            outline-offset: 2px;
-        }
 
         /* LEFT-ALIGNED, like the "Tick days" chips above them (polish round 2). Centred, the pills'
            first row started 39px right of the chips at 390px and the leftover pill sat alone in the
@@ -103,10 +99,6 @@
         /* A tint of the pill's own colour, never on the chosen one: `opacity: 0.75` faded a chosen AL's
            white-on-teal from 5.19:1 to 3.31:1 (desktop audit, Nov 2026). */
         @media (hover: hover) and (pointer: fine) { .type-pill-btn:not(.active):hover:not(:disabled) { background: color-mix(in oklab, var(--k) 20%, white); } }
-        .type-pill-btn:focus-visible {
-            outline: var(--focus-outline);
-            outline-offset: 2px;
-        }
 
         /* Disabled pill (e.g. AL / Absent on a Sunday — uncontracted day). Visibly
            inert so the rule is taught before the tap, not punished after Save; the
@@ -162,11 +154,6 @@
         #bulkApplyLabel { min-width: 0; text-wrap: balance; }
 
         @media (hover: hover) and (pointer: fine) { .btn-bulk-apply:hover:not(:disabled) { background: var(--primary-blue-dark); } }
-        /* Navy, as the week arrows: the ring is drawn on the pale bulk bar, not on the button. */
-        .btn-bulk-apply:focus-visible {
-            outline: var(--focus-outline);
-            outline-offset: 2px;
-        }
         #bulkFeedback { margin-top: 8px; }   /* what Apply refused, said under it (admin.html) */
         /* Greyed out until it can act, in Save changes' own disabled look (shared.css `.btn-save:disabled`). */
         .btn-bulk-apply:disabled { cursor: not-allowed; }

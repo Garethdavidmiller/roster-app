@@ -379,12 +379,12 @@ html.festive .nav-panel-head { background-color: transparent; }
 :where(h1, h2, h3, h4, h5, h6) { text-wrap: balance; }
 p { text-wrap: var(--wrap-prose); }
 
-/* Focus-visible safety net: a ring for any interactive element without a focus rule of its own.
+/* THE FOCUS RING of every button, link and fold: a component writes a focus rule only to draw it differently.
    Its weight is (0,1,0), NOT zero — the `:focus-visible` sits outside the `:where()` — so a component's
    `.x:focus-visible` (0,2,0) beats it, but a later single-class rule setting `outline` on the component
    itself ties it and wins on order, and that component needs a focus rule of its own. Form fields are excluded (they use the brighten-to-white + glow focus system). */
-:where(a, button, [role="button"], [tabindex="0"]):focus-visible {
-    /* Navy, not gold: this fallback fires on LIGHT surfaces, where gold (~1.5:1 on white) falls below the 3:1 floor
+:where(a, button, summary, [role="button"], [tabindex="0"]):focus-visible {
+    /* Navy, not gold: it is drawn on LIGHT surfaces, where gold (~1.5:1 on white) falls below the 3:1 floor
        for a focus indicator. What sits on navy names a light ring of its own. */
     outline: var(--focus-outline);
     outline-offset: 2px;

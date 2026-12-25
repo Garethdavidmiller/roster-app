@@ -438,11 +438,6 @@
             cursor: pointer;
             touch-action: manipulation;
         }
-        .al-confirm-bar .btn-confirm-save:focus-visible,
-        .al-confirm-bar .btn-confirm-cancel:focus-visible {
-            outline: var(--focus-outline);
-            outline-offset: 2px;
-        }
 
         /* ---- Save toast — bottom-anchored confirmation ---- */
         #saveToast {

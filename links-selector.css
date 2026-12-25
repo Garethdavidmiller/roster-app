@@ -173,7 +173,6 @@ body.selector-year-active .selector-marker-key { display: none; }
     .sp-choice > .control-group--stacked { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 1px; min-width: 0; min-height: 48px; padding: 5px 30px 6px 12px; margin: 0; width: auto; border-radius: var(--radius-button); background: white; box-shadow: inset 0 0 0 1px var(--border-mid); }
     .sp-choice label { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; clip-path: none; white-space: nowrap; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.25; text-align: left; }
     .selector-onward .sp-ptile { flex: none; width: 28px; height: 28px; border-radius: 10px; font-size: var(--type-label); }
-    .selector-onward:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     @container sel-row (max-width: 20em) {
         .sp-choice { grid-template-columns: minmax(0, 1fr); gap: 6px; }
         .sp-choice > .control-group--stacked { grid-template-columns: auto minmax(0, 1fr); gap: 12px; min-height: 44px; padding-block: 0; }
@@ -269,7 +268,6 @@ body.selector-year-active .selector-marker-key { display: none; }
         body .sp-selbar--inpage .selector-view-btn[hidden] { display: none; }   /* `hidden` still hides (page-visibility-parity) */
         .sp-selbar--inpage .selector-view-btn .btn-ico { display: none; }
         body .sp-selbar--inpage .selector-view-btn[aria-pressed="true"] { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1); }
-        body[data-app-page="selector"] .sp-selbar--inpage button:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     }
     /* A MOUSE GETS HOVER (22 Dec 2026), as on the other pages (SATIN_DESIGN_LANGUAGE.md §7.1); a pressed view keeps its look, and
        the bar at the foot of a phone is shared-cards.css's. The line picker's tile answers for the words inside it. */

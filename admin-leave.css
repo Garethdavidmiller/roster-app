@@ -177,7 +177,6 @@
                         color var(--dur-fast) var(--ease-standard),
                         border-color var(--dur-fast) var(--ease-standard);
         }
-        .al-year-chip:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
         @media (hover: hover) and (pointer: fine) {
             .al-year-chip:not(.is-active):hover { border-color: var(--primary-blue); color: var(--text-dark); }
         }
@@ -303,7 +302,6 @@
             transition: color var(--dur-fast) var(--ease-standard),
                         background var(--dur-fast) var(--ease-standard);
         }
-        .btn-period-delete:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
         .btn-period-delete.confirming {
             width: auto;
             padding: 0 12px;
