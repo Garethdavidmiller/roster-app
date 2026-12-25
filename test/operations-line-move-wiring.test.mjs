@@ -15,6 +15,7 @@ import { test, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { domFrom, installDom } from './fake-dom.mjs';
+import { fakeSession } from './lib/fake-session.mjs';
 
 // ── The store: every collection a Map, so a write is read back by the card itself ──
 /** @type {Map<string, Map<string, any>>} */ const store = new Map();
@@ -55,7 +56,7 @@ mock.module('../firebase-client.js', { namedExports: {
     whenOwnWritesSentFor: async () => true, whenOwnWritesSent: async () => true,
     writeWithClaimRetry: async (/** @type {Function} */ fn) => fn(), trustedNow: async () => Date.now(),
 } });
-mock.module('../session.js', { namedExports: { sessionReady: Promise.resolve(), getSession: () => ({ name: 'G. Miller' }) } });
+fakeSession(mock, { name: 'G. Miller' });
 mock.module('../overlay.js', { namedExports: { confirmDialog: async () => true, isOverlayOpen: () => false } });
 mock.timers.enable({ apis: ['Date'], now: new Date('2027-01-04T09:00:00Z') });
 

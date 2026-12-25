@@ -17,32 +17,14 @@
 import { test, describe, before, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
+import { fakeSession, quietFirebase } from './lib/fake-session.mjs';
 
 const { store: _ls } = installMemoryStorage();
-/** @type {{ name: string }|null} */
-let _session = null;
 /** The roster the module under test reads: the REAL rows, plus any a case adds. */
 const _members = /** @type {any[]} */ ([]);
 
-mock.module('../firebase-client.js', {
-    namedExports: {
-        auth: {}, authReady: Promise.resolve(), onAuthStateChanged: () => () => {},
-        signInWithEmailAndPassword: async () => {}, createUserWithEmailAndPassword: async () => {},
-        signInAnonymously: async () => {}, signOut: async () => {}, db: null,
-        collection: () => {}, query: () => {}, where: () => {},
-        getDocs: async () => ({ forEach: () => {}, docs: [] }),
-        COLLECTIONS: { overrides: 'overrides', clientErrors: 'clientErrors' },
-        nameToEmail: (/** @type {string} */ n) => n + '@test', normaliseSurname: (/** @type {string} */ n) => n,
-    },
-});
-mock.module('../session.js', {
-    namedExports: {
-        AUTH_KEY: 'myb_admin_session', SESSION_MS: 1,
-        getSession: () => _session, saveSession: () => {}, clearSession: async () => {},
-        ensureFirebaseSession: async () => {}, sessionReady: Promise.resolve(),
-        resolveSession: () => {},
-    },
-});
+quietFirebase(mock);
+const who = fakeSession(mock);
 const _realRosterData = await import('../roster-data.js?real');
 mock.module('../roster-data.js', {
     namedExports: {
@@ -110,7 +92,7 @@ describe('the three payslips around the promotion, priced through the settings m
     });
 
     test('each payslip is priced at the grade held on its days: CEA, the blend by days, CES', () => {
-        _session = { name: PROMOTED };
+        who.signInAs(PROMOTED);
         const ty = taxYearForPeriod(ACROSS);
         assert.deepEqual(periodRate(ty, BEFORE), { rate: rate2627('cea'), preAward: false });
         assert.deepEqual(periodRate(ty, ACROSS), { rate: (7 * rate2627('cea') + 21 * rate2627('ces')) / 28, preAward: false });
@@ -120,7 +102,7 @@ describe('the three payslips around the promotion, priced through the settings m
     });
 
     test('the contracted hours are 140 on each, so the payslip across the change pays £3,125.15 basic', () => {
-        _session = { name: PROMOTED };
+        who.signInAs(PROMOTED);
         for (const p of [BEFORE, ACROSS, AFTER]) {
             assert.equal(getContr(p), GRADES.cea.contr);
             assert.equal(getEffectiveContr(p), 140, 'a full payslip — the join date was in June');
@@ -130,14 +112,14 @@ describe('the three payslips around the promotion, priced through the settings m
     });
 
     test('the Holiday Pay Premium estimate prices each payslip at its own grade\'s settled rate', () => {
-        _session = { name: PROMOTED };
+        who.signInAs(PROMOTED);
         assert.equal(settledRateFor(BEFORE), rate2627('cea'));
         assert.equal(settledRateFor(ACROSS), (7 * rate2627('cea') + 21 * rate2627('ces')) / 28);
         assert.equal(settledRateFor(AFTER), rate2627('ces'));
     });
 
     test('nobody signed in: CEA stands in, as it always has, until the page refuses', () => {
-        _session = null;
+        who.signOut();
         assert.deepEqual(gradeDaysFor(ACROSS), [{ grade: 'cea', days: 28 }]);
     });
 });
@@ -161,7 +143,7 @@ describe('the promoted member\'s whole year: every payslip at its own grade, thr
     };
 
     test('This tax year so far adds each payslip at its own rate', () => {
-        _session = { name: PROMOTED };
+        who.signInAs(PROMOTED);
         withHours(() => {
             const out = computeYearSoFar(TY, { taxCode: '1257L', plan: 'none', pgLoan: false, now: new Date(2027, 0, 16, 12) });
             assert.equal(out.entered, 3, 'premise: the three payslips were read');
@@ -186,7 +168,7 @@ describe('the promoted member\'s whole year: every payslip at its own grade, thr
     });
 
     test('the Holiday Pay Premium from the hours prices each payslip at its own grade', () => {
-        _session = { name: PROMOTED };
+        who.signInAs(PROMOTED);
         _periodSelect.value = String(P[2].num);
         try {
             withHours(() => {
@@ -215,7 +197,7 @@ describe('the promoted member\'s whole year: every payslip at its own grade, thr
         _ls.set(ytdPayKey(TY), '60000');   // the year's own Taxable Pay, as the Year to Date card stores it
         Object.assign(_els, { [amtId]: { textContent: '' } });
         const shown = (/** @type {string} */ name) => {
-            _session = { name };
+            who.signInAs(name);
             _ls.set(ytdSrcKey(TY), String(P[2].num));
             try {
                 calcHPP();
@@ -251,7 +233,7 @@ describe('the promoted member\'s whole year: every payslip at its own grade, thr
         const lastYears = getPeriods().find((/** @type {any} */ p) => taxYearForPeriod(p) === prior && p.num === 48);
         assert.ok(lastYears, 'premise: payslip 48 is last year’s');
         assert.notEqual(settledRate('ces', prior), settledRate('cea', prior), 'premise: the two grades are priced apart');
-        _session = { name: ces.name };
+        who.signInAs(ces.name);
         _periodSelect.value = String(P[2].num);
 
         const key = periodKey(lastYears.num);
@@ -283,7 +265,7 @@ describe('a member who never changed grade is priced exactly as before, on every
     test('the rate field, the contracted hours and the Holiday Pay Premium rate, to the last binary digit', () => {
         let checked = 0;
         for (const m of teamMembers.filter(x => !x.roleHistory?.length && _realRosterData.gradeForRole(x.role))) {
-            _session = { name: m.name };
+            who.signInAs(m.name);
             const g = /** @type {string} */ (_realRosterData.gradeForRole(m.role));
             for (const p of getPeriods()) {
                 const was = before(p, g);
@@ -313,7 +295,7 @@ describe('a member promoted OUT of a priced grade: CES payslips priced, the rest
     /** Sign the invented member in for `fn`, with HOURS on `periods`, then put everything back. */
     const asManager = (/** @type {any[]} */ periods, /** @type {() => void} */ fn) => {
         _members.push(MANAGER);
-        _session = { name: MANAGER.name };
+        who.signInAs(MANAGER.name);
         for (const p of periods) _ls.set(periodKey(p.num), JSON.stringify(HOURS));
         try { fn(); } finally {
             for (const p of periods) _ls.delete(periodKey(p.num));
@@ -366,7 +348,7 @@ describe('a member promoted OUT of a priced grade: CES payslips priced, the rest
         const INTO_CES = { name: 'Test Promoted Supervisor', currentWeek: 9, rosterType: 'ces', role: 'CES',
             hidden: true, roleHistory: [{ role: 'Management', until: new Date(2026, 10, 21) }] };
         _members.push(INTO_CES);
-        _session = { name: INTO_CES.name };
+        who.signInAs(INTO_CES.name);
         try {
             assert.deepEqual([BEFORE, ACROSS, AFTER].map(p => isPeriodPriced(p)), [false, false, true],
                 'premise: nothing is priced until the payslip wholly after the promotion');
@@ -445,7 +427,7 @@ describe('a member promoted OUT of a priced grade: CES payslips priced, the rest
         const always = { name: 'Test Manager', role: 'Management' };
         _members.push(always);
         try {
-            _session = { name: always.name };
+            who.signInAs(always.name);
             assert.equal(awardGrade(TY2627), null, 'never CEA’s in its place');
         } finally {
             _members.pop();
@@ -459,7 +441,7 @@ describe('a member promoted OUT of a priced grade: CES payslips priced, the rest
         const TY2627 = /** @type {any} */ (TAX_YEARS.find(x => x.label === '2026/27'));
         _members.push({ name: 'Test Mover', role: 'CEA', roleHistory: [{ role: 'Dispatcher', until: new Date(2026, 9, 31) }] });
         try {
-            _session = { name: 'Test Mover' };
+            who.signInAs('Test Mover');
             assert.equal(isPeriodPriced(getPeriods().find((/** @type {any} */ p) => p.payday > new Date())), true, 'premise: the payslip on screen is priced');
             assert.equal(awardGrade(TY2627), null);
         } finally {
@@ -472,7 +454,7 @@ describe('back pay is priced at the grade of the months the award covers', () =>
     const TY2627 = /** @type {any} */ (TAX_YEARS.find(t => t.label === '2026/27'));
 
     test('a member promoted after an award was paid is owed it at the grade they held while earning it', (t) => {
-        _session = { name: PROMOTED };
+        who.signInAs(PROMOTED);
         for (const now of [new Date(2026, 10, 13, 10), new Date(2027, 0, 20, 10)]) {
             t.mock.timers.enable({ apis: ['Date'], now });
             assert.equal(awardGrade(TY2627), 'cea', `on ${now.toDateString()}`);
@@ -482,9 +464,9 @@ describe('back pay is priced at the grade of the months the award covers', () =>
 
     test('a member on one grade is priced at it', (t) => {
         t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 13, 10) });
-        _session = { name: STEADY_CES };
+        who.signInAs(STEADY_CES);
         assert.equal(awardGrade(TY2627), 'ces');
-        _session = { name: STEADY_CEA };
+        who.signInAs(STEADY_CEA);
         assert.equal(awardGrade(TY2627), 'cea');
     });
 
@@ -493,7 +475,7 @@ describe('back pay is priced at the grade of the months the award covers', () =>
         const warn = t.mock.method(console, 'warn', () => {});
         _members.push({ name: 'Test Mid-Window', role: 'CES', roleHistory: [{ role: 'CEA', until: new Date(2026, 5, 6) }] });
         try {
-            _session = { name: 'Test Mid-Window' };
+            who.signInAs('Test Mid-Window');
             assert.equal(awardGrade(TY2627), 'ces');
             assert.equal(warn.mock.callCount(), 1);
             assert.match(String(warn.mock.calls[0].arguments[0]), /2026\/27 award window spans a change of grade/);
