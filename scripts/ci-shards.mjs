@@ -21,11 +21,11 @@
  *  an entry the configs no longer define. @type {Readonly<Record<string, readonly number[]>>} */
 export const SHARD_WEIGHTS = Object.freeze({
     // playwright.config.mjs — the deploy gate's engine
-    'chromium':             [609, 619, 681],
-    'mobile-chrome':        [918, 991],
+    'chromium':             [837, 785, 908],
+    'mobile-chrome':        [1389, 1141],
     // playwright.webkit.mjs
-    'mobile-safari':        [166, 402, 399, 134, 280, 317],
-    'webkit':               [290, 316, 365, 305, 423],
+    'mobile-safari':        [318, 618, 419, 303, 400, 472],
+    'webkit':               [429, 680, 357, 433, 631],
 });
 
 /**
