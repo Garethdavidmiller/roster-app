@@ -465,8 +465,8 @@ const ENTRIES = [
     {
         id: 'week-write-authority',
         file: 'admin-overrides.js',
-        find: "return unread() ? 'cache/load-failed' : auth.currentUser",
-        replace: 'return auth.currentUser',
+        find: "if (who !== undefined) return refused('cache/load-failed'",
+        replace: "if (false) return refused('cache/load-failed'",
         breaks: 'a save goes ahead over saved changes this page never loaded, writing a duplicate of a colleague\'s day',
     },
 

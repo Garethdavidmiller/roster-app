@@ -134,6 +134,15 @@ export function initLeaveYearPanel(given) {
         ? leaveYearChoices({ overrides: deps.getOverrides(), member, todayStr: deps.todayStr() })
         : []);
 
+    /** Why `date` may not move back to `year` after all, or ''. A day no longer listed (its leave went, or its records are
+     *  being read again) is not a year with no days left. @param {TeamMember} member @param {string} date @param {number} year */
+    function whyNotBack(member, date, year) {
+        if (!figuresKnown()) return 'the allowance figures couldn’t be checked. Try again in a moment.';
+        const group = groupsFor(member).find(g => g.prev === year && g.days.some(d => d.date === date));
+        return !group ? 'this day is no longer listed as leave that can move. Check Saved Changes to see what it holds now.'
+            : group.prevOpen ? '' : `${year} has no days left.`;
+    }
+
     /** @type {{ date: string, year: string }|null} the year button a keyboard user was on when the panel redrew */
     let keepFocus = null;
 
@@ -170,25 +179,20 @@ export function initLeaveYearPanel(given) {
         if (!member || !date || !Number.isInteger(year)) return;
         // The day's own year is the default, recorded as nothing.
         const leaveYear = year === Number(date.slice(0, 4)) ? null : year;
-        busyDate = date;
-        say('Saving…', '');
-        refresh();
         // THE LINE SAYS WHOSE DAY IT WAS when the panel now shows somebody else.
         const whose = () => (deps.getMember()?.name === member.name ? '' : `${member.name}’s `);
-        // A day moved BACK spends the earlier year's room: asked again on the clerks' figures (header).
-        if (leaveYear !== null && deps.allowance) {
-            await deps.allowance.whenReady();
-            const group = groupsFor(member).find(g => g.prev === leaveYear && g.days.some(d => d.date === date));
-            if (!figuresKnown() || !group?.prevOpen) {
-                busyDate = null;
-                say(`${whose() ? `${whose()}${fmtPeriodDate(date)}: ` : ''}${figuresKnown()
-                    ? `Not moved — ${leaveYear} has no days left.`
-                    : `Not moved — the allowance figures couldn’t be checked. Try again in a moment.`}`, 'error');
-                refresh();
-                return;
-            }
-        }
+        const notDone = (/** @type {string} */ why) => say(`${whose() && `${whose()}${fmtPeriodDate(date)}: `}${why}`, 'error');
+        // Held INSIDE the try, so nothing that throws can leave every year button disabled.
         try {
+            busyDate = date;
+            say('Saving…', '');
+            refresh();
+            // A day moved BACK spends the earlier year's room: asked again on the clerks' figures (header).
+            if (leaveYear !== null && deps.allowance) {
+                await deps.allowance.whenReady();
+                const no = whyNotBack(member, date, leaveYear);
+                if (no) { busyDate = null; notDone(`Not moved — ${no}`); refresh(); return; }
+            }
             // The save hands back the day when it cleared a change staged on it (admin-own-write.js).
             const cleared = await deps.save({ memberName: member.name, date, leaveYear });
             busyDate = null;
@@ -197,8 +201,7 @@ export function initLeaveYearPanel(given) {
         } catch (err) {
             busyDate = null;
             console.error('[Admin] Leave-year save failed:', err);
-            const who = whose();
-            say(`${who ? `${who}${fmtPeriodDate(date)}: ` : ''}${deps.failureMessage(err)}`, 'error');
+            notDone(deps.failureMessage(err));
         }
         refresh();
     });

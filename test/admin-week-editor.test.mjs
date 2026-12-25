@@ -372,6 +372,9 @@ describe('a member whose saved changes have not arrived', () => {
         assert.match(g.innerHTML, /role="alert"/, 'a stopped load is an alert, not a status');
         assert.match(g.innerHTML, /Try again/);
         assert.equal(byId.get('bulkBar').style.display, 'none', 'a stopped load has no week to act on, so no panel');
+        // Offline by the READ's own answer (`loadFailedFor`), as the list says it, never by the browser's word for it.
+        _failed = /** @type {any} */ ('offline');
+        assert.match(renderFor(MEMBER).innerHTML, /You’re offline — this person’s saved changes can’t be checked until you reconnect\./);
     });
 
     test('its Retry reads THAT member, never "everybody" again (whole-app check, Nov 2026)', () => {
@@ -715,6 +718,9 @@ test('the week\'s own save holds the grid and the bulk bar still until it lands;
     const bar = put('bulkBar');
     put('saveBtn', makeEl('button'));
     const hint = put('saveBtnHint');
+    put('fieldMember').value = teamMembers.find(m => !m.hidden).name;
+    put('fieldDate').value = '2026-09-07';
+    renderWeekGrid();
     setSaveInFlight(true, { grid: true });
     assert.equal(g.inert, true, 'the week is redrawn when its save lands: a change made in the wait was thrown away');
     assert.equal(bar.inert, true, 'the bulk bar stages rows too');
@@ -728,6 +734,11 @@ test('the week\'s own save holds the grid and the bulk bar still until it lands;
     assert.equal(g.inert, false);
     assert.equal(bar.inert, false);
     setSaveInFlight(false);
+    // …and a save ending does not wake the bar over a week still being read: there is nothing there to tick.
+    _authority = false;
+    renderWeekGrid();
+    setSaveInFlight(true); setSaveInFlight(false);
+    assert.equal(bar.inert, true, 'the bar came alive over a week that has no days');
 });
 
 test('what the week\'s own save sends is held while it is in flight, and only then (v25.97)', () => {

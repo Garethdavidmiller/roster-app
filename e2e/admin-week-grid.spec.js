@@ -1673,8 +1673,10 @@ test('admin: a 13-hour shift, and a 9-hour rest between two, are not saved by on
     await day('2026-09-09').locator('.day-end').blur();
     await stage('2026-09-08', '14:00', '22:00');
     await page.locator('#saveBtn').click();
-    await expect(page.locator('#alConfirmBar'), 'the admin is asked about too little rest (below)').toContainText(
-        `${formatDisplay('2026-09-09')}: only 9 hours’ rest after the ${formatDisplay('2026-09-08')} shift — there must be at least 12 hours’ rest`);
+    // ONE gap, asked about ONCE, though both its days are in the save, and both are marked.
+    await expect(page.locator('#alConfirmSub'), 'the admin is asked about too little rest (below)').toHaveText(
+        `${formatDisplay('2026-09-08')}: only 9 hours’ rest before the ${formatDisplay('2026-09-09')} shift — there must be at least 12 hours’ rest`);
+    for (const d of ['2026-09-08', '2026-09-09']) await expect(day(d)).toHaveClass(/row-error/);
     expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length), 'nothing written').toBe(0);
 });
 

@@ -21,10 +21,12 @@ test('a card escapes every field it shows, and names its controls with the date 
 });
 
 // Loading, and could not load with a Try again, are driven through the page's render in admin-saved-changes.test.mjs
-// (block 9); what only the helper is asked here is the offline wording, which that harness never sets.
-test('not read is never "no changes": a failed read on a phone with no signal says it is offline', () => {
-    assert.match(unreadListHtml(true, true), /offline/);
-    assert.doesNotMatch(unreadListHtml(true, false), /offline/);
+// (block 9); what only the helper is asked here is how each failure is worded.
+test('not read is never "no changes": a read no server answered says it is offline, and Try again says what to read', () => {
+    assert.match(unreadListHtml('offline'), /offline/);
+    assert.doesNotMatch(unreadListHtml('error'), /offline/);
+    assert.match(unreadListHtml('error'), /data-retry="member"/);
+    assert.match(unreadListHtml('error', true), /data-retry="everyone"/);
 });
 
 test('nothing listed says so, and names the member asked about', () => {

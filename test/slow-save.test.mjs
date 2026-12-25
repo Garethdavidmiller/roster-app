@@ -3,7 +3,7 @@
 // Pure: timers are injected, so nothing here waits eight real seconds.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { watchSlowCommit, trackHiddenTime, trackOwnWritesWaits, withSlowSaveNotice, writesInFlight, SLOW_SAVE_MS, SLOW_SAVE_TEXT, SLOW_SAVE_TEXT_BATCHED, SLOW_SAVE_TEXT_ONLINE, SLOW_SAVE_TEXT_BATCHED_ONLINE, SLOW_SAVE_TEXT_UNHELD, SLOW_SAVE_TEXT_UNHELD_ONLINE, slowSaveText, SLOW_SAVE_EVENT } from '../slow-save.js';
+import { watchSlowCommit, trackHiddenTime, trackOwnWritesWaits, withSlowSaveNotice, writesInFlight, SLOW_SAVE_MS, SLOW_SAVE_TEXT, SLOW_SAVE_TEXT_BATCHED, SLOW_SAVE_TEXT_ONLINE, SLOW_SAVE_TEXT_BATCHED_ONLINE, SLOW_SAVE_TEXT_UNHELD, SLOW_SAVE_TEXT_UNHELD_ONLINE, slowSaveText, SLOW_SAVE_EVENT, redrawSlowSaveNotice } from '../slow-save.js';
 
 /** A controllable clock: fire() runs every pending timer, as if its time had come. */
 function fakeTimers() {
@@ -117,6 +117,14 @@ test('the notice: the wording for an unheld write holds while it waits, and give
         assert.equal(el.textContent, slowSaveText(false, false), 'a transaction is waiting: the stay-here wording');
         tx.resolve(); await ptx; await tick();
         assert.equal(el.textContent, slowSaveText(false), 'only a held write left: the ordinary wording returns');
+        // A save that could not reach the server as a transaction is then HELD as a batch: the line says so from there on.
+        const turned = deferred(); let held = false;
+        const pturned = withSlowSaveNotice(turned.p, { held: () => held });
+        await new Promise(r => setTimeout(r, 30));
+        assert.equal(el.textContent, slowSaveText(false, false));
+        held = true; redrawSlowSaveNotice();
+        assert.equal(el.textContent, slowSaveText(false), 'it went on saying the change needs this page open');
+        turned.resolve(); await pturned; await tick();
         plain.resolve(); await pplain; await tick();
         assert.equal(el.hidden, true);
     } finally {

@@ -77,7 +77,7 @@ function build({ sessionReady = Promise.resolve(), signedIn = () => true, cleare
         showConfirm: (q) => { confirms.push(q); },
         sessionReady, signedIn,
         commit: (shown) => { commits.push(shown); order.push('commit'); return commit(shown); },
-        removeFromCache: (ids) => { order.push(`removed ${[...ids].join(',')}`); },
+        landDelete: (ids, draw) => { order.push(`removed ${[...ids].join(',')}`); draw(); },
         afterDelete: () => { order.push('redrawn'); },
         syncWeek: (rows) => { order.push('week'); synced.push(rows); return cleared(); },
         showToast: (m) => { toasts.push(m); },

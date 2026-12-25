@@ -291,6 +291,11 @@ test('the bar says it holds work for a ticked day, an armed type or a typed time
     for (const id of ['bulkStart', 'bulkEnd']) {
         byId.get(id).value = '07:00';
         assert.equal(bulkWorkOnScreen(), true, `a time typed (${id})`);
+        // …OVER A WEEK THAT IS DRAWN. With no days on screen (a name just chosen, its records still being read) it holds
+        // nothing: the read that lands asks this before it draws, and the week sat on "Loading…" for ever.
+        const drawn = rows; rows = [];
+        assert.equal(bulkWorkOnScreen(), false, 'the bar kept the week it was waiting for off the screen');
+        rows = drawn;
         byId.get(id).value = '';
     }
     assert.equal(bulkWorkOnScreen(), false);

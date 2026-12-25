@@ -3,8 +3,8 @@
  * admin-period-dates.js — what a run of booked dates IS, and what it reads as.
  *
  * Owns: stepping a date, deciding whether a day between two bookings breaks the run (`isRestGap`), the words for a
- * date, a range or a list of days, keeping a date, a pair of times or a name on one line, and a failed read's ↻ Try
- * again.
+ * date, a range or a list of days, keeping a date, a pair of times or a name on one line, and a failed read's Try again
+ * button.
  * Does NOT own: the list, its year or the merge (admin-booked-periods.js). No DOM, session or Firestore of its own.
  *
  * ── THE RULE WORTH KNOWING: A GAP IS NOT THE SAME AS A DAY OFF ──

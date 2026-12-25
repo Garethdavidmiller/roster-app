@@ -19,7 +19,7 @@ import { replacedTypeOnWrite, rangeWriteDates } from './al-swapped-days.js';
 import { rangeSundayCorrections } from './admin-al-projection.js';
 import { checkShiftRules, checkDaysInARow } from './admin-shift-rules.js';
 import { buildSaveReceipt } from './admin-save-receipt.js';
-import { withSlowSaveNotice } from './slow-save.js';
+import { withSlowSaveNotice, redrawSlowSaveNotice } from './slow-save.js';
 import { drawnRecords, drawnDays, sendingEntries } from './admin-week-row-state.js';
 import { formatDisplay, namedDays, addDays } from './admin-period-dates.js';
 import { initOwnWrite, syncWeekAfterOwnWrite } from './admin-own-write.js';
@@ -33,10 +33,10 @@ import { stagedDayChanges } from './admin-day-change.js';
 export { PILL_TYPES, renderTable, resetTableMemberFilter,
          renderWeekGrid, updateWeekNavLabel, updateSaveBtn, resetBulkPills, _hasStagedEdits, setSaveInFlight, isSaveInFlight, sendingDays };
 // All but `isOverrideCacheLoaded`, a test seam nothing in the app asks.
-import { initOverrideStore, getAllOverrides, removeFromCache, mergeWritten,
+import { initOverrideStore, getAllOverrides, landWrite, loadFailedFor,
          whenOverridesReady, whenLoadSettled, hasOverrideAuthorityFor,
          loadOverrides, ensureMemberLoaded, idsReplacedBy, withManualDuplicates, commitChecked } from './admin-override-store.js';
-export { getAllOverrides, removeFromCache, whenOverridesReady, hasOverrideAuthorityFor,
+export { getAllOverrides, whenOverridesReady, hasOverrideAuthorityFor,
          loadOverrides, ensureMemberLoaded };
 
 let _currentUser      = '';
@@ -64,7 +64,6 @@ export { isWorkingDate } from './al-entitlement.js';
 
 /**
  * Wire up Change a Shift. Called once from admin-app.js after the DOM is ready.
- *
  * @param {object} opts
  * @param {string} opts.currentUser written to changedBy on saves
  * @param {boolean} opts.currentIsAdmin
@@ -110,22 +109,33 @@ export function initOverrides({ currentUser, currentIsAdmin, currentIsManager = 
     // every call and must NOT be guarded.
 }
 
-/** Why a save may not go ahead: the member's records are unread, or nobody is signed in.
- *  @typedef {'cache/load-failed'|'auth/session-expired'} WriteBlock */
-
 /**
  * What every save of days waits for, and asks, before it writes. The session first: `auth.currentUser` is briefly null
- * while a returning session restores, so asked too soon it says "signed out" untruly. Then the first load, and any
- * still running: a cold cache would miss an existing roster_import shift (a duplicate) or a worked Sunday (erased by
- * a rest-day correction), and a snapshot landing after the write would drop it. Still loading is not failed.
- * @param {string[]} members every member the save touches @returns {Promise<WriteBlock|null>} null: go ahead
+ * while a returning session restores, so asked too soon it says "signed out" untruly. Then the first load, and any still
+ * running: a cold cache would miss an older hand-made copy (a duplicate) or a worked Sunday (erased by a rest-day
+ * correction). Still loading is not failed.
+ * @param {string[]} members every member the save touches
+ * @param {{ act?: string }} [o] what to do again once connected (`unreadLine`)
+ * @returns {Promise<(Error & { line: string })|null>} null: go ahead. Else why not, worded (`saveFailureMessage` shows it)
  */
-export async function writeBlock(members) {
+export async function writeBlock(members, { act } = {}) {
     await sessionReady;
     await whenOverridesReady();
-    const unread = () => members.some(m => !hasOverrideAuthorityFor(m));
-    if (unread()) await whenLoadSettled().catch(() => {});
-    return unread() ? 'cache/load-failed' : auth.currentUser ? null : 'auth/session-expired';
+    const unread = () => members.find(m => !hasOverrideAuthorityFor(m));
+    if (unread() !== undefined) await whenLoadSettled().catch(() => {});
+    const refused = (/** @type {string} */ code, /** @type {string} */ line) => Object.assign(new Error(code), { line });
+    const who = unread();
+    if (who !== undefined) return refused('cache/load-failed', unreadLine(loadFailedFor(who) || 'error', { act }));
+    return auth.currentUser ? null : refused('auth/session-expired', SIGNED_OUT_LINE);
+}
+
+/** One commit of days, with the claim retry and the slow-save line, which says it is held on this device once
+ *  `commitChecked` has held it (`onHeld`). @template T @param {(onHeld: () => void) => Promise<T>} commit re-runnable
+ *  @param {{ batched?: boolean }} [opts] @returns {Promise<T>} */
+function commitDays(commit, { batched = false } = {}) {
+    let held = false;
+    const onHeld = () => { held = true; redrawSlowSaveNotice(); };
+    return withSlowSaveNotice(writeWithClaimRetry(() => { held = false; return commit(onHeld); }), { batched, held: () => held });
 }
 
 /** A save refused because a day it touches has changed. ONE commit, so nothing in it was saved. Exported for the week
@@ -174,23 +184,17 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
     // until the batch lands; `sending` keeps what it sends for a kept draft.
     if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = `Saving ${total} change${total !== 1 ? 's' : ''}…`; } setSaveInFlight(true, { grid: true, sending: sendingEntries(toSave, toDelete, removedRows, memberName) });
 
-    const blocked = await writeBlock(/** @type {string[]} */ ([...new Set([memberName, ...toSave.map(e => e.memberName)].filter(Boolean))]));
-    if (blocked) {
-        _showError(blocked === 'auth/session-expired' ? SIGNED_OUT_LINE : unreadLine(true, { act: 'save' }));
-        // Before the try/finally, so the button is restored here.
-        if (saveBtn) { saveBtn.textContent = 'Save changes'; }
-        setSaveInFlight(false);
-        return;
-    }
-
-    // RE-READ, not trusted: a range booking made while this row sat staged can have replaced its document, and
-    // deleting the stale id would leave a duplicate.
-    toSave = toSave.map(e => ({ ...e, existingId: buildMemberDateMap(e.memberName).get(e.date)?.id ?? null }));
-    const deleteIds = withManualDuplicates(toDelete);   // or a deleted day's older duplicate resurfaces
     try {
+        const blocked = await writeBlock(/** @type {string[]} */ ([...new Set([memberName, ...toSave.map(e => e.memberName)].filter(Boolean))]), { act: 'save' });
+        if (blocked) { _showError(blocked.line); return; }
+
+        // RE-READ, not trusted: a range booking made while this row sat staged can have replaced its document, and
+        // deleting the stale id would leave a duplicate.
+        toSave = toSave.map(e => ({ ...e, existingId: buildMemberDateMap(e.memberName).get(e.date)?.id ?? null }));
+        const deleteIds = withManualDuplicates(toDelete);   // or a deleted day's older duplicate resurfaces
         // A re-runnable thunk, so a stale-claim `permission-denied` can be retried: a WriteBatch cannot be committed
         // twice.
-        const { docs: newDocs, dropped } = await withSlowSaveNotice(writeWithClaimRetry(async () => {
+        const { docs: newDocs, dropped } = await commitDays(async (onHeld) => {
             /** @type {any[]} */
             let docs = [];
             /** @type {Set<string>} */
@@ -220,9 +224,9 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
             // EVERY DAY IT TOUCHES must still be what its row showed (else what the page has), checked in ONE
             // transaction. Offline, a save that only writes is held unchecked; a removal waits.
             await commitChecked(fill, { shownFor: (m, d) => (m === memberName && shownDays.has(d) ? shownDays.get(d) : buildMemberDateMap(m).get(d)), line: refusedLine,
-                removed: [...removedRows.map((r, i) => r ?? toDelete[i]), ...deleteIds], holdOffline: !deleteIds.size });
+                removed: [...removedRows.map((r, i) => r ?? toDelete[i]), ...deleteIds], holdOffline: !deleteIds.size, onHeld });
             return { docs, dropped };
-        }), { held: !deleteIds.size && globalThis.navigator?.onLine === false });
+        });
 
         // A RECEIPT, NOT A COUNT: a bulk apply on the wrong days produces a perfectly plausible count.
         const receipt = buildSaveReceipt({
@@ -237,20 +241,12 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
         });
         _showSuccess(receipt.summary, receipt.lines);
 
-        // Only the view this save came from. ASKED AT EACH REDRAW: a navigation can land inside the wait below too.
+        // Only the view this save came from. ASKED AT EACH REDRAW: a navigation can land while a load is waited for.
         const sameView = () => !!fieldMember?.value && !!fieldDate?.value
             && fieldMember.value === memberName && fieldDate.value === savedDate;
-        // DRAWN AS SAVED NOW, not after the wait: a switched-off row with a saved record reads as a staged REMOVAL,
-        // which the Unsaved bar and the kept-draft check would count.
-        mergeWritten(newDocs, dropped);
-        if (sameView()) renderWeekGrid();
-
-        // AND ANY LOAD ALREADY RUNNING LANDS FIRST: it can assign a snapshot older than this write, so merge AGAIN
-        // after it. A FAILED load must not fail a committed save.
-        await whenLoadSettled().catch(() => {});
-        mergeWritten(newDocs, dropped);
-        renderTable();
-        if (sameView()) renderWeekGrid();
+        // DRAWN AS SAVED AT ONCE, not after that wait: a switched-off row with a saved record reads as a staged
+        // REMOVAL, which the Unsaved bar and the kept-draft check would count.
+        await landWrite(newDocs, dropped, () => { renderTable(); if (sameView()) renderWeekGrid(); });
         // AFTER the redraw: it asks whether anything is still staged, to forget the kept draft.
         _onAfterSave();
 
@@ -316,7 +312,6 @@ export function validateShiftRules(toSave, memberName, toDelete = []) {
  * grid (admin-own-write.js).
  *
  * Does NOT handle entitlement checks, UI feedback or picker reset: those are the cards'.
- *
  * @param {object} opts
  * @param {string}   opts.type        'annual_leave' | 'sick'
  * @param {string}   opts.value       'AL' | 'SICK'
@@ -325,11 +320,11 @@ export function validateShiftRules(toSave, memberName, toDelete = []) {
  * @param {string}   opts.changedBy   Written to the Firestore changedBy field
  * @returns {Promise<{workingCount: number, sundayCount: number, cleared: string[]}>} `cleared`: the days whose change
  *   staged in Change a Shift the booking cleared — on an error after part of it landed, `err.cleared`
- * @throws {Error} 'auth/session-expired', 'cache/load-failed', or a Firestore error
+ * @throws {Error} `writeBlock`'s refusal, or a Firestore error
  */
 export async function recordRangeOverrides({ type, value, memberName, dates, changedBy }) {
     const blocked = await writeBlock([memberName]);
-    if (blocked) throw new Error(blocked);
+    if (blocked) throw blocked;
 
     const memberObj = teamMembers.find(m => m.name === memberName);
 
@@ -360,7 +355,7 @@ export async function recordRangeOverrides({ type, value, memberName, dates, cha
     for (const slice of chunks) {
         let res;
         try {
-            res = await withSlowSaveNotice(writeWithClaimRetry(async () => {
+            res = await commitDays(async (onHeld) => {
                 /** @type {any[]} */
                 let docs = [];
                 let delIds = new Set();
@@ -380,15 +375,15 @@ export async function recordRangeOverrides({ type, value, memberName, dates, cha
                     docs.push(buildOverrideCacheRecord(fixedId, fields, stamp));
                 }); };
                 // Each day must still hold what this page had for it — checked online, held offline.
-                await commitChecked(fill, { shownFor: (_m, d) => ovByDate.get(d), line: refusedLine });
+                await commitChecked(fill, { shownFor: (_m, d) => ovByDate.get(d), line: refusedLine, onHeld });
                 return { docs, delIds };
-            }), { batched: chunks.length > 1, held: globalThis.navigator?.onLine === false });
+            }, { batched: chunks.length > 1 });
         } catch (err) {
             // A chunk failed AFTER earlier ones committed: resync so Saved Changes is truthful, and tag the error so
             // the caller can say part may have saved. A first-chunk SIGNED_OUT may still land; the write gate
             // (claim-retry.js) refuses a retry until reload.
             if (newDocs.length || deletedIds.size) {
-                mergeWritten(newDocs, deletedIds);   // in the cache first, in case the re-read fails
+                await landWrite(newDocs, deletedIds, () => {});   // first, in case the re-read fails, and so it joins no older load
                 try { await loadOverrides({ everyone: false, member: memberName }); } catch { /* best effort, of the BOOKED member; a capped re-read would not cover them */ }
                 /** @type {{ partialCommit?: boolean }} */ (err).partialCommit = true;
                 /** @type {{ cleared?: ReturnType<typeof syncWeekAfterOwnWrite> }} */ (err).cleared = syncWeekAfterOwnWrite(newDocs);   // the week follows the days that landed
@@ -399,11 +394,7 @@ export async function recordRangeOverrides({ type, value, memberName, dates, cha
         res.delIds.forEach(id => deletedIds.add(id));
     }
 
-    // Any load already running lands FIRST, then the merge is BY ID, as in executeSave: a duplicated row here is a
-    // duplicated DAY of annual leave.
-    await whenLoadSettled().catch(() => {});
-    mergeWritten(newDocs, deletedIds);
-    renderTable();
+    await landWrite(newDocs, deletedIds, renderTable);
     // The week follows the booking: a change staged on a booked day is cleared and named, never saved over the leave.
     const cleared = syncWeekAfterOwnWrite(newDocs);
     return { workingCount: workingDates.length, sundayCount: sundayCorrections.length, cleared };

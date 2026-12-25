@@ -41,8 +41,12 @@
  * KEYBOARD WITH IT"). A range card, or a delete, moves focus itself after its own work.
  */
 
+const SAVE_ANYWAY = 'Save anyway';
 /** The button on a question about removing records. */
 export const DELETE_ANYWAY = 'Delete anyway';
+/** What each says once a re-check finds the booking fits: there is nothing left to do "anyway".
+ *  @type {Readonly<Record<string, string>>} */
+const FITS = Object.freeze({ [SAVE_ANYWAY]: 'Save', [DELETE_ANYWAY]: 'Delete' });
 
 /** @typedef {'week'|'al'|'sick'|'saved'} BarOwner */
 /** @typedef {{ toSave: any[], toDelete: any[], skipped?: string[], kept?: string[] }} HeldBatch */
@@ -54,8 +58,7 @@ export const DELETE_ANYWAY = 'Delete anyway';
  * @typedef {{ msg: string, sub: string, yes?: string, onCancel?: () => void, recheck?: Recheck|null } & ({ batch: HeldBatch, owner?: 'week', resume?: undefined }
  *   | { batch?: undefined, owner: BarOwner, resume: () => unknown })} BarQuestion
  */
-/** What the bar says when the booking now fits. There is nothing left to do "anyway", so the button drops the word too:
- *  Save, or Delete. */
+/** What the bar says when the booking now fits, beside the button's own word (`FITS`). */
 const RECHECK_FITS = Object.freeze({ msg: 'Checked again: this is now within the allowance',
     sub: (/** @type {string} */ act) => `Select ${act} to go ahead, or Cancel.` });
 
@@ -90,7 +93,7 @@ export function createConfirmBar(deps) {
     let act = '';
 
     /** Ask. @param {BarQuestion} q */
-    function show({ msg, sub, yes = 'Save anyway', batch: held, resume: onAnyway, owner: asker = 'week', recheck: check = null, onCancel }) {
+    function show({ msg, sub, yes = SAVE_ANYWAY, batch: held, resume: onAnyway, owner: asker = 'week', recheck: check = null, onCancel }) {
         owner = asker;
         again = check;
         declined = onCancel ?? null;
@@ -176,7 +179,7 @@ export function createConfirmBar(deps) {
         if (!again) return;
         let q;
         try { q = again(); } catch (err) { console.error('[Admin] re-check failed:', err); return; }
-        const fits = act.replace(/ anyway$/, '');
+        const fits = FITS[act] ?? act;
         saveAnywayBtn.textContent = q ? act : fits;
         msgEl.textContent = q ? q.headline : RECHECK_FITS.msg;
         subEl.textContent = q ? q.detail : RECHECK_FITS.sub(fits);

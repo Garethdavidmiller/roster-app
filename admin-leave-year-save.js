@@ -23,43 +23,32 @@ import { db, doc, serverTimestamp, writeWithClaimRetry, COLLECTIONS } from './fi
 import { buildOverrideWrite, buildOverrideCacheRecord, nextReplacedType } from './override-utils.js';
 import { manualOverrideId } from './override-id.js';
 import { isValidLeaveYear, canChooseLeaveYear } from './leave-year.js';
-import { whenLoadSettled, idsReplacedBy, mergeWritten, commitIfUnchanged, LEAVE_YEAR_CHANGED_LINE } from './admin-override-store.js';
-import { buildMemberDateMap, writeBlock } from './admin-overrides.js';
+import { idsReplacedBy, landWrite, commitIfUnchanged, LEAVE_YEAR_CHANGED_LINE } from './admin-override-store.js';
+import { buildMemberDateMap, writeBlock, refusedLine } from './admin-overrides.js';
 import { renderTable } from './admin-saved-changes.js';
 import { syncWeekAfterOwnWrite } from './admin-own-write.js';
 import { withSlowSaveNotice } from './slow-save.js';
 
-/**
- * This save's own refusals: `saveFailureMessage` shows a refusal's `line` as it is, where a bare message would read
- * "check your connection".
- */
-const REFUSALS = {
-    'auth/session-expired': "You’ve been signed out, so nothing was saved — please sign in again.",
-    // The range card's cure (admin-override-coverage.js `RETRY_LINE`), never a reload, which throws away what is staged
-    // in the week grid.
-    'cache/load-failed':    "This person’s saved changes couldn’t be loaded, so nothing was saved — open Saved Changes and select Try again.",
-    'leave-year/invalid':   "That year can’t be chosen for this day, so nothing was saved.",
-};
-/** @param {keyof typeof REFUSALS} code @returns {Error} the code as its message, the words as its `line` */
-const refusal = (code) => Object.assign(new Error(code), { line: REFUSALS[code] });
+/** A refusal of this save's own, worded: `saveFailureMessage` shows a `line` as it is, where a bare message would read
+ *  "check your connection". @param {string} line */
+const refusal = (line) => Object.assign(new Error(line), { line });
 
 /**
  * Move one January leave day to `leaveYear`'s allowance (or back to its own, with null).
  * @param {{ memberName: string, date: string, leaveYear: number|null, changedBy: string }} opts
  * @returns {Promise<string[]>} the day, when the move cleared a change staged on it in Change a Shift
  *   (admin-own-write.js), for the panel to say; otherwise empty
- * @throws {Error} one of `REFUSALS`' codes, a stale-page refusal carrying `line`, or a Firestore error;
- *   `saveFailureMessage` words every one
+ * @throws {Error} a refusal carrying its `line`, or a Firestore error; `saveFailureMessage` words every one
  */
 export async function setLeaveYear({ memberName, date, leaveYear, changedBy }) {
     const blocked = await writeBlock([memberName]);
-    if (blocked) throw refusal(blocked);
+    if (blocked) throw blocked;
     if (!canChooseLeaveYear(date) || (leaveYear !== null && !isValidLeaveYear(date, leaveYear))) {
-        throw refusal('leave-year/invalid');
+        throw refusal('That year can’t be chosen for this day, so nothing was saved.');
     }
     const shown = buildMemberDateMap(memberName).get(date);
     if (!shown || shown.type !== 'annual_leave') {
-        throw Object.assign(new Error(LEAVE_YEAR_CHANGED_LINE), { line: LEAVE_YEAR_CHANGED_LINE });
+        throw refusal(LEAVE_YEAR_CHANGED_LINE);
     }
 
     const fixedId = manualOverrideId(memberName, date);
@@ -93,17 +82,13 @@ export async function setLeaveYear({ memberName, date, leaveYear, changedBy }) {
                        replacedType: nextReplacedType(now, 'annual_leave'), leaveYear };
             tx.set(doc(db, COLLECTIONS.overrides, fixedId), buildOverrideWrite(fields, serverTimestamp()));
         },
-        // A re-run after a lost answer reads THIS move, and must not call it a colleague's change
-        // (commitIfUnchanged).
-        { mustExist: [shown.id], line: LEAVE_YEAR_CHANGED_LINE, alreadyDone: movedHere })), { held: false });
+        // A re-run after a lost answer reads THIS move, and must not call it a colleague's change (commitIfUnchanged). A
+        // SIBLING that changed is named: "This day" would be untrue of the day pressed.
+        { mustExist: [shown.id], line: dates => (dates.includes(date) ? LEAVE_YEAR_CHANGED_LINE : refusedLine(dates)), alreadyDone: movedHere })), { held: false });
     const saved = done ? latest.get(fixedId) : null;   // already there: the server's own copy
     const moved = saved ? buildOverrideCacheRecord(fixedId, saved, saved.createdAt) : buildOverrideCacheRecord(fixedId, fields, new Date());
 
-    // As the other two writes (admin-overrides.js): any load in flight first, then a merge by id, so a snapshot newer
-    // than the commit cannot leave the day in the cache twice.
-    await whenLoadSettled().catch(() => {});
-    mergeWritten([moved], dropped);
-    renderTable();
+    await landWrite([moved], dropped, renderTable);
     // The week follows the move: a change staged on this day is cleared, never saved over the moved leave
     // (admin-own-write.js).
     return syncWeekAfterOwnWrite([moved]);
