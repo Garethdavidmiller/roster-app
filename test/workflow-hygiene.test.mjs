@@ -1640,6 +1640,14 @@ for (const [JOB, REPORT, MARKER, CHECK] of [
         assert.deepEqual(outputs.names.split('\n'), ['new-card', 'pay']);
     });
 
+    test('a lane that failed with no picture is not called drift: a test stopped before its screenshot', () => {
+        const gh = "if (a[1] === 'comment') console.log(require('node:fs').readFileSync(a[a.indexOf('--body-file') + 1], 'utf8')); else if (a.includes('POST')) console.log(a.join(' '));";
+        const say = (/** @type {string} */ NAMES) => ['Say so on the pull request', 'Publish the drift as its own check'].map(step => runStep(stepScript(report, step),
+            { gh, env: { DRIFTED: 'true', NAMES, PR_NUMBER: '5', BRANCH: 'b', REPO: 'o/r', RUN_URL: 'u', HEAD_SHA: 'h' } }).out);
+        for (const out of say('')) { assert.match(out, /failed without comparing/); assert.doesNotMatch(out, /drifted\b|no longer match/); }
+        for (const out of say('pay')) { assert.match(out, /drifted/); assert.match(out, /`pay`/); }
+    });
+
     test('and it says so where somebody is already looking', () => {
         assert.match(report, /^ {6}pull-requests: write[ \t]*$/m,
             'without pull-requests:write the notifier runs and the API call fails — a notifier that '
