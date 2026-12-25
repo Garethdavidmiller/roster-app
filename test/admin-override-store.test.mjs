@@ -3,16 +3,14 @@
  * admin-override-store.test.mjs — WHAT ADMIN HAS, AND WHETHER IT REALLY HAS IT.
  * Run with: node --experimental-test-module-mocks scripts/run-tests.mjs test/admin-override-store.test.mjs
  *
- * ── WHY THIS FILE EXISTS ────────────────────────────────────────────────────────────────────────
- *
+ * WHY THIS FILE EXISTS
  * The pure half of this feature is already tested hard: `admin-override-coverage.test.mjs` pins what
  * the cache may CLAIM, and `override-utils.test.mjs` pins what a row MEANS. Neither can see the part
  * that has actually gone wrong in production, because that part is not a calculation — it is the
  * ORDER several asynchronous reads write the cache in, and which of them was allowed to run at all.
  * A perfect `hasAuthorityFor` still answers about a member whose read the store silently skipped.
  *
- * ── ORGANISED BY WHAT A WRONG ANSWER COSTS ──────────────────────────────────────────────────────
- *
+ * ORGANISED BY WHAT A WRONG ANSWER COSTS
  * Not by function. Every function here is trivially right on its own; the defects are in how they
  * combine, so a per-function suite would pass on exactly the code that produced them.
  *
@@ -27,8 +25,7 @@
  *   4. THE SCREEN SAYS SOMETHING UNTRUE. Staged pills painted over, or a stopped load still saying
  *      "Loading…". Both fail in the patient direction, which is why nobody reports them as errors.
  *
- * ── THE HARNESS ─────────────────────────────────────────────────────────────────────────────────
- *
+ * THE HARNESS
  * `firebase-client.js` is mocked (it pulls the gstatic SDK, which cannot load in Node) and each test
  * imports the store under its own query string, because the cache and the coverage record are
  * module-level state with no public reset — a shared instance would make these tests order-dependent,
@@ -62,7 +59,7 @@ function fire(/** @type {string} */ id, /** @type {string} */ type, /** @type {a
 const tick = () => new Promise(res => setTimeout(res, 0));
 global.document = { getElementById: (/** @type {string} */ id) => _els[id] ?? null };
 
-// ── THE FAKE FIRESTORE ──────────────────────────────────────────────────────────────────────────
+// THE FAKE FIRESTORE
 // The clause builders return descriptions rather than opaque handles, so `getDocs` can tell a member
 // read from a collection read — which is what every test below turns on.
 /** @type {Array<{ member: string|null, cap: number|null }>} */
@@ -724,7 +721,7 @@ describe('4 · the screen says something untrue', () => {
     });
 });
 
-// ── 5 · a delete takes the copies it hides, and nothing it does not ────────────────────────────────
+// 5 · a delete takes the copies it hides, and nothing it does not
 // The REAL `withManualDuplicates` — admin-saved-changes.test.mjs mocks this module, so until v24.53
 // nothing exercised it through a seeded cache. The defect it pins: deleting the STALE copy of a day
 // with two manual records also deleted the one on screen, under a receipt that called it "older".
@@ -764,7 +761,7 @@ describe('5 · withManualDuplicates widens a delete only to what it outranks', (
     });
 });
 
-// ── 5b · a bulk delete's chunks never split a day (v25.89, review) ─────────────────────────────────
+// 5b · a bulk delete's chunks never split a day (v25.89, review)
 // Each chunk is its own transaction, so a colleague's edit can stop a bulk delete between two of them.
 // The older copies used to follow every ticked row, so a ticked row could land in one chunk and the copy
 // it hides in the next: stopped there, the copy resurfaced as the day's value under "Deleted N".
@@ -792,7 +789,7 @@ describe('5b · deleteChunks keeps each ticked row with the copies it hides', ()
     });
 });
 
-// ── 6 · a delete may not destroy a colleague's newer edit (Oct 2026; ONE transaction, v25.89) ──────
+// 6 · a delete may not destroy a colleague's newer edit (Oct 2026; ONE transaction, v25.89)
 // Admin's cache never refreshes on its own, and a manual record has one id per member and day, so a
 // delete aimed at what a manager saw this morning removed what a colleague had written since. The
 // external review (Nov 2026) found the two gaps left after the first fix, and both are pinned here:
@@ -937,7 +934,7 @@ describe('6 · a delete compares what it removes with what the page showed, in O
         _serverCached = false; _serverFails = true;
         assert.equal(await store.staleDeleteVerdict([al.id]), store.UNCHECKED_DELETE_LINE);
     });
-    // ── A COMMIT WHOSE ANSWER WAS LOST (v25.89, review) ───────────────────────────────────────────────
+    // A COMMIT WHOSE ANSWER WAS LOST (v25.89, review)
     // Firestore re-runs the function after `unavailable` on the commit, and the commit may have landed.
     test('a delete re-run after its own commit landed finds its rows gone — no difference, no refusal', async () => {
         const store = await seed([al]);
@@ -1001,7 +998,7 @@ describe('6 · a delete compares what it removes with what the page showed, in O
         assert.deepEqual([res.done, asked, _txRuns], [true, 1, 2]);
     });
 
-    // ── GONE ON THE FIRST ATTEMPT CAN BE A COLLEAGUE'S DELETE (`mustExistFirst`, 29 Nov 2026) ─────────
+    // GONE ON THE FIRST ATTEMPT CAN BE A COLLEAGUE'S DELETE (`mustExistFirst`, 29 Nov 2026)
     test('`mustExistFirst`: a row gone on the FIRST attempt is a colleague’s delete — refused by its date, nothing written', async () => {
         const store = await seed([al]);
         let writes = 0;
@@ -1034,7 +1031,7 @@ describe('6 · a delete compares what it removes with what the page showed, in O
 });
 
 
-// ── 7 · AN ORDINARY SAVE IS CHECKED TOO, WHENEVER THE SERVER CAN BE ASKED (v25.90) ──────────────────────
+// 7 · AN ORDINARY SAVE IS CHECKED TOO, WHENEVER THE SERVER CAN BE ASKED (v25.90)
 // Until v25.90 only a save that deleted was checked, so of two managers saving one day the later simply
 // won. `commitChecked` reads each day a save writes in the same transaction as the write, and refuses
 // unless the day still holds what the page showed; offline it is a batch, held and unchecked, as before.
@@ -1249,7 +1246,7 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
     });
 });
 
-// ── 8 · THIS DEVICE'S OWN UNSENT SAVES GO FIRST (v25.95; a KNOWN_LIMITATIONS entry at v25.94) ────────
+// 8 · THIS DEVICE'S OWN UNSENT SAVES GO FIRST (v25.95; a KNOWN_LIMITATIONS entry at v25.94)
 // A save made offline waits in the device's queue and the page shows it as saved; a transaction reads
 // the server, which does not hold it yet. In the second after the signal returned, a delete of such a
 // record met nothing, called it already gone, said "Deleted" — and the queued save then landed and put
@@ -1339,7 +1336,7 @@ describe('8 · a checked write waits for the saves this device has not sent yet 
     });
 });
 
-// ── 8b · A RECORD THIS DEVICE HAS NOT SENT YET IS READ AS THE PAGE'S OWN COPY (v25.96) ──────────────
+// 8b · A RECORD THIS DEVICE HAS NOT SENT YET IS READ AS THE PAGE'S OWN COPY (v25.96)
 // Found by the signed-in lane on the real SDK, the moment block 8's wait was run against a real queue:
 // a list read just after the signal returned held a save still in this device's queue, with no stamp.
 // Once the wait let the save land, the delete compared that stampless copy with the server's, called
@@ -1380,7 +1377,7 @@ describe('8b · a record this device has not sent yet is read as the page\'s own
     });
 });
 
-// ── A FAILED DELETE SAYS IT FAILED TO DELETE (25 Nov 2026) ──────────────────────────────────────────
+// A FAILED DELETE SAYS IT FAILED TO DELETE (25 Nov 2026)
 // Three Admin deletes worded their failures three ways, and the Recorded-dates ✕ fell through to the
 // SAVE path's words: a manager who had pressed ✕ was told something "Couldn't save". `deleteFailureLine`
 // is the one wording; each surface's use of it is driven in admin-saved-changes.test.mjs and
@@ -1420,7 +1417,7 @@ describe('deleteFailureLine — one wording for every failed delete', () => {
     });
 });
 
-// ── THE ALLOWANCES FROM THE CLERKS' SHEET (owner, 30 Nov 2026) ───────────────────────────────────
+// THE ALLOWANCES FROM THE CLERKS' SHEET (owner, 30 Nov 2026)
 // Every Admin load reads the stored allowances beside the member (al-allowance-read.js), so the banner,
 // the projection and the over-allowance check — all `entitlementFor` — read the clerks' figure. Offline-first:
 // a figures read that fails changes nothing, and the load and its redraw go on.

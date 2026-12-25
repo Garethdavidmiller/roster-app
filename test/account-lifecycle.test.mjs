@@ -21,7 +21,6 @@ const { passwordWriteRefused, unwrittenResetAnswer, elevatedClaimsLost, ELEVATED
 const { computeOrphanLabels } = require('./functions/account-rules.js');
 
 // ── A PASSWORD WRITE THAT THROWS (audit E1) ─────────────────────────────────────────────────────
-//
 // The costs are not symmetrical. Reading an UNKNOWN outcome as a refusal takes the reset stamp off a
 // password that may already be the surname default — and an old device then signs itself back in with
 // it. Reading a refusal as unknown only leaves a member shown as "Default" until they choose a
@@ -89,7 +88,6 @@ describe('unwrittenResetAnswer — the admin is told what is TRUE, in every bran
 });
 
 // ── A TIER TAKEN AWAY (audit D3) ────────────────────────────────────────────────────────────────
-//
 // Missing a loss leaves a removed admin or manager their tier for up to an hour. Inventing one signs a
 // member out of every device for nothing — on every Set up accounts run, for every account it reads —
 // so the "nothing lost" cases matter as much as the losses.
@@ -130,7 +128,6 @@ describe('elevatedClaimsLost — what a re-stamp takes away', () => {
 });
 
 // ── LEAVERS ALREADY DISABLED (audit D2) ─────────────────────────────────────────────────────────
-//
 // Too narrow, and a leaver's phone goes on receiving every broadcast. Too wide is worse: a current
 // member's records deleted silences their phone.
 describe('disabledLeaverUids — the leavers the sweep has already disabled', () => {

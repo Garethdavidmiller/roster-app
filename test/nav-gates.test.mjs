@@ -17,7 +17,6 @@
  * A signed-in member sees exactly the pages they may open. Signed out, every
  * ungated pill is drawn ON PURPOSE (owner, 11 Nov 2026: each opens with the person's own sign-in, and
  * hiding them from a station would hide that they exist) and every gated one is hidden.
- *
  */
 import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';

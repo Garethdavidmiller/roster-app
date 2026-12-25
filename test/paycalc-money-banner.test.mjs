@@ -302,7 +302,6 @@ function fakeDom() {
 }
 
 // ── THE CALLER, WHICH IS THE HALF NOTHING ABOVE CAN SEE ─────────────────────────────────────────
-//
 // Everything above hands `backPayBannerCopy` a `thisPeriod` and checks what it says about it. That
 // is the builder being right, and the builder is trivially right — it has one ternary. The invariant
 // this module exists for is about something else entirely:

@@ -27,7 +27,6 @@ test.beforeEach(async ({ page }) => { await seedCalendarMember(page); });
 // at least 28 days drawn and no sign-in card; its twin here went in the test audit, 21 Dec 2026.)
 
 // ── The grid is withheld until the overrides are known (v20.40) ──────────────────────────────────
-//
 // The unit tests prove the DECISION; only a browser proves the WIRING — that a real page open with a
 // slow or failed Firestore read actually withholds, rather than the fetch module recording a state
 // nobody reads. The bug being guarded is precisely one nothing threw on: the base roster is drawn
@@ -406,7 +405,6 @@ test('calendar: a successful read renders the grid — the withholding is a gate
 });
 
 // ─── A BOOT MAKES ONLY THE MARKS THE APP SPEED CARD READS (App Speed review, Oct 2026) ────────────
-//
 // The start ladder's rungs (`authBoot`, `access`, `rosterCached`, `rosterLive`) and the boot-phase
 // mark were retired with the card blocks that read them. The reporter refuses those ids now, but the
 // COORDINATOR makes the calls and no unit suite runs it — a mark left behind would cost every open a

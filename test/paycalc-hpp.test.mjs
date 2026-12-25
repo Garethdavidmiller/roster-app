@@ -23,7 +23,7 @@ import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 // Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
-// ── Mock-controllable state ───────────────────────────────────────────────────
+// Mock-controllable state
 
 // The REAL ls.js over memory storage; `_fail` holds keys whose read storage refuses (`lsGetChecked` → `ok: false`).
 const { store: _ls, refuse: { read: _fail } } = installMemoryStorage();
@@ -97,7 +97,7 @@ mock.module('../roster-data.js', {
     },
 });
 
-// ── A fake document for the card ──────────────────────────────────────────────
+// A fake document for the card
 // Every id the card writes, as stubs that RECORD what they were given — a harness that discarded
 // writes could not tell "Estimated" from "Your figure", or a locked box from an open one.
 /** @type {Record<string, any>} */
@@ -179,7 +179,7 @@ const { setUnread } = await import('../paycalc-store.js');
 const { periodKey, hppEstKey, hppActualKey, hppIncKey, hppModeKey, ytdPayKey, ytdTaxKey, ytdSrcKey } = await import('../paycalc-migrations.js');
 const { getPeriods, CONFIG: PERIOD_CONFIG } = _realPeriods;
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+// Helpers
 
 function reset() {
     _ls.clear();
@@ -243,7 +243,7 @@ describe('resolveHppForPeriod', () => {
     });
 });
 
-// ── priorHppToStore — what a typed prior-year premium is stored as (moved from the coordinator) ──
+// priorHppToStore — what a typed prior-year premium is stored as
 describe('priorHppToStore', () => {
     test('a payslip-style figure is stored clean, never as typed', () => {
         assert.equal(priorHppToStore('1,200'), '1200.00', 'stored verbatim, "1,200" read back as £1');
@@ -266,8 +266,6 @@ describe('priorHppToStore', () => {
     });
 });
 
-// isDataEmpty
-
 describe('isDataEmpty', () => {
     test('returns true when all fields are 0 / false (falsy)', () => {
         assert.ok(isDataEmpty({ satH: 0, satM: 0, bhH: 0, bhM: 0, bhOtH: 0, bhOtM: 0,
@@ -279,8 +277,6 @@ describe('isDataEmpty', () => {
         for (const d of [{ satH: 8 }, { slSkip: true }, { otherAdj: 50 }]) assert.equal(isDataEmpty(d), false, JSON.stringify(d));
     });
 });
-
-// _decodeHours
 
 describe('_decodeHours', () => {
     beforeEach(reset);
@@ -740,7 +736,7 @@ describe('the lead block says what its figure was built from (paycalc-2-4)', () 
     });
 });
 
-// ── ONE FIGURE PER YEAR (call 11) AND ONE YEAR PER BLOCK ─────────────────────────────────────────
+// ONE FIGURE PER YEAR (call 11) AND ONE YEAR PER BLOCK
 describe('one figure per tax year, from storage, and one year per block (Release 1)', () => {
     beforeEach(reset);
     const NOV17 = new Date(2026, 10, 17, 10);
@@ -851,14 +847,12 @@ describe('one figure per tax year, from storage, and one year per block (Release
         assert.deepEqual(keys(), first, 'byte-identical after opening again and changing nothing');
         assert.equal(_els.hppModeExact.checked, true, 'the lead block shows 2025/26\'s choice');
         assert.equal(_els.hppNextModeYtd.checked, true, 'the block after shows 2026/27\'s choice');
-        // Act on 2025/26 from here: choose its hours.
         _els.hppModeHours.checked = true;
         saveHppState(hppBlockYear('lead'), 'lead');
         calcHPP();
         assert.equal(JSON.parse(_ls.get(hppModeKey(TY25))).mode, 'hours');
         assert.equal(_ls.get(hppModeKey(TY26)), rough, '2026/27\'s choice is untouched');
         const fromHere = _ls.get(hppEstKey(TY25));
-        // The same act on a 2025/26 payslip stores the same figure.
         _viewPNum = 45; _resetDom(); calcHPP();
         assert.equal(_ls.get(hppEstKey(TY25)), fromHere, 'the same act on a 2025/26 payslip stores the same figure');
     });
@@ -1485,7 +1479,7 @@ describe('the January notice\'s dates and link are the payslip grid\'s own', () 
     });
 });
 
-// ── WHILE ANYTHING IS UNREAD, THE CARD STORES NOTHING (paycalc-unread.js rule 4) ─────────────────
+// WHILE ANYTHING IS UNREAD, THE CARD STORES NOTHING (paycalc-unread.js rule 4)
 // calculate() still runs calcHPP while the payslip on screen is withheld, so the card keeps showing what
 // it can — but it is told to HOLD, and the write gate (paycalc-store.js) refuses its stores and deletes.
 // In "From Year to Date pay" the Taxable Pay box is blank and locked because its read failed, and the

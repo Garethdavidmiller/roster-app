@@ -26,7 +26,7 @@ import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { mock } from 'node:test';
 
-// ── IN-MEMORY localStorage ──────────────────────────────────────────────────────────────────────
+// IN-MEMORY localStorage
 // The real `ls.js`, `paycalc-migrations.js` and `computeYearSoFar` all run against this, so a saved
 // payslip in a test is stored and read back through the app's own namespacing.
 const _store = new Map();
@@ -44,7 +44,7 @@ global.localStorage = /** @type {any} */ ({
     get length() { return _store.size; },
 });
 
-// ── THE FAKE DOM ────────────────────────────────────────────────────────────────────────────────
+// THE FAKE DOM
 // Only three ids are reached for: the block itself, the tax-code field the render reads, and the
 // period select `currentPeriodNum()` asks for the ON-SCREEN period.
 
@@ -75,7 +75,7 @@ global.document = /** @type {any} */ ({
                     : null),
 });
 
-// ── THE MOCKS ───────────────────────────────────────────────────────────────────────────────────
+// THE MOCKS
 
 /** Ordered log of the sequenced side effects, for section D. */
 /** @type {string[]} */ let _events = [];
@@ -93,9 +93,8 @@ mock.module('../session.js', {
 
 mock.module('../paycalc-roster-suggestions.js', {
     namedExports: {
-        // (Bank holidays are the real ones now — bhsForYear moved to paycalc-periods.js, Nov 2026. They
-        // only move the pay ARITHMETIC, which is paycalc-year-summary's subject, not this file's —
-        // every count and list asserted below is independent of them.)
+        // (Bank holidays are the real ones. They only move the pay ARITHMETIC, which is paycalc-year-summary's
+        // subject, not this file's — every count and list asserted below is independent of them.)
         getOverridesFetchState: () => 'loaded',
         // Recorded, so section D can see the stale-fetch invalidation happen before the restore.
         resetOverrides: () => { _events.push('reset'); },
@@ -412,7 +411,7 @@ describe('a control that never comes back', () => {
     });
 });
 
-// ── WHILE THE PAGE IS UNREAD (paycalc-unread.js rule 4) ──────────────────────────────────────────
+// WHILE THE PAGE IS UNREAD (paycalc-unread.js rule 4)
 // The write gate (paycalc-store.js) refuses every fill write then, so the button is locked as
 // `paintUnread` locks it — and a block REBUILT while unread (a fill's own error path) must not draw a
 // live one. A fill already under way when the page goes unread says why its payslips were not saved.
@@ -717,7 +716,7 @@ describe('the premium paid in January 2027 is the 2025/26 one', () => {
     });
 });
 
-// ── THE PREMIUM TICKED ON A DECEMBER VISIT IS IN THE YEAR'S PROJECTION (owner, 16 Dec 2026) ──────────
+// THE PREMIUM TICKED ON A DECEMBER VISIT IS IN THE YEAR'S PROJECTION (owner, 16 Dec 2026)
 // January's payslip is not paid yet in December, and the projection added a lump only inside the loop
 // over PAID payslips — so the ticked premium was missing from "take-home ≈ … for the year" until January.
 // Through the rendered card: the projection's £ moves by the lump; the "so far" rows do not.

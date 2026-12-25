@@ -3,7 +3,7 @@
  * calendar-viewer-parity.test.mjs — the retired staff PIN stays retired: its STATIC contracts.
  * Run: node scripts/run-tests.mjs test/calendar-viewer-parity.test.mjs   (part of `npm run test:hygiene`)
  *
- * ── THE PIN IS RETIRED (owner, 23 Nov 2026), IN THREE RELEASES ──────────────────────────────────
+ * THE PIN IS RETIRED (owner, 23 Nov 2026), IN THREE RELEASES
  *
  * Release 1 (client) took every PIN control out of the app (Contract D). Release 2 (server) deleted
  * the exchange, `unlockCalendarViewer`, its secret binding, and every grant the rules made to its
@@ -12,18 +12,18 @@
  * of the transition code: the client's recognition and teardown of a leftover PIN session and the
  * server's refusal to adopt the shared account. Every contract here now pins that they STAY gone.
  *
- * ── CONTRACT A: the rules grant the retired claim nothing ───────────────────────────────────────
+ * CONTRACT A: the rules grant the retired claim nothing
  *
- * ── CONTRACT B: the PIN itself never enters the repository, and its secret is bound nowhere ──────
+ * CONTRACT B: the PIN itself never enters the repository, and its secret is bound nowhere
  *
  * The value lived ONLY as the deployed `CALENDAR_VIEWER_PIN` secret, now destroyed. This file cannot
  * check for the value — writing it here would be the leak it is meant to prevent — so it checks the
  * SHAPES a leak would take: a client file naming the secret, a comparison of any kind, a stored
  * verifier, a function binding it.
  *
- * ── CONTRACT C: boot sets persistence one way, for a member ─────────────────────────────────────
+ * CONTRACT C: boot sets persistence one way, for a member
  *
- * ── CONTRACT D: nothing asks for, shapes, mints or recognises a PIN session ─────────────────────
+ * CONTRACT D: nothing asks for, shapes, mints or recognises a PIN session
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -33,7 +33,7 @@ import { PAGE_POLICIES } from '../auth-policy.js';
 /** The retired PIN viewer's claim, written here rather than imported: nothing in the app names it now. */
 const CALENDAR_VIEWER_CLAIM = 'calendarViewer';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const read = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8');
@@ -91,7 +91,7 @@ describe('Contract B — the PIN is not in the repository', () => {
     /**
      * The same files PLUS the test suites (v21.27).
      *
-     * ── WHY THIS EXISTS: THE EXCLUSION ABOVE IS WHERE A LEAK ACTUALLY LANDED ────────────────────
+     * WHY THIS EXISTS: THE EXCLUSION ABOVE IS WHERE A LEAK ACTUALLY LANDED
      *
      * `clientFiles` skips `*.test.*` because a test may legitimately name the parameter while
      * exercising the shape rule. That exemption was reasonable and it was also the blind spot: the
@@ -101,9 +101,8 @@ describe('Contract B — the PIN is not in the repository', () => {
      * keystroke. Each is individually harmless and together they reconstruct the secret, and the
      * one guard built to prevent exactly this was not looking at the file.
      *
-     * This file still CANNOT check for the value — writing it here would be the leak. What it can
-     * do is stop a test becoming a verifier or a comparison, which is the shape a deliberate leak
-     * takes, and keep the exemption to the one thing it was for.
+     * What this file can do is stop a test becoming a verifier or a comparison, which is the shape
+     * a deliberate leak takes, and keep the exemption to the one thing it was for.
      */
     // THIS FILE IS EXCLUDED FROM ITS OWN SCAN: it necessarily contains every banned pattern,
     // because listing them is what it does. A guard that flags itself reports nothing useful and
@@ -158,8 +157,7 @@ describe('Contract B — the PIN is not in the repository', () => {
         assert.deepEqual(offenders, [], 'a test file holds a PIN verifier:\n  ' + offenders.join('\n  '));
     });
 
-    // ── A GUARD THAT WAS TRIED AND DELIBERATELY NOT SHIPPED (v21.27) ────────────────────────────
-    //
+    // A GUARD THAT WAS TRIED AND DELIBERATELY NOT SHIPPED (v21.27)
     // The leak this file failed to catch was three malformed fixtures — a truncation, a spaced form
     // and a trailing-keystroke form — that together reconstructed the live PIN. The obvious guard is
     // to flag a CLUSTER of digit fixtures sharing a stem, and it was written and run.
@@ -210,8 +208,7 @@ describe('Contract B — the PIN is not in the repository', () => {
     });
 });
 
-// ── CONTRACT C: boot sets persistence ONE way, for a member (cleanup release, 27 Nov 2026) ─────────
-//
+// CONTRACT C: boot sets persistence ONE way, for a member (cleanup release, 27 Nov 2026)
 // Until release 3 the boot asked whether the restored user was the shared viewer and, if so, kept it
 // on session-only persistence: `setPersistence` MIGRATES the current user between stores, and an
 // unconditional member chain once lifted a restored viewer into IndexedDB. With the account deleted no viewer can be restored, so the branch went.
@@ -237,8 +234,7 @@ describe('Contract C — boot persistence is decided once, for a member', () => 
     });
 });
 
-// ── CONTRACT D: NO CLIENT FILE ASKS FOR, SHAPES OR EXCHANGES A PIN (owner, 23 Nov 2026) ─────────────
-//
+// CONTRACT D: NO CLIENT FILE ASKS FOR, SHAPES OR EXCHANGES A PIN (owner, 23 Nov 2026)
 // The staff PIN is retired from the app, and since the server release the exchange is gone too
 // (Contract B). These shapes are what bringing it back to the client would take. `functions/` is the
 // server's and is scanned by Contract B.
@@ -255,12 +251,9 @@ describe('Contract D — the client no longer has a PIN', () => {
         const banned = ['unlockCalendarViewer', 'signInWithCustomToken', 'setViewerPersistence',
             'preserveCalendarViewer', 'holdsStaffPin', 'unlockWithPin', 'lockCalendar', 'calLockPin',
             'isViewerUser', 'CALENDAR_VIEWER_UID', 'shedCalendarViewer', 'letViewerWritesGo', 'staff-pin-ended', 'viewer-shed',
-            // Release 1's names for asking whether a PIN session is current, admitting it and ending it — they
-            // were page-contract-parity's own scan of the coordinators until 20 Dec 2026, and every served
-            // file is the wider reading.
+            // Release 1's names for asking whether a PIN session is current, admitting it and ending it.
             'staffPinIsCurrent', 'signOutStaffPin', 'admitsStaffPin',
-            // The PIN's helpers and its viewer's names, once asserted absent from calendar-access-core.js and
-            // calendar-access.js one export at a time (until 21 Dec 2026): every served file is the wider reading.
+            // The PIN's helpers and its viewer's names.
             'PIN_LENGTH', 'PIN_FIRST_HASH', 'normalisePin', 'isCompletePin', 'classifyUnlockFailure', 'attemptBackoffMs',
             'isViewerMode', 'CALENDAR_VIEWER_CLAIM'];
         /** @type {string[]} */

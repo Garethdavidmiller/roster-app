@@ -2,8 +2,7 @@
  * paycalc-layout.spec.js — the Pay Calculator (paycalc.html): how the page is drawn — focus rings,
  * buttons, motion and print, and the desktop audit (PAY1–PAY12).
  *
- * Split by feature out of paycalc.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows chosen by shape.
+ * What more than one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows chosen by shape.
  * Some tests still sign in as a long-standing roster row by name; payroll-anonymity.test.mjs keeps any
  * payroll figure from being written beside one.
  */
@@ -12,7 +11,7 @@ import { openCardTips, seedSession, seedMember, isTouchProject, scaleText, clipp
 import { PT_QUIET, AUDIT_DAY, payPageReady, openReturning, DISPATCHER, STEADY_CES } from './paycalc-helpers.js';
 import { sheetFiles } from '../scripts/app-pages.mjs';
 
-// ── THE STYLESHEET, READ LINE BY LINE (whole-app check, 10 Nov 2026) ─────────────────────────────
+// THE STYLESHEET, READ LINE BY LINE (whole-app check, 10 Nov 2026)
 // paycalc.css findings that only a rendered page shows: each test measures what a member sees.
 
 /** A CSS colour expression as this page computes it, for comparing with a computed colour.
@@ -531,7 +530,7 @@ test('paycalc: the printed header names the payday with its whole year', async (
     await expect(page.locator('.app-header')).toHaveAttribute('data-print-line', /^Paid 20 November 2026 \(P\d+\) · /);
 });
 
-// ── THE DESKTOP AUDIT (7 Nov 2026) ──────────────────────────────────────────────────────────────
+// THE DESKTOP AUDIT (7 Nov 2026)
 // A laptop with a keyboard and a mouse — the station PC's shape. Each test pins one finding by what a
 // member meets there: where Tab goes, what it can reach, what the pointer does to what it points at.
 // July is the audit's own day (the visual harness's): P20, seventeen rows into a 26-row period list,
@@ -748,7 +747,7 @@ test('paycalc: each ? opens the white Tips sheet, headed and at its top', async 
 // PAY9 — a 3px navy stripe down the left of two notes, which on the navy canvas of the design before Satin was no stripe
 // at all, only a white edge 3px inside every other card's. In Satin both notes sit on the page's light sheet (the
 // disclaimer its last row, the privacy note a tinted panel), and the rule that stays is the one asked here: neither
-// has a left stripe. The title said "on the navy canvas" until the test audit of 22 Dec 2026; they no longer sit on one.
+// has a left stripe.
 test('paycalc: the disclaimer and the privacy note carry no left stripe', async ({ page }) => {
     await openReturning(page);
     for (const sel of ['.disclaimer', '#privacyNoteTop']) {
@@ -904,7 +903,7 @@ test('paycalc: a phone narrow for its text keeps the payslip\'s whole name, its 
     expect(normal.rows.every(r => !r.stacked), 'a 375px phone keeps its boxes beside the words').toBe(true);
 });
 
-// ── THE DRAWING AUDIT (16 Dec 2026) ─────────────────────────────────────────────────────────────────
+// THE DRAWING AUDIT (16 Dec 2026)
 // Satin's Pay rules (paycalc-satin.css, on every device since v29.34) out-ranked base rules that mattered, and drew
 // some states not at all. Each test below reads what a member sees and failed with its rule deleted
 // (scripts/mutate.mjs; the fix report names the line). The owner's calls: a calendar suggestion is marked gold (O1);

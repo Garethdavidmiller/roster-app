@@ -5,9 +5,8 @@
  * token goes where its name says.
  * Run: node scripts/run-tests.mjs test/css-scale-parity.test.mjs   (part of `npm run test:hygiene`)
  *
- * One file for five rules that each read the app's stylesheets the same way (they were five files,
- * each with its own copy of the stylesheet list and the readers; 1 Dec 2026). A block per rule, in
- * this order, each keeping its own history:
+ * One file for five rules that each read the app's stylesheets the same way. A block per rule, in
+ * this order:
  *
  *   1. TYPE    — `--type-*`: no font-size literal that duplicates a token; no text field under 16px
  *                on touch; three weights and sentence case.
@@ -29,7 +28,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { APP_PAGES, appStylesheetFiles, STYLESHEET_PARTS } from '../scripts/app-pages.mjs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const read = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8');
@@ -56,15 +55,13 @@ function redefinitions(re) {
     return APP_CSS.filter(f => f !== 'shared.css').flatMap(f => [...stripComments(read(f)).matchAll(re)].map(d => `${f}: ${d[0]}`));
 }
 
-// ═══ EACH FAMILY IS DEFINED ONCE, IN shared.css — one table for four families ═══════════════════════
-//
+// EACH FAMILY IS DEFINED ONCE, IN shared.css — one table for four families
 // A page stylesheet that redeclares a token forks the scale: that page keeps its own value when the scale
 // is retuned, and nothing fails. Four families are held to it, each by its own premise (the family is
-// really there, read from shared.css) and its own redefinition pattern. They were four tests, three here
-// and the focus rings' in focus-ring-parity.test.mjs, until the hygiene audit's M2 (20 Dec 2026) made them
-// one table; every redefinition mutant each caught was re-run against the table first. The focus rings
-// keep their stricter premise — each of the four defined EXACTLY once in shared.css, so a second copy in
-// the token file itself is refused too.
+// really there, read from shared.css) and its own redefinition pattern. When the hygiene audit's M2
+// (20 Dec 2026) made them one table, every redefinition mutant each caught was re-run against it first.
+// The focus rings keep their stricter premise — each of the four defined EXACTLY once in shared.css, so
+// a second copy in the token file itself is refused too.
 
 const SHADOW_PRESET_NAMES = ['--shadow-1', '--shadow-2', '--shadow-3', '--shadow-up', '--shadow-stuck'];
 const FOCUS_TOKENS = ['--focus-ring', '--focus-outline', '--focus-outline-gold', '--focus-outline-light'];
@@ -104,14 +101,11 @@ test('each token family — type, corners, shadows, focus — is defined once, i
         + `redeclares one forks the scale, and one missing from shared.css leaves its users reading nothing:\n  ${problems.join('\n  ')}`);
 });
 
-// ═══ 1. TYPE — the typography scale must actually BE the typography scale ════════════════════════════
-//
+// 1. TYPE — the typography scale must actually BE the typography scale
 // `.claude/rules/css-tokens.md` has documented a `--type-*` scale since v11.77, with a per-element mapping
 // (card title → --type-label, inputs → --type-medium, and so on). Nothing enforced it, and by v19.01 the app
 // CSS held **278 literal px font-sizes against 295 token uses** — `index.css` alone was 98 literal to 26
-// token. That is not drift, it is an unfinished migration: the scale was written down, applied to paycalc,
-// and never carried across the other pages.
-//
+// token: an unfinished migration, written down, applied to paycalc and never carried across the other pages.
 // v19.02 migrated the 214 literals whose value EXACTLY equalled a token (a value-preserving change — the
 // visual baselines pass untouched). This guard stops them coming back.
 //
@@ -140,8 +134,7 @@ test('no app stylesheet hardcodes a font-size that already has a token', () => {
         'font-size literals that duplicate a token value — restating a size that already has a name is how the scale stopped meaning anything');
 });
 
-// ── NOTHING READ ON A SCREEN IS UNDER 11px (the Satin guide; audit, 24 Dec 2026) ────────────────
-//
+// NOTHING READ ON A SCREEN IS UNDER 11px (the Satin guide; audit, 24 Dec 2026)
 // `--type-micro` is 10px. The browser's type audit reads each page as it opens, so it never drew the Pay Calculator's
 // "(estimated)", nor the Fill card's row label, nor counts a one-character label: all three wore it.
 const MICRO_ON_SCREEN = new Map([['index.css', 1]]);   // the month cell's corner emoji: a mark, not words
@@ -164,8 +157,7 @@ test('10px (--type-micro) is for paper: on a screen only the month cell\'s corne
     assert.equal(microOnScreen('@media print { .a { font-size: var(--type-micro); } } .b { font-size: var(--type-micro); }'), 1, 'the reader sees past a print block');
 });
 
-// ── NO HALF-PIXEL TEXT SIZE — a size BETWEEN two steps of the scale is a nudge, not a decision ──────
-//
+// NO HALF-PIXEL TEXT SIZE — a size BETWEEN two steps of the scale is a nudge, not a decision
 // Off-scale sizes are legal (css-tokens.md → Typography scale): the titles, the hero figures above the
 // scale's end, the tiny-phone calendar. What the test above cannot see is a size half a step from one
 // that HAS a name — 9.5, 10.5, 11.5px — which reads as the token's size and is not it. Four of them had
@@ -188,8 +180,7 @@ test('no app stylesheet sets a half-pixel font-size, bar the one that was measur
         'a font-size between two steps of the scale — put it on the nearest --type-* token, or measure why it cannot be');
 });
 
-// ── NO TEXT-ENTRY FIELD MAY SIT UNDER 16px ON TOUCH, INCLUDING ONE THAT DOES NOT EXIST YET ──────
-//
+// NO TEXT-ENTRY FIELD MAY SIT UNDER 16px ON TOUCH, INCLUDING ONE THAT DOES NOT EXIST YET
 // The rule is old — css-tokens.md has said "never below 16px on a focusable field" since v11.77,
 // because iOS force-zooms the page when you focus one — and there IS a guard: the `@a11y` sweep in
 // e2e/pages.spec.js walks every `input, select, textarea` on every page at a phone width.
@@ -197,16 +188,11 @@ test('no app stylesheet sets a half-pixel font-size, bar the one that was measur
 // It missed `.picker-search-input` completely, and the reason is structural rather than an
 // oversight. That input is created LAZILY: `select-sheet.js` only builds it when a sheet carries
 // `SEARCH_FROM` options or more, so on a page at rest it is not in the DOM at all, and the sweep
-// skips a zero-box element even when it is. Anything a runtime scan reaches for has to have been
-// built by the time it looks — which makes a DOM scan structurally unable to see a control that
-// appears on a tap, and lazily-built controls are exactly where this app has been heading (the
-// picker sheet, the guide search, the date picker).
-//
-// So it shipped at 14px for one release, with the comment DIRECTLY ABOVE it stating the 16px rule.
-// That is the one kind of comment worse than no comment, and no lane could see it: the computed
-// style is right on every page the sweep visits, the visual baselines never open a long sheet, and
-// axe has no rule for a focus zoom.
-//
+// skips a zero-box element even when it is. A DOM scan cannot see a control that appears on a tap
+// (the picker sheet, the guide search, the date picker).
+// So it shipped at 14px for one release, with the comment DIRECTLY ABOVE it stating the 16px rule,
+// and no lane could see it: the computed style is right on every page the sweep visits, the visual
+// baselines never open a long sheet, and axe has no rule for a focus zoom.
 // This reads the STYLESHEET instead, so laziness is irrelevant. It resolves `var(--type-*)` to the
 // PHONE px (`phoneTypeScale`) and flags any text-entry rule under 16 — UNLESS a `@media (pointer: coarse)` block
 // raises the same selector, which is the app's established pattern for controls that are dense on
@@ -265,9 +251,8 @@ test('no text-entry field is under 16px without a coarse-pointer override', () =
         const css = stripComments(read(file));
         // Selectors raised inside a coarse-pointer block — the legitimate escape.
         // BRACE-MATCHED, not regex-delimited: a coarse block contains nested rules, so a lazy
-        // `}` match ends it at the FIRST inner close and every selector after that is invisible —
-        // which is how the first cut of this test reported `.gen-input` as an offender when
-        // link-designer.css raises it correctly eleven lines in.
+        // `}` match ends it at the FIRST inner close and every selector after that is invisible
+        // (`.gen-input` was reported as an offender when link-designer.css raises it correctly).
         // A sheet served as PARTS is one cascade (STYLESHEET_PARTS, loaded in order), so an override in this
         // part or any LATER one is below the rule it beats (the Link Designer's split, 19 Dec 2026).
         const parts = Object.values(STYLESHEET_PARTS).find(p => p.includes(file)) ?? [file];
@@ -294,8 +279,6 @@ test('no text-entry field is under 16px without a coarse-pointer override', () =
         // at-rule: the first rule of every `@media` block was never looked at (test audit, 22 Dec 2026).
         for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
             const sel = rule[1].trim().replace(/\s+/g, ' ');
-            // Text-entry only: an element/class naming an input or textarea, never a pseudo-element,
-            // and never the checkbox/radio family, which cannot receive typed text.
             if (!namesTextField(sel)) continue;
             if (/::(before|after|placeholder|-webkit-)/.test(sel)) continue;
             if (/checkbox|radio/i.test(sel)) continue;
@@ -315,7 +298,7 @@ test('no text-entry field is under 16px without a coarse-pointer override', () =
         offenders.join('\n  '));
 });
 
-// ── SENTENCE CASE AND THREE WEIGHTS (css-tokens.md → "Sentence case, three weights", owner 29 Nov 2026) ──
+// SENTENCE CASE AND THREE WEIGHTS (css-tokens.md → "Sentence case, three weights", owner 29 Nov 2026)
 // The rule was written and applied across every stylesheet with nothing to hold it: a new `font-weight: 500`
 // or an uppercase label would have passed CI. Every declaration in every stylesheet at the root is read; the
 // variable font's own range in `@font-face` is not a weight anything is set in.
@@ -338,17 +321,13 @@ test('every stylesheet sets text in 400, 600 or 700, and capitals only on the sh
     assert.deepEqual(bad, [], `outside the three weights, or in capitals off the owner's list (css-tokens.md):\n${bad.join('\n')}`);
 });
 
-// ═══ 2. CORNERS — a corner that already has a name is written by its name ═══════════════════════════
-//
+// 2. CORNERS — a corner that already has a name is written by its name
 // `shared.css :root` names every corner the app uses (`--radius-xs` 6px … `--radius-pill` 999px), and
 // css-tokens.md says "use the tokens, never a literal". Nothing held it: the app's stylesheets carried
 // 6px, 8px and 16px corners typed out beside `var(--radius-xs)`, `var(--radius-sm)` and
-// `var(--radius-md)` doing the same job, so re-toning one corner would have missed its copies. Those
-// exact-match literals now read the token (a value-preserving change); this stops them coming back.
-//
-// The same rule as block 1, for the same reason: only a literal that DUPLICATES a token's value is
-// refused. An off-scale corner (2px, 3px, 4px, 10px, a 22px panel) stays legal — a component may keep
-// its own corner, and a repeated off-scale value earns its OWN token, never a bend onto a neighbour's.
+// `var(--radius-md)` doing the same job, so re-toning one corner would have missed its copies.
+// The same rule as block 1: only a literal that DUPLICATES a token's value is
+// refused. An off-scale corner (2px, 3px, 4px, 10px, a 22px panel) stays legal.
 // 12px has TWO names, `--radius-button` (an action, a field) and `--radius` (a discrete card row): a
 // 12px literal is refused with both offered, because which it is is a reading of the element, not of
 // the number.
@@ -451,17 +430,14 @@ test('every grey chip wears the same fill, hairline and ink', () => {
     assert.deepEqual(wrong, [], 'a grey chip has drifted — grey means a plain fact, so it looks the same everywhere');
 });
 
-// ═══ 4. SHADOWS — the box-shadow rule has a NUMBER in it, and the number was wrong ═══════════════════
-//
+// 4. SHADOWS — the box-shadow rule has a NUMBER in it, and the number was wrong
 // `.claude/rules/css-tokens.md` says existing shadows are deliberately NOT routed through
 // `--shadow-1/2/3`, because forcing varied hand-rolled recipes onto three presets would restyle depth
 // across the app — a redesign, not hygiene. Right rule. But from v17.58 to v22.32 it opened with "~120
 // hand-rolled `rgba()` shadows", and that figure was never true of what the sentence describes: ~120 was
 // every `box-shadow` DECLARATION in the tree — including the 27 already on the tokens, the 21 focus rings
 // on their own tokens, and every `none` — while the hand-rolled recipes the rule is about numbered 28 in
-// the app stylesheets. A reader was told the migration was four times the size it is, which is the kind
-// of figure that stops anyone starting it.
-//
+// the app stylesheets. A reader was told the migration was four times the size it is.
 // Same defect class as `doc-parity.test.mjs` guards: prose restating a fact that lives in the files. So
 // the figure is now MEASURED here, and the doc must state what the measurement says.
 //
@@ -622,8 +598,7 @@ test('the shadow ceiling is not quietly generous', () => {
     assert.ok(SHADOW_CEILING - n <= 5, `the ceiling (${SHADOW_CEILING}) is ${SHADOW_CEILING - n} above the count (${n}) — lower it`);
 });
 
-// ═══ 5. ERROR TEXT — error WORDS are `--error-text`; `--error-red` is for what is not read ═══════════
-//
+// 5. ERROR TEXT — error WORDS are `--error-text`; `--error-red` is for what is not read
 // `--error-red` is the brand's error colour, and it is a fill: a border, a bar, a banner behind white
 // words. As the colour OF words it measured 4.24:1 on `--error-bg` and 4.47:1 on `--surface-sunken`,
 // under the 4.5:1 AA floor, and 4.29:1 for Admin's 10px time error on the row's gold tint — on 41 rules
@@ -668,8 +643,7 @@ test('the error-text guard can see: it finds the spelling it refuses, and leaves
     assert.ok(MODULES.includes('operations-reports.js'), 'the module list found the app');
 });
 
-// ═══ 6. OVERLAY BANDS — a layer above the page's own content is a `--z-*` token ═══════════════════════
-//
+// 6. OVERLAY BANDS — a layer above the page's own content is a `--z-*` token
 // shared.css :root names the overlay bands (`--z-lightbox` 8000 up to `--z-splash` 9999) and says why: the
 // layer was hand-picked numbers, and the login overlay and Pay's one-time notices both sat at 9000, a tie
 // settled only by source order. calendar-controls-parity #10 held index.css to it; every other sheet was
@@ -711,8 +685,7 @@ test('the z-index guard can see: a band literal is refused, a token and a small 
     assert.equal(zLiterals('.a {\n  z-index: 8500;\n}')[0].line, 2);
 });
 
-// ═══ 7. `:has()` NEVER STYLES A BARE `*` ═══════════════════════════════════════════════════════════════
-//
+// 7. `:has()` NEVER STYLES A BARE `*`
 // A browser answers `X:has(Y) > .z` by restyling the `.z`s when a Y may have come or gone. Give it `> *` and there is
 // nothing to narrow by, so it restyles EVERY element, after ANY change anywhere: one such line (`.sp-door-head:not(:has(…))
 // > *`, the sign-in cards' heading) cost each tap on every page up to 29% of its response time, with nothing on screen to

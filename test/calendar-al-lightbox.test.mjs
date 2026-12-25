@@ -23,7 +23,7 @@ import { test, describe, mock, beforeEach, afterEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 /** The day panel's change caption as index.html has it — read from the markup, so a test cannot pass
@@ -31,7 +31,7 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 const HTML = readFileSync(new URL('./index.html', REPO_ROOT_URL), 'utf8');
 const CAPTION_BASE = /<span class="ddc-eyebrow" id="dayDetailChangeFrom"[^>]*>([^<]*)<\/span>/.exec(HTML)?.[1] ?? '';
 
-// ── This device's storage — ls.js reads the global ──────────────────────────────────────────────
+// This device's storage — ls.js reads the global
 /** @type {Map<string, string>} */
 const store = new Map();
 globalThis.localStorage = /** @type {any} */ ({
@@ -42,7 +42,7 @@ globalThis.localStorage = /** @type {any} */ ({
     get length() { return store.size; },
 });
 
-// ── A DOM with exactly what the panels touch ────────────────────────────────────────────────────
+// A DOM with exactly what the panels touch
 /** @param {string|null} id @param {string} [tag] */
 function fakeEl(id, tag = 'div') {
     /** @type {Record<string, Function[]>} */
@@ -93,7 +93,7 @@ globalThis.document = /** @type {any} */ ({
     activeElement: null,
 });
 
-// ── Firestore: each read waits for the test to answer it ────────────────────────────────────────
+// Firestore: each read waits for the test to answer it
 // THE STAND-IN HONOURS THE QUERY. It used to ignore `where`, so a read that
 // stopped at 31 December, or began on 1 January, was answered with every row a test offered and the
 // panel's figures came out right anyway — the bounds could only be pinned by reading the source. Now
@@ -136,7 +136,7 @@ mock.module('../firebase-client.js', { namedExports: {
         : new Promise((resolve, reject) => { reads.push({ resolve, reject, clauses: q?.clauses ?? [] }); })),
 } });
 
-// ── The lightbox lifecycle: open runs onOpen, close runs onClose, nothing else ──────────────────
+// The lightbox lifecycle: open runs onOpen, close runs onClose, nothing else
 /** Every close, in order, and every link click handed to `followLinkOutOf`. @type {string[]} */
 let closes = [];
 /** @type {Array<{ lb: any, e: any }>} */
@@ -469,7 +469,7 @@ describe('the day panel', () => {
     });
 });
 
-// ── EVERY EXIT FROM A PANEL LEAVES NO DEAD STEP IN BACK ──────────────
+// EVERY EXIT FROM A PANEL LEAVES NO DEAD STEP IN BACK
 // The browser proof is e2e/calendar-day-detail.spec.js ("one Back from …"); this is the wiring, which the browser
 // can only show through the history it leaves behind.
 describe('a panel\'s ways out', () => {
@@ -523,7 +523,7 @@ describe('a panel\'s ways out', () => {
     });
 });
 
-// ── ON A PHONE BOTH PANELS ARE SHEETS, AND EACH HANDLE CLOSES ITS OWN (owner decision) ─────────────────
+// ON A PHONE BOTH PANELS ARE SHEETS, AND EACH HANDLE CLOSES ITS OWN (owner decision)
 // The drag is sheet-drag.test.mjs's and the browser's is e2e/calendar-leave-panel.spec.js's; this is the
 // wiring: each panel's handle reaches the real `wireSheetDrag` with ITS panel and ITS lightbox's close, so a drag
 // leaves Back, focus and the scroll lock as that panel's ✕ does. A handle wired to the other panel's close would
@@ -552,7 +552,7 @@ describe('each sheet\'s handle closes its own panel, through its own lightbox', 
     }
 });
 
-// ── ON A COLLEAGUE'S CALENDAR, NOTHING ADDRESSED TO THE READER (mutation sweep, 25 Nov 2026) ──────
+// ON A COLLEAGUE'S CALENDAR, NOTHING ADDRESSED TO THE READER (mutation sweep, 25 Nov 2026)
 // "View recorded leave", "Leave dates" and "Pay estimate" each open the SIGNED-IN member's own page, so
 // both panels offer them only while the calendar on screen is the reader's (`personalActionsAllowed`).
 // The rule is calendar-access-core.test.mjs's; what nothing ran was the panels handing it the member ON
@@ -600,11 +600,10 @@ describe('on a colleague\'s calendar, the panels offer nothing addressed to the 
     });
 });
 
-// ── WHAT THE READ REACHES, read through the figures ──────────────────────
+// WHAT THE READ REACHES, read through the figures
 // A year's allowance holds days dated outside it: next January's days a member chose to take from this year,
 // and the day in lieu for working last Boxing Day. The panel fetches its own records, so each is in its
-// answer only if the READ reaches it — and these were pinned by reading the source for the query's bounds,
-// because the stand-in ignored them. It honours them now, so each case is asked as the member meets it: the
+// answer only if the READ reaches it. Each case is asked as the member meets it: the
 // figures on screen are `alPosition`'s for every row, and a read that stopped short would leave a row out.
 describe('the panel reads every day this year\'s allowance holds', async () => {
     const { getBaseShift, isWorkedShift } = await import('../roster-data.js');
@@ -845,7 +844,7 @@ test('premise: the year bounds the panel steps within are the calendar\'s own', 
 
 after(drainReads);
 
-// ── THE PANELS AUDIT ───────────────────────────────────────────────────────────────────────────────
+// THE PANELS AUDIT
 // The auditor's repros (cal-audit/panels.md B1, B2, B4), adopted, and a test for each guard the audit found nothing
 // pinned (G1–G8) and for the owner's calls taken (O2, O3).
 

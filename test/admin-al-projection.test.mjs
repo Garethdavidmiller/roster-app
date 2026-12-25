@@ -3,7 +3,7 @@
  * admin-al-projection.test.mjs — the three layers of an AL booking must agree.
  * Run: node scripts/run-tests.mjs test/admin-al-projection.test.mjs   (part of `npm run test:hygiene`)
  *
- * ── WHAT THIS PINS ─────────────────────────────────────────────────────────────────────────────
+ * WHAT THIS PINS
  *
  * v23.78 shipped the swapped-day question wired only to the WRITE, so the preview, the
  * over-entitlement warning and the save could each describe the same booking differently. The tests
@@ -48,7 +48,7 @@ function overageOfBooking({ member, overrides, dates, swapAnswers = null, member
     return bookingOverage({ member, memberName, overrides, projection: projectAlBooking({ member, dates, ovByDate, swapAnswers }), ...flags });
 }
 
-// ── THE TWO SURFACES' RULES (owner, 30 Nov 2026) ─────────────────────────────────────────────────
+// THE TWO SURFACES' RULES (owner, 30 Nov 2026)
 // The range card SKIPS every rest day it would have asked about (`skipRestDays`), and the week grid warns about
 // a rest day RECORDED on the day too (`askRecordedRest`). Off, both answers are as before: the leave sheet reads it.
 describe('projectAlBooking — the range skips rest days, the grid warns about recorded ones', () => {
@@ -114,9 +114,6 @@ describe('projectAlBooking — a declared swap reaches every layer', () => {
         // and the save writes NOTHING on it — the rule al-swapped-days.js exists for, since a stray
         // booking on a genuine rest day is what the whole question is there to stop. SUN is skipped
         // for a different reason again: Sundays cannot hold annual leave at all.
-        //
-        // The first draft of this test asserted SAT into `writing`, on the reading that a free day
-        // is recorded and merely costs nothing. It is not, and the suite said so.
         const p = projectAlBooking({
             member: fixedCea, dates: [MON, SAT, SUN], ovByDate: NO_OV,
             swapAnswers: new Map([[SAT, false]]),
@@ -515,7 +512,7 @@ describe('the day in lieu reaches the over-entitlement warning (v25.37)', () => 
     });
 });
 
-// ── THE PREVIEW NAMES EVERY DAY IN LIEU A BOOKING TAKES BACK (7 Nov 2026 review) ─────────────────
+// THE PREVIEW NAMES EVERY DAY IN LIEU A BOOKING TAKES BACK (7 Nov 2026 review)
 // `lieuLost` is read off the allowance, so it covers every rule that earns a day in lieu. Until 29 Nov
 // 2026 that included a Dispatcher's worked bank holiday: leave over one took its day back. The owner
 // then chose the roster clerks' count for those days (`lieuDays`, al-contract.js), which no booking
@@ -560,7 +557,7 @@ describe('the preview names every day in lieu a booking takes back', () => {
     });
 });
 
-// ── AN ABSENCE TAKES THE DAY IN LIEU BACK TOO (review of v26.22) ─────────────────────────────────
+// AN ABSENCE TAKES THE DAY IN LIEU BACK TOO (review of v26.22)
 // Recorded over a day whose WORK earned a day in lieu, an absence removes that work exactly as leave
 // does, so the allowance falls. The Absence card checked nothing; `projectAbsenceRange` is the range
 // card's own composition — the writer's dates, the allowance after them, nothing spent — so only a
@@ -663,7 +660,7 @@ describe('projectAbsenceRange — an absence over work that earned a day in lieu
     });
 });
 
-// ── WHAT AN ABSENCE RANGE LEAVES AS IT IS, FOR THE CARD TO NAME (review, Nov 2026) ────────────────
+// WHAT AN ABSENCE RANGE LEAVES AS IT IS, FOR THE CARD TO NAME (review, Nov 2026)
 // A rest day holding Rest Day Working or leave that cost nothing is not written (al-swapped-days.js →
 // absenceHiddenDates): an absence there never shows, and would hide what does. The projection hands
 // those days to the card, so the preview and the receipt can name them, and counts only what is written.
@@ -748,7 +745,7 @@ describe('rangeSundayCorrections — the worked Sundays a range booking sets as 
 });
 
 
-// ── A SPARE WEEK COSTS AT MOST FOUR, ACROSS A WHOLE BOOKING (owner, 21 Nov 2026) ──────────────────
+// A SPARE WEEK COSTS AT MOST FOUR, ACROSS A WHOLE BOOKING (owner, 21 Nov 2026)
 // Each new day is costed against the leave already SAVED, which cannot see the booking's other new
 // days — so without the week pass a whole new Spare week previewed, warned and saved as six.
 describe('booking a Spare week charges at most four days', () => {
@@ -956,7 +953,7 @@ describe('booking a Spare week charges at most four days', () => {
     });
 });
 
-// ── WHAT THE HEADLINE DOES NOT COUNT, SAID AS A SENTENCE ──────────────────────────────────────────
+// WHAT THE HEADLINE DOES NOT COUNT, SAID AS A SENTENCE
 // "(+ 1 rest day skipped, 1 Sunday set as a rest day)" left the reader to work out what "+" and "skipped" meant, and a
 // part that carries a bracket of its own nested inside it. Each part is a clause, counted properly.
 describe('alsoNote and sundayShiftWords — the days beside a range preview\'s headline', () => {
@@ -974,7 +971,7 @@ describe('alsoNote and sundayShiftWords — the days beside a range preview\'s h
     });
 });
 
-// ── THE BOXING DAY CHAIN RUNS PAST THE NEXT YEAR (admin audit, 16 Dec 2026, B1) ──────────────────────
+// THE BOXING DAY CHAIN RUNS PAST THE NEXT YEAR (admin audit, 16 Dec 2026, B1)
 // `allowanceYearsOf` names a date's year and the next. But leave from 27 December that spends year Y's day in
 // lieu in Y takes Y+1's carried day; Y+1, now short, spends its OWN Boxing Day's day in lieu itself, and Y+2
 // loses that one. The probe: Boxing Day 2028 and 2029 worked, 2028 full, 2029 = 32 + 1 with a day after 27

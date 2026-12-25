@@ -18,7 +18,7 @@ import { domFrom } from './fake-dom.mjs';
 import { overlayHtml } from '../login-markup.js';
 import { localName } from './lib/source-scan.mjs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 
@@ -331,7 +331,7 @@ describe('guardNamedSession', () => {
         assert.equal(ps.lateReloadAllowed(Date.now() + ps.LATE_RELOAD_GAP_MS + 1), 'reload', 'and the cap lifts after the gap');
     });
 
-    // ── A TAB THAT CANNOT REMEMBER A RELOAD NEVER RELOADS BY ITSELF (external review, 23 Nov 2026) ──────
+    // A TAB THAT CANNOT REMEMBER A RELOAD NEVER RELOADS BY ITSELF (external review, 23 Nov 2026)
     // One reload per page load was allowed there, and a reload IS a new page load: three fresh loads a
     // second apart each allowed another, so a start-up that stalled every time flashed the card away in a
     // loop. Now no load reloads by itself; the card says the sign-in is back and offers Try again.
@@ -744,7 +744,7 @@ describe('back/forward cache', () => {
 
 });
 
-// ── LEAVING BY A LINK THE APP DRAWS (iPhone audit, Nov 2026) ─────────────────────────────────────
+// LEAVING BY A LINK THE APP DRAWS (iPhone audit, Nov 2026)
 // A phone never shows the browser's "Leave site?", so these are the only question an iPhone gets.
 // The About panel's links joined the drawer's: Admin's "Calendar" link (once "View staff roster") left staged edits behind
 // without one, because the guard looked for `.nav-panel` alone.
@@ -844,7 +844,7 @@ describe('leaving by a drawer or About-panel link (askBeforeLeavingByDrawer)', (
     });
 });
 
-// ── LEAVING BY ONE CONTROL (review, 15 Nov 2026) ─────────────────────────────────────────────────
+// LEAVING BY ONE CONTROL (review, 15 Nov 2026)
 // The Operations header logo was the one way off that page that did not ask: a phone never shows
 // the browser's own question, so a tap discarded a leave sheet's answers without a word.
 describe('leaving by one control (leaveAfterAsking) — the Operations header logo', () => {
@@ -927,7 +927,7 @@ describe('leaving by one control (leaveAfterAsking) — the Operations header lo
     });
 });
 
-// ── KEEPING UNSAVED WORK WHEN THE PAGE IS HIDDEN (iPhone audit, Nov 2026) ───────────────────────
+// KEEPING UNSAVED WORK WHEN THE PAGE IS HIDDEN (iPhone audit, Nov 2026)
 describe('keepDraftWhenHidden — the trigger for unsaved-draft.js', () => {
     const slot = { keep: () => log.push('keep'), forget: () => log.push('forget') };
 
@@ -986,7 +986,7 @@ describe('keepDraftWhenHidden — the trigger for unsaved-draft.js', () => {
     });
 });
 
-// ── COMING BACK TO A PAGE LEFT OPEN (iPhone audit, Nov 2026) ─────────────────────────────────────
+// COMING BACK TO A PAGE LEFT OPEN (iPhone audit, Nov 2026)
 describe('onReturnToPage — an installed app is not reloaded when it is reopened', () => {
     const realNow = Date.now;
     const at = (/** @type {number} */ t) => { Date.now = () => t; };
@@ -1053,7 +1053,7 @@ describe('onReturnToPage — an installed app is not reloaded when it is reopene
     });
 });
 
-// ── unsaved-draft.js — THE KEPT COPY ITSELF ──────────────────────────────────────────────────────
+// unsaved-draft.js — THE KEPT COPY ITSELF
 // The module's own suite lives here, beside the trigger that writes it: its rules are the five in
 // its header, and each test below names the one it holds. The browser half — a real hide, a reload
 // and the question on screen — is e2e/admin-unsaved-work.spec.js.

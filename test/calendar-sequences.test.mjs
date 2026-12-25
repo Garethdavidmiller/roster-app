@@ -5,8 +5,7 @@
  * event.
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/calendar-sequences.test.mjs
  *
- * ── WHY IT EXISTS ────────────────────────────────────────────────
- *
+ * WHY IT EXISTS
  * The Calendar's regressions have come from its STATE, and each one was an order of events nobody had
  * written a test for: an answer from an earlier grant kept under the next one (v25.63, F2), a failed
  * re-check that left a month drawn as current (F1), a retry that waited for ever. The unit
@@ -19,8 +18,7 @@
  * individual functions; this is that advice made permanent, so the next change to the Calendar's state
  * meets it without anybody having to remember.
  *
- * ── WHAT IS REAL AND WHAT IS NOT ────────────────────────────────────────────────────────────────
- *
+ * WHAT IS REAL AND WHAT IS NOT
  * Real: calendar-access-state.js (whether access is held), calendar-overrides.js (the read ticket, the
  * month claims, the cache), calendar-data-state.js (what each month is known to be) and
  * calendar-redraw.js (when the page may draw).
@@ -37,8 +35,7 @@
  * calendar-access-state.js promises that every grant is a fresh start, open or shut, so the promise is
  * held here as well.
  *
- * ── THE RULES, CHECKED AFTER EVERY EVENT ────────────────────────────────────────────────────────
- *
+ * THE RULES, CHECKED AFTER EVERY EVENT
  *   1. NOTHING IS READ WHILE LOCKED. No Firestore read — the server's or this device's cache — is
  *      issued while access is shut (CALENDAR_DATA.md 3).
  *   2. A LOCKED CALENDAR KNOWS NOTHING. While access is shut every month is `unknown`, so no grid can
@@ -74,15 +71,13 @@
  * access showing its month as current. A month left on "Checking this month" with nothing out to
  * answer it is the permanent wait state v20.41 shipped.
  *
- * ── A FAILURE IS A SEED ─────────────────────────────────────────────────────────────────────────
- *
+ * A FAILURE IS A SEED
  * Every sequence comes from a seed, so a failure replays exactly. The message names the seed, the
  * rule, and the events that led to it; run that sequence alone with
  *     CALENDAR_SEQUENCE_SEED=<seed> node --experimental-test-module-mocks scripts/run-tests.mjs test/calendar-sequences.test.mjs
  * A seed is never "flaky": the same seed is the same sequence. Fix the code, not the seed list.
  *
- * ── THE FIRST LOAD IS ONE OF THE EVENTS ─────────────────────────────────
- *
+ * THE FIRST LOAD IS ONE OF THE EVENTS
  * Two sequences in three start the REAL first load (calendar-initial-fetch.js) at the first grant, as
  * calendar-app.js does: its cache paint, today's month, the months either side, its 10-second deadline,
  * its chip and the chip's retry, and the page coming back into view through its own listener. The
@@ -92,8 +87,7 @@
  * reads are told apart by who issued them (`firstLoad`): a stale one may hand the months to the grant
  * that holds the Calendar now (`standDown` repaints it), and must change nothing else (rule 3).
  *
- * ── WHAT IT DOES NOT COVER ──────────────────────────────────────────────────────────────────────
- *
+ * WHAT IT DOES NOT COVER
  * The documents' gate, the member's stored copy, and the screen itself (the chip is a record of its
  * state, not a drawn header). Nor is a thrown listener or the order listeners are told in:
  * calendar-access-state.test.mjs holds those.
@@ -102,7 +96,7 @@ import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { domFrom } from './fake-dom.mjs';
 
-// ── THE FAKE FIRESTORE: every read parks until the sequence answers it ───────────────────────────
+// THE FAKE FIRESTORE: every read parks until the sequence answers it
 
 /** The sequence being run. The fake files each read it is asked for against it. @type {any} */
 let page = null;
@@ -174,7 +168,7 @@ const overrides = await import('../calendar-overrides.js');
 /** The first load's "today": inside the world's middle month, so its window is the world's three. */
 const TODAY = new Date(2026, 11, 15, 12);
 
-// ── THE WORLD: three months, and how many sequences ────────────────────────────────────────────────
+// THE WORLD: three months, and how many sequences
 
 /** The months a sequence moves between — a year's end, so a read can straddle it. */
 const MONTHS = [[2026, 10], [2026, 11], [2027, 0]].map(([y, m]) => {
@@ -205,7 +199,7 @@ function generator(seed) {
 const seen = new Map();
 const count = (/** @type {string} */ what) => { seen.set(what, (seen.get(what) ?? 0) + 1); };
 
-// ── THE PAGE: the modules wired as calendar-app.js wires them ───────────────────────────────────────
+// THE PAGE: the modules wired as calendar-app.js wires them
 
 /** @param {number} seed */
 function makePage(seed) {

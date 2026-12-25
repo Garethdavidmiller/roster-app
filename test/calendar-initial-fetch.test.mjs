@@ -1780,7 +1780,6 @@ describe('the loading chip survives a calendar re-render', () => {
 });
 
 // ── The chip must survive the calendar re-rendering ─────────────────
-//
 // Found by the post-v19.10 regression sweep. v19.10 moved the owed-retry state out of the DOM so a
 // failure with NO header could still be shown later — but it then STOPPED watching the moment the
 // chip attached. `buildCalendarContainer` rebuilds `.calendar-header` on every swipe and month

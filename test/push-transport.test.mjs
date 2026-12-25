@@ -4,7 +4,7 @@
  *
  * Run: node scripts/run-tests.mjs test/push-transport.test.mjs   (part of `npm run test:functions`)
  *
- * ── WHY THIS FILE EXISTS ────────────────────────────────────────────────────────────────────────
+ * WHY THIS FILE EXISTS
  *
  * `functions/push.js` is the one place a notification actually leaves the building, and it had no
  * tests at all. Everything around it was covered — the payload builder's wording, the deploy
@@ -24,7 +24,7 @@
  *   · **Miscounted** is a lie the caller then acts on. Cheap to fix, invisible from here, and the
  *     consequence lands somewhere else entirely.
  *
- * ── WHAT THE MUTATION SWEEP FOUND, AND WHY IT SURVIVED (F7, Sep 2026) ───────────────────────────
+ * WHAT THE MUTATION SWEEP FOUND, AND WHY IT SURVIVED (F7, Sep 2026)
  *
  * The cleanup rule was tested on ONE sender. Inverting `shouldDeleteSubscription(...)` to `true`
  * inside `sendTargetedPush` failed a test; the identical mutation inside `fanOutPush` did not —
@@ -51,7 +51,7 @@ import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const require = createRequire(REPO_ROOT_URL);
@@ -65,9 +65,7 @@ const pushPath    = require.resolve('./functions/push.js');
  *
  * `queries` records every equality filter the module actually issued, in order. That is the only
  * place the uid hygiene in `sendTargetedPush` is visible: a duplicate uid and a junk one both
- * produce a perfectly ordinary-looking result set, and what they cost is an extra round trip the
- * real SDK may refuse (`undefined` is not a valid query constraint) and an extra send counted as
- * an extra acceptance.
+ * produce a perfectly ordinary-looking result set.
  *
  * @param {Array<{id: string, owner?: string, endpoint: string}>} subs   what pushSubscriptions holds
  * @param {(endpoint: string) => number|undefined} statusFor  HTTP status to fail an endpoint with
@@ -213,9 +211,8 @@ describe('the returned count means ACCEPTED, because a caller writes it down', (
 });
 
 // BOTH senders, every status code. The cleanup rule is written out twice in `push.js` — once per
-// sender — and until this loop existed only one copy was tested. Deleting is correct for exactly two
-// statuses and catastrophic for the rest, so each sender is driven through all four rather than
-// through the one status that happens to prove the branch the test author had in mind.
+// sender. Deleting is correct for exactly two statuses and catastrophic for the rest, so each sender
+// is driven through all four.
 const SENDERS = [
     { name: 'sendTargetedPush', run: (mod) => mod.sendTargetedPush(PAYLOAD, ['uid_admin'], '[t]') },
     { name: 'fanOutPush',       run: (mod) => mod.fanOutPush(PAYLOAD, '[f]') },
@@ -236,10 +233,8 @@ describe('dead-subscription cleanup keeps its 410-vs-401 distinction — in BOTH
     }
 
     test('a VAPID key error — 401 on EVERY device — deletes nothing on a fan-out', async () => {
-        // The v16.15 regression, written as the shape it actually arrives in. A rotated or mistyped
-        // key does not fail one endpoint; it fails all of them at once, so the sender that reaches
-        // every device is the one where "delete on any error" empties the collection. One Huddle,
-        // and every member has to find the bell again.
+        // The v16.15 regression, written as the shape it actually arrives in: a rotated or mistyped
+        // key does not fail one endpoint; it fails all of them at once.
         const { mod, deleted, sent } = build(
             [sub('a', 'uid_a'), sub('b', 'uid_b'), sub('c', undefined)], () => 401);
         await mod.fanOutPush(PAYLOAD, '[f]');
@@ -263,13 +258,9 @@ describe('dead-subscription cleanup keeps its 410-vs-401 distinction — in BOTH
 });
 
 describe('sendTargetedPush cleans its uid list before it queries — both halves', () => {
-    // Asserted on the QUERIES ISSUED, because that is where each half is visible: the result sets
-    // look ordinary either way, and the cost lands elsewhere.
-
     test('a uid listed twice is queried once, sent once, and counted once', async () => {
         // Without the `new Set(...)` the member's phone buzzes twice for one event and `accepted`
-        // comes back 2 — the number `requestPasswordReset` stamps as "the admin was reached", and
-        // the number that then coalesces the next locked-out colleague into silence.
+        // comes back 2 — the number `requestPasswordReset` stamps as "the admin was reached".
         const { mod, sent, queries } = build([sub('phone', 'uid_admin')]);
         const accepted = await mod.sendTargetedPush(PAYLOAD, ['uid_admin', 'uid_admin'], '[t]');
         assert.deepEqual(queries, ['uid_admin'], 'one query per distinct uid');
@@ -311,7 +302,7 @@ test('fanOutPush reaches EVERY subscription, owner stamp or not', async () => {
     }
 });
 
-// ── ONLY TO A PUSH SERVICE (v24.48, external audit F4) ──────────────────────────────────────────────
+// ONLY TO A PUSH SERVICE (v24.48, external audit F4)
 // A stored endpoint is whatever a browser — or anybody signed in — wrote. Sending to it unchecked made
 // the Function POST to a destination of somebody else's choosing. Both senders refuse, and neither
 // DELETES the record: an unrecognised host might be a real provider this list has not met.
@@ -330,7 +321,7 @@ test('both senders skip an endpoint that is not a push service, and keep the rec
     assert.deepEqual(f.deleted, [], 'a refused endpoint was deleted by the fan-out');
 });
 
-// ── A PUSH SERVICE THAT NEVER ANSWERS MUST NOT HOLD THE HANDLER (Sep 2026 review) ─────────────────
+// A PUSH SERVICE THAT NEVER ANSWERS MUST NOT HOLD THE HANDLER (Sep 2026 review)
 // `sendNotification` has no timeout of its own, so one endpoint whose push service stalls holds the
 // whole `allSettled` — and with it the function — until the platform kills the request. Both
 // senders pass web-push's own `timeout`, so a stalled endpoint is a failed send, not a hung one.
@@ -356,7 +347,7 @@ test('both senders bound every send with a timeout', async () => {
     }
 });
 
-// ── EVERY NOTICE SAYS HOW LONG IT STAYS TRUE (Oct 2026 production review) ──────────────────────────
+// EVERY NOTICE SAYS HOW LONG IT STAYS TRUE (Oct 2026 production review)
 // web-push's default TTL is four weeks. A phone off over a deadline showed "hours cut-off today" days
 // late. Both senders now pass a per-feature TTL; an unknown tag gets a day, never the default.
 test('both senders pass a finite TTL — never web-push\'s four-week default', async () => {
@@ -393,7 +384,7 @@ describe('releasePushForOwner deletes the records one account owns, and nothing 
     });
 });
 
-// ── THE REAL web-push, AS push.js REQUIRES IT (web-push 4.0.0, Nov 2026) ──────────────────────────
+// THE REAL web-push, AS push.js REQUIRES IT (web-push 4.0.0, Nov 2026)
 // Every test above hands push.js a FAKE web-push, so none of them can see the library itself. From
 // 4.0.0 it is an ES module with NO default export, and push.js is CommonJS: `require('web-push')`
 // returns the module NAMESPACE (Node's require-of-ESM), whose named exports are the very functions

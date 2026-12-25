@@ -232,12 +232,11 @@ describe('roster-data.js is world-readable, so what it carries is a decision', (
     });
 });
 
-// ── CONFIG, AND EVERY OTHER DATA EXPORT (test audit, 7 Nov 2026) ─────────────────────────────────
-//
+// CONFIG, AND EVERY OTHER DATA EXPORT (test audit, 7 Nov 2026)
 // The checks above stop at `teamMembers`, and the same world-readable file ships everything else
 // it exports. Six `CONFIG` keys carry people — who holds the admin and manager claims, who may
 // open the Link Designer and New link workspaces, the Calendar's default member, and the bug-report
-// mailbox (a seventh, the archived Overtime beta's list, has gone) — and none of it was classified anywhere. Measured: a NAMED
+// mailbox — and none of it was classified anywhere. Measured: a NAMED
 // list added to CONFIG passed all 4,231 hygiene tests. These close that the same way the member
 // fields are closed: a key or an export nobody has classified fails, and the way past is to decide.
 
@@ -369,8 +368,7 @@ describe('…and so is everything else roster-data.js exports', () => {
     });
 });
 
-// ── THE MEMBER TABLE'S COMMENTS ARE PUBLISHED TOO ───────────────────────────────────────────────
-//
+// THE MEMBER TABLE'S COMMENTS ARE PUBLISHED TOO
 // The checks above read the DATA, and a comment is not data: it ships in the same world-readable file
 // and no field check can see it. A row's comment states the technical rule the row needs (a
 // reference-anchored `currentWeek`, an entry never to delete, a shared fixed pattern) and nothing about
@@ -475,8 +473,7 @@ describe('roster-member-data.js is world-readable, and so are its comments', () 
     });
 });
 
-// ── THE OPERATIONS PAGE'S SERVED FILES NAME NOBODY (5 Dec 2026) ─────────────────────────────────
-//
+// THE OPERATIONS PAGE'S SERVED FILES NAME NOBODY (5 Dec 2026)
 // The Operations page handles what is NOT public: the clerks' leave file (who is missing from it, whose
 // leave is being added or removed) and the password-reset queue. Its modules and stylesheets are served
 // from both origins like every other file, comments included, so a comment that explains a wrapping fix

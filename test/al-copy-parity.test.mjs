@@ -140,7 +140,6 @@ describe('the Staff Guide teaches the same rule', () => {
 });
 
 // ── CHRISTMAS LEAVE (whole-app review, 10 Nov 2026) ─────────────────────────────────────────────
-//
 // From Christmas 2026 a member whose pattern has them at work on 25 or 26 December is shown on
 // annual leave that costs nothing (christmas-leave.js, owner 5 Nov 2026). The Staff Guide's marker
 // key went on saying "🎄 Christmas (Rest by default)" — for 34 of 45 members on 25 December 2026 the

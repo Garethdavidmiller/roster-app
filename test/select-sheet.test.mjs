@@ -119,7 +119,6 @@ describe('the face — what the trigger says the value is', () => {
 
 
 // ── THE CONTROL MUST NOT RESIZE WHEN ITS VALUE CHANGES (v23.39, owner report) ──────────────────
-//
 // A `<select>` sizes to its widest option; the trigger button that replaced it sized to the name
 // it was showing, so the Calendar's picker changed width as you switched member and the whole
 // control row re-centred. `widestOptionLabel` is what the hidden sizer renders, and the direction
@@ -238,7 +237,6 @@ describe('filtering a long sheet — hiding a row that matches is the expensive 
 });
 
 // ── THE SEARCH BOX'S ACCESSIBLE NAME (v23.69, external review) ─────────────────────────────────
-//
 // The failure this replaces is one no automated check can raise: `Search ${title}` produced
 // "Search choose a staff member", which HAS a name, satisfies every accessibility rule, and is not
 // English. Only a person reading it aloud finds that — so the rule is written down here instead.

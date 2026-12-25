@@ -3,7 +3,7 @@
  * e2e/clock-box-properties.spec.js — a REAL text clock box, driven through random edit sequences in a
  * real browser, with the rules checked after every one (maintainability item, 25 Nov 2026).
  *
- * ── WHY A MACHINE WRITES THESE SEQUENCES ─────────────────────────────────────────────────────────
+ * WHY A MACHINE WRITES THESE SEQUENCES
  *
  * Two defects shipped past every unit test in clock-input.test.mjs, and both for the same reason: a
  * unit test IMITATES the box — it writes the value it thinks the browser would hold and calls the
@@ -14,7 +14,7 @@
  * them. This spec is for the NEXT one: it lets a seeded generator choose the sequences, and the
  * browser — not an imitation — decide what each key does.
  *
- * ── THE BOX, AND HOW IT IS RESET ─────────────────────────────────────────────────────────────────
+ * THE BOX, AND HOW IT IS RESET
  *
  * The finish box of the first Admin week-grid row that takes a Shift (admin-time-inputs.js wires it
  * to `noteClockBoxBefore` on beforeinput, `shapeClockBoxInPlace` on input and `readClockBox` on focusout). The page is
@@ -32,7 +32,7 @@
  * paste, or a paste at the caret. Then the box is LEFT (focus moves to the start box), which runs the
  * page's own settle.
  *
- * ── THE ORACLE ───────────────────────────────────────────────────────────────────────────────────
+ * THE ORACLE
  *
  * Three listeners on `window` record every edit without touching it: `beforeinput` (capture) — the
  * box and its selection before the key; `input` (capture, before the page's handler) — the RAW value
@@ -62,7 +62,7 @@
  *       when that reads as a time ("130" → 01:30). (a)–(d) only ask that nothing is invented, so a shortcut
  *       that stopped happening — or one that came back too eagerly, "2400" padded to 02:40 — passed them.
  *
- * ── SEEDS, REPLAY, AND COST ──────────────────────────────────────────────────────────────────────
+ * SEEDS, REPLAY, AND COST
  *
  * The seeds are FIXED, so CI runs the same sequences every time and a red run is never luck; a
  * failure prints the seed, the sequence (shrunk to the fewest actions that still fail), each value
@@ -86,7 +86,7 @@
 import { test, expect } from './fixtures.js';
 import { seedSession, chooseType, isTouchProject, collectFatalErrors } from './helpers.js';
 
-// ── The generator ─────────────────────────────────────────────────────────────────────────────
+// The generator
 
 /** mulberry32: a small seeded PRNG, so a printed seed replays exactly. @param {number} seed */
 function prng(seed) {
@@ -163,7 +163,7 @@ function randomSequence(rnd) {
     return { start: { kind, value, caret, prior }, actions };
 }
 
-// ── Driving the box ───────────────────────────────────────────────────────────────────────────
+// Driving the box
 
 const BOX = '[data-property-box]';
 const LEAVE = '[data-property-leave]';
@@ -272,7 +272,7 @@ async function run(page, seq) {
     }
 }
 
-// ── The oracle ────────────────────────────────────────────────────────────────────────────────
+// The oracle
 
 /** A real HH:MM — the oracle's own, equal to `isClockTime`. @param {string} v */
 const isTime = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
@@ -360,7 +360,7 @@ function judge(seq, o) {
     return [...found].map(([check, why]) => ({ check, why }));
 }
 
-// ── Reporting ─────────────────────────────────────────────────────────────────────────────────
+// Reporting
 
 /** @param {Sequence} seq */
 function describeSequence(seq) {
@@ -389,7 +389,7 @@ async function shrink(page, seq, check, outcome) {
 /** @param {Outcome} o */
 const trail = o => [o.start, ...o.log.filter(x => x.t === 'shaped').map(x => x.v)].map(v => `"${v}"`).join(' → ') + ` → left, settled "${o.settled}"`;
 
-// ── The tests ─────────────────────────────────────────────────────────────────────────────────
+// The tests
 
 const BLOCKS = 4;
 const RUNS = Number(process.env.CLOCK_BOX_RUNS) || 45;

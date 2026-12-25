@@ -34,7 +34,6 @@ const code = src
     .join('\n');
 
 // ── THE HOOK RUNS THE REPOSITORY'S OWN CODE OVER THE COMMIT, AS STAGED (18 Dec 2026) ─────────────────
-//
 // The hook used to carry its own copies: the stamped documents' paths and patterns (which sw-asset-check held
 // too), a module-listing grep, an export-drift reader and a roster-members build, each reading the commit its
 // own way. At v22.47 the documents moved into docs/ and the hook did not follow, in FOUR places at once — the
@@ -65,7 +64,6 @@ describe('the hook judges the commit with the repository\'s own code, read from 
 });
 
 // ── THE SAME LESSON, ONE STEP ALONG: THE TOOL IT CANNOT FIND (v23.63) ──────────────────────────
-//
 // The stamp check was fixed for documents and the ESLint step was left with exactly the defect,
 // one layer down — it skipped on a missing BINARY rather than a missing file. `git rev-parse
 // --show-toplevel` is the WORKTREE root when the commit is made from one, a worktree has no
@@ -116,7 +114,6 @@ describe('a step the hook cannot RUN is not a step that passed', () => {
 });
 
 // ── WHAT IS BEING COMMITTED, NOT WHAT IS ON DISK (whole-app check, 10 November 2026) ────────────
-//
 // Run in a scratch clone against staged scenarios, the hook passed: a module whose documentation
 // lines were written but not staged (it grepped the documents ON DISK); a new `picker.js` with no
 // entry at all (`grep -q picker.js` matched `date-picker.js`); any `.mjs`, Cloud Function or renamed
@@ -163,7 +160,6 @@ describe('the hook checks the commit, and says when it could not', () => {
 });
 
 // ── A LEAVE FILE IS REFUSED BY WHAT IT IS (15 November 2026) ───────────────────────────────────
-//
 // The privacy test that finds a tracked leave file runs in CI, after the push, and the repository is
 // public — so the hook reads every staged file for one, by content (leave-file-privacy.test.mjs runs
 // that block against staged files). What only this file can pin is how the block finds the FORMAT:

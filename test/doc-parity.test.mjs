@@ -3,8 +3,7 @@
  * doc-parity.test.mjs — the documentation is checked, not merely reviewed.
  * Run: node scripts/run-tests.mjs test/doc-parity.test.mjs   (part of `npm run test:hygiene`)
  *
- * ── WHY A REVIEW IS NOT ENOUGH ──────────────────────────────────────────────────────────────────
- *
+ * WHY A REVIEW IS NOT ENOUGH
  * The version stamps force a look at each stamped document every 0.10; they verify nothing, and looking has not been
  * enough: a drawer entry was described wrongly for ten versions, "22 lines" stood in six comments after the rotation
  * moved to 24, and a panel promised a 30-day countdown ten versions after it was switched off. They are one bug: **prose
@@ -20,7 +19,7 @@ import { NAV_GUIDES } from '../nav-destinations.js';
 import { repoFiles as filesOf } from '../scripts/repo-files.mjs';
 import { EXPORT_LINE, EXPORTS_START, EXPORTS_END } from '../scripts/module-exports.mjs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const read = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8');
@@ -57,8 +56,7 @@ test('a file counts as listed only by its WHOLE name — guard the guard', () =>
     }
 });
 
-// ── CONTRACT 1: every module and test file is LISTED in both routing docs ──────────────────────
-//
+// CONTRACT 1: every module and test file is LISTED in both routing docs
 // The pre-commit hook enforces this for modules on a STAGED commit; it does not look at tests. Checked over the whole file
 // rather than the tree, because several test files share one line.
 
@@ -82,8 +80,7 @@ const tests = readdirSync(new URL('./test/', REPO_ROOT_URL)).filter(f => f.endsW
 // ("Tested by x.test.mjs"), which the cross-cutting parity suites have no module to hang from. Requiring
 // them on the export list would force a fictional owner for each, which is worse than not listing them.
 
-// ── KNOWN_LIMITATIONS.md STATES WHAT IS STILL TRUE ─────────────────────────────────────────────
-//
+// KNOWN_LIMITATIONS.md STATES WHAT IS STILL TRUE
 // A reader must be able to take every heading as "this is still the case". Once about a fifth of the file was closed
 // items, and a file like that stops being believed. So a closed one is deleted, as ARCHITECTURE.md does with `EXC-*`.
 //
@@ -190,8 +187,7 @@ test('the file list itself is non-empty — guard the guard', () => {
     assert.ok(FILE_INDEX.split('\n').filter(l => EXPORT_LINE.test(l)).length > 60, 'FILE_INDEX.md came back with almost no export lines');
 });
 
-// ── CONTRACT 1d: every module has its OWN EXPORT LINE, not merely a mention ─────────────────────
-//
+// CONTRACT 1d: every module has its OWN EXPORT LINE, not merely a mention
 // The list is generated (contract 1c), so a module could only lack a line if the generator's idea of "a module" drifted
 // from this test's. This reads the folders itself, rather than asking the generator, so that drift fails here.
 test('every module has its own export line in FILE_INDEX.md, not just a mention', () => {
@@ -212,8 +208,7 @@ test('every module has its own export line in FILE_INDEX.md, not just a mention'
         'finds nothing:\n  ' + noLine.join('\n  ') + '\nRun `npm run generate:file-index` and commit what it writes.');
 });
 
-// ── A GROUP NOTE IS A ROUTING CARD, NOT A HISTORY ───────────────────────────────────────────────
-//
+// A GROUP NOTE IS A ROUTING CARD, NOT A HISTORY
 // FILE_INDEX's "Notes on files that work as a group" are the few entries a one-line row cannot hold: the group's purpose
 // and where its rules live. The reasoning is the files' own headers, the history is git log. The cap is the largest that
 // survived the last pass, rounded up, so it can only come DOWN; an entry that needs more room belongs in a header.
@@ -244,8 +239,7 @@ test('no group note outgrows a routing card', () => {
         'release history (git log holds it). Do not raise the cap to fit.');
 });
 
-// ── CONTRACT 1e: FILE_INDEX gives every module its OWN ROW, not merely a mention ───────────────
-//
+// CONTRACT 1e: FILE_INDEX gives every module its OWN ROW, not merely a mention
 // Contract 1 reads FILE_INDEX as one string, so a module whose row was deleted or renamed still passes while any OTHER
 // row names it. "Its own row" means the FIRST file a tree row names. Test files share rows by convention, which is why
 // contract 1 checks them as a mention.
@@ -267,8 +261,7 @@ test('every module has its own FILE_INDEX row, not just a mention', () => {
 });
 
 
-// ── CONTRACT 2: no doc restates a count that a constant owns ───────────────────────────────────
-//
+// CONTRACT 2: no doc restates a count that a constant owns
 // `link-designer-rotation-parity.test.mjs` proved this works for ONE number, after the rotation length was
 // found restated in ~15 places. The failure generalises: a count written into prose renders
 // perfectly while describing something that no longer exists, and nothing anywhere reads prose for
@@ -295,8 +288,7 @@ const LIVE_DOCS = ['./CLAUDE.md', './docs/ROADMAP.md', './docs/KNOWN_LIMITATIONS
     // DATA_MODEL.md joined on the day it was split out of CLAUDE.md. Material does not stop being
     // live because it moved to a quieter file, and a schema document is exactly where a hardcoded
     // count would go unread for longest — it is consulted a field at a time, so nobody reads far
-    // enough to notice the total is wrong. It passed the rule on arrival, which is the moment to
-    // adopt one rather than after it has drifted.
+    // enough to notice the total is wrong.
     './docs/DATA_MODEL.md',
     // OPERATIONS_REFERENCE's three companions joined 24 Dec 2026, the day they were split out of it.
     './docs/OPERATIONS_REFERENCE.md', './docs/OPERATIONS_RARE.md', './docs/UPLOADS_REFERENCE.md', './docs/NEW_LINK_START.md',
@@ -306,28 +298,24 @@ const LIVE_DOCS = ['./CLAUDE.md', './docs/ROADMAP.md', './docs/KNOWN_LIMITATIONS
     // v22.32, when it was written to tell an external reviewer which lanes run with nothing
     // installed — a claim that is worthless the moment it is out of date.
     './README.md',
-    // THE FEATURE CONTRACTS, added 6 Sep 2026 by the document sweep. They were the docs with the
-    // best claim to this guard and the only live ones without it: a contract is nothing but a table
+    // THE FEATURE CONTRACTS, added 6 Sep 2026 by the document sweep: a contract is nothing but a table
     // of symbol names pointing at module headers, so a rename turns every row into a dead end — and
     // CLAUDE.md's own rule is that "a contract nobody updates is worse than none, because it is
-    // believed". They passed on the day they were added, which is the moment to adopt a guard
-    // rather than after it has drifted. `ARCHITECTURE.md` joins for the same reason: it is the
+    // believed". `ARCHITECTURE.md` joins for the same reason: it is the
     // index, so a name it gets wrong misroutes every reader who starts there.
     './docs/CALENDAR_DATA.md', './docs/AUTH_AND_SESSIONS.md', './docs/ARCHITECTURE.md',
     // DECISIONS.md joined on the day it was split out of ROADMAP.md (8 Sep 2026), for the reason
-    // DATA_MODEL.md did: material does not stop being live because it moved to a quieter file, and
-    // every line in it was under this guard yesterday as part of ROADMAP.md. A split that silently
+    // DATA_MODEL.md did. A split that silently
     // drops a guard is how the estate loses coverage without anything failing.
     './docs/DECISIONS.md',
-    // FILE_INDEX.md and the REMAINING FOUR rule files joined 19 Sep 2026, by the same argument and
-    // for the same reason it keeps having to be made. FILE_INDEX is the file catalogue — it WAS
+    // FILE_INDEX.md and the REMAINING FOUR rule files joined 19 Sep 2026. FILE_INDEX WAS
     // CLAUDE.md's tree until 11 Sep, so every line in it was under this guard, and moving it out
     // dropped the coverage exactly as splitting DECISIONS.md nearly did. Only two of the six
     // `.claude/rules/*.md` were listed, which is a list that grew by whoever remembered.
     //
     // The gap was not theoretical: a line-by-line read found `~5,000 tests` in FILE_INDEX and
     // `~3,000 tests` in notifications.md — two figures for one suite, neither right (5,727), and
-    // both exactly the shape CONTRACT 2b was written to forbid. Adding the files is the fix; the
+    // both exactly the shape CONTRACT 2b was written to forbid. The
     // figures were removed rather than corrected, which is that contract's own rule.
     './docs/FILE_INDEX.md',
     // The REFERENCE halves of the two largest rule files joined 26 Nov 2026, on the day they were split
@@ -354,16 +342,14 @@ test('every LIVE_DOCS entry exists — a missing document is never silently skip
         'it if the document was retired:\n  ' + missing.join('\n  '));
 });
 
-// ── CONTRACT 1c: the export lines are generated ────────────────────────────────────────────────
-//
+// CONTRACT 1c: the export lines are generated
 // That they are CURRENT is generated-copies.test.mjs's. This is the guard on the guard: a renderer that silently wrote
 // nothing would be "current" too.
 test('FILE_INDEX carries its generated export lines', () => {
     assert.ok(FILE_INDEX.split('\n').filter(l => EXPORT_LINE.test(l)).length > 250, 'FILE_INDEX has almost no generated export lines');
 });
 
-// ── CONTRACT 1f: the task table sends a reader to files that EXIST ──────────────────────────────
-//
+// CONTRACT 1f: the task table sends a reader to files that EXIST
 // "Which file for a task" is hand-written, so nothing regenerates it when a file is renamed or deleted:
 // a row naming a file that has gone is a route to nowhere that reads exactly like a good one. Every
 // backticked file name in the table must be on disk — at the path it gives, or, named bare, at the
@@ -382,8 +368,7 @@ test('every file the task table names exists', () => {
     assert.deepEqual(gone, [], 'the task table names files that are not on disk — re-point or remove each row:\n  ' + gone.join('\n  '));
 });
 
-// ── CONTRACT 1b: no live doc NAMES a symbol the code does not have ─────────────────────────────
-//
+// CONTRACT 1b: no live doc NAMES a symbol the code does not have
 // Two documents once agreed with each other about a variable the code had not had for thirty releases, and another
 // described a function that never existed. Neither is catchable by reading: both sentences were plausible. Both are
 // catchable by asking whether the string appears in the source at all.
@@ -500,8 +485,7 @@ test('the symbol guard would catch the two defects that motivated it — guard t
     }
 });
 
-// ── CONTRACT 1g: a symbol is WHERE the doc says it is ──────────────────────────────────────────
-//
+// CONTRACT 1g: a symbol is WHERE the doc says it is
 // 1b asks whether a name exists in the source AT ALL; this, whether it is in the FILE the sentence names. A split moves a
 // symbol and silently invalidates every sentence that named its old home: one did that to a break-glass instruction for
 // stopping Huddle pushes, where being wrong costs most at exactly the moment it is read.
@@ -687,9 +671,8 @@ test('and the README command reader still finds them — guard the guard', () =>
 });
 
 test('the count patterns still match something somewhere — guard the guard', () => {
-    // If every pattern silently stopped matching, the test above would pass forever. The patterns
-    // are checked against text that SHOULD trip them, so a regex broken by an edit fails here
-    // rather than going quiet.
+    // If every pattern silently stopped matching, the test above would pass forever: each is
+    // checked against text that SHOULD trip it.
     const fixtures = [
         'against a limit of 13 consecutive worked days',
         'a contracted week of 35 hours',
@@ -701,8 +684,7 @@ test('the count patterns still match something somewhere — guard the guard', (
     });
 });
 
-// ── CONTRACT 2b: no live doc states a SUITE SIZE ───────────────────────────────────────────────
-//
+// CONTRACT 2b: no live doc states a SUITE SIZE
 // A test count has no owner to check against, and goes stale on every commit that adds a test. Nobody decides anything
 // from one, so the fix is to stop writing them, not to update them: that every test file is routed is contract 1's.
 // Deliberately narrow: a number attached to TESTS or TEST FILES, not any number near the word "test".
@@ -751,8 +733,7 @@ test('the suite-size patterns still match their own examples — guard the guard
     }
 });
 
-// ── CONTRACT 2c: no doc miscounts the GUIDE PAGES ──────────────────────────────────────────────
-//
+// CONTRACT 2c: no doc miscounts the GUIDE PAGES
 // The same failure with a list as its owner: half a year after the fifth guide shipped, seven places still said four.
 // SCOPED TO TOTALS BY REQUIRING THE WORD "all": "the two document-style guides" is a true subset, and a bare "N guides"
 // pattern would fire on it. The truth is NAV_GUIDES, which the drawer renders.
@@ -816,8 +797,7 @@ test('the guide-count guard still matches the form that shipped — guard the gu
     }
 });
 
-// ── CONTRACT 3: the tree ROUTES, it does not explain ───────────────────────────────────────────
-//
+// CONTRACT 3: the tree ROUTES, it does not explain
 // A rule with no gate is how the tree reached 136k characters and 208 version references. Two limits, neither a style
 // opinion, each a RATCHET: shrinking is free, and RAISING one is a decision somebody makes and defends.
 //   · no single entry may exceed the cap below, which sits just above the longest: past that it is not a pointer;
@@ -857,8 +837,7 @@ test('the FILE_INDEX.md file tree stays a routing table', () => {
         'changelog living in a routing table. Release history belongs in git and the plan docs.');
 });
 
-// ── CONTRACT 3b: the ARCHITECTURE TABLE is held to the tree's own limits ───────────────────────
-//
+// CONTRACT 3b: the ARCHITECTURE TABLE is held to the tree's own limits
 // With only the tree capped, the pressure went next door: rows of 5,100 characters restating invariants the contracts own.
 // A row states a decision; past this it has become a retrospective, whose argument belongs in the module header. A
 // ratchet, just above the longest row: a cap with slack is a cap nobody meets.
@@ -889,8 +868,7 @@ test('the CLAUDE.md architecture table states decisions, not retrospectives', ()
         'belongs in git; a decision that needs a date takes the date.');
 });
 
-// ── CONTRACT 3bb: CLAUDE.md has a TOTAL size ───────────────────────────────────────────────────
-//
+// CONTRACT 3bb: CLAUDE.md has a TOTAL size
 // It is loaded into every session whatever the task, so its total is the number that turns into a cost. Caps on entries
 // do not bound it: once the tree grew 36% with every entry inside its cap. So the whole file has a ratchet, set just above
 // where it stands. RAISING it is a decision defended in the commit that raises it, by answering: what does a reader gain,
@@ -912,8 +890,7 @@ test('CLAUDE.md stays affordable — it is loaded into every session', () => {
         'what a reader gains on every task for what they now pay on every task.');
 });
 
-// ── CONTRACT 3c: the repo-derived counts are COUNTED, never written down ────────────────────────
-//
+// CONTRACT 3c: the repo-derived counts are COUNTED, never written down
 // Nobody declares these, and they grow silently with the repo. The row that weighs the bundler decision held five of them,
 // every one wrong and every one understating the cost. So it states no figures and this test derives them: its failure
 // message prints them, current.
@@ -947,8 +924,7 @@ test('no doc writes down a repo-derived count that grows with the repo', () => {
         'all wrong at v21.62. Let this test derive them instead. Current values: ' +
         JSON.stringify(actual));
 
-    // ── AND THE PRECACHE SIZE ANYWHERE ELSE IN CLAUDE.md OR pwa.md ─────────────────────────────
-    //
+    // AND THE PRECACHE SIZE ANYWHERE ELSE IN CLAUDE.md OR pwa.md
     // Matched as a COUNT PHRASE near the word, not as "a number somewhere in the sentence": "(v15.41; hardened v15.46)" is
     // not a claim about its size.
     const COUNT_PHRASE = /(?<![.\d])~?\d{2,4}\s+(?:of them\b|(?:precached\s+)?assets?\b)/gi;
@@ -960,8 +936,7 @@ test('no doc writes down a repo-derived count that grows with the repo', () => {
         `module and has been wrong twice. It is ${actual.precache} today; derive it, do not write it.`);
 });
 
-// ── CONTRACT 3d: a doc may not write down the SIZE of a roster-owned list ──────────────────────
-//
+// CONTRACT 3d: a doc may not write down the SIZE of a roster-owned list
 // After a seventh manager was added, nine sentences still said six, one of them a chase-list for accounts on the default
 // password: worked from it, the job would have been reported complete with one account missed. The code's copy of the list
 // cannot drift; the prose did, and prose is what a person doing an access review acts on. Narrow on purpose: only the
@@ -1013,8 +988,7 @@ test('no doc writes down the size of a roster-owned list', () => {
         'number or drop it; do not re-write it.');
 });
 
-// ── CONTRACT 5: the register IDs resolve, and the index knows every document ────────────────────
-//
+// CONTRACT 5: the register IDs resolve, and the index knows every document
 // `VAL-*` (VALIDATION_REGISTER.md) and `EXC-*` (ARCHITECTURE.md §3) exist so a doubt is written down ONCE and cited
 // everywhere else. A citation that matches nothing is worse than the paragraph it replaced, because it LOOKS like a
 // reference; and a row can be closed while three documents still point at it. The index gets the same treatment, its list
@@ -1108,7 +1082,7 @@ test('the index still carries its exceptions table and its vocabulary — guard 
 });
 
 
-// ── AN API EXAMPLE IS A CLAIM ABOUT THE API ────────────────────────────────────────────────────
+// AN API EXAMPLE IS A CLAIM ABOUT THE API
 
 test('the roster-parse example obeys the week contract it illustrates', () => {
     // The example once gave a week ending on a Sunday over dates that did not end on it, and it is what a reader checks
@@ -1130,7 +1104,7 @@ test('the roster-parse example obeys the week contract it illustrates', () => {
     }
 });
 
-// ── CONTRACT 8: every rule file's `paths:` globs match files that exist ─────────────────────────
+// CONTRACT 8: every rule file's `paths:` globs match files that exist
 // A rule file loads only when a file its `paths:` names is opened, so a glob that names a file that has moved silently
 // stops the rules loading. Four had.
 test('every .claude/rules file names a paths: list, and every glob in it matches a file in the tree', () => {
@@ -1158,8 +1132,7 @@ test('every functions/ module and both security rules files load an area rule fi
     assert.deepEqual(bare.sort(), NO_AREA_RULES.map(n => `functions/${n}.js`), 'give it a line in the `paths:` of the rule file for its area (.claude/rules), or list it here');
 });
 
-// ── CONTRACT 9: every `X.md → "Heading"` pointer lands on text that exists ──────────────────────
-//
+// CONTRACT 9: every `X.md → "Heading"` pointer lands on text that exists
 // Comments, tests, rule files and documents cite a section by its words, and a section moved without its stub strands a
 // reader — in a SERVED file, which cannot be edited without a version bump. So every quoted pointer must name a markdown
 // file that exists and quote words it contains (a heading, a bold rule, a table cell). A section that leaves a live
@@ -1249,8 +1222,7 @@ test('the pointer reader finds what it is meant to, and skips git history — gu
     assert.ok(pointerText('## **The `provisional` paint**\n> retired').includes(pointerText('The provisional paint retired')));
 });
 
-// ── CONTRACT 10: every file a routed document names in backticks exists ────────────────────────────
-//
+// CONTRACT 10: every file a routed document names in backticks exists
 // A split or a renamed document leaves a sentence that reads perfectly and sends the reader to a file that is not there.
 // The routed documents are the ones a session or a reviewer starts from (the top level, docs/ itself, .claude/); a
 // project's own folder under docs/ keeps working notes whose inputs are deliberately not here.

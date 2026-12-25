@@ -5,7 +5,7 @@
  * al-leave-save.js's header), run against a fake Firestore.
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/al-leave-save.test.mjs   (part of `npm run test:unit`)
  *
- * ── THE CHECK IS THE REAL ONE ───────────────────────────────────────────────────────────────────
+ * THE CHECK IS THE REAL ONE
  *
  * Only Firebase is faked. The commit is the real `commitChecked` (admin-override-store.js), the plan the
  * real `planPerson` over the real comparison, so these tests run the production path from a sheet day
@@ -32,10 +32,10 @@ import { manualOverrideId } from '../override-id.js';
 import { buildOverrideWrite } from '../override-utils.js';
 import { SIGNED_OUT_CODE, UNCONFIRMED_CODE } from '../claim-retry.js';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
-// ── THE FAKE SERVER ─────────────────────────────────────────────────────────────────────────────
+// THE FAKE SERVER
 /** @type {Map<string, any>} "collection/id" → data */ const server = new Map();
 /** @type {Map<string, number>} */ const versions = new Map();
 const SERVER_TS = Object.freeze({ __serverTimestamp: true });
@@ -164,7 +164,7 @@ const { saveLeavePlans, readMemberRecords, readUploadLogs, writeUploadLog, newUp
     CACHED_READ, LOG_UNREAD } = await import('../al-leave-save.js');
 const { planMove, saveMove, undoMove, readMoveRecords } = await import('../al-line-move-save.js');
 
-// ── INVENTED PEOPLE, REAL PATTERNS ──────────────────────────────────────────────────────────────
+// INVENTED PEOPLE, REAL PATTERNS
 const YEAR = 2026;
 const ADMIN = 'A. Clerkson';
 /** The id the Save under test marks its records with, where a test does not mint its own as the card does. */
@@ -513,8 +513,7 @@ describe('the upload log', () => {
             startedAt: new Date() })));
         // Exact: every field the rules accept is written on every log, `removed`, `fromAbsence`, `removedReplaced`,
         // `fromShift` and `allowances` as `[]` when there are none. (A field the rules accept a release ahead of the
-        // Save — backend-first, CLAUDE.md → Workflows — is excepted here for that release only; `fromAbsence` was, in
-        // v27.53, `removedReplaced` and `fromShift` in v27.56, `allowances` in v27.62, and `startedAt` in v27.76.) Empty now:
+        // Save — backend-first, CLAUDE.md → Workflows — is excepted here for that release only.) Empty now:
         // the pin is exact again.
         /** @type {string[]} */ const ACCEPTED_AHEAD = [];
         assert.deepEqual(Object.keys(server.get(`alUploads/${id}`)).sort(), allowed.filter(k => !ACCEPTED_AHEAD.includes(k)).sort());
@@ -1080,7 +1079,7 @@ describe('leave over an absence (owner, 29 Nov 2026): the Save writes it, the lo
     });
 });
 
-// ── THE ALLOWANCE A SAVE SETS (owner, 30 Nov 2026) ────────────────────────────────────────────────
+// THE ALLOWANCE A SAVE SETS (owner, 30 Nov 2026)
 // A confirmed person's allowance from the sheet goes to `alAllowances` after their days, checked against what
 // the check read; the log keeps "Name|YYYY|<old>|<new>", and the Undo puts the old figure back — only where the
 // document still holds the Save's own figure.
@@ -1245,7 +1244,7 @@ describe('the allowance a Save sets', () => {
     });
 });
 
-// ── BOOKED LEAVE ON A NEW LINE (al-line-move-save.js) ── The same fake server and the same real checked commit: what one
+// BOOKED LEAVE ON A NEW LINE (al-line-move-save.js). The same fake server and the same real checked commit: what one
 // person's confirmation writes, what refuses it, and what its Undo puts back.
 describe('booked leave on a new line: one person, one transaction', () => {
     const NAME = 'C. Specimen', ADD = '2027-02-10', BACK = '2027-02-12', JAN = '2027-01-20';

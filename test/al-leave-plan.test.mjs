@@ -36,7 +36,7 @@ import { consumesEntitlement, alPosition } from '../al-entitlement.js';
 import { winnersByDate } from '../override-utils.js';
 import { LEAVE_FILE_MAX_AGE_DAYS } from '../al-leave-file.js';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const YEAR = 2026;

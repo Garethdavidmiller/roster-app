@@ -25,8 +25,6 @@
  *      Each chosen colour was right where it was written; only reading them all together showed the
  *      drift, so that is what the test does. A choice with a MEANING (a shift type, yes or no) keeps
  *      its meaning's colour, and is named below with the reason.
- *
- * Part of `npm run test:hygiene`.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -34,7 +32,7 @@ import { readFileSync } from 'node:fs';
 import { cardPageFiles, pageStylesheets, sheetFiles } from '../scripts/app-pages.mjs';
 import { NAV_PAGES } from '../nav-destinations.js';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 /** The page file a pill's url opens: `./` is the Calendar's `index.html`. */
@@ -207,10 +205,11 @@ test('the colour a page declares is the colour of the tile that takes you there,
 });
 
 // A page's badges carry its drawer pill's emoji, and its About badge the pill's whole label (css-tokens.md → "A page
-// is one colour and one emoji wherever it is named"; desktop audit, Nov 2026). Compared here until 3 Dec 2026; now
-// `npm run generate:copies` (scripts/generate-copies.mjs → page-badges) WRITES the About badge from NAV_PAGES, and generated-copies.test.mjs fails a page that is not what it would write.
+// is one colour and one emoji wherever it is named"; desktop audit, Nov 2026). Not compared here:
+// `npm run generate:copies` (scripts/generate-copies.mjs → page-badges) WRITES the About badge from NAV_PAGES, and
+// generated-copies.test.mjs fails a page that is not what it would write.
 
-// ── 4. A chosen control wears its page's colour ──────────────────────────────────────────────────
+// 4. A chosen control wears its page's colour
 
 /** What says "this one is chosen" in a selector: the pressed, selected and checked states, and the
  *  classes the pages use for the same idea. `.is-current-week` is a marker, not a choice, and the
@@ -420,7 +419,7 @@ test('a chosen control fills with its page\'s colour — or is a choice with a m
     assert.ok(accented >= 9, `only ${accented} chosen fills read --page-accent — the walk has stopped finding them`);
 });
 
-// ── 5. A shift type is ONE colour on both pages ──────────────────────────────────────────────────
+// 5. A shift type is ONE colour on both pages
 
 /** A rule's body by its exact selector. @param {string} css @param {string} selector */
 const bodyOfRule = (css, selector) => { const i = css.indexOf(`${selector} {`); return i < 0 ? '' : css.slice(i, css.indexOf('}', i)); };

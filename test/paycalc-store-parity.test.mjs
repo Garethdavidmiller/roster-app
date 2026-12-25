@@ -271,7 +271,6 @@ describe('every pay-data write goes through the write gate', () => {
 });
 
 // ── NO MODULE TOUCHES localStorage EXCEPT THROUGH ls.js (20 Dec 2026) ─────────────────────────────────
-//
 // CLAUDE.md, the architecture table: iOS Safari's private mode throws `SecurityError` on ANY localStorage
 // access, so `calendar-app.js`, `admin-app.js` and `paycalc-app.js` never call it directly — always
 // `lsGet` / `lsSet` / `lsDel` / `lsKeys` from ls.js, which catch it. This file held that rule for the

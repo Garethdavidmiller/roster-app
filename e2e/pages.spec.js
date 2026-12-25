@@ -46,7 +46,6 @@ const popstates = (page) => page.evaluate(() => /** @type {any} */ (window).__e2
 // ── The boot placeholder (v20.80) ───────────────────────────────────────────────────────────────
 
 // ── A page whose own script never runs (owner, 25 Dec 2026) ─────────────────────────────────────
-//
 // Audit of v31.01: a phone that had saved only part of a release opened Pay just after the next one. One file asked another
 // for something it did not have, no script ran, and the page looked right: "No entries saved", and nothing typed was kept.
 // The same fault, made here in the page's own first script. (splash-watchdog.js; test/splash-watchdog.test.mjs holds when.)

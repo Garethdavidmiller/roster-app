@@ -156,7 +156,6 @@ describe('migrating the v21.64 boolean', () => {
 });
 
 // ── THE TWO EDITS THE SETTINGS CARD ACTUALLY MAKES (v21.80) ──────────────────────────────────────
-//
 // `withPensionChange` records a change AT a payslip. The card does not do that — it MOVES the start
 // of a spell, or ENDS one — and wiring the raw primitive to both controls produced two silent
 // failures, in opposite directions and both invisible on screen:

@@ -10,7 +10,7 @@
  * teardown and generation guard rested on the browser suite alone.
  *
  * It drives the real `initHuddleViewer` through its own seams (the gate's `onChange`, the `#huddle` tap,
- * the snapshot callback). It began as two things, and grew a block per later finding (each headed):
+ * the snapshot callback). Two things first, then a block per later finding (each headed):
  *   · the TEARDOWN: shutting the gate detaches the listener, a snapshot that outlives it delivers
  *     nothing, and an open viewer says "locked" instead of showing the Huddle;
  *   · the GENERATION GUARD: a subscription still waiting for a session must not attach after a lock
@@ -26,10 +26,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolveDocumentOpenUrl as realResolveDocumentOpenUrl } from '../storage-utils.js';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
-// ── Fakes ───────────────────────────────────────────────────────────────────────────────────────
+// Fakes
 
 /** Every listener the viewer attached, in order, and whether it was later detached. */
 /** @type {Array<{ onData: Function, onError: Function, detached: boolean }>} */
@@ -115,7 +115,7 @@ async function startViewer(opts) {
     initHuddleViewer({ authReady: Promise.resolve(), ...opts });
 }
 
-// ── A DOM just rich enough for the viewer ───────────────────────────────────────────────────────
+// A DOM just rich enough for the viewer
 
 /** @type {any} */ let viewer;
 /** @type {any} */ let body;
@@ -230,7 +230,7 @@ beforeEach(() => {
     setupDOM();
 });
 
-// ── THE TEARDOWN ────────────────────────────────────────────────────────────────────────────────
+// THE TEARDOWN
 
 describe('shutting the gate takes the Huddle down', () => {
     test('the listener is detached, an open viewer says "locked", and a late snapshot delivers nothing', async (t) => {
@@ -300,7 +300,7 @@ describe('shutting the gate takes the Huddle down', () => {
     });
 });
 
-// ── THE GENERATION GUARD ────────────────────────────────────────────────────────────────────────
+// THE GENERATION GUARD
 
 describe('a subscription waiting for a session cannot attach late', () => {
     test('a lock that lands during the wait stops it attaching', async (t) => {
@@ -333,7 +333,7 @@ describe('a subscription waiting for a session cannot attach late', () => {
     });
 });
 
-// ── THE WHOLE-APP REVIEW'S FINDINGS ───────────────────────────────────────────────────
+// THE WHOLE-APP REVIEW'S FINDINGS
 // Each block below is one finding, driven through the real `initHuddleViewer` and its own seams.
 
 /** A DOCX Huddle: `htmlContent`, so the viewer renders it INLINE, through the sanitiser. */
@@ -842,7 +842,7 @@ describe('cal-docs-16 · what replaces "Loading…" is spoken', () => {
     });
 });
 
-// ── A CLOSE BEFORE THE FIRST FRAME ─────────────────────────────────────────────────────
+// A CLOSE BEFORE THE FIRST FRAME
 // `openViewer` fades the viewer in on the next frame, and a close can come first: an Escape before a
 // slow engine draws, or a tab that runs no frames while hidden. Run late, that frame faded the viewer
 // back in over the page it had just been closed off. The frames are HELD so each test says when they run.
@@ -883,7 +883,7 @@ describe('a close before the first frame keeps the viewer closed', () => {
     });
 });
 
-// ── A NOTIFICATION TAP OPENS THE NEW HUDDLE, NOT YESTERDAY'S ─────────────────────
+// A NOTIFICATION TAP OPENS THE NEW HUDDLE, NOT YESTERDAY'S
 // A notification says a new Huddle has arrived, and on a cold start the local cache — which cannot hold it
 // yet — answers first. The viewer opened on that answer under "The latest Huddle is ready.", unlabelled,
 // and an Open tap before the server answered opened yesterday's file. Online, a waiting tap now waits for
@@ -980,7 +980,7 @@ describe('a waiting tap opens on the server\'s answer, not on the cache\'s', () 
     });
 });
 
-// ── DOCUMENT LINKS → REPLACE IS NOT A NEW HUDDLE ─────────────────────────────────────
+// DOCUMENT LINKS → REPLACE IS NOT A NEW HUDDLE
 // Replace gives the same file a new url. The viewer compared urls, so an open Huddle was drawn again under
 // its reader — scrolled to the top, focus back on ✕. It compares the file's path now; and the Open button
 // drawn before the Replace opens the NEW url, because the old one no longer opens anything.
@@ -1084,7 +1084,7 @@ describe('a long unbroken line in a Word Huddle does not drag the plan sideways'
     });
 });
 
-// ── THE CALENDAR AUDIT ─────────────────────────────────────────────────────────────────
+// THE CALENDAR AUDIT
 // B1 and B3 are the two tap bugs; T6–T10 the guards that survived their mutations in every suite.
 
 describe('calendar audit B1 · a COLD tap on a locked Calendar says what unlocks it, at the access decision', () => {

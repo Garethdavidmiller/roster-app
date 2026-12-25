@@ -3,11 +3,10 @@
  * admin-al-week-save.test.mjs — what one week-grid save does about the leave in it.
  * Run: node scripts/run-tests.mjs test/admin-al-week-save.test.mjs   (part of `npm run test:hygiene`)
  *
- * The sequence this pins used to live inside `admin-app.js`'s Save handler, where it could only be
- * reached through a browser. The decisions in it are not DOM decisions — they are about somebody's
- * leave — and two of them are ORDERINGS, which is the class of thing a test can hold and a reader
- * cannot see: the answered-free drop happens before the after picture is built, and the over-entitlement
- * check reads the projection's `consuming` rather than re-deriving from the stored record.
+ * The decisions pinned here are about somebody's leave, and two of them are ORDERINGS, which is the
+ * class of thing a test can hold and a reader cannot see: the answered-free drop happens before the
+ * after picture is built, and the over-entitlement check reads the projection's `consuming` rather
+ * than re-deriving from the stored record.
  *
  * Organised by what a wrong answer COSTS: a day of leave written that should not have been, a day
  * hidden from the entitlement check, or a bar that does not appear when somebody is being over-booked.
@@ -109,7 +108,7 @@ describe('"rest day — free": not written, and NAMED', () => {
     });
 });
 
-// ── A REST DAY RECORDED ON THE DAY IS WARNED ABOUT TOO (owner, 30 Nov 2026) ─────────────────────────
+// A REST DAY RECORDED ON THE DAY IS WARNED ABOUT TOO (owner, 30 Nov 2026)
 // The Calendar shows a working day with a `correction` on it as rest, so leave there is warned about: unaccepted
 // it is withheld and named, accepted it is written as counting, and the allowance check counts it.
 describe('leave over a rest day RECORDED on a working day: the warning, and what accepting it does', () => {
@@ -499,7 +498,7 @@ describe('a save that moves the Boxing Day day in lieu is costed against the all
         assert.equal(p.overage, null);
     });
 
-    // ── 7 Nov 2026 review: the no-leave path raised the bar where the save over-books nobody ──
+    // 7 Nov 2026 review: the no-leave path raised the bar where the save over-books nobody
     test('leave turned into a shift, in the save that removes the worked Boxing Day, ends AT the limit — no bar', () => {
         // 33 on record against 33 (32 and the day in lieu). Retyping one day of leave and removing the
         // work leaves 32 used of 32. The retyped day used to stay in the count: "1 day over".

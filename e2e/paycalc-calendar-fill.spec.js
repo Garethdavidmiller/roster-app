@@ -2,8 +2,8 @@
  * paycalc-calendar-fill.spec.js — the Pay Calculator (paycalc.html): figures from the calendar — the
  * gold highlight, Fill this tax year, Fill and Replace, and the calendar rows.
  *
- * Split by feature out of paycalc.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows chosen by shape.
+ * What more than one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows
+ * chosen by shape.
  * Some tests still sign in as a long-standing roster row by name; payroll-anonymity.test.mjs keeps any
  * payroll figure from being written beside one.
  */
@@ -12,7 +12,7 @@ import { collectFatalErrors, seedSession, seedMember, clickInView, isTouchProjec
 import { PAY_2026_27_DAY, openReturning, PT_QUIET, payPageReady, poundsOf } from './paycalc-helpers.js';
 import { memberSlug } from '../paycalc-migrations.js';
 
-// ── THE GOLD HIGHLIGHT MEANS "FROM YOUR CALENDAR", AND NOTHING ELSE (whole-app review, Oct 2026) ──
+// THE GOLD HIGHLIGHT MEANS "FROM YOUR CALENDAR", AND NOTHING ELSE (whole-app review, Oct 2026)
 // The roster snapshot stores 0/0 for every category the calendar had nothing for, and a BLANK
 // minutes box matched it — so every reload painted empty boxes gold and put "📅 Hours from
 // calendar" under hours typed by hand (a regression from v24.35).
@@ -58,7 +58,7 @@ test('paycalc: editing a calendar-filled box takes "Hours from calendar" away at
     await expect(page.locator('#provChips')).not.toContainText('Hours from calendar');
 });
 
-// ── A REFRESHED CALENDAR FIGURE THE MEMBER SAVES IS STILL THE CALENDAR'S (10 Nov 2026) ──
+// A REFRESHED CALENDAR FIGURE THE MEMBER SAVES IS STILL THE CALENDAR'S (10 Nov 2026)
 // The background refresh SHOWS a changed calendar figure gold without saving it (invariant 11), and
 // the member's next edit anywhere on the payslip saves it with the rest (implicit acceptance). The
 // snapshot saying which saved figures came from the calendar must then describe what was saved —
@@ -139,7 +139,7 @@ test('paycalc: a calendar figure that moves box is taken out of the old one — 
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
-// ── WHAT THE £ IS MADE OF: CALENDAR FIGURES NOT SAVED (owner's call 1, 19 Dec 2026; the Pay plan, Release 6) ────
+// WHAT THE £ IS MADE OF: CALENDAR FIGURES NOT SAVED (owner's call 1, 19 Dec 2026; the Pay plan, Release 6)
 // Viewing a payslip saves nothing (invariant 11), so the calendar's figures are counted in the £ and kept nowhere until
 // the member acts. Gold stays "came from your calendar"; a dashed edge (`.roster-unsaved`), the save line's count and
 // the calendar row's "Suggested, not saved" are ONE derivation (paycalc-calendar-figures.js), re-run at the end of every
@@ -328,7 +328,7 @@ test('paycalc: the stale-RDW clear — the emptied RDW box is not counted, the S
     await expect(page.locator('#saveStatus')).toHaveText(/^✓ Entries saved, except 1 figure from your calendar/);
 });
 
-// ── Fill this tax year from Calendar (v22.06) ─────────────────────────────────────────────────
+// Fill this tax year from Calendar (v22.06)
 // The rules are unit-tested (paycalc-fill-year.test.mjs); only a browser can prove the WIRING —
 // that the button the "Not entered yet" line offers runs the real engine against the real
 // storage, that the receipt lands, and that a period the member ENTERED survives the bulk write.
@@ -415,8 +415,7 @@ test('paycalc: Fill-the-year fills the empty paid periods, receipts by date, and
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
-// ── THE FILL BUTTON TELLS THE TRUTH (v21.67) ─────────────────────────────────────────────────────
-//
+// THE FILL BUTTON TELLS THE TRUTH (v21.67)
 // "Replace with calendar values doesn't work" survived two fixes aimed at the tap because the
 // button's FEEDBACK could not distinguish working from not: "✓ Filled" was shown unconditionally,
 // the fill deliberately covers special-rate categories only (never standard weekday hours), and a
@@ -486,8 +485,7 @@ test('paycalc: a payslip with nothing fillable shows no roster card (never an en
     expect(errors, 'Uncaught JS exceptions on the empty roster card').toHaveLength(0);
 });
 
-// ── REPLACE CAN GO DOWN TO NOTHING — AND ONLY ON COMPLETE DATA (v21.68) ──────────────────────────
-//
+// REPLACE CAN GO DOWN TO NOTHING — AND ONLY ON COMPLETE DATA (v21.68)
 // The member-reported case that outlived three releases: a bank holiday shift removed in admin,
 // stale hours still in the field, and Replace refusing to touch them — the zero-skip guard meant
 // replace could overwrite values with values but never with nothing, so she "had to do it
@@ -676,8 +674,7 @@ test('paycalc: Replace never clears hours the calendar only learns about second-
     expect(errors, 'Uncaught JS exceptions').toHaveLength(0);
 });
 
-// ── THE CONFIDENCE CHIP STAYS INSIDE ITS ROW (v23.86) ────────────────────────────────────────────
-//
+// THE CONFIDENCE CHIP STAYS INSIDE ITS ROW (v23.86)
 // Owner screenshot, 15 Sep 2026, from a phone: the RDW row in its "differs" state carried
 // "Calendar: 24h 30m ·" and then "Includes an 8h estimate — check" running clean off the right edge
 // of the row AND the card. The chip was `white-space: nowrap` inside a meta column that is ~110px

@@ -200,7 +200,6 @@ test('every name in SINGLE_CONSUMER_OK is still declared, and still has one user
 });
 
 // ── guard the guard ──────────────────────────────────────────────────────────
-//
 // The two defects this was written for are FIXED, so the contracts above pass on a tree that has
 // nothing to find — which is the state in which a guard with no teeth is indistinguishable from a
 // guard that works. So the fixtures reconstruct both, and the same functions must reject them.

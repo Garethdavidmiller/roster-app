@@ -179,7 +179,6 @@ describe('a view is only as trustworthy as its least-known month', () => {
 });
 
 // ── showsRoster: what the page-ready metric is allowed to call "usable" ────────────────────────
-//
 // Same two directions as the rest of this file, and the same asymmetry. Saying YES too readily is
 // the shipped defect: `markPageReady` fired on the first render regardless, so the App Speed card
 // timed the moment the Calendar finished deciding it had nothing to show — and did so most often

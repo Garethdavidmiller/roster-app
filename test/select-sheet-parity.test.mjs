@@ -4,7 +4,7 @@
  * DECISION, and the page's CSS reaches the control that replaced it.
  * Run: node scripts/run-tests.mjs test/select-sheet-parity.test.mjs   (part of `npm run test:hygiene`)
  *
- * ── WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────
+ * WHY THIS EXISTS
  *
  * The v23.36 sweep replaced the OS-drawn `<select>` popup across the app and missed two controls:
  * `#rosterType` on Operations (in the markup, and simply not in the list) and `#acctGradeFilter`
@@ -18,7 +18,7 @@
  * `selectOption` works on both, so the e2e suite is equally green on a missed select. The only
  * thing that can notice is a scan of the tree.
  *
- * ── AND A SCAN OF THE TREE HAS TO SEE THE WHOLE TREE (v23.40) ───────────────────────────────────
+ * AND A SCAN OF THE TREE HAS TO SEE THE WHOLE TREE (v23.40)
  *
  * The v23.38 first cut looked in two places: `<select id>` in served HTML, and modules calling
  * `createElement('select')`. It shipped green over two families it could not see, because a
@@ -36,7 +36,7 @@
  * reason. That asymmetry is why the table holds reasons rather than bare ids: adding a row is how
  * the decision gets TAKEN, and the alternative is taking it by forgetting.
  *
- * ── AND THE CSS HALF, WHICH IS WHERE THE LIVE DEFECT WAS ────────────────────────────────────────
+ * AND THE CSS HALF, WHICH IS WHERE THE LIVE DEFECT WAS
  *
  * The trigger is a `<button>` wearing the select's own classes, so class-based field styling
  * carries for free. An **ID** rule cannot: `#fieldMember:disabled` in admin.css exists to make the
@@ -55,7 +55,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { pageStylesheets, GUIDE_PAGES, REDIRECT_PAGES, APP_PAGES as APP_PAGE_LIST, appStylesheetFiles, sheetFiles } from '../scripts/app-pages.mjs';
 import { IS_PAGE, pageBlockComments, blockCommentsOutsideStrings, publicNames } from './lib/source-scan.mjs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const ROOT = new URL('.', REPO_ROOT_URL);
@@ -611,8 +611,7 @@ const SAFE_BY_DECISION = {
     'paycalc-settings.js': {
         why: 'loadSettings() populates the controls at boot, BEFORE initSelectSheets enhances them, '
             + "so the trigger's first paint reads the loaded value",
-        // The condition, not a promise: reverse these two and three Settings controls — one of them
-        // the GRADE the pay rates are read from — silently show stale labels.
+        // The condition, not a promise: the JSDoc above says what reversing these two breaks.
         holds: () => orderedIn('paycalc-app.js', /\bloadSettings\s*\(\s*\)/, /\binitSelectSheets\s*\(/),
         lapsed: 'paycalc-app.js no longer runs loadSettings() before initSelectSheets()',
     },
@@ -736,12 +735,7 @@ test('a `.value =` on an enhanced select announces itself, or rebuilds, or repai
             for (const { line, handle } of writes) {
                 // A row that names its handles vouches for those writes only; any other is judged below.
                 if (excused && (!exempt.handles || exempt.handles.includes(String(handle)))) continue;
-                // BOTH ESCAPES ARE HANDLE-SPECIFIC, and that was learned by mutation. The first cut
-                // asked only whether the BODY dispatched or rebuilt ANYTHING, and deleting the
-                // grade's `dispatchEvent` from `login-overlay.js` sailed through it — the body also
-                // calls `syncName()`, which repaints the NAME select. A repaint of a different
-                // control is not a repaint of this one, and a guard that accepts it is guarding a
-                // coincidence.
+                // Both escapes are handle-specific: `rebuilt`'s JSDoc has the mutation that proved it.
                 if (announces(body, handle) || rebuilt(src, body, handle)) continue;
                 offenders.push(`${f}: ${line.slice(0, 90)} — sets an enhanced select with nothing `
                     + `the trigger can hear`

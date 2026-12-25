@@ -71,7 +71,6 @@ describe('the opt-in lanes are read as the generator reads them', () => {
 });
 
 // ── A STRAY `test.only` MUST NOT QUIETLY SHRINK A LANE (test audit, 7 Nov 2026) ─────────────────────
-//
 // When any `test.only` or `describe.only` is present, Playwright runs ONLY the focused tests and
 // reports the result as an ordinary green run. Until this guard no config set `forbidOnly`, so a single
 // leftover `.only` would have made branch CI and the Hosting deploy gate run one test and pass — the

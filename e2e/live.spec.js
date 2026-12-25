@@ -10,13 +10,11 @@
 // It hits the REAL DEPLOYED SITE, so it is opt-in and gates nothing: it depends on the network and
 // on whatever is deployed right now, which is not a property of the branch under test. Run it after
 // a release, and in a review.
-//
 // ── TWO ORIGINS, NOT ONE ───────────────────────────────────────────────────────────────────────
 // The GitHub Pages mirror was where the majority of staff opened the app, and it serves NO redirects
 // and NO HTTP headers. Since it closed (after 17 Dec 2026) every device there is sent to "We've moved"
 // (mirror-gate.js), which is asserted here page by page — so it is still checked as a peer of the
 // canonical URL, sub-pages as well as the root, because a sub-page is where the two origins diverge.
-//
 // ── WHAT IT CANNOT SEE, AND WHY THAT DEPENDS ON HOW IT RAN ─────────────────────────────────────
 // Some sandboxes cannot complete a TLS handshake to the open internet from Chromium while `curl`
 // gets through (an egress relay that drops the browser's larger ClientHello). Rather than be
@@ -37,7 +35,6 @@
 // sent and 39 B received. Thirty-nine bytes is a handshake dying, not a policy denial. So in a
 // sandbox that relays, DIRECT is not reachable from the repo — the referrer restriction and the
 // Firebase round trip need a human with a browser, and that is the honest hand-off, not a TODO.
-//
 // ── AND IT RUNS ON A SCHEDULE (v23.60, `.github/workflows/live-health.yml`) ────────────────────
 // The check above was RUN RATHER THAN REMEMBERED for one session and then remembered again: it
 // depended on somebody typing `npm run test:live`. The hourly `production-currency.yml` asks a

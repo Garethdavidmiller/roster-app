@@ -3,8 +3,7 @@
  * page-visibility-parity.test.mjs — `hidden` must actually hide.
  * Run: node scripts/run-tests.mjs test/page-visibility-parity.test.mjs   (part of `npm run test:hygiene`)
  *
- * ── THE TRAP ────────────────────────────────────────────────────────────────────────────────────
- *
+ * THE TRAP
  * The `hidden` attribute works by a UA stylesheet rule of roughly `[hidden] { display: none }`.
  * That is an ATTRIBUTE selector at the lowest possible weight, so ANY author rule that sets
  * `display` on the same element out-specifies it — and the element renders in full while every
@@ -22,8 +21,7 @@
  * bar were both permanently on screen. Three occurrences of one defect, each found by eye, is the
  * point at which it earns a static guard rather than another comment.
  *
- * ── WHAT IS CHECKED ─────────────────────────────────────────────────────────────────────────────
- *
+ * WHAT IS CHECKED
  * For every element in a served app page that carries the `hidden` attribute in the MARKUP, if any
  * stylesheet that page loads sets a non-`none` `display` on a selector matching it, that stylesheet
  * must also carry the companion `[hidden]` rule.
@@ -45,8 +43,7 @@
  * selector anywhere in a rule head, so `.login-field label { display: block }` read as a display on
  * `.login-field`. It now requires the selector to be the rule's SUBJECT.
  *
- * ── AND THE OPPOSITE FAULT (v20.80) ─────────────────────────────────────────────────────────────
- *
+ * AND THE OPPOSITE FAULT (v20.80)
  * The same file also guards hiding that works TOO well. Three pages hide their entire `.container`,
  * and their header with it, until `body.auth-ready` — so until their module graph has loaded
  * and run they are a blank navy screen with nothing on it, not even a burger. That is the intended
@@ -67,7 +64,7 @@ import { GUIDE_PAGES, STYLESHEET_PARTS } from '../scripts/app-pages.mjs';
 const wholeSheetOf = (file) => stripCss((Object.values(STYLESHEET_PARTS).find(p => p.includes(file)) ?? [file])
     .map(f => read(`./${f}`)).join('\n'));
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const read = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8');
@@ -111,10 +108,8 @@ function hiddenSelectors(html) {
  */
 function setsDisplay(css, selector) {
     const esc = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    // The selector must be the rule's SUBJECT — the last compound in its own comma-separated part.
-    // `.login-field label { display: block }` sets display on the LABEL; reading it as a display on
-    // `.login-field` reported a hidden element as broken when nothing was wrong with it. Matching
-    // the selector anywhere in the head is the looser reading and it is the wrong one.
+    // The selector must be the rule's SUBJECT — the last compound in its own comma-separated part (the header's
+    // second false positive).
     const subject = new RegExp(`(^|[\\s>+~])${esc}(?![\\w-])[^\\s>+~]*$`);
     for (const m of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
         const decl = m[2].match(/(^|;)\s*display\s*:\s*([a-z-]+)/i);
@@ -145,15 +140,8 @@ test('the page and selector lists are not empty — guard the guard', () => {
 });
 
 /**
- * The ids a MODULE hides at runtime, resolved through `document.getElementById`.
- *
- * The header above says a JS-hidden element "cannot be found statically". That is true in general
- * and false of the shape this app actually uses: nearly every one is fetched by id into a const in
- * the same file and then assigned `.hidden`. 41 of them resolve this way, so the gap the guard
- * declared is mostly closable — measured, not assumed.
- *
- * What stays out of reach, and is left stated rather than half-covered: an element reached through
- * a query selector, a loop variable, or a reference passed in from another module.
+ * The ids a MODULE hides at runtime, resolved through `document.getElementById`: fetched by id into a const in
+ * the same file and then assigned `.hidden`. What stays out of reach is named in the header.
  */
 function runtimeHiddenIds() {
     /** @type {Map<string, Set<string>>} id → the files that hide it */
@@ -172,10 +160,8 @@ function runtimeHiddenIds() {
         // A name bound to MORE THAN ONE id in the same file is AMBIGUOUS and is dropped.
         // Scoped names are reused — `admin-app.js` binds `banner` to `#unsavedBanner` in one IIFE
         // and to `#alBanner` in another — and a file-global first-wins map then attributes the
-        // second one's `.hidden` to the first. That is not hypothetical: it is exactly what the
-        // first cut of this contract reported, a false positive on an element toggled purely
-        // through `style.display`. A guard that cries wolf gets muted, so ambiguity loses the
-        // element rather than guessing at it.
+        // second one's `.hidden` to the first: the first cut of this contract reported exactly that,
+        // a false positive on an element toggled purely through `style.display`.
         /** @type {Map<string, Set<string>>} name → the ids it is bound to */
         const bindings = new Map();
         for (const m of src.matchAll(/(?:const|let|var)\s+(\w+)\s*=\s*(?:\/\*\*[^*]*\*\/\s*)?\(?\s*document\.getElementById\(\s*['"]([\w-]+)['"]/g)) {
@@ -212,11 +198,7 @@ test('the runtime-hidden extractor still finds elements — guard the guard', ()
         + 'and this contract would then pass by looking at an empty list');
 });
 
-// The same rule as the markup contract below, for elements JS hides instead. The trap is
-// identical and so is the silence: the code sets `hidden = true`, the property really is true,
-// and an author `display` out-specifies the UA rule so the element stays on screen. No
-// behavioural test can see it, because nothing is wrong with the behaviour.
-//
+// The same rule as the markup contract below, for elements JS hides instead.
 // Every element is checked against EVERY app stylesheet rather than only the ones its own page
 // loads, because a runtime-hidden element is often injected (the nav drawer, the forced-password
 // overlay) and so has no page of its own to look up. That is deliberately the stricter reading:
@@ -283,8 +265,7 @@ test('a markup-hidden element with a display rule also has its [hidden] companio
     assert.deepEqual(broken, [], `\n  ${broken.join('\n  ')}\n`);
 });
 
-// ── THE [hidden] RULE HAS TO WIN, NOT MERELY BE THERE (test audit, 22 Dec 2026) ─────────────────────────────────
-//
+// THE [hidden] RULE HAS TO WIN, NOT MERELY BE THERE (test audit, 22 Dec 2026)
 // The two contracts above ask whether the text `<selector>[hidden]` appears in the sheet. That is satisfied by a rule
 // that does not hide (`.login-back[hidden] { opacity: 0 }` passed) and by one too WEAK to beat the display it answers:
 // `.nav-panel-bell[hidden]` loses to `.nav-panel-bell { display: grid }`, which is the header's own trap —
@@ -458,7 +439,7 @@ test('…and on every hidden element, in markup or by script, the [hidden] rule 
     assert.deepEqual([...new Set(broken)], [], `\n  ${[...new Set(broken)].join('\n  ')}\n`);
 });
 
-// ── A page that hides its whole shell must say something meanwhile (v20.80) ─────────────────────
+// A page that hides its whole shell must say something meanwhile (v20.80)
 
 /** Pages whose own stylesheets hide `.container` until a class arrives. */
 function pagesHidingTheirShell() {

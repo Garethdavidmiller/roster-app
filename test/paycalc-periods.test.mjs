@@ -15,7 +15,7 @@ import assert from 'node:assert/strict';
 import { calcProRateFactor, computeTax, getThresholds } from '../paycalc-calc.js';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
-// ── Mock-controllable state ───────────────────────────────────────────────────
+// Mock-controllable state
 
 const { store: _ls } = installMemoryStorage();
 let   _session        = null;
@@ -93,7 +93,7 @@ const {
 const { getContr } = await import('../paycalc-grade-setting.js');
 
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+// Helpers
 
 /** Reset all controllable state between tests. */
 function reset() {
@@ -718,7 +718,7 @@ describe('getProRateFactor', () => {
     });
 });
 
-// ── WHICH PAYSLIP A YEAR TO DATE PAIR CAME FROM ─────────────────────────────────
+// WHICH PAYSLIP A YEAR TO DATE PAIR CAME FROM
 // Payslips arrive BEFORE payday. Anchoring figures copied from the 25 Sep 2026 payslip to the one
 // before it made the cumulative method add 25 Sep's own pay on top of totals that already held it —
 // £193.40 of tax too much on a £3,300 payslip. Dates are the REAL grid's: the 25 Sep 2026 payslip
@@ -761,7 +761,7 @@ describe('Year to Date source — offered and auto-anchored only where the app c
         assert.equal(ytdAutoSource(PRIOR, now), 48 + PRIOR.last);
     });
 
-    // ── THE PAYSLIP IN HAND, AS ONE RULE ────────────────────────────────────────────────
+    // THE PAYSLIP IN HAND, AS ONE RULE
     // "Check against your payslip" appeared only from payday, so a member comparing the payslip in
     // their hand — days before it paid, which is when they hold it — found no box. It now shares
     // the picker's rule, and these pin that the two cannot drift apart.
@@ -804,7 +804,7 @@ describe('Year to Date source — offered and auto-anchored only where the app c
     });
 });
 
-// ── THE YEAR TO DATE LINE UNDER THE TAKE-HOME £ (owner decision) ──────────────────────────────
+// THE YEAR TO DATE LINE UNDER THE TAKE-HOME £ (owner decision)
 // The figures change on every payslip, so a one-off notice cannot keep them current: the line asks
 // for the latest ones wherever copying them would change the estimate on screen, and nowhere else.
 // Dates are the real grid's. On Sat 7 Nov 2026 the 23 Oct payslip has been paid and the 20 Nov one
@@ -919,7 +919,7 @@ describe('ytdUpdateFrom — when the take-home asks for the latest Year to Date 
     });
 });
 
-// ── THE YEAR TO DATE CARD'S OWN NOTE AND CHIP, AND THE SOURCE IT RECORDS ON LOAD ────────────────
+// THE YEAR TO DATE CARD'S OWN NOTE AND CHIP, AND THE SOURCE IT RECORDS ON LOAD
 // Moved out of the coordinator. The figures are used only on the payslip straight after their source,
 // which is calculate()'s rule too; these pin what the card SAYS about it, on the real grid — its two jobs, "For your
 // tax" and "For the premium" (C5), and "sharpen" retired from every word.
@@ -954,7 +954,7 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
             + `is worked out from this payslip alone. To use them on this one, copy the figures from your <strong>20 Nov payslip</strong> (P${payslipPeriodNum(nov20)}).`);
     });
 
-    // ── FROM THE YEAR'S LAST PAYSLIP NO PAYSLIP USES THEM FOR TAX ──────────────────
+    // FROM THE YEAR'S LAST PAYSLIP NO PAYSLIP USES THEM FOR TAX
     // The January premium notice sends members to copy the 13 March 2026 payslip's Year to Date figures. The note
     // then said they "only sharpen your 10 Apr payslip" — 2026/27's first, where Year to Date starts again. What they
     // are still for is "For the premium"'s to say, and the chip is the premium's: never orange (C5).
@@ -980,7 +980,7 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
             /so they’re used only on your <strong>\d+ Mar payslip<\/strong>/);
     });
 
-    // ── NEVER AN OLDER PAYSLIP THAN THE SOURCE ──────────────────────────────────────
+    // NEVER AN OLDER PAYSLIP THAN THE SOURCE
     // On the source payslip, or one before it, "the payslip before this one" is OLDER than the figures
     // held. The note told a member with 23 Oct figures, looking back at 23 Oct, to update them from
     // 25 Sep — and following it put stale totals in, which the next payslip then found misfitting.
@@ -992,7 +992,7 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
         assert.equal(status({ p: oct23, now: NOV21 }).note, 'Copied from this payslip — used on your <strong>20 Nov payslip</strong>, the next one.');
     });
 
-    // ── THE PAYSLIP THEY CAME FROM POINTS ON (owner's call 12) ──────────────────────────────
+    // THE PAYSLIP THEY CAME FROM POINTS ON (owner's call 12)
     // Its chip read an orange "not in use", which members read as "it didn't work" (C5). They were never for it.
     test('on the source payslip the chip is a sunken "→ your <payday> payslip", never the orange', () => {
         const s = status({ p: oct23 });
@@ -1000,7 +1000,7 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
         for (const p of [byNum(56), dec18]) assert.equal(status({ p }).chipTone, 'warn', `elsewhere they could not be used (P${p.num})`);
     });
 
-    // ── FOR THE PREMIUM: FROM THE SAVED SOURCE, ON EVERY PAYSLIP OF THE YEAR (C5) ──────────────
+    // FOR THE PREMIUM: FROM THE SAVED SOURCE, ON EVERY PAYSLIP OF THE YEAR (C5)
     test('"For the premium" follows the year\'s saved source, never the boxes or the payslip on screen', () => {
         for (const p of [oct23, nov20, dec18]) {
             for (const inUse of [false, true]) {
@@ -1041,7 +1041,7 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
         }
     });
 
-    // ── THE CARD AND THE TAKE-HOME LINE OFFER THE SAME PAYSLIP ────────────────────────────────────
+    // THE CARD AND THE TAKE-HOME LINE OFFER THE SAME PAYSLIP
     // Two rules said which payslip to copy from: the card offered 28 Aug on a payslip already paid,
     // where the line asked for nothing, and on 14 Dec it offered nothing where the line asked for the
     // 18 Dec payslip (in hand from its cut-off). Both now ask ytdCopyFrom.
@@ -1074,7 +1074,7 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
             + 'so no later payslip uses them for tax — Year to Date starts again in April.', 'and it offers no payslip to copy from');
     });
 
-    // ── "IN USE" IS WHAT computeTax DID ────────────────────────────────
+    // "IN USE" IS WHAT computeTax DID
     // The card worked it out for itself — "the payslip after the source, and either box has text" —
     // and called figures "in use" in three states where the standard method ran.
     test('empty boxes: nothing to report — no chip, and no note claiming the figures sharpen anything', () => {
@@ -1194,7 +1194,7 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
     });
 });
 
-// ── FIGURES TYPED IN AGAIN FOLLOW THE PAYSLIP THE LINE NAMED ─────────
+// FIGURES TYPED IN AGAIN FOLLOW THE PAYSLIP THE LINE NAMED
 // The take-home line asks for the latest figures every month, but the source was stamped on FIRST
 // entry only: typing the 23 Oct totals over figures recorded from 25 Sep left them anchored there, so
 // the line kept asking and the 23 Oct payslip — straight after the old source — counted its own pay
@@ -1261,7 +1261,7 @@ describe('ytdSourceAfterRetype — where re-typed Year to Date figures are ancho
     });
 });
 
-// ── A MID-YEAR JOINER IS NEVER SENT TO A PAYSLIP FROM BEFORE THEY STARTED ──────
+// A MID-YEAR JOINER IS NEVER SENT TO A PAYSLIP FROM BEFORE THEY STARTED
 // A starter on Mon 23 Nov 2026 opens the page on 30 Nov: their first payslip is 18 Dec, and the 20 Nov
 // one has a pro-rate factor of 0. The line, the picker and the first-entry stamp all named 20 Nov.
 describe('the Year to Date rules keep to the payslips a joiner was employed for', () => {

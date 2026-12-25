@@ -417,7 +417,6 @@ test('storage/unauthorized path uses the same runner with its own code', async (
 });
 
 // ── isAccessFailure ─────────────────────────────────────────────────────────────────────────────
-//
 // ORGANISED BY WHAT A WRONG ANSWER COSTS, and the two directions are not the same size.
 //
 // SAYING "NETWORK" TO A REFUSED READER is the expensive one, and it is what shipped: from v23.18,

@@ -23,7 +23,7 @@ import { COMMENT_SCOPES, scopeCommentLines, commentCapFor, commentLines, servedS
 /** Comment lines allowed, by scope. Lowered by `npm run ratchets:update`. */
 const CAPS = {
     'served code': 33_500,
-    'the tests':   48_000,
+    'the tests':   47_500,
 };
 
 describe('the served code\'s comments may not quietly grow', () => {

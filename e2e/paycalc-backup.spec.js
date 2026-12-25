@@ -2,8 +2,8 @@
  * paycalc-backup.spec.js — the Pay Calculator (paycalc.html): backing up and restoring pay data, the
  * share sheet, and a browser that will not save.
  *
- * Split by feature out of paycalc.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows chosen by shape.
+ * What more than one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows
+ * chosen by shape.
  * Some tests still sign in as a long-standing roster row by name; payroll-anonymity.test.mjs keeps any
  * payroll figure from being written beside one.
  */
@@ -14,7 +14,7 @@ import { PT_QUIET, watchNoticeDecision, noticeDecided, payPageReady, openInvente
 import { memberSlug } from '../paycalc-migrations.js';
 import { readFile } from 'node:fs/promises';
 
-// ── Back up your pay data (v19.16) ────────────────────────────────────────────
+// Back up your pay data (v19.16)
 // A restore REPLACES a member's entire pay history, and the rules that decide whether to do it are
 // unit-tested in paycalc-transfer.test.mjs. What no unit test can prove is the WIRING — that the
 // paste box reaches the ladder, that the confirmation actually gates the write, and that the data
@@ -76,7 +76,7 @@ test('paycalc: the Settings deep link lands on the backup card OPEN', async ({ p
     await expect.poll(() => topOf(card), { message: `where the card landed, of ${vh}px` }).toBeLessThan(vh / 3);
 });
 
-// ── The Year to Date card's deep link (v24.86) ───────────────────────────────────────────────────
+// The Year to Date card's deep link (v24.86)
 // The Calendar's Year to Date notice that first linked here was retired on 22 Nov 2026 with the October
 // timetable notice; the link it used, paycalc.html#payslipCard, is still the Pay page's own route to the
 // card (back pay's too). Clock pinned inside the Pay page's notice's life — the Holiday Pay Premium notice,
@@ -277,7 +277,7 @@ test('paycalc: backup → restore round trip survives the reload', async ({ page
         'a payslip the backup does not hold is gone: replaced, never merged').toBeNull();
 });
 
-// ── THE WHOLE ROUND TRIP THROUGH THE CARD'S OWN CONTROLS, ON A SHARED DEVICE (test audit, 22 Dec 2026) ───────────
+// THE WHOLE ROUND TRIP THROUGH THE CARD'S OWN CONTROLS, ON A SHARED DEVICE (test audit, 22 Dec 2026)
 // Every restore above pastes a backup the TEST built, as one member alone on the device. So nothing drove the two
 // controls a member actually uses — Download backup, then Restore from a file (`#ptFile`, which no test touched) — and
 // nothing had a colleague's pay data on the device while either ran. Three lines of the card could be wrong with every
@@ -431,7 +431,7 @@ test("paycalc: another member's backup is refused and writes nothing", async ({ 
     expect(await payKeys(), 'nothing written, under this member’s name or the other’s').toEqual(before);
 });
 
-// ── A BACKUP WITH NO OWNER RECORDED (storage audit T1/O2, 16 Dec 2026) ─────────────────────────────────
+// A BACKUP WITH NO OWNER RECORDED (storage audit T1/O2, 16 Dec 2026)
 // The one case whose owner cannot be told, so the only guard on "whose figures are these?" is the
 // question — and skipping it (`if (res.unnamespaced)` → `if (false)`) left every test green. A backup
 // from before the app recorded its owner also carries the member-level Year to Date pair, which the
@@ -555,7 +555,7 @@ test('paycalc: a restore onto storage that refuses writes changes nothing', asyn
     expect(await page.evaluate(() => localStorage.getItem('myb_pc_gmiller_surplus'))).toBe('SHOULD-SURVIVE');
 });
 
-// ── A READ THAT FAILS IS NEVER "NOTHING THERE" (Nov 2026) ─────────────────────────────────────────
+// A READ THAT FAILS IS NEVER "NOTHING THERE" (Nov 2026)
 // `lsGet` answers null for a refused read, so a backup of two payslips whose second read was refused
 // downloaded the first alone, counted one payslip and said nothing; and a restore that could not read
 // one of the originals it was about to replace treated it as absent, so its rollback DELETED it and
@@ -819,7 +819,7 @@ test('paycalc: away from an iPhone, Download backup stays a download and says wh
     expect(errors).toHaveLength(0);
 });
 
-// ── MOVING TO A NEW PHONE (owner, 24 Dec 2026: "audit the move your pay data feature and improve it") ─────────────
+// MOVING TO A NEW PHONE (owner, 24 Dec 2026: "audit the move your pay data feature and improve it")
 // A copy that only reached the old phone's Downloads never got anywhere. Android can share a .txt file and not a .json
 // one, so its Send button shares the same backup as text, and Restore takes that file.
 test('paycalc: on an Android phone Send a copy shares the backup as a .txt file in the tap, and that file restores onto an empty phone unasked', async ({ page }) => {

@@ -44,7 +44,6 @@ describe('staleMemberLine', () => {
 });
 
 // ── showFirstRunPrompt — whose name the first run asks for ──────────────────────────────────────
-//
 // Two readers meet the prompt (calendar-member.js → isFirstRun): a brand-new visitor, signed out, and a SIGNED-IN
 // login with no roster row of its own (Other Staff, a hidden manager — owner, 1 Dec 2026). The second's name is
 // not in the list, so "Choose your name" sent it looking for itself. Driven through the real prompt, against the

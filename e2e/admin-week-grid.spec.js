@@ -2,10 +2,8 @@
  * admin-week-grid.spec.js — Admin (admin.html): the week grid — its time boxes, the Sunday and
  * Christmas rules, the bulk bar, its columns, the swipe and the week jump.
  *
- * Split by feature out of admin.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one admin-*.spec.js file needs is in admin-helpers.js. admin.spec.js had itself been split out of
- * pages.spec.js on 3 Nov 2026; the tests that span pages, and the shared drawer, dialogs and sheets,
- * stay there.
+ * What more than one admin-*.spec.js file needs is in admin-helpers.js. The tests that span pages, and the shared
+ * drawer, dialogs and sheets, are in pages.spec.js.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
@@ -53,7 +51,7 @@ test('admin: an untouched day row answers the mouse, and today keeps its gold ri
     }
 });
 
-// ── THE WEEK GRID'S TIME BOXES, TYPED (admin-time-inputs.js, v24.64) ──────────────────────────
+// THE WEEK GRID'S TIME BOXES, TYPED (admin-time-inputs.js, v24.64)
 // Nothing drove these before: the formatting, the focus move and the blur check were wired in the
 // editor and no spec typed into them. The keypad an iPhone shows for `inputmode="numeric"` has no
 // colon, so if the formatter stops running a time cannot be entered from a phone at all.
@@ -118,7 +116,7 @@ test('admin: a week-grid time box formats as typed, moves on, and flags an impos
     await expect(end).toHaveClass(/\binput-error\b/);
 });
 
-// ── EVERY WAY OF EDITING ONE TIME (edit-sequence tests, 25 Nov 2026) ─────────────────────────────
+// EVERY WAY OF EDITING ONE TIME (edit-sequence tests, 25 Nov 2026)
 // The 22:30 → 02:23 regression passed every test, because every test typed a time into an EMPTY box. An
 // edit is a different sequence of input events — a deletion, an insertion into a full box, a selection
 // replaced — and each must end as the time meant, or as an unfinished time the box refuses. Never as a
@@ -207,7 +205,7 @@ test('admin: editing a week-grid time ends as the time meant or as unfinished �
     await expect(end).not.toHaveClass(/\binput-error\b/);
 });
 
-// ── "APPLY TO TICKED DAYS" IS ONLY THE DAYS TICKED (owner, 10 Nov 2026) ─────────────────────────────
+// "APPLY TO TICKED DAYS" IS ONLY THE DAYS TICKED (owner, 10 Nov 2026)
 // A day already holding a saved change opened TICKED, so Apply re-typed it unasked — and the one way to
 // leave it out, unticking, staged its deletion. A tick is now only ever the manager's own, and an untick
 // never removes anything: a saved day goes back to what is saved.
@@ -256,8 +254,7 @@ test('admin: Apply changes only the days ticked — a saved day is left alone, a
     expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.batchDeletes || []), 'and nothing deleted').toEqual([]);
 });
 
-// ── SUNDAY IS NOT A CONTRACTED DAY — LAYERS 1 AND 2, AS THE GRID ACTUALLY DRAWS THEM ────────────
-//
+// SUNDAY IS NOT A CONTRACTED DAY — LAYERS 1 AND 2, AS THE GRID ACTUALLY DRAWS THEM
 // CLAUDE.md's Sunday rule has seven enforcement layers and says none of them is removable alone. Two
 // of them live in the week grid — the per-row pills a manager presses (`admin-day-pills.js`), and the bulk
 // sweep that stages a whole week at once (`admin-bulk-bar.js`).
@@ -394,7 +391,7 @@ test('admin: a bulk sweep of all seven days stages six — the Sunday is dropped
     }
 });
 
-// ── EACH TYPE PILL SAYS ITS FULL NAME, AND KEEPS ITS SHORT LABEL (review, Nov 2026) ───────────────────
+// EACH TYPE PILL SAYS ITS FULL NAME, AND KEEPS ITS SHORT LABEL (review, Nov 2026)
 // "RDW" was named by its letters alone, on both pill rows, and "Rest Day Working" was only in the ? tips. The
 // labels stay short (AL stays AL, .claude/rules/admin.md); the name says the rest, leading with the label, so
 // a voice user still says what they see — checked by axe's own containment rule (WCAG 2.5.3).
@@ -419,7 +416,7 @@ test('admin: the type pills say their full names to a screen reader, on the week
     expect(mismatches, 'every pill\'s name holds the words it shows').toEqual([]);
 });
 
-// ── A BULK ABSENT LEAVES A REST DAY ALONE, AND NAMES IT (owner, 10 Nov 2026: "Skip rest days") ──────
+// A BULK ABSENT LEAVES A REST DAY ALONE, AND NAMES IT (owner, 10 Nov 2026: "Skip rest days")
 // The Absence card and the roster import record no absence on a rest day. The bulk bar did — and the
 // Calendar then hid it, while Admin's Recorded Absence dates listed and counted it.
 test('admin: All 7 → Absent → Apply stages only the working days, and names the rest days it left alone', async ({ page }) => {
@@ -971,7 +968,7 @@ test('admin: on a phone the bulk-bar pills share the chips\' left edge, and so d
         .toBeLessThanOrEqual(1);
 });
 
-// ── ADMIN TOUCH LAYOUT — no horizontal blowout when a pill with hours is selected ──
+// ADMIN TOUCH LAYOUT — no horizontal blowout when a pill with hours is selected
 // Regression: on TOUCH devices (pointer: coarse) the bulk-bar time inputs' intrinsic
 // min-width (~180px each, unshrinkable without min-width: 0) stretched the whole page
 // to ~585px inside a ~393px viewport the moment a pill with hours (Shift/RDW/Other)
@@ -1193,8 +1190,7 @@ test('admin: on a phone the bulk bar\'s five type pills share one line, or wrap 
 });
 
 
-// ── ADMIN WEEK SWIPE ────────────────────────────────────────────────────────────────────────────
-//
+// ADMIN WEEK SWIPE
 // Written BEFORE extracting the gesture into its own module (v21.89), because it had no
 // behavioural coverage at all: 165 lines of pointer capture, transitions and timers driving a
 // navigation staff use daily on a phone, and nothing that would notice if a refactor broke it.
@@ -1480,8 +1476,7 @@ test('admin: only the main mouse button, held, drags the week — and a pointer 
     await expect(page.locator('#fieldDate')).toHaveValue(start);
 });
 
-// ── THE WEEK JUMP OPENS THE APP'S OWN CALENDAR (v23.38) ───────────────────────────────────────
-//
+// THE WEEK JUMP OPENS THE APP'S OWN CALENDAR (v23.38)
 // The rules are unit-tested (date-picker.test.mjs covers `monthCells`). What only a browser can
 // answer is whether the label is WIRED to the picker at all — and that is the whole change, because
 // until v23.38 tapping this label opened the OS date picker through an invisible `<input

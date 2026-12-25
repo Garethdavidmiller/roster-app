@@ -2,10 +2,8 @@
  * admin-leave-records.spec.js — Admin (admin.html): the recorded leave — the Recorded dates list by
  * year, its deletes, and where focus goes after one.
  *
- * Split by feature out of admin.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one admin-*.spec.js file needs is in admin-helpers.js. admin.spec.js had itself been split out of
- * pages.spec.js on 3 Nov 2026; the tests that span pages, and the shared drawer, dialogs and sheets,
- * stay there.
+ * What more than one admin-*.spec.js file needs is in admin-helpers.js. The tests that span pages, and the shared
+ * drawer, dialogs and sheets, are in pages.spec.js.
  */
 import { test, expect } from './fixtures.js';
 import { isTouchProject, seedSession, seedMember, chooseType, clickInView, seedMemberSession, pastDoubleTap, waitForReadsToLand } from './helpers.js';
@@ -28,8 +26,7 @@ const mainWeekWhere = (shape) => {
     return null;
 };
 
-// ── THE LIST COUNTS WHAT THE ENTITLEMENT COUNTS (v23.72, owner report) ─────────────────────────
-//
+// THE LIST COUNTS WHAT THE ENTITLEMENT COUNTS (v23.72, owner report)
 // The owner compared the app against the roster office's own leave spreadsheet and found a member
 // a day apart: the app's December period read "Sat 5 – Fri 11 Dec · 6 days", the spreadsheet said
 // Mon 7 – Fri 11, and the chips summed to one day more than the allowance.
@@ -142,8 +139,7 @@ test('admin: a whole Spare week off is listed in full and counted as four days',
     expect(dates, 'the period runs Monday to Saturday — the member is off all week').toMatch(/^Mon \d+ – Sat \d+/);
 });
 
-// ── CHRISTMAS LEAVE IS ON RECORD, NEVER COUNTED (v25.37, owner 5 Nov 2026) ──────────────────────
-//
+// CHRISTMAS LEAVE IS ON RECORD, NEVER COUNTED (v25.37, owner 5 Nov 2026)
 // The owner asked for it to be RECORDED in the leave records, not merely shown. Nothing is stored
 // for it — it comes from the roster — so the row carries no count and no delete, and it sits in date
 // order among the real bookings. The member is due at work on both days in 2026 and the fixture has
@@ -307,8 +303,7 @@ test('admin: the AL banner keeps its figures and the Boxing Day note inside the 
     expect(note.ratio, 'the entitlement note is under the 4.5:1 text floor').toBeGreaterThanOrEqual(4.5);
 });
 
-// ── THE RECORDED-DATES LIST IS PER YEAR (v23.09, owner report) ──────────────────────────────────
-//
+// THE RECORDED-DATES LIST IS PER YEAR (v23.09, owner report)
 // The owner's own card ran January 2026 to June 2027 in one scroll — fifteen bookings, every month
 // header repeating the year because nothing else on the card said which one a row was in. The rules
 // are unit-tested in admin-booked-periods.test.mjs; this is the WIRING, which is the half that
@@ -509,8 +504,7 @@ test('admin: choosing a year from the keyboard keeps focus on the year you chose
     expect(focused?.text, 'and on the one that was chosen').toBe('2028');
 });
 
-// ── THE WIRING AROUND THE YEAR SELECTOR (v23.15 review) ──────────────────────────────────────────
-//
+// THE WIRING AROUND THE YEAR SELECTOR (v23.15 review)
 // The three rungs of `pickBookedYear` are unit-tested; these are the three places the coordinator
 // has to FEED it, none of which had a test — and one of which was wrong: scrolling the range picker
 // into another year moved the banner and left the list on the old year, because `onViewYearChange`
@@ -923,7 +917,7 @@ test('admin: a member\'s Saved Changes are listed newest first as they load', as
         .toEqual(['2026-09-20', '2026-09-10', '2026-09-03', '2026-09-01']);
 });
 
-// ── A DELETE FROM THE KEYBOARD HANDS FOCUS ON (whole-app check, 10 Nov 2026) ─────────────────────
+// A DELETE FROM THE KEYBOARD HANDS FOCUS ON (whole-app check, 10 Nov 2026)
 // Both lists re-render on a delete and destroy the ✕ that held focus, and a focused element that is
 // removed hands focus to <body>: a keyboard user's next Tab began again at the burger. Focus now goes
 // to the ✕ that took the deleted one's place, and when none is left, to the line that says what
@@ -1046,7 +1040,7 @@ for (const [line, list] of [['listFeedback', 'Saved Changes'], ['alFeedback', 'R
     });
 }
 
-// ── AN ALLOWANCE FROM THE CLERKS' SHEET (owner, 30 Nov 2026) ─────────────────────────────────────
+// AN ALLOWANCE FROM THE CLERKS' SHEET (owner, 30 Nov 2026)
 // Admin reads every member's stored allowances with its load (al-allowance-read.js), so the banner — and the
 // projection and the over-allowance check behind it, all `entitlementFor` — read the clerks' figure; and a
 // read that fails leaves the code's, silently.

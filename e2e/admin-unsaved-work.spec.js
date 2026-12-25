@@ -2,10 +2,8 @@
  * admin-unsaved-work.spec.js — Admin (admin.html): staged work — signing out or leaving with unsaved
  * edits, the draft kept when the page goes, and the week read again on return.
  *
- * Split by feature out of admin.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one admin-*.spec.js file needs is in admin-helpers.js. admin.spec.js had itself been split out of
- * pages.spec.js on 3 Nov 2026; the tests that span pages, and the shared drawer, dialogs and sheets,
- * stay there.
+ * What more than one admin-*.spec.js file needs is in admin-helpers.js; the tests that span pages, and
+ * the shared drawer, dialogs and sheets, are in pages.spec.js.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
 import { seedSessionOnce, chooseType, clickInView, seedMemberSession, waitForReadsToLand } from './helpers.js';
@@ -145,7 +143,7 @@ test('admin: with the leave question open over the drawer, Tab stays in it and E
     await expect(page).toHaveURL(/admin\.html/);
 });
 
-// ── LEAVING ADMIN BY THE DRAWER OR THE LOGO ASKS FIRST (whole-app review, Oct 2026) ────────────
+// LEAVING ADMIN BY THE DRAWER OR THE LOGO ASKS FIRST (whole-app review, Oct 2026)
 // Only the browser's own unload prompt guarded those exits, and a phone never shows it, so staged
 // rows were discarded without a word. Both ask in the same dialog (the page's banner would sit under
 // the drawer's scrim).
@@ -202,7 +200,7 @@ test('admin: a drawer pill or the logo asks before leaving staged edits', async 
     expect(to.searchParams.get('date'), 'Leave runs the pill’s own work: the link names the month being edited').toBe('2026-12-07');
 });
 
-// ── ADMIN'S CALENDAR PILL OPENS THE MONTH BEING EDITED, A FUTURE ONE INCLUDED (whole-app review, B3) ──
+// ADMIN'S CALENDAR PILL OPENS THE MONTH BEING EDITED, A FUTURE ONE INCLUDED (whole-app review, B3)
 // The pill used to store the month and leave the link bare, and the Calendar drops a stored future
 // month, so December became August. No staged edits here, so no dialog: the test above proves Leave
 // goes through this same pill.
@@ -216,7 +214,7 @@ test('admin: the Calendar pill opens the Calendar on the month being edited, a f
     await expect(page.locator('.month-year').first()).toContainText('December');
 });
 
-// ── THE ABOUT PANEL'S LINKS ASK TOO (iPhone audit, Nov 2026) ─────────────────────────────────────
+// THE ABOUT PANEL'S LINKS ASK TOO (iPhone audit, Nov 2026)
 // "Calendar" and "Staff & Admin Guide" sit in the About panel (#iconLightbox), outside the
 // drawer, and the in-page question looked for drawer links alone — so on an iPhone, where the browser
 // never asks, either one left staged rows behind without a word. Report a bug is mail, and leaves
@@ -257,7 +255,7 @@ test('admin: with staged edits, the About panel\'s links ask before leaving — 
     expect(new URL((await leaving).url()).pathname, 'Leave follows the link').toBe('/');
 });
 
-// ── STAGED ROWS OUTLIVE THE PAGE (iPhone audit, Nov 2026) ────────────────────────────────────────
+// STAGED ROWS OUTLIVE THE PAGE (iPhone audit, Nov 2026)
 // iOS discards a page it has put in the background, and a swipe back asks nothing, so the staged rows
 // are kept whenever the page is hidden and offered on the next load — to the same member only, and
 // never put back without asking (unsaved-draft.js). Driven through a real hide, the state and then
@@ -592,7 +590,7 @@ test('admin: while a read that was running at the save finishes, the week reads 
     await expect(page.locator('#saveBtn'), 'and the save has finished').toHaveText('Save changes');
 });
 
-// ── A WEEK LEFT OPEN IS READ AGAIN WHEN THE APP COMES BACK (iPhone audit, Nov 2026) ─────────────
+// A WEEK LEFT OPEN IS READ AGAIN WHEN THE APP COMES BACK (iPhone audit, Nov 2026)
 // An installed app is not reloaded when it is reopened — iOS keeps it resident for days — and Admin
 // read its week once, with "Today" stamped as it drew. Back after five minutes away, with nothing
 // staged and nothing sending, the week is read and drawn again; a glance at another app is not.

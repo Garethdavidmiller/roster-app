@@ -98,8 +98,7 @@ describe('selecting what to back up', () => {
     });
 });
 
-// ── WHAT GOES OUT MUST BE WHAT COMES BACK IN ─────────────────────────────────────────────────────
-//
+// WHAT GOES OUT MUST BE WHAT COMES BACK IN
 // `selectBackupKeys` and `validateBackup` each hold their own idea of what a pay key is — the export
 // filter (`startsWith(prefix) && !DEVICE_KEYS.has(k) && KEY_RE.test(k)`) and the import refusal
 // (`!KEY_RE.test(k) || DEVICE_KEYS.has(k)`). They are two statements of one rule, written twice, in
@@ -657,7 +656,7 @@ describe('filename', () => {
     });
 });
 
-// ── applyRestore — the all-or-nothing REPLACE over a storage with no transactions (v19.84) ──────
+// applyRestore — the all-or-nothing REPLACE over a storage with no transactions (v19.84)
 // Found by external review. The inline ladder this replaced snapshotted only the keys that ALREADY
 // EXISTED, so a rollback could not undo a key the backup had CREATED: it left that key in place,
 // checked the original keys, found them intact, and told the member "nothing was changed" over a
@@ -765,7 +764,7 @@ describe('applyRestore', () => {
         assert.equal(st.map.has('constructor'), false);
     });
 
-    // ── A READ THAT FAILS IS NOT AN ABSENT KEY (Nov 2026) ─────────────────────────────────────────
+    // A READ THAT FAILS IS NOT AN ABSENT KEY (Nov 2026)
     // With `lsGet` as the reader, the snapshot took a refused read for "nothing there": one refused read
     // of an existing payslip, then one refused write, and the rollback "put it back" by DELETING it, then
     // agreed with itself and reported restored:true — the card's "nothing was changed".
@@ -842,7 +841,7 @@ describe('applyRestore', () => {
     });
 });
 
-// ── A BACKUP IS WHOLE OR IT IS NOT MADE (Nov 2026) ───────────────────────────────────────────────
+// A BACKUP IS WHOLE OR IT IS NOT MADE (Nov 2026)
 // The card read each value with `lsGet` and skipped the nulls, so a refused read of one payslip left it
 // out of a file that counted the rest and downloaded under the ordinary message. The card's use is
 // driven in a browser (e2e/paycalc-backup.spec.js → "a payslip that cannot be read stops the backup").
@@ -907,7 +906,7 @@ describe('collectBackupEntries and the line a refused backup ends on', () => {
     });
 });
 
-// ── THE LINE A RESTORE ENDS ON (17 Nov 2026) ──────────────────────────────────────────────────────
+// THE LINE A RESTORE ENDS ON (17 Nov 2026)
 // A backup can hold no payslips at all — settings and Year to Date figures only — and the card said
 // "Restored 0 payslips", which reads as a restore that did nothing. The card's use of it is driven in a
 // browser (e2e/paycalc-backup.spec.js → "a backup with no payslips").

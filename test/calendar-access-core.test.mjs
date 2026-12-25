@@ -79,7 +79,6 @@ describe('decideAccess', () => {
 });
 
 // ── WHO A NOTICE IS ADDRESSED TO (v21.81; members only since the PIN was retired, 23 Nov 2026) ──────
-//
 // Reported by the owner the day the PIN went live: the Calendar's one-time notices were opening on
 // the station PC, because they waited only for `calendarAccessReady`. Each notice has declared an
 // audience since. The two that existed for the PIN — 'signed-out' and 'everyone' — went with it (no

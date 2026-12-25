@@ -96,8 +96,7 @@ describe('overlay history stack — _pushOverlayState / _clearOverlayHistory / p
         _clearOverlayHistory();
         assert.equal(backCount, 1, 'button close issues one history.back()');
         assert.deepEqual(calls, [], 'the echoed popstate must be absorbed, not run the handler');
-        // Stack is now empty — a later Back is a no-op.
-        pressBack();
+        pressBack();   // the stack is empty: a later Back is a no-op
         assert.deepEqual(calls, []);
     });
 
@@ -255,8 +254,7 @@ describe('openNoticeIfClear — a one-time notice never opens stacked', () => {
 });
 
 
-// ── WHEN HAS A BUTTON-CLOSE LANDED? (v23.61) ────────────────────────────────────────────────────
-//
+// WHEN HAS A BUTTON-CLOSE LANDED? (v23.61)
 // `_clearOverlayHistory` calls `history.back()`; the browser answers with a popstate LATER. A
 // dialog opened in between pushes an entry the traversal then pops — it closes itself. Every sheet
 // action used to wait out a fixed 320ms for that reason; `whenHistorySettled` and `close()`'s promise
@@ -419,7 +417,7 @@ describe('createLightbox — close() resolves when the close has LANDED, both ha
     });
 });
 
-// ── WHAT A DIALOG RESOLVES TO (whole-app fix, 10 Nov 2026) ──────────────────────────────────────────
+// WHAT A DIALOG RESOLVES TO (whole-app fix, 10 Nov 2026)
 // The REAL confirmDialog, built into a small fake DOM and closed every way a member can close it.
 // A DISMISSAL — the backdrop, Escape, Android Back — resolved false, the same as Cancel, and the
 // unsaved-work offer's Cancel is Discard: a tap meant for the page landed on the backdrop and deleted
@@ -575,7 +573,7 @@ describe('confirmDialog — a dismissal, a button, and a second tap during the f
         assert.equal((await open({})).overlay.style.zIndex, undefined, 'a question over the lightbox base gained a style it does not need');
     });
 
-    // ── A QUESTION WITH ONE OPTION (sign-in audit D1, 13 Nov 2026) ───────────────────────────────────────────────
+    // A QUESTION WITH ONE OPTION (sign-in audit D1, 13 Nov 2026)
     // Operations → Reset asks whether the member's phone is lost or stolen. `confirmWithOption` is a separate function so
     // every `confirmDialog` caller keeps its boolean; it resolves `{ confirmed, option }`, and the option is reported
     // ONLY when the confirm button was pressed — a ticked box under a Cancel or a dismissal is no choice at all.
@@ -656,7 +654,7 @@ describe('confirmDialog — a dismissal, a button, and a second tap during the f
         assert.equal(await d.result(), true);
     });
 
-    // ── A REPORT HAS NOTHING TO CANCEL (whole-app check, 17 Nov 2026) ──────────────────────────────────────────────
+    // A REPORT HAS NOTHING TO CANCEL (whole-app check, 17 Nov 2026)
     // Operations told the admin what became of a password reset in this dialog, with "Cancel" beside "OK" — and beside a
     // reset that had already happened, Cancel read as a way to undo it. `cancelLabel: null` draws no Cancel at all.
     test('cancelLabel: null draws no Cancel — one answer, which takes the focus — and a dismissal still resolves false', async () => {
@@ -672,7 +670,7 @@ describe('confirmDialog — a dismissal, a button, and a second tap during the f
         assert.ok((await open({})).cancel, 'every other confirmDialog keeps its Cancel');
     });
 
-    // ── A DESTRUCTIVE QUESTION OPENS ON ITS SAFE ANSWER (lightbox review R1-2 / R5-1, 22 Nov 2026) ─────────────────
+    // A DESTRUCTIVE QUESTION OPENS ON ITS SAFE ANSWER (lightbox review R1-2 / R5-1, 22 Nov 2026)
     // Every `danger: true` dialog opened with focus on its red button, so one stray Enter or Space removed the thing.
     test('a danger dialog opens on Cancel; a danger REPORT, with no Cancel, still on its one answer', async () => {
         const risky = await open({ danger: true, confirmLabel: 'Remove' });
@@ -685,7 +683,7 @@ describe('confirmDialog — a dismissal, a button, and a second tap during the f
             'a plain question still opens on its answer');
     });
 
-    // ── NAMED ONCE (lightbox review R1-8) ────────────────────────────────────────────────────────────────────────
+    // NAMED ONCE (lightbox review R1-8)
     // With no title, the message was the dialog's name AND its description, so a screen reader said it twice.
     test('with no title the message names the dialog and describes nothing; with one, the title names it', async () => {
         const untitled = await open({});
@@ -698,7 +696,7 @@ describe('confirmDialog — a dismissal, a button, and a second tap during the f
         assert.equal(titled.overlay.getAttribute('aria-describedby'), find(titled.overlay, 'dialog-message').id);
     });
 
-    // ── WHAT THE BUILDER DRAWS, AND THE PROMPT (test audit, 22 Dec 2026) ────────────────────────────────────────────
+    // WHAT THE BUILDER DRAWS, AND THE PROMPT (test audit, 22 Dec 2026)
     // Every test above asks who is focused and what an answer resolves to. None read the dialog: its role, its words,
     // which button is the red one and which comes first could each be deleted with this file green. And `promptDialog`
     // — the Link Designer's every name and custom shift — had no Node test at all, and its browser tests are in a lane
@@ -805,7 +803,7 @@ describe('confirmDialog — a dismissal, a button, and a second tap during the f
     }
 });
 
-// ── A LINK OUT OF THE PAGE FROM INSIDE A LIGHTBOX (18 Nov 2026) ─────────────────────────────────────────────────────
+// A LINK OUT OF THE PAGE FROM INSIDE A LIGHTBOX (18 Nov 2026)
 // A notice's call to action and an About panel's page links were plain links: the next page stacked on top of the
 // lightbox's own history entry, and one Back from it landed on a step of this page that nothing answered.
 // `followLinkOutOf` closes the lightbox WITHOUT popping that entry and replaces it with the link's page, as the

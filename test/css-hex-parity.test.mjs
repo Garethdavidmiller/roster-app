@@ -3,7 +3,7 @@
 /**
  * css-hex-parity.test.mjs — "never hardcode hex" was an architecture decision with nothing behind it.
  *
- * ── WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────
+ * WHY THIS EXISTS
  *
  * CLAUDE.md's architecture table has carried this row for most of the app's life:
  *
@@ -22,7 +22,7 @@
  * perfectly and simply stops tracking the system, which is the same failure shape as the ~80
  * hand-written focus recipes `focus-ring-parity.test.mjs` was written for.
  *
- * ── WHAT IS ALLOWED, AND WHY EACH ONE IS NOT A COLOUR CHOICE ────────────────────────────────────
+ * WHAT IS ALLOWED, AND WHY EACH ONE IS NOT A COLOUR CHOICE
  *
  * The rule as written ("never, anywhere") would fail on day one against 21 existing literals, and
  * reading them is what produced these four exemptions. None is a loophole; each is a place where a
@@ -44,7 +44,7 @@
  *      token set — is a reasonable thing to want one day and is NOT what this guard is for; it
  *      would be a design change to shipped CSS, not a check.
  *
- * ── AND THE JS HALF, WHICH HAS TWO EXEMPTIONS, EACH NAMED ───────────────────────────────────────
+ * AND THE JS HALF, WHICH HAS TWO EXEMPTIONS, EACH NAMED
  *
  * `splash-watchdog.js` writes `#001e3c` into inline styles, and must (as does the service worker's offline page). It is a CLASSIC
  * script whose entire purpose is to run when the module graph or the stylesheet did NOT load, so a
@@ -285,7 +285,7 @@ describe('colours come from tokens, not from literals typed into a rule', () => 
         }
     });
 
-    // ── named colours — the spelling with no digits at all (test audit, 7 Nov 2026) ──────────────
+    // named colours — the spelling with no digits at all (test audit, 7 Nov 2026)
     // `color: darkorange` passed every check in this file: no `#`, no `rgb(`, no `oklch(`. None of the
     // app's stylesheets uses one today, so this is a plain ban rather than a ratchet.
     test('no stylesheet, app or guide, names a colour by keyword', () => {
@@ -320,7 +320,7 @@ describe('colours come from tokens, not from literals typed into a rule', () => 
         }
     });
 
-    // ── rgb() — the same rule, the other spelling (3 Nov 2026) ─────────────────────────────────
+    // rgb() — the same rule, the other spelling (3 Nov 2026)
     // The full check that day found ~220 colours written as rgb()/rgba() that this file could not
     // see, because it only read `#…`. Most are pure white or black at some alpha, which is NEUTRAL —
     // the same as the `white`/`black` keywords the app already uses for highlight and shade — and is
@@ -355,7 +355,7 @@ describe('colours come from tokens, not from literals typed into a rule', () => 
         assert.deepEqual(loose, [], 'lower these baselines — a ratchet left loose banks the saving:\n  ' + loose.join('\n  '));
     });
 
-    // ── oklch() — the palette's own spelling (test audit, 7 Nov 2026) ───────────────────────────
+    // oklch() — the palette's own spelling (test audit, 7 Nov 2026)
     // Every token in shared.css is written in oklch(), so a literal one in a rule is a token typed out
     // by hand, and this file could not see it: four sat in the App Notices archive. No ratchet here,
     // because there was nothing to ratchet from — outside a token definition there is none.
@@ -378,7 +378,7 @@ describe('colours come from tokens, not from literals typed into a rule', () => 
             'a colour function typed into a rule — define a token in :root and read it with var():\n  ' + offenders.join('\n  '));
     });
 
-    // ── Guard the guard ────────────────────────────────────────────────────────────────────────
+    // Guard the guard
     // Every assertion above passes if the extractor finds NOTHING, which is indistinguishable from
     // a stylesheet with no literals. These pin the machinery to literals that ARE there, so a
     // broken regex or an over-eager exemption fails loudly instead of reporting a clean sheet.
