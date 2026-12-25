@@ -414,12 +414,11 @@ describe('overrides', () => {
         );
     });
 
-    test('auth cannot create with note over 499 chars', async () => {
-        await assertFails(
-            setDoc(doc(namedDb('G. Miller'), 'overrides', uid()), { ...VALID_OVERRIDE(), note: 'x'.repeat(500) })
-        );
-        // A list has a size as well, so only the type check refuses it.
-        await assertFails(setDoc(doc(namedDb('G. Miller'), 'overrides', uid()), { ...VALID_OVERRIDE(), note: ['x'] }));
+    // Free text about a named colleague that every member could read. No writer sends anything but '' (25 Dec 2026).
+    test('a note may only be empty, for the admin and a manager as for a member', async () => {
+        for (const db of [namedDb('G. Miller'), managerDb('S. Stewart'), adminDb()]) {
+            for (const note of ['x', ' ', [], null]) await assertFails(setDoc(doc(db, 'overrides', uid()), { ...VALID_OVERRIDE(), note }));
+        }
     });
 
     // As the ADMIN: a member writing '' is refused for not being that member, whatever the name check says.
@@ -760,13 +759,13 @@ describe('overrides — per-member isolation (STRICT, B3)', () => {
         const id = uid();
         await setDoc(doc(namedDb('S. Boyexample'), 'overrides', id), OWN('S. Boyexample'));
         await assertSucceeds(setDoc(doc(namedDb('S. Boyexample'), 'overrides', id),
-            { ...OWN('S. Boyexample'), note: 'edited' }));
+            { ...OWN('S. Boyexample'), type: 'shift', value: '07:00-15:00' }));
     });
     test('manager CAN update another member\'s existing override (on-behalf)', async () => {
         const id = uid();
         await setDoc(doc(namedDb('G. Miller'), 'overrides', id), OWN('G. Miller'));
         await assertSucceeds(setDoc(doc(managerDb('S. Stewart'), 'overrides', id),
-            { ...OWN('G. Miller'), note: 'mgr edit' }));
+            { ...OWN('G. Miller'), type: 'shift', value: '07:00-15:00' }));
     });
 
     // A FIXED manual id must name the record it holds (v24.56). Before it, a member could create a
@@ -1090,12 +1089,10 @@ describe('staffContact', () => {
         );
     });
 
-    test('cannot create with updatedAt as string instead of timestamp', async () => {
-        await assertFails(
-            setDoc(doc(namedDb(MEMBER), 'staffContact', MEMBER), {
-                ...VALID_CONTACT(MEMBER), updatedAt: '2026-06-25',
-            })
-        );
+    test('updatedAt is the server\'s clock: a string, and a time of the writer\'s own, are refused', async () => {
+        for (const updatedAt of ['2026-06-25', Timestamp.now(), Timestamp.fromMillis(Date.UTC(2020, 0, 1))]) {
+            await assertFails(setDoc(doc(namedDb(MEMBER), 'staffContact', MEMBER), { ...VALID_CONTACT(MEMBER), updatedAt }));
+        }
     });
 
     test('auth with name claim can delete own doc', async () => {
@@ -1224,6 +1221,9 @@ describe('admin and manager count only at the account\'s own roster address', ()
         const byHand = (/** @type {string} */ email) => testEnv.authenticatedContext('uid_hand', { admin: true, email }).firestore();
         await assertSucceeds(ACTS.admin(byHand(HOME)));
         await assertFails(ACTS.admin(byHand('someone@example.com')));
+        // A `member` claim that is there but names nobody is not that: `holdsRole`, the server's copy, says the same
+        // (member-identity.test.mjs).
+        for (const member of ['', 42]) await assertFails(ACTS.admin(testEnv.authenticatedContext('uid_hand', /** @type {any} */ ({ admin: true, email: HOME, member })).firestore()));
     });
 });
 
@@ -1550,7 +1550,7 @@ describe('alAllowances (a year\'s leave allowance from the clerks\' sheet)', () 
         for (const memberName of ['Xy', 'x'.repeat(61)]) await refused(at({ memberName }, `2026_${memberName}`), `a name of ${memberName.length} characters`);
         for (const [over, what] of /** @type {const} */ ([
             [{ allowance: -1 }, 'a negative allowance'], [{ allowance: 61 }, 'an allowance past 60'], [{ allowance: 24.5 }, 'a fraction'],
-            [{ allowance: '24' }, 'a string allowance'], [{ year: 2024 }, 'a year before 2025'], [{ year: 2036 }, 'a year after 2035'],
+            [{ allowance: '24' }, 'a string allowance'], [{ year: 2019 }, 'a year before 2020'], [{ year: 2101 }, 'a year after 2100'],
             [{ source: 'manual' }, 'another source'], [{ fileDigest: ['x'] }, 'a digest that is a list'],
             [{ setBy: 'E. Colleague' }, 'somebody else named as the setter'], [{ setAt: new Date() }, 'a client clock'],
             [{ fileDigest: 'x'.repeat(101) }, 'a digest past 100'], [{ extra: 1 }, 'a field not in the shape'],
@@ -1559,7 +1559,7 @@ describe('alAllowances (a year\'s leave allowance from the clerks\' sheet)', () 
             await refused(at(over, id), what);
         }
         // The bounds themselves are taken, or a refusal above could be of every write.
-        for (const over of [{ allowance: 0 }, { allowance: 60 }, { year: 2025 }, { year: 2035 }]) {
+        for (const over of [{ allowance: 0 }, { allowance: 60 }, { year: 2020 }, { year: 2100 }]) {
             await assertSucceeds(at(over, `${over.year ?? 2026}_${NAME}`));
         }
         // An admin token that is no member identity cannot name itself, so it cannot write either.
@@ -2169,8 +2169,10 @@ describe('pushSubscriptions', () => {
         }
     });
 
-    test('a member cannot create with a subscribedAt that is not a timestamp', async () => {
-        await assertFails(setDoc(doc(memberDb(), 'pushSubscriptions', uid()), { ...VALID_SUB(), subscribedAt: '2026-11-07' }));
+    test('subscribedAt is the server\'s clock: a string, and a time of the writer\'s own, are refused', async () => {
+        for (const subscribedAt of ['2026-11-07', Timestamp.now(), Timestamp.fromMillis(Date.UTC(2020, 0, 1))]) {
+            await assertFails(setDoc(doc(memberDb(), 'pushSubscriptions', uid()), { ...VALID_SUB(), subscribedAt }));
+        }
     });
 
     test('anon cannot read', async () => {

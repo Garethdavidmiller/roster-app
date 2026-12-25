@@ -19,7 +19,7 @@
  * a hand-edited document) is ignored, so it can never become somebody's allowance.
  */
 
-/** The years a stored figure may be for — firestore.rules' bounds. */
+/** The years the app reads and sets a figure for, inside the rules' wider bounds (`isLeaveYear`, 2020–2100). */
 export const ALLOWANCE_YEARS = Object.freeze({ first: 2025, last: 2035 });
 /** The most days a stored figure may hold — firestore.rules' bound. */
 export const ALLOWANCE_MAX = 60;

@@ -220,7 +220,7 @@ export function collectOverrideRecords(snapshot) {
  * An override's Firestore WRITE document: the SINGLE source for the field set the rules require (a field hand-built on
  * one path is a silent `permission-denied` there). `createdAt` is INJECTED, keeping this Firebase-free.
  * `note` IS WRITE-ONLY AND ALWAYS '': free text about a colleague is a GDPR exposure, but the rules require it.
- * Retiring it is three backend-first pushes, in order: (1) rules drop `is string`/`size()`, keeping it in `hasOnly`;
+ * Retiring it is three backend-first pushes, in order: (1) rules drop `note == ''`, keeping it in `hasOnly`;
  * (2) the client stops writing it; (3) rules drop it from `hasOnly` (docs/DATA_MODEL.md → overrides).
  * `uploadId` comes ONLY from the third argument: the leave sheet's Undo trusts a record carrying it as that Save's own,
  * which holds only while every other save drops it.

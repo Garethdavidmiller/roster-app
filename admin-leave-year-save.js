@@ -9,8 +9,7 @@
  *
  * ── THE SAME WRITE AS EVERY MANUAL SAVE ──
  * Delete-then-set onto the fixed id (override-id.js), `source: 'manual'` — the only source a member or manager may
- * write — carrying what the record already said: `replacedType`, so a swapped-in day still costs a day, and its
- * `note`.
+ * write — carrying what the record already said that counts: `replacedType`, so a swapped-in day still costs a day.
  *
  * ── A STALE PAGE MAY NOT WRITE A DAY OFF BACK INTO EXISTENCE ──
  * The save is a fresh annual-leave record, so on a page loaded this morning it could resurrect cancelled leave, or
@@ -90,7 +89,7 @@ export async function setLeaveYear({ memberName, date, leaveYear, changedBy }) {
         (/** @type {import('./admin-override-store.js').DayWriter} */ tx, /** @type {Map<string, any>} */ latest) => {
             const now = latest.get(shown.id);   // the server's copy
             for (const id of dropped) tx.delete(doc(db, COLLECTIONS.overrides, id));
-            fields = { memberName, date, type: 'annual_leave', value: 'AL', note: now.note ?? '', source: 'manual', changedBy,
+            fields = { memberName, date, type: 'annual_leave', value: 'AL', note: '', source: 'manual', changedBy,
                        replacedType: nextReplacedType(now, 'annual_leave'), leaveYear };
             tx.set(doc(db, COLLECTIONS.overrides, fixedId), buildOverrideWrite(fields, serverTimestamp()));
         },

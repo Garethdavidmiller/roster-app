@@ -816,12 +816,10 @@ describe('the leave-year choice — what is written', () => {
         assert.equal(buildMemberDateMap(MEMBER).get(DAY)?.leaveYear, 2026, 'and the page shows the day moved');
     });
 
-    test('the rest of the day is carried from the SERVER copy: a note survives the move (v25.89)', async () => {
-        // It was written as '' — dropping the note while the module promised "nothing else about it changes".
+    test('a stored note is not carried: the rules refuse any but an empty one, and would refuse the move with it', async () => {
         seed([leave({ note: 'Booked at the October review' })]);
         await setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: MEMBER });
-        assert.equal(_batchWrites.at(-1).note, 'Booked at the October review');
-        assert.equal(_server.get(FIXED)?.note, 'Booked at the October review');
+        assert.equal(_server.get(FIXED)?.note, '');
     });
 
     test('a year the rules would refuse, or a day outside January, is refused before anything is read', async () => {

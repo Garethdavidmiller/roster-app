@@ -17,7 +17,7 @@ rules_version = '2';
 //
 // Whenever a rule changes, re-read the file against its comments, collection by collection, and
 // restamp the line below with the release that carries the change.
-// Last swept 24 Dec 2026 (on v31.01): every kind of session put to every collection in the emulator, and each answer
+// Last swept 25 Dec 2026 (on v31.04): every kind of session put to every collection in the emulator, and each answer
 // compared with one worked out first from DATA_MODEL.md and AUTH_AND_SESSIONS.md.
 // (This file is NOT covered by the 0.10 doc-stamp sweep — update this line by hand when rules change.
 // firestore-contract-parity.test.mjs refuses a sweep line older than any version OR any "D Mon YYYY" date
@@ -126,6 +126,13 @@ service cloud.firestore {
     // pushSubscriptions and passwordStatus.
     function signedInSince(resetAt) {
       return resetAt == null || request.auth.token.get('auth_time', 0) * 1000 >= resetAt.toMillis();
+    }
+
+    // The year of a leave record that names one: the leave sheet's log and a year's allowance. Wide on purpose. The app
+    // opens a year at a time, and a copy of its own range here would refuse every save in the newly opened one; the leave
+    // file's format holds the same bounds (al-leave-file.js).
+    function isLeaveYear(year) {
+      return year is int && year >= 2020 && year <= 2100;
     }
 
     // ── A REAL IDENTITY, for the write-only telemetry and device collections (v24.56) ─────────
@@ -323,8 +330,9 @@ service cloud.firestore {
           (request.resource.data.type == 'other'     &&
            request.resource.data.value.matches('(TRG|IND|ASSESS|TEAM|UNION|MEET)( RDW)?( ([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0-5][0-9])?'))
         ) &&
-        request.resource.data.note is string &&
-        request.resource.data.note.size() < 500 &&
+        // Always empty: free text about a named colleague, readable by all of them, has no use here
+        // (DATA_MODEL.md → overrides). Required still, because every client sends it.
+        request.resource.data.note == '' &&
         // ── PROVENANCE IS THE SERVER'S, NOT THE WRITER'S (Oct 2026 review) ─────────────────────
         // These three said who saved a record, when, and how, and a member could write any value
         // into them — so "Last saved by <manager>", the newest-wins ordering and the import/manual
@@ -538,7 +546,7 @@ service cloud.firestore {
         (request.resource.data.workEmail.matches('(?i)^' + emailLocal() + '@chilternrailways\\.co\\.uk$') ||
           (memberName in otherStaffNames() &&
             request.resource.data.workEmail.matches('^' + emailLocal() + '@' + emailDomain() + '$'))) &&
-        request.resource.data.updatedAt is timestamp;
+        request.resource.data.updatedAt == request.time;
       allow delete: if request.auth != null &&
         (memberName() == memberName || isAdmin());
     }
@@ -730,7 +738,7 @@ service cloud.firestore {
         request.resource.data.keys.p256dh.size() < 256 &&
         request.resource.data.keys.auth is string &&
         request.resource.data.keys.auth.size() < 64 &&
-        request.resource.data.subscribedAt is timestamp &&
+        request.resource.data.subscribedAt == request.time &&
         // `owner` (Firebase Auth uid) is OPTIONAL for backward-compat, but WHEN PRESENT must be
         // the caller's own uid — so a session can only ever claim its own subscription. New
         // clients always write it; that's what lets the per-owner delete rule below protect them.
@@ -844,10 +852,7 @@ service cloud.firestore {
         // has none, and no Undo is offered for it, because its records carry no id to ask for
         // (al-leave-log.js). Written from v26.15.
         (!('writesMarked' in request.resource.data) || request.resource.data.writesMarked == true) &&
-        // The leave file's own year, with the same bounds its format holds (al-leave-file.js).
-        request.resource.data.year is int &&
-        request.resource.data.year >= 2020 &&
-        request.resource.data.year <= 2100 &&
+        isLeaveYear(request.resource.data.year) &&
         // The leave file's seal, and the workbook's own SHA-256 (`source.sha256`): which file, and
         // which copy of the clerks' sheet, exactly. `matches()` is a string method, so a value of
         // any other type is an evaluation error and refused; no `is string` is needed before it.
@@ -1010,9 +1015,7 @@ service cloud.firestore {
         request.resource.data.memberName is string &&
         request.resource.data.memberName.size() >= 3 &&
         request.resource.data.memberName.size() <= 60 &&
-        request.resource.data.year is int &&
-        request.resource.data.year >= 2025 &&
-        request.resource.data.year <= 2035 &&
+        isLeaveYear(request.resource.data.year) &&
         // The id IS the pair, so one member has one figure a year and a client cannot file it elsewhere.
         docId == string(request.resource.data.year) + '_' + request.resource.data.memberName &&
         request.resource.data.allowance is int &&
