@@ -36,6 +36,8 @@ let signInCode  = 'ok';
 let signOutCode = 'ok';
 /** When set, every typed sign-in waits on it — how the card's block holds an attempt IN FLIGHT. @type {Promise<void>|null} */
 let signInGate = null;
+/** When set, every sign-out waits on it. @type {Promise<void>|null} */
+let signOutGate = null;
 /** One step per typed sign-in, in order, each answering when its gate opens — two attempts in flight, answering in
  *  the order a test chooses. A call with no step left falls back to `signInGate` and `signInCode`.
  *  @type {Array<{ gate: Promise<void>, code: string }>} */
@@ -63,6 +65,7 @@ mock.module('../firebase-client.js', { namedExports: {
         onAnnounce?.();
     },
     signOut: async () => {
+        if (signOutGate) await signOutGate;
         if (signOutCode !== 'ok') throw Object.assign(new Error(signOutCode), { code: signOutCode });
         fakeAuth.currentUser = null;
     },
@@ -816,10 +819,10 @@ describe('the sign-in card — a sign-in in flight belongs to the person it was 
     // The late answer was dropped (an attempt was running), so the card said "Password not recognised" over a
     // colleague Firebase had signed in. It is held now, and opens the page once the retry has failed.
     /** Two attempts by A: the first right and answering late, the second a mistype — each answering when the test
-     *  opens its gate. @returns {{ card: any, opened: string[], landFirst: () => void, failSecond: () => void }} */
-    const retryInFlight = () => {
+     *  opens its gate. `held`: this device already holds A's session. @param {boolean} [held] @returns {{ card: any, opened: string[], landFirst: () => void, failSecond: () => void }} */
+    const retryInFlight = (held = true) => {
         signInCode = 'auth/invalid-credential';   // any further candidate the ladder tries for the mistype
-        holdSession(A);
+        if (held) holdSession(A);
         /** @type {string[]} */ const opened = [];
         const card = mount(A, (n) => { opened.push(n); });
         /** @type {() => void} */ let landFirst = () => {};
@@ -907,6 +910,24 @@ describe('the sign-in card — a sign-in in flight belongs to the person it was 
             assert.deepEqual(out.opened, [], 'a page opened for an account that had been signed out');
             assert.match(out.card.error.textContent, /^Password not recognised/, 'the retry\'s own failure is shown');
         } finally { signInScript = []; }
+        try {
+            // A FIRST sign-in on this device (31.04 check): the retry's failure signs Firebase out, and nothing waits for
+            // that — so until it lands, Firebase still names A, and the page opened on an account about to go.
+            store.clear();
+            const first = retryInFlight(false);
+            await firstEndedThenRetry(first.card);
+            first.landFirst();
+            await turns(60);
+            assert.ok(fakeAuth.currentUser, 'premise: the first attempt signed them in');
+            /** @type {() => void} */ let signedOut = () => {};
+            signOutGate = new Promise(r => { signedOut = () => r(); });
+            first.failSecond();
+            await turns(60);
+            signedOut();
+            await turns();
+            assert.deepEqual(first.opened, [], 'the page opened on an account being signed out');
+            assert.match(first.card.error.textContent, /^Password not recognised/);
+        } finally { signInScript = []; signOutGate = null; }
     });
 
     test('premise: a grade with two members to switch between', () => {
@@ -977,6 +998,62 @@ describe('the sign-in card — a sign-in in flight belongs to the person it was 
         await settle(card);
         assert.equal(card.submit.textContent, 'Try again in 30 seconds', 'B was offered a sign-in inside their own lock');
         assert.equal(card.submit.disabled, true);
+    });
+
+    // ONE LOCK EACH (31.04 check): the card kept a single lock, so B's third failure let A off theirs early.
+    test('two people locked on one card each keep their own 30 seconds, and each is let go when theirs ends', async () => {
+        const card = mount(A);
+        const show = (/** @type {string} */ who) => { card.name.value = who; card.name.dispatchEvent(new Event('change')); return card.submit.textContent; };
+        const failThree = async (/** @type {string} */ who) => {
+            for (let i = 0; i < 3; i++) { card.password.value = `wrong-${i}-for-${who}`; card.send(); await settle(card); }
+            assert.equal(card.submit.textContent, 'Try again in 30 seconds', `premise: ${who} is locked`);
+        };
+        await failThree(A);
+        mock.timers.tick(10_000);
+        show(B);
+        await failThree(B);
+        assert.equal(show(A), 'Try again in 30 seconds', 'B’s lock took the place of A’s');
+        show(B);
+        mock.timers.tick(20_000);   // A's thirty seconds are up, and B has ten to go
+        assert.equal(card.submit.textContent, 'Try again in 30 seconds', 'A’s lock ending let B off early');
+        assert.equal(card.submit.disabled, true);
+        assert.equal(show(A), 'Sign in →', 'A’s own lock never ended');
+        show(B);
+        mock.timers.tick(10_000);
+        assert.deepEqual([card.submit.textContent, card.submit.disabled], ['Sign in →', false], 'B’s own lock never ended');
+    });
+
+    // ESCAPE GOES WHERE THE CARD'S OWN WAY BACK GOES (31.04 check). It always followed the link's `./`, so a caller that
+    // had put its own button there (the Calendar's come-back card) had to catch the key first.
+    test('Escape on the full-screen card is its back button: the caller’s where it has one, and nothing mid-sign-in', async () => {
+        for (const lead of [false, true]) {
+            mount();   // a fresh DOM, whose inline card goes
+            const document = /** @type {any} */ (globalThis).document;
+            document.getElementById('loginOverlay').remove();
+            let went = 0, beneath = 0;
+            document.addEventListener('keydown', () => { beneath++; });
+            initLoginOverlay({ pageLabel: 'Calendar', presetName: A, onSuccess: () => {},
+                alternative: { label: '← Back', lead, onSelect: () => { went++; } } });
+            const location = { href: 'here' };
+            Object.defineProperty(globalThis.window, 'location', { value: location, configurable: true });
+            const overlay = document.getElementById('loginOverlay');
+            const press = (/** @type {string} */ key) => overlay.querySelector('#loginPassword')
+                .dispatchEvent(Object.assign(new Event('keydown', { bubbles: true, cancelable: true }), { key }));
+            press('Tab');
+            assert.deepEqual([went, location.href], [0, 'here'], 'only Escape leaves');
+            const release = hold();
+            overlay.querySelector('#loginPassword').value = 'anything-at-all';
+            overlay.querySelector('#loginForm').dispatchEvent(new Event('submit', { cancelable: true }));
+            await turns();
+            press('Escape');
+            assert.deepEqual([went, location.href], [0, 'here'], 'Escape left a sign-in in flight');
+            release();
+            await turns(60);
+            beneath = 0;
+            press('Escape');
+            // With `lead` the button is the notice's, not the way back: the link stays, and Escape follows it.
+            assert.deepEqual([went, location.href, beneath], lead ? [0, './', 1] : [1, 'here', 0], `lead: ${lead}`);
+        }
     });
 
     test('"Choose your name first." sends the caret to the name picker’s trigger, as the grade line does', async () => {
