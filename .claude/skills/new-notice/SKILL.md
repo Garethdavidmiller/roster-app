@@ -89,6 +89,9 @@ Copy `admin-notice.js`. It gives way to anything the page must ask first (the se
 
 `npm run expiries` lists what is due.
 
+An occasion's notice that leaves App Notices on its last day (`until`) may be dated a week after it instead of 180 days. Its look goes
+with it: its ornament, its modifier in index-panels.css, its colours in shared.css and its row in the occasion cards' test.
+
 1. Delete its row and its comment.
 2. Its flag out of `e2e/notice-flags.js`, its row out of `SAYS`, and its id out of `READ_AGAIN_IDS`.
 3. A photo it alone used: the file, its `CREDITS.md` section and its `IMAGE_ASSETS` line.

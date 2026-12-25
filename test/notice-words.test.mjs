@@ -100,8 +100,9 @@ describe('every notice', () => {
                 const tag = /@removeAfter (\d{4}-\d\d-\d\d)/.exec(above.slice(above.lastIndexOf('@removeAfter')))?.[1];
                 // The history series goes together, so its one tag counts from the last of the twelve.
                 const posted = n.series ? list.filter(x => x.series).at(-1) : n;
-                const days = Math.round((new Date(tag) - new Date(posted.record.date)) / 86_400_000);
-                assert.equal(days, 180, `${n.id}: ${tag}`);
+                const after = day => Math.round((new Date(tag) - new Date(day)) / 86_400_000);
+                // One that leaves App Notices on its last day has nothing left to keep: it may go a week later.
+                assert.ok(after(posted.record.date) === 180 || (n.record.until === n.lastDay && after(n.lastDay) === 7), `${n.id}: ${tag}`);
             }
         }
     });
