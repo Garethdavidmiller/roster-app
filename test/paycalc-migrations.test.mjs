@@ -326,7 +326,8 @@ describe('a member namespace the roster no longer names is never claimable', () 
     });
 
     test('it is owned, not legacy — so nobody is asked to claim it', () => {
-        global.localStorage = makeLocalStorage(FORMER);
+        // …a kind this version has never heard of among them, which no owner can be read off.
+        global.localStorage = makeLocalStorage({ ...FORMER, [`myb_pc_${OLD}_newkind_1`]: 'X' });
         for (const k of Object.keys(FORMER)) assert.equal(keyOwnerSlug(k), OLD, k);
         assert.equal(hasPendingLegacyMigration('G. Miller'), false, 'a former member\'s pay data was offered to somebody else');
     });
@@ -450,6 +451,17 @@ describe('back-pay per-year migration (v17.86)', () => {
         const kept = JSON.parse(global.localStorage.getItem('myb_pc_gmiller_bp_state_2026_27'));
         assert.equal(kept.newR, '21.49', 'existing year-key blob preserved');
         assert.equal(global.localStorage.getItem('myb_pc_gmiller_bp_state'), null, 'old key still cleaned up');
+    });
+
+    // It was deleted outright: a restore of an old backup said "Restored", and the reload took the figures away.
+    test('a blob that names no tax year, or will not read, is kept, and nothing is made of it', () => {
+        for (const blob of [JSON.stringify({ newR: '21.49', inc: '1' }), JSON.stringify({ year: 'soon', newR: '21.49' }), '{not json', 'null']) {
+            global.localStorage = makeLocalStorage({ 'myb_pc_gmiller_bp_state': blob, 'myb_pc_cea_migrated': '1', 'myb_pc_pension_v882_migrated': '1' });
+            runMigrations(deps(MEMBER));
+            const after = global.localStorage.dump();
+            assert.equal(after.myb_pc_gmiller_bp_state, blob, `deleted: ${blob}`);
+            assert.deepEqual(Object.keys(after).filter(k => k.startsWith('myb_pc_gmiller_bp_state_')), [], blob);
+        }
     });
 });
 
@@ -1271,6 +1283,10 @@ describe('the v8.88 pension patch: a payslip that will not parse keeps the marke
         assert.equal(JSON.parse(/** @type {string} */ (global.localStorage.getItem('myb_pc_p61'))).pension, 147.36, 'premise: the readable payslip is corrected');
         assert.equal(global.localStorage.getItem('myb_pc_pension_v882_migrated'), null, 'the marker was stamped over a payslip it could not read');
         assert.equal(global.localStorage.getItem('myb_pc_p60'), '{not json', 'the damaged payslip was rewritten');
+        // A stored `null` holds no figure to correct, so it is no reason to scan every payslip again on every load.
+        global.localStorage = makeLocalStorage({ myb_pc_cea_migrated: '1', myb_pc_ns_migrated: '1', myb_pc_p60: 'null', myb_pc_p61: '{"pension":154.77}' });
+        setPaycalcNamespace(undefined); runMigrations(d);
+        assert.equal(global.localStorage.getItem('myb_pc_pension_v882_migrated'), '1');
     });
 });
 

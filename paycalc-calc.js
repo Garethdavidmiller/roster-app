@@ -226,9 +226,7 @@ export const HPP_PERCENT = `${(HPP_FRACTION * 100).toFixed(2)}%`;
 // does too, and the take-home is the shown rows' difference (`pricePayslip`): rounding only at display lets them differ
 // by a penny. Each helper first clears floating-point dust (58 × 0.08 is 58.000000000000004).
 const _clean = (/** @type {number} */ x) => Math.round(x * 1e9) / 1e9;
-/**
- * Income tax, rounded DOWN to the penny (HMRC's PAYE tax-table routines). @param {number} x
- */
+/** Income tax, rounded DOWN to the penny (HMRC's PAYE tax-table routines). @param {number} x */
 const taxPennies = x => Math.floor(_clean(x) * 100 + 1e-6) / 100;
 /**
  * National Insurance to the penny — SS (Contributions) Regs 2001, reg 12(1)(b), by HMRC's payroll specification: third
@@ -315,18 +313,21 @@ export function periodInTaxYear(p, ty) {
 }
 
 /**
- * Thresholds for a tax year; falls back to 2025/26 with a warning. London Allowance is per payslip, not here.
+ * Thresholds for a tax year; where a table has no row for it, that table's NEAREST year, with a warning, as
+ * `getTaxYearForOffset` answers. London Allowance is per payslip, not here.
  * @param {string} yearLabel - e.g. '2025/26'
  * @returns {{ tax: any, scottishTax: any, ni: any, sl: any }}
  */
 export function getThresholds(yearLabel) {
-  if (!(/** @type {Record<string, any>} */ (TAX_BY_YEAR))[yearLabel]) console.warn(`[PayCalc] No tax data for ${yearLabel} — using 2025/26 thresholds. Update TAX_BY_YEAR, NI_BY_YEAR, SL_BY_YEAR, and SCOTTISH_TAX_BY_YEAR.`);
-  return {
-    tax:         (/** @type {Record<string, any>} */ (TAX_BY_YEAR))[yearLabel]          || TAX_BY_YEAR['2025/26'],
-    scottishTax: (/** @type {Record<string, any>} */ (SCOTTISH_TAX_BY_YEAR))[yearLabel] || SCOTTISH_TAX_BY_YEAR['2025/26'],
-    ni:          (/** @type {Record<string, any>} */ (NI_BY_YEAR))[yearLabel]           || NI_BY_YEAR['2025/26'],
-    sl:          (/** @type {Record<string, any>} */ (SL_BY_YEAR))[yearLabel]           || SL_BY_YEAR['2025/26'],
+  const rowOf = (/** @type {string} */ name, /** @type {Record<string, any>} */ table) => {
+    if (table[yearLabel]) return table[yearLabel];
+    const years = Object.keys(table).sort();
+    const near = yearLabel > years[years.length - 1] ? years[years.length - 1] : years[0];
+    console.warn(`[PayCalc] No ${name} row for ${yearLabel} — using ${near}'s.`);
+    return table[near];
   };
+  return { tax: rowOf('TAX_BY_YEAR', TAX_BY_YEAR), scottishTax: rowOf('SCOTTISH_TAX_BY_YEAR', SCOTTISH_TAX_BY_YEAR),
+    ni: rowOf('NI_BY_YEAR', NI_BY_YEAR), sl: rowOf('SL_BY_YEAR', SL_BY_YEAR) };
 }
 
 /**

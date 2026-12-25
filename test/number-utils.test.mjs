@@ -130,7 +130,7 @@ describe('a money box reads its whole text, or nothing', () => {
     // punctuation makes of a minus) or a figure with a straight quote after it then read as nothing: £0 in a pay
     // box, null in a Year to Date one. Each mark by its code point, so an editor cannot fold two into one.
     test('each dash the cleaning names is a minus, and each quote is dropped', () => {
-        for (const dash of ['\u2010', '\u2011', '\u2012', '\u2013', '\u2014', '\u2015', '\u2212']) {
+        for (const dash of ['\u00AD', '\u2010', '\u2011', '\u2012', '\u2013', '\u2014', '\u2015', '\u2212', '\uFE63', '\uFF0D']) {
             assert.equal(parseSmartFloat(`${dash}5.50`), -5.5, `U+${/** @type {number} */ (dash.codePointAt(0)).toString(16)} before a figure`);
             assert.equal(parseSmartFloatOrNull(`${dash}5.50`), -5.5);
             assert.equal(moneyTextReads(dash), true, 'and alone, it is a figure on its way');

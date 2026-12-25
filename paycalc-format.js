@@ -63,6 +63,24 @@ export const fmt = n => {
     return (n < 0 && s !== '0.00' ? '−' : '') + '£' + s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 };
 
+/** A payslip's figure against an estimate, in words, never a bare minus sign: "£148.46 less", "£12.00 more", or "the same"
+ *  under a penny. Null with no estimate. @param {number|null} estimate @param {number} payslip @returns {string|null} */
+export function gapInWords(estimate, payslip) {
+    if (estimate == null || !(estimate > 0)) return null;
+    const gap = Math.round((payslip - estimate) * 100) / 100;
+    return Math.abs(gap) < 0.01 ? 'the same' : `${fmt(Math.abs(gap))} ${gap < 0 ? 'less' : 'more'}`;
+}
+
+/** What a money box SHOWS for a stored figure: two decimals, unless they would change it (invariant 2).
+ *  @param {unknown} v @returns {string} */
+export function moneyFieldText(v) {
+    const two = Number(v).toFixed(2);
+    return Number(two) === Number(v) ? two : String(v);
+}
+
+/** What a total says of payslips worked under a role with no rates (invariant 13). @param {number} n */
+export const unpricedLeftOut = n => `These figures leave out ${plural(n, 'payslip')} worked in a grade this calculator has no rates for.`;
+
 /**
  * An hourly rate: "£21.49", or for one that is not whole pence as many places as it has, up to `places`: "£22.3225". A
  * payslip across a change of grade is priced at a blend of two rates, and a rate rounded to pence would not make the

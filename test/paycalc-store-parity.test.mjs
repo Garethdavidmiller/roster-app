@@ -61,7 +61,7 @@ const MIGRATION = 'runs at the page\'s start (`runMigrations`, before any read c
     + 'goes (ls.js `lsMove`), and never writes a figure off the screen. Refused, it would re-run on every load';
 const CONVERSION = 'a load\'s one-time conversion of an older format, decided only by that load\'s own CHECKED reads a moment '
     + 'before. Try again runs it while the page is still unread; refused, the unconverted value stays on screen for the next '
-    + 'Settings save to write as the member\'s (the retired opt-out flag\'s conversion would end in "contributing")';
+    + 'Settings save to write as the member\'s';
 const RESTORE = 'the backup card\'s REPLACE: a file the member chose, checked (`validateBackup`, invariant 10), written over '
     + 'keys the restore read itself, with its own read-back and rollback (`applyStorageRestore`). It is how a member puts '
     + 'right a device whose storage went wrong — refusing it while a read fails would refuse the remedy';
@@ -74,9 +74,9 @@ const RESTORE = 'the backup card\'s REPLACE: a file the member chose, checked (`
 const EXEMPT = [
     { file: 'paycalc-migrations.js', why: MIGRATION, calls: {
         'lsSetVerified(flagKey': 1, 'lsDelVerified(k': 3, 'lsDelVerified(oldKey': 1, 'lsMove(oldKey, newKey': 1, 'lsMove(k, newKey': 1,
-        'lsSetVerified(dstKey': 1, 'lsDel(srcKey': 1, 'lsSetVerified(periodKey(p.num)': 1, 'lsDel(`${pcPrefix()}bp_state`': 2 } },
+        'lsSetVerified(dstKey': 1, 'lsDel(srcKey': 1, 'lsSetVerified(periodKey(p.num)': 1 } },
     { file: 'paycalc-settings.js', why: CONVERSION, calls: {
-        'lsSet(SK.sl': 1, 'lsSet(SK.pgLoan': 1, 'lsSetVerified(SK.pensionTimeline': 1, 'lsSet(settingsKey(ty)': 1, 'lsSet(migratedKey': 1 } },
+        'lsSetBothVerified(SK.sl, SK.pgLoan': 1, 'lsSetVerified(SK.pensionTimeline': 1, 'lsSet(settingsKey(ty)': 1, 'lsSet(migratedKey': 1 } },
     { file: 'paycalc-grade-setting.js', why: CONVERSION, calls: {
         'lsSet(SK.grade': 1, 'lsDel(SK.gradeFrom': 1, 'lsSet(SK.gradeFrom': 1 } },
     { file: 'paycalc-transfer-card.js', why: RESTORE, calls: { 'lsSet': 1, 'lsDel': 1 } },

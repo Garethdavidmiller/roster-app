@@ -16,10 +16,11 @@
  * the box: its read may be the failed one.
  */
 
-import { paySet, payDel } from './paycalc-store.js';
+import { paySetVerified, payDelVerified } from './paycalc-store.js';
 import { hppActualKey } from './paycalc-migrations.js';
 import { priorHppToStore } from './paycalc-hpp-reads.js';
 import { showTypedFigure } from './paycalc-hpp-card.js';
+import { $, setText, markRow } from './paycalc-inputs.js';
 import { confirmView } from './paycalc-hpp-view.js';
 /** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
 /** @typedef {import('./paycalc-hpp.js').HppFigure} HppFigure */
@@ -31,20 +32,15 @@ import { confirmView } from './paycalc-hpp-view.js';
  * "12abc" and "." alike: the box keeps the member's text and says why under it (moneyBoxUnread).
  * @param {{ label: string }|null} ty  the lead year, or the year before it from the rough estimate's box
  * @param {string} raw - the field's text
+ * @returns {boolean} false when the device did not keep it: the caller says so, and the card goes on showing what is
+ *   stored (text that is not a figure asks for no write, so it is no failure)
  */
 export function commitHppActual(ty, raw) {
-  if (!ty) return;
-  if (String(raw ?? '').trim() === '') { payDel(hppActualKey(ty)); return; }
+  if (!ty) return true;
+  if (String(raw ?? '').trim() === '') return payDelVerified(hppActualKey(ty));
   const v = priorHppToStore(raw);
-  if (v != null) paySet(hppActualKey(ty), v);   // not a figure: deletes nothing
+  return v == null || paySetVerified(hppActualKey(ty), v);   // not a figure: deletes nothing
 }
-
-/** @param {string} id */
-const $ = id => document.getElementById(id);
-/** @param {string} id @param {string} text */
-const _text = (id, text) => { const el = $(id); if (el) el.textContent = text; };
-/** Name a figure by its ROLE and year (`data-row`). @param {Element|null} el @param {string} key */
-const _markRow = (el, key) => { if (typeof el?.setAttribute === 'function') el.setAttribute('data-row', key); };
 
 /** The rows, or none. @param {string} y the year's label @param {ReturnType<typeof confirmView>['rows']} rows */
 function _paintLedger(y, rows) {
@@ -52,13 +48,13 @@ function _paintLedger(y, rows) {
   if (!ledger) return;
   ledger.hidden = !rows;
   if (!rows) return;
-  _text('hppLedgerEstLbl', rows.estimateName);
+  setText('hppLedgerEstLbl', rows.estimateName);
   for (const [rowId, valId, role, text] of /** @type {const} */ ([['hppLedgerEstRow', 'hppLedgerEst', 'est', rows.estimate],
     ['hppLedgerPayslipRow', 'hppLedgerPayslip', 'payslip', rows.payslip], ['hppLedgerDiffRow', 'hppLedgerDiff', 'diff', rows.diff]])) {
-    _markRow($(rowId), `hpp-ledger-${role}-${y}`);
-    _text(valId, text);
+    markRow($(rowId), `hpp-ledger-${role}-${y}`);
+    setText(valId, text);
   }
-  _text('hppLedgerHint', rows.hint);
+  setText('hppLedgerHint', rows.hint);
 }
 
 /**
@@ -75,7 +71,7 @@ export function renderHppConfirm(ty, r, { hold = false } = {}) {
   if (when) { when.hidden = v.open; when.textContent = v.opens; }
   const field = $('hppConfirmField');
   if (field) field.hidden = !v.open;
-  _text('priorHppActualLabel', v.label);
+  setText('priorHppActualLabel', v.label);
   const input = /** @type {HTMLInputElement|null} */ ($('priorHppActualInput'));
   if (input) { showTypedFigure(input, v.raw, v.on); input.disabled = hold || !v.open; }
   const hint = $('priorHppActualHint');

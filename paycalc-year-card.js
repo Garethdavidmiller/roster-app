@@ -26,7 +26,7 @@ import { readSavedPeriod, periodKey } from './paycalc-migrations.js';
 import { getRosterSuggestion, fetchOverridesForPeriod, resetOverrides } from './paycalc-roster-suggestions.js';
 import { snapKey, updateRosterHint } from './paycalc-roster-hint.js';
 import { fillYearFromCalendar, fillYearReceipt, answerWithin, FETCH_TIMEOUT_MS } from './paycalc-fill-year.js';
-import { fmt, fdList, fdShort } from './paycalc-format.js';
+import { fmt, fdList, fdShort, unpricedLeftOut } from './paycalc-format.js';
 import { skippedAdvice } from './paycalc-unread.js';
 import { paySetBothVerified, unreadNow } from './paycalc-store.js';
 /** @typedef {import('./paycalc-periods.js').Period} Period */
@@ -128,7 +128,7 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
         (hppUnread ? '<div class="yearso-proj pay-skip-warn"><span aria-hidden="true">⚠</span> Couldn’t read your January payslip’s Holiday Pay Premium, so these figures may leave it out.</div>' : '') +
         // Payslips under a role with no rates are in none of the figures — said, not hidden. No tax year beside the
         // count: "4 2026/27 payslips" reads as two numbers.
-        (y.unpriced ? `<div class="yearso-proj">These figures leave out ${y.unpriced} payslip${plural(y.unpriced)} worked in a grade this calculator has no rates for.</div>` : '') +
+        (y.unpriced ? `<div class="yearso-proj">${unpricedLeftOut(y.unpriced)}</div>` : '') +
         receiptHtml;
     _restoreFocus(el, hadFocus);
 }

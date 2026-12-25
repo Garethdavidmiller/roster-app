@@ -246,31 +246,41 @@ describe('saveStatusWords — what the status line says about a payslip', () => 
     });
 });
 
-// ── A READ FROM ANOTHER TAB NEVER RELOADS OVER THE LINE (5 Dec 2026) ─────────────────────────────
-// paycalc-app.js's settings `storage` listener re-runs the whole payslip load (`onPeriodChange`). While this
-// line is up the typed figures are on screen only, so that load threw them away, line and all. The decision is
-// `settingsReread`, which the listener asks; its wiring is e2e/paycalc-saving.spec.js's ("a tax code changed in
-// another tab is read here…" and "a setting changed in another tab never reloads over figures still under
-// \"Not saved\""). It replaced two scans of the listener's source text.
-describe('another tab\'s setting is not read over a "Not saved" line', () => {
+// ── ANOTHER TAB'S SETTING IS ALWAYS READ, AND NEVER RELOADS THE PAYSLIP OVER THE LINE ─────────────
+// A re-read of the settings reloads the payslip with them, and while this line is up the typed figures are on screen
+// only. Skipping the whole read kept them and left this tab's old settings to be written over the other tab's. The
+// decision is `settingsReread`; its wiring is e2e/paycalc-saving.spec.js's.
+describe('what another tab\'s write re-reads', () => {
     const watched = ['myb_pc_x_code', 'myb_pc_x_ytd_pay_2026_27'];
-    const ask = (/** @type {Partial<{ key: string|null, unread: boolean, lineText: string|null }>} */ o) =>
-        settingsReread({ key: 'myb_pc_x_code', watched, unread: false, lineText: null, ...o });
+    const ask = (/** @type {Partial<{ key: string|null, unread: boolean, lineText: string|null, asking: boolean }>} */ o) =>
+        settingsReread({ key: 'myb_pc_x_code', watched, unread: false, lineText: null, asking: false, ...o });
 
-    test('a watched key, or another tab\'s clear(), re-reads the settings', () => {
-        assert.equal(ask({}), true);
-        assert.equal(ask({ key: 'myb_pc_x_ytd_pay_2026_27' }), true);
-        assert.equal(ask({ key: null }), true, 'clear() names no key');
+    test('a watched key, or another tab\'s clear(), re-reads the settings and the payslip', () => {
+        assert.equal(ask({}), 'all');
+        assert.equal(ask({ key: 'myb_pc_x_ytd_pay_2026_27' }), 'all');
+        assert.equal(ask({ key: null }), 'all', 'clear() names no key');
     });
 
     test('a key the page does not watch re-reads nothing', () => {
-        assert.equal(ask({ key: 'myb_pc_x_p60' }), false);
+        for (const o of [{}, { unread: true }, { lineText: NOT_SAVED }, { asking: true }]) assert.equal(ask({ key: 'myb_pc_x_p60', ...o }), null);
     });
 
-    test('it stands aside while the line holds text, as it does while anything is unread', () => {
-        assert.equal(ask({ lineText: NOT_SAVED }), false, 'the settings read reloads over figures still under "Not saved"');
-        assert.equal(ask({ key: null, lineText: NOT_SAVED }), false);
-        assert.equal(ask({ unread: true }), false, 'Try again is the only read while anything is unread');
+    test('with figures on screen only, or anything unread, the settings alone', () => {
+        for (const o of [{ lineText: NOT_SAVED }, { asking: true }, { unread: true }]) {
+            assert.equal(ask(o), 'settings', JSON.stringify(o));
+            assert.equal(ask({ key: null, ...o }), 'settings', `clear() ${JSON.stringify(o)}`);
+        }
+    });
+
+    test('the line is about the form only while a form write is what failed', () => {
+        const line = createSaveLine();
+        assert.equal(line.aboutForm, false);
+        line.fail(NOT_SAVED, { from: 'setting' });
+        assert.equal(line.aboutForm, false, 'a setting\'s');
+        line.fail(NOT_SAVED);
+        assert.equal(line.aboutForm, true);
+        line.stored();
+        assert.equal(line.aboutForm, false);
     });
 
     test('the line holds text for as long as the failure stands, and none once a write lands', () => {

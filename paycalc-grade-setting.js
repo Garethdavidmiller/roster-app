@@ -304,9 +304,7 @@ function rosterStretchesOnScreen() {
   return rosterStretches(m, vis[0].start, vis[vis.length - 1].cutoff);
 }
 
-/**
- * The line under the Grade box: what "From the roster" means for THIS member, with its dates.
- */
+/** The line under the Grade box: what "From the roster" means for THIS member, with its dates. */
 function renderGradeRosterLine() {
   const el = document.getElementById('gradeRosterLine');
   if (!el) return;

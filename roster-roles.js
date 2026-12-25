@@ -19,10 +19,10 @@
 /** A calendar day as one comparable number (yyyymmdd), read from the Date's LOCAL fields. @param {Date} d */
 export function dayNumber(d) { return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
 
-/** LOCAL calendar days from `a` to `b`, both inclusive, whatever the clocks do between. @param {Date} a @param {Date} b */
-export function spanDays(a, b) {
-    const midnight = (/** @type {Date} */ d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
-    return (midnight(b) - midnight(a)) / 86_400_000 + 1;
+/** Whole LOCAL calendar days from `a` to `b`, both inclusive, whatever hour each holds. @param {Date} a @param {Date} b */
+export function daysInclusive(a, b) {
+    return Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())
+        - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 86_400_000) + 1;
 }
 
 /**
@@ -67,7 +67,7 @@ export function rolesInRange(member, start, end) {
             const until = dayNumber(held.until);
             if (day <= until && until < dayNumber(to)) to = held.until;
         }
-        const days = spanDays(d, to);
+        const days = daysInclusive(d, to);
         const tail = out[out.length - 1];
         if (tail && tail.role === role) tail.days += days;
         else out.push({ role, days });

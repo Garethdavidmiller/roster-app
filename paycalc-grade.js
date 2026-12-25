@@ -17,7 +17,7 @@
 
 import { GRADES } from './paycalc-calc.js';
 import { gradeForRole } from './roster-data.js';
-import { rolesInRange, dayNumber, spanDays } from './roster-roles.js';
+import { rolesInRange, dayNumber, daysInclusive } from './roster-roles.js';
 import { listWords } from './paycalc-format.js';
 import { formatWeekdayDate, formatDayMonthYear } from './date-format.js';
 /** @typedef {import('./paycalc-periods.js').Period} Period */
@@ -56,7 +56,7 @@ export function gradeDays(member, p, setting) {
     if (!payslipPriced(roster)) return roster;
   }
   if (setting && setting.grade !== FROM_ROSTER && GRADES[setting.grade] && (p.num ?? Infinity) >= (setting.from || 0)) {
-    return [{ grade: setting.grade, days: dated ? spanDays(p.start, p.cutoff) : 28 }];
+    return [{ grade: setting.grade, days: dated ? daysInclusive(p.start, p.cutoff) : 28 }];
   }
   return roster ?? [];
 }

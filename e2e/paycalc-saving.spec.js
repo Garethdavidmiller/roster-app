@@ -694,60 +694,113 @@ test('paycalc: a premium confirmed in another tab is drawn on this tab’s card,
     await expect(page.locator('#satH')).toHaveValue('3');
 });
 
-// ── …BUT NEVER OVER FIGURES STILL ONLY ON SCREEN (5 Dec 2026) ───────────────────────────────────
-// The read above reloads the whole payslip from storage. While "⚠ Not saved" is up, the typed figures are
-// on screen only — the failed write kept them there (`_commit`) — so a setting written in another tab
-// threw them away, and the line with them, without a word. Another tab writes a setting without the
-// member doing anything there: opening the page stamps a Year to Date source. So the read stands aside
-// while the line is up, as it does while anything is unread, and the line's own Retry saves the figures.
+// ── …AND NEVER OVER FIGURES STILL ONLY ON SCREEN, NOR SKIPPED FOR THEM ─────────────────────────────
+// The read above reloads the payslip from storage, so it stands aside while figures are on screen only: under "Not saved",
+// behind an open merge question, or on a page gone unread. It used to be skipped whole and never happen: this tab went on
+// pricing with its old settings, and its next setting wrote its old tax code over the other tab's and ended an opt-out
+// made there. Each way ends with both tabs showing one take-home, and the other tab's settings still in storage.
 //
-// HOW THE NOT-SAVED STATE IS MADE: in tab A only, `Storage.prototype.setItem` is replaced so that every
-// write of THIS payslip's key throws a QuotaExceededError (a full device, as the test above does), and
-// every other key — the settings among them — is written as normal. Typing Saturday hours then fails
-// the payslip's write and puts up "⚠ Not saved — try again" with 7 on screen and 3 in storage. Tab B
-// (its own window, so the replacement does not reach it) then changes the tax code, which fires
-// tab A's `storage` listener. The real `setItem` is put back before Retry.
-test('paycalc: a setting changed in another tab never reloads over figures still under "Not saved"', async ({ page }) => {
-    const errors = collectFatalErrors(page);
+// Storage is made to refuse in tab A's window alone: writes of THIS payslip's key throw (a full device), or the next read
+// of one key does.
+const CODE = 'myb_pc_gmiller_code', TIMELINE = 'myb_pc_gmiller_pension_timeline';
+/** Type or tick in tab `p`, in a card that may be shut. @param {import('@playwright/test').Page} p @param {string} id @param {string|boolean} v */
+const setBox = (p, id, v) => p.locator(`#${id}`).evaluate((el, val) => {
+    const box = /** @type {HTMLInputElement} */ (el);
+    if (typeof val === 'boolean') { box.checked = val; box.dispatchEvent(new Event('change', { bubbles: true })); }
+    else { box.value = val; box.dispatchEvent(new Event('input', { bubbles: true })); }
+}, v);
+/** In `p`'s window: writes of the payslip's key refused, or (null) taken again. @param {import('@playwright/test').Page} p @param {string|null} key */
+const refuseWrites = (p, key) => p.evaluate((k) => {
+    const w = /** @type {any} */ (window), real = w.__realSetItem ??= Storage.prototype.setItem;
+    Storage.prototype.setItem = k === null ? real : function (key, value) {
+        if (key === k) throw new DOMException('quota', 'QuotaExceededError');
+        return real.call(this, key, value);
+    };
+}, key);
+/** In `p`'s window: the next read of `key` refused. @param {import('@playwright/test').Page} p @param {string} key */
+const refuseNextRead = (p, key) => p.evaluate((k) => {
+    const real = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (key) {
+        if (key !== k) return real.call(this, key);
+        Storage.prototype.getItem = real;
+        throw new DOMException('busy', 'UnknownError');
+    };
+}, key);
+/** @type {{ name: string, line: string, satH: string, begin: (a: import('@playwright/test').Page) => Promise<void>, end: (a: import('@playwright/test').Page) => Promise<void> }[]} */
+const WAYS = [
+    { name: 'under "Not saved"', line: '⚠ Not saved — try again', satH: '7',
+        begin: async (a) => { await refuseWrites(a, KEY); await a.locator('#satH').fill('7'); },
+        end: async (a) => { await refuseWrites(a, null); await a.locator('#saveRetryBtn').click(); } },
+    { name: 'behind an open merge question', line: '⚠ Not saved — this payslip was also changed in another tab', satH: '7',
+        begin: async (a) => {
+            await otherTabWrites(a, { ...(await stored(a)), satH: 5 });
+            await a.locator('#satH').fill('7');
+            await expect(dialog(a)).toBeVisible();
+        },
+        end: async (a) => { await dialog(a).locator('.dialog-btn-confirm').click(); } },
+    { name: 'on a page gone unread', line: '⚠ We couldn’t load your settings — try again', satH: '4',
+        begin: async (a) => { await refuseNextRead(a, 'myb_pc_gmiller_sl_paid_off'); await a.locator('#satH').fill('4'); },
+        end: async (a) => { await a.locator('#saveRetryBtn').click(); } },
+    { name: 'on a page the re-read itself leaves unread, over "Not saved"', line: '⚠ We couldn’t load your settings — try again', satH: '7',
+        begin: async (a) => { await refuseWrites(a, KEY); await a.locator('#satH').fill('7'); await refuseNextRead(a, CODE); },
+        end: async (a) => { await refuseWrites(a, null); await a.locator('#saveRetryBtn').click(); } },
+];
+for (const { name, line, satH, begin, end } of WAYS) {
+    test(`paycalc: settings changed in another tab ${name} are read here, keep the figures typed here, and are never written over`, async ({ page }) => {
+        const errors = collectFatalErrors(page);
+        await page.clock.setFixedTime(DAY);
+        await openOctober(page, { satH: 3, satM: 0, pension: null });
+        const b = await appTab(page.context());
+        await openOctober(b, null);
+        const changed = await page.locator('#taxCode').inputValue() === '1100L' ? '1150L' : '1100L';
+        await expect(page.locator('#pensionAmt'), 'premise: in the scheme').not.toHaveValue('0.00');
+
+        await begin(page);
+        await setBox(b, 'taxCode', changed);
+        await setBox(b, 'ytdTax', '1500');
+        await setBox(b, 'pensionOptOutCheck', true);                 // out of the scheme from the payslip on screen
+        const spell = '[{"from":57,"out":true}]';
+        await expect.poll(() => b.evaluate((k) => localStorage.getItem(k), TIMELINE), { message: 'premise' }).toBe(spell);
+        await expect(page.locator('#saveStatus'), 'the line about this payslip stands').toHaveText(line);
+        await expect(page.locator('#satH'), 'and so do its figures').toHaveValue(satH);
+
+        await end(page);
+        await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+        expect((await stored(page)).satH, 'the figure typed here is saved').toBe(Number(satH));
+        await expect(page.locator('#taxCode'), 'tab A never read tab B’s tax code').toHaveValue(changed);
+        await expect(page.locator('#pensionOptOutCheck')).toBeChecked();
+        await expect(page.locator('#pensionAmt')).toHaveValue('0.00');
+        await expect(b.locator('#satH'), 'premise: tab B shows the same payslip').toHaveValue(satH);
+        await expect(page.locator('#netDisplay'), 'the take-home is worked out on tab B’s settings')
+            .toHaveText(await b.locator('#netDisplay').textContent() ?? '');
+
+        await setBox(page, 'ytdPay', '12345');                       // any setting here now
+        await expect.poll(() => page.evaluate(() => localStorage.getItem('myb_pc_gmiller_ytd_pay_2026_27'))).toBe('12345');
+        expect(await page.evaluate((keys) => keys.map(k => localStorage.getItem(k)), [CODE, TIMELINE, 'myb_pc_gmiller_ytd_tax_2026_27']),
+            'tab A’s save wrote its old settings back').toEqual([changed, spell, '1500']);
+        expect(errors).toHaveLength(0);
+    });
+}
+
+// The other way round: the box this tab had locked at £0.00 must not stay there, or Retry saves "no pension" as the
+// payslip's own figure.
+test('paycalc: an opt-out ended in another tab under "Not saved" gives the payslip its own pension back here', async ({ page }) => {
     await page.clock.setFixedTime(DAY);
-    await openOctober(page, { satH: 3, satM: 0 });
+    await page.addInitScript((k) => { if (localStorage.getItem('__e2e_seeded') === null) localStorage.setItem(k, '[{"from":57,"out":true}]'); }, TIMELINE);
+    await openOctober(page, { satH: 3, satM: 0, pension: 120 });
     const b = await appTab(page.context());
     await openOctober(b, null);
-    await expect(page.locator('#taxCode')).not.toHaveValue('');
-    const before = await page.locator('#taxCode').inputValue();
-    const changed = before === '1100L' ? '1150L' : '1100L';
-
-    await page.evaluate((k) => {
-        const real = Storage.prototype.setItem;
-        /** @type {any} */ (window).__realSetItem = real;
-        Storage.prototype.setItem = function (key, value) {
-            if (key === k) throw new DOMException('quota', 'QuotaExceededError');
-            return real.call(this, key, value);
-        };
-    }, KEY);
+    await expect(page.locator('#pensionAmt'), 'premise: locked').toHaveValue('0.00');
+    await refuseWrites(page, KEY);
     await page.locator('#satH').fill('7');
     await expect(page.locator('#saveStatus')).toHaveText('⚠ Not saved — try again');
-    expect((await stored(page)).satH, 'premise: storage still holds the old figure').toBe(3);
-    await page.evaluate(() => window.addEventListener('storage', (e) => {
-        if (e.key === 'myb_pc_gmiller_code') /** @type {any} */ (window).__heardCode = true;
-    }));
-
-    await b.locator('#taxCode').evaluate((el, val) => {             // tab B changes the tax code (the card is shut)
-        /** @type {HTMLInputElement} */ (el).value = val; el.dispatchEvent(new Event('input', { bubbles: true }));
-    }, changed);
-    await expect.poll(() => b.evaluate(() => localStorage.getItem('myb_pc_gmiller_code'))).toBe(changed);
-    // Listeners run in the order they were added, so once this one has heard the tax code, the page's own has run.
-    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__heardCode === true),
-        { message: 'tab A never heard tab B’s setting' }).toBe(true);
-    await expect(page.locator('#satH'), 'the figure typed under "Not saved" is still on screen').toHaveValue('7');
-    await expect(page.locator('#saveStatus'), 'and the line still says it is not saved').toHaveText('⚠ Not saved — try again');
-    await expect(page.locator('#saveRetryBtn')).toBeVisible();
-
-    await page.evaluate(() => { Storage.prototype.setItem = /** @type {any} */ (window).__realSetItem; });
+    await setBox(b, 'pensionOptOutCheck', false);
+    await expect(page.locator('#pensionAmt')).toHaveValue('120.00');
+    await refuseWrites(page, null);
     await page.locator('#saveRetryBtn').click();
-    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
-    expect((await stored(page)).satH, 'Retry saved what the screen showed').toBe(7);
-    expect(errors).toHaveLength(0);
+    await expect.poll(async () => await stored(page)).toMatchObject({ satH: 7, pension: 120 });
+    await expect(b.locator('#satH')).toHaveValue('7');
+    await expect(page.locator('#netDisplay')).toHaveText(await b.locator('#netDisplay').textContent() ?? '');
 });
 
 // ── ANOTHER TAB'S "No — still deducted" IS READ HERE (shell audit B1, 16 Dec 2026) ─────────────────────
