@@ -39,8 +39,14 @@ const SETS = [
     { artifact: 'visual-diffs-webkit', label: 'WebKit', job: 'visual-webkit' },
 ];
 
+/** The baselines changed so far, for what a refusal may say. */
+let changedAny = false;
+
 /** @param {string} msg */
-function refuse(msg) { console.error(`\n✗ ${msg}\n  Nothing was written.\n`); process.exit(1); }
+function refuse(msg) {
+    console.error(`\n✗ ${msg}\n  ${changedAny ? 'The set committed above stands; nothing after it was written.' : 'Nothing was written.'}\n`);
+    process.exit(1);
+}
 
 /** `gh api` as JSON. @param {string} path */
 const api = (path) => JSON.parse(execFileSync('gh', ['api', path], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }));
@@ -83,7 +89,7 @@ const jobs = api(`repos/${REPO}/actions/runs/${run.id}/jobs?per_page=100`).jobs;
 const compared = (/** @type {string} */ name) => jobs.find((/** @type {any} */ j) => j.name === name)?.steps
     ?.some((/** @type {any} */ s) => /^Compare against the committed/.test(s.name) && s.conclusion === 'success');
 
-let changedAny = false, notCompared = false;
+let notCompared = false;
 for (const set of SETS) {
     if (!compared(set.job)) {
         console.error(`· ${set.label}: its job stopped before the comparison, so this run says nothing about it. Re-run that job.`);

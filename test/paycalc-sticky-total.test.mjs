@@ -43,6 +43,7 @@ function el(/** @type {string} */ id) {
         scrolled: 0, offsetHeight: 56, rect: { top: 0, bottom: 0 },
         addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { on[t] = fn; },
         scrollIntoView() { this.scrolled++; },
+        focus() {},
         getBoundingClientRect() { return this.rect; },
     };
 }
@@ -173,6 +174,16 @@ describe('the bar shows exactly while the figure is off-screen', () => {
         bar.on.touchend({ preventDefault() {} });
         assert.equal(card.scrolled, 1, 'the touch alone must reach the result');
         assert.equal(blurred, 1, 'and the keyboard goes down, as a native tap would have taken it');
+    });
+
+    // A SCREEN READER PRESSES WITH A CLICK, not a key: VoiceOver and TalkBack send no Enter. Focus left on the bar was on
+    // a control that had gone, so the reader was put back at the top of the page.
+    test('a press by any route moves focus to the £ figure', () => {
+        initPaycalcStickyTotal();
+        net.focus = () => { document.activeElement = net; };
+        bar.on.click();
+        assert.equal(document.activeElement, net);
+        assert.equal(net.tabIndex, -1, 'and it stays out of the Tab order');
     });
 
     // FOCUS GOES WITH THE SCROLL (review, 21 Nov 2026): the bar hides once the £ is on screen, so a keyboard

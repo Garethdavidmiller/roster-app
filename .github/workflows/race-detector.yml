@@ -59,14 +59,17 @@ jobs:
             exit 1
           fi
 
-          # WHAT THE OPEN ISSUE ALREADY RECORDS, so an instance is reported once — not again every
-          # hour for as long as it stays among the last 100 runs. An unreadable issue leaves this
-          # empty, which can repeat an instance but never hides a new one.
-          EXISTING=$(gh issue list --label "$LABEL" --state open --limit 1 --json number \
-            --jq '.[0].number' 2>/dev/null || echo "")
+          # WHAT THE NEWEST ISSUE ALREADY RECORDS, so an instance is reported once — not again every
+          # hour for as long as it stays among the last 100 runs. A CLOSED one counts too, or closing it
+          # would file the same instances again within the hour; only an open one is added to. An unreadable
+          # issue leaves this empty, which can repeat an instance but never hides a new one.
+          NEWEST=$(gh issue list --label "$LABEL" --state all --limit 1 --json number,state \
+            --jq '.[0] | select(.) | "\(.number) \(.state)"' 2>/dev/null || echo "")
+          EXISTING=""
+          case "$NEWEST" in *" OPEN") EXISTING="${NEWEST%% *}" ;; esac
           : > known.txt
-          if [ -n "$EXISTING" ]; then
-            gh issue view "$EXISTING" --json body,comments --jq '.body, .comments[].body' > known.txt 2>/dev/null || true
+          if [ -n "$NEWEST" ]; then
+            gh issue view "${NEWEST%% *}" --json body,comments --jq '.body, .comments[].body' > known.txt 2>/dev/null || true
           fi
 
           python3 - <<'PY' > found.txt

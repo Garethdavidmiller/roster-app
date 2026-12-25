@@ -1193,7 +1193,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-initial-fetch.js` — `initInitialFetch`
 - `calendar-keyboard.js` — `initCalendarTooltip` · `initCalendarKeyboard` · `initCalendarShortcuts`
 - `calendar-legend.js` — `legendVisibility` · `onDispatcherRosterIn` · `legendShown` · `createLegend`
-- `calendar-lock-cards.js` — `initLockCards` · `hideLockPanel` · `signInInFlight` · `afterSignInSettles` · `dismissSignInForm` · `showSignInPanel` · `SIGN_IN_UNAVAILABLE_LINE` · `NO_CONNECTION_RETRY_MS` · `showNoConnectionPanel` · `showMemberPanel`
+- `calendar-lock-cards.js` — `initLockCards` · `signInInFlight` · `afterSignInSettles` · `dismissSignInForm` · `showSignInPanel` · `SIGN_IN_UNAVAILABLE_LINE` · `NO_CONNECTION_RETRY_MS` · `showNoConnectionPanel` · `showMemberPanel`
 - `calendar-lock-slot.js` — `mountLockCard` · `unmountLockCard` · `snapshotInSlot` · `lockCardId` · `armSkeleton` · `showBootSkeleton` · `setWorkspaceHidden`
 - `calendar-member-messages.js` — `staleMemberLine` · `showStaleMemberBanner` · `showFirstRunPrompt`
 - `calendar-member.js` — `takeStaleMemberName` · `getDefaultMemberIndex` · `isFirstRun` · `getSelectedMemberIndex` · `rebaseSelectionOnSignIn` · `_resetSelectionFallbackForTest` · `saveSelectedMember` · `populateTeamMemberDropdown` · `getCurrentMember` · `validateTeamMembers`
@@ -1423,8 +1423,8 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `storage-utils.js` — `isSafeStorageUrl` · `isDocxUpload` · `officeViewerUrl` · `SIGNED_URL_MARGIN_MS` · `resolveDocumentOpenUrl` · `sixMonthCutoffISO` · `legacyDocPath` · `versionedDocPath` · `uploadMimeType`
 - `sw-register.js` — `_resetForTest` · `hasPendingUpdate` · `lazyImport` · `reloadWhileHidden` · `reloadWhenNotBusy` · `loadStartEpoch` · `updateCausedLoad` · `registerServiceWorker`
 - `team-overlap.js` — `DAY_MINUTES` · `shiftSpan` · `workedTimes` · `clockAt` · `whoIsOnWith` · `togetherWords`
-- `tips-lightbox.js` — `GLOSSARY_KEY` · `openGlossary` · `initTipsLightbox`
-- `travel-sheet.js` — `TRAVEL_SHEET_OPEN_ID` · `TRAVEL_SHEET_HTML` · `travelRow` · `openTravelSheet` · `initTravelSheet` · `_resetTravelSheetForTest`
+- `tips-lightbox.js` — `openGlossary` · `initTipsLightbox`
+- `travel-sheet.js` — `TRAVEL_SHEET_OPEN_ID` · `openTravelSheet` · `initTravelSheet` · `_resetTravelSheetForTest`
 - `two-tap.js` — `whenLeft` · `sayArmed` · `TWO_TAP_MIN_MS` · `twoTap` · `disarmConfirm` · `focusStillWith`
 - `typed-since.js` — `watchTyping`
 - `unsaved-draft.js` — `DRAFT_PREFIX` · `DRAFT_MAX_AGE_MS` · `draftKey` · `encodeDraft` · `decodeDraft` · `restoreQuestion` · `weekRestoredLine` · `createDraftSlot`
@@ -1457,7 +1457,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/push-notices.js` — `NOTIFICATION_FEATURES` · `PASSWORD_RESET_BODY` · `buildPushPayload`
 - `functions/push.js` — `getWebPush` · `setupWebPush` · `sendTargetedPush` · `fanOutPush` · `releasePushForOwner` · `pushSendOptions`
 - `functions/region.js` — `REGION`
-- `functions/request-helpers.js` — `jsonBodyOf` · `readJsonBody` · `headerText` · `bearerToken` · `requireAdmin` · `readRawBody`
+- `functions/request-helpers.js` — `jsonBodyOf` · `readJsonBody` · `headerText` · `bearerToken` · `requireAdmin` · `readRawBody` · `refuseBrokenRoster`
 - `functions/reset-request-rules.js` — `shouldRecordResetRequest` · `shouldNotifyAdmin` · `buildResetRequestNotice`
 - `functions/reset-request.js` — `buildResetRequestEndpoint`
 - `functions/roster-geometry.js` — `settledGeometry` · `GEOMETRY_WAIT_BUDGET_MS` · `GEOMETRY_WORK_BUDGET_MS` · `awaitGeometryWithin` · `GRID_COLUMNS` · `rulesFromOperatorList` · `readGridPage` · `extractRosterGeometry` · `isOnSheet` · `matchGeometryRow` · `geometryCoverage` · `applyGeometryWitness` · `_isClaim` · `_nameTokens` · `_PATH_OP`

@@ -153,7 +153,7 @@ export function buildLoanLines({ sacGross, plan, planLabel, pgLoan, slUnder, slP
             : `${row} — no deduction: pay after pension is under the ${label} threshold (${fmt(threshold)} per period)`) + standIn, key);
     };
     return line('Student Loan', slUnder, plan !== 'none', planLabel, floor(sl[plan]?.t),
-                plan === 'plan5' && !sl.plan5 ? `Plan 5 is not repayable in ${tyLabel} (repayments begin April 2026)` : null, 'sum-sl')
+                plan === 'plan5' && !sl.plan5 ? `Plan 5 is not repayable in ${tyLabel} (repayments began in April 2026)` : null, 'sum-sl')
          + line('Postgraduate Loan', slPost, pgLoan, 'Postgraduate Loan', floor(sl.postgrad?.t), null, 'sum-pg');
 }
 

@@ -331,7 +331,7 @@ test.describe('the team week jump', () => {
         // next month is banded on its days in THIS month and no others — by design (date-picker.js). Run on the
         // live date, this test failed every week that straddles a month end: first on Mon 28 Sep 2026, when
         // Sun 27 Sep – Sat 3 Oct showed four banded days. Wed 16 Sep 2026 09:00 UTC is Tue 15 Sep 22:00 in
-        // Midway, inside Sun 13 – Sat 19 Sep, as the Admin picker's own test pins it (admin.spec.js).
+        // Midway, inside Sun 13 – Sat 19 Sep, as the Admin picker's own test pins it (admin-week-grid.spec.js).
         await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
         await seedMember(page);
         await seedMemberSession(page);
@@ -501,8 +501,12 @@ for (const [width, height] of [[375, 667], [390, 844], [667, 375], [1366, 650], 
             const head = box(/** @type {Element} */ (document.querySelector('.team-table thead th:nth-child(2)')));
             const w = box(wrap);
             const rows = [...document.querySelectorAll('.team-table tbody tr')];
-            // Two points, further apart than the 2px gap between rows: one of them is on a row.
-            const under = [4, 8].map(d => document.elementFromPoint(w.left + w.width / 2, head.bottom + d)?.closest('tr')).find(Boolean);
+            // Down the middle of the day's column nearest the middle, never of the box: that can be the 2px gap between two.
+            // And two points, further apart than the gap between rows: one of them is on a row.
+            const mid = w.left + w.width / 2;
+            const x = [...document.querySelectorAll('.team-table thead th:not(:first-child)')].map(th => { const b = box(th); return b.left + b.width / 2; })
+                .reduce((a, b) => (Math.abs(b - mid) < Math.abs(a - mid) ? b : a));
+            const under = [4, 8].map(d => document.elementFromPoint(x, head.bottom + d)?.closest('tr')).find(Boolean);
             const spacing = parseFloat(getComputedStyle(/** @type {Element} */ (document.querySelector('.team-table'))).borderSpacing.split(' ').pop() || '0');
             return { vh: innerHeight, head, w, spacing, last: box(rows[rows.length - 1]), under: under ? rows.indexOf(under) : -1,
                 // Less than a row to scroll is not a scroll that can bring a name beneath the date row: at 390×844 Satin's
@@ -940,6 +944,27 @@ test('team view: "Who’s on with me" opens the week on that date with the overl
     expect(await page.evaluate(() => history.state?.mybOverlay ?? null), 'Back landed on an overlay\'s entry').toBeNull();
     await page.goBack();
     await expect(page, 'one more Back leaves the Calendar').toHaveURL(/\/railcard-guide\.html$/);
+});
+
+// MONTH AND TEAM INSIDE ONE BACK. Month's own Back lands a moment later, on the entry it was aimed at. Team View's new entry,
+// pushed before it landed, was passed over: the week stood on the page's own entry, and the next Month left the Calendar. A
+// quick double tap reached it on a slow phone.
+test('team view: pressed off and on inside one Back, it still has an entry of its own, and Month stays on the Calendar', async ({ page }) => {
+    await seedMemberSession(page, 'G. Miller');
+    await page.goto('/railcard-guide.html');              // where a Back too many would land
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    const toggle = page.locator('#teamViewBtn');
+    await toggle.click();
+    await expect(page.locator('.team-table')).toBeVisible();
+    await toggle.evaluate(b => { /** @type {HTMLElement} */ (b).click(); /** @type {HTMLElement} */ (b).click(); });
+    await waitForPageAtRest(page);
+    await expect(page.locator('body')).toHaveClass(/\bteam-view-active\b/);
+    expect(await page.evaluate(() => history.state?.mybOverlay ?? null), 'Team View stands on the page\'s own entry').toBe(true);
+    await toggle.click();
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null)).toBeNull();
+    await expect(page).toHaveURL(/\/$/);
 });
 
 test('team view: Hide puts the plain week back, and another week drops the card', async ({ page }) => {

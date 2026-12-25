@@ -197,6 +197,7 @@ export function initAdminWeekSwipe({
             const restore = () => {
                 if (settled) return;
                 settled = true;
+                incoming.removeEventListener('transitionend', onEnd);
                 incoming.classList.remove('week-carousel-panel');
                 incoming.style.transition = incoming.style.transform = incoming.style.willChange = '';
                 if (swipePanelCurrent && swipePanelCurrent.parentNode) swipePanelCurrent.remove();
@@ -205,7 +206,15 @@ export function initAdminWeekSwipe({
                 swipeCooldown = false;
             };
             const timer = setTimeout(restore, DURATION_MS + 50);
-            incoming.addEventListener('transitionend', () => { clearTimeout(timer); restore(); }, { once: true });
+            // It BUBBLES: a row's hover fading in under a mouse still moving would cut the slide short. Not
+            // `{ once: true }`, which that event would use up.
+            /** @param {TransitionEvent} e */
+            function onEnd(e) {
+                if (e.target !== incoming) return;
+                clearTimeout(timer);
+                restore();
+            }
+            incoming.addEventListener('transitionend', onEnd);
 
         } else {
             snapBack();

@@ -1346,6 +1346,8 @@ function parseArgs(argv) {
         const a = argv[i];
         if (!a.startsWith('--')) throw new Error(`unexpected argument ${a}`);
         const k = a.slice(2);
+        // A misspelt `--answers` or `--csv` was ignored: the same questions asked again, or no day list, and no word why.
+        if (!['workbook', 'year', 'previous', 'first-run', 'answers', 'out', 'csv', 'today'].includes(k)) throw new Error(`no such option: --${k}`);
         if (k === 'first-run') out[k] = true;
         else { const v = argv[++i]; if (v === undefined) throw new Error(`--${k} needs a value`); out[k] = v; }
     }

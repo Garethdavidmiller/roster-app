@@ -453,8 +453,8 @@ describe('who can see the saved work email is said of the email, never of the pa
 
     for (const [where, text] of [['the Work Email card', settings], ['its ? panel', tip], ['the Staff Guide', guide]]) {
         test(`${where} names the email`, () => {
-            assert.match(text, /Only you and the admin can see this email\b/);
-            assert.doesNotMatch(text, /Only you and the admin can see it\b/, 'an "it" here reads as the password');
+            assert.match(text, /Only you and the admins can see this email\b/);
+            assert.doesNotMatch(text, /Only you and the admins can see it\b/, 'an "it" here reads as the password');
         });
     }
 });

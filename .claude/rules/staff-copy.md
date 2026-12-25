@@ -88,7 +88,7 @@ Applies to **all user-visible copy** (cards, hints, tips, lightboxes, error bann
 - **App / account matters → "the admin".** Anything about the app itself or a staff member's account: password reset, who can read a saved work email, a technical failure (roster won't display, a Huddle link is broken, data won't load). The admin (developer/app owner) fixes these.
 - **Work / operational matters → "your manager".** Anything about the roster as work: booking annual leave, recording absence, shift changes, general rota queries. The manager owns these.
 - Rationale: staff can't fix app faults by asking a line manager, and the admin isn't the right contact for an AL request. Matching the contact to the problem is the whole point. When in doubt, ask: *"is this a broken-app problem or a work problem?"*
-- Note on data access: only the **owner + admin** can read a `staffContact` work email (Firestore rules) — a manager cannot — so "only you and the admin can see this email" is the factually correct phrasing, not "your manager".
+- Note on data access: only the **owner of it and the admins** (two since v31.00) can read a `staffContact` work email (Firestore rules) — a manager cannot — so "only you and the admins can see this email" is the factually correct phrasing, never "your manager".
 
 **Canonical terms (use these exact forms in visible copy):**
 - **"Change a Shift"** — never "override", "Recording a Shift Change", or "shift override" (the word "override" stays in code/data only).

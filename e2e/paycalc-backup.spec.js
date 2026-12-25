@@ -550,7 +550,7 @@ test('paycalc: a restore onto storage that refuses writes changes nothing', asyn
     await pasteBackup(page, backup);
     await page.locator('#ptPasteGo').click();
     await page.locator('.dialog-btn-confirm').click();
-    await expect(page.locator('#ptStatus')).toContainText('nothing was changed');
+    await expect(page.locator('#ptStatus')).toContainText('nothing was changed. Free up some space on this device, then restore the same backup again.');
     expect(await page.evaluate(() => localStorage.getItem('myb_pc_gmiller_p16'))).toBe('STALE-VALUE');
     expect(await page.evaluate(() => localStorage.getItem('myb_pc_gmiller_surplus'))).toBe('SHOULD-SURVIVE');
 });

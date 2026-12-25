@@ -78,7 +78,7 @@ below are in the comments of `prefillBackPay`, `restoreBpState` and `calcBackPay
   at `awardFromForYear` for a settled award — periods paid on/after it owe £0; (b) cap at
   `todaysPeriodNum()` (today, not the SELECTED period); (c) **exclude the paid-in period itself**
   (`cap = Math.min(pNum ? pNum - 1 : Infinity, todaysPeriodNum())`) — that month is already on
-  the NEW rate; (d) **re-prefill the rate boxes when the award year changes** (`_lastAwardYear`), so one
+  the NEW rate; (d) **re-prefill the rate boxes when the award year changes** (`_showYear`), so one
   year's estimate never lingers under another year's label.
 - **Pure maths:** the per-period arithmetic is `_accrueBackPayPeriod` (pure, unit-tested in
   `paycalc-backpay.test.mjs`) — `calcBackPay` only maps DOM/storage to numbers and renders. Do not

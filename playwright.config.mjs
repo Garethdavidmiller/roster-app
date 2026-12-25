@@ -70,6 +70,10 @@ export default defineConfig({
         // that follows ("[SW] Registration failed" in every smoke test's console). So
         // blocking is safe, and keeps the network fully under page.route's control.
         serviceWorkers: 'block',
+        // NOTHING REACHES THE INTERNET: whatever is not this machine goes to a port nobody listens on. A page opened without the
+        // Firebase stub (a throwaway spec importing @playwright/test, not ./fixtures.js) would otherwise load the real SDK and
+        // try to sign in to the real project. A `page.route` answers before the network, so the suite never notices.
+        proxy: { server: 'http://127.0.0.1:9', bypass: '127.0.0.1,localhost' },
         // Keep a trace for any failure so CI runs are debuggable without a retry.
         trace: 'retain-on-failure',
     },

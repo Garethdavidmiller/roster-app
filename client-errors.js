@@ -225,13 +225,13 @@ export function isMidLoadUpdateError(message) {
 /**
  * PURE: the `context` a record carries — where and how the page ran: the address as a closed label (`originLabel`,
  * usage-stats.js), the installed app, whether it was caught before the page's sign-in settled, and whether it is a
- * mid-load update. Readable in the Firestore console too; at most 120 characters, the rule's cap.
+ * mid-load update. Readable in the Firestore console too; cut at the rule's cap.
  * @param {{ address: string, installed: boolean, early?: boolean, midLoad?: boolean }} c
  * @returns {string}
  */
 export function errorContext({ address, installed, early = false, midLoad = false }) {
     return [`address: ${address}`, `installed: ${installed ? 'yes' : 'no'}`,
-        ...(early ? ['caught: before sign-in'] : []), ...(midLoad ? ['update: mid-load'] : [])].join(' · ').slice(0, 120);
+        ...(early ? ['caught: before sign-in'] : []), ...(midLoad ? ['update: mid-load'] : [])].join(' · ').slice(0, ERROR_CAPS.context);
 }
 
 /**

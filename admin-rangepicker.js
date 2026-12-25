@@ -97,7 +97,7 @@ export function buildRangePicker(prefix, opts = {}) {
         </div>
         <div class="rp-nav">
             <button class="rp-nav-btn" id="${prefix}RpPrev" aria-label="Previous month">‹</button>
-            <span class="rp-label" id="${prefix}RpLabel"></span>
+            <span class="rp-label" id="${prefix}RpLabel" aria-live="polite"></span>
             <button class="rp-nav-btn" id="${prefix}RpNext" aria-label="Next month">›</button>
         </div>
         <div class="rp-clip" id="${prefix}RpClip">
@@ -127,14 +127,13 @@ export function buildRangePicker(prefix, opts = {}) {
      * Tell the consumer the displayed YEAR changed: the only granularity an entitlement has.
      *
      * **NEVER called from `moveMonth`.** `buildAdjPanel` moves the month to draw an off-screen panel, then restores
-     * `yr`/`mo` by assignment, so a hook there fires twice on every swipe START, naming a year nobody is looking at.
-     * It is called where the view COMMITS: `render`, and the swipe's own commit branch. Seeded with the build-time
-     * year, so it never fires on init.
+     * `yr`/`mo` by assignment, so a hook there fires twice on every swipe START, naming a year nobody is looking at,
+     * and is never corrected if the reader snaps back. It is called where the view COMMITS: `render`, and the
+     * swipe's own commit branch. Seeded with the build-time year, so it never fires on init.
      */
     let lastNotifiedYr = yr;
-    let notifySuppressed = false;
     function notifyView() {
-        if (notifySuppressed || yr === lastNotifiedYr) return;
+        if (yr === lastNotifiedYr) return;
         lastNotifiedYr = yr;
         opts.onViewYearChange?.(yr);
     }
@@ -147,7 +146,9 @@ export function buildRangePicker(prefix, opts = {}) {
     const paintArrow = (btn, ok) => { btn.setAttribute('aria-disabled', String(!ok)); btn.style.opacity = ok ? '' : '0.4'; };
     /** The month's name and its two arrows. A swipe's commit calls this too, as it does not call `render`. */
     function paintNav() {
-        label.textContent = `${MONTH_NAMES[mo]} ${yr}`;
+        // Spoken as it changes, so written only then: a pick redraws the same month.
+        const month = `${MONTH_NAMES[mo]} ${yr}`;
+        if (label.textContent !== month) label.textContent = month;
         paintArrow(prevBtn, canMove(-1));
         paintArrow(nextBtn, canMove(+1));
     }
@@ -248,17 +249,11 @@ export function buildRangePicker(prefix, opts = {}) {
     /** @param {number} delta */
     function buildAdjPanel(delta) {
         const savedMo = mo, savedYr = yr;
-        // The month moves only to RENDER an off-screen neighbour, so nothing outside may hear of it: from January or
-        // December the neighbour is in another year, and a listener told so is never corrected if the reader snaps
-        // back. NOTHING HERE NOTIFIES TODAY, so removing this alone changes nothing a test can see; it keeps
-        // notifying from `moveMonth` harmless.
-        notifySuppressed = true;
         moveMonth(delta);
         const panel = document.createElement('div');
         panel.className = 'rp-grid rp-adj-panel';
         renderGrid(panel);
         mo = savedMo; yr = savedYr;
-        notifySuppressed = false;
         clip.appendChild(panel);
         return panel;
     }
@@ -286,6 +281,14 @@ export function buildRangePicker(prefix, opts = {}) {
         setTimeout(() => { discardAdj(); grid.style.transition = ''; grid.style.willChange = ''; swCooldown = false; }, DURATION_MS + 50);
     }
 
+    /** Stop listening and put the month back: a cancelled pointer, or a mouse release this grid never heard.
+     *  @param {PointerEvent} e */
+    function abandon(e) {
+        swListening = false;
+        try { grid.releasePointerCapture(e.pointerId); } catch (_) { /* never captured, or the pointer has gone */ }
+        if (swDragging) { swDragging = false; snapBack(); }
+    }
+
     grid.addEventListener('pointerdown', e => {
         // A right or middle press is not a swipe, and its context menu can take the release, leaving the month
         // following the mouse.
@@ -308,6 +311,8 @@ export function buildRangePicker(prefix, opts = {}) {
 
     grid.addEventListener('pointermove', e => {
         if (!e.isPrimary || !swListening) return;
+        // A mouse with no button held is not dragging: its release reached nobody, as a Mac's ctrl-click menu takes it.
+        if (e.pointerType === 'mouse' && e.buttons === 0) { abandon(e); return; }
         const dx = e.clientX - swStartX, dy = e.clientY - swStartY;
 
         if (!swDragging) {
@@ -377,17 +382,7 @@ export function buildRangePicker(prefix, opts = {}) {
         }
     });
 
-    grid.addEventListener('pointercancel', e => {
-        if (!e.isPrimary || !swListening) return;
-        swListening = false;
-        try { grid.releasePointerCapture(e.pointerId); } catch (_) { /* never captured, or the pointer has gone */ }
-        if (swDragging) {
-            swDragging = false;
-            snapBack();
-        } else {
-            swCooldown = false;
-        }
-    });
+    grid.addEventListener('pointercancel', e => { if (e.isPrimary && swListening) abandon(e); });
 
     grid.addEventListener('click', e => {
         if (swFired) { swFired = false; return; }

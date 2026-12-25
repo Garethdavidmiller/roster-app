@@ -1640,6 +1640,14 @@ for (const [JOB, REPORT, MARKER, CHECK] of [
         assert.deepEqual(outputs.names.split('\n'), ['new-card', 'pay']);
     });
 
+    test('a lane that failed with no picture is not called drift: a test stopped before its screenshot', () => {
+        const gh = "if (a[1] === 'comment') console.log(require('node:fs').readFileSync(a[a.indexOf('--body-file') + 1], 'utf8')); else if (a.includes('POST')) console.log(a.join(' '));";
+        const say = (/** @type {string} */ NAMES) => ['Say so on the pull request', 'Publish the drift as its own check'].map(step => runStep(stepScript(report, step),
+            { gh, env: { DRIFTED: 'true', NAMES, PR_NUMBER: '5', BRANCH: 'b', REPO: 'o/r', RUN_URL: 'u', HEAD_SHA: 'h' } }).out);
+        for (const out of say('')) { assert.match(out, /failed without comparing/); assert.doesNotMatch(out, /drifted\b|no longer match/); }
+        for (const out of say('pay')) { assert.match(out, /drifted/); assert.match(out, /`pay`/); }
+    });
+
     test('and it says so where somebody is already looking', () => {
         assert.match(report, /^ {6}pull-requests: write[ \t]*$/m,
             'without pull-requests:write the notifier runs and the API call fails — a notifier that '
@@ -2937,7 +2945,7 @@ const a = process.argv.slice(2);
 appendFileSync(process.env.GH_LOG, a.slice(0, 2).join(' ') + '\\n');
 if (a[0] === 'api') { process.stdout.write(readFileSync(process.env.STUB_RUNS, 'utf8')); process.exit(0); }
 if (!process.env.GH_REPO) { console.error('failed to run git: fatal: not a git repository (or any of the parent directories): .git'); process.exit(1); }
-if (a[0] === 'issue' && a[1] === 'list') { process.stdout.write(process.env.STUB_EXISTING ? process.env.STUB_EXISTING + '\\n' : ''); process.exit(0); }
+if (a[0] === 'issue' && a[1] === 'list') { process.stdout.write(process.env.STUB_EXISTING && (a.includes('all') || !process.env.STUB_EXISTING.endsWith('CLOSED')) ? process.env.STUB_EXISTING + '\\n' : ''); process.exit(0); }
 if (a[0] === 'issue' && a[1] === 'view') { process.stdout.write(process.env.STUB_KNOWN || ''); process.exit(0); }
 if (a[0] === 'label' && a[1] === 'create') process.exit(0);
 if (a[0] === 'issue' && (a[1] === 'create' || a[1] === 'comment')) {
@@ -2993,17 +3001,24 @@ console.error('stub gh: unexpected ' + a.join(' ')); process.exit(2);
     });
 
     test('an instance the open issue already records is not posted again', () => {
-        const r = detect({ STUB_EXISTING: '7', STUB_KNOWN: `- **consequential** · ${short(R)} on \`claude/x\` …` });
+        const r = detect({ STUB_EXISTING: '7 OPEN', STUB_KNOWN: `- **consequential** · ${short(R)} on \`claude/x\` …` });
         assert.match(r.body, /^issue comment 7\n/, `the open issue was not commented on:\n${r.out}`);
         assert.ok(!r.body.includes(short(R)), 'an instance already on the issue was posted again');
         assert.ok(r.body.includes(short(S)), 'the new instance must still be posted');
     });
 
     test('when every instance is already recorded, nothing is posted', () => {
-        const r = detect({ STUB_EXISTING: '7', STUB_KNOWN: `${short(R)}\n${short(S)}` });
+        const r = detect({ STUB_EXISTING: '7 OPEN', STUB_KNOWN: `${short(R)}\n${short(S)}` });
         assert.equal(r.status, 0, r.out);
         assert.equal(r.body, '', 'a comment repeating what the issue already says was posted');
         assert.match(r.out, /No new wrong-way races/);
+    });
+
+    test('a closed issue still answers for what it recorded: only a new instance opens another', () => {
+        assert.equal(detect({ STUB_EXISTING: '7 CLOSED', STUB_KNOWN: `${short(R)}\n${short(S)}` }).body, '');
+        const r = detect({ STUB_EXISTING: '7 CLOSED', STUB_KNOWN: short(R) });
+        assert.match(r.body, /^issue create /, r.out);
+        assert.ok(!r.body.includes(short(R)) && r.body.includes(short(S)), r.body);
     });
 
     test('an instance it cannot file fails the run instead of warning a green log', () => {

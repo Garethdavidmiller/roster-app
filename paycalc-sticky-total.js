@@ -166,16 +166,18 @@ export function initPaycalcStickyTotal() {
   }
   // ONE TAP WITH THE KEYPAD UP: iOS cancels the bar's click as the keyboard's dismissal shifts the viewport, so it goes
   // through the guarded tap (`wireIosTap`), letting go of the field first.
-  const goToResult = () => resultCard.scrollIntoView({
-    behavior: scrollMotion(), block: 'start' });
+  // FOCUS GOES WITH the scroll, whatever pressed it (a screen reader's press is a click): the bar hides once the £ is on
+  // screen, and focus left on it would be lost. The figure stays out of the Tab order (-1).
+  const goToResult = () => {
+    resultCard.scrollIntoView({ behavior: scrollMotion(), block: 'start' });
+    const figure = document.getElementById('netDisplay');
+    if (figure) { figure.tabIndex = -1; figure.focus({ preventScroll: true }); }
+  };
   wireIosTap(stickyBar, goToResult, { releaseFocus: true });
   stickyBar.addEventListener('keydown', e => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault(); // Space must not also scroll the page
       goToResult();
-      // Focus goes WITH the scroll: the bar hides once the £ is on screen. The figure stays out of the Tab order (-1).
-      const figure = document.getElementById('netDisplay');
-      if (figure) { figure.tabIndex = -1; figure.focus({ preventScroll: true }); }
     }
   });
 }

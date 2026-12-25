@@ -207,6 +207,21 @@ test('operations: App speed’s month switch shows each month’s own figures', 
     }
 });
 
+// A full record shows no other way: every later write is refused, and the figures simply stop changing.
+test('operations: App speed says how full the month’s record is, once it is half full', async ({ page }) => {
+    await seedSession(page, 'G. Miller');
+    for (const [keys, says, warns] of /** @type {const} */ ([[10998, '55% full', false], [15998, '80% full', true], [19998, 'is full, so these figures have stopped changing', true]])) {
+        await page.addInitScript((n) => {
+            window.__E2E = { ...(window.__E2E || {}), getDocData: { samples: Object.fromEntries(
+                Array.from({ length: n }, (_, i) => [`v24.98|p${i}|ready|lt500ms|standalone|4g`, 1])) } };
+        }, keys);
+        await page.goto('/operations.html');
+        const line = page.locator('#pageSpeedContent .usage-note', { hasText: 'speed record' });
+        await expect(line).toContainText(says, { timeout: 20_000 });
+        await expect(line).toHaveClass(warns ? /speed-note--warn/ : /^usage-note$/);
+    }
+});
+
 // ── The big number says what it is (App Speed review, Oct 2026) ─────────────────────────────────
 // It is the share that was QUICK, and the panel's colour comes from the share that was SLOW — so a
 // red "30%" read as "30% bad". The word under it is the fix; the sub-line still names all three.

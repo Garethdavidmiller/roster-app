@@ -173,10 +173,10 @@ export function optOutStartsAt(timeline) {
  * 2026/27 TAX YEAR, the only year it can have been set in. The safe direction: it only ever moves payslips from a
  * wrongly imposed £0 back to the default. A few may start early; the member can correct that in Settings.
  * @param {boolean} legacyOptedOut
- * @param {number|null} firstPNumOfCurrentTaxYear
+ * @param {number|null} fromPNum the first payslip of 2026/27, whatever year it is now
  * @returns {PensionChange[]}
  */
-export function migrateLegacyOptOut(legacyOptedOut, firstPNumOfCurrentTaxYear) {
-    if (!legacyOptedOut || typeof firstPNumOfCurrentTaxYear !== 'number') return [];
-    return [{ from: firstPNumOfCurrentTaxYear, out: true }];
+export function migrateLegacyOptOut(legacyOptedOut, fromPNum) {
+    if (!legacyOptedOut || typeof fromPNum !== 'number') return [];
+    return [{ from: fromPNum, out: true }];
 }

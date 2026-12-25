@@ -62,6 +62,12 @@ const value = (/** @type {string} */ name) => {
     return i === -1 ? null : argv[i + 1] ?? null;
 };
 
+// Without a value either one ran the whole manifest.
+for (const name of ['only', 'manifest']) if (flag(name) && !value(name)) {
+    console.error(`mutation-sweep: --${name} needs a value`);
+    process.exit(2);
+}
+
 const manifestPath = resolve(process.cwd(), value('manifest') ?? fileURLToPath(new URL('./mutation-manifest.mjs', import.meta.url)));
 const only = value('only') ? new Set(String(value('only')).split(',').map(s => s.trim()).filter(Boolean)) : null;
 const checkOnly = flag('check-only');

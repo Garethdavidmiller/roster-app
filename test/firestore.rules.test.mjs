@@ -967,7 +967,7 @@ describe('staffContact', () => {
 
     // A MANAGER IS NOT AN ADMIN for this collection (test audit, 7 Nov 2026: adding `|| manager` to the
     // read rule left every rules test green — managers were tested only on overrides and Overtime).
-    // Staff are told "only you and the admin can see this email", so a manager reading it is a broken promise.
+    // Staff are told "only you and the admins can see this email", so a manager reading it is a broken promise.
     test("a manager cannot read a colleague's work email", async () => {
         await assertFails(getDoc(doc(managerDb('D. Waexample'), 'staffContact', MEMBER)));
     });
@@ -1890,7 +1890,7 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
         const ref = doc(collection(db, 'alUploads'));
         await assertSucceeds(setDoc(ref, { ...LOG(), removed: ['C. Specimen|2026-08-03', 'C. Specimen|2026-08-04'] }));
         await refused(updateDoc(ref, { ...UNDO(), restored: entries(3) }), 'restoring more than was removed');
-        await refused(updateDoc(ref, { ...UNDO(), restored: 'C. Specimen|2026-08-03' }), 'a restored list that is a string');
+        await refused(updateDoc(ref, { ...UNDO(), restored: 'x' }), 'a restored list that is a string, however short');
         await refused(updateDoc(ref, { ...UNDO(), removed: [] }), 'an undo that rewrote what was removed');
         await assertSucceeds(updateDoc(ref, { ...UNDO(), restored: ['C. Specimen|2026-08-03'] }));
         await refused(updateDoc(ref, { ...UNDO(), restored: [] }), 'a second undo');
@@ -2744,7 +2744,8 @@ describe('analytics', () => {
     });
 
     test('auth cannot write a perf doc whose id is not perf_YYYY-MM', async () => {
-        await assertFails(setDoc(doc(memberDb(), 'analytics', 'perf_2026-6'), { month: '2026-6', samples: {} }));
+        // This month with a letter after it, so only the id's shape can refuse it.
+        await assertFails(setDoc(doc(memberDb(), 'analytics', `${perfId()}x`), { month: `${monthAt()}x`, samples: {} }));
     });
 
     test('anon (no Firebase session) cannot write a perf doc', async () => {
@@ -2770,7 +2771,7 @@ describe('analytics', () => {
     });
 
     test('auth cannot write a page-view doc whose id is not pv_YYYY-MM', async () => {
-        await assertFails(setDoc(doc(memberDb(), 'analytics', 'pv_2026-6'), { month: '2026-6', counts: { calendar: 1 } }));
+        await assertFails(setDoc(doc(memberDb(), 'analytics', `${pvId()}x`), { month: `${monthAt()}x`, counts: { calendar: 1 } }));
     });
 
     test('auth cannot write a page-view doc whose month != the doc id', async () => {

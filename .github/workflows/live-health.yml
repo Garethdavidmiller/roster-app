@@ -13,8 +13,8 @@ name: Is the live site up?
 # matches main, by downloading `roster-data.js` — a question a stuck splash, a broken module graph
 # or a 404 on `admin.html` all answer "yes, current" to, because that one file still downloads
 # fine. The two workflows are deliberately separate: that one is two curls and can run every hour;
-# this one is a real browser opening six pages, and every four hours is plenty for a check whose
-# purpose is to notice an outage in hours rather than in the ten it took by hand.
+# this one is a real browser opening every page e2e/live.spec.js lists, and every four hours is
+# plenty for a check whose purpose is to notice an outage in hours rather than in the ten it took by hand.
 #
 # ── WHY IT DEMANDS A DIRECT CONNECTION ──────────────────────────────────────────────────────────
 #
@@ -57,8 +57,8 @@ jobs:
   live:
     # ubuntu-24.04, not -latest: the visual baselines are drawn on 24.04 (e2e.yml's smoke job says why)
     runs-on: ubuntu-24.04
-    # Six pages with an 8s settle each plus the browser install: measured ~4 minutes end to end, and
-    # about two more when a first look fails and the site step looks again. The limit is not sized
+    # A handful of pages, the app's with an 8s settle each, plus the browser install: measured 1 to 4 minutes
+    # end to end, and about two more when a first look fails and the site step looks again. The limit is not sized
     # for either. It is sized so the SITE STEP'S OWN limit always runs out first: every install step
     # may take its whole limit and the site step its 20, and the trace upload still has room. A job
     # that runs out of time is CANCELLED, and a cancelled job tells nobody (the site step says why
@@ -127,7 +127,7 @@ jobs:
       # install, which the alert step's own condition already keeps off the thread.) The outages
       # this check exists for — a splash that never clears, a 404, a module the CSP refuses — do not
       # fix themselves in a minute. So a failed first look is followed, SECOND_LOOK_AFTER_S later, by
-      # a second look at all six pages, and only a second failure fails this step and reaches the
+      # a second look at every page, and only a second failure fails this step and reaches the
       # issue. A blip is not hidden: the first look's lines stay in this log, and the run carries a
       # warning that a first look failed. It is only not emailed.
       #
@@ -137,8 +137,8 @@ jobs:
       # hand. That config keeps `retries: 0`.
       #
       # ITS OWN TIME LIMIT, INSIDE THE JOB'S. A page may take its whole test timeout (150s) to fail,
-      # so one look at a site that hangs every page can take 15 minutes, and a second look on top
-      # would outlast a job limit. There GitHub CANCELS the job, a cancelled job skips every step
+      # so one look at a site that hangs every page can take this step's whole 20 minutes, and a second look
+      # on top would outlast a job limit. There GitHub CANCELS the job, a cancelled job skips every step
       # that waits for a failure, and the alert never runs — the worst outage would be the one
       # reported least. A STEP that runs out of time instead FAILS by name, and the steps after it
       # that wait for a failure still run: the 23 Oct 2026 install timeout was recorded exactly that

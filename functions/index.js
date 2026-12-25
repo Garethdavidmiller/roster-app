@@ -383,7 +383,7 @@ exports.parseRosterPDF = onRequest(
 
         const relevantNames = STAFF_NAMES[rosterType];
         if (!Array.isArray(relevantNames) || relevantNames.length === 0) {
-            res.status(400).json({ error: `No roster members found for type "${rosterType}" — re-run npm run generate:roster-members` });
+            res.status(400).json({ error: `The server has no staff list for this roster type (${rosterType}), so nothing was read. Tell whoever looks after the app’s code.` });
             return;
         }
 

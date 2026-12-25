@@ -315,8 +315,10 @@ function wireChoices(cards) {
     redrawWeeks = drawWeeks;
     drawPersonas();
     drawWeeks();
-    followStuckTabs();
-    followDays();
+    // Under the record's tabs; and down the new link's 26 rows, on a bar of no height at the top of the card (newlink.css hides
+    // it where the two halves stand side by side: there the headings stay in view).
+    followHeadings('nlWeeksTabs', 'nlOtherWeeks', '.nl-weeks-one.is-chosen .nl-weeks', { under: 0, foot: 24 });
+    followHeadings('nlDaysBar', 'nlWeeksPanel', '.nl-weeks', { under: 4, foot: 60 });
 
     // Delegated, and the pressed chip keeps focus across the redraw. What changed is said in ONE line, never by
     // making the panel live, which would read a whole table aloud on every press.
@@ -373,24 +375,27 @@ function wireChoices(cards) {
 }
 
 /**
- * The days of the week under the stuck tabs: once the grid's own headings scroll under them the row shows, each day
- * laid over its column as the browser drew it, so it lines up at any text size and follows a sideways scroll. No
- * position is stored, so a redraw cannot leave it stale.
+ * The days of the week, kept in sight down a grid: a row that shows once the grid's own headings have scrolled under it,
+ * each day laid over its column as the browser drew it, so it lines up at any text size and follows a sideways scroll.
+ * No position is stored, so a redraw cannot leave it stale.
+ * @param {string} barId what sticks, and holds the row @param {string} panelId what the grid is drawn in
+ * @param {string} grids the grid's tables there: its first one's headings, to its last one's foot
+ * @param {{ under: number, foot: number }} px how near the bar the headings go before the row shows, and how much of the grid must be left for it to stay
  */
-function followStuckTabs() {
+function followHeadings(barId, panelId, grids, { under, foot }) {
     let queued = false;
     const place = () => {
         queued = false;
-        const tabs = el('nlWeeksTabs'), days = tabs?.querySelector('.nl-tabs-days');
-        const grid = /** @type {HTMLTableElement|null} */ (el('nlOtherWeeks')?.querySelector('.nl-weeks-one.is-chosen .nl-weeks') ?? null);
-        if (!tabs || !(days instanceof HTMLElement) || !grid || !tabs.getClientRects().length) { tabs?.classList.remove('is-stuck'); return; }
-        const head = grid.tHead?.getBoundingClientRect(), body = grid.tBodies[0]?.getBoundingClientRect(), under = tabs.getBoundingClientRect().bottom;
-        const stuck = !!head && !!body && head.bottom <= under && body.bottom > under + 24;
-        tabs.classList.toggle('is-stuck', stuck);
-        if (!stuck) return;
-        const left = days.getBoundingClientRect().left;
-        const ths = /** @type {HTMLElement[]} */ ([...(grid.tHead?.rows[0]?.cells ?? [])]).slice(1);
-        days.querySelectorAll('span').forEach((s, i) => {
+        const bar = el(barId), tables = /** @type {HTMLTableElement[]} */ ([...(el(panelId)?.querySelectorAll(grids) ?? [])]);
+        const head = tables[0]?.tHead, last = tables[tables.length - 1];
+        if (!bar || !head || !last || !bar.getClientRects().length) { bar?.classList.remove('is-stuck'); return; }
+        const line = bar.getBoundingClientRect().bottom;
+        const on = head.getBoundingClientRect().bottom <= line + under && last.getBoundingClientRect().bottom > line + foot;
+        bar.classList.toggle('is-stuck', on);
+        if (!on) return;
+        const left = bar.querySelector('.nl-tabs-days')?.getBoundingClientRect().left ?? 0;
+        const ths = /** @type {HTMLElement[]} */ ([...(head.rows[0]?.cells ?? [])]).slice(1);
+        bar.querySelectorAll('.nl-tabs-days span').forEach((s, i) => {
             const r = ths[i]?.getBoundingClientRect();
             if (r) Object.assign(/** @type {HTMLElement} */ (s).style, { left: `${r.left - left}px`, width: `${r.width}px` });
         });
@@ -399,33 +404,8 @@ function followStuckTabs() {
     window.addEventListener('scroll', queue, { passive: true });
     window.addEventListener('resize', queue, { passive: true });
     // A scroll event does not bubble, so the grid's own sideways scroll is caught on the way down.
-    el('nlOtherWeeks')?.addEventListener('scroll', queue, { passive: true, capture: true });
-    el('nlWeeksTabs')?.addEventListener('click', queue);
-}
-
-/**
- * The same for the new link's 26 rows: a bar of no height that sticks at the top of the card. Not where the two
- * halves stand side by side (newlink.css hides it): there the headings stay in view.
- */
-function followDays() {
-    let queued = false;
-    const place = () => {
-        queued = false;
-        const bar = el('nlDaysBar'), tables = [...(el('nlWeeksPanel')?.querySelectorAll('.nl-weeks') ?? [])];
-        const head = /** @type {HTMLTableElement|undefined} */ (tables[0])?.tHead, last = tables[tables.length - 1];
-        if (!bar || !head || !last || !bar.getClientRects().length) return;
-        const top = bar.getBoundingClientRect();
-        const on = head.getBoundingClientRect().bottom <= top.top + 4 && last.getBoundingClientRect().bottom > top.top + 60;
-        bar.classList.toggle('is-stuck', on);
-        if (!on) return;
-        const ths = /** @type {HTMLElement[]} */ ([...(head.rows[0]?.cells ?? [])]).slice(1);
-        const left = bar.querySelector('.nl-tabs-days')?.getBoundingClientRect().left ?? 0;
-        bar.querySelectorAll('span').forEach((s, i) => { const r = ths[i]?.getBoundingClientRect(); if (r) Object.assign(/** @type {HTMLElement} */ (s).style, { left: `${r.left - left}px`, width: `${r.width}px` }); });
-    };
-    const queue = () => { if (!queued) { queued = true; requestAnimationFrame(place); } };
-    window.addEventListener('scroll', queue, { passive: true });
-    window.addEventListener('resize', queue, { passive: true });
-    el('nlWeeksPanel')?.addEventListener('scroll', queue, { passive: true, capture: true });
+    el(panelId)?.addEventListener('scroll', queue, { passive: true, capture: true });
+    el(barId)?.addEventListener('click', queue);   // a tab draws another grid
 }
 
 /** @param {string} id */
