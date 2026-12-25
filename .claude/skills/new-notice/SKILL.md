@@ -79,8 +79,11 @@ Copy `admin-notice.js`. It gives way to anything the page must ask first (the se
   opened again (a row in the About panel, the ? panel).
 - **A seasonal prompt has the same fault**: key it to the member's own data instead.
 - **When what it asks for becomes a control on the same screen, retire it early.** It is then arguing with the app.
-- **An occasion** (Christmas, the New Year) may wear its own card (`look`; owner, 10 Dec 2026). A new one adds its ornament in
-  `notice-card.js`, its modifier to each `:not(…)` in shared-cards.css, and its case to `e2e/satin-pages.spec.js` → "the season's two cards".
+- **An occasion** (Christmas, the New Year, Valentine's Day) may wear its own card (`look`; owner, 10 Dec 2026). A new one adds its
+  ornament in `notice-card.js`, its three colours (shared.css, with their contrast) under its modifier in index-panels.css, and its
+  case to `e2e/satin-pages.spec.js` → "the occasion cards". Every rule that sets these cards apart asks for `--season`, which the
+  card adds. **Its words are the owner's standard**: one large, true idea that shows staff what they already do in a new light,
+  then a wish for the reader. A story keeps its people's names.
 
 ## Retire one, when `npm test` says so (or early, because it stopped being true)
 

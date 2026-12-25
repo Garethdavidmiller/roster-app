@@ -8,7 +8,7 @@
  * payroll figure from being written beside one.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
-import { collectFatalErrors, seedSession, pickFirstMemberAndPassword } from './helpers.js';
+import { collectFatalErrors, seedSession, signInThroughOverlay } from './helpers.js';
 import { JOINER, PROMOTED, LONG_SERVING, openReturning, openInvented, PAY_2026_27_DAY, poundsOf, payPageReady, savedPayslips } from './paycalc-helpers.js';
 import { calcProRateFactor, GRADES } from '../paycalc-calc.js';
 import { HM_PAIRS } from '../paycalc-format.js';
@@ -323,9 +323,7 @@ test('paycalc: the sign-in card\'s guide link is inert while a sign-in is in fli
     await expect(link).toBeVisible();
     await expect(link).not.toHaveAttribute('aria-disabled', 'true');
 
-    const { pw } = await pickFirstMemberAndPassword(page);
-    await page.locator('#loginPassword').fill(pw);
-    await page.locator('#loginSubmit').click();
+    await signInThroughOverlay(page, 'G. Miller');
     await expect(page.locator('#loginSubmit')).toHaveText('Signing in…');
 
     await expect(link).toHaveAttribute('aria-disabled', 'true');

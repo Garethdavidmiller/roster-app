@@ -21,7 +21,7 @@
 // before capture; animations are disabled. Together these make the pixels reproducible.
 
 import { defineConfig, devices } from '@playwright/test';
-import { devServer } from './e2e/dev-server.mjs';
+import { devServer, timezoneId } from './e2e/dev-server.mjs';
 
 // One decision, shared with `baseURL` so the two cannot disagree: which port this
 // CHECKOUT serves on, and therefore which running server may be reused. See
@@ -65,6 +65,7 @@ export default defineConfig({
     snapshotPathTemplate: 'e2e/visual-baselines/{arg}{ext}',
     use: {
         baseURL: DEV.baseURL,
+        timezoneId,
         serviceWorkers: 'block',
         trace: 'retain-on-failure',
     },

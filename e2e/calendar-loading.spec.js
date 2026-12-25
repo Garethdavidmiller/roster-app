@@ -182,7 +182,7 @@ test('calendar: the sync chip\'s outcomes are really heard, once each, and a lat
     await seedMember(page);
     await page.addInitScript(() => {
         localStorage.setItem('myb_cal_whole_months', JSON.stringify(['2026-10']));   // read whole on an earlier open
-        window.__E2E = Object.assign(window.__E2E || {}, { docsHeld: true, heldFailWith: 'offline', cacheDocs: [{ id: 'x', memberName: 'G. Miller', date: '2026-10-15', type: 'rdw', value: '09:00-17:00' }] });
+        window.__E2E = Object.assign(window.__E2E || {}, { docsHeld: true, heldFailWith: true, cacheDocs: [{ id: 'x', memberName: 'G. Miller', date: '2026-10-15', type: 'rdw', value: '09:00-17:00' }] });
         const w = /** @type {any} */ (window), mounted = new WeakSet();
         w.__heard = [];
         new MutationObserver((changes) => {

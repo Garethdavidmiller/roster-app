@@ -8,7 +8,7 @@
 // timing is environment-sensitive), mirroring playwright.csp.mjs and playwright.visual.mjs.
 
 import { defineConfig, devices } from '@playwright/test';
-import { devServer } from './e2e/dev-server.mjs';
+import { devServer, timezoneId } from './e2e/dev-server.mjs';
 
 // One decision, shared with `baseURL` so the two cannot disagree: which port this
 // CHECKOUT serves on, and therefore which running server may be reused. See
@@ -26,6 +26,7 @@ export default defineConfig({
     reporter: 'list',
     use: {
         baseURL: DEV.baseURL,
+        timezoneId,
         // The whole point of this suite: let the real service worker register + control the page.
         serviceWorkers: 'allow',
         trace: 'retain-on-failure',

@@ -205,8 +205,8 @@ test('the controls on a navy surface name a ring drawn for one', () => {
     /** @type {Record<string, string[]>} each stylesheet → the focus selectors on navy that it owns */
     const ON_NAVY = {
         'shared-header.css': ['.app-icon:focus-visible'],
-        // The two seasonal cards, the only pop-ups still on a dark ground.
-        'index-panels.css': [':is(.notice-lb-content--christmas, .notice-lb-content--newyear) :is(.lb-close, .btn-action, .notice-main a):focus-visible'],
+        // The occasion cards, the only pop-ups still on a dark ground.
+        'index-panels.css': ['.notice-lb-content--season :is(.lb-close, .btn-action, .notice-main a):focus-visible'],
     };
     const wrong = [];
     for (const [file, selectors] of Object.entries(ON_NAVY)) {

@@ -26,7 +26,7 @@ const STATES = [
     { what: 'week picker: the week under the pointer is a band', url: '/admin.html', at: '.dp-hoverweek',
         html: '<div class="dp-grid dp-week"><button class="dp-day dp-hoverweek">9</button></div>', want: 'background-color: var(--sp-dp-band); border-top-left-radius: 0' },
     { what: 'the Christmas card: scrolled, its ✕ sits on a disc', url: '/', at: '.lb-close',
-        html: '<div class="lb-content notice-lb-content notice-lb-content--christmas is-scrolled"><button class="lb-close lb-close--pinned">✕</button></div>',
+        html: '<div class="lb-content notice-lb-content notice-lb-content--season notice-lb-content--christmas is-scrolled"><button class="lb-close lb-close--pinned">✕</button></div>',
         want: 'background-color: var(--want-disc); border-top-left-radius: 50%' },
     { what: 'Record Annual Leave: the day under the pointer is a disc on the 1st too', url: '/admin.html', at: '.rp-preview-end',
         html: '<div class="rp-grid"><button class="rp-day rp-preview-end">1</button></div>',

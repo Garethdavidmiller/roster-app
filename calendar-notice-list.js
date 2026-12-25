@@ -68,6 +68,34 @@ export const CALENDAR_NOTICES = Object.freeze([
                 + 'departure is a promise that someone will be met: may the year ahead keep its promises to you.',
         },
     },
+    // ── A thought for Valentine's Day (owner, 25 Dec 2026: the story of the best man, "mention the actual location and the
+    // brother's name"; unsigned) ──
+    // IT IS MIKE'S STORY, BY NAME: that nobody else would do is its whole point. The turn is to the reader's OWN love, and
+    // fits anybody loved by anybody, so it never says partner, wife or husband. No link or "Not now". ITS OWN LOOK:
+    // `.notice-lb-content--valentine`, index-panels.css. No photo (owner: "better without the picture").
+    // Sources: Mike McCartney in Disc & Music Echo, 22 March 1969 (the-paulmccartney-project.com, "Paul McCartney marries
+    // Linda Eastman"): his train from Birmingham broke down, another witness was standing by, and Paul's words. "An hour
+    // late" is that page's; the Daily Mirror said 55 minutes. The register office was in Marylebone Town Hall.
+    // @removeAfter 2027-08-11 the Valentine's Day notice (valentines-2027, posted 12 Feb 2027), 180 days on — /new-notice's retire checklist
+    {
+        id: 'valentineNotice', badge: '💌', tile: 'season', section: 'Valentine’s Day', look: 'valentine',
+        doneKey: 'myb_notice_valentines_2027_done', starts: new Date(2027, 1, 12), lastDay: '14 Feb 2027',
+        words: [
+            'In March 1969 Mike McCartney’s train broke down on the way to Marylebone Town Hall, a few minutes’ walk from our station. '
+            + 'He was best man to his brother Paul, who was marrying Linda Eastman. He got there an hour late, sure he’d missed it. '
+            + '“No,” said Paul. “We’ve been waiting for you.”',
+            'Somebody could have stood in, but nobody else was Mike. The people who love us wait like that, for the end of a late turn, '
+            + 'for the key in the door. It can look like lost time. It is love, saying nobody else will do. May there always be somebody '
+            + 'waiting for you.',
+        ],
+        greeting: 'Happy Valentine’s Day',
+        record: {
+            id: 'valentines-2027', section: 'General', date: '12 Feb 2027', until: '14 Feb 2027',   // leaves App Notices with it
+            title: 'A thought for Valentine’s Day',
+            body: 'When Mike McCartney’s train broke down in 1969, his brother Paul held the wedding at Marylebone Town Hall until '
+                + 'he came. The people who love us wait for us like that. Happy Valentine’s Day.',
+        },
+    },
     // ── Live travel, in the menu (owner) ──
     // Plain words: the Trains page has CLOSED, WHERE its replacement is, WHAT the websites can see that its
     // timetable could not, and the way back from a new tab. No link or "Not now": a button that opened the menu
