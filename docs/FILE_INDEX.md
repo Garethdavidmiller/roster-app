@@ -604,6 +604,7 @@ roster-app/
 │   ├── typed-since.test.mjs ← a correction typed mid-write is kept
 │   ├── fake-dom.mjs ← THE stand-in DOM for unit tests, drawn from the page's own markup; a helper
 │   ├── fake-dom-ratchet.test.mjs ← the hand-built DOM fakes left, capped; the cap only falls
+│   ├── stand-in-ratchet.test.mjs ← the test files still writing their own pretend database or sign-in, capped; the cap only falls
 │   ├── admin-day-change.test.mjs ← a staged day's before → after
 │   ├── admin-save-receipt.test.mjs ← a receipt that omits something, or is out of order
 │   ├── christmas-leave.test.mjs ← the rules on the real roster; only al-entitlement.js calls `getALEntitlement`
