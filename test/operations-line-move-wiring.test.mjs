@@ -53,7 +53,7 @@ mock.module('../firebase-client.js', { namedExports: {
         if (landsThenFails) throw Object.assign(new Error('?'), { code: landsThenFails });
         return out;
     },
-    serverTimestamp: () => ({ toMillis: () => Date.now() }), deleteField: () => undefined,
+    serverTimestamp: () => { const at = Date.now(); return { toMillis: () => at }; }, deleteField: () => undefined,
     whenOwnWritesSentFor: async () => true, whenOwnWritesSent: async () => true,
     writeWithClaimRetry: async (/** @type {Function} */ fn) => fn(), trustedNow: async () => Date.now(),
 } });
@@ -61,12 +61,13 @@ mock.module('../session.js', { namedExports: { sessionReady: Promise.resolve(), 
 mock.module('../overlay.js', { namedExports: { confirmDialog: async () => true, isOverlayOpen: () => false } });
 mock.timers.enable({ apis: ['Date'], now: new Date('2027-01-04T09:00:00Z') });
 
-const { lineMoveFixture, MOVE_TODAY } = await import('../e2e/line-move-fixture.js');
+const { lineMoveFixture, MOVE_TODAY, MOVE_FROM } = await import('../e2e/line-move-fixture.js');
 const { teamMembers } = await import('../roster-data.js');
-const { MOVE_WORDS: W, KIND_WORDS, saveWords, savedWords, tileDates } = await import('../al-line-move-words.js');
+const { MOVE_WORDS: W, KIND_WORDS, saveWords, savedWords, tileDates, rowWords, movingWords } = await import('../al-line-move-words.js');
 const { alPosition } = await import('../al-entitlement.js');
 const { lineMoveFor } = await import('../al-line-move.js');
 const { formatISO } = await import('../date-format.js');
+const { dayLabel } = await import('../al-leave-words.js');
 const card = await import('../operations-line-move.js');
 
 const fx = lineMoveFixture(), { both, swapped, settled } = fx, NAME = both.member.name;
@@ -83,13 +84,13 @@ const send = async (/** @type {any} */ el, /** @type {string} */ type) => { el.d
 const check = () => send($('#lineMoveCheckBtn'), 'click');
 const said = () => $('#lineMoveFeedback').textContent;
 const person = (name = NAME) => /** @type {any} */ ([...doc.querySelectorAll('.al-sheet-person')].find(p => p.querySelector('.al-sheet-name')?.textContent === name));
-/** That day's own box: ticked or not, as the admin sees it. @param {string} date */
-const box = date => {
-    const label = [...person().querySelectorAll('label')].find((/** @type {any} */ l) => l.textContent.trim() === `${W.addDay} ${tileDates([date], false)}`);
+/** That day's own box: ticked or not, as the admin sees it. @param {string} date @param {string} [name] */
+const box = (date, name) => {
+    const label = [...person(name).querySelectorAll('label')].find((/** @type {any} */ l) => l.textContent.trim() === `${W.addDay} ${tileDates([date], false)}`);
     assert.ok(label, `no box asks about ${date}`);
     return label.querySelector('input');
 };
-const untick = async (/** @type {string} */ date) => { box(date).checked = false; await send(box(date), 'change'); };
+const untick = async (/** @type {string} */ date, name = NAME) => { box(date, name).checked = false; await send(box(date, name), 'change'); };
 const press = (/** @type {string} */ cls, name = NAME) => send(person(name).querySelector(`.${cls}`), 'click');
 const leaveOf = (name = NAME) => [...col('overrides').values()].filter(r => r.memberName === name).map(r => r.date).sort();
 const booked = both.records.map((/** @type {any} */ r) => r.date).sort();
@@ -138,6 +139,35 @@ test('leave the new line starts to charge is named to the admin, with what it do
     assert.equal(person().textContent.includes(KIND_WORDS.costs(toAdd.length)), false);
     assert.match(person().querySelector('.al-sheet-figures').textContent, / left$/);
     assert.ok(leaveOf(m.name).includes(day));
+});
+
+test('somebody with a move just made and another ahead has a row for each, and each is saved and undone on its own', async () => {
+    const base = both.member, FIRST = '2026-12-20', [ahead] = base.rosterChanges;
+    const leave = (/** @type {string} */ date) => ({ id: `e-${date}`, memberName: 'E. Twice', date, type: 'annual_leave', value: 'AL', source: 'manual', createdAt: { toMillis: () => 1 } });
+    // Any line whose move to the one `base` is on puts something right in January.
+    const twice = Array.from({ length: 20 }, (_, i) => ({ ...base, name: 'E. Twice', currentWeek: i + 1,
+        rosterChanges: [{ ...ahead, from: new Date(2026, 11, 20), currentWeek: base.currentWeek }, ahead] })).map(m => ({ m, move: lineMoveFor({ member: m,
+        change: m.rosterChanges[0], until: MOVE_FROM, records: ['2027-01-18', '2027-01-19', '2027-01-20'].map(leave), todayStr: MOVE_TODAY }) })).find(x => x.move.back.length);
+    assert.ok(twice, 'premise');
+    for (const { id, ...r } of [...['2027-01-18', '2027-01-19', '2027-01-20'].map(leave), ...both.records.map((/** @type {any} */ r) => leave(r.date))]) col('overrides').set(id, r);
+    teamMembers.splice(0, teamMembers.length, twice.m);
+    await check();
+    const rows = [FIRST, MOVE_FROM].map(d => rowWords('E. Twice', d));
+    assert.deepEqual([...doc.querySelectorAll('.al-sheet-name')].map(n => n.textContent), rows);
+    await press('line-move-save', rows[0]);
+    assert.deepEqual([...col('leaveMoves').values()].map(r => [r.moveFrom, r.removed]), [[FIRST, twice.move.back.map((/** @type {string} */ d) => `E. Twice|${d}`)]]);
+    assert.equal(person(rows[1]).querySelector('.line-move-save').textContent.replace('E. Twice', NAME), saveWords(both.move), 'the one ahead still waits, whole');
+    mock.timers.tick(60_000);
+    await untick(toAdd[0], rows[1]);
+    await press('line-move-save', rows[1]);
+    const list = $('.line-move-list').textContent;
+    assert.ok(list.startsWith(`E. Twice (new line from ${dayLabel(MOVE_FROM)})\nWrite in: ${dayLabel(toAdd[1])}\nTake off: `), list);
+    assert.equal(list.split('E. Twice').length, 2, 'one person on the clerks’ list');
+    for (const row of rows) await press('line-move-undo', row);
+    assert.deepEqual([...col('leaveMoves').values()].map(r => 'undoneAt' in r), [true, true]);
+    assert.ok(twice.move.back.every((/** @type {string} */ d) => leaveOf('E. Twice').includes(d)));
+    assert.deepEqual(toAdd.map((/** @type {string} */ d) => box(d, rows[1]).checked), [false, true], 'the day left is asked about in the row it was left in');
+    assert.equal(movingWords([{ name: 'E. Twice', from: FIRST }, { name: 'E. Twice', from: MOVE_FROM }]).startsWith('1 person'), true);
 });
 
 test('a save that landed with no clear answer is never called "nothing saved": the list says what is there', async () => {

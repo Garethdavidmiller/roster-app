@@ -60,13 +60,16 @@ export const KIND_WORDS = Object.freeze({
 /** A tile's dates; `year` only where no holiday heading gives it. @param {string[]} dates @param {boolean} year */
 export const tileDates = (dates, year) => andList(dates.map(d => formatWeekdayDate(parseISODate(d), year)));
 
-/** Who is moving, before any check. @param {Array<{ from: string }>} moves @returns {string} */
+/** Who is moving, before any check. @param {Array<{ name: string, from: string }>} moves @returns {string} */
 export function movingWords(moves) {
     const starts = [...new Set(moves.map(m => m.from))].sort();
-    const who = count(moves.length, 'person', 'people');
+    const who = count(new Set(moves.map(m => m.name)).size, 'person', 'people');
     return starts.length === 1 ? `${who} on a new line from ${dayLabel(starts[0])}.`
         : `${who} on a new line, from ${andList(starts.map(dayLabel))}.`;
 }
+
+/** A row's name. @param {string} name @param {string|null} from the move's start day, where the person has two */
+export const rowWords = (name, from) => (from ? `${name}, from ${dayLabel(from)}` : name);
 
 /** The headline over the list. @param {number} look people with something to put right @param {number} all */
 export const headline = (look, all) => (look === 0 ? `Nothing left to put right for ${all === 1 ? 'the person' : `the ${all} people`} moving.`

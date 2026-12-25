@@ -12,8 +12,10 @@ const record = (added, removed, more = {}) => ({ id: 'r', memberName: NAME, move
     added: added.map(d => `${NAME}|${d}`), removed: removed.map(d => `${NAME}|${d}`), removedReplaced: [], removedYears: [], ...more });
 
 test('who is moving, and how many need a look', () => {
-    assert.equal(movingWords([{ from: '2027-01-17' }]), '1 person on a new line from Sun 17 January 2027.');
-    assert.equal(movingWords([{ from: '2027-02-07' }, { from: '2027-01-17' }, { from: '2027-01-17' }]), '3 people on a new line, from Sun 17 January 2027 and Sun 7 February 2027.');
+    const on = (name, from) => ({ name, from });
+    assert.equal(movingWords([on('A', '2027-01-17')]), '1 person on a new line from Sun 17 January 2027.');
+    assert.equal(movingWords([on('A', '2027-02-07'), on('B', '2027-01-17'), on('C', '2027-01-17')]), '3 people on a new line, from Sun 17 January 2027 and Sun 7 February 2027.');
+    assert.equal(movingWords([on('A', '2027-01-17'), on('A', '2027-02-07')]), '1 person on a new line, from Sun 17 January 2027 and Sun 7 February 2027.', 'two moves, one person');
     assert.equal(headline(1, 4), '1 person has leave to put right, out of 4.');
     assert.equal(headline(2, 4), '2 people have leave to put right, out of 4.');
     assert.equal(headline(0, 4), 'Nothing left to put right for the 4 people moving.');
