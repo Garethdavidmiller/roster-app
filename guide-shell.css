@@ -539,7 +539,7 @@ input, textarea, select { caret-color: var(--navy); }
     .rc-unsourced { --t: var(--sg-grey); }
     /* A yellow box's lead-in takes the box's orange. Not the Railcard guide's `.amber` cards: there amber words mean a
        morning rule. */
-    .box-yellow strong:first-child { color: var(--sg-orange-text); }
+    .box-yellow > strong:first-child { color: var(--sg-orange-text); }
     .tag, .tl-tag { border-radius: 7px; font-weight: 700; }
     .tl-tag { font-size: 11px; }
     .rc-cost { font-size: var(--type-small); font-weight: 700; line-height: max(18px, 1.25em); padding: 0 7px; }
@@ -585,6 +585,11 @@ input, textarea, select { caret-color: var(--navy); }
         .source-banner { margin-left: max(16px, env(safe-area-inset-left), calc((100% - 728px) / 2)); margin-right: max(16px, env(safe-area-inset-right), calc((100% - 728px) / 2)); }
     }
     .rc-lbl, .rc-layer-lbl, .gotcha-tag, .admins-only, .sb, thead th { font-size: 11px; }
+    /* A step's number is a quiet chip on every guide, as Settings' are: a solid circle is a control (Satin §4). The
+       Railcard and Rangers check steps kept the navy circle on screen while the other three guides' steps had the chip
+       (guides pass, 25 Dec 2026). Paper keeps the circle. Two classes, because each page's own
+       `.check-num` loads after this file. */
+    .check-item > .check-num { width: 22px; height: 22px; min-width: 22px; margin-top: 0; border-radius: 7px; background: color-mix(in oklab, var(--navy) 7%, white); color: var(--navy); }
     strong, b { font-weight: 700; }
     @media (prefers-reduced-motion: reduce) {
         body *, body *::before, body *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
@@ -649,7 +654,7 @@ input, textarea, select { caret-color: var(--navy); }
     :is(.chip, .sp-gdoor .btn-pdf, .btn-back, .cf-popular a, .country-jump a, .btn-print-country) {
         border: 1px solid ButtonText;
     }
-    :is(.card, .rc, .qc-group, .rr-card, .rr-no-item, .gotcha--wide, .box, .weekend-note, .rc-chiltern, .quick, .rr-chiltern, .gotcha:has(> .gotcha-title), .info, .rc-correction, .rc-unsourced, .fip-unresolved, .feature-card, .install-card, .nav-tip, .photo-note, .photo-table, .split-half, .rc-layers, .badge-item, .marker, .myb-panel, .cf-nomatch, .pay-item, .source-banner, .pill, .tag, .tl-tag, .sb, .admins-only, .check-steps, .rr-notes) {
+    :is(.card, .rc, .qc-group, .rr-card, .rr-no-item, .gotcha--wide, .box, .weekend-note, .rc-chiltern, .quick, .rr-chiltern, .gotcha:has(> .gotcha-title), .info, .rc-correction, .rc-unsourced, .fip-unresolved, .feature-card, .install-card, .nav-tip, .photo-note, .photo-table, .split-half, .rc-layers, .badge-item, .marker, .myb-panel, .cf-nomatch, .pay-item, .source-banner, .pill, .tag, .tl-tag, .sb, .admins-only, .check-steps, .rr-notes, .coupon-peek, .cp-box) {
         border: 1px solid CanvasText;
     }
 }

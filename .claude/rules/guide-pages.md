@@ -49,6 +49,13 @@ paths:
   white — beside the tile rather than under it, and smaller, at the real tile's corner share (a third of
   its height); on paper a small inline tag — and the Pay Calculator Guide's rates are the Pay page's own rate badges, each in its row's
   colours. `e2e/guides.spec.js` reads both off the real pages and compares them.
+- **A step's number is a quiet chip on screen, on all five guides** (guides pass, 25 Dec 2026): a solid circle is
+  a control (Satin §4), so the Railcard and Rangers check steps wear the chip the other three already had
+  (`.check-item > .check-num` in `guide-shell.css`; two classes, because each page's own `.check-num` loads after the
+  shell). Paper keeps the circle. **A step or box with several things to say says them in short labelled parts**
+  (FIP's `.step-part` and `.box-more`), never across a `<br><br>` gap: one step ran to seventeen lines on a phone.
+  **Tiles that hold a sentence are one column on screen** (the Staff Guide's `.nav-rows`): paired on the 412px
+  reference phone, one ran to ten lines of about 140px.
 - Guide pages do **not** import the app's `shared.css` (nav panel / lightbox / login chrome they don't
   use). All five share `guide-shell.css`; the two **document-style** guides (`staff-guide.html`,
   `paycalc-guide.html`) additionally load `guide-doc.css` (the shared two-column print layout + 760px
@@ -495,7 +502,10 @@ country page):
   Lithuania and Latvia cards a `.fip-unresolved` callout (a red EDGE and label — a red box here means
   "not valid", which is an answer), so the cards' settled lines keep their own state. A page with a
   Conflict also carries the amber `.source-banner` above the chip bar, naming it; both are required by
-  `guide-sources.test.mjs`, and both go when the row is settled.
+  `guide-sources.test.mjs`, and both go when the row is settled. The second (fact check, 25 Dec 2026) is the
+  night trains between Austria and Italy via Tarvisio, `fip-tarvisio-night`: RST's Italy page says global fares,
+  its Europe and FIP page uses those trains as its two-coupon example. Its callouts are on the Italy and Austria
+  cards, and the multi-country note's example is the Enterprise alone.
 - **Name the operators the source names as outside FIP.** Where a country page lists "Non FIP
   operators", the card's "⚠ Other operators — FIP not valid" box gives that list as the page gives it,
   with its own register row, so a member planning a trip learns which trains in that country their
@@ -512,6 +522,14 @@ edge marks an unresolved source (`.fip-unresolved`), so an edged box would read 
 guide family's amber and info blue, and the source banner the Railcard and Rangers banner's amber.
 `e2e/guides.spec.js` → "the finder is the app's field, the chips under it are the bar's, and no tile sits
 behind an emoji".
+
+**It opens with the coupon, and the coupon is DRAWN** (the education pass's "a FIP coupon", 25 Dec 2026). "What you
+get" is two cards of labelled rows (What it is / How you get one / Where it works / Where it does not), the coupon
+first, over `.coupon-peek`: a drawing of a coupon with box 1 dated — the notices' "draw the paper and mark the line"
+(`.payslip-peek`), used on a guide. It is `role="img"` with every printed word in its `aria-label`, and
+`data-gs-example`, so search does not file its sample company and dates as facts. What it shows is Rail Staff Travel's
+(the class as "2. Cl", four boxes, dd/mm/yy). On screen its edges are hairlines and box 1's navy ring is the mark;
+paper and High Contrast keep real borders. A second drawn document is set beside these two for the owner first (Satin §0.5).
 
 **The booking-reach table** (`#booking-table`) is the page's only table. It stacks below 560px via
 `data-label` generated content, and carries explicit `role="table"/"row"/"cell"` because

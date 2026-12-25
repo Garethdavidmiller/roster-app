@@ -527,4 +527,7 @@ div.check {
     /* The first line sits --guide-top under the chips, as on every guide. */
     .content { padding-top: var(--guide-top); }
     .content > h2.section:first-child { margin-top: 0; }
+    /* The third "If something is wrong" card is headed as its two neighbours are (.split-head): a navy pill at the start
+       of its sentence read as a different kind of card beside two bold titles. Paper keeps the tag. */
+    .gotcha--wide .gotcha-tag { display: block; min-width: 0; height: auto; margin: 0 0 4px; padding: 0; border-radius: 0; background: none; color: var(--navy); font-size: var(--type-label); text-align: left; white-space: normal; }
 }

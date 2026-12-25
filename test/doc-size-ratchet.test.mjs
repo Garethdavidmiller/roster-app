@@ -95,7 +95,7 @@ const CAPS = {
     'docs/DECISION_MAP.md':                  12_500,   // 24 Dec 2026: new (the whole-app audit). A row a decision; a full map loses its least-asked row, not its cap.
     'docs/DECISIONS.md':                    40_200,   // 25 Dec 2026: RAISED 39,500 -> 40,200, the test audit's findings and the owner's answer on reference pictures, moved from ROADMAP.md.
     'docs/FILE_INDEX.md':                   150_000,   // the ONE catalogue, so it grows with every new module or suite. 24 Dec 2026: lowered from 219,000, every row cut to what the file is and its one trap.
-    'docs/GUIDE_SOURCES.md':                142_000,   // guides check 16 Dec 2026: 14 new sourced register rows, and many re-read rows' findings
+    'docs/GUIDE_SOURCES.md':                146_500,   // 25 Dec 2026: RAISED 142,000 -> 146,500: seven sourced FIP rows, a second Conflict, and a fact check's findings
     'docs/NEW_LINK_START.md':                9_000,   // 24 Dec 2026: trimmed to what a reader needs today, in the layout of the same day's split.
     'docs/OPERATIONS_RARE.md':               11_500,   // 24 Dec 2026: trimmed to what a reader needs today, in the layout of the same day's split.
     'docs/PHONE_RELEASE_CHECKLIST.md':       19_000,   // 23 Dec 2026: one page from two (12,000 + 10,500)
