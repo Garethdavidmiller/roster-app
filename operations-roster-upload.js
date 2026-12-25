@@ -255,6 +255,9 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
     // refreshOutcome, which would hand Save back mid-save, and a roster import mints new ids, so a second press
     // writes a second copy of every row (slow-save.js's rule 2).
     let _saving = false;
+    // An earlier write on this page is unconfirmed, so the gate refuses this Save too until a reload: the button stays
+    // off whatever is pressed on the review. A new read may ask again, and is told again.
+    let _saveRefused = false;
     let _readWeek = '';   // the week ending a read in flight was SENT with
     const lockForSave = (/** @type {boolean} */ on) => {
         _saving = on; changeList.inert = on; cancelBtn.disabled = on; fileInput.disabled = on;
@@ -273,7 +276,8 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
     // rule). ASKED AGAIN while nobody has picked one, as the picker opens and as Read roster is pressed: set once at
     // load, a page opened on a Wednesday and used on Thursday sends that release with the week before's date, and a
     // scanned PDF lands seven days early. A READ ONCE SENT HOLDS ITS WEEK until another file is chosen: a retry sends
-    // the SAME file, so it must send the same week, even across midnight on a Wednesday.
+    // the SAME file, so it must send the same week, even across midnight on a Wednesday. A SAVE ENDS BOTH: the week was
+    // that roster's, and kept it would send the next one, days later on the same open page, a week early.
     let _weekTouched = false;
     let _weekSent = false;
     const _refreshDefaultWeek = () => {
@@ -383,6 +387,9 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             parseFeedback.className   = 'huddle-feedback huddle-feedback--working';
 
             const idToken = await getIdToken();
+            // No Firebase user even after the restore: the whole PDF would go under "Bearer undefined", to be refused.
+            if (!idToken) throw Object.assign(new Error('no admin signed in on this device'), { adminLine:
+                'Your admin sign-in couldn’t be confirmed on this device. Sign out, sign back in, then try again.' });
             // iOS Safari aborts uncontrolled fetches at ~60s; an explicit AbortController gives a known window and a
             // typed AbortError. Above the server's limit, never below (`PARSE_ABORT_MS`).
             const abortCtrl  = new AbortController();
@@ -512,6 +519,8 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             fileInput.value = '';
             fileNameEl.classList.remove('visible');
             parseBtn.disabled = true;
+            _weekTouched = _weekSent = false;
+            _refreshDefaultWeek();   // at once, so the form shows the week the next roster would be sent with
 
         } catch (err) {
             console.error('[RosterUpload] Apply failed:', err);
@@ -563,8 +572,9 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 applyFeedback.textContent = UNCONFIRMED_LINE;
                 applyFeedback.className   = 'huddle-feedback huddle-feedback--err';
                 offerReload(applyFeedback);
-                applyBtn.disabled    = true;
-                applyBtn.textContent = 'Save changes';
+                _saveRefused = true;
+                lockForSave(false);
+                refreshShownOutcome();
                 return;
             }
             // ONLY OUR OWN WORDS ARE SHOWN: the wait for this device's unsent saves (`unsent`) words its reason for
@@ -637,13 +647,15 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             cancelBtn?.classList.remove('roster-cancel-btn--primary');
             if (cancelBtn) cancelBtn.textContent = 'Upload a different file';
             const writes = o.updates + o.clears;
-            applyBtn.disabled    = writes === 0;
-            applyBtn.textContent = writes === 0 ? 'Nothing to save' : `Save ${writes} change${writes !== 1 ? 's' : ''}`;
+            applyBtn.disabled    = writes === 0 || _saveRefused;
+            applyBtn.textContent = _saveRefused ? 'Save changes'
+                : writes === 0 ? 'Nothing to save' : `Save ${writes} change${writes !== 1 ? 's' : ''}`;
             const html = outcomeHtml(o);
             outcomeEl.hidden = !html;
             outcomeEl.innerHTML = html;
         }
         refreshShownOutcome = refreshOutcome;
+        _saveRefused = false;
 
         changeList.innerHTML = '';
 

@@ -3822,7 +3822,7 @@ describe('D6 — what each review control does to its row', () => {
         const c = { state: 'CONFLICT', chosen: 'pdf' };
         assert.equal(rs16.skipRow(/** @type {any} */ (c), true), 'conflict'); assert.equal(c.chosen, 'manual');
         c.chosen = 'pdf'; rs16.skipRow(/** @type {any} */ (c), false);
-        assert.equal(c.chosen, 'manual', 'O5: Restore does not re-pick the new roster');
+        assert.equal(c.chosen, null, 'O5: Restore does not re-pick the new roster; null keeps what is saved');
         const g = { state: 'GUARDED', chosen: 'swapped' };
         assert.equal(rs16.skipRow(/** @type {any} */ (g), false), null); assert.equal(g.chosen, 'swapped', 'Restore leaves an answer as it is');
         assert.equal(rs16.skipRow(/** @type {any} */ (g), true), 'guarded'); assert.equal(g.chosen, null);
@@ -3841,6 +3841,26 @@ describe('D6 — what each review control does to its row', () => {
         assert.deepEqual(collectRosterWrites(states), []);
         for (const s of states.values()) rs16.skipRow(s, false);
         assert.equal(collectRosterWrites(states).length, 1);
+    });
+
+    test('Skip all then Restore is no answer: every row of every state is back on its default, a drifted member’s too', () => {
+        const rest = String(WEEK16.slice(1).find(d => base16(d) === 'RD'));
+        const [changed, byHand, stale] = WEEK16.slice(1).filter(d => d !== rest && d !== TUE16);
+        const saved = [{ id: 'm1', memberName: worker16.name, date: byHand, type: 'shift', value: '10:00-18:00', source: 'manual' },
+            { id: 'i1', memberName: worker16.name, date: stale, type: 'shift', value: '10:00-18:00', source: 'roster_import' }];
+        for (const geometryRefused of [[], [worker16.name]]) {
+            const review = () => computeCellStates({ parsed: [{ memberName: worker16.name, shifts: { ...asBase16(), [changed]: '05:55-13:55', [TUE16]: 'UNKNOWN|X', [rest]: 'SICK' } }],
+                dates: WEEK16, geometryRefused }, saved);
+            const states = review();
+            assert.deepEqual(new Set([...states.values()].map(s => s.state).filter(s => s !== 'MATCH')),
+                new Set(['DIFF', 'UNREADABLE', 'CONFLICT', 'REMOVE_IMPORT', 'GUARDED']), 'premise: one row of every state that is drawn');
+            for (const s of states.values()) rs16.skipRow(s, true);
+            assert.equal(rs16.reviewAnswered(states, review()), true, 'a person skipped is an answer');
+            assert.equal([...states.values()].some(s => s.state === 'GUARDED' && rs16.skipRow(s, true)), false, 'an unanswered notice has nothing to take back');
+            for (const s of states.values()) rs16.skipRow(s, false);
+            assert.equal(rs16.reviewAnswered(states, review()), false, 'restored, yet closing the review asks whether to lose the answers');
+            assert.deepEqual(collectRosterWrites(states), collectRosterWrites(review()));
+        }
     });
 
     test('the swap question is answered only where it is asked', () => {

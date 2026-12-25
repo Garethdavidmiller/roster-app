@@ -103,6 +103,7 @@ mock.module('../overlay.js', { namedExports: { confirmDialog: async (/** @type {
 const card = await import('../operations-roster-upload.js');
 const { teamMembers, getBaseShift } = await import('../roster-data.js');
 const { formatDisplay } = await import('../admin-period-dates.js');
+const { defaultWeekEnding } = await import('../roster-alignment.js');
 const { IMPORT_CHANGED_CODE } = await import('../roster-import-save.js');
 const { SIGNED_OUT_CODE, UNCONFIRMED_CODE, UNCONFIRMED_LINE } = await import('../claim-retry.js');
 
@@ -143,6 +144,7 @@ const CARD = html.slice(html.indexOf('<div class="card" id="rosterUploadCard">')
 /** @type {Record<string, any>} */ const savedGlobals = {};
 /** Every read the card sent: its headers and body. @type {Array<{ url: string, headers: Record<string,string>, body: string }>} */
 let sent = [];
+/** The admin's token; undefined when this device holds no Firebase user. @type {string|undefined} */ let token = 'tok';
 /** What the next read answers. @type {() => any} */
 let answer = () => ({ ok: true, status: 200, json: async () => parseOf([]) });
 /** Downloads the card started: [url, file name]. @type {Array<[string, string]>} */
@@ -183,7 +185,7 @@ const deletes = () => ops().filter(o => o.op === 'delete').map(o => o.id);
 beforeEach(() => {
     ({ document: doc } = domFrom(CARD));
     restoreDom = installDom(doc);
-    committed.length = 0; serverDocs.clear(); weekRecords = []; minted = 0; sent = []; downloads = []; asked = [];
+    committed.length = 0; serverDocs.clear(); weekRecords = []; minted = 0; token = 'tok'; sent = []; downloads = []; asked = [];
     commitHook = () => {};
     getDocsImpl = answerQuery;
     for (const k of ['FileReader', 'fetch', 'CSS', 'URL', 'setTimeout']) savedGlobals[k] = /** @type {any} */ (globalThis)[k];
@@ -208,7 +210,7 @@ beforeEach(() => {
         }),
     });
     $('#rosterUploadCard').style.display = 'none';   // as the page's stylesheet leaves it for a non-admin
-    card.initRosterUpload({ currentUser: 'Test Admin', parseUrl: 'https://example.invalid/parseRosterPDF', getIdToken: async () => 'tok' });
+    card.initRosterUpload({ currentUser: 'Test Admin', parseUrl: 'https://example.invalid/parseRosterPDF', getIdToken: async () => token });
     $('#rosterType').value = 'cea';
     $('#rosterWeekEnding').value = SAT;
     $('#rosterWeekEnding').dispatchEvent(new (/** @type {any} */ (globalThis).Event)('change'));
@@ -240,6 +242,25 @@ describe('Save sends exactly the ticked rows, as roster-import records', () => {
         assert.deepEqual(deletes(), []);
         assert.equal($('#rosterApplyFeedback').textContent, 'Done — 1 change applied to the roster.');
         assert.ok($('#rosterApplyFeedback').classList.contains('huddle-feedback--ok'));
+    });
+
+    // Kept past its Save, a hand-picked week would send the next roster, days later on the same open page, a week early.
+    test('a Save puts the week back to the default for the next roster; until then a picked week stays', async () => {
+        const week = () => $('#rosterWeekEnding').value;
+        await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
+        commitHook = () => { throw Object.assign(new Error('no'), { code: 'permission-denied' }); };
+        await tap($('#rosterApplyBtn'));
+        assert.equal(week(), SAT, 'a Save that was refused moved the week');
+        await tap($('#rosterCancelBtn'));
+        assert.equal(week(), SAT, 'a roster that was never saved lost its picked week');
+        commitHook = () => {};
+        await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
+        await tap($('#rosterApplyBtn'));
+        const next = defaultWeekEnding(Date.now());
+        assert.notEqual(next, SAT, 'premise');
+        assert.equal(week(), next, 'the form still shows the week of the roster just saved');
+        await read(parseOf([row(A)]));
+        assert.deepEqual(sent.map(x => x.headers['X-Week-Ending']), [SAT, SAT, next]);
     });
 
     test('a saved review is closed and cannot be saved twice', async () => {
@@ -748,6 +769,7 @@ describe('a row the PDF’s own grid refused, and a read the breaker refuses', (
     test('"Upload a different file" on a review nobody has answered clears the form and reads nothing, unasked', async () => {
         await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
         confirms.length = 0;
+        for (const _ of ['Skip all', 'Restore']) await tap(sectionOf(A).querySelector('.roster-skip-all-btn'));   // pressed and put back
         await tap($('#rosterCancelBtn'));
         assert.deepEqual(confirms, []);
         assert.equal(sent.length, 1);
@@ -846,9 +868,14 @@ describe('a Save the server refused or never confirmed', () => {
         await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
         commitHook = () => { throw Object.assign(new Error('unconfirmed'), { code: UNCONFIRMED_CODE }); };
         await tap($('#rosterApplyBtn'));
+        const off = (/** @type {string} */ when) => assert.deepEqual([$('#rosterApplyBtn').disabled, $('#rosterApplyBtn').textContent], [true, 'Save changes'], when);
         assert.equal($('#rosterApplyFeedback').textContent, UNCONFIRMED_LINE + 'Reload the page', 'and the button that does it');
-        assert.equal($('#rosterApplyBtn').disabled, true);
-        assert.equal($('#rosterApplyBtn').textContent, 'Save changes');
+        off('as it is refused');
+        await tap(rowOf(A, TUE).querySelector('.roster-tick'));
+        await tap(rowOf(A, TUE).querySelector('.roster-tick'));
+        off('a tick handed back a Save the gate refuses');
+        await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
+        assert.equal($('#rosterApplyBtn').textContent, 'Save 1 change', 'a new review asks for itself');
     });
 
     test('a refused permission says the session may have expired, and the review stays with its count', async () => {
@@ -883,6 +910,14 @@ describe('Read roster sends the file with its week and type, and a failed read s
         assert.equal(sent[0].url, 'https://example.invalid/parseRosterPDF');
         assert.deepEqual(sent[0].headers, { 'Authorization': 'Bearer tok', 'Content-Type': 'text/plain', 'X-Week-Ending': SAT, 'X-Roster-Type': 'cea' });
         assert.equal(sent[0].body, 'QUJD', 'the data-URL prefix was sent with the file');
+    });
+
+    test('with nobody signed in on this device nothing is sent, and the card says why', async () => {
+        token = undefined;
+        await read(parseOf([row(A)]));
+        assert.equal(sent.length, 0, 'the PDF was sent under "Bearer undefined"');
+        assert.equal($('#rosterParseFeedback').textContent, 'Couldn’t read the roster: Your admin sign-in couldn’t be confirmed on this device. Sign out, sign back in, then try again.');
+        assert.equal($('#rosterParseBtn').disabled, false);
     });
 
     test('the form is unlocked again after the read, whatever it answered', async () => {
