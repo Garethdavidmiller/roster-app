@@ -58,10 +58,11 @@
          nothing here is wrong; one claim cannot be settled from its source. Remove it with the last
          .fip-unresolved callout, never before. -->
     <div class="source-banner" role="region" aria-label="Sources">
-        <div class="draft-title"><span aria-hidden="true">⚠</span> Sources disagree on one train</div>
-        <p>One claim on this page is marked <strong>Source conflict</strong>: whether FIP covers the
-        <strong>Vilnius–Riga</strong> train. Rail Staff Travel’s own Lithuania page gives two answers, so ask
-        Rail Staff Travel before you rely on it.</p>
+        <div class="draft-title"><span aria-hidden="true">⚠</span> Sources disagree on two trains</div>
+        <p>Two claims on this page are marked <strong>Source conflict</strong>: whether FIP covers the
+            <strong>Vilnius–Riga</strong> train, and whether a coupon gives free travel on the <strong>night trains between
+            Austria and Italy</strong>. Rail Staff Travel’s own pages give two answers for each, so ask Rail Staff Travel
+            before you rely on either.</p>
     </div>
 
     <nav class="chip-bar" aria-label="Jump to section">
@@ -85,38 +86,56 @@
         <div class="card">
             <div class="detail-list">
                 <div class="detail-row"><span class="detail-key">Free travel</span><span>FIP coupons — valid on participating operators only</span></div>
-                <div class="detail-row"><span class="detail-key">Discounted fares</span><span>FIP Card — 50% on most; 75% on French, Belgian and Irish trains</span></div>
+                <div class="detail-row" data-guide-source="fip-allocation"><span class="detail-key">Discounted fares</span><span>FIP Card — 50% on most; 75% in France, Belgium, Ireland and Northern Ireland</span></div>
                 <div class="detail-row" data-guide-source="fip-eurostar-rules fip-eurostar-red"><span class="detail-key">Eurostar</span><span>Special FIP fare — coupons are not accepted</span></div>
                 <div class="detail-row"><span class="detail-key">Metros / trams</span><span>Regular local ticket — FIP rarely covers city transport</span></div>
-                <div class="detail-row"><span class="detail-key">Family / partner</span><span>Usually covered — coupon eligibility varies by country (see below)</span></div>
+                <div class="detail-row"><span class="detail-key">Family / partner</span><span>Usually covered — whether they get coupons depends on the company (see below)</span></div>
             </div>
         </div>
 
         <!-- ── WHAT YOU GET ──────────────────────── -->
         <h2 class="section-label" id="sec-get">What you get</h2>
 
+        <!-- THE "START HERE" (owner, 25 Dec 2026): each half answers, in the same four rows, what the thing is, how you
+             get one, where it works and what it does not do. The coupon leads because it is the one a colleague has
+             never held. Its drawing follows Rail Staff Travel's specimen coupon; it is one picture to a screen reader
+             (role="img"), and out of the search index (data-gs-example), so "SNCF" does not find this section. -->
         <div class="two-up">
-            <div class="card card-pad" data-guide-source="fip-card-validity">
-                <h3><span aria-hidden="true">🃏</span> FIP Card</h3>
-                <p>Discounted fares on most European railways. The standard discount is 50%; French, Belgian and Irish trains offer 75% off. The card is valid for <strong>two calendar years plus a little more</strong> — from 1 December before the printed period to 31 January after it (a 2027&ndash;28 card runs 1 Dec 2026 to 31 Jan 2029). Buy tickets at station offices abroad, or from the UK through <strong>bookmyrst.co.uk</strong>. It is <strong>personal, must be signed, cannot be transferred</strong>, and must be shown <strong>with your passport</strong> — the names must match.</p>
+            <div class="card card-pad" data-guide-source="fip-request fip-coupon-use">
+                <h3><span aria-hidden="true">🎟️</span> FIP coupon — free travel</h3>
+                <div class="detail-list">
+                    <div class="detail-row"><span class="detail-key">What it is</span><span>A paper ticket for <strong>free travel</strong>. It has your name, your class of travel and <strong>four boxes</strong> on it.</span></div>
+                    <div class="detail-row"><span class="detail-key">How you get one</span><span>You order it from Rail Staff Travel, at least <strong>3 weeks before you travel</strong>. None are sent automatically. You have a set number a year for each company, often one.</span></div>
+                    <div class="detail-row"><span class="detail-key">Where it works</span><span>On the trains or ships of <strong>the one company named on it</strong>. Write the date in a box before you board, and you travel free that day and the next.</span></div>
+                    <div class="detail-row"><span class="detail-key">Where it does not</span><span>On any other company, even in the same country. Not on Eurostar. It pays the <strong>fare only</strong>: a seat reservation or a supplement is extra.</span></div>
+                </div>
+                <div class="coupon-peek" role="img" data-gs-example aria-label="A drawing of a FIP coupon. Printed on it are the company it is for, here SNCF, your name, the dates it is valid between, and your class of travel, here 2. Cl for second class. Under them are four numbered boxes. Box 1 has the date 07/08/26 written in it. Boxes 2, 3 and 4 are empty.">
+                    <span class="cp-row"><span class="cp-label">FIP COUPON</span><span class="cp-label">2. Cl</span></span>
+                    <span class="cp-company">SNCF</span>
+                    <span class="cp-small">Your name · valid 07/08/2026 – 06/11/2026</span>
+                    <span class="cp-boxes"><span class="cp-box cp-box--dated"><span class="cp-num">1</span>07/08/26</span><span class="cp-box"><span class="cp-num">2</span></span><span class="cp-box"><span class="cp-num">3</span></span><span class="cp-box"><span class="cp-num">4</span></span></span>
+                    <span class="cp-small">Box 1 is dated, so travel is free on 7 and 8&nbsp;August.</span>
+                </div>
             </div>
-            <div class="card card-pad" data-guide-source="fip-request">
-                <h3><span aria-hidden="true">🎟️</span> Free Coupons</h3>
-                <p>Free travel on participating train operators. On some trains you’ll also need to pay for a seat reservation or a supplement. A coupon is issued for a <strong>named railway or shipping company</strong> — FIP calls each one an <em>undertaking</em> — not simply for a country — and some countries have more than one. Coupons are <strong>not sent automatically</strong> — order the ones you need each year from your annual allowance.</p>
+            <div class="card card-pad" data-guide-source="fip-card-validity">
+                <h3><span aria-hidden="true">🃏</span> FIP Card — money off</h3>
+                <div class="detail-list">
+                    <div class="detail-row"><span class="detail-key">What it is</span><span>A card with your name on it. It gets you <strong>money off tickets</strong>: 50% on most railways, 75% in France, Belgium, Ireland and Northern Ireland.</span></div>
+                    <div class="detail-row"><span class="detail-key">How you get it</span><span>Apply once to Rail Staff Travel. After that it renews itself. A card is valid for <strong>two calendar years plus a little more</strong> — a 2027&ndash;28 card runs 1&nbsp;Dec&nbsp;2026 to 31&nbsp;Jan&nbsp;2029.</span></div>
+                    <div class="detail-row"><span class="detail-key">Where it works</span><span>Show it when you buy a ticket at a station abroad, or book from the UK through <strong>bookmyrst.co.uk</strong>. Use it as often as you like.</span></div>
+                    <div class="detail-row"><span class="detail-key">Where it does not</span><span>Not every train takes it. It works only on companies that are <strong>in FIP</strong> — OUIGO, Italo and RegioJet are not — and most metros and trams are outside it. Eurostar has its own FIP fares.</span></div>
+                    <div class="detail-row"><span class="detail-key">What to show</span><span>The card <strong>with your passport</strong> — the names must match. It is <strong>personal, must be signed and cannot be transferred</strong>.</span></div>
+                </div>
             </div>
         </div>
 
         <div class="box box-blue mb-8" data-guide-source="fip-eligibility">
             <strong>Who’s covered</strong>
-            Eligible active staff can apply for a FIP Card and International Coupons <strong>after one year’s continuous service</strong> — for themselves and their eligible dependants. That covers you, your partner (<strong>you must live together</strong> — non-cohabiting partners get no FIP travel, free or discounted) and your dependent children. Whether family get free <em>coupons</em> depends on the company — check the country cards below.
+            Eligible active staff can apply for a FIP Card and International Coupons <strong>after one year’s continuous service</strong> — for themselves and their eligible dependants. That covers you, your partner (<strong>you must live together</strong> — non-cohabiting partners get no FIP travel, free or discounted) and your dependent children. Whether family get free <em>coupons</em> depends on the company — check the country cards below. Where they do not, each of them still has a FIP Card for discounted fares.
         </div>
         <div class="box box-yellow mb-8" data-guide-source="fip-eligibility-exclusions">
             <strong>⚠ A staff travel card does not automatically mean FIP</strong>
             The Conditions of Issue and Use state plainly that <strong>not all employees holding National Rail staff travel facilities are eligible</strong>, and Rail Staff Travel’s own FIP guidance <strong>does not apply to holders of the RST Online Leisure Card, or a Staff Travel Card carrying endorsement 5, 6 or 11</strong>. If you are unsure which you hold, <strong>ask Rail Staff Travel before ordering</strong>.
-        </div>
-        <div class="box box-yellow mb-8">
-            <strong>Family coupons — not every country</strong>
-            Where family coupons aren’t available, your partner and children can still travel at the FIP discount rate using the FIP Card.
         </div>
         <div class="box box-red mb-0" data-guide-source="fip-child-fares">
             <strong>⚠ The FIP Card does not discount a child fare</strong>
@@ -131,15 +150,21 @@
             <ol class="steps">
                 <li data-guide-source="fip-card-renewal">
                     <strong>Apply for your FIP Card</strong>
-                    <span>Use the Rail Staff Travel (RST) form — link at the bottom of this page. RST is the team, run by the Rail Delivery Group (RDG), that administers staff travel benefits on behalf of UK train operators. For your <strong>first</strong> card, apply well ahead, even without travel plans — applications take time. Once you hold a card, RST <strong>renews it automatically</strong>, so you don’t re-apply (the per-trip coupons are the thing you order each time). If a renewed card has not come, tell RST on their form <strong>XX47</strong> by the date the form gives — <strong>28 February 2027</strong> for the 2027&ndash;28 card — or you pay for a replacement. When it arrives, sign it and check your name matches your passport.</span>
+                    <span>Use the Rail Staff Travel (RST) form — link at the bottom of this page. RST is the team, run by the Rail Delivery Group (RDG), that looks after staff travel for UK train operators. Apply for your <strong>first</strong> card well ahead, even with no trip planned.
+                    <span class="step-part">After that RST <strong>renews it automatically</strong>. If a renewed card has not come, tell RST on their form <strong>XX47</strong> by the date the form gives — <strong>28 February 2027</strong> for the 2027&ndash;28 card — or you pay for a replacement.</span>
+                    <span class="step-part">When your card arrives, sign it and check the name matches your passport.</span></span>
                 </li>
                 <li data-guide-source="fip-allocation fip-coupon-expiry fip-request">
                     <strong>Request coupons from your annual allowance</strong>
-                    <span>Use the RST coupon form (link at the bottom). Order the coupons you need for a planned trip — you don’t have to request a whole year’s worth at once. RST <strong>will not authorise a coupon</strong> unless the form reaches them <strong>at least 3 weeks before your declared start date</strong>; they’re usually posted about 2 weeks before. Applying for <strong>more than six countries</strong> means supplying your <strong>itinerary</strong>, and RST may still ask for more. A coupon is valid for up to <strong>3 months from the outward (start) date you declare</strong> — the start and end dates are printed on it (not simply 3 months from issue). Your allowance is set <strong>separately for each participating company</strong>, and it varies: some give one coupon a year, some two, some include eligible family and some are staff-only — and two companies in the <em>same country</em> can differ. There is no reliable “one per country” rule of thumb. Check the country cards below against the current RST allocation table, and confirm with RST before ordering.</span>
+                    <span>Use the RST coupon form (link at the bottom). Order only what a planned trip needs — not a year’s worth at once.
+                    <span class="step-part"><b>When:</b> RST <strong>will not authorise a coupon</strong> unless the form reaches them <strong>at least 3 weeks before your declared start date</strong>. Coupons are usually posted about 2 weeks before it.</span>
+                    <span class="step-part"><b>How long it lasts:</b> up to <strong>3 months from the outward (start) date you declare</strong>. Both dates are printed on it.</span>
+                    <span class="step-part"><b>How many:</b> your allowance is set <strong>separately for each company</strong> — often one coupon a year, sometimes two. Some include your family and some are staff only, and two companies in the <em>same country</em> can differ. So there is no “one per country” rule: check the country cards below and confirm with RST before you order.</span>
+                    <span class="step-part"><b>A big trip:</b> asking for <strong>more than six countries</strong> means sending your <strong>itinerary</strong>, and RST may still ask for more.</span></span>
                 </li>
-                <li>
-                    <strong>Understand how a coupon works</strong>
-                    <span>A rail coupon normally has <strong>4 dated boxes</strong>. Date the next box <strong>before your first journey</strong>, and it gives free travel on that company’s eligible services <strong>for that date and all of the following day, until midnight</strong> — never past the coupon’s printed expiry. That is a validity period, not a single trip: you can make <strong>as many eligible journeys as you like</strong> within it, so one coupon gives you up to 4 such periods on that company’s services.</span>
+                <li data-guide-source="fip-coupon-use">
+                    <strong>Date a box before you board</strong>
+                    <span>A coupon has <strong>4 numbered boxes</strong>. Write the date in the next empty box <strong>before your first journey</strong>. That box then gives free travel on that company’s trains <strong>for that date and all of the following day, until midnight</strong> — date it on Monday and you are covered for Monday and all of Tuesday, for <strong>as many journeys as you like</strong>. It never runs past the end date printed on the coupon. So one coupon gives up to four such two-day periods.</span>
                 </li>
                 <li>
                     <strong>Book your trip</strong>
@@ -152,25 +177,19 @@
             </ol>
         </div>
 
-        <div class="box box-yellow mb-8" data-guide-source="fip-coupon-errors">
+        <div class="box box-yellow mb-8" data-guide-source="fip-coupon-errors fip-coupon-use">
             <strong>⚠ Filling in your coupons — permanent ink only</strong>
-            Use a <b>permanent ballpoint pen</b> and fill the boxes <b>in order</b>, writing the date <b>before you board</b>. Write it as <b>day/month in figures, with a leading zero</b> — <b>07/08</b> for 7 August. Never use pencil or an erasable pen — that is a travel irregularity and can cost you your travel facilities permanently.
-            <br><br>
-            <b>If you make a mistake, you lose that one box — not the coupon.</b> You may not alter or write over a date. Block out the error, write the correct date in the <b>next</b> box, and carry on using the coupon. The boxes you have not used are unaffected.
+            Use a <b>permanent ink pen</b> and fill the boxes <b>in order</b>, writing the date <b>before you board</b>. Write it as <b>day/month/year in figures, with leading zeros</b> — <b>07/08/26</b> for 7 August 2026. Never use pencil or an erasable pen — that is a travel irregularity and can cost you your travel facilities permanently.
+            <span class="box-more"><b>If you make a mistake, you lose that one box — not the coupon.</b> You may not alter or write over a date. Block out the error, write the correct date in the <b>next</b> box, and carry on using the coupon. The boxes you have not used are unaffected.</span>
+            <span class="src-note">Rail Staff Travel’s pages differ on two details. When a dated box’s first day <i>starts</i>: the FIP page says 00:01, the Conditions of Issue and Use say from the moment you write the date. <b>Date the box before your first journey</b> and that cannot affect you. And the date itself: the FIP page and the FAQ show day, month and year, as above; the Conditions show day and month only (07/08).</span>
         </div>
         <div class="box box-red mb-8" data-guide-source="fip-coupon-undated">
             <strong>⚠ Boarding on an undated box costs you two boxes <em>and</em> the fare</strong>
-            If you travel with <strong>no box dated</strong>, or with the <strong>wrong date</strong> in one, revenue staff will <strong>cancel your next available box, charge you the full fare for that journey, and make you date and use the box after it</strong>. So the penalty is two boxes plus the fare, not a telling-off. Both cases — and any date that looks overwritten — are recorded as a <strong>Travel Irregularity</strong>.
+            If you travel with <strong>no box dated</strong>, or with the <strong>wrong date</strong> in one, revenue staff will <strong>cancel your next available box, charge you the full fare for that journey, and make you date and use the box after it</strong>. So the penalty is two boxes plus the fare, not a telling-off. Travelling on an undated box, or with a date that looks overwritten, is also recorded as a <strong>Travel Irregularity</strong>.
         </div>
         <div class="box box-red mb-8" data-guide-source="fip-coupon-loss">
             <strong>⚠ A lost or stolen coupon cannot be replaced</strong>
             FIP regulations allow <strong>no replacement</strong> for coupons that are unused, lost, stolen or damaged — that quota is simply gone. Report a <strong>loss</strong> to Rail Staff Travel in writing or by email straight away, saying what happened and what you did to recover it. Report a <strong>theft</strong> to the <strong>police in the country it happened in</strong>, get a <strong>certificate</strong> confirming the report, and send RST a copy with your account. Treat coupons like cash.
-        </div>
-        <div class="box box-yellow" data-guide-source="fip-coupon-use">
-            <strong>⚠ One dated box covers today and all of tomorrow</strong>
-            A dated box runs until <b>midnight the following day</b> — date it on Monday and you are covered for Monday and all of Tuesday, however many journeys you make. It never runs past the coupon’s printed expiry.
-            <br><br>
-            <span class="src-note">Rail Staff Travel’s two pages differ on when the day <i>starts</i>: the FIP page says 00:01, the Conditions of Issue and Use say from the moment you write the date. <b>Date the box before your first journey</b> and the difference cannot affect you.</span>
         </div>
         <div class="box box-blue mb-8" data-guide-source="fip-december-carryover">
             <strong>💡 Unused allowance in December? It does not have to be wasted</strong>
@@ -190,11 +209,11 @@
             <ol class="steps">
                 <li data-guide-source="fip-contact">
                     <strong>Trainseurope</strong>
-                    <span>Call <b><a href="tel:+441354660222">01354 660222</a></b> — Mon–Fri 09:00–19:00, Sat–Sun 10:00–15:00. Speak to a person and get it booked in one call. Handles most countries. One of the travel agents Rail Staff Travel lists as able to sell FIP fares, and the quickest route to a human.</span>
+                    <span>Call <b><a href="tel:+441354660222">01354 660222</a></b> — Mon–Fri 09:00–19:00, Sat–Sun 10:00–15:00. Speak to a person and get it booked in one call. One of the travel agents Rail Staff Travel lists as able to sell FIP fares, and the quickest route to a human.</span>
                 </li>
                 <li>
                     <strong>bookmyrst.co.uk — the RST partner</strong>
-                    <span>RST work with <b>International Rail</b>, a travel agent, for a <b>fixed transaction fee</b>. Submit your journey online and they prepare a quote and contact you with the price. <b>Allow at least 3 weeks</b> — no telephone bookings. Also covers Eurostar and Eurostar Red (the former Thalys). What they can and cannot reach country by country is in the table below.</span>
+                    <span>RST work with <b>International Rail</b>, a travel agent, for a <b>fixed transaction fee</b>. Submit your journey online and they prepare a quote and contact you with the price. <b>Allow at least 3 weeks</b>: you book by email or on the website. Also covers Eurostar and Eurostar Red (the former Thalys). What they can and cannot reach country by country is in the table below.</span>
                 </li>
                 <li>
                     <strong>SNCF direct — the only way to book French domestic</strong>
@@ -202,7 +221,7 @@
                 </li>
                 <li data-guide-source="fip-contact">
                     <strong>Ffestiniog Travel</strong>
-                    <span>A specialist rail agency, also on Rail Staff Travel’s list. Call <b><a href="tel:+441766515630">01766 515630</a></b> or email <b>rail@ffestiniogtravel.com</b> — worth trying if Trainseurope can’t help with your route.</span>
+                    <span>A specialist rail agency, also on Rail Staff Travel’s list. Call <b><a href="tel:+441766515630">01766 515630</a></b> — worth trying if Trainseurope can’t help with your route.</span>
                 </li>
                 <li>
                     <strong>A ticket office in the country itself</strong>
@@ -254,7 +273,7 @@
                         </tbody>
                     </table>
                 </div>
-                <p class="src-note">RST state this table is <strong>correct as of December 2024</strong> and that operators add or remove services from international booking systems without warning. A dash (—) means RST list nothing for that column — not a “no”. Countries absent from the table altogether are not listed by RST here at all.</p>
+                <p class="src-note">RST state this table is <strong>correct as of December 2024</strong> and that operators add or remove services from international booking systems without warning. RST’s FAQ gives a shorter list, and says of Croatia “international trains … only, not domestic”, so ask bookmyrst before you rely on a row. A dash (—) means RST list nothing for that column — not a “no”. Countries absent from the table altogether are not listed by RST here at all.</p>
             </div>
         </details>
 
@@ -286,12 +305,12 @@
                     <span class="fare-route">Brussels ↔ Amsterdam, Rotterdam</span>
                     <span class="fare-price">£15.50</span>
                 </div>
-                <p class="fare-note">Standard class, each way — the FIP fixed fare for <strong>FIP Card holders</strong>. A booking agent may add its own fee, which varies by where you book and is not a universal Eurostar charge. Check the total before you confirm.</p>
+                <p class="fare-note">Standard class, each way — the FIP fixed fare for <strong>FIP Card holders</strong>. A child pays the adult fare; under 4s travel free without a seat. Travel agents add a booking fee, so check the total before you confirm.</p>
             </div>
             <div class="detail-list">
                 <div class="detail-row">
                     <span class="detail-key">How to book</span>
-                    <span>Online at <strong>bookmyrst.co.uk</strong> (International Rail) or another agent, or <strong>in person at any Eurostar station</strong> — Eurostar records your FIP card number against the booking, so bring the card and passport for everyone travelling</span>
+                    <span>Online at <strong>bookmyrst.co.uk</strong> (International Rail) or through another agent on Rail Staff Travel’s list (Trainseurope, Ffestiniog Travel, RailTourGuide), or <strong>in person at any Eurostar station</strong> — Eurostar records your FIP card number against the booking, so bring the card and passport for everyone travelling</span>
                 </div>
                 <div class="detail-row">
                     <span class="detail-key">Coupons</span>
@@ -305,24 +324,27 @@
                     <span class="detail-key">Book ahead</span>
                     <span>Up to 6 months ahead — FIP seats are limited and sell out, so don’t leave it late</span>
                 </div>
+                <div class="detail-row">
+                    <span class="detail-key">Not included</span>
+                    <span>You cannot break your journey on a FIP fare, and there is no FIP fare on the Eurostar Snow Train. Leisure travel only</span>
+                </div>
             </div>
         </div>
 
         <div class="box box-yellow mb-8" data-guide-source="fip-eurostar-rules">
-            <strong>Eurostar Plus (formerly Standard Premier)</strong>
+            <strong>Eurostar Plus</strong>
             Requires a <strong>1st class FIP Card</strong> — your card is the authority, not your grade. If yours is 1st class, Plus is £52.50 to Paris/Brussels/Lille/Calais, £62.00 to Amsterdam/Rotterdam/<wbr>Antwerp and £30.50 Brussels↔Netherlands. Otherwise the Standard fares above are yours.
-            <br><br>
             <span class="src-note">You cannot upgrade a 2nd class FIP ticket to Plus, even if the option appears when you change a booking.</span>
         </div>
         <div class="box box-red mb-0" data-guide-source="fip-eurostar-rules">
-            <strong>Eurostar Premier (formerly Business Premier) — not available on any FIP fare</strong>
+            <strong>Eurostar Premier — not available on any FIP fare</strong>
             Eurostar Premier cannot be booked with FIP, regardless of grade.
         </div>
 
 
         <!-- ── EUROSTAR RED ───────────────────────── -->
         <h2 class="section-label" id="sec-eurostar-red">Eurostar Red — Paris, Brussels, Amsterdam &amp; Cologne</h2>
-        <p class="section-intro">Previously called <strong>Thalys</strong> — the same trains and routes, rebranded as part of Eurostar in 2023.</p>
+        <p class="section-intro">Previously called <strong>Thalys</strong>: the high-speed trains between Paris, Brussels, Amsterdam and Cologne, now run by Eurostar.</p>
 
         <!-- ANCHORED, AND PRICED (owner, 16 Dec 2026). This section said "a fixed staff fare per route" with no
              figure and cited no row, though Rail Staff Travel publishes both the rules and the fares: the fares
@@ -345,13 +367,9 @@
                     <span class="fare-route">Paris ↔ Cologne</span>
                     <span class="fare-price">£17.50</span>
                 </div>
-                <p class="fare-note">Standard, each way — the FIP fixed fare for <strong>FIP Card holders</strong>, checked Dec 2026. <strong>Standard Plus</strong> (formerly Comfort) needs a <strong>1st class FIP Card</strong>: £30.50 Paris–Brussels and Brussels–Cologne, £35.00 Paris–Amsterdam and Paris–Cologne. A booking agent may add its own fee, so check the total before you confirm.</p>
+                <p class="fare-note">Standard, each way — the FIP fixed fare for <strong>FIP Card holders</strong>, checked Dec 2026. <strong>Standard Plus</strong> (formerly Comfort) needs a <strong>1st class FIP Card</strong>: £30.50 Paris–Brussels and Brussels–Cologne, £35.00 Paris–Amsterdam and Paris–Cologne. A child pays the adult fare. You cannot upgrade a 2nd class FIP ticket to Standard Plus. Travel agents may add a booking fee, so check the total before you confirm.</p>
             </div>
             <div class="detail-list">
-                <div class="detail-row">
-                    <span class="detail-key">What it is</span>
-                    <span>High-speed trains between Paris, Brussels, Amsterdam and Cologne — previously called Thalys, now part of Eurostar</span>
-                </div>
                 <div class="detail-row">
                     <span class="detail-key">Coupons</span>
                     <span>Not accepted — there is no free travel on Eurostar Red</span>
@@ -362,11 +380,11 @@
                 </div>
                 <div class="detail-row">
                     <span class="detail-key">Buy before boarding</span>
-                    <span>FIP fares cannot be bought on the train. A FIP ticket is for the train you booked: take another and you pay the difference to the full fare</span>
+                    <span>FIP fares cannot be bought on the train. Board with no ticket and you pay the full fare <strong>plus a €25 supplement</strong>. A FIP ticket is for the train you booked: take another and you pay the difference to the full fare</span>
                 </div>
                 <div class="detail-row">
                     <span class="detail-key">How to book</span>
-                    <span><strong>In person at any Eurostar station</strong>, online at <strong>bookmyrst.co.uk</strong>, or through <strong>Trainseurope</strong> (<a href="tel:+441354660222">01354 660222</a>) — bring your FIP card and passport</span>
+                    <span><strong>In person at any Eurostar Red station in Europe</strong>, online at <strong>bookmyrst.co.uk</strong>, or through another agent on Rail Staff Travel’s list, such as <strong>Trainseurope</strong> (<a href="tel:+441354660222">01354 660222</a>) — bring your FIP card and passport</span>
                 </div>
             </div>
         </div>
@@ -400,7 +418,7 @@
                 <a href="#country-es"><span aria-hidden="true">🇪🇸</span> Spain</a>
                 <a href="#country-ch"><span aria-hidden="true">🇨🇭</span> Switzerland</a>
             </div>
-            <p class="cf-note">Carrier details change often — always confirm with Rail Staff Travel before you travel. <strong>Each card carries its own checked date</strong>: there is no single date for the page, because the cards were not all checked on the same day. A card with no date has not yet been re-verified against the current source — treat it as a starting point, not a ruling.</p>
+            <p class="cf-note">Carrier details change often — always confirm with Rail Staff Travel before you travel. <strong>Each card carries its own checked date</strong>, because the cards were not all checked on the same day. A card with no date has not yet been re-verified: treat it as a starting point, not a ruling.</p>
         </div>
 
         <div class="country-jump">
@@ -435,6 +453,7 @@
             <a href="#country-lc"><span aria-hidden="true">⛴️</span> Lake Constance</a>
             <a href="#country-xk" class="not-fip"><span aria-hidden="true">🇽🇰</span> Kosovo</a>
             <a href="#country-se" class="not-fip"><span aria-hidden="true">🇸🇪</span> Sweden</a>
+            <a href="#country-ee" class="not-fip"><span aria-hidden="true">🇪🇪</span> Estonia</a>
             <a href="#country-fi" class="not-fip"><span aria-hidden="true">🇫🇮</span> Finland</a>
         </div>
 
@@ -447,8 +466,8 @@
             <summary>ℹ️ Travelling through more than one country? <span class="chevron" aria-hidden="true">▾</span></summary>
             <div class="detail-body">
                 <p>You need the right company’s coupon for <strong>each country or railway section you pass through</strong> — even if it’s one continuous train. The <strong>branding of the through train does not matter</strong>: one operator’s coupon is not valid over another company’s territory, and some countries have <strong>several separate FIP companies</strong>, so a coupon “for that country” may not cover every operator in it.</p>
-                <p>Example: the Vienna–Venice overnight crosses from Austria into Italy at the border. You need one ÖBB (Austria) coupon and one Trenitalia (Italy) coupon for that single journey. The Belfast–Dublin Enterprise is the same — one NIR coupon (Dundalk to Belfast) and one Irish Rail coupon (Dublin to Dundalk), with Dundalk being the handover point between operators.</p>
-                <p>The exact changeover point between coupons is set per route. Trainseurope can tell you exactly which coupons you need before you order them.</p>
+                <p>Example: the Belfast–Dublin Enterprise is one train and two coupons — one NIR coupon (Dundalk to Belfast) and one Irish Rail coupon (Dublin to Dundalk), with Dundalk being the handover point between operators.</p>
+                <p>The exact changeover point between coupons is set per route. Send your itinerary to International Rail (bookmyrst.co.uk) before you order, and they will advise on any restrictions.</p>
                 <p>Note: Eurostar and Eurostar Red don’t accept coupons at all — fixed FIP fares apply instead (see sections above).</p>
             </div>
         </details>
@@ -465,6 +484,7 @@
                 <div class="box box-yellow mt-8">
                     <strong>⚠ TGV and most Intercités</strong>
                     Seat reservations are <strong>compulsory</strong> and a <strong>supplement is payable</strong>. Book ahead — FIP quotas are limited.
+                    <span class="box-more">A reservation is also compulsory on <strong>night trains</strong>, and on some <strong>TER</strong> trains when your journey starts or ends in <strong>Paris</strong>: Normandy’s Krono and Krono+ trains (to Rouen and Le Havre, Caen and Cherbourg, Trouville-Deauville, Granville and Dieppe) and Grand Est lines 1 and 4 (to Mulhouse and to Strasbourg).</span>
                 </div>
                 <p><strong>Buy before boarding</strong> — FIP discounted tickets cannot be bought on the train. Upgrading 2nd to 1st by paying the fare difference is done <strong>at a station</strong>.</p>
                 <p><strong>Global fares</strong> apply on Lyria and on services between Belgium and the south of France, and a coupon gives no free travel on them.</p>
@@ -504,7 +524,7 @@
                     On SNCB trains <strong>from Brussels Airport</strong> a supplement is payable by coupon holders <strong>even where the coupon is endorsed “No Supplement Necessary”</strong>, and by FIP Card ticket holders.
                 </div>
                 <p><strong>Brussels – Rotterdam – Amsterdam:</strong> on both Eurocity Direct (ECD) and Eurocity (EC) the <strong>NS supplement</strong> applies between Rotterdam and Schiphol. On discounted tickets the ECD and EC prices <strong>differ and are not interchangeable</strong> — a ticket for one is not valid on the other.</p>
-                <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+                <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
             </div>
         </details>
 
@@ -523,7 +543,12 @@
                 </div>
                 <p><strong>Brussels – Rotterdam – Amsterdam:</strong> on Eurocity Direct (ECD) and Eurocity (EC) the NS supplement applies between <strong>Rotterdam and Schiphol</strong>. Discounted-ticket prices for ECD and EC <strong>differ and are not interchangeable</strong>.</p>
                 <p><strong>Buy before boarding</strong> — FIP discounted tickets cannot be bought on the train, and only the larger stations with a <strong>staffed ticket desk</strong> sell them (Amsterdam Centraal, Schiphol Airport, Rotterdam Centraal and Utrecht Centraal among them).</p>
-                <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+                <p><strong>Station gates:</strong> with an NS coupon you are also issued a <strong>gate pass barcode coupon</strong> to open the barriers. It is a gate pass, not a ticket: it works only with your NS coupon, on <strong>8 separate days within 3 months</strong> of first use.</p>
+                <div class="box box-red mb-0" data-guide-source="fip-nl-nonfip">
+                    <strong>⚠ Other operators — FIP not valid</strong>
+                    The <strong>Hoekse Lijn</strong> between Hoek van Holland and Schiedam Centrum, by metro or bus; and other operators’ services, for example <strong>Arriva Netherlands</strong>, <strong>Breng</strong>, <strong>Connexxion</strong>, <strong>Keolis Nederland</strong>, <strong>Qbuzz</strong> and <strong>Abellio Rail NRW</strong>. NS coupons and tickets are not valid on Eurostar’s international trains either — those have FIP fares of their own. These are examples, not a complete list, so check the operator before you rely on FIP.
+                </div>
+                <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
             </div>
         </details>
 
@@ -543,8 +568,9 @@
                 <p><strong>Coupons must not be used in Citygold</strong> (peak Dublin–Cork).</p>
                 <p><strong>Upgrading:</strong> on 2nd class FIP you can travel 1st by paying the <strong>Superstandard supplement</strong> — at some large stations before departure, otherwise on the train. With a 1st class coupon you only pay a supplement where a reservation is required. Pay at <strong>irishrail.ie</strong> using the Seat Reservation button, labelled “Free Travel Pass or Valid Ticket”.</p>
                 <p><strong>Breaking your journey:</strong> in the Republic, a FIP reduced-rate ticket must be <strong>endorsed at the station where you break</strong>. In Northern Ireland a break is <strong>not permitted</strong>, except to change trains.</p>
+                <p><strong>In the Republic</strong> FIP is valid on the <strong>DART</strong> (Dublin’s suburban trains), but <strong>not on the LUAS trams or on buses</strong>.</p>
                 <p><strong>In Northern Ireland</strong> FIP is valid on NIR long-distance and suburban services, and the FIP Card can buy reduced-rate tickets <strong>at a station or on board</strong>. Not valid on buses.</p>
-                <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+                <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
             </div>
         </details>
 
@@ -559,7 +585,7 @@
                 <p><strong>Operator: DB.</strong> One coupon a year, employee only, 50% on the FIP Card.</p>
                 <div class="box box-blue mt-8">
                     <strong>💡 No supplement on the fast trains</strong>
-                    Coupon holders pay <strong>no supplement on ICE, EC or IC</strong> services within Germany. Germany is one of the easiest countries to use a coupon in.
+                    Coupon holders pay <strong>no supplement on ICE, EC or IC</strong> services within Germany.
                 </div>
                 <div class="box box-red">
                     <strong>⚠ Buy before boarding — no exceptions, and the penalty is steep</strong>
@@ -567,10 +593,16 @@
                 </div>
                 <div class="box box-yellow">
                     <strong>⚠ Two ways to buy the wrong ticket</strong>
-                    Ticket machines sell 50% tickets for German schemes such as <strong>Bahncard</strong> — those are <strong>not valid with a FIP Card</strong>. And in a <strong>Verkehrsverbund</strong> (regional combined-fares area), FIP coupons and reduced-rate tickets are <strong>not valid for a journey lying entirely inside the zone</strong>.
+                    Ticket machines sell 50% tickets for German schemes such as <strong>Bahncard</strong> — those are <strong>not valid with a FIP Card</strong>. And in many <strong>Verkehrsverbund</strong> (regional combined-fares) areas, FIP coupons and reduced-rate tickets are <strong>not valid for a journey lying entirely inside the zone</strong>. Rail Staff Travel has no list of which areas, so ask at the local ticket office.
                 </div>
+                <p><strong>No upgrades on DB’s website:</strong> with 2nd class FIP you cannot buy an upgrade to 1st class there.</p>
+                <p><strong>High-speed trains to France:</strong> across the border a <strong>coupon is not valid</strong>. You need a global price ticket with a seat reservation, endorsed “FIP Leisure”. Within Germany the same trains need no reservation.</p>
                 <p><strong>Seats:</strong> one marked <strong>“ggf. reserviert”</strong> is held for late reservations — DB advise not to take it. When planning, check the <em>Auslastungsanzeige</em> loading indicator on bahn.de or in DB Navigator; DB ask staff travellers to avoid the busiest trains.</p>
-                <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+                <div class="box box-red mb-0" data-guide-source="fip-de-nonfip">
+                    <strong>⚠ Other operators — FIP not valid</strong>
+                    The international trains of <strong>European Sleeper</strong> and <strong>Leo Express</strong>, and Germany’s other domestic operators — <strong>Flixtrain</strong>, <strong>Abellio</strong> and <strong>National Express</strong> among dozens that Rail Staff Travel lists. That is not a complete list, so check the operator before you rely on FIP.
+                </div>
+                <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
             </div>
         </details>
 
@@ -586,12 +618,17 @@
                 <div class="box box-yellow mt-8">
                     <strong>⚠ Fast trains carry a supplement on a coupon</strong>
                     On a coupon, <strong>IC, ICE, EC, RJX, RJ and D</strong> trains charge a supplement of <strong>€15 first class / €10 second class</strong>. It lasts as long as the dated box on your coupon — so up to 48 hours, not just one train. Buy it at an ÖBB ticket office or from the conductor on the train. Seat reservations are extra. ÖBB night trains and NV trains charge none.
-                    <br><br>
-                    Coupons stamped <strong>“No Supplement Necessary”</strong> are exempt — <em>except</em> on Railjet (RJ and RJX) on Austrian routes, and on the trains to Italy below.
+                    <span class="box-more">Coupons stamped <strong>“No Supplement Necessary”</strong> are exempt — <em>except</em> on Railjet (RJ and RJX) on Austrian routes, and on the trains to Italy below.</span>
                 </div>
-                <p><strong>To or from Italy on a coupon</strong> — the Railjet Xpress via Tarvisio (Vienna–Venice) and the EuroCity and Railjet Xpress over the Brenner (Munich–Innsbruck–Verona) — <strong>you always pay the ÖBB supplement</strong>, €10 second / €15 first, even with a “No Supplement Necessary” stamp. That includes a stretch of those trains wholly within Austria (say Vienna–Klagenfurt), where it <strong>can be paid on the train</strong>. A ticket bought with the FIP Card’s 50% pays no ÖBB supplement.</p>
+                <p><strong>To or from Italy on a coupon</strong> — the Railjet Xpress via Tarvisio (Vienna–Venice) and the DB-ÖBB trains over the Brenner (Munich–Innsbruck–Italy) — <strong>you always pay the ÖBB supplement</strong>, €10 second / €15 first, even with a “No Supplement Necessary” stamp. That includes a stretch of those trains wholly within Austria (say Vienna–Klagenfurt), where it <strong>can be paid on the train</strong>. A ticket bought with the FIP Card’s 50% pays no ÖBB supplement. On the Brenner trains a <strong>DB coupon</strong> is valid from Munich and an <strong>ÖBB coupon</strong> from Kufstein; an <strong>FS (Italian) coupon is not valid</strong> on them.</p>
                 <p><strong>Buy before boarding</strong> — on-board tickets cost more, and on suburban routes buying before you board is <strong>mandatory</strong>.</p>
-                <p><strong>Seat labels:</strong> a seat marked <strong>“ggf. reserviert”</strong> is being held for last-minute reservations. ÖBB’s advice is not to sit in it. Business compartments are for Senior Manager Free Pass holders only.</p>
+                <div class="box fip-unresolved" data-guide-source="fip-tarvisio-night">
+                    <strong>⚠ Night trains to Italy — source conflict</strong>
+                    Rail Staff Travel gives two answers. Its Austria page says coupons are valid on Nightjet and EuroNight, and its Europe and FIP page gives the Vienna to Venice and Rome night train as a journey needing <strong>an ÖBB coupon and an FS coupon</strong>. Its Italy page says <strong>global fares are payable</strong> on the night trains between Italy and Austria via Tarvisio, which would mean a coupon gives no free travel on them. <strong>Ask Rail Staff Travel before you rely on coupons for that train.</strong>
+                </div>
+                <p><strong>Night trains (Nightjet, EuroNight):</strong> you pay the reservation fee for a seat, couchette or sleeper even with a “No Supplement Necessary” stamp.</p>
+                <p><strong>Breaking your journey</strong> is not allowed on a trip of <strong>100 km or less</strong>; from 101 km it is, with no formalities.</p>
+                <p><strong>Seat labels:</strong> a seat marked <strong>“ggf. reserviert”</strong> is being held for last-minute reservations. ÖBB’s advice is not to sit in it. You cannot travel in <strong>Premium or Business Class</strong> on FIP.</p>
                 <div class="box box-red mb-0" data-guide-source="fip-at-nonfip">
                     <strong>⚠ Other operators — FIP not valid</strong>
                     <strong>WESTbahn</strong>; the <strong>CAT</strong> (City Airport Train) at Vienna airport — take the ÖBB S-Bahn <strong>S7</strong> instead, which coupons cover; the <strong>Wiener Lokalbahn</strong> (Badner Bahn); <strong>NÖVOG</strong>; the <strong>Graz–Köflacher Bahn</strong>; <strong>Steiermärkische Landesbahnen</strong>; the <strong>Salzburger Lokalbahn</strong>, <strong>Pinzgauer Lokalbahn</strong>, <strong>Zillertalbahn</strong>, <strong>Achenseebahn</strong> and <strong>Montafonerbahn</strong>. Rail Staff Travel says this list is not complete, so check the operator before you rely on FIP.
@@ -612,21 +649,26 @@
                 <div class="box box-blue mt-8">
                     <strong>Coupon or card? On long distance they work differently</strong>
                     On <strong>Frecciarossa, Frecciargento, Frecciabianca, EC, EN, IC and ICN</strong>:
-                    <br><br>
-                    <b>With a coupon</b> — a seat reservation is <b>compulsory</b> and supplements are <b>payable on top</b>.
+                    <span class="box-more"><b>With a coupon</b> — a seat reservation is <b>compulsory</b> and supplements are <b>payable on top</b>.
                     <br>
-                    <b>With a FIP discounted ticket</b> — the reservation and supplements are <b>included in the fare</b>.
+                    <b>With a FIP discounted ticket</b> — the reservation and supplements are <b>included in the fare</b>.</span>
+                    <span class="box-more">Either way you <b>cannot break your journey</b> on these trains, and FIP is not valid in Frecciarossa <b>Business</b> or <b>Executive</b>.</span>
                 </div>
                 <div class="box box-yellow">
                     <strong>⚠ Sort supplements out before you start</strong>
                     If supplements or boarding fees are not bought before the journey begins, an <strong>extra on-train fee</strong> is charged — unless the station you left had no booking office or machine.
                 </div>
                 <p><strong>Regional trains are simple:</strong> no restriction and no supplement for coupons on <strong>R and RV</strong> services.</p>
+                <p><strong>Stamp your ticket first:</strong> a ticket must be validated in the station’s stamping machine (<em>obliteratrici</em>) before you travel.</p>
+                <div class="box fip-unresolved" data-guide-source="fip-tarvisio-night">
+                    <strong>⚠ Night trains to Austria — source conflict</strong>
+                    Rail Staff Travel gives two answers. Its Italy page says <strong>global fares are payable</strong> on the night trains between Italy and Austria via Tarvisio, which would mean a coupon gives no free travel on them. Its Europe and FIP page gives those same trains (Vienna to Venice and Rome) as a journey needing <strong>an ÖBB coupon and an FS coupon</strong>. <strong>Ask Rail Staff Travel before you rely on coupons for that train.</strong>
+                </div>
                 <div class="box box-red mb-0" data-guide-source="fip-it-nonfip">
                     <strong>⚠ Other operators — FIP not valid</strong>
                     Other companies’ trains in Italy, among them <strong>Italo</strong> and Naples’ commuter lines (<strong>Circumflegrea</strong>, <strong>Circumvesuviana</strong>, <strong>Cumana</strong> and <strong>Naples–Aversa</strong>); <strong>Trenord</strong>’s R and RE trains, even with FS markings; <strong>Ferrovie Sud Est</strong> in Puglia; <strong>ARST</strong> in Sardinia; the <strong>Frecciarossa between Paris and Italy</strong>; the airport trains <strong>Leonardo Express</strong> (Rome Fiumicino) and <strong>Trinacria Express</strong> (Palermo); and Trenitalia’s own buses, unless they replace a train, and its tourist trains (<em>Treni Turistici</em>).
                 </div>
-                <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+                <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
             </div>
         </details>
 
@@ -643,7 +685,7 @@
 
                 <div class="box box-red mt-8">
                     <strong>⚠ A coupon does not give free travel on Spanish high-speed</strong>
-                    On <strong>AVE, Alvia, Euromed, Intercity and Avant</strong>, a coupon does <strong>not</strong> cover the journey — you must buy a <strong>fixed supplement</strong>. Coupons give genuinely free travel on <strong>MD trains that do not require a reservation</strong>.
+                    On <strong>AVE, Alvia, Euromed, Intercity and Avant</strong>, a coupon does <strong>not</strong> cover the journey — you must buy a <strong>fixed supplement</strong>. Coupons give free travel, with no reservation, on <strong>commuter trains</strong> and on <strong>MD trains that do not require a reservation</strong>.
                 </div>
 
                 <div class="box box-yellow">
@@ -653,10 +695,15 @@
 
                 <p><strong>Reservation fees (April 2026):</strong> AVE and AVE International within Spain — Elige <strong>€10.00</strong>, Elige Confort <strong>€13.00</strong>, Premium <strong>€23.50</strong>.</p>
 
-                <p><strong>Sleepers and class:</strong> supplements apply on IC, Talgo, Trainhotel and Euromed. Luxury Class or Shower Car (Cama Gran Clase) needs the full sleeping-car supplement. On 2nd class FIP you <strong>cannot upgrade to a 1st class discounted ticket</strong>, but you may book Cama Preferente or Gran Clase by paying the difference between the public 2nd and 1st class fares.</p>
+                <p><strong>Sleepers and class:</strong> supplements apply on IC, Talgo, Trainhotel and Euromed. Luxury Class or Shower Car (Cama Gran Clase) needs the full sleeping-car supplement. On 2nd class FIP you <strong>cannot upgrade to a 1st class discounted ticket</strong>, but you may book Cama Preferente or Gran Clase by paying the difference between the public 2nd and 1st class fares <strong>on top of the sleeper supplement</strong>.</p>
+                <p><strong>Buy before boarding</strong> — a FIP discounted ticket can be bought on the train only when you board at a station whose ticket office is unstaffed. On RENFE you <strong>cannot break your journey</strong>.</p>
 
                 <p>FIP <strong>is</strong> valid on RENFE’s metre-gauge (formerly FEVE) services.</p>
-                <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+                <div class="box box-red mb-0" data-guide-source="fip-es-nonfip">
+                    <strong>⚠ Other operators — FIP not valid</strong>
+                    <strong>Avlo</strong> (RENFE’s low-cost high-speed trains), <strong>Ouigo España</strong> and <strong>Iryo</strong>; RENFE’s buses; the <strong>Ferrocarril de Sóller</strong> and <strong>SFM</strong> on Mallorca; <strong>FGV</strong> (Valencia) and <strong>FGC</strong> (Catalonia); and the metros of Madrid, Barcelona, Bilbao, Palma, Seville and Valencia — except Bilbao’s <strong>line 3</strong>, which Euskotren runs and where its FIP discount is valid.
+                </div>
+                <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
             </div>
         </details>
 
@@ -689,24 +736,17 @@
                 <div class="box box-blue">
                     <strong>🏔️ “Mountain railway” is not a validity rule</strong>
                     Many famous mountain lines <strong>are</strong> in FIP through the SP group — but each has its own rule, so check the line, not the category:
-                    <br><br>
-                    <b>Glacier Express</b> (RhB + MGB) — coupons and discounted fares both work, but <b>reservations are compulsory</b> and sell out weeks ahead. Book through International Rail. <b>Ordinary RhB trains on the same St Moritz–Chur–Andermatt–Brig–Zermatt route need no reservation</b> — the cheap way to see it.
-                    <br><br>
-                    <b>Bernina Express</b> (RhB, Chur–Tirano) — same picture: reservation and supplement required, and <b>unbranded RhB services on the same route need neither</b>.
-                    <br><br>
-                    <b>Zermatt–Gornergrat</b> (MGB/GGB) — <b>discounted fares only; coupons are not accepted</b>.
-                    <br><br>
-                    <b>Jungfrau area</b> (BGF, BLM, BOB, HB, JB, WAB) — some routes take coupons, others are <b>discount-only</b>, including <b>Kleine Scheidegg–Jungfraujoch</b>.
-                    <br><br>
-                    <b>Treno Panoramico Vigezzo Vision</b> (FART/SSIF, Domodossola–Locarno) — coupons and fares, <b>reservation compulsory</b>.
-                    <br><br>
-                    <b>Pilatus Railway is not in FIP</b> — but it gives FIP Card holders <b>50% off at its own ticket counters</b>, a concession of its own rather than a FIP right.
+                    <span class="box-more"><b>Glacier Express</b> (RhB + MGB) — coupons and discounted fares both work, but <b>reservations are compulsory</b> and sell out weeks ahead. Book through International Rail. <b>Ordinary RhB trains on the same St Moritz–Chur–Andermatt–Brig–Zermatt route need no reservation</b> — the cheap way to see it.</span>
+                    <span class="box-more"><b>Bernina Express</b> (RhB, Chur–Tirano) — same picture: reservation and supplement required, and <b>unbranded RhB services on the same route need neither</b>.</span>
+                    <span class="box-more"><b>Zermatt–Gornergrat</b> (MGB/GGB) — <b>discounted fares only; coupons are not accepted</b>.</span>
+                    <span class="box-more"><b>Jungfrau area</b> (BGF, BLM, BOB, HB, JB, WAB) — some routes take coupons, others are <b>discount-only</b>, including <b>Kleine Scheidegg–Jungfraujoch</b>.</span>
+                    <span class="box-more"><b>Treno Panoramico Vigezzo Vision</b> (FART/SSIF, Domodossola–Locarno) — coupons and fares, <b>reservation compulsory</b>.</span>
+                    <span class="box-more"><b>Pilatus Railway is not in FIP</b> — but it gives FIP Card holders <b>50% off at its own ticket counters</b>, a concession of its own rather than a FIP right.</span>
                 </div>
 
                 <div class="box box-blue">
                     <strong>Travelling to Italy, or on a TGV — supplement applies</strong>
                     On <strong>EuroCity trains between Switzerland and Italy</strong>, and on <strong>cross-border TGV services</strong>, holders of free coupons <em>and</em> FIP discounted tickets must pay the <strong>full supplement</strong>. Seat reservations are <strong>mandatory on EC trains</strong> (that is what the supplement pays for) and on <strong>all TGV trains</strong>.
-                    <br><br>
                     <span class="src-note">Rail Staff Travel states the requirement but not a price, so no figure is quoted here — ask when you book.</span>
                 </div>
 
@@ -727,10 +767,10 @@
                     <span class="tag tag-warn">Reservation on IC / AP</span>
                 </div>
                 <p><strong>Operator: CP</strong> — Comboios de Portugal. One coupon a year, employee only.</p>
-                <p><strong>Reservations are required</strong> on IC and <strong>AP (Alfa Pendular)</strong> trains and on the international Sud Express and Lusitania Hotel Train. Trains marked <strong>‘R’</strong> in the timetable need none.</p>
+                <p><strong>Reservations are required</strong> on IC and <strong>AP (Alfa Pendular)</strong> trains and on the international Sud Express and Lusitania Hotel Train. Trains marked <strong>‘R’</strong> in the timetable need none. On AP trains a coupon is valid in <strong>tourist class only</strong>, whatever class is printed on it.</p>
                 <div class="box box-blue mt-8">
-                    <strong>🚪 Getting through the gate on a coupon</strong>
-                    A coupon will not open the barrier. <strong>Press the Help Point button at the access gate</strong> — between 06:00 and 22:00 an operator answers and lets you through. Worth knowing before you are stood at a gateline in Lisbon.
+                    <strong>🚪 Getting through the gates on the Sintra and Cascais lines</strong>
+                    Both lines are behind ticket barriers. <strong>On a coupon</strong>, press the <strong>Help Point button</strong> at the gate — between 06:00 and 22:00 an operator answers and lets you through. <strong>On a FIP discounted ticket</strong>, buy a <strong>Viva Viagem</strong> ticket at the ticket counter to open the barrier.
                 </div>
                 <p><strong>Buy before boarding.</strong> FIP discounted tickets cannot be bought on the train, unless you boarded where there is no ticket office.</p>
                 <div class="box box-yellow">
@@ -738,7 +778,11 @@
                     A FIP discounted ticket <strong>bought in Portugal cannot be broken</strong>. One <strong>bought outside Portugal can</strong> (with a reservation where needed). If you plan to stop off, buy before you go.
                 </div>
                 <p><strong>Global fares</strong> apply on the international services between Lisbon, Madrid and Hendaye.</p>
-                <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+                <div class="box box-red mb-0" data-guide-source="fip-pt-nonfip">
+                    <strong>⚠ Other operators — FIP not valid</strong>
+                    <strong>Fertagus</strong> trains (a Lisbon commuter railway); the <strong>metros</strong> in Lisbon, Porto and Mirandela; and the <strong>ferries</strong> between Lisbon and Barreiro.
+                </div>
+                <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
             </div>
         </details>
 
@@ -755,7 +799,7 @@
                     <strong>⚠ First class must be paid for before you board</strong>
                     Travelling 1st class needs either a <strong>1st class CFL FIP coupon</strong>, or — on a FIP Card — the <strong>upgrade on the FIP fare, paid in advance of boarding</strong>. You cannot settle it once you are on the train.
                 </div>
-                <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+                <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
             </div>
         </details>
 
@@ -767,14 +811,14 @@
                     <span class="tag tag-warn">Coupons: staff only</span>
                     <span class="tag tag-note">Coupons beat the card in the cities</span>
                 </div>
-                <p><strong>Operator: DSB.</strong> One coupon a year, employee only, 50% on the FIP Card. FIP is also valid on <strong>ICL</strong> trains.</p>
+                <p><strong>Operator: DSB.</strong> One coupon a year, employee only, 50% on the FIP Card.</p>
                 <div class="box box-blue mt-8">
                     <strong>💡 In Copenhagen and Aarhus–Grenå, a coupon is worth more than the card</strong>
                     <strong>Reduced-rate tickets cannot be bought</strong> for a journey wholly inside the <strong>Greater København</strong> or <strong>Aarhus–Grenå</strong> areas — but <strong>FIP coupons are valid there without restriction</strong>.
                 </div>
                 <div class="box box-red">
-                    <strong>⚠ Copenhagen Airport — FIP is not valid on the train from the city</strong>
-                    FIP facilities do <strong>not</strong> apply on <strong>Øresundståg</strong> services between <strong>Københavns Hovedbanegård</strong> (Copenhagen Central) and <strong>Københavns Lufthavn</strong> (the airport station). Øresundståg is outside FIP generally, which also covers trains on towards Sweden.
+                    <strong>⚠ Copenhagen Airport — not on an Øresundståg train</strong>
+                    FIP is <strong>not valid on Øresundståg</strong> trains between <strong>Københavns Hovedbanegård</strong> (Copenhagen Central) and <strong>Københavns Lufthavn</strong> (the airport station). It <strong>is</strong> valid on DSB’s <strong>ICL</strong> trains, so check which train you are boarding.
                 </div>
                 <p><strong>Breaking your journey</strong> is permitted, but the ticket <strong>must be endorsed by train staff</strong>.</p>
                 <div class="box box-red mb-8" data-guide-source="fip-dk-nonfip">
@@ -797,7 +841,7 @@
                     <span class="tag tag-warn">Coupons: staff only</span>
                     <span class="tag tag-warn">Supplements vary by operator</span>
                 </div>
-                <p><strong>Vy is the FIP undertaking</strong> — one coupon a year, employee only — but FIP is valid on the <strong>intercity trains of Vy, SJ (SJ Nord) and Go-Ahead Nordic</strong> alike, and on any franchised operator that wins a Norwegian Traffic Package. The name on your coupon is Vy; the train may say something else.</p>
+                <p><strong>Vy is the FIP undertaking</strong> — one coupon a year, employee only — but FIP is valid on the trains of <strong>Vy, SJ Norge (branded SJ Nord) and Go-Ahead Nordic</strong> alike, as on any franchised operator that wins a Norwegian Traffic Package. The name on your coupon is Vy; the train may say something else. On Vy’s <strong>RE20</strong> towards Sweden, FIP is valid <strong>only between Oslo S and Halden</strong>.</p>
                 <p><strong>Coupons</strong> are valid on Vy group <strong>Regiontog and Lokaltog</strong> services in the Oslo area, and on Vy local trains to and from the airport — except the long-distance Trondheim service, which only sets down there.</p>
                 <div class="box box-red mt-8">
                     <strong>⚠ Flytoget Airport Express — not FIP</strong>
@@ -808,7 +852,8 @@
                     FIP discounted tickets are <strong>not available</strong> for a journey inside the <strong>Ruter</strong> (Oslo), <strong>Skyss</strong> (Bergen), <strong>AtB</strong> (Trondheim) or <strong>Kolumbus</strong> (Stavanger) fare areas. A journey from inside one to a station outside it is fine.
                 </div>
                 <p><strong>Buy a FIP ticket at a staffed ticket office</strong> — there are only five, at Oslo S, Oslo Airport, Bergen, Stavanger and Trondheim S — or through Entur: not from a machine or on the train. A journey on a FIP ticket <strong>cannot be broken</strong>.</p>
-                <p><strong>Supplements differ by operator</strong> — Go-Ahead Nordic, SJ Norge and Vy Tog each set their own, and some services carry <strong>mandatory seat reservations</strong>. SJ’s seat supplement is 50 NOK. <strong>Entur</strong> runs the ticket retailing and can tell you what each supplement includes.</p>
+                <p><strong>Seat reservations are mandatory</strong> on lines <strong>F4, F5, F6, F7, R60 and R65</strong> — Oslo to Bergen, Stavanger and Trondheim, Trondheim–Bodø, and the Røros and Rauma lines.</p>
+                <p><strong>The supplement differs by operator:</strong> a standard seat is <strong>50 NOK</strong> on Go-Ahead Nordic and SJ Norge and <strong>80 NOK</strong> on Vy. <strong>Entur</strong> runs the ticket retailing and can tell you what each supplement includes.</p>
                 <div class="box box-red mb-0" data-guide-source="fip-no-nonfip">
                     <strong>⚠ Other operators — FIP not valid</strong>
                     Besides Flytoget: the <strong>Flåmsbana</strong> (Myrdal–Flåm); the <strong>Ofoten Line</strong> between Narvik and Bjørnfjell; <strong>Fløibanen</strong> in Bergen; <strong>Vy’s buses</strong>; and the <strong>Vy Tåg Sverige</strong> and <strong>SJ Sverige</strong> trains between Oslo, Karlstad and Stockholm.
@@ -828,11 +873,11 @@
                 <p><strong>Operator: České dráhy (ČD).</strong> One coupon a year, employee only, 50% on the FIP Card.</p>
                 <div class="box box-red mt-8">
                     <strong>⚠ A <em>leisure</em> coupon pays a supplement here; a duty coupon does not</strong>
-                    On trains ČD classifies as <strong>“commercial”</strong> a supplement of about <strong>€6</strong> is payable — but <strong>only</strong> when travelling on a <strong>FIP leisure coupon</strong> (the kind this guide is about: leisure travel only). It is <strong>not</strong> charged on a FIP duty coupon, and not on a ticket bought with a FIP Card. It covers <strong>48 hours</strong> (00:01 on the first day to midnight the next), is issued per traveller against your coupon number and is non-transferable. Buy it up to 60 days ahead at a ČD ticket office, a UNIPOK 2G counter, the ČD eShop, or on board where staff have the equipment.
+                    On trains ČD classifies as <strong>“commercial”</strong> a supplement of about <strong>€6</strong> is payable — but <strong>only</strong> when travelling on a <strong>FIP leisure coupon</strong> (the kind this guide is about: leisure travel only). It is <strong>not</strong> charged on a FIP duty coupon, and not on a ticket bought with a FIP Card. It covers <strong>48 hours</strong> (00:01 on the first day to midnight the next), is issued per traveller against your coupon number and is non-transferable. Buy it up to 60 days ahead at a ČD ticket office, a UNIPOK 2G counter, the ČD eShop, or on board where staff have the equipment. Rail Staff Travel’s Czechia page carries ČD’s list of those trains for the timetable year.
                 </div>
                 <div class="box box-yellow">
                     <strong>⚠ The 50% in the ČD app is not FIP</strong>
-                    <strong>FIP discounted tickets cannot be bought from the ČD app</strong> — the app’s own 50% discount comes from a different quota. Buy at a ticket office. On board, you may only buy where you started at a station whose ticket office was <strong>closed</strong>.
+                    <strong>FIP discounted tickets cannot be bought from the ČD app</strong> — the 50% discounts it offers are not FIP discounts. Buy at a ticket office. On board, you may only buy where you started at a station whose ticket office was <strong>closed</strong>.
                 </div>
                 <p><strong>Reservations:</strong> a seat reservation is needed with a FIP discounted ticket on <strong>SC</strong> services.</p>
                 <p><strong>Breaking your journey</strong> is <strong>not</strong> permitted on a domestic ticket for <strong>up to 100 km</strong>. At <strong>101 km or more</strong> it is — except on trains passing through Germany, where you may not leave or join the train either.</p>
@@ -840,9 +885,9 @@
                 <p><strong>Buses:</strong> coupons are valid on <strong>no</strong> ČD bus. FIP <em>discounted</em> tickets work on just two — <strong>Václav Havel Airport ↔ Praha hl. n.</strong> and <strong>Hranice na Moravě ↔ Frýdek-Místek</strong> — and you must buy, with a compulsory reservation, <strong>at least 15 minutes before boarding</strong>.</p>
                 <div class="box box-red mb-0" data-guide-source="fip-cz-nonfip">
                     <strong>⚠ Other operators — FIP not valid</strong>
-                    <strong>RegioJet</strong>, <strong>Leo Express</strong>, <strong>GW Train Regio</strong>, <strong>Desná Railway (Arriva Morava)</strong> and <strong>JHMD</strong> run alongside ČD on many corridors. Rail Staff Travel says this list is not complete, so check the operator before assuming FIP applies.
+                    <strong>RegioJet</strong>, <strong>Leo Express</strong>, <strong>GW Train Regio</strong>, <strong>Desná Railway (Arriva Morava)</strong>, <strong>Die Länderbahn</strong> and <strong>JHMD</strong>. Rail Staff Travel says this list is not complete, so check the operator before assuming FIP applies.
                 </div>
-                <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+                <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
             </div>
         </details>
 
@@ -854,17 +899,18 @@
                     <span class="tag tag-warn">Coupons: staff only</span>
                     <span class="tag tag-warn">Two operators, two coupons</span>
                 </div>
-                <p><strong>Two separate FIP undertakings.</strong> <strong>MÁV</strong> (Hungarian State Railways) covers most of the country. <strong>GySEV</strong> (Raaberbahn) runs western Hungary <em>and</em> part of south-east Austria. Each gives one coupon a year, employee only, at 50% on the FIP Card — and <strong>a MÁV coupon is not a GySEV coupon</strong>.</p>
+                <p><strong>Two separate FIP undertakings.</strong> <strong>MÁV</strong> is Hungarian State Railways. <strong>GySEV</strong> (Raaberbahn) runs in western Hungary <em>and</em> in south-east Austria, where its coupon is valid on its trains between Deutschkreuz and Vienna. Each gives one coupon a year, employee only, at 50% on the FIP Card — and <strong>a MÁV coupon is not a GySEV coupon</strong>.</p>
                 <div class="box box-yellow mt-8">
-                    <strong>⚠ Cross-border trains: check the endorsement box on your coupon</strong>
+                    <strong>⚠ MÁV cross-border trains: check the endorsement box on your coupon</strong>
                     On international trains where a supplement is compulsory, <strong>a supplement is payable unless your coupon is endorsed “No Supplement Necessary”</strong>. You may sit in any empty seat without paying for a reservation, or pay the reservation charge to secure one.
+                    <span class="box-more">Within Hungary, MÁV trains with compulsory reservation carry a supplement too. Its price depends on the date you travel and the date you buy.</span>
                 </div>
                 <p><strong>Buying on board costs extra</strong> on MÁV — a surcharge applies both to buying a FIP discounted ticket and to upgrading from 2nd to 1st class. On <strong>GySEV</strong>, FIP discounted tickets <strong>cannot be bought on board at all</strong>.</p>
                 <p><strong>Breaking your journey</strong> is permitted without formality on MÁV. On <strong>GySEV</strong> the ticket <strong>must be endorsed at the station where you break</strong>.</p>
-                <p><strong>Changing your route</strong> is not possible on the train — only at a ticket office before you start, and the original ticket becomes invalid with a surcharge on the new one.</p>
-                <p><strong>How far ahead:</strong> international tickets and reservations no more than <strong>6 months</strong> before the first day of validity; domestic FIP discounted tickets, <strong>60 days</strong>. Changes to international tickets bought in Hungary can only be made <strong>the same day, at the same station</strong>.</p>
+                <p><strong>Changing your route</strong> on MÁV is not possible on the train — only at a ticket office before you start, and the original ticket becomes invalid with a surcharge on the new one.</p>
+                <p><strong>How far ahead on MÁV:</strong> international tickets and reservations no more than <strong>6 months</strong> before the first day of validity; domestic FIP discounted tickets, <strong>60 days</strong>. Changes to international tickets bought in Hungary can only be made <strong>the same day, at the same station</strong>.</p>
                 <p><strong>Also covered:</strong> the <strong>Szeged–Hódmezővásárhely</strong> TramTrain and the <strong>Balatonfenyves</strong> narrow-gauge line. <strong>Not</strong> covered: MÁV buses unless they are running as rail replacement, or GySEV buses.</p>
-                <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+                <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
             </div>
         </details>
 
@@ -874,7 +920,7 @@
                 <div class="tags">
                     <span class="tag tag-yes">FIP Card 50%</span>
                     <span class="tag tag-warn">Coupons: staff only</span>
-                    <span class="tag tag-warn">Supplements on EC and IC</span>
+                    <span class="tag tag-warn">EC supplement · IC reservation</span>
                 </div>
                 <p><strong>Operator: HŽ (Croatian Railways).</strong> One coupon a year, employee only, 50% on the FIP Card.</p>
                 <p><strong>Supplements</strong> are payable on <strong>EC</strong> and <strong>“high comfort”</strong> services. <strong>Reservations are mandatory on IC and ICN</strong>, with a fee.</p>
@@ -885,11 +931,7 @@
                 </div>
                 <p><strong>Luggage</strong> is capped at <strong>30 kg</strong>, and anything that will not go over or under a seat is charged for.</p>
                 <p><strong>Buses:</strong> not valid on HŽ bus services, except rail replacement.</p>
-                <div class="box box-blue mb-0">
-                    <strong>Getting to the coast</strong>
-                    Zagreb is the hub, and useful for Ljubljana and Budapest. Dubrovnik, Split and Hvar are not well served by rail — plan on a bus or ferry for the last leg.
-                </div>
-                <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+                <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
             </div>
         </details>
 
@@ -904,12 +946,13 @@
                 <p><strong>Operator: Hellenic Train.</strong> One coupon a year for you and one for each dependant.</p>
                 <div class="box box-yellow mt-8">
                     <strong>⚠ InterCity trains are not free, even with a coupon</strong>
-                    A <strong>supplement is payable on IC services</strong> by coupon holders <em>and</em> by anyone on a FIP discounted ticket — and the <strong>full</strong> supplement is charged for children aged 4 to 12. The Athens–Thessaloniki main line is an IC route, so budget for this.
+                    A <strong>supplement is payable on IC services</strong> by coupon holders <em>and</em> by anyone on a FIP discounted ticket — and the <strong>full</strong> supplement is charged for children aged 4 to 12.
                 </div>
-                <p><strong>Suburban trains are covered without restriction</strong>, and FIP is <strong>also accepted on Hellenic Train’s buses</strong> — unusual, and worth knowing.</p>
+                <p><strong>Suburban trains are covered without restriction</strong>, and FIP is <strong>also accepted on Hellenic Train’s buses</strong>.</p>
+                <p><strong>You cannot break your journey.</strong></p>
                 <p><strong>Not valid on the Pelion railway</strong> (Volos–Pelion).</p>
-                <p><strong>Buying:</strong> Hellenic Train ticket offices, their website, or their mobile app.</p>
-                <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+                <p><strong>Buying:</strong> Hellenic Train ticket offices, their website, or their mobile app. On the train only if you are arriving into Greece on the same train that crossed the border, or you started at a station whose ticket office is unstaffed.</p>
+                <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
             </div>
         </details>
 
@@ -921,9 +964,10 @@
                     <span class="tag tag-warn">Coupons: staff only</span>
                     <span class="tag tag-warn">Supplements on fast trains</span>
                 </div>
-                <p><strong>Poland is not one FIP operator — it is six.</strong> <strong>PKP</strong> (national), plus the regional railways <strong>KD</strong> (Lower Silesia), <strong>KŚ</strong> (Silesia), <strong>KW</strong> (Greater Poland), <strong>ŁKA</strong> (Łódź) and <strong>KMŁ</strong> (Kraków area) — each its own undertaking with its own coupon, one a year, employee only, and 50% on the FIP Card. <strong>KMŁ is on Rail Staff Travel’s Poland page but not in its main table of FIP companies</strong>, so confirm with RST before ordering a KMŁ coupon.</p>
+                <p><strong>Poland is not one FIP operator — it is six.</strong> <strong>PKP</strong> (national), plus the regional railways <strong>KD</strong> (Lower Silesia), <strong>KŚ</strong> (Silesia), <strong>KW</strong> (Greater Poland), <strong>ŁKA</strong> (Łódź) and <strong>KMŁ</strong> (Lesser Poland) — each its own undertaking with its own coupon, one a year, employee only, and 50% on the FIP Card. <strong>KMŁ is on Rail Staff Travel’s Poland page but not in its main table of FIP companies</strong>, so confirm with RST before ordering a KMŁ coupon.</p>
 
-                <p><strong>What a PKP coupon actually covers:</strong> PKP services, and also <strong>Koleje Mazowieckie (KM)</strong>, <strong>PKP SKM Tricity</strong> (Gdańsk/Gdynia), <strong>Warszawska Kolej Dojazdowa (WKD)</strong>, and <strong>some KD routes</strong>. Outside those you need that operator’s own coupon.</p>
+                <p><strong>What a PKP coupon actually covers:</strong> PKP services, and also <strong>Koleje Mazowieckie (KM)</strong>, <strong>PKP SKM Tricity</strong>, <strong>Warszawska Kolej Dojazdowa (WKD)</strong>, and <strong>some KD and KŚ routes</strong> — Rail Staff Travel’s Poland page lists the KŚ ones, but not the KD ones. Outside those you need that operator’s own coupon.</p>
+                <p><strong>Other operators’ trains are outside FIP</strong> — Rail Staff Travel names <strong>RegioJet</strong> — so check who runs the train before you board.</p>
 
                 <div class="box box-red mt-8">
                     <strong>⚠ EIP (Pendolino) — no reservation, no travel</strong>
@@ -939,7 +983,10 @@
 
                 <p><strong>On POLREGIO regional trains a FIP ticket does not last all day on short hops:</strong> up to 50 km it is valid <strong>3 hours</strong>; 51–100 km <strong>6 hours</strong>; 101 km and over, until midnight.</p>
 
-                <p><strong>Breaking your journey is not permitted on PKP.</strong> FIP <strong>is</strong> valid on PKP rail-replacement buses, and <strong>not</strong> on PKP cable or rack railways. On Koleje Mazowieckie, FIP Card tickets are <strong>not valid on the Słoneczny</strong> summer train.</p>
+                <p><strong>POLREGIO and KM:</strong> board by the <strong>front door</strong> and buy from the staff at once. Boarding at a staffed station without a ticket costs extra on both.</p>
+                <p><strong>KD’s exceptions:</strong> on the Wrocław–Berlin trains it runs with DB a coupon is valid, but a FIP discounted ticket is not — a global fare applies. FIP is not valid on trains marked <strong>“KD Specjal”</strong>, or on the summer <strong>“KD Premium”</strong> trains between Wrocław and Świnoujście.</p>
+                <p><strong>Breaking your journey is not permitted on PKP Intercity trains</strong>; POLREGIO allows one break. FIP <strong>is</strong> valid on PKP rail-replacement buses, and <strong>not</strong> on PKP cable or rack railways. On Koleje Mazowieckie, FIP Card tickets are <strong>not valid on the Słoneczny</strong> train.</p>
+                <p><strong>Warsaw Chopin Airport:</strong> a PKP coupon is <strong>not valid on SKM lines S2 and S3</strong>, but is accepted on <strong>KM</strong> trains.</p>
 
                 <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
             </div>
@@ -951,7 +998,7 @@
                 <div class="tags">
                     <span class="tag tag-yes">FIP Card 50%</span>
                     <span class="tag tag-warn">Coupons: staff only</span>
-                    <span class="tag tag-warn">Not bookable online</span>
+                    <span class="tag tag-warn">Not sold on ZSSK’s website</span>
                 </div>
                 <p><strong>The undertaking is ŽSR</strong> (Slovak Republic Railways) — one coupon a year, employee only, 50% on the FIP Card — but the <strong>trains are run by ZSSK</strong>, which is the name you will see. FIP is valid on ZSSK services.</p>
                 <div class="box box-red mt-8">
@@ -962,17 +1009,17 @@
                     <strong>What the supplements cost</strong>
                     <strong>EC (EuroCity): €1</strong>, first or second class. <strong>SC (SuperCity): €3</strong>, which includes a seat. On other <strong>compulsory-reservation</strong> trains the reservation must be paid in full and <strong>in advance</strong> — <strong>€2</strong> first class, <strong>€1</strong> second.
                 </div>
-                <p><strong>Breaking your journey</strong> is allowed with no distance limit and no formalities, but an interrupted journey <strong>must be started on the first day of the ticket’s validity</strong>, and breaking it <strong>does not extend</strong> that validity. A sleeper or couchette reservation stops being valid at the station where you break. Changing trains between two stations in the same town does not count as a break.</p>
+                <p><strong>Breaking your journey</strong> is allowed with no distance limit and no formalities, unless your reduced fare says otherwise. An interrupted journey <strong>must be started on the first day of the ticket’s validity</strong>, and breaking it <strong>does not extend</strong> that validity. A seat, sleeper or berth reservation stops being valid at the station where you break. Changing trains between two stations in the same town does not count as a break.</p>
                 <div class="box box-blue">
                     <strong>Mountain railways are included</strong>
-                    FIP is valid on the <strong>TEŽ</strong> narrow-gauge electric services in the <strong>Tatra</strong> region and on the <strong>rack railway</strong> (Štrbské Pleso–Štrba) — unusual, and worth knowing. <strong>Cable cars are not.</strong>
+                    FIP is valid on the <strong>TEŽ</strong> narrow-gauge electric services in the <strong>Tatra</strong> region and on the <strong>rack railway</strong> (Štrbské Pleso–Štrba). <strong>Cable cars are not.</strong>
                 </div>
                 <p><strong>Buses:</strong> not valid, except rail replacement.</p>
                 <div class="box box-red mb-0" data-guide-source="fip-sk-nonfip">
                     <strong>⚠ Other operators — FIP not valid</strong>
-                    <strong>RegioJet</strong>, <strong>LEO Express</strong> and the <strong>Čiernohronská</strong> railway do not accept FIP, and appear beside ZSSK services in journey planners. Rail Staff Travel says this list is not complete, so check the operator before assuming FIP applies.
+                    <strong>RegioJet</strong>, <strong>LEO Express</strong> and the <strong>Čiernohronská</strong> railway (the Čierny Hron Railway). Rail Staff Travel says this list is not complete, so check the operator before assuming FIP applies.
                 </div>
-                <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+                <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
             </div>
         </details>
 
@@ -986,14 +1033,18 @@
                 </div>
                 <p><strong>Operator: CFR</strong> (Romanian Railways). One coupon a year, employee only, 50% on the FIP Card.</p>
                 <div class="box box-red mt-8">
-                    <strong>⚠ Buy before you board — there is no exception</strong>
-                    <strong>FIP discounted tickets may not be bought on board at all</strong>, not even at an unstaffed station. On mandatory-reservation services the reservation must also be obtained <strong>before departure</strong>.
+                    <strong>⚠ Buy before you board</strong>
+                    <strong>FIP discounted tickets may not be bought on the train.</strong> On mandatory-reservation services the reservation must also be obtained <strong>before departure</strong>.
                 </div>
-                <div class="box box-yellow mb-0">
+                <div class="box box-yellow">
                     <strong>⚠ Breaking your journey — once, 24 hours, endorsed within the hour</strong>
                     Permitted <strong>only once</strong>, for a maximum of <strong>24 hours</strong> from arriving at the station where you break, and the ticket must be <strong>endorsed within one hour of arrival</strong>.
                 </div>
-                <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+                <div class="box box-red mb-0" data-guide-source="fip-ro-nonfip">
+                    <strong>⚠ Other operators — FIP not valid</strong>
+                    <strong>Regio Călători</strong>, <strong>Transferoviar Călători (TFC)</strong> and <strong>Via Terra</strong>. Rail Staff Travel says this list is not complete, so check the operator before you rely on FIP.
+                </div>
+                <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
             </div>
         </details>
 
@@ -1010,9 +1061,9 @@
                     <strong>⚠ You cannot break your journey here</strong>
                     <strong>Break of journey is not permitted on BDZ.</strong> Plan the trip as one continuous run.
                 </div>
-                <div class="box box-yellow" data-guide-source="fip-bg-ivkoni">
-                    <strong>⚠ Some BDZ trains are now run by another company</strong>
-                    From <strong>13 December 2026</strong> a private operator, <strong>Ivkoni Express</strong>, runs some BDZ trains, and Rail Staff Travel has no word yet on whether FIP is valid on them. <strong>Check before you board any train</strong> that your coupon or ticket is valid on it.
+                <div class="box box-red" data-guide-source="fip-bg-ivkoni">
+                    <strong>⚠ Ivkoni Express trains — FIP not valid</strong>
+                    Since <strong>13 December 2026</strong> a private operator, <strong>Ivkoni Express</strong>, runs some of BDZ’s trains, and <strong>FIP is not valid on them</strong>. BDZ’s timetable marks each train with its operator’s logo, so check before you board.
                 </div>
                 <p><strong>Buying on board</strong> is only permitted where the journey <strong>starts at an unmanned station</strong>. On mandatory-reservation services the reservation must be obtained before departure.</p>
                 <p><strong>Travel beyond where your ticket ends</strong> and buy to cover the extra distance, and a <strong>supplement</strong> is payable on top.</p>
@@ -1039,14 +1090,14 @@
                      .rr-unresolved; the marker is required by guide-sources.test.mjs. -->
                 <div class="box fip-unresolved" data-guide-source="fip-vilnius-riga">
                     <strong>⚠ Vilnius–Riga — source conflict</strong>
-                    Rail Staff Travel gives two answers. Its Lithuania page lists <strong>Vilnius–Riga</strong> among the routes that need a seat reservation, above — and it says FIP is not valid on the international services on the Vilnius to Tallinn line, whose first leg is LTG Link’s Vilnius–Riga train. <strong>Ask Rail Staff Travel before you rely on FIP to Riga.</strong>
+                    Rail Staff Travel gives two answers. Its Lithuania page lists <strong>Vilnius–Riga</strong> among the routes that need a seat reservation, above — and it says FIP is not valid on the international services on the Vilnius to Tallinn line, whose first leg is LTG Link’s Vilnius–Riga train. Its introduction adds that FIP facilities are “generally not valid” in Latvia. <strong>Ask Rail Staff Travel before you rely on FIP to Riga.</strong>
                 </div>
                 <p><strong>Your coupon runs to Mockava</strong> — the only boundary point LTG Link publishes, on the Polish (PKP) side. Beyond it you need PKP’s own coupon or a through discounted ticket.</p>
                 <div class="box box-yellow mb-0">
                     <strong>Child fares — Rail Staff Travel has no information</strong>
-                    Unlike every other country page, RST states it holds <strong>no information on the ages at which children get free or half-price travel here</strong>. Ask LTG Link before you rely on a child fare.
+                    Rail Staff Travel says it has <strong>no information on the ages at which children get a child fare here</strong>. Ask LTG Link before you rely on a child fare.
                 </div>
-                <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+                <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
             </div>
         </details>
 
@@ -1057,14 +1108,14 @@
                     <span class="tag tag-no">No Latvian FIP operator</span>
                     <span class="tag tag-warn">Vilnius–Riga: ask RST first</span>
                 </div>
-                <p><strong>Latvia has no FIP undertaking of its own</strong> — neither LDz nor the passenger operator Vivi is on Rail Staff Travel’s carrier list, and there is no Latvia country page. On Latvian trains you pay standard fares.</p>
+                <p><strong>Rail Staff Travel says FIP facilities are “generally not valid” in Latvia.</strong> It has no FIP undertaking of its own — neither LDz nor the passenger operator Vivi is on Rail Staff Travel’s carrier list, and there is no Latvia country page. On Latvian trains you pay standard fares.</p>
                 <div class="box fip-unresolved" data-guide-source="fip-vilnius-riga">
                     <strong>⚠ Vilnius–Riga — source conflict</strong>
-                    <strong>LTG Link</strong> — the <em>Lithuanian</em> undertaking — carries the Vilnius–Riga leg, and Rail Staff Travel lists Vilnius–Riga among LTG Link’s reservation routes. But the same page says FIP is not valid on the international services on the Vilnius to Tallinn line, and that train is the first leg of the Vilnius–Riga–Tallinn connection. <strong>Ask Rail Staff Travel before you rely on FIP to Riga.</strong> If it does apply, it comes out of your <strong>LTG Link</strong> allocation, not a Latvian one.
+                    <strong>LTG Link</strong> — the <em>Lithuanian</em> undertaking — carries the Vilnius–Riga leg, and Rail Staff Travel lists Vilnius–Riga among LTG Link’s reservation routes. But the same page says FIP is not valid on the international services on the Vilnius to Tallinn line, and that train is the first leg of the Vilnius–Riga–Tallinn connection. “Generally not valid” in Latvia does not settle one train either. <strong>Ask Rail Staff Travel before you rely on FIP to Riga.</strong> If it does apply, it comes out of your <strong>LTG Link</strong> allocation, not a Latvian one.
                 </div>
                 <p><strong>Beyond Riga</strong>, on to Valga at the Estonian border, the carrier is <strong>Vivi</strong>, which is outside FIP — budget for the public fare.</p>
                 <p class="src-note">Listed here as a destination note rather than a member country: “Latvia is in FIP” is false, and whether FIP reaches Riga is a question for Rail Staff Travel.</p>
-                <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+                <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
             </div>
         </details>
 
@@ -1079,7 +1130,9 @@
                 <p><strong>Operator: SŽ</strong> — Slovenian Railways. One coupon a year, employee only.</p>
                 <p><strong>EC and IC trains carry a supplement</strong> if you are travelling on a FIP discounted ticket — including for children aged 6 to 12.</p>
                 <p><strong>ICS trains need a compulsory reservation.</strong> A coupon is accepted, but you must still get the reservation and pay the supplement, either at the ticket office or on the train.</p>
-                <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+                <p><strong>Buying on board</strong> is possible in three cases only: you are arriving into Slovenia on the same train that crossed the border; you started at a station whose ticket office is unstaffed; or you hold a 1st class FIP Card with a 2nd class ticket bought beforehand and want to upgrade.</p>
+                <p><strong>Breaking your journey</strong> is permitted without formality. FIP is <strong>not</strong> valid on motorail or SŽ bus services.</p>
+                <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
             </div>
         </details>
 
@@ -1097,8 +1150,9 @@
                     Reservations and supplements are <strong>mandatory</strong> on this route and can <strong>only be bought at a station</strong> — not on board, not online.
                 </div>
                 <p><strong>Global Fare trains:</strong> with a coupon you pay a supplement; with the FIP Card you pay 50% of the global fare.</p>
-                <p class="src-note">Rail Staff Travel states it <strong>cannot verify</strong> whether Serbian FIP facilities still apply inside Kosovo. Ask when you book if your route goes that way.</p>
-                <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+                <p><strong>Buses:</strong> not valid on SV buses, unless one is replacing a train.</p>
+                <p class="src-note">Rail Staff Travel states it <strong>cannot verify</strong> whether Serbian FIP facilities still apply inside Kosovo. <strong>Check locally</strong> before using FIP on the lines into Kosovo south of Kuršumlija and Raška.</p>
+                <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
             </div>
         </details>
 
@@ -1113,7 +1167,9 @@
                 <p>You <strong>can</strong> buy a FIP discounted ticket on the train, but a supplement is payable — unless you boarded at a station with no booking office, in which case there is no supplement.</p>
                 <p><strong>Sleepers:</strong> a berth reservation on an international sleeper carries a 10% service tax.</p>
                 <p><strong>Global Fare trains:</strong> coupon holders pay a supplement; the FIP Card discount applies to the global fare.</p>
-                <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+                <p><strong>Buses:</strong> valid on rail replacement buses only.</p>
+                <p><strong>Luggage</strong> is charged for — ask at a station booking office before you board.</p>
+                <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
             </div>
         </details>
 
@@ -1128,7 +1184,7 @@
                 <p><strong>Operator: ŽRSM</strong> — Railways of North Macedonia. One coupon a year, employee only.</p>
                 <p><strong>FIP discounted tickets cannot be bought on board</strong> — get yours before you board.</p>
                 <p>FIP is <strong>not</strong> valid on bus services, or for carrying a vehicle on a motorail train.</p>
-                <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+                <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
             </div>
         </details>
 
@@ -1141,9 +1197,10 @@
                 </div>
                 <p><strong>Two separate FIP undertakings, and they do not share an allocation:</strong></p>
                 <p><strong>ŽRS</strong> (Republika Srpska Railways) — one coupon a year, employee only.<br>
-                <strong>ŽFBH</strong> (Railways of the Federation of B&amp;H) — <strong>no coupons at all</strong>; the FIP Card 50% is what you get.</p>
+                <strong>ŽFBH</strong> (Railways of the Federation of B&amp;H) — <strong>no coupons at all</strong>; the FIP Card 50% is what you get, for travel within Bosnia-Herzegovina only, and on ŽFBH’s rail replacement buses too.</p>
                 <p>Check which company runs your train before assuming a coupon covers it. FIP is <strong>not</strong> available on ŽRS motorail or bus services.</p>
-                <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+                <p><strong>Buy before boarding on ŽFBH</strong> — on the train only if you arrived on that same train from abroad, or started at a station with no staffed ticket office.</p>
+                <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
             </div>
         </details>
 
@@ -1155,8 +1212,9 @@
                     <span class="tag tag-note">Global fares</span>
                 </div>
                 <p><strong>Operator: BSB-VSU</strong> — the Lake Constance shipping companies, between Germany, Switzerland and Austria. One coupon a year, employee only.</p>
-                <p>Coupons are issued under the <strong>VSU</strong> label and give <strong>free passenger travel on all timetabled Lake Constance shipping services</strong> run by the participating companies. Easy to miss that the boats are in FIP at all.</p>
-                <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+                <p>Coupons are issued under the <strong>VSU</strong> label and give <strong>free passenger travel on all timetabled Lake Constance shipping services</strong> run by the participating companies.</p>
+                <p>Tickets are sold at ticket offices on land and on board. There is <strong>no 1st class</strong>, a <strong>bicycle pays the full public fare</strong>, and there is no reduction for a vehicle between Friedrichshafen and Romanshorn.</p>
+                <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
             </div>
         </details>
 
@@ -1170,28 +1228,37 @@
                 <p><strong>Trainkos, the Kosovan operator, is not a member of FIP</strong> — so neither your coupon nor your FIP Card gets you a benefit on its services.</p>
                 <div class="box box-yellow mt-8">
                     <strong>⚠ Not “no”, but not confirmed either</strong>
-                    Serbian Railways still claim an FIP border at <strong>Elez Han</strong> inside Kosovo, but Rail Staff Travel says plainly that it <strong>cannot verify</strong> whether Serbian FIP facilities still work there. Budget for paying, and ask RST before you rely on it.
+                    Serbian Railways still claim an FIP border at <strong>Elez Han</strong> inside Kosovo, but Rail Staff Travel says plainly that it <strong>cannot verify</strong> whether Serbian FIP facilities still work there. Budget for paying, and check locally before you rely on it.
                 </div>
-                <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+                <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
             </div>
         </details>
 
         <div id="country-se" class="card card-pad not-fip-card mb-8" data-guide-source="fip-nonmember-se">
             <div class="not-fip-header">
                 <span class="not-fip-name">🇸🇪 Sweden</span>
-                <span class="tag tag-no">No FIP operator listed</span>
+                <span class="tag tag-no">FIP generally not valid</span>
             </div>
-            <p class="not-fip-desc"><strong>No Sweden operator appears on Rail Staff Travel’s list of FIP carriers</strong>, and there is no Sweden country page — so there is nothing here for a coupon or a FIP Card to work on. Budget for standard public fares. This is an <em>absence</em> of membership rather than a rule excluding you, so if you see FIP advertised locally, check with Rail Staff Travel before assuming either way.</p>
-            <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+            <p class="not-fip-desc"><strong>Rail Staff Travel says FIP facilities are “generally not valid” in Sweden.</strong> No Swedish operator is on its list of FIP carriers and there is no Sweden country page. Budget for standard public fares.</p>
+            <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
+        </div>
+
+        <div id="country-ee" class="card card-pad not-fip-card mb-8" data-guide-source="fip-nonmember-ee">
+            <div class="not-fip-header">
+                <span class="not-fip-name">🇪🇪 Estonia</span>
+                <span class="tag tag-no">FIP generally not valid</span>
+            </div>
+            <p class="not-fip-desc"><strong>Rail Staff Travel says FIP facilities are “generally not valid” in Estonia.</strong> No Estonian operator is on its list of FIP carriers and there is no Estonia country page. The international trains on the Vilnius to Tallinn line are outside FIP too (see Lithuania). Budget for standard public fares.</p>
+            <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
         </div>
 
         <div id="country-fi" class="card card-pad not-fip-card mb-8" data-guide-source="fip-nonmember-fi">
             <div class="not-fip-header">
                 <span class="not-fip-name">🇫🇮 Finland</span>
-                <span class="tag tag-no">No FIP operator listed</span>
+                <span class="tag tag-no">FIP generally not valid</span>
             </div>
-            <p class="not-fip-desc"><strong>No Finland operator appears on Rail Staff Travel’s list of FIP carriers</strong>, and there is no Finland country page — so there is nothing here for a coupon or a FIP Card to work on. Budget for standard public fares. This is an <em>absence</em> of membership rather than a rule excluding you, so if you see FIP advertised locally, check with Rail Staff Travel before assuming either way.</p>
-            <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+            <p class="not-fip-desc"><strong>Rail Staff Travel says FIP facilities are “generally not valid” in Finland.</strong> No Finnish operator is on its list of FIP carriers and there is no Finland country page. Budget for standard public fares.</p>
+            <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
         </div>
 
 
@@ -1216,8 +1283,8 @@
                     <strong>⚠ The metro at the Dutch end is not included</strong>
                     The <strong>RET Hoekse Lijn metro</strong> (Hoek van Holland → Schiedam Centrum) does <strong>not</strong> accept FIP. Your coupon gets you off the ship, not into Rotterdam — budget for a separate metro ticket.
                 </div>
-                <p class="src-note">Where FIP validity ends: <strong>Harwich P.Q.</strong> and <strong>Hoek van Holland</strong> are the transit points with neighbouring carriers. Rail Staff Travel notes the Dutch boundary predates NS withdrawing from Hoek van Holland in 2017.</p>
-                <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+                <p class="src-note">Where FIP validity ends: <strong>Harwich P.Q.</strong> and <strong>Hoek van Holland</strong> are the transit points with neighbouring carriers. Rail Staff Travel notes the Dutch one “may no longer be appropriate”, as NS trains stopped serving Hoek van Holland in 2017.</p>
+                <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
             </div>
         </details>
 
@@ -1251,7 +1318,7 @@
                 <strong>Cairnryan–Belfast</strong> and <strong>Liverpool–Belfast</strong> hand over to
                 <strong>Northern Ireland Railways (NIR)</strong>. You need that carrier’s own coupon
                 to carry on by train.</p>
-                <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+                <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
             </div>
         </details>
 
@@ -1259,13 +1326,13 @@
             <summary>⛴️ Superfast Ferries — Italy to Greece <span class="chevron" aria-hidden="true">▾</span></summary>
             <div class="detail-body">
                 <div class="tags">
-                    <span class="tag tag-note">Fixed fare — no coupons</span>
+                    <span class="tag tag-note">Global fares — no coupons</span>
                 </div>
                 <p><strong>Routes:</strong> Ancona / Bari / Venice → Patras or Igoumenitsa</p>
-                <p>Superfast Ferries (operated by Attica Group) use a fixed FIP price — not a percentage discount and not standard coupons. You need to book by sending the <strong>Attica FIP Reservation Form</strong> by email before you travel. The form and the address are on Rail Staff Travel’s <strong>Greece</strong> page (Europe and FIP → Countries). Port fees, environmental charges and fuel surcharges are payable on top, and there is no reduction for a vehicle.</p>
-                <p>The same group’s <strong>Aegean island ferries</strong> — Blue Star Ferries, Hellenic Seaways and Anek Lines — give the FIP discount too, but <strong>not in July and August</strong>.</p>
+                <p>Superfast Ferries (part of Attica) give <strong>discounted travel only</strong> — a “global fare” with the FIP discount in it, and no free coupons. Book by emailing the <strong>Attica FIP Reservation Form</strong> before you travel: the form and the address are on Rail Staff Travel’s <strong>Greece</strong> page. <strong>Register at the port office</strong> before you sail — tickets cannot be bought on board. Port fees, environmental charges and fuel surcharges are payable on top, and there is no reduction for a vehicle.</p>
+                <p>The same group’s <strong>Aegean island ferries</strong> — Blue Star Ferries, Hellenic Seaways and Anek Lines — give the FIP discount too, but <strong>not in July and August</strong>. Attica’s other companies, Africa Morocco Link among them, are outside FIP.</p>
                 <p class="src-note">Always check Rail Staff Travel for current contact details before booking — these arrangements can change.</p>
-                <p class="country-reviewed">✓ Checked Nov 2026 against Rail Staff Travel</p>
+                <p class="country-reviewed">✓ Checked Dec 2026 against Rail Staff Travel</p>
             </div>
         </details>
 
@@ -1315,8 +1382,8 @@
                 <li class="yes">Where you are eligible, it covers you, your spouse/partner, and dependent children — but holding a staff travel card does not by itself mean you have FIP</li>
                 <li class="no"><strong>Participating undertakings (railway companies) only</strong> — and “private” is not the test: several privately-run and regional railways <em>are</em> in FIP, while some state-adjacent operators are not. City metros, trams and buses are almost never included, so budget for a regular ticket to get around each city</li>
                 <li class="yes" data-guide-source="fip-coupon-use">Your coupon shows its class — “1. Cl” for first, “2. Cl” for second — and you travel in that class</li>
-                <li class="no">FIP is not a contractual entitlement — it can change or be withdrawn at any time</li>
-                <li class="no">Normal delay and cancellation terms apply — travel is at your own risk</li>
+                <li class="no" data-guide-source="fip-journey-coupon">FIP is a goodwill arrangement between railways, not part of your employment contract — and a company can leave the scheme while your card is still valid</li>
+                <li class="no" data-guide-source="fip-journey-coupon">Every ticket is subject to the carrier’s own conditions of carriage. If a facility is refused, Rail Staff Travel can raise it with the carrier but cannot guarantee a satisfactory response</li>
             </ul>
         </div>
 
