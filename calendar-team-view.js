@@ -24,7 +24,7 @@ import { lazyImport } from './sw-register.js';
 import { watchOverflowHint } from './overflow-hint.js';
 import { watchScrollFade } from './overlay-panel-scroll.js';
 import { dayShown, isUncountedChristmasLeave } from './christmas-leave.js';
-import { worstKnowledge, decideDisplay, forget as forgetOverrideKnowledge } from './calendar-data-state.js';
+import { worstKnowledge, decideDisplay, withheldWords, forget as forgetOverrideKnowledge } from './calendar-data-state.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 // Warn once per unknown shift type, not on every render.
@@ -37,17 +37,16 @@ const _unknownShiftWarned = new Set();
 const TEAM_SCROLL_SEEN = 'myb_team_scroll_seen';
 
 /**
- * The one row drawn in place of a week whose shifts may not be shown yet, or ''.
- * @param {string} display `decideDisplay`'s answer
+ * The one row drawn in place of a week whose shifts may not be shown yet, or '': the month's card over the week's own shape
+ * with nothing in it, a line for everybody in the grade, so the page does not jump when the week arrives.
+ * @param {string} display `decideDisplay`'s answer @param {number} people how many the grade has
  */
-function withheldRow(display) {
-    if (display === 'unavailable') {
-        return '<tr><td colspan="8" class="tv-empty tv-pending" role="alert"><span aria-hidden="true">⚠️</span> Couldn’t check this week — annual leave, absences '
-            + 'and shift changes couldn’t be loaded.<button type="button" class="tv-retry" id="tvRetry">Try again</button></td></tr>';
-    }
-    return display === 'loading'
-        ? '<tr><td colspan="8" class="tv-empty tv-pending" role="status"><span aria-hidden="true">⏳</span> Checking this week — loading annual leave, absences and shift changes.</td></tr>'
-        : '';
+function withheldRow(display, people) {
+    if (display !== 'unavailable' && display !== 'loading') return '';
+    const failed = display === 'unavailable';
+    return `<tr><td colspan="8" class="tv-pending"><div class="calendar-pending${failed ? ' calendar-pending--failed' : ''}" role="${failed ? 'alert' : 'status'}">`
+        + `<div class="cp-ghost tv-ghost" aria-hidden="true">${`<span class="tv-ghost-name"></span>${'<span class="cp-d"></span>'.repeat(7)}`.repeat(people)}</div>`
+        + `<div class="cp-card">${withheldWords(display, 'week')}${failed ? '<button type="button" class="calendar-pending-retry" id="tvRetry">Try again</button>' : ''}</div></div></td></tr>`;
 }
 
 /**
@@ -220,11 +219,14 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         return { left: wrap.scrollLeft, top: keepPlace ? wrap.scrollTop : 0 };
     }
 
+    /** Everybody with a line in `grade`, in the order they are listed. @param {string} grade */
+    const inGrade = grade => teamMembers.filter(m => hasTeamGradeLine(m) && m.role === grade).sort((a, b) => a.name.localeCompare(b.name));
+
     /** A row for everybody on `grade`, their week across it. @param {string} grade @param {Date[]} weekDates @param {number} todayIndex */
     function gradeRows(grade, weekDates, todayIndex) {
         // THE READER'S OWN ROW: the member SIGNED IN, never the picker's choice, who may be a colleague.
         const myName = ownName?.() || null;
-        return teamMembers.filter(m => hasTeamGradeLine(m) && m.role === grade).sort((a, b) => a.name.localeCompare(b.name)).map(member => {
+        return inGrade(grade).map(member => {
             const cells = weekDates.map((date, i) => {
                 const { text, cls, label } = getTeamCellDisplay(member, date);
                 const aria = label ? ` aria-label="${escapeHtml(label)}"` : '';
@@ -281,7 +283,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         // For the page-ready metric: the Calendar's own answer is per DISPLAY MONTH, and a team week can span two.
         _lastRenderDisplay = _weekDisplay;
 
-        const tableBody = withheldRow(_weekDisplay) || gradeRows(grade, weekDates, todayIndex);
+        const tableBody = withheldRow(_weekDisplay, inGrade(grade).length) || gradeRows(grade, weekDates, todayIndex);
 
         const gradeBtns = TEAM_GRADES.map(g =>
             `<button class="grade-tab${g === grade ? ' active' : ''}" role="tab" id="gradeTab-${g}" aria-selected="${g === grade}" tabindex="${g === grade ? '0' : '-1'}" aria-controls="gradeTabPanel" data-grade="${g}">${g}</button>`

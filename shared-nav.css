@@ -5,8 +5,8 @@
 /* ═══════════════════════════════════════════════════════════════
    NAV PANEL — slide-out drawer. Shared by every app page.
    Opened by .btn-burger (#navMenuBtn); driven by nav-panel.js.
-   ITS LOOK IS SATIN'S, the menu block that closes shared-cards.css; here are
-   the drawer's structure, its motion and the rest it stands on.
+   ALL OF THE DRAWER IS HERE, its look and its parts. As a RAIL beside a wide
+   page it is measured at the end of shared-cards.css, with what the page gives up.
    ═══════════════════════════════════════════════════════════════ */
 
 /* The burger: a raised disc on the navy, its three bars drawn (one bar and two shadows) so no font can move them. */
@@ -36,7 +36,6 @@
     .btn-burger::after { forced-color-adjust: none; background: ButtonText; box-shadow: 0 -5.5px 0 ButtonText, 0 5.5px 0 ButtonText; }
 }
 
-.btn-burger:active { opacity: 0.5; }
 .btn-burger:focus-visible {
     outline: var(--focus-outline-light);
     outline-offset: 2px;
@@ -57,42 +56,38 @@
     visibility: visible;
 }
 
-/* The drawer itself */
+/* The drawer itself. ONE LEFT EDGE, ONE COLUMN OF NAMES: the app's icon, every tile, the headings, the search box and the
+   member's initials stand on the edge; every name, the app's too, stands one `--nav-col` in. A row's fill (the pointer's,
+   "You are here") reaches `--nav-bleed` past its tile, so the fill never moves the tile. */
 .nav-panel {
-    /* The drawer's scoped tokens (--nav-*) are declared here, at the end of the rule: the white sheet's values, which
-       its rows and hover fills read. */
+    --nav-col: max(48px, 1.57em + 12px);   /* …further in with larger text, whose emoji need a larger tile */
+    --nav-bleed: 8px;
+    --nav-tile: 36px;       /* a page's; a row's is 32 (SATIN_DESIGN_LANGUAGE.md §4.2) */
+    --nav-row-tile: 32px;
+    --nav-raised: color-mix(in oklab, var(--primary-blue) 7%, white);
+    --nav-raised-strong: color-mix(in oklab, var(--primary-blue) 12%, white);
     position: fixed;
     top: 0;
     left: 0;
     bottom: 0;
-    background: var(--nav-surface);
-    color: var(--nav-text);
-    /* The drawer's own text size, not the page's: it inherited the BODY's, 16px on the Calendar and
-    14px everywhere else, so anything sized by inheritance — the line box the Reference toggle sits
-    in — drew 1px lower on the Calendar than on every other page. */
-    font-size: var(--type-body);
+    /* 288px, wider with larger text (`em`: the drawer's own size), and never so wide that no thumb's width of page is left to
+       close it by. */
+    width: min(max(288px, 20.5em), 100vw - 44px);
+    background: var(--surface);
+    color: var(--primary-blue);
+    font-size: var(--type-body);   /* its own: the body's is 16px on the Calendar and 14px elsewhere */
+    border-radius: 0 var(--radius-panel) var(--radius-panel) 0;
+    box-shadow: var(--shadow-3);
     z-index: calc(var(--z-drawer) + 1);
     transform: translateX(-100%);
-    /* visibility:hidden removes the off-screen drawer's links/buttons from the
-    keyboard tab order while closed (aria-hidden alone does not). Transitioned
-    so it stays visible through the slide-out, then hides — same pattern as
-    .nav-panel-overlay. */
+    /* Hidden, not only moved away, or a closed drawer's links stay in the Tab order. Transitioned, so it is seen through
+       the slide out; nav-panel.js asks again for the keyboard while it is still hidden on the way in. */
     visibility: hidden;
     transition: transform var(--dur-slow) var(--ease-standard), visibility var(--dur-slow);
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    /* Respect the left safe-area inset on notched phones held in landscape */
-    padding-left: env(safe-area-inset-left);
-    --nav-surface: var(--surface);
-    --nav-raised: color-mix(in oklab, var(--primary-blue) 7%, white);
-    --nav-raised-strong: color-mix(in oklab, var(--primary-blue) 11%, white);
-    --nav-text: var(--primary-blue);
-    --nav-text-muted: var(--text-mid);
-    --nav-text-faint: var(--text-light);
-    border-radius: 0 var(--radius-panel) var(--radius-panel) 0;
-    box-shadow: var(--shadow-3);
-    width: min(288px, 80vw);
+    padding-left: env(safe-area-inset-left);   /* a notched phone on its side */
 }
 .nav-panel.open {
     /* A swipe left drags it (drawer-drag.js sets --drawer-drag while a finger is down), as a bottom sheet drags down. */
@@ -107,297 +102,201 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
 /* While a finger is down they follow it: no transition, and no text selected on the way. */
 .nav-panel.is-dragging, .nav-panel-overlay.is-dragging { transition: none; user-select: none; -webkit-user-select: none; }
 
+/* The head: the app's icon and name, which open About, and the ✕. */
 .nav-panel-head {
-    background: var(--nav-surface);
-    color: var(--nav-text);
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     flex-shrink: 0;
+    padding: max(15px, env(safe-area-inset-top)) 16px 11px;
+    border-bottom: 1px solid var(--border-light);
 }
-
-/* Brand button — logo + title + version. Tapping opens the page's About
-   lightbox (version, update status, bug report, print). Reset native button
-   chrome so it looks identical to the old static logo + title. */
 .nav-panel-brand {
+    position: relative;
     flex: 1;
-    display: flex;
-    align-items: center;
-    gap: 10px;
     min-width: 0;
-    background: none;
-    border: none;
+    display: grid;
+    grid-template-columns: var(--nav-col) minmax(0, 1fr);
+    align-items: center;
     padding: 0;
     margin: 0;
+    background: none;
+    border: 0;
+    border-radius: 10px;
     color: inherit;
     font-family: inherit;
+    font-size: var(--type-button);   /* a row's, so `--nav-col` is one length */
     text-align: left;
     cursor: pointer;
     touch-action: manipulation;
-    border-radius: var(--radius-sm);
 }
-.nav-panel-brand:active { opacity: 0.7; }
-@media (hover: hover) and (pointer: fine) {
-    .nav-panel-brand:hover { opacity: 0.85; }
-}
+.nav-panel-icon { width: calc(var(--nav-col) - 12px); aspect-ratio: 1; border-radius: 10px; box-shadow: 0 1px 3px color-mix(in srgb, black 20%, transparent); }
+.nav-panel-brand-text { display: flex; flex-direction: column; min-width: 0; }
+/* The name WRAPS rather than ellipses, between its two words. */
+.nav-panel-title { font-size: var(--type-medium); font-weight: 700; line-height: 1.2; letter-spacing: -0.015em; text-wrap: balance; overflow-wrap: break-word; }
+.nav-panel-version { margin-top: 1px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
 
-.nav-panel-icon { flex-shrink: 0; width: 38px; height: 38px; border-radius: 10px; box-shadow: 0 1px 3px color-mix(in srgb, black 20%, transparent); }
-
-.nav-panel-brand-text {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-}
-
-/* The app's name WRAPS rather than ellipses: in a 320px window the drawer is 230px and the name had
-   102px, so it read "Marylebone …". Two balanced lines ("Marylebone / Roster") cost the head about 4px
-   there; from 360px, and on a desktop, it fits one line and nothing moves. */
-.nav-panel-title {
-    line-height: 1.2;
-    text-wrap: balance;
-    overflow-wrap: anywhere;
-    color: var(--primary-blue);
-    font-size: var(--type-medium);
-    font-weight: 700;
-    letter-spacing: -0.015em;
-}
-
-.nav-panel-version {
-    letter-spacing: 0.2px;
-    margin-top: 1px;
-    color: var(--text-light);
-    font-size: var(--type-small);
-    font-weight: 600;
-}
-
-/* The drawer's ✕, one mark with the pop-ups' `.lb-close`: Satin draws both as a quiet navy circle (shared-cards.css). */
-.nav-panel-close {
-    cursor: pointer;
-    line-height: 1;
-    touch-action: manipulation;
-    transition: color var(--dur-med) var(--ease-standard);
+/* The quiet circles: the ✕, one mark with the pop-ups' `.lb-close`, and the bell. Drawn at 36px, reaching 44, as Sign out and
+   the app's name do. */
+.nav-panel-close, .nav-panel-bell {
+    position: relative;
     flex-shrink: 0;
-    font-family: inherit;
-    justify-content: center;
-    padding: 0;
-    border-radius: 50%;
     display: grid;
     place-items: center;
+    width: max(36px, 1.6em);
+    aspect-ratio: 1;
+    padding: 0;
     background: var(--nav-raised);
-    color: var(--primary-blue);
-    font-size: var(--type-body);
     border: 0;
+    border-radius: 50%;
+    color: var(--primary-blue);
+    font-family: inherit;
+    line-height: 1;
+    cursor: pointer;
+    touch-action: manipulation;
 }
-.nav-panel-close:active { opacity: 0.4; }
+.nav-panel-close { font-size: var(--type-body); }
+.nav-panel-brand::before, .nav-panel-close::before, .nav-panel-bell::before, .nav-panel-signout::before { content: ''; position: absolute; inset: -4px; }
 
 /* Scrollable body */
 .nav-panel-body {
     flex: 1;
     overflow-y: auto;
-    padding: var(--space-3) var(--space-4) var(--space-5);
+    padding: 10px 16px 14px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 10px;
 }
+.nav-panel-pills, .nav-panel-links { list-style: none; margin: 0; padding: 0; }
 
-/* Page navigation pills */
-/* ONE PILL PER ROW, FULL WIDTH — arithmetic, not taste (the measurements are nav-panel.js's header).
-   A 288px drawer leaves 256px: two columns wrap Calendar's and Settings' labels, content-width packing
-   cannot pair Calendar with anything, and the pill count changes with permissions, so every packing
-   rule leaves an orphan at some count. Full-width rows are tidy at every count, give a gloved thumb
-   the whole width, keep each destination in one place, and share the left edge of the rows below. */
-.nav-panel-pills {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-/* A page's row: its emoji on a tile in the page's colour (shared-cards.css), then its name. */
-.nav-panel-pill {
-    /* `flex`: each pill is its own full-width row. Left-aligned, not centred: every pill's text stands on the SAME x as
-    the rows underneath, so the whole drawer reads down one edge. */
-    display: flex;
+/* ── A ROW, wherever it leads: a tile, its name, and what stands at its end. A page's row, a document's, a guide's, a search
+   result's. ONE PER ROW, FULL WIDTH, is arithmetic, not taste (the measurements are nav-panel.js's header). ── */
+.nav-panel-pill, .nav-panel-link {
+    display: grid;
+    grid-template-columns: var(--nav-col) minmax(0, 1fr) auto;
     align-items: center;
-    text-decoration: none;
-    touch-action: manipulation;
-    transition: background var(--dur-med);
-    -webkit-user-select: none;
-    user-select: none;
-    gap: 12px;
+    box-sizing: border-box;
+    width: calc(100% + 2 * var(--nav-bleed));
+    min-height: 44px;
+    margin-inline: calc(-1 * var(--nav-bleed));
+    padding: 4px var(--nav-bleed);
     background: none;
+    border: 0;
+    border-radius: 10px;
     color: var(--primary-blue);
+    font-family: inherit;
     font-size: var(--type-button);
     font-weight: 600;
-    box-shadow: none;
+    line-height: 1.25;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: background-color var(--dur-fast) var(--ease-standard);
+}
+.nav-panel-link { padding-right: 4px; }   /* four more pixels of words keep a guide's line on one line */
+.nav-panel-pills > li + li { margin-top: 2px; }
+/* The `display` above beats the browser's own [hidden] rule: the hand-off link (nav-latest-doc.js) would be drawn. */
+.nav-panel-link[hidden] { display: none; }
+
+/* The tile: a page's in its own colour, any other row's a breath of navy. Its emoji is half of it, and it grows with an emoji
+   that larger text has made too big for it. */
+.nav-panel-pill > .sp-ico, .nav-panel-link > span:first-child {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    margin-right: 12px;
     border-radius: 10px;
-    padding: 4px 10px 4px 4px;
-    min-height: 44px;
+    line-height: 1;
 }
-.nav-panel-pill:active { opacity: 0.75; }
+.nav-panel-pill > .sp-ico { width: max(var(--nav-tile), 1.3em); font-size: var(--type-large); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+.nav-panel-link > span:first-child { width: max(var(--nav-row-tile), 1.3em); font-size: var(--type-medium); background: var(--nav-raised); }
+.nav-panel-pill--calendar { --k: var(--accent-gold); }
+.nav-panel-pill--admin { --k: var(--primary-blue); }
+.nav-panel-pill--pay { --k: var(--green); }
+.nav-panel-pill--operations { --k: var(--orange); }
+.nav-panel-pill--newlink { --k: var(--al); }
+.nav-panel-pill--selector { --k: var(--blue-sky); }
+.nav-panel-pill--settings { --k: var(--indigo); }
 
-/* The collapsed Reference count: a quiet status (600), so it never competes with the heading beside it. */
-.nav-panel-guides-count {
-    margin-left: 6px;
-    padding: 1px 7px;
-    border-radius: var(--radius-pill);
-    font-size: var(--type-badge);
-    font-weight: 600;
-    letter-spacing: 0;
-    background: var(--nav-raised);
-    color: var(--primary-blue);
-}
+/* "You are here": the page's own row, inert (`aria-current`, nav-panel-markup.js), gold because gold is now. Its name keeps
+   its longest word whole; with larger text the three words are what take a second line. */
+.nav-panel-pill--current { grid-template-columns: var(--nav-col) minmax(min-content, 1fr) auto; cursor: default; pointer-events: none; background: color-mix(in oklab, var(--accent-gold) 10%, white); box-shadow: inset 0 0 0 2px var(--accent-gold); }
+.nav-panel-pill--current::after { content: 'You are here'; margin: 0 4px 0 8px; color: var(--gold-text); font-size: var(--type-badge); font-weight: 600; }
 
-/* "You are here": the current page's pill is inert, and `aria-current` (nav-panel-markup.js) carries it. Its words
-   are the Satin block's (shared-cards.css), drawn in the row. */
-.nav-panel-pill--current {
-    position: relative;
-    cursor: default;
-    pointer-events: none;
-    background: color-mix(in oklab, var(--accent-gold) 10%, white);
-    box-shadow: inset 0 0 0 2px var(--accent-gold);
-}
+/* The keyboard's ring is drawn inside the row's own shape: outside it, it cut across the heading above. */
+:is(.nav-panel-pill, .nav-panel-link, .nav-panel-guides-toggle):focus-visible { outline-offset: -2px; }
 
-/* Information section — flat, always open. */
-.nav-panel-section-heading {
-    margin: 0 0 10px;
-}
+/* A row's words: its name, and the quiet line under it. */
+.nav-link-text { display: grid; gap: 1px; min-width: 0; }
+.nav-link-title { overflow-wrap: break-word; }
+.nav-link-sub { color: var(--text-mid); font-size: var(--type-small); font-weight: 400; line-height: 1.4; }
+.nav-link-sub:empty { display: none; }   /* a document whose date this device has never heard */
+/* OPENING: a document is being fetched (up to 8s). The words take the date's place, so the row does not move. */
+.nav-panel-link--loading { background: var(--nav-raised); }
+.nav-panel-link--loading .nav-link-sub { display: none; }
+.nav-panel-link--loading .nav-link-text::after { content: 'Opening…'; color: var(--text-mid); font-size: var(--type-small); font-weight: 400; line-height: 1.4; }
+
+/* ── A group: a hairline, a quiet heading, its rows. ── */
+.nav-panel-section { border-top: 1px solid var(--border-light); padding-top: 10px; }
+.nav-panel-section-heading, .nav-panel-guides-heading { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.4; }
+.nav-panel-section-heading { margin: 0 0 4px; }
 
 /* Reference, which folds. The arrow sits beside the word, not at the far edge, so the two read as one control. */
 .nav-panel-guides-toggle {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    justify-content: flex-start;
     gap: 6px;
+    min-height: 28px;
+    margin: -5px 0 3px calc(-1 * var(--nav-bleed));   /* the word on the edge, its fill as far out as a row's */
+    padding: 0 var(--nav-bleed);
     background: none;
-    border: none;
-    border-radius: var(--radius-sm);
-    padding: 4px 8px;
-    /* The negative margin cancels the padding, so the word lines up with the headings above; the padding stays for
-       the hover pill. */
-    margin: 0 0 0 -8px;
+    border: 0;
+    border-radius: 10px;
     font-family: inherit;
     cursor: pointer;
     touch-action: manipulation;
 }
+.nav-panel-guides-toggle::before { content: ''; position: absolute; inset: -13px 0 -3px; }   /* 44px of reach, and none of it over the search box */
 /* The arrow is the app's one, `.disclosure-arrow` (shared-cards.css): turned by `aria-expanded`, NEVER by an `.open` class,
    a second copy of the state that once left it inverted for good (nav-panel.js's header has the account). */
 .nav-panel-guides-toggle > .disclosure-arrow { color: var(--text-mid); }
-
-/* OPEN, the rows ARE the count. Folded it comes back, or "Reference ▾" alone reads as a section that failed to draw.
-   Hidden here, not left out of the markup, so the count has one home (nav-panel-markup.js). */
+/* The count, a quiet pill, FOLDED only: open, the rows are the count, and "Reference ▾" alone reads as a section that failed
+   to draw. Hidden here, not left out of the markup, so the count has one home (nav-panel-markup.js). */
+.nav-panel-guides-count { padding: 1px 7px; border-radius: var(--radius-pill); background: var(--nav-raised); color: var(--primary-blue); font-size: var(--type-badge); font-weight: 600; }
 .nav-panel-guides-toggle[aria-expanded="true"] .nav-panel-guides-count { display: none; }
-.nav-panel-guides-toggle:active { opacity: 0.6; }
-@media (hover: hover) and (pointer: fine) {
-    .nav-panel-guides-toggle:hover { background: var(--nav-raised); }
-}
-
-.nav-panel-links {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-.nav-panel-link {
-    display: flex;
-    align-items: center;
-    border-radius: var(--radius-sm);
-    text-decoration: none;
-    font-size: var(--type-body);
-    transition: background var(--dur-fast) var(--ease-standard);
-    color: var(--primary-blue);
-    font-weight: 600;
-    padding: 5px 8px 5px 8px;
-    gap: 12px;
-}
-/* `display: flex` above beats the browser's own [hidden] rule: without this the hidden document hand-off link
-   (nav-latest-doc.js) and the Newsletter's row are drawn. */
-.nav-panel-link[hidden] { display: none; }
-/* A document row's latest date under its name (doc-dates.js, owner, 27 Nov 2026); empty while unknown. */
-.nav-doc-text { display: flex; flex-direction: column; min-width: 0; } .nav-doc-date:empty { display: none; }
-.nav-panel-link:active { background: var(--nav-raised-strong); }
-/* In-flight state for the Circular/Newsletter links (a Firestore fetch, up to 8s) — appends a
-   quiet "Opening…" so the tap has visible feedback instead of a silent wait. */
-.nav-panel-link--loading { opacity: 0.75; }
 
 /* ── Cross-guide search ─────────────────────────────────────────────────────────────
-   The box at the top of the Reference zone. Result rows reuse .nav-panel-link (same delegated
-   handler, same hover states); everything below only adds the two-line text layout and the
-   evidence chips. Colours are the drawer's scoped tokens — nothing hardcoded. */
-#navGuideSearchZone { padding: 2px 0 4px; }
+   The box at the top of the Reference zone. It is the pickers' search box (`.picker-search-input`, shared-overlays.css, and
+   the lens in shared-cards.css), and a result is a row like any other, with its evidence under it. */
 /* SEARCH MODE: while a query is active, everything in the drawer body but the search's own section steps
    aside, so the results sit under the box, not under the iPhone keyboard. Named by what it KEEPS, so a
    section added later steps aside too. `nav-guide-search.js` → `syncSearchMode`. */
 .nav-panel--searching .nav-panel-body > :not(:has(#navGuideSearchZone)) { display: none; }
-.nav-gs-input {
-    width: 100%;
-    box-sizing: border-box;
-    padding: 8px 10px;
-    margin: 2px 0 4px;
-    background: var(--nav-raised);
-    font-family: var(--font-sans);
-    font-size: var(--type-medium); /* >=16px — never trip iOS focus-zoom on a focusable field */
-}
-/* WebKit draws its own ✕ in a search field. Escape and Backspace clear it, so it is hidden rather than restyled. */
-.nav-gs-input::-webkit-search-cancel-button,
-.nav-gs-input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
-.nav-gs-status {
-    padding: 0 8px 2px;
-    min-height: 16px;
-    color: var(--text-mid);
-    font-size: var(--type-small);
-}
+/* A group's hairline divides it from the one above, and searching leaves none above. */
+.nav-panel--searching .nav-panel-section { border-top: 0; padding-top: 0; }
+.nav-gs-box { position: relative; margin-bottom: 6px; }
+/* What the search found, or why it could not: on the drawer's edge, over the rows. */
+.nav-gs-status { padding-bottom: 4px; min-height: 16px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
 /* EMPTY, it takes no room: its reserved line put 24px of nothing between the box and the guides
    under it. Collapsed rather than `display: none`, so the live region stays in the accessibility tree
    and its first message is still announced; a count appearing then moves the list down one line,
    which is the moment the list is being replaced by results anyway. */
 .nav-gs-status:empty { min-height: 0; padding-block: 0; }
-/* The search failed to load: a fault to see, so it stands clear of the box and the guides. */
-.nav-gs-status[data-state="error"] { padding-block: 2px 4px; }
-/* The drawer's TWO-LINE ROW — a title with a quiet second line under it — declared once for both
-   consumers: the static guide list (what that guide answers) and a search result (which guide the hit
-   came from). A second copy of the recipe is how the two would drift. */
-.nav-panel-link--stacked { align-items: flex-start; }
-.nav-link-text  { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.nav-link-title { color: var(--nav-text); overflow-wrap: anywhere; }
-.nav-link-sub   { color: var(--nav-text-faint); font-size: var(--type-small); text-wrap: var(--wrap-prose); }
-.nav-gs-flag  { font-size: var(--type-small); color: var(--gold-text); }
+.nav-gs-status[data-state="error"] { color: var(--error-text); }
+/* A warning is orange: gold is now, and only now. */
+.nav-gs-flag { color: var(--orange-text); font-size: var(--type-small); line-height: 1.4; }
+.nav-gs-flag--draft { color: var(--text-mid); font-weight: 400; }
 
-.nav-panel-link--loading::after { content: ' · Opening…'; color: var(--nav-text-muted); }
-@media (hover: hover) and (pointer: fine) {
-    .nav-panel-link:hover { background: var(--nav-raised); }
-}
-
-/* The circular, newsletter, Travel, glossary and App Notices entries are <button>s, not <a>s —
-   reset native button chrome so they sit identically alongside the anchor
-   links. */
-button.nav-panel-link--circular,
-button.nav-panel-link--newsletter,
-button.nav-panel-link--travel,
-button.nav-panel-link--glossary,
-button.nav-panel-link--notices {
-    width: 100%;
-    background: none;
-    border: none;
-    text-align: left;
-    font-family: inherit;
-    cursor: pointer;
-    touch-action: manipulation;
-}
-
-/* The drawer's info panel — layout only; its surface is Satin's white dialog (shared-cards.css). */
+/* The drawer's info panel: App Notices' head (`.nav-info-title`, shared-cards.css) over a sentence or two. */
 #navInfoContent {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-    /* `--space-5` at the sides, as the one-time notices on the same sheet: 40px left a 300px sheet a
-       220px measure. The ✕ (y 14–58) clears the centred content, whose first line starts at 40px. */
-    padding: 40px var(--space-5) 32px;
-    /* CAPPED (R1-5): uncapped, large text on a phone on its side put the ✕ off the screen for good. */
-    max-height: var(--modal-max-h);
+    padding: 20px 18px;
+    max-height: var(--modal-max-h);   /* capped: uncapped, large text on a phone on its side put the ✕ off the screen for good */
 }
-.nav-info-icon  { font-size: 52px; line-height: 1; }
-.nav-info-body  { font-size: var(--type-body); color: var(--text-dark); }   /* centred: "…Weekly Retail / Circular." left one word alone */
+.nav-info-body { margin-top: 10px; color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; }
 
 /* App Notices archive lightbox — layout only; its surface is Satin's white dialog (shared-cards.css). */
 #navNoticesContent {
@@ -480,139 +379,81 @@ button.nav-panel-link--notices {
     .nav-panel, .nav-panel-overlay { transition: none; }
 }
 
-/* Nav panel footer — member name + bell + sign-out; only rendered when a session exists */
+/* The footer: who is signed in, the bell and Sign out. Drawn only when a session exists. With larger text the two controls
+   take a line of their own rather than squeeze the name to nothing. */
 .nav-panel-footer {
     flex-shrink: 0;
-    padding: 10px 16px;
-    padding-bottom: max(10px, env(safe-area-inset-bottom));
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+    padding: 10px 16px max(10px, env(safe-area-inset-bottom));
     background: var(--surface);
     border-top: 1px solid var(--border-light);
     border-bottom-right-radius: var(--radius-panel);
 }
-
-.nav-panel-footer-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-}
-
-/* Bell + sign-out grouped on the right; member name takes the left */
-.nav-panel-footer-actions {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    flex-shrink: 0;
-}
-
-/* Notification bell — a compact icon beside Sign out (owner decision: settings.html's Notifications
-   card is the canonical surface, this is a quick toggle; a labelled full-width row has been tried and
-   reverted twice — do not re-promote it without a fresh discussion). */
-.nav-panel-bell {
-    justify-content: center;
-    cursor: pointer;
-    font-size: var(--type-large);
-    line-height: 1;
-    touch-action: manipulation;
-    font-family: inherit;
-    flex-shrink: 0;
-    -webkit-tap-highlight-color: transparent;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    padding: 0;
-    background: var(--nav-raised);
-    border: 0;
-}
-.nav-panel-bell[data-notif-state="loading"] { opacity: 0.5; }
-.nav-panel-bell:disabled { cursor: default; opacity: 0.5; }
-@media (hover: hover) and (pointer: fine) {
-    .nav-panel-bell:hover { opacity: 0.75; }
-}
-.nav-panel-bell:active { opacity: 0.5; }
-
-/* Initials badge + name grouped on the left; the name truncates, the badge stays */
-.nav-panel-member-wrap {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-    flex: 1;
-}
-
-/* Initials badge — small circle before the member name in the footer. */
+/* It sets no display, but `hidden` stays honest if a rule ever does. */
+.nav-panel-footer[hidden] { display: none; }
+.nav-panel-footer-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.nav-panel-member-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 7em; }
+/* The initials badge keeps its size; the name gives way. */
 .nav-panel-avatar {
     flex-shrink: 0;
-    width: 26px;
-    height: 26px;
+    display: grid;
+    place-items: center;
+    width: max(26px, 2em);
+    aspect-ratio: 1;
     border-radius: 50%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    color: white;
     font-size: var(--type-badge);
     font-weight: 700;
     line-height: 1;
-    color: white;
-    background: var(--nav-raised);
     -webkit-user-select: none;
     user-select: none;
 }
-
-/* TWO LINES, then an ellipsis: at 320px the name has ~55px beside the bell and Sign out. Two 13px lines at 1.25
-   (33px) fit the 44px row. A name that fits one line is untouched. */
+/* TWO LINES, then an ellipsis: two at 1.25 fit the 44px row. It breaks at a hyphen or a space first, and inside a word only
+   when one alone is too long. */
 .nav-panel-member {
-    font-size: var(--type-label);
-    line-height: 1.25;
+    min-width: 0;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     line-clamp: 2;
     overflow: hidden;
-    /* At a hyphen or space first, and inside a word only when one alone is too long: breaking anywhere
-    read "R. Forrester-B / lackstock" where this reads "R. Forrester- / Blackstock". */
     overflow-wrap: anywhere;
-    min-width: 0;
-    color: var(--primary-blue);
-    font-weight: 600;
-}
-
-/* `.nav-panel-footer` sets a display, which beats the browser's `hidden` rule. No footer is drawn hidden today; this
-   keeps `hidden` honest if one ever is. */
-.nav-panel-footer[hidden] { display: none; }
-
-.nav-panel-signout {
-    border: none;
-    cursor: pointer;
     font-size: var(--type-label);
-    padding: 4px 0;
-    min-height: 44px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+.nav-panel-footer-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+/* The bell is COMPACT, beside Sign out (owner decision: Settings' Notifications card is the canonical surface, this a quick
+   toggle; a labelled full-width row has been tried and reverted twice). */
+.nav-panel-bell { font-size: var(--type-large); }
+.nav-panel-bell[data-notif-state="loading"], .nav-panel-bell:disabled { opacity: 0.5; cursor: default; }
+/* Sign out is a quiet act in navy: red is for what failed or destroys, and signing out does neither. */
+.nav-panel-signout {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    flex-shrink: 0;
-    touch-action: manipulation;
+    min-height: 36px;
+    padding: 0 12px;
+    background: var(--nav-raised);
+    border: 0;
+    border-radius: var(--radius-button);
+    color: var(--primary-blue);
     font-family: inherit;
-    line-height: 1;
-    color: var(--error-text);
+    font-size: var(--type-label);
     font-weight: 600;
-    background: none;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
 }
-@media (hover: hover) and (pointer: fine) {
-    .nav-panel-signout:hover { opacity: 0.75; }
-}
-.nav-panel-signout:active { opacity: 0.5; }
 
-/* 44px TARGETS UNDER A FINGER (owner, Nov 2026); a mouse keeps the drawer as it was, and this block comes AFTER
-   every base rule it overrides. The Reference toggle grows by padding taken back as negative margin, reaching UP
-   (7px down would sit under the search box), so its label stays put. */
-@media (pointer: coarse) {
-    .nav-panel-brand { min-height: 44px; }
-    .nav-panel-guides-toggle { min-height: 44px; padding-block: 24px 5px; margin-block: -20px -1px; }
-    .nav-panel-pill,
-    .nav-panel-link,
-    .nav-gs-input { min-height: 44px; }
+/* Windows High Contrast drops every fill: the controls keep their edge as a line. */
+@media (forced-colors: active) { .nav-panel-close, .nav-panel-bell, .nav-panel-signout { border: 1px solid ButtonText; } }
+
+/* UNDER A POINTER, each thing's own colour a shade deeper; a row's tile stays a tile on the row's fill. */
+@media (hover: hover) and (pointer: fine) {
+    .nav-panel-pill:not(.nav-panel-pill--current):hover, .nav-panel-link:hover, .nav-panel-guides-toggle:hover { background: var(--nav-raised); }
+    .nav-panel-link:hover > span:first-child, .nav-panel-link--loading > span:first-child { background: white; }
+    .nav-panel-brand:hover .nav-panel-title { text-decoration: underline; text-underline-offset: 3px; }
+    .nav-panel-close:hover, .nav-panel-bell:hover:not(:disabled), .nav-panel-signout:hover { background: var(--nav-raised-strong); }
 }
 
 /* ── THE TRAVEL SHEET (travel-sheet.js; owner, 21 Dec 2026), on every page with the drawer: the Calendar bar's 🚆 and

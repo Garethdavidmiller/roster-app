@@ -98,8 +98,8 @@ body.selector-compare-active .selector-pay-key { display: none; }
    and the key's swatch shows it. A border, since a dash cannot be
    an inset shadow; the table's border-spacing gives it room. */
 .yr-day.yr-blank { font-weight: 400; background: transparent; border: 1px dashed var(--border-mid); box-shadow: none; color: var(--text-light); }
-/* The Year draws no holiday or pay markers, so its key does not name them. */
-body.selector-year-active .selector-marker-key { display: none; }
+/* The Year draws no holiday or pay markers, so of the marks its key names today alone. */
+body.selector-year-active .selector-marker-key > :not(#selectorLegendToday) { display: none; }
 
 /* ── WHAT A MONTH ADDS UP TO (links-selector-core.js → dayTotals; owner, 28 Nov 2026) ───────────────────────────────
    Under the month and under the year: one line saying what is counted, then the counts, each tinted in its kind's colour

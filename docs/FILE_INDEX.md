@@ -905,6 +905,7 @@ roster-app/
 │   ├── calendar-swipe-redraw.spec.js ← the swipe, redraws, and focus across a rebuilt grid
 │   ├── calendar-notices.spec.js ← the install strip and one-time notices, in order
 │   ├── calendar-drawer-guides.spec.js ← the drawer, guide links and search, the bug report
+│   ├── nav-drawer-look.spec.js ← the menu's one left edge, one column of names, and its row while a document opens
 │   ├── nav-drawer-swipe.spec.js ← the drawer slid closed by a finger
 │   ├── calendar-member-picker.spec.js ← the name picker, and iPhone focus and touch
 │   ├── picker-sheets.spec.js ← the month picker, dropdowns and date picker as phone sheets
@@ -1195,7 +1196,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-access.js` — `calendarAccessReady` · `calendarAuthReady` · `_resetPageForTest` · `getAccessType` · `finishSignIn` · `handleAccessLost` · `initCalendarAccess`
 - `calendar-al-lightbox.js` — `initCalendarLightboxes`
 - `calendar-app.js` — none
-- `calendar-data-state.js` — `SAVED_COPY_WORDS` · `monthKey` · `noteKnowledge` · `noteCheckFailed` · `STALE_MONTH_MS` · `forget` · `knowledgeOf` · `worstKnowledge` · `decideDisplay` · `showsRoster`
+- `calendar-data-state.js` — `SAVED_COPY_WORDS` · `withheldWords` · `monthKey` · `noteKnowledge` · `noteCheckFailed` · `STALE_MONTH_MS` · `forget` · `knowledgeOf` · `worstKnowledge` · `decideDisplay` · `showsRoster`
 - `calendar-day-sheet.js` — `SHEET_GAP_PX` · `liftFor` · `liftDayAboveSheet` · `daySheetKind` · `sayToday`
 - `calendar-doc-access.js` — `hasDocumentAccess` · `onDocumentAccess` · `documentAccess` · `_clearDocumentSubscribersForTests`
 - `calendar-doc-viewer.js` — `initDocViewer`

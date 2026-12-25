@@ -332,8 +332,7 @@ button.login-back:focus-visible { outline: var(--focus-outline); outline-offset:
     gap: 10px;
     min-height: 40vh;
     min-height: 40dvh;
-    /* The global on-navy muted text (≈ 7:1 on the navy) — not the drawer's `--nav-text-muted`, which is
-       scoped to `.nav-panel` and would silently fall through here. */
+    /* The global on-navy muted text (≈ 7:1 on the navy). */
     color: var(--on-navy-muted);
     font-size: var(--type-label);
 }

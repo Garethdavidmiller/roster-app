@@ -184,9 +184,9 @@ test('the colour a page declares is the colour of the tile that takes you there,
     const pillFor = Object.fromEntries(NAV_PAGES.map(p => [pageFileOf(p.url), p.colorClass]));
     const shared = readSheet('shared.css');
     const all = rules(shared);
-    /** A stylesheet rule's declarations, found by its selector — a rule list, not a hand-built page (fake-dom-ratchet
+    /** A stylesheet rule's declarations, found by its selector or one of its list — a rule list, not a hand-built page (fake-dom-ratchet
      *  counts the other spelling of this comparison). @param {string} wanted */
-    const bodyOf = (wanted) => all.find(r => wanted === r.selector)?.body ?? '';
+    const bodyOf = (wanted) => all.find(r => r.selector.split(',').some(s => wanted === s.trim()))?.body ?? '';
     /** The tile colour a pill's rule hands down, or undefined. @param {string} pill */
     const tileOf = (pill) => /(?:^|[;\s])--k\s*:\s*([^;]+);/.exec(bodyOf(`.${pill}`))?.[1].trim();
     const plain = bodyOf('.nav-panel-pill');

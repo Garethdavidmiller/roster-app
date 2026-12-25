@@ -361,11 +361,12 @@ white-text orange — do not lighten it further.
 The drawer is one white sheet, and on a computer the rail beside the page. **Drawer-scoped tokens** on
 `.nav-panel` (`shared-nav.css`; that explicitness is a documented decision) are what its rules read, so its
 depth re-tones from one place.
-- `--nav-surface` — the sheet · `--nav-raised` / `--nav-raised-strong` — chips and hover fills
-- `--nav-text` / `--nav-text-muted` / `--nav-text-faint` — navy, then the global greys
+- `--nav-raised` / `--nav-raised-strong` — a row's fill and tile, and a button under the pointer
+- `--nav-col` — the ONE column every name stands in · `--nav-bleed` — how far a row's fill passes its tile ·
+  `--nav-tile` / `--nav-row-tile` — a page's tile and a row's. The short rail changes these, never a rule
 
-**Pills:** every page pill wears its page's solid colour — Calendar gold, Pay green, Operations orange,
-New CEA Link teal, Links Selector sky, Settings indigo. The **Admin pill** is
+**Pills:** every page's tile wears its page's colour — Calendar gold, Pay green, Operations orange,
+New CEA Link teal, Links Selector sky, Settings indigo. Admin is
 navy.
 
 ### A page is one colour and one emoji wherever it is named *(base)*

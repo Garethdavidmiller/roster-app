@@ -655,6 +655,10 @@ included, and is never repeated in the corner. The day sheet lists every marker.
 | **32px** | a row's icon in a list — the menu's Latest rows, Tips' lessons, About's links, a pack file, a navy action's tile (the leave sheet's Record leave, Leave dates), New CEA Link's row to the Links Selector |
 | **28px** | a section's tile, on a page whose sections show a status (§3.4 rule 7) |
 
+**The menu keeps ONE left edge and ONE column of names**, drawer and rail alike (25 Dec 2026): the app's icon, every tile, heading and
+field on the edge; every name `--nav-col` in; a row's fill passes both by 8px and moves neither. A row's quiet line is one line, about 30
+characters. Sign out is a quiet navy button, never red (`e2e/nav-drawer-look.spec.js`).
+
 **Today's date** is a navy disc behind the gold figure, sized to the figure it holds: 11px in a month's cell (3px a side, so a
 two-digit today clears the corner's emoji on a 360px phone), 13px in Admin's day row. A marker, not a control — so not a circle
 size above.
@@ -782,6 +786,7 @@ It lives in the shared Satin block, and a pop-up has no rules of its own: that i
 | Pop-up | How it wears the recipe |
 |---|---|
 | **Sign in, and its family** — the form, the Calendar's "sign in again", "Set your own password", a page's "not for your login" | **a page, not a box**: the masthead stays (its ☰ only where the page underneath can be used signed out: the Calendar), and ONE sheet from its foot, where the page's own sheet will start, 3px from the edges with the 24px corner. **The door's head** is the page's tile in its colour (📅 gold, 📝 Admin; 🔒 for setting a password), "Sign in" at 20px, the page's name as the quiet line. Then the page's own words as prose, the app's fields (one not yet usable is "cannot be chosen"), the navy act full width; under a hairline, "Can't get in?" as a second section with its quiet act; the way back a navy word, full width. "Show" a 7px chip; a refusal the error's tile with ⚠ |
+| **The Calendar with nobody chosen** (Other Staff) | the door's sheet: the 👋 tile, the question, then the name field that answers it, a form's width on a computer |
 | **The Calendar's front door** | the same, and one quiet sentence under its head saying what signing in gives you (`.sp-door-lead`; owner, 10 Dec 2026). No other page's door has it |
 | **The Daily Huddle** | a SHEET from the foot over the dimmed page, a little of the page left showing; a line and a button is a short sheet. Its head: the document's tile, "Daily Huddle", the day it is for as the quiet line ("Wednesday 10 February 2027"), the ✕ circle, a hairline. Section titles navy with a hairline above; the table a rounded thing with a sunken heading row, read at 14px; it scrolls inside itself, never squeezes, and its job column stays put |
 | **The Huddle's other states** | left, as every pop-up: a line, then the navy act full width; couldn't be read, the error's tile and "Try again" |
@@ -969,7 +974,8 @@ month lands where the skeleton drew it: `e2e/satin-calendar.spec.js` → "the Sa
 could not ("Couldn't check"), the grid is the month's own shape as ghosts (3.5% navy in a 9% edge), the days outside the month quieter, and over
 its middle a 300px card holding the message, its emoji in a 48px tile. Checking, a short bar travels along the card's foot; could not, the tiles
 turn the sunken grey and "Try again" is the full-width navy act. The ghost is `aria-hidden` and holds no day, so nothing can be read or pressed
-through it (`calendar-renderer.js` → `buildGhostMonth`).
+through it (`calendar-renderer.js` → `buildGhostMonth`). **Team View's week waits and fails on the same card**, over a line for everybody in
+the grade (25 Dec 2026; `withheldWords`, `calendar-data-state.js`).
 
 **A card page waits behind its own sheet.** It is CSS alone: until the page has drawn, `<body class="page-waits">` hides it behind
 the navy frame, one paper sheet at 72px, and the page's tile, name and two sections as still ghosts, from the first paint and with no script. The sheet lifts when `<html>` carries `page-drawn` (`perf-reporter.js` →
@@ -1183,6 +1189,9 @@ Every rule is inside a `min-width` query, so **a phone is untouched** (owner, 9 
 | **1024px — THE MONTH IS AS TALL AS ITS DAYS** | Days are landscape tiles (16 : 10), the month at most 1040px wide, and what a day is centred in its tile. The dock KEEPS ONE PLACE in Month and Team (owner, 16 Dec 2026): the window's foot where the page fits, sticking 24px up where it is taller. Held by `e2e/calendar-desktop.spec.js` |
 | **1200px — THE RAIL** | The menu stands down the left, always there: the drawer's own sheet, announced as the page's navigation and never `aria-hidden` (`nav-rail.js`). The masthead is the rail's head. The reading sizes rise, the floor most (`shared.css`, the one home of the scale): a hint 12 → 14px, a label 13 → 15, the body 14 → 16. A window narrowed under the line gets the drawer back, as a dialog |
 | **1600px — THE BAND WIDENS** | to 1320px, so the sheet stands beside its menu rather than adrift in navy |
+
+**The month and the week turn the same way**: Team View's arrows stand where the month's do, at the sheet's two edges, at every width. **The key** is the
+kinds of day, then the marks (today and the corner's emoji), which on a phone take lines of their own.
 
 **The month's size**
 - **A tall window grows it** (owner, 10 Dec 2026): as wide as its TALLEST form — six weeks — can be with its key and dock still on one screen

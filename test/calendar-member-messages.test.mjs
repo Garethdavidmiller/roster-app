@@ -69,8 +69,8 @@ describe('showFirstRunPrompt', () => {
     test('signed out, a new visitor is asked for their own name', () => {
         showFirstRunPrompt();
         assert.equal(heading(), 'Choose your name to see your shifts');
-        assert.equal(body(), 'Pick your name from the list above, and your roster will appear.');
-        assert.equal(announcer.textContent, 'Choose your name from the list above to see your shifts.');
+        assert.equal(body(), 'Pick your name, and your roster will appear.');
+        assert.equal(announcer.textContent, 'Choose your name from the list to see your shifts.');
         assert.equal(header.hasAttribute('data-member-name'), false, 'a real member\'s name was left on the print header');
     });
 
@@ -89,8 +89,8 @@ describe('showFirstRunPrompt', () => {
         session = { name: 'Q. Example' };
         showFirstRunPrompt();
         assert.equal(heading(), 'Choose whose roster to see');
-        assert.equal(body(), 'Your sign-in has no roster of its own. Pick a colleague from the list above to see their shifts.');
-        assert.equal(announcer.textContent, 'Choose a colleague from the list above to see their shifts.');
+        assert.equal(body(), 'Your sign-in has no roster of its own. Pick a colleague to see their shifts.');
+        assert.equal(announcer.textContent, 'Choose a colleague from the list to see their shifts.');
         assert.doesNotMatch(display.innerHTML + announcer.textContent, /your name/i);
     });
 });

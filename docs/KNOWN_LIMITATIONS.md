@@ -2,7 +2,7 @@
 
 # KNOWN_LIMITATIONS.md — what the app cannot do today, and why
 
-*Last updated: December 2026 — v31.00 · Updated every 0.10 version*
+*Last updated: December 2026 — v31.10 · Updated every 0.10 version*
 
 These are known, not oversights. Read before filing a bug or suggesting a fix.
 
@@ -67,11 +67,8 @@ share menu).
 
 ### Text enlarged past 1.3× crowds some screens (whole-app review, 23 Dec 2026)
 
-On a screen 1024px or wider — an Android tablet with its text size turned up, not page zoom — the times
-in a Calendar or Links Selector day touch the cell's edges at 1.3× and are cut at 1.5×: the cells keep a
-fixed shape (`shared-cards.css`). The day's panel still gives the whole shift. **Left:** the cell sizes
-are the owner's, and phones are fine at 1.3×. At 1.5× on a phone, the Settings "Using surname" chip
-covers part of "Password", and Team View cuts long names.
+At 1.5× on a phone, the Settings "Using surname" chip covers part of "Password", and Team View cuts long names (the owner's
+choice). **Left:** phones are fine at 1.3×. (The Calendar's days grow with their words at every size.)
 
 ### A searchable dropdown shows few matches above a phone keyboard — an owner decision (29 Nov 2026)
 

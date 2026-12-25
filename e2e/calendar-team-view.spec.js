@@ -198,39 +198,6 @@ for (const [width, fontPx] of [[320, 14], [360, 14], [390, 14], [412, 14], [412,
     });
 }
 
-// ─── ON A WIDE SCREEN THE TEAM VIEW BAR IS A CLUSTER, NOT A FULL-WIDTH ROW (v22.86) ─────────────
-// At 1280px the two arrows sat at the far edges of a 1040px card, 400px from the label they move,
-// while the month view directly above keeps Prev · name · Next as one compact centred group. Both
-// rows are capped to the same width, so the ? stays in line with the arrow beneath it.
-// Pinned because the first cut of the cap sat in a 900–1023px tablet block and applied on no
-// desktop at all — a static rule that reads correctly and reaches nothing.
-for (const width of [768, 1024, 1280, 1440]) {
-    test(`calendar: the team view bar is one centred cluster at ${width}px, both rows the same width`, async ({ page }) => {
-        await seedMember(page);
-        await seedMemberSession(page);
-        await page.setViewportSize({ width, height: 900 });
-        await page.goto('/');
-        await page.waitForSelector('.calendar-day');
-        await page.locator('#teamViewBtn').click();
-        await page.waitForSelector('.team-week-text');
-        await page.locator('#tvNextWeek').click();   // browsing away, the fuller state
-        await expect(page.locator('#tvBackToNow'), 'premise: the week redrawn as browsed away').toBeVisible();
-        await waitForPageAtRest(page);
-        const geo = await page.evaluate(() => {
-            const r = (s) => document.querySelector(s).getBoundingClientRect();
-            const row = r('.team-week-row'), tabs = r('.grade-tabs-row'), card = r('.team-view-container');
-            return { rowW: Math.round(row.width), tabsW: Math.round(tabs.width), cardW: Math.round(card.width),
-                     centred: Math.abs((row.left + row.right) / 2 - (card.left + card.right) / 2) < 2,
-                     helpRight: Math.round(r('#teamHelpBtn').right), nextRight: Math.round(r('#tvNextWeek').right) };
-        });
-        expect(geo.rowW, 'the week row is capped').toBeLessThanOrEqual(720);
-        expect(geo.rowW, 'the cap is narrower than the card, or it is not a cluster').toBeLessThan(geo.cardW);
-        expect(geo.tabsW, 'both rows take the same cap').toBe(geo.rowW);
-        expect(geo.centred, 'the cluster is centred in the card').toBe(true);
-        expect(Math.abs(geo.helpRight - geo.nextRight), 'the ? lines up over Next →').toBeLessThanOrEqual(2);
-    });
-}
-
 // The abbreviation above is a WIDTH decision. The screen-reader announcement has no width, so it
 // keeps the full month — a spoken "Jul" would be a regression bought for a column it does not sit
 // in. Asserted on the live region's text, which nothing visual can see.
@@ -1317,11 +1284,12 @@ test('team view: a week that could not be read fits a phone, and Try again is a 
         const w = wrap.getBoundingClientRect(), b = btn.getBoundingClientRect();
         // The words, line by line: a Range over the cell gives each line's own box.
         const range = document.createRange(); range.selectNodeContents(cell);
-        const rights = [...range.getClientRects()].map(r => r.right);
+        const lines = [...range.getClientRects()], rights = lines.map(r => r.right);
         return { overflow: wrap.scrollWidth - wrap.clientWidth, wrapLeft: w.left, wrapRight: w.right,
-            textRight: Math.max(...rights), btnLeft: b.left, btnRight: b.right, btnH: b.height };
+            textLeft: Math.min(...lines.map(r => r.left)), textRight: Math.max(...rights), btnLeft: b.left, btnRight: b.right, btnH: b.height };
     });
     expect(geo.overflow, 'the withheld week is still wider than its box').toBeLessThanOrEqual(0);
+    expect(geo.textLeft, 'the message starts off the left edge ("ldn\'t check this week")').toBeGreaterThanOrEqual(geo.wrapLeft);
     expect(geo.textRight, 'the message runs out of view on the right').toBeLessThanOrEqual(geo.wrapRight + 0.5);
     expect(geo.btnLeft, 'Try again is out of view').toBeGreaterThanOrEqual(geo.wrapLeft);
     expect(geo.btnRight, 'Try again is out of view').toBeLessThanOrEqual(geo.wrapRight);

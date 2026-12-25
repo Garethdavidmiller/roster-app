@@ -373,7 +373,7 @@
             line-height: 1.5;
             padding: 6px 10px;
             border-radius: var(--radius-xs);
-            max-width: 210px;
+            max-width: 280px;
             z-index: var(--z-splash);
             pointer-events: none;
             box-shadow: var(--shadow-2);
@@ -462,13 +462,16 @@
         .legend-row {
             display: contents;
         }
+        /* …but on a phone the MARKS (today, and what the corner's emoji mean) take lines of their own under the kinds of day,
+           so neither runs into the other. A computer has the width for one line of both. */
+        @media screen and (max-width: 1023px) { .legend-row:last-child { display: block; } }
 
         .legend-item {
             display: inline-flex;
             vertical-align: middle;
-            margin: 3px 7px;
+            margin: 2px 5px;
             align-items: center;
-            gap: 5px;
+            gap: 4px;
             flex-shrink: 0;
         }
 
