@@ -464,6 +464,9 @@ describe('validateTeamMembers', () => {
             // A whole number, as a rosterChanges entry's is (audit debt 6, 16 Dec 2026): 2.5 names no week.
             [{ ...ok, rosterType: 'main', currentWeek: 2.5 }, /Invalid currentWeek/],
             [{ ...ok, rosterType: 'main', currentWeek: '2' }, /Invalid currentWeek/],
+            // The base line as well as a move: either would draw a new starter another line's weeks, and say nothing.
+            [{ ...ok, rosterType: 'mian', currentWeek: 3 }, /Unknown rosterType "mian"/],
+            [{ ...ok, rosterType: 'ces', currentWeek: 11 }, /currentWeek 11 exceeds ces roster weeks/],
             [{ ...ok, rosterChanges: [{ from: new Date(2026, 6, 1), rosterType: 'mian', currentWeek: 3 }] }, /unknown rosterType "mian"/],
             [{ ...ok, rosterChanges: [{ from: new Date(2026, 6, 1), rosterType: 'ces', currentWeek: 11 }] }, /invalid currentWeek 11/],
             [{ ...ok, rosterChanges: [{ from: '2026-07-01', rosterType: 'ces', currentWeek: 1 }] }, /rosterChanges\[0\]\.from must be a Date/],

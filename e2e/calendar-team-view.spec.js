@@ -71,9 +71,9 @@ test('calendar: Team View follows the date to the new week, and returns to this 
     await expect(week, 'back after half an hour, still on a browsed week').toHaveText('15–21 Nov 2026');
 });
 
-// The Admin button opens Change a Shift on the week the reader was looking at, in Team View too: it asked only the
-// month behind it, so a browsed week had to be found again.
-test('calendar: from Team View, Admin opens on the week on screen', async ({ page }) => {
+// The Admin button opens Change a Shift on the week the reader was looking at, in Team View too, and Admin's Calendar
+// pill brings them back to it: Team View restored on this week, whatever date the link named.
+test('calendar: from Team View, Admin opens on the week on screen, and its Calendar pill returns to that week', async ({ page }) => {
     await page.clock.install({ time: new Date(2026, 10, 11, 12, 0, 0) });
     await page.goto('/');
     await page.locator('#teamViewBtn').click();
@@ -82,6 +82,10 @@ test('calendar: from Team View, Admin opens on the week on screen', async ({ pag
     await expect(page.locator('#tvWeekJump')).toHaveText('22–28 Nov 2026');
     await page.locator('#adminBtn').click();
     await page.waitForURL(/admin\.html\?date=2026-11-22/);
+    await expect(page.locator('.week-panel .day-row').first()).toBeVisible();
+    if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();   // a computer's menu is always open
+    await page.locator('.nav-panel-pill--calendar').click();
+    await expect(page.locator('#tvWeekJump'), 'the week the link named').toHaveText('22–28 Nov 2026');
 });
 
 // Pay beside it still asked the month behind Team View, so a colleague reading December was handed November's payslip.
@@ -384,15 +388,20 @@ test.describe('the team week jump', () => {
         await page.waitForSelector('#teamViewBtn');
         await page.locator('#teamViewBtn').click();
         await page.waitForSelector('.team-week-text');
-        const before = await page.locator('.team-week-text').innerText();
         await page.locator('#tvWeekJump').focus();
         await page.keyboard.press('Enter');
         await expect(page.locator('#datePickerLightbox')).toBeVisible();
         await expect(page.locator('#dpGrid .dp-day:focus'), 'it opens on the chosen day').toHaveCount(1);
+        // Home and End: the row's ends. Page Up and Down: a month, and 31 August's next month ends on the 30th.
+        for (const [key, iso] of [['End', '2026-09-19'], ['Home', '2026-09-13'], ['PageUp', '2026-08-13'], ['ArrowDown', '2026-08-20'], ['ArrowDown', '2026-08-27'],
+            ['End', '2026-08-29'], ['ArrowRight', '2026-08-30'], ['ArrowRight', '2026-08-31'], ['PageDown', '2026-09-30']]) {
+            await page.keyboard.press(key);
+            await expect(page.locator('#dpGrid .dp-day:focus'), key).toHaveAttribute('data-iso', iso);
+        }
         await page.keyboard.press('ArrowDown');   // the same day, a week on
         await page.keyboard.press('Enter');
         await expect(page.locator('#datePickerLightbox')).toBeHidden();
-        await expect(page.locator('.team-week-text')).not.toHaveText(before);
+        await expect(page.locator('.team-week-text')).toHaveText('4–10 Oct 2026');
         await expect(page.locator('#tvWeekJump'), 'focus is on the label the pick rebuilt, not on <body>').toBeFocused();
     });
 });

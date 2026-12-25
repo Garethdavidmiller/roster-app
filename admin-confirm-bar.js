@@ -1,8 +1,8 @@
 // @ts-check
 /**
  * admin-confirm-bar.js — the "are you sure?" bar on admin.html, fixed at the foot of the page: "This takes them over
- * their allowance" with Save anyway / Cancel, and, for the admin alone, a broken rest or days-in-a-row rule with Override
- * and save / Cancel (admin-week-save-flow.js). Built by admin-app.js.
+ * their allowance" with Save anyway / Cancel, and, for the master admin alone, a broken rest or days-in-a-row rule with
+ * Override and save / Cancel (admin-week-save-flow.js). Built by admin-app.js.
  *
  * Owns: whose question the bar is asking, what "Save anyway" then does (the week grid's held batch, or the asking
  * card's own resume), and where focus goes.

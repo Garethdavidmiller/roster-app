@@ -6,7 +6,7 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSmartFloat, parseSmartFloatOrNull, moneyTextReads, moneyTextComplete } from '../number-utils.js';
+import { parseSmartFloat, parseSmartFloatOrNull, parseAmountOrNull, moneyTextReads, moneyTextComplete } from '../number-utils.js';
 
 test('parseSmartFloat: empty/null/undefined returns 0', () => {
     assert.equal(parseSmartFloat(''), 0);
@@ -180,8 +180,10 @@ describe('a money box reads its whole text, or nothing', () => {
     });
     test('moneyTextComplete: what a box LEFT is held to — blank or a whole figure, never a shape on its way', () => {
         for (const ok of ['', '   ', '0', '401.10', '1,234.56', '+151,86']) assert.equal(moneyTextComplete(ok), true, ok);
-        for (const bad of ['.', '-', '+', '£', '1,234,5', '1,234,', '12abc']) {
+        // A deduction copied with its minus is no amount: read as £0 it priced a payslip with no pension, unsaid.
+        for (const bad of ['.', '-', '+', '£', '1,234,5', '1,234,', '12abc', '-151.86', '−£151.86']) {
             assert.equal(moneyTextComplete(bad), false, bad);
+            assert.equal(parseAmountOrNull(bad), null, bad);
             if (bad !== '12abc') assert.equal(moneyTextReads(bad), true, `${bad} is still fine WHILE it is typed`);
         }
     });

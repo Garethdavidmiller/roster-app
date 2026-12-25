@@ -253,9 +253,10 @@ describe('priorHppToStore', () => {
         assert.equal(priorHppToStore(' 1843.017 '), '1843.02');
     });
 
-    test('a typed 0 is a confirmed figure; a negative is floored to it', () => {
+    test('a typed 0 is a confirmed figure; a minus is no amount, so it never confirms £0 over one already there', () => {
         assert.equal(priorHppToStore('0'), '0.00', 'a year of absence: confirmed, and it must beat the estimate');
-        assert.equal(priorHppToStore('-50'), '0.00');
+        assert.equal(priorHppToStore('-0'), '0.00');
+        assert.equal(priorHppToStore('-50'), null);
     });
 
     test('blank, or not a figure, clears the confirmation rather than confirming £0', () => {
@@ -290,29 +291,16 @@ describe('isDataEmpty', () => {
 describe('_decodeHours', () => {
     beforeEach(reset);
 
-    test('bhHrs and bhOtHrs pass through only when hasBankHoliday; boxHrs (with minutes) only when hasBoxingDay', () => {
+    test('every row is its hours AND its minutes; the Bank Holiday and Boxing Day rows only on a payslip with the day', () => {
+        const saved = { satH: 1, satM: 6, bhH: 2, bhM: 12, bhOtH: 3, bhOtM: 18, otH: 4, otM: 24, rdwH: 5, rdwM: 30, sunH: 6, sunM: 36, boxH: 7, boxM: 42 };
         // Every pairing of the two flags, so each field is shown to follow its OWN flag and not the other's.
         for (const [bh, box] of [[false, false], [true, false], [false, true], [true, true]]) {
             _hasBankHolidayVal = bh;
             _hasBoxingDayVal = box;
-            const h = _decodeHours(P(50), { bhH: 4, bhM: 0, bhOtH: 2, bhOtM: 0, boxH: 2, boxM: 30 });
-            assert.equal(h.bhHrs,   bh ? 4 : 0, `bh ${bh}, box ${box}: bhHrs`);
-            assert.equal(h.bhOtHrs, bh ? 2 : 0, `bh ${bh}, box ${box}: bhOtHrs`);
-            assert.ok(Math.abs(h.boxHrs - (box ? 2.5 : 0)) < 0.001, `bh ${bh}, box ${box}: boxHrs ${h.boxHrs}`);
+            const got = Object.fromEntries(Object.entries(_decodeHours(P(50), saved)).map(([k, v]) => [k, +v.toFixed(9)]));
+            assert.deepEqual(got, { satHrs: 1.1, bhHrs: bh ? 2.2 : 0, bhOtHrs: bh ? 3.3 : 0, otHrs: 4.4, rdwHrs: 5.5, sunHrs: 6.6, boxHrs: box ? 7.7 : 0 }, `bh ${bh}, box ${box}`);
+            assert.ok(Object.values(_decodeHours(P(50), {})).every(v => v === 0), 'nothing saved is nothing, never NaN');
         }
-    });
-
-    test('converts satM minutes to fractional hours', () => {
-        const h = _decodeHours(P(50), { satH: 7, satM: 30 });
-        assert.ok(Math.abs(h.satHrs - 7.5) < 0.001, `expected 7.5, got ${h.satHrs}`);
-    });
-
-    test('returns zero for all fields when data object is empty', () => {
-        const h = _decodeHours(P(50), {});
-        assert.equal(h.satHrs, 0);
-        assert.equal(h.otHrs,  0);
-        assert.equal(h.rdwHrs, 0);
-        assert.equal(h.sunHrs, 0);
     });
 
     test('hours saved as TEXT are read as the figures they are, garbage as 0 (paycalc-2-15)', () => {
@@ -326,8 +314,9 @@ describe('_decodeHours', () => {
 
 describe('savedPeriodPension — the pension a saved payslip is priced with (paycalc-2-16)', () => {
     beforeEach(reset);
-    test('its own figure, floored at £0 as the result card floors the box', () => {
-        assert.equal(savedPeriodPension(P(50), { pension: -50 }, 1), 0, 'a negative added untaxed headroom');
+    test('its own figure; a minus is the period default, as the result card reads the box', () => {
+        assert.equal(savedPeriodPension(P(50), { pension: -50 }, 1), 147.36, 'priced as no pension, or as untaxed headroom');
+        assert.equal(savedPeriodPension(P(50), { pension: 0 }, 1), 0, 'a typed 0 is an opt-out');
         assert.equal(savedPeriodPension(P(50), { pension: 100 }, 1), 100);
         assert.equal(savedPeriodPension(P(50), { pension: '£120.50' }, 1), 120.5);
     });
@@ -575,6 +564,8 @@ describe('which year the card leads with', () => {
 
     test('it HOLDS through the payslips after January, confirmed or not, within that January\'s own tax year', () => {
         for (let n = JAN.num + 1; n <= 48 + TY26.last; n++) assert.equal(lead(n), '2025/26', `p${n}`);
+        // …and never past it: from April 2027 the premium to ask about is the next one, not one paid a year ago.
+        assert.equal(lead(48 + TY26.last + 1), '2026/27');
     });
 
     test('the card asks it with the new-starter clamp and the joiner\'s "none"', () => {
@@ -641,6 +632,9 @@ describe('the lead block says what its figure was built from (paycalc-2-4)', () 
         _ls.set(ytdPayKey(TY25), '60000.00'); _ls.set(ytdSrcKey(TY25), '49');
         calcHPP();
         assert.match(_els.hppBasis.textContent, /^Rough estimate from your Year to Date pay up to your 13 March 2026 payslip/);
+        const pounds = (/** @type {string|undefined} */ s) => Number(s?.replace(/[£,]/g, ''));
+        const over = pounds(/payslip: (£[\d,.]+) above basic pay and London Allowance × 7\.69%/.exec(_els.hppBasis.textContent)?.[1]);
+        assert.ok(over > 0 && Math.abs(over * 4 / 52 - pounds(_els.hppAmount.textContent)) < 0.01, `£${over} above basic does not make ${_els.hppAmount.textContent}`);
         assert.ok(Number(_ls.get(hppEstKey(TY25))) > 0, 'and it is what the January payslip offers');
     });
 
@@ -656,9 +650,9 @@ describe('the lead block says what its figure was built from (paycalc-2-4)', () 
         assert.equal(_ls.get(hppEstKey(TY25)), whole, 'the figure the January payslip offers stands');
         _ls.set(ytdSrcKey(TY25), '46'); calcHPP();
         assert.equal(_els.hppModeYtd.checked, true, 'figures that cover ten payslips still beat hours on one');
-        for (let n = 37; n <= 46; n++) saveHours(n, { otH: 2, otM: 0 });
+        for (let n = 37; n <= 45; n++) saveHours(n, { otH: 2, otM: 0 });
         calcHPP();
-        assert.equal(_els.hppModeHours.checked, true, 'hours on eleven beat figures that cover ten');
+        assert.equal(_els.hppModeHours.checked, true, 'hours on ten are as good as figures that cover ten, and closer');
         _ls.set(ytdSrcKey(TY25), '49');
         for (let n = 37; n <= 49; n++) saveHours(n, { otH: 2, otM: 0 });
         calcHPP();
@@ -916,7 +910,7 @@ describe('one figure per tax year, from storage, and one year per block (Release
         t.mock.timers.enable({ apis: ['Date'], now: NOV17 });
         const lead = hppBlockYear('lead');
         commitHppActual(lead, '401.10');
-        for (const left of ['.', '-', '+', '£', '1,234,5', '12,34,56', '700abc']) {
+        for (const left of ['.', '-', '+', '£', '1,234,5', '12,34,56', '700abc', '-700']) {
             commitHppActual(lead, left);
             assert.equal(_ls.get(hppActualKey(TY25)), '401.10', `"${left}" keeps the confirmed figure`);
         }
@@ -1060,13 +1054,13 @@ describe('the rough Year to Date premium takes the back-pay lump\'s arrears out 
         assert.doesNotMatch(says(), /too high/);
     });
 
-    test('a saved negative pension is priced at £0 here too, as the result card prices it (paycalc-2-16)', (t) => {
+    test('a saved negative pension is priced at the default here too, as the result card prices it (paycalc-2-16)', (t) => {
         const { carrier } = award(TY26);
         const odd = 48 + TY26.first + 1;
-        saveHours(odd, { pension: -50 });                     // a pasted −50: the card took no pension
+        saveHours(odd, { pension: -50 });
         let taxable = lump(TY26).total;
         for (const p of getPeriods()) {
-            if (p.num >= 48 + TY26.first && p.num <= carrier.num) taxable += plainPay(TY26, p) + (p.num === odd ? 147.36 : 0);
+            if (p.num >= 48 + TY26.first && p.num <= carrier.num) taxable += plainPay(TY26, p);
         }
         runYtd(t, 58, String(carrier.num), taxable);
         assert.equal(blockEl('amount').textContent, '£0.00', 'the −£50 was subtracted as pension and read as £50 short');
@@ -1767,10 +1761,10 @@ describe('a premium figure storage would not read is never written over or delet
     });
 
     // Last January's premium comes OUT of the Taxable Pay. Unread, it comes out as £0, and the figure is too high.
-    test('the premium inside the Taxable Pay unread: the higher figure without it is never stored', (t) => {
+    for (const [kind, keyOf] of /** @type {const} */ ([['confirmed', hppActualKey], ['estimated', hppEstKey]])) test(`the ${kind} premium inside the Taxable Pay unread: the higher figure without it is never stored`, (t) => {
         t.mock.timers.enable({ apis: ['Date'], now: NOV10 });
         _viewPNum = 58;
-        const inside = hppActualKey({ label: '2024/25' });
+        const inside = keyOf({ label: '2024/25' });
         _ls.set(ytdPayKey(TY25), '60000.00'); _ls.set(ytdSrcKey(TY25), '49'); _ls.set(inside, '900.00');
         calcHPP();
         const right = _ls.get(hppEstKey(TY25));

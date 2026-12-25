@@ -27,7 +27,7 @@
  */
 import { lsGet, lsSet } from './ls.js';
 import { latestNewsletterDate, recordLatestNewsletter, announceDocDates, isoDayNumber } from './newsletter-recency.js';
-import { formatWeekdayDate, formatDayMonthYear, parseISODate, londonClock } from './date-format.js';
+import { formatWeekdayDate, formatDayMonthYear, formatISO, parseISODate, londonClock, londonDate } from './date-format.js';
 
 /**
  * Where this device keeps each date ('' once the server has said there is none). Device-level: the documents are the
@@ -124,8 +124,9 @@ export function huddleForDate(date, uploadedAt, uploadedBy) {
 export function huddleReplaceQuestion(record, date, currentUser = null) {
     if (!record || typeof record.storageUrl !== 'string' || !record.storageUrl) return null;
     const words = (/** @type {string} */ iso) => formatDayMonthYear(parseISODate(iso));
-    const ms = _millis(record.uploadedAt);
-    const when = Number.isFinite(ms) ? ` at ${londonClock(ms)}` : '';
+    const ms = _millis(record.uploadedAt), day = londonDate(ms);
+    // The day too, unless it is the day asked about: a file can go up days before or after its date.
+    const when = !Number.isFinite(ms) ? '' : `${formatISO(day) === date ? '' : ` on ${formatDayMonthYear(day)}`} at ${londonClock(ms)}`;
     const by = typeof record.uploadedBy === 'string' ? record.uploadedBy.trim() : '';
     const who = by === HUDDLE_FLOW_UPLOADER ? `The Huddle email delivered a Huddle for this date${when}.`
         : by && by === currentUser ? `You uploaded a Huddle for this date${when}.`

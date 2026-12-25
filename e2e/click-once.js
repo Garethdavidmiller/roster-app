@@ -20,6 +20,10 @@
  * before it reaches the document, so only a delivered click is counted, and the in-page `el.click()` is
  * untrusted, so it never counts itself.
  *
+ * AND NEVER ON A CONTROL NOBODY COULD PRESS. An in-page `el.click()` reaches a button that is folded away, under a bar
+ * or in an `inert` week as if it were in plain sight, so a test that pressed Save this way would pass with Save covered.
+ * The fallback is for a click lost to a scroll or a slow runner: otherwise it refuses, and says what is wrong.
+ *
  * It imports nothing, so `test/click-once.test.mjs` runs it on a bare checkout (helpers.js imports
  * `@playwright/test` at module scope; touch-projects.js's header has the same boundary).
  */
@@ -35,7 +39,7 @@
 
 /**
  * Click `locator` through Playwright, bounded at `timeout`; if that throws and no click reached the page,
- * click it in-page instead. Exactly one click either way.
+ * click it in-page instead, if a person could. Exactly one click either way.
  * @param {ClickTarget} locator
  * @param {{ timeout?: number }} [opts]
  */
@@ -45,13 +49,31 @@ export async function clickOnce(locator, { timeout = 5000 } = {}) {
     await page.evaluate(armClickWatch, token);
     try {
         await locator.click({ timeout });
-    } catch {
+    } catch (err) {
         // A page that navigated on the click cannot be asked, and has plainly been clicked.
         const landed = await page.evaluate(clickLanded, token).catch(() => true);
-        if (!landed) await locator.evaluate(el => /** @type {HTMLElement} */ (el).click());
+        const why = landed ? '' : await locator.evaluate(pressIfReachable);
+        if (why) throw new Error(`the control could not be pressed: ${why}`, { cause: err });
     } finally {
         await page.evaluate(disarmClickWatch, token).catch(() => {});
     }
+}
+
+/**
+ * In page: press `el`, unless it is not shown, is greyed out, or a finger on its middle would land on something else.
+ * Off screen, nothing is on top of it.
+ * @param {any} el @returns {string} '' once pressed, else what is wrong
+ */
+export function pressIfReachable(el) {
+    if (!el.checkVisibility() || el.disabled) return 'it is not shown, or is greyed out';
+    const held = el.closest('[inert]');
+    const box = el.getBoundingClientRect();
+    const top = held ?? el.ownerDocument.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    if (held || (top && !el.contains(top) && !top.contains(el) && !el.closest('label')?.contains(top))) {
+        return `${held ? 'an inert ' : ''}<${top.tagName.toLowerCase()} id="${top.id}" class="${top.getAttribute('class') ?? ''}"> is in the way`;
+    }
+    el.click();
+    return '';
 }
 
 /** In page: start recording whether a TRUSTED click reaches the document, under `token`. @param {string} token */

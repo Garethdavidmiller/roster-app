@@ -791,6 +791,10 @@ test('paycalc: on an iPhone, Send or save a copy opens the share sheet in the ta
     await expect(status).toContainText('Not saved');
     await expect(status).toHaveClass(/pt-status--warn/);
     expect(downloads, 'an iPhone that can share files gets the share sheet, never a blob download').toBe(0);
+    // A line that sends somebody to a button calls it what this phone calls it.
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('refused'); } } }));
+    await page.locator('#ptCopy').click();
+    await expect(status).toHaveText(`Couldn’t copy — use ${await page.locator('#ptDownload').textContent()} instead.`);
     expect(errors).toHaveLength(0);
 });
 
@@ -811,6 +815,7 @@ test('paycalc: away from an iPhone, Download backup stays a download and says wh
     await expect(status).toContainText(`If you’re asked, choose Download`);
     await expect(status, 'the page cannot see a download finish, so it must not claim one').not.toContainText('Saved as');
     await expect(status, 'and it is not dressed as a confirmation either').not.toHaveClass(/pt-status--ok/);
+    await expect(page.locator('#ptSteps li').first(), 'the same words suit a computer').toHaveText(/^Here, select /);
     expect(errors).toHaveLength(0);
 });
 
@@ -886,6 +891,10 @@ test('paycalc: a restore can be undone after the reload, to exactly what was her
     await payPageReady(page);
     expect(await mine(), 'premise: replaced').not.toHaveProperty('myb_pc_gmiller_p54');
 
+    // The same copy chosen again (did it work?) changes nothing, so it does not cost the way back either.
+    await pasteBackup(page, copy);
+    await page.locator('#ptPasteGo').click();
+    await expect(page.locator('#ptStatus')).toContainText('matches what is already here');
     // A second copy, chosen and cancelled, does not cost the way back from the first.
     await pasteBackup(page, handBackup({ myb_pc_gmiller_p53: '{"satH":3,"satM":0}' }));
     await page.locator('#ptPasteGo').click();

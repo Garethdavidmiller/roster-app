@@ -127,6 +127,7 @@ test('a month\'s header lines: January from the 17th, a wrap past line 26, nothi
     assert.deepEqual(monthLines(7, 2027, 0), { first: 7, last: 9 });
     assert.deepEqual(monthLines(26, 2027, 0), { first: 26, last: 2 });
     assert.equal(monthLines(7, 2026, 11), null);
+    assert.deepEqual(monthLines(7, 2027, 9), { first: 17, last: 22 }, 'a month whose last week is its 31st alone');
 });
 
 test('the months the page shows, and the one it opens on', () => {
@@ -144,6 +145,7 @@ test('the opening choice: the address\'s line, then this device\'s, then line 1 
     // the address wins: a link naming a line opens that line, whatever this device kept
     assert.deepEqual(initialChoice('?line=3', { line: 12 }), { line: 3, ignored: [], view: 'month', month: null });
     // a line that names nothing is ignored, never guessed at
+    assert.deepEqual(initialChoice('?line=26', null), { line: 26, ignored: [], view: 'month', month: null }, 'the last week is a week');
     for (const bad of ['?line=0', '?line=27', '?line=7.5', '?line=-1', '?line=1e1']) assert.equal(initialChoice(bad, null).line, 1, bad);
     // what the ADDRESS named and could not be shown is reported, part by part; what this device kept never is
     assert.deepEqual(initialChoice('?proposal=XX&line=0', null).ignored, ['proposal', 'line']);
@@ -156,7 +158,7 @@ test('the opening choice: the address\'s line, then this device\'s, then line 1 
 
 test('the key\'s month: the kinds of day drawn, read through dayOn, and the blank days before the start', () => {
     // every month in range, every proposal and line: the types are exactly the kinds of day the grid draws
-    for (const p of PROPOSALS) for (const line of [1, 2, 7, 26]) for (let n = 0; n < 24; n++) {
+    for (const p of PROPOSALS) for (const line of [1, 2, 7, 12, 26]) for (let n = 0; n < 24; n++) {   // 12: October 2027's one spare day is the 31st
         const year = 2027 + Math.floor(n / 12), month = n % 12;
         const want = new Set();
         for (let d = 1; d <= new Date(year, month + 1, 0).getDate(); d++) {

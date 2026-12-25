@@ -115,6 +115,10 @@ test('money boxes: the take-home’s own boxes — the check, the adjustment, th
     await type(page, 'pensionAmt', '100abc');
     await saysWhy(page, 'pensionAmt');
     await expect.poll(() => net(page), 'priced on the payslip’s default pension, not £100').toBe(blank);
+    // Copied as the summary prints it, with its minus: it was £0, a take-home with no pension off it and no word why.
+    await type(page, 'pensionAmt', '−£100.00');
+    await expect(page.locator('#pensionAmtUnreadable')).toHaveText('⚠ Type the amount without a minus sign');
+    await expect.poll(() => net(page)).toBe(blank);
     await type(page, 'pensionAmt', pension);
     // Your own premium figure, both years' boxes.
     await openCard(page, 'hppCardToggle', 'hppCardBody');

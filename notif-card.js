@@ -21,9 +21,8 @@
  * `savePushSubscription` names the record's owner from the account signed in AT THAT MOMENT, so the subscribe waits for
  * `sessionReady`. The PERMISSION REQUEST does not: iPhone Safari (and Firefox) show the prompt only while the tap's
  * user activation lasts. So `enableNotifications` is called before anything is awaited, with the wait as
- * `beforeSubscribe`. `Notification.requestPermission()` may never settle (Chrome's quiet prompt is easy to miss), so
- * after `askLimitMs` the button comes back with a line saying the browser is still asking. Only the ASK is bounded
- * here; the subscribe and its save have their own limits (notif.js).
+ * `beforeSubscribe`. A question nobody answers never settles, so the button comes back with a line saying the browser is
+ * still asking (`stillAsking`, notif.js).
  */
 
 import { notifSupported, peekNotifState, getNotifState, enableNotifications, disableNotifications,
@@ -32,9 +31,6 @@ import { isIOS, isStandalone } from './display-mode.js';
 import { notifCardWords, homeScreenLabel, punctuateKinds,
     STILL_ASKING_LINE, ENABLE_FAILED_LINE, DISABLE_FAILED_LINE } from './notif-card-core.js';
 import { initCardCollapse } from './overlay.js';
-
-/** How long Enable waits on an unanswered permission question before giving the button back. */
-const ASK_LIMIT_MS = 15_000;
 
 /**
  * Wire the Notifications card (settings.html, for all staff).
@@ -49,11 +45,9 @@ const ASK_LIMIT_MS = 15_000;
  *   functions/admin-recipients.js); listed to nobody else
  * @param {boolean} [opts.errorLogNotices] whether they are the master admin, the one sent the Error Log's
  * @param {Promise<boolean>} [opts.sessionReady] the page's `sessionReady` (session.js)
- * @param {number} [opts.askLimitMs] how long Enable waits on an unanswered permission question
  * @returns {{ setOpen(open: boolean): void }} the card's collapse handle
  */
-export function initNotificationsCard({ onState, payReminders = false, adminNotices = false, errorLogNotices = false, sessionReady = Promise.resolve(false),
-    askLimitMs = ASK_LIMIT_MS } = {}) {
+export function initNotificationsCard({ onState, payReminders = false, adminNotices = false, errorLogNotices = false, sessionReady = Promise.resolve(false) } = {}) {
     const statusMsg  = /** @type {HTMLElement|null} */ (document.getElementById('notifStatusMsg'));
     const enableBtn  = /** @type {HTMLButtonElement|null} */ (document.getElementById('notifEnableBtn'));
     const disableBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('notifDisableBtn'));
@@ -147,8 +141,6 @@ export function initNotificationsCard({ onState, payReminders = false, adminNoti
 
     let _gen = 0;          // the newest read started; an older one that lands later is not painted
     let _busy = false;     // a button's action is in flight — it repaints when it ends
-    /** the enable in flight, which a second tap waits on rather than repeating @type {{ settled: boolean, result: Promise<string> }|null} */
-    let _enabling = null;
     /** @param {() => Promise<any>} [read] */
     async function refresh(read = peekNotifState) {
         const gen = ++_gen;
@@ -174,25 +166,16 @@ export function initNotificationsCard({ onState, payReminders = false, adminNoti
         _enableBtn.disabled = true;
         _enableBtn.textContent = 'Turning on…';
         // NOTHING IS AWAITED BEFORE THIS CALL, which asks for permission inside the tap (see the header).
-        // ONE ENABLE AT A TIME: past the ask limit the button comes back with the first enable still running, so a
-        // second tap waits on that one rather than starting a second request, subscribe and save.
-        if (!_enabling) {
-            const enabling = { settled: false, result: Promise.resolve(/** @type {string} */ ('off-lapsed')) };
-            enabling.result = enableNotifications({ beforeSubscribe: () => Promise.resolve(sessionReady) })
-                .catch(err => { console.warn('[Notifications] Enable failed:', err); return 'off-lapsed'; })
-                .finally(() => { enabling.settled = true; if (_enabling === enabling) _enabling = null; });
-            _enabling = enabling;
-        }
-        const enabling = _enabling;
-        const run = enabling.result;
-        const timer = setTimeout(() => {
-            // The ASK alone is bounded. Answered later, the enable still finishes and repaints the card.
-            if (enabling.settled || Notification.permission !== 'default') return;
-            _busy = false;
-            safeRefresh().then(() => { if (!enabling.settled) _statusMsg.textContent = STILL_ASKING_LINE; });
-        }, askLimitMs);
-        const result = await run;
-        clearTimeout(timer);
+        let settled = false;
+        const result = await enableNotifications({
+            beforeSubscribe: () => Promise.resolve(sessionReady),
+            // The button comes back; answered later, the turn-on still finishes and repaints the card.
+            stillAsking: () => {
+                _busy = false;
+                safeRefresh().then(() => { if (!settled) _statusMsg.textContent = STILL_ASKING_LINE; });
+            },
+        }).catch(err => { console.warn('[Notifications] Enable failed:', err); return 'off-lapsed'; });
+        settled = true;
         _busy = false;
         await safeRefresh();
         // A failed subscribe must not leave the card as it was, as if the tap had not landed.

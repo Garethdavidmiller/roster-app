@@ -553,10 +553,11 @@ function runSelector(member, tips) {
     // Stamped again as the browser prints. The masthead's own `beforeprint` runs FIRST and builds from the last
     // redraw's words, so `stampPrint` refreshes it itself.
     window.addEventListener('beforeprint', stampPrint);
-    /** Redraw the shown month where nothing is in the way: NOT under an open panel (its day would be removed, leaving
-     *  the keyboard on <body>), and NOT mid-swipe (its panels live in the grid a redraw replaces). */
+    /** Redraw the shown month once nothing is in the way: NOT under an open panel (its day would be removed, leaving
+     *  the keyboard on <body>), and NOT mid-swipe (its panels live in the grid a redraw replaces). Asked again until
+     *  then, or a panel open over midnight leaves yesterday ringed as today. */
     const redrawInPlace = () => {
-        if (document.body.classList.contains('lb-open') || isSwipeGestureActive()) return;
+        if (document.body.classList.contains('lb-open') || isSwipeGestureActive()) { setTimeout(redrawInPlace, 1000); return; }
         render({ keepDay: true });
     };
     // An installed app is reopened, not reloaded: today's ring and the Today key move with the date.

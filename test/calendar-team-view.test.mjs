@@ -78,7 +78,7 @@ globalThis.HTMLElement = /** @type {any} */ (class {});
 globalThis.window = /** @type {any} */ ({ addEventListener() {}, removeEventListener() {} });
 
 const { teamMembers, CONFIG, TEAM_GRADES } = await import('../roster-data.js');
-const { formatISO, parseISODate } = await import('../date-format.js');
+const { formatISO, parseISODate, sundayOf } = await import('../date-format.js');
 const { initTeamView } = await import('../calendar-team-view.js');
 const { applyTeamViewChrome } = await import('../calendar-team-chrome.js');
 const { noteKnowledge, forget } = await import('../calendar-data-state.js');
@@ -240,6 +240,13 @@ describe('a day in the week grid is the day the member\'s own calendar draws', (
         assert.doesNotMatch(cellOf(training.name, 0), /tv-other/, 'an Other day was drawn on a Sunday');
     });
 
+    test('a rest day worked is SAID with its hours: the cell\'s words are all a screen reader has', () => {
+        record(CEAS[0].name, '2026-11-11', 'rdw', '07:00-15:00');
+        openOn(2026, 10);
+        goTo('2026-11-08');
+        assert.ok(cellOf(CEAS[0].name, 3).includes('aria-label="Rest Day Working 07:00-15:00"'), cellOf(CEAS[0].name, 3));
+    });
+
     test('a Spare turn saved on Boxing Day is not drawn: the day is what it would be with nothing recorded', () => {
         const boxing = new Date(2026, 11, 26);   // a Saturday
         const who = /** @type {typeof CEAS[number]} */ (CEAS.find(m => isChristmasLeaveDay(m, boxing)));
@@ -252,6 +259,16 @@ describe('a day in the week grid is the day the member\'s own calendar draws', (
         assert.doesNotMatch(cell, /tv-spare/, 'a Spare turn was drawn on Boxing Day');
         assert.ok(cell.includes(`aria-label="${CHRISTMAS_LEAVE_WORDS}"`), `the day is the Christmas leave it would have been: ${cell}`);
     });
+});
+
+test('restored at load, it opens on the week a link named (`openOn`), and on this week without one', () => {
+    const restored = (/** @type {Date|null} */ openOn) => {
+        initTeamView({ rosterOverridesCache: cache, ensureOverridesCached() {}, monthKey, clearFetchedMonth() {}, getSelectedMemberIndex: () => 0,
+            isFirstRun: () => false, renderCalendar() {}, openOn, _pushOverlayState() {}, _clearOverlayHistory() {} }).restoreTeamView();
+        return weekShown();
+    };
+    assert.equal(restored(new Date(2027, 0, 5)), '2027-01-03', 'Tuesday 5 January');
+    assert.equal(restored(null), sundayOf(formatISO(new Date())));
 });
 
 describe('G10/G11 — the arrows stay inside the calendar’s years', () => {

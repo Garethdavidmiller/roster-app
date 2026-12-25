@@ -66,7 +66,7 @@ lane is a choice: one that mocks a module (`mock.module`) needs `unit`, for its 
 **A stand-in must behave like what it stands in for** (12 Dec 2026): a unit test's page is a real DOM
 from `test/fake-dom.mjs` (linkedom, vendored: nothing to install), drawn from the page's own markup where it can be, and
 `fake-dom-ratchet.test.mjs` caps the hand-built selector fakes left; both Firebase fakes hold an
-offline write until the connection returns, as the real SDK does.
+offline write until the connection returns, and refuse a field that is `undefined`, as the real SDK does.
 
 **When a test that reads source text breaks on wording or layout alone, fix the test, not only its
 string.** Test what the app DOES where you can: drive the real module (`notifCardWords` over every

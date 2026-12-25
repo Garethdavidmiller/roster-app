@@ -224,10 +224,10 @@ resolvedAt   Firestore server timestamp — set when an admin resolves; retentio
 Write: a signed-in member or the admin (`isKnownIdentity`); shape-validated by Firestore rules.
 Read/update/delete: admin only (`isAdmin()`).
 Written by: `logClientError` (built in `analytics-client.js`, re-exported by `firebase-client.js`), called fire-and-forget from `error-reporter.js`.
-Also read by: the admin's Error Log notification (`functions/error-log-notify.js`), every fifteen minutes — the entries after its line (`timestamp >`, ordered, at most 101), for COUNTS only; it never copies a name, page or message anywhere. Its record is **errorLogNotice**, below.
+Also read by: the master admin's Error Log notification (`functions/error-log-notify.js`), every fifteen minutes — the entries after its line (`timestamp >`, ordered, at most 101), for COUNTS only; it never copies a name, page or message anywhere. Its record is **errorLogNotice**, below.
 Read/resolved by: `getClientErrors` / `resolveClientError` (same home), called from the Error Log card (`operations-errors.js`). `getClientErrors` queries unresolved and resolved separately (single-field equality, no composite index, so **no `orderBy`**: above 100 unresolved, the 100 shown are arbitrary, not the newest), and fetches one more than each cap (100, and 200 resolved) so `truncated` / `resolvedTruncated` put up a "showing the first 100" banner rather than hiding the rest silently — its JSDoc has the reasoning. The prune is a third read: records whose `resolvedAt` is past `CLIENT_ERROR_RETENTION_MS` (`client-errors.js`) — a single-field range, auto-indexed — at most 200 per Error Log open, deleted. The cut-off is the server's time as far as the client can prove it (the admin's ID token's issue time), never the device's clock; with no such time nothing is deleted.
 
-**errorLogNotice** (the admin's Error Log notification record) — one document, `state`
+**errorLogNotice** (the master admin's Error Log notification record) — one document, `state`
 ```
 announcedThrough  the timestamp of the last Error Log entry a notice that REACHED a device covered —
                   that entry's own Timestamp, never one rebuilt from milliseconds (Firestore keeps

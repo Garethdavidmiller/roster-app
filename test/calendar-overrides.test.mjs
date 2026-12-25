@@ -356,7 +356,7 @@ describe('getShiftTypesInMonth', () => {
         _getBaseShiftFn = () => '06:00-14:00';
         for (const [name, type, value, key] of [
             ['ALTest', 'annual_leave', 'AL', 'AL'], ['SpareTest', 'spare_shift', 'SPARE', 'SPARE'],
-            ['RdwTest', 'rdw', 'RDW', 'RDW'], ['SickWeekday', 'sick', 'SICK', 'SICK'],
+            ['RdwTest', 'rdw', 'RDW', 'RDW'], ['SickWeekday', 'sick', 'SICK', 'SICK'], ['TrainingTest', 'other', 'TRG', 'OTHER'],
         ]) {
             rosterOverridesCache.set(`${name}|2025-01-02`, { type, value, source: 'manual' });
             assert.equal(getShiftTypesInMonth({ name }, 2025, 0).has(key), true, `${type} did not light ${key}`);
@@ -391,9 +391,9 @@ describe('getShiftTypesInMonth', () => {
         assert.equal(getShiftTypesInMonth({ name: 'DayAfter' }, 2025, 0).has('AL'), false, '1 February is not January\'s');
     });
 
-    // @guards legend-sunday-suppression, legend-before-start
+    // @guards day-shown-sunday, day-shown-before-start
     test('a record the grid does not draw lights nothing: an absence on a Sunday or a rest day, anything before the start date', () => {
-        // Each is the grid's own suppression, through the shared ladder (`resolveDayShift`; the Sunday rule's layer 5),
+        // Each is the grid's own suppression, through the shared `dayShown` (the Sunday rule's layer 5),
         // so the key follows it — a SICK on a Sunday must never render, nor an absence on a rest day.
         _getBaseShiftFn = (/** @type {any} */ _m, /** @type {Date} */ d) => (d.getDate() === 2 ? 'RD' : '06:00-14:00');
         rosterOverridesCache.set('SickSunday|2025-01-05', { type: 'sick', value: 'SICK', source: 'manual' });   // a Sunday

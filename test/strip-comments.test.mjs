@@ -12,7 +12,7 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -90,17 +90,6 @@ test('only our own files at the root are touched: never a vendored one, a tool\'
         'pdfjs/6.5.438/pdf.mjs', 'test/a.test.mjs', 'scripts/a.js', 'manifest.json', 'CLAUDE.md']), ['index.html', 'calendar-app.js', 'shared.css']);
 });
 
-test('it will not rewrite a checkout somebody works in', () => {
-    const { CI: _ci, ...env } = process.env;
-    // From an EMPTY folder, never this checkout: with the guard broken, this very test would strip the repository (it did,
-    // to a scratch copy, when the guard was mutated on 22 Dec 2026).
-    const nowhere = mkdtempSync(join(tmpdir(), 'strip-'));
-    const run = spawnSync(process.execPath, [`${ROOT}scripts/strip-comments.mjs`, '--write'], { cwd: nowhere, env, encoding: 'utf8' });
-    rmdirSync(nowhere);
-    assert.equal(run.status, 1);
-    assert.match(run.stderr, /runs on CI only/);
-});
-
 test('--line shows the published line an Error Log entry names', { skip }, () => {
     const run = spawnSync(process.execPath, ['scripts/strip-comments.mjs', '--line', 'roster-data.js:2'], { cwd: ROOT, encoding: 'utf8' });
     const want = js(read('roster-data.js')).split('\n')[1];
@@ -151,6 +140,16 @@ describe('the command, on a scratch repository', { skip }, () => {
             assert.equal(line.stdout, ['  2  export const b = 2;', '  3  export const c = 3;', '  4  export const d = 4;', '> 5  export const e = 5;',
                 '  6  export const f = 6;', '  7  export const g = 7;', '  8  export const h = 8;', ''].join('\n'), line.stderr);
             assert.deepEqual(repo.now(), repo.files, 'a run that was not asked to write changed a file');
+        } finally { repo.done(); }
+    });
+
+    test('--write outside CI is refused, and leaves a checkout somebody works in as it was', () => {
+        const repo = scratch(97);
+        try {
+            const run = repo.run(['--write']);
+            assert.equal(run.status, 1);
+            assert.match(run.stderr, /runs on CI only/);
+            assert.deepEqual(repo.now(), repo.files);
         } finally { repo.done(); }
     });
 

@@ -264,7 +264,8 @@ Body:
   the review.
 - **`duplicateMembers`** — members with MORE THAN ONE row (`repeatedMembers`, `functions/roster-prompt.js`). The
   first non-empty row is used and the review asks the admin to check each. Absent from an older response = none.
-- **`choices`** — the two candidate readings for each cell the cross-check flagged, keyed `"memberName|date"`.
+- **`choices`** — the two candidate readings for each cell the cross-check flagged, or the AI read otherwise than the PDF
+  prints it, keyed `"memberName|date"`.
 - **`geometry`** — the grid witness, which IS independent (the file's coordinates, not the model): `"complete"`,
   `"partial"` (the unmatched are named in the Functions log) or `"unavailable"` (no grid, no text layer,
   `pdfjs-dist` absent, or nobody matched).

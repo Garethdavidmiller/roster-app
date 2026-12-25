@@ -25,7 +25,7 @@
 
 import { readTaxCode } from './paycalc-calc.js';
 import { setStatus } from './status-text.js';
-import { parseSmartFloatOrNull } from './number-utils.js';
+import { parseAmountOrNull } from './number-utils.js';
 
 /** One plain sentence under each setting. */
 export const WELCOME_GLOSS = Object.freeze({
@@ -98,7 +98,7 @@ export function readWelcomeSettings({ grades, chosen, pNum, optedOut, pensionDef
   const amt = input('pensionAmt'), sl = select('studentLoan'), stop = select('slPaidOffFrom');
   // Nothing selected is "not shown", never "No" (paycalc-calc.js → takeHomeInputs).
   const stopFrom = stop && stop.selectedIndex !== -1 ? parseInt(String(stop.value), 10) : NaN;
-  const typed = parseSmartFloatOrNull(amt?.value) ?? NaN;   // the estimate's own reader
+  const typed = parseAmountOrNull(amt?.value) ?? NaN;   // the estimate's own reader
   // Locked while in the scheme = the payslip could not be read: its figure is unknown, so none is named.
   const pension = amt?.disabled && !optedOut ? null : Number.isFinite(typed) ? typed : pensionDefault;
   const option = sl ? [...sl.options].find(o => o.value === sl.value) : null;   // the chosen plan's own words

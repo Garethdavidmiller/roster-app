@@ -2450,9 +2450,9 @@ describe('getAccountSetupGaps — the provisioning audit', () => {
  * integers only, and `summariseSignIns` pins its arithmetic next door. What the
  * pure test cannot see is the WIRING, and every property below is a property of the wiring:
  *
- *   · the population is the SERVER roster minus its admins — an allowlist the handler builds — so an
+ *   · the population is the SERVER roster minus the master admin — an allowlist the handler builds — so an
  *     account in the project that is not on the roster (a leaver the sweep missed, anything else
- *     created there) changes nothing, and an admin never counts;
+ *     created there) changes nothing, and the master admin never counts;
  *   · it reads EVERY page of accounts, not the first;
  *   · no identity leaves it — the body is integers only, which is the contract that justified
  *     building it rather than a per-account usage log;

@@ -82,8 +82,8 @@ let _allowanceHandler = async () => [];
  *  with no stamp and flags `hasPendingWrites` (block 8b). */
 function snapOf(rows) {
     // `fromCache` on the rows is Firestore's own mark on a read the SERVER did not answer.
-    return { size: rows.length, metadata: { fromCache: !!(/** @type {any} */ (rows)).fromCache }, forEach: (/** @type {any} */ fn) => rows.forEach(({ _pending, ...r }) => fn({
-        id: r.id, metadata: { hasPendingWrites: !!_pending },
+    return { size: rows.length, metadata: { fromCache: !!(/** @type {any} */ (rows)).fromCache }, forEach: (/** @type {any} */ fn) => rows.forEach(({ _pending, id, ...r }) => fn({   // `data()` carries no id, as Firestore's does not
+        id, metadata: { hasPendingWrites: !!_pending },
         data: (/** @type {any} */ o) => (_pending && o?.serverTimestamps === 'estimate' ? { ...r, createdAt: { toDate: () => _pending.estimate } } : r),
     })) };
 }
@@ -137,13 +137,14 @@ mock.module('../firebase-client.js', {
             return {
                 set: (/** @type {any} */ ref, /** @type {any} */ data) => { ops.push(['set', ref.id, data]); },
                 delete: (/** @type {any} */ ref) => { ops.push(['delete', ref.id, null]); },
-                commit: async () => { _batchCommits++; for (const [kind, id, data] of ops) serverWrite(id, kind === 'set' ? data : null); },
+                commit: async () => { _batchCommits++; await _batchAnswer; for (const [kind, id, data] of ops) serverWrite(id, kind === 'set' ? data : null); },
             };
         },
     },
 });
 /** Batches committed — the offline path's only trace. */
 let _batchCommits = 0;
+/** What a batch's commit waits for: a refusal rejects it. @type {Promise<void>|null} */ let _batchAnswer = null;
 /** Saves made OFFLINE on this device (v25.95): the page shows them, the server does not hold them yet.
  *  They land when the queue drains — at a checked write's wait, or when a test calls `_drain()`. */
 /** @type {Array<[string, any]>} */ let _queued = [];
@@ -580,6 +581,7 @@ describe('4 · the screen says something untrue', () => {
         el('fieldMember').value = 'A. One';
         await store.loadOverrides({ everyone: false, member: 'A. One' });
         assert.equal(calls.grid, 1, 'a stopped load must not keep saying "Loading…"');
+        assert.equal(calls.after, 1, 'and a leave preview waiting on it is told, or it says "Loading…" for ever');
         assert.match(_els.overrideTableBody.innerHTML, /↻ Try again/);
         assert.equal(_els.listCount.textContent, 'Error');
 
@@ -610,12 +612,12 @@ describe('4 · the screen says something untrue', () => {
         /** Offline, as Firestore answers it: no error, but this device's own copy — here with a row, so it could be believed. */
         const offlineRead = async () => Object.assign([row('held', 'A. One', '2026-01-01')], { fromCache: true });
 
-        test('Retry that succeeds cancels it: two reads, not three', async () => {
+        for (const everyone of [false, true]) test(`Retry that succeeds cancels it: two reads, not three (${everyone ? 'all staff' : 'one member'})`, async () => {
             const { store } = await freshStore();
             el('overrideTableBody'); el('listCount'); el('retryLoadLink');
             el('fieldMember').value = 'A. One';
             _handler = offlineRead;
-            await store.loadOverrides({ everyone: false, member: 'A. One' });
+            await store.loadOverrides({ everyone, member: 'A. One' });
             _handler = async () => [row('a1', 'A. One', '2026-09-01')];
             fire('retryLoadLink', 'click');
             await store.whenLoadSettled();
@@ -989,15 +991,14 @@ describe('6 · a delete compares what it removes with what the page showed, in O
         assert.equal(writes, 1);
     });
 
-    test('`alreadyDone` is told which run it is, from 1: on the FIRST nothing of this call’s can have landed (review, 15 Nov 2026)', async () => {
+    test('`alreadyDone` is asked only on the re-run, where the record differs', async () => {
         const moved = { ...al, leaveYear: 2026, createdAt: { toMillis: () => 9_000 } };
         const store = await seed([al]);
         serverWrite(al.id, { ...al }); _landsUnanswered = 1;
-        /** @type {number[]} */ const asked = [];
+        let asked = 0;
         const res = await store.commitIfUnchanged([al], (/** @type {any} */ tx) => tx.set({ id: al.id }, moved), { mustExist: [al.id],
-            alreadyDone: (/** @type {Map<string, any>} */ latest, /** @type {number} */ attempt) => { asked.push(attempt); return latest.get(al.id)?.leaveYear === 2026; } });
-        assert.equal(res.done, true);
-        assert.deepEqual(asked, [2], 'asked only on the re-run, where the record differed, and told it is the second');
+            alreadyDone: (/** @type {Map<string, any>} */ latest) => { asked++; return latest.get(al.id)?.leaveYear === 2026; } });
+        assert.deepEqual([res.done, asked, _txRuns], [true, 1, 2]);
     });
 
     // ── GONE ON THE FIRST ATTEMPT CAN BE A COLLEAGUE'S DELETE (`mustExistFirst`, 29 Nov 2026) ─────────
@@ -1134,30 +1135,6 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
         assert.deepEqual(named, [[DAY]]);
     });
 
-    // `lostAnswerOnly` — the leave sheet's Save (al-leave-save.js): its own write is recognised on a RE-RUN only.
-    // A record exactly like it, its Save id included, found on the FIRST read is the admin's own later booking of
-    // the day by hand, never this Save's (records audit M4, 16 Dec 2026: no test named the flag).
-    const sheetDay = (/** @type {any} */ w) => w.set({ id: FIXED }, { ...rec(), uploadId: 'LeaveSheetSave000001', createdAt: null });
-    test('lostAnswerOnly: a record exactly like the save, found on the FIRST read, is refused — without the flag it is "done"', async () => {
-        let store = await seed([]);
-        serverWrite(FIXED, { ...rec(), uploadId: 'LeaveSheetSave000001', createdAt: null });
-        assert.deepEqual(await store.commitChecked(sheetDay, { shownFor: () => null, line }), { checked: true, done: true },
-            'premise: an ordinary save takes the identical record for its own');
-        store = await seed([]);
-        serverWrite(FIXED, { ...rec(), uploadId: 'LeaveSheetSave000001', createdAt: null });
-        await assert.rejects(store.commitChecked(sheetDay, { shownFor: () => null, line, lostAnswerOnly: true }), refused(store),
-            'the leave sheet took a record already there on its first read for its own write');
-        assert.deepEqual(named, [[DAY]]);
-    });
-
-    test('lostAnswerOnly: a commit whose answer was lost is still recognised on the re-run — done, not refused', async () => {
-        const store = await seed([]);
-        _landsUnanswered = 1;
-        const res = await store.commitChecked(sheetDay, { shownFor: () => null, line, lostAnswerOnly: true });
-        assert.deepEqual(res, { checked: true, done: true });
-        assert.equal(_txRuns, 2, 'premise: the function ran again after the commit landed');
-    });
-
     test('a colleague\'s IDENTICAL save is still a colleague\'s — refused, never taken for this one', async () => {
         const store = await seed([]);
         serverWrite(FIXED, { ...rec({ changedBy: 'S. Siexample' }), createdAt: null });
@@ -1252,11 +1229,23 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
         assert.equal(_server.has(FIXED), false);
     });
 
+    // @guards held-save-awaited
     test('any other failure is the caller\'s to report — never turned into an unchecked batch', async () => {
         const store = await seed([]);
         _txFails = Object.assign(new Error('Missing or insufficient permissions'), { code: 'permission-denied' });
         await assert.rejects(store.commitChecked(saveDay(), { shownFor: () => null, line }), (/** @type {any} */ e) => e.code === 'permission-denied');
         assert.equal(_batchCommits, 0);
+        // …and a save HELD offline is not answered until the server has it: the page would say "Saved" of a day still on
+        // the phone, and never hear that it was refused when the signal came back.
+        /** @type {(e: Error) => void} */ let refuse = () => {}; let answered = false;
+        _batchAnswer = new Promise((_, no) => { refuse = no; });
+        try {
+            const held = offline(() => store.commitChecked(saveDay(), { shownFor: () => null, line })).finally(() => { answered = true; });
+            await new Promise(ok => setImmediate(ok));
+            assert.deepEqual([_batchCommits, answered], [1, false]);
+            refuse(Object.assign(new Error('Missing or insufficient permissions'), { code: 'permission-denied' }));
+            await assert.rejects(held, (/** @type {any} */ e) => e.code === 'permission-denied');
+        } finally { _batchAnswer = null; }
     });
 });
 

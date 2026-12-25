@@ -594,14 +594,21 @@ describe('applyGeometryWitness — refused, not weighed', () => {
         assert.equal(asked({}, MILLER.map((c, i) => (i === 5 ? 'AL' : c)))[4], 'AL', 'whatever the box prints');
     });
 
-    // ── what it must not claim to see ──
-    test('a FULLY occupied week cannot be refused, however wrong — the witness speaks only where the grid is empty', () => {
-        const full = ['G. Miller', '06:00-14:00', '06:00-14:00', '06:00-14:00', '06:00-14:00', '06:00-14:00', '06:00-14:00', '06:00-14:00'];
-        const e = honest();   // a completely different week, all claims
-        DATES.forEach(d => { e.shifts[d] = '22:00-06:00'; });
-        const s = applyGeometryWitness([e], geo(full), DATES);
-        assert.deepEqual(s.refused, []);
-        assert.equal(s.checked, 1, 'checked, and found nothing to say');
+    // A row a day out with no empty cell to refuse, a rest day read where a shift is printed, one read in an empty box.
+    test('a day the AI read as something else than its cell prints is a question offering both — once a header has said whose column it is', () => {
+        const FULL = ['G. Miller', '10:00-16:00', 'RD', '06:20-14:20', 'SC', '06:00-14:00 | MATERNITY', '07:00-16:00', ''];
+        const read = ['10:00-16:00', '06:20-14:20', 'RD', 'OFF', '06:00-14:00', '07:00-16:00', 'RD'];
+        const held = (/** @type {number} */ dayHeaders) => {
+            const e = { memberName: 'G. Miller', shifts: Object.fromEntries(DATES.map((d, i) => [d, read[i]])) }, choices = {};
+            applyGeometryWitness([e], { ...geo(FULL), dayHeaders }, DATES, choices);
+            return { week: DATES.map(d => e.shifts[d]), choices };
+        };
+        const { week, choices } = held(1);
+        assert.deepEqual(week, ['10:00-16:00', 'UNKNOWN|06:20-14:20 was read here, but the PDF’s own cell says Rest day',
+            'UNKNOWN|Rest day was read here, but the PDF’s own cell says 06:20-14:20', 'UNKNOWN|Rest day was read here, but the PDF’s own cell says Absent',
+            'UNKNOWN|06:00-14:00 MATERNITY', '07:00-16:00', 'UNKNOWN|no Saturday cell was read — check the PDF']);
+        assert.deepEqual(choices, { [`G. Miller|${DATES[1]}`]: ['06:20-14:20', 'RD'], [`G. Miller|${DATES[2]}`]: ['RD', '06:20-14:20'], [`G. Miller|${DATES[3]}`]: ['OFF', 'SICK'] });
+        assert.deepEqual(held(0), { week: read, choices: {} }, 'no header read: which day a column is, is a guess');
     });
 
     test('an unmatched name is NO signal, counted so the admin can see the witness did not cover them', () => {
@@ -1089,6 +1096,9 @@ describe('extractRosterGeometry — the real pdfjs, a hand-built roster', { skip
         const read = async (/** @type {string[]} */ lines) => (await extractRosterGeometry(buildPdf([lines]))).rows;
         const rows = await read([...rosterPage(ROSTER), ...under]);
         assert.equal(rows.find(r => r.name === 'S. Siexample')?.cells[3], '08:00-16:00 | SC', 'the code under the line was lost, and the day read as a worked shift');
+        // …however long its words: one line the width of its cell lost whatever the whole row prints above it.
+        const long = await read([...rosterPage(ROSTER), `BT /F1 9 Tf ${COL_X[6]} 590 Td (RDW) Tj ET`, `${VX[4]} 582 m ${VX[5]} 582 l S`]);
+        assert.equal(long.find(r => r.name === 'S. Siexample')?.cells[6], 'RDW | 08:00-16:00');
         // The same page with every row rule drawn as eight separate cell borders.
         const pieces = rosterPage(ROSTER).flatMap(l => {
             const m = /^25\.3 (\S+) m 822\.5 \1 l S$/.exec(l);
@@ -1096,6 +1106,32 @@ describe('extractRosterGeometry — the real pdfjs, a hand-built roster', { skip
         });
         assert.ok(pieces.length > rosterPage(ROSTER).length, 'the row rules were redrawn cell by cell');
         assert.deepEqual(await read(pieces), await read(rosterPage(ROSTER)));
+    });
+
+    // A long centred note starts in the day before its own; pdfjs also joins two cells' text that all but touch.
+    test('text printed across two days is a question on both, never the day it happens to start in', async () => {
+        const { readGridWeek } = require('./functions/roster-grid-read.js');
+        const row = 700 - 50 - 25;
+        const read = async (/** @type {string[]} */ extra) => {
+            const page = rosterPage(ROSTER.map(r => (r[0] === 'G. Miller' ? [r[0], '', '', ...r.slice(3)] : r)));
+            const { rows } = await extractRosterGeometry(buildPdf([[...page, ...extra]]));
+            return Object.values(readGridWeek([{ memberName: 'G. Miller', cells: rows[0].cells }], DATES)[0].shifts);
+        };
+        const note = (/** @type {number} */ x) => `BT /F1 9 Tf ${x} ${row} Td (10:30-14:30 CEA 3) Tj ET`;
+        const week = await read([note(VX[2] - 15)]);
+        for (const day of [0, 1]) assert.match(week[day], /^UNKNOWN\|“10:30-14:30 CEA 3” is printed across more than one day/, `day ${day}`);
+        assert.deepEqual(week.slice(2), ['06:20-14:20', '06:20-14:20', 'RD', '07:00-16:00', '07:00-15:00'], 'and nobody else\'s day');
+        assert.deepEqual((await read([note(VX[2] + 3)])).slice(0, 2), ['RD', '10:30-14:30'], 'control: inside its own cell, it is read');
+    });
+
+    test('a page whose every time seems to cross has a font with wrong widths: each is read where it starts', () => {
+        const items = ROSTER.flatMap(([name, ...cells], r) => [{ str: name, x: NAME_X, y: 675 - 50 * r, w: 300 },
+            ...cells.map((str, i) => ({ str, x: COL_X[i], y: 675 - 50 * r, w: 300 }))]);
+        const { rows } = /** @type {any} */ (readGridPage({ items, vx: VX, hy: [700, 650, 600, 550, 500, 450] }));
+        assert.deepEqual(rows[1].cells, ROSTER[2].slice(1));
+        // One wide day label is still the header, named where it starts.
+        const wide = items.map((it, i) => ({ ...it, w: i === 1 ? 300 : 10 }));
+        assert.equal(readGridPage({ items: wide, vx: VX, hy: [700, 650, 600, 550, 500, 450] })?.headers, 1);
     });
 
     test('garbage bytes never throw', async () => {

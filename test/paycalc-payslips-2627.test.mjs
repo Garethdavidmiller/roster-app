@@ -64,7 +64,7 @@ if (!SLIPS) {
                 assert.equal(usingCumulative, true, 'the slip\'s own Year to Date figures fit its code');
                 near(tax, s.tax, 'tax', 0.30);
             });
-            test('NI within 20p', () => near(computeNI(s.gross, T26.ni), s.ni, 'NI', 0.20));
+            test('NI to the penny', () => near(computeNI(s.gross, T26.ni), s.ni, 'NI', 0));
             test('student loan exactly', (t) => {
                 // A pence adjustment is payroll's, not the rule's: said as a SKIP, so a run shows it compared nothing.
                 if (!Number.isInteger(s.sl)) { t.skip('the payslip carries a pence adjustment'); return; }

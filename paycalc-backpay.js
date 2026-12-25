@@ -239,6 +239,14 @@ const _bpSeen = new Map();
 /** Award years the member has changed in THIS tab since this tab last saved them. @type {Set<string>} */
 const _bpDirty = new Set();
 
+/** Award years whose "paid in" payslip is the MEMBER'S. While an award is undecided the card only SUGGESTS today's, and a
+ *  suggestion saved would name a payslip nobody confirmed for months after. @type {Set<string>} */
+const _paidInChosen = new Set();
+/** The paid-in payslip to save: a decided award's own, one the member chose, or the one a typed figure came from; '' for a
+ *  suggestion. @param {string} label @param {string} num */
+const _paidInToSave = (label, num) => awardFromForYear(label) || _paidInChosen.has(label)
+  || (_bpMode() === 'manual' && _manualText().trim() !== '') ? num : '';
+
 /** Adopt another tab's newer save of the viewed year's card, or stop saving one it removed. Runs before the card is
  *  read or saved. */
 function _adoptNewerSave() {
@@ -276,6 +284,7 @@ function _trackMemberEdits() {
     _bpTouched.add(label);
     _bpDirty.add(label);
     if (e.type === 'change') _manualKept = _manualText();
+    if (e.type === 'change' && /** @type {Element|null} */ (e.target)?.id === 'backPayPeriod') _paidInChosen.add(label);
     if (_bpCorruptYear === label) _bpCorruptYear = null;   // they are re-checking
   };
   card.addEventListener('input', mark, true);
@@ -294,7 +303,7 @@ function _saveBpState() {
     const text = JSON.stringify({
       year: awardTy.label, grade: awardGrade(awardTy), mode: _bpMode(),
       ...readBpFields(id => (id === 'bpManualAmt' ? _manualText() : v(id))),
-      paidIn: v('backPayPeriod'),
+      paidIn: _paidInToSave(awardTy.label, v('backPayPeriod')),
       inc:  /** @type {HTMLInputElement|null} */ (document.getElementById('bpIncludeTick'))?.checked ? '1' : '',
     });
     // Only a write READ BACK moves what this tab last saw; otherwise the older card still there would be adopted as
@@ -323,6 +332,7 @@ export function restoreBpState() {
   if (!read.ok) { _bpUnreadYear = awardTy.label; return 'unread'; }
   if (_bpUnreadYear === awardTy.label) _bpUnreadYear = null;
   _bpSeen.set(bpKey(awardTy), read.value);
+  _paidInChosen.delete(awardTy.label);   // the saved card says, below
   /** @type {any} */ let s;
   try {
     s = JSON.parse(read.value || 'null');
@@ -358,6 +368,7 @@ export function restoreBpState() {
   // Rebuild the paid-in list BEFORE applying the saved selection, which would otherwise find no match.
   if (paidSel) buildBackPayPeriodSelect(firstPNumOf(awardTy), lastPNumOf(awardTy));
   if (paidSel && s.paidIn) _setSelectPeriod(paidSel, +s.paidIn);
+  if (s.paidIn) _paidInChosen.add(awardTy.label);
   // A decided award hides the selector, so a missing or invalid saved paid-in falls back to the award payslip; at 0
   // the lump would drop to £0 with no way to fix it.
   if (paidSel && !(/** @type {HTMLSelectElement} */ (paidSel)).value) {

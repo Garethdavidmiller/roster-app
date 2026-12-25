@@ -1016,6 +1016,14 @@ describe('13. every member starts on this month, as the Tip says', () => {
         selectMember('S. Siexample');
         resetTableMemberFilter();
         assert.equal(chosen(), ym, 'the next member starts on this month again');
+        // …and the month is a filter, not only a label: an older change is off the list until it is asked for.
+        _rows.push(change('S. Siexample', '2025-01-05'));
+        el('overridesMonthFilter').value = ym;   // this select's value does not follow its options
+        renderTable();
+        assert.equal(el('listCount').textContent, '1 saved change');
+        el('overridesMonthFilter').value = '';
+        renderTable();
+        assert.equal(el('listCount').textContent, '2 saved changes');
     });
 });
 

@@ -10,10 +10,10 @@
 
 import { db, collection, query, where, getDocs, getDocsFromCache, COLLECTIONS } from './firebase-client.js';
 import { isAccessFailure as _isAccessFailure } from './claim-retry.js';
-import { getBaseShift, getShiftKind } from './roster-data.js';
-import { formatISO, isSunday } from './date-format.js';
-import { reconcileRangeIntoCache, collectOverrideRecords, isBeforeMemberStart, isOtherValue, isChristmasOrBoxingDay } from './override-utils.js';
-import { isChristmasLeaveDay, resolveDayShift } from './christmas-leave.js';
+import { getShiftKind } from './roster-data.js';
+import { formatISO } from './date-format.js';
+import { reconcileRangeIntoCache, collectOverrideRecords, isOtherValue } from './override-utils.js';
+import { dayShown } from './christmas-leave.js';
 import { noteKnowledge, noteCheckFailed, knowledgeOf, forget as forgetKnowledge } from './calendar-data-state.js';
 import { hasCalendarAccess, grantNumber, setCalendarAccess, onCalendarAccess } from './calendar-access-state.js';
 import { lsGet, lsSet } from './ls.js';
@@ -520,14 +520,9 @@ export function getShiftTypesInMonth(member, year, month, snapshot = null) {
     const days  = new Date(year, month + 1, 0).getDate();
 
     for (let day = 1; day <= days; day++) {
-        const date      = new Date(year, month, day);
-        const baseShift = getBaseShift(member, date);
-        const dateStr   = formatISO(date);
-        const ov = isBeforeMemberStart(member, date) ? null
-            : snapshot ? snapshot.get(dateStr) ?? null : rosterOverridesCache.get(`${member.name}|${dateStr}`);
-        // The renderer's and Team View's own ladder, so the legend cannot drift from them (e.g. light 'AL' from a
-        // legacy Sunday AL override).
-        const { shift } = resolveDayShift(ov, baseShift, isSunday(dateStr), isChristmasLeaveDay(member, date), isChristmasOrBoxingDay(dateStr));
+        const date = new Date(year, month, day), dateStr = formatISO(date);
+        // As the grid draws it, so the legend cannot light 'AL' for a record the grid does not draw.
+        const { shift } = dayShown(member, date, snapshot ? snapshot.get(dateStr) : rosterOverridesCache.get(`${member.name}|${dateStr}`));
         if (shift === 'SPARE') types.add('SPARE');
         else if (shift === 'RDW')  types.add('RDW');
         else if (shift === 'AL')   types.add('AL');

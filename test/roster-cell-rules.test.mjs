@@ -2,13 +2,6 @@
 /**
  * roster-cell-rules.test.mjs — the guards between "the PDF said X" and "we wrote Y".
  *
- * `normaliseCellValue` carries three rules, each of which exists because of a real defect, and it
- * had NO test of its own. That is not an oversight anybody could have noticed: it was extracted
- * from `computeCellStates` at v19.32 and moved into this module at v22.17, and the extraction that
- * gave it a SECOND consumer — the in-place entry control, where a person now types a value — is
- * exactly the change that makes the guards matter more. `operations-roster-upload.test.mjs` mentions it
- * once, in a comment.
- *
  * Organised by what a wrong answer COSTS, because the four are not equivalent:
  *
  *   WRITING A DAY THE APP FORBIDS is silent. A Sunday annual leave lands in Firestore looking
@@ -35,20 +28,36 @@ import { normaliseCellValue, shiftValueToOverrideType, isZeroLengthRange } from 
 const SUN = '2026-09-06';
 const MON = '2026-09-07';
 
-describe('writing a day the app forbids', () => {
-    for (const forbidden of ['AL', 'SICK']) {
-        test(`a Sunday ${forbidden} becomes a rest day, whatever the base says`, () => {
-            // Both base shapes: a Sunday the member is rostered off, and one they are rostered on.
-            assert.equal(normaliseCellValue(forbidden, 'RD', SUN).value, 'RD');
-            assert.equal(normaliseCellValue(forbidden, '06:00-14:00', SUN).value, 'RD');
+describe('what a printed cell becomes on its day', () => {
+    // What each rule moves, and what it must leave alone: the value compared with the saved record, the one shown and
+    // saved, and the reason given. All three each time: a row that says the wrong reason asks the admin the wrong question.
+    const WORK = '06:00-14:00';
+    for (const [printed, base, day, value, display, guarded, why] of /** @type {[string, string, string, string, string, string|null, string][]} */ ([
+        ['AL', 'RD', SUN, 'RD', 'RD', 'sunday', 'Sunday is asked first: “rest-day” would ask whether a Sunday was swapped'],
+        ['AL', WORK, SUN, 'RD', 'RD', 'sunday', 'on a rostered Sunday too'],
+        ['SICK', 'RD', SUN, 'RD', 'RD', 'sunday', 'an absence the same'],
+        ['SICK', WORK, SUN, 'RD', 'RD', 'sunday', 'an absence the same'],
+        ['RDW|AL', 'RD', SUN, 'RD', 'RD', 'sunday', 'the marker goes with the value it marked: RDW|RD is not a thing'],
+        ['TEAM RDW', 'RD', SUN, 'RD', 'RD', 'sunday-other', 'never a training day (owner, Jul 2026)'],
+        ['09:00-17:00', 'RD', SUN, '09:00-17:00', '09:00-17:00', null, 'WORKING a Sunday is not forbidden: made rest, it would erase their overtime'],
+        ['AL', WORK, MON, 'AL', 'AL', null, 'leave on a working day'],
+        ['SICK', '14:00-22:00', MON, 'SICK', 'SICK', null, 'an absence on a working day'],
+        ['TRG', WORK, MON, 'TRG', 'TRG', null, 'training on a working day'],
+        ['AL', 'RD', MON, 'AL', 'AL', null, 'the roster’s leave is leave, on a rest day too (owner, 30 Nov 2026)'],
+        ['AL', 'OFF', MON, 'AL', 'AL', null, 'and on the bilingual line’s OFF'],
+        ['AL', 'RD', '2026-12-25', 'RD', 'RD', 'rest-day', 'except at Christmas, which the app’s own leave decides'],
+        ['SICK', 'RD', MON, 'RD', 'RD', 'rest-day', 'the blanket Monday to Friday “OD”'],
+        ['SICK', 'OFF', MON, 'RD', 'RD', 'rest-day', 'OFF is a rest day to this rule'],
+        [WORK, 'RD', MON, WORK, WORK, null, 'a shift on a rest day is overtime, not an error'],
+        ['RDW|14:30-22:00', 'RD', MON, '14:30-22:00', 'RDW|14:30-22:00', null, 'compared as a plain time, saved WITH the marker or the premium is lost'],
+        ['SPARE', 'RD', MON, 'SPARE', 'SPARE', null, 'a Spare turn'],
+        ['RD', WORK, MON, 'RD', 'RD', null, 'a rest day stays one'],
+        ['OFF', WORK, MON, 'RD', 'OFF', null, 'OFF compares as RD, and shows as the roster prints it'],
+    ])) {
+        test(`${printed} on ${day === SUN ? 'a Sunday' : day === MON ? 'a Monday' : day}, base ${base}: ${why}`, () => {
+            assert.deepEqual(normaliseCellValue(printed, base, day), { value, display, guarded });
         });
     }
-
-    test('an Other-family day on a Sunday becomes a rest day too', () => {
-        // Sundays can never be training days (CLAUDE.md, confirmed Jul 2026).
-        assert.equal(normaliseCellValue('TRG', 'RD', SUN).value, 'RD');
-        assert.equal(normaliseCellValue('TEAM RDW', 'RD', SUN).value, 'RD');
-    });
 
     test('an Other day printed WITH TIMES on a Sunday is Sunday work at those times (6 Nov 2026 review)', () => {
         // A Sunday is never an Other day, but MTG over 10:00-14:00 is four hours worked on one.
@@ -121,11 +130,6 @@ describe('writing a day the app forbids', () => {
         assert.equal(normaliseCellValue('13:30-21:00', 'RD', '2027-12-26').guarded, null);
     });
 
-    test('the same value on a MONDAY is untouched — the guard is about Sundays, not about AL', () => {
-        assert.equal(normaliseCellValue('AL', '06:00-14:00', MON).value, 'AL');
-        assert.equal(normaliseCellValue('TRG', '06:00-14:00', MON).value, 'TRG');
-    });
-
     test('a rewritten Sunday cannot then be typed as the thing it claimed to be', () => {
         // The guard and the type mapping have to agree, or the value says RD and the type says AL.
         assert.equal(shiftValueToOverrideType('AL', SUN), 'correction');
@@ -133,51 +137,7 @@ describe('writing a day the app forbids', () => {
     });
 });
 
-describe('charging leave against a rest day (the v16.19 overpay guard)', () => {
-    // OWNER, 30 Nov 2026: "If an original roster upload has an annual leave on a rest day then that should be
-    // treated as annual leave." The guard no longer turns it into a rest day; the save records it as leave
-    // that counts (roster-import-save.js → importReplacedType).
-    test('AL on a base rest day STAYS AL — the roster\'s leave is leave', () => {
-        const r = normaliseCellValue('AL', 'RD', MON);
-        assert.deepEqual(r, { value: 'AL', display: 'AL', guarded: null });
-    });
-
-    test('…except on 25 and 26 December, which the app\'s Christmas leave decides', () => {
-        const r = normaliseCellValue('AL', 'RD', '2026-12-25');
-        assert.deepEqual(r, { value: 'RD', display: 'RD', guarded: 'rest-day' });
-    });
-
-    test('an absence on a base rest day becomes RD — the blanket Mon–Fri "OD" case', () => {
-        assert.equal(normaliseCellValue('SICK', 'RD', MON).value, 'RD');
-    });
-
-    test('OFF counts as a rest day for this rule, not as a separate kind of day', () => {
-        // The roster's bilingual line writes OFF where the others write RD; a guard that read only
-        // 'RD' would let every OFF day take leave.
-        assert.equal(normaliseCellValue('AL', 'OFF', MON).value, 'AL', 'leave is leave on an OFF day too');
-        assert.equal(normaliseCellValue('SICK', 'OFF', MON).value, 'RD');
-    });
-
-    test('AL on a WORKING day is left alone — the guard must not swallow real leave', () => {
-        assert.equal(normaliseCellValue('AL', '06:00-14:00', MON).value, 'AL');
-        assert.equal(normaliseCellValue('SICK', '14:00-22:00', MON).value, 'SICK');
-    });
-
-    test('only AL and absence are caught — a worked shift on a rest day is RDW, not an error', () => {
-        assert.equal(normaliseCellValue('06:00-14:00', 'RD', MON).value, '06:00-14:00');
-        assert.equal(normaliseCellValue('SPARE', 'RD', MON).value, 'SPARE');
-    });
-});
-
 describe('losing the overtime (the v16.23 marker rule)', () => {
-    test('value is STRIPPED and display KEEPS the marker — they are different questions', () => {
-        // The stripped form is what gets compared against stored plain-time docs, so a re-import
-        // does not churn; the marked form is what gets SAVED, and carries the premium.
-        const r = normaliseCellValue('RDW|14:30-22:00', 'RD', MON);
-        assert.equal(r.value, '14:30-22:00', 'compares against a stored plain time');
-        assert.equal(r.display, 'RDW|14:30-22:00', 'saved WITH the marker, or the premium is lost');
-    });
-
     test('and the marked form types as rdw, not as a plain shift', () => {
         assert.equal(shiftValueToOverrideType('RDW|14:30-22:00', MON), 'rdw');
     });
@@ -191,40 +151,6 @@ describe('losing the overtime (the v16.23 marker rule)', () => {
         assert.equal(shiftValueToOverrideType('AL', SUN), 'correction', 'and the Sunday rule still reads the date');
     });
 
-    test('a value the guards rewrote to RD drops the marker — RDW|RD is not a thing', () => {
-        // A Sunday RDW-encoded AL: rewritten to RD, so the marker must not survive onto it.
-        assert.equal(normaliseCellValue('RDW|AL', 'RD', SUN).display, 'RD');
-    });
-
-    test('an unmarked time keeps display and value identical', () => {
-        const r = normaliseCellValue('06:00-14:00', 'RD', MON);
-        assert.equal(r.value, r.display);
-    });
-});
-
-describe('refusing a legitimate value', () => {
-    test('a worked Sunday TIME survives untouched — it becomes RDW downstream', () => {
-        // The Sunday rule forbids AL, absence and Other. It does not forbid WORKING a Sunday;
-        // rewriting this to RD would erase somebody's overtime.
-        assert.equal(normaliseCellValue('09:00-17:00', 'RD', SUN).value, '09:00-17:00');
-        assert.equal(shiftValueToOverrideType('09:00-17:00', SUN), 'rdw');
-    });
-
-    test('an explicit rest day stays a rest day', () => {
-        assert.equal(normaliseCellValue('RD', '06:00-14:00', MON).value, 'RD');
-        assert.equal(normaliseCellValue('OFF', '06:00-14:00', MON).value, 'RD', 'OFF normalises to RD');
-    });
-
-    test('the two guards compose in the order that keeps both true', () => {
-        // A Sunday AL on a base REST day is caught by either rule alone; asserting it proves
-        // neither cancels the other, which a reordering could do.
-        const r = normaliseCellValue('AL', 'RD', SUN);
-        assert.equal(r.value, 'RD');
-        // The value cannot show the ORDER — either guard alone gives RD — so it is the reported guard
-        // that does (test audit, 7 Nov 2026). Sunday runs first; a row named 'rest-day' instead would
-        // ask "was it a swapped working day?" about a Sunday.
-        assert.equal(r.guarded, 'sunday', 'the guard that actually moved the value is the one named');
-    });
 });
 
 describe('a zero-length range reaches pay as twenty-four hours', () => {

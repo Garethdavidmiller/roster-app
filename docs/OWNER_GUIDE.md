@@ -22,7 +22,7 @@ nothing**: an installed app opens from its own saved copy even when the live sit
 
 | They say | Look first at | Then |
 |---|---|---|
-| "I can't sign in" | Operations → **Password Reset Requests** and **Account status** | Reset their password there. A lost or stolen phone: tick the lost-device box. `OPERATIONS_REFERENCE.md` → "Locked-out member → reset request queue" |
+| "I can't sign in" | Operations → **Password Reset Requests** and **Account status** | Reset their password there. A lost or stolen phone: tick **Their phone is lost or stolen**. `OPERATIONS_REFERENCE.md` → "Locked-out member → reset request queue" |
 | "My shift / leave is wrong" | Their Calendar, then Admin → **Change a Shift** for that week | If a roster upload put it wrong: `RECOVERY_RUNBOOK.md` → playbook B. If a record was deleted: playbook A |
 | "The Huddle isn't there" | Operations → the Daily Huddle card | The Power Automate flow: `UPLOADS_REFERENCE.md` → "Huddle ingest — full detail", and its "Critical Power Automate gotchas" |
 | "I get no notifications" | Their **Settings → Notifications** card | On an iPhone the app must be installed on the Home Screen. Still on the old GitHub Pages address? It closed on 17 Dec 2026 — send them to myb-roster.web.app |

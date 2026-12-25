@@ -530,7 +530,9 @@ label.field-eyebrow { display: block; }
     #loginOverlay:not(.login-overlay--inline), #pwForceOverlay:not(.login-overlay--inline) { top: calc(max(3px, env(safe-area-inset-top)) + 56px); background: var(--primary-blue); padding: 0 max(3px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left)); align-items: flex-start; justify-content: stretch; overflow-y: auto; }
     #loginOverlay.login-overlay--inline { padding: 0; }
     body:not(.auth-ready):has(:is(#loginOverlay, #pwForceOverlay).visible) .app-header { display: flex; }
-    body.card-page:not(.auth-ready):has(:is(#loginOverlay, #pwForceOverlay).visible) #navMenuBtn { display: none; }
+    /* …and no menu button where no menu is wired: signed out on the Links Selector, and after a session has ended. */
+    body.card-page:not(.auth-ready):has(:is(#loginOverlay, #pwForceOverlay).visible) #navMenuBtn,
+    body:has(#loginOverlay.visible:not(.login-overlay--inline)) #navMenuBtn:not([data-nav-panel-init]) { display: none; }
     body.card-page:has(:is(#loginOverlay, #pwForceOverlay).visible) .app-header { position: relative; z-index: calc(var(--z-login) + 1); }
     body:has(#loginOverlay.visible) #bootPlaceholder { display: none; }
     /* THE PAGE BEHIND A FULL-PAGE DOOR IS HIDDEN, not only covered (audit, 22 Dec 2026). Admin and Operations

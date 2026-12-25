@@ -11,8 +11,8 @@
  * leaving drops it.
  */
 
-import { CONFIG, teamMembers, DAY_NAMES, MONTH_NAMES, TEAM_GRADES, hasTeamGradeLine, getBaseShift, SHIFT_TIME_REGEX, getShiftKind, shiftBadgeParts } from './roster-data.js';
-import { formatISO, isSunday, parseISODate } from './date-format.js';
+import { CONFIG, teamMembers, DAY_NAMES, MONTH_NAMES, TEAM_GRADES, hasTeamGradeLine, SHIFT_TIME_REGEX, getShiftKind, shiftBadgeParts } from './roster-data.js';
+import { formatISO, parseISODate } from './date-format.js';
 import { escapeHtml } from './html-utils.js';
 import { shiftWords, CHRISTMAS_LEAVE_WORDS } from './shift-words.js';
 import { buildOnWithCard, dayOf } from './calendar-team-onwith.js';
@@ -23,8 +23,8 @@ import { TEAM_VIEW } from './storage-keys.js';
 import { lazyImport } from './sw-register.js';
 import { watchOverflowHint } from './overflow-hint.js';
 import { watchScrollFade } from './overlay-panel-scroll.js';
-import { isBeforeMemberStart, parseOtherValue, OTHER_FLAVOURS, isChristmasOrBoxingDay } from './override-utils.js';
-import { isChristmasLeaveDay, resolveDayShift, isUncountedChristmasLeave } from './christmas-leave.js';
+import { parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
+import { dayShown, isUncountedChristmasLeave } from './christmas-leave.js';
 import { worstKnowledge, decideDisplay, forget as forgetOverrideKnowledge } from './calendar-data-state.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
@@ -92,6 +92,7 @@ function scrollToToday(tableWrap) {
  * @param {Function} deps.renderCalendar called when Team View is dismissed
  * @param {Function} [deps.getDisplayedMonth] () => ({ month, year }), so the grid opens on the month the Calendar
  *   shows (`weekStartForMonth`). Omitted, today's week
+ * @param {Date|null} [deps.openOn] the date the page's link named (`getLinkedDate`), whose week `restoreTeamView` opens on
  * @param {Function} [deps.onMonthRead] the repaint for a month read that lands later, whichever surface is live by
  *   then: Team View may have been left, and `refreshFromCache` then does nothing
  * @param {Function} deps._pushOverlayState registers the Back handler
@@ -102,7 +103,7 @@ function scrollToToday(tableWrap) {
  *   isGridShown: () => boolean }}
  */
 export function initTeamView({ rosterOverridesCache, ensureOverridesCached, monthKey, clearFetchedMonth,
-                                getSelectedMemberIndex, isFirstRun, ownName, renderCalendar, getDisplayedMonth,
+                                getSelectedMemberIndex, isFirstRun, ownName, renderCalendar, getDisplayedMonth, openOn,
                                 onMonthRead, _pushOverlayState, _clearOverlayHistory }) {
 
     let teamViewMode = false;
@@ -122,9 +123,9 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
 
     /**
      * Sunday of the week shown, decided on each open by `weekStartForMonth`. `restoreTeamView` keeps this initial
-     * value: that reader has navigated nowhere.
+     * value: the week a link named, or this week for a reader who has navigated nowhere.
      */
-    let currentTeamWeekStart = getSunday(new Date());
+    let currentTeamWeekStart = getSunday(openOn ?? new Date());
 
     /** `followDate` moved the week and nothing has drawn it yet. */
     let _weekMoved = false;
@@ -180,10 +181,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
      * @returns {{ shift: string, rdwTime: string, derivedRdw: boolean, christmasLeave: boolean }}
      */
     function effectiveDay(member, date) {
-        const dateStr  = formatISO(date);
-        const baseShiftTV = getBaseShift(member, date);
-        const override = !isBeforeMemberStart(member, date) ? rosterOverridesCache.get(`${member.name}|${dateStr}`) : null;
-        return resolveDayShift(override, baseShiftTV, isSunday(dateStr), isChristmasLeaveDay(member, date), isChristmasOrBoxingDay(dateStr));
+        return dayShown(member, date, rosterOverridesCache.get(`${member.name}|${formatISO(date)}`));
     }
 
     /**

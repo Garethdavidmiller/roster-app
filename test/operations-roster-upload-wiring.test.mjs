@@ -409,13 +409,13 @@ describe('a tick, Skip all and a conflict choice reach the Save', () => {
         const r = rowOf(A, WED);
         assert.ok(r.classList.contains('roster-change-conflict'));
         assert.equal($('#rosterApplyBtn').textContent, 'Nothing to save', 'a conflict defaulted to the new roster');
-        assert.match($('#rosterOutcome').textContent, /1 day needs your choice — kept as you saved/);
+        assert.match($('#rosterOutcome').textContent, /1 day needs your choice — kept as saved/);
         await tap(r.querySelector('[data-pick="pdf"]'));
         assert.equal(r.querySelector('[data-pick="pdf"]').getAttribute('aria-pressed'), 'true');
         assert.equal(r.querySelector('[data-pick="manual"]').getAttribute('aria-pressed'), 'false');
         assert.ok(r.querySelector('.roster-cv-manual').classList.contains('cv-dim'), 'the value to be replaced is not dimmed');
         assert.ok(!r.querySelector('.roster-cv-pdf').classList.contains('cv-dim'));
-        assert.match($('#rosterOutcome').textContent, /1 switched to the new roster, 0 kept as you saved/);
+        assert.match($('#rosterOutcome').textContent, /1 switched to the new roster, 0 kept as saved/);
         await tap($('#rosterApplyBtn'));
         assert.deepEqual(deletes(), ['hand-1']);
         assert.deepEqual(sets().map(r2 => [r2.memberName, r2.date, r2.value, r2.source]), [[A.name, WED, NEW_TIME, 'roster_import']]);
@@ -774,6 +774,28 @@ describe('a Save the server refused or never confirmed', () => {
         await tap($('#rosterApplyBtn'));
         assert.deepEqual(sets().map(r => [r.memberName, r.date]), [[A.name, THU]]);
         assert.deepEqual(deletes(), []);
+    });
+
+    test('the other admin uploaded the same week since the read: no day is saved twice, and only what they did not write is offered', async () => {
+        await read(parseOf([row(A, { [TUE]: NEW_TIME, [THU]: NEW_TIME })]));
+        const { id, ...theirs } = manual('theirs', A, TUE, { source: 'roster_import', value: NEW_TIME });
+        serverDocs.set(id, theirs);
+        weekRecords = [{ id, ...theirs }];
+        await tap($('#rosterApplyBtn'));
+        assert.equal(committed.length, 0, 'the same day was written a second time');
+        assert.match($('#rosterApplyFeedback').textContent, /^Nothing was saved: .+ changed after the roster was read\. The review now shows that day as it is — check, then save again\.$/);
+        assert.equal($('#rosterApplyBtn').textContent, 'Save 1 change');
+        weekRecords.push(manual('theirs-2', A, THU, { source: 'roster_import', value: NEW_TIME }));   // …and the rest of the sheet
+        await tap($('#rosterApplyBtn'));
+        assert.match($('#rosterApplyFeedback').textContent, / as it is, and nothing is left to save\.$/);
+        assert.equal($('#rosterApplyBtn').disabled, true);
+    });
+
+    test('…and with no answer to that check, a Save that only adds still goes', async () => {
+        await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
+        getDocsImpl = () => { throw new Error('no answer'); };
+        await tap($('#rosterApplyBtn'));
+        assert.deepEqual(sets().map(r => [r.memberName, r.date]), [[A.name, TUE]]);
     });
 
     test('…and when the week cannot be read again, the review closes and says read the roster again', async () => {

@@ -27,8 +27,8 @@
  * is 24-hour, so a 12-hour box where the admin TYPES is ambiguous.
  *
  * Text does not weaken the guard: `manualCellValue` requires a REAL clock time in both boxes, so a half-typed or
- * impossible time writes nothing. It must SAY so instead: the hint under the boxes, which `patchEntryRow` keeps true as
- * the admin types, because a re-render would destroy the field being typed into.
+ * impossible time writes nothing. It must SAY so instead: the hint under the boxes, which `paintUnreadableRow` keeps true
+ * as the admin types.
  */
 
 import { isChristmasRD } from './roster-data.js';
@@ -37,7 +37,7 @@ import { escapeHtml as esc } from './html-utils.js';
 import { TYPES, PILL_TYPES } from './admin-shift-types.js';
 import { manualCellValue, isForbiddenOnSunday, composeOtherValue, isRestShift, OTHER_FLAVOURS } from './override-utils.js';
 import { normaliseCellValue, isZeroLengthRange } from './roster-cell-rules.js';
-import { unreadableTagClass, restOverRest, answerIsBase } from './roster-review-states.js';
+import { restOverRest, answerIsBase } from './roster-review-states.js';
 
 /** @typedef {import('./roster-review-states.js').CellState} CellState */
 /** @typedef {import('./roster-review-states.js').EntryDraft} EntryDraft */
@@ -74,14 +74,21 @@ const HINT_SAME_AS_BASE = '\u2713 The same as the base roster \u2014 nothing new
 
 /**
  * An UNREADABLE row's tag — its words and style — from its state. ONE rule for the first draw (roster-review-rows.js)
- * and every patch after it (`patchEntryRow`), so a row redrawn after a refused Save keeps its answer. "Couldn’t read"
- * is the only one the row is TINTED for.
+ * and every paint after it (`paintUnreadableRow`), so a row redrawn after a refused Save keeps its answer. "Couldn’t
+ * read" until something WILL be written (owner-approved), and the only one the row is TINTED for.
  * @param {CellState|undefined} st @returns {{ text: string, cls: 'act-choice'|'act-read'|'act-none' }}
  */
 export function unreadableTag(st) {
     if (st?.chosen === 'entered' && st.entered) return { text: 'Your entry', cls: 'act-choice' };
     if (entryLeftAsRest(st)) return { text: 'Not recorded', cls: 'act-none' };
-    return unreadableTagClass(st) === 'act-choice' ? { text: 'Your choice', cls: 'act-choice' } : { text: 'Couldn’t read', cls: 'act-read' };
+    if (typeof st?.chosen === 'number' && st.options?.[st.chosen]) return { text: 'Your choice', cls: 'act-choice' };
+    return { text: 'Couldn’t read', cls: 'act-read' };
+}
+
+/** What an unread cell's note says: how it was answered, or what to do. @param {CellState} st */
+export function unreadNote(st) {
+    if (st.chosen === 'entered' && st.entered) return '\u2713 you entered the shift below';
+    return entryLeftAsRest(st) ? 'a rest day \u2014 nothing is recorded' : 'check the paper roster, or enter it below';
 }
 
 /**
@@ -199,47 +206,9 @@ export function toggleEntry(rowEl, btn, key, st, open) {
 }
 
 /**
- * Keep a row honest while the admin types. The keystroke path does NOT re-render, which would destroy the input being
- * typed into, so without this the row would read "couldn't read" after the summary above had counted the entry.
- * @param {Element|null|undefined} rowEl @param {boolean} done
- * @param {CellState} [st] the cell state — pass it and the hint speaks for ANY draft, not just a timed one
- */
-export function patchEntryRow(rowEl, done, st) {
-    if (!rowEl) return;
-    // One rule for both row shapes (`unreadableTagClass`, owner-approved). A row whose READING is picked stays a
-    // decision while a half-finished entry is open beside it, so its words must say so too.
-    const tag = st ? unreadableTag(st) : (done ? { text: 'Your entry', cls: 'act-choice' } : { text: 'Couldn’t read', cls: 'act-read' });
-    const left = entryLeftAsRest(st);
-    const act = rowEl.querySelector('.roster-act');
-    if (act) {
-        act.textContent = tag.text;
-        for (const c of /** @type {const} */ (['act-choice', 'act-read', 'act-none'])) act.classList.toggle(c, tag.cls === c);
-    }
-    const note = rowEl.querySelector('.roster-remove-note');
-    if (note) note.textContent = done
-        ? '\u2713 you entered the shift below'
-        : left ? 'a rest day \u2014 nothing is recorded' : 'check the paper roster, or enter it below';
-    // The button's own words, authored beside the row that owns them: an options row's says "Neither — enter it" and
-    // must not rename itself while the admin has it open.
-    const btn = /** @type {HTMLElement|null} */ (rowEl.querySelector('.roster-choice-btn--enter'));
-    if (btn) {
-        btn.textContent = done
-            ? (btn.dataset.done || 'Entered — change it')
-            : (btn.dataset.idle || 'Enter the shift');
-        btn.classList.toggle('is-chosen', done);
-        btn.setAttribute('aria-pressed', String(done));
-    }
-    // ONE function decides this line, from the state: this runs AFTER `redrawEntry`, and a constant would overwrite its
-    // "choose the kind of Other day".
-    const hint = rowEl.querySelector('.roster-entry-hint');
-    if (hint) hint.textContent = st ? entryHint(st.draft || {}, st) : (done ? HINT_DONE : HINT_TODO);
-    rowEl.classList.toggle('roster-change-unreadable', tag.cls === 'act-read');
-}
-
-/**
- * Paint an UNREADABLE row's controls from its state — every one of them, by the render's own rules. All four paths that
- * change the row (a press in the editor, a keystroke, a picked reading, Skip) call it, so the lit buttons never fall
- * out of step with what Save writes.
+ * Paint an UNREADABLE row from its state — its tag, note, tint, buttons and hint, by the render's own rules. All four paths
+ * that change the row (a press in the editor, a keystroke, a picked reading, Skip) call it, so what is lit and said never
+ * falls out of step with what Save writes. In place, never a re-render, which would destroy the input being typed into.
  *
  * A reading is lit when it is the answer; Skip when nothing is; the enter button when the entry is, and marked open
  * while its editor is. A closed editor leaves the row.
@@ -251,14 +220,32 @@ export function paintUnreadableRow(rowEl, st) {
     const entered = st.chosen === 'entered' && !!st.entered;
     rowEl.querySelectorAll('.roster-pick .roster-choice-btn[data-opt]').forEach(b => {
         const opt = /** @type {HTMLElement} */ (b).dataset.opt;
-        if (opt === 'enter') return;   // patchEntryRow's, below
+        if (opt === 'enter') return;   // below
         const on = opt === 'skip' ? !picked && !entered : picked && Number(opt) === st.chosen;
         b.classList.toggle('is-chosen', on);
         b.setAttribute('aria-pressed', String(on));
     });
     if (!st.draft?.open) rowEl.querySelector('.roster-entry')?.remove();
-    rowEl.querySelector('.roster-choice-btn--enter')?.classList.toggle('is-open', !!st.draft?.open);
-    patchEntryRow(rowEl, entered, st);
+    const tag = unreadableTag(st);
+    const act = rowEl.querySelector('.roster-act');
+    if (act) {
+        act.textContent = tag.text;
+        for (const c of /** @type {const} */ (['act-choice', 'act-read', 'act-none'])) act.classList.toggle(c, tag.cls === c);
+    }
+    const note = rowEl.querySelector('.roster-remove-note');
+    if (note) note.textContent = unreadNote(st);
+    // The button's own words, authored beside the row that owns them: an options row's says "Neither — enter it" and
+    // must not rename itself while the admin has it open.
+    const btn = /** @type {HTMLElement|null} */ (rowEl.querySelector('.roster-choice-btn--enter'));
+    if (btn) {
+        btn.textContent = String(entered ? btn.dataset.done : btn.dataset.idle);
+        btn.classList.toggle('is-chosen', entered);
+        btn.classList.toggle('is-open', !!st.draft?.open);
+        btn.setAttribute('aria-pressed', String(entered));
+    }
+    const hint = rowEl.querySelector('.roster-entry-hint');
+    if (hint) hint.textContent = entryHint(st.draft || {}, st);
+    rowEl.classList.toggle('roster-change-unreadable', tag.cls === 'act-read');
 }
 
 /**
@@ -282,7 +269,7 @@ function draftValue(d, st) {
 
 /**
  * The line under the boxes. It must never say "will be saved" over a draft that would not be. PLAIN text: the markup
- * site escapes it, and `patchEntryRow` writes it as text.
+ * site escapes it, and `paintUnreadableRow` writes it as text.
  *  @param {EntryDraft} d @param {CellState} st @returns {string}
  */
 function entryHint(d, st) {
