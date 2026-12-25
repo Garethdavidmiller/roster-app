@@ -41,8 +41,8 @@
  * The first three are refused at the grid's pills too, as a Sunday's are; this is the backstop at Save. The absence
  * is refused ONLY at Save, because the pill is how one already saved there is removed.
  *
- * Also here: the weeks the grid may be moved to (`weekStepAllowed`, `linkableDate`) and whether a picked date is a
- * move at all (`sameWeek`), over the one week start (`weekSunday`).
+ * Also here: the weeks the grid may be moved to (`weekStepAllowed`) and whether a picked date is a move at all
+ * (`sameWeek`), over the one week start (`weekSunday`).
  *
  * Pure. Tests: admin-shift-rules.test.mjs.
  */
@@ -260,14 +260,6 @@ export function weekStepTarget(iso, days) {
  *  @param {string} iso @param {number} days @returns {boolean} */
 export function weekStepAllowed(iso, days) {
     return weekStepTarget(iso, days) !== null;
-}
-
-/** A `?date=` Admin may open on: a REAL day inside the configured years. 30 February empties the date field, and the
- *  arrows then give NaN. @param {string|null} s @returns {boolean} */
-export function linkableDate(s) {
-    if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s) || formatISO(parseISODate(s)) !== s) return false;
-    const y = Number(s.slice(0, 4));
-    return y >= CONFIG.MIN_YEAR && y <= CONFIG.MAX_YEAR;
 }
 
 /** The Sunday that starts a real day's week, or null for anything else: the ONE week start of the grid.

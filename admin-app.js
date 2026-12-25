@@ -10,7 +10,7 @@
  * account set-up are Operations' (operations-app.js).
  */
 
-import { CONFIG, teamMembers } from './roster-data.js';
+import { CONFIG, teamMembers, linkableDate } from './roster-data.js';
 import { formatISO } from './date-format.js';
 import { isRestGap } from './admin-period-dates.js';
 import { auth, writeWithClaimRetry } from './firebase-client.js';
@@ -25,7 +25,7 @@ import { PILL_TYPES, getAllOverrides, buildMemberDateMap, removeFromCache, initO
 import { readWeekDraft, applyWeekDraft, unsavedWeekDraft, keptWeekDraft } from './admin-week-row-state.js';
 import { typePillHtml } from './admin-shift-types.js';
 import { syncWeekAfterOwnWrite } from './admin-own-write.js';
-import { weekStepTarget, linkableDate, sameWeek } from './admin-shift-rules.js';
+import { weekStepTarget, sameWeek } from './admin-shift-rules.js';
 import { initLeaveYearPanel } from './admin-leave-year.js';
 import { setLeaveYear } from './admin-leave-year-save.js';
 import { initALSection } from './admin-al.js';

@@ -161,29 +161,29 @@ mock.module('../firebase-client.js', {
 
 const {
     rosterOverridesCache, ensureOverridesCached, fetchOverridesForRange, fetchOverridesForRangeFromCache,
-    setOverrideAccessLostHandler, hasOverrideAccess, clearFetchedMonth, releaseStaleMonths, setInitialFetchInProgress,
+    setOverrideAccessLostHandler, hasOverrideAccess, clearFetchedMonth, releaseStaleMonths, setInitialFetchInProgress, firstLoadHolds,
 } = await import('../calendar-overrides.js');
 const { setCalendarAccess, hasCalendarAccess } = await import('../calendar-access-state.js');
 const { knowledgeOf, decideDisplay, showsRoster, forget } = await import('../calendar-data-state.js');
 const { createRedrawScheduler, GESTURE_POLL_MS } = await import('../calendar-redraw.js');
 const { initInitialFetch } = await import('../calendar-initial-fetch.js');
 const { setDisplayMonth, setDisplayYear } = await import('../calendar-state.js');
-/** The live `_initialFetchInProgress`, which the page reads before a month read and a Try again. */
+/** The live `_initialFetchInProgress`: whether the first load is out. */
 const overrides = await import('../calendar-overrides.js');
 
 /** The first load's "today": inside the world's middle month, so its window is the world's three. */
 const TODAY = new Date(2026, 11, 15, 12);
 
-// ── THE WORLD: three months, and how many sequences ────────────────────────────────────────────────
+// ── THE WORLD: four months, and how many sequences ────────────────────────────────────────────────
 
-/** The months a sequence moves between — a year's end, so a read can straddle it. */
-const MONTHS = [[2026, 10], [2026, 11], [2027, 0]].map(([y, m]) => {
+/** The months a sequence moves between — a year's end, so a read can straddle it — and one the first load never reads. */
+const MONTHS = [[2026, 10], [2026, 11], [2027, 0], [2027, 1]].map(([y, m]) => {
     const key = `${y}-${String(m + 1).padStart(2, '0')}`;
     const last = new Date(y, m + 1, 0).getDate();
     return { y, m, key, first: `${key}-01`, last: `${key}-${String(last).padStart(2, '0')}` };
 });
-/** The first load's window: all three months in one read. */
-const WINDOW = { from: MONTHS[0].first, to: MONTHS[MONTHS.length - 1].last };
+/** The first load's window: its three months in one read. */
+const WINDOW = { from: MONTHS[0].first, to: MONTHS[2].last };
 
 const RUNS = 2000;
 const FIRST_SEED = 1;
@@ -256,8 +256,8 @@ function draw(p, source) {
     if (!hasCalendarAccess() && showsRoster(display)) violation(p, 2, `a locked Calendar drew ${month.key} as a roster (${display})`);
     p.lastDraw = { key: month.key, display };
     p.draws++;
-    // calendar-app.js: "Skipped while the initial fetch is in flight".
-    if (!overrides._initialFetchInProgress) ensureOverridesCached(month.y, month.m, p.repaintAfterMonthRead);
+    // calendar-app.js: "Skipped for a month the first load holds".
+    if (!firstLoadHolds(month.y, month.m)) ensureOverridesCached(month.y, month.m, p.repaintAfterMonthRead);
 }
 
 /** The Calendar's head as a real page holds it: which selectors find the header is the DOM's to say. */
@@ -288,8 +288,7 @@ function startFirstLoad(p) {
     count('first load started');
     initInitialFetch({
         isTeamViewMode: () => p.teamView,
-        renderCalendar: () => { p.redraw.repaint('first-load'); },
-        renderTeamView: () => { p.redraw.repaint('first-load'); },
+        draw: () => { p.redraw.repaint('first-load'); },
         refetchTeamView: () => teamFetch(p),
         repaint: p.repaintAfterMonthRead,
         authReady: Promise.resolve(),
@@ -490,8 +489,8 @@ const EVENTS = [
     // Leaving Team View draws the Calendar afresh (calendar-redraw.js rule 3).
     ['Team View closes', 3, p => { if (!p.teamView) return false; p.teamView = false; draw(p, 'press'); }],
     ['Try again', 3, p => {
-        // calendar-app.js draws the panel's Try again only once the first load is no longer in progress.
-        if (!p.open || !p.started || p.teamView || p.gesture || overrides._initialFetchInProgress) return false;
+        // calendar-app.js draws no Try again on a month the first load holds.
+        if (!p.open || !p.started || p.teamView || p.gesture || firstLoadHolds(MONTHS[p.shown].y, MONTHS[p.shown].m)) return false;
         const k = knowledgeOf(MONTHS[p.shown].key);
         if (k !== 'error' && k !== 'cached') return false;   // the button is on the failure panel and the saved copy
         count('Try again');
@@ -575,10 +574,10 @@ function checkStanding(p) {
     // Asked only where the Calendar is what the reader sees (unlocked, not Team View), nothing is held
     // for a gesture, and no read of the month on screen is still out under this grant — while one is,
     // its answer will repaint, and the screen may lag it. Any read of the first load counts as out for its
-    // whole window: its cache paint is a read of all three months.
+    // whole window (its cache paint is a read of all three months), and for no month outside it.
     const key = MONTHS[p.shown].key;
     const quiet = p.open && p.started && !p.teamView && !p.gesture && !owed.name && !owed.repaint.length
-        && !p.pending.some((/** @type {any} */ r) => (r.month === key || r.firstLoad) && r.epoch === p.epoch);
+        && !p.pending.some((/** @type {any} */ r) => (r.month === key || (r.firstLoad && p.shown < 3)) && r.epoch === p.epoch);
     if (quiet && p.lastDraw) {
         const k = knowledgeOf(key), shown = p.lastDraw.display;
         if (p.lastDraw.key !== key) violation(p, 4, `${key} is on screen and was never drawn — the last draw was ${p.lastDraw.key}`);

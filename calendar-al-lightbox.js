@@ -20,6 +20,7 @@ import { getSession } from './session.js';
 import { formatISO, parseISODate } from './date-format.js';
 import { getCurrentMember, isFirstRun } from './calendar-member.js';
 import { getDisplayYear } from './calendar-state.js';
+import { SAVED_COPY_WORDS } from './calendar-data-state.js';
 import { db, collection, query, where, getDocs, COLLECTIONS } from './firebase-client.js';
 import { paydayForCutoff, shiftBadgeParts, CONFIG } from './roster-data.js';
 import { countedAlDates, alPosition, entitlementNote, balanceFace, boxingDayLieuYear, boxingDayLieuIn } from './al-entitlement.js';
@@ -100,7 +101,7 @@ function _markerChip(m) {
 /**
  * Initialise the Annual Leave lightbox and the day-detail lightbox. The two share nothing but the loss of access.
  *
- * @param {{ navigateToPaycalc?: (paydayIso: string) => void, isTeamView?: () => boolean,
+ * @param {{ navigateToPaycalc?: (paydayIso: string) => boolean, isTeamView?: () => boolean,
  *           openWhoIsOn?: (who: { name: string, iso: string }) => void }} [deps]
  *   navigateToPaycalc — the "Pay estimate" button on pay-marked days.
  *   openWhoIsOn — "Who’s on with me", on a day worked with times: Team Week View on that date's week, with the
@@ -201,12 +202,13 @@ function initLeavePanel(isTeamView) {
   /** The line under the figures, for when they are not a confirmed balance — or there are none. ITS COLOUR IS WHAT IT
    *  SAYS (Satin §3): red for figures that would not load, orange for a check that failed, and plain grey for the rest,
    *  "checking for changes…" included. Only the first has nothing on screen to read, so only it offers Try again.
-   *  @param {string|null} text */
-  function noteLine(text) {
-    if (alRetryEl) alRetryEl.hidden = !text || text !== LOAD_FAILED;
+   *  @param {string|null} text @param {'plain'|'check'|'error'} [tone] what happened, told by the caller, never read
+   *  back out of the words */
+  function noteLine(text, tone = 'plain') {
+    if (alRetryEl) alRetryEl.hidden = tone !== 'error';
     if (!alErrorEl) return;
     alErrorEl.textContent = text ?? '';
-    alErrorEl.dataset.tone = text === LOAD_FAILED ? 'error' : /couldn’t check/i.test(text ?? '') ? 'check' : 'plain';
+    alErrorEl.dataset.tone = tone;
     alErrorEl.hidden = !text;
   }
 
@@ -278,13 +280,13 @@ function initLeavePanel(isTeamView) {
    *  memoShown: boolean, sheet: number, lastChecked: boolean }|null} */
   let _drawnUnchecked = null;
 
-  /** The line under the figures for a balance drawn without a checked allowance: one expression for the draw and the
-   *  late answer, so they cannot name different figures. It names the CLERKS' figure, without a day in lieu, as Admin's
-   *  banner does (`boxingDayLieuIn`).
+  /** Write the line under the figures for a balance drawn without a checked allowance: one expression for the draw and
+   *  the late answer, so they cannot name different figures. It names the CLERKS' figure, without a day in lieu, as
+   *  Admin's banner does (`boxingDayLieuIn`), and is orange only once the check has failed, as that banner's is.
    *  @param {NonNullable<typeof _drawnUnchecked>} drawn
    *  @param {import('./al-allowance-state.js').AllowanceState} known */
-  const sheetLineFor = (drawn, known) => allowanceSheetLine({ state: drawn.lastChecked && known !== 'checking' ? 'stale' : known,
-    held: drawn.lastChecked || allowanceHeld(drawn.scope), entitlement: drawn.sheet });
+  const noteSheet = (drawn, known) => noteLine(allowanceSheetLine({ state: drawn.lastChecked && known !== 'checking' ? 'stale' : known,
+    held: drawn.lastChecked || allowanceHeld(drawn.scope), entitlement: drawn.sheet }), known === 'checking' ? 'plain' : 'check');
 
   /** The footnote while a saved copy's clerks' figure stands in: the figure AS LAST CHECKED (the plain "from the
    *  clerks' leave sheet" claims it NOW), and each Boxing Day day in lieu THIS read finds, in `entitlementNote`'s
@@ -307,7 +309,7 @@ function initLeavePanel(isTeamView) {
     if (!drawn || scopeKey(drawn.scope) !== key || !lb?.classList.contains('open')) return;
     const known = allowanceState(drawn.scope);
     if (known === 'loaded') { _drawnUnchecked = null; drawBalance({ ...drawn, figuresKnown: known }); return; }
-    noteLine(sheetLineFor(drawn, known));
+    noteSheet(drawn, known);
   });
 
   /**
@@ -438,12 +440,12 @@ function initLeavePanel(isTeamView) {
       // Memo on screen → keep it, but SAY it was not checked (CALENDAR_DATA.md 18): a balance is read to plan leave.
       if (memoShown) {
         console.warn('[AL lightbox] Refresh failed — keeping last-good stats:', e);
-        noteLine('Saved copy — couldn’t check for changes');
+        noteLine(SAVED_COPY_WORDS, 'check');
         return;
       }
       console.error('[AL lightbox] Failed:', e);
       paintPlaceholder('—');
-      noteLine(LOAD_FAILED);
+      noteLine(LOAD_FAILED, 'error');
     } finally {
       clearTimeout(_alTimer);
     }
@@ -493,7 +495,7 @@ function initLeavePanel(isTeamView) {
         : entitlementNote({ member, year, overrides, sheetLastChecked: true });
       renderALStats({ taken, booked, entitlement: sheet + lieu, breakdown, carry, christmas });
       _drawnUnchecked = { scope, member, year, overrides, memo, memoShown, sheet, lastChecked };
-      noteLine(sheetLineFor(_drawnUnchecked, figuresKnown));
+      noteSheet(_drawnUnchecked, figuresKnown);
       return;
     }
     const breakdown = entitlementNote({ member, year, overrides, sheetLastChecked: false });
@@ -514,7 +516,7 @@ function initLeavePanel(isTeamView) {
 /**
  * THE DAY PANEL (`#dayDetailLightbox`), opened on every pointer type: the hover tooltip only previews it, and touch
  * has no hover.
- * @param {{ navigateToPaycalc?: (paydayIso: string) => void, openWhoIsOn?: (who: { name: string, iso: string }) => void }} deps
+ * @param {{ navigateToPaycalc?: (paydayIso: string) => boolean, openWhoIsOn?: (who: { name: string, iso: string }) => void }} deps
  * @returns {{ open: (cell: HTMLElement) => void, close: () => void }}
  */
 function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {

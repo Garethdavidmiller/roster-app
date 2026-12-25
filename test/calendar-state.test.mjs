@@ -177,10 +177,13 @@ describe('restoreViewedMonth', () => {
             'a stored month beyond the last roster year was restored');
     });
 
-    test('a ?date= outside MIN_YEAR..MAX_YEAR is refused, and the stored month opens instead — the first and last day are inside', async () => {
+    // A day that does not exist is refused WHOLE (audit, 25 Dec 2026): 31 February opened February with the linked date
+    // on 3 March, so a restored Team View stood on the wrong week.
+    test('a ?date= outside MIN_YEAR..MAX_YEAR, or not a real day, is refused, and the stored month opens instead — the first and last day are inside', async () => {
         // The link path honours FUTURE months, so its own bounds are the only thing that can refuse
         // one — and neither was tested: deleting either left the file green.
         for (const [date, tag, month, year] of /** @type {[string, string, number, number][]} */ ([['2031-03-10', 'date-above-max', 5, 2026], ['2023-03-10', 'date-below-min', 5, 2026],
+            ['2027-02-31', 'date-31-february', 5, 2026], ['2027-02-00', 'date-day-0', 5, 2026],
             ['2030-12-31', 'date-last', 11, 2030], ['2024-01-01', 'date-first', 0, 2024]])) {
             /** @type {any} */ (globalThis).location = { search: `?date=${date}`, href: `https://x.test/?date=${date}` };
             /** @type {any} */ (globalThis).history = { state: null, replaceState() {} };

@@ -61,7 +61,7 @@ const DATA     = readFileSync('./roster-data.js', 'utf8');
 const unused = (/** @type {string} */ what) => () => { throw new Error(`the day panel's words read ${what}`); };
 mock.module('../calendar-member.js', { namedExports: { getCurrentMember: unused('the member on screen') } });
 mock.module('../calendar-overrides.js', { namedExports: {
-    rosterOverridesCache: new Map(), monthKey: unused('the override cache'),
+    rosterOverridesCache: new Map(),
 } });
 const { dayMarkers, weekContext } = await import('../calendar-renderer.js');
 const { shiftWords, shiftExplanation } = await import('../shift-words.js');

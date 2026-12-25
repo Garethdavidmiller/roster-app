@@ -109,7 +109,6 @@ mock.module('../calendar-overrides.js', {
         // The real one — the renderer looks a month's KNOWLEDGE up under this key, so a stubbed
         // format here would make every lookup miss and the grid would be withheld in every test
         // for a reason no assertion would name.
-        monthKey: (year, month) => `${year}-${String(month + 1).padStart(2, '0')}`,
     },
 });
 

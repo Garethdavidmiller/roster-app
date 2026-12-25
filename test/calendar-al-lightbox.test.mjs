@@ -702,6 +702,7 @@ describe('the panel reads every day this year\'s allowance holds', async () => {
             const note = byId('alLbError');
             assert.equal(note.hidden, false, 'a figure not checked now was labelled as checked');
             assert.equal(note.textContent, 'Couldn’t check the clerks’ leave sheet again — allowance when last checked: 30 days');
+            assert.deepEqual([note.dataset.tone, byId('alLbRetry').hidden], ['check', true], 'a failed check is orange, with figures to read');
             assert.equal(readLeaveBalance(PERSON.name, THIS_YEAR)?.entitlement, 30, 'the code’s figure was saved over the clerks’');
         } finally { allowanceFails = null; }
         // With no saved copy, there is no figure of theirs to keep: the code's is drawn, said to be unchecked.
@@ -960,6 +961,7 @@ describe('panels audit B4: a late answer about the clerks’ figures redraws fro
             await p; await settle(); await settle();
             assert.equal(byId('alLbBooked').textContent, '1', 'premise: this read’s booking is drawn');
             assert.equal(byId('alLbError').textContent, 'Checking the allowance on the clerks’ leave sheet…', 'premise: still checking');
+            assert.equal(byId('alLbError').dataset.tone, 'plain', 'nothing has failed yet');
             release(allowanceSnap());   // the allowance read lands late
             await settle();
             assert.equal(byId('alLbBooked').textContent, '1', 'the panel went back to the saved copy’s figures');

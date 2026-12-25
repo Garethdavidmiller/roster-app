@@ -172,6 +172,84 @@ test('calendar: under 2× text the failed chip says all its words on a 360px pho
     expect((box?.x ?? 0) + (box?.width ?? 999), 'and its right, where "try again" is').toBeLessThanOrEqual(360);
 });
 
+// WHAT IS HEARD, AND WHERE THE KEYBOARD STAYS. A live region is heard only where it was on the page before its words
+// came, and every draw replaces the month: written into the month's own header, "Shifts updated" went with the header in
+// the same task. And on a dead signal the retry's limit speaks first and its read fails just after, which must not be a
+// second report: it took the keyboard out of the menu.
+test('calendar: the sync chip\'s outcomes are really heard, once each, and a late failure leaves the keyboard alone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });   // a phone's: the menu behind the ☰, not beside the month
+    await page.clock.install({ time: new Date(2026, 9, 14, 9, 0, 0) });
+    await seedMember(page);
+    await page.addInitScript(() => {
+        localStorage.setItem('myb_cal_whole_months', JSON.stringify(['2026-10']));   // read whole on an earlier open
+        window.__E2E = Object.assign(window.__E2E || {}, { docsHeld: true, heldFailWith: 'offline', cacheDocs: [{ id: 'x', memberName: 'G. Miller', date: '2026-10-15', type: 'rdw', value: '09:00-17:00' }] });
+        const w = /** @type {any} */ (window), mounted = new WeakSet();
+        w.__heard = [];
+        new MutationObserver((changes) => {
+            for (const c of changes) {
+                const line = /** @type {Element|null} */ ((c.target.nodeType === 1 ? c.target : c.target.parentElement))?.closest?.('[role="status"]');
+                if (line && mounted.has(line) && line.isConnected && /shifts|retrying/i.test(line.textContent ?? '')) w.__heard.push(line.textContent);
+            }
+            for (const line of document.querySelectorAll('[role="status"]')) if (!mounted.has(line)) queueMicrotask(() => setTimeout(() => mounted.add(line), 0));
+        }).observe(document, { childList: true, subtree: true, characterData: true });
+    });
+    const heard = () => page.evaluate(() => /** @type {any} */ (window).__heard);
+    await page.goto('/');
+    const chip = page.locator('.sync-chip');
+    await expect(page.locator('.calendar-day').first(), 'premise: the saved copy is up').toBeVisible();
+    await expect.poll(heard).toEqual(['Updating shifts']);
+    /** The signal is gone: the read that is out fails, and so does every one after it. */
+    const goOffline = () => page.evaluate(() => { Object.assign(/** @type {any} */ (window).__E2E, { failGetDocs: true, docsHeld: false }); });
+    await goOffline();
+    await expect(chip).toHaveClass(/sync-chip-error/);
+    await expect.poll(heard).toEqual(['Updating shifts', 'Couldn’t update shifts. Select to try again.']);
+
+    // The retry's read hangs past its limit, the member opens the menu, and then the read fails.
+    await page.evaluate(() => { Object.assign(/** @type {any} */ (window).__E2E, { failGetDocs: false, docsHeld: true }); });
+    await chip.click();
+    await page.clock.runFor(10_500);
+    await expect(chip).toBeEnabled();
+    await expect(chip, 'nothing else had it: the limit gives the keyboard back').toBeFocused();
+    await page.locator('#navMenuBtn').click();
+    await expect(page.locator('#navPanel')).toHaveClass(/open/);
+    await page.clock.runFor(1000);
+    const inMenu = () => page.evaluate(() => !!document.activeElement?.closest('#navPanel'));
+    expect(await inMenu(), 'premise: the keyboard is in the menu').toBe(true);
+    await goOffline();
+    await page.clock.runFor(200);
+    await expect.poll(() => page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; return e.docReads === e.docReadsSettled; })).toBe(true);
+    expect(await inMenu(), 'the late failure took the keyboard out of the menu').toBe(true);
+
+    // …and asked again with a signal, it works, and says so.
+    await page.keyboard.press('Escape');
+    await page.clock.runFor(1000);
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.failGetDocs = false; });
+    await chip.click();
+    await expect(page.locator('.sync-chip')).toHaveCount(0);
+    await expect.poll(heard).toEqual(['Updating shifts', 'Couldn’t update shifts. Select to try again.', 'Retrying', 'Still couldn’t update shifts. Select to try again.', 'Retrying', 'Shifts updated']);
+});
+
+// THE FIRST LOAD HOLDS ITS OWN THREE MONTHS AND NO OTHER. It held every month, so one reached outside them said
+// "Checking this month" for as long as a hung first load stayed out, with no read of it behind the words.
+test('calendar: a month outside a hung first load is read for itself, and that load\'s retry stays with its own months', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 9, 14, 9, 0, 0) });
+    await seedMember(page);
+    await page.addInitScript(() => { (window.__E2E = window.__E2E || {}).docsDelayMs = 3_600_000; });
+    await page.goto('/');
+    await expect(page.locator('.calendar-pending')).toBeVisible();
+    await page.clock.runFor(10_500);
+    await expect(page.locator('.sync-chip-error'), 'premise: past the deadline, the one retry').toBeVisible();
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsDelayMs = 0; });   // the first load's own read stays out
+    await page.locator('#nextMonth').click();
+    await expect(page.locator('.sync-chip-error'), 'November is that load\'s too').toBeVisible();
+    await page.locator('#nextMonth').click();
+    await expect(page.locator('.month-year')).toHaveText('December 2026');
+    await expect(page.locator('.calendar-day').first(), 'December waited on a read that was never going to answer it').toBeVisible();
+    await expect(page.locator('.sync-chip'), '"Couldn’t update" above a month just read').toHaveCount(0);
+    await page.locator('#prevMonth').click();
+    await expect(page.locator('.sync-chip-error'), 'back on November, its retry is still here').toBeVisible();
+});
+
 // Every "today" on the page is read at render time and nothing re-rendered by itself, so a Calendar
 // left open over midnight (or a PWA resumed the next morning) highlighted yesterday.
 test('calendar: the Today highlight moves when the local date turns', async ({ page }) => {

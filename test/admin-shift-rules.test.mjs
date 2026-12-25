@@ -20,8 +20,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { checkShiftRules, checkDaysInARow, canOverride, overrideHeadline, constrainingTime, effectiveEndMins, parseMinutes, checkDayRules, weekStepAllowed, weekStepTarget, linkableDate, sameWeek } from '../admin-shift-rules.js';
-import { CONFIG } from '../roster-data.js';
+import { checkShiftRules, checkDaysInARow, canOverride, overrideHeadline, constrainingTime, effectiveEndMins, parseMinutes, checkDayRules, weekStepAllowed, weekStepTarget, sameWeek } from '../admin-shift-rules.js';
+import { CONFIG, linkableDate } from '../roster-data.js';
 import { parseISODate, formatISO } from '../date-format.js';
 import { TYPES } from '../admin-shift-types.js';
 
