@@ -64,7 +64,7 @@ const CAPS = {
     // The shared layer: one sheet split in seven (3 Dec 2026); Satin's shared rules close shared-cards.css (2.10).
     'shared.css':          500,   // the tokens: every page's colours, type, corners, motion, sizes, layers
     'shared-base.css':     500,   // the reset, the app-drawn controls and OS surfaces, December's background (temporary), utilities
-    'shared-overlays.css': 1000,  // lightbox base, bottom sheets, dialog, About, pickers, date picker, notices
+    'shared-overlays.css': 950,   // lightbox base, bottom sheets, dialog, About, pickers, date picker, notices
     'shared-header.css':   200,   // the sub-pages' header and the shift-type badges
     'shared-nav.css':      700,   // the nav drawer, and the Travel sheet its Travel row opens
     'shared-login.css':    450,   // the sign-in card and the boot placeholder
@@ -92,7 +92,7 @@ const CAPS = {
     'paycalc-layouts.css':     140,   // the widths, the Year to Date notice, reduced motion
     'paycalc-panels.css':      375,   // converter, collapsibles, tax-year tabs, ticks, take-home bar, roster suggestion
     'paycalc-fields.css':      280,   // field utilities, Back up, refusals, Fill the year, the comparison
-    'paycalc-satin.css':       400,   // Satin's rules for the screen
+    'paycalc-satin.css':       350,   // Satin's rules for the screen
     'paycalc-paper.css':       345,   // what prints, then Satin's ledger
     'newlink.css':    750,    // New CEA Link, its Satin rules (2.3)
 };
