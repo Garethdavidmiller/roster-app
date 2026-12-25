@@ -187,7 +187,7 @@ describe('the ticks set what the take-home reads, and the links open the card th
         };
         for (const id of ['hppBannerTick', 'bpBannerTick', 'bpIncludeTick', 'bpBannerViewLink', 'hppBannerViewLink', 'hppBackPayLink',
             'backPayCard', 'backPayBody', 'backPayCardToggle', 'hppCard', 'hppCardBody', 'hppCardToggle',
-            'periodSelect', 'payslipCard', 'payslipCardBody', 'payslipCardToggle', 'ytdPay']) mk(id);
+            'periodSelect', 'payslipCard', 'payslipCardBody', 'payslipCardToggle', 'ytdPay', 'hppWhen', 'bpAwardScope']) mk(id);
         globalThis.document = /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => els[id] ?? null });
         // The header click a tap makes, as card-collapse.js → openCard dispatches it.
         /** @type {any} */ (globalThis).MouseEvent ??= class { constructor(/** @type {string} */ type, /** @type {any} */ init) { this.type = type; this.bubbles = !!init?.bubbles; } };
@@ -236,6 +236,16 @@ describe('the ticks set what the take-home reads, and the links open the card th
         els.hppBannerViewLink.fire('click');
         assert.equal(clicks(els.hppCardToggle), 1);
         assert.equal(els.hppCard.scrolled, 1);
+    });
+
+    // A link that scrolls the page and leaves focus on itself tells a screen-reader user nothing happened: the next
+    // thing read is still in the result card.
+    test('each link takes focus to the card it opens, at the line that says what the card is about', () => {
+        for (const [link, spot] of [['bpBannerViewLink', 'bpAwardScope'], ['hppBackPayLink', 'bpAwardScope'], ['hppBannerViewLink', 'hppWhen']]) {
+            const { els } = wiredPage();
+            els[link].fire('click');
+            assert.equal(els[spot].focused, true, link);
+        }
     });
 
     // The cards' links to another payslip are page loads, and the browser makes none for an address it is
