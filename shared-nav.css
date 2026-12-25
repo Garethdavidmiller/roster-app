@@ -384,8 +384,8 @@ button.nav-panel-link--notices {
     touch-action: manipulation;
 }
 
-/* Coming-soon placeholder lightbox — layout only; its surface is Satin's white dialog (shared-cards.css). */
-#navComingSoonContent {
+/* The drawer's info panel — layout only; its surface is Satin's white dialog (shared-cards.css). */
+#navInfoContent {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -396,8 +396,8 @@ button.nav-panel-link--notices {
     /* CAPPED (R1-5): uncapped, large text on a phone on its side put the ✕ off the screen for good. */
     max-height: var(--modal-max-h);
 }
-.nav-cs-icon  { font-size: 52px; line-height: 1; }
-.nav-cs-body  { font-size: var(--type-body); color: var(--text-dark); }   /* centred: "…Weekly Retail / Circular." left one word alone */
+.nav-info-icon  { font-size: 52px; line-height: 1; }
+.nav-info-body  { font-size: var(--type-body); color: var(--text-dark); }   /* centred: "…Weekly Retail / Circular." left one word alone */
 
 /* App Notices archive lightbox — layout only; its surface is Satin's white dialog (shared-cards.css). */
 #navNoticesContent {

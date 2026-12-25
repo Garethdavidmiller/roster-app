@@ -30,7 +30,7 @@ function _feedAuth(event) {
     try { dispatchAuth(event); } catch (e) { console.error('[Auth] store feed failed', e); }
 }
 
-/** The resolved Firebase identity as a terminal store event. `ANONYMOUS` and `FATAL` have no producer here. */
+/** The resolved Firebase identity as a terminal store event. */
 function _syncAuthTerminal(/** @type {string} */ name) {
     const ev = terminalAuthEvent({ named: getFirebaseIdentity() === 'named', stalled: _authStartStalled, error: getFirebaseAuthError() ?? null });
     _feedAuth(ev.type === 'NAMED' ? { ...ev, member: name } : ev);

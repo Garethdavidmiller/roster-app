@@ -13,7 +13,7 @@ import { peekNotifState, enableNotifications, disableNotifications, onPagesMirro
 import { currentUserAfterBoot } from './firebase-client.js';
 
 /**
- * What a tap on a BLOCKED bell says (its title and icon are the bell's `data-cs-*`). On Settings the card it sends the
+ * What a tap on a BLOCKED bell says (its title and icon are the bell's `data-info-*`). On Settings the card it sends the
  * reader to is on this page, so it says so.
  * @param {string} currentPage
  */
@@ -25,22 +25,22 @@ const blockedBellText = (currentPage) => 'Notifications are blocked for this app
 /**
  * The info panel's heading when a tap to turn notifications ON ends 'off-lapsed' (owner decision): permission was given
  * and the subscription still failed, so falling back to 🔕 in silence reads as a tap that did not land. A stand-in
- * trigger carries the heading, because the bell's own `data-cs-*` are the BLOCKED panel's. The words
+ * trigger carries the heading, because the bell's own `data-info-*` are the BLOCKED panel's. The words
  * (`ENABLE_FAILED_LINE`) are imported only when needed: notif-card-core.js brings settings-status.js, and every page
  * draws the bell.
  */
-const ENABLE_FAILED_PANEL = Object.freeze({ dataset: Object.freeze({ csTitle: 'Couldn’t turn notifications on', csIcon: '🔕' }) });
+const ENABLE_FAILED_PANEL = Object.freeze({ dataset: Object.freeze({ infoTitle: 'Couldn’t turn notifications on', infoIcon: '🔕' }) });
 /** …one whose question the browser is still asking (notif.js → `stillAsking`). */
-const STILL_ASKING_PANEL = Object.freeze({ dataset: Object.freeze({ csTitle: 'Look for your browser’s question', csIcon: '🔕' }) });
+const STILL_ASKING_PANEL = Object.freeze({ dataset: Object.freeze({ infoTitle: 'Look for your browser’s question', infoIcon: '🔕' }) });
 /** …and one to turn them OFF that failed: the bell stays 🔔. */
-const DISABLE_FAILED_PANEL = Object.freeze({ dataset: Object.freeze({ csTitle: 'Couldn’t turn notifications off', csIcon: '🔔' }) });
+const DISABLE_FAILED_PANEL = Object.freeze({ dataset: Object.freeze({ infoTitle: 'Couldn’t turn notifications off', infoIcon: '🔔' }) });
 
 /**
  * The info panel's heading when an OFF bell is tapped on the GitHub Pages mirror (owner decision). Notifications are
  * never turned on there (notif.js says why), so the tap says where they ARE. An ON bell there still toggles: a device
  * subscribed earlier must be able to stop.
  */
-const MIRROR_OFF_PANEL = Object.freeze({ dataset: Object.freeze({ csTitle: 'Turn on at the app’s main address', csIcon: '🔕' }) });
+const MIRROR_OFF_PANEL = Object.freeze({ dataset: Object.freeze({ infoTitle: 'Turn on at the app’s main address', infoIcon: '🔕' }) });
 
 /**
  * An OFF bell on the Pages mirror, whose tap explains rather than toggles.
@@ -52,11 +52,11 @@ const mirrorOff = (state) => state !== 'on' && state !== 'loading' && state !== 
 
 /**
  * Wire the bell, if the drawer drew one, and hand back its refresh. `_closePanelVisualOnly` closes the drawer but keeps
- * its history entry, for the info panel `_openComingSoon` then opens over it.
- * @param {{ currentPage: string, _closePanelVisualOnly: () => void, _openComingSoon: (triggerEl?: HTMLElement, overrideBody?: string) => void }} drawer
+ * its history entry, for the info panel `_openInfo` then opens over it.
+ * @param {{ currentPage: string, _closePanelVisualOnly: () => void, _openInfo: (triggerEl?: HTMLElement, overrideBody?: string) => void }} drawer
  * @returns {() => Promise<void>} re-read and repaint the bell — a no-op when it is not drawn
  */
-export function wireNavBell({ currentPage, _closePanelVisualOnly, _openComingSoon }) {
+export function wireNavBell({ currentPage, _closePanelVisualOnly, _openInfo }) {
     const bell      = /** @type {HTMLButtonElement|null} */ (document.getElementById('navNotifBell'));
     const bellIcon  = document.getElementById('navNotifIcon');
     let _bellBusy   = false;
@@ -128,7 +128,7 @@ export function wireNavBell({ currentPage, _closePanelVisualOnly, _openComingSoo
             const words = await import('./notif-card-core.js');
             if (!drawerStillOpen()) return;
             _closePanelVisualOnly();
-            _openComingSoon(/** @type {HTMLElement} */ (/** @type {unknown} */ (panel)), words[line]);
+            _openInfo(/** @type {HTMLElement} */ (/** @type {unknown} */ (panel)), words[line]);
         } catch (err) {
             console.warn('[Nav] The bell could not say why:', err);
         }
@@ -139,7 +139,7 @@ export function wireNavBell({ currentPage, _closePanelVisualOnly, _openComingSoo
         const state = bell.dataset.notifState;
         // Browser-blocked: the browser will not ask again, and 🔕 looks exactly like "off", so the tap says where it is
         // fixed. 'loading' is a no-op: toggling then could re-subscribe a device that is already subscribed.
-        if (state === 'denied') { _closePanelVisualOnly(); _openComingSoon(bell, blockedBellText(currentPage)); return; }
+        if (state === 'denied') { _closePanelVisualOnly(); _openInfo(bell, blockedBellText(currentPage)); return; }
         if (state === 'loading') return;
         // OFF on the Pages mirror. Busy across the import, so a second tap waits.
         if (mirrorOff(state)) {

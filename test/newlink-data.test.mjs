@@ -16,7 +16,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { COLUMNS, GAINS, COSTS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK } from '../newlink-data.js';
+import { COLUMNS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK } from '../newlink-data.js';
 import { PROPOSALS, proposalDisplayName } from '../newlink-proposals.js';
 import { assessFatigue } from '../docs/links-26/maths/link-designer-fatigue.js';
 import { ROTATING_LINES } from '../newlink-proposals.js';
@@ -29,10 +29,10 @@ const here = (/** @type {string} */ f) => fileURLToPath(new URL(f, REPO_ROOT_URL
 
 // The digest of every export, as frozen at the vote. Change it only with the record itself, on purpose: regenerate with
 // `node docs/links-26/tooling/newlink-data.mjs` (its inputs from the app are frozen in frozen-inputs.json beside it).
-const FROZEN_DIGEST = '00b6eeb2a033c3d4907a9f3c2b52ac6ff8a909836c9c4215b74453fa26033b52';
+const FROZEN_DIGEST = 'bfff20c8f3a6174a05bbcdb6baa616925b6c1b8d3edb2dc9100fc0e832d26190';
 
 test('newlink-data.js is the record frozen at the vote, unchanged', () => {
-    const digest = createHash('sha256').update(JSON.stringify({ COLUMNS, GAINS, COSTS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK })).digest('hex');
+    const digest = createHash('sha256').update(JSON.stringify({ COLUMNS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK })).digest('hex');
     assert.equal(digest, FROZEN_DIGEST, 'newlink-data.js is a record of what was voted on, and its data have changed. If that '
         + 'was meant, regenerate it with docs/links-26/tooling/newlink-data.mjs and put the new digest here in the same commit');
 });
@@ -74,14 +74,14 @@ test('a figure counted cover weeks aside says so wherever a sentence quotes it (
     // SENTENCE BY SENTENCE, not line by line (12 Nov 2026): "At most 5 days at work in a row (today 7). If a cover week falls
     // badly, …" passed whole, its second sentence's basis standing in for the first's — a mutation that dropped the first's
     // "not counting cover weeks" stayed green
-    const lines = [...GAINS, ...COSTS, ...DIFFERS.flatMap(d => [...d.better, ...d.worse])]
+    const lines = DIFFERS.flatMap(d => [...d.better, ...d.worse])
         .flatMap(s => s.replace(/\u00a0/g, ' ').split(/(?<=\.)\s+(?=[A-Z])/)).filter(s => QUOTES.test(s));
-    assert.ok(lines.length >= 4, `premise: the page's sentences quote the set shifts' figures (found ${lines.length})`);
+    assert.ok(lines.length >= 3, `premise: the page's sentences quote the set shifts' figures (found ${lines.length})`);
     for (const s of lines) assert.match(s, SAYS, `"${s}" quotes a figure counted cover weeks aside, and does not say so`);
 });
 
 test('nothing in it names a recommendation (owner, 2 Nov 2026: "No, three evenly")', () => {
-    const all = JSON.stringify({ COLUMNS, GAINS, COSTS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK });
+    const all = JSON.stringify({ COLUMNS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK });
     assert.doesNotMatch(all, /recommend/i);
 });
 

@@ -64,9 +64,9 @@ describe('requirePageAuth — soft page (paycalc) never blocks', () => {
 describe('requirePageAuth — hard page, no role (admin / settings)', () => {
     const policy = PAGE_POLICIES.admin;   // requireNamed, role null
     test('named (any member) → allow', () => assert.equal(requirePageAuth(snap('named', PLAIN), policy, ROLES.none).decision, 'allow'));
-    test('signedOut, anonymous and error → login — on Admin and on Settings', () => {
+    test('signedOut, and a status nobody has named, → login — on Admin and on Settings', () => {
         for (const page of ['admin', 'settings']) {
-            for (const [state, title] of [['signedOut', 'signedOut → login'], ['anonymous', 'anonymous → login (named required)'], ['error', 'error → login']]) {
+            for (const [state, title] of [['signedOut', 'signedOut → login'], ['a-new-status', 'an unknown status fails closed']]) {
                 assert.equal(requirePageAuth(snap(state), PAGE_POLICIES[page]).decision, 'login', `${page}: ${title}`);
             }
         }
@@ -111,9 +111,9 @@ describe('requirePage — convenience over real CONFIG', () => {
         assert.equal(requirePage(snap('named', PLAIN), 'settings').decision, 'allow');
     });
     test('calendar page open (its gate decides), paycalc soft, guides open', () => {
-        assert.equal(requirePage(snap('anonymous'), 'calendar').decision, 'allow');
+        assert.equal(requirePage(snap('signedOut'), 'calendar').decision, 'allow');
         assert.equal(requirePage(snap('signedOut'), 'paycalc').decision, 'soft-allow');
-        assert.equal(requirePage(snap('error'), 'guides').decision, 'allow');
+        assert.equal(requirePage(snap('signedOut'), 'guides').decision, 'allow');
     });
     // @guards page-unknown-fails-closed
     test('unknown page FAILS CLOSED (named admin required)', () => {
@@ -136,8 +136,8 @@ describe('requirePage — convenience over real CONFIG', () => {
     const PROTOTYPE_NAMES = ['toString', 'constructor', 'valueOf', 'hasOwnProperty', '__proto__'];
     test('a page named after an Object.prototype member fails closed, like any other unknown page', () => {
         for (const page of PROTOTYPE_NAMES) {
-            assert.equal(requirePage(snap('anonymous'), page).decision, 'login',
-                `anonymous/${page} must not be answered as a public page`);
+            assert.equal(requirePage(snap('signedOut'), page).decision, 'login',
+                `signed out/${page} must not be answered as a public page`);
             assert.equal(requirePage(snap('named', PLAIN), page).decision, 'forbidden',
                 `named non-admin/${page} must not be allowed`);
             assert.equal(requirePage(snap('named', ADMIN), page).decision, 'allow',

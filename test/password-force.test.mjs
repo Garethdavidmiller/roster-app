@@ -65,7 +65,7 @@ describe('shouldForcePasswordSet', () => {
     // comment said otherwise) — so a status added to the state machine defaults to NOT compelling
     // instead of silently trapping people. A bogus or absent status fails closed too.
     test('ONLY a named identity is ever compelled — every other status, and a bogus one, is skipped', () => {
-        assert.ok(AUTH_STATUSES.includes('named') && AUTH_STATUSES.length >= 7, 'premise: the machine\'s statuses were read');
+        assert.ok(AUTH_STATUSES.includes('named') && AUTH_STATUSES.length >= 5, 'premise: the machine\'s statuses were read');
         for (const status of [...AUTH_STATUSES.filter(st => st !== 'named'), 'NAMED', 'Named', '', undefined, null]) {
             assert.equal(shouldForcePasswordSet({ ...COMPEL, authStatus: /** @type {any} */ (status) }), false,
                 `${status} must not be compelled — updatePassword cannot succeed, so the block would be unsatisfiable`);

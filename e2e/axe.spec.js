@@ -9,7 +9,7 @@
 // installed — otherwise the SDK-dependent pages never render and the scan can't reach them.
 import { test, expect, withRosterRows } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
-import { openCardTips, seedSession, seedMember, seedMemberSession, seedCalendarMember, clearNoticeFlags, openRosterReview, ROSTER_REVIEW_DATES, isTouchProject, openReference } from './helpers.js';
+import { openCardTips, seedSession, seedMember, seedMemberSession, seedCalendarMember, clearNoticeFlags, openRosterReview, ROSTER_REVIEW_DATES, isTouchProject, openReference, stubPerfReads, stubUsageReads } from './helpers.js';
 import { GUIDE_PAGES } from '../scripts/app-pages.mjs';
 import { openAbout } from './calendar-helpers.js';
 import { drawerAsDialog } from './admin-helpers.js';
@@ -43,6 +43,10 @@ const signedOut = (page) => page.addInitScript(() => {
 // WCAG 2.0 to 2.2, levels A and AA — the standard staff-facing target. 2.2's one machine rule is `target-size`: every
 // control 24px, or with 24px of room round it (accessibility audit, 22 Dec 2026).
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+// …AND TWO OF AXE'S BEST PRACTICES, outside the tags above: headings step down one rank at a time, so a screen-reader
+// user can move about a page by them, and a box that scrolls can be reached by the keyboard.
+const ALSO = ['heading-order', 'scrollable-region-focusable'];
 
 // Rules waived everywhere, each with a reason. Keep this list SHORT and justified — a waiver is
 // a decision to accept a known gap, not a way to silence noise.
@@ -88,9 +92,10 @@ async function scan(page, { pageWaivers = [], exclude = [], include = [] } = {})
             .map(a => a.finished.catch(() => {}))),
         new Promise(r => setTimeout(r, 3_000)),
     ]));
-    let builder = new AxeBuilder({ page })
-        .withTags(WCAG_TAGS)
-        .disableRules([...GLOBAL_WAIVERS, ...pageWaivers]);
+    let builder = new AxeBuilder({ page }).options({
+        runOnly: { type: 'tag', values: WCAG_TAGS },
+        rules: { ...Object.fromEntries(ALSO.map(r => [r, { enabled: true }])), ...Object.fromEntries([...GLOBAL_WAIVERS, ...pageWaivers].map(r => [r, { enabled: false }])) },
+    });
     for (const sel of exclude) builder = builder.exclude(sel);
     for (const sel of include) builder = builder.include(sel);
     const results = await builder.analyze();
@@ -497,6 +502,8 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     // it — settings-ops-4's mismatched names were found by applying axe's rule by hand. Each card is
     // opened the way a reader opens it, so whatever loads on opening has loaded when the scan reads it.
     test('operations (admin, signed in), then every card open', async ({ page }) => {
+        await stubPerfReads(page);    // Usage and App Speed with figures: an empty one draws half its headings
+        await stubUsageReads(page);
         await seedSession(page, 'G. Miller');
         await page.goto('/operations.html');
         await expect(page.locator('#huddleUploadCard')).toBeVisible();
@@ -512,6 +519,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
             await expect(body, `#${id} opened`).toHaveClass(/\bopen\b/);
         }
         await expect(page.locator('#accountStatusContent'), 'premise: Account status has loaded').not.toHaveAttribute('aria-busy', 'true');
+        for (const card of ['#usageContent', '#pageSpeedContent']) await expect(page.locator(`${card} h5`).first(), `premise: ${card} has its figures`).toBeVisible();
         const v = await scan(page);
         expect(v.length, report(v)).toBe(0);
     });
@@ -626,9 +634,8 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     });
 
     // THE ERROR LOG WITH A STACK OPEN, AND THE ROSTER OUTCOME'S HEADING (drawing audit, 16 Dec 2026). The every-card
-    // scan above runs with an empty Error Log, so it never met an open stack — which scrolls in its own box and was out
-    // of a keyboard's reach (`scrollable-region-focusable`, serious) — and `heading-order`, which caught the outcome's
-    // h4 straight under the card's h2, is best-practice, outside WCAG_TAGS: both are asked for BY NAME here.
+    // scan above runs with an empty Error Log, so it never met an open stack, which scrolls in its own box and was out
+    // of a keyboard's reach; nor the outcome's heading, which skipped a rank under the card's (`ALSO`, above).
     test('operations — the Error Log with a stack open, and the roster outcome\'s heading order', async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.addInitScript(() => {
@@ -643,13 +650,13 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         const stack = page.locator('#errorLogCard pre.error-stack').first();
         await expect(stack).toBeVisible();
         expect(await stack.evaluate(e => e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight), 'premise: the stack scrolls').toBe(true);
-        const stacks = await new AxeBuilder({ page }).include('#errorLogCard').withRules(['scrollable-region-focusable']).analyze();
-        expect(stacks.violations.length, report(stacks.violations)).toBe(0);
+        const stacks = await scan(page, { include: ['#errorLogCard'] });
+        expect(stacks.length, report(stacks)).toBe(0);
 
         await openRosterReview(page);
         await expect(page.locator('#rosterOutcome .ro-h')).toBeVisible();
-        const order = await new AxeBuilder({ page }).include('#rosterUploadCard').withRules(['heading-order']).analyze();
-        expect(order.violations.length, report(order.violations)).toBe(0);
+        const order = await scan(page, { include: ['#rosterUploadCard'] });
+        expect(order.length, report(order)).toBe(0);
     });
 
     test('settings (signed in)', async ({ page }) => {

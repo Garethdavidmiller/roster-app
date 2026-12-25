@@ -156,6 +156,20 @@ describe('a breach that must not be missed', () => {
         } finally { if (was === undefined) delete process.env.TZ; else process.env.TZ = was; }
     });
 
+    // THE OWNER MAY OVERRIDE THAT NIGHT (25 Dec 2026), and only it: 12 hours by the clock or less, 13 as the clocks go back.
+    test('the October night is its own rule: overridden only where the clock itself says 12 hours or less, its rest still checked', () => {
+        const night = (/** @type {string} */ value, shifts = {}, date = '2027-10-30') => check([{ date, value, type: 'shift' }], { shifts });
+        assert.deepEqual(night('19:00-07:00').broken, ['clocks']);
+        assert.deepEqual(night('19:30-07:00').broken, ['clocks'], '12½ hours that night');
+        assert.deepEqual(night('20:00-07:00').broken, [], '12 hours that night');
+        assert.deepEqual(night('19:00-07:05').broken, ['length'], 'over 12 by the clock: nobody may');
+        assert.deepEqual(night('18:00-07:00', {}, '2027-03-27').broken, [], '12 really, as the clocks go forward');
+        assert.deepEqual(night('18:00-07:00', {}, '2027-10-23').broken, ['length'], 'any other night');
+        const both = night('19:00-07:00', { '2027-10-31': '14:00-22:00' });
+        assert.deepEqual([both.broken, both.errors.length, both.failedDates], [['clocks', 'rest'], 2, ['2027-10-30']], 'the short rest after it is said too, or it would be overridden unread');
+        assert.deepEqual([canOverride(both.broken), canOverride(['clocks', 'length'])], [true, false]);
+    });
+
     test('one row breaking BOTH neighbours says both things but is marked once', () => {
         // Finishes 04:00 on the 16th, works 14:00–22:00, and the 17th starts 07:00 — 10h before and
         // 9h after. (An earlier draft of this fixture could not breach the FORWARD gap at all: a day
@@ -423,8 +437,8 @@ describe('checkDaysInARow', () => {
 });
 
 describe('which rules the admin may override', () => {
-    test('the rest and the days in a row, alone or together; never the longest shift, and never nothing', () => {
-        for (const [broken, ok] of /** @type {[any[], boolean][]} */ ([[['rest'], true], [['run'], true], [['rest', 'run'], true],
+    test('the rest, the days in a row and the October night, alone or together; never a shift too long by the clock, and never nothing', () => {
+        for (const [broken, ok] of /** @type {[any[], boolean][]} */ ([[['rest'], true], [['run'], true], [['rest', 'run'], true], [['clocks'], true],
             [['length'], false], [['rest', 'length'], false], [[], false]])) assert.equal(canOverride(broken), ok, broken.join('+') || 'none');
     });
     test('checkShiftRules names the rules it broke', () => {

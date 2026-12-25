@@ -271,15 +271,15 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
     // The week the form offers first: from Thursday, the following week (owner decision; `defaultWeekEnding`), asked
     // again each time the form is used, or a page left open sends the next release a week early. A PICKED WEEK STAYS,
     // across Saves and files (one sheet a grade, all for one week), until the default is no longer what it was at the
-    // pick. It never lapses under a review (open until its Save settles) or a file already chosen. A READ ONCE SENT HOLDS
-    // ITS WEEK while its file is there: a retry sends the SAME file.
+    // pick. It never lapses under a review or a file already chosen, only as ANOTHER file is chosen (a review still open
+    // saves under its own week). A READ ONCE SENT HOLDS ITS WEEK while its file is there: a retry sends the SAME file.
     let _pickedUnder = '';   // the default week when a week was picked; '' while none is
     let _weekSent = false;
     const _refreshDefaultWeek = (newFile = false) => {
         const file = !!fileInput.files?.length;
         if (_readWeek || (_weekSent && file)) return;
         const want = defaultWeekEnding(Date.now());
-        if (_pickedUnder && (_pickedUnder === want || (file && !newFile) || reviewSection.classList.contains('visible'))) return;
+        if (_pickedUnder && (_pickedUnder === want || (!newFile && (file || reviewSection.classList.contains('visible'))))) return;
         _pickedUnder = '';
         if (weekEndingEl.value === want) return;
         weekEndingEl.value = want;

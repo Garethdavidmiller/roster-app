@@ -1726,6 +1726,41 @@ for (const [name, seat] of /** @type {const} */ ([['a colleague', withInventedMe
     expect(await writes()).toBe(0);
 });
 
+// THE NIGHT THE CLOCKS GO BACK (owner, 25 Dec 2026: "Yes, the override button should work for that night too"). 19:00 to 07:00
+// is 12 hours by the clock and 13 at work. A minute over 12 by the clock is a shift nobody may save.
+for (const [what, admin, end] of /** @type {const} */ ([['the owner is asked and can save it', false, '07:00'], ['another admin is refused, and told who can', true, '07:00'],
+    ['a minute longer by the clock is refused to the owner too', false, '07:01']])) test(`admin: the October night of 13 real hours — ${what}`, async ({ page }) => {
+    const by = admin ? await withSecondAdmin(page) : 'G. Miller';
+    await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true }; });
+    await seedSession(page, by);
+    await page.goto('/admin.html?date=2027-10-30');
+    if (admin) await page.locator('#fieldMember').selectOption('G. Miller');
+    const sat = page.locator('.day-row[data-date="2027-10-30"]');
+    await sat.locator('.day-cb').click();
+    await chooseType(sat, 'shift');
+    await sat.locator('.day-start').fill('19:00');
+    await sat.locator('.day-end').fill(end);
+    await sat.locator('.day-end').blur();
+    await page.locator('#saveBtn').click();
+    const bar = page.locator('#alConfirmBar'), said = page.locator('#formFeedback');
+    const writes = () => page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length);
+    const line = `30 October 2027: shift is 13 hours${end === '07:01' ? ' 1 minute' : ''} long, as the clocks go back — the longest allowed is 12 hours`;
+    if (admin || end === '07:01') {
+        await expect(said).toContainText(line);
+        if (admin) await expect(said).toContainText(`ask ${CONFIG.MASTER_ADMIN} to save it`);
+        else await expect(said).not.toContainText('ask');
+        await expect(bar).not.toHaveClass(/visible/);
+        expect(await writes()).toBe(0);
+        return;
+    }
+    await expect(bar).toHaveClass(/visible/);
+    await expect(bar).toContainText(line);
+    expect(await writes(), 'nothing until it is overridden').toBe(0);
+    await page.locator('#alConfirmSaveBtn').click();
+    await expect(said).toContainText('1 change saved for G. Miller');
+    expect(await writes()).toBeGreaterThan(0);
+});
+
 // THE LINE BESIDE SAVE COUNTS THE TIME AS SHAPED (drawing audit, 16 Dec 2026). The row counted the line from its own
 // listener, which ran before the shaper: "945" typed showed 09:45 and the line left the day out, and "240" settled to
 // 02:40 on leaving the box did the same, until the next edit. Typed key by key, as a phone's keypad sends it.

@@ -127,7 +127,7 @@ const _isTextEntry = (/** @type {any} */ el) => el?.tagName === 'TEXTAREA' || (e
  * Build a lightbox with the canonical lifecycle (CLAUDE.md's architecture table): focus save/restore, .visible → rAF →
  * .open + focus, scroll lock, Android Back, Escape, a Tab trap and a guard for focus moves Tab never sees, and a text
  * field focused in the tap. One factory so none can drift.
- * THREE EXCEPTIONS, THE FIRST TWO ONE DECISION: the drawer's `#navComingSoonLightbox` and `#navNoticesLightbox`
+ * THREE EXCEPTIONS, THE FIRST TWO ONE DECISION: the drawer's `#navInfoLightbox` and `#navNoticesLightbox`
  * (nav-drawer-lightboxes.js) hand-roll this because they share the drawer's history entry; never migrate them (injected
  * at runtime, so overlay-parity.test.mjs cannot see them). The third is `#huddleViewer` (calendar-huddle-viewer.js),
  * full-bleed with no backdrop close. All three keep the first-frame rule by hand.

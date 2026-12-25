@@ -81,7 +81,7 @@ const measure = page => page.evaluate(({ CORNERS, CIRCLES, TYPE, FIGURE, WEIGHTS
     // The masthead and the titles, for comparing one page with the next.
     const head = document.querySelector('.sp-mast, .app-header, header');
     const hr = head?.getBoundingClientRect();
-    const titles = [...document.querySelectorAll('h1, h2, .month-year, .lightbox-app-name, .tips-lb-title, .nav-cs-title, .dialog-title')]
+    const titles = [...document.querySelectorAll('h1, h2, .month-year, .lightbox-app-name, .tips-lb-title, .nav-info-title, .dialog-title')]
         .filter(e => shown(e)).slice(0, 6).map(e => `${label(e).slice(0, 22)} ${getComputedStyle(e).fontSize}/${getComputedStyle(e).fontWeight}`);
     // The emoji tiles: a square on the 10px corner holding a glyph and nothing else — size and glyph size, so one
     // page's tile can be held against the next (the guide lists the corner, not yet the sizes).

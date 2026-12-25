@@ -8,7 +8,7 @@
  * digest; `node docs/links-26/tooling/newlink-data.mjs --check` still reproduces it byte for byte.
  *
  * The figures and sentences the New CEA Link page (newlink.html) presents: the three shortlisted proposals against today's
- * link, for six ways of working the roster, and what all three give and cost everyone — the same figures as the pack's
+ * link, for six ways of working the roster, and where the three differ — the same figures as the pack's
  * one-page sheet. The 26 weeks themselves are not here: the page draws them from newlink-proposals.js. Nor is the
  * choice: the three are here A to Z; newlink-config.js → CHOSEN names the chosen one, and the page leads with it.
  *
@@ -29,25 +29,6 @@ function deepFreeze(o) {
 
 /** The figure columns, in order: today's link, then the three proposals A to Z. */
 export const COLUMNS = deepFreeze(["Today", "Balanced V6", "Level Crossing", "Middle Ground"]);
-
-/** What all three proposals give everyone, against today. */
-export const GAINS = deepFreeze([
-    "The same 35-hour week, so the same basic pay.",
-    "12\u00a0to\u00a014 full weekends off a year, Saturday and Sunday (today\u00a010).",
-    "At most 5 days at work in a row, not counting cover weeks (today\u00a07). If a cover week falls badly, 6\u00a0to\u00a010 (today\u00a09): 10 on Balanced\u00a0V6.",
-    "Every closing shift (the one that works until the station closes) 15 minutes to an hour shorter than today’s.",
-    "At least 14h\u00a020m off between shifts, not counting cover weeks (today\u00a012h\u00a030m).",
-    "No avoidable fatigue warnings, not counting cover weeks (today\u00a04)."
-]);
-
-/** What all three proposals cost everyone, against today. */
-export const COSTS = deepFreeze([
-    "42 finishes a year at 23:00 or later (today\u00a039).",
-    "Longer runs of earlies, or of lates: 3\u00a0to\u00a05 weeks in a row at most, or 5\u00a0to\u00a07 if a cover week falls badly (today\u00a02, or 3).",
-    "Two more Saturdays at work a year (28, today\u00a026).",
-    "Fewer earlies that finish before 14:00: 12\u00a0to\u00a020\u00a0a\u00a0year (today\u00a026).",
-    "New shift times to learn: 8 on Balanced\u00a0V6, 6 on the other two (today has 18 shift times in all)."
-]);
 
 /**
  * @type {ReadonlyArray<Differ>} Where the three differ: what each does better, and worse, than BOTH of the other two by more than

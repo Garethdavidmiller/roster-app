@@ -33,8 +33,8 @@
 // ── USE ────────────────────────────────────────────────────────────────────────────────────────
 //
 //   node scripts/mutate.mjs --file functions/london-clock.js \
-//     --find 'londonOffsetMinutes(firstPass)' \
-//     --replace 'londonOffsetMinutes(guess)' \
+//     --find 'dt.getUTCDate() === d' \
+//     --replace 'true' \
 //     -- node --test test/london-clock.test.mjs
 //
 // It runs the command twice — unchanged, then mutated — and prints whether the MUTATED run FAILED

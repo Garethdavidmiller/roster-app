@@ -1522,8 +1522,8 @@ describe('reviewOutcome — what the summary and the Save button say', () => {
             'Rows flagged as possibly a day out start unticked']) {
             assert.ok(html.includes(words), `missing: ${words}`);
         }
-        // An h3, straight under the card's h2: an h4 skipped a level (axe heading-order; drawing audit B8).
-        assert.match(html, /^<h3 class="ro-h">When you save<\/h3>/);
+        // One rank under the card's own heading, which is level 3 (`aria-level`): an h3 stood level with the card.
+        assert.match(html, /^<h4 class="ro-h">When you save<\/h4>/);
         assert.ok(!outcomeHtml({ ...zero, unreadable: 2 }).includes('Ticked rows will save'), 'no hint when nothing saves');
         assert.match(outcomeHtml(reviewOutcome(states([{ state: 'DIFF', chosen: true, parsedShift: '07:00-15:00' }]))),
             /<strong>1<\/strong> day will be updated.*Ticked rows will save/, 'through the counts, one day alone included');

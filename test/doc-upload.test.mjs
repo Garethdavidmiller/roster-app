@@ -436,6 +436,28 @@ describe('a receipt says whether staff will be shown the upload', () => {
         assert.equal(told, '2026-11-14', 'the ☰ button was told the old date, which can hide it');
     });
 
+    // …AND ONE THAT COMES AFTER THE RECEIPT. A slow read left "Staff will see it" standing over an upload nobody would see.
+    for (const [what, meanwhile, corrected] of /** @type {Array<[string, (els: any) => Promise<void>, boolean]>} */ ([
+        ['puts the receipt right', async () => {}, true],
+        ['says nothing over the next file, already picked', els => pick(els, pdf('next.pdf')), false],
+    ])) test(`…and an answer after the receipt ${what}`, async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        /** @type {(v: any) => void} */ let answered = () => {}; /** @type {string[]} */ const told = [];
+        const els = card({ uploadFn: async () => 'url', noun: 'Newsletter', newest: () => new Promise(r => { answered = r; }),
+            successMsg: CIRCULAR, onUploaded: iso => { told.push(iso); } });
+        await pick(els, pdf('newsletter.pdf'));
+        const done = els.btn.fire('click');
+        const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+        await settle(); t.mock.timers.tick(3000); await done;
+        assert.equal(els.feedback.textContent, CIRCULAR('10 November 2026'), 'premise: the receipt stopped waiting');
+        await meanwhile(els);
+        answered({ date: '2026-11-14' });
+        await settle();
+        if (corrected) assert.match(els.feedback.textContent, /staff are shown the newest one, dated 14 November 2026/);
+        else assert.equal(els.feedback.textContent, '');
+        assert.deepEqual(told, corrected ? ['2026-11-10', '2026-11-14'] : ['2026-11-10']);
+    });
+
     // …AND WHAT THE NEWSLETTER'S ☰ BUTTON IS TOLD. The card told it the upload's OWN date, so on a device
     // that had never asked, an old issue filed for the record hid the button — although the receipt had just read a
     // newer issue. Driven through the real recency rule, which is what decides the button.

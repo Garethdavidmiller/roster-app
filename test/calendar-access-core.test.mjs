@@ -186,7 +186,7 @@ describe('heldLockReason', () => {
         }
     });
     test('an answer that was no is a refusal: the member signs in', () => {
-        for (const authStatus of ['signedOut', 'error', 'anonymous', 'named']) {
+        for (const authStatus of ['signedOut', 'named']) {
             assert.equal(heldLockReason({ online: true, authStatus }), 'refused', authStatus);
         }
     });
@@ -199,9 +199,7 @@ describe('heldLockReason', () => {
     // password the sign-in could not then send. A wrong `navigator.onLine` is answered by "Sign in instead" on the card.
     test('…and offline, a "refusal" is no answer: the flagged member\'s `signedOut` with nothing sent included', () => {
         assert.equal(heldLockReason({ online: false, authStatus: 'signedOut', authError: null }), 'no-answer');
-        for (const authStatus of ['signedOut', 'error', 'anonymous']) {
-            assert.equal(heldLockReason({ online: false, authStatus, authError: 'auth/invalid-credential' }), 'no-answer', authStatus);
-        }
+        assert.equal(heldLockReason({ online: false, authStatus: 'signedOut', authError: 'auth/invalid-credential' }), 'no-answer');
     });
     test('online, the same answers are refusals — the come-back card, as before', () => {
         assert.equal(heldLockReason({ online: true, authStatus: 'signedOut', authError: null }), 'refused');

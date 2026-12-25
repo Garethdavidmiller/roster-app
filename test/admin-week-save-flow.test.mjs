@@ -222,6 +222,7 @@ describe('Save refuses what the 12-hour rules refuse', () => {
     for (const [rule, line, kind, tail = ''] of [
         ['the longest shift', '2026-12-08: shift is 13 hours long — the longest allowed is 12 hours', 'length'],
         ['the shortest rest', '2026-12-08: only 9 hours’ rest after the 2026-12-07 shift — there must be at least 12 hours’ rest', 'rest', '. If it’s right, ask G. Miller to save it.'],
+        ['the October night', '2027-10-30: shift is 13 hours long, as the clocks go back — the longest allowed is 12 hours', 'clocks', '. If it’s right, ask G. Miller to save it.'],
         ['the most days in a row', '2026-12-01 to 2026-12-14: 14 days at work in a row — the most allowed is 13', 'run', '. If it’s right, ask G. Miller to save it.'],
     ]) {
         it(`${rule}: refused at Save, said, and nothing written`, async () => {
@@ -250,7 +251,7 @@ describe('Save refuses what the 12-hour rules refuse', () => {
     });
 });
 
-// ONLY THE ADMIN MAY OVERRIDE (owner, 24 Dec 2026): the rest and the days in a row, never the longest shift.
+// ONLY THE ADMIN MAY OVERRIDE (owner, 24 Dec 2026): the rest, the days in a row and October's 13-hour night (25 Dec), never a shift too long by the clock.
 describe('the admin is asked, and an override runs the whole save again', () => {
     const SHIFT = { memberName: WHO, date: '2026-12-08', type: 'shift', value: '06:00-14:00' };
     const REST = 'only 9 hours’ rest', RUN = '14 days in a row';

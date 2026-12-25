@@ -65,6 +65,7 @@ entitlement rules). The field reference and the warning in full are here, beside
   bilingualContract: true, // Optional — this CEA holds a BILINGUAL CONTRACT: 34 days' leave, not 32.
                            // The CONTRACT, not the line. A plain CEA is routinely placed on a bilingual
                            // line until a CEA one frees up, so `rosterType` cannot stand in for this.
+                           // Read for EVERY year, past ones too: nobody's has changed. If one does, give it a date first.
   startDate: new Date(2026, 3, 20), // Optional — midnight local time: new Date(year, month-1, day)
   noProRate: true,                  // Optional — set for secondment returns: startDate suppresses pre-return shifts but pay and AL are full-year (no pro-rating in paycalc; joiner banner hidden)
   proRatedAL: { 2026: 23 }, // Optional — the joining year's entitlement (for a Dispatcher, the 22 only: lieuDays still added)

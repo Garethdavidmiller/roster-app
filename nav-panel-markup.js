@@ -49,7 +49,7 @@ export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
     const infoLinks = `
         <ul class="nav-panel-links">
             ${NAV_INFORMATION.map(({ id, icon, label, url, body }) => {
-                const inside = `class="nav-panel-link nav-panel-link--${id}" data-cs-title="${label}" data-cs-icon="${icon}" data-cs-body="${body}"><span aria-hidden="true">${icon}</span> ${docRowLabel(label, id)}`;
+                const inside = `class="nav-panel-link nav-panel-link--${id}" data-info-title="${label}" data-info-icon="${icon}" data-info-body="${body}"><span aria-hidden="true">${icon}</span> ${docRowLabel(label, id)}`;
                 return `<li${id === 'newsletter' && !newsletterInMenu() ? ' hidden' : ''}>${url ? `<a href="${url}" ${inside}</a>` : `<button type="button" ${inside}</button>`}</li>`;
             }).join('')}
         </ul>`;
@@ -75,7 +75,7 @@ export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
     const bellHtml = (onSignOut && notifSupported()) ? `
                     <button class="nav-panel-bell" id="navNotifBell" type="button"
                             aria-label="Notifications — checking…"
-                            data-notif-state="loading" data-cs-title="Notifications blocked" data-cs-icon="🔕">
+                            data-notif-state="loading" data-info-title="Notifications blocked" data-info-icon="🔕">
                         <span id="navNotifIcon" aria-hidden="true">🔄</span>
                     </button>` : '';
     // The footer exists for a member only: name, bell and Sign out.
@@ -140,20 +140,20 @@ export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
             </div>
             ${footerHtml}
         </div>
-        <div id="navComingSoonLightbox" class="lb-overlay" role="dialog"
-             aria-label="Menu" aria-describedby="navComingSoonBody" aria-modal="true">
-            <div class="lb-content" id="navComingSoonContent">
-                <button type="button" id="navComingSoonClose" class="lb-close" aria-label="Close">✕</button>
-                <div class="nav-cs-icon" id="navComingSoonIcon" aria-hidden="true">📰</div>
-                <div class="nav-cs-title" id="navComingSoonTitle">Menu</div>
-                <div class="nav-cs-body" id="navComingSoonBody"></div>
+        <div id="navInfoLightbox" class="lb-overlay" role="dialog"
+             aria-label="Menu" aria-describedby="navInfoBody" aria-modal="true">
+            <div class="lb-content" id="navInfoContent">
+                <button type="button" id="navInfoClose" class="lb-close" aria-label="Close">✕</button>
+                <div class="nav-info-icon" id="navInfoIcon" aria-hidden="true">📰</div>
+                <div class="nav-info-title" id="navInfoTitle">Menu</div>
+                <div class="nav-info-body" id="navInfoBody"></div>
             </div>
         </div>
         <div id="navNoticesLightbox" class="lb-overlay" role="dialog"
              aria-label="App Notices" aria-modal="true">
             <div class="lb-content" id="navNoticesContent">
                 <button type="button" id="navNoticesClose" class="lb-close" aria-label="Close">✕</button>
-                <div class="nav-cs-title"><span class="sp-ptile" aria-hidden="true">📣</span> App Notices</div>
+                <div class="nav-info-title"><span class="sp-ptile" aria-hidden="true">📣</span> App Notices</div>
                 <p class="nav-notices-intro" id="navNoticesIntro">The notices this app has shown on this phone or computer, newest first. Each stays for six months.</p>
                 <div id="navNoticesList" class="nav-notices-list" tabindex="0" role="group" aria-label="Notices shown on this device"></div>
                 <div id="navNoticesEmpty" class="nav-notices-empty" hidden>Nothing here yet. When the app shows you a notice on this phone or computer, it stays here for six months.</div>
