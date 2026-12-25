@@ -49,7 +49,7 @@ import { unconfirmedWriteLine } from './claim-retry.js';
  *   `ticked`: marked days to give back; `skipped`: days to add that are to be left */
 
 /** The days a tile lists together, and the leave sheet's look each borrows. */
-const KINDS = /** @type {const} */ ([{ of: 'add', key: 'to-leave' }, { of: 'back', key: 'to-rest' }, { of: 'held', key: 'rest-day' }, { of: 'beside', key: 'mention' }, { of: 'left', key: 'mention' }]);
+const KINDS = /** @type {const} */ ([{ of: 'add', key: 'to-leave' }, { of: 'back', key: 'to-rest' }, { of: 'costs', key: 'mention' }, { of: 'held', key: 'rest-day' }, { of: 'beside', key: 'mention' }, { of: 'left', key: 'mention' }]);
 
 let _working = false;
 let _shown = false;
@@ -93,9 +93,9 @@ export function initLineMoveCard() {
     const since = () => people.map(p => p.from).sort()[0] ?? today();
     const standing = (/** @type {Mover} */ p) => kept.filter(r => r.memberName === p.member.name && r.moveFrom === p.from && !('undoneAt' in r));
     const moveOf = (/** @type {Mover} */ p) => {
-        const gaveBack = new Set(standing(p).flatMap(r => r.removed.map(k => k.split('|')[1])));
-        const left = new Set(standing(p).flatMap(r => (r.left ?? []).map(k => k.split('|')[1])));
-        const read = (/** @type {Set<string>} */ keep) => lineMoveFor({ member: p.member, change: p.change, records: p.records, todayStr: today(), keep, gaveBack, skip: p.skipped, left });
+        const days = (/** @type {'removed'|'added'|'left'} */ of) => new Set(standing(p).flatMap(r => (r[of] ?? []).map(k => k.split('|')[1])));
+        const done = { gaveBack: days('removed'), added: days('added'), left: days('left') };
+        const read = (/** @type {Set<string>} */ keep) => lineMoveFor({ member: p.member, change: p.change, records: p.records, todayStr: today(), keep, skip: p.skipped, ...done });
         const marked = read(new Set()).marked;
         return read(new Set(marked.filter(d => !p.ticked.has(d))));
     };
@@ -312,7 +312,7 @@ export function initLineMoveCard() {
         for (const p of people) {
             const m = moveOf(p), saved = standing(p).length > 0;
             if (toAnswer(p, m)) look.push(p);
-            else (saved ? done : m.beside.length || m.held.length ? mention : settled).push(p);
+            else (saved ? done : m.beside.length || m.held.length || m.costs.length ? mention : settled).push(p);
         }
         /** @type {Node[]} */ const parts = [el('p', 'al-sheet-overall', headline(look.length, people.length))];
         if (look.length) {

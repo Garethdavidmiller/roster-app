@@ -61,8 +61,10 @@ mock.timers.enable({ apis: ['Date'], now: new Date('2027-01-04T09:00:00Z') });
 
 const { lineMoveFixture, MOVE_TODAY } = await import('../e2e/line-move-fixture.js');
 const { teamMembers } = await import('../roster-data.js');
-const { MOVE_WORDS: W, saveWords, savedWords, tileDates } = await import('../al-line-move-words.js');
+const { MOVE_WORDS: W, KIND_WORDS, saveWords, savedWords, tileDates } = await import('../al-line-move-words.js');
 const { alPosition } = await import('../al-entitlement.js');
+const { lineMoveFor } = await import('../al-line-move.js');
+const { formatISO } = await import('../date-format.js');
 const card = await import('../operations-line-move.js');
 
 const fx = lineMoveFixture(), { both, swapped, settled } = fx, NAME = both.member.name;
@@ -110,6 +112,30 @@ test('a day unticked stays unticked through Check again, and the Save writes onl
     assert.equal(said(), savedWords(NAME, { added: [toAdd[1]], removed: both.move.back, left: [toAdd[0]] }));
     assert.deepEqual(leaveOf(), [...booked.filter((/** @type {string} */ d) => !both.move.back.includes(d)), toAdd[1]].sort());
     assert.deepEqual([...col('leaveMoves').values()].map(r => r.left), [[`${NAME}|${toAdd[0]}`]]);
+});
+
+test('leave the new line starts to charge is named to the admin, with what it does to the allowance, and has nothing to press', async () => {
+    const m = { ...both.member, name: 'D. Charged' }, leave = (/** @type {string} */ date) => ({ memberName: m.name, date, type: 'annual_leave', value: 'AL', source: 'manual', createdAt: { toMillis: () => 1 } });
+    teamMembers.push(m);
+    // A rest day of the old line that the new one works, with nothing beside it to mention instead.
+    const day = Array.from({ length: 300 }, (_, i) => formatISO(new Date(2027, 2, 1 + i))).find(d => {
+        const { costs, beside } = lineMoveFor({ member: m, change: m.rosterChanges[0], records: [leave(d)], todayStr: MOVE_TODAY });
+        return costs.length && !beside.length;
+    });
+    assert.ok(day, 'premise: this line has one');
+    col('overrides').set('free', leave(day));
+    await check();
+    const row = person(m.name), left = alPosition({ overrides: [...col('overrides').values()], member: m, year: 2027, todayStr: MOVE_TODAY }).remaining;
+    assert.equal(row.closest('.al-sheet-group').querySelector('.al-sheet-heading').textContent, W.mention);
+    const tile = [...row.querySelectorAll('.al-sheet-day')].find((/** @type {any} */ t) => t.querySelector('.al-sheet-app').textContent === KIND_WORDS.costs(1));
+    assert.ok(tile?.querySelector('.al-sheet-date').textContent.startsWith(tileDates([day], false)), 'by its date');
+    assert.equal(row.querySelector('.al-sheet-figures').textContent, `2027: ${left} days left, was ${left + 1}`);
+    assert.equal(row.querySelector('.line-move-save'), null);
+    // The days a Save adds are rest days of the old line too, and are not named again afterwards.
+    await press('line-move-save');
+    assert.equal(person().textContent.includes(KIND_WORDS.costs(toAdd.length)), false);
+    assert.match(person().querySelector('.al-sheet-figures').textContent, / left$/);
+    assert.ok(leaveOf(m.name).includes(day));
 });
 
 test('…and an Undo asks about it again still unticked, so the next Save cannot book it', async () => {

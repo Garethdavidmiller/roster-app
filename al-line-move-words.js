@@ -44,13 +44,15 @@ export const MOVE_WORDS = Object.freeze({
     addDay: 'Add',
 });
 
-/** What the move does to days of one kind. Never what a day COSTS: a Spare week uses at most four leave days, so a day
- *  added there can be free and one given back can return nothing (`allowanceWords` has the figure).
- *  @type {Record<'add'|'back'|'held'|'beside'|'left', (n: number) => string>} */
+/** What the move does to days of one kind. Never what a day COSTS, but for `costs`, worked out by it: a Spare week uses at
+ *  most four leave days, so a day added there can be free and one given back can return nothing (`allowanceWords` has the
+ *  figure).
+ *  @type {Record<'add'|'back'|'costs'|'held'|'beside'|'left', (n: number) => string>} */
 export const KIND_WORDS = Object.freeze({
     add: n => `Works on the new line. ${n === 1 ? 'It becomes' : 'They become'} leave, so the holiday stays whole. If they booked this leave knowing the new line, ask them: untick a day they mean to work.`,
     left: n => `Already answered: left as ${n === 1 ? 'it is' : 'they are'}.`,
     back: n => (n === 1 ? 'Rest day on the new line, so the leave comes off it.' : 'Rest days on the new line, so the leave comes off them.'),
+    costs: n => `This leave costs nothing on the old line and ${n === 1 ? 'a day' : days(n)} on the new one. Nothing changes here: let them know.`,
     held: n => `Works on the new line, but something else is recorded, so ${n === 1 ? 'it’s' : 'they’re'} left alone. Look at ${n === 1 ? 'it' : 'them'} in Admin.`,
     beside: n => `Works on the new line, next to the holiday. Not booked off: ask them whether they want ${n === 1 ? 'it' : 'them'}.`,
 });
@@ -74,23 +76,24 @@ export const holidayWords = h => (h.start === h.end ? dayLabel(h.start) : `${day
 
 /** "12 days left", "2 days over allowance": never a minus (al-entitlement.js, OVER, NOT MINUS). @param {number} n */
 const leftDays = n => (n < 0 ? `${days(-n)} over allowance` : `${days(n)} left`);
-/** A person's allowance, one phrase a year: before and after what the button would do, or what is left.
- *  @param {LineMove} move @returns {string} */
+/** A person's allowance, one phrase a year: what is left once the button is pressed, and what it was where the new line
+ *  or the button changes it. @param {LineMove} move @returns {string} */
 export function allowanceWords(move) {
-    const changes = move.add.length > 0 || move.back.length > 0;
+    const same = move.add.length || move.back.length ? ', no change' : '';
     return move.years.filter(y => y.before !== null && y.after !== null).map(({ year, before, after }) =>
-        `${year}: ${leftDays(/** @type {number} */ (after))}${!changes ? '' : before === after ? ', no change' : `, was ${/** @type {number} */ (before) < 0 ? leftWords(/** @type {number} */ (before)) : before}`}`).join(' · ');
+        `${year}: ${leftDays(/** @type {number} */ (after))}${before === after ? same : `, was ${/** @type {number} */ (before) < 0 ? leftWords(/** @type {number} */ (before)) : before}`}`).join(' · ');
 }
 
 /** A person's pills. @param {LineMove} move @returns {Array<{ key: string, text: string }>} */
 export function movePills(move) {
     const back = move.back.filter(d => !move.marked.includes(d)).length;
     const add = move.add.length + move.leaving.filter(d => !move.marked.includes(d)).length;   // unticking one changes the button, not what the move did
+    const mention = move.held.length + move.beside.length + move.costs.length;
     return [
         { key: 'to-leave', n: add, text: `${days(add)} to add` },
         { key: 'to-rest', n: back, text: `${days(back)} to give back` },
         { key: 'rest-day', n: move.marked.length, text: `${days(move.marked.length)} to ask about` },
-        { key: move.held.length ? 'rest-day' : 'mention', n: move.held.length + move.beside.length, text: `${days(move.held.length + move.beside.length)} to mention` },
+        { key: move.held.length ? 'rest-day' : 'mention', n: mention, text: `${days(mention)} to mention` },
     ].filter(p => p.n > 0).map(({ key, text }) => ({ key, text }));
 }
 

@@ -72,6 +72,33 @@ test('leave marked as a swapped working day comes back when the new line rests t
     assert.deepEqual(run(m, [leave(wed)]).back, []);
 });
 
+test('leave the old line never charged and the new one does is NAMED with the allowance either side, and nothing is changed', () => {
+    const { m, mon } = find((a, b) => a[2] === '-' && b[2] === 'W');
+    const wed = add(mon, 2), move = run(m, [leave(wed)]);
+    assert.deepEqual([move.costs, move.holidays.map(h => h.costs), move.add, move.back, move.marked, move.left], [[wed], [[wed]], [], [], [], []]);
+    assert.equal(move.years[0].after - move.years[0].before, -1);
+    // A day this card added is on the old line's rest day too: it was named when it was added, and what it costs has been said.
+    const after = lineMoveFor({ member: m, change: m.rosterChanges[0], records: [leave(wed)], todayStr: TODAY, added: new Set([wed]) });
+    assert.deepEqual([after.costs, after.years[0].after - after.years[0].before], [[], 0]);
+    // Leave over Rest Day Working is free on every line, and a day already gone is nobody's to mention.
+    assert.deepEqual(run(m, [leave(wed, { replacedType: 'rdw' })]).costs, []);
+    assert.deepEqual(lineMoveFor({ member: m, change: m.rosterChanges[0], records: [leave(wed)], todayStr: add(wed, 1) }).costs, []);
+});
+
+test('every line to every line, leave on every day of a fortnight: the allowance never falls with no day named', () => {
+    let spare = 0, fell = 0;
+    for (let was = 1; was <= WEEKS; was++) for (let now = 1; now <= WEEKS; now++) {
+        const m = mover(was, now), o = withoutMove(m, m.rosterChanges[0]), booked = days('2027-02-15', 13).filter(d => !isSunday(d));
+        const move = run(m, booked.map(d => leave(d)));
+        const y = move.years.find(x => x.year === 2027);
+        if (y.after >= y.before) continue;
+        fell++;
+        assert.ok(move.costs.length >= y.before - y.after, `${was}→${now}: ${y.before} to ${y.after}, naming ${move.costs}`);
+        if (move.costs.some(d => works(o, d))) spare++;   // past a Spare week's four on the old line, not a rest day
+    }
+    assert.ok(fell && spare, 'premise: a rest day that now works, and a Spare week that is no longer one');
+});
+
 test('a day inside the holiday that holds another record is named and left alone', () => {
     const { m, o, mon } = find((a, b) => a.startsWith('W-') && b[1] === 'W' && a.slice(2).includes('W'));
     const booked = days(mon, 6).filter(d => works(o, d)), tue = add(mon, 1);
