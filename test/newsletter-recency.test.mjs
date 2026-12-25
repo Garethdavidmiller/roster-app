@@ -13,15 +13,9 @@
  */
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
-/** @type {Map<string,string>} */
-const store = new Map();
-let storageWorks = true;
-globalThis.localStorage = /** @type {any} */ ({
-    getItem: (/** @type {string} */ k) => { if (!storageWorks) throw new Error('SecurityError'); return store.has(k) ? store.get(k) : null; },
-    setItem: (/** @type {string} */ k, /** @type {string} */ v) => { if (!storageWorks) throw new Error('SecurityError'); store.set(k, String(v)); },
-    removeItem: (/** @type {string} */ k) => { store.delete(k); },
-});
+const { store, refuse } = installMemoryStorage();
 
 const {
     NEWSLETTER_RECENT_DAYS, NEWSLETTER_LATEST_KEY, isRecentIssue, newsletterInMenu,
@@ -36,7 +30,7 @@ const day = (/** @type {string} */ iso) => new Date(`${iso}T12:00:00`);
  * import is one page. So every test that reads the menu RECORDS its own starting answer first, through
  * the module, and the one test about a later page load imports a second copy of the module.
  */
-beforeEach(() => { storageWorks = true; store.clear(); });
+beforeEach(() => { refuse.read.clear(); refuse.write.clear(); store.clear(); });
 
 test('the window is six weeks, which the copy says in words (guide-app-parity.test.mjs holds the words)', () => {
     assert.equal(NEWSLETTER_RECENT_DAYS, 6 * 7);
@@ -127,7 +121,7 @@ test('a recorded answer is announced to the page, once, under the name the drawe
 });
 
 test('a device whose storage refuses it still shows the button it has just been told about', () => {
-    storageWorks = false;
+    refuse.read.add(NEWSLETTER_LATEST_KEY); refuse.write.add(NEWSLETTER_LATEST_KEY);   // the one key the module keeps
     recordLatestNewsletter('2026-11-10');
     assert.equal(newsletterInMenu(day('2026-11-14')), true, 'held in memory for the page');
     recordLatestNewsletter(null);

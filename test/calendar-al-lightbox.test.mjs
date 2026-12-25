@@ -22,6 +22,7 @@
 import { test, describe, mock, beforeEach, afterEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
 // Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -32,15 +33,7 @@ const HTML = readFileSync(new URL('./index.html', REPO_ROOT_URL), 'utf8');
 const CAPTION_BASE = /<span class="ddc-eyebrow" id="dayDetailChangeFrom"[^>]*>([^<]*)<\/span>/.exec(HTML)?.[1] ?? '';
 
 // This device's storage — ls.js reads the global
-/** @type {Map<string, string>} */
-const store = new Map();
-globalThis.localStorage = /** @type {any} */ ({
-    getItem: (/** @type {string} */ k) => (store.has(k) ? store.get(k) : null),
-    setItem: (/** @type {string} */ k, /** @type {string} */ v) => { store.set(k, String(v)); },
-    removeItem: (/** @type {string} */ k) => { store.delete(k); },
-    key: (/** @type {number} */ i) => [...store.keys()][i] ?? null,
-    get length() { return store.size; },
-});
+const { store } = installMemoryStorage();
 
 // A DOM with exactly what the panels touch
 /** @param {string|null} id @param {string} [tag] */

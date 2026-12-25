@@ -14,6 +14,7 @@
 import { test, describe, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { nameToEmail as _email } from '../auth-identity.js';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 /** Every member signs in by email; the access rule requires the session member's own. */
 const MILLER_EMAIL = _email('G. Miller');
 
@@ -177,13 +178,7 @@ mock.module('../sw-register.js', { namedExports: {
 
 // A storage the cards can read (real `ls.js`, real keys) — a mocked `lsGet` would let a module read
 // a key nobody writes and the test would still pass.
-/** @type {Map<string,string>} */
-const store = new Map();
-globalThis.localStorage = /** @type {any} */ ({
-    getItem: (k) => (store.has(k) ? store.get(k) : null),
-    setItem: (k, v) => { store.set(k, String(v)); },
-    removeItem: (k) => { store.delete(k); },
-});
+const { store } = installMemoryStorage();
 
 const {
     getAccessType, initCalendarAccess, handleAccessLost,

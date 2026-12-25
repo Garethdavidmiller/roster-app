@@ -9,11 +9,9 @@
  */
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
-const store = new Map();
-globalThis.localStorage = /** @type {any} */ ({ getItem: (/** @type {string} */ k) => store.get(k) ?? null,
-    setItem: (/** @type {string} */ k, /** @type {string} */ v) => store.set(k, String(v)), removeItem: (/** @type {string} */ k) => store.delete(k),
-    key: (/** @type {number} */ i) => [...store.keys()][i] ?? null, get length() { return store.size; } });
+const { store } = installMemoryStorage();
 const hint = { style: { display: 'none' }, classList: { add() {}, remove() {} } };
 const classes = new Set(['team-view-active']);
 /** @type {(() => void)[]} */

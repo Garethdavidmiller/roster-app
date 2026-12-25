@@ -15,6 +15,7 @@ import { test, describe, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { domFrom } from './fake-dom.mjs';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 import { overlayHtml } from '../login-markup.js';
 import { localName } from './lib/source-scan.mjs';
 
@@ -140,15 +141,8 @@ const setVisibility = (/** @type {'hidden'|'visible'} */ state) => {
     /** @type {any} */ (global.document).visibilityState = state;
     fireDoc('visibilitychange');
 };
-/** localStorage for the kept drafts (ls.js reads the global). @type {Map<string,string>} */
-const ls = new Map();
-global.localStorage = /** @type {any} */ ({
-    getItem: (/** @type {string} */ k) => ls.get(k) ?? null,
-    setItem: (/** @type {string} */ k, /** @type {string} */ v) => { ls.set(k, String(v)); },
-    removeItem: (/** @type {string} */ k) => { ls.delete(k); },
-    get length() { return ls.size; },
-    key: (/** @type {number} */ i) => [...ls.keys()][i] ?? null,
-});
+/** localStorage for the kept drafts (ls.js reads the global). */
+const { store: ls } = installMemoryStorage();
 
 const ps = await import('../page-session.js');
 
