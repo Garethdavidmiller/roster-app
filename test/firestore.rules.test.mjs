@@ -3104,18 +3104,66 @@ describe('isCounterMonth at any date — zero-padded months and the year end', (
 
 // The browser tests' stand-in for Firebase holds "who may read what" in a table of its own. A page it lets read what
 // the real rules refuse passes there and fails on a phone, so each collection's read is asked of both.
-describe('the browser tests\' stand-in answers a read as these rules do', () => {
-    test('every collection, asked by nobody, a member, a manager and an admin', async () => {
-        const stub = /** @type {any} */ (await import('../test-fixtures/e2e-firebase-stub.js')), G = /** @type {any} */ (globalThis);
-        const cols = [...readFileSync(join(__dir, 'firestore.rules'), 'utf8').matchAll(/^ {4}match \/(\w+)\/\{/gm)].map(m => m[1]);
-        assert.ok(cols.length > 12, 'premise: the rules name their collections');
-        const claims = { nobody: null, member: memberClaims('Q. Example'), manager: memberClaims('Q. Example', { manager: true }), admin: memberClaims('Q. Example', { admin: true }) };
-        for (const [who, held] of Object.entries(claims)) for (const col of cols) for (const id of ['Q. Example', 'S. Sample']) {
-            const db = (held ? testEnv.authenticatedContext('uid_stand_in', held) : testEnv.unauthenticatedContext()).firestore();
-            const may = (/** @type {Promise<unknown>} */ read) => read.then(() => true, (/** @type {any} */ e) => { assert.equal(e.code, 'permission-denied'); return false; });
-            Object.assign(G.__E2E_AUTH, { accounts: {}, email: null, last: null, session: held && 'Q. Example' });
-            G.__E2E = { authUser: !!held, claims: held };
-            assert.equal(await may(stub.getDoc(stub.doc({}, col, id))), await may(getDoc(doc(db, col, id))), `${who} reading ${col}/${id}: the stand-in and the rules disagree`);
+describe('the browser tests\' stand-in answers as these rules do', () => {
+    // WHO MAY, by the token alone: the stand-in keeps no FIELD rules (every block above tests those), so each payload here
+    // is one the rules accept from somebody.
+    const ME = 'Q. Example', OTHER = 'S. Sample', DAY = '2026-06-25', HEX = 'a1'.repeat(32), G = /** @type {any} */ (globalThis);
+    const claims = { nobody: null, member: memberClaims(ME), manager: memberClaims(ME, { manager: true }), admin: memberClaims(ME, { admin: true }) };
+    const cols = [...readFileSync(join(__dir, 'firestore.rules'), 'utf8').matchAll(/^ {4}match \/(\w+)\/\{/gm)].map(m => m[1]);
+    const month = new Date().toISOString().slice(0, 7), at = serverTimestamp;
+    const upload = (/** @type {string} */ _who, /** @type {string} */ day) => ({ date: day, storageUrl: 'https://storage.example.com/x.pdf', fileType: 'pdf', uploadedAt: at(), uploadedBy: ME });
+    const undo = { undoneAt: at(), undoneBy: ME, undone: [], restored: [] };
+    /** Each collection's own document: its id, what a create sends, and what an update sends where that differs. `make`
+     *  is given whom the record is about. @type {Record<string, { id?: (who: string) => string, make: (who: string, id: string) => object, change?: object }>} */
+    const RECORDS = {
+        overrides: { id: () => goneId(), make: who => ({ ...VALID_OVERRIDE(), memberName: who }) },
+        huddles: { id: () => DAY, make: upload }, circulars: { id: () => DAY, make: upload }, newsletters: { id: () => DAY, make: upload },
+        staffContact: { make: who => VALID_CONTACT(who) },
+        passwordStatus: { make: () => ({ passwordSetAt: at() }) },
+        resetRequests: { make: who => ({ memberName: who, requestedAt: at() }) },
+        clientErrors: { id: () => goneId(), make: () => VALID_ERROR() },
+        pushSubscriptions: { id: () => goneId(), make: () => VALID_SUB() },
+        errorLogNotice: { id: () => 'last', make: () => ({ at: at() }) }, oneOffPushes: { id: () => goneId(), make: () => ({ at: at() }) },
+        alUploads: { id: () => goneId(), change: undo, make: () => ({ year: 2026, fileDigest: `sha256:${HEX}`, workbookSha256: HEX, clerksLastSaved: '2026-11-06T14:22:10Z',
+            lastSavedByClerk: true, savedAt: at(), savedBy: ME, appVersion: APP_VERSION, inLine: ['B. Example|2026-03-02'], added: [], removed: [] }) },
+        leaveMoves: { id: () => goneId(), change: undo, make: who => ({ memberName: who, moveFrom: '2027-01-17', savedAt: at(), savedBy: ME, appVersion: APP_VERSION,
+            added: [], removed: [`${who}|2027-01-20`], removedReplaced: [], removedYears: [] }) },
+        alAllowances: { id: who => `2026_${who}`, make: who => ({ memberName: who, year: 2026, allowance: 24, source: 'leave_sheet', fileDigest: `sha256:${HEX}`, setAt: at(), setBy: ME }) },
+        analytics: { id: () => `pv_${month}`, make: () => ({ month, counts: { calendar: 1 } }) },
+    };
+    const may = (/** @type {Promise<unknown>} */ asked) => asked.then(() => true, (/** @type {any} */ e) => { assert.equal(e.code, 'permission-denied', e.message); return false; });
+    /** Both databases as one person: the emulator's, and the stand-in's with `row` in it. */
+    const both = async (/** @type {Record<string, unknown>|null} */ held, /** @type {any} */ docsByPath = {}) => {
+        const stub = /** @type {any} */ (await import('../test-fixtures/e2e-firebase-stub.js'));
+        Object.assign(G.__E2E_AUTH, { accounts: {}, email: null, last: null, session: held && ME });
+        G.__E2E = { authUser: !!held, claims: held, docsByPath };
+        return { stub, db: (held ? testEnv.authenticatedContext('uid_stand_in', held) : testEnv.unauthenticatedContext()).firestore() };
+    };
+
+    test('premise: every collection the rules name has a record here', () => {
+        assert.ok(cols.length > 12);
+        assert.deepEqual(Object.keys(RECORDS).sort(), [...cols].sort());
+    });
+
+    for (const [who, held] of Object.entries(claims)) test(`a read, a create, a change and a delete in every collection, asked by ${who === 'nobody' ? who : `a${who === 'admin' ? 'n' : ''} ${who}`}`, async () => {
+        const wrong = [];
+        for (const col of cols) for (const about of [ME, OTHER]) {
+            const { id: idFor = (/** @type {string} */ w) => w, make, change } = RECORDS[col], id = idFor(about);
+            const seeded = async (/** @type {boolean} */ there) => {
+                await testEnv.withSecurityRulesDisabled(async ctx => (there ? setDoc(doc(ctx.firestore(), col, id), make(about, id)) : deleteDoc(doc(ctx.firestore(), col, id))));
+                return both(held, { [col]: there ? [{ id, ...make(about, id) }] : [] });
+            };
+            for (const [verb, there, ask] of /** @type {Array<[string, boolean, (sdk: any, ref: any) => Promise<unknown>]>} */ ([
+                ['read', true, (sdk, ref) => sdk.getDoc(ref)],
+                ['create', false, (sdk, ref) => sdk.setDoc(ref, make(about, id))],
+                ['change', true, (sdk, ref) => (change ? sdk.updateDoc(ref, change) : sdk.setDoc(ref, make(about, id)))],
+                ['delete', true, (sdk, ref) => sdk.deleteDoc(ref)],
+            ])) {
+                const { stub, db } = await seeded(there);
+                const rules = await may(ask({ getDoc, setDoc, updateDoc, deleteDoc }, doc(db, col, id))), standIn = await may(ask(stub, stub.doc({}, col, id)));
+                if (rules !== standIn) wrong.push(`${verb} ${col}/${id}: the rules say ${rules ? 'yes' : 'no'}, the stand-in ${standIn ? 'yes' : 'no'}`);
+            }
         }
+        assert.deepEqual(wrong, []);
     });
 });

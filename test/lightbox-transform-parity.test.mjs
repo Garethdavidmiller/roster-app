@@ -8,7 +8,7 @@
  * the panel never scales up.
  *
  * That had happened FIVE times: #dayDetailContent, #alLightboxContent, #iconLightboxContent,
- * #navComingSoonContent and #noticeYtdContent each carried `transform: scale(0.85)`, so all five
+ * #navInfoContent and #noticeYtdContent each carried `transform: scale(0.85)`, so all five
  * rendered permanently at 85% — 272px of a 320px panel, every glyph 15% under the type scale — and
  * the spring entrance never played on any of them. The About panel is on all seven pages.
  *

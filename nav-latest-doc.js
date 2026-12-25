@@ -27,10 +27,10 @@ const DOC_FETCH_BUDGET_MS = 8000;
  * Build the drawer's document opener, over nav-panel.js's collaborators. `isPanelOpen` reads the drawer's open flag,
  * which stays nav-panel.js's.
  * @param {{ panel: HTMLElement, isPanelOpen: () => boolean, closePanel: () => void, _closePanelVisualOnly: () => void,
- *   _openComingSoon: (triggerEl?: HTMLElement, overrideBody?: string) => void,
+ *   _openInfo: (triggerEl?: HTMLElement, overrideBody?: string) => void,
  *   canReadDocuments: () => boolean, authReady: Promise<any>, _usageId: string|null }} drawer
  */
-export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePanelVisualOnly, _openComingSoon, canReadDocuments, authReady, _usageId }) {
+export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePanelVisualOnly, _openInfo, canReadDocuments, authReady, _usageId }) {
     /** The rows with a fetch in flight: a repeated tap on one waits, and its neighbours stay live. @type {Set<string>} */
     const _fetching = new Set();
     /** The row last tapped. Where no tab opens, every row is shown in this page, so only that row's may take it. */
@@ -48,7 +48,7 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
         const railStands = isNavRail() && !document.querySelector('.lb-overlay.open');
         if (!(isPanelOpen() || railStands) || panel.isConnected === false) return;
         _closePanelVisualOnly();
-        _openComingSoon(triggerEl, msg);
+        _openInfo(triggerEl, msg);
     }
 
     /**
@@ -64,7 +64,7 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
         // THE DOCUMENT GATE (calendar-doc-access.js), before the blank tab: one closing a second later looks broken.
         if (!canReadDocuments()) {
             // The viewers' own words (calendar-doc-viewer.js).
-            _docFailureFallback(triggerEl, `Sign in to read the ${triggerEl.dataset.csTitle}.`);
+            _docFailureFallback(triggerEl, `Sign in to read the ${triggerEl.dataset.infoTitle}.`);
             return;
         }
         _fetching.add(docId);
@@ -143,7 +143,7 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
             } else {
                 if (newTab) newTab.close();
                 // An uploaded document this app will not open is not "none uploaded yet".
-                _docFailureFallback(triggerEl, data ? `The latest ${triggerEl.dataset.csTitle} can’t be opened — please tell the admin.` : undefined);
+                _docFailureFallback(triggerEl, data ? `The latest ${triggerEl.dataset.infoTitle} can’t be opened — please tell the admin.` : undefined);
             }
         }).catch((/** @type {any} */ err) => {
             if (newTab) newTab.close();

@@ -286,7 +286,7 @@ export function initLineMoveCard() {
     /** @param {string} title @param {Mover[]} list @param {boolean} [open] */
     function group(title, list, open = false) {
         const g = /** @type {HTMLDetailsElement} */ (el('details', 'al-sheet-group fold')), head = el('summary', 'al-sheet-group-head'), inside = el('div', 'al-sheet-people');
-        head.append(el('h3', 'al-sheet-heading', title), el('span', 'al-sheet-count', String(list.length)));
+        head.append(el('h4', 'al-sheet-heading', title), el('span', 'al-sheet-count', String(list.length)));
         inside.append(...list.map(person));
         g.open = open;
         g.append(head, inside);
@@ -302,7 +302,7 @@ export function initLineMoveCard() {
             // `navigator.clipboard` can be missing outright, which throws before any promise does.
             try { await navigator.clipboard.writeText(text); copy.textContent = W.copied; } catch { copy.textContent = W.copyFailed; }
         });
-        box.append(el('h3', 'al-sheet-heading', W.clerks), el('p', 'al-sheet-explain', W.clerksHow), list, copy);
+        box.append(el('h4', 'al-sheet-heading', W.clerks), el('p', 'al-sheet-explain', W.clerksHow), list, copy);
         return box;
     }
 

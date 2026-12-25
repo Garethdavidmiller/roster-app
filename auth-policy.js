@@ -112,9 +112,7 @@ export function requirePageAuth(snapshot, policy, roles = {}) {
         case 'degraded':
             return decide('pending', `identity ${status}`);
         // Terminal: no named session, so prompt sign-in.
-        case 'anonymous':
         case 'signedOut':
-        case 'error':
         default:
             return decide('login', `no named session (${status})`);
     }

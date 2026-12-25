@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * nav-drawer-lightboxes.js — The nav drawer's two lightboxes, the info panel (`#navComingSoonLightbox`: a document that
+ * nav-drawer-lightboxes.js — The nav drawer's two lightboxes, the info panel (`#navInfoLightbox`: a document that
  * cannot open, a blocked bell) and App Notices (`#navNoticesLightbox`), and the ONE lifecycle they share
  * (`_drawerLightbox`).
  *
@@ -30,34 +30,34 @@ const _overlayAbove = (/** @type {Element|null} */ own) => Array.from(document.q
  * notice again in full, for the records `noticeReadsAgain` names; with none (nobody signed in) no record offers it.
  * @param {{ burger: HTMLElement,
  *   entry: { isPushed: () => boolean, push: () => void, forget: () => void },
- *   comingSoon: { isOpen: () => boolean, setOpen: (v: boolean) => void },
+ *   info: { isOpen: () => boolean, setOpen: (v: boolean) => void },
  *   notices: { isOpen: () => boolean, setOpen: (v: boolean) => void },
  *   readAgain?: ((id: string) => void)|null }} drawer
  */
-export function createDrawerLightboxes({ burger, entry, comingSoon, notices: noticesFlag, readAgain = null }) {
-    // The info panel. Its ids still say "coming soon".
-    const csLightbox = document.getElementById('navComingSoonLightbox');
-    const csClose    = document.getElementById('navComingSoonClose');
-    const csTitle    = document.getElementById('navComingSoonTitle');
-    const csIcon     = document.getElementById('navComingSoonIcon');
-    const csBody     = document.getElementById('navComingSoonBody');
+export function createDrawerLightboxes({ burger, entry, info, notices: noticesFlag, readAgain = null }) {
+    // The info panel.
+    const infoLightbox = document.getElementById('navInfoLightbox');
+    const infoClose    = document.getElementById('navInfoClose');
+    const infoTitle    = document.getElementById('navInfoTitle');
+    const infoIcon     = document.getElementById('navInfoIcon');
+    const infoBody     = document.getElementById('navInfoBody');
 
     /**
      * Open the drawer's info panel for the control that was tapped (a document row, the blocked bell).
-     * @param {HTMLElement} [triggerEl] its data-cs-title / data-cs-icon / data-cs-body supply the words
+     * @param {HTMLElement} [triggerEl] its data-info-title / data-info-icon / data-info-body supply the words
      * @param {string} [overrideBody]
      */
-    function _openComingSoon(triggerEl, overrideBody) {
-        if (!csLightbox) return;
+    function _openInfo(triggerEl, overrideBody) {
+        if (!infoLightbox) return;
         // Every trigger names itself; these are only a neutral fallback.
-        const title = triggerEl?.dataset.csTitle || 'Menu';
-        const icon  = triggerEl?.dataset.csIcon  || 'ℹ️';
-        const body  = overrideBody ?? triggerEl?.dataset.csBody ?? '';
-        if (csTitle) csTitle.textContent = title;
-        if (csIcon)  csIcon.textContent  = icon;
-        if (csBody)  csBody.textContent  = body;
-        csLightbox.setAttribute('aria-label', title);
-        csLb.open();
+        const title = triggerEl?.dataset.infoTitle || 'Menu';
+        const icon  = triggerEl?.dataset.infoIcon  || 'ℹ️';
+        const body  = overrideBody ?? triggerEl?.dataset.infoBody ?? '';
+        if (infoTitle) infoTitle.textContent = title;
+        if (infoIcon)  infoIcon.textContent  = icon;
+        if (infoBody)  infoBody.textContent  = body;
+        infoLightbox.setAttribute('aria-label', title);
+        infoLb.open();
     }
 
     /**
@@ -145,10 +145,10 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
     }
 
     // One focusable element (the ✕), so Tab stays on it.
-    const csLb = _drawerLightbox({
-        el: /** @type {HTMLElement|null} */ (csLightbox), closeBtn: csClose,
-        isOpen: comingSoon.isOpen, setOpen: comingSoon.setOpen,
-        onTab: () => csClose?.focus(),
+    const infoLb = _drawerLightbox({
+        el: /** @type {HTMLElement|null} */ (infoLightbox), closeBtn: infoClose,
+        isOpen: info.isOpen, setOpen: info.setOpen,
+        onTab: () => infoClose?.focus(),
     });
 
     const noticesLightbox = document.getElementById('navNoticesLightbox');
@@ -227,5 +227,5 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
         },
     });
 
-    return { openComingSoon: _openComingSoon, openNotices: _openNotices, csLb, noticesLb };
+    return { openInfo: _openInfo, openNotices: _openNotices, infoLb, noticesLb };
 }

@@ -1,14 +1,13 @@
 // @lane hygiene
 /**
- * london-clock.test.mjs — functions/london-clock.js: an ISO date, and the instant it names in London.
+ * london-clock.test.mjs — functions/london-clock.js: the London day of an instant, and ISO dates.
  * Run with: node scripts/run-tests.mjs test/london-clock.test.mjs   (no mocks; part of test:hygiene)
  *
  * ── WHY THE DAYLIGHT-SAVING CASES ARE HERE ─────────────────────────────────────────────────────
  *
- * Until 4 December 2026 they were exercised through Overtime's rules module, which re-exported this clock;
- * when Overtime was archived they moved here, unchanged in substance, asked of the clock directly. The roster
- * import (`isValidIsoDate`, `addDays`, `isoDayOfWeek`) and the pay reminder (`londonIsoDate`, index.js) still
- * use it, and an hour wrong twice a year is the failure nothing else would see.
+ * The roster import (`isValidIsoDate`, `addDays`, `isoDayOfWeek`) and the pay reminder (`londonIsoDate`, index.js) use
+ * this clock, and an hour wrong on some nights of the year is the failure nothing else would see. The instant of a
+ * London hour (`londonTimestamp`), which only the archived Overtime page needed, went on 25 December 2026 with its tests.
  *
  * And two structural claims the module header makes, each of which fails silently:
  *
@@ -44,89 +43,31 @@ const CODE = SRC
     .split('\n').map(l => l.replace(/\/\/.*$/, '')).join('\n');
 
 /** The names the module exports, each checked below. */
-const EXPORTED = ['londonOffsetMinutes', 'londonTimestamp', 'londonIsoDate', 'isValidIsoDate', 'isoDayOfWeek', 'addDays'];
-
-/** An instant as a person in London reads it: "18/08/2026, 12:00". @param {number} ms */
-function londonWallClock(ms) {
-    return new Intl.DateTimeFormat('en-GB', {
-        timeZone: 'Europe/London', dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23',
-    }).format(new Date(ms));
-}
+const EXPORTED = ['londonIsoDate', 'isValidIsoDate', 'isoDayOfWeek', 'addDays'];
 
 describe('the London clock — an hour wrong twice a year', () => {
-    test('it is a DIFFERENT instant in BST than in GMT — at noon, on the transition Sundays, and at midnight', () => {
-        // The absolute instant, not the time it reads: a build that ignores timezones also reads "12:00" in winter.
-        for (const [date, hour, iso, label] of [
-            ['2026-08-18', 12, '2026-08-18T11:00:00.000Z', 'and it is a DIFFERENT instant in BST than in GMT'],
-            ['2026-12-22', 12, '2026-12-22T12:00:00.000Z', 'and it is a DIFFERENT instant in BST than in GMT'],
-            ['2026-03-29', 12, '2026-03-29T11:00:00.000Z', 'noon on the transition SUNDAYS themselves resolves cleanly'],
-            ['2026-10-25', 12, '2026-10-25T12:00:00.000Z', 'noon on the transition SUNDAYS themselves resolves cleanly'],
-            ['2026-12-05', 0, '2026-12-05T00:00:00.000Z', 'midnight is correct in both halves'],
-            ['2026-07-10', 0, '2026-07-09T23:00:00.000Z', 'midnight is correct in both halves'],
-        ]) assert.equal(new Date(clock.londonTimestamp(String(date), Number(hour))).toISOString(), iso, `${label}: ${date} ${hour}:00`);
-    });
-
-    test('a week apart, either side of a change, each date takes its own offset', () => {
-        // Spring 2026: the clocks went forward on 29 March, between these two Tuesdays. An offset worked out
-        // once and reused for both — the obvious optimisation — puts one of them an hour out.
-        assert.equal(new Date(clock.londonTimestamp('2026-03-24', 12)).toISOString(), '2026-03-24T12:00:00.000Z', 'GMT side');
-        assert.equal(new Date(clock.londonTimestamp('2026-03-31', 12)).toISOString(), '2026-03-31T11:00:00.000Z', 'BST side');
-        // Autumn 2026: back on 25 October.
-        assert.equal(new Date(clock.londonTimestamp('2026-10-20', 12)).toISOString(), '2026-10-20T11:00:00.000Z', 'BST side');
-        assert.equal(new Date(clock.londonTimestamp('2026-10-27', 12)).toISOString(), '2026-10-27T12:00:00.000Z', 'GMT side');
-    });
-
-    test('the offset helper reports the real GMT/BST values, not a guess', () => {
-        assert.equal(clock.londonOffsetMinutes(Date.UTC(2026, 0, 15, 12)), 0,  'January is GMT');
-        assert.equal(clock.londonOffsetMinutes(Date.UTC(2026, 6, 15, 12)), 60, 'July is BST');
-    });
-
-    // THE MINUTE EITHER SIDE OF EACH CHANGE, IN TWO YEARS (test audit, 22 Dec 2026). The module's header says the
-    // changes are tested "at the minute either side of a transition"; the offset was asked only at noon in mid-January
-    // and mid-July, always on the hour — so dropping the minutes and seconds from its arithmetic passed, and so would
-    // a table of 2026's two dates in place of the runtime's own. The clocks change at 01:00 UTC on the last Sunday of
-    // March and of October: 29 March and 25 October 2026, 28 March and 31 October 2027.
-    test('the offset changes at 01:00 UTC on the last Sunday of March and of October, to the second', () => {
-        for (const [lastGmtOrBst, firstAfter, before, after] of /** @type {Array<[string, string, number, number]>} */ ([
-            ['2026-03-29T00:59:59Z', '2026-03-29T01:00:00Z', 0, 60],
-            ['2026-10-25T00:59:59Z', '2026-10-25T01:00:00Z', 60, 0],
-            ['2027-03-28T00:59:59Z', '2027-03-28T01:00:00Z', 0, 60],
-            ['2027-10-31T00:59:59Z', '2027-10-31T01:00:00Z', 60, 0],
-        ])) {
-            assert.equal(clock.londonOffsetMinutes(Date.parse(lastGmtOrBst)), before, `${lastGmtOrBst}: the last second before the change`);
-            assert.equal(clock.londonOffsetMinutes(Date.parse(firstAfter)), after, `${firstAfter}: the first second after it`);
+    // THE MINUTE EITHER SIDE OF LONDON'S MIDNIGHT, ROUND EACH CHANGE, IN TWO YEARS. The clocks change at 01:00 UTC on the
+    // last Sunday of March and of October: 29 March and 25 October 2026, 28 March and 31 October 2027. A date read by a
+    // fixed offset, or by a table of one year's two dates, is wrong for an hour a night on one side of a change.
+    test('the day turns at LONDON’S midnight, on both sides of every change', () => {
+        for (const [lastMinute, firstMinute, day] of [
+            ['2026-03-28T23:59:59Z', '2026-03-29T00:00:00Z', '2026-03-29'],   // still GMT the night the clocks go forward
+            ['2026-03-29T22:59:59Z', '2026-03-29T23:00:00Z', '2026-03-30'],   // and BST the next
+            ['2026-10-24T22:59:59Z', '2026-10-24T23:00:00Z', '2026-10-25'],   // still BST the night they go back
+            ['2026-10-25T23:59:59Z', '2026-10-26T00:00:00Z', '2026-10-26'],   // and GMT the next
+            ['2027-03-27T23:59:59Z', '2027-03-28T00:00:00Z', '2027-03-28'],
+            ['2027-03-28T22:59:59Z', '2027-03-28T23:00:00Z', '2027-03-29'],
+            ['2027-10-30T22:59:59Z', '2027-10-30T23:00:00Z', '2027-10-31'],
+            ['2027-10-31T23:59:59Z', '2027-11-01T00:00:00Z', '2027-11-01'],
+        ]) {
+            assert.equal(clock.londonIsoDate(Date.parse(firstMinute)), day, `${firstMinute}: ${day} has begun in London`);
+            assert.equal(clock.londonIsoDate(Date.parse(lastMinute)), clock.addDays(day, -1), `${lastMinute}: ${day} has not`);
         }
-        // The Sundays before those are ordinary: the change is the LAST Sunday's.
-        assert.equal(clock.londonOffsetMinutes(Date.parse('2026-03-22T12:00:00Z')), 0);
-        assert.equal(clock.londonOffsetMinutes(Date.parse('2026-10-18T12:00:00Z')), 60);
     });
 
-    test('the hour that happens twice is two instants an hour apart; the hour that does not exist is none', () => {
+    test('the hour that happens twice is one day both times', () => {
         // 25 October 2026: 01:30 is read off the clock twice, first in BST and then in GMT.
-        const first = Date.parse('2026-10-25T00:30:00Z'), second = Date.parse('2026-10-25T01:30:00Z');
-        assert.equal(londonWallClock(first), '25/10/2026, 01:30');
-        assert.equal(londonWallClock(second), '25/10/2026, 01:30', 'premise: both instants read 01:30 in London');
-        assert.deepEqual([clock.londonOffsetMinutes(first), clock.londonOffsetMinutes(second)], [60, 0]);
-        assert.deepEqual([clock.londonIsoDate(first), clock.londonIsoDate(second)], ['2026-10-25', '2026-10-25']);
-        // 29 March 2026: the minute after 00:59 GMT is 02:00 BST. No instant reads 01:30.
-        assert.equal(londonWallClock(Date.parse('2026-03-29T00:59:00Z')), '29/03/2026, 00:59');
-        assert.equal(londonWallClock(Date.parse('2026-03-29T01:00:00Z')), '29/03/2026, 02:00');
-        // The day itself turns at London's midnight on both Sundays: 23:00 UTC the evening before, in BST only.
-        assert.equal(clock.londonIsoDate(Date.parse('2026-10-24T23:00:00Z')), '2026-10-25', 'still BST: the 25th has begun');
-        assert.equal(clock.londonIsoDate(Date.parse('2026-03-28T23:59:59Z')), '2026-03-28', 'still GMT: the 29th has not');
-        assert.equal(new Date(clock.londonTimestamp('2026-10-25', 0)).toISOString(), '2026-10-24T23:00:00.000Z', 'midnight on the autumn Sunday is BST’s');
-        assert.equal(new Date(clock.londonTimestamp('2026-03-29', 0)).toISOString(), '2026-03-29T00:00:00.000Z', 'and on the spring Sunday, GMT’s');
-    });
-
-    test('the two-pass solve is load-bearing at the hours a caller may add', () => {
-        // For 00:00 and 12:00 a single pass is already right everywhere. The guard is for the next hour somebody
-        // adds: 01:00 on spring-forward does not exist (01:00 → 02:00), and one pass lands an hour EARLIER, in
-        // the previous local hour, while two resolve forward to 02:00 BST, which is what a reader expects.
-        assert.equal(new Date(clock.londonTimestamp('2026-03-29', 1)).toISOString(), '2026-03-29T01:00:00.000Z');
-        assert.equal(londonWallClock(clock.londonTimestamp('2026-03-29', 1)), '29/03/2026, 02:00',
-            'a gap time resolves FORWARD, not backwards into the previous day');
-        // The autumn overlap (01:00 happens twice) resolves to the second, GMT occurrence.
-        assert.equal(new Date(clock.londonTimestamp('2026-10-25', 1)).toISOString(), '2026-10-25T01:00:00.000Z');
+        for (const iso of ['2026-10-25T00:30:00Z', '2026-10-25T01:30:00Z']) assert.equal(clock.londonIsoDate(Date.parse(iso)), '2026-10-25', iso);
     });
 
     test('londonIsoDate names the LONDON day, not the UTC one', () => {
@@ -174,8 +115,8 @@ describe('the module holds its shape', () => {
     // Every scan above passes if the extractor reads an empty file, and two are doesNotMatch, the direction
     // that fails open. This pins the machinery to text that IS there.
     test('the source under test is really the module, and every export is checked here', () => {
-        assert.ok(SRC.length > 2000, `london-clock.js read as ${SRC.length} chars — wrong path?`);
-        assert.match(CODE, /function londonOffsetMinutes/, 'the clock is not in the file being scanned');
+        assert.ok(SRC.length > 1500, `london-clock.js read as ${SRC.length} chars — wrong path?`);
+        assert.match(CODE, /function londonIsoDate/, 'the clock is not in the file being scanned');
         assert.match(CODE, /\bmodule\.exports\b/, 'no export block — the require-scan would pass on anything');
         assert.deepEqual(Object.keys(clock).sort(), [...EXPORTED].sort(),
             'london-clock.js exports a name this suite does not know about — test it here, or nothing guards it.');

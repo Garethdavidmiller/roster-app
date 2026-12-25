@@ -49,7 +49,7 @@
     <!-- The Firebase SDK and this page's own modules, fetched from the moment the HTML is parsed: the SDK sits five imports
          down, so without these it does not start downloading for 1.4 to 2.4 seconds, and nothing on the page can finish
          before it. The preconnects above only warm the connection. Execution order is unchanged. Measured:
-         scripts/app-pages.mjs, `preloads`. -->
+         scripts/generate-copies.mjs, module-preloads. -->
     <!-- GENERATED module preloads: npm run generate:copies writes every line down to the END marker, from firebase-client.js and this page's imports. Never edit them by hand. -->
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js" crossorigin>
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js" crossorigin>

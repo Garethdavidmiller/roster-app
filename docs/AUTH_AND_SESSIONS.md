@@ -94,10 +94,8 @@ is a new frozen object; an unknown event is inert. States are **identity facts o
 | `initialising` | nothing checked yet |
 | `resolving` | local session present; Firebase identity being restored or established |
 | `named` | the correct named Firebase user confirmed |
-| `anonymous` | no live producer — nothing signs in anonymously (invariant 9) |
 | `signedOut` | no valid local session, no identity |
 | `degraded` | a sign-in that never reached an answer (retryable) |
-| `error` | a non-recoverable auth or session problem; no live producer |
 
 `login` and `forbidden` are deliberately **not** identity states — the same `named` user is forbidden on Operations and
 allowed on Admin. They are policy outcomes, Layer 2.

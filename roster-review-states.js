@@ -630,7 +630,7 @@ export function outcomeHtml(o) {
             o.anySuspect ? ' Rows flagged as possibly a day out start unticked; tick only what you have checked against the PDF.' : ''}</p>`
         : '';
     // An h3: it sits straight under the card's h2 (axe heading-order).
-    return `<h3 class="ro-h">When you save</h3>${lines.join('')}${hint}`;
+    return `<h4 class="ro-h">When you save</h4>${lines.join('')}${hint}`;
 }
 
 /** The states that get a row: a change, a question, or a day the app declined to record.

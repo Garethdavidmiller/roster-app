@@ -31,7 +31,7 @@ async function initUsageCard() {
         // this month's, named by its month: early in a month it is the only thing that says whether a small number is
         // small. Every figure goes through `storedCount`: any signed-in session writes the counters, and a forged
         // `true` or 1e308 must not print as a count.
-        content.appendChild(reportHeading(3, '\u{1F4F1}', 'Member-devices in use', { rule: true }));
+        content.appendChild(reportHeading(4, '\u{1F4F1}', 'Member-devices in use', { rule: true }));
         const prevMonthCount = storedCount((stats.monthsHistory || {})[stats.prevMonth]);
         const accounts = document.createElement('div');
         accounts.className = 'usage-stats';
@@ -47,7 +47,7 @@ async function initUsageCard() {
         if (chip) chip.textContent = `${storedCount(stats.accountsThisMonth).toLocaleString('en-GB')} this month`;
 
         /** @type {'this'|'last'} */ let popActive = 'this';
-        const heading = reportHeading(3, '\u{1F440}', 'Page popularity', { rule: true });
+        const heading = reportHeading(4, '\u{1F440}', 'Page popularity', { rule: true });
         const headingText = /** @type {HTMLElement} */ (heading.lastElementChild);
         const popBody = document.createElement('div');
 
@@ -105,7 +105,7 @@ async function initUsageCard() {
             if (counts.length) popBody.appendChild(_bars(counts, PAGE_META, scaleMax));
             if (opens.length) {
                 // One rank down: the opens share Page popularity's month and its scale.
-                popBody.appendChild(reportHeading(4, '\u{1F4C4}', 'Documents, guides & links — opens', { rule: true }));
+                popBody.appendChild(reportHeading(5, '\u{1F4C4}', 'Documents, guides & links — opens', { rule: true }));
                 popBody.appendChild(_bars(opens, OPEN_META, scaleMax));
             }
         };
@@ -170,7 +170,7 @@ function _appendPeopleSection(content, chip) {
     // A PLACEHOLDER, NOT A HOLE: the section holds its place with a dash, or a cold Cloud Function would push down
     // whatever the admin was reading. A failure still removes it.
     wrap.setAttribute('aria-busy', 'true');
-    wrap.appendChild(reportHeading(3, '\u{1F465}', 'People using the app'));
+    wrap.appendChild(reportHeading(4, '\u{1F465}', 'People using the app'));
     const nums = document.createElement('div');
     nums.className = 'usage-stats';
     // Terse: at 375px a longer form wrapped to three lines.
@@ -184,7 +184,7 @@ function _appendPeopleSection(content, chip) {
     // Its own small block, so a missing pair removes only itself.
     const notif = document.createElement('div');
     notif.className = 'usage-notif';
-    notif.appendChild(reportHeading(4, '\u{1F514}', 'Notifications on'));
+    notif.appendChild(reportHeading(5, '\u{1F514}', 'Notifications on'));
     const notifNums = document.createElement('div');
     notifNums.className = 'usage-stats';
     const notifBoxes = [_stat('—', 'devices'), _stat('—', 'on Apple devices')];

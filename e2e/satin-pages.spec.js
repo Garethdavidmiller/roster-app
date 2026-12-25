@@ -3669,7 +3669,7 @@ test('satin pages: a named pop-up opens on its tile, a pill is never stretched, 
     await page.goto('/paycalc.html');
     const show = (/** @type {string} */ id) => page.evaluate(i => { for (const o of document.querySelectorAll('.lb-overlay')) o.classList.remove('open', 'visible'); document.getElementById(i)?.classList.add('visible', 'open'); }, id);
     await show('navNoticesLightbox');
-    const tile = page.locator('#navNoticesContent .nav-cs-title > .sp-ptile');
+    const tile = page.locator('#navNoticesContent .nav-info-title > .sp-ptile');
     await expect(tile, 'App Notices led with a bare emoji, its sister pop-ups with a tile').toBeVisible();
     expect(Math.round((await tile.boundingBox())?.width ?? 0)).toBe(40);
     await show('iconLightbox');

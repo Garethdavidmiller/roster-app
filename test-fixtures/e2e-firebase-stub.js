@@ -143,20 +143,21 @@ Object.assign(_e2e(), {
 // firestore.rules in one table, by the TOKEN alone, so a page opened as the wrong person is refused here as it is on a
 // phone. `member`: any roster member. `own`: the member the document is named for. `office`: the member it is about, or
 // a manager. An admin may do all of it but another member's `self`. A collection not listed is the admin's.
-// The rules' FIELDS are the rules lane's (`npm run test:rules`), which also asks both of them who may READ each collection.
-/** @type {Record<string, [read: string, write: string]>} */
+// A delete goes by its write's word, unless there is a third. The rules' FIELDS are the rules lane's (`npm run test:rules`),
+// which also asks both of them who may read, create, change and delete in every collection.
+/** @type {Record<string, [read: string, write: string, remove?: string]>} */
 const RULES = {
   overrides: ['member', 'office'], alAllowances: ['member', 'admin'],
   huddles: ['member', 'admin'], circulars: ['member', 'admin'], newsletters: ['member', 'admin'],
-  staffContact: ['own', 'own'], passwordStatus: ['own', 'self'],
-  analytics: ['admin', 'member'], pushSubscriptions: ['nobody', 'member'], clientErrors: ['admin', 'create'],
+  staffContact: ['own', 'own'], passwordStatus: ['own', 'self', 'nobody'], resetRequests: ['admin', 'nobody', 'admin'],
+  analytics: ['admin', 'member', 'nobody'], pushSubscriptions: ['nobody', 'member'], clientErrors: ['admin', 'create'],
   errorLogNotice: ['nobody', 'nobody'], oneOffPushes: ['nobody', 'nobody'],   // the server's own
 };
-/** @param {0|1} kind read or write @param {string} col @param {{ id?: string, about?: (string|undefined)[], creates?: boolean }} [doc] */
+/** @param {0|1|2} kind read, write or delete @param {string} col @param {{ id?: string, about?: (string|undefined)[], creates?: boolean }} [doc] */
 const _allowed = (kind, col, { id, about = [], creates = false } = {}) => {
   const c = _user()?.claimsHeld();
   if (!c || !(c.member || c.admin)) return false;
-  const rule = (RULES[col] || ['admin', 'admin'])[kind];
+  const held = RULES[col] || ['admin', 'admin'], rule = held[kind] ?? held[1];
   if (rule === 'self') return id === c.member;
   if (c.admin || rule === 'member') return rule !== 'nobody';
   return rule === 'own' ? id === c.member
@@ -399,7 +400,7 @@ const _refuse = (writes) => {
   for (const w of writes) {
     const { col, id } = _split(w.path), row = _row(w.path, _e2e().txDocs);
     const about = [row, w.kind === 'delete' ? null : { memberName: row?.memberName, ...w.data }].filter(Boolean).map(r => r.memberName);
-    if (!_allowed(1, col, { id, about, creates: w.kind === 'set' && !row })) throw _turnedDown(writes, 'permission-denied');
+    if (!_allowed(w.kind === 'delete' ? 2 : 1, col, { id, about, creates: w.kind === 'set' && !row })) throw _turnedDown(writes, 'permission-denied');
     if (w.kind === 'update' && !row && !made.has(w.path)) throw _turnedDown(writes, 'not-found', SDK_WORDS['not-found'] + ': projects/myb-roster/databases/(default)/documents/' + w.path);
     if (w.kind === 'set') made.add(w.path);
   }

@@ -46,7 +46,7 @@ test('operations: App speed splits the busiest page’s Usable opens by app vers
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
     const speed = page.locator('#pageSpeedContent');
-    await expect(speed.locator('h3', { hasText: 'A closer look' })).toContainText('Calendar');   // the BUSIEST page, named
+    await expect(speed.locator('h4', { hasText: 'A closer look' })).toContainText('Calendar');   // the BUSIEST page, named
     await expect(speed).toContainText('By app version — Usable');
     await expect(speed).toContainText('By how it was opened — Usable');
     await expect(speed, 'the connection comparison went with the investigation it served').not.toContainText('By connection');
@@ -91,7 +91,7 @@ test('operations: App speed shows THREE milestones, and a page with no ready dat
     const speed = page.locator('#pageSpeedContent');
     // Usable leads as the one panel; the other two moments are the by-page table's columns (App Speed audit,
     // 19 Dec 2026).
-    await expect(speed.locator('h4.speed-subhead--sub').first()).toContainText('Usable');
+    await expect(speed.locator('h5.speed-subhead--sub').first()).toContainText('Usable');
     await expect(speed.locator('.speed-row--dual.speed-dual-head')).toContainText('first appears');
     await expect(speed.locator('.speed-row--dual.speed-dual-head')).toContainText('code loaded');
     // The relabel matters as much as the new bar: "Fully ready" was the phrase that made domReady
@@ -272,8 +272,8 @@ test('operations: App speed explains each moment and row on screen, under real h
         if (b && !b.classList.contains('open')) document.getElementById('pageSpeedToggleHeader')?.click();
     });
     const speed = page.locator('#pageSpeedContent');
-    await expect(speed.locator('h3')).toHaveText([/Signing in/, /Opening pages/, /A closer look/, /Opening documents/]);
-    await expect(speed.locator('h4.speed-subhead--sub')).toHaveText([/Usable/, /By page/]);
+    await expect(speed.locator('h4')).toHaveText([/Signing in/, /Opening pages/, /A closer look/, /Opening documents/]);
+    await expect(speed.locator('h5.speed-subhead--sub')).toHaveText([/Usable/, /By page/]);
     for (const line of ['ready to use', 'help tell a slow connection from a slow page']) {
         await expect(speed.getByText(line, { exact: false }).first()).toBeVisible();
     }
@@ -337,7 +337,7 @@ test('operations: App speed labels sit over their numbers, bars stay with their 
         const counts = [...root.querySelectorAll('.speed-verdict-count')].map(c => getComputedStyle(c).display);
         const size = (/** @type {string} */ sel) => parseFloat(getComputedStyle(/** @type {Element} */ (root.querySelector(sel))).fontSize);
         return { labels, bottoms, bars, sentenceLefts, counts,
-            sizes: [size('h3.speed-subhead'), size('h4.speed-subhead--sub'), size('h4.speed-dim-label')] };
+            sizes: [size('h4.speed-subhead'), size('h5.speed-subhead--sub'), size('h5.speed-dim-label')] };
     });
     for (const gap of m.labels) expect(gap, 'a column label is off the numbers it names').toBeLessThanOrEqual(1);
     expect(new Set(m.bottoms).size, `column labels end on different lines: ${m.bottoms}`).toBe(1);
@@ -582,8 +582,8 @@ test('operations usage: a failed sign-in-stats call leaves the rest of the card 
     // The empty wrapper removes itself rather than leaving a stray divider rule — and the section now first
     // in the card gives up ITS divider, which would otherwise be a line above nothing.
     await expect(page.locator('.usage-signin')).toHaveCount(0);
-    await expect(page.locator('#usageContent h3').first()).toContainText('Member-devices in use');
-    await expect(page.locator('#usageContent h3').first()).not.toHaveClass(/speed-subhead--rule/);
+    await expect(page.locator('#usageContent h4').first()).toContainText('Member-devices in use');
+    await expect(page.locator('#usageContent h4').first()).not.toHaveClass(/speed-subhead--rule/);
     // ASSERTED STRUCTURALLY, NOT ON THE LABEL (v20.08). This read `toContainText('accounts this
     // month')` and broke when that block was renamed — the string was never the subject. `.usage-stats`
     // is emitted by exactly two blocks, the trend one and the sign-in one, so with `.usage-signin`
@@ -643,19 +643,19 @@ test('operations usage: every section is a heading one rank under the card, at A
     // longest card on the page — and at 12px they sat a step below App Speed's 13px section heads.
     const card = await openUsageCard(page);
     await expect(card.locator('.usage-signin')).not.toHaveAttribute('aria-busy', 'true');
-    const h3 = await card.locator('h3').allTextContents();
-    expect(h3.map(t => t.replace(/^\P{L}+/u, ''))).toEqual([
+    const sections = await card.locator('h4').allTextContents();
+    expect(sections.map(t => t.replace(/^\P{L}+/u, ''))).toEqual([
         'People using the app', 'Member-devices in use', 'Page popularity — November 2026']);
-    await expect(card.locator('h4')).toHaveText([/Notifications on/, /Documents, guides & links — opens/]);
+    await expect(card.locator('h5')).toHaveText([/Notifications on/, /Documents, guides & links — opens/]);
     await expect(card.locator('p.usage-section-label')).toHaveCount(0);
     const size = (/** @type {string} */ sel) => card.locator(sel).first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
     // Satin's ranks (only, since 2.5): a section at the body's size, a sub-section at the label's — App Speed's own.
     const token = (/** @type {string} */ name) => page.evaluate(n => { const i = document.body.appendChild(document.createElement('i')); i.style.fontSize = `var(${n})`; const v = parseFloat(getComputedStyle(i).fontSize); i.remove(); return v; }, name);
-    expect(await size('h3')).toBe(await token('--type-body'));
-    expect(await size('h4')).toBe(await token('--type-label'));
+    expect(await size('h4')).toBe(await token('--type-body'));
+    expect(await size('h5')).toBe(await token('--type-label'));
     // One divider between two sections, drawn by the heading — never a second one by a wrapper, and
     // never hard against the text above it.
-    const gaps = await card.evaluate(root => [...root.querySelectorAll('h3.speed-subhead--rule')].map(h => {
+    const gaps = await card.evaluate(root => [...root.querySelectorAll('h4.speed-subhead--rule')].map(h => {
         const prev = /** @type {Element} */ (h.previousElementSibling || h.parentElement?.previousElementSibling);
         return h.getBoundingClientRect().top - prev.getBoundingClientRect().bottom;
     }));
@@ -709,7 +709,7 @@ test('operations usage: the sign-in section holds its place while the figures lo
     const signin = card.locator('.usage-signin');
     await expect(signin).toHaveAttribute('aria-busy', 'true');
     await expect(signin.locator('.usage-stat-num')).toHaveText(['—', '—', '—', '—', '—']);
-    const below = card.locator('h3', { hasText: 'Page popularity' });
+    const below = card.locator('h4', { hasText: 'Page popularity' });
     const before = await below.boundingBox();
     await page.evaluate(() => /** @type {any} */ (window).__landSignIn());
     await expect(signin).not.toHaveAttribute('aria-busy', 'true');

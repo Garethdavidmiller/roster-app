@@ -110,7 +110,7 @@ Calculator's `?` panels ARE the shared Tips panel (owner, Nov 2026).
 
 **Every pop-up is SOLID white paper** *(base)*, the Satin block in `shared-cards.css`: see-through, its contrast would depend
 on the page underneath. The occasion notices carry a ground of their own instead. The one-time notices, About, the drawer's
-App Notices and Coming Soon panels and the Calendar's leave panel also share one edge and one ✕
+App Notices and info panels and the Calendar's leave panel also share one edge and one ✕
 (`.notice-lb-content, #iconLightboxContent, …` in `shared-overlays.css`: a panel that wants it joins the selector list,
 never copies it).
 

@@ -51,11 +51,6 @@ import { NAV_GUIDES } from '../nav-destinations.js';
  *                                 page-contract-parity's "each after-auth writer runs INSIDE its page's auth barrier"
  * @property {string[]} [alsoCss]  another page's stylesheet this page ALSO loads, by decision: the Links Selector draws the
  *                                 Calendar's grid, so it loads index.css (page-css-parity accepts its classes there)
- * @property {boolean} preloads    the page preloads its WHOLE local module graph, not only the Firebase SDK.
- *                                 `npm run generate:copies` writes the list (scripts/generate-copies.mjs →
- *                                 modulePreloads). The four pages with over 130 modules: on a fast line with a
- *                                 phone's delay (30 Mbps, 120 ms) Admin and Operations were usable 0.5 s sooner
- *                                 cold, and no later at 9 or 1.6 Mbps, where the bytes are the wait (25 Dec 2026)
  */
 /**
  * @typedef {object} GuidePage
@@ -74,16 +69,16 @@ import { NAV_GUIDES } from '../nav-destinations.js';
 /** @param {string} file @param {string} id @param {Partial<AppPage>} [more] @returns {AppPage} */
 const app = (file, id, more = {}) => ({
     file, kind: 'app', id, url: `/${file}`, css: file.replace(/\.html$/, '.css'),
-    coordinator: `${id}-app.js`, boot: `${id}-boot.js`, cards: true, authBarrier: 'sessionReady', preloads: false, ...more,
+    coordinator: `${id}-app.js`, boot: `${id}-boot.js`, cards: true, authBarrier: 'sessionReady', ...more,
 });
 
 /** The seven app pages. Order is the nav drawer's, for readability only. @type {ReadonlyArray<AppPage>} */
 export const APP_PAGES = Object.freeze([
-    app('index.html', 'calendar', { url: '/', css: 'index.css', boot: null, cards: false, authBarrier: 'calendarAuthReady', preloads: true }),
-    app('admin.html', 'admin', { preloads: true }),
+    app('index.html', 'calendar', { url: '/', css: 'index.css', boot: null, cards: false, authBarrier: 'calendarAuthReady' }),
+    app('admin.html', 'admin'),
     // paycalc names a LOCAL closure as its barrier, handed to ensureNamedSession — checked as such.
-    app('paycalc.html', 'paycalc', { authBarrier: 'afterAuth', preloads: true }),
-    app('operations.html', 'operations', { preloads: true }),
+    app('paycalc.html', 'paycalc', { authBarrier: 'afterAuth' }),
+    app('operations.html', 'operations'),
     app('settings.html', 'settings'),
     // The new link (the December link until v25.10): the chosen design and the other two shortlisted, for the colleagues who will work the new
     // link. An admin preview from v25.06; open to the normal CEA contract and the managers since v25.60 (auth-policy.js → PAGE_POLICIES.newlink).

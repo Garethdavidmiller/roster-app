@@ -136,7 +136,7 @@ const JS   = readdirSync(ROOT).filter(f => f.endsWith('.js') && !f.endsWith('.te
 // 1. no title attribute
 test('no served page and no module puts a `title` attribute on anything', () => {
     const offenders = [];
-    // `(?<![-\w])` keeps `data-cs-title="…"` and `subtitle="…"` out; `<title>` is an element and
+    // `(?<![-\w])` keeps `data-info-title="…"` and `subtitle="…"` out; `<title>` is an element and
     // carries no `="`. Either quote (test audit, 7 Nov 2026): `title='Close'` is the same tooltip,
     // and passed. `.`/`$` before it is a property, which the `.title =` rule below reads.
     const attr = /(?<![-\w.$])title=["']/g;

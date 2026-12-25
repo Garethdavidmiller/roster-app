@@ -602,8 +602,7 @@ test('Firestore collections in firebase-client.js all have firestore.rules entri
 });
 
 // The <link rel="modulepreload"> hints are GENERATED (25 Nov 2026): `npm run generate:copies`
-// writes each app page's SDK tags and, for the deepest graphs, the whole local static graph
-// (scripts/generate-copies.mjs → module-preloads; which pages: `preloads` in scripts/app-pages.mjs),
+// writes each app page's SDK tags and its whole local static graph (scripts/generate-copies.mjs → module-preloads),
 // and generated-copies.test.mjs fails a page that is not what it would write.
 // What stays here is checked WITHOUT the generator, so a bug in it cannot pass for a current page.
 
@@ -620,10 +619,10 @@ function requiredGstaticModules() {
     return found;
 }
 
-// A SHALLOW reading of the graph, independent of the generator's walker: a preloading page preloads
+// A SHALLOW reading of the graph, independent of the generator's walker: every page preloads
 // the module its HTML loads (or what its boot shim imports) and everything that module imports directly.
 // A walker that stopped short — a regex that missed a multi-line import, say — fails here first.
-for (const p of APP_PAGE_ENTRIES.filter(e => e.preloads)) {
+for (const p of APP_PAGE_ENTRIES) {
     test(`${p.file} preloads its coordinator and every module the coordinator imports directly`, () => {
         const html = readFileSync(join(ROOT, p.file), 'utf8');
         const preloaded = new Set([...html.matchAll(/<link rel="modulepreload" href="\.\/([^"]+)"/g)].map(x => x[1]));

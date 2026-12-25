@@ -77,7 +77,7 @@ mock.module('../overlay.js', {
         suppressNextPop: () => { popsSuppressed += 1; }, registerPopInterceptor: (/** @type {() => boolean} */ fn) => { popInterceptors.push(fn); },   // v16.23 pop-ownership hooks
         whenHistorySettled: (/** @type {() => void} */ fn) => { if (settling) settling.push(fn); else fn(); },
         watchScrollFade: () => () => {},   // the body's "more below" fade — decoration; e2e/pages.spec.js tests it
-        pinCloseButton: () => {},          // the coming-soon ✕ kept in reach as it scrolls — layout; e2e/pages.spec.js tests it
+        pinCloseButton: () => {},          // the info panel’s ✕ kept in reach as it scrolls — layout; e2e/pages.spec.js tests it
         // A tap on a drawer lightbox's backdrop closes it. Which taps count is overlay.js's rule, tested
         // there against the real function; here a click on the backdrop itself is enough.
         closeOnBackdropTap: (/** @type {any} */ overlay, /** @type {() => void} */ close) => {
@@ -279,7 +279,7 @@ describe('resetNavPanel consumes a live drawer entry (v25.06, whole-app review)'
 
 describe('a drawer-link click with the drawer SHUT closes nothing (48-hour review, Nov 2026)', () => {
     // The document hand-off clicks a drawer link programmatically, and it can run after the drawer
-    // closed — under App Notices or the coming-soon panel. Closing again there unlocked the scroll
+    // closed — under App Notices or the info panel. Closing again there unlocked the scroll
     // those panels still hold and dropped the drawer's history marker.
     test('shut: no close, no unlock — open: the ordinary close', () => {
         mountDrawer({ onSignOut: () => {} });
@@ -376,7 +376,7 @@ describe('every way out of the drawer takes its history entry with it', () => {
 });
 
 // ── The drawer's two hand-made lightboxes (test audit, 7 Nov 2026) ──
-// App Notices and the coming-soon panel run their own lifecycle (they share the drawer's history entry,
+// App Notices and the info panel run their own lifecycle (they share the drawer's history entry,
 // so createLightbox cannot own them), and nothing here had ever opened one: deleting their 500 ms
 // fallback, or breaking Escape, passed this file, and overlay-parity cannot see them (they import no
 // dismissOverlay). Driven through the real drawer: the burger opens it, a tap on the panel's link opens
@@ -425,7 +425,7 @@ function liveEl(/** @type {string[]} */ classes = []) {
 function mountLive(opts = {}) {
     /** @type {Map<string, any>} */
     const els = new Map([
-        ['navComingSoonLightbox', liveEl(['lb-overlay'])],   // the classes the injected markup gives them
+        ['navInfoLightbox', liveEl(['lb-overlay'])],   // the classes the injected markup gives them
         ['navNoticesLightbox',    liveEl(['lb-overlay'])],
     ]);
     /** @type {Function[]} */
@@ -469,7 +469,7 @@ function mountLive(opts = {}) {
     /** Open the drawer, then tap the link whose class is `linkClass`. */
     const openFromDrawer = (/** @type {string} */ linkClass) => {
         /** @type {any} */ ($('navMenuBtn')).fire('click');
-        const trigger = { dataset: { csTitle: 'Rail Staff Travel' } };
+        const trigger = { dataset: { infoTitle: 'Rail Staff Travel' } };
         /** @type {any} */ ($('navPanel')).fire('click',
             { target: { closest: (/** @type {string} */ sel) => (sel === linkClass ? trigger : null) }, button: 0, preventDefault() {} });
         page.backs = 0;
@@ -479,11 +479,11 @@ function mountLive(opts = {}) {
     return { $, press, openFromDrawer, page, els };
 }
 
-// The info panel (`#navComingSoonLightbox`) is reached by a document tap the drawer answers in place: here
+// The info panel (`#navInfoLightbox`) is reached by a document tap the drawer answers in place: here
 // the document gate refusing, which answers at once.
 const LIGHTBOXES = [
     { name: 'App Notices', link: '.nav-panel-link--notices',  box: 'navNoticesLightbox',    close: 'navNoticesClose',    opener: 'openNotices',    handle: 'noticesLb', opts: {} },
-    { name: 'info panel',  link: '.nav-panel-link--circular', box: 'navComingSoonLightbox', close: 'navComingSoonClose', opener: 'openComingSoon', handle: 'csLb',      opts: { canReadDocuments: () => false } },
+    { name: 'info panel',  link: '.nav-panel-link--circular', box: 'navInfoLightbox', close: 'navInfoClose', opener: 'openInfo', handle: 'infoLb',      opts: { canReadDocuments: () => false } },
 ];
 
 describe('the drawer\'s hand-made lightboxes keep the shared lifecycle\'s promises', () => {
@@ -602,11 +602,11 @@ describe('a drawer lightbox opened twice leaves one lock to release', () => {
     /** The lightboxes over a mounted page, with their own open flags. @param {any} opts */
     const build = (opts) => {
         const live = mountLive(opts);
-        let csOpen = false, noticesOpen = false;
+        let infoOpen = false, noticesOpen = false;
         const lbs = /** @type {any} */ (createDrawerLightboxes({
             burger: live.$('navMenuBtn'),
             entry: { isPushed: () => true, push() {}, forget() {} },
-            comingSoon: { isOpen: () => csOpen, setOpen: v => { csOpen = v; } },
+            info: { isOpen: () => infoOpen, setOpen: v => { infoOpen = v; } },
             notices: { isOpen: () => noticesOpen, setOpen: v => { noticesOpen = v; } },
         }));
         scrollLocks = 0; scrollUnlocks = 0;
@@ -769,7 +769,7 @@ describe('a close before the first frame keeps the panel closed', () => {
             mock.timers.tick(60);
             assert.equal(document.activeElement, $('navPanelClose'), 'premise: focus is inside the open drawer');
             /** @type {any} */ ($('navPanel')).fire('click', { target: { closest: (/** @type {string} */ sel) =>
-                (sel === lb.link ? { dataset: { csTitle: 'Rail Staff Travel' } } : null) }, button: 0, preventDefault() {} });
+                (sel === lb.link ? { dataset: { infoTitle: 'Rail Staff Travel' } } : null) }, button: 0, preventDefault() {} });
             assert.equal($('navPanel').getAttribute('aria-hidden'), 'true', 'premise: the drawer is hidden');
             assert.equal(document.activeElement, $('navMenuBtn'), 'focus was left inside the hidden drawer');
             mock.timers.tick(60);
@@ -820,14 +820,14 @@ describe('opening the latest Circular stays inside its 8-second budget', () => {
         latestCircular = async () => ({ storageUrl: 'https://example.invalid/x.pdf', fileType: 'pdf', storagePath: 'circulars/x.pdf' });
         /** @type {any} */ ($('navMenuBtn')).fire('click');
         const link = liveEl(['nav-panel-link', 'nav-panel-link--circular']);
-        link.dataset.csTitle = 'Weekly Retail Circular';
-        link.dataset.csBody = 'No Weekly Retail Circular has been uploaded yet — a new one usually arrives on a Friday.';
+        link.dataset.infoTitle = 'Weekly Retail Circular';
+        link.dataset.infoBody = 'No Weekly Retail Circular has been uploaded yet — a new one usually arrives on a Friday.';
         /** @type {any} */ ($('navPanel')).fire('click', {
             target: { closest: (/** @type {string} */ sel) => (sel === '.nav-panel-link--circular' ? link : null) }, button: 0, preventDefault() {} });
         await flush();
         assert.equal(closed, 1, 'the blank tab is closed');
         assert.deepEqual(opens, [], 'a document that did not open is not counted');
-        assert.equal($('navComingSoonBody').textContent, 'The latest Weekly Retail Circular can’t be opened — please tell the admin.');
+        assert.equal($('navInfoBody').textContent, 'The latest Weekly Retail Circular can’t be opened — please tell the admin.');
     });
 
     test('a tap the document gate refuses opens no tab and counts nothing', async () => {
@@ -921,13 +921,13 @@ describe('a document read that answers after the drawer was rebuilt leaves the n
         latestCircular = () => new Promise(r => { settle = r; });
         /** @type {any} */ ($('navMenuBtn')).fire('click');
         const link = liveEl(['nav-panel-link', 'nav-panel-link--circular']);
-        link.dataset.csTitle = 'Weekly Retail Circular';
+        link.dataset.infoTitle = 'Weekly Retail Circular';
         /** @type {any} */ ($('navPanel')).fire('click', {
             target: { closest: (/** @type {string} */ sel) => (sel === '.nav-panel-link--circular' ? link : null) }, button: 0, preventDefault() {} });
         await flush();
         // THE REBUILD, as the page does it: the old drawer's elements leave the page, and the burger is replaced.
         const oldPanel = /** @type {any} */ ($('navPanel'));
-        for (const id of ['navPanel', 'navPanelOverlay', 'navComingSoonLightbox', 'navNoticesLightbox']) {
+        for (const id of ['navPanel', 'navPanelOverlay', 'navInfoLightbox', 'navNoticesLightbox']) {
             const el = /** @type {any} */ ($(id));
             el.remove = () => { el.isConnected = false; els.delete(id); };
         }
@@ -969,11 +969,11 @@ describe('the drawer\'s documents: a named session, or the page\'s own gate', ()
         /** @type {any} */ (global.window).open = () => { tabs++; return { opener: {}, close() {}, location: {} }; };
         /** @type {any} */ ($('navMenuBtn')).fire('click');
         const link = liveEl(['nav-panel-link', 'nav-panel-link--circular']);
-        link.dataset.csTitle = 'Weekly Retail Circular';
+        link.dataset.infoTitle = 'Weekly Retail Circular';
         /** @type {any} */ ($('navPanel')).fire('click', {
             target: { closest: (/** @type {string} */ sel) => (sel === '.nav-panel-link--circular' ? link : null) }, button: 0, preventDefault() {} });
         await flush();
-        return { tabs, reads, said: $('navComingSoonBody').textContent };
+        return { tabs, reads, said: $('navInfoBody').textContent };
     }
 
     test('no gate and nobody signed in: refused before any tab or read', async () => {
@@ -1056,7 +1056,7 @@ describe('a refusal from the server asks for a sign-in, and never for a PIN, on 
             /** @type {any} */ ($('navPanel')).fire('click', {
                 target: { closest: (/** @type {string} */ sel) => (sel === '.nav-panel-link--circular' ? link : null) }, button: 0, preventDefault() {} });
             await flush();
-            const said = $('navComingSoonBody').textContent;
+            const said = $('navInfoBody').textContent;
             assert.match(said, /may have ended/, 'premise: an access refusal');
             assert.match(said, /Sign in again/);
             assert.doesNotMatch(said, /PIN|on the Calendar/, 'the drawer sent its reader to the retired staff PIN');
@@ -1084,7 +1084,7 @@ describe('nav-latest-doc.js — a late answer acts only while the drawer is the 
         const handoff = { setAttribute() {}, href: '', click() { went.push(this.href); } };
         const opener = createLatestDocOpener({
             panel: /** @type {any} */ ({ isConnected: true, querySelector: () => handoff }), isPanelOpen: () => true,
-            closePanel: () => { closes++; }, _closePanelVisualOnly() {}, _openComingSoon() {},
+            closePanel: () => { closes++; }, _closePanelVisualOnly() {}, _openInfo() {},
             canReadDocuments: () => true, authReady: Promise.resolve(), _usageId: null,
         });
         const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
@@ -1113,10 +1113,10 @@ describe('nav-latest-doc.js — a late answer acts only while the drawer is the 
             const opener = createLatestDocOpener({
                 panel: /** @type {any} */ ({ isConnected: true }), isPanelOpen: () => open,
                 closePanel: () => calls.push('close'), _closePanelVisualOnly: () => calls.push('visual close'),
-                _openComingSoon: (/** @type {any} */ _t, /** @type {any} */ body) => calls.push(body),
+                _openInfo: (/** @type {any} */ _t, /** @type {any} */ body) => calls.push(body),
                 _onCalendarPage: () => false, canReadDocuments: () => false, authReady: Promise.resolve(), _usageId: null,
             });
-            const trigger = /** @type {any} */ ({ dataset: { csTitle: 'Weekly Retail Circular' } });
+            const trigger = /** @type {any} */ ({ dataset: { infoTitle: 'Weekly Retail Circular' } });
             opener(trigger, async () => { calls.push('read'); return null; }, 'circular');
             assert.equal(tabs, 0, 'a refused tap opened a tab');
             assert.deepEqual(calls, open ? ['visual close', 'Sign in to read the Weekly Retail Circular.'] : [],
@@ -1139,40 +1139,40 @@ describe('nav-drawer-lightboxes.js — the two lightboxes share the drawer\'s ON
         global.window = /** @type {any} */ ({ matchMedia: () => ({ matches: false }) });
         global.history = /** @type {any} */ ({ pushState() {}, back() { log.push('back'); } });
         global.requestAnimationFrame = /** @type {any} */ (() => 0);
-        let entry = pushed, csOpen = false, noticesOpen = false;
+        let entry = pushed, infoOpen = false, noticesOpen = false;
         const lbs = createDrawerLightboxes({
             burger: /** @type {any} */ ({ focus: () => log.push('burger focus'), getClientRects: () => (railed ? [] : [{}]) }),
             entry: { isPushed: () => entry, push: () => { entry = true; log.push('push'); }, forget: () => { entry = false; log.push('forget'); } },
-            comingSoon: { isOpen: () => csOpen, setOpen: v => { csOpen = v; } },
+            info: { isOpen: () => infoOpen, setOpen: v => { infoOpen = v; } },
             notices: { isOpen: () => noticesOpen, setOpen: v => { noticesOpen = v; } },
         });
-        return { lbs, els, log, isOpen: () => csOpen };
+        return { lbs, els, log, isOpen: () => infoOpen };
     }
 
     test('opened from the open drawer it reuses the entry; its ✕ pops that entry once and gives focus back to the burger', async () => {
         const { lbs, els, log, isOpen } = await build({ pushed: true });
-        lbs.openComingSoon(undefined, 'Couldn’t connect');
+        lbs.openInfo(undefined, 'Couldn’t connect');
         assert.equal(isOpen(), true);
-        assert.equal(els.get('navComingSoonBody').textContent, 'Couldn’t connect');
+        assert.equal(els.get('navInfoBody').textContent, 'Couldn’t connect');
         assert.deepEqual(log, [], 'an entry was already there: none may be pushed');
-        els.get('navComingSoonClose').on.click();
-        els.get('navComingSoonClose').on.click();   // a second tap during the fade
+        els.get('navInfoClose').on.click();
+        els.get('navInfoClose').on.click();   // a second tap during the fade
         assert.deepEqual(log, ['forget', 'back', 'burger focus'], 'one close, one Back');
         assert.equal(isOpen(), false);
     });
 
     test('with no entry it pushes one; Back closes it without popping another', async () => {
         const { lbs, log } = await build({ pushed: false });
-        lbs.openComingSoon(undefined, 'x');
+        lbs.openInfo(undefined, 'x');
         assert.deepEqual(log, ['push']);
-        lbs.csLb.closeFromBack();
+        lbs.infoLb.closeFromBack();
         assert.deepEqual(log, ['push', 'forget', 'burger focus'], 'the browser already popped it: no history.back()');
     });
 
     test('beside the page as a rail, where the burger is not drawn, focus goes back to the row that opened it', async () => {
         const { lbs, els, log } = await build({ railed: true });
-        lbs.openComingSoon(undefined, 'x');
-        els.get('navComingSoonClose').on.click();
+        lbs.openInfo(undefined, 'x');
+        els.get('navInfoClose').on.click();
         assert.deepEqual(log, ['push', 'forget', 'back', 'row focus'], 'focus was sent to a button that is not on screen, so it fell to the page');
     });
 });
@@ -1435,7 +1435,7 @@ describe('the drawer on a real page', () => {
             p.tap(p.burger);
             const tapped = p.tap(p.$('.nav-panel-link--huddle'));
             assert.deepEqual([tabs, p.went.replaced, tapped.defaultPrevented], may ? [1, [], true] : [0, ['https://roster.test/#huddle'], true]);
-            assert.equal(p.$('#navComingSoonLightbox').classList.contains('open'), false);
+            assert.equal(p.$('#navInfoLightbox').classList.contains('open'), false);
         });
     }
 
@@ -1473,7 +1473,7 @@ describe('nav-latest-doc.js — a Huddle read in the app', () => {
             const handoff = { setAttribute() {}, href: '', click() { went.push(this.href); } };
             const opener = createLatestDocOpener({
                 panel: /** @type {any} */ ({ isConnected: true, querySelector: () => handoff }), isPanelOpen: () => true,
-                closePanel() {}, _closePanelVisualOnly() {}, _openComingSoon() {},
+                closePanel() {}, _closePanelVisualOnly() {}, _openInfo() {},
                 canReadDocuments: () => true, authReady: Promise.resolve(), _usageId: null,
             });
             opener(liveEl(['nav-panel-link']), async () => ({ date: '2026-12-25', fileType: 'docx', htmlContent: '<p>x</p>' }), 'huddle');

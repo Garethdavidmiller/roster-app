@@ -76,11 +76,11 @@ const segs = (b) => {
 };
 
 /**
- * A block's label inside "A closer look": the rank of a `reportHeading(4, …)`, drawn as an eyebrow.
+ * A block's label inside "A closer look": the rank of a `reportHeading(5, …)`, drawn as an eyebrow.
  * @param {string} text
  */
 const blockHeading = (text) => {
-    const h = document.createElement('h4');
+    const h = document.createElement('h5');
     h.className = 'usage-section-label speed-dim-label';
     h.textContent = text;
     return h;
@@ -198,7 +198,7 @@ const rowList = (rows) => {
 const byPageRows = (fcpByPage, pagesByPage, readyByPage, windowLabel) => {
     const frag = document.createDocumentFragment();
     // The window as the toggle names it, not "December 2026".
-    frag.appendChild(reportHeading(4, '📑', `By page — ${windowLabel}`));
+    frag.appendChild(reportHeading(5, '📑', `By page — ${windowLabel}`));
     // Under its own heading: this note is about the table, not the Usable panel above.
     frag.appendChild(noteLine('Beside “usable”, each page shows when it first appears and when its code has loaded — together they help tell a slow connection from a slow page.'));
 
@@ -348,7 +348,7 @@ const closerLook = (samples, byPage, windowLabel) => {
     const meta = metaFor(PAGE_META, busiest.page);
     const frag = document.createDocumentFragment();
     // NOT escaped: `reportHeading` sets TEXT, and escaping as well would print "&lt;" on the screen.
-    frag.appendChild(reportHeading(3, '🔍', `A closer look — ${meta ? `${meta.emoji} ${meta.label}` : busiest.page}`, { rule: true }));
+    frag.appendChild(reportHeading(4, '🔍', `A closer look — ${meta ? `${meta.emoji} ${meta.label}` : busiest.page}`, { rule: true }));
     frag.appendChild(noteLine(`The busiest page, with ${busiest.total.toLocaleString('en-GB')} opens ${windowLabel}.`));
     blocks.forEach(b => frag.appendChild(/** @type {DocumentFragment} */ (b)));
     return frag;
@@ -387,7 +387,7 @@ const docsSection = (samples, windowLabel, isThisMonth) => {
     const d = summariseDocOpens(samples);
     if (!d.rows.length && !isThisMonth) return null;
     const frag = document.createDocumentFragment();
-    frag.appendChild(reportHeading(3, '📋', 'Opening documents', { rule: true }));
+    frag.appendChild(reportHeading(4, '📋', 'Opening documents', { rule: true }));
     frag.appendChild(noteLine('From a tap on the Daily Huddle, Retail Circular or Newsletter — or the notification that opened the app — until it is on screen, or its Open button is ready.'));
     if (!d.rows.length) {
         frag.appendChild(noteLine(`None timed ${windowLabel} yet — the figures fill in as staff open them.`));
@@ -473,17 +473,17 @@ async function initPageSpeedCard() {
                 return verdictBanner(perfVerdict(s.overall, kind), s.overall, s.total, unit, windowLabel, hint, prior);
             };
 
-            body.appendChild(reportHeading(3, '🔑', 'Signing in'));
+            body.appendChild(reportHeading(4, '🔑', 'Signing in'));
             body.appendChild(noteLine('Timed from pressing “Sign in” until the page is usable. Only fresh sign-ins count — normally far fewer than the people on the Usage card, since a saved session opens the app without signing in again.'));
             body.appendChild(panel(w.login, 'login', 'sign-ins'));
             if (w.login.total) body.appendChild(overallBar(w.login.overall));
 
             // USABLE LEADS, alone: large green panels for "First appears" and "Code loaded" would be read first.
             // Those two stay in the by-page table, where they help tell a slow connection from a slow page.
-            body.appendChild(reportHeading(3, '📄', 'Opening pages', { rule: true }));
+            body.appendChild(reportHeading(4, '📄', 'Opening pages', { rule: true }));
             const usable = MOMENTS.find(m => m.key === 'ready');
             if (usable) {
-                body.appendChild(reportHeading(4, usable.emoji, usable.label));
+                body.appendChild(reportHeading(5, usable.emoji, usable.label));
                 body.appendChild(noteLine(usable.explain));
                 body.appendChild(panel(w.ready, 'ready', 'page opens'));
                 if (w.ready.total) body.appendChild(overallBar(w.ready.overall));

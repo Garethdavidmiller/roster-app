@@ -9,7 +9,7 @@ Read one with `git show <commit>:<path>`:
 
 | Deleted | Commit | Path |
 |---|---|---|
-| **Overtime Availability** — the archived page's design, and how to bring it back (some helpers it names have since gone, so it is more than a revert) | `01ec1a5be2` | `docs/archive/OVERTIME_AVAILABILITY.md` |
+| **Overtime Availability** — the archived page's design, and how to bring it back (some helpers it names have since gone, so it is more than a revert: its deadlines' London clock, `londonTimestamp`, is in `functions/london-clock.js` at v31.05) | `01ec1a5be2` | `docs/archive/OVERTIME_AVAILABILITY.md` |
 | **The design before Satin** — how to bring it back (the code is at the tag `legacy-design-final`, the pictures in the GitHub Release of that name). Kept at the owner's word (10 Dec 2026): never move that tag, or delete that Release or the branch `archive/legacy-design` | `01ec1a5be2` | `docs/archive/legacy-design/README.md` |
 | **Satin's history** — the prototypes' reasons and the owner's words, 5–10 December 2026 | `01ec1a5be2` | `experiments/livery/README.md` |
 | **Four finished experiments** — the offline cache against the rules, the shared viewer's persistence, splitting Auth from Firestore, reading the roster's grid | `01ec1a5be2` | `experiments/firestore-offline-proof/` · `viewer-persistence-proof/` · `auth-firestore-split-proof/` · `roster-pdf-geometry/` |
