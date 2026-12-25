@@ -8,8 +8,8 @@
  * saved before auth completed; no timeout on the auth step). See AUTH_AND_SESSIONS.md → "The login freeze".
  *
  * The logic under test (runNamedSignIn) is DOM-free and takes ALL its dependencies as arguments, so
- * most tests drive it directly with recording stubs — no fake DOM, no real Firebase. The block at
- * the end drives it through `signInDeps`, the wiring the card's submit uses, against the REAL
+ * most tests drive it directly with recording stubs — no fake DOM, no real Firebase. One block
+ * drives it through `signInDeps`, the wiring the card's submit uses, against the REAL
  * session.js: so session.js is not mocked here, firebase-client.js (→ the CDN SDK) is, along with
  * the browser-only modules the card imports (overlay.js, the picker, the perf reporter) and ls.js.
  *

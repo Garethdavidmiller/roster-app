@@ -5,7 +5,7 @@
  * token goes where its name says.
  * Run: node scripts/run-tests.mjs test/css-scale-parity.test.mjs   (part of `npm run test:hygiene`)
  *
- * One file for five rules that each read the app's stylesheets the same way. A block per rule, in
+ * One file for six rules that each read the app's stylesheets the same way. A block per rule, in
  * this order:
  *
  *   1. TYPE    — `--type-*`: no font-size literal that duplicates a token; no text field under 16px

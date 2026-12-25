@@ -25,6 +25,8 @@
  *      Each chosen colour was right where it was written; only reading them all together showed the
  *      drift, so that is what the test does. A choice with a MEANING (a shift type, yes or no) keeps
  *      its meaning's colour, and is named below with the reason.
+ *
+ * A fifth block, at the end, holds a shift type to ONE colour on Admin and Operations; it says why there.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

@@ -782,7 +782,7 @@ test('operations: Usage and App Speed recover through their own Try again, and a
 
 test('operations: no App Speed row label is truncated at phone width', async ({ page }) => {
     /*
-     * The same fault as the account-status one above, on the card that had just gained a block.
+     * The same fault as the account-status one (operations-accounts.spec.js), on the card that had just gained a block.
      * Found by SCREENSHOTTING it (v22.00) rather than by any assertion: two rows read "From the
      * save…" and "Pay calcul…" at 390px, and one of them was the label naming the whole distinction
      * the new block exists to draw. Every behavioural test passed throughout, because the DOM text

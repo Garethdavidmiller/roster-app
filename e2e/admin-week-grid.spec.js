@@ -1196,7 +1196,7 @@ test('admin: on a phone the bulk bar\'s five type pills share one line, or wrap 
 // navigation staff use daily on a phone, and nothing that would notice if a refactor broke it.
 //
 // It is also the one surface with a documented history of being broken by a plausible change —
-// CLAUDE.md carries two standing rules about it (Pointer Events not Touch Events; pointer capture
+// two standing rules cover it (CLAUDE.md: Pointer Events not Touch Events; admin.md: pointer capture
 // on the grid, not the clip) — so "read it carefully" is exactly the assurance that has failed
 // here before.
 //

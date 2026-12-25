@@ -941,7 +941,7 @@ test('a legacy redirect page is a redirect, and points somewhere real', () => {
      * becomes an exemption to everything — this repo has written that sentence about the Huddle
      * viewer's lightbox and about hand-maintained page lists. So the redirects owe their own rules.
      *
-     * Four of them, and each is the way this file could quietly stop working:
+     * Five of them, and each is the way this file could quietly stop working:
      *   1. it actually redirects, in the HTML — a Firebase 301 would leave the mirror on a 404;
      *   2. the destination EXISTS, so a second rename cannot leave a redirect pointing at nothing;
      *   3. the URL is RELATIVE, or it breaks under the mirror's `/roster-app/` sub-path — the one

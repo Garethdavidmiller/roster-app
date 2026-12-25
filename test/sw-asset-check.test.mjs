@@ -678,7 +678,7 @@ for (const page of APP_PAGES) {
   });
 }
 
-// Privacy guard: real payslip figures (the payslip actuals must live ONLY in the test
+// Privacy guard: real payslip figures (the payslip actuals) must live ONLY in the test
 // fixture (the gitignored test-fixtures/payslip-actuals.local.js), never
 // exported from served production JS. Moved out of roster-data.js at v14.68; this
 // asserts it can't creep back in.

@@ -262,7 +262,7 @@ test('every module has its own FILE_INDEX row, not just a mention', () => {
 
 
 // CONTRACT 2: no doc restates a count that a constant owns
-// `link-designer-rotation-parity.test.mjs` proved this works for ONE number, after the rotation length was
+// `link-designer-rotation-parity.test.mjs` (retired) proved this works for ONE number, after the rotation length was
 // found restated in ~15 places. The failure generalises: a count written into prose renders
 // perfectly while describing something that no longer exists, and nothing anywhere reads prose for
 // a number.

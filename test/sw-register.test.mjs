@@ -13,7 +13,7 @@
 //   · the SKIP_WAITING message is only posted for a waiting SW when a controller exists
 //   · registerServiceWorker is once-per-page-life (v16.23) — a re-invoked coordinator init()
 //     (in-place sign-in) must not stack a second controllerchange handler/update interval
-//   · no update reload runs while a write no page started is on its way (13 Nov 2026) — the last
+//   · no update reload runs while a write no page started is on its way (13 Nov 2026) — its own
 //     block, driven with claim-retry.js's real counter
 //
 // No module mocks — runs in test:hygiene. The browser environment (navigator.serviceWorker,

@@ -37,8 +37,8 @@
  * find the moved £, do not re-record. Recording runs the cases one after another in one worker, as each writes
  * its own entry into the one file.
  *
- * The states are the plan's Appendix B, "0a, the cases added for the three features". The ones today's code
- * cannot put on screen are listed at the foot of this file, with why.
+ * The states are the plan's Appendix B, "0a, the cases added for the three features". The two that
+ * could not be put on screen at first are at the foot of this file, with where each is held now.
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { test, expect, withInventedMember } from './fixtures.js';
