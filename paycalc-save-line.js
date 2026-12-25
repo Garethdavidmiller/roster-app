@@ -94,13 +94,14 @@ function unsavedWords(n, entriesSaved, counted) {
  * the page does not watch (`key` null is another tab's `clear()`).
  * THE SETTINGS ALWAYS: a save writes all of them from the screen, so a skipped read ends with this tab's old tax code and
  * pension tick over the other tab's. THE PAYSLIP NEVER over figures on screen only: under this line's text, behind an
- * open merge question (`asking`), or while anything is unread (Try again reads it).
- * @param {{ key: string|null, watched: string[], unread: boolean, lineText: string|null, asking: boolean }} a
+ * open merge question (`asking`), beside a refused setting (Year to Date is loaded with the payslip), or while anything
+ * is unread (Try again reads it).
+ * @param {{ key: string|null, watched: string[], unread: boolean, lineText: string|null, asking: boolean, settingsRefused?: boolean }} a
  * @returns {'all'|'settings'|null}
  */
-export function settingsReread({ key, watched, unread, lineText, asking }) {
+export function settingsReread({ key, watched, unread, lineText, asking, settingsRefused = false }) {
   if (key !== null && !watched.includes(key)) return null;
-  return unread || lineText || asking ? 'settings' : 'all';
+  return unread || lineText || asking || settingsRefused ? 'settings' : 'all';
 }
 
 /** @typedef {'form'|'setting'} LineFrom */

@@ -9,6 +9,8 @@ import { parseSmartFloat, parseSmartFloatOrNull, parseAmountOrNull, moneyTextRea
 import { clampMinute, decimalToHM } from './paycalc-format.js';
 import { taxCodeNotRecognised } from './paycalc-breakdown.js';
 import { setStatus } from './status-text.js';
+import { unreadNow } from './paycalc-store.js';
+import { notSavedWhileUnread } from './paycalc-unread.js';
 
 /** @param {string} id */
 export const $ = id => document.getElementById(id);
@@ -252,12 +254,14 @@ export const MONEY_NO_MINUS = '⚠ Type the amount without a minus sign';
 /** What a money box carries from the moment it is LEFT until it is typed in again. */
 export const MONEY_LEFT_ATTR = 'data-money-left';
 
-/** Mark a box whose figure the device did not keep with the line `paintMoneyWarning` says UNTIL A SAVE OF IT READS BACK;
- *  null then. Typing never ends it: the same figure typed again fires no `change`, so with the mark gone nothing would
- *  save it and nothing would say so. @param {HTMLInputElement} input @param {string|null} line */
-export function markMoneyNotKept(input, line) {
-  if (line) input.dataset.notKept = line; else delete input.dataset?.notKept;
+/** Mark a box whose figure the device did not keep, UNTIL A SAVE OF IT READS BACK. Typing never ends it: the same figure
+ *  typed again fires no `change`, so with the mark gone nothing would save it and nothing would say so.
+ *  @param {HTMLInputElement} input @param {boolean} kept */
+export function markMoneyKept(input, kept) {
+  if (!kept) input.dataset.notKept = '1'; else delete input.dataset?.notKept;
 }
+/** What is said under such a box NOW: the write gate's own words while something has to load first. @returns {string} */
+export const notKeptLine = () => { const part = unreadNow(); return part ? notSavedWhileUnread(part) : '⚠ Not saved — this device didn’t keep it. Try again.'; };
 
 /**
  * Is this money box's text unreadable IN ITS STATE? While it is typed in, the shapes on the way to a figure read; once
@@ -291,14 +295,14 @@ export function wireMoneyBoxesLeft(doc, ids) {
 
 /**
  * A money box's own warning while its text cannot be read (`paintHoursWarning`'s recipe) or the device has not kept its
- * figure (`markMoneyNotKept`, no fault of the box's). Writes only when the words change, so a screen reader hears each once.
+ * figure (`markMoneyKept`, no fault of the box's). Writes only when the words change, so a screen reader hears each once.
  * @param {string} id the money box's id
  * @returns {void}
  */
 export function paintMoneyWarning(id) {
   const input = /** @type {HTMLInputElement|null} */ (document.getElementById(id));
   if (!input) return;
-  const unread = moneyBoxUnread(input), notKept = unread ? '' : input.dataset?.notKept;
+  const unread = moneyBoxUnread(input), notKept = !unread && input.dataset?.notKept ? notKeptLine() : '';
   const show = unread || !!notKept;
   const wid = `${id}Unreadable`;
   let warn = document.getElementById(wid);

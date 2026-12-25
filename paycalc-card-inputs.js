@@ -12,7 +12,7 @@ import { HPP_BLOCKS, setHppFillReceipt, toggleHppNext } from './paycalc-hpp-card
 import { readHppState } from './paycalc-hpp-reads.js';
 import { yearBefore } from './paycalc-hpp-schedule.js';
 import { commitHppActual } from './paycalc-hpp-confirm.js';
-import { paintMoneyWarning, markMoneyNotKept } from './paycalc-inputs.js';
+import { paintMoneyWarning, markMoneyKept, notKeptLine } from './paycalc-inputs.js';
 import { runFillForYear } from './paycalc-year-card.js';
 import { applyBpMode, runCalcBackPay, applyBpRisePct } from './paycalc-backpay.js';
 import { wireBpYtdLink } from './paycalc-backpay-ledger.js';
@@ -23,8 +23,6 @@ import { updateYtdForTaxYear } from './paycalc-settings.js';
 import { refreshYtdSrc } from './paycalc-ytd-card.js';
 import { viewedPeriod } from './paycalc-periods.js';
 import { taxYearForPeriod } from './paycalc-calc.js';
-import { unreadNow } from './paycalc-store.js';
-import { notSavedWhileUnread } from './paycalc-unread.js';
 
 /** The back-pay card's inputs, its breakdown, its paid-in payslip and its opt-in tick. */
 export function wireBackPayInputs() {
@@ -55,7 +53,7 @@ export function wireHppInputs({ calculate }) {
     for (const block of /** @type {const} */ (['lead', 'next'])) {
         const ids = HPP_BLOCKS[block];
         const exact = /** @type {HTMLInputElement|null} */ (document.getElementById(ids.exactInput));
-        const save = () => { const kept = saveHppState(hppBlockYear(block), block); if (exact) markMoneyNotKept(exact, kept ? null : _notKeptLine()); };
+        const save = () => { const kept = saveHppState(hppBlockYear(block), block); if (exact) markMoneyKept(exact, kept); };
         document.getElementsByName(ids.radioName).forEach(/** @param {HTMLElement} r */ r => {
             r.addEventListener('change', () => { applyHppMode('', block); save(); calculate(); });
             // When the saved choice can't be read, the option wanted may be the one already ticked as the stand-in, and
@@ -67,17 +65,17 @@ export function wireHppInputs({ calculate }) {
         });
         // Only 'exact' types; 'ytd' reads the year's own pair, whose edits already re-run calculate().
         exact?.addEventListener('input', () => { save(); calculate(); });
+        _tryAgain(exact, () => { save(); calculate(); });
         const fill = /** @type {HTMLButtonElement|null} */ (document.getElementById(ids.fillBtn));
         fill?.addEventListener('click', () => _fillBlock(block, fill, calculate));
-        const ytdBox = document.getElementById(ids.ytdInput);
+        const ytdBox = /** @type {HTMLInputElement|null} */ (document.getElementById(ids.ytdInput));
         ytdBox?.addEventListener('keydown', (e) => {
             if (/** @type {KeyboardEvent} */ (e).key !== 'Enter') return;
             e.preventDefault();
             _commitYtdInPlace(block, calculate, true);
         });
         ytdBox?.addEventListener('change', () => _commitYtdInPlace(block, calculate, false));
-        const said = document.getElementById(ids.ytdWarn)?.classList;
-        ytdBox?.addEventListener('focusout', () => { if (said?.contains('show') && !said.contains('is-fault')) _commitYtdInPlace(block, calculate, false); });
+        _tryAgain(ytdBox, () => _commitYtdInPlace(block, calculate, false), { enter: false });
     }
     document.getElementById('hppNextToggle')?.addEventListener('click', toggleHppNext);
 
@@ -85,12 +83,9 @@ export function wireHppInputs({ calculate }) {
     // may be blank because its own read failed, and the write gate refuses the store or delete.
     const commitOnLeaving = (/** @type {string} */ id, /** @type {() => Parameters<typeof commitHppActual>[0]} */ yearOf, /** @type {() => void} */ then) => {
         const box = /** @type {HTMLInputElement} */ (document.getElementById(id));
-        const commit = () => { markMoneyNotKept(box, commitHppActual(yearOf(), box.value) ? null : _notKeptLine()); then(); };
+        const commit = () => { markMoneyKept(box, commitHppActual(yearOf(), box.value)); then(); };
         box.addEventListener('change', commit);
-        // ONE THE DEVICE DID NOT KEEP is tried again on leaving and on Enter: the same figure typed again fires no `change`.
-        const again = () => { if (box.dataset.notKept) commit(); };
-        box.addEventListener('focusout', again);
-        box.addEventListener('keydown', (e) => { if (e.key === 'Enter') again(); });
+        _tryAgain(box, commit);
     };
     commitOnLeaving('priorHppActualInput', () => hppBlockYear('lead'), calculate);
     // The premium already inside the lead year's Year to Date pay is the year BEFORE's, under that year's own key.
@@ -98,10 +93,18 @@ export function wireHppInputs({ calculate }) {
         () => _afterTap(calculate));   // the card changes height: never under the tap that left the box
 }
 
-/** Under a box whose figure the device did not keep. */
-const NOT_KEPT = '⚠ Not saved — this device didn’t keep it. Try again.';
-/** …or which the write gate refused, naming what has to load first. */
-const _notKeptLine = () => { const part = unreadNow(); return part ? notSavedWhileUnread(part) : NOT_KEPT; };
+/**
+ * A figure the device did not keep (`markMoneyKept`) is tried again on Enter, and on leaving its box ONCE IT HAS BEEN TYPED IN AGAIN: the same
+ * figure typed again fires no `change`. NEVER for passing through: storage may hold a newer figure by now, from another tab.
+ * @param {HTMLInputElement|null} box @param {() => void} commit @param {{ enter?: boolean }} [o] false: the box has an Enter of its own
+ */
+function _tryAgain(box, commit, { enter = true } = {}) {
+    let typed = false;
+    box?.addEventListener('input', () => { typed = true; });
+    box?.addEventListener('change', () => { typed = false; });   // that saved it, or tried
+    box?.addEventListener('focusout', () => { const due = typed && box.dataset.notKept; typed = false; if (due) commit(); });
+    if (enter) box?.addEventListener('keydown', (e) => { if (e.key === 'Enter' && box.dataset.notKept) commit(); });
+}
 
 /** The premium card's fill for its block's year (runFillForYear), its receipt on this card.
  *  @param {'lead'|'next'} block @param {HTMLButtonElement} button @param {() => void} calculate */
@@ -126,7 +129,7 @@ function _fillBlock(block, button, calculate) {
 const ytdInPlaceWarn = (y) => ({
     invalid: '⚠ Type the Taxable Pay in pounds, for example 28,512.40.',
     'not-positive': `⚠ Type your ${y} Taxable Pay — it is more than £0.`,
-    'not-kept': _notKeptLine(),
+    'not-kept': notKeptLine(),
     unread: `⚠ Not saved — your ${y} Year to Date figures couldn’t be read. Try again.`,
 });
 
@@ -169,6 +172,7 @@ function _commitYtdInPlace(block, calculate, enter) {
     const res = box.value.trim() === '' ? null : commitYtdPayInPlace(ty, box.value);
     const line = !res || res === 'written' || res === 'not-empty' ? '' : ytdInPlaceWarn(ty.label)[res];
     const fault = res === 'invalid' || res === 'not-positive';
+    markMoneyKept(box, !line || fault);
     if (warn) { setStatus(warn, line); warn.classList.toggle('show', !!line); warn.classList.toggle('is-fault', fault); }
     if (fault) box.setAttribute('aria-invalid', 'true'); else box.removeAttribute('aria-invalid');
     if (res !== 'written' && res !== 'not-empty') return;

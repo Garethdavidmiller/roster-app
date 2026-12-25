@@ -11,7 +11,7 @@
  */
 
 import { moneyTextComplete } from './number-utils.js';
-import { $, setText, markRow, markMoneyNotKept } from './paycalc-inputs.js';
+import { $, setText, markRow, markMoneyKept } from './paycalc-inputs.js';
 import { premiumView, premiumNoteHtml } from './paycalc-hpp-view.js';
 /** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
 /** @typedef {import('./paycalc-periods.js').Period} Period */
@@ -29,7 +29,7 @@ import { premiumView, premiumNoteHtml } from './paycalc-hpp-view.js';
  */
 export function showTypedFigure(input, raw, on) {
   const theirs = input.dataset.for === on && (!!input.dataset.notKept || !moneyTextComplete(input.value));
-  if (document.activeElement !== input && !theirs) { input.value = raw || ''; markMoneyNotKept(input, null); }
+  if (document.activeElement !== input && !theirs) { input.value = raw || ''; markMoneyKept(input, true); }
   input.dataset.for = on;
 }
 
@@ -121,13 +121,13 @@ function _paintTaxable(block, v) {
   if (v.source !== 'ytd') return;
   const typeHere = v.ask.kind === 'taxable-here';
   _hide(ids.ytdField, !typeHere);
-  if (typeHere) setText(ids.ytdLabel, v.ask.label);
-  else {
-    // A figure typed and not saved never comes back with the box.
+  // A figure typed and not saved never comes back with the box, nor stands under another year's label.
+  if (!typeHere || $(ids.ytdLabel)?.textContent !== v.ask.label) {
     _say(ids.ytdWarn, '');
     const box = /** @type {HTMLInputElement|null} */ ($(ids.ytdInput));
-    if (box) { box.value = ''; box.removeAttribute?.('aria-invalid'); }
+    if (box) { box.value = ''; markMoneyKept(box, true); box.removeAttribute?.('aria-invalid'); }
   }
+  if (typeHere) setText(ids.ytdLabel, v.ask.label);
   _html(ids.ytdNeeds, v.ask.html);
 }
 

@@ -93,7 +93,7 @@ const paycalcDocsGate = (name) => () => !!name && getSession()?.name === name;
 /**
  * IS THERE WORK ON SCREEN ONLY? Asked before a release's reload and a notification tap (sw-register.js), which
  * could otherwise throw away figures the device had refused (owner decision). Pay saves on every keystroke, so
- * only these are busy: "⚠ Not saved" is up (`_commit`), under a money box too (`markMoneyNotKept`), a merge question
+ * only these are busy: "⚠ Not saved" is up (`_commit`), under a money box on show too (`markMoneyKept`), a merge question
  * is open, or a merge answer is held (`_held`). An unread line with nothing held is not: nothing typed is waiting, and a reload is the fresh read.
  * MODULE-LEVEL, late-bound: an in-place sign-in runs init() twice but the service worker registers once, so that
  * first registration must ask whichever init() is current.
@@ -273,7 +273,8 @@ export function init() {
     let _unsavedShown = 0, _priced = false;
     /** The "not saved" line, its Retry and its live region (rules: paycalc-save-line.js). */
     const _line = createSaveLine();
-    _payBusy = () => _asking || !!_held || (!!_line.text && !unreadNow()) || !!document.querySelector('[data-not-kept]');
+    _payBusy = () => _asking || !!_held || (!!_line.text && !unreadNow()) 
+        || [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-not-kept]'))].some(box => box.offsetParent);
     const NOT_SAVED = '⚠ Not saved — try again';
     const NOT_SAVED_ASK = '⚠ Not saved — this payslip was also changed in another tab';
     /**
@@ -397,8 +398,7 @@ export function init() {
       const pNum = currentPeriodNum(), p = periodByNum(pNum);
       const ty = p ? taxYearForPeriod(p) : null;
       const watched = [...Object.values(SK), ...(ty ? [ytdPayKey(ty), ytdTaxKey(ty), ytdSrcKey(ty)] : [])];
-      // Settings typed here that the device refused are on screen only: left alone, as the card says Try again.
-      const reread = settingsNotKept() ? null : settingsReread({ key, watched, unread: !!unreadNow(), lineText: _line.text, asking: _asking });
+      const reread = settingsReread({ key, watched, unread: !!unreadNow(), lineText: _line.text, asking: _asking, settingsRefused: settingsNotKept() });
       if (reread === 'all') { _loadSettingsAgain(); onPeriodChange(); return; }
       if (reread) _rereadSettingsAround(p, ty);
       if (key !== null && key !== periodKey(pNum)) {
@@ -449,14 +449,15 @@ export function init() {
     const _loadSettingsAgain = () => { if (loadSettings({ again: true })) for (const repaint of Object.values(_sheets)) repaint(); };
 
     /** The settings and Year to Date figures read again AROUND a payslip whose figures are on screen only: its boxes and
-     *  the line about them stay. On a page gone unread, Try again reads the rest.
+     *  the line about them stay, and so does a setting typed here that the device refused. On a page gone unread, Try
+     *  again reads the rest.
      *  @param {import('./paycalc-periods.js').Period|undefined} p @param {import('./paycalc-calc.js').TaxYear|null} ty */
     function _rereadSettingsAround(p, ty) {
       if (!settingsRead()) return;   // Try again's to load
       _loadSettingsAgain();
       if (unreadNow() || !p || !ty) return;
       updateRateForPeriod(ty, p);
-      const figuresRead = updateYtdForTaxYear(ty);
+      const figuresRead = updateYtdForTaxYear(ty, { again: true });
       _ytdRead = refreshYtdSrc(ty, { figuresRead }) && figuresRead;
       paintSettingsForYear(ty, p);
       // The pension box is the payslip's: only a lock taken off elsewhere is painted over, with its own figure.

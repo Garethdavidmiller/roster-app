@@ -9,7 +9,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { MONEY_BOXES, MONEY_UNREADABLE, MONEY_NO_MINUS, MONEY_LEFT_ATTR, paintMoneyWarning, markMoneyNotKept } from '../paycalc-inputs.js';
+import { MONEY_BOXES, MONEY_UNREADABLE, MONEY_NO_MINUS, MONEY_LEFT_ATTR, paintMoneyWarning, markMoneyKept } from '../paycalc-inputs.js';
+import { setUnread } from '../paycalc-store.js';
 
 const HTML = readFileSync(new URL('../paycalc.html', import.meta.url), 'utf8');
 
@@ -122,7 +123,7 @@ describe('paintMoneyWarning', () => {
     test('a figure the device did not keep says so while it is typed again, gives way to a figure that cannot be read, and comes back', () => {
         const f = field('612.40');
         const LINE = '⚠ Not saved — this device didn’t keep it. Try again.';
-        markMoneyNotKept(f.input, LINE);
+        markMoneyKept(f.input, false);
         paintMoneyWarning('ytdPay');
         assert.equal(f.warn().textContent, LINE);
         assert.equal(f.input.getAttribute('aria-invalid'), null, 'the figure is not at fault');
@@ -135,7 +136,12 @@ describe('paintMoneyWarning', () => {
         f.input.value = '612.40'; paintMoneyWarning('ytdPay');
         assert.equal(f.warn().textContent, LINE);
         assert.equal(f.input.getAttribute('aria-invalid'), null);
-        markMoneyNotKept(f.input, null); paintMoneyWarning('ytdPay');
+        // While something has to load first the box says that, and once it has, that no longer (`notKeptLine`).
+        setUnread('settings'); paintMoneyWarning('ytdPay');
+        assert.match(f.warn().textContent, /^⚠ Not saved — your settings couldn’t be loaded\. Select Try again first\.$/);
+        setUnread(null); paintMoneyWarning('ytdPay');
+        assert.equal(f.warn().textContent, LINE);
+        markMoneyKept(f.input, true); paintMoneyWarning('ytdPay');
         assert.equal(f.warn().classList.contains('show'), false);
     });
     test('a figure that reads, or one on its way, builds nothing', () => {

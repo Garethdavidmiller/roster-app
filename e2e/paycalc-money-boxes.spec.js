@@ -223,6 +223,15 @@ test('money boxes: a premium figure the device did not keep stays in its box and
     expect(await busy(), 'both kept').toBe(false);
     await expect(page.locator('#hppLedgerPayslip')).toHaveText('£612.40');
     await expect(page.locator('#hppLedgerEst')).toHaveText('£580.00');
+    // A mark on a box no longer on show holds nothing up: nothing on screen would say why.
+    await full(true);
+    await type(page, 'hppExactAmt', '590.00');
+    expect(await busy(), 'premise').toBe(true);
+    await full(false);
+    await page.locator('#hppModeHours').check();
+    await expect(page.locator('#hppExactAmt')).toBeHidden();
+    await page.locator('#hppExactAmt').evaluate(e => { /** @type {HTMLElement} */ (e).dataset.notKept = '1'; });
+    expect(await busy(), 'nothing on screen is waiting').toBe(false);
     expect(await page.evaluate(k => localStorage.getItem(k), `${pc}hpp_actual_2025_26`)).toBe('612.40');
     expect(errors).toHaveLength(0);
 });
@@ -244,11 +253,36 @@ test('money boxes: the premium card’s other two boxes try a refused figure aga
         await expect(page.locator(`#${warn}`)).toHaveText('⚠ Not saved — this device didn’t keep it. Try again.');
         expect(await stored(key), 'premise').toBeNull();
         await full(false);
+        // PASSING THROUGH TRIES NOTHING: storage may hold a newer figure by now, from another tab.
         await page.locator(`#${id}`).focus();
+        await page.locator(`#${id}`).press('Tab');
+        await page.waitForTimeout(100);
+        expect(await stored(key), `${id}: only passed through`).toBeNull();
+        await page.locator(`#${id}`).press('ControlOrMeta+a');
+        if (press === 'Tab') await page.locator(`#${id}`).pressSequentially(figure);
         await page.locator(`#${id}`).press(press);
         await expect.poll(async () => Number(await stored(key)), { message: `${id} was never tried again` }).toBe(Number(figure));
         await expect(page.locator(`#${warn}`)).toBeHidden();
     }
+});
+
+// Refused for one year, the box went on holding that year's pay under the next year's label, one Enter from its key.
+test('money boxes: a year’s Taxable Pay the device refused does not stay in the box for another year', async ({ page }) => {
+    const pc = await openInvented(page, { name: 'M. Moneyexample', clock: '2027-04-10T09:00:00Z', payday: '2027-01-15', size: SIZE,
+        seed: { ...payslips(37, 62), setup_2027_28: '1', ...Object.fromEntries(['2025_26', '2026_27'].map(y => [`hpp_mode_${y}`, JSON.stringify({ mode: 'ytd', exact: '' })])) } });
+    await openCard(page, 'hppCardToggle', 'hppCardBody');
+    await page.evaluate(() => { const w = /** @type {any} */ (window); w.__real = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new DOMException('quota', 'QuotaExceededError'); }; });
+    await type(page, 'hppYtdPayIn', '38000');
+    await expect(page.locator('#hppYtdPayWarn'), 'premise').toHaveText('⚠ Not saved — this device didn’t keep it. Try again.');
+    const label = await page.locator('#hppYtdPayLabel').textContent();
+    await page.evaluate(() => { Storage.prototype.setItem = /** @type {any} */ (window).__real; });
+    await page.locator('#periodSelect').evaluate(s => { /** @type {HTMLSelectElement} */ (s).value = '64'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+    await expect(page.locator('#hppYtdPayLabel'), 'premise: the card asks for the next year').not.toHaveText(label ?? '');
+    await expect(page.locator('#hppYtdPayIn')).toBeVisible();
+    await expect(page.locator('#hppYtdPayIn')).toHaveValue('');
+    await expect(page.locator('#hppYtdPayWarn')).toBeHidden();
+    await page.locator('#hppYtdPayIn').press('Enter');
+    expect(await page.evaluate(p => Object.keys(localStorage).filter(k => k.startsWith(`${p}ytd_pay_`)), pc)).toEqual([]);
 });
 
 test('money boxes: back pay — the payslip’s figure', async ({ page }) => {
