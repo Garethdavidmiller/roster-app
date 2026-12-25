@@ -52,7 +52,7 @@ const $$ = (sel) => /** @type {any[]} */ ([...doc.querySelectorAll(sel)]);
 test('everything goes into the page body, the overlay and the drawer first and the two lightboxes after', () => {
     injectNavPanel('admin', 'Q. Examplar', signOut, ALL_GATES);
     const ids = [...doc.body.children].map((/** @type {any} */ el) => el.id);
-    assert.deepEqual(ids, ['pageHeader', 'navPanelOverlay', 'navPanel', 'navComingSoonLightbox', 'navNoticesLightbox']);
+    assert.deepEqual(ids, ['pageHeader', 'navPanelOverlay', 'navPanel', 'navInfoLightbox', 'navNoticesLightbox']);
     assert.equal($('#navPanel').getAttribute('role'), 'dialog');
     // Drawn SHUT (test audit, 22 Dec 2026): until the burger is pressed the drawer is off screen, and without these a
     // screen reader walks its every row on every page.
@@ -100,15 +100,15 @@ test('Latest: the Huddle is a link to its viewer, the Circular and the Newslette
     const h = $('.nav-panel-link--huddle');
     assert.equal(h.tagName, 'A');
     assert.equal(h.getAttribute('href'), huddle.url);
-    assert.equal(h.getAttribute('data-cs-body'), huddle.body);
-    assert.equal(h.getAttribute('data-cs-title'), huddle.label);
+    assert.equal(h.getAttribute('data-info-body'), huddle.body);
+    assert.equal(h.getAttribute('data-info-title'), huddle.label);
     const c = $('.nav-panel-link--circular');
     assert.equal(c.tagName, 'BUTTON', 'the Circular row was drawn as a link');
-    assert.equal(c.getAttribute('data-cs-body'), circular.body);
-    assert.equal(c.getAttribute('data-cs-icon'), circular.icon);
+    assert.equal(c.getAttribute('data-info-body'), circular.body);
+    assert.equal(c.getAttribute('data-info-icon'), circular.icon);
     const n = $('.nav-panel-link--newsletter');
     assert.equal(n.tagName, 'BUTTON');
-    assert.equal(n.getAttribute('data-cs-title'), newsletter.label);
+    assert.equal(n.getAttribute('data-info-title'), newsletter.label);
     for (const [el, kind] of [[h, 'huddle'], [c, 'circular'], [n, 'newsletter']]) {
         const date = el.querySelector('.nav-doc-date');
         assert.equal(date?.getAttribute('data-doc-date'), kind, `${kind}: the date line is not marked for the drawer to refresh`);

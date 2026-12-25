@@ -66,15 +66,15 @@ function metaFor(table, id) {
 /**
  * THE ONE WAY a reporting card builds a heading: the emoji hidden from screen readers, the words their own span (a
  * changing month is re-written through `.lastElementChild`), both set as TEXT, so an id any session can write needs
- * no escaping. The caller states the RANK: 3 is a section under the card's `h2`, 4 one rank down. `rule` draws the
+ * no escaping. The caller states the RANK: 4 is a section under the card's own heading (level 3), 5 one rank down. `rule` draws the
  * divider ABOVE — every section but a card's first.
- * @param {3|4} rank @param {string} emoji @param {string} label plain text
+ * @param {4|5} rank @param {string} emoji @param {string} label plain text
  * @param {{ rule?: boolean }} [opts]
  * @returns {HTMLHeadingElement}
  */
 function reportHeading(rank, emoji, label, { rule = false } = {}) {
-    const h = /** @type {HTMLHeadingElement} */ (document.createElement(rank === 4 ? 'h4' : 'h3'));
-    h.className = 'speed-subhead' + (rank === 4 ? ' speed-subhead--sub' : '') + (rule ? ' speed-subhead--rule' : '');
+    const h = /** @type {HTMLHeadingElement} */ (document.createElement(rank === 5 ? 'h5' : 'h4'));
+    h.className = 'speed-subhead' + (rank === 5 ? ' speed-subhead--sub' : '') + (rule ? ' speed-subhead--rule' : '');
     const icon = document.createElement('span');
     icon.setAttribute('aria-hidden', 'true');
     icon.textContent = emoji;

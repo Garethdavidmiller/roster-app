@@ -102,6 +102,23 @@ test('signed out: the Calendar has ONE main landmark, at the top level, and the 
     expect(mains).toEqual([{ holds: true, inside: false }]);
 });
 
+// THE MENU TAKES THE KEYBOARD, HOWEVER BUSY THE PHONE. A browser refuses what is still hidden, and the menu is hidden until
+// its first frame (for a reader who asked for less movement too: every part of it eases for an instant). Asked once, a phone
+// held up at that moment left the keyboard, and a screen reader with it, on the page behind for good (25 Dec 2026).
+for (const motion of /** @type {const} */ (['no-preference', 'reduce'])) test(`the menu takes the keyboard though the page is held up as it opens (motion: ${motion})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });   // a phone's: the menu behind the ☰, not beside the month
+    await page.emulateMedia({ reducedMotion: motion });
+    await seedCalendarMember(page);
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await page.evaluate(() => {
+        /** @type {HTMLElement} */ (document.getElementById('navMenuBtn')).click();
+        const held = performance.now();
+        while (performance.now() - held < 150);   // busy past the moment it asks, so that no frame comes first
+    });
+    await expect(page.locator('#navPanelClose')).toBeFocused({ timeout: 2000 });
+});
+
 test('Team Week View: from a tablet up every colleague\'s name is whole, on one line, with the whole week beside it', async ({ page }) => {
     await seedCalendarMember(page); await suppressCalendarNotices(page); await page.goto('/');
     await page.locator('#teamViewBtn').click();

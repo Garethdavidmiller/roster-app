@@ -1114,7 +1114,7 @@ roster-app/
     ├── jsconfig.json ← the Functions' strict type-check
     ├── doc-url-core.js ← who may be handed a document URL. It MIRRORS firestore.rules and takes a KIND, never a path
     ├── doc-link-rotation.js ← new keys for every stored document's link (EXC-007)
-    ├── london-clock.js ← an ISO date's instant in London. **Requires nothing**
+    ├── london-clock.js ← the London day of an instant, and whole-day sums on ISO dates. **Requires nothing**
     ├── roster-members.json ← GENERATED server-owned names and roles: `npm run generate:copies`
     └── package.json
 ```
@@ -1288,7 +1288,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `newlink-app.js` — `init`
 - `newlink-boot.js` — none
 - `newlink-config.js` — `START_DAY` · `START_DAY_CONFIRMED` · `STARTS` · `linkStarted` · `startQualifier` · `TIMETABLE_STARTS` · `CONTACT` · `CONTACT_ROLE` · `PREFERENCE_TO` · `PREFERENCE_LAST_DAY` · `CHOSEN` · `pageLine` · `FOR_WHOM` · `refusalWords` · `chosenProposal` · `PACK_BASE` · `FILM`
-- `newlink-data.js` — `COLUMNS` · `GAINS` · `COSTS` · `DIFFERS` · `DIFFER_RULE` · `PERSONAS` · `NOTES` · `PACK`
+- `newlink-data.js` — `COLUMNS` · `DIFFERS` · `DIFFER_RULE` · `PERSONAS` · `NOTES` · `PACK`
 - `newlink-guide.js` — `GUIDE_FOR` · `CHANGES` · `GUIDE_GISTS` · `guidePersonas` · `newShiftTimes` · `TODAY_TIMES`
 - `newlink-proposals.js` — `DAYS` · `DAY_SHORT` · `DAY_LONG` · `ROTATING_LINES` · `isCoverWeek` · `startMinutes` · `classifyShift` · `PROPOSALS` · `proposalDisplayName` · `proposalsAtoZ`
 - `newlink-render.js` — `SELECTOR_URL` · `selectorHref` · `designName` · `aToZ` · `FOR_ALL_THREE` · `startsWords` · `renderStatus` · `renderChanges` · `renderList` · `renderDiffers` · `ifYou` · `renderFigures` · `figuresKey` · `renderPersonas` · `renderPersonaChips` · `dutyKind` · `renderWeeks` · `renderAllWeeks` · `renderWeeksKey` · `renderSheetNote` · `renderWeeksTabs` · `renderDays` · `fileRow` · `renderFilmParts` · `filmRow` · `renderPack` · `glanceFile` · `personaStatus` · `weeksStatus` · `weeksTitle`
@@ -1463,7 +1463,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/huddle-ingest.js` — `buildIngestHuddle` · `FLOW_UPLOADER`
 - `functions/huddle-retention.js` — `pruneOldHuddles` · `isFileOfDate` · `sweepHuddleOrphans` · `huddleCutoffISO` · `HUDDLE_ORPHAN_MIN_AGE_MS`
 - `functions/index.js` — `parseRosterPDF` · and every endpoint `buildDocumentEndpoints`, `buildAuthEndpoints` returns
-- `functions/london-clock.js` — `londonOffsetMinutes` · `londonTimestamp` · `londonIsoDate` · `isValidIsoDate` · `isoDayOfWeek` · `addDays`
+- `functions/london-clock.js` — `londonIsoDate` · `isValidIsoDate` · `isoDayOfWeek` · `addDays`
 - `functions/member-identity.js` — `isRosterAddress` · `holdsRole` · `memberNameFromClaims` · `mustReclaim` · `claimedByAnotherMember` · `unlinkOtherProviders`
 - `functions/pay-cycle.js` — `isPayCutoffDay`
 - `functions/pay-reminder.js` — `PAY_REMINDER_GRADES` · `sendPayReminder`

@@ -70,14 +70,15 @@ function hiddenByNewerLine(noun, date, newest) {
 
 /**
  * Is a NEWER one already filed? Asked now, beside the upload, so its receipt waits only for what is left of the three
- * seconds, and takes an answer already in hand however long that took; null for none.
- * @param {(() => Promise<any>)|undefined} newest  the card's read, if it has one @returns {() => Promise<any>}
+ * seconds, and takes an answer already in hand however long that took; null for none. `answer` is the read itself, for
+ * one that comes later still.
+ * @param {(() => Promise<any>)|undefined} newest  the card's read, if it has one
+ * @returns {{ inTime: () => Promise<any>, answer: Promise<any> }}
  */
 function _askNewest(newest) {
-  if (!newest) return async () => null;
-  const answer = sessionReady.then(() => newest()).catch(() => null);
-  const timeUp = new Promise(r => { setTimeout(() => r(null), NEWEST_WAIT_MS); });
-  return () => Promise.race([answer, timeUp]);
+  const answer = newest ? sessionReady.then(() => newest()).catch(() => null) : Promise.resolve(null);
+  const timeUp = new Promise(r => { if (newest) setTimeout(() => r(null), NEWEST_WAIT_MS); });
+  return { inTime: () => Promise.race([answer, timeUp]), answer };
 }
 
 /**
@@ -292,13 +293,21 @@ export function initDocUploadCard(cfg) {
       // sessionReady: auth.currentUser may still be null when the page opens, and a fast click would be refused.
       await sessionReady;
       await runGatedWrite(() => cfg.uploadFn(date, file, cfg.currentUser || '', ...extraArgs));
-      const shown = formatDayMonthYear(parseISODate(date));
-      const newer = _newerThan(date, await newest());
-      if (newer && cfg.noun) _say(hiddenByNewerLine(cfg.noun, shown, formatDayMonthYear(parseISODate(newer))), 'warn');
-      else _say(cfg.successMsg(shown, date), 'ok');
-      // THE NEWEST THE PAGE NOW KNOWS, not merely what was filed: a back-dated upload must not hand the Newsletter's
-      // ☰ button its own old date, which would hide it.
-      cfg.onUploaded?.(newer ?? date);
+      const shown = formatDayMonthYear(parseISODate(date)), plain = cfg.successMsg(shown, date);
+      /** The receipt, and THE NEWEST THE PAGE NOW KNOWS, not merely what was filed: a back-dated upload must not hand
+       *  the Newsletter's ☰ button its own old date, which would hide it. @param {string|null} newer */
+      const receipt = newer => {
+        if (newer && cfg.noun) _say(hiddenByNewerLine(cfg.noun, shown, formatDayMonthYear(parseISODate(newer))), 'warn');
+        else _say(plain, 'ok');
+        cfg.onUploaded?.(newer ?? date);
+      };
+      const inTime = await newest.inTime();
+      receipt(_newerThan(date, inTime));
+      // AN ANSWER AFTER THE THREE SECONDS puts the receipt right, while it is still the one on screen.
+      if (!inTime) newest.answer.then(late => {
+        const newer = _newerThan(date, late);
+        if (newer && feedback.textContent === plain) receipt(newer);
+      });
       fileInput.value = '';
       _nameFile(null);
       _dateFiled(date);

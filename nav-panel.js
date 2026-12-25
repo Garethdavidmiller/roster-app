@@ -99,7 +99,7 @@ function _stepOffLeftBehind() {
     suppressNextPop();
     history.back();
 }
-let _comingSoonOpen = false;
+let _infoOpen = false;
 let _noticesOpen    = false;
 
 // Claim the drawer's live entry with overlay.js's shared popstate handler, or Back also pops an UNRELATED overlay
@@ -122,7 +122,7 @@ const LIVE_ROW_EVENTS = Object.freeze(['visibilitychange', 'myb:notif-changed'])
  */
 export function resetNavPanel() {
     // Balance the scroll lock for ANY open surface: the two lightboxes hold their OWN lock with the panel closed.
-    if (_panelOpen || _comingSoonOpen || _noticesOpen) unlockBodyScroll();
+    if (_panelOpen || _infoOpen || _noticesOpen) unlockBodyScroll();
     // The clone-replace below drops only the BURGER's listeners; a surviving document or window one would leave the
     // rebuilt drawer stuck open.
     if (_docKeydownHandler) { document.removeEventListener('keydown', _docKeydownHandler); _docKeydownHandler = null; }
@@ -131,7 +131,7 @@ export function resetNavPanel() {
     _navLbKeyHandlers.forEach(fn => document.removeEventListener('keydown', fn));
     _navLbKeyHandlers = [];
     _stopBodyFade(); _stopBodyFade = () => {};
-    ['navPanel', 'navPanelOverlay', 'navComingSoonLightbox', 'navNoticesLightbox']
+    ['navPanel', 'navPanelOverlay', 'navInfoLightbox', 'navNoticesLightbox']
         .forEach(id => document.getElementById(id)?.remove());
     const burger = document.getElementById('navMenuBtn');
     if (burger) {
@@ -146,7 +146,7 @@ export function resetNavPanel() {
     if (_historyPushed) { suppressNextPop(); history.back(); }
     _panelOpen = false;
     _historyPushed = false;
-    _comingSoonOpen = false;
+    _infoOpen = false;
     _noticesOpen = false;
 }
 
@@ -213,8 +213,15 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         _stopBodyFade(); _stopBodyFade = watchScrollFade(/** @type {HTMLElement|null} */ (panel.querySelector('.nav-panel-body')));
         _refreshLiveRows();
         // Once the slide has started, so a screen reader announces the dialog, not the ✕ alone — and unless the drawer
-        // has closed since.
-        setTimeout(() => { if (_panelOpen) closeBtn?.focus(); }, FOCUS_DELAY_MS);
+        // has closed since. A browser refuses what is still hidden, as the drawer is until its first frame, so on a phone
+        // held up at that moment it is asked again, a frame at a time: asked once, the keyboard stayed behind the menu.
+        let asks = 30;
+        const takeKeyboard = () => {
+            if (!_panelOpen) return;
+            closeBtn?.focus();
+            if (document.activeElement !== closeBtn && asks-- > 0) requestAnimationFrame(takeKeyboard);
+        };
+        setTimeout(takeKeyboard, FOCUS_DELAY_MS);
     }
 
     // Shared closed-state DOM mutations. Focus inside the panel moves OUT first, so aria-hidden never lands on it.
@@ -269,10 +276,10 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
     wireDrawerDrag({ panel, overlay, isOpen: () => _panelOpen && !isNavRail(), close: closePanel });
 
     // The two lightboxes share the drawer's ONE history entry, so they are handed the three moves on it.
-    const { openComingSoon: _openComingSoon, openNotices: _openNotices, csLb, noticesLb } = createDrawerLightboxes({
+    const { openInfo: _openInfo, openNotices: _openNotices, infoLb, noticesLb } = createDrawerLightboxes({
         burger,
         entry: { isPushed: () => _historyPushed, push: _pushDrawerEntry, forget: () => { _historyPushed = false; } },
-        comingSoon: { isOpen: () => _comingSoonOpen, setOpen: v => { _comingSoonOpen = v; } },
+        info: { isOpen: () => _infoOpen, setOpen: v => { _infoOpen = v; } },
         notices: { isOpen: () => _noticesOpen, setOpen: v => { _noticesOpen = v; } },
         // Signed in only: on a locked Calendar the gate holds a notice until somebody signs in, so the tap would do
         // nothing now and open it unasked later.
@@ -317,7 +324,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
     }
 
     const _openLatestDoc = createLatestDocOpener({
-        panel, isPanelOpen: () => _panelOpen, closePanel, _closePanelVisualOnly, _openComingSoon,
+        panel, isPanelOpen: () => _panelOpen, closePanel, _closePanelVisualOnly, _openInfo,
         canReadDocuments, authReady, _usageId,
     });
 
@@ -441,7 +448,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
 
     wireGuideFold();
 
-    const _refreshBell = wireNavBell({ currentPage, _closePanelVisualOnly, _openComingSoon });
+    const _refreshBell = wireNavBell({ currentPage, _closePanelVisualOnly, _openInfo });
 
     /** THE ROWS THAT CHANGE WITH THE PAGE OPEN — the bell, the Newsletter's row and each document's date. Refreshed on
      *  opening, when a date or notifications change, when the page comes back into view, AND once as it is built: on a
@@ -460,7 +467,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
     (globalThis.requestAnimationFrame ?? setTimeout)(() => setTimeout(_refreshLiveRows));
 
     // For resetNavPanel's teardown.
-    _navLbKeyHandlers = [csLb.onKey, noticesLb.onKey];
+    _navLbKeyHandlers = [infoLb.onKey, noticesLb.onKey];
 
     // Escape closes; Tab is trapped in the open panel (escaped focus is pulled back).
     _docKeydownHandler = (/** @type {KeyboardEvent} */ e) => {
@@ -501,7 +508,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         // Not at the address the entry was pushed at: a tap's hash navigation sits above it, so the entry is still
         // there beneath. The drawer closes all the same, and steps off the entry later.
         if (_hereHref() !== _entryHref) _leftBehind = _navEntry;
-        if (_comingSoonOpen) { csLb.closeFromBack(); return; }
+        if (_infoOpen) { infoLb.closeFromBack(); return; }
         if (_noticesOpen)   { noticesLb.closeFromBack(); return; }
         closePanelFromBack();
     };

@@ -305,7 +305,7 @@ function render(root, file, c, todayStr, review) {
     const needing = c.people.filter(p => p.needsALook);
     const agreeing = c.people.filter(p => !p.needsALook);
     if (needing.length) {
-        root.append(el('h3', 'al-sheet-heading', CARD_WORDS.needsALook));
+        root.append(el('h4', 'al-sheet-heading', CARD_WORDS.needsALook));
         const list = el('div', 'al-sheet-people');
         for (const p of needing) list.append(personBlock(p, file, review));
         root.append(list);
@@ -317,7 +317,7 @@ function render(root, file, c, todayStr, review) {
     if (agreeing.length) {
         const group = el('details', 'al-sheet-group fold');
         const head = el('summary', 'al-sheet-group-head');
-        head.append(el('h3', 'al-sheet-heading', CARD_WORDS.agree), el('span', 'al-sheet-count', String(agreeing.length)));
+        head.append(el('h4', 'al-sheet-heading', CARD_WORDS.agree), el('span', 'al-sheet-count', String(agreeing.length)));
         const list = el('div', 'al-sheet-people');
         for (const p of agreeing) list.append(personBlock(p, file, null));
         group.append(head, list);
@@ -325,13 +325,13 @@ function render(root, file, c, todayStr, review) {
     }
     const notChecked = [...c.notChecked, ...c.notInFile];
     if (notChecked.length) {
-        root.append(el('h3', 'al-sheet-heading', CARD_WORDS.notCompared));
+        root.append(el('h4', 'al-sheet-heading', CARD_WORDS.notCompared));
         const ul = el('ul', 'al-sheet-list');
         for (const n of notChecked) ul.append(el('li', '', notComparedWords(n)));
         root.append(ul);
     }
     if (c.absent.length) {
-        root.append(el('h3', 'al-sheet-heading', CARD_WORDS.absent));
+        root.append(el('h4', 'al-sheet-heading', CARD_WORDS.absent));
         // Each name one piece: else "A." / "Surname" break across lines at 320px.
         const names = el('p', 'al-sheet-names');
         // The commas are for a screen reader's pauses, in `.visually-hidden`. Never a font-size of 0 on the list: it

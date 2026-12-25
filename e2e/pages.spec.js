@@ -793,8 +793,8 @@ test('the drawer\'s panels set their lines left, and wrap them plainly', async (
     await expect(page.locator('#calendarLock')).toBeVisible();
     await openMenu(page);
     await page.locator('#navPanel .nav-panel-link--circular').click();
-    await expect(page.locator('#navComingSoonBody')).toContainText('Weekly Retail Circular');
-    const refused = await set('#navComingSoonBody');
+    await expect(page.locator('#navInfoBody')).toContainText('Weekly Retail Circular');
+    const refused = await set('#navInfoBody');
     expect(refused.lines, 'premise: the message wraps at 320px').toBeGreaterThan(1);
     expect(refused.align, 'a refused Circular\'s lines are set left').toMatch(/^(left|start)$/);
     expect(refused.lefts, 'every line starts at the panel\'s left edge').toEqual([refused.box]);
@@ -1008,7 +1008,7 @@ test('App Notices: an empty archive shows its message, with no empty list left i
         const list = /** @type {HTMLElement} */ (document.getElementById('navNoticesList'));
         const panel = /** @type {HTMLElement} */ (document.getElementById('navNoticesContent'));
         // The line above the message is the heading: the intro is about a list, and goes with it (24 Dec 2026).
-        const heading = /** @type {HTMLElement} */ (panel.querySelector(':scope > .nav-cs-title'));
+        const heading = /** @type {HTMLElement} */ (panel.querySelector(':scope > .nav-info-title'));
         const message = /** @type {HTMLElement} */ (document.getElementById('navNoticesEmpty'));
         return { hidden: list.hidden, boxes: list.getClientRects().length, gap: parseFloat(getComputedStyle(panel).rowGap),
                  margin: parseFloat(getComputedStyle(heading).marginBottom),
@@ -1185,8 +1185,8 @@ test('drawer: a REFUSED document read blames the session, not the signal', async
     // outside the viewport. What is under test is the handler's CHOICE OF WORDS, not the tap.
     await page.locator('.nav-panel-link--circular').waitFor();
     await page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector('.nav-panel-link--circular'))?.click());
-    await expect(page.locator('#navComingSoonBody')).toHaveText(/your sign-in may have ended/i, { timeout: 12_000 });
-    await expect(page.locator('#navComingSoonBody')).not.toHaveText(/check your connection/i);
+    await expect(page.locator('#navInfoBody')).toHaveText(/your sign-in may have ended/i, { timeout: 12_000 });
+    await expect(page.locator('#navInfoBody')).not.toHaveText(/check your connection/i);
 });
 
 test('drawer: a NETWORK failure still blames the network', async ({ page }) => {
@@ -1199,7 +1199,7 @@ test('drawer: a NETWORK failure still blames the network', async ({ page }) => {
     // Clicked through `evaluate`, for the reason given in the test above.
     await page.locator('.nav-panel-link--circular').waitFor();
     await page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector('.nav-panel-link--circular'))?.click());
-    await expect(page.locator('#navComingSoonBody')).toHaveText(/check your connection/i, { timeout: 12_000 });
+    await expect(page.locator('#navInfoBody')).toHaveText(/check your connection/i, { timeout: 12_000 });
 });
 
 /**

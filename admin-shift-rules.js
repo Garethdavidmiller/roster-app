@@ -8,10 +8,11 @@
  * being rostered a duty they should not work. What comes back is the sentences, the dates that failed, so the caller
  * marks exactly those rows (re-deriving them is how message and highlight disagree), and WHICH rules broke.
  *
- * ── TWO OF THE THREE THE MASTER ADMIN MAY OVERRIDE ──
- * Too little rest, and too many days in a row, may be saved by the master admin (`CONFIG.MASTER_ADMIN`) after reading
- * the warning; everybody else is refused, other admins included (owner decision). The longest shift is refused to
- * everybody. Who is asking is admin-week-save-flow.js's; `canOverride` here says only which rules allow it.
+ * ── WHAT THE MASTER ADMIN MAY OVERRIDE ──
+ * Too little rest, too many days in a row, and a night of 12 hours by the clock that lasts 13 as the clocks go BACK
+ * (`clocks`), may be saved by the master admin (`CONFIG.MASTER_ADMIN`) after reading the warning; everybody else is
+ * refused, other admins included (owner decisions). Any other shift over 12 hours is refused to everybody. Who is
+ * asking is admin-week-save-flow.js's; `canOverride` here says only which rules allow it.
  *
  * ── DAYS IN A ROW (`checkDaysInARow`) ──
  * A day at work is a shift, RDW or an Other day (`isWorkedShift`). A Spare day not yet given a shift is NOT counted:
@@ -61,8 +62,8 @@ const MAX_DAYS_IN_A_ROW = 13;
 /** The limits in words, for every screen that states one, so a changed limit cannot leave a sentence behind. */
 export const LIMIT_WORDS = Object.freeze({ shift: hoursWords(MAX_SHIFT_MINS), rest: restWords(MIN_REST_MINS), run: `${MAX_DAYS_IN_A_ROW} days in a row` });
 
-/** @typedef {'length'|'rest'|'run'} ShiftRule */
-/** May the master admin save past these broken rules? Never past the longest shift. @param {ShiftRule[]} broken @returns {boolean} */
+/** @typedef {'length'|'clocks'|'rest'|'run'} ShiftRule */
+/** May the master admin save past these broken rules? Never past a shift too long by the clock (`length`). @param {ShiftRule[]} broken @returns {boolean} */
 export const canOverride = (broken) => broken.length > 0 && !broken.includes('length');
 
 /** @param {string} timeStr @returns {number} */
@@ -183,10 +184,11 @@ export function checkShiftRules({ toSave, isFixedType, resolveShift, baseShiftFo
         const { start, end } = shiftTimes(date, checkValue);
         const long = timeBetween(start, end);
         if (long.mins > MAX_SHIFT_MINS) {
-            fail('length', date);
+            const byClock = end.mins - start.mins > MAX_SHIFT_MINS;
+            fail(byClock ? 'length' : 'clocks', date);
             errors.push(`${formatDate(date)}: shift is ${hoursWords(long.mins)} long${long.why} — the longest allowed is ${LIMIT_WORDS.shift}`);
-            return;                                   // an over-long shift is the finding; stop here
-        }
+            if (byClock) return;                      // an over-long shift is the finding; stop here
+        }                                             // one that may be overridden has its rest checked too, or it would go unread
 
         [-1, 1].forEach(delta => {
             const adjISO = shiftDate(date, delta);

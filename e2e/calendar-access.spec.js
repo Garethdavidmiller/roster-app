@@ -440,7 +440,7 @@ test('locked: the Newsletter check asks nothing, and the menu offers what this d
     expect(await docReads(page), 'the locked Calendar asked for the Newsletter').toBe(0);
     expect(await page.evaluate((k) => localStorage.getItem(k), NEWSLETTER_LATEST_KEY)).toBe(known);
     await row.click();
-    await expect(page.locator('#navComingSoonLightbox')).toContainText('Sign in to read the Marylebone Newsletter.');
+    await expect(page.locator('#navInfoLightbox')).toContainText('Sign in to read the Marylebone Newsletter.');
 });
 
 test('locked: the drawer refuses a Circular tap without opening a tab', async ({ page }) => {
@@ -451,11 +451,11 @@ test('locked: the drawer refuses a Circular tap without opening a tab', async ({
     page.on('popup', p => popups.push(p));
     await openMenu(page);
     await page.locator('#navPanel .nav-panel-link--circular').click();
-    await expect(page.locator('#navComingSoonLightbox')).toBeVisible();
-    await expect(page.locator('#navComingSoonLightbox')).toContainText('Sign in to read the Weekly Retail Circular.');
+    await expect(page.locator('#navInfoLightbox')).toBeVisible();
+    await expect(page.locator('#navInfoLightbox')).toContainText('Sign in to read the Weekly Retail Circular.');
     // READ OUT, not only shown (lightbox review R1-7): focus goes to the ✕, so a screen reader heard the panel's name
     // and "Close, button", never why the tap was refused. The message is the dialog's description.
-    await expect(page.locator('#navComingSoonLightbox')).toHaveAccessibleDescription(/Sign in to read the Weekly Retail Circular/);
+    await expect(page.locator('#navInfoLightbox')).toHaveAccessibleDescription(/Sign in to read the Weekly Retail Circular/);
     expect(await docReads(page)).toBe(before);
     expect(popups.length, 'no blank tab is opened for a read that will not happen').toBe(0);
 });

@@ -12,7 +12,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GUIDE_FOR, CHANGES, GUIDE_GISTS, TODAY_TIMES, guidePersonas, newShiftTimes } from '../newlink-guide.js';
 import { CHOSEN, chosenProposal } from '../newlink-config.js';
-import { COLUMNS, PERSONAS, COSTS } from '../newlink-data.js';
+import { COLUMNS, PERSONAS } from '../newlink-data.js';
 
 // By a name the type check does not follow: the tooling is plain Node scripts, outside the app's typed files.
 const TOOLING = new URL('../docs/links-26/tooling/what-it-means-data.mjs', import.meta.url).href;
@@ -133,5 +133,5 @@ test('the new shift times are the ones today\'s rota has not', () => {
     assert.deepEqual([...TODAY_TIMES], timed(TC.p), 'today\'s times, as they stood at the vote');
     const fresh = newShiftTimes(chosenProposal(), TODAY_TIMES);
     assert.deepEqual(fresh, timed(chosenProposal().patterns).filter(t => !TODAY_TIMES.includes(t)));
-    assert.match(plain(COSTS.join(' ')), new RegExp(`New shift times to learn: ${fresh.length} on ${GUIDE_FOR}`), 'as the pack counts them');
+    assert.equal(fresh.length, 8, 'Balanced V6 has eight, as the pack counted them at the vote');
 });

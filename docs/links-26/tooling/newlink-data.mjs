@@ -33,7 +33,6 @@ const opens = c => c.f.open.split(' · ').map(Number);   // at the open: weekday
 const OUT = fileURLToPath(new URL('../../../newlink-data.js', import.meta.url));
 const DIR = fileURLToPath(new URL('../', import.meta.url));   // docs/links-26/
 const t = s => tidyText(s);
-const WORDS = { 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine' };   // a sentence never opens on a small figure
 /** One figure across the three: "12", or "0 to 12" where they differ. @param {number[]} v */
 const span = v => { const lo = Math.min(...v), hi = Math.max(...v); return lo === hi ? `${lo}` : `${lo} to ${hi}`; };
 
@@ -52,7 +51,8 @@ const refOf = name => PROPOSALS.find(p => p.name.startsWith(name + ' ')).ref;
 // the shortlist and what's changed since short run was shown can go now"), and its claims with it (the whole-app check,
 // Dec 2026): they held only Short Run's figures, which nothing the page prints now quotes.
 
-// ── WHAT ALL THREE GIVE EVERYONE, AND WHAT THEY COST ──────────────────────────────────────────────────────────────────
+// ── WHAT ALL THREE GIVE EVERYONE, AND WHAT THEY COST: held as claims only since 25 Dec 2026, when the app's page had
+// long stopped printing the two lists (they are in v31.05's newlink-data.js) ──────────────────────────────────────────────────────────────────
 const shared = (what, get) => { const v = C.map(c => get(c)); claim(`${what}, the same on all three`, v.every(x => x === v[0])); return v[0]; };
 const newTimes = c => (x => +x[1] - +x[2])(/^(\d+) \((\d+) you know\)$/.exec(c.f.times));
 // NOT ONE FIGURE OF WEEKENDS SINCE 8 NOV 2026: Balanced V6 has 12 a year, the other two 14, so the line gives the range
@@ -68,16 +68,6 @@ claim('every closing shift 15 minutes to an hour shorter', cutLo === 15 && Math.
 const worstRun = c => +(/up to (\d+)/.exec(c.f.run)?.[1] ?? first(c.f.run));
 claim('if a cover week falls badly, Balanced V6 one day more in a row than today’s worst; the other two fewer than today’s',
   worstRun(BV) === worstRun(TC) + 1 && [LC, MG].every(c => worstRun(c) < worstRun(TC)));
-const GAINS = [
-  `The same ${hours.replace('h', '-hour')} week, so the same basic pay.`,
-  `${span(weekends)} full weekends off a year, Saturday and Sunday (today ${TC.f.weekendsYear}).`,
-  // EVERY THREE'S WORST, NOT ONE DESIGN'S (the 22 Nov review): a drawback for one proposal under "What everyone gains" read as
-  // a second point in the line; the range is all three's, and Balanced V6 is named as where it reaches
-  `At most ${run} days at work in a row, not counting cover weeks (today ${first(TC.f.run)}). If a cover week falls badly, ${span(C.map(worstRun))} (today ${worstRun(TC)}): ${worstRun(BV)} on Balanced V6.`,
-  `Every closing shift (the one that works until the station closes) ${cutLo} minutes to an hour shorter than today’s.`,
-  `At least ${hm(restLo)} off between shifts, not counting cover weeks (today ${hm(H(TC.f.rest))}).`,
-  `No avoidable fatigue warnings, not counting cover weeks (today ${first(TC.f.ff)}).`,
-].map(t);
 const late23 = shared('finishes at 23:00 or later', c => +c.f.late23);   // the leave is not a cost on any of the three since 8 Nov 2026
 // NOT ONE FIGURE OF RUNS SINCE 8 NOV 2026: Balanced V6's are shorter (3, up to 5) than the other two's (5, up to 7), so ranges
 const block = C.map(c => +c.f.block), blockUpTo = C.map(c => +c.f.blockUpTo);
@@ -86,21 +76,10 @@ const nt = C.map(newTimes);
 claim('worse than today on all three', late23 > +TC.f.late23 && block.every(b => b > +TC.f.block) && blockUpTo.every(b => b > +TC.f.blockUpTo) && sat > +TC.f.sat
   && C.every(c => +c.f.shortYear < +TC.f.shortYear) && nt.every(n => n > 0));
 claim('new shift times: Balanced V6 has the most, the other two the same', nt[0] > nt[1] && nt[1] === nt[2]);
-const todayTimes = +/^(\d+)/.exec(TC.f.times)[1];
-const newTimesLine = () => `New shift times to learn: ${nt[0]} on Balanced V6, ${nt[1]} on the other two (today has ${todayTimes} shift times in all).`;
-const COSTS = [
-  `${late23} finishes a year at 23:00 or later (today ${TC.f.late23}).`,
-  `Longer runs of earlies, or of lates: ${span(block)} weeks in a row at most, or ${span(blockUpTo)} if a cover week falls badly (today ${TC.f.block}, or ${TC.f.blockUpTo}).`,
-  `${WORDS[sat - +TC.f.sat]} more Saturdays at work a year (${sat}, today ${TC.f.sat}).`,
-  // the three's own figures, not only today's (the review, 2 Nov 2026: a cost with no new figure says nothing)
-  `Fewer earlies that finish before 14:00: ${span(C.map(c => +c.f.shortYear))} a year (today ${TC.f.shortYear}).`,
-  // WHICH IS WHICH (the 22 Nov review): "Six or eight" left the reader to guess which proposal had which
-  newTimesLine(),
-].map(t);
 
 // ── WHAT IT MEANS IF YOU… — the sheet's six bands, as the page's choices ──────────────────────────────────────────────
 // Each band keeps the sheet's own words; `chip` is the short label on its button. The sheet's seventh band, "Whoever you are",
-// is the GAINS above, in sentences.
+// is not one of the page's choices: the claims above hold what it says.
 // `icon` is the app's own emoji for the thing where it has one: ☀️ and 🌙 are the Calendar's Early and Late badges, 🏠 its
 // rest day, 🏖️ its annual leave.
 const CHIPS = [['earlies', '☀️', 'Prefer earlies', '…prefer earlies'], ['lates', '🌙', 'Prefer lates', '…prefer lates'],
@@ -288,7 +267,7 @@ const src = `// @ts-check
  * digest; \`node docs/links-26/tooling/newlink-data.mjs --check\` still reproduces it byte for byte.
  *
  * The figures and sentences the New CEA Link page (newlink.html) presents: the three shortlisted proposals against today's
- * link, for six ways of working the roster, and what all three give and cost everyone — the same figures as the pack's
+ * link, for six ways of working the roster, and where the three differ — the same figures as the pack's
  * one-page sheet. The 26 weeks themselves are not here: the page draws them from newlink-proposals.js. Nor is the
  * choice: the three are here A to Z; newlink-config.js → CHOSEN names the chosen one, and the page leads with it.
  *
@@ -309,12 +288,6 @@ function deepFreeze(o) {
 
 /** The figure columns, in order: today's link, then the three proposals A to Z. */
 export const COLUMNS = deepFreeze(${lit(COLUMNS)});
-
-/** What all three proposals give everyone, against today. */
-export const GAINS = deepFreeze(${lit(GAINS)});
-
-/** What all three proposals cost everyone, against today. */
-export const COSTS = deepFreeze(${lit(COSTS)});
 
 /**
  * @type {ReadonlyArray<Differ>} Where the three differ: what each does better, and worse, than BOTH of the other two by more than
@@ -341,5 +314,5 @@ if (process.argv.includes('--check')) {
   console.log('newlink-data.js is current');
 } else {
   writeFileSync(OUT, src);
-  console.log(`wrote newlink-data.js — ${GAINS.length} gains, ${COSTS.length} costs, ${DIFFERS.reduce((n, d) => n + d.better.length + d.worse.length, 0)} points where they differ, ${PERSONAS.length} ways of working (${PERSONAS.reduce((n, p) => n + p.rows.length, 0)} rows), ${PACK.length} pack files`);
+  console.log(`wrote newlink-data.js — ${DIFFERS.reduce((n, d) => n + d.better.length + d.worse.length, 0)} points where they differ, ${PERSONAS.length} ways of working (${PERSONAS.reduce((n, p) => n + p.rows.length, 0)} rows), ${PACK.length} pack files`);
 }

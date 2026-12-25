@@ -12,9 +12,9 @@ describe('INITIAL_STATE', () => {
         assert.deepEqual(INITIAL_STATE, { status: 'initialising', member: null, error: null });
         assert.ok(Object.isFrozen(INITIAL_STATE));
     });
-    test('AUTH_STATUSES lists exactly the seven identity states', () => {
+    test('AUTH_STATUSES lists exactly the five identity states', () => {
         assert.deepEqual([...AUTH_STATUSES].sort(), [
-            'anonymous', 'degraded', 'error', 'initialising', 'named', 'resolving', 'signedOut',
+            'degraded', 'initialising', 'named', 'resolving', 'signedOut',
         ]);
     });
 });
@@ -31,14 +31,10 @@ describe('reduceAuthState — each event', () => {
             { type: 'NAMED', member: 'G. Miller' }, { status: 'named', member: 'G. Miller', error: null }],
         ['NAMED without an explicit member falls back to the member being resolved', resolving('S. Boyexample'),
             { type: 'NAMED' }, { status: 'named', member: 'S. Boyexample', error: null }],
-        ['ANONYMOUS → anonymous, member null', resolving(null),
-            { type: 'ANONYMOUS' }, { status: 'anonymous', member: null, error: null }],
         ['NONE → signedOut, error recorded', resolving(),
             { type: 'NONE', error: 'auth/invalid-credential' }, { status: 'signedOut', member: null, error: 'auth/invalid-credential' }],
         ['TRANSIENT → degraded, member PRESERVED so RETRY can resume', resolving(),
             { type: 'TRANSIENT', error: 'auth/network-request-failed' }, { status: 'degraded', member: 'G. Miller', error: 'auth/network-request-failed' }],
-        ['FATAL → error', resolving(),
-            { type: 'FATAL', error: 'auth/internal-error' }, { status: 'error', member: 'G. Miller', error: 'auth/internal-error' }],
         ['SIGN_OUT → signedOut, member + error cleared', { status: 'named', member: 'G. Miller', error: null },
             { type: 'SIGN_OUT' }, { status: 'signedOut', member: null, error: null }],
         ['RETRY from degraded → resolving, member preserved', { status: 'degraded', member: 'G. Miller', error: 'auth/timeout' },

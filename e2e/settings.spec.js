@@ -1689,17 +1689,17 @@ test('settings: the drawer\'s bell, blocked, says where notifications are allowe
     const bell = page.locator('#navNotifBell');
     await expect(bell).toHaveAttribute('data-notif-state', 'denied');
     await bell.click();
-    const panel = page.locator('#navComingSoonLightbox');
+    const panel = page.locator('#navInfoLightbox');
     await expect(panel).toHaveClass(/\bopen\b/);
-    await expect(page.locator('#navComingSoonTitle')).toHaveText('Notifications blocked');
-    await expect(page.locator('#navComingSoonBody')).toContainText('the bell can’t switch them on. The Notifications card on this page says how to allow them.');
-    await expect(page.locator('#navComingSoonBody')).not.toContainText('☰ → Settings');
+    await expect(page.locator('#navInfoTitle')).toHaveText('Notifications blocked');
+    await expect(page.locator('#navInfoBody')).toContainText('the bell can’t switch them on. The Notifications card on this page says how to allow them.');
+    await expect(page.locator('#navInfoBody')).not.toContainText('☰ → Settings');
 
     await page.goto('/');                                       // the same device, on the Calendar
     await page.locator('#navMenuBtn').click();
     await expect(bell).toHaveAttribute('data-notif-state', 'denied');
     await bell.click();
-    await expect(page.locator('#navComingSoonBody')).toContainText('the bell can’t switch them on. ☰ → Settings → Notifications says how to allow them.');
+    await expect(page.locator('#navInfoBody')).toContainText('the bell can’t switch them on. ☰ → Settings → Notifications says how to allow them.');
 });
 
 // A BELL WHOSE TURN-ON FAILS SAYS SO (owner, 26 Nov 2026). Permission granted, and the subscription still not made —
@@ -1714,9 +1714,9 @@ test('settings: the drawer\'s bell says "turning on…" while it works, and why 
     await expect(bell).not.toHaveAttribute('data-notif-state', 'loading', { timeout: 15_000 });   // the first read gives up on the worker too
     await bell.click();
     await expect(bell).toHaveAttribute('aria-label', 'Notifications — turning on…');
-    await expect(page.locator('#navComingSoonLightbox')).toHaveClass(/\bopen\b/, { timeout: 20_000 });
-    await expect(page.locator('#navComingSoonTitle')).toHaveText('Couldn’t turn notifications on');
-    await expect(page.locator('#navComingSoonBody')).toHaveText('Couldn’t turn notifications on. Check your connection and try again — if it keeps failing, contact the admin.');
+    await expect(page.locator('#navInfoLightbox')).toHaveClass(/\bopen\b/, { timeout: 20_000 });
+    await expect(page.locator('#navInfoTitle')).toHaveText('Couldn’t turn notifications on');
+    await expect(page.locator('#navInfoBody')).toHaveText('Couldn’t turn notifications on. Check your connection and try again — if it keeps failing, contact the admin.');
 });
 
 // The blocked-notification route on a laptop (laptop polish, 13 Nov 2026): "Site settings → Notifications

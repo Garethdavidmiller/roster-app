@@ -85,7 +85,7 @@ const NO_ANSWER_CODES = new Set(['auth/network-request-failed', 'auth/timeout', 
  *     ends on `signedOut` with nothing sent, and the card would ask for a password it could not send. If the browser
  *     is wrong about being offline, the card's "Sign in instead" is a tap away;
  *   · `degraded` — no answer for a connection code (`NO_ANSWER_CODES`), otherwise the sign-in's;
- *   · a definitive answer (`signedOut`, `error`, …) while online — refused.
+ *   · a definitive answer (`signedOut`) while online — refused.
  * @param {{ online: boolean|undefined, authStatus: string, authError?: string|null }} r
  * @returns {'no-answer'|'refused'}
  */

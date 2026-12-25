@@ -46,18 +46,18 @@ const { reportHeading, metaFor, OPEN_META, PAGE_META, monthLabel, cardLoadError,
 const { NAV_INFORMATION, NAV_GUIDES, NAV_TRAVEL_SITES } = await import('../nav-destinations.js');
 
 test('a heading is the rank the caller states, with the class that rank wears', () => {
-    const section = reportHeading(3, '🔑', 'Signing in');
-    assert.equal(section.tagName, 'H3');
+    const section = reportHeading(4, '🔑', 'Signing in');
+    assert.equal(section.tagName, 'H4');
     assert.equal(section.className, 'speed-subhead');
-    const sub = reportHeading(4, '📑', 'By page', { rule: true });
-    assert.equal(sub.tagName, 'H4');
+    const sub = reportHeading(5, '📑', 'By page', { rule: true });
+    assert.equal(sub.tagName, 'H5');
     assert.equal(sub.className, 'speed-subhead speed-subhead--sub speed-subhead--rule');
-    assert.equal(reportHeading(3, '📄', 'Opening pages', { rule: true }).className, 'speed-subhead speed-subhead--rule');
+    assert.equal(reportHeading(4, '📄', 'Opening pages', { rule: true }).className, 'speed-subhead speed-subhead--rule');
 });
 
 test('a heading\'s emoji is hidden from screen readers and its words are text, as written — an id is never markup', () => {
     const hostile = '<img src=x onerror=alert(1)>';
-    const h = reportHeading(3, '🔍', `A closer look — ${hostile}`);
+    const h = reportHeading(4, '🔍', `A closer look — ${hostile}`);
     const [icon, words] = /** @type {any} */ (h).children;
     assert.equal(icon.attrs['aria-hidden'], 'true');
     assert.equal(icon.textContent, '🔍');

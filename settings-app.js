@@ -282,7 +282,7 @@ export function init() {
         if (about) openAboutLightbox = about.open;
 
         wireHeaderLogo();   // the header logo goes back to the calendar
-        // The coming-soon lightbox is owned entirely by nav-panel.js. Do not re-wire it here: a duplicate handler
+        // The drawer's info panel is owned entirely by nav-panel.js. Do not re-wire it here: a duplicate handler
         // leaves the nav panel's state flags out of sync.
     }
 }

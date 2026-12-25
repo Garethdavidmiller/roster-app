@@ -238,13 +238,13 @@ describe('Save sends exactly the ticked rows, as roster-import records', () => {
         await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
         now = Date.parse('2026-07-02T10:00:00Z');   // the Thursday after, the review still open
         backInView();
-        await choose({ name: 'another.pdf', size: 2048 });
         assert.equal(week(), SAT, 'the week was changed while a review was open');
+        // ANOTHER file is another job: it takes the new default, which the picker says, and the open review keeps its own week.
+        await choose({ name: 'another.pdf', size: 2048 });
+        assert.deepEqual([week(), moved], ['2026-07-11', 1], 'a new file was offered a week picked under an older default');
         await tap($('#rosterApplyBtn'));
-        assert.equal(sets()[0].date, TUE);
-        assert.deepEqual([week(), moved], [SAT, 0]);
-        backInView();
-        assert.deepEqual([week(), moved], ['2026-07-11', 1], 'the form is empty, and still shows a week picked under an older default');
+        assert.equal(sets()[0].date, TUE, 'the open review was saved under the week offered to the next file');
+        assert.deepEqual([week(), moved], ['2026-07-11', 1]);
     });
 
     test('a saved review is closed and cannot be saved twice', async () => {
