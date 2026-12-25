@@ -98,7 +98,7 @@ const CAPS = {
     'paycalc-app.js':           850,   // ← 22 Dec 2026: the Hours and Settings cards' wiring left for paycalc-hours-inputs.js and paycalc-settings-inputs.js
     'admin-overrides.js':      500,
     'login-overlay.js':        800,
-    'admin-week-editor.js':    610,
+    'admin-week-editor.js':    600,
     'admin-saved-changes.js':  444,   // the whole-app audit: a delete that stops part way names what is left
     'admin-app.js':            950,
     'override-utils.js':        650,

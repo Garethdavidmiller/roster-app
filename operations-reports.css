@@ -301,7 +301,7 @@
  */
 @media screen {
     #attentionStrip { margin-bottom: 12px; }   /* its look is the shared status strip (shared-overlays.css) */
-    .btn-action.btn-primary { border: 0; }
+    body[data-app-page="operations"] .btn-action.btn-primary { border: 0; opacity: 1; }   /* pressed too: it moves in, it does not fade */
     .huddle-upload-btn { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; opacity: 1; background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; }
     .huddle-file-label { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
     /* Once its answer is on screen, the button that read the file steps back, so the one navy act is the next step
