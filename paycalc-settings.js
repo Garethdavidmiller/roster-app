@@ -381,10 +381,10 @@ let _ytdUnreadYear = null;
 /**
  * Load this tax year's stored Year to Date figures into the card. CHECKED reads: a refused one leaves both boxes blank
  * and DISABLED, and every Settings save then leaves the stored figures alone, or that blank would overwrite them.
- * @param {TaxYear} ty @param {{ again?: boolean }} [o] a re-read: a figure this device refused stays (`_refused`)
+ * @param {TaxYear} ty
  * @returns {boolean} false when either read failed — the payslip's estimate is then withheld
  */
-export function updateYtdForTaxYear(ty, { again = false } = {}) {
+export function updateYtdForTaxYear(ty) {
   const payEl = /** @type {HTMLInputElement} */ (document.getElementById('ytdPay'));
   const taxEl = /** @type {HTMLInputElement} */ (document.getElementById('ytdTax'));
   if (!payEl || !taxEl) return true;
@@ -393,10 +393,8 @@ export function updateYtdForTaxYear(ty, { again = false } = {}) {
   _ytdUnreadYear = ok ? null : ty.label;
   payEl.disabled = taxEl.disabled = !ok;
   // A box left focused when the member went to another tab is painted too, or its old figure is saved back over theirs.
-  for (const [el, k, v] of /** @type {const} */ ([[payEl, ytdPayKey(ty), pay.value], [taxEl, ytdTaxKey(ty), tax.value]])) {
-    if (again && _refused.has(k)) continue;
-    el.value = v || ''; _refused.delete(k);
-  }
+  payEl.value = pay.value || '';
+  taxEl.value = tax.value || '';
   return ok;
 }
 
@@ -445,11 +443,6 @@ function reportSettingsWrite(ok, line = SETTINGS_NOT_SAVED) {
   else { clearCardLine(SETTINGS_NOT_SAVED, SETTINGS_SAVED); clearWelcomeWarning(); }
 }
 
-/** Does the card say the last settings write was not kept? @returns {boolean} */
-export const settingsNotKept = () => document.getElementById('settingsSaveFeedback')?.textContent === SETTINGS_NOT_SAVED;
-/** The keys whose control holds what the device refused: a re-read leaves those as they were typed. @type {Set<string>} */
-const _refused = new Set();
-
 /** Persist every setting, on every input change. Confirming and folding the card are confirmSettings'.
  *  Every write goes through the gate and is read back: a setting the device did not keep says so on the card.
  *  @returns {boolean} true only when every write read back */
@@ -459,21 +452,16 @@ export function saveSettings() {
   const _held = settingsRead() ? unreadNow() : 'settings';   // the grade's reads too (`gradeSettingRead`)
   if (_held) { reportSettingsWrite(false, notSavedWhileUnread(_held)); return false; }
   let ok = true;
-  /** @param {string} k @param {string} v @param {string|null} [unset] what the control shows where nothing is stored */
-  const put = (k, v, unset = '') => {
-    if (paySetVerified(k, v)) { _refused.delete(k); return; }
-    ok = false;
-    const was = lsGetChecked(k);
-    if (was.ok && (was.value ?? unset) !== v) _refused.add(k);   // the others are refused too, and hold nothing new
-  };
+  /** @param {string} k @param {string} v */
+  const put = (k, v) => { ok = paySetVerified(k, v) && ok; };
   const pNum    = currentPeriodNum();
   const curP    = periodByNum(pNum);
   const curTy   = taxYearForPeriod(curP);
   // The grade setting FIRST: everything below that prices a payslip must read the NEW one.
   ok = saveGradeSetting(pNum) && ok;
   // The hourly rate is never persisted (invariant 8).
-  put(SK.code,      /** @type {HTMLInputElement} */ (document.getElementById('taxCode')).value, _codeDefault);
-  put(SK.sl,        /** @type {HTMLSelectElement} */ (document.getElementById('studentLoan')).value, _slDefault);
+  put(SK.code,      /** @type {HTMLInputElement} */ (document.getElementById('taxCode')).value);
+  put(SK.sl,        /** @type {HTMLSelectElement} */ (document.getElementById('studentLoan')).value);
   put(SK.pgLoan,    /** @type {HTMLInputElement} */ (document.getElementById('pgLoanCheck')).checked ? '1' : '');
   // The loans' stop: the p.num of the first payslip with no deduction, '' = still repaying. A select with NOTHING
   // chosen never overwrites the record.
@@ -713,7 +701,7 @@ export function wireSettingsCard({ openCardNamedByHash }) {
 
 /** The two boxes' markup defaults, read by the first `loadSettings`: what a setting with nothing stored shows.
  *  @type {string|null} */
-let _codeDefault = null, /** @type {string|null} */ _slDefault = null;
+let _codeDefault = null, _slDefault = null;
 
 /** Did the last `loadSettings` READ the settings? If not, the page prices nothing and no Settings save writes. */
 let _settingsRead = true;
@@ -731,8 +719,7 @@ export const settingsRead = () => _settingsRead && gradeSettingRead();
  * changes a setting (`again`). "No — still deducted" is stored as '', so skipping a falsy value would leave a cleared
  * loan stop on screen and write it back. A stored '' is painted as '', nothing stored (null) as the markup's default.
  *
- * `again`: a re-read part-way through a visit — it raises no grade question or note, does not open the card, and leaves
- * a setting this device refused as it was typed (`_refused`).
+ * `again`: a re-read part-way through a visit — it raises no grade question or note and does not open the card.
  * @param {{ again?: boolean }} [o]
  * @returns {boolean} false when a read failed
  */
@@ -751,17 +738,16 @@ export function loadSettings({ again = false } = {}) {
   }
   const [code, slRaw, pgRaw, done, _slPaidOff, tlRaw, legacyOut] = reads.map(r => r.value);
   let sl = slRaw, pgLoan = pgRaw;
-  if (!again) _refused.clear();
-  if (!_refused.has(SK.code)) _codeEl.value = code != null ? code.toUpperCase() : _codeDefault;
+  _codeEl.value = code != null ? code.toUpperCase() : _codeDefault;
   // Migration: a saved 'postgrad' plan becomes plan 'none' + the separate Postgraduate Loan flag, once — past the write
   // gate, as the opt-out's conversion below. BOTH OR NEITHER: 'none' alone is a member with no loan at all.
   if (sl === 'postgrad') { sl = 'none'; pgLoan = '1'; lsSetBothVerified(SK.sl, sl, SK.pgLoan, pgLoan); }
-  if (!_refused.has(SK.sl)) _slEl.value = sl ?? _slDefault;
-  if (!_refused.has(SK.pgLoan)) /** @type {HTMLInputElement} */ (document.getElementById('pgLoanCheck')).checked = pgLoan === '1';
+  _slEl.value = sl ?? _slDefault;
+  /** @type {HTMLInputElement} */ (document.getElementById('pgLoanCheck')).checked = pgLoan === '1';
   // A saved payslip the options no longer reach is offered first: a value no option carries selects NOTHING, which
   // calculate() reads as "still deducted".
   const _slPaidOffEl = /** @type {HTMLSelectElement|null} */ (document.getElementById('slPaidOffFrom'));
-  if (_slPaidOffEl && !_refused.has(SK.slPaidOff)) {
+  if (_slPaidOffEl) {
     if (_slPaidOff) offerRecordedPayslip(_slPaidOffEl, parseInt(_slPaidOff, 10));
     _slPaidOffEl.value = _slPaidOff ?? '';   // '' is "No — still deducted", the markup's first option
   }

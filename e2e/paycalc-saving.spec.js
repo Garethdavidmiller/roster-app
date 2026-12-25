@@ -784,37 +784,29 @@ for (const { name, line, satH, begin, end } of WAYS) {
     });
 }
 
-// Settings typed here and refused are on screen only, like the payslip's figures: another tab's change does not take them.
-// AND IS READ ALL THE SAME, or this tab's next save writes every other setting back over it.
-test('paycalc: a tax code and Year to Date figure this device refused stay on screen when another tab changes a setting, which is read', async ({ page }) => {
+// A setting this device refused gives way to what the other tab saved, or this tab's next save would write every other
+// setting back over it. The card goes on saying it was not saved, so it is not lost without a word.
+test('paycalc: another tab’s settings are read over one this device refused, and the card still says it was not saved', async ({ page }) => {
     await page.clock.setFixedTime(DAY);
     await openOctober(page, { satH: 3, satM: 0 });
     const b = await appTab(page.context());
     await openOctober(b, null);
-    const mine = await page.locator('#taxCode').inputValue() === '1100L' ? '1150L' : '1100L';
-    for (const line of ['✓ Entries saved for this payslip', '⚠ Not saved — try again']) {   // the payslip kept, then refused too
-        const all = await page.evaluate(() => { const w = /** @type {any} */ (window), p = Storage.prototype; w.__set ??= p.setItem; p.setItem = () => { throw new DOMException('quota', 'QuotaExceededError'); }; return true; });
-        expect(all).toBe(true);
-        if (line.startsWith('⚠')) await page.locator('#satH').fill('7');
-        await setBox(page, 'taxCode', mine);
-        await setBox(page, 'ytdPay', '23456.78');
-        await expect(page.locator('#settingsSaveFeedback')).toHaveText('⚠ Not saved — this device didn’t keep your settings. Try again.');
-        const loan = !await b.locator('#pgLoanCheck').isChecked();
-        await setBox(b, 'pgLoanCheck', loan);
-        await expect.poll(() => page.evaluate(() => localStorage.getItem('myb_pc_gmiller_pg_loan')), { message: 'premise: the other tab saved' }).toBe(loan ? '1' : '');
-        await expect(page.locator('#pgLoanCheck'), `${line}: the other tab’s loan is read here`).toBeChecked({ checked: loan });
-        await expect(page.locator('#taxCode'), line).toHaveValue(mine);
-        await expect(page.locator('#ytdPay')).toHaveValue('23456.78');
-        await expect(page.locator('#settingsSaveFeedback')).toHaveText('⚠ Not saved — this device didn’t keep your settings. Try again.');
-        if (line.startsWith('⚠')) await expect(page.locator('#satH')).toHaveValue('7');
-    }
+    const [mine, theirs] = await page.locator('#taxCode').inputValue() === '1100L' ? ['1150L', '1257L'] : ['1100L', '1150L'];
+    const NOT_KEPT = '⚠ Not saved — this device didn’t keep your settings. Try again.';
+    await page.evaluate(() => { const w = /** @type {any} */ (window), p = Storage.prototype; w.__set = p.setItem; p.setItem = () => { throw new DOMException('quota', 'QuotaExceededError'); }; });
+    await setBox(page, 'taxCode', mine);
+    await expect(page.locator('#settingsSaveFeedback')).toHaveText(NOT_KEPT);
+    await page.evaluate(() => { Storage.prototype.setItem = /** @type {any} */ (window).__set; });
+    await setBox(b, 'taxCode', theirs);
     await setBox(b, 'pensionOptOutCheck', true);
     await expect(page.locator('#pensionOptOutCheck')).toBeChecked();
-    const theirs = await b.evaluate((keys) => keys.map(k => localStorage.getItem(k)), ['myb_pc_gmiller_pg_loan', TIMELINE]);
-    await page.evaluate(() => { Storage.prototype.setItem = /** @type {any} */ (window).__set; });
-    await setBox(page, 'ytdTax', '2100');
-    await expect.poll(() => page.evaluate(k => localStorage.getItem(k), CODE), { message: 'the next try saves what is on screen' }).toBe(mine);
-    expect(await page.evaluate((keys) => keys.map(k => localStorage.getItem(k)), ['myb_pc_gmiller_pg_loan', TIMELINE]), 'and nothing of the other tab’s').toEqual(theirs);
+    await expect(page.locator('#taxCode')).toHaveValue(theirs);
+    await expect(page.locator('#settingsSaveFeedback')).toHaveText(NOT_KEPT);
+    const saved = () => page.evaluate((keys) => keys.map(k => localStorage.getItem(k)), [CODE, TIMELINE]);
+    const [, spell] = await saved();
+    await setBox(page, 'taxCode', mine);                             // tried again, as the card asks
+    await expect.poll(saved, { message: 'saved, and nothing of the other tab’s undone' }).toEqual([mine, spell]);
+    await expect(page.locator('#settingsSaveFeedback')).not.toHaveText(NOT_KEPT);
 });
 
 // The other way round: the box this tab had locked at £0.00 must not stay there, or Retry saves "no pension" as the

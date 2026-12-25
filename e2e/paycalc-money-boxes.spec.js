@@ -228,6 +228,15 @@ test('money boxes: a premium figure the device did not keep stays in its box and
     await type(page, 'hppExactAmt', '590.00');
     expect(await busy(), 'premise').toBe(true);
     await full(false);
+    await page.locator('#hppExactAmt').press('Enter');
+    await expect(page.locator('#hppExactAmtUnreadable'), 'Enter tries again').toBeHidden();
+    // A refused choice of source says nothing about the figure, which is stored.
+    await full(true);
+    await page.locator('#hppModeYtd').click();
+    await full(false);
+    await page.locator('#otH').fill('3');
+    await expect(page.locator('#hppExactAmtUnreadable')).toBeHidden();
+    await expect(page.locator('#hppExactAmt')).not.toHaveAttribute('data-not-kept', /.*/);
     await page.locator('#hppModeHours').check();
     await expect(page.locator('#hppExactAmt')).toBeHidden();
     await page.locator('#hppExactAmt').evaluate(e => { /** @type {HTMLElement} */ (e).dataset.notKept = '1'; });

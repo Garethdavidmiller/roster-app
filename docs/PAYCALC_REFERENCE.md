@@ -452,8 +452,8 @@ clear.
 rule): a save takes another tab's figures for the rows this tab did not change, and asks — in the app's own dialog — about a
 row both changed differently, or a payslip cleared elsewhere. The `storage` event only brings a quiet tab up to date early;
 every save checks storage itself. **A setting changed in another tab is always read again here**, because every Settings save
-writes all of them; the payslip is reloaded with it, except over figures that are on screen only (`settingsReread`), and a
-setting this device refused stays as it was typed (`_refused`, paycalc-settings.js). A release's reload and a notification tap
+writes all of them; the payslip is reloaded with it, except over figures that are on screen only (`settingsReread`); a
+setting this device refused gives way to it, and the card goes on saying "Not saved". A release's reload and a notification tap
 wait only while "⚠ Not saved" is on show, a money box's own included, or a merge question is up (`_payBusy`; owner, 16 Dec 2026).
 
 **An hours box that cannot be read ("7h30") prices nothing**, and says so (`hoursTextReads`).

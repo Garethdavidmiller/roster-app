@@ -252,7 +252,7 @@ describe('saveStatusWords — what the status line says about a payslip', () => 
 // decision is `settingsReread`; its wiring is e2e/paycalc-saving.spec.js's.
 describe('what another tab\'s write re-reads', () => {
     const watched = ['myb_pc_x_code', 'myb_pc_x_ytd_pay_2026_27'];
-    const ask = (/** @type {Partial<{ key: string|null, unread: boolean, lineText: string|null, asking: boolean, settingsRefused: boolean }>} */ o) =>
+    const ask = (/** @type {Partial<{ key: string|null, unread: boolean, lineText: string|null, asking: boolean }>} */ o) =>
         settingsReread({ key: 'myb_pc_x_code', watched, unread: false, lineText: null, asking: false, ...o });
 
     test('a watched key, or another tab\'s clear(), re-reads the settings and the payslip', () => {
@@ -266,7 +266,7 @@ describe('what another tab\'s write re-reads', () => {
     });
 
     test('with figures on screen only, or anything unread, the settings alone', () => {
-        for (const o of [{ lineText: NOT_SAVED }, { asking: true }, { unread: true }, { settingsRefused: true }]) {
+        for (const o of [{ lineText: NOT_SAVED }, { asking: true }, { unread: true }]) {
             assert.equal(ask(o), 'settings', JSON.stringify(o));
             assert.equal(ask({ key: null, ...o }), 'settings', `clear() ${JSON.stringify(o)}`);
         }

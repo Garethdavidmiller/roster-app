@@ -53,7 +53,8 @@ export function wireHppInputs({ calculate }) {
     for (const block of /** @type {const} */ (['lead', 'next'])) {
         const ids = HPP_BLOCKS[block];
         const exact = /** @type {HTMLInputElement|null} */ (document.getElementById(ids.exactInput));
-        const save = () => { const kept = saveHppState(hppBlockYear(block), block); if (exact) markMoneyKept(exact, kept); };
+        // A refused CHOICE of source marks nothing: the figure in the box may be one that is stored.
+        const save = (typed = false) => { const kept = saveHppState(hppBlockYear(block), block); if (exact && (kept || typed)) markMoneyKept(exact, kept); };
         document.getElementsByName(ids.radioName).forEach(/** @param {HTMLElement} r */ r => {
             r.addEventListener('change', () => { applyHppMode('', block); save(); calculate(); });
             // When the saved choice can't be read, the option wanted may be the one already ticked as the stand-in, and
@@ -64,8 +65,8 @@ export function wireHppInputs({ calculate }) {
             });
         });
         // Only 'exact' types; 'ytd' reads the year's own pair, whose edits already re-run calculate().
-        exact?.addEventListener('input', () => { save(); calculate(); });
-        _tryAgain(exact, () => { save(); calculate(); });
+        exact?.addEventListener('input', () => { save(true); calculate(); });
+        _tryAgain(exact, () => { save(true); calculate(); });
         const fill = /** @type {HTMLButtonElement|null} */ (document.getElementById(ids.fillBtn));
         fill?.addEventListener('click', () => _fillBlock(block, fill, calculate));
         const ytdBox = /** @type {HTMLInputElement|null} */ (document.getElementById(ids.ytdInput));

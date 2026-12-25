@@ -39,7 +39,7 @@ import {
   getLoggedMember, getPensionDefault,
   applyPensionOptOutUI, periodDefaultPension,
   updateRateForPeriod, updateYtdForTaxYear, paintSettingsForYear,
-  saveSettings, confirmSettings, loadSettings, settingsRead, settingsNotKept, wireSettingsCard, paintWelcomeFor,
+  saveSettings, confirmSettings, loadSettings, settingsRead, wireSettingsCard, paintWelcomeFor,
 } from './paycalc-settings.js';
 import { confirmFromWelcome } from './paycalc-welcome.js';
 import {
@@ -398,7 +398,7 @@ export function init() {
       const pNum = currentPeriodNum(), p = periodByNum(pNum);
       const ty = p ? taxYearForPeriod(p) : null;
       const watched = [...Object.values(SK), ...(ty ? [ytdPayKey(ty), ytdTaxKey(ty), ytdSrcKey(ty)] : [])];
-      const reread = settingsReread({ key, watched, unread: !!unreadNow(), lineText: _line.text, asking: _asking, settingsRefused: settingsNotKept() });
+      const reread = settingsReread({ key, watched, unread: !!unreadNow(), lineText: _line.text, asking: _asking });
       if (reread === 'all') { _loadSettingsAgain(); onPeriodChange(); return; }
       if (reread) _rereadSettingsAround(p, ty);
       if (key !== null && key !== periodKey(pNum)) {
@@ -449,15 +449,14 @@ export function init() {
     const _loadSettingsAgain = () => { if (loadSettings({ again: true })) for (const repaint of Object.values(_sheets)) repaint(); };
 
     /** The settings and Year to Date figures read again AROUND a payslip whose figures are on screen only: its boxes and
-     *  the line about them stay, and so does a setting typed here that the device refused. On a page gone unread, Try
-     *  again reads the rest.
+     *  the line about them stay. On a page gone unread, Try again reads the rest.
      *  @param {import('./paycalc-periods.js').Period|undefined} p @param {import('./paycalc-calc.js').TaxYear|null} ty */
     function _rereadSettingsAround(p, ty) {
       if (!settingsRead()) return;   // Try again's to load
       _loadSettingsAgain();
       if (unreadNow() || !p || !ty) return;
       updateRateForPeriod(ty, p);
-      const figuresRead = updateYtdForTaxYear(ty, { again: true });
+      const figuresRead = updateYtdForTaxYear(ty);
       _ytdRead = refreshYtdSrc(ty, { figuresRead }) && figuresRead;
       paintSettingsForYear(ty, p);
       // The pension box is the payslip's: only a lock taken off elsewhere is painted over, with its own figure.
