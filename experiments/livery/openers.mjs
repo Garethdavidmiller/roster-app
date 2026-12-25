@@ -1,7 +1,7 @@
 // @ts-check
 // THE PAGE OPENERS the Satin walks share (coverage.spec.mjs, laptop-audit.spec.mjs): each page opened the way its own
 // e2e opens it, signed in as the page needs — the Calendar on a member's fixture roster with no Firebase session, the
-// member pages on G. Miller's member session, Operations and the Links Selector on the admin's — the switch on, the
+// member pages on G. Miller's member session, Operations and the Links Selector on the admin's — the
 // clock fixed, every one-time notice and prompt already seen. One home, so two walks cannot open a page two ways (the
 // laptop audit's first run seeded one session for every page and photographed ten sign-in screens).
 import { CONFIG } from '../../roster-data.js';
@@ -46,7 +46,7 @@ export const newlink = async (/** @type {Page} */ p) => { await seedMemberSessio
 
 /** Team Week View: the Calendar, then its Team button. @param {Page} p */
 export const team = async (p) => { await calendar(p); await p.locator('#teamViewBtn').click({ timeout: 5000 }); await p.locator('.team-table').first().waitFor({ timeout: 8000 }); await wait(p, 600); };
-/** A guide page (no session needed; the switch on). @param {Page} p */
+/** A guide page (no session needed). @param {Page} p */
 export const guide = async (p) => { await on(p); await p.goto('/staff-guide.html'); await p.locator('main').first().waitFor(); await wait(p, 600); };
 /** Admin's sign-in, as a computer meets it with nobody signed in. @param {Page} p */
 export const signin = async (p) => { await on(p); await p.goto('/admin.html'); await p.locator('#loginOverlay, .login-overlay').first().waitFor({ state: 'attached' }); await wait(p, 800); };
