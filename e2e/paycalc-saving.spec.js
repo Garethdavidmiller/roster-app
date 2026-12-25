@@ -397,6 +397,8 @@ test('paycalc: at 320px Retry under the longest failure keeps its distance from 
         Math.max(b.x - (a.x + a.width), a.x - (b.x + b.width)), Math.max(b.y - (a.y + a.height), a.y - (b.y + b.height)));
     expect(apart(status, retry), 'Retry overlaps the status line').toBeGreaterThanOrEqual(0);
     expect(apart(retry, clear), 'Retry’s and Clear’s touch regions (6px each) overlap').toBeGreaterThanOrEqual(12);
+    // A row only just full puts them the row's own gap apart, so the gap is the two overhangs too.
+    expect(await page.locator('.save-row').evaluate(e => parseFloat(getComputedStyle(e).columnGap)), 'the save row’s gap').toBeGreaterThanOrEqual(12);
 });
 
 // ── THE "NOT SAVED" LINE: ITS WORDS, ITS RETRY AND WHO HEARS IT (paycalc-save-line.js) ───────────────

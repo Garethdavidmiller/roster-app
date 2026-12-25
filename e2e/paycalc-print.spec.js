@@ -110,7 +110,9 @@ for (const c of CASES) {
             // Every button paper still draws, but a setting's picker face, which prints as its value (select-sheet.js).
             const buttons = [...document.querySelectorAll('button')].filter(b => shown(b) && !b.classList.contains('fieldpick'))
                 .map(b => b.id || b.className);
-            const box = (/** @type {string} */ id) => { const s = getComputedStyle(/** @type {Element} */ (document.getElementById(id))); return `${s.outlineStyle}, ${s.boxShadow}`; };
+            const box = (/** @type {string} */ id) => { const e = /** @type {Element} */ (document.getElementById(id));
+                e.getAnimations().forEach(a => a.finish());   // the switch of media fades the glow out; a printer waits for no fade
+                const s = getComputedStyle(e); return `${s.outlineStyle}, ${s.boxShadow}`; };
             return { pageWidth: document.documentElement.scrollWidth, wide, figures, buttons, focus: [document.activeElement?.id, box('satH')], unfocused: ['satH', box('satM')],
                 hidden: Object.fromEntries(['#stickyTotal', '#lumpsComing', '.coming-row', '#checkActualWrap', '#setupBanner',
                     '.period-controls', '.period-pick-label', '#fillYearBtn', '.btn-card-tips', '.collapse-chevron', '#rosterHintBar',
