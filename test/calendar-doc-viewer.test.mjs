@@ -16,7 +16,10 @@
  */
 import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { resolveDocumentOpenUrl as realResolveDocumentOpenUrl } from '../storage-utils.js';
+import { memoryStorage } from '../test-fixtures/memory-storage.mjs';
+import { domFrom, installDom } from './fake-dom.mjs';
 
 // Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -85,42 +88,20 @@ mock.module('../session.js', { namedExports: { getSession: () => _session } });
 
 const { initDocViewer } = await import('../calendar-doc-viewer.js');
 
-// Minimal fake DOM
-function makeEl() {
-    const kids = [], listeners = {}, attrs = {};
-    let text = '';
-    const el = {
-        _children: kids, _attrs: attrs, _parent: null, className: '', type: '', style: {},
-        // Setting the text replaces the children, as it does in a browser.
-        get textContent() { return text + kids.map(c => (typeof c === 'string' ? c : c.textContent)).join(''); },
-        set textContent(v) { text = v; kids.length = 0; },
-        get children() { return kids.filter(c => typeof c !== 'string'); },
-        appendChild(c) { kids.push(c); c._parent = el; return c; },
-        append(...parts) { kids.push(...parts); },
-        remove() { const at = el._parent?._children.indexOf(el) ?? -1; if (at >= 0) el._parent._children.splice(at, 1); el._parent = null; },
-        addEventListener(e, fn) { (listeners[e] ||= []).push(fn); },
-        setAttribute(k, v) { attrs[k] = v; }, focus() {},
-        classList: { contains: () => false },
-        _fire(e) { (listeners[e] || []).forEach(fn => fn()); },
-    };
-    return el;
-}
-let _els;
+// The page: index.html's own body in a real DOM (test/fake-dom.mjs), so the viewer writes into the markup it ships with.
+const PAGE = /<body[^>]*>([\s\S]*)<\/body>/.exec(readFileSync(new URL('./index.html', REPO_ROOT_URL), 'utf8'))?.[1] ?? '';
+/** The page's elements by id, looked up as each is asked for. */
+const _els = new Proxy({}, { get: (_, id) => global.document.getElementById(id) });
+let _restoreDom = () => {};
 /** The page's `pagehide`/`pageshow`/`hashchange` listeners, by type. */
 let _winListeners;
-/** A stand-in sessionStorage, so the carried tap (cal-docs-1) can be read and written. */
+/** What sessionStorage holds, so the carried tap (cal-docs-1) can be read and written. */
 let _tabStore;
 function setupDOM() {
-    _els = { docViewer: makeEl(), docViewerContent: makeEl(), docViewerTitle: makeEl(),
-             docViewerStatus: makeEl(), docViewerBody: makeEl(), docViewerClose: makeEl() };
-    _els.docViewerBody.appendChild(_els.docViewerStatus);   // the status line starts inside the body (index.html)
+    _restoreDom();
+    const { document, window } = domFrom(PAGE);
+    _restoreDom = installDom(document, window);
     _winListeners = {};
-    _tabStore = new Map();
-    global.document = {
-        getElementById: id => _els[id] ?? null,
-        createElement:  () => makeEl(),
-        addEventListener() {}, removeEventListener() {},
-    };
     global.window = {
         location: { hash: '', pathname: '/', search: '' },
         addEventListener(t, fn) { (_winListeners[t] ||= []).push(fn); },
@@ -128,18 +109,14 @@ function setupDOM() {
     };
     // bare globals in browsers, as the module uses them
     global.history = { replaceState() { _historyCalls.push('replace'); }, back() { _historyCalls.push('back'); } };
-    global.sessionStorage = {
-        getItem: k => (_tabStore.has(k) ? _tabStore.get(k) : null),
-        setItem: (k, v) => { _tabStore.set(k, String(v)); },
-        removeItem: k => { _tabStore.delete(k); },
-    };
+    ({ storage: global.sessionStorage, store: _tabStore } = memoryStorage());
 }
 /** A stored link the REAL `resolveDocumentOpenUrl` opens: any other draws "can't be opened" and never an Open button,
  *  so a test that says no button appeared would pass whatever the viewer did. */
 const OPENABLE = (/** @type {string} */ n) => `https://firebasestorage.googleapis.com/v0/b/myb-roster.appspot.com/o/${n}.pdf?token=perm`;
 const flush = async (n = 8) => { for (let i = 0; i < n; i++) await Promise.resolve(); };
 /** Text of everything currently in the viewer body — its status line first, then any button. */
-const bodyText = () => _els.docViewerBody._children.map(c => c.textContent).filter(Boolean).join(' | ');
+const bodyText = () => [..._els.docViewerBody.childNodes].map(c => c.textContent).filter(Boolean).join(' | ');
 
 beforeEach(() => {
     _circularImpl = () => Promise.resolve(null); _signedImpl = () => Promise.resolve(null);
@@ -392,7 +369,7 @@ describe('doc viewer — the open must always reach a terminal state', () => {
         let resolveIt;
         _circularImpl = () => new Promise(res => { resolveIt = res; });
         let focused = 0;
-        const origCreate = global.document.createElement;
+        const origCreate = global.document.createElement.bind(global.document);
         global.document.createElement = (...a) => {
             const el = origCreate(...a);
             el.focus = () => { focused++; };
@@ -415,7 +392,7 @@ describe('doc viewer — the open must always reach a terminal state', () => {
         let rejectIt;
         _circularImpl = () => new Promise((_r, rej) => { rejectIt = rej; });
         let focused = 0;
-        const origCreate = global.document.createElement;
+        const origCreate = global.document.createElement.bind(global.document);
         global.document.createElement = (...a) => {
             const el = origCreate(...a);
             el.focus = () => { focused++; };
@@ -470,9 +447,9 @@ describe('doc viewer — the open must always reach a terminal state', () => {
         await flush();
         assert.equal(calls, 1, 'precondition: the first attempt ran and failed');
 
-        const btn = _els.docViewerBody._children.find(c => /Try again/.test(c.textContent));
+        const btn = [..._els.docViewerBody.children].find(c => /Try again/.test(c.textContent));
         assert.ok(btn, 'the retry control is present');
-        btn._fire('click');
+        btn.click();
         await flush();
         t.mock.timers.tick(2000);
         await flush();
@@ -488,10 +465,10 @@ describe('doc viewer — the open must always reach a terminal state', () => {
         global.window.location.hash = '#circular';
         initDocViewer({ authReady: Promise.resolve() });
         await flush();
-        const btn = _els.docViewerBody._children.find(c => /Try again/.test(c.textContent));
+        const btn = [..._els.docViewerBody.children].find(c => /Try again/.test(c.textContent));
         /** @type {string[]} */ const order = [];
-        _els.docViewerContent.focus = () => { order.push(btn._parent ? 'panel focused, button still there' : 'panel focused after the button went'); };
-        btn._fire('click');
+        _els.docViewerContent.focus = () => { order.push(btn.parentNode ? 'panel focused, button still there' : 'panel focused after the button went'); };
+        btn.click();
         assert.deepEqual(order, ['panel focused, button still there'], 'focus fell to the page as the button was removed');
     });
 
@@ -554,9 +531,9 @@ describe('doc viewer — which URL the member actually opens', () => {
             global.window.location.hash = '#circular';
             initDocViewer({ authReady: Promise.resolve() });
             await flush();
-            const btn = _els.docViewerBody._children.find(c => /Open/.test(c.textContent));
+            const btn = [..._els.docViewerBody.children].find(c => /Open/.test(c.textContent));
             assert.ok(btn, 'no open control was rendered');
-            btn._fire('click');
+            btn.click();
             await flush();
         } finally { global.window.open = realOpen; }
         return got;
@@ -639,7 +616,7 @@ describe('doc viewer — which URL the member actually opens', () => {
         global.window.location.hash = '#circular';
         initDocViewer({ authReady: Promise.resolve() });
         await flush();
-        _els.docViewerBody._children.find(c => /Open/.test(c.textContent))._fire('click');
+        [..._els.docViewerBody.children].find(c => /Open/.test(c.textContent)).click();
         assert.deepEqual(args?.slice(1), ['_blank', 'noopener'], 'the opened document could script this page through window.opener');
     });
 
@@ -678,7 +655,7 @@ describe('cal-docs-1 · a tap the lock is holding survives the sign-in\'s reload
         assert.match(_tabStore.get(HELD) ?? '', /^\d+\|circular$/, 'the held tap was not written down');
 
         const kept = new Map(_tabStore);                          // the reloaded page: nothing else survives
-        setupDOM(); _tabStore = kept; _lbOpens = 0;
+        setupDOM(); for (const [k, v] of kept) _tabStore.set(k, v); _lbOpens = 0;
         let fetched = 0;
         _circularImpl = () => { fetched++; return Promise.resolve(null); };
         const gate = gateOf(false);
@@ -792,7 +769,7 @@ describe('cal-docs-8 · a tap leaves no dead history entry, and is not a Back pr
 
 describe('cal-docs-6 · opened over the Huddle viewer, it is drawn over it', () => {
     test('raised above the Huddle viewer\'s band for that open, and back in its own once closed', async () => {
-        _els.huddleViewer = { classList: { contains: c => c === 'visible' } };
+        _els.huddleViewer.classList.add('visible');
         global.window.location.hash = '#circular';
         initDocViewer({ authReady: Promise.resolve() });
         await flush();
@@ -803,7 +780,7 @@ describe('cal-docs-6 · opened over the Huddle viewer, it is drawn over it', () 
     });
 
     test('with no Huddle viewer up it stays in the lightbox band', async () => {
-        _els.huddleViewer = { classList: { contains: () => false } };
+        assert.equal(_els.huddleViewer.classList.contains('visible'), false, 'premise: the page ships its Huddle viewer closed');
         global.window.location.hash = '#circular';
         initDocViewer({ authReady: Promise.resolve() });
         await flush();
@@ -817,11 +794,11 @@ describe('cal-docs-16 · the dialog is named for its document, and its outcome i
         const gate = gateOf(false);
         initDocViewer({ authReady: Promise.resolve(), docAccess: gate });
         await flush();
-        const [glyph, words] = _els.docViewerTitle._children;
-        assert.equal(glyph._attrs['aria-hidden'], 'true', 'the emoji would be read out as part of the dialog\'s name');
-        assert.equal(words, 'Marylebone Newsletter');
+        const [glyph, words] = _els.docViewerTitle.childNodes;
+        assert.equal(glyph.getAttribute('aria-hidden'), 'true', 'the emoji would be read out as part of the dialog\'s name');
+        assert.equal(words.textContent, 'Marylebone Newsletter');
         assert.match(_els.docViewerStatus.textContent, /Sign in to read the Marylebone Newsletter/);
-        const [line, signIn, ...rest] = _els.docViewerBody._children;
+        const [line, signIn, ...rest] = _els.docViewerBody.childNodes;
         assert.equal(line, _els.docViewerStatus, 'a message outside the status line is not spoken');
         assert.equal(signIn.textContent, 'Sign in', 'and the way there is a button under it');
         assert.equal(rest.length, 0);
@@ -837,7 +814,7 @@ describe('cal-docs-16 · the dialog is named for its document, and its outcome i
         initDocViewer({ authReady: Promise.resolve() });
         await flush();
         assert.equal(_els.docViewerStatus.textContent, '', '"Loading…" was left standing beside the Open button');
-        assert.match(_els.docViewerBody._children.map(c => c.textContent).join(''), /Open Weekly Retail Circular/);
+        assert.match(_els.docViewerBody.textContent, /Open Weekly Retail Circular/);
     });
 
     test('in the markup: named by the title, not "Document"; the status line is a live region', async () => {
@@ -938,7 +915,7 @@ describe('the guards no test held (calendar audit T3–T5)', () => {
         _circularImpl = () => Promise.resolve({ storageUrl: 'https://firebasestorage.googleapis.com/v0/b/x/o/c.pdf', fileType: 'pdf', storagePath: 'circulars/c.pdf' });
         /** @type {(v: any) => void} */ let mint = () => {};
         let focused = 0;
-        const origCreate = global.document.createElement;
+        const origCreate = global.document.createElement.bind(global.document);
         global.document.createElement = (...a) => { const el = origCreate(...a); el.focus = () => { focused++; }; return el; };
         global.window.location.hash = '#circular';
         let minting = false;

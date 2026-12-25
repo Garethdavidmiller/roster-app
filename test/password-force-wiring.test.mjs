@@ -2,7 +2,7 @@
 // @lane unit
 /**
  * password-force-wiring.test.mjs — the forced set-password overlay's ENTER key, driven through the
- * real module against a minimal fake DOM.
+ * real module, which mounts its own markup in a real DOM (test/fake-dom.mjs).
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/password-force-wiring.test.mjs   (part of test:unit)
  *
  * WHY THIS IS NOT AN E2E. The browser suite's Firebase stub has no signed-in Firebase user by design
@@ -19,6 +19,8 @@
  */
 import { test, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
+import { domFrom, installDom } from './fake-dom.mjs';
 
 let setCalls = 0, reauthCalls = 0;
 // Settable per test, and RECORDED (test audit, 7 Nov 2026). These were fixed — the auth status always
@@ -30,7 +32,6 @@ let authStatus = 'named';
 /** @type {null | (() => Promise<any>)} */ let statusImpl = null;
 /** Whether the status read is answered by this device's offline copy. */
 let statusFromCache = false;
-/** @type {string[]} */ const lsDeleted = [];
 /** By default the first save is refused as stale, so the overlay asks for the current password; later ones land. */
 mock.module('../firebase-client.js', { namedExports: {
     // {}: not migrated — the overlay compels. A cached copy stands in for the REAL getPasswordStatus, which
@@ -49,72 +50,47 @@ mock.module('../firebase-client.js', { namedExports: {
 } });
 mock.module('../auth-state.js', { namedExports: { getAuthSnapshot: () => ({ status: authStatus }) } });
 mock.module('../overlay.js', { namedExports: { lockBodyScroll() {}, unlockBodyScroll() {} } });
-/** What the page has stored — a real store, so what the module WRITES is what the next load reads. */
-const stored = new Map();
+/** What the page has stored — the real ls.js over memory storage, so what the module WRITES is what the next load reads. */
+const { store: stored, log: storageCalls } = installMemoryStorage();
+/** Every key the module took out of storage, in order. */
+const lsDeleted = () => storageCalls.filter(([op]) => op === 'remove').map(([, k]) => k);
 const MARKER = 'myb_pw_force_pending_G. Miller';
 const KNOWN = 'myb_pw_own_known_G. Miller';
-mock.module('../ls.js', { namedExports: {
-    lsGet: (/** @type {string} */ k) => (stored.has(k) ? stored.get(k) : null),
-    lsSet(/** @type {string} */ k, /** @type {string} */ v) { stored.set(k, v); },
-    lsDel(/** @type {string} */ k) { lsDeleted.push(k); stored.delete(k); },
-} });
 
-// ── A minimal fake DOM: exactly the elements the overlay looks up ──────────────────────────────────
+// ── The page: an empty body, where the overlay mounts its OWN markup (`_mount`) ────────────────────
 /** Every event the overlay dispatched on the document, by type — the host page's cue. @type {string[]} */
 const dispatched = [];
-/** @type {any} */
-const doc = { activeElement: null, dispatchEvent(/** @type {any} */ ev) { dispatched.push(ev.type); } };
-/** @type {Record<string, any>} */
-const ids = {};
-function el(/** @type {string} */ id) {
-    /** @type {Record<string, Function[]>} */
-    const on = {};
-    /** @type {any} */
-    const e = {
-        id, hidden: false, value: '', type: 'password', textContent: '', disabled: false, isConnected: true, offsetParent: {},
-        classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
-        addEventListener(/** @type {string} */ t, /** @type {Function} */ f) { (on[t] ||= []).push(f); },
-        fire(/** @type {string} */ t, /** @type {any} */ ev) { for (const f of on[t] || []) f(ev); },
-        click() { e.fire('click', { target: e }); },
-        focus() { doc.activeElement = e; },
-        /** @type {Record<string, string>} */ attrs: {},
-        setAttribute(/** @type {string} */ k, /** @type {any} */ v) { e.attrs[k] = String(v); },
-        getAttribute(/** @type {string} */ k) { return e.attrs[k] ?? null; },
-        removeAttribute(/** @type {string} */ k) { delete e.attrs[k]; },
-        hasAttribute: (/** @type {string} */ k) => k in e.attrs, closest: () => null,
-        contains: (/** @type {any} */ x) => !!x && Object.values(ids).includes(x),
-        querySelectorAll: () => [],
-    };
-    return e;
-}
+/** @type {any} */ let doc;
+/** @type {() => void} */ let restoreDom = () => {};
+/** The overlay's elements by id, as the page holds them now: null until it has mounted. @type {Record<string, any>} */
+const ids = new Proxy({}, { get: (_, id) => doc.getElementById(String(id)) });
 /**
- * A FRESH set of elements for every test. The overlay mounts once and is reused (`_mount`), and each
- * open adds its listeners to whatever it finds — so with one shared set, an earlier test's overlay
+ * A FRESH page for every test. The overlay mounts once and is reused (`_mount`), and each
+ * open adds its listeners to whatever it finds — so on one shared page, an earlier test's overlay
  * went on answering this test's keys: one Enter ran two saves. The app never opens it twice in a page
  * (sign-out and every second sign-in reload the page), so this is the harness's problem, not the app's.
  */
 function freshDom() {
-    for (const id of ['pwForceOverlay', 'pwfNew', 'pwfConfirm', 'pwfCurrentWrap', 'pwfCurrent', 'pwfToggle', 'pwfError', 'pwfSave', 'pwfEscape']) ids[id] = el(id);
-    ids.pwfCurrentWrap.hidden = true;                          // as mounted: the box appears only when asked for
-    ids.pwfEscape.hidden = true;                               // and so does the way out
-    doc.activeElement = null;
+    restoreDom();
+    const { document, window } = domFrom('');
+    restoreDom = installDom(document, window);
+    doc = document;
+    Object.getPrototypeOf(document.createElement('form')).requestSubmit = function requestSubmit() {};   // linkedom lacks it
+    document.addEventListener('myb:password-set', (/** @type {Event} */ e) => { dispatched.push(e.type); });
 }
 freshDom();
-doc.getElementById = (/** @type {string} */ id) => ids[id] ?? null;
-globalThis.document = /** @type {any} */ (doc);
-/** @type {any} */ (globalThis).CustomEvent = class { constructor(/** @type {string} */ t) { /** @type {any} */ (this).type = t; } };
 
 const { initPasswordForce, passwordStepMayBeDue } = await import('../password-force.js');
 
 const settle = () => new Promise(r => setTimeout(r, 20));
-/** Press Enter with focus on `target`; report whether the overlay took the key. */
-function enter(/** @type {any} */ target) {
-    let prevented = false;
-    ids.pwForceOverlay.fire('keydown', { key: 'Enter', target, preventDefault() { prevented = true; } });
-    return prevented;
+/** Press Enter on `target`, from where the key reaches the overlay as it does in a browser; report whether the overlay took it. */
+function enter(/** @type {any} */ target, isComposing = false) {
+    const e = Object.assign(new Event('keydown', { cancelable: true, bubbles: true }), { key: 'Enter', isComposing });
+    target.dispatchEvent(e);
+    return e.defaultPrevented;
 }
 
-beforeEach(() => { setCalls = 0; reauthCalls = 0; authStatus = 'named'; setImpl = null; statusImpl = null; statusFromCache = false; lsDeleted.length = 0; dispatched.length = 0; stored.clear(); stored.set(MARKER, '1'); freshDom(); });
+beforeEach(() => { setCalls = 0; reauthCalls = 0; authStatus = 'named'; setImpl = null; statusImpl = null; statusFromCache = false; storageCalls.length = 0; dispatched.length = 0; stored.clear(); stored.set(MARKER, '1'); freshDom(); });
 
 /** Let promise chains and the overlay's handlers run (setImmediate, so a mocked setTimeout cannot hold it). */
 const flush = async () => { for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r)); };
@@ -187,9 +163,7 @@ test('a refusal because the signed-in account is somebody else\'s is worded by t
 
 test('the Enter that confirms an input method\'s composition is left to it (review, 11 Nov 2026)', async () => {
     await openOverlay();
-    let prevented = false;
-    ids.pwForceOverlay.fire('keydown', { key: 'Enter', isComposing: true, target: ids.pwfNew, preventDefault() { prevented = true; } });
-    assert.equal(prevented, false, 'the overlay took a composition\'s Enter');
+    assert.equal(enter(ids.pwfNew, true), false, 'the overlay took a composition\'s Enter');
     assert.equal(doc.activeElement, ids.pwfNew, 'a composition\'s Enter moved the caret to Confirm');
 });
 
@@ -278,7 +252,7 @@ test('Enter in the revealed current-password field re-authenticates and saves', 
 test('the one-shot marker is consumed, so a later load is never taken for a sign-in', async () => {
     authStatus = 'none';                                       // refused below — this is about the marker
     assert.equal(await initPasswordForce('G. Miller'), false);
-    assert.ok(lsDeleted.includes(MARKER),
+    assert.ok(lsDeleted().includes(MARKER),
         'the marker was left in place, so the NEXT load would be treated as a sign-in too');
 });
 
@@ -375,11 +349,11 @@ test('Show is a plain button that names what it will do — never a toggle as we
     assert.equal(ids.pwfNew.type, 'text');
     assert.equal(ids.pwfConfirm.type, 'text', 'both new-password fields are shown together');
     assert.equal(ids.pwfToggle.textContent, 'Hide');
-    assert.equal(ids.pwfToggle.attrs['aria-label'], 'Hide password');
-    assert.equal('aria-pressed' in ids.pwfToggle.attrs, false, 'a changing name AND a pressed state contradict each other');
+    assert.equal(ids.pwfToggle.getAttribute('aria-label'), 'Hide password');
+    assert.equal(ids.pwfToggle.hasAttribute('aria-pressed'), false, 'a changing name AND a pressed state contradict each other');
     ids.pwfToggle.click();
     assert.equal(ids.pwfNew.type, 'password');
-    assert.equal(ids.pwfToggle.attrs['aria-label'], 'Show password');
+    assert.equal(ids.pwfToggle.getAttribute('aria-label'), 'Show password');
 });
 
 test('a rate-limited save offers the escape — the member cannot proceed by typing', async () => {
@@ -404,7 +378,7 @@ test('a rate-limited save offers the escape — the member cannot proceed by typ
 test('a status read that fails lets the member through — the overlay never opens', async () => {
     statusImpl = async () => { throw Object.assign(new Error('offline'), { code: 'unavailable' }); };
     assert.equal(await initPasswordForce('G. Miller'), false);
-    assert.equal(doc.activeElement, null, 'the overlay opened on a read nobody could complete');
+    assert.equal(doc.activeElement, doc.body, 'the overlay opened on a read nobody could complete');
 });
 
 test('an answer from this device\'s offline copy is not trusted — the overlay stays shut', async () => {
@@ -413,8 +387,8 @@ test('an answer from this device\'s offline copy is not trusted — the overlay 
     stored.delete(MARKER);                                     // an ordinary open
     statusFromCache = true;
     assert.equal(await initPasswordForce('G. Miller'), false);
-    assert.equal(doc.activeElement, null, 'the overlay opened on the offline copy');
-    assert.ok(!lsDeleted.includes(KNOWN), 'a read that was not made decides nothing about the "own password" note');
+    assert.equal(doc.activeElement, doc.body, 'the overlay opened on the offline copy');
+    assert.ok(!lsDeleted().includes(KNOWN), 'a read that was not made decides nothing about the "own password" note');
 });
 
 test('an offline or timed-out save offers the escape too — typing again cannot help', async () => {
