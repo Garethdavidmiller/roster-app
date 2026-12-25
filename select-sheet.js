@@ -154,8 +154,8 @@ export function shouldOfferSearch(count) { return count >= SEARCH_FROM; }
 
 /**
  * What the search box is CALLED to a screen reader. A leading instruction verb is dropped ("Choose a staff member" →
- * "Search staff member"); a noun title is kept; and a title that is not plain words (mostly QUESTIONS, or "Line 3 ·
- * Mon") gives just "Search". A caller that can say what the list holds passes `searchLabel` ("Search pay periods").
+ * "Search staff member"); a noun title is kept; and a title that is not plain words (mostly QUESTIONS)
+ * gives just "Search". A caller that can say what the list holds passes `searchLabel` ("Search pay periods").
  * @param {string} title  the sheet's own heading
  * @returns {string}
  */
@@ -210,11 +210,13 @@ function ensureSheet() {
     head.className = 'picker-head';
     const title = document.createElement('b');
     const sub = document.createElement('span');
+    // The filter's only answer to somebody who cannot see the list shorten: "3 of 45".
+    sub.setAttribute('role', 'status');
     head.append(title, sub);
     const search = document.createElement('div');
     search.className = 'picker-search';
     search.hidden = true;
-    // `type="search"` for the iOS keyboard's Search key; shared.css suppresses the OS clear button it brings.
+    // `type="search"` for the iOS keyboard's Search key; shared-overlays.css suppresses the OS clear button it brings.
     const input = document.createElement('input');
     input.type = 'search';
     input.className = 'picker-search-input';
@@ -262,7 +264,7 @@ function ensureSheet() {
  * control SHOWS and what it is CALLED after its title. Only the face: the list, the search and the sizer keep the
  * option's own words, so the control's width does not change. `drawName` draws each row's name in the sheet.
  * @param {HTMLSelectElement|null} select
- * @param {{ title?: string, subtitle?: string, placeholder?: string, triggerClass?: string, searchLabel?: string,
+ * @param {{ title?: string, subtitle?: string, placeholder?: string, searchLabel?: string,
  *           face?: (label: string) => { shown: string, spoken: string },
  *           drawName?: (name: HTMLElement) => void,
  *           focusOnPick?: (value: string) => (HTMLElement|null|undefined),
@@ -279,11 +281,11 @@ export function enhanceSelect(select, opts = {}) {
     // refuses a hidden select in an `initSelectSheets` list.
     select.dataset.sheetEnhanced = '1';
 
-    const title = opts.title || select.getAttribute('data-sheet-title') || 'Choose an option';
+    const title = opts.title || 'Choose an option';
     const btn = document.createElement('button');
     btn.type = 'button';
     // The page's OWN field classes: this module owns only the popup.
-    btn.className = `${select.className} fieldpick ${opts.triggerClass || ''}`.trim();
+    btn.className = `${select.className} fieldpick`.trim();
     btn.setAttribute('aria-haspopup', 'dialog');
     if (select.id) btn.id = `${select.id}Trigger`;
     // A `<label for>` still named the select, now out of reach: tapping it focused a control nobody can see, and iOS
