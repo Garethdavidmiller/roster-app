@@ -26,7 +26,7 @@ import { buildDocumentClient, assertFileSignature } from '../documents-client.js
 import { resolveUploadCommit } from '../upload-commit.js';
 import { collection, query, where, orderBy, limit, applyQuery } from '../test-fixtures/firebase-sdk/firebase-firestore.mjs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const PDF_BYTES  = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2D, 0x31]);
@@ -303,16 +303,13 @@ describe('an ambiguous commit is resolved by READING, never by re-issuing blind'
     });
 });
 
-// ── THE RETRY IS A COMPARE-AND-SET (v22.19, external review) ────────────────────────────────────
-//
+// THE RETRY IS A COMPARE-AND-SET (v22.19, external review)
 // The reconciliation read closed the first TOCTOU: a `deadline-exceeded` can be raised AFTER the
 // server committed, so the retry reads before re-issuing. But the read and the write are still two
 // calls, and a competing upload can commit BETWEEN them — the same race, one step later. A blind
 // second `setDoc` there overwrites their file reference with a Storage path their upload has
 // already deleted, so the live document 404s behind the staff Huddle button and nothing errors.
-//
-// `onTxRead` runs the competitor at the exact instant between the transaction's read and its
-// commit, which is the interleaving no ordering of real calls can force.
+// `onTxRead` runs the competitor at the exact instant between the transaction's read and its commit.
 describe('the retry cannot overwrite somebody who committed while it was deciding', () => {
 
     test('THE BUG: a competitor landing inside the retry window is refused, not overwritten', async () => {
@@ -433,8 +430,7 @@ describe('when we cannot SEE, we write nothing and undo nothing', () => {
     });
 });
 
-// ── A REFUSAL IS READ BEFORE IT IS BELIEVED (13 Nov 2026) ───────────────────────────────────────
-//
+// A REFUSAL IS READ BEFORE IT IS BELIEVED (13 Nov 2026)
 // firestore.rules refuses a browser write that keeps a record's path and changes its link. So when
 // our first write committed, its acknowledgement was lost, and Operations → Document links moved the
 // record onto a new key before the SDK sent the write again, the re-send is refused — and the refusal
@@ -601,7 +597,7 @@ describe('what the three collections do differently', () => {
     });
 });
 
-// ── WHICH document is "the latest" (docs-notifs-1, 18 Dec 2026) ──────────────────────────────────────
+// WHICH document is "the latest" (docs-notifs-1, 18 Dec 2026)
 // The newest by DATE — what every member's ☰ menu and the Calendar's viewers open. The harness used to discard
 // orderBy and limit, so a query flipped to 'asc' (the OLDEST still kept) passed. The newest is stored in the
 // middle and the oldest last, so neither storage order nor its reverse is the right answer by accident.
@@ -637,7 +633,7 @@ describe('"the latest" is the newest date, whatever order the documents were sto
     });
 });
 
-// ── ONLY THE SERVER CAN SAY "NONE" (whole-app review, 10 Nov 2026) ──────────────────────────────────
+// ONLY THE SERVER CAN SAY "NONE" (whole-app review, 10 Nov 2026)
 // Offline, `getDocs` resolves from the device's cache, and an EMPTY cache said "No Weekly Retail
 // Circular has been uploaded yet" in the drawer and the viewer alike — the exact false claim the Huddle
 // viewer was fixed for. Both callers already answer a rejection with "couldn't connect" and a retry.

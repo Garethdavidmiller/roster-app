@@ -3,7 +3,7 @@
 /**
  * payroll-anonymity.test.mjs — NO ROSTER NAME SITS BESIDE A PAYROLL FACT IN THE TRACKED TREE.
  *
- * ── WHY THIS IS A TEST AND NOT A TIDY-UP (v23.96) ───────────────────────────────────────────────
+ * WHY THIS IS A TEST AND NOT A TIDY-UP (v23.96)
  *
  * It has been cleaned once already. v23.71 removed the thirteen real payslips from the repository
  * because `firebase.json`'s `test-fixtures/**` exclusion governs Firebase Hosting and cannot speak
@@ -21,7 +21,7 @@
  * So this is not a repository-hygiene preference. A colleague's name beside their payroll figure
  * was fetchable from the app's own URL, by the origin most staff use.
  *
- * ── WHAT IT IS NOT ──────────────────────────────────────────────────────────────────────────────
+ * WHAT IT IS NOT
  *
  * It is NOT "no roster names in tests". Names are legitimate fixtures: the roster-suggestion suite
  * looks members up BY NAME because it needs their real base patterns, and `roster-data.js` is a
@@ -31,7 +31,7 @@
  * The line this draws is a name CO-LOCATED WITH A PAYROLL TERM. A rota pattern is public; what
  * somebody was paid, what they were deducted, and which student-loan plan they are on is not.
  *
- * ── HOW TO SATISFY IT ───────────────────────────────────────────────────────────────────────────
+ * HOW TO SATISFY IT
  *
  * Keep the arithmetic; drop the attribution. "the reference payslip", "a 20 April joiner", "the
  * developer account" all carry the provenance a reader needs — that a figure came from a real
@@ -265,8 +265,7 @@ const listFiles = (opts) => repoFiles(ROOT, opts).filter(f => !SKIP_EXT.test(f) 
 
 const TRACKED = listFiles();
 
-// ── THE ARCHIVE FALLBACK (v24.13) ──────────────────────────────────────────────────────────────
-//
+// THE ARCHIVE FALLBACK (v24.13)
 // These run in a CLONE, where git is available, so they cannot prove "the ZIP works" by being here.
 // What they prove is the property that makes the ZIP work: the walk sees everything git sees. A
 // test that merely called the fallback and checked it returned SOMETHING would pass on a walk that
@@ -408,7 +407,7 @@ describe('no roster name sits beside a LEAVE FIGURE — an allowance, a joining 
     });
 });
 
-// ── THE TREE SCANS CAN SEE A NAME, AND A TERM BESIDE IT (test audit, 22 Dec 2026) ──────────────────
+// THE TREE SCANS CAN SEE A NAME, AND A TERM BESIDE IT (test audit, 22 Dec 2026)
 // The leave-figure rule above is proved on invented names. The three scans of the tree were not proved at
 // all on the names they really look for: with `NAMES` empty — the roster's export reshaped, a `name` field
 // renamed — `namesOn` answered [] for every line, and the leave-figure, leave-balance and payroll scans all

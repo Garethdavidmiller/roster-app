@@ -22,7 +22,7 @@ import { test, describe, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { domFrom } from './fake-dom.mjs';
 
-// ── THE FAKE DOM ────────────────────────────────────────────────────────────────────────────────
+// THE FAKE DOM
 // Elements are created on demand so any id the module reaches for exists and is inspectable.
 // `#overrideTableBody` additionally answers `querySelectorAll('.row-select:checked')` from a list
 // the test controls — that selector is how the handler learns which rows to delete.
@@ -124,7 +124,7 @@ const fakeDocument = {
 };
 global.document = /** @type {any} */ (fakeDocument);
 
-// ── THE MOCKS ───────────────────────────────────────────────────────────────────────────────────
+// THE MOCKS
 // `writeWithClaimRetry` runs the thunk it is given, so the production retry shape is preserved and
 // a test can still make the commit fail.
 
@@ -288,9 +288,7 @@ function setup(roles = {}) {
     el('bulkDeleteBtn').setAttribute('aria-label', 'Delete selected changes');
     // Called EVERY time, not only the first. The module applies its deps on every call and guards
     // only the WIRING (`_wired`), which is what lets a test run the same listeners under a
-    // different identity — and the identity is the subject of block 4. The comment above still
-    // holds: the listeners belong to the element objects from the first call, so `_els` is cleared
-    // rather than rebuilt.
+    // different identity — and the identity is the subject of block 4.
     _wiredOnce = true;
     _ownWrites = []; _order = []; _clears = () => []; _edits = [];
     _overage = null; _planned = []; _bars = []; _figures.state = 'loaded'; _figures.held = true; /** @type {any} */ (fakeDocument).activeElement = null;
@@ -330,7 +328,6 @@ let _clock = 0;
 beforeEach(() => { mock.timers.enable({ apis: ['setTimeout'] }); mock.method(performance, 'now', () => (_clock += TWO_TAP_MIN_MS)); });
 afterEach(() => { mock.timers.reset(); mock.restoreAll(); });
 
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 
 describe('0. signed out (v24.38)', () => {
     test('a bulk delete with nobody signed in says so, sends nothing, and leaves the button usable', async () => {
@@ -516,7 +513,6 @@ describe('3. the restore must not overreach', () => {
     });
 });
 
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 // WHO MAY SEE WHOSE RECORD, AND WHAT THE LIST IS ENTITLED TO CLAIM.
 //
 // Both blocks below drive the REAL listeners and the REAL render, because both defects are wiring:
@@ -633,7 +629,7 @@ describe('5. claiming a completeness the cache does not have', () => {
 });
 
 
-// ── 6. A pre-v24.48 DUPLICATE goes with the row that was deleted (external review, Oct 2026) ──────
+// 6. A pre-v24.48 DUPLICATE goes with the row that was deleted (external review, Oct 2026)
 // Two manual records for one member and date — left by two editors saving at once before fixed ids.
 // Deleting only the newer from Saved Changes let the older resurface as the day's value (here, annual
 // leave reappearing under a rest-day correction somebody had just removed). The week editor's delete
@@ -693,7 +689,7 @@ describe('6. deleting a day takes its older duplicate with it, from both Saved C
     });
 });
 
-// ── 7 · a stale delete is refused, from both controls (Oct 2026 production review) ──────────────────
+// 7 · a stale delete is refused, from both controls (Oct 2026 production review)
 // The store re-reads what a delete removes (admin-override-store.test.mjs, block 6). What only this
 // file can show is that BOTH Saved Changes controls ask it, and that a refusal deletes nothing and
 // says why rather than "check your connection".
@@ -720,7 +716,7 @@ describe('7. a delete over a colleague\'s newer edit is refused, and says so', (
 });
 
 
-// ── A LONG BULK DELETE IS CHUNKED (Oct 2026 review) ─────────────────────────────────────────────
+// A LONG BULK DELETE IS CHUNKED (Oct 2026 review)
 // Firestore refuses a batch of more than 500 writes, so "select all" over a long list failed outright
 // and read as a connection problem.
 describe('8. a bulk delete larger than one batch', () => {
@@ -789,7 +785,7 @@ describe('8. a bulk delete larger than one batch', () => {
     });
 });
 
-// ── WHAT A DELETE COMPARES IS WHAT THE PERSON SAW (v25.89) ─────────────────────────────────────────
+// WHAT A DELETE COMPARES IS WHAT THE PERSON SAW (v25.89)
 describe('8b. both controls hand the store the rows as they were SHOWN', () => {
     test('the row ✕ — the record, not just its id, captured at the press', async () => {
         const row = { id: 'm_2026-06-16_G.%20Miller', memberName: 'G. Miller', date: '2026-06-16', type: 'annual_leave', value: 'AL', source: 'manual' };
@@ -808,11 +804,9 @@ describe('8b. both controls hand the store the rows as they were SHOWN', () => {
     });
 });
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 // THE WHOLE-APP CHECK (10 Nov 2026): what the list may say about an unread member, the order it is
 // in, the toolbar after a render, a refusal's wording, the month default, the fade, and a stored date
 // printed into markup. Each case below fails on the code before the fix.
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 
 /** Arm and then press a row's ✕, as two taps reach the delegated listener. @param {string} id */
 async function rowDelete(id) {
@@ -1085,7 +1079,7 @@ describe('15b. an Other day is listed by its word, as the save receipt names it'
     });
 });
 
-// ── 16 · THE WEEK GRID FOLLOWS THE PAGE'S OWN DELETE (Nov 2026, review) ────────────────────────────────
+// 16 · THE WEEK GRID FOLLOWS THE PAGE'S OWN DELETE (Nov 2026, review)
 // Both controls used to leave the week grid alone whenever a change was staged there, so a row went on
 // comparing with a record this page had just deleted, and the week's next Save refused the admin's own
 // work as "Someone else has changed …". Each now hands the week what it deleted (`onOwnWrite`,
@@ -1140,7 +1134,7 @@ describe('16. the week grid follows the page\'s own delete, and a cleared change
     });
 });
 
-// ── 17 · A DELETE THAT LOWERS AN ALLOWANCE ASKS FIRST (review, Nov 2026) ─────────────────────────────
+// 17 · A DELETE THAT LOWERS AN ALLOWANCE ASKS FIRST (review, Nov 2026)
 // Deleting a worked Boxing Day here took back its day in lieu and left the balance below zero without a
 // word, where the week grid asks. Both controls now ask the grid's planner BEFORE deleting anything, raise
 // its bar in its words, and delete only on "Save anyway". Invented member: the planner is the mock above.
@@ -1231,7 +1225,7 @@ describe('17. a delete that would leave somebody over their allowance raises the
     });
 });
 
-// ── 18. THE TICKS GO WITH THE RECORDS ACROSS A REBUILD (records audit M35, 16 Dec 2026) ────────────────────────
+// 18. THE TICKS GO WITH THE RECORDS ACROSS A REBUILD (records audit M35, 16 Dec 2026)
 // `renderTable` runs whenever a load or a write lands; a rebuild that dropped the ticks threw away a selection
 // and an armed "Delete N?". Only e2e/admin-saves.spec.js held this; the re-tick by id is driven here.
 describe('18. a rebuild of the list keeps the rows that were ticked', () => {
@@ -1247,7 +1241,7 @@ describe('18. a rebuild of the list keeps the rows that were ticked', () => {
     });
 });
 
-// ── 19. THE LIST'S OTHER CONTROLS, AND THE KEYBOARD AFTER A DELETE (24 Dec 2026) ─────────────────────────────────
+// 19. THE LIST'S OTHER CONTROLS, AND THE KEYBOARD AFTER A DELETE (24 Dec 2026)
 // The page's edit handler was a stand-in nobody read, Select all was only ever ticked, and focus after a delete was
 // seen in the browser alone: each line could go with this file green.
 describe('19. the edit button, Select all, and where the keyboard goes', () => {

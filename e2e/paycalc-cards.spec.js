@@ -26,7 +26,6 @@ async function showPayslip(/** @type {import('@playwright/test').Page} */ page, 
 }
 
 // ── CONFIRMING LAST YEAR'S PREMIUM REPRICES THE JANUARY PAYSLIP ───────────────────
-//
 // The confirmed figure is stored and the HPP card repaints — and until v25.6x nothing else did:
 // the take-home, its banner, the chips and the year block were all built by `calculate()`, which
 // the confirm box never ran. A member who typed the figure off their January payslip read
@@ -73,7 +72,6 @@ test('paycalc: confirming last year\'s premium reprices the January take-home it
 });
 
 // ── THE YEAR BLOCK KEEPS A KEYBOARD USER'S PLACE ─────────────────────────────────
-//
 // "This tax year so far" is rebuilt with innerHTML on every recalculation, and a focused button that
 // leaves the page drops focus to the body. So a keyboard user on "Fill these from your calendar" lost
 // their place whenever anything recalculated, and again when the fill ended — with its receipt, a
@@ -104,7 +102,6 @@ test('paycalc: the year fill button keeps keyboard focus through a recalculation
 });
 
 // ── BACK PAY NEVER REACHES THE HOLIDAY PREMIUM (invariant 5; contracts-b-6) ─────────────────────
-//
 // The premium estimate prices every payslip of the year at the settled rate, which already carries
 // the award, so the lump's premium share fed in as well would be counted twice. Nothing but
 // `calcHPP()` taking no argument kept it out, and the coordinator is where it would be threaded back
@@ -165,7 +162,6 @@ test('paycalc: with no estimate, confirming last year\'s premium offers it on th
 });
 
 // ── "ON THIS DEVICE" IS WHAT IS ON THIS DEVICE NOW ───────────────────────────────
-//
 // Move Your Pay Data lists what a copy would carry. The list was painted once, at page load, so a
 // member who entered payslips and THEN opened the card to save a copy — the order anyone changing
 // phone would go in — read a list without them. The downloaded file was always right; the list that
@@ -193,7 +189,6 @@ test('paycalc: Move Your Pay Data lists the payslips entered since the page open
 });
 
 // ── THE BACKUP IS NAMED FOR THE DAY IT IS HERE ───────────────────────────────────
-//
 // The filename took its date from the UTC instant, so a copy saved between midnight and 01:00 in UK
 // summer time — a night turn's end — was named for the day before. `backupFilename`'s own rule is
 // unit-tested (paycalc-transfer.test.mjs); this is the card passing it the right thing.

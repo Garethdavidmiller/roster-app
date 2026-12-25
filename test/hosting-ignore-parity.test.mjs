@@ -114,7 +114,6 @@ test('the deploy skips exactly the ignore entries GitHub reads as Firebase does,
 });
 
 // ── THE DEPLOY FOLDER IS NOT THE APP (10 Nov 2026) ───────────────────────────────────────────
-//
 // Hosting's public directory is the repository root, so a deploy uploads whatever the RUNNER's
 // folder holds that the ignore list does not name — and the runner's folder holds two things the
 // repository does not. Measured on the live site on 10 Nov 2026, after the v25.63 release:

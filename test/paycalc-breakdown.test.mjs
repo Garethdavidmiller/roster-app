@@ -11,7 +11,7 @@ import { fmtHrsMins, buildSummaryRows, buildLoanLines, buildBreakdownRows, build
     buildBreakBar, taxCodeNotRecognised, ytdMisfitNote, breakdownRoundingNote, notEnteredNames, notEnteredRow } from '../paycalc-breakdown.js';
 import { getThresholds, computeGross, RATE_125, RATE_150, RATE_300 } from '../paycalc-calc.js';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 test('fmtHrsMins formats decimal hours as "Nh"/"Nh Mm"', () => {
@@ -36,7 +36,7 @@ test('fmtHrsMins carries 60 minutes into the hour — never "124h 60m"', () => {
     }
 });
 
-// ── buildSummaryRows ────────────────────────────────────────────────────────────
+// buildSummaryRows
 const SUM_BASE = {
     _bpThisPeriod: 0, _hppForPeriod: 0, gross: 2000, grossWithBp: 2000,
     _bpIsEstimate: false, _hppIsEstimate: false, pension: 0, sacGross: 2000,
@@ -129,7 +129,7 @@ test('buildSummaryRows: back pay + HPP → Regular pay + both extra rows + gross
     assert.ok(html.includes('<span class="sum-net-sub">includes back pay and Holiday Pay Premium</span>'));
 });
 
-// ── The take-home qualifier is a SUB-LINE, not a suffix (v20.53) ─────────────────────────────────
+// The take-home qualifier is a SUB-LINE, not a suffix (v20.53)
 // It used to be appended to the label: "Estimated take-home pay (inc. estimated back pay & HPP)".
 // On a phone that wrapped to two lines and then ran straight into the £ figure, because `.sum-row`
 // is space-between with (at the time) no gap. Reported from a real screen. The CSS gap fixes any
@@ -215,7 +215,7 @@ test('buildSummaryRows: Year to Date figures asking for more tax than the paysli
     assert.ok(!/ask for more tax/.test(buildSummaryRows({ ...SUM_BASE, usingCumulative: true })), 'quiet otherwise');
 });
 
-// ── YEAR TO DATE FIGURES THAT DO NOT FIT THE CODE (owner, 15 Nov 2026) ───────────────────────────
+// YEAR TO DATE FIGURES THAT DO NOT FIT THE CODE (owner, 15 Nov 2026)
 // computeTax did not use them and reports the two figures that disagree; this is where it is SAID, in
 // place of the "refund may be due" line the same figures used to produce. Figures invented.
 test('buildSummaryRows: figures that do not fit the code say so under Income Tax, with both figures', () => {
@@ -247,7 +247,7 @@ test('ytdMisfitNote: a code that is not plain letters and digits is described, n
     assert.match(note, /don’t fit your tax code: .* by the payslip they came from, not £20\.00/);
 });
 
-// ── A TAX CODE THE CALCULATOR DOES NOT RECOGNISE (whole-app review, Nov 2026) ─────────────────────
+// A TAX CODE THE CALCULATOR DOES NOT RECOGNISE (whole-app review, Nov 2026)
 // computeTax prices it on the standard 1257L allowance and reports `recognised: false`. Only the
 // "Check against your payslip" line used to read that, and it is hidden until the payslip's cut-off:
 // "OT" typed for a payslip's 0T put the next-payslip estimate £241.80 high with nothing on screen.
@@ -285,7 +285,7 @@ describe('an unrecognised tax code is said under Income Tax', () => {
     });
 });
 
-// ── buildLoanLines — a loan never shows an unexplained £0 ───────────────────────────────────────
+// buildLoanLines — a loan never shows an unexplained £0
 // Moved out of calculate() whole. These pin each state's words against the REAL loan tables, so a
 // threshold that moves at the next uprating moves the expected figure with it rather than the rule.
 describe('buildLoanLines', () => {
@@ -352,7 +352,7 @@ describe('buildLoanLines', () => {
     });
 });
 
-// ── buildBreakdownRows ──────────────────────────────────────────────────────────
+// buildBreakdownRows
 const BD_BASE = {
     nonBhNorm: 140, rate: 21.49, gBasicNorm: 3008.6,
     satCapped: 0, r125: 26.86, gBasicSat: 0, bhCapped: 0, gBankHol: 0,
@@ -632,7 +632,7 @@ test('buildActualCheck: told nothing about the settings, it says what it said be
         buildActualCheck(2900, 2900), 'an exact match has nothing to explain');
 });
 
-// ── CALL 3: A SETTING THE TYPED LINES PROVE RIGHT IS DROPPED (owner, 19 Dec 2026; evolution plan, Release 7) ──────
+// CALL 3: A SETTING THE TYPED LINES PROVE RIGHT IS DROPPED (owner, 19 Dec 2026; evolution plan, Release 7)
 // A member who typed the payslip's pension line, equal to the estimate's to the penny, was still sent to check the
 // pension. `pensionProven` (paycalc-check-evidence.js) drops it; the tax code is ALWAYS named; nothing else changes.
 describe('buildActualCheck: a pension the typed lines prove right is not asked about (call 3)', () => {
@@ -697,7 +697,7 @@ test('buildProvChips: empty on a normal payslip; one chip per active source', ()
     assert.equal(buildProvChips({ usingCumulative: false, bpAmount: 0, hppAmount: 0 }), '', 'zero amounts render nothing');
 });
 
-// ── buildBreakBar — the share-of-pay bar and its legend ─────────────────────────────────────────
+// buildBreakBar — the share-of-pay bar and its legend
 test('buildBreakBar: each part of the pay as its share, in order, and a £0 share left out', () => {
     const r = buildBreakBar({ gross: 1000, pension: 50, tax: 100, ni: 60, sl: 0, net: 790 });
     assert.ok(r, 'pay to divide → a bar');
@@ -718,7 +718,7 @@ test('buildBreakBar: no pay to divide → no bar at all', () => {
     for (const gross of [0, -10, NaN]) assert.equal(buildBreakBar({ gross, pension: 0, tax: 0, ni: 0, sl: 0, net: 0 }), null);
 });
 
-// ── The CSS half of the same fix (v20.53) ───────────────────────────────────────────────────────
+// The CSS half of the same fix (v20.53)
 // The markup half is pinned above. This is the other half, and it is the one with the wider blast
 // radius: `.sum-row` is `justify-content: space-between`, so WITHOUT a gap any label that grows to
 // fill the row ends up touching its £ figure — "(pay award — estimate)+£977.69", with no space at
@@ -748,7 +748,7 @@ test('paycalc.css never lets a summary figure wrap or shrink', () => {
     assert.match(rule[0], /flex-shrink:\s*0/);
 });
 
-// ── buildActualComparison (v22.07) — the estimate-vs-payslip table ─────────────────────────────
+// buildActualComparison (v22.07) — the estimate-vs-payslip table
 describe('buildActualComparison', () => {
     // `gross` is Taxable Pay — the pay AFTER the pension, as the payslip prints it: 3808.87 − 151.86.
     const EST = { gross: 3657.01, pension: 151.86, tax: 538.80, ni: 215.48, net: 2902.73 };
@@ -818,7 +818,7 @@ describe('buildActualCheck quotes the tax code as the payslip prints it (v24.96)
     });
 });
 
-// ── THE ROWS AND THE TOTAL A PENNY APART, SAID (D2, the Pay plan of 19 Dec 2026) ────────────────────────
+// THE ROWS AND THE TOTAL A PENNY APART, SAID (D2, the Pay plan of 19 Dec 2026)
 // Each ledger row is rounded to the penny on its own; Total pay rounds the sum of the unrounded lines. A CEA's
 // 16h 50m of Saturdays and 17h 25m of Sundays: rows £2,646.85 + £452.19 + £561.43 + £286.10 = £3,946.57, under
 // a Total pay of £3,946.56. Display only — the figures are the engine's, unchanged.
@@ -859,7 +859,7 @@ describe('the ledger says why its rows can differ from Total pay by a penny', ()
     });
 });
 
-// ── "LEFT EMPTY: …" — THE PAPER'S RECORD OF THE ROWS LEFT EMPTY (evolution plan, Release 10; review 1, 11d) ──
+// "LEFT EMPTY: …" — THE PAPER'S RECORD OF THE ROWS LEFT EMPTY (evolution plan, Release 10; review 1, 11d)
 // The ledger omits a £0 line; on paper that hides whether a row was left out or never worked, so one print-only line
 // names them. Which rows, in which order and when, is this pure function's; that calculate() builds it and paper shows
 // it is e2e/paycalc-print.spec.js's.

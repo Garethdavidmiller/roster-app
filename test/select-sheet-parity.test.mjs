@@ -4,7 +4,7 @@
  * DECISION, and the page's CSS reaches the control that replaced it.
  * Run: node scripts/run-tests.mjs test/select-sheet-parity.test.mjs   (part of `npm run test:hygiene`)
  *
- * ── WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────
+ * WHY THIS EXISTS
  *
  * The v23.36 sweep replaced the OS-drawn `<select>` popup across the app and missed two controls:
  * `#rosterType` on Operations (in the markup, and simply not in the list) and `#acctGradeFilter`
@@ -18,7 +18,7 @@
  * `selectOption` works on both, so the e2e suite is equally green on a missed select. The only
  * thing that can notice is a scan of the tree.
  *
- * ── AND A SCAN OF THE TREE HAS TO SEE THE WHOLE TREE (v23.40) ───────────────────────────────────
+ * AND A SCAN OF THE TREE HAS TO SEE THE WHOLE TREE (v23.40)
  *
  * The v23.38 first cut looked in two places: `<select id>` in served HTML, and modules calling
  * `createElement('select')`. It shipped green over two families it could not see, because a
@@ -36,7 +36,7 @@
  * reason. That asymmetry is why the table holds reasons rather than bare ids: adding a row is how
  * the decision gets TAKEN, and the alternative is taking it by forgetting.
  *
- * ── AND THE CSS HALF, WHICH IS WHERE THE LIVE DEFECT WAS ────────────────────────────────────────
+ * AND THE CSS HALF, WHICH IS WHERE THE LIVE DEFECT WAS
  *
  * The trigger is a `<button>` wearing the select's own classes, so class-based field styling
  * carries for free. An **ID** rule cannot: `#fieldMember:disabled` in admin.css exists to make the
@@ -55,7 +55,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { pageStylesheets, GUIDE_PAGES, REDIRECT_PAGES, APP_PAGES as APP_PAGE_LIST, appStylesheetFiles, sheetFiles } from '../scripts/app-pages.mjs';
 import { IS_PAGE, pageBlockComments, blockCommentsOutsideStrings, publicNames } from './lib/source-scan.mjs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const ROOT = new URL('.', REPO_ROOT_URL);
@@ -146,9 +146,7 @@ const NATIVE_BY_DECISION = {
         + 'to be noticed first.',
 };
 
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 // Reading the tree
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** @typedef {{ key: string, where: string, id: string }} Found */
 
@@ -250,9 +248,7 @@ function selectorsOf(/** @type {string} */ css) {
         .filter(Boolean);
 }
 
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 // Contract 1 — the scan can read what it is checking
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 
 test('the guard can read every select and every enhancement call', () => {
     // A check that SKIPS what it cannot parse passes by not looking, which is the failure
@@ -266,9 +262,7 @@ test('the guard can read every select and every enhancement call', () => {
     assert.ok(MODULES.length > 50, `expected the app modules, found ${MODULES.length}`);
 });
 
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 // Contract 2 — every select is enhanced, or native by decision
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 
 test('every <select> the app ships is enhanced, or native with a reason', () => {
     const { found } = findSelects();
@@ -288,9 +282,7 @@ test('every reason in NATIVE_BY_DECISION is a real reason, not a placeholder', (
     }
 });
 
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 // Contract 3 — a declaration that no longer names anything has stopped guarding
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 
 test('no declared native select has been removed or quietly enhanced', () => {
     const { found } = findSelects();
@@ -304,9 +296,7 @@ test('no declared native select has been removed or quietly enhanced', () => {
         'declared native AND enhanced — one of the two is wrong');
 });
 
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 // Contract 4 — an ID rule on an enhanced select needs a #<id>Trigger counterpart
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 
 test('every id-level CSS rule on an enhanced select also names its trigger', () => {
     // A class travels to the trigger for free — `select-sheet.js` copies `select.className` onto the
@@ -340,9 +330,7 @@ test('every id-level CSS rule on an enhanced select also names its trigger', () 
         'add the trigger beside the select in the same rule — see #periodSelect in paycalc.css');
 });
 
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 // Contract 5 — a classless enhanced select depends on element rules, so the page must extend them
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 
 test('a page whose enhanced selects carry no class of their own names .fieldpick in its CSS', () => {
     // Most enhanced selects are bare `<select id="…">` — every pixel of their look comes from the
@@ -373,9 +361,7 @@ test('a page whose enhanced selects carry no class of their own names .fieldpick
         'name .fieldpick beside the page\'s `select` field rules — see admin.css or index.css');
 });
 
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 // Contract 6 — nothing may FOCUS an enhanced select
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 
 test('no ENHANCED select is `hidden` — a hidden select is a value holder, not a control', () => {
     // THE DEFECT THIS EXISTS FOR, reported by the owner on 14 Sep 2026 and reproduced before fixing.
@@ -454,9 +440,7 @@ test('no module calls .focus() on a select that is enhanced', () => {
     assert.deepEqual([...new Set(offenders)].sort(), []);
 });
 
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 // CONTRACT 8 — A PROGRAMMATIC SELECTION SAYS SO
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 // `option.selected = true` and `selectedIndex = n` change what a select HOLDS while mutating no
 // attribute (`selected` is not reflected to the content attribute) and firing no event. Nothing can
 // observe them — not the `change`/`input` listeners, not the MutationObserver — so the enhanced
@@ -506,9 +490,7 @@ test('a selection changed in code announces itself, or rebuilds, or disables', (
         'dispatch an `input` event after setting the selection (see `_setSelectPeriod`)');
 });
 
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 // CONTRACT 9 — A TEST READS THE FACE, NOT THE BUTTON
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 // The trigger holds TWO spans: `.fieldpick-face` (what is shown) and `.fieldpick-sizer` (a hidden
 // copy of the widest option, added at v23.39 so the control does not resize when its value
 // changes). A `toHaveText` on the button therefore sees the label TWICE — "CEA / BilingualCEA /
@@ -546,9 +528,7 @@ test('no spec asserts text on a trigger button instead of its face', () => {
     assert.deepEqual([...new Set(offenders)].sort(), []);
 });
 
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 // CONTRACT 10 — A TEST NEVER MEASURES, OR LOOKS AT, THE ENHANCED SELECT
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 // An enhanced `<select>` is a 1px `aria-hidden` VALUE HOLDER. It still holds the value, and reading
 // that is right — `selectOption`, `toHaveValue`, `inputValue`, an `option` count. What it no longer
 // has is a BOX. So a geometry or visibility assertion on it is wrong in one of two ways, and the
@@ -595,9 +575,7 @@ test('no e2e assertion measures or looks at an enhanced select', () => {
         + 'it passes whatever the control looks like');
 });
 
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 // CONTRACT 11 — `select.value = x` IS ALSO A SILENT SELECTION CHANGE
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 // Contract 8 covers `.selected =` and `.selectedIndex =`, which is how v23.42's defect was written.
 // It is not how the next one will be: `select.value = 'CEA'` is the idiomatic way to set a select,
 // and it is exactly as silent — no attribute mutates, no event fires, and the trigger goes on
@@ -633,8 +611,7 @@ const SAFE_BY_DECISION = {
     'paycalc-settings.js': {
         why: 'loadSettings() populates the controls at boot, BEFORE initSelectSheets enhances them, '
             + "so the trigger's first paint reads the loaded value",
-        // The condition, not a promise: reverse these two and three Settings controls — one of them
-        // the GRADE the pay rates are read from — silently show stale labels.
+        // The condition, not a promise: the JSDoc above says what reversing these two breaks.
         holds: () => orderedIn('paycalc-app.js', /\bloadSettings\s*\(\s*\)/, /\binitSelectSheets\s*\(/),
         lapsed: 'paycalc-app.js no longer runs loadSettings() before initSelectSheets()',
     },
@@ -758,12 +735,7 @@ test('a `.value =` on an enhanced select announces itself, or rebuilds, or repai
             for (const { line, handle } of writes) {
                 // A row that names its handles vouches for those writes only; any other is judged below.
                 if (excused && (!exempt.handles || exempt.handles.includes(String(handle)))) continue;
-                // BOTH ESCAPES ARE HANDLE-SPECIFIC, and that was learned by mutation. The first cut
-                // asked only whether the BODY dispatched or rebuilt ANYTHING, and deleting the
-                // grade's `dispatchEvent` from `login-overlay.js` sailed through it — the body also
-                // calls `syncName()`, which repaints the NAME select. A repaint of a different
-                // control is not a repaint of this one, and a guard that accepts it is guarding a
-                // coincidence.
+                // Both escapes are handle-specific: `rebuilt`'s JSDoc has the mutation that proved it.
                 if (announces(body, handle) || rebuilt(src, body, handle)) continue;
                 offenders.push(`${f}: ${line.slice(0, 90)} — sets an enhanced select with nothing `
                     + `the trigger can hear`
@@ -776,7 +748,6 @@ test('a `.value =` on an enhanced select announces itself, or rebuilds, or repai
         + 'returned — otherwise the trigger keeps the old label over the new value');
 });
 
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 // CONTRACT 12 — A BOX THAT COLLAPSES MUST BE A CONTAINING BLOCK
 //
 // Every enhanced picker keeps the real `<select>` as a 1px `opacity: 0` value holder at
@@ -819,7 +790,6 @@ test('every box that collapses to zero height is a containing block', () => {
         + offenders.join('\n  '));
 });
 
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 // CONTRACT 13 — A HIDDEN TRIGGER IS HIDDEN
 //
 // `enhanceSelect` mirrors `select.hidden` onto the trigger (`btn.hidden = select.hidden`) — the
@@ -853,7 +823,6 @@ test('a trigger with a display rule still honours `hidden`', () => {
         + '  .fieldpick[hidden] { display: none !important; }\n  ' + setters.join('\n  '));
 });
 
-// ────────────────────────────────────────────────────────────────────────────────────────────────
 // CONTRACT 14 — A SEARCH BOX KEEPS WHAT IS TYPED INTO IT (iPhone audit, 7 Nov 2026)
 //
 // iOS autocorrects the word before a space unless the field says not to, and capitalises the first

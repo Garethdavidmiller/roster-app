@@ -8,8 +8,8 @@
  * saved before auth completed; no timeout on the auth step). See AUTH_AND_SESSIONS.md → "The login freeze".
  *
  * The logic under test (runNamedSignIn) is DOM-free and takes ALL its dependencies as arguments, so
- * most tests drive it directly with recording stubs — no fake DOM, no real Firebase. The block at
- * the end drives it through `signInDeps`, the wiring the card's submit uses, against the REAL
+ * most tests drive it directly with recording stubs — no fake DOM, no real Firebase. One block
+ * drives it through `signInDeps`, the wiring the card's submit uses, against the REAL
  * session.js: so session.js is not mocked here, firebase-client.js (→ the CDN SDK) is, along with
  * the browser-only modules the card imports (overlay.js, the picker, the perf reporter) and ls.js.
  *
@@ -285,7 +285,7 @@ describe('runNamedSignIn — local session committed ONLY after auth resolves', 
     });
 });
 
-// ── WHAT THE CARD IS TOLD, FOR EACH WAY THE REAL SIGN-IN FAILS (sessions-2, Nov 2026) ───────────
+// WHAT THE CARD IS TOLD, FOR EACH WAY THE REAL SIGN-IN FAILS (sessions-2, Nov 2026)
 // Through `signInDeps` — the dependencies the card's submit hands the core — and the REAL session.js,
 // with only the SDK faked. Until then every failure that was neither a connection problem nor a rate
 // limit came back as a wrong password: the card said "Password not recognised", counted it towards
@@ -393,7 +393,7 @@ describe('signInDeps → runNamedSignIn: the real sign-in path, classified (sess
     });
 });
 
-// ── THE SET-PASSWORD MARKER, HELD ACROSS OVERLAPPING ATTEMPTS (login-core.js) ─────────────────────
+// THE SET-PASSWORD MARKER, HELD ACROSS OVERLAPPING ATTEMPTS (login-core.js)
 // Asked of the two functions themselves: through the card, `opened()` writes the marker again after a success, so a
 // release that dropped it was invisible — but a member signed in by a late answer the card did NOT open on (it had
 // moved to a colleague) has only this marker to be asked to choose a password by.
@@ -424,7 +424,7 @@ describe('holdPasswordMarker / releasePasswordMarker', () => {
     });
 });
 
-// ── TAKING THE CARD DOWN RELEASES ONLY THE LOCK IT TOOK (cal-data-9's lead, Nov 2026) ─────────────
+// TAKING THE CARD DOWN RELEASES ONLY THE LOCK IT TOOK (cal-data-9's lead, Nov 2026)
 // The pages' start-up (page-start.js) calls dismissLoginOverlay on the authorised path, and the Calendar when a
 // grant lands under its sign-in form (calendar-lock-cards.js). Only the MODAL card locks the page's scroll; the inline one (the
 // Calendar's front door) never does, and releasing a lock for it releases somebody else's — the scroll
@@ -521,7 +521,7 @@ describe('resetRequestFailureLine — what a failed reset request says', () => {
     });
 });
 
-// ── THE CARD ITSELF: A CHANGE OF PERSON WHILE A SIGN-IN IS IN FLIGHT (review, Nov 2026) ──────────────
+// THE CARD ITSELF: A CHANGE OF PERSON WHILE A SIGN-IN IS IN FLIGHT (review, Nov 2026)
 // The grade and name pickers stayed live during the round trip, so a member could change the name
 // under an attempt — and the EARLIER person's failure then landed on the new one: the reset link
 // raised, the 30-second lock on the button, the password they had just typed wiped. Two defences, one
@@ -582,7 +582,7 @@ describe('the sign-in card — a sign-in in flight belongs to the person it was 
         return () => open();
     }
 
-    // ── A GRADE NOBODY HOLDS IS NOT OFFERED (owner, 23 Nov 2026) ───────────────────────────────────────
+    // A GRADE NOBODY HOLDS IS NOT OFFERED (owner, 23 Nov 2026)
     // "Other Staff" is in CONFIG.GRADE_ORDER before anybody holds it; offered, it led to an empty name list.
     test('the grade picker offers only grades somebody holds — Other Staff appears with its first login', () => {
         const offered = () => [...mount().grade.options].map((/** @type {any} */ o) => o.value).filter(Boolean);
@@ -613,9 +613,8 @@ describe('the sign-in card — a sign-in in flight belongs to the person it was 
         } finally { teamMembers.push(...real); }
     });
 
-    // ── THE CALENDAR'S OWN CARD: a notice line, and no second way in ───────────────────────────────────
-    // The line about the retired staff PIN that used to fill it went in the PIN's cleanup release (27 Nov
-    // 2026); the line itself stays, for the callers that pass a notice, and a card with none says nothing.
+    // THE CALENDAR'S OWN CARD: a notice line, and no second way in
+    // The line is for the callers that pass a notice, and a card with none says nothing.
     test('the Calendar\'s inline card has its notice line, empty, and offers no other way in', async () => {
         const card = mount('', () => {}, 'Calendar');
         assert.ok(card.html().includes('id="loginNotice"'), 'the inline card has no notice line');
@@ -624,7 +623,7 @@ describe('the sign-in card — a sign-in in flight belongs to the person it was 
         assert.equal(card.notice.textContent, '', 'a card with no notice said something');
     });
 
-    // ── A SLOW ANSWER IS NOT A FAILURE (external review, 23 Nov 2026) ─────────────────────────────────
+    // A SLOW ANSWER IS NOT A FAILURE (external review, 23 Nov 2026)
     // On patchy Wi-Fi the card said "Couldn’t complete sign-in" at 8 seconds, and Firebase signed the
     // colleague in a moment later. 8 seconds now says the attempt is taking longer; the app ends it only at
     // `SIGN_IN_GIVE_UP_MS`; and an answer that still arrives opens the page.
@@ -706,7 +705,7 @@ describe('the sign-in card — a sign-in in flight belongs to the person it was 
         assert.deepEqual(opened, [], 'A’s late answer opened nothing on a card now showing B');
     });
 
-    // ── THE SET-PASSWORD STEP'S MARKER IS THERE BEFORE FIREBASE ANNOUNCES THE USER (review, 24 Nov 2026) ──
+    // THE SET-PASSWORD STEP'S MARKER IS THERE BEFORE FIREBASE ANNOUNCES THE USER (review, 24 Nov 2026)
     // The forced set-password step runs only where its marker says a real sign-in just happened. It was
     // written once the attempt had answered — and the page can open before that: the Calendar's late-identity
     // watcher grants on Firebase's announcement once the app has ended the attempt, and page-session's hold

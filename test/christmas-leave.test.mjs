@@ -33,7 +33,7 @@ import {
 } from '../christmas-leave.js';
 import {
     entitlementFor, alPosition, dispatcherBreakdown, entitlementNote, consumesEntitlement, countedAlDates,
-    boxingDayLieuYear, lowersAllowance,
+    boxingDayLieuYear, lowersAllowance, boxingDayLieuIn,
 } from '../al-entitlement.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -559,6 +559,7 @@ describe('the Boxing Day in lieu — taken from 27 December where the year has r
         const recs = [worked(), ...leaveDays(CEA, 2026, contract26()), ov(CEA, lateDay(CEA, 2026), 'annual_leave', 'AL')];
         assert.equal(boxingDayLieuYear(CEA, 2026, recs), 2026);
         assert.equal(entitlementFor(CEA, 2026, recs), contract26() + 1);
+        assert.equal(boxingDayLieuIn(CEA, 2026, recs), 1, 'what the leave sheet’s comparison takes off: the one day, taken late');
         assert.equal(alPosition({ overrides: recs, member: CEA, year: 2026, todayStr: '2026-11-25' }).remaining, 0, 'not over');
         assert.equal(entitlementFor(CEA, 2027, recs), contract27(), 'spent, so not in 2027');
         assert.equal(entitlementNote({ member: CEA, year: 2026, overrides: recs }),
@@ -601,6 +602,7 @@ describe('the Boxing Day in lieu — taken from 27 December where the year has r
         assert.equal(lowersAllowance(CEA, '2026-12-26', byDate), true);
     });
 
+    // @guards boxing-lieu-added
     test('a day carried in from the Boxing Day before counts first: the chain, 2028 into 2029', () => {
         const due = ACTIVE.find(m => m.role === 'CEA' && !m.startDate && !m.proRatedAL
             && patternDue(m, BOXING_2028) && patternDue(m, new Date(2029, 11, 26)));
@@ -617,6 +619,7 @@ describe('the Boxing Day in lieu — taken from 27 December where the year has r
         const over = [...work, ...leaveDays(due, 2029, c29 + 1), late];
         assert.equal(boxingDayLieuYear(due, 2029, over), 2029);
         assert.equal(entitlementFor(due, 2029, over), c29 + 2);
+        assert.equal(boxingDayLieuIn(due, 2029, over), 2, 'the carried day and the late one are added');
         assert.equal(entitlementNote({ member: due, year: 2029, overrides: over }),
             'Includes 1 day in lieu for working Boxing Day 2028; includes 1 day in lieu for working Boxing Day 2029, taken on leave after it that December');
     });

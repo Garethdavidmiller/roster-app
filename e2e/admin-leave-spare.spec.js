@@ -14,7 +14,6 @@ import { formatISO } from '../date-format.js';
 import { inventedCea, serveInventedMember } from './admin-helpers.js';
 
 // ── AN INVENTED MEMBER, ON A PINNED DAY ─────────────────────────────────────────────────────────
-//
 // Every test here books leave on a Spare day, so each needs a CEA whose BASE shift is Spare on the days it picks.
 // The day is FOUND from the roster rather than written down — a hardcoded date rots the moment a pattern is edited,
 // silently turning it into an ordinary working day — but it is found for an INVENTED member (`inventedCea`, served

@@ -195,7 +195,6 @@ describe('rule 4 — fills are marked, and the written shape is the schema\'s', 
 
 });
 
-// ─────────────────────────────────────────────────────────────────────────────────────────────
 // A QUIET PAYSLIP IS AN ANSWER (18 Nov 2026)
 //
 // This block used to pin the opposite: a payslip with no premium shifts "writes nothing and is
@@ -282,7 +281,6 @@ test('ONE payslip is spoken of in the singular (paycalc-2-20)', () => {
     assert.match(two, /refused to store them/);
 });
 
-// ─────────────────────────────────────────────────────────────────────────────────────────────
 // RULE 5 — THE FILL OWNS THE CALENDAR'S FIELDS AND NOTHING ELSE (v22.13)
 //
 // The bug this pins, reported by an external review and reproduced against the shipped code:
@@ -373,7 +371,6 @@ describe('rule 5 — a fill preserves every field the calendar does not own', ()
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────────────────────
 // RULE 6 — A RECEIPT COUNTS ONLY A VERIFIED WRITE (v22.13)
 //
 // `lsSet` swallows a storage exception on purpose: iOS private mode, a full quota and a

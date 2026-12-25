@@ -227,7 +227,6 @@ describe('getSelectedMemberIndex — in-memory backstop', () => {
 });
 
 // ── THE PICKER AND THE GRID NAME THE SAME PERSON FOR THE LIFE OF THE PAGE (cal-data-2) ─────────
-//
 // The picker is filled ONCE, at start-up (calendar-app.js), and the grid used to ask the shared key
 // on every render — so Admin rewriting that key under a live Calendar (another tab, or a Back that
 // restores this page from the back/forward cache) drew one person under a picker naming another, and
@@ -287,7 +286,6 @@ describe('the selection a live page draws', () => {
 });
 
 // ── A LOGIN WITH NO ROSTER ROW IS ASKED FOR A NAME (owner decision) ─────────────────────────────
-//
 // An Other Staff login (or a manager whose row is hidden) has no roster of its own. Falling back to
 // CONFIG.DEFAULT_MEMBER_NAME drew an admin's roster and leave as though they were the reader's, so
 // such a login meets the same "choose your name" prompt as a brand-new visitor — until it picks.
@@ -353,7 +351,6 @@ describe('a signed-in login with no visible roster row', () => {
 });
 
 // ── A SIGN-IN ON THE LOCK CARD, GRANTED IN PLACE ────────────────────────────────────────────────
-//
 // THE ORDER THIS COULD BREAK. The Calendar loads LOCKED with nobody signed in and a removed member's
 // name saved. The print stamp asks for the member at module load, so the stale pick is cleared and
 // the DEFAULT held for that nobody. Then a member signs in on the card, and the grant is IN PLACE —
@@ -528,7 +525,6 @@ describe('validateTeamMembers', () => {
 });
 
 // ── THE PICKER MAY ONLY OFFER PEOPLE WHO ARE ON THE ROSTER ─────────────────────────────────────
-//
 // One expression builds the list — `.filter(({ member }) => !member.hidden)` — and `hidden` is
 // carrying two different jobs at once on the live roster: LEAVERS, and MANAGEMENT accounts that
 // exist to sign in and have no rota of their own. Deleting it offers both to everybody, and the two

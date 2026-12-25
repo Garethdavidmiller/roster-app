@@ -134,8 +134,7 @@ async function routeAppPage(page) {
 }
 
 export const test = base.extend({
-    // Auto-apply the routes before any test navigates. Registering them inside the
-    // `page` fixture guarantees they are in place before the first page.goto().
+    // Registered inside the `page` fixture, so the routes are in place before the first page.goto().
     page: async ({ page }, use) => {
         await routeAppPage(page);
         await use(page);
@@ -151,8 +150,7 @@ export const test = base.extend({
 
 /**
  * Turn the forced set-password overlay ON for one test (AUTH_AND_SESSIONS.md → "The forced password overlay"). The suite-wide
- * default is OFF — see the `page` fixture — because the stubbed Firestore reports every member as
- * un-migrated, so leaving it on would put the overlay over every sign-in test. Call BEFORE page.goto().
+ * default is OFF — the `page` fixture says why. Call BEFORE page.goto().
  * @param {import('@playwright/test').Page} page
  */
 export async function forcePasswordSet(page) {

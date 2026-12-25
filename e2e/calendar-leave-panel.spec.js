@@ -2,10 +2,8 @@
  * calendar-leave-panel.spec.js — the Calendar (index.html): the leave panel — its balance and what may
  * be shown of it, its year, its links, and Christmas leave.
  *
- * Split by feature out of calendar.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one calendar-*.spec.js file needs is in calendar-helpers.js. Every file keeps the old file's
- * `beforeEach`, so each test still starts signed in as a member. The Calendar's access gate is
- * calendar-access.spec.js.
+ * What more than one calendar-*.spec.js file needs is in calendar-helpers.js. Each test starts signed
+ * in as a member (the `beforeEach`). The Calendar's access gate is calendar-access.spec.js.
  */
 import { test, expect } from './fixtures.js';
 import { teamMembers, getBaseShift } from '../roster-data.js';
@@ -13,14 +11,11 @@ import { seedMember, seedCalendarMember, seedMemberSession, scaleText } from './
 import { entitlementFor, entitlementNote } from '../al-entitlement.js';
 import { setAllowanceFigures, clearAllowanceFigures } from '../al-allowance-figures.js';
 
-// ── Calendar access ─────────────────────────────────────────────────────────────────────────────
-// The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026; from
-// v20.12 the PIN opened it too), so a spec that simply loads index.html gets the sign-in card and none
-// of the roster. Every test in this file is about what the Calendar DOES once it is open, not about
-// the gate, so each page starts signed in as a member with no calendar picked on this device
-// (`seedCalendarMember`) — the member's own calendar. Until the PIN went it started on a PIN viewer,
-// whose `getSession()` was null; the tests that existed only for that state (the first-run prompt,
-// the station PC's Team View and bug report) went with it. The gate itself is calendar-access.spec.js.
+// ── Calendar access ──
+// The Calendar opens only for a signed-in member, so a spec that simply loads index.html gets the
+// sign-in card and none of the roster. Every test here is about what the Calendar DOES once it is open,
+// so each page starts signed in as a member with no calendar picked on this device
+// (`seedCalendarMember`) — the member's own calendar. The gate itself is calendar-access.spec.js.
 test.beforeEach(async ({ page }) => { await seedCalendarMember(page); });
 
 // ─── THE LEAVE PANEL'S LABELS LOSE THEIR TRACKING AT 320px (whole-app fix, 10 Nov 2026) ────────────
@@ -87,9 +82,8 @@ for (const [width, k, rows] of [[320, 1, 1], [375, 1.3, 1], [320, 1.3, 2], [360,
     });
 }
 
-// IN SATIN (the Calendar's only design since 2.11) the two panels are one white surface, wider than a phone as on it:
-// the previous design's navy leave sheet over the glass day panel went with it. Held: both stand on the page's surface,
-// opaque, with nothing blurred behind.
+// The two panels are one white surface, wider than a phone as on it. Held: both stand on the page's
+// surface, opaque, with nothing blurred behind.
 test('calendar: the leave panel and the day panel are Satin\'s one opaque surface', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await seedMember(page);
@@ -139,7 +133,6 @@ test('calendar: on a phone the leave sheet and the day sheet wear one ground', a
 });
 
 // ── CHRISTMAS LEAVE (v25.37, owner 5 Nov 2026) ──────────────────────────────────────────────────
-//
 // The rules are unit-tested in christmas-leave.test.mjs and the grid's wiring in
 // calendar-renderer.test.mjs. This is the half only a browser sees: the panel SAYS it, and the leave
 // panel lists the day and counts the earned one — in 2027, the NEXT year's allowance (owner, 15 Nov
@@ -439,8 +432,7 @@ test('calendar: the leave panel\'s › keeps the keyboard focus when it reaches 
     await expect(year, 'the last year\'s › still stepped').toHaveText('2030');
 });
 
-// IN SATIN (the Calendar's only design since 2.11) the panel is white and its links navy, so the ring is the navy one, set
-// 2px off the link onto the white: the gold was the previous design's, for its navy glass.
+// The panel is white and its links navy, so the ring is the navy one, set 2px off the link onto the white.
 test('calendar: the leave panel\'s two links take the navy focus ring, off the link on the white panel', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.clock.setFixedTime(new Date('2026-10-02T09:00:00Z'));
@@ -527,7 +519,6 @@ test('calendar: the leave panel names whose leave it is, and follows the member 
 });
 
 // ── ON A PHONE THE LEAVE PANEL IS A BOTTOM SHEET (owner, 29 Nov 2026: "Do the annual leave panel") ─────────
-//
 // Exactly the day panel's sheet (e2e/calendar-day-detail.spec.js): 600px and narrower it rises from the bottom
 // edge under the same handle, which closes it by a press or a drag down through the lightbox's own close; wider it
 // is centred as before. One drag serves both (sheet-drag.js, `wireSheetDrag`); the shape is shared-overlays.css's

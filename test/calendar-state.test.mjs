@@ -36,7 +36,6 @@ const importedMonth = getDisplayMonth();
 const importedYear  = getDisplayYear();
 
 // ── restoreViewedMonth (runs at import time) ──────────────────────────────────
-//
 // The restore is an IIFE, so one import can only ever exercise ONE seeded state. Everything below
 // the first case therefore re-imports under a fresh query string — the same trick
 // `perf-reporter.test.mjs` uses — which re-evaluates the module against a newly seeded store while
@@ -246,7 +245,6 @@ describe('persistViewedMonth', () => {
 });
 
 // ── The month on screen when it was current, once it has ended (cal-data-1) ─────────────────────
-//
 // The two halves above joined: a render saves, the next LAUNCH restores. Each launch below is a
 // fresh import on its own pinned clock, rendering (saving) once, as `renderCalendar` does.
 describe('a launch after the month on screen has ended', () => {

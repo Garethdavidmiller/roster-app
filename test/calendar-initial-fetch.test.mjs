@@ -218,7 +218,6 @@ describe('pre-fetch synchronous setup', () => {
 });
 
 // ── THE WINDOW THE BOOT READ ASKS FOR, ON A PINNED CLOCK ────────────────
-//
 // The three months are claimed, and then marked `authoritative`, as ONE window — so the range the
 // read asks for must be exactly those three months. A read one month short still marks the third
 // month current although nothing was ever read for it: a base shift drawn as settled. Nothing
@@ -314,7 +313,6 @@ describe('the boot read asks for exactly the three months it claims', () => {
 });
 
 // ── THE MONTHS EITHER SIDE, EACH ON ITS OWN (data audit D1–D3, 16 Dec 2026) ──────────────────────
-//
 // The today-first split read today's month, then its neighbours with `Promise.all`, and
 // treated the three as one attempt. Three orders it met that the one-window read never had, each
 // reproduced by the audit (cal-audit/data-work hang.test.mjs, tests 1–3) and adopted here as the
@@ -650,11 +648,9 @@ describe('failure path', () => {
     });
 
     test('renderCalendar() IS called when the fetch fails (v20.40 — inverted deliberately)', async () => {
-        // This asserted the OPPOSITE until v20.40, and was right to: while a failed month kept
-        // showing the base roster, repainting it changed nothing. Now the grid is WITHHELD until the
-        // month is known, so the repaint is the only thing that moves it from "Checking this
-        // month" onto the failure panel with its retry. Without it the failure is invisible and
-        // permanent — the exact shape of the bug the withholding was introduced to fix.
+        // Since v20.40 the grid is WITHHELD until the month is known, so the repaint is the only thing
+        // that moves it from "Checking this month" onto the failure panel with its retry. Without it
+        // the failure is invisible and permanent — the bug the withholding was introduced to fix.
         _fetchImpl = () => Promise.reject(new Error('fail'));
         let rendered = false;
         initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { rendered = true; } });
@@ -675,14 +671,12 @@ describe('failure path', () => {
 });
 
 // ── A REFUSAL IS HANDED TO THE ACCESS LAYER; A NETWORK FAULT IS NOT ─────
-//
 // Both `onAccessLost && isAccessFailure` branches — the boot read's and the retry's — could be
 // switched off with every Node suite green: the only test passing `onAccessLost` was the
 // earlier-grant case, which is meant NOT to call it. A session that expires at boot then got
 // "Couldn't update — try again", and every tap was refused again: the loop the member cannot win.
-// Each direction is pinned on each path, because dropping the classifier (re-locking on ANY
-// failure) is the same mistake the other way round — a sign-in demanded from somebody whose signal
-// dropped.
+// Each direction is pinned on each path, because re-locking on ANY failure is the same mistake the
+// other way round — a sign-in demanded from somebody whose signal dropped.
 describe('a refused read re-locks; a failed one offers the retry', () => {
     const DENIED  = () => Object.assign(new Error('denied'), { code: 'permission-denied' });
     const OFFLINE = () => Object.assign(new Error('offline'), { code: 'unavailable' });
@@ -927,9 +921,7 @@ describe('retry', () => {
         _fetchImpl = () => new Promise((res, rej) => { resolveOrig = res; rejectOrig = rej; });
 
         initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
-        // Let phase 1 (cache paint) + authReady settle so the SERVER fetch is actually in flight and
-        // `rejectOrig` is assigned — since v19.01 the authoritative read starts a few microtasks after
-        // init, not synchronously (AUTH_AND_SESSIONS.md → "The two-phase load (E1)").
+        // As above: phase 1 and authReady settle first, so the SERVER fetch is in flight and `rejectOrig` assigned.
         await flushAsync();
         t.mock.timers.tick(800);
         t.mock.timers.tick(9200);
@@ -1438,15 +1430,12 @@ describe('visibilitychange', () => {
 });
 
 // ── E1: the render path must never be gated on auth (AUTH_AND_SESSIONS.md → "The two-phase load (E1)") ───────
-//
-// THE INVARIANT THIS FILE EXISTS TO PIN. Reading overrides needs a session (Track E). The
-// tempting implementation — await the auth promise, then fetch — puts a sign-in round trip
-// in front of data the device already has in its Firestore cache, so a returning phone on
-// flaky signal waits on the network to see a roster it could paint instantly. That breaks the app's
-// central promise ("offline first — Firestore is an enhancement") on its primary surface, and it does
-// so invisibly: no unit test would notice, and e2e/offline.spec.js is opt-in AND stubs Firebase at
-// the network layer, so it can observe neither.
-//
+// THE INVARIANT THIS FILE EXISTS TO PIN. Reading overrides needs a session (Track E). The tempting
+// implementation — await the auth promise, then fetch — puts a sign-in round trip in front of data
+// the device already has in its Firestore cache, so a returning phone on flaky signal waits on the
+// network to see a roster it could paint instantly. That breaks the app's central promise ("offline
+// first — Firestore is an enhancement") on its primary surface, invisibly: no unit test would notice,
+// and e2e/offline.spec.js is opt-in AND stubs Firebase at the network layer, so it can observe neither.
 // So: phase 1 (local cache) must go out and paint with auth UNRESOLVED. Phase 2 (the authoritative
 // server read) is the only part allowed to wait.
 
@@ -1592,14 +1581,11 @@ describe('E1 — auth must not gate the cache paint', () => {
 });
 
 // ── Recovery where there is NO sync chip (first run · Team View) ──────────────
-//
-// WHY THIS BLOCK EXISTS. Every chip test above builds a `.calendar-header` and then asserts on the
-// chip inside it. But the header does not exist during FIRST RUN or in TEAM VIEW — the module's own
-// comments say so twice, and it is the stated reason the failure path releases the pre-claimed
-// months at all. So the entire visible recovery mechanism is absent in exactly those two states, and
-// the release (`releaseFirstLoadMonths`) is the ONLY thing standing between a failed sync and a session that can never
-// re-fetch those months.
-//
+// WHY THIS BLOCK EXISTS. Every chip test above builds a `.calendar-header` and asserts on the chip
+// inside it. But the header does not exist during FIRST RUN or in TEAM VIEW, so the entire visible
+// recovery mechanism is absent in exactly those two states, and the release
+// (`releaseFirstLoadMonths`) is the ONLY thing standing between a failed sync and a session that can
+// never re-fetch those months.
 // That made the most load-bearing line in the module the least tested one: a refactor that moved the
 // release inside `if (syncChip)` — a natural-looking tidy-up, since everything around it is chip work
 // — would pass every test above while permanently stranding first-run and Team View users on the
@@ -1647,13 +1633,11 @@ describe('recovery without a sync chip (first run · team view)', () => {
     });
 
     test('a failed fetch in TEAM VIEW releases the months AND repaints the team grid', async () => {
-        // The repaint half is v20.40 and inverts what this used to assert. Team View has no sync
-        // chip, so before the withholding model its whole recovery story was the month release and
-        // a silent last-good grid. Now a week whose months are unknown withholds its rows, and only
-        // a repaint can replace the wait copy with the failure copy and its "Try again" — so on the
-        // chip-less surface the repaint is not cosmetic, it IS the recovery.
-        // It must still be the TEAM renderer: repainting the personal calendar over a team view
-        // would be the v18.21 stand-down bug from the other direction.
+        // Team View has no sync chip. Since v20.40 a week whose months are unknown withholds its rows,
+        // and only a repaint can replace the wait copy with the failure copy and its "Try again" — so
+        // on the chip-less surface the repaint is not cosmetic, it IS the recovery. It must still be
+        // the TEAM renderer: repainting the personal calendar over a team view would be the v18.21
+        // stand-down bug from the other direction.
         _fetchImpl = () => Promise.reject(new Error('offline'));
         let teamRendered = false, calRendered = false;
         initInitialFetch({
@@ -1671,15 +1655,13 @@ describe('recovery without a sync chip (first run · team view)', () => {
 });
 
 // ── The failed-sync state must outlive the absence of a chip ─────────
-//
 // The review's P3: "preserve pending sync state independently of the Calendar header DOM, and
 // attach the chip the next time a Calendar header is rendered."
-//
-// v19.08 fixed the CORRUPTION half of that finding — the months and the in-progress flag now
-// release at the deadline instead of leaking (tested above). This is the RECOVERY half. Before it,
-// "a retry is owed" was represented ONLY by an error chip existing, so in first-run and Team View —
-// the two states with no `.calendar-header` — the failure was recorded nowhere and re-checked never.
-// The user was shown nothing and given nothing to press, for the life of the page.
+// v19.08 fixed the CORRUPTION half — the months and the in-progress flag now release at the deadline
+// instead of leaking (tested above). This is the RECOVERY half. Before it, "a retry is owed" was
+// represented ONLY by an error chip existing, so in first-run and Team View — the two states with no
+// `.calendar-header` — the failure was recorded nowhere and re-checked never. The user was shown
+// nothing and given nothing to press, for the life of the page.
 
 describe('the owed retry survives having nowhere to show it', () => {
     beforeEach(() => setupDOM({ header: false }));
@@ -1798,7 +1780,6 @@ describe('the loading chip survives a calendar re-render', () => {
 });
 
 // ── The chip must survive the calendar re-rendering ─────────────────
-//
 // Found by the post-v19.10 regression sweep. v19.10 moved the owed-retry state out of the DOM so a
 // failure with NO header could still be shown later — but it then STOPPED watching the moment the
 // chip attached. `buildCalendarContainer` rebuilds `.calendar-header` on every swipe and month

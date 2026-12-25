@@ -2,8 +2,8 @@
  * paycalc-ytd.spec.js — the Pay Calculator (paycalc.html): the payslip check and the Year to Date
  * figures — which payslip they are used on, and when they are not used.
  *
- * Split by feature out of paycalc.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows chosen by shape.
+ * What more than one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows
+ * chosen by shape.
  * Some tests still sign in as a long-standing roster row by name; payroll-anonymity.test.mjs keeps any
  * payroll figure from being written beside one.
  */
@@ -19,12 +19,12 @@ import { HM_PAIRS } from '../paycalc-format.js';
  */
 const hoursAreIn = (page) => expect(page.locator('#provChips'), 'the calendar’s hours are in').toContainText('Hours from calendar');
 
-// ── Estimate vs payslip (v22.07) ──────────────────────────────────────────────────────────────
+// Estimate vs payslip (v22.07)
 // The builder and the round trip are unit-tested; a browser proves the WIRING — the disclosure,
 // the table appearing as figures are typed, and saved figures surviving a reload INTO AN OPEN
 // section (restored values hidden behind a closed disclosure was the designed-against failure).
 
-// ── The payslip in hand, and the two settings that explain most big gaps (v24.87) ────────────────
+// The payslip in hand, and the two settings that explain most big gaps (v24.87)
 // A colleague held her 23 Oct 2026 payslip on the 22nd and found no box to check it in: it appeared
 // only from payday. And her £111.51 gap came from two settings — no pension, the default tax code —
 // which the old line never mentioned. The wording is unit-tested (paycalc-breakdown.test.mjs); THIS
@@ -64,7 +64,7 @@ test('paycalc: the payslip check is there while the payslip is in hand, and name
     expect(errors).toHaveLength(0);
 });
 
-// ── A CODE THE CALCULATOR DOES NOT RECOGNISE, SAID WHERE IT MATTERS (whole-app review, Nov 2026) ──
+// A CODE THE CALCULATOR DOES NOT RECOGNISE, SAID WHERE IT MATTERS (whole-app review, Nov 2026)
 // Priced on the standard 1257L allowance, and only the check line above said so — hidden until the
 // payslip's cut-off. The words are unit-tested; this pins calculate() handing computeTax's own flag to
 // the Income Tax row, the box's warning and the Year to Date line, on the payslip the page opens on.
@@ -164,7 +164,7 @@ test('paycalc: the payslip comparison renders per typed line and survives a relo
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
-// ── LIKE WITH LIKE (whole-app check, 10 Nov 2026) ──────────────────────────────────────────────
+// LIKE WITH LIKE (whole-app check, 10 Nov 2026)
 // The payslip's pay figure is its Taxable Pay, AFTER the pension, and the comparison set it against
 // the estimate's Total pay, BEFORE it — so a perfect estimate showed the whole pension as a gap. The
 // figure typed here is the estimate's own "Taxable Pay" row, read off the summary, so the row must read as
@@ -197,7 +197,7 @@ test('paycalc: the comparison sets the payslip\'s Taxable Pay against the pay af
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
-// ── EVERY LINE IS MEASURED AGAINST THE ESTIMATE ON SCREEN (test audit, 22 Dec 2026) ─────────────────
+// EVERY LINE IS MEASURED AGAINST THE ESTIMATE ON SCREEN (test audit, 22 Dec 2026)
 // calculate() hands the check the estimate's five figures (renderActualCheck's `net` and `estimate`), apart from the
 // summary rows it draws from the same locals. Every browser test typed a take-home "far from any estimate" (£1,000,
 // £2,800) and, of the lines, only Taxable Pay at its own figure — so handed a take-home £50 out, or National Insurance
@@ -248,8 +248,7 @@ test('paycalc: every line of the payslip comparison is set against the figure th
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
-// ── THE YEAR TO DATE FIGURES ARE ANCHORED TO THE PAYSLIP THEY CAME FROM (v17.98) ─────────────────
-//
+// THE YEAR TO DATE FIGURES ARE ANCHORED TO THE PAYSLIP THEY CAME FROM (v17.98)
 // The cumulative PAYE method adds THIS payslip's pay to the entered totals, so it is only valid on
 // the payslip immediately after the one the member copied them from. `takeHomeInputs` (paycalc-calc.js,
 // its rule 5) enforces that with one line:
@@ -334,7 +333,7 @@ test('paycalc: Year to Date figures are used ONLY on the payslip after their sou
     expect(errors, 'Uncaught JS exceptions on the Year to Date anchor').toHaveLength(0);
 });
 
-// ── LAST YEAR'S TOTALS TYPED IN MARCH ARE NEVER READ AS APRIL'S (24 Nov 2026) ────────────────────
+// LAST YEAR'S TOTALS TYPED IN MARCH ARE NEVER READ AS APRIL'S (24 Nov 2026)
 // Between the March and April paydays the page opens on the new year's first payslip, and a member
 // copying their March payslip's totals types them into the new year's card. From 21 Nov 2026 nothing
 // was recorded for them while that payslip could not be in hand — but the first load after its
@@ -396,7 +395,7 @@ test('paycalc: Year to Date figures typed before the year\'s first payslip is in
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
-// ── AN OVER-COLLECTED YEAR IS SAID, NOT HIDDEN BEHIND £0 (72-hour review) ────────────────────────
+// AN OVER-COLLECTED YEAR IS SAID, NOT HIDDEN BEHIND £0 (72-hour review)
 // computeTax reports the over-collection it clamps to £0; this pins calculate() handing it to the
 // summary — the wiring a unit test of either half cannot see.
 // A Tax Paid typed one digit short (348 for 3,480) asked for nearly a year's tax at once. Bounded by the
@@ -437,7 +436,7 @@ test('paycalc: a mistyped Tax Paid never makes the take-home negative, and the s
     expect(errors).toHaveLength(0);
 });
 
-// ── FIGURES THAT DO NOT FIT THE TAX CODE ARE NOT USED (owner, 15 Nov 2026) ──────────────────────
+// FIGURES THAT DO NOT FIT THE TAX CODE ARE NOT USED (owner, 15 Nov 2026)
 // A payroll taxing each payslip on its own, under a code printed plainly, produces Year to Date figures
 // the code could never have produced worked out over the year. The cumulative method read them as an
 // over-collected year: no tax at all, and "a refund may be due" — a take-home a whole payslip's tax
@@ -510,7 +509,7 @@ test('paycalc: after figures that fit, a short-paid payslip still says a refund 
     expect(errors).toHaveLength(0);
 });
 
-// ── THE YEAR TO DATE LINE UNDER THE TAKE-HOME £ (owner, 7 Nov 2026) ─────────────────────────────
+// THE YEAR TO DATE LINE UNDER THE TAKE-HOME £ (owner, 7 Nov 2026)
 // The figures change on every payslip, so the result card asks for the latest ones wherever they
 // would sharpen the estimate on screen. The rule is unit-tested (paycalc-periods.test.mjs →
 // ytdUpdateFrom); these pin the wiring: calculate() writing the line on every run, the date it
@@ -665,7 +664,7 @@ test('paycalc: under a week 1 / month 1 tax code the Year to Date card says its 
     expect(errors).toHaveLength(0);
 });
 
-// ── THE PAYSLIP IN HAND BEFORE PAYDAY (72-hour review) ───────────────────────────────────────────
+// THE PAYSLIP IN HAND BEFORE PAYDAY (72-hour review)
 // Payslips arrive before payday. Figures typed on 22 Sep 2026 may come from the 25 Sep payslip (cut
 // off 19 Sep), which the picker did not offer, so a member who had it in hand could not say so. The
 // picker now offers it from its cut-off; the first-entry stamp keeps the standing rule (the payslip

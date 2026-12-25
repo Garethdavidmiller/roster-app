@@ -2,10 +2,8 @@
  * admin-layout.spec.js — Admin (admin.html): how the page is drawn — readable chips and badges, the
  * Unsaved bar, and the desktop audit's layout, focus and hover.
  *
- * Split by feature out of admin.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one admin-*.spec.js file needs is in admin-helpers.js. admin.spec.js had itself been split out of
- * pages.spec.js on 3 Nov 2026; the tests that span pages, and the shared drawer, dialogs and sheets,
- * stay there.
+ * What more than one admin-*.spec.js file needs is in admin-helpers.js; the tests that span pages, and
+ * the shared drawer, dialogs and sheets, are in pages.spec.js.
  */
 import { test, expect } from './fixtures.js';
 import { seedSession, clickInView, seedMemberSession, isTouchProject, scaleText, pastDoubleTap, clippedText, panelAtRest } from './helpers.js';
@@ -241,8 +239,7 @@ test('admin: the Unsaved bar keeps Discard and Save on a 360px screen, removals 
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
     await page.locator('#fieldMember').selectOption('G. Miller');
-    // 1 to remove. Since the owner's 10 Nov 2026 decision a tick on a saved row only selects it; a saved
-    // change is removed by selecting its own type again (admin-week-editor.js, the checkbox handler).
+    // 1 to remove: a saved change is removed by selecting its own type again (owner, 10 Nov 2026).
     await page.locator('.week-panel .day-row[data-date="2026-11-12"] .type-pill-btn[data-type="rdw"]').click();
     for (const d of ['2026-11-10', '2026-11-11']) {
         const row = page.locator(`.week-panel .day-row[data-date="${d}"]`);
@@ -263,8 +260,7 @@ test('admin: the Unsaved bar keeps Discard and Save on a 360px screen, removals 
     }
 });
 
-// ── SAVED CHANGES ROWS ARE ROWS (v23.12, owner review) ──────────────────────────────────────────
-//
+// SAVED CHANGES ROWS ARE ROWS (v23.12, owner review)
 // Measured before the change at 375px: 76px on a desktop pointer and ~110px on a phone, for two
 // lines of 13px text — because Edit and Delete were stacked in a column and the touch block raised
 // each to 36px, so the actions cluster set the height of every row. The recorded-dates list beside
@@ -346,7 +342,7 @@ test('admin: a Saved Changes row is one row — controls side by side, under 64p
     await expect(page.locator('.override-card').first().locator('.oc-member')).toBeVisible();
 });
 
-// ── "TODAY" AND "✓ SAVED" ON ONE DATE LINE (polish pass, owner report from a Galaxy) ─────────────
+// "TODAY" AND "✓ SAVED" ON ONE DATE LINE (polish pass, owner report from a Galaxy)
 // A row that is both today and already saved carries two chips on its date line, and under Android
 // text scaling that line wraps. As inline text the saved badge's vertical padding did not count
 // towards its line, so the wrapped chip sat directly under "Today" — measured 0.17px apart at 390px
@@ -372,7 +368,7 @@ test('admin: a row that is today AND saved keeps a clear gap between its two chi
     const row = page.locator('.week-panel .day-row.today');
     await expect(row.locator('.overwrite-badge')).toBeVisible();
     await scaleText(page, 1.3);
-    // In Satin (Admin's only design since 2.9) today is the date's number in the navy pill, and the "Today" word is for a
+    // In Satin today is the date's number in the navy pill, and the "Today" word is for a
     // screen reader alone, so the two chips on the line are that pill and the Saved one.
     const g = await row.evaluate((r) => {
         const t = /** @type {Element} */ (r.querySelector('.sp-today-num')).getBoundingClientRect();
@@ -383,8 +379,7 @@ test('admin: a row that is today AND saved keeps a clear gap between its two chi
     expect(g.gap, 'the wrapped saved chip must not touch the Today chip').toBeGreaterThanOrEqual(3);
 });
 
-// ── THE DESKTOP AUDIT (Nov 2026) ─────────────────────────────────────────────────────────────────
-//
+// THE DESKTOP AUDIT (Nov 2026)
 // Admin is the page most used at a desk, and the audit measured it at the station PC's sizes
 // (1366×768, 1536×864, 1920×1080) rather than at the phone width every earlier pass started from. Each
 // test below is GEOMETRY or a computed style read off the rendered page, because every one of these
@@ -450,7 +445,7 @@ test('admin: the side column SCROLLS to the Record button, rather than squashing
 // Dec 2026). Scrolled inside itself, the side column cut Record Annual Leave square under the Staff member bar; and
 // with a range picked at 1366×768 the Record button sat below the column's foot, nothing saying the next step was
 // there. The fade is a MASK, which no screenshot in the suite takes and no behaviour shows, so the class and the
-// computed mask are read: on while scrolled, gone at the top again. At 1366×650: Satin (Admin's only design since 2.9)
+// computed mask are read: on while scrolled, gone at the top again. At 1366×650: Satin
 // folds Many days at once on a computer, and at 768 the open card's Record button already fits the column.
 test('admin: the side column fades at its top only while scrolled, and a picked leave range brings Record into view (1366×650)', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'the sticky two-column layout');
@@ -553,7 +548,7 @@ test('admin: Apply is greyed out until a day is ticked AND a type is chosen, and
     expect(at, 'Apply is in the tree, unavailable').toBeGreaterThan(-1);
     expect(tree[at + 1], 'and the next thing read is why').toBe('- paragraph: Tick at least one day and choose a type');
     // The line sits under the button, read with it. Today's design started it at the button's left edge, not centred under
-    // the bar; Satin (Admin's only design since 2.9) draws Apply the bar's whole width with its words centred, and centres
+    // the bar; Satin draws Apply the bar's whole width with its words centred, and centres
     // the line under them (admin.css), so it is held to the button's middle.
     const geo = await page.evaluate(() => {
         const a = /** @type {HTMLElement} */ (document.getElementById('bulkApplyBtn')).getBoundingClientRect();
@@ -778,7 +773,7 @@ test('admin: a week picked from the keyboard with work staged puts focus on the 
 
 test('admin: the staff member picker is the week\'s next Tab stop — in its line, straight after the arrows', async ({ page }, info) => {
     // From 1024px the bar used to be MOVED into the right column, which put the page's one member control behind the
-    // whole Change a Shift card: 23 Tab presses, against 2 on a phone. In Satin (Admin's only design since 2.9) the
+    // whole Change a Shift card: 23 Tab presses, against 2 on a phone. In Satin the
     // picker stands in the week's quiet line, under the date (owner, 12 Dec 2026), so it is reached with the week it
     // belongs to: the arrows, then the name.
     test.skip(isTouchProject(info), 'a keyboard');
@@ -795,7 +790,7 @@ test('admin: the staff member picker is the week\'s next Tab stop — in its lin
 
 // THE STAFF PICKER SHOWS KEYBOARD FOCUS AGAINST WHAT IS BEHIND IT (Nov 2026). Below 1024px the member bar was navy,
 // and the picker took a field's default ring — navy, drawn 2px out on the navy bar, 1:1 — so only its border turning
-// gold said where focus was. In Satin (Admin's only design since 2.9) the picker stands on the week's light card, at
+// gold said where focus was. In Satin the picker stands on the week's light card, at
 // every width. Measured from the PAINTED colours: what counts is the ring against what is actually behind it, which no
 // token comparison can see.
 test('admin: the staff picker\'s focus ring stands out from the card behind it — on a phone and at a desk', async ({ page }, info) => {
@@ -965,7 +960,7 @@ test('admin: the small things on a desk — Today\'s word, the Saved Changes tim
     await deskAdmin(page, { width: 1366, height: 900 }, [
         { id: 'c1', memberName: 'G. Miller', date: '2026-07-17', value: '06:00-14:00', type: 'shift', source: 'manual' },
     ]);
-    // "Today" was 10px — the smallest word on the page, inside an 84×44 gold button. Satin (Admin's only design since 2.9)
+    // "Today" was 10px — the smallest word on the page, inside an 84×44 gold button. Satin
     // draws the words the button shows — "This week", or "Back to this week" — after it (admin.css), so those are read.
     const word = await page.locator('.week-today-word').evaluate(el => ({ size: parseFloat(getComputedStyle(el, '::after').fontSize),
         words: getComputedStyle(el, '::after').content }));

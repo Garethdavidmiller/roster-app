@@ -14,7 +14,7 @@ import { test, describe, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { domFrom, installDom } from './fake-dom.mjs';
 
-// ── Minimal browser-global stub (must be set before the import) ───────────────
+// Minimal browser-global stub (must be set before the import)
 
 const _bodyClasses = new Set();
 const _bodyStyle   = new Map();
@@ -53,7 +53,7 @@ const {
     trapFocus, initCardCollapse, createLightbox, dismissOverlay,
 } = await import('../overlay.js');
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+// Helpers
 
 /** Create a minimal focusable element stub. */
 function makeBtn({ disabled = false, ariaDisabled = null } = {}) {
@@ -109,7 +109,7 @@ function makeEl({ tagName = 'DIV', classes = [], attrs = {} } = {}) {
     return el;
 }
 
-// ── lockBodyScroll / unlockBodyScroll ─────────────────────────────────────────
+// lockBodyScroll / unlockBodyScroll
 
 // lockBodyScroll/unlockBodyScroll are DEPTH-COUNTED (v16.16) via a module-level counter, so
 // drain any leaked depth between tests (10 unlocks is far more than any test nests).
@@ -198,7 +198,7 @@ describe('lockBodyScroll — nesting (depth counter, v16.16)', () => {
     });
 });
 
-// ── THE PAGE DOES NOT JUMP SIDEWAYS (lightbox review R1-13, 22 Nov 2026) ────────────────────────────
+// THE PAGE DOES NOT JUMP SIDEWAYS (lightbox review R1-13, 22 Nov 2026)
 // Fixing the body took a permanent scrollbar away (the Windows station PC), and the page behind moved right by its
 // width. The lock keeps its gutter — only where a scrollbar takes room now: a gutter on every desktop page moved the
 // pages that do not scroll, and a phone's scrollbar takes none. Shown with real scrollbars in Chromium (the browser
@@ -230,7 +230,7 @@ describe('lockBodyScroll — the scrollbar\'s room is kept while locked, where i
     });
 });
 
-// ── trapFocus ─────────────────────────────────────────────────────────────────
+// trapFocus
 
 describe('trapFocus', () => {
     // Focus sits ON the last stop (test audit, 22 Dec 2026): with it anywhere else no wrap is due whatever the key,
@@ -355,7 +355,7 @@ describe('trapFocus', () => {
     });
 });
 
-// ── initCardCollapse ──────────────────────────────────────────────────────────
+// initCardCollapse
 
 // On a card as the pages write one (a title, a hint, a "?" and a chevron) in a real DOM. The hand-built header this used
 // could hold nothing, so what the function does with a "?" inside a header, and the name it gives a bare chevron, were asked
@@ -411,7 +411,7 @@ describe('initCardCollapse', () => {
     });
 });
 
-// ── createLightbox — re-open during the close fade (review F1) ─────────────────
+// createLightbox — re-open during the close fade (review F1)
 
 describe('createLightbox — re-open during the close fade', () => {
     beforeEach(() => { _drainLock(); _bodyClasses.clear(); global.document.activeElement = null; });
@@ -454,8 +454,7 @@ describe('createLightbox — re-open during the close fade', () => {
     });
 });
 
-// ── NESTED OVERLAYS AND A DOUBLE CLOSE (v21.86) ─────────────────────────────────────────────────
-//
+// NESTED OVERLAYS AND A DOUBLE CLOSE (v21.86)
 // `close()` is reachable from four controls at once — ✕, backdrop, Escape, Android Back — and the
 // fade lasts ~300ms. Two of them firing inside that window used to run the whole close body twice,
 // which meant a second `dismissOverlay` with its own `_done` flag, and therefore a second
@@ -546,7 +545,7 @@ describe('a double close does not unlock the page under an overlay that is still
     });
 });
 
-// ── WHAT A CLOSE AND A TAB MUST STILL DO (test audit, 7 Nov 2026) ───────────────────────────────────
+// WHAT A CLOSE AND A TAB MUST STILL DO (test audit, 7 Nov 2026)
 // Three lines of this module could each be deleted with this file and the whole browser suite green:
 // the focus hand-back on close, the 500 ms fallback when `transitionend` never fires, and the focus
 // trap's skip of hidden controls. Every test above fires `transitionend` by hand, no stub here took
@@ -622,7 +621,7 @@ describe('createLightbox — a fade that never reports its end still finishes', 
     });
 });
 
-// ── A CHILD'S TRANSITION IS NOT THE OVERLAY'S FADE (lightbox review R1-4, 22 Nov 2026) ───────────
+// A CHILD'S TRANSITION IS NOT THE OVERLAY'S FADE (lightbox review R1-4, 22 Nov 2026)
 // `transitionend` bubbles. A dialog button's press easing back (`.dialog-btn`, 120 ms) reached the
 // overlay's listener and finished its 200 ms fade early: the card vanished instead of fading out.
 describe('createLightbox — only the overlay\'s own transitionend finishes the close', () => {
@@ -643,7 +642,7 @@ describe('createLightbox — only the overlay\'s own transitionend finishes the 
     });
 });
 
-// ── THE BACKDROP AND A THROWING onClose (test audit, 7 Nov 2026) ─────────────────────────────────
+// THE BACKDROP AND A THROWING onClose (test audit, 7 Nov 2026)
 // Deleting the backdrop listener, inverting its target check, and removing the try/catch round
 // `onClose` each passed every suite: no test clicked a `createLightbox` backdrop, and no `onClose`
 // here had ever thrown.
@@ -773,7 +772,7 @@ describe('trapFocus — a control with a negative tabindex is not a tab stop', (
     });
 });
 
-// ── FOCUS THAT ARRIVES WITHOUT A KEY (iPhone audit, 7 Nov 2026) ─────────────────────────────────────
+// FOCUS THAT ARRIVES WITHOUT A KEY (iPhone audit, 7 Nov 2026)
 // The ‹ › arrows over the iPhone keyboard move focus to the previous or next text field in the
 // DOCUMENT and fire no key event, so `trapFocus` never sees them: typing walked out of a prompt into
 // a field behind it. `createLightbox` now watches `focusin` while open. These drive the real factory
@@ -903,7 +902,7 @@ describe('createLightbox — focus that lands outside the open overlay is pulled
     });
 });
 
-// ── A TEXT FIELD IS FOCUSED INSIDE THE TAP (iPhone audit, 7 Nov 2026) ───────────────────────────────
+// A TEXT FIELD IS FOCUSED INSIDE THE TAP (iPhone audit, 7 Nov 2026)
 // iOS raises the keyboard only for a focus made synchronously inside the user's gesture, and the
 // frame `open()` defers its focus to is outside it. So the frames are HELD here and only run when the
 // test says: what is focused when `open()` returns is what the keyboard got.
@@ -952,7 +951,7 @@ describe('createLightbox — a text field takes focus synchronously, everything 
     }
 });
 
-// ── CLOSED BEFORE ITS FIRST FRAME (14 Nov 2026) ─────────────────────────────────────────────────────
+// CLOSED BEFORE ITS FIRST FRAME (14 Nov 2026)
 // The frame `open()` defers to fades the overlay in and moves focus into it, and a close can come
 // before it runs: an Escape before a slow engine draws, or a tab that runs no frames while hidden. Run
 // late, it faded the closing panel back in and took focus into it, so focus fell to <body> as the panel
@@ -1031,7 +1030,7 @@ describe('createLightbox — a close before the first frame retires that frame',
     });
 });
 
-// ── NO FADE TO WAIT FOR (15 Nov 2026) ───────────────────────────────────────────────────────────────
+// NO FADE TO WAIT FOR (15 Nov 2026)
 // `dismissOverlay` waits for the fade-out, or 500 ms, before it removes `.visible`. An overlay without
 // `.open` is transparent already, so no transition runs and only the fallback ended it: half a second of
 // an invisible layer over the page, taking every tap. Both callers reach it, createLightbox and the Huddle
@@ -1068,7 +1067,7 @@ describe('dismissOverlay — an overlay that never faded in goes at once', () =>
     });
 });
 
-// ── THE ONE FADE OUT (whole-app check, Dec 2026) ─────────────────────────────────────────────────────
+// THE ONE FADE OUT (whole-app check, Dec 2026)
 // `dismissOverlay` and the drawer's two lightboxes (nav-drawer-lightboxes.js) each held a copy of the fade's
 // rules until both finished through overlay-fade.js. Its finisher is what a re-open during the fade calls to
 // complete the close first (createLightbox's `_pendingClose`, the drawer's `finishClosing`): run twice, or
@@ -1111,7 +1110,7 @@ describe('overlay.js is the one door to the overlay layer (the split of 25 Nov 2
     });
 });
 
-// ── ONE ESCAPE CLOSES ONE OVERLAY: the topmost (overlay.js `onKey`) ───────────────────────────────
+// ONE ESCAPE CLOSES ONE OVERLAY: the topmost (overlay.js `onKey`)
 // Every open lightbox listens for keys on the document, so one Escape reaches all of them. The guard in
 // `onKey` lets only the topmost act — without it one Escape closed every overlay at once, and a buried one's
 // focus trap dragged Tab into a dialog nobody could see. Only a browser test reached that line; this drives
@@ -1180,7 +1179,7 @@ describe('createLightbox — one Escape closes only the topmost overlay', () => 
     });
 });
 
-// ── WHAT open() IS HANDED, AND A SECOND open() (test audit, 22 Dec 2026) ────────────────────────────────────────────
+// WHAT open() IS HANDED, AND A SECOND open() (test audit, 22 Dec 2026)
 // Two lines no test reached: `onOpen` is given open()'s arguments BEFORE the overlay shows (a page fills its panel
 // there, so a late call paints the previous content for a frame), and a second open() on an open lightbox must do
 // nothing — it took a second scroll lock that its one close never gave back.

@@ -3,7 +3,7 @@
  * page-contract-parity.test.mjs — a new app page joins EVERY contract, or fails here.
  * Run: node scripts/run-tests.mjs test/page-contract-parity.test.mjs   (part of `npm run test:hygiene`)
  *
- * ── WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────
+ * WHY THIS EXISTS
  *
  * Adding `overtime.html` was the first new app page since the parity suites were written, and it
  * revealed that most of them carry a HAND-MAINTAINED page list:
@@ -33,7 +33,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { localName, publicNames } from './lib/source-scan.mjs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const read = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8');
@@ -435,8 +435,7 @@ function sessionStepOf(code) {
     return opts && !/\bestablish:\s*false\b/.test(opts) ? opts : '';
 }
 
-// ── The after-auth wiring: the calls whose failure is INVISIBLE ────────────────────────────────
-//
+// The after-auth wiring: the calls whose failure is INVISIBLE
 // Three writers run once per page from its coordinator, and all three are fire-and-forget writes to
 // Firestore collections whose rules ask for a claim (AUTH_AND_SESSIONS.md 9). Called before an identity
 // exists, every write is silently rejected — so the ERROR LOG LOOKS HEALTHY BECAUSE IT IS BROKEN,
@@ -814,10 +813,9 @@ test('every app page can be returned to from a guide', () => {
     /**
      * The guides navigate in the SAME TAB (v18.81), so their visible ← is the only way back in an
      * installed iOS PWA — there is no browser chrome. `nav-panel.js` appends `?from=<this page>`
-     * and `guide-back.js` retargets the arrow, but only for pages in its ALLOWLIST. That list was
-     * hand-kept when this guard was written; `npm run generate:copies` writes it now (from
-     * scripts/app-pages.mjs and the drawer's page names — scripts/generate-copies.mjs), and this
-     * still holds the written list to the pages, both ways.
+     * and `guide-back.js` retargets the arrow, but only for pages in its ALLOWLIST.
+     * `npm run generate:copies` writes that list (from scripts/app-pages.mjs and the drawer's page
+     * names — scripts/generate-copies.mjs), and this holds the written list to the pages, both ways.
      *
      * `overtime.html` was missing from it from the day the page shipped (found in the v22.47
      * external review). It had the drawer like every other page, so it sent `?from=overtime.html`
@@ -827,8 +825,7 @@ test('every app page can be returned to from a guide', () => {
      * legitimate omission invisible.
      *
      * The allowlist cannot be derived at RUN time without giving up that protection, so it is a
-     * fixed list in the file — written by the generator, and pinned from out here against the
-     * page list, the one list that cannot fall behind.
+     * fixed list in the file, pinned from out here against the page list.
      */
     const back = read('./guide-back.js');
     const listed = new Set([...back.matchAll(/^\s*'([a-z-]+\.html)':\s*\{/gm)].map(m => m[1]));
@@ -944,7 +941,7 @@ test('a legacy redirect page is a redirect, and points somewhere real', () => {
      * becomes an exemption to everything — this repo has written that sentence about the Huddle
      * viewer's lightbox and about hand-maintained page lists. So the redirects owe their own rules.
      *
-     * Four of them, and each is the way this file could quietly stop working:
+     * Five of them, and each is the way this file could quietly stop working:
      *   1. it actually redirects, in the HTML — a Firebase 301 would leave the mirror on a 404;
      *   2. the destination EXISTS, so a second rename cannot leave a redirect pointing at nothing;
      *   3. the URL is RELATIVE, or it breaks under the mirror's `/roster-app/` sub-path — the one
@@ -1005,8 +1002,7 @@ test('a retired redirect stub is gone, and firebase.json still sends its address
     }
 });
 
-// ── SIGNING OUT, AND LOSING THE SESSION (page-session.js, v24.52) ──────────────────────────────────
-//
+// SIGNING OUT, AND LOSING THE SESSION (page-session.js, v24.52)
 // Each coordinator used to assemble these for itself, and three of the differences were defects:
 // Admin and Overtime signed out BEFORE asking about unsaved work, only the Pay Calculator guarded
 // Back against the back/forward cache, and Overtime never noticed a session revoked mid-visit. The
@@ -1114,7 +1110,7 @@ test('every page with a named sign-in follows it with guardNamedSession', () => 
     }
 });
 
-// ── THE CONTENT STARTS BELOW THE iOS STATUS BAR, ON EVERY PAGE (v24.60) ──────────────────────────
+// THE CONTENT STARTS BELOW THE iOS STATUS BAR, ON EVERY PAGE (v24.60)
 // `black-translucent` let the navy run up under the status bar, which recent iOS (reported on the
 // iPhone 18 Pro, installed app, Oct 2026) answers with a soft blur along the top edge — and the header
 // logo and title sat inside it, so every page's brand drew blurred. `black` makes iOS draw its own
@@ -1130,7 +1126,7 @@ test('every page asks iOS for a SOLID status bar, never black-translucent', () =
     }
 });
 
-// ── A PAGE iOS MAY RUN FROM THE HOME SCREEN INSTALLS THE APP, NOT ITSELF (iPhone audit, 7 Nov 2026) ──
+// A PAGE iOS MAY RUN FROM THE HOME SCREEN INSTALLS THE APP, NOT ITSELF (iPhone audit, 7 Nov 2026)
 // `apple-mobile-web-app-capable` lets an iPhone open a page added to the Home Screen as an app of its
 // own. The five guides carried it with their own titles ("Quick Guide", "Pay Guide", …) and no
 // manifest, and the Staff Guide's install box told iPhone readers to Add to Home Screen from that very
@@ -1154,7 +1150,7 @@ test('every page iOS may run from the Home Screen links the app manifest, under 
     }
 });
 
-// ── A NEW PASSWORD IS FILED UNDER SOMEBODY'S NAME (iPhone audit, 7 Nov 2026) ─────────────────────
+// A NEW PASSWORD IS FILED UNDER SOMEBODY'S NAME (iPhone audit, 7 Nov 2026)
 // A password manager files a password under the username field in the SAME <form>. The sign-in card
 // got a real form and a hidden username in Oct 2026 (login-overlay.js); the two places a member
 // CHANGES their password — the Settings card and the forced set-password overlay — had neither, so
@@ -1184,7 +1180,7 @@ test('every new-password field shares a form with a username field', () => {
     assert.ok(fields >= 4, `found ${fields} new-password fields — Settings and the forced overlay have two each`);
 });
 
-// ── THE SUB-PAGE HEADER LOGO HAS ONE WIRING (48-hour review, Nov 2026) ───────────────────────────
+// THE SUB-PAGE HEADER LOGO HAS ONE WIRING (48-hour review, Nov 2026)
 // `wireHeaderLogo` (about-lightbox.js, v25.06) replaced five hand-written copies, and the copies were
 // the defect: Trains and Overtime shipped a "Back to calendar" logo that nothing wired. The December
 // link page was written alongside that change and arrived with a sixth. A module reaching for the logo
@@ -1196,7 +1192,7 @@ test('only about-lightbox.js wires the sub-page header logo', () => {
     assert.deepEqual(offenders, [], 'wire the header logo with wireHeaderLogo() from about-lightbox.js');
 });
 
-// ── AN UNCONFIRMED WRITE HOLDS AN UPDATE'S RELOAD, ON EVERY PAGE THAT ASKS (v25.21, docs audit) ───────
+// AN UNCONFIRMED WRITE HOLDS AN UPDATE'S RELOAD, ON EVERY PAGE THAT ASKS (v25.21, docs audit)
 // AUTH_AND_SESSIONS invariant 22 said "the service worker does not reload the page while it stands",
 // and claim-retry.js and slow-save.js each have a test proving their half. The WIRING had none: Admin
 // and Settings counted the state in their busy checks, Operations and Link Designer did not, and every suite
@@ -1262,7 +1258,7 @@ test('every page with a busy check holds an update while a write is unconfirmed'
 // real `init()` and the recorded `registerServiceWorker` / `askBeforeSignOut` seams (an audit, 18 Dec 2026: the regex
 // here added only the obligation to keep a function's name, and each of its three assertions was already mutation-red there).
 
-// ── A MESSAGE BOX THAT HIDES WHILE EMPTY IS NEVER ITS OWN LIVE REGION (review, 11 Nov 2026) ──────────
+// A MESSAGE BOX THAT HIDES WHILE EMPTY IS NEVER ITS OWN LIVE REGION (review, 11 Nov 2026)
 // Each box is display:none while empty, which takes it out of the accessibility tree, and a region only
 // announces changes made while it is in the tree. "Show the box, then write" was pinned here as the cure,
 // but both happen in one task, before the tree is next updated — the order changed nothing. The region
@@ -1279,7 +1275,7 @@ test('every sign-in message box that hides while empty sits inside a live region
     }
 });
 
-// ── EVERY PAGE TIDIES AN EXPIRED SIGN-IN AWAY AS IT STARTS (sign-in check, 11 Nov 2026) ─────────────
+// EVERY PAGE TIDIES AN EXPIRED SIGN-IN AWAY AS IT STARTS (sign-in check, 11 Nov 2026)
 // A Firebase identity whose 60-day local session has ended must not stay live on a page reached by a
 // deep link. Each coordinator asks `reconcileExpiredIdentity` as it starts — with its DEFAULT, which signs a
 // leftover session of the retired staff PIN out too — and so does the Calendar's access gate, which kept a
@@ -1295,7 +1291,7 @@ test('every page asks reconcileExpiredIdentity as it starts, with no argument �
     }
 });
 
-// ── EVERY PAGE IS ANSWERED OFFLINE BY ITSELF, AND AN OLD ADDRESS IS REDIRECTED (Link Designer rename, 27 Nov 2026) ──
+// EVERY PAGE IS ANSWERED OFFLINE BY ITSELF, AND AN OLD ADDRESS IS REDIRECTED (Link Designer rename, 27 Nov 2026)
 // The service worker picks an offline fallback by the page's file name. A page with no entry is answered
 // with the Calendar, saying "the roster is not available": the rename to link-designer.html left the old
 // 'links' entry behind, so the Link Designer's offline copy was the Calendar, and every suite stayed green.

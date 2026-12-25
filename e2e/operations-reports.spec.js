@@ -21,7 +21,7 @@ test('operations: App speed card renders both sections + empty-state verdict (no
     await expect(page.locator('#pageSpeedContent')).not.toContainText('counts fewer opens');
 });
 
-// ── "A closer look" (Oct 2026; "Why some are slower" from v20.19) ───────────────────────────────
+// "A closer look" (Oct 2026; "Why some are slower" from v20.19)
 // The card recorded install mode and app version with every load and once threw both away at render
 // time. The maths is unit-tested; only a browser proves the section is REACHED — it hangs off
 // `w.samples`, a field a wiring slip would drop with every unit test green. Since the App Speed
@@ -65,7 +65,7 @@ test('operations: App speed splits the busiest page’s Usable opens by app vers
     await expect(speed.locator('.speed-row--why', { hasText: 'Browser tab' }).first()).toContainText('(few)');
 });
 
-// ── The THIRD milestone (v20.80) ────────────────────────────────────────────────────────────────
+// The THIRD milestone (v20.80)
 // `fcp` and `domReady` were labelled "First appears" and "Fully ready", and the v20.12 access gate
 // made both stop describing what an admin reads them as: `fcp` is the splash painting, and DCL now
 // fires while the Calendar is still blank. Measured — fcp 512ms, domReady 669ms, roster on screen
@@ -104,7 +104,6 @@ test('operations: App speed shows THREE milestones, and a page with no ready dat
     await expect(speed).toContainText('Pages most often take a moment to become usable.');
     await expect(speed).not.toContainText(/usable quickly/i);
 
-    // Three bars per page row, and the header names all three columns.
     const calRow = speed.locator('.speed-row--dual', { hasText: 'Calendar' }).first();
     await expect(calRow.locator('.speed-bar')).toHaveCount(3);
     // Pay calculator does not report the milestone: the cell holds a DASH, not an empty track. An
@@ -129,7 +128,7 @@ test('operations: App speed shows THREE milestones, and a page with no ready dat
     expect(widths.slice(1, 4).every(w => w > 30)).toBe(true);
 });
 
-// ── The retired blocks stay retired (App Speed review, Oct 2026) ─────────────────────────────────
+// The retired blocks stay retired (App Speed review, Oct 2026)
 // Every month before Oct 2026 carries the boot phases, the start ladder's rungs, the saved-copy split,
 // the fast path and the worker's file count. The card must read past them, not resurrect a block for
 // a question `LATENCY.md` closed on 19 September.
@@ -156,7 +155,7 @@ test('operations: a month still holding the retired metrics renders none of thei
     }
 });
 
-// ── This month / Last month (App Speed review, Oct 2026) ─────────────────────────────────────────
+// This month / Last month (App Speed review, Oct 2026)
 // No test had ever pressed Last month, and every fixture served the same samples for both months —
 // so the switch could have shown this month's figures under "Last month" with every suite green.
 test('operations: App speed’s month switch shows each month’s own figures', async ({ page }, testInfo) => {
@@ -224,7 +223,7 @@ test('operations: App speed says how full the month’s record is, once it is ha
     }
 });
 
-// ── The big number says what it is (App Speed review, Oct 2026) ─────────────────────────────────
+// The big number says what it is (App Speed review, Oct 2026)
 // It is the share that was QUICK, and the panel's colour comes from the share that was SLOW — so a
 // red "30%" read as "30% bad". The word under it is the fix; the sub-line still names all three.
 test('operations: App speed’s headline number says it is the quick share', async ({ page }) => {
@@ -259,7 +258,7 @@ test('operations: App speed’s headline number says it is the quick share', asy
     expect(shares.map(x => Math.round(x * 100))).toEqual([30, 20, 50]);
 });
 
-// ── Explanations on screen, sections as headings, colour not alone (App Speed review, Oct 2026) ───
+// Explanations on screen, sections as headings, colour not alone (App Speed review, Oct 2026)
 // Every row had a one-line explanation in the code that only a screen reader heard; the sections were
 // paragraphs a screen reader could not jump between; and the slow band was red alone.
 test('operations: App speed explains each moment and row on screen, under real headings', async ({ page }) => {
@@ -289,7 +288,7 @@ test('operations: App speed explains each moment and row on screen, under real h
     }
 });
 
-// ── The polish pass, measured (Oct 2026) ──────────────────────────────────────────────────────────
+// The polish pass, measured (Oct 2026)
 // Every rule here was found by measuring screenshots, and none is something a screenshot tolerance
 // would reliably catch: a column label 20px off its numbers, a bar exactly halfway between two moments,
 // panel sentences 1–3px apart, three ranks of heading all at 12px. At a phone width, where the card
@@ -333,7 +332,7 @@ test('operations: App speed labels sit over their numbers, bars stay with their 
                 above: bar.getBoundingClientRect().top - /** @type {Element} */ (bar.previousElementSibling).getBoundingClientRect().bottom,
                 below: /** @type {Element} */ (bar.nextElementSibling).getBoundingClientRect().top - bar.getBoundingClientRect().bottom,
             }));
-        // The panels with a figure: Satin (only, since 2.5) draws an empty panel's dash narrow and quiet, by design.
+        // The panels with a figure: Satin draws an empty panel's dash narrow and quiet, by design.
         const sentenceLefts = [...root.querySelectorAll('.speed-verdict:not(.speed-verdict--none) .speed-verdict-text')].map(t => Math.round(t.getBoundingClientRect().left));
         const counts = [...root.querySelectorAll('.speed-verdict-count')].map(c => getComputedStyle(c).display);
         const size = (/** @type {string} */ sel) => parseFloat(getComputedStyle(/** @type {Element} */ (root.querySelector(sel))).fontSize);
@@ -371,7 +370,7 @@ test('operations: an empty App speed month says it fills in once, not on every p
     await expect(speed.locator('.speed-verdict').first()).toContainText('Fills in');
 });
 
-// ── Each "By page" bar answers for its own count (App Speed review, Oct 2026) ─────────────────────
+// Each "By page" bar answers for its own count (App Speed review, Oct 2026)
 // The row's "(few)" came from the code-loaded count, so a Usable bar built from 6 opens beside 500
 // code-loaded ones wore no marker and read like a finding.
 test('operations: a thin Usable bar beside a full code-loaded one wears its own "(few)"', async ({ page }) => {
@@ -392,7 +391,7 @@ test('operations: a thin Usable bar beside a full code-loaded one wears its own 
     await expect(calRow.locator('.speed-row-label')).not.toContainText('(few)');
 });
 
-// ── A share never rounds to a lie (App Speed review, Oct 2026) ───────────────────────────────────
+// A share never rounds to a lie (App Speed review, Oct 2026)
 test('operations: a share that rounds to nothing reads "<1%", and one short of all ">99%"', async ({ page }) => {
     await page.addInitScript(() => {
         window.__E2E = { ...(window.__E2E || {}), getDocData: { samples: {
@@ -413,7 +412,7 @@ test('operations: a share that rounds to nothing reads "<1%", and one short of a
     await expect(usable).toContainText('<1% 1–3s');
 });
 
-// ── The App Speed audit's card changes (19 Dec 2026) ─────────────────────────────────────────────
+// The App Speed audit's card changes (19 Dec 2026)
 test('operations: App speed lists the newest versions and adds the rest up as one row', async ({ page }) => {
     // Seven releases of 120 opens each: a row each, at most four listed, the oldest three as one.
     await page.addInitScript(() => {
@@ -433,7 +432,7 @@ test('operations: App speed lists the newest versions and adds the rest up as on
     await expect(block.locator('.speed-row--why', { hasText: 'Earlier versions' }).locator('.speed-row-sub')).toHaveText(/^360\b/);
 });
 
-// ── OPENS LEFT BEFORE USABLE, AND DOCUMENT OPENS (App Speed, 20 Dec 2026) ───────────────────────────
+// OPENS LEFT BEFORE USABLE, AND DOCUMENT OPENS (App Speed, 20 Dec 2026)
 // Each through the real read (`getDocData`) and the real summaries: the sentence under Usable says how many
 // opens were left, what share, how many had waited over 3s and which page; the documents section has a row per
 // document opened and says what never appeared. Counted only from the version that records them.
@@ -534,13 +533,7 @@ test('operations usage: a reply without the notification figures keeps the peopl
     await expect(section).not.toContainText('Notifications on');
 });
 
-// REMOVED at v22.37: 'the typed value is not hidden under the Show button'. It measured that the
-// New Password field reserved enough padding-right for the `Show` button overlaid on it — a real
-// hazard, and one that cannot arise any more, because there is no overlaid button. The reveal is
-// now a labelled checkbox BELOW the three fields ('Show passwords reveals all THREE fields', e2e/settings.spec.js),
-// which is both the accessibility fix and the end of that whole class of collision.
-
-// ── OPERATIONS: the exact figures on the Usage card (v18.96; people, not sign-ins, 19 Dec 2026) ─────
+// OPERATIONS: the exact figures on the Usage card (v18.96; people, not sign-ins, 19 Dec 2026)
 // People who used the app (each account's last token refresh), accounts never signed in, and the devices
 // notifications reach. A SECOND network call (a Cloud Function, not Firestore) appended to a card that
 // already has its data, so the things worth pinning are that it renders the RIGHT figures in the right
@@ -565,7 +558,6 @@ for (const width of [375, 1280]) {
             /31\s*devices/, /12\s*on Apple devices/]);
         await expect(section).toContainText('of 48 staff accounts');
         await expect(section).toContainText('Notifications on');
-        // The folded row's chip says the people figure once it lands.
         await expect(page.locator('#usageStatusChip')).toHaveText('39 people active');
 
         // No child may overflow its own box — the failure mode the reset-requests row shipped with,
@@ -629,7 +621,7 @@ test('operations usage: the section is absent (not broken) when there is no Fire
     await expect(page.locator('.usage-signin')).toHaveCount(0);
 });
 
-// ── OPERATIONS: the Usage card review's card changes (v25.00) ───────────────────────────────────
+// OPERATIONS: the Usage card review's card changes (v25.00)
 /** Open the Usage card on Operations at a phone width, with fixed data. @param {import('@playwright/test').Page} page @param {any} [o] */
 async function openUsageCard(page, o = {}) {
     await stubUsageReads(page, o);
@@ -788,17 +780,13 @@ test('operations: Usage and App Speed recover through their own Try again, and a
     }
 });
 
-// The page badge's short and full forms went with today's design: Satin's masthead
-// carries the app's name alone and the page's head names the page in full, at every width (pages.spec.js → "is named in full by its head").
-
 test('operations: no App Speed row label is truncated at phone width', async ({ page }) => {
     /*
-     * The same fault as the account-status one above, on the card that had just gained a block.
+     * The same fault as the account-status one (operations-accounts.spec.js), on the card that had just gained a block.
      * Found by SCREENSHOTTING it (v22.00) rather than by any assertion: two rows read "From the
      * save…" and "Pay calcul…" at 390px, and one of them was the label naming the whole distinction
      * the new block exists to draw. Every behavioural test passed throughout, because the DOM text
-     * was complete and only the pixels were wrong — which is exactly what the account-status guard
-     * says about its own defect, so the card that learned the lesson was not the card that needed it.
+     * was complete and only the pixels were wrong.
      *
      * Both label kinds are checked. Since the App Speed review (Oct 2026) a name WRAPS rather than
      * ellipsising — "Shifts s…" at 375px was a label that could not be read — so this now guards the

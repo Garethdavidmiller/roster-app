@@ -1,9 +1,7 @@
 // @ts-check
 // @lane hygiene
 // splash-watchdog.test.mjs — the RECOVERY CONDITION inside splash-watchdog.js.
-//
-// ── WHY THIS FILE EXISTS AT ALL ─────────────────────────────────────────────────────────────────
-//
+// WHY THIS FILE EXISTS AT ALL
 // The watchdog is the app's last line: it fires when the ES-module graph never runs, which is
 // precisely when nothing else can report a fault. It had no test, and until v20.80 that was
 // tolerable because its condition was one line — "is the splash still up?".
@@ -35,7 +33,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { APP_PAGES } from '../scripts/app-pages.mjs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const ROOT = fileURLToPath(REPO_ROOT_URL);
@@ -99,14 +97,12 @@ function runWatchdog(globals) {
     new Function(...Object.keys(g), SRC)(...Object.values(g));
 }
 
-// ── THE WHOLE FILE, RUN AS THE BROWSER RUNS IT (7 Nov 2026, iPhone audit) ───────────────────────
-//
+// THE WHOLE FILE, RUN AS THE BROWSER RUNS IT (7 Nov 2026, iPhone audit)
 // The conditions are judged one page at a time below. What decides WHEN they are asked is
 // the file's own top level — the timer, the visibility listener and the reload flag — and that is
 // where the iPhone defect was: one 20s timer from load, so a page reloaded while hidden (as every
-// Calendar update is) was judged stuck the moment somebody came back to it. So this evaluates the
-// whole file, exactly as `<script defer>` does, against a fake page whose clock and visibility the
-// test moves by hand. Nothing in the file is restated here.
+// Calendar update is) was judged stuck the moment somebody came back to it. So the fake page's clock
+// and visibility are moved by hand.
 
 /** The element most recently given focus, across every fake page. @type {any} */
 let lastFocused = null;
@@ -334,8 +330,7 @@ describe('the watchdog stands down on the RIGHT condition', () => {
     });
 });
 
-// ── A WINDOW IS 20 SECONDS OF THE PAGE BEING SEEN (7 Nov 2026, iPhone audit) ─────────────────────
-//
+// A WINDOW IS 20 SECONDS OF THE PAGE BEING SEEN (7 Nov 2026, iPhone audit)
 // The Calendar takes its splash down in a requestAnimationFrame, and a hidden page runs none — so a
 // page reloaded while hidden (every Calendar update is, on purpose) cannot look healthy until it is
 // looked at. Judged on a timer from load, a member coming back more than 20s later met a reload they
@@ -482,8 +477,7 @@ describe('the watch — only a page that has been SEEN for a whole window is jud
     });
 });
 
-// ── EVERY PAGE BUT THE CALENDAR (owner, 25 Dec 2026) ────────────────────────────────────────────
-//
+// EVERY PAGE BUT THE CALENDAR (owner, 25 Dec 2026)
 // Audit of v31.01: a phone that had saved part of a release opened Pay just after the next, its files did not fit together,
 // and no script ran. The page looked right, said "No entries saved" and kept nothing typed. Only the Calendar watched itself.
 describe('a page behind the loading sheet — judged once, as it finishes loading', () => {
@@ -574,8 +568,7 @@ describe('a page behind the loading sheet — judged once, as it finishes loadin
     });
 });
 
-// ── THE RESET'S BLAST RADIUS (v21.86) ───────────────────────────────────────────────────────────
-//
+// THE RESET'S BLAST RADIUS (v21.86)
 // "Reset app" used to unregister EVERY service worker registration on the origin and delete EVERY
 // Cache Storage entry. On a dedicated origin that is merely blunt. The GitHub Pages mirror is not
 // one — `garethdavidmiller.github.io` can host any number of other pages — so a member tapping
@@ -644,7 +637,7 @@ describe('Reset app clears THIS app, and still clears it', () => {
         assert.equal(reloads, 1, 'the reset ends in exactly one reload');
     });
 
-    // ── RESET ALWAYS ENDS IN ONE RELOAD (test audit, 22 Dec 2026) ───────────────────────────────
+    // RESET ALWAYS ENDS IN ONE RELOAD (test audit, 22 Dec 2026)
     // The state Reset is for is storage that has wedged, and a cache call that never answers is that state:
     // `Promise.all` then never settles, so only the 4-second timer gets the member out of "Resetting…". With the
     // timer deleted, or the once-only guard, or the press's own two lines, every test here passed.
@@ -677,7 +670,7 @@ describe('Reset app clears THIS app, and still clears it', () => {
         assert.equal(r.reloads, 1);
     });
 
-    // ── THE SW FILTER IS RUN, NOT READ ──────────────────────────────────────────────────────────
+    // THE SW FILTER IS RUN, NOT READ
     // These three used to assert on the SOURCE — that it called `getRegistrations`, that it had a
     // `.filter(`, that it mentioned `r.scope`. Every one of them passed against the bug an external
     // review found: the filter asked whether a registration's scope was a PREFIX of our directory,

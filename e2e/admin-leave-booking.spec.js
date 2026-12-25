@@ -2,10 +2,8 @@
  * admin-leave-booking.spec.js — Admin (admin.html): booking leave and absence — the AL banner, the
  * leave year, the leave picker, the preview and the over-allowance question.
  *
- * Split by feature out of admin.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one admin-*.spec.js file needs is in admin-helpers.js. admin.spec.js had itself been split out of
- * pages.spec.js on 3 Nov 2026; the tests that span pages, and the shared drawer, dialogs and sheets,
- * stay there.
+ * What more than one admin-*.spec.js file needs is in admin-helpers.js; the tests that span pages, and the shared
+ * drawer, dialogs and sheets, stay in pages.spec.js.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
 import { openCardTips, collectFatalErrors, seedSession, seedMember, chooseType, clickInView, seedMemberSession, isTouchProject, waitForReadsToLand, pastDoubleTap, scaleText } from './helpers.js';
@@ -15,30 +13,23 @@ import { fmtPeriodDate } from '../admin-period-dates.js';
 import { inventedCea, serveInventedMember, openAdminOnThisWeek, LEAVE_LIST_DAY, deskAdmin, unfoldBulkBar, drawerAsDialog } from './admin-helpers.js';
 
 // ── THE AL COUNT ACTUALLY SEES THE OVERRIDES (v21.84) ───────────────────────────────────────────
-//
-// The behavioural half of the wiring audit's AL finding. Handing `countedAlDates`/`alPosition` an
-// empty override map left 57 unit tests and 8 admin e2es green while a member's entitlement read as
-// untouched — the rules are right, and the answer on screen is wrong, which is the shape this
-// repo's rule-level tests cannot see.
-//
-// The banner is the honest target: it is the number a manager actually reads before booking, and it
-// runs `alPosition` — a THIRD call site of this family, and one the static call-site guard in
-// al-entitlement.test.mjs does not cover (that one pins `countedAlDates`). So this is not a
-// duplicate of the guard; it is the part of the family nothing else watches.
-//
-// The contrast is drawn INSIDE the test — the same page loaded with and without the AL on record —
-// because an absolute figure proves nothing here: a member with no leave booked and a member whose
-// leave is invisible both read zero.
+// The behavioural half of the wiring audit's AL finding. Handing `countedAlDates`/`alPosition` an empty override map
+// left 57 unit tests and 8 admin e2es green while a member's entitlement read as untouched — the rules right, the
+// answer on screen wrong.
+// The banner is the target: it is the number a manager reads before booking, and it runs `alPosition` — a THIRD call
+// site of this family, which the static call-site guard in al-entitlement.test.mjs does not cover (that one pins
+// `countedAlDates`).
+// The contrast is drawn INSIDE the test — the same page loaded with and without the AL on record — because an
+// absolute figure proves nothing: a member with no leave booked and a member whose leave is invisible both read zero.
 test('admin: the AL banner counts leave that is already on record', async ({ page }) => {
     const AL_DATES = [];
     for (let d = 1; d <= 28; d++) AL_DATES.push(`2026-06-${String(d).padStart(2, '0')}`);
 
     /**
-     * Select the member the leave belongs to, then read the four banner figures.
-     *
-     * The selection is load-bearing: the Annual Leave card opens on the FIRST roster member, not on
-     * whoever is signed in, and the override read is filtered by that name — so a test that seeds
-     * one member's leave and reads another's banner watches a correct zero and proves nothing.
+     * Select the member the leave belongs to, then read the four banner figures. The selection is load-bearing: the
+     * Annual Leave card opens on the FIRST roster member, not whoever is signed in, and the override read is filtered
+     * by that name — so a test that seeds one member's leave and reads another's banner watches a correct zero and
+     * proves nothing.
      */
     const readBanner = async () => {
         await page.locator('#fieldMember').selectOption('G. Miller');
@@ -218,18 +209,15 @@ test('admin: with the switch off, the year panel is not there at all', async ({ 
 });
 
 // ── THE BANNER DESCRIBES THE YEAR THE READER IS LOOKING AT (v22.82) ──────────────────────────
-// Reported by the owner: scrolled the picker to February 2027 and the four figures still described
-// 2026 — 26 taken, 2 remaining — so next year's untouched 32 days read as all but spent.
-//
-// The SAVE was never wrong: it reads the picked dates, so an actual 2027 booking counted against
-// 2027. What is wrong is the number a manager reads BEFORE booking, and that is the one a request
-// gets refused on. This is an e2e rather than a unit test because the defect is entirely in the
-// wiring — the year ladder is four lines in `updateALBanner`, each individually right, and what was
-// missing was any path from the picker's month to the function at all.
-//
-// Asserted in BOTH directions. Scrolling forward and finding a fresh entitlement proves the hook
-// fires; scrolling back and recovering the original figures proves it tracks rather than latches,
-// which a one-way test would call a pass for a banner stuck on 2027 for the rest of the session.
+// Reported by the owner: scrolled the picker to February 2027 and the four figures still described 2026 — 26 taken, 2
+// remaining — so next year's untouched 32 days read as all but spent.
+// The SAVE was never wrong: it reads the picked dates. What was wrong is the number a manager reads BEFORE booking,
+// the one a request gets refused on. An e2e because the defect is entirely in the wiring — the year ladder is four
+// lines in `updateALBanner`, each individually right, and what was missing was any path from the picker's month to
+// the function at all.
+// Asserted in BOTH directions. Scrolling forward and finding a fresh entitlement proves the hook fires; scrolling
+// back and recovering the original figures proves it tracks rather than latches — a one-way test would pass a banner
+// stuck on 2027 for the rest of the session.
 test('admin: the AL banner follows the year the picker is showing', async ({ page }) => {
     const AL_DATES = [];
     for (let d = 1; d <= 26; d++) AL_DATES.push(`2026-06-${String(d).padStart(2, '0')}`);
@@ -567,15 +555,13 @@ test('admin: the leave and absence cards name the person a manager is recording 
 });
 
 test('admin: a member\'s locked member field reads as locked, not as broken', async ({ page }) => {
-    // A non-admin can only see their own data, so the member field is DISABLED — but admin.css has
-    // always said it must still read as a normal display box rather than a greyed-out control.
-    // It did not, from v23.33 until this release: the rule was `#fieldMember:disabled`, an ID
-    // selector, and an ID cannot travel to the trigger button select-sheet.js puts in front of the
-    // select. So it un-greyed a control 1px wide and invisible, while the one the member actually
-    // looks at took the generic disabled grey plus shared.css's `opacity: .55` and `not-allowed`.
-    //
-    // Nothing threw, no axe rule fires on it, and `:disabled` is a state no visual baseline
-    // captures — so this measures the computed style, which is the only thing that can see it.
+    // A non-admin can only see their own data, so the member field is DISABLED — but it must still read as a normal
+    // display box rather than a greyed-out control. From v23.33 it did not: the rule was `#fieldMember:disabled`, an
+    // ID selector, which cannot travel to the trigger button select-sheet.js puts in front of the select. So it
+    // un-greyed a control 1px wide and invisible, while the one the member looks at took the generic disabled grey
+    // plus shared.css's `opacity: .55` and `not-allowed`.
+    // Nothing threw, no axe rule fires on it, and `:disabled` is a state no visual baseline captures — so this
+    // measures the computed style, the only thing that can see it.
     await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { authUser: true, docs: [] }; });
     await withInventedMember(page, { name: 'L. Spexample' });
     await seedSession(page, 'L. Spexample');   // a plain member: not admin, not manager
@@ -927,23 +913,18 @@ test('admin: a Recorded Absence dates ✕ deletes the older leave copy under the
 });
 
 // ── A BALANCE IS A CLAIM ABOUT DATA THAT WAS READ (v23.08, owner report) ────────────────────────
-//
-// The sibling of the test above, and the half it did not cover. `renderWeekGrid` was taught at
-// v21.38 that an unfetched member and a member with a clear week produce the SAME empty slice — so
-// it paints a loading state rather than seven base-roster days. Everything ABOVE it on that card
-// went on reading the same empty slice as fact: the AL banner stated a full entitlement, `taken 0`
-// and `booked 0`, the collapsed header chip said "AL left: 32", and the Recorded Annual Leave dates
-// box hid itself, which reads as "nothing booked".
-//
-// IT IS NOT A FLASH, which is what makes it worth a test. The member switch paints those figures
-// BEFORE it starts the fetch, and only a SUCCESSFUL load repaints them — so a failed read leaves
-// the wrong number standing indefinitely, two inches above a week grid correctly saying it could
-// not load. The write path was never at risk (`recordRangeOverrides` refuses an unread cache), so
-// nothing here could be caught by a save test.
-//
-// The OPPOSITE direction — the guard hiding a banner that should be there — is covered by "the AL
-// banner counts leave that is already on record" above and by the two `#alBookedBox` deep-link
-// tests below, all of which read the real figures off a successful load.
+// The sibling of the test above. `renderWeekGrid` was taught at v21.38 that an unfetched member and a member with a
+// clear week produce the SAME empty slice — so it paints a loading state rather than seven base-roster days.
+// Everything ABOVE it on that card went on reading the same empty slice as fact: the AL banner stated a full
+// entitlement, `taken 0` and `booked 0`, the collapsed header chip said "AL left: 32", and the Recorded Annual Leave
+// dates box hid itself, which reads as "nothing booked".
+// IT IS NOT A FLASH. The member switch paints those figures BEFORE it starts the fetch, and only a SUCCESSFUL load
+// repaints them — so a failed read leaves the wrong number standing indefinitely, two inches above a week grid
+// correctly saying it could not load. The write path was never at risk (`recordRangeOverrides` refuses an unread
+// cache), so no save test could catch it.
+// The OPPOSITE direction — the guard hiding a banner that should be there — is covered by "the AL banner counts leave
+// that is already on record" above and by the two `#alBookedBox` deep-link tests below, which read the real figures
+// off a successful load.
 
 test('admin: a member whose leave could not be read gets no balance, not a full one', async ({ page }) => {
     await seedSession(page, 'G. Miller');
@@ -1005,16 +986,14 @@ test('admin: a deep link to the Recorded Annual Leave dates box opens BOTH folds
     await expect(page.locator('#alBookedChevron')).toHaveAttribute('aria-expanded', 'true');
 });
 
-// FOLDS OPEN IS NOT THE SAME AS LANDED ON, and the second half is what was reported (6 Sep 2026:
-// "it takes me to admin and not to the Recorded Annual Leave dates sub card"). The box sits below
-// the banner, the member row, the range picker, the preview and the Save button, so the card's own
-// scroll leaves it off the bottom of the screen. Two smooth scrolls a frame apart do NOT resolve to
-// the later one — see `createDeepLinkLanding`. Nothing else in the estate can see this: every fold
-// is open, every aria state is right, no assertion fails and the member sees no leave dates.
-//
-// The assertion is the box's BOTTOM EDGE, deliberately. "Did it scroll?" passes on the broken
-// behaviour (it scrolled — to the card), and "is it in view?" passes on a box whose last 32px are
-// below the fold, which is exactly what shipped.
+// FOLDS OPEN IS NOT THE SAME AS LANDED ON, and the second half is what was reported (6 Sep 2026: "it takes me to
+// admin and not to the Recorded Annual Leave dates sub card"). The box sits below the banner, the member row, the
+// range picker, the preview and the Save button, so the card's own scroll leaves it off the bottom of the screen. Two
+// smooth scrolls a frame apart do NOT resolve to the later one — see `createDeepLinkLanding`. Every fold is open,
+// every aria state is right, no assertion fails and the member sees no leave dates.
+// The assertion is the box's BOTTOM EDGE, deliberately. "Did it scroll?" passes on the broken behaviour (it scrolled
+// — to the card), and "is it in view?" passes on a box whose last 32px are below the fold, which is exactly what
+// shipped.
 test('admin: a deep link to the AL box lands with the WHOLE box on screen', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.clock.setFixedTime(new Date('2026-08-27T09:00:00Z'));
@@ -1054,13 +1033,11 @@ test('admin: a deep link to the AL box lands with the WHOLE box on screen', asyn
 // …BUT THE WAIT FOR THE BOX ENDS WITH THE ARRIVAL (shell audit B4, 16 Dec 2026). A member with nothing LISTED never shows
 // the box, so the second scroll stayed armed, and the first later render that showed it — here, another member chosen
 // minutes later — scrolled the page out from under the admin.
-//
 // THREE LATER RENDERS, BECAUSE THE WAIT IS GIVEN UP IN TWO PLACES (test audit, 22 Dec 2026). admin-app.js drops it when the
 // member's records are READ and the box stayed hidden, and again on a member change. With one test — another member
 // chosen — either line could be deleted alone and nothing failed (proved by mutation): the other covered for it. The
 // same member's own later booking is the case only the first line answers; a member changed before the first records
 // were read is the case only the second does.
-//
 // AND NO SLEEPS. It waited a fixed 800ms for the arrival's scroll to finish, and another 800ms before reading that the
 // page had not moved — so a scroll issued late on a busy runner passed unseen. The page's scrolls are RECORDED instead
 // (both of the deep link's are `scrollIntoView`, admin-deep-link.js): the arrival's is waited for, and a second scroll
@@ -1154,22 +1131,17 @@ test('admin: the existing card deep link still opens that card', async ({ page }
 // measured as both cards naming "L. Spexample" after the page had moved every write path to
 // "A. Haexample". A booking then goes to the right member under the wrong name, which is the exact
 // failure the "Recording for <name>" row exists to prevent, reached from the other side.
-//
 // `#fieldMember` is asserted too, but it is the weak one: a real user's pick fires `change` on it,
 // so it repaints either way. The two it mirrors INTO are the ones with no signal of their own.
 test('admin: switching member carries the AL and Absence value holders with it', async ({ page }) => {
-    // RE-POINTED AT v23.74, NOT WEAKENED. It was written at v23.42 for the rule that a selection
-    // changed IN CODE must announce itself, and it checked that three trigger faces followed the
-    // member. Two of those triggers should never have existed: `#alMember` and `#sickMember` are
-    // `hidden` value holders, and enhancing them built the phantom member pickers the owner reported
-    // on 14 Sep 2026 — so this test was, in part, asserting that a control which should not be on
-    // the page stayed correct.
-    //
-    // The half that matters is kept and sharpened. What those two selects HOLD is what the AL and
-    // Absence saves write to, so "they follow the member" is the single most consequential
-    // invariant on this page — it is the one whose failure books somebody's leave against the wrong
-    // person. That is now asserted directly, alongside the v23.42 face rule for the one member
-    // control that is real, and the absence of a visible trigger for the two that are not.
+    // RE-POINTED AT v23.74, NOT WEAKENED. Written at v23.42 for the rule that a selection changed IN CODE must
+    // announce itself, it checked that three trigger faces followed the member. Two of those triggers should never
+    // have existed: `#alMember` and `#sickMember` are `hidden` value holders, and enhancing them built the phantom
+    // member pickers the owner reported on 14 Sep 2026.
+    // What those two selects HOLD is what the AL and Absence saves write to, so "they follow the member" is the most
+    // consequential invariant on this page — its failure books somebody's leave against the wrong person. That is
+    // asserted directly, alongside the v23.42 face rule for the one member control that is real, and the absence of a
+    // visible trigger for the two that are not.
     const errors = collectFatalErrors(page);
     await seedSession(page);
     await page.goto('/admin.html');
@@ -1222,11 +1194,9 @@ test('admin: switching member carries the AL and Absence value holders with it',
 // — 38px lost at 320, 3px at 355, none from ~356, unchanged since v20.96. 359 is BELOW the fix's
 // bound and above the break, so it passes either way: the teeth are at 320 and 340, and removing
 // the media query fails exactly those two.
-//
 // Measured against the CARD's clip edge rather than the viewport, because the page itself never
 // overflowed: `document.scrollWidth` stayed equal to `clientWidth` throughout, so the one number a
 // layout guard usually watches said everything was fine while a label was being chopped.
-//
 // 360 and 414 are here as the other half of the assertion. The fix was a `max-width: 359px` query, and is
 // now the same bound asked of the banner in em (29 Nov 2026, the test below); a query with the wrong bound
 // would silently restyle widths that were never broken.
@@ -1284,7 +1254,6 @@ test('admin: the leave figures go two by two under a phone\'s larger text, and s
 // by the test written to stop exactly this. It was a third flex item on a row whose stats refuse to
 // shrink, so at 390px it collapsed to a sliver and the card's `overflow-x: hidden` cut it: the owner
 // photographed "1 over limit" running one character per line down the right edge.
-//
 // This drives the real path — enough seeded leave to push the member genuinely negative — rather
 // than unhiding the element, because `updateALBanner` deciding to SHOW it is half of what broke.
 for (const w of [320, 360, 390]) {

@@ -2,27 +2,22 @@
  * calendar-desktop.spec.js — the Calendar (index.html): the desktop audit (CAL1–CAL12; CAL4 and CAL7 have no test here) and the header
  * from 768px.
  *
- * Split by feature out of calendar.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one calendar-*.spec.js file needs is in calendar-helpers.js. Every file keeps the old file's
- * `beforeEach`, so each test still starts signed in as a member. The Calendar's access gate is
- * calendar-access.spec.js.
+ * What more than one calendar-*.spec.js file needs is in calendar-helpers.js. Each test starts signed in
+ * as a member (`beforeEach`). The Calendar's access gate is calendar-access.spec.js.
  */
 import { test, expect } from './fixtures.js';
 import { seedSession, seedCalendarMember, seedMemberSession, isTouchProject } from './helpers.js';
 import { sheetFiles } from '../scripts/app-pages.mjs';
 import AxeBuilder from '@axe-core/playwright';
 
-// ── Calendar access ─────────────────────────────────────────────────────────────────────────────
-// The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026; from
-// v20.12 the PIN opened it too), so a spec that simply loads index.html gets the sign-in card and none
-// of the roster. Every test in this file is about what the Calendar DOES once it is open, not about
-// the gate, so each page starts signed in as a member with no calendar picked on this device
-// (`seedCalendarMember`) — the member's own calendar. Until the PIN went it started on a PIN viewer,
-// whose `getSession()` was null; the tests that existed only for that state (the first-run prompt,
-// the station PC's Team View and bug report) went with it. The gate itself is calendar-access.spec.js.
+// Calendar access
+// The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026), so a
+// spec that simply loads index.html gets the sign-in card and none of the roster. Every test in this
+// file is about what the Calendar DOES once it is open, not about the gate, so each page starts signed
+// in as a member with no calendar picked on this device (`seedCalendarMember`) — the member's own calendar.
 test.beforeEach(async ({ page }) => { await seedCalendarMember(page); });
 
-// ══ THE DESKTOP AUDIT (Nov 2026) ═══════════════════════════════════════════════════════════════════
+// THE DESKTOP AUDIT (Nov 2026)
 // The Calendar had been reviewed through a phone; these are what a laptop and a large screen showed.
 // One test per finding, each measuring what a member sees (a contrast, a position, a size) rather
 // than that a rule exists, and each mutation-checked: reverting its fix fails it.
@@ -605,8 +600,8 @@ test('the Calendar\'s header logo opens no image menu when held', async ({ page 
 });
 
 // …AND A SUB-PAGE'S (iPhone audit, 7 Nov 2026). On a sub-page the logo is the only Back an iPhone home-screen app has,
-// and holding it opened iOS's image menu (Save to Photos, Copy, Share). Read on Settings: it lived in e2e/trains.spec.js
-// until the Trains page was retired (20 Dec 2026), and every sub-page shares the header and its rule.
+// and holding it opened iOS's image menu (Save to Photos, Copy, Share). Read on Settings: every sub-page shares the
+// header and its rule.
 test('a sub-page\'s header logo — the installed app\'s way back — opens no image menu when held', async ({ page }) => {
     // A phone's header: from 1024px Satin's rail carries the way back, and the header is not drawn.
     await page.setViewportSize({ width: 390, height: 844 });

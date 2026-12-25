@@ -18,7 +18,7 @@ import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveDocumentOpenUrl as realResolveDocumentOpenUrl } from '../storage-utils.js';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 let _circularImpl = () => Promise.resolve(null);
@@ -85,7 +85,7 @@ mock.module('../session.js', { namedExports: { getSession: () => _session } });
 
 const { initDocViewer } = await import('../calendar-doc-viewer.js');
 
-// ── Minimal fake DOM ──────────────────────────────────────────────────────────
+// Minimal fake DOM
 function makeEl() {
     const kids = [], listeners = {}, attrs = {};
     let text = '';
@@ -531,8 +531,7 @@ describe('doc viewer — the open must always reach a terminal state', () => {
     });
 });
 
-// ── THE WIRING, NOT THE RULE ──────────────────────────────────────────────────────────
-//
+// THE WIRING, NOT THE RULE
 // `storage-utils.test.mjs` proves resolveDocumentOpenUrl chooses correctly. That is not the same
 // as this viewer opening what it chose — the coordinator could fetch nothing, pass the wrong
 // argument, or discard the result, and every one of those leaves that file green. This block drives
@@ -661,7 +660,7 @@ describe('doc viewer — which URL the member actually opens', () => {
     });
 });
 
-// ── THE WHOLE-APP REVIEW'S FINDINGS ───────────────────────────────────────────────────
+// THE WHOLE-APP REVIEW'S FINDINGS
 const HELD = 'myb_held_doc_tap';
 /** The document gate, as calendar-doc-access.js presents it, with a lever to move it. */
 function gateOf(open) {
@@ -852,7 +851,7 @@ describe('cal-docs-16 · the dialog is named for its document, and its outcome i
     });
 });
 
-// ── THE ☰ MENU LEARNS OF A NEWSLETTER THE VIEWER READ ─────────────────────────────
+// THE ☰ MENU LEARNS OF A NEWSLETTER THE VIEWER READ
 // The menu's Newsletter row follows the latest issue's date, which the Calendar asks once a load — and asks
 // nothing before access, so a page a Newsletter notification opened on a lock card left the row hidden
 // after the unlock had opened the very issue it was hiding.
@@ -898,7 +897,7 @@ describe('a Newsletter read here is kept for the ☰ menu', () => {
     });
 });
 
-// ── D-L1 (v26.60 review): A COPY THIS DEVICE COULD NOT CHECK IS LABELLED ─────────────────────────────
+// D-L1 (v26.60 review): A COPY THIS DEVICE COULD NOT CHECK IS LABELLED
 // Offline, the read answers from this device's cache, and an older issue came back as the latest with
 // nothing to say so. documents-client.js marks such an answer `fromCache`; the viewer says so in the
 // Huddle viewer's words, and still offers the file.
@@ -932,7 +931,7 @@ describe('a Circular or Newsletter answered by this device\'s cache alone is lab
     });
 });
 
-// ── THE CALENDAR AUDIT'S TEST GAPS ───────────────────────────────────────────────────────
+// THE CALENDAR AUDIT'S TEST GAPS
 // Each guard below survived its mutation in every suite; each test is the order of events it is there for.
 describe('the guards no test held (calendar audit T3–T5)', () => {
     test('T3 · a close during the SHORT-LIVED URL\'s wait adds no Open button to the closed dialog, and moves no focus', async () => {
@@ -991,7 +990,7 @@ describe('the guards no test held (calendar audit T3–T5)', () => {
     });
 });
 
-// ── ONE COPY OF WHAT THE TWO VIEWERS SHARE ─────────────────────────────
+// ONE COPY OF WHAT THE TWO VIEWERS SHARE
 // The saved-copy pill and its words, the held-tap carry and the hash consumer were written twice, once per viewer.
 describe('the two document viewers share one doc-viewer-common.js', () => {
     test('neither viewer keeps its own copy of the saved-copy words, the carry or the history step', async () => {

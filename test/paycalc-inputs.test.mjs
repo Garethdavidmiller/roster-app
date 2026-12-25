@@ -215,7 +215,6 @@ describe('decimalHoursText — the converter card reads what the member typed', 
 });
 
 // ── wireIosTap (v21.66) ──────────────────────────────────────────────────────────────────────────
-//
 // Organised by the two ways this wiring can be wrong, both of which shipped or nearly shipped:
 // the tap NOT firing (the original iOS defect — click cancelled by the keyboard dismissal, so
 // "Replace with calendar values" silently did nothing), and firing when it MUST NOT — twice for

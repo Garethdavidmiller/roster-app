@@ -2,10 +2,9 @@
  * paycalc-page.spec.js — the Pay Calculator (paycalc.html): the page itself — sign-in, the period
  * selector and picker, the privacy note and the desktop workspace.
  *
- * Split by feature out of paycalc.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows chosen by shape.
- * Some tests still sign in as a long-standing roster row by name; payroll-anonymity.test.mjs keeps any
- * payroll figure from being written beside one.
+ * What more than one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows
+ * chosen by shape. Some tests still sign in as a long-standing roster row by name;
+ * payroll-anonymity.test.mjs keeps any payroll figure from being written beside one.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
 import { collectFatalErrors, seedSession, pickFirstMemberAndPassword } from './helpers.js';
@@ -15,7 +14,7 @@ import { HM_PAIRS } from '../paycalc-format.js';
 import { periodByNum } from '../paycalc-periods.js';
 import { memberSlug } from '../paycalc-migrations.js';
 
-// ── THE REAL ROWS THESE TESTS SIGN IN AS ARE CHOSEN BY SHAPE, NEVER WRITTEN DOWN ────────────────
+// THE REAL ROWS THESE TESTS SIGN IN AS ARE CHOSEN BY SHAPE, NEVER WRITTEN DOWN
 // A pay test prices a payslip for whoever it signs in as, and the GitHub Pages mirror serves this file,
 // so a roster name here would sit beside that member's pay (payroll-anonymity.test.mjs). Each row is
 // found by a property the test depends on, and its storage prefix is derived from it.
@@ -97,7 +96,7 @@ for (const { name, seed, topVisible } of [
     });
 }
 
-// ── A SHARED DEVICE: ANOTHER MEMBER'S PAY DATA REACHES NOTHING OF THIS MEMBER'S (paycalc.md invariant 3) ──────────
+// A SHARED DEVICE: ANOTHER MEMBER'S PAY DATA REACHES NOTHING OF THIS MEMBER'S (paycalc.md invariant 3)
 // The rule is pinned in Node by key: paycalc-key-parity.test.mjs reads every key the source builds. What no source scan
 // sees is an ENUMERATION — a year's payslips, the premium's hours, the backup card's list — that walks localStorage
 // by the bare `myb_pc_` or slices keys by the prefix's LENGTH (Settings measured that one: 5 payslips counted against
@@ -183,12 +182,10 @@ for (const { w, h } of [{ w: 1024, h: 900 }, { w: 1280, h: 1000 }, { w: 1366, h:
         // The result rail is the primary live output — on-screen at load.
         await expect(page.locator('.result-card')).toBeInViewport();
 
-        // WORKSPACE (v16.67; result raised to the period-band row v16.71; to the top row in the laptop
-        // polish, 13 Nov 2026): Hours + Settings span the two WIDE work columns (col 1–2); the col-3
-        // SIDEBAR (.pc-side) holds the result card AND the four occasional cards, stacked in one
-        // column to the right of the work cards. The sidebar shares the work column's row, so the
-        // take-home result heads the top-right corner level with whatever heads the work column —
-        // on this first visit, the welcome banner — and no navy void sits above it. NOT sticky.
+        // WORKSPACE (above; result raised to the period-band row v16.71; to the top row in the laptop
+        // polish, 13 Nov 2026): the sidebar shares the work column's row, so the take-home result
+        // heads the top-right corner level with whatever heads the work column — on this first
+        // visit, the welcome banner — and no navy void sits above it. NOT sticky.
         const zone = await page.evaluate(() => {
             const hh = document.getElementById('hoursCard').getBoundingClientRect();
             const ss = document.getElementById('settingsCard').getBoundingClientRect();
@@ -282,8 +279,7 @@ test('paycalc: each payslip around the 2026/27 pension rise opens on the pension
 
 // THE SIGN-IN CARD EXPLAINS THE PAGE (v25.50). A visitor with no named session — a member whose
 // session lapsed, or somebody who has not signed in here yet — met a bare "Pay Calculator · Sign in"
-// with nothing to say what it was or who it was for. (Until the staff PIN was retired, 23 Nov 2026, it
-// also said the PIN does not open it; that half went with the PIN.)
+// with nothing to say what it was or who it was for.
 test('paycalc: the sign-in card says what the calculator is, who it is for, and why you sign in as yourself', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await page.goto('/paycalc.html');
@@ -335,7 +331,7 @@ test('paycalc: the sign-in card\'s guide link is inert while a sign-in is in fli
     await expect(page).toHaveURL(/paycalc\.html/);
 });
 
-// ── THE PERIOD PICKER NAMES THE PERIOD THE PAGE IS COMPUTING (v23.42) ────────────────────────────
+// THE PERIOD PICKER NAMES THE PERIOD THE PAGE IS COMPUTING (v23.42)
 // From v23.36 the closed control a member reads is the ENHANCED TRIGGER, not the `<select>`. The
 // select is 1px and `aria-hidden`, so its own `selectedOptions` is invisible to everybody — which
 // is why this asserts the trigger's FACE and not the select's value.
@@ -443,7 +439,7 @@ test('paycalc: every payslip picker calls its search box "Search payslips"', asy
     }
 });
 
-// ── THE TAX-YEAR TABS KEEP YOUR PLACE; "WHICH PAYSLIP?" (evolution plan, Release 9) ─────────────────────────
+// THE TAX-YEAR TABS KEEP YOUR PLACE; "WHICH PAYSLIP?" (evolution plan, Release 9)
 // The tabs opened every year on its April payslip: last January took a tab, the picker and a 26-row list. Now a tab
 // opens the same place in the other year, and the current year opens on today's payslip (taxYearTabTarget, unit-tested
 // in paycalc-periods.test.mjs; this is the WIRING, through the real tabs). On 19 Dec 2026 today's payslip is 15 Jan 2027.
@@ -603,7 +599,7 @@ test('paycalc: the line under a picker\'s title counts payslips only, and says w
     await expect(line).toHaveText('Leave it on “From the roster” unless your grade there is wrong.');
 });
 
-// ── A JOINER'S FIRST PAYSLIP PAYS THEIR SHARE OF IT, ON THE PAGE ─────────────────────────────────
+// A JOINER'S FIRST PAYSLIP PAYS THEIR SHARE OF IT, ON THE PAGE
 // paycalc-calc.test.mjs prices a joiner through `payslipGross` with the factor handed in, and checks by
 // pattern that calculate() hands over the page's own lookups. Neither runs the real one: the factor
 // read from the SIGNED-IN member's start date (`getProRateFactor`, paycalc-settings.js). This does,

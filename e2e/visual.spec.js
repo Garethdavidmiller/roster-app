@@ -1,55 +1,47 @@
-// Visual-regression baseline suite (Section B / F-VIS). Run OPT-IN via `npm run test:visual`
-// (config: playwright.visual.mjs) — excluded from the smoke run because pixel diffs are
-// environment-sensitive. Locks the composition of every key surface (including the accepted
-// desktop "voids") so a CSS/layout change like the Section C token sweep can't silently
-// restyle a page. When an intentional visual change lands, regenerate with
-// `npm run test:visual -- --update-snapshots=all` and eyeball the new PNGs in review.
+// Visual-regression baseline suite (Section B / F-VIS). Run OPT-IN via `npm run test:visual` (config:
+// playwright.visual.mjs) — excluded from the smoke run because pixel diffs are environment-sensitive. Locks the
+// composition of every key surface (including the accepted desktop "voids") so a CSS/layout change cannot silently
+// restyle a page. After an intentional visual change, regenerate with `npm run test:visual -- --update-snapshots=all`
+// and eyeball the new PNGs in review.
 //
-// TWO THINGS ABOUT REGENERATING, both learned the hard way (this header said a bare
-// `--update-snapshots` until v20.11, which is the wrong half of both of them):
-//   · `=all` is LOAD-BEARING. A bare `--update-snapshots` only rewrites baselines whose comparison
-//     FAILED, so a baseline that drifted INSIDE the tolerance can never be refreshed by it.
-//   · `=all` rewrites every baseline including the ones that PASSED. So afterwards run
-//     `git status e2e/visual-baselines/` and REVERT anything you cannot explain — a v19.62 run
-//     intended to capture one change came back with five modified, four of them sub-tolerance
-//     rendering noise that would have been committed as though reviewed. Reverting a file and
-//     re-running is the check: still passes ⇒ it was noise and does not belong in the diff.
+// TWO THINGS ABOUT REGENERATING, both learned the hard way:
+//   · `=all` is LOAD-BEARING. A bare `--update-snapshots` only rewrites baselines whose comparison FAILED, so a
+//     baseline that drifted INSIDE the tolerance can never be refreshed by it.
+//   · `=all` rewrites every baseline, including the ones that PASSED. So afterwards run `git status
+//     e2e/visual-baselines/` and REVERT anything you cannot explain — a v19.62 run meant to capture one change came
+//     back with five modified, four of them sub-tolerance rendering noise. Reverting a file and re-running is the
+//     check: still passes ⇒ it was noise and does not belong in the diff.
 //
-// A THIRD, ABOUT DIAGNOSING A DRIFT BEFORE YOU REGENERATE (v22.94). A shot that fails locally and
-// passes on CI is not automatically an environment difference to be lived with. `calendar-mobile-360`
-// was diagnosed that way on 5 Sep 2026 — byte-identical here across two runs AND across two trees,
-// which reads as settled — and the real cause was a `<select>` whose height was 41px or 44px
-// depending on the font the control was laid out with, carrying 3px into every row beneath it. A
-// member saw it too. **Two samples cannot tell a stable difference from a split**, so "it renders
-// consistently here" is not evidence of determinism; and the conclusion that costs most is the
-// comfortable one, "nothing to fix". Bisect to the element before deciding the lane is at fault.
+// A THIRD, ABOUT DIAGNOSING A DRIFT BEFORE YOU REGENERATE (v22.94). A shot that fails locally and passes on CI is not
+// automatically an environment difference. `calendar-mobile-360` was diagnosed that way on 5 Sep 2026 — byte-identical
+// across two runs AND two trees — and the real cause was a `<select>` whose height was 41px or 44px depending on the
+// font the control was laid out with, carrying 3px into every row beneath it. A member saw it too. **Two samples
+// cannot tell a stable difference from a split.** Bisect to the element before deciding the lane is at fault.
 //
-// Determinism: the clock is pinned so the calendar + pay period are fixed; Firebase is stubbed
-// (fixtures.js) so reads are empty; a fixed member is seeded; every one-time overlay is
-// pre-dismissed; fonts + layout are awaited before capture. See playwright.visual.mjs.
+// Determinism: the clock is pinned so the calendar + pay period are fixed; Firebase is stubbed (fixtures.js) so reads
+// are empty; a fixed member is seeded; every one-time overlay is pre-dismissed; fonts + layout are awaited before
+// capture. See playwright.visual.mjs.
 //
-// CAPTURE STRATEGY — fixed tall viewport, NOT fullPage. A fullPage screenshot resizes the page
-// to scrollHeight at capture time; when that height is sub-pixel-unstable it rounds differently
-// between runs, shifting the WHOLE frame ~1px. Instead each test sizes its viewport tall enough
-// to contain the page and captures the viewport: a fixed frame with no resize, reproducible.
-// Content shorter than the viewport just leaves deterministic navy below (which also locks the
-// desktop "voids" we care about). Bump a height here if a page grows past its frame.
+// CAPTURE STRATEGY — fixed tall viewport, NOT fullPage. A fullPage screenshot resizes the page to scrollHeight at
+// capture time; when that height is sub-pixel-unstable it rounds differently between runs, shifting the WHOLE frame
+// ~1px. Each test instead sizes its viewport tall enough to contain the page and captures the viewport. Content
+// shorter than the viewport leaves deterministic navy below (which also locks the desktop "voids"). Bump a height
+// here if a page grows past its frame.
 //
 // A FRAME ITS PAGE HAS OUTGROWN TESTS NOTHING BELOW IT, AND LOOKS THE SAME AS ONE THAT FITS (test audit, 22 Dec 2026).
-// Only Settings said so with a sentinel. Measured then, with room to spare: Admin (both widths), Operations and the
-// Links Selector (both) — each now asks it with `wholePageInFrame`, as Settings asks it of its last card.
+// Admin (both widths), Operations and the Links Selector (both) ask it with `wholePageInFrame`, as Settings asks it
+// of its last card.
 // AND EIGHT HAVE OUTGROWN THEIRS, which no sentinel can be added for without a taller frame and a regenerated
 // baseline (CI's render, so the owner's to regenerate): Pay at 1440 (3,579px of page in a 2,700px frame) and at 390
 // (4,925 in 4,400); Admin's cards open (2,244 in 1,600 — the whole Absence card body is below it); and the five
 // guides (Railcard 12,152, Rangers 9,874 and FIP 15,969 in 6,200; Staff 5,902 and Pay Calculator 7,003 in 3,600).
 // Until then each of those baselines is its page's TOP, whatever its name says.
 //
-// EXCLUDED — the mobile calendar at 390px: its 7-column month grid has fractional column widths
-// (390/7 = 55.71px), which Chromium rasterised with run-to-run sub-pixel variation (a ~1px
-// whole-grid shift → ~12% diff) that no settle-wait or threshold could stabilise (25-run stress:
-// ~60% flake). A flaky baseline is worse than none, so there is no 390px month shot. The 360px and
-// 412px-compact month shots below are kept: they have been stable. The rest of the mobile layout
-// is held by the geometry-based responsive and calendar specs.
+// EXCLUDED — the mobile calendar at 390px: its 7-column month grid has fractional column widths (390/7 = 55.71px),
+// which Chromium rasterised with run-to-run sub-pixel variation (a ~1px whole-grid shift → ~12% diff) that no
+// settle-wait or threshold could stabilise (25-run stress: ~60% flake). A flaky baseline is worse than none. The
+// 360px and 412px-compact month shots below are kept: they have been stable. The rest of the mobile layout is held
+// by the geometry-based responsive and calendar specs.
 
 import { test, expect } from './fixtures.js';
 import { seedSession, seedMember, openRosterReview, openReference, stubPerfReads, stubUsageReads, usageStats, waitForOverlayAtRest, waitForPageAtRest } from './helpers.js';
@@ -73,10 +65,8 @@ async function wholePageInFrame(page) {
     expect(m.ends, `the page ends at ${m.ends}px, below its ${m.frame}px frame: what is below it is in no baseline`).toBeLessThanOrEqual(m.frame);
 }
 
-// The determinism levers (clock, session, overlays, settle) live in `visual-harness.js`, shared
-// with print-visual.spec.js and visual-webkit.spec.js. Three copies of a settle recipe is the most
-// reliable way to get a flaky baseline, and a flaky baseline is worse than none — see the mobile
-// calendar note above, where that rule was acted on by DROPPING a surface.
+// The determinism levers (clock, session, overlays, settle) live in `visual-harness.js`, shared with
+// print-visual.spec.js and visual-webkit.spec.js: three copies of a settle recipe is how a baseline turns flaky.
 
 test('calendar — desktop 1280', async ({ page }) => {
     await prep(page, { width: 1280, height: 900 });
@@ -92,17 +82,12 @@ test('paycalc — desktop 1440 (signed in)', async ({ page }) => {
     await expect(page).toHaveScreenshot('paycalc-desktop-1440.png');
 });
 
-// THE RESULT CARD IN ITS BACK-PAY STATE — the one the plain baselines cannot see (v20.53).
-//
-// The paycalc baselines above DO include the result card, but only ever in its ordinary state:
-// short labels, one line each. The row that broke on a real phone was the long one — "Estimated
-// take-home pay (inc. back pay)" wrapping into its own £ figure — and `.sum-row` is
-// `space-between`, so a missing gap is INVISIBLE until a label grows enough to touch the figure.
-// That is why every existing baseline passed unchanged through both the bug and its fix.
-//
-// So this captures the composition that actually varies: Regular pay + the back-pay row + the
-// qualifier sub-line under the take-home figure. Element-scoped rather than full-page, so it is
-// about the card rather than about everything above it.
+// THE RESULT CARD IN ITS BACK-PAY STATE — the one the plain baselines cannot see (v20.53). The paycalc baselines above
+// hold the result card only in its ordinary state: short labels, one line each. The row that broke on a real phone was
+// the long one — "Estimated take-home pay (inc. back pay)" wrapping into its own £ figure — and `.sum-row` is
+// `space-between`, so a missing gap is INVISIBLE until a label grows enough to touch the figure: every existing
+// baseline passed unchanged through both the bug and its fix. So this captures Regular pay + the back-pay row + the
+// qualifier sub-line under the take-home figure, element-scoped so it is about the card and not everything above it.
 const BACK_PAY_PERIOD = '55';   // Paid 28 Aug 2026 · P24 — the payslip the 2026 award lands on
 
 /**
@@ -133,9 +118,8 @@ test('paycalc result card — with back pay (mobile 390)', async ({ page }) => {
         if (t) { t.checked = true; t.dispatchEvent(new Event('change', { bubbles: true })); }
     });
 
-    // Sentinels BEFORE the capture. Without them a regeneration that silently lost the back-pay
-    // state would re-baseline the plain card as the new truth — the Usage-card lesson (v19.25), and
-    // the whole point of this test is the state, not the page.
+    // Sentinels BEFORE the capture. Without them a regeneration that silently lost the back-pay state would re-baseline
+    // the plain card as the new truth — the Usage-card lesson (v19.25).
     await expect(page.locator('#summary .sum-bp')).toHaveCount(1);
     await expect(page.locator('#summary .sum-net-sub')).toHaveText('includes back pay');
     // The figure must sit on the headline, not below it: same row, and never wrapped.
@@ -166,10 +150,9 @@ test('admin — desktop 1280 (signed in)', async ({ page }) => {
     await expect(page).toHaveScreenshot('admin-desktop-1280.png');
 });
 
-// ADMIN ON A PHONE (v21.38, external review). Admin had a desktop baseline and no mobile one, which
-// is the wrong way round for the page most likely to be used standing on a concourse: the sticky
-// member context, the week navigation, the bulk pills, the time boxes and the staged
-// save bar are all interactions where an innocuous CSS change makes the page awkward WITHOUT causing
+// ADMIN ON A PHONE (v21.38, external review). Admin had a desktop baseline and no mobile one, the wrong way round for
+// the page most likely to be used standing on a concourse: the sticky member context, the week navigation, the bulk
+// pills, the time boxes and the staged save bar are where an innocuous CSS change makes the page awkward WITHOUT
 // horizontal overflow — so the responsive suite, which asks about overflow, cannot see it.
 test('admin — mobile 390 (signed in)', async ({ page }) => {
     await prep(page, { width: 390, height: 1400 });
@@ -179,17 +162,14 @@ test('admin — mobile 390 (signed in)', async ({ page }) => {
     await expect(page).toHaveScreenshot('admin-mobile-390.png');
 });
 
-// THE AL AND ABSENCE CARDS, OPEN, WITH THE LONGEST NAME ON THE ROSTER (2 Sep 2026).
-// The two admin baselines above capture the page with every card COLLAPSED, so anything inside a
-// card body has no pixel coverage at all — which is how the "Recording for <name>" row shipped at
-// v22.45 with a new component, new CSS and a baseline that could not see it. The gap was found the
-// same day, by an external reviewer chasing an unrelated stale baseline.
+// THE AL AND ABSENCE CARDS, OPEN, WITH THE LONGEST NAME ON THE ROSTER (2 Sep 2026). The two admin baselines above
+// capture every card COLLAPSED, so anything inside a card body has no pixel coverage — which is how the "Recording for
+// <name>" row shipped at v22.45 with a new component, new CSS and a baseline that could not see it.
 //
-// 390px and the longest roster name together, because that pairing is the whole reason the row is
-// in the card BODY rather than the header cluster: at 23 characters it either wrapped the card
-// title or ellipsised to something that no longer identifies a person. A layout change that
-// reintroduced either would be invisible to every behavioural test — they assert the text, and the
-// text would still be right.
+// 390px and the longest roster name together, because that pairing is why the row is in the card BODY rather than the
+// header cluster: at 23 characters it either wrapped the card title or ellipsised to something that no longer
+// identifies a person. A layout change that reintroduced either would be invisible to every behavioural test — they
+// assert the text, and the text would still be right.
 test('admin — the AL and Absence cards open, longest name (mobile 390)', async ({ page }) => {
     await prep(page, { width: 390, height: 1600 });
     await page.goto('/admin.html');
@@ -216,17 +196,12 @@ test('operations — desktop 1280 (signed in)', async ({ page }) => {
     await expect(page).toHaveScreenshot('operations-desktop-1280.png');
 });
 
-// TALL ENOUGH FOR ALL FOUR CARDS (v20.09). At 900px the viewport ended two cards in, so the
-// Notifications and Pay Calculator Data cards were outside the capture entirely — and that is not a
-// hypothetical gap: `.card-explainer` on the Pay Calculator Data card was styled by a stylesheet
-// settings.html does not load, from v19.16 to v20.08, and this baseline could never have seen it.
-// The page is ~1,500px at 390 wide with every card open, so 1600 holds it with room for the copy to
-// grow. Same reasoning as paycalc's 2700 — a baseline that stops short is a baseline that quietly
-// stops testing, and the missing part looks identical to a passing one. (It had: at 1400 the last
-// card was 21px inside the frame, and the to-do links of 7 Nov 2026 pushed it out.) 1700 since 10 Dec 2026: the
-// "New Satin Design" card (v28.37, 61px) left the last card 28px outside 1600 — the sentinel below caught it.
-// 1900 since 13 Dec 2026: Settings is Satin-only (v29.18), and its page head and hint lines make the page
-// 1,760px, the last card ending at 1,735 — the sentinel caught it again.
+// TALL ENOUGH FOR ALL FOUR CARDS (v20.09). At 900px the viewport ended two cards in, so the Notifications and Pay
+// Calculator Data cards were outside the capture — and `.card-explainer` on the Pay Calculator Data card was styled by
+// a stylesheet settings.html does not load, from v19.16 to v20.08, where this baseline could never have seen it. A
+// baseline that stops short quietly stops testing, and the missing part looks identical to a passing one. The frame
+// has been raised each time the page outgrew it (the sentinel below caught the last two): 1900 holds the page's
+// 1,760px, the last card ending at 1,735 (13 Dec 2026).
 test('settings — mobile 390 (signed in)', async ({ page }) => {
     await prep(page, { width: 390, height: 1900 });
     await page.goto('/settings.html');
@@ -238,19 +213,16 @@ test('settings — mobile 390 (signed in)', async ({ page }) => {
 });
 
 
-// ── Operations Usage card ─────────────────────────────────────────────────────────────────────
-// The card needs DATA to be worth baselining — the Firebase stub returns none, so without this it
-// would lock the empty state and say nothing about the composition (four sections, three bar
-// groups, a stacked bar, a legend).
+// Operations Usage card. The card needs DATA to be worth baselining — the Firebase stub returns none, so without this
+// it would lock the empty state and say nothing about the composition (four sections, three bar groups, a stacked
+// bar, a legend).
 //
-// The injection is made LOUD on purpose. A silent string-replace is the wrong shape here: if the
-// anchor ever stops matching (a reformat, a signature change) the rewrite no-ops, the card renders
-// EMPTY, and the next person to regenerate baselines locks that in — leaving a green test that
-// stopped testing anything and nothing to say so. So a missing anchor throws, and the test asserts
-// the fixture actually reached the DOM before it captures.
-// The fixture and the stub are `e2e/helpers.js`'s (`usageStats`, `stubUsageReads`) since v25.00, shared
-// with the card's behaviour tests in operations-reports.spec.js. July 2026 is deliberately a month counted before
-// the release-reload change, so the baseline also holds the note that says so.
+// The injection is LOUD on purpose: if a silent string-replace's anchor ever stops matching, the rewrite no-ops, the
+// card renders EMPTY, and the next person to regenerate baselines locks that in — a green test that stopped testing
+// anything. So a missing anchor throws, and the test asserts the fixture reached the DOM before it captures.
+// The fixture and the stub are `e2e/helpers.js`'s (`usageStats`, `stubUsageReads`), shared with the card's behaviour
+// tests in operations-reports.spec.js. July 2026 is deliberately a month counted before the release-reload change, so
+// the baseline also holds the note that says so.
 const USAGE_FIXTURE = usageStats({
     month: '2026-07', prevMonth: '2026-06',
     pageCounts: [{ page: 'calendar', count: 1284 }, { page: 'paycalc', count: 412 }, { page: 'admin', count: 203 },
@@ -270,12 +242,10 @@ test('operations — Usage card, populated (desktop 1280)', async ({ page }) => 
         if (b && !b.classList.contains('open')) document.getElementById('usageToggleHeader')?.click();
     });
     const card = page.locator('#usageCard');
-    // Proof the fixture landed AND the card rendered from it — without these the capture below
-    // could quietly be of the empty state. Deliberately NOT a label string: the first version
-    // watched for "myb-roster.web.app" and broke the moment v19.26 shortened that label to
-    // "web.app" for column alignment. A sentinel should prove the DATA arrived, not police the
-    // copy — so: a distinctive fixture NUMBER, plus a fixture-only row by its page id, both of which survive
-    // rewording.
+    // Proof the fixture landed AND the card rendered from it — without these the capture below could quietly be of the
+    // empty state. Deliberately NOT a label string: the first version watched for "myb-roster.web.app" and broke when
+    // v19.26 shortened that label. A sentinel should prove the DATA arrived, not police the copy — so a distinctive
+    // fixture NUMBER, plus a fixture-only row by its page id, both of which survive rewording.
     await expect(card).toContainText('1,284');
     await expect(card.locator('.usage-bar-row[data-page="guide-fip"]')).toHaveCount(1);
     // The sign-in figures land in a placeholder (v25.00) — capture them landed, never the dashes.
@@ -284,16 +254,12 @@ test('operations — Usage card, populated (desktop 1280)', async ({ page }) => 
     await expect(card).toHaveScreenshot('operations-usage-card.png');
 });
 
-// ── Operations App Speed card ─────────────────────────────────────────────────────────────────
-// The card had NO pixel coverage until v21.29. It is one of the densest read-only surfaces in the
-// app: two journeys, a legend, three verdict panels with their bars, a per-page table with three bars
-// each, and "A closer look" beneath (trimmed from "Why some are slower" by the App Speed review, Oct
-// 2026). Composition that layered is exactly what drifts without anyone noticing, and the empty state
-// (which is all a plain load produces) says nothing about any of it.
+// Operations App Speed card. One of the densest read-only surfaces in the app: two journeys, a legend, three verdict
+// panels with their bars, a per-page table with three bars each, and "A closer look" beneath. Composition that layered
+// drifts without anyone noticing, and the empty state (all a plain load produces) says nothing about any of it.
 //
-// The fixture is deliberately UNEVEN — a fast Calendar, a slow paycalc, a thin page, a page with no
-// "Usable" figure. A uniform fixture would make every bar the same width and lock in a picture that
-// could not show a layout fault.
+// The fixture is deliberately UNEVEN — a fast Calendar, a slow paycalc, a thin page, a page with no "Usable" figure. A
+// uniform fixture would make every bar the same width and lock in a picture that could not show a layout fault.
 test('operations — App Speed card, populated (desktop 1280)', async ({ page }) => {
     await stubPerfReads(page);
     await prep(page, { width: 1280, height: 1800 });
@@ -312,13 +278,10 @@ test('operations — App Speed card, populated (desktop 1280)', async ({ page })
     await expect(card).toHaveScreenshot('operations-speed-card.png');
 });
 
-// ── Operations roster review table ────────────────────────────────────────────────────────────
-// The most state-dense surface in the app, and the LAST one with no pixel coverage — because it
-// only exists after a successful PDF parse, so no plain page load can reach it. That gap is not
-// theoretical: THREE UI defects in this table reached the owner rather than a screenshot diff
-// (v19.32–33 — a Skip button wearing the success green while meaning "write nothing", the same
-// button stretching full-width when the group wrapped, and a prose line duplicating the buttons
-// beneath it). All three were found by hand-rendering it. This makes that permanent.
+// Operations roster review table. The most state-dense surface in the app, and it only exists after a successful PDF
+// parse, so no plain page load can reach it. THREE UI defects in this table reached the owner rather than a screenshot
+// diff (v19.32–33 — a Skip button wearing the success green while meaning "write nothing", the same button stretching
+// full-width when the group wrapped, and a prose line duplicating the buttons beneath it).
 //
 // One capture, every row state the table can produce:
 //   Sun/Mon/Sat — DIFF (ticked, will save)      Wed — flagged, GARBLED (no readings → skip-only)
@@ -334,10 +297,9 @@ test('operations — roster review table, every row state (mobile 390)', async (
     // chosen/unchosen button treatment is exactly what was wrong twice.
     await page.locator('.roster-change-row .roster-choice-btn[data-opt="0"]').last().click();
 
-    // SENTINELS — without these the capture could silently be of a table that rendered but lost the
-    // feature. The stub reaching the app is not enough: if `choices` ever stops arriving, the rows
-    // still render (as plain skip-only) and the next re-baseline would lock in a green test that had
-    // quietly stopped covering the picker at all — the failure mode the Usage-card fixture documents.
+    // SENTINELS — without these the capture could silently be of a table that rendered but lost the feature: if
+    // `choices` ever stops arriving, the rows still render (as plain skip-only) and the next re-baseline would lock in
+    // a green test that had stopped covering the picker — the failure mode the Usage-card fixture documents.
     expect(wasParseCalled(), 'the parse stub never fired — the function URL probably changed').toBe(true);
     await expect(page.locator('.roster-change-row')).toHaveCount(7);
     await expect(page.locator('.roster-pick')).toHaveCount(3);          // 1 conflict + 2 flagged
@@ -346,19 +308,16 @@ test('operations — roster review table, every row state (mobile 390)', async (
     await page.evaluate(() => document.fonts.ready);
     await transitionsDone(page.locator('#rosterReviewSection'));   // let the button background transition settle
 
-    // A COLOUR contract this baseline provably cannot hold, so it is asserted directly. Deleting the
-    // neutral-Skip rule (the v19.32 defect: Skip wearing the "this will be saved" green while meaning
-    // write nothing) does NOT fail the screenshot — verified, not assumed. `--text-mid` sits at L45%
-    // and `--success-green` at L48.5%, and pixelmatch's per-pixel delta is luminance-dominated, so a
-    // hue-only swap at near-equal lightness falls under the 0.15 threshold that exists to absorb
-    // anti-aliasing shimmer. Lowering that threshold to catch one rule would trade a real flake risk
-    // across every baseline; reading the computed colour costs nothing and says what is meant.
-    // The lesson generalises: a visual baseline covers LAYOUT, not semantics.
+    // A COLOUR contract this baseline provably cannot hold, so it is asserted directly. Deleting the neutral-Skip rule
+    // (the v19.32 defect: Skip wearing the "this will be saved" green while meaning write nothing) does NOT fail the
+    // screenshot — verified. `--text-mid` sits at L45% and `--success-green` at L48.5%, and pixelmatch's per-pixel
+    // delta is luminance-dominated, so a hue-only swap at near-equal lightness falls under the 0.15 threshold that
+    // absorbs anti-aliasing shimmer. Lowering that threshold would trade a real flake risk across every baseline;
+    // reading the computed colour costs nothing. A visual baseline covers LAYOUT, not semantics.
     //
-    // MUST run after the wait above. Read mid-transition (`transition: background var(--dur-med)`),
-    // the two settle to the SAME green but serialise differently — `oklch(...)` vs an interpolated
-    // `oklab(...)` — so a string compare called them different and the assertion passed with the rule
-    // deleted. A false pass, found only by printing both values.
+    // MUST run after the wait above. Read mid-transition (`transition: background var(--dur-med)`), the two settle to
+    // the SAME green but serialise differently — `oklch(...)` vs an interpolated `oklab(...)` — so a string compare
+    // called them different and the assertion passed with the rule deleted. A false pass, found only by printing both.
     const [skipBg, valueBg] = await page.evaluate(() => [
         getComputedStyle(/** @type {Element} */ (document.querySelector('.roster-choice-btn--skip.is-chosen'))).backgroundColor,
         getComputedStyle(/** @type {Element} */ (document.querySelector('.roster-choice-btn[data-opt="0"].is-chosen'))).backgroundColor,
@@ -378,23 +337,20 @@ test('operations — roster review table, every row state (mobile 390)', async (
     await expect(page.locator('#rosterReviewSection')).toHaveScreenshot('operations-roster-review.png');
 });
 
-// ── The Annual Leave sheet: its review, its Save's receipt and its Undo (external review, 15 Nov 2026) ──
-//
-// The Operations baseline still showed this card's old hint ("nothing is saved") a release after its
-// Save shipped: the lane only reports, so a drifted baseline is a neutral check that nobody has to act
-// on. These capture the three states the Save added, so a change to any of them is seen.
+// The Annual Leave sheet: its review, its Save's receipt and its Undo (external review, 15 Nov 2026). The Operations
+// baseline still showed this card's old hint ("nothing is saved") a release after its Save shipped: the lane only
+// reports, so nobody has to act on a drifted baseline. These capture the three states the Save added.
 //
 // THE CLOCK AND THE FILE ARE BOTH FIXED. The fixture seals its file "made today" and "saved two days
 // ago"; from the real today, the card would read a day older every day after a baseline was drawn.
 //
-// NO COLLEAGUE'S NAME IS CAPTURED. The fixture's two people are members of the roster, taken by rule,
-// because the card compares only people the app holds (al-sheet-fixture.js says why). An image in a
-// public repository showing a colleague's name beside leave days reads as their leave, invented or not,
-// so each name is swapped for a placeholder of its own just before each capture — after every lookup by
-// name is done, because the swap changes what those find. So is the list of everybody "in the app, not
-// on the sheet", which against this two-person file is the whole roster: it would set every colleague's
-// name beside a leave sheet, and redraw the baseline whenever the roster changed. The admin's own name,
-// on the "last saved by" line, is the signed-in account, as on every other signed-in baseline.
+// NO COLLEAGUE'S NAME IS CAPTURED. The fixture's two people are members of the roster, taken by rule, because the card
+// compares only people the app holds (al-sheet-fixture.js says why). An image in a public repository showing a
+// colleague's name beside leave days reads as their leave, invented or not, so each name is swapped for a placeholder
+// of its own just before each capture — after every lookup by name is done, because the swap changes what those find.
+// So is the list of everybody "in the app, not on the sheet", which against this two-person file is the whole roster,
+// and would redraw the baseline whenever the roster changed. The admin's own name, on the "last saved by" line, is the
+// signed-in account, as on every other signed-in baseline.
 /** @param {import('@playwright/test').Page} page @param {string[]} names */
 async function nameless(page, names) {
     const pairs = names.map((name, i) => [name, `${String.fromCharCode(65 + i)}. Example`]);
@@ -405,9 +361,9 @@ async function nameless(page, names) {
             for (const [from, to] of swap) text = text.split(from).join(to);
             if (text !== n.nodeValue) n.nodeValue = text;
         }
-        // The placeholders take the list's own shape — one `.al-sheet-whole` per name, an `.al-sheet-sep` comma between —
-        // because each name is a chip and the commas are for a screen reader only (`.visually-hidden`, operations-al-sheet.js): a
-        // plain string here drew as nothing at all, and the baseline showed a heading over an empty list (plan 2.5, 14 Dec 2026).
+        // The placeholders take the list's own shape — one `.al-sheet-whole` per name, an `.al-sheet-sep` comma
+        // between — because each name is a chip and the commas are for a screen reader only (`.visually-hidden`): a
+        // plain string here drew as nothing, and the baseline showed a heading over an empty list (14 Dec 2026).
         for (const list of document.querySelectorAll('#alSheetCard .al-sheet-names')) {
             list.replaceChildren(...['C', 'D', 'E'].flatMap((l, i) => {
                 const name = document.createElement('span');
@@ -480,11 +436,8 @@ test('operations — Annual Leave sheet: the review, the Save\'s receipt and its
     await expect(card).toHaveScreenshot('operations-al-sheet-undone.png');
 });
 
-// ── Guide pages (static, auth-free) ────────────────────────────────────────────────────────
-// The guides don't import shared.css and have no Firebase/fractional-grid, so they baseline
-// cleanly. These lock the layouts touched by Section C (the .chip/.chip-bar hoist into
-// guide-shell.css) and Section D (railcard min-fare + FIP content edits). No prep(): guides need
-// no session/clock — just a viewport and the harness's settle (a copy of it stood here until the test audit, 21 Dec 2026).
+// Guide pages (static, auth-free). The guides don't import shared.css and have no Firebase/fractional-grid, so they
+// baseline cleanly. No prep(): guides need no session/clock — just a viewport and the harness's settle.
 
 test('guide — railcard mobile 390', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 6200 });
@@ -493,50 +446,35 @@ test('guide — railcard mobile 390', async ({ page }) => {
     await expect(page).toHaveScreenshot('railcard-guide-mobile-390.png');
 });
 
-// Baselined at MOBILE, like its sibling the railcard guide: this is a gateline page, read on a phone.
-// The composition worth locking is the card stack + the source banner — and the banner especially,
-// because it is the one element whose disappearance would change what the page CLAIMS rather than
-// how it looks, and no behavioural test asserts a background.
+// Baselined at MOBILE, like its sibling the railcard guide: this is a gateline page, read on a phone. The composition
+// worth locking is the card stack + the source banner — the banner especially, because its disappearance would change
+// what the page CLAIMS rather than how it looks, and no behavioural test asserts a background.
 //
-// THE SENTINELS EARNED THEIR KEEP AT v20.10 and are worth reading before changing. They asserted the
-// v20.05 state — a draft banner and nine draft cards — and failed the moment the evidence model
-// moved to per-product. That is the intended behaviour, not friction: without them the run would
-// have regenerated a green baseline of a page whose claims had changed, and the change would have
-// entered the repo as a picture nobody compared against anything.
+// THE SENTINELS are worth reading before changing. At v20.10 they failed the moment the evidence model moved to
+// per-product. That is the intended behaviour, not friction: without them the run would have regenerated a green
+// baseline of a page whose claims had changed, as a picture nobody compared against anything.
 test('guide — rangers & rovers mobile 390', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 6200 });
     await page.goto('/rangers-guide.html');
     // The banner still exists, but it now SUMMARISES rather than blankets.
     await expect(page.locator('.source-banner')).toBeVisible();
-    // AND THEY EARNED IT AGAIN AT v20.37, in the same way. The counts below were `conflict: 2,
-    // draft: 0` and failed when evidence moved from the PRODUCT to the CLAIM — which is exactly the
-    // change a regenerated screenshot would have swallowed silently.
-    //
-    // The provisional total is still TWO, and that is the number to keep pinned; what changed is
-    // where each one sits. Thames 7-Day keeps a whole-card marker, because the disputed claim (is
-    // Chiltern an operator?) IS that card's Chiltern answer. Counting the two shapes separately is
-    // the point — collapsing them back into one number is how the distinction gets lost.
-    //
-    // AND THEY MOVED AGAIN AT v20.43, which is why `draft` is now ZERO rather than deleted. The
-    // Shakespeare card was marked Draft on the reasoning that its page could not be read at all —
-    // and that was wrong: the SH1 product page was live, and sitemap silence had been mistaken for
-    // an absent page. With its core sourced the CARD is green, and its one genuinely-open claim
-    // (break of journey) stays marked at CLAIM level below. So the provisional total is unchanged
-    // at two, now carried as one Conflict card + one unresolved claim, with no Draft anywhere.
-    // Asserted as 0 on purpose: a Draft reappearing is a real event, and deleting the line would
-    // make it a silent one.
+    // The provisional total is TWO, and that is the number to keep pinned, carried as one Conflict card + one
+    // unresolved claim. Thames 7-Day keeps a whole-card marker, because the disputed claim (is Chiltern an operator?)
+    // IS that card's Chiltern answer; the Shakespeare card is green with its one open claim (break of journey) marked
+    // at CLAIM level below. Counting the two shapes separately is the point — collapsing them into one number is how
+    // the distinction gets lost. `draft` is asserted as 0 on purpose, not deleted: a Draft reappearing is a real
+    // event, and deleting the line would make it a silent one.
     await expect(page.locator('.rr-card--conflict')).toHaveCount(1);  // Thames 7-Day
     await expect(page.locator('.rr-card--draft')).toHaveCount(0);     // none since the v20.43 fix
     await expect(page.locator('[data-guide-source="rr-shakespeare-boj"].rr-unresolved')).toHaveCount(1);
-    // A Draft and a Conflict must never render alike, and a screenshot is the only thing that can
-    // see it: the badges are what a reader looks at now, and the Shakespeare card shipped mid-v20.37
-    // wearing "⚠ Conflict" over an absence. Pinned by CLASS here; the styling is separated by
+    // A Draft and a Conflict must never render alike, and only a screenshot can see it: the Shakespeare card shipped
+    // mid-v20.37 wearing "⚠ Conflict" over an absence. Pinned by CLASS here; the styling is separated by
     // guide-sources.test.mjs, which fails if the two recipes are identical.
     //
-    // ZERO SINCE THE KEY STOPPED EXPLAINING A BADGE NO CARD WEARS (whole-app check, Nov 2026). No product has
-    // been unconfirmed since v20.43, so the amber "⚠ Check" badge appeared only as the key's example — this
-    // line counted it as the page showing one. Asserted as 0 for the reason `draft` is: a product reappearing
-    // unconfirmed is a real event, and it brings its key line back with it (rangers-guide.html, the key).
+    // ZERO SINCE THE KEY STOPPED EXPLAINING A BADGE NO CARD WEARS (whole-app check, Nov 2026). No product has been
+    // unconfirmed since v20.43, so the amber "⚠ Check" badge appeared only as the key's example — and this line counted
+    // it as the page showing one. Asserted as 0 for the reason `draft` is: a product reappearing unconfirmed is a real
+    // event, and it brings its key line back with it (rangers-guide.html, the key).
     await expect(page.locator('.myb-status--unconfirmed, .ch-status--unconfirmed')).toHaveCount(0);
     await expect(page.locator('.pill-checked')).not.toHaveCount(0);
     // The Marylebone-first split itself: at least one product valid on Chiltern and NOT here. If
@@ -568,20 +506,10 @@ test('guide — paycalc-guide desktop 900', async ({ page }) => {
     await expect(page).toHaveScreenshot('paycalc-guide-desktop-900.png');
 });
 
-// ── Overlays (v19.03) ─────────────────────────────────────────────────────────
-//
-// WHY THESE EXIST. Until now the suite baselined ten PAGE surfaces and not one overlay — so the
-// login card, About, App Notices, Tips, the dialogs and the password-force block had NO pixel
-// coverage at all. That is a large fraction of the app's surface area, and it is precisely where the
-// v19.04 audit found real drift: five widths, three viewport caps (85 / 86 / 90vw), two different
-// width idioms and six paddings across seven overlays, with no evident reason for any of it.
-//
-// Any fix to that moves pixels, and nothing would have caught a mistake. So these land FIRST, on the
-// CURRENT values, deliberately baselining the drift — that is what makes any consolidation a
-// reviewable diff rather than a leap.
-//
-// Captured at a fixed 900px-tall desktop viewport: the overlay is centred and the page behind it is
-// already locked by the surface baselines above, so the frame is stable.
+// Overlays (v19.03). The login card, About, App Notices, Tips, the dialogs and the password-force block once had NO
+// pixel coverage, and it is where the v19.04 audit found real drift: five widths, three viewport caps, two width
+// idioms and six paddings across seven overlays. Captured at a fixed 900px-tall desktop viewport: the overlay is
+// centred and the page behind it is already locked by the surface baselines above, so the frame is stable.
 
 test('overlay — About lightbox (calendar, desktop 1280)', async ({ page }) => {
     await prep(page, { width: 1280, height: 900 });
@@ -594,11 +522,9 @@ test('overlay — About lightbox (calendar, desktop 1280)', async ({ page }) => 
     await expect(page).toHaveScreenshot('overlay-about-desktop-1280.png');
 });
 
-// THE NAV DRAWER HAD NO PIXEL COVERAGE AT ALL (added v20.06), which is how it drifted into five
-// competing visual treatments before anybody called it cluttered. It is the app's most-shared
-// component — one module rendering on every app page — so a regression here is a regression
-// everywhere, and none of the other baselines can see it because they are all captured with the
-// drawer CLOSED.
+// THE NAV DRAWER (added v20.06). With no pixel coverage it drifted into five competing visual treatments before
+// anybody called it cluttered. It is the app's most-shared component — one module rendering on every app page — and
+// no other baseline can see it, because they are all captured with the drawer CLOSED.
 //
 // Captured at 390 MOBILE, where the drawer is a sheet over the page (`min(288px, 80vw)`), one pill to a
 // row; from 1200px it is the rail beside the page, and a desktop shot would show that instead.
@@ -607,16 +533,13 @@ test('nav drawer — default state (mobile 390)', async ({ page }) => {
     await page.goto('/');
     await settle(page, '.calendar-day');
     await page.locator('#navMenuBtn').click();
-    // Sentinels before the capture. Without them a regression that re-packed the pills or flipped
-    // the Reference default would just re-baseline as the new truth on the next regeneration (the
-    // Usage-card lesson, v19.25).
+    // Sentinels before the capture. Without them a regression that re-packed the pills or flipped the Reference
+    // default would re-baseline as the new truth on the next regeneration (the Usage-card lesson, v19.25).
     //
-    // Reference is EXPANDED by default again (v20.09, owner) — v20.06 closed it on a fold
-    // measurement, and the owner's call is that a collapsed section is one you have to know is
-    // there. Asserted here as a DECISION rather than left to the pixels: the guides must be present
-    // and visible, and the toggle must agree with them. Both halves matter, because
-    // `aria-expanded` and the list's `hidden` were two copies of one state until v20.09 and the
-    // arrow's rotation drifted from exactly that.
+    // Reference is EXPANDED by default (v20.09, owner): a collapsed section is one you have to know is there. Asserted
+    // as a DECISION rather than left to the pixels: the guides must be present and visible, and the toggle must agree
+    // with them — `aria-expanded` and the list's `hidden` were two copies of one state, and the arrow's rotation
+    // drifted from exactly that.
     await expect(page.locator('#navGuidesToggle')).toHaveAttribute('aria-expanded', 'true');
     await expect(page.locator('#navGuidesList')).toBeVisible();
     await expect(page.locator('#navGuidesList a')).toHaveCount(5);
@@ -631,14 +554,11 @@ test('nav drawer — default state (mobile 390)', async ({ page }) => {
     await expect(page).toHaveScreenshot('nav-drawer-mobile-390.png');
 });
 
-// ── The Team View bar and the 360px month view (v22.88, external review) ──────────────────────────
-//
-// The v22.83–v22.87 chain was a run of narrow-width defects that every geometry guard could answer
-// "does it overlap?" about and no baseline could answer "does it look right?" about — there was no
-// Team View baseline at all, and no calendar baseline at the 360px width where the chain started.
-// Four shots close that: the month view at 360 (the commonest Android width), Team View at 360 on the
-// current week (the date over "This week"), Team View at 412 browsing away (the date over "↩ Back to
-// this week"), and Team View on the desktop cluster. FIXED_TIME's week is the current week.
+// The Team View bar and the 360px month view (v22.88, external review). The v22.83–v22.87 chain was a run of
+// narrow-width defects that every geometry guard could answer "does it overlap?" about and no baseline could answer
+// "does it look right?" about. Four shots: the month view at 360 (the commonest Android width), Team View at 360 on
+// the current week (the date over "This week"), Team View at 412 browsing away (the date over "↩ Back to this week"),
+// and Team View on the desktop cluster. FIXED_TIME's week is the current week.
 test('calendar — mobile 360', async ({ page }) => {
     await prep(page, { width: 360, height: 900 });
     await page.goto('/index.html');
@@ -646,23 +566,19 @@ test('calendar — mobile 360', async ({ page }) => {
     await expect(page).toHaveScreenshot('calendar-mobile-360.png');
 });
 
-// The Calendar as a phone at "Largest" text would draw it (external review of v22.87: the
-// geometry guards prove the row FITS at 1.3×; nothing proved it still looked designed). Every element's
-// font is scaled by the same factor, read first and set second, because that is what Android does. The calendar cells grow with it; that is not noise, it is the
-// screen a colleague on that setting actually sees.
-// NO FULL-PAGE BASELINE AT 320px — tried at v22.89 and removed the same day, on evidence.
+// The Calendar as a phone at "Largest" text would draw it (external review of v22.87: the geometry guards prove the
+// row FITS at 1.3×; nothing proved it still looked designed). Every element's font is scaled by the same factor, read
+// first and set second, because that is what Android does. The calendar cells grow with it: that is the screen a
+// colleague on that setting sees, not noise.
+// NO FULL-PAGE BASELINE AT 320px — tried at v22.89 and removed the same day, on evidence. 320 is where this app has the
+// least slack, so a whole-page shot accumulates the runner's font-metric differences across the entire grid: generated
+// locally it passed and on the CI runner it drifted, while the ELEMENT shot at the same width
+// (day-detail-dense-narrow-320) passed on both. At 320 a scoped shot is stable and a full-page one is not.
 //
-// 320 is where this app has the least slack in every direction, so a whole-page shot there
-// accumulates the runner's font-metric differences across the entire grid instead of absorbing
-// them. Generated here it passed; on the CI runner it drifted, while the ELEMENT shot at the same
-// width (day-detail-dense-narrow-320, regenerated in the same release) passed on both. That is the
-// distinction to keep: at 320 a scoped shot is stable and a full-page one is not.
-//
-// It cost nothing to drop, because the thing it was added to watch — the v22.89 width rule, which
-// puts the five action buttons back on ONE line below 360px — is covered behaviourally at 320, 333
-// and 360 in e2e/calendar-phone-layout.spec.js, on all four browser projects, in the lane that GATES. And a
-// baseline that reports drift on every run makes the drift comment worth ignoring, which is the
-// failure this repo already spent a release fixing. Do not re-add it without a runner that agrees.
+// What it was added to watch — the v22.89 width rule, which puts the five action buttons back on ONE line below 360px
+// — is covered behaviourally at 320, 333 and 360 in e2e/calendar-phone-layout.spec.js, on all four browser projects,
+// in the lane that GATES. A baseline that reports drift on every run makes the drift comment worth ignoring. Do not
+// re-add it without a runner that agrees.
 
 test('calendar — mobile 412, compact under 1.3× text', async ({ page }) => {
     await prep(page, { width: 412, height: 900 });
@@ -702,18 +618,14 @@ test('team view — desktop 1280', async ({ page }) => {
     await expect(page).toHaveScreenshot('team-view-desktop-1280.png');
 });
 
-// ── The day-detail panel (v22.70) ───────────────────────────────────────────────────────────────
+// The day-detail panel (v22.70). The calendar's only touch route to what a day IS, and the densest read-only overlay
+// in the app. Without pixel coverage it shipped two defects nothing else could see: an id-level `transform` froze it
+// permanently at 85% (five panels, v22.64), and the date ran under the 44px close button — every element present,
+// visible, labelled and readable in each case.
 //
-// The calendar's only touch route to what a day IS, and the densest read-only overlay in the app —
-// and it had no pixel coverage at all, which is how it shipped two defects that nothing else could
-// see: an id-level `transform` froze it permanently at 85% (five panels, v22.64), and the date ran
-// under the 44px close button. Both render perfectly as far as any behavioural assertion is
-// concerned; every element is present, visible, labelled and readable in each case.
-//
-// The state chosen is the DENSEST — a changed day that is also Christmas Day and a bank holiday, so
-// all three zones and both marker chips are on screen. The clock is pinned past the month because
-// `calendar-state.js` refuses to restore a FUTURE month, and the panel is captured as an ELEMENT so
-// the baseline is the panel's own composition rather than whatever the grid behind it is doing.
+// The state chosen is the DENSEST — a changed day that is also Christmas Day and a bank holiday, so all three zones
+// and both marker chips are on screen. The clock is pinned past the month because `calendar-state.js` refuses to
+// restore a FUTURE month, and the panel is captured as an ELEMENT so the baseline is the panel's own composition.
 /**
  * The day panel AT REST — full size, and nothing in it still moving — waited for, where each capture
  * slept 600ms past the 500ms entry transition (test audit, 7 Nov 2026). Full size first:
@@ -742,11 +654,9 @@ async function openDenseDayPanel(page, { width, height }) {
     await dismissOneTimeOverlays(page);
     await page.goto('/?date=2026-12-25');
     await settle(page, '.calendar-day');
-    // OPENED BY THE KEYBOARD, and kept that way after v23.59 made a desktop CLICK open the panel
-    // too. Both routes reach the identical panel, so the baseline is unaffected either way — and
-    // Enter leaves the pointer where it is, which a click would not: `body.lb-open` hides the hover
-    // tooltip, but a click would first have had to travel over the grid. The viewport widths above
-    // are what the baseline is actually about.
+    // OPENED BY THE KEYBOARD, though a desktop CLICK opens the same panel (v23.59): Enter leaves the pointer where it
+    // is, which a click would not — `body.lb-open` hides the hover tooltip, but a click would first have had to travel
+    // over the grid.
     const cell = page.locator('.calendar-day:not(.other-month)').nth(24);
     await cell.evaluate(el => /** @type {HTMLElement} */ (el).focus());
     await page.keyboard.press('Enter');
@@ -767,9 +677,8 @@ test('overlay — day detail, densest state (calendar, narrow 320)', async ({ pa
     await expect(page.locator('#dayDetailContent')).toHaveScreenshot('day-detail-dense-narrow-320.png');
 });
 
-// AN ANNUAL-LEAVE DAY, which from v22.91 is the only state with a second action on it. Worth a
-// shot of its own because the button is the panel's one coloured control besides the pay one, and
-// the two must read as the same component in different clothes rather than as two designs.
+// AN ANNUAL-LEAVE DAY, the only state with a second action on it (v22.91). The button is the panel's one coloured
+// control besides the pay one, and the two must read as the same component in different clothes, not two designs.
 test('overlay — day detail, an annual-leave day (calendar, mobile 390)', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2027-01-20T10:00:00Z'));
     await page.setViewportSize({ width: 390, height: 844 });
@@ -792,11 +701,9 @@ test('overlay — day detail, an annual-leave day (calendar, mobile 390)', async
     await expect(page.locator('#dayDetailContent')).toHaveScreenshot('day-detail-leave-mobile-390.png');
 });
 
-// AND THE PLAIN DAY — the state a member sees on nearly every tap, and the one that had no pixel
-// coverage at all until v22.89 gave it something to say. The panel is four short lines here (date,
-// roster week, shift, "As rostered") where the dense shot is nine, and the two together are what
-// the composition has to hold: this is the sparse end, where a stray hairline or an orphaned block
-// shows up and a behavioural assertion sees nothing wrong.
+// AND THE PLAIN DAY — the state a member sees on nearly every tap. The panel is four short lines here (date, roster
+// week, shift, "As rostered") where the dense shot is nine: this is the sparse end, where a stray hairline or an
+// orphaned block shows up and a behavioural assertion sees nothing wrong.
 test('overlay — day detail, an UNCHANGED day (calendar, mobile 390)', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2027-01-20T10:00:00Z'));
     await page.setViewportSize({ width: 390, height: 844 });
@@ -839,8 +746,7 @@ test('overlay — login card (admin, signed out, desktop 1280)', async ({ page }
     await expect(page).toHaveScreenshot('overlay-login-desktop-1280.png');
 });
 
-// Tips: one of the two overlays the v19.04 size consolidation moved (360px → 340px), baselined before it so the
-// move was a reviewable diff. It has long since landed; the baseline is the consolidated panel.
+// Tips: the consolidated 340px panel (the v19.04 size consolidation).
 test('overlay — Tips panel (settings, desktop 1280)', async ({ page }) => {
     await prep(page, { width: 1280, height: 900 });
     await page.goto('/settings.html');
@@ -851,14 +757,10 @@ test('overlay — Tips panel (settings, desktop 1280)', async ({ page }) => {
     await expect(page).toHaveScreenshot('overlay-tips-desktop-1280.png');
 });
 
-// ── The Calendar's front door (v20.12) ──────────────────────────────────────────────────────────
-//
-// Baselined because it is the app's front door for anybody who is not signed in, and the behavioural
-// specs provably cannot see a card losing its padding, its badge, or its surface — the exact way the
-// links "Recently deleted" panel shipped as a transparent box at v19.41 with every behavioural test
-// green. The front door is the SIGN-IN card since v23.19 (owner decision). The two `calendar-lock-*`
-// baselines keep their names from when it was the staff PIN card; the PIN card's own baseline went
-// with the PIN (retired 23 Nov 2026).
+// The Calendar's front door (v20.12). Baselined because the behavioural specs cannot see a card losing its padding,
+// its badge, or its surface — the way the links "Recently deleted" panel shipped as a transparent box at v19.41 with
+// every behavioural test green. The front door is the SIGN-IN card (v23.19, owner decision); the two
+// `calendar-lock-*` baselines keep their names from when it was the staff PIN card.
 test('calendar — front door: the sign-in card @1280', async ({ page }) => {
     await page.clock.setFixedTime(FIXED_TIME);
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -875,7 +777,7 @@ test('calendar — front door: the sign-in card @390', async ({ page }) => {
     await expect(page).toHaveScreenshot('calendar-lock-mobile-390.png');
 });
 
-// The new link (v25.06, an admin preview; the December link until v25.10). Mobile is a way of working chosen — the tiles, the sentence and its
+// The new link (v25.06, an admin preview). Mobile is a way of working chosen — the tiles, the sentence and its
 // figures; desktop is the top of the page: when it starts, what it is, and its weeks.
 test('newlink — a way of working chosen (mobile 390)', async ({ page }) => {
     await prep(page, { width: 390, height: 1600 });
@@ -893,8 +795,8 @@ test('newlink — the top of the page (desktop 1280)', async ({ page }) => {
     await expect(page).toHaveScreenshot('newlink-desktop-1280.png');
 });
 
-// The Links Selector (27 Nov 2026): a proposal on the Calendar's grid. Its first month on a phone — sixteen blank days, then the
-// proposal's — and a later month on a desktop, a whole month of shifts with a cover week in it.
+// The Links Selector (27 Nov 2026): a proposal on the Calendar's grid. Its first month on a phone — sixteen blank days,
+// then the proposal's — and a later month on a desktop, a whole month of shifts with a cover week in it.
 test('links selector — January 2027 (mobile 390)', async ({ page }) => {
     await prep(page, { width: 390, height: 1400 });
     // No choice in the address and none on the device: the page's own opening — the first proposal A to Z, on line 1.

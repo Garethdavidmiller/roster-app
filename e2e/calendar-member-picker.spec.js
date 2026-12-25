@@ -232,7 +232,6 @@ test('calendar: the removed-member line sits beside the banner\'s warning, and i
 // options before it filters them; a test of its own here asked for more than 5, until the test audit, 21 Dec 2026.)
 
 // ── THE iPHONE KEYBOARD, FOCUS AND TOUCH (iPhone audit, 7 Nov 2026) ─────────────────────────────────
-//
 // The ‹ › arrows above the iPhone keyboard move focus to the previous or next text field in the
 // DOCUMENT, and fire no key event, so a Tab trap never sees them. A programmatic `focus()` on an
 // element behind the dialog is that move, minus the keyboard: what has to happen next is the same.

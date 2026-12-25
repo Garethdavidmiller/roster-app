@@ -46,7 +46,7 @@ const FIRST = '2026-01-01';
 const LAST = '2027-01-02';
 const TODAY = '2026-11-14';
 
-// ── Invented members, on real patterns ──────────────────────────────────────────────────────────
+// Invented members, on real patterns
 /** @type {any} */ const CEA = { name: 'A. Example', role: 'CEA', rosterType: 'main', currentWeek: 1 };
 /** @type {any} */ const CES = { name: 'B. Example', role: 'CES', rosterType: 'ces', currentWeek: 1 };
 /** @type {any} */ const DISP = { name: 'C. Example', role: 'Dispatcher', rosterType: 'dispatcher', currentWeek: 1 };
@@ -59,7 +59,7 @@ const TODAY = '2026-11-14';
 /** @type {any} */ const MANAGER = { name: 'F. Example', role: 'Management', rosterType: 'main', currentWeek: 1,
     hidden: true, managerOnly: true };
 
-// ── Dates found from the pattern ────────────────────────────────────────────────────────────────
+// Dates found from the pattern
 const DAY = 86_400_000;
 /** @param {string} d @param {number} n */
 const plus = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
@@ -88,7 +88,7 @@ function findSunday(m, from, want) {
     throw new Error(`no such Sunday for ${m.name} from ${from}`);
 }
 
-// ── Records and sheet days, shaped as the app and the file shape them ───────────────────────────
+// Records and sheet days, shaped as the app and the file shape them
 let clock = 1_770_000_000;
 /**
  * A Firestore-shaped override. Each is NEWER than the one made before it, unless `extra` says otherwise.
@@ -137,7 +137,6 @@ function compare(m, days, records = [], o = {}) {
 /** @param {any} res @param {string} date */
 const stateOf = (res, date) => res.days.find((/** @type {any} */ d) => d.date === date)?.state;
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 
 test('the state lists agree with each other: NEEDS_A_LOOK is part of DAY_STATES, and agreement is not in it', () => {
     for (const s of NEEDS_A_LOOK) assert.ok(DAY_STATES.includes(s), s);

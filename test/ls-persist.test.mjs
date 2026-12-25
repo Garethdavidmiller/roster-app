@@ -186,7 +186,6 @@ describe('it can never break the page', () => {
 });
 
 // ── WRITING TWO KEYS, OR NEITHER (v22.19, external review) ──────────────────────────────────────
-//
 // `lsSetVerified(a) && lsSetVerified(b)` returns the right ANSWER and leaves the wrong STATE. The
 // caller sees false and reports "couldn't save"; key A has changed anyway. The pay calculator's
 // bulk fill is where it bit: a period holding Calendar hours without its gold roster snapshot reads
@@ -251,7 +250,6 @@ describe('lsSetBothVerified — two keys or neither', () => {
     });
 
     // ── THE OTHER HALF-STATE: B LANDED, ITS READ-BACK DID NOT ──────────────────────────────────
-    //
     // `lsSetVerified` writes and then reads back, so it reports failure in two different worlds: B
     // never landed, and B landed under a storage layer that then would not read it. They are
     // indistinguishable from here — and until v22.26 the rollback covered only the first, putting A
@@ -441,7 +439,6 @@ describe('lsGetChecked / lsKeysChecked — absent and unreadable are different a
 });
 
 // ── WILL THIS BROWSER SAVE AT ALL? (the iPhone audit, 7 Nov 2026) ───────────────────────────────
-//
 // The Pay Calculator promised "Saved automatically as you type" over storage that kept nothing.
 // `lsAvailable` is what it now asks first, and the two wrong answers cost different things: a false
 // YES is that promise again, over figures that vanish when the page closes; a false NO puts a

@@ -13,7 +13,7 @@
 //   · the SKIP_WAITING message is only posted for a waiting SW when a controller exists
 //   · registerServiceWorker is once-per-page-life (v16.23) — a re-invoked coordinator init()
 //     (in-place sign-in) must not stack a second controllerchange handler/update interval
-//   · no update reload runs while a write no page started is on its way (13 Nov 2026) — the last
+//   · no update reload runs while a write no page started is on its way (13 Nov 2026) — its own
 //     block, driven with claim-retry.js's real counter
 //
 // No module mocks — runs in test:hygiene. The browser environment (navigator.serviceWorker,
@@ -24,7 +24,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { localName } from './lib/source-scan.mjs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const { registerServiceWorker, reloadWhileHidden, reloadWhenNotBusy, lazyImport, hasPendingUpdate, _resetForTest } = await import('../sw-register.js');
@@ -426,8 +426,7 @@ test('bfcache: a RESTORE checks for an update at once; an ordinary load does not
 });
 
 
-// ── deferWhileVisible: a release must not take the page away mid-read (v22.90) ──────────────────
-//
+// deferWhileVisible: a release must not take the page away mid-read (v22.90)
 // Organised by what each wrong answer COSTS, because they are not symmetrical. Reloading a member
 // who is READING is the shipped defect and the expensive one: the roster vanishes, a second full
 // boot runs including the auth round trip, and it reads as the app being slow — which is exactly
@@ -542,8 +541,7 @@ describe('deferWhileVisible — the update waits for the member to look away', (
     });
 });
 
-// ── THE MARKER THAT SAYS "THIS LOAD FOLLOWED A RELEASE" (v22.92) ────────────────────────────────
-//
+// THE MARKER THAT SAYS "THIS LOAD FOLLOWED A RELEASE" (v22.92)
 // v22.90 deferred the update reload and shipped with the cost it removes unmeasured. This marker is
 // the measurement's write half; `perf-reporter.test.mjs` owns the read half and the recency rule.
 //
@@ -655,8 +653,7 @@ describe('the update-reload marker', () => {
     });
 });
 
-// ── The reload asks again when it fires (v24.28) ──────────────────────────────────────────────────
-//
+// The reload asks again when it fires (v24.28)
 // The owner's report: a Huddle notification tap brought the Calendar up with no Huddle, sometimes.
 // An update that claimed a FROZEN background page ran its controllerchange on resume while still
 // hidden, so `deferWhileVisible` let it through; the Calendar's 500ms timer then reloaded the page a
@@ -796,8 +793,7 @@ describe('reloadWhileHidden — decided when the reload happens, not when the up
     });
 });
 
-// ── A lazy import that fails after a release has claimed the page (review F4) ─────────────────────
-//
+// A lazy import that fails after a release has claimed the page (review F4)
 // `deferWhileVisible` can hold the reload for as long as the member keeps reading. Meanwhile the new
 // worker serves the NEW release's files, so a module imported lazily now is new code linking against
 // the old static modules already loaded — and a missing export fails the import. Left alone that is
@@ -844,7 +840,7 @@ describe('lazyImport — a failed lazy import after an update reloads onto it', 
     });
 });
 
-// ── A NOTIFICATION TAP ASKS FIRST (Oct 2026 review) ─────────────────────────────────────────────
+// A NOTIFICATION TAP ASKS FIRST (Oct 2026 review)
 // The worker's half is sw-notification-tap.test.mjs; this is the page's: it must answer what its
 // own update reload already asks, and a predicate that throws must count as busy, never as "go".
 describe('the page answers a notification tap\'s "are you busy?"', () => {
@@ -990,8 +986,7 @@ describe('the page takes a notification\'s "open later" offer', () => {
     });
 });
 
-// ── A WRITE NO PAGE STARTED HOLDS EVERY UPDATE RELOAD (13 Nov 2026) ─────────────────────────────
-//
+// A WRITE NO PAGE STARTED HOLDS EVERY UPDATE RELOAD (13 Nov 2026)
 // The forced password change can open on any page, and its password write and the record after it
 // are counted by `trackBackgroundWrite` (claim-retry.js). Only Admin, Settings and Operations read
 // that count, so on every other page an update in the second the write took reloaded the page under
@@ -1187,7 +1182,7 @@ describe('a write no page started holds every update reload', () => {
     });
 });
 
-// ── A notification tap is taking the page somewhere: no update reload may cancel the trip ─────────
+// A notification tap is taking the page somewhere: no update reload may cancel the trip
 // Owner, 26 Nov 2026, Android: "it almost always takes me to the calendar". A reload started while the
 // tap's navigate() is loading cancels it, and the woken page's update reload was doing exactly that.
 describe('a notification tap taking the page away holds every update reload', () => {

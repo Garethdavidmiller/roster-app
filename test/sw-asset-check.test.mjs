@@ -19,7 +19,7 @@ import { APP_PAGES as APP_PAGE_ENTRIES, GUIDE_PAGES as GUIDE_PAGE_ENTRIES, REDIR
 import { staleStamps } from '../scripts/doc-stamps.mjs';
 import { blockCommentsOut } from './lib/source-scan.mjs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const ROOT = fileURLToPath(REPO_ROOT_URL);
@@ -58,7 +58,6 @@ const inList = (list, f) => [`'${f}'`, `"${f}"`, `'./${f}'`, `"./${f}"`].some(en
 test('every root JS module is both served from the version cache and precached', () => {
     const sw = readFileSync(join(ROOT, 'service-worker.js'), 'utf8');
 
-    // All root .js files except the SW itself, dev config files, and test files.
     const SW_EXCLUDED = new Set(['service-worker.js', 'eslint.config.js']);
     const rootModules = readdirSync(ROOT).filter(
         f => f.endsWith('.js') && !SW_EXCLUDED.has(f) && !f.includes('.test.')
@@ -84,16 +83,14 @@ test('every root .html and .css file is precached (offline availability, non-JS 
     // The JS test above only covered .js modules — the precache existence check was `.js`-only, so a
     // new HTML page or stylesheet forgotten from the SW lists would silently lose offline availability
     // with green CI (cross-file review E1 / fragile-lists A-2). The guides live in SUPPLEMENTARY_ASSETS;
-    // every other html/css lives in CORE_ASSETS. All root html/css are currently precached.
-    //
+    // every other html/css lives in CORE_ASSETS.
     // IMPORTANT: the precache set is CORE_ASSETS + SUPPLEMENTARY_ASSETS ONLY — deliberately NOT
     // MANAGED_FILES. The warm-up (warmCacheAndSweepOld) fetches CORE/SUPPLEMENTARY/FONT/ICON/SDK
     // but NEVER MANAGED_FILES (which is purely a MATCH set: the managed files served from the
     // version's cache and never re-fetched once there — the name is history). A file
     // listed only in MANAGED_FILES is served-from-cache-if-present but never PRECACHED, so it is
     // unavailable on a device that installs and goes offline before ever visiting it. Including
-    // MANAGED_FILES here (the pre-fix bug) made that regression pass CI. (Mirrors the JS test's
-    // precache set above, which was already correct.)
+    // MANAGED_FILES here (the pre-fix bug) made that regression pass CI.
     const sw = readFileSync(join(ROOT, 'service-worker.js'), 'utf8');
     const precache = precacheOf(sw);
     // An old address's stub is the exception (21 Dec 2026): the worker redirects it before any cache (RETIRED_ADDRESSES),
@@ -306,7 +303,6 @@ test('every SW-listed asset actually exists on disk (no ghost entries)', () => {
     const ghosts = [];
     for (const name of LISTS) {
         const body = swArray(sw, name);
-        // Every quoted string literal in the array body.
         for (const m of body.matchAll(/['"]([^'"]+)['"]/g)) {
             const raw = m[1];
             if (raw.startsWith('http')) continue;          // CDN/gstatic URLs — not local files
@@ -321,9 +317,7 @@ test('every SW-listed asset actually exists on disk (no ghost entries)', () => {
 });
 
 test('APP_VERSION matches in the 2 runtime bump locations', () => {
-    // roster-data.js is the authoritative source (per CLAUDE.md); the SW const names the
-    // cache. The old 7 pure-comment stamps (SW line 1 + six HTML line-2) were dropped in the
-    // v16.81 debt sweep — they had no runtime effect and only added per-commit diff noise.
+    // roster-data.js is the authoritative source (per CLAUDE.md); the SW const names the cache.
     const rosterData = readFileSync(join(ROOT, 'roster-data.js'), 'utf8');
     const match = rosterData.match(/export const APP_VERSION = '([\d.]+)'/);
     assert.ok(match, "APP_VERSION declaration not found in roster-data.js");
@@ -547,8 +541,6 @@ test('no unused CSS custom properties', () => {
         || Object.values(cssText).some(css => css && css.includes(`var(${token})`)));
     assert.deepEqual(stale, [], 'ALLOWED_DEAD_TOKENS names a token that is no longer declared, or is now used — take it off the list');
 
-    // Every (file, token) definition must appear in a var() call within a stylesheet it is
-    // actually linked with. Same-named tokens in unlinked files no longer count as usage.
     const scripts = readdirSync(ROOT).filter(f => f.endsWith('.js')).map(f => readFileSync(join(ROOT, f), 'utf8')).join('\n');
     const dead = defined
         .filter(({ file, token }) => {
@@ -568,7 +560,6 @@ test('Firestore collections in firebase-client.js all have firestore.rules entri
     const client = readFileSync(join(ROOT, 'firebase-client.js'), 'utf8');
     const rules  = readFileSync(join(ROOT, 'firestore.rules'), 'utf8');
 
-    // Collection names from the COLLECTIONS constant object exported by firebase-client.js.
     // The code uses COLLECTIONS.name rather than bare string literals, so we parse the
     // object declaration instead of looking for collection(db, 'literal') calls.
     const clientCollections = new Set();
@@ -603,14 +594,11 @@ test('Firestore collections in firebase-client.js all have firestore.rules entri
     );
 });
 
-// ──────────────────────────────────────────────────────────────────────────────
 // The <link rel="modulepreload"> hints are GENERATED (25 Nov 2026): `npm run generate:copies`
 // writes each app page's SDK tags and, for the deepest graphs, the whole local static graph
 // (scripts/generate-copies.mjs → module-preloads; which pages: `preloads` in scripts/app-pages.mjs),
-// and generated-copies.test.mjs fails a page that is not what it would write. Until then the lists
-// were kept by hand and this file held each one to the real graph, which is now how they are made.
+// and generated-copies.test.mjs fails a page that is not what it would write.
 // What stays here is checked WITHOUT the generator, so a bug in it cannot pass for a current page.
-// ──────────────────────────────────────────────────────────────────────────────
 
 /** The gstatic Firebase SDK modules firebase-client.js imports STATICALLY (excludes dynamic
  *  import() like firebase-storage, which is intentionally lazy and must NOT be preloaded). These
@@ -663,8 +651,7 @@ function pinnedSdkVersion() {
     return [...versions][0];
 }
 
-// ── EVERY app page must preload the Firebase SDK (v21.76) ──────────────────────────────────────
-//
+// EVERY app page must preload the Firebase SDK (v21.76)
 // This was checked per page, by three near-identical copies covering index/paycalc/links, so the
 // four pages that carry SDK hints alone would have joined none of them — a page can now only opt
 // out of the check by not existing. The measurement that made the hints mandatory: modules are
@@ -691,12 +678,10 @@ for (const page of APP_PAGES) {
   });
 }
 
-// ──────────────────────────────────────────────────────────────────────────────
-// Privacy guard: real payslip figures (the payslip actuals must live ONLY in the test
+// Privacy guard: real payslip figures (the payslip actuals) must live ONLY in the test
 // fixture (the gitignored test-fixtures/payslip-actuals.local.js), never
 // exported from served production JS. Moved out of roster-data.js at v14.68; this
 // asserts it can't creep back in.
-// ──────────────────────────────────────────────────────────────────────────────
 test('roster-data.js does not export the payslip actuals (they stay in the test fixture)', () => {
     const src = readFileSync(join(ROOT, 'roster-data.js'), 'utf8');
     // ANY `*_ACTUALS` EXPORT, not one spelling (v23.96). What this guard defends against is a

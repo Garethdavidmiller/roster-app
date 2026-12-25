@@ -37,7 +37,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { teamMembers } from '../roster-member-data.js';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 // The prompt→parser direction below has to CALL the parser, not read it as prose. CommonJS, and
@@ -68,8 +68,7 @@ describe('the code table has one home', () => {
     });
 });
 
-// ── THE DIRECTION NOBODY WAS CHECKING (v24.04) ────────────────────────────────────────────────
-//
+// THE DIRECTION NOBODY WAS CHECKING (v24.04)
 // Test 2 below checks parser → prompt: every code `normaliseShift` accepts is asked for. The
 // MIRROR was never checked, and three real rosters found what was hiding in it: the prompt said
 // "NA or N/A or NS = Not available. Return \"RD\"" (as it read until v24.20), and `normaliseShift('NA')`
@@ -132,8 +131,7 @@ describe('every code the PROMPT names is either accepted by the parser or waived
             + 'converts it), with a reason. Do not widen the regex to make it disappear.');
     });
 
-    // ── AND THE VALUES IT ASKS FOR BACK (v25.38) ─────────────────────────────────────────────
-    //
+    // AND THE VALUES IT ASKS FOR BACK (v25.38)
     // The test above reads the LEFT of each row — the codes the roster prints. Nothing read the
     // RIGHT: the value the row tells the model to return. That is how a meeting broke. The row said
     // `MTG or MEETING = Meeting day. Return "MEET"`; the parser knew MTG and MEETING and had never
@@ -177,8 +175,7 @@ describe('the roster prompt must not tell the AI to ignore a status code', () =>
     const prompt = SHIFT_VOCABULARY;
 
     test('no line-POSITION rule that would swallow a second-line status code', () => {
-        // The exact instruction that caused it. A cell's status code (AL/SP/SC/SN/OD/HA/ML) is on the
-        // SECOND line, so any rule of the form "only the first line is the shift value" discards it.
+        // The exact instruction that caused it (this file's header).
         const banned = /only the first line[^.]*(?:is the shift value|shift value)/i;
         assert.ok(!banned.test(prompt),
             'The prompt tells the AI that only the FIRST line of a cell is the shift value. In the real '
@@ -285,8 +282,7 @@ describe('SC and SN are two codes, not one', () => {
     });
 });
 
-// ── CONTRACT 3: THE MODEL REPORTS AN EMPTY CELL; IT NEVER DECIDES WHAT ONE MEANS ────────────────
-//
+// CONTRACT 3: THE MODEL REPORTS AN EMPTY CELL; IT NEVER DECIDES WHAT ONE MEANS
 // The second instruction conflict in this prompt, found by external review (1 Sep 2026), and the
 // same shape as the AL one above: a rule that was correct, and an input contract that reached past
 // it.
@@ -404,8 +400,7 @@ describe('the prompt never asks the AI to interpret a blank cell', () => {
     });
 });
 
-// ── A WORKED EXAMPLE NAMES NOBODY ON A ROSTER (review, Nov 2026) ───────────────────────────────
-//
+// A WORKED EXAMPLE NAMES NOBODY ON A ROSTER (review, Nov 2026)
 // The examples showed real members of the very roster type each prompt reads, with whole concrete
 // weeks. When such a member is absent from the sheet, a model that copies the example produces a
 // believable week for a real person — on the name list, so it passes the name filter, is not listed

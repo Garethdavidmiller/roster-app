@@ -257,6 +257,22 @@ comes**, has three parts, each bound by a rule found while planning it:
   roster import's contract (`.claude/rules/roster-import.md`): owner decision 8, taken when Phase 3
   comes. A `source` value of its own for uploaded leave can be revisited then too.
 
+### The tests — the rest of the audit
+**Status:** Planned · **Owner:** Gareth · **Trigger:** the owner's go-ahead, a step at a time
+
+The tests are about twice the app's lines (audit, 25 Dec 2026). Done: the unguarded rules
+it found, a cap on the tests' comments, the largest files' comments trimmed. Left, in order:
+
+1. **A "break it" report as a repo script**: which tests catch which deliberate fault (`scripts/mutation-sweep.mjs`
+   is the start). Every later step is judged by it.
+2. **Merge rule tests that overlap.** Of 451 sample faults 385 were caught, and about one test in seven was enough
+   to catch all of those.
+3. **One list of named screens** the browser tests loop over, in place of a test per page.
+4. **Shared stand-ins** for Firebase and the page shell, in place of a copy per file.
+5. **Reference pictures (OWNER DECISION):** should a changed picture block a release? Today it is only reported.
+
+**Success:** fewer test lines, with the break-it score no lower.
+
 ---
 
 ## LATER — conditional; no work before the trigger

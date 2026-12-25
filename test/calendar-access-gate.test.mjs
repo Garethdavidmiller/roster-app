@@ -298,7 +298,6 @@ describe('ACCESS LOST MID-SESSION — month navigation is the likely path, not t
 });
 
 // ── THERE IS ONE KIND OF GRANT (the provisional scope, retired 26 Sep 2026) ─────────────────────
-//
 // From v22.97 a grant could carry a member SCOPE: a returning member's own rows, read out of the
 // cache before Firebase confirmed who they were. It was retired by owner decision (DECISIONS.md →
 // "The provisional paint"), and both defects it shipped lived in the gap between a scoped and an

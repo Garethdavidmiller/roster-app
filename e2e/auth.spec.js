@@ -7,7 +7,7 @@ import { nameToEmail } from '../auth-identity.js';
 // (Each page's signed-out card being built at all — its grade list, nothing thrown — is held for every page at once,
 // below: "every page's sign-in card says what the page is".)
 
-// ── LOGIN OVERLAY — the actual sign-in click flow (DOM-level, v14.79) ──────
+// LOGIN OVERLAY — the actual sign-in click flow (DOM-level, v14.79)
 // The unit suite (login-overlay.test.mjs) tests the DOM-free core (runNamedSignIn); these drive
 // the REAL overlay markup + wiring in a browser — selecting grade/name, typing the surname
 // password, clicking Sign in — which is where the v14.72–75 freeze regressions actually lived.
@@ -53,7 +53,6 @@ test('login overlay: while auth is in flight, button shows "Signing in…", no s
 });
 
 test('login overlay: a failed named sign-in (B1) shows an error, restores the button, re-enables Back, writes no session', async ({ page }) => {
-    // Force sign-in to fail → runNamedSignIn returns ok:false.
     await page.addInitScript(() => { window.__E2E = { failSignIn: true }; });
     await page.goto('/admin.html');
     await expect(page.locator('#loginOverlay')).toBeVisible();
@@ -62,7 +61,6 @@ test('login overlay: a failed named sign-in (B1) shows an error, restores the bu
     await page.locator('#loginPassword').fill(pw);
     await page.locator('#loginSubmit').click();
 
-    // Failure path: an error is shown, the button returns to its idle label, and no session is saved.
     await expect(page.locator('#loginError')).toBeVisible();
     await expect(page.locator('#loginSubmit')).toHaveText('Sign in →');
     await expect(page.locator('#loginSubmit')).toBeEnabled();
@@ -77,7 +75,6 @@ test('login overlay: a failed named sign-in (B1) shows an error, restores the bu
     await expect(box).not.toHaveAttribute('aria-invalid', 'true');
     await expect(box).not.toHaveAttribute('aria-describedby', /loginError/);
 
-    // Back link is no longer inert once the attempt settled.
     await expect(page.locator('.login-back')).not.toHaveClass(/login-back--busy/);
     await expect(page.locator('.login-back')).not.toHaveAttribute('aria-disabled', 'true');
 });
@@ -99,7 +96,7 @@ test('login overlay: Enter in the password field signs in through the form, whic
     await expect(page.locator('#loginUsername')).toHaveAttribute('autocomplete', 'username');
 });
 
-// ── WHAT A SIGN-IN IS HANDED, AND WHAT A FAILED ONE LEAVES BEHIND (test audit, 7 Nov 2026) ──────
+// WHAT A SIGN-IN IS HANDED, AND WHAT A FAILED ONE LEAVES BEHIND (test audit, 7 Nov 2026)
 // Three lines of the overlay could each be broken with every lane green. The typed password could
 // stop reaching the sign-in: the unit test stubs the call, and this suite's Firebase stub resolved
 // whatever it was given. A failed sign-in could keep ANOTHER member's stored session. And a
@@ -189,12 +186,10 @@ for (const [kind, code, locks] of /** @type {[string, string|undefined, boolean]
     });
 }
 
-// ── B1 NAMED-SESSION ENFORCEMENT ──────────────────────────────────────────────
+// B1 NAMED-SESSION ENFORCEMENT
 // These run with sign-in forced to fail (window.__E2E.failSignIn). They prove the per-page matrix:
 // admin, settings and operations each show the in-place sign-in even though a valid
-// LOCAL session was seeded; paycalc stays soft (calculator still renders). (They used to
-// rewrite roster-data.js to force `ENFORCE_NAMED_SESSION` on; that switch was retired v24.34 and
-// enforcement is simply how every page behaves.)
+// LOCAL session was seeded; paycalc stays soft (calculator still renders).
 
 
 /**
@@ -262,7 +257,7 @@ for (const [path, landmark] of [['/admin.html', '#fieldMemberTrigger'], ['/opera
     });
 }
 
-// ── IN-PLACE SIGN-IN — Phase 9 (the INPLACE_LOGIN flag was retired at v24.32; this is the only path) ──
+// IN-PLACE SIGN-IN — Phase 9 (the INPLACE_LOGIN flag was retired at v24.32; this is the only path)
 // Every coordinator that starts through page-start.js initialises the page IN PLACE after a confirmed sign-in instead of
 // window.location.reload(). The discriminator is a `window.__noReload` marker set AFTER load but BEFORE the click: a reload
 // wipes window, so if the marker survives the sign-in the page did NOT reload. We also assert the overlay was torn down,
@@ -272,7 +267,6 @@ test('in-place sign-in: operations initialises without a reload', async ({ page 
     await page.evaluate(() => { window.__noReload = 1; });   // a reload would wipe this
     await signInThroughOverlay(page, 'G. Miller');  // admin → passes the operations gate
 
-    // Overlay torn down in place, signed-in surface present, URL unchanged, and NO reload happened.
     await expect(page.locator('#loginOverlay')).toHaveCount(0);
     await expect(page.locator('#huddleUploadCard')).toBeVisible();
     await expect(page).toHaveURL(/operations\.html$/);
@@ -283,7 +277,7 @@ test('in-place sign-in: operations initialises without a reload', async ({ page 
         'login timer marker is consumed once the page is usable').toBeNull();
 });
 
-// ── A sign-in on the page is TYPING, not loading (App Speed review, Oct 2026) ────────────────────
+// A sign-in on the page is TYPING, not loading (App Speed review, Oct 2026)
 // The recorder drops "Usable" once a page asked somebody to type, and times the sign-in as its own
 // figure, ending when the page is usable. Settings used to mark itself usable when its sign-in FORM
 // appeared — before "Sign in" was pressed — which would have left every Settings sign-in untimed under
@@ -371,7 +365,7 @@ test('in-place sign-in: settings still offers an install the browser offered BEF
     await expect(page.locator('#installBtn')).toBeVisible();
 });
 
-// ── FORCED SET-PASSWORD OVERLAY (AUTH_AND_SESSIONS.md → "The forced password overlay") ────────────────────────────
+// FORCED SET-PASSWORD OVERLAY (AUTH_AND_SESSIONS.md → "The forced password overlay")
 // The compel is a HARD BLOCK, so the tests that matter most are the ones proving it cannot become a
 // lockout: it must not appear unless it can actually be satisfied, and it must not appear at all when
 // the kill switch is off. `forcePasswordSet` opts in — the suite default is OFF (see fixtures.js).
@@ -524,7 +518,7 @@ test('forced password overlay: never appears while the kill switch is off', asyn
     await expect(page.locator('#pwForceOverlay')).toHaveCount(0);
 });
 
-// ── A SIGN-IN'S MARKER IS SPENT AS THE PAGE OPENS (whole-app check, Nov 2026) ─────────────────────
+// A SIGN-IN'S MARKER IS SPENT AS THE PAGE OPENS (whole-app check, Nov 2026)
 // A sign-in leaves a one-shot marker and the page that opens next spends it, so "set your own password" is asked
 // after a SIGN-IN and never on an ordinary load (password-force.js: "consume BEFORE any await"). Five pages ran the
 // step only once the session had been confirmed (`sessionReady.then`), so a member who left while that was still
@@ -550,7 +544,7 @@ for (const p of APP_PAGES.filter(pg => !['index.html', 'paycalc.html'].includes(
     });
 }
 
-// ── RESET REQUEST LINK (AUTH_AND_SESSIONS.md → "The reset-request queue") ─────────────────────────────────
+// RESET REQUEST LINK (AUTH_AND_SESSIONS.md → "The reset-request queue")
 // ALWAYS ON SCREEN since v20.48. It was revealed only after two credential failures, on the
 // reasoning that the remedy for a mistype is to try again — true, but it made the member who KNOWS
 // they have forgotten fail twice on purpose before the app would tell them how to ask. The gate is
@@ -789,7 +783,7 @@ async function failTwice(page, name) {
     await expect(page.locator('#loginResetRequest')).toHaveClass(/login-reset-request--prompted/);
 }
 
-// ── A NEW PERSON IN THE CARD INHERITS NOTHING OF THE LAST ONE'S (sessions-3, Nov 2026) ────────────
+// A NEW PERSON IN THE CARD INHERITS NOTHING OF THE LAST ONE'S (sessions-3, Nov 2026)
 // The grade and name handlers exist to clear the previous person's state, and three pieces survived
 // them: a reset request still on its way, the failure streak, and a password left showing.
 
@@ -949,7 +943,7 @@ test('login overlay: Show is a plain button that names what it will do — never
     await expect(toggle).not.toHaveAttribute('aria-pressed');
 });
 
-// ── The login overlay must look the SAME on every page (v18.95) ────────────────────────────
+// The login overlay must look the SAME on every page (v18.95)
 // login-overlay.js injects one card and shared.css styles it, so every protected page should
 // render an identical sign-in. Nothing asserted that, and it broke immediately: a page-local
 // `.login-pw-wrap { margin-bottom }` added for the Settings Password card also matched the login
@@ -966,8 +960,7 @@ test('login overlay geometry is identical across every page that shows it', asyn
     // Every page that puts up the shared sign-in, from scripts/app-pages.mjs (v25.21: this list was five
     // by hand and had missed Trains and New link). Not the Calendar, which opens on its own front door.
     // Every one of them is Satin only since Admin's move: they wear Satin's sign-in card, and
-    // are held to each other, Admin first. (Until then the pages still on today's design were held to Admin, the moved
-    // ones to each other.)
+    // are held to each other, Admin first.
     const PAGES = APP_PAGES.filter(p => p.file !== 'index.html').map(p => p.url);
     /** Measure the parts a page stylesheet could plausibly reach into. */
     const measure = async (/** @type {string} */ url) => {
@@ -1019,7 +1012,6 @@ test('login overlay geometry is identical across every page that shows it', asyn
 // (admin-app.js → ADMIN_SIGN_IN_ABOUT), so a reworded card asks for the other to follow.
 // THE SAME WALK HOLDS EACH SIGNED-OUT CARD TO BEING USABLE: its grade list is built by script (the HTML holds only the
 // placeholder), so a page whose script failed shows a card nobody can sign in on — and nothing may be thrown on the way.
-// (Admin, Settings and the Calendar spec each had a test of one page's share of this until the test audit, 21 Dec 2026.)
 test('every page\'s sign-in card says what the page is, and none mentions the retired staff PIN', async ({ page }) => {
     const errors = collectFatalErrors(page);
     const SAYS_SIGN_IN_AS_YOURSELF = ['/admin.html', '/paycalc.html', '/settings.html', '/operations.html'];
@@ -1045,7 +1037,7 @@ test('every page\'s sign-in card says what the page is, and none mentions the re
     expect(errors, 'uncaught exceptions on a signed-out page').toEqual([]);
 });
 
-// ── A HIDDEN FIELD STAYS HIDDEN, WHATEVER A PAGE STYLES BY ELEMENT (whole-app review, Nov 2026) ─────
+// A HIDDEN FIELD STAYS HIDDEN, WHATEVER A PAGE STYLES BY ELEMENT (whole-app review, Nov 2026)
 // Both sign-in cards carry a username field for the password manager, `.visually-hidden`. Admin's and
 // Operations' own `input[type="text"] { width: 100%; padding; border }` out-ranked that utility, so on
 // those two pages the field was a full-width box inside the fixed sheet and the whole sign-in screen
@@ -1076,8 +1068,7 @@ test('the sign-in screens never scroll sideways, whatever a page styles its fiel
         }
     }
     // The forced set-password card carries the same field: measured under each page's OWN rules first — Admin's and
-    // Operations' are where the full-width field lived (pages.spec.js held those two until the test audit, 21 Dec
-    // 2026) — then under the injected one.
+    // Operations' are where the full-width field lived — then under the injected one.
     await page.setViewportSize({ width: 375, height: 800 });
     for (const url of ['/admin.html', '/operations.html', '/settings.html']) {
         await page.goto(url);
@@ -1091,7 +1082,7 @@ test('the sign-in screens never scroll sideways, whatever a page styles its fiel
     }
 });
 
-// ── ONE CARD, ONE FOCUS LOOK (whole-app review, Nov 2026) ───────────────────────────────────────────
+// ONE CARD, ONE FOCUS LOOK (whole-app review, Nov 2026)
 // The sign-in card's fields and the picker sheet's search box are styled in shared.css so that every page
 // draws them the same, and their focus rules had no `--focus-ring`: they wore the 4px field ring only on
 // Admin and Operations, borrowed from those pages' own field rules, and none on the other seven. A focus
@@ -1129,7 +1120,7 @@ test('a focused sign-in field, and the picker\'s search box, wear the field ring
         { message: 'the picker\'s focused search box' }).toBe(ring);
 });
 
-// ── A SHORT LAPTOP WINDOW SHOWS THE WAY IN (desktop audit, Nov 2026) ────────────────────────────────
+// A SHORT LAPTOP WINDOW SHOWS THE WAY IN (desktop audit, Nov 2026)
 // A laptop's browser window is ~600–650px tall, and the Pay Calculator's card — explanation and all —
 // was 894px, so "Sign in →" sat under the fold with nothing to say the form went on; the Calendar's
 // front door hid its way to the staff PIN (retired 23 Nov 2026) the same way. On a wide, short window the card drops its
@@ -1169,7 +1160,7 @@ test('on a short laptop window the sign-in button is on screen, on the Calendar\
     await expect(page.locator('#loginCard img'), 'and draws no card logo').toBeHidden();
 });
 
-// ── The INDETERMINATE password write (v18.97, external review) ─────────────────────────────────
+// The INDETERMINATE password write (v18.97, external review)
 // The defect: Promise.race stops WAITING but does not CANCEL, so a slow updatePassword could land a
 // second after the overlay had said "Couldn't connect". The member then believes their old password
 // still works — during a COMPULSORY migration, which is a lockout. The unit tests cover
@@ -1268,8 +1259,7 @@ test('forced overlay: a LATE FAILURE re-enables retry with the real error', asyn
     await expect(page.locator('#pwfSave')).toHaveText('Set password →');
 });
 
-// ── THE SIGN-IN CASCADE THROUGH THE APP'S OWN PICKER (v23.49) ────────────────────────────────────
-//
+// THE SIGN-IN CASCADE THROUGH THE APP'S OWN PICKER (v23.49)
 // The last native `<select>` a member could meet, and the one the module was built for: the same
 // ~50-name roster the Calendar stopped handing to Android's full-bleed sheet at v23.33. What is
 // tested here is only what the ENHANCEMENT can break, and every case is a thing the unit guards
@@ -1410,7 +1400,7 @@ test.describe('sign-in pickers', () => {
         await expect(page.locator('#loginOverlay'), 'and it lets them in').toHaveCount(0);
     });
 
-    // ── ESCAPE IN THE SHEET CLOSES THE SHEET. IT DOES NOT LEAVE THE PAGE ────────────────────────
+    // ESCAPE IN THE SHEET CLOSES THE SHEET. IT DOES NOT LEAVE THE PAGE
     // The MODAL sign-in hand-rolls its own keydown handler — it is not a `createLightbox` overlay —
     // so it never got the v19.53 `_isTopOverlay` guard that stops a buried overlay answering the
     // keyboard. Its Escape branch NAVIGATES: `window.location.href = './'`. Two overlays, one key,
@@ -1446,7 +1436,7 @@ test.describe('sign-in pickers', () => {
     });
 });
 
-// ── BACK AFTER A SIGN-OUT RELOADS THE PAGE, ON EVERY PAGE (test audit, 7 Nov 2026) ───────────────
+// BACK AFTER A SIGN-OUT RELOADS THE PAGE, ON EVERY PAGE (test audit, 7 Nov 2026)
 // page-contract-parity checks that every coordinator CALLS page-session's back/forward-cache guard —
 // by spelling. Wrapping the call in a condition that is never true kept that check, and every lane,
 // green. A page the browser restores after a sign-out would then show the last member's roster, pay
@@ -1485,7 +1475,7 @@ for (const { file: name, url } of APP_PAGES) {
     });
 }
 
-// ── THE "OTHER STAFF" GRADE (owner, 23 Nov 2026) ────────────────────────────────────────────────────────────
+// THE "OTHER STAFF" GRADE (owner, 23 Nov 2026)
 // A login with no roster and no manager or admin rights, shown the Calendar and their own Settings (Trains was a third
 // page until it was retired, 20 Dec 2026; its websites are now in the menu, open to everybody).
 // The person is INVENTED and served into the real roster module (fixtures.js → withOtherStaff).
@@ -1638,7 +1628,7 @@ test.describe('an Other Staff login — the Calendar and Settings, under their o
     });
 });
 
-// ── OPERATIONS IS THE ADMIN'S (test audit, 22 Dec 2026) ───────────────────────
+// OPERATIONS IS THE ADMIN'S (test audit, 22 Dec 2026)
 // `PAGE_POLICIES` gives it a role (auth-policy.js), and anybody else who is signed in is sent to Admin
 // (operations-app.js → `refuse`). The only signed-in person a browser test had turned away from
 // it was an Other Staff login, and that login is refused by a different line (its grade, before any role is
@@ -1662,7 +1652,7 @@ for (const [who, row] of /** @type {Array<[string, Record<string, unknown>]>} */
     });
 }
 
-// ── An ORDINARY open asks too (owner, 26 Nov 2026) ─────────────────────────────────────────────
+// An ORDINARY open asks too (owner, 26 Nov 2026)
 // The installed app no longer signs anybody out, so a member still on the surname would never meet a
 // sign-in again. The set-password step therefore asks when an already-signed-in member opens a page —
 // and, since that sign-in may be weeks old, shows the current-password box from the start.
@@ -1716,7 +1706,7 @@ for (const shown of [false, true]) {
     });
 }
 
-// ── THE SIGN-IN AUDIT, 21 Dec 2026 ───────────────────────────────────────────────────────────────────
+// THE SIGN-IN AUDIT, 21 Dec 2026
 // Each of these was seen in a browser before it was fixed; the rule itself is argued beside the code named.
 test.describe('sign-in audit: nobody is told something untrue, or loses what they typed', () => {
     /** Google's sign-in, answering every probe as given. @param {import('@playwright/test').Page} page @param {string} message */

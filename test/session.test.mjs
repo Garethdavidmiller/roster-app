@@ -12,10 +12,9 @@ import { test, describe, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
-// The REAL ls.js, over memory storage the tests seed and inspect.
 const { store } = installMemoryStorage();
 let _signOutCalled = false;
 /** When set, the signOut mock REJECTS with this code — the fail-closed sign-out tests. A function
@@ -116,8 +115,7 @@ mock.module('../firebase-client.js', {
             clearTimeout(timer);
             return mockAuth.currentUser || null;
         },
-        // Invoke the callback asynchronously with the configured existing user, then return
-        // the unsubscribe fn (matching the real onAuthStateChanged contract session.js relies on).
+        // Asynchronous, and returns the unsubscribe fn: the onAuthStateChanged contract session.js relies on.
         onAuthStateChanged:             (_auth, cb) => { _onAuthSubs++; if (!_authNeverEmits) { if (_authEmitDelayMs) setTimeout(() => cb(_existingUser), _authEmitDelayMs); else Promise.resolve().then(() => cb(_existingUser)); } return () => { _authUnsubs++; }; },
         nameToEmail:                    name => name.toLowerCase().replace(/\s+/g, '.') + '@myb.test',
         normaliseSurname:               name => name.split(/\s+/).slice(1).join('').toLowerCase().replace(/[^a-z]/g, ''),
@@ -134,10 +132,9 @@ mock.module('../firebase-client.js', {
             if (b !== 'ok') _authThrow(b);
             mockAuth.currentUser = { isAnonymous: false, email, getIdToken: async (/** @type {boolean} */ force) => { if (force) _idTokenForced.push(email); return 'token'; } };
         },
-        // RECORDERS, not features. session.js no longer imports either (the account self-heal and the
-        // anonymous fallback both ran only with `ENFORCE_NAMED_SESSION` off, retired v24.34). They
-        // stay in the fake so that re-introducing either call is SEEN by the `_createCalled` /
-        // `_anonCalled` assertions rather than failing as an unrelated import error.
+        // RECORDERS, not features: session.js imports neither. They stay in the fake so that re-introducing
+        // either call is SEEN by the `_createCalled` / `_anonCalled` assertions rather than failing as an
+        // unrelated import error.
         createUserWithEmailAndPassword: async () => { _createCalled = true; },
         signInAnonymously:              async () => { _anonCalled = true; mockAuth.currentUser = { isAnonymous: true }; },
         signOut:                        async () => {
@@ -176,66 +173,51 @@ const { CONFIG } = await import('../roster-data.js');
 const { getAuthSnapshot, _resetAuthStateForTest } = await import('../auth-state.js');
 const { CALENDAR_SNAPSHOT } = await import('../storage-keys.js');
 
-// EVERY test is a fresh page load. The boot restore is memoised for a page's lifetime (v21.29) —
-// which is the point of it — so one carried between tests would let an earlier test's identity
-// answer a later test's question. Root-level, because that mistake is silent: the tests that caught
-// it failed with "the stale anonymous session must be signed out first", which reads like a
-// sign-out bug rather than a fixture leak.
-// It clears `currentUser` too, because the mock now SETS it on emission — as the real SDK does,
-// and as reading ground truth afterwards requires. Without that, a restored identity survived into
-// the next test and answered its fast path.
+// EVERY test is a fresh page load. The boot restore is memoised for a page's lifetime (v21.29), so
+// one carried between tests would let an earlier test's identity answer a later test's question.
+// Root-level, because that mistake is silent: the tests that caught it failed with "the stale
+// anonymous session must be signed out first", which reads like a sign-out bug, not a fixture leak.
+// It clears `currentUser` too, because the mock SETS it on emission, as the real SDK does: without
+// that, a restored identity survived into the next test and answered its fast path.
 beforeEach(() => {
     _resetBootRestore();
     mockAuth.currentUser = null;
-    // The no-surname-default memory (v21.62) is DESIGNED to persist across page loads, which makes
-    // it exactly the kind of state that leaks between tests: an implicit-rejection test would
-    // silently empty the candidate ladder for every later implicit sign-in in the file. Cleared
-    // here rather than per-describe so a new sign-in test can never inherit it by forgetting to.
+    // The no-surname-default memory (v21.62) is DESIGNED to persist across page loads, so it leaks
+    // between tests: an implicit-rejection test would silently empty the candidate ladder for every
+    // later implicit sign-in in the file. Cleared here, not per-describe, so no new test inherits it.
     for (const k of [...store.keys()]) if (k.startsWith('myb_auth_nodefault_')) store.delete(k);
 });
 
 /** Wait until the sign-in mock has actually been ENTERED `n` times.
  *
- *  Replaces `for (let i = 0; i < 6; i++) await Promise.resolve()` (v21.29). Counting microtask
- *  ticks was never a synchronisation — it was a guess about how many awaits sat between
- *  `ensureFirebaseSession` and its sign-in call, and it silently became wrong the moment the boot
- *  restore stopped being a fresh subscription. The failure it produced was a superseded-attempt
- *  test reporting the WINNER as failed, which reads like a generation-guard bug. Wait for the
- *  event instead. */
+ *  Not a count of microtask ticks: that was a guess about how many awaits sat between
+ *  `ensureFirebaseSession` and its sign-in call, and it silently became wrong when the boot restore
+ *  stopped being a fresh subscription — a superseded-attempt test then reported the WINNER as failed,
+ *  which reads like a generation-guard bug. Wait for the event instead. */
 async function signInEntered(n = 1, tries = 500) {
     for (let i = 0; i < tries && _signInCalls < n; i++) await new Promise(r => setTimeout(r, 1));
     if (_signInCalls < n) throw new Error(`sign-in was never entered ${n}x (saw ${_signInCalls})`);
 }
 
-// ── Constants ─────────────────────────────────────────────────────────────────
-
 describe('constants', () => {
     test('SESSION_MS is exactly 60 days', () => {
-        // 30 days until v20.47. Pinned as a literal on purpose: the value is a POLICY decision (how
-        // long a member stays signed in on a device they hold), so a change to it must be a
-        // deliberate two-line edit rather than something that rides along with a refactor. Several
-        // things downstream reason FROM this number — the forced-password rollout window, and the
-        // Usage card's sign-in figure — so a silent change would leave true-sounding prose behind it.
+        // Pinned as a literal on purpose: the value is a POLICY decision (how long a member stays signed in
+        // on a device they hold), so a change must be a deliberate two-line edit, not something that rides
+        // along with a refactor. The forced-password rollout window and the Usage card's sign-in figure
+        // reason FROM this number, so a silent change would leave true-sounding prose behind it.
         assert.equal(SESSION_MS, 60 * 24 * 60 * 60 * 1000);
     });
 });
 
 // ── restoreFirstAuthUser: the bound ───────────────────────────────────────────
-//
-// Bounded at v20.52 (external review). It used to wait for ever for the first onAuthStateChanged
-// emission, so every awaiting coordinator waited for ever with it. The property to pin is not
-// "there is a timeout" but what the timeout DOES: resolve null, the answer every caller is already
-// built to handle, rather than reject into two call sites that have no catch.
-//
-// ── AND SINCE v21.29 IT DELEGATES ───────────────────────────────────────────────────────────────
-//
-// It no longer opens a subscription of its own — it awaits the ONE boot restore
-// (`currentUserAfterBoot` → `authBootstrap`). So the assertion that used to matter here ("it
-// detaches its listener") has been replaced by the one that matters now: **N callers subscribe
-// ONCE.** That is the property the change exists to deliver, and the old detach assertion could
-// not have caught its absence — three modules each detaching their own listener passed it
-// perfectly, which is exactly the state that produced the ~12.5s Calendar tail.
-//
+// Bounded at v20.52 (external review): it used to wait for ever for the first onAuthStateChanged
+// emission, so every awaiting coordinator waited with it. The property to pin is what the timeout
+// DOES: resolve null, the answer every caller is already built to handle, rather than reject into
+// two call sites that have no catch.
+// Since v21.29 it awaits the ONE boot restore (`currentUserAfterBoot` → `authBootstrap`) rather than
+// opening a subscription of its own, so what matters now is that **N callers subscribe ONCE**. The
+// old "it detaches its listener" assertion could not catch its absence: three modules each
+// detaching their own listener passed it, which is the state that produced the ~12.5s Calendar tail.
 // The DETACH itself is now a property of `authBootstrap`, in firebase-client.js, which imports the
 // gstatic SDK and so cannot load in Node. Noted rather than silently dropped.
 
@@ -321,16 +303,12 @@ describe('restoreFirstAuthUser', () => {
     });
 });
 
-// ── sessionReady / resolveSession ─────────────────────────────────────────────
-
 describe('sessionReady', () => {
     test('resolves with the value passed to resolveSession', async () => {
         resolveSession(true);
         assert.equal(await sessionReady, true);
     });
 });
-
-// ── getSession ────────────────────────────────────────────────────────────────
 
 describe('getSession', () => {
     /** Write a session to the mock store, accepting field overrides. */
@@ -383,7 +361,6 @@ describe('getSession', () => {
     });
 
     // AN UNREADABLE EXPIRY IS AN EXPIRED ONE, NEVER AN ETERNAL ONE (v22.43).
-    //
     // `Date.now() > undefined` is false, and so is every comparison against NaN — so each of these
     // used to pass the expiry check and hand back a session that could never expire. The 60-day cap
     // is the app's ONLY automatic revocation: nothing else ends a session but an explicit sign-out
@@ -410,9 +387,8 @@ describe('getSession', () => {
         assert.equal(getSession()?.name, 'G. Miller');
     });
 
-    // The 7-day idle cutoff was removed at v20.41. These two cases replace the four that pinned it,
-    // and they pin the property that REPLACED it: the absolute expiry is the only clock, and reading the session
-    // does not move it.
+    // The 7-day idle cutoff was removed at v20.41. These two pin what REPLACED it: the absolute expiry
+    // is the only clock, and reading the session does not move it.
     test('a long-untouched session is still valid inside its absolute window', () => {
         // 20 days since the last visit. Under the idle rule this was signed out on day 8 — which hit
         // the members who use the app LEAST, and landed each of them on a password prompt.
@@ -431,11 +407,10 @@ describe('getSession', () => {
     });
 
     test('reading a session does not WRITE — and cannot extend the absolute expiry', () => {
-        // getSession used to write back on every call to refresh the idle clock. With that clock
-        // gone the write has no purpose, and its absence is worth pinning both ways: a localStorage
-        // write on every page load of every page, and — the part that would be a real change of
-        // policy — any future edit that let a read push `expiry` forward would quietly turn the
-        // absolute bound into a rolling one.
+        // getSession used to write back on every call to refresh the idle clock. Its absence is pinned
+        // both ways: a localStorage write on every page load of every page, and — a real change of policy —
+        // any future edit that let a read push `expiry` forward would quietly turn the absolute bound into a
+        // rolling one.
         const written = writeSession();
         const raw = store.get(AUTH_KEY);
         const s = getSession();
@@ -617,10 +592,9 @@ describe('reconcileExpiredIdentity', () => {
     // THE OLD OPT-IN KEEPS NOTHING (23 Nov 2026). The Calendar and Trains passed
     // `{ preserveCalendarViewer: true }` until the staff PIN was retired; the parameter is gone, so an old
     // caller — or a flag put back — can keep nothing. page-contract-parity.test.mjs holds every page to a
-    // bare call as well. (The tests of a leftover PIN session's teardown went with the account in the
-    // PIN's cleanup release, 27 Nov 2026.)
-    // THE SIGN-OUT CAN FAIL (cleanup release review, 27 Nov 2026). Its only test drove a leftover PIN
-    // viewer, which went with the account; a member's lingering identity takes the same path.
+    // bare call as well.
+    // THE SIGN-OUT CAN FAIL (cleanup release review, 27 Nov 2026): a member's lingering identity takes
+    // the path a leftover PIN viewer did.
     test('a sign-out that FAILS ends nothing and throws nothing — the identity is left to the next load', async () => {
         _signOutBehavior = 'auth/internal-error';
         try {
@@ -640,10 +614,9 @@ describe('reconcileExpiredIdentity', () => {
 });
 
 // ── ensureFirebaseSession identity tracking (B0) ──────────────────────────────
-// B0 (AUTH_AND_SESSIONS.md → "Write isolation (B0–B3)"): ensureFirebaseSession now records whether it established
-// the member's NAMED identity or none at all (the anonymous fallback it once recorded went with the
-// `ENFORCE_NAMED_SESSION` switch, retired v24.34).
-// firebaseSessionIsNamed() is the signal per-member write isolation (B2) will depend on.
+// B0 (AUTH_AND_SESSIONS.md → "Write isolation (B0–B3)"): ensureFirebaseSession records whether it
+// established the member's NAMED identity or none at all. firebaseSessionIsNamed() is the signal
+// per-member write isolation (B2) will depend on.
 
 describe('ensureFirebaseSession identity tracking', () => {
     beforeEach(() => {
@@ -1137,17 +1110,14 @@ describe('auth-store bridge (Phase 2)', () => {
     });
 
     test('clearSession drives the store to signedOut', async () => {
-        // Seed a non-signedOut state first, then clear. This comment promised the seed for a long
-        // time without doing it, so the store went from `initialising` — never the state a real
-        // sign-out leaves (test audit, 7 Nov 2026).
+        // Seed a non-signedOut state first, then clear: unseeded, the store went from `initialising` —
+        // never the state a real sign-out leaves (test audit, 7 Nov 2026).
         await ensureNamedSession('G. Miller', { delayMs: 0 });
         assert.equal(getAuthSnapshot().status, 'named', 'the seed');
         clearSession();
         assert.equal(getAuthSnapshot().status, 'signedOut');
     });
 });
-
-// ── saveSession ───────────────────────────────────────────────────────────────
 
 describe('saveSession', () => {
     beforeEach(() => store.clear());
@@ -1202,8 +1172,6 @@ describe('saveSession', () => {
     });
 });
 
-// ── clearSession ──────────────────────────────────────────────────────────────
-
 describe('clearSession', () => {
     beforeEach(() => { store.clear(); _signOutCalled = false; });
 
@@ -1253,7 +1221,6 @@ describe('clearSession', () => {
     });
 });
 
-// ── refreshClaimsIfStale (B3 claim-refresh sweep) ──────────────────────────────
 describe('refreshClaimsIfStale (B3 claim-refresh sweep)', () => {
     /** Set the mocked auth.currentUser to a stub that records getIdToken(force) calls. */
     function withUser() {
@@ -1371,15 +1338,14 @@ describe('primeAuth + currentUser fast path', () => {
     });
 
     test('a primed restore supplies the TIMING, never the identity (shared device)', async () => {
-        // Priming happens when the login overlay MOUNTS, so its promise can be minutes old by the
-        // time somebody signs in — and on a shared device the person who signs in may not be the
-        // person whose session was restored. Reading the identity out of that promise would hand
-        // the second member the first member's user object.
-        // A FRESH module instance, because priming is one-shot per module life (`_authPrimed` is
-        // never reset). In file order the test above had already spent the shared instance's prime,
-        // so `primeAuth()` here did nothing, there was no primed promise to misread, and reading the
-        // identity out of it survived the whole file while failing this test run alone
-        // (test audit, 7 Nov 2026).
+        // Priming happens when the login overlay MOUNTS, so its promise can be minutes old by the time
+        // somebody signs in — and on a shared device the person who signs in may not be the person whose
+        // session was restored. Reading the identity out of that promise would hand the second member the
+        // first member's user object.
+        // A FRESH module instance, because priming is one-shot per module life (`_authPrimed` is never
+        // reset): the test above had already spent the shared instance's prime, so `primeAuth()` here did
+        // nothing, and reading the identity out of the promise survived the whole file while failing this
+        // test run alone (test audit, 7 Nov 2026).
         const s = await import('../session.js?primed-timing');
         _existingUser = { isAnonymous: false, email: nameToEmail('A. Paexample') };
         s.primeAuth();
@@ -1811,10 +1777,7 @@ describe('B5: superseded login is identity-honest, not a spurious failure', () =
         _signInGate = new Promise(r => { releaseGate = r; });
 
         const login = ensureNamedSession('G. Miller', { delayMs: 0 });   // G1 — parks at the gate
-        // Wait until the login has REACHED the gate (test audit, 7 Nov 2026). This waited six
-        // microtask ticks, which is not long enough: the login had not got to sign-in, the gate was
-        // cleared before it parked, and the race this test names never happened — so dropping the
-        // identity check below (`return ok;`) left it green. The sibling test above waits this way.
+        // Wait until the login has REACHED the gate, for the reason given in the test above.
         await signInEntered(1);
         _signInGate = null;
 

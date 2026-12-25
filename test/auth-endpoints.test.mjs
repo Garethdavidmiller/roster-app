@@ -27,25 +27,22 @@ import { dirname } from 'node:path';
 import { createRequire } from 'node:module';
 import { withInventedOnRoster } from '../test-fixtures/invented-members.mjs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const require = createRequire(REPO_ROOT_URL);
 
-// HOW MANY ACCOUNTS Set up accounts must process — DERIVED from the server's own roster, never a
-// count written down. These two tests said `>= 50`, true only while the roster held exactly 50: the
-// next leaver would have turned them red in the Functions lane, which gates every PR and the
-// Functions deploy the leaver checklist waits for, with nothing wrong (test audit, 7 Nov 2026).
-// Equality, not `>=`, so a run that skips somebody still fails.
+// HOW MANY ACCOUNTS Set up accounts must process — DERIVED from the server's roster, never a count written down. `>=
+// 50` held only while the roster had exactly 50: the next leaver would have turned the Functions lane red with
+// nothing wrong (test audit, 7 Nov 2026). Equality, not `>=`, so a run that skips somebody still fails.
 const expectedAccounts = () => {
     const { resolveRosterAuthConfig } = require('./functions/account-rules.js');
     const n = resolveRosterAuthConfig(SERVER_ROSTER).processMembers.length;
     assert.ok(n > 0, 'the server roster names somebody');
     return n;
 };
-// REAL time, not a pinned instant: the endpoint's throttle and coalescing windows are measured
-// against `Date.now()` inside the module, so a fixture dated to a fixed day would sit hours outside
-// every window and the throttled case would quietly test the un-throttled path instead.
+// REAL time, not a pinned instant: the module measures its throttle and coalescing windows against `Date.now()`, so a
+// fixed-day fixture would sit outside every window and the throttled case would test the un-throttled path.
 const NOW = Date.now();
 
 const ADMIN    = 'G. Miller';
@@ -71,16 +68,14 @@ const ENDPOINT_DEPS = {
 const emailFor = (n) => `${n[0].toLowerCase()}.${n.split('. ')[1].toLowerCase()}@myb-roster.local`;
 const uidFor   = (n) => `uid_${n.replace(/\W/g, '')}`;
 
-// The Firestore sentinel the fake understands. A real serverTimestamp() resolves to a readable
-// Timestamp on the way in; if the fake stored the raw sentinel instead, every later read would find
-// it unreadable, the coalescing check would fail OPEN, and the suppression tests below would pass
-// for the wrong reason — the exact "green because nothing happened" shape this file exists to avoid.
+// The Firestore sentinel the fake understands. A real serverTimestamp() resolves to a readable Timestamp on the way
+// in; stored raw, every later read would find it unreadable, the coalescing check would fail OPEN, and the
+// suppression tests below would pass for the wrong reason.
 const SERVER_TS = Symbol('serverTimestamp');
-// FROZEN at the write, as Firestore's commit time is. It was `{ toMillis: () => Date.now() }`, a LIVE
-// clock read again at every later read: the endpoint takes `now`, then reads the stamp, and whenever the
-// millisecond ticked over in between, the stamp read 1 ms in the FUTURE — which shouldNotifyAdmin
-// rightly ignores as clock skew — so "coalesces the next member" failed on a busy runner (PR #1747's
-// CI, 11 Nov 2026). Reproduced every time by a clock that never repeats a millisecond.
+// FROZEN at the write, as Firestore's commit time is. A LIVE `{ toMillis: () => Date.now() }` read 1 ms in the FUTURE
+// whenever the millisecond ticked between the endpoint taking `now` and reading the stamp — which shouldNotifyAdmin
+// rightly ignores as clock skew — so "coalesces the next member" failed on a busy runner (PR #1747's CI, 11 Nov
+// 2026).
 const resolveTs = (v) => { if (v !== SERVER_TS) return v; const at = Date.now(); return { toMillis: () => at }; };
 // FieldValue.delete(): the field goes, as in Firestore — kept as a value it would read as "present".
 const FIELD_DELETE = Symbol('delete');
@@ -104,10 +99,10 @@ function makeDb(seed = {}) {
     const versions = new Map();
     const version = (k) => versions.get(k) || 0;
     const bump = (name, id) => { for (const k of [`${name}/${id}`, name]) versions.set(k, version(k) + 1); };
-    // A set() WITHOUT `{ merge: true }` REPLACES the document, as Firestore's does. The fake merged every
-    // write, so both `{ merge: true }`s these endpoints depend on could be deleted with the suite green —
-    // the request row's count would start again at 1 every time, and a reset's stamp would wipe the rest
-    // of the member's passwordStatus record (test audit, 22 Dec 2026).
+    // A set() WITHOUT `{ merge: true }` REPLACES the document, as Firestore's does. A fake that merged every write
+    // let both `{ merge: true }`s these endpoints depend on be deleted with the suite green: the request row's count
+    // would restart at 1, and a reset's stamp would wipe the rest of the member's passwordStatus record (test audit,
+    // 22 Dec 2026).
     const merge = (name, id, data, { replace = false } = {}) => {
         const store = col(name);
         const prev = replace ? {} : (store.get(id) || {});
@@ -158,11 +153,10 @@ function makeDb(seed = {}) {
                 select: (...fields) => ({ _query: name, _fields: fields, get: async () => querySnap(name, fields) }),
             };
         },
-        // OPTIMISTIC, which is what a real transaction guarantees its callers: reads made THROUGH it are
-        // remembered with the version they saw, writes wait for the commit, and a commit whose reads
-        // have changed since runs the callback again (five attempts, then ABORTED). So two requests
-        // deciding from the same rows cannot both act on them — and a read that bypasses the
-        // transaction is not protected, exactly as in Firestore, which is what lets a test catch one.
+        // OPTIMISTIC, as a real transaction is: reads made THROUGH it are remembered with the version they saw,
+        // writes wait for the commit, and a commit whose reads have changed runs the callback again (five attempts,
+        // then ABORTED). A read that bypasses the transaction is not protected, as in Firestore, which is what lets a
+        // test catch one.
         async runTransaction(fn, opts) {
             for (let attempt = 0; attempt < (opts?.maxAttempts ?? 5); attempt++) {
                 const reads = new Map();
@@ -196,11 +190,9 @@ function makeDb(seed = {}) {
 }
 
 /**
- * Build the endpoints against a fake world.
- *
- * Both fakes go into `require.cache` BEFORE auth-endpoints.js is required, because the module
- * destructures `sendTargetedPush` at load time — patching the export afterwards would leave the
- * handler holding the real function and this suite passing while testing nothing.
+ * Build the endpoints against a fake world. Both fakes go into `require.cache` BEFORE auth-endpoints.js is required:
+ * the module destructures `sendTargetedPush` at load, so patching the export afterwards would leave the handler
+ * holding the real function and this suite passing while testing nothing.
  *
  * @param {object}  o
  * @param {boolean} o.adminResolves  can the admin NAME be resolved to a uid at all
@@ -335,10 +327,9 @@ function build({
         verifyIdToken: async (bearer, checkRevoked) => {
             authOps.push({ op: 'verifyIdToken', bearer, checkRevoked });
             if (!token) throw new Error('no token');
-            // Modelled on the real SDK, and the modelling is the point: a revoked token is still a
-            // VALID token. It fails only when the second argument asks it to, so a handler that
-            // dropped the flag would be served an admin whose access was pulled an hour ago — and
-            // a fake that simply refused the token could never show that.
+            // Modelled on the real SDK: a revoked token is still a VALID token, failing only when the second argument
+            // asks. A handler that dropped the flag would be served an admin whose access was pulled an hour ago —
+            // and a fake that simply refused the token could never show that.
             if (tokenRevoked && checkRevoked) {
                 const e = new Error('revoked'); e.code = 'auth/id-token-revoked'; throw e;
             }
@@ -405,9 +396,8 @@ function build({
             return { users: all.slice(start, start + size), pageToken: next };
         },
     };
-    // Injected at the MODULAR entry points, which is what the handlers require since the
-    // firebase-admin v14 migration — the old single `firebase-admin` root export no longer
-    // carries `auth`/`firestore`, so a fake installed there would be loaded by nobody and every
+    // Injected at the MODULAR entry points the handlers require since firebase-admin v14: the old `firebase-admin`
+    // root export no longer carries `auth`/`firestore`, so a fake installed there would be loaded by nobody and every
     // assertion below would run against the real SDK.
     const stub = (p, exports) => { require.cache[p] = { id: p, filename: p, loaded: true, exports }; };
     stub(authPath, { getAuth: () => auth });
@@ -418,15 +408,14 @@ function build({
         setupWebPush: (...keys) => { keySetups.push(keys); if (vapidFail) throw new Error('VAPID private key will not load'); },
         sendTargetedPush: async (payload, uids, tag, opts) => {
             sends.push({ payload, uids, tag, opts });
-            // Injectable failure, the same seam `authFail` gives the Auth calls. The reset endpoint
-            // treats a push failure as a reportable stage rather than a failed reset, and that
-            // branch is unreachable from a fake that can only succeed.
+            // Injectable failure, the seam `authFail` gives the Auth calls: the reset endpoint treats a push failure
+            // as a reportable stage rather than a failed reset, a branch a fake that can only succeed never reaches.
             if (pushFail) throw new Error(pushFail);
             if (pushHangs) return new Promise(() => {});
             if (pushDeferred) return new Promise((resolve) => { held.push(resolve); });
-            // The REAL sendTargetedPush returns how many subscriptions accepted the message, and
-            // the reset endpoint acts on that number. A fake returning undefined would make every
-            // "did it record that the admin was reached?" assertion vacuous.
+            // The REAL sendTargetedPush returns how many subscriptions accepted the message, and the reset endpoint
+            // acts on that number: a fake returning undefined would make every "did it record that the admin was
+            // reached?" assertion vacuous.
             return pushAccepts;
         },
         // Present so a handler that reached for the broadcast would RUN and be caught by an
@@ -444,8 +433,8 @@ function build({
     const rosterPath = require.resolve('./functions/roster-members.json');
     delete require.cache[rosterPath];
     stub(rosterPath, rosterJson ?? SERVER_ROSTER);
-    // reset-request.js too (Nov 2026): it holds requestPasswordReset now and destructures the same
-    // transport at load, so a copy cached by an earlier build would send through that build's fakes.
+    // reset-request.js too: it holds requestPasswordReset and destructures the same transport at load, so a copy
+    // cached by an earlier build would send through that build's fakes.
     delete require.cache[require.resolve('./functions/reset-request.js')];
     delete require.cache[require.resolve('./functions/auth-endpoints.js')];
     const { buildAuthEndpoints } = require('./functions/auth-endpoints.js');
@@ -534,9 +523,8 @@ describe('the reset request tells the ADMIN, and only the admin', () => {
     });
 
     test('an admin whose uid cannot be resolved sends NOTHING, rather than falling back', async () => {
-        // The failure direction that matters: "no targets" must mean silence. A fall-back-to-
-        // everyone here would broadcast a named colleague's lockout at the exact moment the
-        // addressing failed — the worst possible time to widen an audience.
+        // The failure direction that matters: "no targets" must mean silence. Falling back to everyone would
+        // broadcast a named colleague's lockout at the moment the addressing failed.
         const { eps, sends } = build({ adminResolves: false });
         const out = await call(eps.requestPasswordReset, reqFor(MEMBER));
 
@@ -585,11 +573,10 @@ describe('the reset request tells the ADMIN, and only the admin', () => {
     });
 
     test('a recorded request and a throttled repeat get the IDENTICAL answer (v18.94)', async () => {
-        // The endpoint is public and the roster names are public, so an answer that told the two
-        // apart would let anybody poll the names and learn who is locked out RIGHT NOW. The
-        // difference belongs in the log line, where only the admin sees it. Nothing compared the
-        // two bodies until the test audit (7 Nov 2026): `{ ok: true, throttled: !recorded }` left
-        // every test in every lane green.
+        // The endpoint and the roster names are both public, so an answer that told the two apart would let anybody
+        // poll the names and learn who is locked out RIGHT NOW. The difference belongs in the log line, where only
+        // the admin sees it. Until the test audit (7 Nov 2026), `{ ok: true, throttled: !recorded }` left every lane
+        // green.
         const recorded = build();
         const first = await call(recorded.eps.requestPasswordReset, reqFor(MEMBER));
         assert.equal(recorded.sends.length, 1, 'fixture check: the first request was recorded');
@@ -632,11 +619,10 @@ describe('the reset request tells the ADMIN, and only the admin', () => {
         assert.ok(Date.now() - t0 >= 2_900, `a throttled repeat was answered after ${Date.now() - t0} ms`);
     });
 
-    // THE ADMIN'S PUSH IS A COURTESY ON TOP OF THE ROW, and two protections keep it one (test audit,
-    // 7 Nov 2026 — each could be deleted with every test green, because the push seam was only ever
-    // exercised on `resetMemberPassword`). The row in Firestore is the doorbell: once it is written
-    // the member has been heard, and nothing the push service does afterwards may turn that into an
-    // error telling them nobody was.
+    // THE ADMIN'S PUSH IS A COURTESY ON TOP OF THE ROW, and two protections keep it one (test audit, 7 Nov 2026 —
+    // each could be deleted with every test green, the push seam being exercised only on `resetMemberPassword`). The
+    // row in Firestore is the doorbell: once written the member has been heard, and nothing the push service does
+    // afterwards may turn that into an error telling them nobody was.
     test('a push service that never answers cannot hold up a request that was recorded', async () => {
         mock.timers.enable({ apis: ['setTimeout'] });
         try {
@@ -675,11 +661,11 @@ describe('the reset request tells the ADMIN, and only the admin', () => {
         assert.ok(db._dump('resetRequests')[MEMBER], 'the row was written before the push was tried');
     });
 
-    // WORK THAT OUTLIVES THE ANSWER (functions-core-6, 10 Nov 2026). The 10-second race stops the
-    // WAITING, not the work: a notify still running when the member is answered finishes whenever
-    // the instance next runs. By then the admin may have reset the member and cleared the row — and
-    // the old merge-write of `notifiedAt` brought it back, holding that one field, as a request
-    // nobody made (and started the five-minute quiet window at the wrong moment).
+    // WORK THAT OUTLIVES THE ANSWER (functions-core-6, 10 Nov 2026). The 10-second race stops the WAITING, not the
+    // work: a notify still running when the member is answered finishes whenever the instance next runs. By then the
+    // admin may have reset the member and cleared the row — and a merge-write of `notifiedAt` brought it back,
+    // holding that one field, as a request nobody made (and started the five-minute quiet window at the wrong
+    // moment).
     test('a notify that finishes after the admin cleared the row does not bring the row back', async () => {
         const w = build({ pushDeferred: true });
         const pending = call(w.eps.requestPasswordReset, reqFor(MEMBER));
@@ -705,12 +691,11 @@ describe('the reset request tells the ADMIN, and only the admin', () => {
 });
 
 // ── THE DOOR ITSELF: ITS METHOD, ITS THROTTLE, ITS TWO WINDOWS (test audit, 22 Dec 2026) ───────
-//
-// Every throttle and coalescing case above SEEDS the stamp it then finds, at "just now". So nothing
-// asked whether the endpoint writes the time its own throttle reads (with `requestedAt` left off the
-// row, no repeat was ever absorbed and every test passed), how long either window is (one second
-// passed as well as ten minutes and five), whether the count adds up across requests, or whether the
-// app's one public endpoint answers a GET — each survived a mutation with the whole Functions lane green.
+// Every throttle and coalescing case above SEEDS the stamp it then finds, at "just now". So nothing asked whether the
+// endpoint writes the time its own throttle reads (with `requestedAt` off the row, no repeat was ever absorbed), how
+// long either window is (one second passed as well as ten minutes and five), whether the count adds up across
+// requests, or whether the one public endpoint answers a GET — each survived a mutation with the whole Functions lane
+// green.
 describe('the reset request: its method, its throttle and its two windows', () => {
     const minutesAgo = (m) => ({ toMillis: () => NOW - m * 60_000 });
 
@@ -788,18 +773,13 @@ describe('the reset request: its method, its throttle and its two windows', () =
 });
 
 // ── THE PUBLIC DOORBELL ONLY RINGS FOR NAMES ON THE SERVER ROSTER ──────────────────────────────
-//
-// `requestPasswordReset` is the app's ONLY unauthenticated endpoint: anybody who can reach the URL
-// can POST to it, with any body. One line stands between that and an attacker-chosen string, and it
-// is doing two jobs at once — it bounds a shared collection to the ~50 names on the roster, and it
-// is the INJECTION BOUNDARY for a value that is then rendered into the admin's Operations card and
-// into a push HEADLINE on their lock screen. The module states it in those terms: the name "came
-// from OUR list, never the request body".
-//
-// Nothing tested it. The suite called this endpoint ten times and never once with a name off the
-// roster, so deleting the check left both lanes green — while its AUTHENTICATED sibling
-// `resetMemberPassword` has carried exactly this case ('Z. Nobody' → 404) since the file was
-// written. The asymmetry was backwards: the guard matters more on the door with no lock.
+// `requestPasswordReset` is the app's ONLY unauthenticated endpoint: anybody who can reach the URL can POST any body.
+// One line stands between that and an attacker-chosen string, doing two jobs: it bounds a shared collection to the
+// ~50 roster names, and it is the INJECTION BOUNDARY for a value rendered into the admin's Operations card and a push
+// HEADLINE on their lock screen (the module: the name "came from OUR list, never the request body").
+// Nothing tested it: the suite never called this endpoint with a name off the roster, so deleting the check left both
+// lanes green — while its AUTHENTICATED sibling `resetMemberPassword` has always carried this case ('Z. Nobody' →
+// 404). The guard matters more on the door with no lock.
 describe('the public reset request refuses a name the SERVER roster does not know', () => {
     test('an unknown name is refused, and nothing is written or sent', async () => {
         const { eps, db, sends } = build();
@@ -813,9 +793,9 @@ describe('the public reset request refuses a name the SERVER roster does not kno
     });
 
     test('a name shaped like markup never reaches the queue', async () => {
-        // The card renders the name and the push carries it in a headline. Refusing at the door is
-        // what makes the value downstream a roster name rather than a string somebody chose, which
-        // is the property every consumer of that field relies on without checking.
+        // The card renders the name and the push carries it in a headline. Refusing at the door makes the value
+        // downstream a roster name rather than a string somebody chose, the property every consumer of that field
+        // relies on without checking.
         const { eps, db } = build();
         const out = await call(eps.requestPasswordReset, reqFor('<img src=x onerror=alert(1)>'));
 
@@ -1170,9 +1150,8 @@ describe('resetMemberPassword refuses BEFORE it writes', () => {
         assert.deepEqual(stamps.map((s) => s.member), [MEMBER], 'the stamp is on the roster name, not the typed one');
     });
 
-    // The REVOCATION check used to be tested here, on this endpoint alone. It now runs as a loop
-    // over all four admin endpoints — see "every admin endpoint checks the token for REVOCATION"
-    // below, and its header for what the other three were quietly free to do without it.
+    // The REVOCATION check runs as a loop over all four admin endpoints: see "every admin endpoint checks the token
+    // for REVOCATION" below.
 
     // @guards reset-on-roster-only
     test('a member the SERVER roster does not know is refused, whatever the body says', async () => {
@@ -1186,25 +1165,18 @@ describe('resetMemberPassword refuses BEFORE it writes', () => {
 });
 
 // ── EVERY ADMIN ENDPOINT CHECKS THE TOKEN FOR REVOCATION, NOT MERELY FOR SIGNATURE ─────────────
-//
-// A disabled or revoked admin's cached ID token stays cryptographically VALID for up to an hour.
-// `checkRevoked` is the whole difference between "was an admin" and "is an admin", and what that
-// hour buys is not the same on each of the four endpoints:
-//
-//   · `setupRosterAuth` is the worst of them. Inside that window a revoked admin can re-stamp every
-//     claim tier on the roster AND run the leaver sweep (`removeOrphans` + `confirmOrphanRemoval`)
-//     — disabling colleagues' accounts after their own access was pulled. The code comment at that
-//     call site says exactly this, and nothing was holding it to it.
+// A disabled or revoked admin's cached ID token stays cryptographically VALID for up to an hour. `checkRevoked` is
+// the whole difference between "was an admin" and "is an admin", and what that hour buys differs by endpoint:
+//   · `setupRosterAuth` is the worst: a revoked admin can re-stamp every claim tier on the roster AND run the leaver
+//     sweep (`removeOrphans` + `confirmOrphanRemoval`), disabling colleagues' accounts after their own access was
+//     pulled.
 //   · `resetMemberPassword` hands somebody else's account a guessable password.
 //   · `getSignInStats` and `getAccountSetupGaps` leak provisioning state, and the second one NAMES.
-//
-// This was one test on one endpoint. Dropping the flag on the other three left every lane green, so
-// it is a LOOP, and each failure message names which endpoint let a revoked admin through.
-//
-// Two assertions per endpoint, because they fail in different ways. The first is the flag itself;
-// the second drives a genuinely revoked admin through the real handler and asserts the refusal —
-// which is what the flag is FOR, and the only half that would survive somebody deciding the
-// revocation check belonged somewhere else.
+// This was one test on one endpoint, and dropping the flag on the other three left every lane green, so it is a LOOP,
+// and each failure message names which endpoint let a revoked admin through.
+// Two assertions per endpoint, failing in different ways: the first is the flag itself; the second drives a genuinely
+// revoked admin through the real handler and asserts the refusal — what the flag is FOR, and the only half that would
+// survive the revocation check moving somewhere else.
 // @guards sign-in-stats-admin, setup-gaps-admin
 describe('every admin endpoint checks the token for REVOCATION, not merely for signature', () => {
     const ADMIN_ENDPOINTS = [
@@ -1300,10 +1272,10 @@ describe('resetMemberPassword does the whole job when it does proceed', () => {
     });
 
     test('a failed REVOCATION does not report the reset as failed either', async () => {
-        // v21.86, external audit. Revocation used to be a bare await inside the outer try, so a
-        // failure took the whole call to the generic 500 — skipping the resetAt stamp on the way.
-        // The admin was told nothing happened about an account now sitting on the surname default,
-        // whose reasonable next step is to retry, or to tell the member their old password is fine.
+        // v21.86, external audit. Revocation was a bare await inside the outer try, so a failure took the whole call
+        // to the generic 500 — skipping the resetAt stamp. The admin was told nothing happened about an account now
+        // sitting on the surname default, whose reasonable next step is to retry, or to tell the member their old
+        // password is fine.
         const { eps, authOps, db } = build({ authFail: { revokeRefreshTokens: 'network' } });
         const out = await call(eps.resetMemberPassword, asAdmin({ member: MEMBER }));
 
@@ -1330,11 +1302,10 @@ describe('resetMemberPassword does the whole job when it does proceed', () => {
     });
 
     // ── THE STAMP IS THE CONTROL, SO IT COMES FIRST (functions-core-2, 10 Nov 2026) ──────────────
-    // `resetAt` is what a forgotten device's silent sign-in is refused against (AUTH_AND_SESSIONS 23),
-    // and the reset has just made the surname — the very password that sign-in tries — valid again.
-    // Stamped AFTER the credential, a failed write was answered `200, stamped: false` and described as
-    // a table that might look wrong; the lost phone the admin was signing out then signed straight back
-    // in. Now no reset proceeds without its stamp.
+    // `resetAt` is what a forgotten device's silent sign-in is refused against (AUTH_AND_SESSIONS 23), and the reset
+    // has just made the surname — the password that sign-in tries — valid again. Stamped AFTER the credential, a
+    // failed write was answered `200, stamped: false`, and the lost phone the admin was signing out signed straight
+    // back in. Now no reset proceeds without its stamp.
     test('resetAt is written BEFORE the password changes', async () => {
         const { eps, authOps, stamps } = build();
         const out = await call(eps.resetMemberPassword, asAdmin({ member: MEMBER }));
@@ -1434,20 +1405,17 @@ describe('setupRosterAuth stamps claims from the SERVER roster, never the reques
 });
 
 // ── THE MEMBER CLAIM, AND TAKING BACK AN ACCOUNT THE SERVER NEVER MADE (v24.24) ─────────────────
-//
-// v24.23 made `name` believable only from the member's own email-bound password account. What it
-// could not close: a roster name with NO account yet can be registered from outside at its derived
-// email, and that account passes the binding. Two server halves close it, and both are wiring:
-//
-//   · every provisioned account carries `member`, a claim no display name, client call or sign-in
-//     method can produce — so once the rules require it, a self-registered account believes nothing;
-//   · an existing account with no server claim at all was not made by this server, so Set up accounts
-//     TAKES IT BACK before stamping it — otherwise its first run would hand an outsider the claims.
-//
-// The costs are not symmetrical. Adopting an outsider's account as found is the breach. Resetting a
-// genuine member's account is an inconvenience — which is why the reclaim keys on the account having
-// NO claim at all: every account provisioned before today carries `name`, and any claim is proof that
-// this server or an admin touched it, since nothing else can set one.
+// v24.23 made `name` believable only from the member's own email-bound password account. What it could not close: a
+// roster name with NO account yet can be registered from outside at its derived email, and that account passes the
+// binding. Two server halves close it, and both are wiring:
+//   · every provisioned account carries `member`, a claim no display name, client call or sign-in method can produce
+//     — so once the rules require it, a self-registered account believes nothing;
+//   · an existing account with no server claim at all was not made by this server, so Set up accounts TAKES IT BACK
+//     before stamping it — otherwise its first run would hand an outsider the claims.
+// The costs are not symmetrical: adopting an outsider's account as found is the breach; resetting a genuine member's
+// account is an inconvenience. So the reclaim keys on the account having NO claim at all: every account provisioned
+// before today carries `name`, and any claim is proof that this server or an admin touched it, since nothing else can
+// set one.
 describe('setupRosterAuth stamps `member`, and takes back an account it never stamped', () => {
     const claimFor = (authOps, name) =>
         authOps.find((o) => o.op === 'setCustomUserClaims' && o.uid === uidFor(name))?.claims;
@@ -1502,14 +1470,14 @@ describe('setupRosterAuth stamps `member`, and takes back an account it never st
     });
 
     test('an account an admin gave a claim BY HAND is adopted, never reset', async () => {
-        // operations-account-setup.js tells an admin with no admin claim to set one in the console, which produces
-        // `{ admin: true }` and no name. Only the Admin SDK or the console can set a claim, so ANY
-        // claim is proof the account is not self-registered — and resetting it would reset the admin
-        // pressing the button and revoke the session making the call.
-        // THE ADMIN'S OWN ACCOUNT (Nov 2026): this fixture gave the hand-set claim to an ordinary member,
-        // and since the sign-in audit (D3) a member whose `admin` Set up accounts takes away IS signed
-        // out — "setupRosterAuth signs out an account whose tier it takes away" has that case. The
-        // recovery this comment describes is the admin's, whose tier the run keeps.
+        // operations-account-setup.js tells an admin with no admin claim to set one in the console, which produces `{
+        // admin: true }` and no name. Only the Admin SDK or the console can set a claim, so ANY claim is proof the
+        // account is not self-registered — and resetting it would reset the admin pressing the button and revoke the
+        // session making the call.
+        // THE ADMIN'S OWN ACCOUNT (Nov 2026): this fixture gave the hand-set claim to an ordinary member, and since
+        // the sign-in audit (D3) a member whose `admin` Set up accounts takes away IS signed out — "setupRosterAuth
+        // signs out an account whose tier it takes away" has that case. The recovery described here is the admin's,
+        // whose tier the run keeps.
         const acct = { ...outsiderAccount(ADMIN), customClaims: { admin: true } };
         const { eps, authOps } = build({ existingUsers: [acct] });
         const out = await call(eps.setupRosterAuth, asAdmin({}));
@@ -1569,12 +1537,11 @@ describe('setupRosterAuth stamps `member`, and takes back an account it never st
 
 
 // ── A DISABLED ACCOUNT IS NEVER HANDED BACK AS IT WAS (lead-1, whole-app fix, 10 Nov 2026) ─────
-// A leaver's account is DISABLED, not deleted, and keeps its claims and its password. When the same
-// initial and surname come back onto the roster — the leaver returning, or a new starter who shares
-// them — the derived email is the same account. Set up accounts used to re-enable it as it stood, so
-// whoever knew the leaver's password signed in as the member on the roster today. Now it is put back
-// on the surname default, signed out and stamped exactly as an admin reset is, its old push records
-// go, and only then is it enabled — and the admin is told, by name.
+// A leaver's account is DISABLED, not deleted, and keeps its claims and its password. When the same initial and
+// surname come back onto the roster — the leaver returning, or a new starter who shares them — the derived email is
+// the same account. Re-enabled as it stood, whoever knew the leaver's password signed in as the member on the roster
+// today. Now it is put back on the surname default, signed out and stamped exactly as an admin reset is, its old push
+// records go, and only then is it enabled — and the admin is told, by name.
 describe('setupRosterAuth never re-enables an account on its old password', () => {
     const disabledAccount = (name) => ({ uid: uidFor(name), email: emailFor(name), displayName: name, disabled: true,
         customClaims: { name, member: name }, providerData: [{ providerId: 'password' }, { providerId: 'google.com' }] });
@@ -1711,11 +1678,10 @@ describe('a new account\'s first claim stamp is retried once', () => {
 });
 
 // ── A TIER TAKEN AWAY STOPS AT ONCE (sign-in audit D3, Nov 2026) ────────────────────────────────
-// setCustomUserClaims replaces the claims, but a token already issued keeps the old ones until it
-// renews — up to an hour of a removed manager or admin still holding the tier. Now the
-// account's refresh tokens are revoked when a run takes one away, so every checkRevoked endpoint
-// refuses the old tier at once. Never for the same tier or a higher one: a revocation signs the member
-// out of every device.
+// setCustomUserClaims replaces the claims, but a token already issued keeps the old ones until it renews — up to an
+// hour of a removed manager or admin still holding the tier. So the account's refresh tokens are revoked when a run
+// takes one away, and every checkRevoked endpoint refuses the old tier at once. Never for the same tier or a higher
+// one: a revocation signs the member out of every device.
 describe('setupRosterAuth signs out an account whose tier it takes away', () => {
     const roster = (/** @type {any} */ roles) => ({ activeMembers: [ADMIN, MEMBER, MANAGER],
         roles: { admin: [ADMIN], manager: [], ...roles } });
@@ -2104,29 +2070,22 @@ describe('setupRosterAuth releases the push records of leavers already disabled'
 });
 
 // ── THE TWO SERVER-CONFIG REFUSALS: THE LOCKOUT THAT HAS NO REPAIR PATH ────────────────────────
-//
-// `roster-members.json` is GENERATED (`npm run generate:roster-members`), which is precisely why it
-// can arrive broken without anybody editing it by hand: a change to the generator, a bad merge, a
-// regeneration against a half-applied roster. `resolveRosterAuthConfig` names the two shapes that
-// matter and `setupRosterAuth` refuses both before it touches a single account.
-//
-// The `empty-admin` one is the expensive refusal, and the reason is that this endpoint is the only
-// thing that can undo its own damage. Run it against a roster with no admins and `claimsForTier`
-// stamps every account WITHOUT `admin: true` — so huddles, circulars, newsletters, the roster
-// collection and the auth collection close to everyone at once, including whoever would have to run
-// the repair. `missing-active-members` is the same class one step earlier: a config that names
-// nobody at all.
-//
-// Neither branch had a test. The `setupRosterAuth` block never built a roster fixture that was
-// anything other than the real, healthy one, so replacing either condition with `if (false)` left
-// both lanes green — a guard that existed, was correct, and was documented rather than protected.
-//
-// WHICH ASSERTION CARRIES THE TEETH, because it is not the obvious one. Bypassing either guard does
-// not reach the claim loop with a usable config: `resolveRosterAuthConfig` returns an error object
-// carrying no `processMembers`, so the loop throws on the spot and the platform reports THAT as a
-// 500 as well. The status code is identical either way and proves nothing by itself. What separates
-// a deliberate refusal from an unhandled crash is the NAMED message — which is the line the admin
-// reads and acts on — so that is the assertion that fails under mutation, and both were checked.
+// `roster-members.json` is GENERATED (`npm run generate:roster-members`), so it can arrive broken without anybody
+// editing it by hand: a change to the generator, a bad merge, a regeneration against a half-applied roster.
+// `resolveRosterAuthConfig` names the two shapes that matter and `setupRosterAuth` refuses both before it touches an
+// account.
+// `empty-admin` is the expensive one, because this endpoint is the only thing that can undo its own damage. Run
+// against a roster with no admins, `claimsForTier` stamps every account WITHOUT `admin: true` — so huddles,
+// circulars, newsletters, the roster collection and the auth collection close to everyone at once, including whoever
+// would run the repair. `missing-active-members` is the same class one step earlier: a config that names nobody at
+// all.
+// Neither branch had a test: the `setupRosterAuth` block only ever built the real, healthy roster, so replacing
+// either condition with `if (false)` left both lanes green.
+// WHICH ASSERTION CARRIES THE TEETH is not the obvious one. Bypassing either guard does not reach the claim loop with
+// a usable config: `resolveRosterAuthConfig` returns an error object with no `processMembers`, so the loop throws and
+// the platform reports THAT as a 500 too. The status code proves nothing by itself. What separates a deliberate
+// refusal from an unhandled crash is the NAMED message — the line the admin reads and acts on — so that is the
+// assertion that fails under mutation, and both were checked.
 describe('setupRosterAuth refuses a server roster it cannot trust', () => {
     /** A healthy fixture, so each broken one below differs in exactly ONE field. */
     const HEALTHY = {
@@ -2264,24 +2223,18 @@ describe('setupRosterAuth reports the names it could not provision, and carries 
 });
 
 test('the module never reaches for a broadcast sender', () => {
-    // A static twin of the first case. The handler could acquire the broadcast sender in a refactor
-    // that no behavioural test happens to exercise — an error path, a "no targets" fallback — and
-    // the cost of finding that out in production is a leak, so the import surface is pinned too.
-    //
-    // COMMENTS ARE STRIPPED FIRST (v23.62), the rule `link-designer-rotation-parity` and
-    // `card-header-parity` already apply for the same reason. Naming the forbidden sender is
-    // exactly how a module explains why it uses the other one, and this guard duly fired on the
-    // sentence "sendTargetedPush, never fanOutPush" in the reset endpoint's own header. A guard
-    // that punishes its own explanation gets satisfied by deleting the explanation — which is the
-    // one edit that makes the next reader likelier to reach for the wrong sender. The teeth belong
-    // in the CODE, so the code is what it reads.
-    //
-    // Trailing comments are stripped only where `//` is not preceded by `:`, so a URL in real code
-    // survives; the assertion below is the guard on the guard, because a strip that ate the whole
-    // file would pass this test while checking nothing at all.
-    //
-    // BOTH FILES (Nov 2026): requestPasswordReset — the notice that names a locked-out member — moved
-    // to reset-request.js, and a guard left reading only the old home would have gone quietly vacuous.
+    // A static twin of the first case. A refactor could bring in the broadcast sender on a path no behavioural test
+    // exercises — an error path, a "no targets" fallback — and finding that out in production is a leak, so the
+    // import surface is pinned too.
+    // COMMENTS ARE STRIPPED FIRST (v23.62), as `link-designer-rotation-parity` and `card-header-parity` do: naming
+    // the forbidden sender is how a module explains why it uses the other one, and this guard fired on the sentence
+    // "sendTargetedPush, never fanOutPush" in the reset endpoint's own header. A guard that punishes its own
+    // explanation gets satisfied by deleting the explanation, so the code is what it reads.
+    // Trailing comments are stripped only where `//` is not preceded by `:`, so a URL in real code survives; the
+    // assertion below is the guard on the guard, because a strip that ate the whole file would pass this test while
+    // checking nothing.
+    // BOTH FILES (Nov 2026): requestPasswordReset — the notice that names a locked-out member — moved to
+    // reset-request.js, and a guard left reading only the old home would have gone quietly vacuous.
     for (const file of ['auth-endpoints.js', 'reset-request.js']) {
         const raw = readFileSync(new URL(`./functions/${file}`, REPO_ROOT_URL), 'utf8');
         const src = raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(?<!:)\/\/[^\n]*/g, '');
@@ -2296,19 +2249,15 @@ test('the module never reaches for a broadcast sender', () => {
 // ── getAccountSetupGaps ───────────────────────────────────────────────────────
 
 /**
- * The provisioning audit, driven for real. `summariseAccountGaps` (account-rules.js) is thoroughly tested next door in
- * roster-parse-helpers.test.mjs, and that is exactly the shape this file exists to distrust: a
- * perfect rule reached with the wrong argument, in the wrong access context, or with its answer
- * discarded. Four properties are WIRING and cannot be seen from the pure side —
- *
+ * The provisioning audit, driven for real. `summariseAccountGaps` (account-rules.js) is thoroughly tested in
+ * roster-parse-helpers.test.mjs, the shape this file exists to distrust: a perfect rule reached with the wrong
+ * argument, in the wrong access context, or with its answer discarded. Four properties are WIRING:
  *   · the roster it compares against is the SERVER's, never anything in the request;
  *   · it is a READ, so it must not create, disable or re-claim a single account while looking;
- *   · a non-admin gets nothing — this response carries names, which the sign-in stats deliberately
- *     do not;
+ *   · a non-admin gets nothing — this response carries names, which the sign-in stats deliberately do not;
  *   · the refusal survives the trip, rather than being flattened into "no gaps found".
- *
- * That last one is the difference between "nobody needs setting up" and "we could not tell", and
- * the strip on the other end renders those two identically unless the endpoint keeps them apart.
+ * That last is the difference between "nobody needs setting up" and "we could not tell", which the strip on the other
+ * end renders identically unless the endpoint keeps them apart.
  */
 describe('getAccountSetupGaps — the provisioning audit', () => {
     const { resolveRosterAuthConfig, claimsForTier } = require('./functions/account-rules.js');
@@ -2445,20 +2394,17 @@ describe('getAccountSetupGaps — the provisioning audit', () => {
 // ── getSignInStats ──────────────────────────────────────────────────────────────────────────────
 
 /**
- * The exact sign-in count, driven for real. It was left until last deliberately: it is a read, it returns
- * integers only, and `summariseSignIns` pins its arithmetic next door. What the
- * pure test cannot see is the WIRING, and every property below is a property of the wiring:
- *
- *   · the population is the SERVER roster minus the master admin — an allowlist the handler builds — so an
- *     account in the project that is not on the roster (a leaver the sweep missed, anything else
- *     created there) changes nothing, and the master admin never counts;
+ * The exact sign-in count, driven for real. It is a read, it returns integers only, and `summariseSignIns` pins its
+ * arithmetic next door. What the pure test cannot see is the WIRING:
+ *   · the population is the SERVER roster minus the master admin — an allowlist the handler builds — so an account in
+ *     the project that is not on the roster (a leaver the sweep missed, anything else created there) changes nothing,
+ *     and the master admin never counts;
  *   · it reads EVERY page of accounts, not the first;
- *   · no identity leaves it — the body is integers only, which is the contract that justified
- *     building it rather than a per-account usage log;
+ *   · no identity leaves it — the body is integers only, the contract that justified building it rather than a
+ *     per-account usage log;
  *   · it is a read and changes nothing, and it is admin-only.
- *
- * Organised by cost. A body that carried an email would turn an aggregate into an attendance record;
- * a count taken from the wrong population is a wrong number on a card that calls itself exact.
+ * Organised by cost. A body that carried an email would turn an aggregate into an attendance record; a count taken
+ * from the wrong population is a wrong number on a card that calls itself exact.
  */
 describe('getSignInStats — the exact sign-in count', () => {
     const { resolveRosterAuthConfig } = require('./functions/account-rules.js');
@@ -2616,25 +2562,18 @@ describe('getSignInStats — the exact sign-in count', () => {
 
 
 // ── THE MEMBER IS TOLD THEIR PASSWORD WAS RESET (v23.62, owner request) ─────────────────────────
-//
-// Organised by what a wrong answer COSTS, and the two directions are not symmetrical.
-//
-//   TOO WIDE is a leak and it is permanent. "G. Miller's password was reset" delivered to fifty
-//   lock screens cannot be recalled, and the notification rules pose exactly this test — "would I
-//   be happy for all 50 staff to read this?". The audience here is ONE uid, and it is the uid the
-//   handler already resolved to write the password, so the assertions pin the uid rather than
-//   merely counting the sends.
-//
-//   TOO LOUD is the other leak, and it is the one a reviewer's eye slides over: the payload must
-//   never carry the new credential. A push renders on a LOCK SCREEN, and this app's default is
-//   derived from a surname that is on the roster, so a body "helpfully" naming it would show the
-//   password to whoever picks the phone up.
-//
-//   NOT SENT costs the member an explanation — they are signed out with no idea why — but it must
-//   never cost them the reset. The credential has already changed by the time the push is
-//   attempted, so a transport failure that reported the whole call as failed would put the admin
-//   back in the v21.86 position: told nothing happened about an account that is now on the
-//   surname default.
+// Organised by what a wrong answer COSTS; the directions are not symmetrical.
+//   · TOO WIDE is a leak and it is permanent. "G. Miller's password was reset" on fifty lock screens cannot be
+//     recalled, and the notification rules pose exactly this test — "would I be happy for all 50 staff to read
+//     this?". The audience is ONE uid, the one the handler already resolved to write the password, so the assertions
+//     pin the uid rather than counting the sends.
+//   · TOO LOUD is the other leak: the payload must never carry the new credential. A push renders on a LOCK SCREEN,
+//     and this app's default is derived from a surname on the roster, so a body "helpfully" naming it would show the
+//     password to whoever picks the phone up.
+//   · NOT SENT costs the member an explanation — they are signed out with no idea why — but must never cost them the
+//     reset. The credential has already changed when the push is attempted, so a transport failure reported as a
+//     failed call would put the admin back in the v21.86 position: told nothing happened about an account now on the
+//     surname default.
 describe('resetMemberPassword tells the member, and only the member', () => {
     const memberUid = `uid_${emailFor(MEMBER).split('@')[0]}`;
 
@@ -2707,7 +2646,6 @@ describe('resetMemberPassword tells the member, and only the member', () => {
 });
 
 // ── A LOST OR STOLEN PHONE (sign-in audit D1, Nov 2026) ─────────────────────────────────────────
-//
 // A reset is the remedy for a lost phone, and the reset's own notice — the block above — landed on
 // THAT phone's lock screen, while its push record kept it receiving every notice addressed to the
 // member. `lostDevice: true` sends no notice and deletes every record the account owns, as a stage of
@@ -2782,7 +2720,6 @@ describe('resetMemberPassword for a lost or stolen phone', () => {
 });
 
 // ── A PASSWORD WRITE THAT THROWS (sign-in audit E1, Nov 2026) ───────────────────────────────────
-//
 // resetAt is stamped FIRST (AUTH_AND_SESSIONS 23). When the password write then threw, the generic 500
 // left the stamp, so the member was shown back on their surname — Account status "Default", Settings,
 // the forced overlay — while their own password still worked. Now a REFUSAL (which proves nothing

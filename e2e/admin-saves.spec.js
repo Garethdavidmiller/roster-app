@@ -2,10 +2,8 @@
  * admin-saves.spec.js — Admin (admin.html): saving — the receipt, a slow or revoked save, the first
  * read, a colleague's change refused, and the page's own write.
  *
- * Split by feature out of admin.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one admin-*.spec.js file needs is in admin-helpers.js. admin.spec.js had itself been split out of
- * pages.spec.js on 3 Nov 2026; the tests that span pages, and the shared drawer, dialogs and sheets,
- * stay there.
+ * What more than one admin-*.spec.js file needs is in admin-helpers.js; the tests that span pages, and
+ * the shared drawer, dialogs and sheets, are in pages.spec.js.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
 import { seedSession, chooseType, clickInView, seedMemberSession, waitForReadsToLand, pastDoubleTap } from './helpers.js';
@@ -52,7 +50,6 @@ test('admin: saving reports the DAYS it changed, not just how many', async ({ pa
     const feedback = page.locator('#formFeedback');
     await expect(feedback).toContainText('changes saved for', { timeout: 10000 });
 
-    // The receipt itself: folded, and naming one day per line when opened.
     const receipt = feedback.locator('.save-receipt');
     await expect(receipt).toBeVisible();
     await expect(receipt).not.toHaveAttribute('open', '');
@@ -214,7 +211,6 @@ test('admin: leave on a rest day is said as waiting beside Save until its warnin
     expect(await page.evaluate(() => [...(/** @type {any} */ (window).__E2E.setWrites || []), ...(/** @type {any} */ (window).__E2E.batchWrites || [])]),
         'an unaccepted warning writes nothing').toEqual([]);
 
-    // Accepted, the leave is written and costs a day: the line is the change it makes.
     await clickInView(wed.locator('.al-swap-btn'));
     await expect(page.locator('#gridPreview .grid-preview-days li')).toHaveText(new RegExp(`13 Jan.*: ${literal('Rest day → Annual Leave')}$`));
     await page.locator('#saveBtn').click();
@@ -246,8 +242,7 @@ test('admin: an absence on a plain rest day is said as not shown beside Save and
         .toMatchObject([{ memberName: 'G. Miller', date: '2027-01-13', type: 'sick', value: 'SICK' }]);
 });
 
-// ── A SAVE WAITING FOR SIGNAL SAYS SO (v24.21) ────────────────────────────────────────────────────
-//
+// A SAVE WAITING FOR SIGNAL SAYS SO (v24.21)
 // Reported from the field: a shift change sat on "Saving 1 change…" with nothing else on screen, the
 // manager swiped the app closed, and on reopening found it had saved. The write was held on the phone
 // the whole time — Firestore's commit waits for the SERVER to answer, with no limit. The defect was the
@@ -332,7 +327,7 @@ test('admin: a slow save says "Waiting for signal" only when the browser reports
         'an offline-when-slow save must not be logged as a diagnostic').toBe(0);
 });
 
-// ── A CHANGE MADE WHILE A SAVE IS SENDING IS REFUSED, NOT TAKEN AND THROWN AWAY (Nov 2026) ─────────
+// A CHANGE MADE WHILE A SAVE IS SENDING IS REFUSED, NOT TAKEN AND THROWN AWAY (Nov 2026)
 // The batch is the grid as it stood at the press. When the commit lands every row is reset and the week
 // redrawn, so a tap in the wait — seconds on an iPhone (KNOWN_LIMITATIONS) — used to light up, then
 // vanish under a receipt that never mentioned it: Monday re-typed as Absent still SAVED as leave.
@@ -395,8 +390,7 @@ test('admin: a change tapped while a save is still sending is refused, not taken
     await expect(page.locator('#saveBtn')).toBeEnabled();
 });
 
-// ── A SAVE WHOSE ACCOUNT IS REVOKED ENDS, AND SAYS WHERE TO SIGN IN (v24.36 / v24.37) ─────────────
-//
+// A SAVE WHOSE ACCOUNT IS REVOKED ENDS, AND SAYS WHERE TO SIGN IN (v24.36 / v24.37)
 // Reported: a manager's or member's save sat on "Saving…" for good. A refused token refresh signs the
 // account out, and Firestore never settles that account's pending commit (claim-retry.js). This holds
 // a commit open through the REAL Change-a-Shift path, revokes the session the way production does, and
@@ -422,7 +416,7 @@ test('admin: a save whose sign-in is revoked mid-save stops waiting and offers t
     await expect(page.locator('#loginPassword')).toBeVisible({ timeout: 8000 });
 });
 
-// ── AN UNCONFIRMED SAVE STOPS THE NEXT ONE UNTIL RELOAD (v24.39, external review) ──────────────
+// AN UNCONFIRMED SAVE STOPS THE NEXT ONE UNTIL RELOAD (v24.39, external review)
 // The abandoned write is still queued for that account. Signed back in, a second press minted fresh
 // ids and wrote a second copy beside the first. The page now refuses any new write until reloaded.
 test('admin: after a save left unconfirmed by a sign-out, the next save is refused until reload', async ({ page }) => {
@@ -440,7 +434,7 @@ test('admin: after a save left unconfirmed by a sign-out, the next save is refus
     expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length), 'no second copy was written').toBe(before);
 });
 
-// ── …AND A COLLEAGUE SIGNING IN FROM ANOTHER TAB IS NOT THAT (v24.38) ────────────────────────────
+// …AND A COLLEAGUE SIGNING IN FROM ANOTHER TAB IS NOT THAT (v24.38)
 // Firebase shares one account across a browser's tabs. v24.37 read a colleague's sign-in elsewhere
 // (out, then in as them) as this page's loss, and its re-login signed the colleague out.
 test('admin: a colleague signing in from another tab does not sign anybody out here', async ({ page }) => {
@@ -489,8 +483,7 @@ test('admin: while the first read is out, the week says it is loading, not "choo
     await page.waitForSelector('.day-row', { timeout: 10000 });
 });
 
-// ── THE STAGED OVERRIDE LOAD (v21.38, external review) ──────────────────────────────────────────
-//
+// THE STAGED OVERRIDE LOAD (v21.38, external review)
 // Admin used to read the newest few thousand documents of the whole collection on every open and
 // filter them locally. It now reads the selected member, and the collection only when the All-staff
 // view asks. The claim is entirely about WHICH QUERY RUNS, and that is invisible from the rendered
@@ -716,7 +709,7 @@ test('admin: a booked period a colleague has since changed is not deleted, and t
     await expect(page.locator('#alBookedBody .btn-period-delete')).toHaveCount(1);
 });
 
-// ── THE PAGE'S OWN WRITE IS NOT A COLLEAGUE'S (Nov 2026, review) ──────────────────────────────────────
+// THE PAGE'S OWN WRITE IS NOT A COLLEAGUE'S (Nov 2026, review)
 // A delete in Saved Changes, a leave or absence range, a Recorded dates delete and a leave-year move each
 // leave the week grid alone while a change is staged in it, so as not to throw that change away. The week
 // save compares each day with what its ROW showed, so the grid went on comparing with the record the page

@@ -391,6 +391,13 @@ const ENTRIES = [
         breaks: 'leave on New Year\'s Eve after a worked Boxing Day reads as over allowance, the day in lieu stuck in the next year',
     },
     {
+        id: 'boxing-lieu-added',
+        file: 'al-entitlement.js',
+        find: '    return carried + late;',
+        replace: '    return carried - late;',
+        breaks: 'the leave sheet\'s comparison adds a day in lieu taken late instead of taking it off, and reports a false difference',
+    },
+    {
         id: 'boxing-lieu-own-leave-first',
         file: 'al-entitlement.js',
         find: '    return afterIt && counted.size > contract + carried ? b : b + 1;',
@@ -749,6 +756,16 @@ const ENTRIES = [
         find: "headers: { 'Authorization': `Bearer ${fresh.token}`, 'Content-Type': 'application/json' },",
         replace: "headers: { 'Content-Type': 'application/json' },",
         breaks: 'Set up accounts is sent as nobody, and every press is refused with nothing on the card saying why',
+    },
+
+    // ── WHICH YEAR'S TABLES A PAYSLIP IS PRICED ON (paycalc-calc.js) ──
+    // Two years hold the same figures today, so only identity tells a year handed its own table from one handed 2025/26's.
+    {
+        id: 'pay-year-own-tables',
+        file: 'paycalc-calc.js',
+        find: "(TAX_BY_YEAR))[yearLabel]          || TAX_BY_YEAR['2025/26'],",
+        replace: "(TAX_BY_YEAR))[yearLabel]          && TAX_BY_YEAR['2025/26'],",
+        breaks: 'every tax year is priced on the 2025/26 tax bands, unseen until the first year whose figures differ',
     },
 
     // ── THE WEEKLY ROSTER IMPORT'S DEFENCES (roster-review-states.js, functions/roster-sunday-repair.js) ──

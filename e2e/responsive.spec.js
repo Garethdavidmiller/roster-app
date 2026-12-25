@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession, seedMember, DESKTOP_WIDTHS, seedCalendarMember, scaleText, isTouchProject, waitForPageAtRest } from './helpers.js';
 
-// ── Calendar access ─────────────────────────────────────────────────────────────────────────────
+// Calendar access
 // The Calendar opens only for a signed-in member (the staff PIN, which opened it too from v20.12, was
 // retired on 23 Nov 2026), so a spec that simply loads index.html gets the sign-in card and none of
 // the roster. Every test in this file is about what the Calendar DOES once it is open, not about the
@@ -10,7 +10,7 @@ import { collectFatalErrors, seedSession, seedMember, DESKTOP_WIDTHS, seedCalend
 test.beforeEach(async ({ page }) => { await seedCalendarMember(page); });
 
 
-// ── DESKTOP GEOMETRY (added v14.37) ───────────────────────────────────────
+// DESKTOP GEOMETRY (added v14.37)
 // The unit/maths suites never see layout; only a rendered viewport catches
 // horizontal overflow, off-screen primary content, or CSS-grid column traps.
 // These extend the existing paycalc/operations desktop checks (1280/1440px) down
@@ -49,8 +49,7 @@ test('calendar desktop @1024×720 (short height): renders, no horizontal overflo
     expect(overflow, 'no horizontal overflow on a short-height desktop').toBeLessThanOrEqual(1);
 });
 
-// ── THE LAST WEEK OF THE MONTH MUST BE REACHABLE ON A LAPTOP (v23.95) ─────────────────────────
-//
+// THE LAST WEEK OF THE MONTH MUST BE REACHABLE ON A LAPTOP (v23.95)
 // The test above has covered 1024×720 since v14.37 and did not catch this, because it asks only
 // about HORIZONTAL overflow. Vertically the desktop Calendar was a hard viewport lock
 // (`height: 100dvh` + `overflow: hidden`) over a `min-height: 0` flex chain, so the grid's 90px
@@ -142,7 +141,6 @@ for (const width of DESKTOP_WIDTHS) {
         await page.setViewportSize({ width, height: 900 });
         await seedSession(page, 'G. Miller');   // admin
         await page.goto('/admin.html');
-        // Signed in → the login overlay is never made .visible, and the admin UI shows.
         await expect(page.locator('#loginOverlay')).toBeHidden();
         await expect(page.locator('#fieldMemberTrigger')).toBeVisible();
         const overflow = await page.evaluate(
@@ -169,7 +167,7 @@ test('paycalc desktop @1280×720 (short height): result card renders, no horizon
 });
 
 
-// ── ABOUT ON A SMALL TOUCH PHONE: read whole, without scrolling inside itself ───────────────────
+// ABOUT ON A SMALL TOUCH PHONE: read whole, without scrolling inside itself
 for (const [w, h] of [[375, 667], [390, 664]]) {
     test(`About is read whole on a touch phone at ${w}×${h}: its 44px rows do not tip it into a scroll`, async ({ page }, info) => {
         test.skip(!isTouchProject(info), 'the 44px rows are touch-only');
@@ -185,7 +183,7 @@ for (const [w, h] of [[375, 667], [390, 664]]) {
     });
 }
 
-// ── ADMIN WEEK LABEL at 375px (v18.91) ────────────────────────────────────
+// ADMIN WEEK LABEL at 375px (v18.91)
 // The documented primary width, and the one control the whole Change-a-Shift card hangs off. This
 // label regressed twice in two versions without anyone noticing: v18.89 reclaimed 14px from the row
 // (replacing padding with `gap`) so six cross-month weeks began to ellipsise, and v18.90 then
@@ -343,7 +341,7 @@ test('admin week label across New Year names the year it starts in, and still fi
     expect(fit.sw, `the New Year label ellipsises at 375px (${fit.sw}px into ${fit.cw}px)`).toBeLessThanOrEqual(fit.cw);
 });
 
-// ── THE OPERATIONS DATE FIELDS SIT BESIDE THEIR FILE BUTTON (24 Nov 2026) ─────────────────────────
+// THE OPERATIONS DATE FIELDS SIT BESIDE THEIR FILE BUTTON (24 Nov 2026)
 // Every Operations date writes the short month ("Wed 20 May 2026") and shares ONE line with its file
 // button from 360px: for two days (v26.55) the full month took a line of its own and each card stacked
 // its controls one per line, which the owner asked to reverse. On the Weekly Roster the week and its button
@@ -403,7 +401,7 @@ test('operations date fields: each sits beside its file button, and no field is 
     }
 });
 
-// ── THE WEEKLY ROSTER CARD IS ONE OF THE UPLOAD CARDS (owner, 24 Nov 2026) ─────────────────────────────
+// THE WEEKLY ROSTER CARD IS ONE OF THE UPLOAD CARDS (owner, 24 Nov 2026)
 // "The weekly roster upload card is now not consistent with the other upload cards." Its roster-type menu
 // was 40px in bold beside 44px regular fields, took a line of its own at every width (a one-class rule lost
 // `width: auto` to the page's later field rule), and its button said "Choose PDF" where the others say
@@ -447,7 +445,7 @@ test('operations upload cards: the Weekly Roster card\'s controls match the othe
     }
 });
 
-// ── Team View counts as a usable open (v21.37; App Speed review, Oct 2026) ──────────────────────
+// Team View counts as a usable open (v21.37; App Speed review, Oct 2026)
 // Team View is a BOOT surface for anybody who left the app on it, and its opens belong in "Usable"
 // like the Calendar's. It once recorded only part of the start ladder; the ladder is retired, and
 // what is left to pin is the `ready` mark itself.
@@ -468,7 +466,7 @@ test('team view restored at boot marks the page usable', async ({ page }) => {
         .toContain('myb-page-ready');
 });
 
-// ── THE RECORDED-DATES ROW KEEPS ITS CONTROLS (v23.72) ────────────────────────────────────────
+// THE RECORDED-DATES ROW KEEPS ITS CONTROLS (v23.72)
 // Owner bug report, with a screenshot: on the Admin page's "Recorded Annual Leave dates" list, the
 // row for a long range put its ✕ on a SECOND LINE, under the date, with the day-count chip shoved
 // out to the right edge. The row went from 46px to 72px and the delete control was orphaned

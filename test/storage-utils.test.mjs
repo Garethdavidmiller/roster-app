@@ -165,7 +165,6 @@ describe('uploadMimeType — the explicit Content-Type map', () => {
 });
 
 // ── WHICH URL A DOCUMENT OPENS WITH (v24.19) ───────────────────────────────────────────────────
-//
 // Three surfaces used to answer this for themselves. They now all call one function, and the cases
 // below are the ones that were about to become three copies of a security fallback.
 describe('resolveDocumentOpenUrl — the signed url, the stored one, and the .docx wrap', () => {

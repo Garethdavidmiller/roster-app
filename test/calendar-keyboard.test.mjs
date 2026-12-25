@@ -333,7 +333,6 @@ describe('the hover tooltip is a MOUSE\'s preview, never a finger\'s', () => {
 });
 
 // ── THE PAGE'S SHORTCUTS (initCalendarShortcuts, moved from calendar-app.js on 25 Nov 2026) ──────
-//
 // Month navigation is written ONCE: ← → press the same #prevMonth / #nextMonth a pointer does, as
 // PageUp/PageDown above, so the button's own guards (the year boundary, the first run, the swipe) are
 // the key's. Before the move the key restated the button's body beside it.

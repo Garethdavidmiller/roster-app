@@ -13,7 +13,7 @@ import { entitlementFor } from '../al-entitlement.js';
 import { LEAVE_FILE_MAX_AGE_DAYS } from '../al-leave-file.js';
 import { openAlSheet, chooseLeaveFile, tapIsHeld, alSheetCardBusy, personRow } from './operations-helpers.js';
 
-// ── ANNUAL LEAVE SHEET: THE SAVE (Phase 2b, 14 Nov 2026) ────────────────────────────────────────────
+// ANNUAL LEAVE SHEET: THE SAVE (Phase 2b, 14 Nov 2026)
 // operations-al-save.js on the real page: a rest day answered in Admin's own words, a person confirmed,
 // each day written at its fixed id as the Admin leave card writes it, the upload log written LAST from
 // what the server then holds, the fresh check after it, and the Undo. The stub's writesLand mode lands
@@ -264,7 +264,7 @@ test('operations annual leave sheet: the Save removes leave the sheet lacks, log
 // lacks, recorded over a shift (`replacedType`), asks "remove this leave?" under its row. "Yes, remove it" deletes
 // it like any removal; the log names it in `removedReplaced` with what it replaced; the Undo writes it back WITH
 // that `replacedType`, so the day costs what it did. The unit lanes own every answer (al-leave-plan.test.mjs);
-// this is the wiring. Member and dates by rule (al-sheet-fixture.js).
+// this is the wiring.
 test('operations annual leave sheet: leave over a swapped day is asked about, removed when answered Yes, and its Undo puts it back with its swap', async ({ page }) => {
     const errors = collectFatalErrors(page);
     const fx = await alSheetFixture({ appOnlyRemovable: true });
@@ -324,7 +324,7 @@ test('operations annual leave sheet: leave over a swapped day is asked about, re
 // leave and the app draws as an absence asks "was it leave?" under the day, like a rest day. "Yes" writes
 // leave over it at its fixed id with the Save's id; the log names it in `fromAbsence`; the Undo rewrites
 // it as the absence, not a delete. The unit lanes own every case (al-leave-plan.test.mjs); this is the
-// wiring, from the question to the record the Undo leaves. Member and dates by rule (al-sheet-fixture.js).
+// wiring, from the question to the record the Undo leaves.
 test('operations annual leave sheet: leave over an absence is asked about, saved when answered Yes, and its Undo puts the absence back', async ({ page }) => {
     const errors = collectFatalErrors(page);
     const fx = await alSheetFixture();
@@ -396,7 +396,7 @@ test('operations annual leave sheet: leave over an absence is asked about, saved
 // changed to AL"): "was it leave?" under the day. "Yes" writes leave over it at the fixed id, as Admin's leave card
 // would (replacedType 'shift', so it costs a day); the log names it in `fromShift` with the shift's value; the Undo
 // rewrites it as that shift — a roster upload's shift comes back as a manual one. The unit lanes own every case
-// (al-leave-plan.test.mjs); this is the wiring. Member and dates by rule (al-sheet-fixture.js).
+// (al-leave-plan.test.mjs); this is the wiring.
 test('operations annual leave sheet: leave over a shift is asked about, saved when answered Yes, and its Undo puts the shift back', async ({ page }) => {
     const errors = collectFatalErrors(page);
     const fx = await alSheetFixture();
@@ -997,9 +997,9 @@ test('operations annual leave sheet: unsaved answers ask before Clear, and befor
     expect(await tapIsHeld(page), 'and a tap goes straight through').toBe(false);
 });
 
-// ── THE SAVE'S REVIEW FIXES (15 Nov 2026) ───────────────────────────────────────────────────────────
+// THE SAVE'S REVIEW FIXES (15 Nov 2026)
 // Each test below failed against the Save as first built (v26.13 before its review), for the reason it
-// names; every name and date comes from al-sheet-fixture.js, by rule.
+// names.
 
 test('operations annual leave sheet: Check again, a new copy of the file and the paste box keep every answer, and a tick whose Save is unchanged', async ({ page }) => {
     // The receipts say "Check again", and a check that fails offline takes the review off the screen. The
@@ -1350,7 +1350,7 @@ test('operations annual leave sheet: clearing out old records never holds the Sa
     await page.evaluate(() => /** @type {any} */ (window).__E2E.releaseCommits?.());
 });
 
-// ── AN ALLOWANCE FROM THE CLERKS' SHEET (owner, 30 Nov 2026) ─────────────────────────────────────
+// AN ALLOWANCE FROM THE CLERKS' SHEET (owner, 30 Nov 2026)
 // Where a person's allowance differs from the sheet's, the card shows the sheet's figure against the app's,
 // and setting it is part of that person's confirmed Save: stored in `alAllowances`, logged with the figure
 // it replaced, and put back by the Undo — unless somebody has set it since.

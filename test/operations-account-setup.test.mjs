@@ -3,7 +3,7 @@
  * operations-account-setup.test.mjs — the provisioning audit AS THE CARD RUNS IT.
  * Run with: node --experimental-test-module-mocks scripts/run-tests.mjs test/operations-account-setup.test.mjs   (part of `test:unit`)
  *
- * ── WHY THE CARD AND NOT THE RULE ───────────────────────────────────────────────────────────────
+ * WHY THE CARD AND NOT THE RULE
  *
  * `summariseAccountGaps` is tested exhaustively in roster-parse-helpers.test.mjs and the endpoint
  * around it in auth-endpoints.test.mjs. Neither can see the thing this file is about, which is what
@@ -12,7 +12,7 @@
  * silent as the gap it was written to end, and strictly worse: the admin now has a surface that
  * says everything is fine.
  *
- * ── ORGANISED BY WHAT A WRONG ANSWER COSTS ──────────────────────────────────────────────────────
+ * ORGANISED BY WHAT A WRONG ANSWER COSTS
  *
  * A FALSE ALL-CLEAR is the failure with teeth, and it has two doors. The card can render the tick
  * when the check did not run; and it can REPORT zero to the Needs-attention strip when it does not
@@ -32,10 +32,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { sheetFiles } from '../scripts/app-pages.mjs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
-// ── A DOM, just enough ──────────────────────────────────────────────────────────────────────────
+// A DOM, just enough
 function makeEl(tag = 'div', id = '') {
     /** @type {any} */
     const el = {
@@ -87,7 +87,7 @@ global.document = /** @type {any} */ ({
     createElement: (/** @type {string} */ tag) => makeEl(tag),
 });
 
-// ── THE REST OF THE APP ─────────────────────────────────────────────────────────────────────────
+// THE REST OF THE APP
 /** What getAccountSetupGaps does on the next call: a value to resolve, or an Error to throw. */
 /** @type {any} */ let _next;
 let _calls = 0;
@@ -268,7 +268,7 @@ describe('and the gaps themselves reach both the card and the strip', () => {
     });
 });
 
-// ── WHAT PRESSING WILL DO, SAID BEFORE IT IS PRESSED (sign-in audit E6, Nov 2026) ───────────────────────────────────
+// WHAT PRESSING WILL DO, SAID BEFORE IT IS PRESSED (sign-in audit E6, Nov 2026)
 // Set up accounts TAKES BACK an account with no permissions at all and RE-ENABLES a disabled one, each on the surname
 // default with every device signed out. Both were listed with "Select Set up accounts below." and nothing more, so the
 // admin learned from the result that colleagues had been put back on their surname. A wrong tier is only re-stamped.
@@ -313,7 +313,7 @@ describe('the members Set up accounts will reset are named, before it is pressed
     });
 });
 
-// ── THE REASON SET UP ACCOUNTS REFUSES (review D3, Nov 2026) ────────────────────────────────────
+// THE REASON SET UP ACCOUNTS REFUSES (review D3, Nov 2026)
 // An account whose permissions name another member came back as "wrong permissions" with "Press Set
 // up accounts below." — and the press only reported the refusal. It now says what the button says when
 // it refuses it. (The second refusal, the shared PIN account at a member's address, went with that
@@ -343,7 +343,7 @@ describe('the gap Set up accounts cannot mend says so, with its own remedy', () 
     });
 });
 
-// ── THE CONFIRM SENDS WHAT THE PREVIEW NAMED (review D1, Nov 2026) ──────────────────────────────
+// THE CONFIRM SENDS WHAT THE PREVIEW NAMED (review D1, Nov 2026)
 // The server disables only the overlap of these uids with the leavers it finds at the confirm, and
 // names the two differences; this is the card's half — what it sends, and what it then says.
 describe('the leaver confirm is tied to the preview the admin read', () => {
@@ -448,7 +448,7 @@ describe('the retry', () => {
     });
 });
 
-// ── A CHECK THAT CANNOT ANSWER TAKES BACK WHAT AN EARLIER ONE TOLD THE STRIP (settings-ops-6) ────
+// A CHECK THAT CANNOT ANSWER TAKES BACK WHAT AN EARLIER ONE TOLD THE STRIP (settings-ops-6)
 // Reporting nothing on a failure keeps a zero from being invented; it does not take back a count
 // the strip already shows. The strip read "Leavers still active 2" while the card beneath it, after
 // the re-audit that follows a run had failed, said it could not tell.
@@ -497,7 +497,7 @@ describe('a check that cannot answer takes back what an earlier one told the str
     });
 });
 
-// ── THE CLASSES IT WRITES ARE CLASSES THAT ARE STYLED (whole-app check, 10 Nov 2026) ─────────────
+// THE CLASSES IT WRITES ARE CLASSES THAT ARE STYLED (whole-app check, 10 Nov 2026)
 // `auth-gaps--warn` was toggled on every load and `auth-gap-line--setup` stamped on every set-up
 // line; no rule in operations.css — the page that shows the card — reads either. A class nothing
 // styles tells the next reader there is a warn state to look for, and there is not.
@@ -540,7 +540,7 @@ test('a page without the block still initialises', async () => {
     assert.equal(els.authSetupBtn.textContent, 'Set up accounts');
 });
 
-// ── ASKED AGAIN (whole-app check, 17 Nov 2026) ──────────────────────────────────────────────────
+// ASKED AGAIN (whole-app check, 17 Nov 2026)
 // The audit ran once, at load. So a push tapped with Operations already open landed on a card drawn from
 // an answer before it (the push was the retired staff PIN's lockout notice). The card now hands the page
 // a `refresh` (operations-app.js calls it on a deep link and on a return to the tab), and the answer
@@ -584,7 +584,7 @@ describe('the audit is asked again on demand', () => {
     });
 });
 
-// ── AFTER A RUN, AND WHEN ONE FAILS (5 Dec 2026) ────────────────────────────────────────────────
+// AFTER A RUN, AND WHEN ONE FAILS (5 Dec 2026)
 // A run can take an account back to the surname default, so the page reads Account status again
 // (`onRun`); and a run that fails says so in the admin's words, never the raw reply.
 describe('a run tells the page, and a failed one says why in words', () => {
@@ -662,7 +662,7 @@ describe('a run tells the page, and a failed one says why in words', () => {
     });
 });
 
-// ── WHAT NOBODY KNOWS, AND WHAT THE CHECK COULD NOT SEE (an audit, 16 Dec 2026) ───────────────────
+// WHAT NOBODY KNOWS, AND WHAT THE CHECK COULD NOT SEE (an audit, 16 Dec 2026)
 // Set up accounts is the app's broadest write. Only a TIMEOUT said the run might have happened: a connection that
 // dropped after the request had gone showed the browser's own words ("Load failed") as if the run had failed. The
 // leaver Confirm provisions too, and never asked Account status to read again. And the audit said "check your

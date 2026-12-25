@@ -48,9 +48,7 @@ const at = (/** @type {any} */ over = {}) => legendVisibility({
     ...over,
 });
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 // 1. SPEAKING FOR A MONTH WE HAVE NOT GOT
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 
 describe('speaking for a month we have not got', () => {
     test('a withheld month hides the legend; a CACHED month keeps its key; an authoritative month renders', () => {
@@ -79,9 +77,7 @@ describe('speaking for a month we have not got', () => {
     });
 });
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 // 2. A SYMBOL WITH NO EXPLANATION
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 
 describe('a symbol with no explanation', () => {
     test('each row-2 item shows exactly when its type is in the month', () => {
@@ -158,9 +154,7 @@ describe('a symbol with no explanation', () => {
     });
 });
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 // 3. STANDING DOWN IS NOT HIDING
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 
 describe('standing down is not hiding', () => {
     test('Team View gets stand-down whatever the month says', () => {
@@ -170,9 +164,7 @@ describe('standing down is not hiding', () => {
     });
 });
 
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 // 4. THE WIRING — `createLegend().update()` writes what the rules decide (the Calendar audit's T12)
-// ════════════════════════════════════════════════════════════════════════════════════════════════
 // The pure rules above were pinned; the line that writes the WHOLE legend's answer onto the page was e2e only. Driven here
 // through `update`, the function every navigation path calls, on a stand-in page that records every write.
 describe('createLegend().update — the page is told what the rules decide', () => {

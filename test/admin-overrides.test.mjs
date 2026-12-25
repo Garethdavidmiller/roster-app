@@ -404,17 +404,13 @@ describe('cache-load-failure guard (Finding #2)', () => {
 });
 
 // ── WHAT A SAVE ACTUALLY WRITES (v21.83) ────────────────────────────────────────────────────────
-//
 // `replacedType` is the only surviving record that a day was contracted work before annual leave
 // covered it: a save is delete-then-set, so recording AL over a SWAPPED-IN shift destroys the
 // document that said the member was due to work it. Without the stamp, `consumesEntitlement` falls
 // back to the base roster, sees a rest day, and charges the member nothing — the leave is free.
-//
-// The rule is unit-tested in override-utils (nextReplacedType) and al-entitlement (what the stamp
-// then means). What was NOT tested is that `recordRangeOverrides` puts it in the payload: deleting
-// that line left 183 unit tests and 24 entitlement tests green, measured in the wiring audit of
-// 26 Aug 2026. The test harness itself was part of the reason — the mock batch discarded what it
-// was handed, so nothing here could see a payload at all.
+// The rule is unit-tested in override-utils (nextReplacedType) and al-entitlement. What was NOT tested
+// is that `recordRangeOverrides` puts it in the payload: deleting that line left every suite green
+// (wiring audit, 26 Aug 2026), because the mock batch discarded what it was handed.
 describe('recordRangeOverrides — the payload, not the summary', () => {
     beforeEach(() => { _batchWrites.length = 0; });
 
@@ -1006,7 +1002,6 @@ describe('buildMemberDateMap', () => {
 });
 
 // ── validateShiftRules ────────────────────────────────────────────────────────
-//
 // Uses 'NONEXISTENT' as memberName throughout — not in teamMembers, so adjacent
 // base-roster lookups always return 'RD', keeping rest-gap checks isolated to
 // the cases we explicitly control.
@@ -1099,15 +1094,8 @@ describe('validateShiftRules', () => {
 });
 
 // ── recordRangeOverrides — Sunday prohibition (layer 3 of 7) ─────────────────
-//
-// CLAUDE.md: "Sundays are non-contracted — AL and Absent cannot be recorded on
-// Sundays."  The filter in recordRangeOverrides is layer 3 of the SEVEN CLAUDE.md
-// numbers (this said five until the test audit, 7 Nov 2026, and six until the leave
-// sheet's Save, 15 Nov 2026): the week-grid pills, the bulk-bar skip, this filter, the
-// roster-upload normalisation, the display suppression (`isOverrideDisplaySuppressed`),
-// the single-row save (`collectWeekRows`, admin-week-collect.js) and the leave sheet's
-// Save (`writableDate`, al-leave-plan.js).
-//
+// CLAUDE.md: "Sundays are non-contracted — AL and Absent cannot be recorded on Sundays." The filter in
+// recordRangeOverrides is layer 3 of the SEVEN CLAUDE.md numbers; the other six are listed there.
 // Test date: Mon 15 Jun – Sun 21 Jun 2026.  G. Miller is on main roster Week 1
 // (Mon-Sat all SPARE) for 15-20 Jun and Week 2 (sun: '14:30-23:25') for 21 Jun.
 // Week 2 Sunday is a worked shift → without the filter it would be a sundayCount
@@ -1151,7 +1139,6 @@ describe('recordRangeOverrides — Sunday prohibition', () => {
 });
 
 // ── recordRangeOverrides — stale-claim write retry (B3 safety net, v15.18) ────
-//
 // A just-provisioned manager can hold a token minted before their `manager` claim existed, so the
 // first on-behalf override write fails `permission-denied`. writeWithClaimRetry force-refreshes the
 // token once and retries — the batch is REBUILT (a WriteBatch can't be re-committed).
@@ -1228,7 +1215,6 @@ describe('recordRangeOverrides — stale-claim retry', () => {
 });
 
 // ── executeSave (Change a Shift path) — same stale-claim retry ─────────────────
-//
 // executeSave is the week-grid "Save changes" write. It has its OWN try/catch, so a persistent
 // permission-denied is swallowed into _showError (no throw) and the in-memory cache is NOT mutated.
 
@@ -1705,13 +1691,9 @@ describe('_hasStagedEdits', () => {
 });
 
 // ── A SAVE MUST SURVIVE A LOAD THAT WAS ALREADY RUNNING (v21.41) ──────────────────────────────────
-//
-// The v16.85 fix made `executeSave` await `whenOverridesReady()` so the BOOT load could not resolve
-// on top of a just-saved change. That promise is a one-shot latch: once the first load settles it
-// resolves instantly for ever, so it says nothing about the loads that come later — a member switch,
-// the All-staff toggle, a Retry. `whenLoadSettled()` was written for those and, until this test,
-// was called from nowhere; `AI_MAP.md` meanwhile stated the write paths awaited it.
-//
+// `whenOverridesReady()` is a one-shot latch: once the BOOT load settles it resolves instantly for
+// ever, so it says nothing about the loads that come later — a member switch, the All-staff toggle,
+// a Retry. `whenLoadSettled()` was written for those and, until this test, was called from nowhere.
 // The failure is silent and looks like data loss: the roster document is correctly in Firestore, but
 // the Saved Changes list re-renders without it, so the admin's own receipt and the list disagree.
 describe('a save is not undone by a load that started before it', () => {
@@ -1743,7 +1725,6 @@ describe('a save is not undone by a load that started before it', () => {
 });
 
 // ── …AND A WEEK THE READER MOVED TO IN THAT WAIT IS NOT REDRAWN BY THE SAVE (A9) ────────────────────
-//
 // "Only the view this save came from" was decided once, BEFORE the wait above, so a navigation that
 // landed inside the wait was redrawn by the save anyway — over whatever was staged there. The week is
 // held still while its own save is sending, so nothing can be staged there now; this is the second lock.
@@ -1783,17 +1764,13 @@ describe('a save redraws only the view it came from (A9)', () => {
 });
 
 // ── AND NOT DUPLICATED BY ONE THAT FINISHES LATE (v21.42, external review) ────────────────────────
-//
-// The v21.41 fix above closed one ordering and opened its inverse, which is the shape a "wait for the
-// other thing" fix always risks. Waiting means the load's snapshot can now be NEWER than the commit
-// — it went to the server after the batch landed — so it already contains the saved document. The
-// continuation then appended `newDocs` blindly on top of it and the same Firestore id sat in the
-// cache twice.
-//
-// Nothing is duplicated in Firestore and the effective shift is unharmed (two identical rows resolve
-// to one answer). What breaks is everything that COUNTS rows: the Saved Changes list, AL taken and
-// booked, the entitlement figures a manager books against. A leave balance that reads one day light
-// is the kind of wrong this app exists not to be.
+// The v21.41 fix above closed one ordering and opened its inverse. Waiting means the load's snapshot
+// can be NEWER than the commit — it went to the server after the batch landed — so it already contains
+// the saved document. The continuation then appended `newDocs` blindly on top of it and the same
+// Firestore id sat in the cache twice.
+// Nothing is duplicated in Firestore and the effective shift is unharmed. What breaks is everything
+// that COUNTS rows: the Saved Changes list, AL taken and booked, the entitlement figures a manager
+// books against.
 describe('a save is not duplicated by a load that finishes after it', () => {
     test('a late snapshot that ALREADY contains the saved row leaves exactly one copy', async () => {
         setAllOverrides([]);
@@ -1823,12 +1800,10 @@ describe('a save is not duplicated by a load that finishes after it', () => {
 });
 
 // ── THE RANGE PATH TAKES BOTH DIRECTIONS TOO ─────────────────────────────────────────────────────
-//
-// `recordRangeOverrides` is the other writer, and it is the one where a wrong count is a wrong LEAVE
-// BALANCE: it writes a whole range, so a dropped row understates annual leave taken and a duplicated
-// row overstates it. Both are figures a manager books against. The pair below is the same two
-// orderings as above — an early snapshot that predates the write, and a late one that contains it —
-// asserted on the path where the arithmetic is consequential.
+// `recordRangeOverrides` is the other writer, and the one where a wrong count is a wrong LEAVE
+// BALANCE: a dropped row understates annual leave taken and a duplicated row overstates it. The pair
+// below is the same two orderings as above — an early snapshot that predates the write, and a late
+// one that contains it.
 describe('the AL/absence range path survives a load in either direction', () => {
     /** @param {string[]} snapshotRows dates the gated read will return for this member */
     async function raceRangeBookingAgainst(date, snapshotIds) {
@@ -1863,24 +1838,17 @@ describe('the AL/absence range path survives a load in either direction', () => 
 });
 
 // ── the Sunday RD correction must never ERASE a worked override ──────────────
-//
-// Layer 3 above answers "may AL be written on a Sunday?" (no). This answers the
-// question one line further down, and it is the one that destroys a record
-// rather than refusing one: a worked Sunday INSIDE an absence range already
-// carries an override — real overtime — and the RD correction that hides the
-// base roster would write straight over it.
-//
+// Layer 3 above answers "may AL be written on a Sunday?" (no). This one destroys a record rather
+// than refusing one: a worked Sunday INSIDE an absence range already carries an override — real
+// overtime — and the RD correction that hides the base roster would write straight over it.
 // The guard is `WORKED_OVERRIDE_TYPES.has(ov.type)` in `rangeSundayCorrections`
-// (admin-al-projection.js), which recordRangeOverrides writes from. Dropping 'rdw'
-// from that Set once left every suite green — so
-// the rule was documented and not protected, on the one path where the loss is
-// money already earned and nothing on screen says it went.
-//
-// The cases are DERIVED from the real Set rather than listed here: a type
-// removed from it fails, and a type added to it later is covered without an
-// edit. Each seeds a WORKED value on purpose — `isRestShift(ov.value)` is the
-// clause immediately before, so a rest value would satisfy the guard for the
-// wrong reason and the test would pass with the rule deleted.
+// (admin-al-projection.js), which recordRangeOverrides writes from. Dropping 'rdw' from that Set once
+// left every suite green, on the one path where the loss is money already earned and nothing on
+// screen says it went.
+// The cases are DERIVED from the real Set rather than listed here: a type removed from it fails, and a
+// type added to it later is covered without an edit. Each seeds a WORKED value on purpose —
+// `isRestShift(ov.value)` is the clause immediately before, so a rest value would satisfy the guard for
+// the wrong reason and the test would pass with the rule deleted.
 
 describe('a Sunday RD correction never erases a worked override', () => {
 
@@ -1897,19 +1865,11 @@ describe('a Sunday RD correction never erases a worked override', () => {
     const WORKED_VALUE = '14:30-23:25';
 
     // ── the half the loop below CANNOT do ────────────────────────────────────
-    //
-    // The loop derives its cases from the real Set, which is right for a type
-    // ADDED later — it is covered with no edit. It is blind to the mutation that
-    // actually shipped, a type REMOVED: dropping 'rdw' deletes its own test case
-    // and the suite stays green one test lighter, which is indistinguishable
-    // from success. Measured, not assumed — that is what the first cut did.
-    //
-    // So the membership is ALSO pinned as a literal. A literal here is a pin and
-    // not a copy: it is the assertion that the rule still says what it said when
-    // somebody reasoned about what a correction may overwrite, and every entry
-    // costs real money to lose. Adding a type is free; removing one has to be
-    // argued for in this file.
-    //
+    // The loop derives its cases from the real Set, which is right for a type ADDED later. It is blind
+    // to the mutation that actually shipped, a type REMOVED: dropping 'rdw' deletes its own test case
+    // and the suite stays green one test lighter. Measured, not assumed.
+    // So the membership is ALSO pinned as a literal — a pin, not a copy: every entry costs real money
+    // to lose. Adding a type is free; removing one has to be argued for in this file.
     // REMOVED at v25.32: 'allocated', 'overtime' and 'swap'. Every record of those
     // types was converted to `shift` or `rdw` on 4 Nov 2026 (the owner confirmed on
     // 7 Nov that Operations' count read none left), so there is no worked time of those
@@ -1972,7 +1932,6 @@ describe('a Sunday RD correction never erases a worked override', () => {
 });
 
 // ── THE WEEK FOLLOWS THE PAGE'S OWN BOOKING AND LEAVE-YEAR MOVE (Nov 2026, review) ────────────────────
-//
 // Both left the week grid alone while a change was staged in it, so a row went on comparing with what
 // the day held BEFORE the page's own write, and the week's next Save refused that write as "Someone
 // else has changed …". Driven here through the real writers, the real `syncWeekAfterOwnWrite`
