@@ -257,25 +257,18 @@ comes**, has three parts, each bound by a rule found while planning it:
   roster import's contract (`.claude/rules/roster-import.md`): owner decision 8, taken when Phase 3
   comes. A `source` value of its own for uploaded leave can be revisited then too.
 
-### The tests — reference pictures, the audit's last step
-**Status:** Blocked on an owner decision · **Owner:** Gareth · **Trigger:** the owner's answer
-
-The tests are about twice the app's lines (audit, 25 Dec 2026). Done since: `npm run test:break` (which tests catch
-which deliberate fault), one list of screens for the browser sweeps (`e2e/screens.js`), shared stand-ins
-(`test/lib/`; the home-made ones are capped). **Measured, so not to be argued again:** of 7,010 faults made in
-sixteen rule files, 78% were caught, and the rule tests that look alike each make a different claim, so none was
-safe to delete. The report's use is the faults NOTHING catches, and **each is a lead, not a finding**: it asks only
-test files that NAME the script and runs in UTC, so confirm with `scripts/mutate.mjs` against the tests of the pages
-that use the rule (most are caught there, or change nothing a person could see). Read this way, and the real gaps
-closed: pay sums, the premium, leave allowance and contract, Christmas, page access, roster and day rules, Calendar
-access. **Not yet read:** back pay, pay periods, leave compare and plan, Admin's projection, clock boxes, the
-import's parse helpers.
-
-**Left (OWNER DECISION):** should a changed reference picture block a release? Today it is only reported.
-
 ---
 
 ## LATER — conditional; no work before the trigger
+
+### The tests — the break-it lists not yet read
+**Status:** Idea · **Owner:** Gareth · **Trigger:** a change to one of the rule files below, or a spare hour
+
+`npm run test:break` makes one deliberate fault at a time in a rule file and says which tests catch it. Read so far, and
+the real gaps closed: pay sums, the premium, leave allowance and contract, Christmas, page access, roster and day rules,
+Calendar access. **Not yet read:** back pay, pay periods, leave compare and plan, Admin's projection, clock boxes, the
+import's parse helpers. A fault nothing catches is a lead, not a finding: the tool's header says how to confirm one. What
+the audit settled is `DECISIONS.md` → "The test audit".
 
 ### Link Designer: delete what it saved
 **Status:** Blocked on the owner · **Owner:** Gareth · **Trigger:** none; at the owner’s convenience
