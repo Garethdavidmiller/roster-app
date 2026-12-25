@@ -1093,10 +1093,8 @@ test('avatarInitials: null, empty, two-word, one-word and hyphenated names', () 
 // avatarHue
 // ---------------------------------------------------------------------------
 
-test('avatarHue: a CSS oklch() string, stable for a name and varying between names', () => {
+test('avatarHue: a CSS oklch() string that varies between names', () => {
     assert.match(avatarHue('G. Miller'), /^oklch\(52% 0\.12 \d+(\.\d+)?deg\)$/);
-    assert.equal(avatarHue('G. Miller'), avatarHue('G. Miller'), 'same name always produces the same colour');
-    // Not exhaustive — just a basic sanity check that the hash varies
     assert.notEqual(avatarHue('G. Miller'), avatarHue('C. Example'), 'different names produce different hues');
 });
 

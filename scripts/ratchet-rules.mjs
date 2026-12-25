@@ -173,11 +173,15 @@ export const suiteCapFor = (n) => Math.ceil((n + 1000) / 1000) * 1000;
 
 // ── THE COMMENT RATCHET: comment-size-ratchet.test.mjs ───────────────────────────────────────────
 
+/** Every test file of both suites (`TEST_SUITES`). @param {URL} [root] */
+export const testScripts = (root = REPO_ROOT_URL) => Object.keys(TEST_SUITES).flatMap(suite => suiteFiles(suite, root));
+
 /**
  * The code whose comments are held: every served script (`servedScripts` — the root's modules and the Cloud
- * Functions). One figure for the whole of it: what grows is the habit, one comment at a time, not one file.
+ * Functions) and, since the test audit of 25 Dec 2026 found one test line in five was a comment, every test file.
+ * One figure for the whole of each: what grows is the habit, one comment at a time, not one file.
  */
-export const COMMENT_SCOPES = { 'served code': servedScripts };
+export const COMMENT_SCOPES = { 'served code': servedScripts, 'the tests': testScripts };
 
 /**
  * Comment lines in a file: lines whose text, indent trimmed, opens with `//`, `/*` or `*` (a block comment's body).

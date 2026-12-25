@@ -1,6 +1,6 @@
 // @lane hygiene
 /**
- * comment-size-ratchet.test.mjs — the served code's comments may not quietly grow.
+ * comment-size-ratchet.test.mjs — the served code's comments, and the tests', may not quietly grow.
  *
  * WHY. Comments in this app carry real reasoning: the invariants an edit can break, kept beside the code they
  * protect (CLAUDE.md → "Three homes, one fact each"). But they also gathered HISTORY — who found a bug, in which
@@ -9,7 +9,8 @@
  *
  * HOW. `commentLines` (scripts/ratchet-rules.mjs) counts lines opening with `//`, `/*` or `*` in every served
  * script (`servedScripts`: the root's modules and the Cloud Functions), generated blocks left out. One figure for
- * all of it. `npm run ratchets:update` lowers it as comments go, never raises it.
+ * all of it, and one for every test file (`testScripts`; test audit, 25 Dec 2026: a fifth of the tests' lines were
+ * comments, and nothing held them). `npm run ratchets:update` lowers each as comments go, never raises it.
  *
  * WHEN IT FAILS, three answers, in order: (1) say it shorter — the rule and its reason, not its story; (2) point to
  * where it is already said ("see `fnName`") rather than restating it; (3) if new code genuinely needs new reasoning,
@@ -22,6 +23,7 @@ import { COMMENT_SCOPES, scopeCommentLines, commentCapFor, commentLines, servedS
 /** Comment lines allowed, by scope. Lowered by `npm run ratchets:update`. */
 const CAPS = {
     'served code': 33_500,
+    'the tests':   50_000,
 };
 
 describe('the served code\'s comments may not quietly grow', () => {

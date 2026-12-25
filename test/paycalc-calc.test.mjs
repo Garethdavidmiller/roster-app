@@ -10,6 +10,7 @@ import {
   P_YR, TAX_YEARS, GRADES, HPP_FRACTION, AWARD_RATES, awardRatesFor, getRateForPeriod, capHours,
   awardFromForYear, isPreAwardPeriod,
   calcBandedTax, getTaxYearForOffset, getThresholds, getLondonAllowanceForPeriod,
+  TAX_BY_YEAR, NI_BY_YEAR, SL_BY_YEAR, SCOTTISH_TAX_BY_YEAR,
   computeGross, computeTax, computeNI, computeSL, calcProRateFactor, getPensionForPeriod, PENSION_STEPS,
   readTaxCode, pricePayslip, takeHomeInputs, periodInTaxYear, payslipGross,
 } from '../paycalc-calc.js';
@@ -270,6 +271,17 @@ describe('calcBandedTax', () => {
     const expected = (starterTop * 2) * 0.19 + (taxable - starterTop * 2) * 0.20;
     approx(result, expected, 'scale=2');
   });
+});
+
+// A YEAR WITH FIGURES OF ITS OWN IS HANDED ITS OWN TABLES (test audit, 25 Dec 2026). By identity, not value: 2025/26 and
+// 2026/27 hold the same numbers today, so with every year handed 2025/26's each test of a figure still passed.
+// @guards pay-year-own-tables
+test('getThresholds hands 2026/27 its own four tables, not 2025/26’s', () => {
+  const got = getThresholds('2026/27');
+  assert.equal(got.tax, TAX_BY_YEAR['2026/27']);
+  assert.equal(got.ni, NI_BY_YEAR['2026/27']);
+  assert.equal(got.sl, SL_BY_YEAR['2026/27']);
+  assert.equal(got.scottishTax, SCOTTISH_TAX_BY_YEAR['2026/27']);
 });
 
 // ── getTaxYearForOffset ────────────────────────────────────────────────────────

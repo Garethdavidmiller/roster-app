@@ -109,7 +109,6 @@ describe('tsToMillis', () => {
 describe('manualOverrideId — one document per member and date', () => {
     it('is fixed: the same member and date always name the same document', () => {
         assert.equal(manualOverrideId('G. Miller', '2026-06-16'), 'm_2026-06-16_G.%20Miller');
-        assert.equal(manualOverrideId('G. Miller', '2026-06-16'), manualOverrideId('G. Miller', '2026-06-16'));
     });
     it('never meets another member or another date on one id, and never holds a slash', () => {
         const names = ['G. Miller', 'G Miller', 'G.Miller', "M. O'Brien", 'A/B', 'A%2FB', 'Ä. Ölund'];
@@ -1619,6 +1618,13 @@ describe('chunkByWrites', () => {
         const ops = [...items(Array(225).fill(2)), { i: 225, w: 60, type: 'correction' }];
         const chunks = chunkByWrites(ops, it => it.w, { keepWithPrevious: it => it.type === 'correction' });
         assert.deepEqual(sizes(chunks), [450, 60]);
+    });
+
+    it('the hard cap is 500 exactly: a correction that fills the batch to 500 stays, and one write more moves it', () => {
+        const at = (/** @type {number} */ w) => sizes(chunkByWrites([...items(Array(225).fill(2)), { i: 225, w, type: 'correction' }],
+            it => it.w, { keepWithPrevious: it => it.type === 'correction' }));
+        assert.deepEqual(at(50), [500]);
+        assert.deepEqual(at(51), [450, 51]);
     });
 
     it('nothing in, nothing out', () => {
