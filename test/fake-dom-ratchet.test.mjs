@@ -66,3 +66,28 @@ test('test/fake-dom.mjs: a select reads and sets as a browser\'s, focus moves, a
         assert.deepEqual([o.ownerDocument === document, o.value, o.textContent, o.hasAttribute('selected')], [true, 'v', 'Text', true]);
     } finally { restore(); }
 });
+
+test('test/fake-dom.mjs: a failed comparison of two elements fails at once and names both; anything else is Node\'s own', async () => {
+    const { domFrom } = await import('./fake-dom.mjs');
+    // PREMISE, asked first and of a plain string: without the wrap the comparison below would not fail, it would hang.
+    for (const name of ['equal', 'strictEqual', 'notEqual', 'notStrictEqual']) {
+        assert.ok(/** @type {any} */ (assert)[name].name === 'sameElement', `assert.${name} is no longer wrapped by test/fake-dom.mjs: a failed comparison of two elements would hang`);
+    }
+    const { document } = domFrom('<button id="save" class="btn primary"></button><p></p>');
+    const save = document.getElementById('save'), p = document.querySelector('p');
+    assert.equal(save, document.querySelector('.primary'));
+    assert.notEqual(save, p);
+    assert.throws(() => assert.equal(document.body, save, 'the focus fell to the page'),
+        { name: 'AssertionError', operator: 'sameElement', message: 'the focus fell to the page — got <body>, wanted <button#save.btn.primary>', actual: '<body>', expected: '<button#save.btn.primary>' });
+    assert.throws(() => assert.strictEqual(p, null), { message: 'got <p>, wanted null' });
+    assert.throws(() => assert.equal(undefined, save), { message: 'got undefined, wanted <button#save.btn.primary>' });
+    assert.throws(() => assert.notEqual(save, save, 'the focus stayed'), { message: 'the focus stayed — both are <button#save.btn.primary>' });
+    assert.throws(() => assert.notStrictEqual(document, document), { message: 'both are #document' });
+    const mine = new RangeError('the caller\'s own');
+    assert.throws(() => assert.equal(save, p, /** @type {any} */ (mine)), mine, 'an Error given as the message is the one thrown, as Node does');
+    // Not an element on either side: Node's own comparison, and its own words.
+    assert.throws(() => assert.equal(1, 2), { generatedMessage: true, operator: 'strictEqual' });
+    assert.throws(() => assert.equal('a', 'b', 'mine'), { generatedMessage: false, message: /^mine/ });
+    assert.equal(NaN, NaN);
+    assert.throws(() => assert.notEqual('a', 'a'), { operator: 'notStrictEqual' });
+});

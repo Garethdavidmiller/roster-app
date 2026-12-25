@@ -19,6 +19,7 @@
  *   … import the module under test AFTER install, if it reads `document` at load …
  *   restore();
  */
+import assert, { AssertionError } from 'node:assert/strict';
 import { parseHTML } from '../test-fixtures/vendor/linkedom-0.18.15.mjs';   // vendored: runs with nothing installed
 
 // ── THREE BROWSER BEHAVIOURS LINKEDOM LEAVES OUT, which a form's code relies on ──────────────────────────────────
@@ -80,6 +81,33 @@ import { parseHTML } from '../test-fixtures/vendor/linkedom-0.18.15.mjs';   // v
         get() { const a = this._fakeDomActive; return a?.isConnected ? a : this.body; },
         set(v) { this._fakeDomActive = v; },
     });
+}
+
+// ── A FAILED COMPARISON OF TWO ELEMENTS FAILS AT ONCE, AND SAYS WHICH TWO ───────────────────────────────────────
+// `assert.equal(document.activeElement, button)` is how a test asks where the focus is. When it FAILS, Node prints
+// both operands in full to show how they differ: every getter, a thousand levels deep. An element leads to its
+// document, the document to its window, and the window to everything, so the printing never ends: measured on a
+// three-element page (25 Dec 2026), the test did not fail — it hung, and ate memory until the system killed it. A broken
+// rule then shows as a suite that never finishes and names no test. So the four identity comparisons are wrapped
+// ONCE, here, for every file that draws a page: handed an element they decide exactly as before (`Object.is`) and a
+// failure names the two — `got <body>, wanted <button#save>`, operator `sameElement`. Handed anything else they are
+// Node's own, untouched.
+// A DEEP comparison is not wrapped (none is handed an element today): compare ids, or `a === b`, in an array.
+{
+    const isNode = (/** @type {any} */ v) => v !== null && typeof v === 'object' && typeof v.nodeType === 'number' && 'ownerDocument' in v;
+    const named = (/** @type {any} */ v) => !isNode(v) ? String(v) : v.nodeType !== 1 ? String(v.nodeName)
+        : `<${v.localName}${v.id ? `#${v.id}` : ''}${String(v.getAttribute('class') ?? '').split(/\s+/).filter(Boolean).map(c => `.${c}`).join('')}>`;
+    const strict = /** @type {Record<string, Function>} */ (/** @type {unknown} */ (assert));
+    for (const [name, wantSame] of /** @type {[string, boolean][]} */ ([['equal', true], ['strictEqual', true], ['notEqual', false], ['notStrictEqual', false]])) {
+        const nodes = strict[name];
+        strict[name] = function sameElement(/** @type {unknown} */ actual, /** @type {unknown} */ expected, /** @type {unknown[]} */ ...rest) {
+            if (!isNode(actual) && !isNode(expected)) return nodes.call(this, actual, expected, ...rest);
+            if (Object.is(actual, expected) === wantSame) return undefined;
+            if (rest[0] instanceof Error) throw rest[0];
+            const said = wantSame ? `got ${named(actual)}, wanted ${named(expected)}` : `both are ${named(actual)}`;
+            throw new AssertionError({ message: rest[0] ? `${rest[0]} — ${said}` : said, actual: named(actual), expected: named(expected), operator: 'sameElement', stackStartFn: sameElement });
+        };
+    }
 }
 
 /**
