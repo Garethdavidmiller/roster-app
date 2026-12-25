@@ -71,6 +71,9 @@ describe('fileSignatureMatches', () => {
             [pdf, 'docx', false, 'PDF bytes claimed as docx'],
             [docx, 'pdf', false, 'DOCX bytes claimed as pdf'],
             ...[0, 1, 2, 3].map(i => /** @type {[any, string, boolean, string]} */ ([Buffer.from(docx.map((b, k) => (k === i ? b + 1 : b))), 'docx', false, `DOCX byte ${i} wrong`])),
+            ...[0, 1, 2, 3, 4].map(i => /** @type {[any, string, boolean, string]} */ ([Buffer.from(pdf.map((b, k) => (k === i ? b + 1 : b))), 'pdf', false, `PDF byte ${i} wrong`])),
+            [pdf.subarray(0, 5), 'pdf', true, 'the five bytes and no more'], [docx.subarray(0, 4), 'docx', true, 'the four bytes and no more'],
+            [docx, 'txt', false, 'real DOCX bytes under an unknown fileType'],
             [Buffer.alloc(0), 'pdf', false, 'an empty buffer'],
             [Buffer.from([0x25, 0x50]), 'pdf', false, 'a too-short buffer'],
             [Buffer.from([0, 1, 2, 3, 4]), 'pdf', false, 'random bytes'],
@@ -108,15 +111,17 @@ describe('normaliseShift', () => {
             ['22:00-06:00', '22:00-06:00', 'night shift time'],
             ['00:00-08:00', '00:00-08:00', 'boundary clock value accepted (00:00)'], ['15:59-23:59', '15:59-23:59', 'and 23:59'],
             // The longest a shift may be is 12 hours: a misread end (owner's screenshot, 24 Dec 2026) is a question.
-            ['11:25-10:30', 'UNKNOWN|11:25-10:30', '23 hours'], ['07:00-19:00', '07:00-19:00', 'exactly 12'], ['07:00-19:05', 'UNKNOWN|07:00-19:05', 'over 12'],
+            ['11:25-10:30', 'UNKNOWN|11:25-10:30', '23 hours'], ['07:00-19:00', '07:00-19:00', 'exactly 12'], ['07:00-19:01', 'UNKNOWN|07:00-19:01', 'a minute over 12'],
             ['RDW 11:25-10:30', 'UNKNOWN|RDW 11:25-10:30', '23 hours of overtime'], ['11:25-10:30 CEA 3', 'UNKNOWN|11:25-10:30 CEA 3', 'with a duty code'],
             // A duty code beside a rest day is not the day; anything else beside it is a question.
             ['RD CEA 3', 'RD', 'duty code'], ['RD CEA BL 4', 'RD', 'duty code'], ['CES 2 R.D.', 'RD', 'either side'], ['OFF D123', 'RD', 'OFF'], ['RD GER', 'RD', 'depot'], ['RD BANK HOLIDAY', 'RD', 'holiday'],
             ['RD RD', 'UNKNOWN|RD RD', 'two rows in one'], ['RD AL', 'UNKNOWN|RD AL', 'two answers'], ['RD 0600', 'UNKNOWN|RD 0600', 'a time'], ['RD RDW', 'UNKNOWN|RD RDW', 'overtime'], ['CEA 3', 'UNKNOWN|CEA 3', 'a duty alone'],
             ['24:00-10:00', 'UNKNOWN|24:00-10:00', 'out-of-range hour only → UNKNOWN'],
             ['06:60-10:00', 'UNKNOWN|06:60-10:00', 'out-of-range minute only → UNKNOWN'],
-            ['16:00-24:30', 'UNKNOWN|16:00-24:30', 'a FINISH that is no time of day, though the hours add up'],
+            ['16:00-24:20', 'UNKNOWN|16:00-24:20', 'a FINISH that is no time of day, though 20:20 would be'],
             ['RDW 25:00-30:00', 'UNKNOWN|RDW 25:00-30:00', 'RDW with out-of-range time → UNKNOWN (surfaced, not a bogus shift)'],
+            ['RDW 14:75-22:00', 'UNKNOWN|RDW 14:75-22:00', 'overtime is checked field by field too: its start minutes'], ['RDW 14:30-25:20', 'UNKNOWN|RDW 14:30-25:20', 'and its finishing hour'],
+            ['05301130', 'UNKNOWN|05301130', 'digits with no gap are a question, never a guess at where the times part'], ['RDW 05301130', 'UNKNOWN|RDW 05301130', 'as overtime too'],
             ['   ', 'RD', 'whitespace-only string → RD (genuinely blank, not flagged)'],
             // Punctuated paper-roster codes strip to canonical (v16.83) — and dot-stripping never swallows a dotted time.
             ['A/L', 'AL', 'punctuated'], ['A.L.', 'AL', 'punctuated'], ['R.D.', 'RD', 'punctuated'], ['S.P.', 'SPARE', 'punctuated'],
@@ -172,12 +177,13 @@ describe('normaliseShift', () => {
         const quiet = (/** @type {() => any} */ fn) => { const w = console.warn; console.warn = () => {}; try { return fn(); } finally { console.warn = w; } };
         for (const cell of ['06:00-10:00 / 14:00-18:00', '06:00-10:00 14:00-18:00', '0600-1000/1400-1800', '06:00-10:00 RDW 14:00-18:00',
             // …and joined by whatever the roster happened to print (external review of v26.69)
-            '06:00-10:00 / 14:00 to 18:00', '06:00-10:00 / 14:00—18:00', '06:00-10:00 & 14.00 till 18.00', '06:00-10:00 + 600 / 1000']) {
+            '06:00-10:00 / 14:00 to 18:00', '06:00-10:00 / 14:00—18:00', '06:00-10:00 & 14.00 till 18.00', '06:00-10:00 + 600 / 1000', '06:00-10:00 / 2:00-6:00']) {
             const got = quiet(() => normaliseShift(cell));
             assert.match(got, /^UNKNOWN\|two times in one cell \(.+\) — check the PDF$/, `${cell} → ${got}`);
             assert.ok(got.includes(cell.toUpperCase().slice(0, 11)), 'the cell is shown as it was printed');
         }
         assert.equal(normaliseShift('06:00-12:00 GER'), '06:00-12:00', 'a note is still read past');
+        assert.equal(quiet(() => normaliseShift('6:00-9:30 GER')), '06:00-09:30', 'and past hours that lost their leading zeros');
         assert.equal(normaliseShift('06:00-12:00 CEA 10'), '06:00-12:00', "a duty code's number is not a time");
         assert.equal(normaliseShift('0600-1200 CEA16'), '06:00-12:00');
     });
@@ -514,6 +520,7 @@ describe('HEADER_TO_INDEX', () => {
         for (const [key, want] of /** @type {[string, number][]} */ ([['sun', 0], ['sunday', 0], ['mon', 1], ['saturday', 6], ['thurs', 4]])) {
             assert.equal(HEADER_TO_INDEX[key], want, `${key} → ${want}`);
         }
+        for (const key of Object.keys(HEADER_TO_INDEX)) assert.equal(HEADER_TO_INDEX[key], HEADER_TO_INDEX[key.slice(0, 3)], `${key} is the day "${key.slice(0, 3)}" is`);
     });
 });
 
@@ -696,6 +703,10 @@ describe('buildSafeEntries', () => {
         );
         assert.equal(entries[0].shifts['2026-03-29'], 'AL');            // sunday → Sun
         assert.equal(entries[0].shifts['2026-03-30'], '05:30-11:30');  // monday → Mon
+        // The other way round, long headers beside short keys: a worked Sunday read as blank would be a rest day.
+        const long = buildSafeEntries([{ memberName: 'G. Miller', Sun: '06:00-14:00', Mon: 'RD', Tue: 'RD', Wed: 'RD', Thu: 'RD', Fri: 'RD', Sat: 'RD' }],
+            ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], DATES);
+        assert.equal(long[0].shifts['2026-03-29'], '06:00-14:00');
     });
     // A missing key defaults to RD on a SUNDAY only (since v22.19): the full rule is the "MISSING CELLS" block below.
     test('a missing SUNDAY key defaults to RD — a missing weekday does not', () => {
@@ -1770,6 +1781,8 @@ describe('applyColumnScanCrossCheck', () => {
         const a = [{ memberName: 'G. Miller', shifts: shiftsOf(drifted) }];
         applyColumnScanCrossCheck(a, undefined, HEADERS, DATES);
         assert.deepEqual(a[0].shifts, shiftsOf(drifted));
+        assert.equal(applyColumnScanCrossCheck(a, null, HEADERS, DATES).checked, 0, 'a scan sent as null is no scan, not a crash');
+        assert.deepEqual(a[0].shifts, shiftsOf(drifted));
 
         const b = [{ memberName: 'G. Miller', shifts: shiftsOf(drifted) }];
         applyColumnScanCrossCheck(b, Object.fromEntries(HEADERS.map(h => [h, { 'S. Other': 'RD' }])), HEADERS, DATES);
@@ -1811,6 +1824,10 @@ describe('applyColumnScanCrossCheck', () => {
         applyColumnScanCrossCheck(entries, four, HEADERS, DATES);
         assert.match(entries[0].shifts[DATES[3]], /^UNKNOWN\|08:00-16:00 or Rest day\?/, 'Wed must be flagged, not repaired');
         assert.ok(entries[0].shifts[DATES[4]].startsWith('UNKNOWN|'), 'Thu must be flagged too');
+        // …and FIVE are enough: with Tuesday's column too, the same read is repaired and counted as checked.
+        const five = [{ memberName: 'G. Miller', shifts: shiftsOf(DRIFTED) }];
+        const st = applyColumnScanCrossCheck(five, { 'Tue': { 'G. Miller': '07:00-15:00' }, ...four }, HEADERS, DATES);
+        assert.deepEqual([five[0].shifts, st.checked], [shiftsOf(TRUE_ROW), 1]);
     });
 
     test('agreement in RDW and keyword vocabulary (scan raw forms normalise before comparing)', () => {
@@ -1842,6 +1859,20 @@ describe('applyColumnScanCrossCheck', () => {
         applyColumnScanCrossCheck(entries, scanOf(scan), HEADERS, DATES);
         assert.equal(entries[0].shifts[DATES[1]], 'SICK', 'Mon: SICK(row) ↔ RD(scan) → Absent');
         assert.equal(entries[0].shifts[DATES[2]], 'SICK', 'Tue: RD(row) ↔ HA(scan) → Absent');
+    });
+
+    test('ONLY Rest against Absent records an absence (OFF is rest too); every other pair is asked, each reading named in the app’s words', () => {
+        const row  = ['RD', '06:00-14:00', 'OFF', 'OFF', 'AL', 'SPARE', 'RDW|10:00-18:00'];
+        const scan = ['blank', '06:00-14:00', '07:00-15:00', 'OD', 'OD', '09:00-17:00', '11:00-19:00'];
+        const entries = [{ memberName: 'G. Miller', shifts: shiftsOf(row) }];
+        const w = console.warn; console.warn = () => {};
+        try {
+            const st = applyColumnScanCrossCheck(entries, scanOf(scan), HEADERS, DATES);
+            const asked = (/** @type {string} */ q) => `UNKNOWN|${q}? (PDF unclear)`;
+            assert.deepEqual(DATES.slice(2).map(d => entries[0].shifts[d]),
+                [asked('Rest day or 07:00-15:00'), 'SICK', asked('AL or Absent'), asked('Spare or 09:00-17:00'), asked('RDW 10:00-18:00 or 11:00-19:00')]);
+            assert.deepEqual(st.choices[`G. Miller|${DATES[2]}`], ['OFF', '07:00-15:00']);
+        } finally { console.warn = w; }
     });
 
     test('a Sunday Rest↔Absent disagreement is NOT auto-resolved (Sunday is non-contracted)', () => {
