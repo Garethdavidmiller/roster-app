@@ -52,7 +52,7 @@ const {
     hasBoxingDay, hasBankHoliday, updateBhRows,
     _setSelectPeriod, prevPeriod, nextPeriod, taxYearTabTarget, jumpToTaxYear, todaysVisiblePeriodNum,
     computeEarliestVisiblePNum, setEarliestVisiblePeriod, getEarliestVisiblePNum,
-    visiblePeriods, isTaxYearVisible, ytdAutoSource, ytdSourceOffered, payslipMayBeInHand,
+    visiblePeriods, isTaxYearVisible, payslipsShownTo, ytdAutoSource, ytdSourceOffered, payslipMayBeInHand,
     periodLinkMissNote, ytdUpdateFrom, ytdHelpsNextPayslip, ytdAnchorStatus, ytdSourceToStamp, appendPayslipOptions, ytdSourceAfterRetype,
     periodPaidInMonth, YTD_SRC_EARLY, buildBackPayPeriodSelect,
 } = await import('../paycalc-periods.js');
@@ -286,6 +286,7 @@ describe('computeEarliestVisiblePNum', () => {
             [{ startDate: new Date(2026, 5, 3) }, FIRST_2627, '3 Jun 2026'],
             [{ startDate: new Date(2025, 8, 1) }, FLOOR, '1 Sep 2025, a prior tax year: no effective clamp'],
             [{ startDate: new Date(2026, 5, 9), noProRate: true }, FLOOR, 'a noProRate secondment return is NOT clamped'],
+            [{ startDate: new Date(2099, 0, 1) }, 48 + PC_CONFIG.TAX_YEARS[PC_CONFIG.TAX_YEARS.length - 1].first, 'a start past the whole table: its last year'],
         ])) assert.equal(computeEarliestVisiblePNum(member), want, label);
     });
 });
@@ -297,6 +298,7 @@ describe('setEarliestVisiblePeriod / visiblePeriods / isTaxYearVisible', () => {
         const nums = visiblePeriods().map(p => p.num);
         assert.ok(nums.every(n => n >= 50), 'no period before P50 (Apr 2026) is visible');
         assert.ok(!nums.includes(49), '2025/26 last period (49) hidden');
+        assert.deepEqual(payslipsShownTo({ startDate: new Date(2026, 3, 20) }).map(p => p.num), nums, 'the page’s gate and Settings are handed the same payslips');
         assert.equal(isTaxYearVisible({ first: -11, last: 1 }),  false); // 2025/26 hidden
         assert.equal(isTaxYearVisible({ first: 2,   last: 14 }), true);  // 2026/27 visible
     });
@@ -729,6 +731,9 @@ describe('Year to Date source — offered and auto-anchored only where the app c
     test('a finished tax year is never ambiguous — its last payslip', () => {
         const now = new Date(2026, 8, 22, 10);
         assert.equal(ytdAutoSource(PRIOR, now), 48 + PRIOR.last);
+        // Past the last payday on the table, today's payslip is still the table's last: the source is the one before it.
+        const all = getPeriods(), newest = PC_CONFIG.TAX_YEARS[PC_CONFIG.TAX_YEARS.length - 1];
+        assert.equal(ytdAutoSource(newest, new Date(2099, 0, 1)), all[all.length - 1].num - 1);
     });
 
     // THE PAYSLIP IN HAND, AS ONE RULE
