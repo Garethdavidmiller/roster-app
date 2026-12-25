@@ -83,8 +83,6 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
 /* NO TILE BEHIND THE EMOJI (css-tokens.md → "No tile behind the emoji"): it leads its title, and a title that wraps
    hangs from it. */
 .two-up .card h3 { display: flex; align-items: baseline; gap: 0.25em; margin-bottom: 4px; }   /* size and colour on screen: guide-shell.css → "ONE sub-heading" */
-.two-up .card p { line-height: 1.45; }
-@media print { .two-up .card p { font-size: 12px; color: var(--mid); } }
 /* One column on a phone, where a pair would be two narrow ribbons. Screen only: the printed A4 sheet has the width. */
 @media screen and (max-width: 420px) {
     .two-up { grid-template-columns: 1fr; }
@@ -94,6 +92,8 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
 .two-up .detail-list { padding: 0; }
 .two-up .detail-row { display: block; padding: 7px 0; }
 .two-up .detail-key { display: block; font-size: 11px; font-weight: 700; color: var(--light); margin-bottom: 2px; }
+/* Paper keeps the size and grey the pair was composed at, when each half was a paragraph. */
+@media print { .two-up .detail-row { font-size: 12px; color: var(--mid); } }
 
 /* ── The drawn coupon ────────────────────── */
 /* THE PAPER, DRAWN, as a notice draws a payslip (.payslip-peek; Satin §0.2: "draw the paper … rather than describe
@@ -167,7 +167,9 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
    source conflict (`.fip-unresolved`, below), so an edged note would read as one (guide-pages.md → FIP guide). */
 /* Only the FIRST strong is the box title (block). Later strongs are mid-sentence emphasis —
    display:block on ALL of them would put each on a line of its own. */
-.box strong:first-child { display: block; font-size: 13px; margin-bottom: 4px; }
+/* `>`: a box's own title, never the first bold phrase inside a later part of it (`:first-child` counts elements,
+   not words, so "… compulsory on <strong>night trains</strong>" in a `.box-more` was lifted onto a line of its own). */
+.box > strong:first-child { display: block; font-size: 13px; margin-bottom: 4px; }
 
 /* ── Source conflict (owner, 10 Nov 2026) ─────
    A claim whose source gives two answers (the register's Conflict class) wears a red label and, on paper, a red
@@ -176,7 +178,7 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
    apart. Same idea as the Rangers guide's .rr-unresolved.
    guide-sources.test.mjs requires the class on every block citing a Conflict row. */
 @media print { .fip-unresolved { background: var(--red-bg); border: 1px solid var(--red-bdr); border-left: 4px solid var(--red-text); } }
-.fip-unresolved strong:first-child { color: var(--red-text); }
+.fip-unresolved > strong:first-child { color: var(--red-text); }
 
 /* The banner a page with a provisional claim carries above its chip bar is guide-shell.css's — the
    Railcard and Rangers guides' own, one recipe for the three. */
@@ -742,7 +744,7 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
    fare keep their own. Screen only — the print block keeps the composed sheet. */
 @media screen {
     body { font-size: var(--type-body); }
-    .two-up .card p, .section-intro { font-size: var(--type-body); color: var(--text); }
+    .two-up .detail-row, .section-intro { font-size: var(--type-body); color: var(--text); }
     .cp-label, .cp-small, .cp-box { font-size: var(--type-small); }
     .cp-company { font-size: var(--type-body); }
     /* On screen the coupon's edges are Satin's hairlines, as every box on the page; box 1's navy ring is the mark. Paper

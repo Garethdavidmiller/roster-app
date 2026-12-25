@@ -2174,6 +2174,15 @@ test('fip: the "What you get" cards stack on a phone and pair on a wider screen'
     expect(wide[1].y, 'a pair: same top edge').toBe(wide[0].y);
     expect(wide[1].x).toBeGreaterThan(wide[0].x);
 });
+test('fip: only a box\'s own title stands on a line of its own', async ({ page }) => {
+    // `:first-child` counts elements, not words, so "… compulsory on <strong>night trains</strong>" in a later part of
+    // a box was lifted out of its sentence onto its own line, in the title's colour (guides pass 3, 25 Dec 2026).
+    await page.goto('/fip-guide.html');
+    const lifted = await page.locator('.box strong').evaluateAll(all => all
+        .filter(s => getComputedStyle(s).display === 'block' && !s.parentElement.classList.contains('box'))
+        .map(s => s.textContent.slice(0, 40)));
+    expect(lifted, 'a bold phrase inside a sentence stays in it').toEqual([]);
+});
 
 // The three guides that close with a back link each drew a different one: railcard centred, plain
 // and 38px tall; rangers left and bold; FIP a full-width text button reading "Back to roster" above
@@ -2681,7 +2690,7 @@ test('guides: the three sizes are the screen\'s, and every printed sheet keeps i
         ['paycalc-guide.html', '.pay-desc', '13px', '10.5px'],
         ['railcard-guide.html', '.rc-row', '13px', '12px'],
         ['rangers-guide.html', '.rr-notes p', '14px', '13px'],
-        ['fip-guide.html', '.two-up .card p', '14px', '12px'],
+        ['fip-guide.html', '.two-up .detail-row > span:not(.detail-key)', '14px', '12px'],
         ['rangers-guide.html', '.rr-notes h3', '14px', '13px'],
         // The section heading, above the card title on screen (polish pass, 29 Nov 2026): at 11px in sentence case it read
         // smaller than the words under it. Satin's guides set it at 18px under a hairline, every Satin section's title
@@ -2778,7 +2787,8 @@ test('guide search: the FIP guide\'s Vilnius–Riga conflict is flagged on its c
     const input = page.locator('#navGuideSearchInput');
     await expect(input).toBeVisible();
     await input.click();     // the first focus loads the search
-    for (const [q, id] of [['riga', 'country-lt'], ['vilnius', 'country-lt'], ['lithuania', 'country-lt'], ['latvia', 'country-lv']]) {
+    for (const [q, id] of [['riga', 'country-lt'], ['vilnius', 'country-lt'], ['lithuania', 'country-lt'], ['latvia', 'country-lv'],
+        ['italy', 'country-it'], ['austria', 'country-at']]) {   // the night trains between the two (fip-tarvisio-night)
         await input.fill(q);
         const row = page.locator(`#navGuideSearchResults a[href*="fip-guide.html#${id}"]`);
         await expect(row, `"${q}" finds the card`).toBeVisible();
