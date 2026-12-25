@@ -877,7 +877,15 @@ test('a new password whose record is still on its way: Settings opened meanwhile
     page.on('dialog', (d) => d.accept());   // "Leave the page?" — the record is queued, not lost
     await page.goto('/settings.html');
     await signInFirstTime(page, MEMBER);
-    await expect.poll(() => held.length, { message: 'the record never set off' }).toBeGreaterThan(0);
+    await expect.poll(() => held.length, { message: 'the write stream was never asked for, so nothing is held' }).toBeGreaterThan(0);
+    // THE RECORD ITSELF must be in this device's queue before the page goes. A held stream does not say so:
+    // the usage counters ask for the stream as the member signs in, before any password is chosen, and
+    // the reload then ran 70ms after the password changed, ahead of the record's own write to the device
+    // (CI trace, WebKit, 25 Dec 2026: "Using surname"). The SDK answers a read after the writes before it.
+    // Asked for the KEY, not its value: what the value reads as while it waits is what the reload below tests.
+    await expect.poll(() => page.evaluate((name) => import('/firebase-client.js')
+        .then((m) => m.getPasswordStatus(name)).then((st) => !!st && 'passwordSetAt' in st), MEMBER),
+        { message: 'the record never joined this device’s queue' }).toBe(true);
     expect(await readCollection('passwordStatus'), 'nothing has landed').toEqual([]);
 
     // Settings opened again with the record still queued on this device. It is evidence the password
