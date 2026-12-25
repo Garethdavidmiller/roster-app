@@ -30,9 +30,7 @@
 
 /* The day panel's last line: the same reminder as the note above the month, for a panel that covers it. */
 .selector-day-note {
-    margin: 2px 0 0;
-    width: 100%;
-    text-align: center;
+    margin: 0;
     color: var(--text-mid);
     font-size: var(--type-small);
 }
