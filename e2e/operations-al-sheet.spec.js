@@ -345,7 +345,7 @@ test('operations annual leave sheet: a failed read, and a fault, each say so —
     await openAlSheet(page, fx.records);
     await chooseLeaveFile(page, fx.text);
     // A read that fails outright (not from the cache).
-    await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.docsHeld = true; e.heldFailWith = 'e2e: read failed'; });
+    await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.docsHeld = true; e.heldFailWith = 'unavailable'; });
     await page.locator('#alSheetCheckBtn').click();
     await expect(page.locator('#alSheetFeedback')).toHaveText(CARD_WORDS.checking);
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsHeld = false; });

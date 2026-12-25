@@ -663,9 +663,8 @@ test('huddle: a second Huddle tap while it is open keeps it on screen', async ({
 });
 
 test('huddle: a tap before the Huddle has answered says "Loading…", and an answer that never comes is told', async ({ page }) => {
-    // No Huddle seeded: the fixture's listener never answers. The tap drew NOTHING, and the 8-second
-    // "safety timeout" tested for a state the Calendar never held by then.
-    await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true }; });
+    // The tap drew NOTHING, and the 8-second "safety timeout" tested for a state the Calendar never held by then.
+    await page.addInitScript(() => { window.__E2E = { huddleSilent: true }; });
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/');
     await expect(page.locator('#calendarDisplay')).toBeVisible({ timeout: 15_000 });

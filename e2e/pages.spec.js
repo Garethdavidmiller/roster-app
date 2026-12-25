@@ -1640,12 +1640,11 @@ test('no control has a tap target under 24px @a11y', async ({ page }, info) => {
     await page.addInitScript(() => {
         const w = /** @type {any} */ (window);
         w.__E2E = w.__E2E || {};
-        // A SAVED WORK EMAIL, and deliberately no `passwordSetAt` beside it. Settings' single-doc
-        // read serves both cards, so this one seed puts the page in the state where BOTH of the
-        // controls this guard used to miss are on screen: "Remove saved email" exists only once an
+        // A SAVED WORK EMAIL, and deliberately no record of a password set. This one seed puts the
+        // page in the state where BOTH of the controls this guard used to miss are on screen: "Remove saved email" exists only once an
         // address is saved, and the password form (which holds "Show passwords") is open only while
         // the account is still on the surname default.
-        w.__E2E.getDocData = { workEmail: 'g.miller@chilternrailways.co.uk' };
+        w.__E2E.getDocData = { 'staffContact/': { workEmail: 'g.miller@chilternrailways.co.uk' } };
     });
 
     for (const url of APP_URLS) {

@@ -1323,6 +1323,22 @@ test('operations: a deep link to Staff Login Accounts on an OPEN page asks the a
     await expect.poll(() => page.evaluate(() => location.hash), 'followed, then taken off the address').toBe('');
 });
 
+// THE WAY BACK IS SAID, AND NOTHING IS SENT: an account that has lost its admin claim would be refused (403), and the
+// endpoint cannot give it back. Neither lane reached this until the stand-in's token could be a plain member's.
+test('operations: Set up accounts from an account without the admin claim sends nothing, and says how to get it back', async ({ page }) => {
+    let sent = 0;
+    await page.route('**/setupRosterAuth', route => { sent++; return route.abort('failed'); });
+    await page.addInitScript(() => { window.__E2E = { claims: { name: 'G. Miller', member: 'G. Miller' } }; });
+    await openWithAudit(page, () => ({ setUp: [], leavers: [] }));
+    await page.locator('#authSetupToggleHeader .collapse-chevron').click();
+    const button = page.locator('#authSetupBtn');
+    await button.click();
+    await expect(page.locator('#authSetupBody')).toContainText('Your sign-in on this device doesn’t have admin access, so nothing was sent.');
+    await expect(page.locator('#authSetupBody')).toContainText('Restoring a lost admin claim');
+    await expect(button, 'and the button can be pressed again').toBeEnabled();
+    expect(sent).toBe(0);
+});
+
 test('operations: a return to the tab asks the account audit again', async ({ page }) => {
     let answer = /** @type {any} */ ({ setUp: [], leavers: [] });
     await openWithAudit(page, () => answer);

@@ -483,6 +483,8 @@ test('operations: a flagged roster cell can be resolved from the review table', 
     const picked = await page.evaluate(() => (/** @type {any} */ (window).__E2E?.batchWrites || [])
         .filter((/** @type {any} */ w) => w.date === '2026-08-06').map((/** @type {any} */ w) => [w.memberName, w.type, w.value, w.source]));
     expect(picked, 'the picked reading is what is written for its day').toEqual([[ME, 'rdw', '14:30-22:00', 'roster_import']]);
+    const paths = await page.evaluate(() => /** @type {any} */ (window).__E2E.setWrites.filter((/** @type {any} */ w) => w.data.source === 'roster_import').map((/** @type {any} */ w) => w.path));
+    expect([paths.length, new Set(paths).size, paths.every((/** @type {string} */ p) => /^overrides\/[^/]+$/.test(p))], 'four new records, none over another').toEqual([4, 4, true]);
 });
 
 // "Skip all" must skip the row the admin was LEAST sure about (v21.94).

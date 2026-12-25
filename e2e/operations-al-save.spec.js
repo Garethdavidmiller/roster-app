@@ -121,7 +121,7 @@ test('operations annual leave sheet: the Save adds a confirmed person’s missin
     await expect(page.locator('.lb-overlay.open .dialog-message')).toHaveText(undoConfirmWords(2));
     await page.locator('.lb-overlay.open .dialog-btn-cancel').click();
     await expect(page.locator('.lb-overlay.open')).toHaveCount(0);
-    expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths || []), 'a cancelled Undo removes nothing').toEqual([]);
+    expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths || []), 'a cancelled Undo removes nothing: the clearing is the only delete').toEqual(['alUploads/log-too-old']);
     await page.locator('.al-sheet-undo').click();
     await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
     await expect(feedback).toContainText(undoneWords({ removed: added, kept: [], gone: [] })[0]);
@@ -1341,9 +1341,9 @@ test('operations annual leave sheet: clearing out old records never holds the Sa
     const feedback = page.locator('#alSheetFeedback');
     await expect(feedback).toContainText(SAVE_WORDS.recorded);
     await expect(page.locator('#alSheetClearBtn'), 'the card is unlocked while the clearing waits').toBeEnabled();
-    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__E2E.batchDeletes || []), 'premise: the clearing is under way')
-        .toContain('alUploads/log-too-old');
-    await page.evaluate(() => /** @type {any} */ (window).__E2E.releaseCommits?.());
+    await expect.poll(() => page.evaluate(() => (/** @type {any} */ (window).__E2E._held || []).length), 'premise: the clearing is under way').toBe(1);
+    await page.evaluate(() => /** @type {any} */ (window).__E2E.releaseCommits());
+    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__E2E.batchDeletes || []), 'and it lands once it can').toEqual(['alUploads/log-too-old']);
 });
 
 // ── AN ALLOWANCE FROM THE CLERKS' SHEET (owner, 30 Nov 2026) ─────────────────────────────────────

@@ -5,7 +5,7 @@
  * pages, and the shared drawer, dialogs and sheets, stay there.
  */
 import { createHash } from 'node:crypto';
-import { test, expect, forcePasswordSet, withOtherStaff, withInventedMember } from './fixtures.js';
+import { test, expect, forcePasswordSet, withOtherStaff, withInventedMember, withSecondAdmin } from './fixtures.js';
 import { collectFatalErrors, seedSession, seedMemberSession, signInThroughOverlay, isTouchProject } from './helpers.js';
 import { teamMembers, CONFIG } from '../roster-data.js';
 
@@ -20,8 +20,7 @@ import { teamMembers, CONFIG } from '../roster-data.js';
 //
 // So these drive the real page in the states staff are actually in, and assert what is on screen.
 
-/** Put Settings in a chosen state. The single-doc read serves both the work email and the password
- *  status, so one seed decides both — which is why `configured` is one flag, not two. */
+/** Put Settings in a chosen state: `configured` is a work email saved AND a password chosen. */
 async function openSettings(page, { configured = false, payKeys = 0, noPush = false, iphone = false, forcePush = false } = {}) {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedMemberSession(page, 'G. Miller');
@@ -29,8 +28,8 @@ async function openSettings(page, { configured = false, payKeys = 0, noPush = fa
         for (let i = 0; i < payKeys; i++) localStorage.setItem(`myb_pc_gmiller_p${40 + i}`, '{"satH":8}');
         const e = globalThis.__E2E || (globalThis.__E2E = {});
         if (configured) e.getDocData = {
-            workEmail: 'g.miller@chilternrailways.co.uk',
-            passwordSetAt: { toMillis: () => Date.parse('2026-08-01') },
+            'staffContact/': { workEmail: 'g.miller@chilternrailways.co.uk' },
+            'passwordStatus/': { passwordSetAt: Date.parse('2026-08-01') },
         };
         if (noPush) {
             delete window.PushManager;
@@ -425,8 +424,10 @@ test('settings: the summary line is rewritten only when what it says changes', a
             Object.defineProperty(line, 'textContent', { configurable: true, get() { return desc.get?.call(this); },
                 set(v) { desc.set?.call(this, v); queueMicrotask(() => w.__summaryWrites.push(desc.get?.call(line))); } });
         }, { once: true });
+        w.__E2E = { getDocHold: true };   // the account's two records answer once the page is up, as a server's do
     });
     await openSettings(page, { configured: true, noPush: true });
+    await page.evaluate(() => /** @type {any} */ (window).__E2E.releaseGetDoc());
     await expect(page.locator('#settingsSummaryLine')).not.toHaveText(/Checking/i);
     await expect(page.locator('#passwordStatusChip')).toHaveText('✓ Password set');
     const said = /** @type {string[]} */ (await page.evaluate(() => /** @type {any} */ (window).__summaryWrites));
@@ -1028,8 +1029,8 @@ test('settings: a saved email does not push the card\'s own chevron off it (v23.
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => {
         (globalThis.__E2E || (globalThis.__E2E = {})).getDocData = {
-            workEmail: 'g.miller@chilternrailways.co.uk',
-            passwordSetAt: { toMillis: () => Date.parse('2026-08-01') },
+            'staffContact/': { workEmail: 'g.miller@chilternrailways.co.uk' },
+            'passwordStatus/': { passwordSetAt: Date.parse('2026-08-01') },
         };
     });
     await page.goto('/settings.html');
@@ -1083,8 +1084,8 @@ test('settings: a shared device does not count a colleague’s payslips as yours
         // Same slug LENGTH as gmiller, which is what makes the unfiltered slice line up.
         for (const k of ['p60', 'p61', 'p62']) localStorage.setItem('myb_pc_smiller_' + k, '{"satH":8}');
         const e = globalThis.__E2E || (globalThis.__E2E = {});
-        e.getDocData = { workEmail: 'g.miller@chilternrailways.co.uk',
-                         passwordSetAt: { toMillis: () => Date.parse('2026-08-01') } };
+        e.getDocData = { 'staffContact/': { workEmail: 'g.miller@chilternrailways.co.uk' },
+                         'passwordStatus/': { passwordSetAt: Date.parse('2026-08-01') } };
     });
     await page.goto('/settings.html');
     await expect(page.locator('#payDataStatusChip')).toHaveText('2 payslips');
@@ -1227,7 +1228,7 @@ test('settings: a work email the server refuses to remove is still shown as save
     await page.locator('#workEmailRemoveBtn').click();
     await page.getByRole('alertdialog', { name: 'Remove your work email?' }).getByRole('button', { name: 'Remove', exact: true }).click();
     await expect(page.locator('#contactFeedback')).toHaveText('Couldn’t remove — check your connection and try again.');
-    expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths), 'premise: the removal was sent').toEqual(['staffContact/G. Miller']);
+    expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.refusedWrites), 'premise: the removal was sent').toEqual([{ kind: 'delete', path: 'staffContact/G. Miller', code: 'unavailable' }]);
     await expect(page.locator('#contactStatusChip')).toHaveText('✓ Saved');
     await expect(page.locator('#contactHint'), 'the card still names the address on record').toHaveText('g.miller@chilternrailways.co.uk');
     await expect(page.locator('#workEmailRemoveBtn'), 'and it can be tried again').toBeEnabled();
@@ -1238,19 +1239,25 @@ test('settings: a work email the server refuses to remove is still shown as save
 // these collections refresh it once and retry (withClaimRetry); Settings' did not, and both cards read
 // "Couldn't check" for a member whose email and password were both in order (settings review, Nov 2026).
 test('settings: a stale token refused on each account read is refreshed once, and both cards still answer', async ({ page }) => {
-    await page.addInitScript(() => {
-        const e = /** @type {any} */ (window).__E2E = { .../** @type {any} */ (window).__E2E, authUser: true, authUserEmail: 'g.miller@myb-roster.local' };
-        const data = { workEmail: 'g.miller@chilternrailways.co.uk', passwordSetAt: { toMillis: () => Date.parse('2026-08-01') } };
-        let reads = 0;   // the first read of EACH document is refused, as a stale token's is
-        Object.defineProperty(e, 'getDocData', { configurable: true, get() {
-            if (++reads <= 2) throw Object.assign(new Error('e2e: stale token'), { code: 'permission-denied' });
-            return data;
-        } });
-    });
-    await openSettings(page, { noPush: true });
+    await page.addInitScript(() => { window.__E2E = { staleToken: true }; });
+    await openSettings(page, { configured: true, noPush: true });
     await expect(page.locator('#contactStatusChip')).toHaveText('✓ Saved');
     await expect(page.locator('#passwordStatusChip')).toHaveText('✓ Password set');
     await expect(page.locator('#settingsSummaryLine')).toHaveText('✓ You’re all set');
+});
+
+// A PLAIN MEMBER, BY THE TOKEN AS WELL AS THE SESSION: their own two records are theirs to read and to write, and Settings
+// asks for nothing else (every browser test's account was an admin's until 25 Dec 2026, so none could show it).
+test('settings: a plain member\'s token reads and saves their own two records, and Settings asks for nobody else\'s', async ({ page }) => {
+    const member = await withInventedMember(page);
+    await seedMemberSession(page, member);
+    await page.goto('/settings.html');
+    await expect(page.locator('#contactStatusChip')).toHaveText('Not saved');
+    await page.locator('#workEmailInput').fill('q.example');
+    await page.locator('#workEmailSaveBtn').click();
+    await expect(page.locator('#contactStatusChip')).toHaveText('✓ Saved');
+    const seen = await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; return { asked: [...new Set(e.docGets)].sort(), saved: e.setWrites.map((/** @type {any} */ w) => w.path).filter((/** @type {string} */ p) => !p.startsWith('analytics/')), refused: e.refusedWrites }; });
+    expect(seen).toEqual({ asked: [`passwordStatus/${member}`, `staffContact/${member}`], saved: [`staffContact/${member}`], refused: undefined });
 });
 
 // (Settings' signed-out card being built at all is held with every page's, in auth.spec.js.)
@@ -1475,8 +1482,7 @@ for (const [label, late] of /** @type {const} */ ([['a stale answer', 'surname']
         // …and now the first read lands, saying what was true before the change, or failing.
         await page.evaluate((late) => {
             const e = /** @type {any} */ (window).__E2E;
-            // The held answer is built on release, so a getter that throws there fails exactly that read.
-            if (late === 'fail') Object.defineProperty(e, 'getDocData', { get() { throw new Error('e2e: the first read failed'); } });
+            if (late === 'fail') e.heldFailWith = true;
             e.releaseGetDoc();
         }, late);
         await expect(page.locator('#settingsSummary')).not.toHaveAttribute('data-tone', 'checking');
@@ -1615,7 +1621,7 @@ test('settings: Turn on notifications saves this device\'s subscription under th
         } };
         if (navigator.serviceWorker) Object.defineProperty(navigator.serviceWorker, 'ready', { configurable: true, get: () => Promise.resolve(registration) });
     }, ENDPOINT);
-    await settingsWithPush(page, /** @type {string} */ (aMemberOf('CEA')), { permission: 'granted' });
+    await settingsWithPush(page, await withInventedMember(page), { permission: 'granted' });
     const pushWrites = () => page.evaluate(() => (/** @type {any} */ (window).__E2E.setWrites || [])
         .filter((/** @type {any} */ w) => /^pushSubscriptions\//.test(w.path))
         .map((/** @type {any} */ w) => ({ path: w.path, merge: w.merge, endpoint: w.data.endpoint, keys: w.data.keys, owner: w.data.owner,
@@ -1627,9 +1633,9 @@ test('settings: Turn on notifications saves this device\'s subscription under th
     await expect(page.locator('#notifDisableBtn')).toBeVisible();
     expect(await page.evaluate(() => /** @type {any} */ (window).__pushSubscribes), 'one subscription, visible notices only, under the app\'s 65-byte key')
         .toEqual([{ userVisibleOnly: true, keyBytes: 65 }]);
-    // The stand-in's signed-in account has the uid 'test'; the keys are 1,2,3 and 4,5,6 in base64.
+    // The stand-in's uid is the member's own address; the keys are 1,2,3 and 4,5,6 in base64.
     expect(await pushWrites(), 'the record the server sends to: this device\'s endpoint and keys, owned by the signed-in account').toEqual([{
-        path: docPath, merge: false, endpoint: ENDPOINT, keys: { p256dh: 'AQID', auth: 'BAUG' }, owner: 'test',
+        path: docPath, merge: false, endpoint: ENDPOINT, keys: { p256dh: 'AQID', auth: 'BAUG' }, owner: 'q.example',
         fields: ['endpoint', 'keys', 'owner', 'subscribedAt'],
     }]);
     await page.locator('#notifDisableBtn').click();
@@ -1646,10 +1652,7 @@ test('settings: Turn on notifications saves this device\'s subscription under th
 for (const who of ['a member', 'another admin', 'the master admin']) {
     test(`settings: Password reset is listed to everybody, Reset requests to admins, the Error Log to the master admin — ${who}`, async ({ page }) => {
         const isAdmin = who !== 'a member', isMaster = who === 'the master admin';
-        const other = CONFIG.ADMIN_NAMES.find(n => n !== CONFIG.MASTER_ADMIN);
-        test.skip(who === 'another admin' && !other, 'no second admin on the list');
-        const name = isAdmin ? /** @type {string} */ (isMaster ? CONFIG.MASTER_ADMIN : other)
-            : /** @type {string} */ (teamMembers.find(m => m.role === 'CEA' && !m.hidden && !m.managerOnly && !CONFIG.ADMIN_NAMES.includes(m.name))?.name);
+        const name = isMaster ? CONFIG.MASTER_ADMIN : isAdmin ? await withSecondAdmin(page) : await withInventedMember(page);
         await settingsWithPush(page, name);
         await expect(page.locator('#notifKinds')).toContainText('Password reset');
         await expect(page.locator('#notifKindResetRequests')).toBeVisible({ visible: isAdmin });

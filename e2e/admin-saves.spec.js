@@ -7,9 +7,10 @@
  * pages.spec.js on 3 Nov 2026; the tests that span pages, and the shared drawer, dialogs and sheets,
  * stay there.
  */
-import { test, expect, withInventedMember } from './fixtures.js';
+import { test, expect, withInventedMember, withManagers } from './fixtures.js';
 import { seedSession, chooseType, clickInView, seedMemberSession, waitForReadsToLand, pastDoubleTap } from './helpers.js';
 import { isRestShift } from '../override-utils.js';
+import { manualOverrideId } from '../override-id.js';
 import { getBaseShift, CONFIG, teamMembers } from '../roster-data.js';
 import { fmtPeriodDate } from '../admin-period-dates.js';
 import {
@@ -330,6 +331,10 @@ test('admin: a slow save says "Waiting for signal" only when the browser reports
     expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.setWrites || [])
         .filter((/** @type {any} */ w) => /^Slow save/.test(w.data?.message ?? '')).length),
         'an offline-when-slow save must not be logged as a diagnostic').toBe(0);
+    // …AND EACH DAY WENT TO ITS OWN RECORD: the right leave under another day's id would pass every line above.
+    const sent = await page.evaluate(() => /** @type {any} */ (window).__E2E.setWrites.filter((/** @type {any} */ w) => w.data.type === 'annual_leave').map((/** @type {any} */ w) => [w.path, w.data.date, w.data.memberName]));
+    expect(sent.map(([path]) => path)).toEqual(sent.map(([, date, who]) => `overrides/${manualOverrideId(who, date)}`));
+    expect(sent).toHaveLength(5);
 });
 
 // ── A CHANGE MADE WHILE A SAVE IS SENDING IS REFUSED, NOT TAKEN AND THROWN AWAY (Nov 2026) ─────────
@@ -575,8 +580,7 @@ test('admin: clearing a day a colleague has since changed is refused, even after
         w.__E2E.txDocs = [theirs];
     }, id);
     await page.locator('#overridesToggleHeader').click();
-    await page.locator('#showAllOverridesBtn').click();
-    await waitForReadsToLand(page, 'the All staff read never landed');
+    await waitForReadsToLand(page, 'the All staff read never landed', { after: () => page.locator('#showAllOverridesBtn').click() });
     await expect(row.locator('.overwrite-badge'), 'premise: the staged removal of the AL is still on screen').toContainText('Removing');
     await page.locator('#saveBtn').click();
     await expect(page.locator('#formFeedback')).toContainText('so nothing was saved', { timeout: 10000 });
@@ -625,8 +629,7 @@ test('admin: re-typing a day a colleague has changed is refused, even after a re
         w.__E2E.txDocs = [theirs];
     }, id);
     await page.locator('#overridesToggleHeader').click();
-    await page.locator('#showAllOverridesBtn').click();
-    await waitForReadsToLand(page, 'the All staff read never landed');
+    await waitForReadsToLand(page, 'the All staff read never landed', { after: () => page.locator('#showAllOverridesBtn').click() });
     await page.locator('#saveBtn').click();
     await expect(page.locator('#formFeedback')).toContainText('Someone else has changed Wed 9 Dec since the page loaded, so nothing was saved.', { timeout: 10000 });
     expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length), "the colleague's RDW was overwritten").toBe(0);
@@ -969,8 +972,7 @@ test('admin: a colleague\'s change on a staged day is still refused after the pa
         w.__E2E.txDocs = [theirs, fri];
     }, fridayLeave);
     await page.locator('#overridesToggleHeader').click();
-    await page.locator('#showAllOverridesBtn').click();   // the read that brings the colleague's change into the page
-    await waitForReadsToLand(page, 'the All staff read never landed');
+    await waitForReadsToLand(page, 'the All staff read never landed', { after: () => page.locator('#showAllOverridesBtn').click() });   // the read that brings the colleague's change into the page
     await deleteSavedChange(page, OWN_FRI);
     await expect(page.locator('#listFeedback')).toContainText('Deleted: G. Miller');
     await expect(friday.locator('.overwrite-badge'), 'Friday follows the delete').toHaveCount(0);
@@ -1008,8 +1010,7 @@ test('admin: a rest-day answer the record has since settled is not applied, and 
         w.__E2E.txDocs = [imported];
     }, { name: who.name, date: rest });
     await page.locator('#overridesToggleHeader').click();
-    await page.locator('#showAllOverridesBtn').click();   // the read that brings the import into the page
-    await waitForReadsToLand(page, 'the All staff read never landed');
+    await waitForReadsToLand(page, 'the All staff read never landed', { after: () => page.locator('#showAllOverridesBtn').click() });   // the read that brings the import into the page
     await expect(row.locator('.type-pill-btn[data-type="annual_leave"]'), 'premise: the staged leave is still on screen').toHaveAttribute('aria-pressed', 'true');
     await clickInView(page.locator('#saveBtn'));
     await expect(page.locator('#formFeedback')).toContainText(
@@ -1174,9 +1175,36 @@ test('admin: a signed-in LEAVER gets every member select cleared and disabled, s
     await expect(page.locator('#alToggleHeader .hint')).toHaveText('Not available for this account');
 });
 
+// WHAT THE SERVER ALLOWS IS THE TOKEN'S, NOT THE PAGE'S (claim-retry.js). A manager just put on the list holds a token
+// from before it: their save for a colleague is refused, the token renewed ONCE and the save sent ONCE more. An account
+// the server does not hold as a manager's is refused again, and is told so. A member saves their own days on their own.
+for (const [who, knobs, says, sent] of /** @type {const} */ ([
+    ['a manager whose sign-in predates their manager claim', { staleToken: true }, '1 change saved for', { refused: 1, renewed: 1, saved: 1 }],
+    ['a manager the server holds as a plain member', { claims: true }, 'you may have been signed out. Please sign in again.', { refused: 2, renewed: 1, saved: 0 }],
+    ['a plain member, on their own week', null, '1 change saved for', { refused: 0, renewed: 0, saved: 1 }],
+])) test(`admin: ${who} saves an absence — by the token, renewed at most once`, async ({ page }) => {
+    const self = await withInventedMember(page, { name: 'D. Waexample' });
+    const colleague = await withInventedMember(page, { name: 'S. Siexample' });
+    if (knobs) await withManagers(page, [self]);
+    await seedSession(page, self);
+    await page.addInitScript(([knob, name, epoch, member]) => {
+        localStorage.setItem('myb_claim_epoch', String(epoch));   // or the page renews every device's token once, as it opens
+        localStorage.setItem('myb_roster_selected_member', member);
+        window.__E2E = { authUser: true, ...(knob ? { [knob]: { name, member: name } } : {}) };
+    }, /** @type {const} */ ([knobs && Object.keys(knobs)[0], self, CONFIG.CLAIM_EPOCH, knobs ? colleague : self]));
+    await page.goto('/admin.html?date=2027-01-11');
+    const monday = page.locator('.day-row[data-date="2027-01-11"]');
+    await expect(page.locator('#fieldMember')).toHaveValue(knobs ? colleague : self);
+    await waitForReadsToLand(page);
+    await chooseType(monday, 'sick');
+    await page.locator('#saveBtn').click();
+    await expect(page.locator('#formFeedback')).toContainText(says);
+    const got = await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; return { refused: (e.refusedWrites || []).length, renewed: e.tokenRefreshes || 0, saved: (e.batchWrites || []).length }; });
+    expect(got).toEqual(sent);
+});
+
 test('admin: a member who is neither admin nor manager is locked to their own name, and the bulk bar offers no Other', async ({ page }) => {
-    const self = /** @type {import('../roster-data.js').TeamMember} */ (teamMembers.find(m => !m.hidden && m.role === 'CEA'
-        && !CONFIG.ADMIN_NAMES.includes(m.name) && !(CONFIG.MANAGER_NAMES || []).includes(m.name)));
+    const self = { name: await withInventedMember(page) };
     await seedMemberSession(page, self.name);
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
@@ -1202,8 +1230,7 @@ test('admin: ✏️ on a hidden member\'s Saved Changes row refuses, and the wee
     await page.waitForSelector('.day-row', { timeout: 10000 });
     await page.locator('#fieldMember').selectOption('G. Miller');
     await page.locator('#overridesToggleHeader').click();
-    await page.locator('#showAllOverridesBtn').click();
-    await waitForReadsToLand(page, 'the All staff read never landed');
+    await waitForReadsToLand(page, 'the All staff read never landed', { after: () => page.locator('#showAllOverridesBtn').click() });
     await clickInView(page.locator(`.btn-edit[data-member="${leaver}"]`).first());
     await expect(page.locator('#formFeedback')).toContainText(`${leaver} isn’t on the roster any more`);
     await expect(page.locator('#formFeedback')).toContainText(by === CONFIG.MASTER_ADMIN ? 'or put them back on the roster first' : `or ask ${CONFIG.MASTER_ADMIN} to put them back on the roster`);

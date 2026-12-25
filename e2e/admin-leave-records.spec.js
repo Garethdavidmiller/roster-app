@@ -442,11 +442,12 @@ test('admin: a refused delete leaves the ✕ as a ✕, not the word it used to b
     // THE REGRESSION THE FIRST CUT SHIPPED WITH. The coordinator restored the delete control to the
     // label it remembered — the word "Delete" — into a 44px square built for a glyph, with the
     // aria-label still reading "Confirm". Invisible on a SUCCESSFUL delete (the row is gone before
-    // anyone sees it), so it is pinned on a path where the row stays: a session the app believes
-    // in but Firebase does not, which `seedSession` alone produces — there is no restored user.
+    // anyone sees it), so it is pinned on a path where the row stays: an account that has lost its
+    // admin claim, whose delete of a colleague's leave the server refuses.
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, {
+            claims: { name: 'G. Miller', member: 'G. Miller' },
             docs: [{ id: 'a1', memberName: 'Q. Example', date: '2026-03-02', type: 'annual_leave', value: 'AL', note: '' }],
         });
     });
@@ -821,6 +822,7 @@ test('admin: a period delete the rules refuse says so, not "check your connectio
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, {
             docs: [{ id: 'a1', memberName: 'Q. Example', date: '2026-03-02', type: 'annual_leave', value: 'AL', note: '' }],
+            claims: { name: 'G. Miller', member: 'G. Miller' },   // an account that has lost its admin claim: a plain member's
         });
     });
     await page.goto('/admin.html');
@@ -828,15 +830,14 @@ test('admin: a period delete the rules refuse says so, not "check your connectio
     await page.locator('#fieldMember').selectOption(ME.name);
     await page.locator('#alToggleHeader').click();
     await page.locator('#alBookedToggle').click();
-    // The stub records each delete it is handed; recording this one throws the rules' refusal instead.
-    await page.evaluate(() => { /** @type {any} */ (window).__E2E.deletedPaths = { push() {
-        throw Object.assign(new Error('Missing or insufficient permissions'), { code: 'permission-denied' }); } }; });
     const btn = page.locator('#alBookedBody .btn-period-delete').first();
     await btn.click();
     await pastDoubleTap(page);
     await btn.click();
     await expect(page.locator('#alFeedback')).toContainText('you may have been signed out');
     await expect(page.locator('#alFeedback')).not.toContainText('check your connection');
+    expect(await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; return [e.refusedWrites?.at(-1), e.deletedPaths]; }), 'refused, and the leave is still there')
+        .toEqual([{ kind: 'delete', path: 'overrides/a1', code: 'permission-denied' }, undefined]);
 });
 
 test('admin: an armed Saved Changes delete says so in its accessible name, and says it only while armed', async ({ page }) => {
@@ -1105,8 +1106,7 @@ test('admin: a refresh of the clerks’ figures that fails keeps the last known 
         e2e.failGetDocsByQuery = { alAllowances: true };
     });
     await page.locator('#overridesToggleHeader').click();
-    await page.locator('#showAllOverridesBtn').click();
-    await waitForReadsToLand(page, 'the All staff read never landed');
+    await waitForReadsToLand(page, 'the All staff read never landed', { after: () => page.locator('#showAllOverridesBtn').click() });
     await expect(page.locator('#alBannerUnchecked'), 'the 30 is no longer the sheet’s figure now')
         .toHaveText('Couldn’t check the clerks’ leave sheet again — allowance when last checked: 30 days');
     await expect(page.locator('#alBannerEntitlement'), 'the last known figure is kept, offline-first').toHaveText('30');

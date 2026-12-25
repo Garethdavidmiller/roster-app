@@ -939,6 +939,7 @@ roster-app/
 │   ├── mirror-gate.spec.js ← the Pages mirror sends every device to moved.html
 │   ├── satin-pages.spec.js ← Satin on every other page, the menu, pop-ups, sign-in and guides
 │   ├── pages.spec.js ← tests that SPAN pages; the `@a11y` `KNOWN_SMALL` baseline only shrinks
+│   ├── harness.spec.js ← the browser suite's own tools: what counts as an error, the knobs, a second tab, London time
 │   ├── every-page.spec.js ← the release gate's iPhone check: every page, guide and old address opens
 │   ├── admin-unsaved-work.spec.js ← leaving Admin with edits, and the kept draft
 │   ├── admin-leave-booking.spec.js ← booking leave and absence
