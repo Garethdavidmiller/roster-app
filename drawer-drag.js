@@ -17,7 +17,7 @@
  *
  * While dragged the drawer wears `.is-dragging` (no transition, so it follows the finger) and the dim fades with it.
  */
-import { dragOutcome } from './sheet-drag.js';
+import { dragOutcome, dragTrail } from './sheet-drag.js';
 
 /** Travel before the gesture is read, so a tap's jitter is neither a drag nor a scroll. */
 export const DRAWER_SLOP_PX = 10;
@@ -75,14 +75,8 @@ export function wireDrawerDrag({ panel, overlay, isOpen, close }) {
     /** @type {HTMLElement|null} */ let source = null;
     /** @type {'drag'|'other'|null} */ let mode = null;
     let startX = 0, startY = 0, dx = 0, width = 0, swallowUntil = -1;
-    /** The last moves, for the release speed. @type {{ x: number, t: number }[]} */
-    let trail = [];
+    const trail = dragTrail();
 
-    /** @param {number} x @param {number} t */
-    const note = (x, t) => {
-        trail.push({ x, t });
-        while (trail.length > 2 && t - trail[0].t > 100) trail.shift();
-    };
     const release = () => {
         panel.classList.remove('is-dragging');
         overlay.classList.remove('is-dragging');
@@ -110,7 +104,7 @@ export function wireDrawerDrag({ panel, overlay, isOpen, close }) {
         startY = e.clientY;
         dx = 0;
         width = panel.offsetWidth;
-        trail = [{ x: e.clientX, t: e.timeStamp }];
+        trail.start(e.clientX, e.timeStamp);
     };
     /** @param {PointerEvent} e */
     const move = (e) => {
@@ -127,7 +121,7 @@ export function wireDrawerDrag({ panel, overlay, isOpen, close }) {
             if (e.pointerType === 'mouse') globalThis.getSelection?.()?.removeAllRanges();   // a mouse had begun selecting text
         }
         dx = Math.min(0, e.clientX - startX);   // rightward does nothing: the drawer is already fully out
-        note(e.clientX, e.timeStamp);
+        trail.note(e.clientX, e.timeStamp);
         panel.style.setProperty('--drawer-drag', `${-dx}px`);
         overlay.style.opacity = String(width > 0 ? Math.max(0, 1 + dx / width) : 1);
     };
@@ -136,14 +130,11 @@ export function wireDrawerDrag({ panel, overlay, isOpen, close }) {
         if (e.pointerId !== pointer) return;
         pointer = null;
         if (mode !== 'drag') return;   // a tap, or a move too small to decide: the click is the page's
-        note(e.clientX, e.timeStamp);   // a finger held still before it lets go is no flick
-        const first = trail[0], last = trail[trail.length - 1];
-        const ms = last.t - first.t;
-        const velocity = ms > 0 ? (last.x - first.x) / ms : 0;
+        trail.note(e.clientX, e.timeStamp);
         release();
         swallowUntil = e.timeStamp + SWALLOW_MS;
         // isOpen again: Back may have closed it meanwhile, and a second close would undo the first's lock.
-        if (!cancelled && isOpen() && drawerDragOutcome({ dx, width, velocity }) === 'close') close();
+        if (!cancelled && isOpen() && drawerDragOutcome({ dx, width, velocity: trail.velocity() }) === 'close') close();
     };
     /** @param {MouseEvent} e  a drag's release is never also a press on what it ended over */
     const click = (e) => {

@@ -80,10 +80,7 @@ export const DISCARD_QUESTION = Object.freeze({
     danger: true,
 });
 
-/**
- * Warn before the tab closes or navigates while there is unsaved work.
- * @param {() => boolean} isDirty
- */
+/** Warn before the tab closes or navigates while there is unsaved work. @param {() => boolean} isDirty */
 export function warnOnUnload(isDirty) {
     hearAnsweredLeave();
     window.addEventListener('beforeunload', (e) => {

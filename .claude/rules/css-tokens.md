@@ -23,7 +23,7 @@ Depth comes from three layered surfaces, defined in `shared.css :root`:
 
 **On the NAVY canvas the third rung is a white overlay, not an off-white fill** — `--on-navy-raised`
 (white 9%), `--on-navy-hairline` (white 12%) and `--on-navy-raised-strong` (white 16%, the
-pressed/hover rung above it), with `--on-navy-muted` (0.70) for text, all in `shared.css :root` (a card surface would be a hole punched in the navy). The masthead's ☰, the bottom
+pressed/hover rung above it), with `--on-navy-muted` (0.70) and `--on-navy-strong` (0.85) for text, all in `shared.css :root` (a card surface would be a hole punched in the navy). The masthead's ☰, the bottom
 bars and the navy banners' quiet acts use them — never a local copy of the literals.
 
 Form fields rest on `--field-bg` (= sunken) and **brighten to `white` on `:focus-visible`**. **Focus rules use the literal value `white`, NOT `var(--surface)`** —
@@ -109,7 +109,7 @@ default) is the app's common form and is allowed; `index.css` is held to the rul
 Calculator's `?` panels ARE the shared Tips panel (owner, Nov 2026).
 
 **Every pop-up is SOLID white paper** *(base)*, the Satin block in `shared-cards.css`: see-through, its contrast would depend
-on the page underneath. The two seasonal notices carry their own photograph instead. The one-time notices, About, the drawer's
+on the page underneath. The occasion notices carry a ground of their own instead. The one-time notices, About, the drawer's
 App Notices and Coming Soon panels and the Calendar's leave panel also share one edge and one ✕
 (`.notice-lb-content, #iconLightboxContent, …` in `shared-overlays.css`: a panel that wants it joins the selector list,
 never copies it).

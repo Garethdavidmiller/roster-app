@@ -9,6 +9,7 @@
 
 import { escapeHtml } from './html-utils.js';
 import { TYPES, rowValueText } from './admin-shift-types.js';
+import { isRosterImport } from './override-utils.js';
 import { keepWholeHtml, retryButtonHtml } from './admin-period-dates.js';
 
 /**
@@ -31,7 +32,7 @@ export function savedChangeCardHtml(o, formatDisplay) {
             <label class="oc-select"><input type="checkbox" class="row-select" data-id="${eid}" aria-label="Select ${ename} ${eday}"></label>
             <div class="oc-body">
                 <div class="oc-head"><span class="oc-date">${eday}</span><span class="oc-member">${ename}</span></div>
-                <div class="oc-detail"><span class="list-type-pill lpill-${etype}">${typeMeta ? typeMeta.label : etype}</span>${o.source === 'roster_import' ? '<span class="source-pill">PDF upload</span>' : ''}${rowValueText(etype, value) ? `<span class="oc-value">${keepWholeHtml(rowValueText(etype, value))}</span>` : ''}</div>
+                <div class="oc-detail"><span class="list-type-pill lpill-${etype}">${typeMeta ? typeMeta.label : etype}</span>${isRosterImport(o) ? '<span class="source-pill">PDF upload</span>' : ''}${rowValueText(etype, value) ? `<span class="oc-value">${keepWholeHtml(rowValueText(etype, value))}</span>` : ''}</div>
             </div>
             <div class="oc-actions">
                 <button type="button" class="btn-edit" data-member="${ename}" data-date="${edate}" aria-label="Edit ${ename} ${eday}">✎</button>
@@ -42,15 +43,15 @@ export function savedChangeCardHtml(o, formatDisplay) {
 /**
  * A member's list not read: NOT "no changes". Loading (three shimmer rows, announced through a `role="status"` line),
  * or why it could not be read, with a Try again.
- * @param {boolean} failed the read failed (else it is still running)
- * @param {boolean} offline
+ * @param {import('./admin-override-coverage.js').LoadFailure} failed how the read failed, or '' while it is running
+ * @param {boolean} [everyone] the read was of every member, so Try again reads every member
  * @returns {string}
  */
-export function unreadListHtml(failed, offline) {
+export function unreadListHtml(failed, everyone = false) {
     return failed
-        ? `<div class="override-state">${offline
+        ? `<div class="override-state">${failed === 'offline'
             ? 'You’re offline — saved changes can’t be checked until you reconnect.' : 'Couldn’t load saved changes.'}`
-          + `<br>${retryButtonHtml('data-retry-member')}</div>`
+          + `<br>${retryButtonHtml(`data-retry="${everyone ? 'everyone' : 'member'}"`)}</div>`
         : '<div role="status"><span class="visually-hidden">Loading saved changes…</span></div>'
           + '<div class="skeleton-row" aria-hidden="true"></div>'.repeat(3);
 }

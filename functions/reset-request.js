@@ -12,7 +12,7 @@
 const { onRequest } = require('firebase-functions/v2/https');
 const { getAuth } = require('firebase-admin/auth');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
-const { nameToEmail } = require('./roster-parse-helpers');
+const { nameToEmail } = require('./auth-identity');
 const { buildPushPayload } = require('./push-notices');
 const { resolveRosterAuthConfig } = require('./account-rules');
 const { shouldRecordResetRequest, buildResetRequestNotice, shouldNotifyAdmin } = require('./reset-request-rules');
@@ -75,8 +75,9 @@ const answerFloorMs = typeof resetRequestAnswerFloorMs === 'number' && Number.is
 // How long the admin notification may take before the member is answered anyway, well inside the 30s timeout: the
 // request is the product, the push a courtesy.
 const ADMIN_NOTIFY_BUDGET_MS = 10_000;
-// Each admin push's own bound: the transport's default 10 s would always outlast that budget.
-const ADMIN_NOTIFY_SEND_TIMEOUT_MS = 5_000;
+// Each admin push's own bound. A send nobody accepted is tried once more, so TWO must end inside that budget with the
+// claim and its release beside them; the transport's default 10 s would outlast it alone.
+const ADMIN_NOTIFY_SEND_TIMEOUT_MS = 4_000;
 // One admin push per this window, however many DIFFERENT members ask (shouldNotifyAdmin). Long enough to absorb a
 // scripted burst, short enough that a genuine second request later in a shift still rings.
 const ADMIN_NOTIFY_COALESCE_MS = 5 * 60 * 1000;   // 5 minutes

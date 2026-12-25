@@ -35,8 +35,8 @@ import { isSunday } from './date-format.js';
 import { escapeHtml as esc } from './html-utils.js';
 import { TYPES, PILL_TYPES } from './admin-shift-types.js';
 import { manualCellValue, isForbiddenOnSunday, composeOtherValue, isRestShift, christmasDayName, OTHER_FLAVOURS } from './override-utils.js';
-import { normaliseCellValue, isZeroLengthRange } from './roster-cell-rules.js';
-import { restOverRest, answerIsBase } from './roster-review-states.js';
+import { normaliseCellValue, isZeroLengthRange, cellOf } from './roster-cell-rules.js';
+import { restOverRest, answerIsBase, CHRISTMAS_DECIDES } from './roster-review-states.js';
 
 /** @typedef {import('./roster-review-states.js').CellState} CellState */
 /** @typedef {import('./roster-review-states.js').EntryDraft} EntryDraft */
@@ -65,7 +65,7 @@ const HINT_SWAP_YES = '\u2713 this day will be saved, as a swapped working day';
 const HINT_SWAP_NO  = 'A rest day \u2014 nothing will be recorded for this day.';
 /** Leave or an absence on 25 or 26 December from 2026 is never asked about and never recorded: the app's Christmas
  *  leave decides those days (owner decision). */
-const HINT_CHRISTMAS = 'The app\u2019s Christmas leave decides 25 and 26 December \u2014 nothing is recorded for this day.';
+const HINT_CHRISTMAS = `The ${CHRISTMAS_DECIDES} \u2014 nothing is recorded for this day.`;
 /** A rest day entered where the base roster already rests is no record at all (`restOverRest`). */
 const HINT_REST_AS_BASE = '\u2713 A rest day on the base roster too \u2014 nothing new is recorded for this day.';
 /** …and so is any entry equal to the base roster's own day (`answerIsBase`). */
@@ -158,14 +158,6 @@ export function entryControlHtml(key, s, date) {
 
 
 /**
- * The cell key is `member|YYYY-MM-DD`, and a roster name can hold no `|`, so the date is the tail.
- * @param {string} key @returns {string} ISO date
- */
-function isoFromKey(key) {
-    return key.slice(key.lastIndexOf('|') + 1);
-}
-
-/**
  * Re-draw ONE row's entry control, leaving the rest of the review alone: `renderReviewTable` replaces the list
  * outright, so the scroll position clamps and one tap throws the reader back to the top of a long review.
  * @param {Element} rowEl the `.roster-change-row` @param {string} key @param {CellState} st its cell state
@@ -181,7 +173,7 @@ export function redrawEntry(rowEl, key, st) {
     const same = !was ? '' : ['data-entry-type', 'data-entry-flavour', 'data-entry-swap']
         .filter(a => was.hasAttribute(a)).map(a => `[${a}="${was.getAttribute(a)}"]`).join('')
         || (was.classList.contains('roster-entry-rdw-cb') ? '.roster-entry-rdw-cb' : '');
-    el.outerHTML = entryControlHtml(key, st, isoFromKey(key));
+    el.outerHTML = entryControlHtml(key, st, cellOf(key).date);
     if (was) /** @type {HTMLElement|null} */ ((same && rowEl.querySelector(`.roster-entry ${same}`))
         || rowEl.querySelector('.roster-choice-btn--enter'))?.focus();
 }
@@ -199,7 +191,7 @@ export function toggleEntry(rowEl, btn, key, st, open) {
     else if (!already) {
         const group  = btn.closest('.roster-pick');
         const anchor = (group && rowEl?.contains(group)) ? group : btn;
-        anchor.insertAdjacentHTML('afterend', entryControlHtml(key, st, isoFromKey(key)));
+        anchor.insertAdjacentHTML('afterend', entryControlHtml(key, st, cellOf(key).date));
     }
     btn.classList.toggle('is-open', open);
 }

@@ -232,7 +232,7 @@ input[type="checkbox"]:disabled:indeterminate { background-color: var(--check-fi
    forced-colours theme (Windows High Contrast; the station PC is Windows) repaints backgrounds as
    `Canvas`, so a chosen control painted like the ones beside it. One OUTLINE in the theme's
    `Highlight` states the choice everywhere — an outline is no element's layout, so it cannot fight a
-   page's border rules. It reads the pressed/selected/checked/current states AND the classes the pages
+   page's border rules. It reads the pressed/selected/current states AND the classes the pages
    spell "chosen" with, so an edit that drops one keeps the outline. Only PRESSABLE things:
    Admin marks a whole day row `.active`, and a row is not a choice. The range picker's days are `role="button"` and every day of a chosen range is pressed,
    so the outline draws the range itself; the week picker presses only the chosen day.
@@ -240,8 +240,8 @@ input[type="checkbox"]:disabled:indeterminate { background-color: var(--check-fi
    and cannot see the forcing. **No `var(--…)` here** — a brand colour would be forced away, the
    failure this block exists for. */
 @media (forced-colors: active) {
-    :is(button, a, [role="button"], [role="tab"], [role="radio"], [role="option"]):is(
-        [aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [aria-current="true"],
+    :is(button, a, [role="button"], [role="tab"]):is(
+        [aria-pressed="true"], [aria-selected="true"], [aria-current="true"],
         .active, .is-active, .is-on, .is-chosen, .is-current),
     [aria-current="page"] {
         outline: 2px solid Highlight;
@@ -250,8 +250,8 @@ input[type="checkbox"]:disabled:indeterminate { background-color: var(--check-fi
     /* …and STILL SHOWS FOCUS. The ring above out-ranks the focus fallback and the
        theme drops box-shadows, so a focused chosen control looked unfocused. Focused, it draws a DOUBLE line:
        the chosen ring inside, a focus ring outside — both states at once. */
-    :is(button, a, [role="button"], [role="tab"], [role="radio"], [role="option"]):is(
-        [aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [aria-current="true"],
+    :is(button, a, [role="button"], [role="tab"]):is(
+        [aria-pressed="true"], [aria-selected="true"], [aria-current="true"],
         .active, .is-active, .is-on, .is-chosen, .is-current):focus-visible,
     [aria-current="page"]:focus-visible {
         outline: 6px double Highlight;
@@ -392,11 +392,8 @@ body, p { text-wrap: var(--wrap-prose); }
     outline-offset: 2px;
 }
 
-/* THE PAGE GUTTER on paper, with the safe-area insets. On screen each kind of page sets its own (shared-cards.css). */
-@media print { body { padding-top:    max(20px, env(safe-area-inset-top)); padding-bottom: max(10px, env(safe-area-inset-bottom)); padding-left:   max(clamp(20px, 3vw, 48px), env(safe-area-inset-left)); padding-right:  max(clamp(20px, 3vw, 48px), env(safe-area-inset-right)); } }
-@media (max-width: 768px) {
-    @media print { body { padding-left:  max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); } }
-}
+/* PAPER HAS NO FOCUS: a box left focused prints as what it holds, not inside a ring. */
+@media print { :focus-visible { outline: none !important; } }
 
 /* Screen-reader-only text — THE shared utility: read out, never seen (`.sr-only` is the same job; new markup
    takes `.visually-hidden`). Every declaration `!important`, for `.fieldpick-native`'s reason: an element

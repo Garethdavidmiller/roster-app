@@ -275,6 +275,18 @@ test('Print closes the panel first, then prints ONCE — a second tap before it 
     assert.equal(win.printed, 0, 'the page\'s own print was passed over for window.print');
 });
 
+test('a print that throws is reported, never left as an unhandled rejection', async () => {
+    const $ = page(ABOUT_HTML);
+    const said = mock.method(console, 'error', () => {});
+    try {
+        initAboutLightbox({ printFn: () => { throw new Error('nothing to print'); } });
+        built.open();
+        $('lightboxPrintBtn').dispatchEvent(new Event('click'));
+        await turns();
+        assert.equal(String(said.mock.calls[0]?.arguments[1]), 'Error: nothing to print');
+    } finally { said.mock.restore(); }
+});
+
 test('where printing is not available, the tap explains instead — in the app\'s own dialog, once the close has landed', async () => {
     const $ = page(ABOUT_HTML);
     let pageprints = 0;

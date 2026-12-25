@@ -110,7 +110,6 @@ test.describe('new link', () => {
     // THE TENSE ON A LONDON CLOCK: the last minute of December still says what carries on until the start; the first of
     // January, the month the link starts, no longer does.
     test.describe('on a London clock', () => {
-        test.use({ timezoneId: 'Europe/London' });
         for (const [at, before] of /** @type {[string, boolean][]} */ ([['2026-12-31T23:59:00Z', true], ['2027-01-01T00:01:00Z', false]])) {
             test(`${before ? 'the last minute of 2026 says today\'s link carries on' : 'the first of January says the link starts this month'}`, async ({ page }) => {
                 await page.clock.setFixedTime(new Date(at));

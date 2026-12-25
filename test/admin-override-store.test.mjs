@@ -56,6 +56,13 @@ function el(id) {
 function fire(/** @type {string} */ id, /** @type {string} */ type, /** @type {any} */ ev = {}) {
     (_els[id]?._on?.[type] ?? []).forEach((/** @type {Function} */ fn) => fn(ev));
 }
+/** Press the list's Try again: the button says what to read again, and the list's listener asks for that
+ *  (admin-saved-changes.test.mjs block 9 presses the real one). @param {any} store */
+function tryAgain(store) {
+    const what = /data-retry="(\w+)"/.exec(el('overrideTableBody').innerHTML)?.[1];
+    assert.ok(what, 'premise: the list offers Try again');
+    store.loadOverrides({ everyone: what === 'everyone', member: el('fieldMember').value });
+}
 /** Let every queued microtask run, so a load that has been STARTED has reached its first await. */
 const tick = () => new Promise(res => setTimeout(res, 0));
 global.document = { getElementById: (/** @type {string} */ id) => _els[id] ?? null };
@@ -304,12 +311,12 @@ describe('2 · the cache claims to know what it never read', () => {
         _handler = async () => { throw new Error('offline'); };
         await store.loadOverrides({ member: 'A. One' });
 
-        assert.equal(store.loadFailedFor('A. One'), true);
+        assert.equal(store.loadFailedFor('A. One'), 'error');
         assert.equal(store.hasOverrideAuthorityFor('A. One'), false);
 
         _handler = async () => [row('a1', 'A. One', '2026-09-01')];
         await store.loadOverrides({ member: 'A. One' });
-        assert.equal(store.loadFailedFor('A. One'), false, 'a success clears the failure');
+        assert.equal(store.loadFailedFor('A. One'), '', 'a success clears the failure');
     });
 
     test('a COMPLETE All-staff read clears a member\'s failed read; a capped one does not', async () => {
@@ -320,12 +327,12 @@ describe('2 · the cache claims to know what it never read', () => {
         await store.loadOverrides({ member: 'A. One' });
         _handler = async () => Array.from({ length: cap + 1 }, (_, i) => row(`x${i}`, 'B. Two', '2026-09-01'));
         await store.loadOverrides({ everyone: true });
-        assert.equal(store.loadFailedFor('A. One'), true, 'a capped read does not answer for A. One');
+        assert.equal(store.loadFailedFor('A. One'), 'error', 'a capped read does not answer for A. One');
 
         _handler = async () => [row('a1', 'A. One', '2026-09-01')];
         await store.loadOverrides({ everyone: true });
         assert.equal(store.hasOverrideAuthorityFor('A. One'), true, 'premise: the complete read covers A. One');
-        assert.equal(store.loadFailedFor('A. One'), false, 'covered by a complete read, yet still reported as failed');
+        assert.equal(store.loadFailedFor('A. One'), '', 'covered by a complete read, yet still reported as failed');
     });
 
     // RETRY AFTER A CAPPED "ALL STAFF" READ (whole-app check, Nov 2026). Left to its default, a Retry asked
@@ -334,21 +341,21 @@ describe('2 · the cache claims to know what it never read', () => {
     test('Retry after a capped All-staff read fetches the member whose own read failed', async () => {
         const { store } = await freshStore();
         const cap = store.OVERRIDES_QUERY_CAP;
-        el('overrideTableBody'); el('retryLoadLink');
+        el('overrideTableBody');
         _handler = async () => Array.from({ length: cap + 1 }, (_, i) => row(`x${i}`, 'B. Two', '2026-09-01'));
         await store.loadOverrides({ everyone: true });
         el('fieldMember').value = 'A. One';   // then the manager picks somebody, and their read is dropped
         _handler = async q => { if (q.member) throw new Error('dropped'); return []; };
         await store.ensureMemberLoaded('A. One');
-        assert.equal(store.loadFailedFor('A. One'), true, 'premise: the member read failed');
+        assert.equal(store.loadFailedFor('A. One'), 'error', 'premise: the member read failed');
 
         fs.queries.length = 0;
         _handler = async q => (q.member ? [row('a1', 'A. One', '2026-09-01')] : Array.from({ length: cap + 1 }, (_, i) => row(`x${i}`, 'B. Two', '2026-09-01')));
-        fire('retryLoadLink', 'click');
+        tryAgain(store);
         await store.whenLoadSettled();
         assert.deepEqual(reads(), [{ member: 'A. One', cap: null }], 'Retry reads the member, not the capped collection');
         assert.equal(store.hasOverrideAuthorityFor('A. One'), true);
-        assert.equal(store.loadFailedFor('A. One'), false);
+        assert.equal(store.loadFailedFor('A. One'), '');
     });
 
     // …and its cousin: a member on screen whom only an earlier COMPLETE read covered loses cover when a later
@@ -374,7 +381,7 @@ describe('2 · the cache claims to know what it never read', () => {
         _handler = async () => [row('a1', 'A. One', '2026-09-01'), row('a2', 'A. One', '2026-09-02')];
         await store.loadOverrides({ member: 'A. One' });
 
-        store.removeFromCache(['a1']);
+        await store.landWrite([], ['a1'], () => {});
         assert.deepEqual(store.getAllOverrides().map(o => o.id), ['a2']);
         assert.equal(store.coversAllStaff(), false, 'removing a row learns nothing about anybody');
         assert.equal(store.hasOverrideAuthorityFor('B. Two'), false, 'a delete must not make the cache claim it holds another member');
@@ -385,10 +392,56 @@ describe('2 · the cache claims to know what it never read', () => {
         _handler = async () => [row('a1', 'A. One', '2026-09-01')];
         await store.loadOverrides({ member: 'A. One' });
 
-        store.mergeWritten([row('a9', 'A. One', '2026-09-09')], ['a1']);
-        store.mergeWritten([row('a9', 'A. One', '2026-09-09'), row('a10', 'A. One', '2026-10-01')]);   // again, as after a load
+        await store.landWrite([row('a9', 'A. One', '2026-09-09')], ['a1'], () => {});
+        await store.landWrite([row('a9', 'A. One', '2026-09-09'), row('a10', 'A. One', '2026-10-01')], [], () => {});   // a9 again, as after a load
         assert.deepEqual(store.getAllOverrides().map(o => o.id), ['a10', 'a9'], 'each record once, newest first, the replaced one gone');
         assert.equal(store.coversAllStaff(), false);
+    });
+});
+
+
+describe('2a · a write that lands while a read is running (landWrite)', () => {
+    // Every save and every delete on the page comes through here. The read's snapshot was taken before the write, so
+    // landing last it brings a deleted record back, or drops a saved one, until a reload.
+    test('the older snapshot is corrected: what was deleted stays gone, what was saved stays, and both are drawn again', async () => {
+        const { store } = await freshStore();
+        _handler = async () => [row('a1', 'A. One', '2026-09-01'), row('a2', 'A. One', '2026-09-02')];
+        await store.loadOverrides({ member: 'A. One' });
+        const held = gate();
+        _handler = async () => held.promise;
+        const reading = store.loadOverrides({ everyone: true });
+        await tick();
+        /** @type {string[][]} */ const drawn = [];
+        const landed = store.landWrite([row('a3', 'A. One', '2026-09-03')], ['a1'], () => { drawn.push(store.getAllOverrides().map(o => o.id)); });
+        assert.deepEqual(drawn, [['a3', 'a2']], 'drawn at once: the reader does not wait for the read');
+        held.release([row('a1', 'A. One', '2026-09-01'), row('a2', 'A. One', '2026-09-02'), row('b1', 'B. Two', '2026-08-01')]);
+        await Promise.all([reading, landed]);
+        assert.deepEqual(drawn[1], ['a3', 'a2', 'b1'], 'the read brought the deleted record back, or lost the saved one');
+        assert.deepEqual(store.getAllOverrides().map(o => o.id), ['a3', 'a2', 'b1']);
+    });
+
+    test('with no read running it is drawn once; a read that FAILS, or a redraw that throws after it, does not fail the write', async () => {
+        const { store } = await freshStore();
+        await store.loadOverrides({ member: 'A. One' });
+        let drawn = 0;
+        await store.landWrite([row('a3', 'A. One', '2026-09-03')], [], () => { drawn++; });
+        assert.equal(drawn, 1);
+        const held = gate();
+        _handler = async () => held.promise;
+        const reading = store.loadOverrides({ everyone: true });
+        await tick();
+        const landed = store.landWrite([], ['a3'], () => { drawn++; });
+        held.release(/** @type {any} */ (Promise.reject(new Error('dropped'))));
+        await Promise.all([reading, landed]);
+        assert.deepEqual([drawn, store.getAllOverrides().length], [2, 0], 'nothing landed, so nothing is drawn over what the failed read says');
+        const again = gate();
+        _handler = async () => again.promise;
+        const second = store.loadOverrides({ everyone: true });
+        await tick();
+        const after = store.landWrite([], [], () => { if (++drawn === 4) throw new Error('redraw'); });
+        again.release([]);
+        await Promise.all([second, after]);
+        assert.equal(drawn, 4);
     });
 });
 
@@ -473,9 +526,6 @@ describe('4 · the screen says something untrue', () => {
         const { store, calls } = await freshStore();
         el('overrideTableBody');
         el('listCount');
-        // The fake DOM does not build children from an `innerHTML` write, so the retry node the
-        // module looks up after painting the failed state is provided here.
-        el('retryLoadLink');
         _handler = async () => { throw new Error('offline'); };
 
         el('fieldMember').value = 'A. One';
@@ -489,7 +539,7 @@ describe('4 · the screen says something untrue', () => {
         // an admin who has moved on since the failure re-fetches the member they have left.
         _handler = async () => [row('b1', 'B. Two', '2026-09-01')];
         el('fieldMember').value = 'B. Two';
-        fire('retryLoadLink', 'click');
+        tryAgain(store);
         await store.whenLoadSettled();
         assert.deepEqual(reads().map(r => r.member), ['A. One', 'B. Two']);
     });
@@ -514,12 +564,12 @@ describe('4 · the screen says something untrue', () => {
 
         for (const everyone of [false, true]) test(`Retry that succeeds cancels it: two reads, not three (${everyone ? 'all staff' : 'one member'})`, async () => {
             const { store } = await freshStore();
-            el('overrideTableBody'); el('listCount'); el('retryLoadLink');
+            el('overrideTableBody'); el('listCount');
             el('fieldMember').value = 'A. One';
             _handler = offlineRead;
             await store.loadOverrides({ everyone, member: 'A. One' });
             _handler = async () => [row('a1', 'A. One', '2026-09-01')];
-            fire('retryLoadLink', 'click');
+            tryAgain(store);
             await store.whenLoadSettled();
             goOnline();
             await store.whenLoadSettled();
@@ -528,7 +578,7 @@ describe('4 · the screen says something untrue', () => {
 
         test('with no manual retry, the signal returning still reads again by itself', async () => {
             const { store } = await freshStore();
-            el('overrideTableBody'); el('listCount'); el('retryLoadLink');
+            el('overrideTableBody'); el('listCount');
             el('fieldMember').value = 'A. One';
             _handler = offlineRead;
             await store.loadOverrides({ everyone: false, member: 'A. One' });
@@ -541,7 +591,7 @@ describe('4 · the screen says something untrue', () => {
 
         test('two failed reads leave ONE retry waiting, the latest — not one each', async () => {
             const { store } = await freshStore();
-            el('overrideTableBody'); el('listCount'); el('retryLoadLink');
+            el('overrideTableBody'); el('listCount');
             el('fieldMember').value = 'A. One';
             _handler = offlineRead;
             await store.loadOverrides({ everyone: false, member: 'A. One' });
@@ -558,7 +608,7 @@ describe('4 · the screen says something untrue', () => {
             for (const everyone of [false, true]) {
                 _els = {};
                 const { store } = await freshStore();
-                el('overrideTableBody'); el('listCount'); el('retryLoadLink');
+                el('overrideTableBody'); el('listCount');
                 el('fieldMember').value = 'A. One';
                 _handler = offlineRead;
                 await store.loadOverrides({ everyone, member: 'A. One' });
@@ -569,7 +619,7 @@ describe('4 · the screen says something untrue', () => {
 
         test('a member read does not answer a whole-collection retry', async () => {
             const { store } = await freshStore();
-            el('overrideTableBody'); el('listCount'); el('retryLoadLink');
+            el('overrideTableBody'); el('listCount');
             el('fieldMember').value = 'A. One';
             _handler = offlineRead;
             await store.loadOverrides({ everyone: true });
@@ -583,7 +633,7 @@ describe('4 · the screen says something untrue', () => {
 
     test('a failed REFRESH does not repaint over staged edits (review A10)', async () => {
         const { store, calls, stage } = await freshStore();
-        el('overrideTableBody'); el('listCount'); el('retryLoadLink');
+        el('overrideTableBody'); el('listCount');
         el('fieldMember').value = 'A. One';
         el('fieldDate').value   = '2026-09-01';
         stage(true);
@@ -1462,15 +1512,38 @@ describe('the stored allowances ride with every load', () => {
         _allowanceHandler = async () => [];
     });
 
-    test('the records granted before the figures land: a save’s wait answers "checking" at its bound, "loaded" once they land, and the settle is announced', async () => {
+    test('figures already held do not hold up the next member: their records are drawn while the new read is out', async () => {
+        const { store, calls } = await freshStore();
+        _handler = async (/** @type {any} */ q) => [row(`${q.member}1`, q.member, '2026-09-01')];
+        _allowanceHandler = async () => [stored];
+        await store.loadOverrides({ member: 'A. One' });
+        const figuresGate = gate();
+        _allowanceHandler = async () => figuresGate.promise;
+        const drawn = store.loadOverrides({ member: 'B. Two' }).then(() => 'drawn');
+        assert.equal(await Promise.race([drawn, new Promise(r => setTimeout(() => r('still waiting'), 300))]), 'drawn');
+        assert.equal(store.hasOverrideAuthorityFor('B. Two'), true);
+        const before = calls.after;
+        figuresGate.release([stored]);
+        await tick();
+        assert.equal(calls.after, before + 1, 'and the banners are drawn again on the figures that came late');
+        _allowanceHandler = async () => [];
+    });
+
+    test('the records drawn before the figures land: a save’s wait answers "checking" at its bound, "loaded" once they land, and the settle is announced', async (t) => {
         const { store } = await freshStore();
         /** @type {string[]} */ const announced = [];
         store.onAllowanceFiguresSettled(() => { announced.push(store.allowanceFiguresState()); });
         const figuresGate = gate();
         _allowanceHandler = async () => figuresGate.promise;
         _handler = async () => [row('a1', 'A. One', '2026-09-01')];
+        t.mock.timers.enable({ apis: ['setTimeout'] });
         const load = store.loadOverrides({ member: 'A. One' });
-        for (let i = 0; i < 5; i++) await tick();
+        for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r));
+        // THE CACHE AND THE SCREEN CHANGE TOGETHER: known only once it is drawn, so no row can be pressed that the page has dropped.
+        assert.deepEqual([store.hasOverrideAuthorityFor('A. One'), store.getAllOverrides().length], [false, 0], 'known before it is drawn');
+        t.mock.timers.tick(1500);
+        await load;
+        t.mock.timers.reset();
         assert.equal(store.hasOverrideAuthorityFor('A. One'), true, 'premise: the member is granted while the figures are out');
         assert.equal(store.allowanceFiguresState(), 'checking');
         assert.equal(await store.whenAllowanceFigures(5), 'checking', 'bounded: a save never waits for ever');
@@ -1478,7 +1551,6 @@ describe('the stored allowances ride with every load', () => {
         figuresGate.release([stored]);
         const first = await Promise.race([waiting, new Promise(r => setTimeout(() => r('still waiting'), 300))]);
         assert.equal(first, 'loaded', 'the wait ends when they land, not at its bound');
-        await load;
         assert.deepEqual(announced, ['loaded']);
         _allowanceHandler = async () => [];
     });

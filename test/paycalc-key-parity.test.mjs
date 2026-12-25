@@ -23,6 +23,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { DEVICE_KEYS, RETIRED_DEVICE_KEYS } from '../paycalc-migrations.js';
+import * as SHARED_KEYS from '../storage-keys.js';
 import { TAX_YEARS } from '../paycalc-calc.js';
 // The shape `paycalc-transfer.js` accepts — ITS regex, imported, so what is checked is what the backup uses.
 import { KEY_RE, selectBackupKeys } from '../paycalc-transfer.js';
@@ -42,8 +43,10 @@ const stripComments = (src) => src
     .replace(/^\s*\/\/.*$/gm, '')
     .replace(/\s\/\/\s.*$/gm, '');
 const CODE_SRC = stripComments(ALL_SRC);
-/** The code that can READ or WRITE a device key: every source but mirror-gate.js, whose list is a copy. */
-const USE_SRC = stripComments(SOURCES.filter(f => f !== 'mirror-gate.js').map(f => readFileSync(f, 'utf8')).join('\n'));
+/** The code that can READ or WRITE a device key: every source but mirror-gate.js, whose list is a copy. A key shared
+ *  through storage-keys.js is read as its value wherever it is named. */
+const USE_SRC = Object.entries(SHARED_KEYS).reduce((src, [name, key]) => src.replaceAll(new RegExp(`\\b${name}\\b`, 'g'), `'${key}'`),
+    stripComments(SOURCES.filter(f => f !== 'mirror-gate.js' && f !== 'storage-keys.js').map(f => readFileSync(f, 'utf8')).join('\n')));
 
 describe('hardcoded myb_pc_ keys must be declared device-level', () => {
     test('every literal key in the app is in DEVICE_KEYS', () => {
@@ -78,14 +81,19 @@ describe('hardcoded myb_pc_ keys must be declared device-level', () => {
         //
         // THE DECLARATION IS NOT A USE (test audit, 22 Dec 2026). This asked whether `'key'` appears anywhere
         // in the source — and every entry does, on its own line of the list — so a ghost could never
-        // fail it (measured: an invented entry nothing reads left it green). A key is live when the
-        // code names it a SECOND time. mirror-gate.js is left out: its list is a copy of this one, kept
-        // to clear the closed mirror's storage, and a copy is not a reader either.
-        const usesOf = (/** @type {string} */ k) => [...USE_SRC.matchAll(new RegExp(`(['"\`])${k}\\1`, 'g'))].length;
-        assert.ok(usesOf('myb_pc_ns_migrated') >= 2, 'premise: a live key is counted at its declaration and its use');
+        // fail it (measured: an invented entry nothing reads left it green). A key is live when the code names
+        // it AGAIN: its literal beyond the one that declares it, or its constant beyond the declaration and the
+        // list. mirror-gate.js is left out: its list is a copy of this one, kept to clear the closed mirror's
+        // storage, and a copy is not a reader either.
+        const count = (/** @type {string} */ re) => [...USE_SRC.matchAll(new RegExp(re, 'g'))].length;
+        const usesOf = (/** @type {string} */ k) => {
+            const name = new RegExp(`const\\s+(\\w+)\\s*=\\s*(['"\`])${k}\\2`).exec(USE_SRC)?.[1];
+            return count(`(['"\`])${k}\\1`) - 1 + (name ? count(`\\b${name}\\b`) - 2 : 0);
+        };
+        assert.ok(usesOf('myb_pc_ns_migrated') >= 1, 'premise: a live key is counted at its use');
         const ghosts = [...DEVICE_KEYS]
             .filter(k => !RETIRED_DEVICE_KEYS.has(k))
-            .filter(k => usesOf(k) < 2).sort();
+            .filter(k => usesOf(k) < 1).sort();
         assert.deepEqual(ghosts, [], `DEVICE_KEYS entries the code names only in the list itself: ${ghosts.join(', ')}`);
     });
 

@@ -45,7 +45,7 @@ export function emailMayBeAnyDomain(memberName) {
 
 /**
  * WHAT IS WRONG WITH THIS ADDRESS FOR THIS RECORD, if anything — the ONE decision Settings and Operations both ask, and
- * exactly what the staffContact rule in firestore.rules accepts. Each screen words the answer; neither decides it.
+ * exactly what the staffContact rule in firestore.rules accepts. Neither screen decides it.
  * @param {string} v  the full address, as it would be saved
  * @param {string|null|undefined} memberName  whose record it is
  * @returns {'empty'|'too-long'|'invalid'|'not-chiltern'|null}  null when the record may hold it
@@ -57,6 +57,15 @@ export function contactEmailProblem(v, memberName) {
     if (!isValidEmail(e)) return 'invalid';
     if (!emailMayBeAnyDomain(memberName) && !isChilternWorkEmail(e)) return 'not-chiltern';
     return null;
+}
+
+/** That answer in words, alike on Settings and Operations but for whose address it is and what an empty box is told.
+ * @param {NonNullable<ReturnType<typeof contactEmailProblem>>} problem @param {{ empty: string, whose: 'your'|'a' }} screen */
+export function contactEmailProblemWords(problem, { empty, whose }) {
+    return { 'empty': empty,
+        'too-long': `That address is too long. An email address can be up to ${CONTACT_EMAIL_MAX} characters.`,
+        'invalid': 'That doesn’t look like an email address. Check it and save again.',
+        'not-chiltern': `Use ${whose} Chiltern work email, ending @${CONFIG.WORK_EMAIL_DOMAIN}.` }[problem];
 }
 
 /**

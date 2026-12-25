@@ -140,8 +140,10 @@ let _handed = [];
 let _staleVerdict = null;
 /** Refuse only the Nth delete call (a colleague racing a later chunk), or every one when 0. */
 let _refuseOnCall = 0;
-/** Every removeFromCache call's ids. @type {string[][]} */
+/** The ids each landed delete took out of the cache (`landWrite`). @type {string[][]} */
 let _removed = [];
+/** A read running as a delete lands: the store draws again once it has, and a test releases that. @type {(() => void)[]} */
+const _drawAgain = [];
 
 /** v24.38: the delete paths refuse up front when nobody is signed in. */
 const _mockAuth = { currentUser: /** @type {any} */ ({ uid: 'admin' }) };
@@ -206,7 +208,8 @@ mock.module('../admin-override-store.js', {
         staleDeleteVerdict: async () => _staleVerdict,
         DELETE_REFUSED: 'overrides/delete-refused',
         deleteFailureLine,
-        removeFromCache: (/** @type {string[]} */ ids) => { _removed.push([...ids]); },
+        // The real one is admin-override-store.test.mjs block 2a: drawn at once, and again after a read still running.
+        landWrite: async (/** @type {any[]} */ _w, /** @type {string[]} */ ids, /** @type {() => void} */ draw) => { _removed.push([...ids]); draw(); _drawAgain.push(draw); },
         isTruncated: () => _truncated,
         coversAllStaff: () => _coversAll,
         // Asked about SOMEBODY: a list that asked about no name at all passed every case while the name was ignored.
@@ -237,6 +240,7 @@ mock.module('../admin-al-week-save.js', {
 let _bars = [];
 
 const { initSavedChanges, renderTable, resetTableMemberFilter } = await import('../admin-saved-changes.js');
+const { unreadListHtml } = await import('../admin-saved-changes-render.js');
 const { TWO_TAP_MIN_MS } = await import('../two-tap.js');
 
 const PAGE_IDS = ['overrideTableBody', 'bulkDeleteBtn', 'listFeedback', 'selectAllOverrides',
@@ -745,7 +749,8 @@ describe('8. a bulk delete larger than one batch', () => {
         try { await bulkDelete(many(450)); } finally { _refuseDelete = null; }
         const said = el('listFeedback').textContent;
         assert.deepEqual(_removed, [many(200)]);
-        assert.match(said, /Deleted 200 of 450 before it stopped — the rest are still listed\. Someone else has changed one of them since your list loaded\./);
+        assert.match(said, /Deleted 200 of 450 before it stopped — the rest are still listed\. Someone else has changed one of them since your list loaded\. Reload the page to see the latest\.Reload the page$/,
+            'the words, then the button that does it');
         assert.doesNotMatch(said, /nothing was deleted/, 'it claimed nothing was deleted after 200 were');
     });
 
@@ -852,10 +857,14 @@ describe('9. an empty list for a member whose records were never read says so', 
         assert.match(el('overrideTableBody').innerHTML, /Couldn’t load saved changes\./);
         assert.equal(el('listCount').textContent, 'Error');
         const target = domFrom(el('overrideTableBody').innerHTML).document.querySelector('.card-retry-btn');
-        assert.match(el('overrideTableBody').innerHTML, /<button type="button" class="btn-action btn-secondary card-retry-btn" data-retry-member>Try again<\/button>/,
+        assert.match(el('overrideTableBody').innerHTML, /<button type="button" class="btn-action btn-secondary card-retry-btn" data-retry="member">Try again<\/button>/,
             'a real button, as the Operations cards draw it: Enter and Space click it');
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });
         assert.deepEqual(_loads, [{ everyone: false, member: 'S. Siexample' }]);
+        // …and after a failed ALL-STAFF read, whose words the store draws, it asks for everybody again.
+        const all = domFrom(unreadListHtml('error', true)).document.querySelector('.card-retry-btn');
+        for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target: all });
+        assert.deepEqual(_loads.at(-1), { everyone: true, member: 'S. Siexample' });
     });
 
     test('the lasting case: All staff tapped again after both reads failed keeps the failure and its Retry', async () => {
@@ -1062,6 +1071,22 @@ describe('15. a stored date is escaped where the row prints it', () => {
     });
 });
 
+describe('15a. one row a day: what is in force', () => {
+    test('a roster PDF’s entry under a hand change is not listed until that change goes; another day’s, or another person’s, is', () => {
+        setup({ isAdmin: true, isManager: false });
+        selectMember('G. Miller');
+        const pdf = (/** @type {string} */ date, name = 'G. Miller') => ({ id: `pdf-${name}-${date}`, memberName: name, date, type: 'shift', value: '06:20-14:20', source: 'roster_import' });
+        const hand = { id: 'hand', memberName: 'G. Miller', date: '2026-09-01', type: 'annual_leave', value: 'AL', source: 'manual' };
+        const listed = () => el('overrideTableBody')._kids.map((/** @type {any} */ c) => /data-id="([^"]*)"/.exec(c.innerHTML)?.[1]);
+        _rows = [pdf('2026-09-01'), hand, pdf('2026-09-02'), pdf('2026-09-01', 'Q. Example')];
+        renderTable();
+        assert.deepEqual(listed(), ['pdf-G. Miller-2026-09-02', 'hand']);
+        _rows = _rows.filter(r => r !== hand);
+        renderTable();
+        assert.deepEqual(listed(), ['pdf-G. Miller-2026-09-02', 'pdf-G. Miller-2026-09-01'], 'the change deleted, the PDF’s entry is the day again');
+    });
+});
+
 describe('15b. an Other day is listed by its word, as the save receipt names it', () => {
     test('"Training RDW 09:00-17:00" and "Meeting 10:00-14:00", never TRG or MEET', () => {
         setup({ isAdmin: false, isManager: false });
@@ -1094,6 +1119,9 @@ describe('16. the week grid follows the page\'s own delete, and a cleared change
         assert.deepEqual(_ownWrites, [[change('G. Miller', '2026-09-01')]]);
         assert.deepEqual(_removed, [['G. Miller-2026-09-01']], 'premise: the cache dropped it');
         assert.deepEqual(_order, ['week', 'afterSave'], 'after the week, `onAfterSave` asks whether anything is still staged');
+        // …and all of it again once a read that was running has landed on top (landWrite), the week included.
+        _drawAgain.at(-1)?.();
+        assert.deepEqual(_order, ['week', 'afterSave', 'week', 'afterSave']);
     });
 
     test('a change it cleared is named on the line, which then stays until the next message', async (t) => {
@@ -1151,6 +1179,7 @@ describe('17. a delete that would leave somebody over their allowance raises the
         assert.equal(_planned[0].overrides, _rows, 'against every record the page holds');
         assert.ok(_planned[0].members.some((/** @type {any} */ m) => m.name) && typeof _planned[0].isRead === 'function');
         assert.deepEqual(_bars.map(b => [b.msg, b.sub, b.yes]), [[OVER.headline, OVER.detail, 'Delete anyway']]);
+        _rows = [];                // a read landed under the bar, and the row has left the page
         await _bars[0].resume();   // "Delete anyway"
         assert.deepEqual(_deleted, ['bx'], 'the answer deletes it, without asking again');
         assert.equal(_bars.length, 1);

@@ -738,9 +738,8 @@ describe('calendar-app.js hands the decisions over, and keeps none', () => {
         assert.match(code, new RegExp(`\\brenderCalendar: ${afterMonthRead},`));
     });
 
-    test('the first load repaints through the scheduler on both surfaces', () => {
-        assert.match(code, new RegExp(`\\brenderCalendar: ${afterFirstLoad},`));
-        assert.match(code, new RegExp(`\\brenderTeamView: ${afterFirstLoad},`));
+    test('the first load repaints through the scheduler', () => {
+        assert.match(code, new RegExp(`\\bdraw: ${afterFirstLoad},`));
     });
 
     test('the name picker, the date turning and a returning grant each go through it', () => {

@@ -8,7 +8,8 @@
  * (no time limit, and heard) are two-tap.test.mjs's and paycalc-entries.spec.js's.
  */
 import { test, expect } from './fixtures.js';
-import { atRest, seedCalendarMember, seedMemberSession, seedSession, suppressCalendarNotices } from './helpers.js';
+import { atRest, seedCalendarMember, seedMemberSession, seedSession, suppressCalendarNotices, waitForPageSettled } from './helpers.js';
+import { cardPageFiles } from '../scripts/app-pages.mjs';
 import { openReturning } from './paycalc-helpers.js';
 
 /** Every text box on screen whose edge is under 3:1 against the ground it stands on (WCAG 1.4.11), and how many were read.
@@ -60,6 +61,22 @@ for (const [url, groups] of /** @type {Array<[string, Record<string, string>]>} 
         for (const h of document.querySelectorAll('main h2, main h3')) { const level = Number(h.getAttribute('aria-level') ?? h.tagName[1]); const words = (h.textContent ?? '').replace(/[^\p{L}& ]/gu, '').trim(); if (level === 2) group = words; else out[words] = group; }
         return out; });
     expect(under).toMatchObject(groups);
+});
+
+test('every card page\'s headings go down one level at a time, whatever its scripts have drawn', async ({ page }) => {
+    await seedSession(page);
+    for (const file of cardPageFiles()) {
+        await page.goto(`/${file}`);
+        await waitForPageSettled(page);
+        const { read, skipped } = await page.evaluate(() => {
+            let last = 1; const skipped = [];
+            const all = [...document.querySelectorAll('main :is(h1, h2, h3, h4, h5, h6)')];
+            for (const h of all) { const level = Number(h.getAttribute('aria-level') ?? h.tagName[1]); if (level > last + 1) skipped.push(`${last} to ${level}: ${h.textContent?.trim()}`); last = level; }
+            return { read: all.length, skipped };
+        });
+        expect(read, `premise: ${file} has headings`).toBeGreaterThan(3);
+        expect(skipped, file).toEqual([]);
+    }
 });
 
 test('a refused password: the box at fault says so when a reader comes back to it, and stops once it is right', async ({ page }) => {

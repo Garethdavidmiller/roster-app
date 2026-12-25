@@ -50,10 +50,11 @@ function selectorTips(now) {
                 { icon: '🔗', html: 'The address keeps your choice, so you can send a colleague exactly what you see.' },
             ] },
             { heading: 'What the days show', items: [
-                { icon: '⬜', html: 'Days before the link starts show your roster today, where you have one, quietly inside a dashed edge: you work it until then.' },
+                { icon: '⬜', html: started ? 'Days before the link started show the roster you worked then, where you had one, quietly inside a dashed edge.'
+                    : 'Days before the link starts show your roster today, where you have one, quietly inside a dashed edge: you work it until then.' },
                 { icon: '📋', html: `A <strong>cover week</strong> shows as Spare: ${COVER_WEEK_WORDS}` },
                 { icon: '💼', html: SUNDAY_OVERTIME_WORDS },
-                { icon: '🎄', html: 'On Christmas Day and Boxing Day, a day you’d be due at work is annual leave that does not come off the allowance.' },
+                { icon: '🎄', html: 'On Christmas Day and Boxing Day, a day you’d be due at work is annual leave that doesn’t come off the allowance.' },
                 { icon: '🚫', html: 'No leave, absence or changed shift is shown: only the link itself.' },
             ] },
             { heading: 'The totals', items: [
@@ -65,7 +66,7 @@ function selectorTips(now) {
             ] },
             { heading: 'Other ways to see it', items: [
                 { icon: '📆', html: '<strong>Year</strong>, among the views (at the foot of the screen on a phone), shows the whole year, a small month at a time, each day coloured by what it is. Select a month to see it day by day. <strong>Month</strong> goes back.' },
-                { icon: '👤', html: `<strong>With mine</strong>, offered if you have a line on the roster, puts your roster today beside the new link: your current pattern on the same dates, without leave or changed shifts.${started ? '' : ' Your roster carries on as it is until the new link starts.'}` },
+                { icon: '👤', html: `<strong>With mine</strong>, offered if you have a line on the roster, puts ${started ? 'the roster you had before beside the new link: that pattern' : 'your roster today beside the new link: your current pattern'} on the same dates, without leave or changed shifts.${started ? '' : ' Your roster carries on as it is until the new link starts.'}` },
                 { icon: '🔁', html: 'The New CEA Link page explains it in words and figures: what gets better, what gets harder, and what it means for the way you work. The 🔁 button at the top opens it.' },
             ] },
         ],

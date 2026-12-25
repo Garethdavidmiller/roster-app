@@ -126,8 +126,11 @@
         <button id="dayDetailGrab" class="lb-sheet-grab" type="button" tabindex="-1" aria-hidden="true"></button>
         <div class="day-detail-head">
             <div class="day-detail-date" id="dayDetailDate"></div>
-            <div class="day-detail-week" id="dayDetailWeek" hidden></div>
-            <div class="day-detail-who" id="dayDetailWho" hidden></div>
+            <div class="day-detail-meta">
+                <span class="day-detail-now" id="dayDetailNow" hidden>Today</span>
+                <span class="day-detail-who" id="dayDetailWho" hidden></span>
+                <span class="day-detail-week" id="dayDetailWeek" hidden></span>
+            </div>
         </div>
         <div class="day-detail-shift" id="dayDetailShift">
             <span class="dds-glyph" id="dayDetailShiftGlyph" aria-hidden="true" hidden></span>
@@ -212,7 +215,7 @@
              Calendar's month heading (calendar-month-head.js) moves each into the month on screen, either side of its
              name, and on into the next month drawn. -->
         <div class="sp-arrow-park" hidden>
-            <button type="button" id="prevMonth" aria-label="Prev month">‹</button>
+            <button type="button" id="prevMonth" aria-label="Previous month">‹</button>
             <button type="button" id="nextMonth" aria-label="Next month">›</button>
         </div>
     </nav>

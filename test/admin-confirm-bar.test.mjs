@@ -76,7 +76,7 @@ function setUp({ busy = false, saveBatch } = {}) {
         receipt: () => els.receipt,
     });
     /** A leave card's question, as most tests need one: who asks and what "Save anyway" runs is not their point. */
-    const ask = (/** @type {{ owner?: 'al'|'sick'|'saved', recheck?: any }} */ o = {}) =>
+    const ask = (/** @type {{ owner?: 'al'|'sick'|'saved', yes?: string, recheck?: any }} */ o = {}) =>
         bar.show({ msg: 'Over', sub: 'by 1', owner: 'al', resume: () => { resumes++; }, ...o });
     return { bar, ask, els, saved, said, doc, above, get resumes() { return resumes; }, get cancels() { return cancels; },
              get held() { return held; } };
@@ -287,6 +287,10 @@ describe('a question asked on figures the page had not got is asked again when t
         assert.equal(t.saved.length, 0);
         await t.els.anyway.press();
         assert.equal(t.saved.length, 1, 'and the press saves the held batch');
+        // A question about REMOVING drops the word the same way.
+        t.ask({ yes: DELETE_ANYWAY, recheck: () => null });
+        t.bar.recheck();
+        assert.deepEqual([t.els.sub.textContent, t.els.anyway.textContent], ['Select Delete to go ahead, or Cancel.', 'Delete']);
     });
 
     it('a bar that is down, or asked with no re-check, is left alone', () => {

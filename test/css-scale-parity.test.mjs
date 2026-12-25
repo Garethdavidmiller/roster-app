@@ -412,9 +412,7 @@ test('the shared pop-ups wear Satin\'s panel corner (the swap did not overreach)
 // A GREY CHIP MEANS A PLAIN FACT, so it looks the same on every page that draws one ("15 Jan", "Scheduled", "12 saved"):
 // the sunken fill, one hairline, quiet ink. Colour is a finding — green good news, amber a warning, gold where you are.
 const GREY_CHIPS = /** @type {const} */ ([
-    ['admin.css', '#overridesToggleHeader .card-year-chip:not(:empty)'],
-    ['operations-reports.css', 'body .card-year-chip.ops-status-chip'],
-    ['paycalc-satin.css', 'body .card-year-chip:not(:empty)'],
+    ['shared-cards.css', 'body.card-page .card-year-chip'],
 ]);
 
 test('every grey chip wears the same fill, hairline and ink', () => {
@@ -649,17 +647,17 @@ test('the error-text guard can see: it finds the spelling it refuses, and leaves
 // settled only by source order. calendar-controls-parity #10 held index.css to it; every other sheet was
 // free, and the hygiene audit (20 Dec 2026) put `z-index: 9000` (tying `--z-login`) and `9999` into
 // admin.css with nothing going red. So the rule is app-wide here: a literal at or above the lowest band
-// is refused, and the number to write is the band's name. The literals below it stay legal — Admin's
-// staged-changes bar (7400) and AL confirm bar (7600), Pay's 200 — they sit under the drawer, as the
-// `--z-drawer` comment states, and stacking within a cell or a table is not a band.
+// is refused, and the number to write is the band's name. The lowest band is Admin's staged-changes bar
+// (`--z-unsaved`, a token since Dec 2026, as its confirm bar's `--z-question` is). The literals below it stay
+// legal: stacking within a cell or a table is not a band.
 //
 // SCOPE: the app's stylesheets, where `--z-*` is in scope. A guide loads none of shared.css, has no
 // overlay band and no token to write.
 
 /** The lowest overlay band, read from shared.css rather than restated. */
 const lowestBand = () => {
-    const bands = [...stripComments(read('shared.css')).matchAll(/--z-(?:lightbox|notice|login|picker|splash):\s*(\d+)\s*;/g)].map(m => Number(m[1]));
-    assert.equal(bands.length, 5, `premise: shared.css names the five overlay bands, found ${bands.length}`);
+    const bands = [...stripComments(read('shared.css')).matchAll(/--z-[\w-]+:\s*(\d+)\s*;/g)].map(m => Number(m[1]));
+    assert.ok(bands.length >= 8, `premise: shared.css names the overlay bands, found ${bands.length}`);
     return Math.min(...bands);
 };
 
@@ -671,9 +669,9 @@ const zLiterals = (src) => {
 
 test('no app stylesheet writes a literal z-index in the overlay bands: those are the --z-* tokens', () => {
     const floor = lowestBand();
-    assert.equal(floor, 8000, 'premise: the lowest band is --z-lightbox');
+    assert.equal(floor, 7400, 'premise: the lowest band is --z-unsaved');
     const all = APP_CSS.flatMap(f => zLiterals(read(f)).map(x => ({ ...x, f })));
-    assert.ok(all.filter(x => x.z >= 7000).length >= 2, 'premise: the scan finds Admin\'s two bottom-bar literals');
+    assert.ok(all.length >= 10, 'premise: the scan finds the local stacking literals');
     const inBand = all.filter(x => x.z >= floor).map(x => `${x.f}:${x.line}  z-index: ${x.z}`);
     assert.deepEqual(inBand, [], 'a literal in the overlay bands is a guess about every other layer — write the '
         + `--z-* token (shared.css :root) that names the band:\n  ${inBand.join('\n  ')}`);

@@ -28,7 +28,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import {
     classifyPayKey, inventoryOf, keysWithFigures, inventoryLines, inventorySummary, damagedEntries, describePayKey,
-    isSavedPeriodShape, isAppsOwn,
+    isSavedPeriodShape, isAppsOwn, SETUP_YEARS_MARKED,
 } from '../paycalc-inventory.js';
 
 const P = 'myb_pc_gmiller_';
@@ -58,7 +58,7 @@ function builtKeyTails() {
 /** Turn a template tail into a concrete example key: `hpp_est_${ty.label…}` → `hpp_est_2026_27`. */
 function concrete(/** @type {string} */ tail) {
     // `taxYearSlug` makes a tax year's part of a key; anything else in a paycalc key is a period number.
-    return tail.replace(/\$\{[^}]*\}/g, (expr) => (/taxYearSlug/.test(expr) ? '2026_27' : '16'));
+    return tail.replace(/\$\{[^}]*\}/g, (expr) => (/taxYearSlug/.test(expr) ? '2026_27' : /SETUP_YEARS_MARKED/.test(expr) ? SETUP_YEARS_MARKED : '16'));
 }
 
 describe('the classifier knows every key the app builds', () => {

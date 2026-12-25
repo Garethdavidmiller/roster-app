@@ -19,11 +19,19 @@
  *
  * Collapsing `cached` into `authoritative` loses the staleness warning; `error` into `unknown` loses the Retry.
  *
- * DELIBERATELY PURE: no DOM, no Firebase, no imports, so a Node test reaches every branch. `calendar-overrides.js`
- * records, `calendar-app.js` paints.
+ * DELIBERATELY PURE: no DOM, no Firebase, no imports, so a Node test reaches every branch. The two that READ record
+ * here (`calendar-overrides.js` a month's read, `calendar-initial-fetch.js` the first load's three);
+ * `calendar-renderer.js` draws from it.
  */
 
 /** @typedef {'unknown'|'cached'|'authoritative'|'error'} Knowledge */
+
+/** How `cached` is labelled once its check has failed: the month, the leave panel and the document viewers alike. */
+export const SAVED_COPY_WORDS = 'Saved copy — couldn’t check for changes';
+
+/** A month's key wherever one is kept: what is known of it, its claims, the stored copy. @param {number} year
+ *  @param {number} month 0-indexed @returns {string} 'YYYY-MM' */
+export function monthKey(year, month) { return `${year}-${String(month + 1).padStart(2, '0')}`; }
 
 /** How well each month's override state is known. Keyed by `monthKey(year, month)`. */
 const _knowledge = new Map();

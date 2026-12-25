@@ -3,7 +3,7 @@
  * Unit tests for calendar-initial-fetch.js — initial 3-month fetch and sync-chip state machine.
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/calendar-initial-fetch.test.mjs
  *
- * Covers: month pre-claiming, _initialFetchInProgress flag lifecycle, renderCalendar
+ * Covers: month pre-claiming, _initialFetchInProgress flag lifecycle, draws
  * callback paths, sync-chip appearance (800ms timer), timeout error state (10s),
  * retry success/failure, and calendar-fetching CSS class management.
  *
@@ -39,7 +39,6 @@ mock.module('../calendar-overrides.js', {
         releaseFirstLoadMonths(keys) { _clearMonthsHistory.push(...keys); },
         releaseStaleMonths:          (...args) => _releaseImpl(...args),
         oweRecheck(keys)             { _owedHistory.push([...keys]); },
-        monthKey:                    (y, m) => `${y}-${String(m + 1).padStart(2, '0')}`,
         fetchOverridesForRange:      (...args) => _fetchImpl(...args),
         fetchOverridesForRangeFromCache: (...args) => _cacheFetchImpl(...args),
         // THE READ TICKET, over this harness's grant and lock. The rule is the real module's, restated:
@@ -112,8 +111,9 @@ function makeEl(tag) {
 let _header, _calGrid, _docListeners, _headerPresent, _observers;
 /** Every element the module gave the keyboard's focus to, in order. @type {any[]} */
 let _focused = [];
-/** What a screen reader is told: the words in the module's own status line. */
-const said = () => _header._children.find(c => c.getAttribute('role') === 'status')?.textContent;
+/** What a screen reader is told: the words in the module's own status line, which is on the page and not in the month —
+ *  every draw replaces the month, and a line that arrives with its words is never heard. */
+const said = () => global.document.body._children.find(c => c.getAttribute('role') === 'status')?.textContent;
 
 /**
  * @param {{ header?: boolean }} [opts] header:false models FIRST RUN and TEAM VIEW — the two states
@@ -209,7 +209,7 @@ describe('pre-fetch synchronous setup', () => {
     test('setInitialFetchInProgress(true), and addFetchedMonths once with three month keys, before any await', (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });   // the read never settles — see Helpers
         _fetchImpl = () => new Promise(() => {});
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         assert.equal(_progressHistory[0], true);
         assert.equal(_addMonthsHistory.length, 1);
         assert.equal(_addMonthsHistory[0].length, 3);
@@ -256,7 +256,7 @@ describe('the boot read asks for exactly the three months it claims', () => {
             _cacheFetchImpl = (/** @type {string} */ from, /** @type {string} */ to) => { cacheReads.push([from, to]); return Promise.resolve(false); };
             _fetchImpl      = (/** @type {string} */ from, /** @type {string} */ to) => { serverReads.push([from, to]); return Promise.resolve(); };
             try {
-                initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+                initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
                 assert.deepEqual(_addMonthsHistory[0], months, 'the months claimed before the read');
                 await flushAsync();
                 assert.deepEqual(cacheReads, [range], 'phase 1 — the local cache — must read the claimed window');
@@ -279,7 +279,7 @@ describe('the boot read asks for exactly the three months it claims', () => {
         _fetchImpl = (/** @type {string} */ from) => from === todays[0] ? Promise.resolve() : new Promise(r => held.push(() => r(undefined)));
         let renders = 0;
         try {
-            initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { renders++; } });
+            initInitialFetch({ isTeamViewMode: () => false, draw: () => { renders++; } });
             await flushAsync();
             assert.equal(knowledgeOf(months[1]), 'authoritative', 'today\'s month is known as soon as its read lands');
             assert.notEqual(knowledgeOf(months[0]), 'authoritative', 'last month is still on its way');
@@ -300,7 +300,7 @@ describe('the boot read asks for exactly the three months it claims', () => {
         t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: today });
         /** @type {string[][]} */ const reads = [];
         _fetchImpl = (/** @type {string} */ from, /** @type {string} */ to) => { reads.push([from, to]); return Promise.reject(new Error('offline')); };
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         await flushAsync();
         const chip = getSyncChip();
         assert.ok(chip?._classes.has('sync-chip-error'), 'guard: the failed boot read must offer the retry');
@@ -326,7 +326,7 @@ describe('the months either side of today, each on its own', () => {
         resetKnowledge();
         setDisplayMonth(6); setDisplayYear(2026);
         _fetchImpl = (/** @type {string} */ from) => from === `${TODAYS}-01` ? Promise.resolve() : new Promise(() => {});
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { rebuildHeader(); } });
+        const { dismissSyncError } = initInitialFetch({ isTeamViewMode: () => false, draw: () => { rebuildHeader(); } });
         await flushAsync();
         assert.equal(knowledgeOf(TODAYS), 'authoritative', 'premise: today\'s month landed');
         t.mock.timers.tick(10_000);   // SYNC_TIMEOUT_MS
@@ -340,6 +340,15 @@ describe('the months either side of today, each on its own', () => {
         await flushAsync();
         assert.equal(knowledgeOf(NEXT), 'error', 'premise: August is drawn as the failure panel');
         assert.ok(getSyncChip()?._classes.has('sync-chip-error'), 'nothing on screen could retry August');
+        // October is not the first load's: it reads for itself, with its own Try again. The chip is not its news, and
+        // pressing that Try again must not take away the only retry August has.
+        setDisplayMonth(9);
+        rebuildHeader();
+        assert.equal(getSyncChip(), null, '"Couldn\'t update" above a month the first load never read');
+        dismissSyncError();
+        setDisplayMonth(7);
+        rebuildHeader();
+        assert.ok(getSyncChip()?._classes.has('sync-chip-error'), 'August lost its one retry to October\'s Try again');
     });
 
     test('D2: last month fails, next month answers — next month is recorded as answered, not failed', async (t) => {
@@ -347,7 +356,7 @@ describe('the months either side of today, each on its own', () => {
         resetKnowledge();
         setDisplayMonth(6); setDisplayYear(2026);
         _fetchImpl = (/** @type {string} */ from) => from === `${LAST}-01` ? Promise.reject(new Error('unavailable')) : Promise.resolve();
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { rebuildHeader(); } });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => { rebuildHeader(); } });
         await flushAsync(20);
         assert.equal(knowledgeOf(NEXT), 'authoritative', 'August answered, yet was drawn as the failure panel');
         assert.equal(knowledgeOf(LAST), 'error', 'June failed, and says so');
@@ -359,7 +368,7 @@ describe('the months either side of today, each on its own', () => {
         t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: today });
         resetKnowledge();
         _fetchImpl = (/** @type {string} */ from) => from === `${NEXT}-01` ? Promise.reject(new Error('unavailable')) : Promise.resolve();
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         await flushAsync(20);
         assert.deepEqual([knowledgeOf(LAST), knowledgeOf(TODAYS), knowledgeOf(NEXT)], ['authoritative', 'authoritative', 'error']);
         assert.deepEqual(_clearMonthsHistory, [NEXT]);
@@ -370,7 +379,7 @@ describe('the months either side of today, each on its own', () => {
         resetKnowledge();
         setDisplayMonth(6); setDisplayYear(2026);
         _fetchImpl = (/** @type {string} */ from) => from === `${TODAYS}-01` ? Promise.resolve() : Promise.reject(new Error('unavailable'));
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { rebuildHeader(); } });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => { rebuildHeader(); } });
         await flushAsync(20);
         assert.ok(!_clearMonthsHistory.includes(TODAYS), 'today\'s month was released for a second read');
         assert.ok(!_owedHistory.flat().includes(TODAYS), 'today\'s month was owed a re-check');
@@ -386,7 +395,7 @@ describe('the months either side of today, each on its own', () => {
         resetKnowledge();
         _fetchImpl = (/** @type {string} */ from) => from === `${TODAYS}-01` ? Promise.resolve() : Promise.reject(new Error('unavailable'));
         setDisplayMonth(7); setDisplayYear(2026);   // on August, so the chip stays to be pressed
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         await flushAsync(20);
         const chip = getSyncChip();
         assert.ok(chip?._classes.has('sync-chip-error'), 'premise: the retry is offered');
@@ -405,7 +414,7 @@ describe('the months either side of today, each on its own', () => {
         _fetchImpl = (/** @type {string} */ from) => from === `${TODAYS}-01` ? Promise.resolve()
             : new Promise(r => { held[from.slice(0, 7)] = () => r(undefined); });
         let renders = 0;
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { renders++; } });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => { renders++; } });
         await flushAsync();
         assert.equal(renders, 1, 'premise: today\'s month drawn');
         held[NEXT](); await flushAsync();
@@ -419,41 +428,22 @@ describe('the months either side of today, each on its own', () => {
 // ── Success path ──────────────────────────────────────────────────────────────
 
 describe('success path', () => {
-    test('in calendar view, renderCalendar() is called when the fetch resolves, and renderTeamView() is not', async () => {
-        // The calendar-view mirror of the team-view test below.
-        let rendered = false, teamRendered = false, flagAtLastRender = true;
-        initInitialFetch({
-            isTeamViewMode: () => false,
-            renderCalendar: () => { rendered = true; flagAtLastRender = _fakeFetchInProgress; },
-            renderTeamView: () => { teamRendered = true; },
+    // In Team View too: its own week fetch finds this load's answer already in the cache, sees no change and does not
+    // draw, so without this a page opened into Team View stood on a grid nothing had checked. WHICH surface is drawn is
+    // the page's scheduler's to ask (calendar-redraw.test.mjs).
+    for (const inTeamView of [false, true]) {
+        test(`the fetch resolving is drawn, with the first-load flag already down — ${inTeamView ? 'Team View' : 'the month'}`, async () => {
+            let drawn = 0, flagAtLastRender = true;
+            initInitialFetch({ isTeamViewMode: () => inTeamView, draw: () => { drawn++; flagAtLastRender = _fakeFetchInProgress; } });
+            await flushAsync();
+            assert.ok(drawn > 0, 'nothing drew the answer');
+            assert.equal(flagAtLastRender, false, 'the success render ran with the flag still up: its panels would carry no Try again');
         });
-        await flushAsync();
-        assert.equal(rendered, true, 'renderCalendar() called when fetch resolves and not in team view');
-        assert.equal(teamRendered, false, 'renderTeamView() NOT called when in calendar view');
-        assert.equal(flagAtLastRender, false,
-            'the success render ran with the first-load flag still up: a month outside the window would not read itself');
-    });
-
-    test('renderTeamView() IS called on success while in team view (v18.21 regression)', async () => {
-        // The two-sided stand-down: without this notification, a user in team view when the
-        // 3-month fetch resolved was stranded on a base-roster grid — this path rendered
-        // nothing, and the team week fetch then reconciled against the already-populated
-        // cache → "no change" → skipped ITS re-render too. Deterministic on boot-into-team-view
-        // (IndexedDB persistence makes this fetch reliably win), so refreshing never recovered.
-        let calRendered = false, teamRendered = false;
-        initInitialFetch({
-            isTeamViewMode: () => true,
-            renderCalendar: () => { calRendered = true; },
-            renderTeamView: () => { teamRendered = true; },
-        });
-        await flushAsync();
-        assert.equal(teamRendered, true,  'team view must be repainted from the fresh cache');
-        assert.equal(calRendered,  false, 'the personal calendar render stays suppressed in team view');
-    });
+    }
 
     test('no sync chip when fetch resolves before 800ms timer fires', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         await flushAsync();
         // Timer cleared in finally — ticking past 800ms should not create a chip
         t.mock.timers.tick(900);
@@ -467,7 +457,7 @@ describe('failure path', () => {
     test('error chip appears immediately on fast failure (before 800ms)', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => Promise.reject(new Error('network error'));
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         await flushAsync();
         const chip = getSyncChip();
         assert.ok(chip, 'error chip should be created');
@@ -481,7 +471,7 @@ describe('failure path', () => {
         /** @type {(e: any) => void} */ let fail = () => {};
         _fetchImpl = () => new Promise((_, rej) => { fail = rej; });
         let lost = 0;
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {}, onAccessLost: () => { lost++; } });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {}, onAccessLost: () => { lost++; } });
         await flushAsync();
         _grantGen = 1;                       // a fresh sign-in granted meanwhile
         fail(Object.assign(new Error('denied'), { code: 'permission-denied' }));
@@ -500,7 +490,7 @@ describe('failure path', () => {
         /** @type {(e: any) => void} */ let fail = () => {};
         _fetchImpl = () => new Promise((_, rej) => { fail = rej; });
         let lost = 0, renders = 0;
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { renders++; }, onAccessLost: () => { lost++; } });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => { renders++; }, onAccessLost: () => { lost++; } });
         await flushAsync();
         const monthNow = (d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`)(new Date());
         _hasAccess = false;                  // access went while the read was out — same grant, nobody has signed in again
@@ -524,7 +514,7 @@ describe('failure path', () => {
             /** @type {(e: any) => void} */ let fail = () => {};
             _fetchImpl = () => new Promise((_, rej) => { fail = rej; });
             /** @type {boolean[]} */ const flagAtRender = [];
-            initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { flagAtRender.push(_fakeFetchInProgress); } });
+            initInitialFetch({ isTeamViewMode: () => false, draw: () => { flagAtRender.push(_fakeFetchInProgress); } });
             await flushAsync();
             _grantGen = 1;                   // a fresh sign-in granted while the read was out
             fail(Object.assign(new Error('from the earlier grant'), outcome));
@@ -540,8 +530,7 @@ describe('failure path', () => {
         /** @type {(e: any) => void} */ let fail = () => {};
         _fetchImpl = () => new Promise((_, rej) => { fail = rej; });
         let repaints = 0, rereads = 0;
-        initInitialFetch({ isTeamViewMode: () => true, renderCalendar: () => {},
-            renderTeamView: () => { repaints++; }, refetchTeamView: () => { rereads++; } });
+        initInitialFetch({ isTeamViewMode: () => true, draw: () => { repaints++; }, refetchTeamView: () => { rereads++; } });
         await flushAsync();
         _grantGen = 1;
         fail(Object.assign(new Error('outlived its grant'), { code: READ_SUPERSEDED }));
@@ -553,7 +542,7 @@ describe('failure path', () => {
     test('error chip text is the retry prompt', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => Promise.reject(new Error('fail'));
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         await flushAsync();
         assert.equal(getSyncChip()?.textContent, "⚠ Couldn’t update — try again");
     });
@@ -563,7 +552,7 @@ describe('failure path', () => {
         let calls = 0;
         // First call (initial fetch) rejects; subsequent calls (the retry) resolve.
         _fetchImpl = () => { calls++; return calls === 1 ? Promise.reject(new Error('x')) : Promise.resolve(); };
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         await flushAsync();
         const chip = getSyncChip();
         assert.ok(chip, 'error chip appears on failure');
@@ -581,7 +570,7 @@ describe('failure path', () => {
     // retry that worked, and the next header rebuild re-attached "Couldn't update" above the grid.
     test('dismissSyncError withdraws the failure, and a rebuilt header does not bring it back', async () => {
         _fetchImpl = () => Promise.reject(new Error('x'));
-        const f = initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        const f = initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         await flushAsync();
         const chip = getSyncChip();
         assert.ok(chip?._classes.has('sync-chip-error'), 'the failure chip is there to withdraw');
@@ -597,7 +586,7 @@ describe('failure path', () => {
     test('the month on screen confirmed since: the next render withdraws the failure, not re-attaches it', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => Promise.reject(new Error('x'));
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         await flushAsync();
         assert.ok(getSyncChip()?._classes.has('sync-chip-error'), 'premise: the failure chip is up');
         const now = new Date();
@@ -611,7 +600,7 @@ describe('failure path', () => {
     test('…but a month confirmed ELSEWHERE does not: the chip is about the grid it sits above', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => Promise.reject(new Error('x'));
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         await flushAsync();
         const now = new Date();
         const away = new Date(now.getFullYear(), now.getMonth() + 5, 1);
@@ -626,7 +615,7 @@ describe('failure path', () => {
     test('…and only the failure: "Updating shifts…" is still true over a confirmed month, so it comes back', (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => new Promise(() => {});                  // the window's read is still out
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         t.mock.timers.tick(800);
         assert.equal(getSyncChip()?.textContent, '↻ Updating shifts…', 'premise: the updating chip is up');
         const now = new Date();
@@ -639,7 +628,7 @@ describe('failure path', () => {
     test('dismissSyncError leaves a sync that is still RUNNING alone', (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => new Promise(() => {});
-        const f = initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        const f = initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         t.mock.timers.tick(800);
         const chip = getSyncChip();
         assert.ok(chip, 'the updating chip is showing');
@@ -647,20 +636,20 @@ describe('failure path', () => {
         assert.notEqual(chip._removed, true, 'only a FAILURE is withdrawn — "Updating…" is still true');
     });
 
-    test('renderCalendar() IS called when the fetch fails (v20.40 — inverted deliberately)', async () => {
+    test('the failure is drawn (v20.40 — inverted deliberately)', async () => {
         // Since v20.40 the grid is WITHHELD until the month is known, so the repaint is the only thing
         // that moves it from "Checking this month" onto the failure panel with its retry. Without it
         // the failure is invisible and permanent — the bug the withholding was introduced to fix.
         _fetchImpl = () => Promise.reject(new Error('fail'));
         let rendered = false;
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { rendered = true; } });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => { rendered = true; } });
         await flushAsync();
         assert.equal(rendered, true);
     });
 
     test('releases the 3 pre-claimed months on failure so they can be re-fetched later', async () => {
         _fetchImpl = () => Promise.reject(new Error('fail'));
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         await flushAsync();
         // The same three month keys added up-front must be cleared, or ensureOverridesCached would
         // short-circuit them forever (no retry chip exists in team-view/first-run).
@@ -685,7 +674,7 @@ describe('a refused read re-locks; a failed one offers the retry', () => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => Promise.reject(DENIED());
         let lost = 0;
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {}, onAccessLost: () => { lost++; } });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {}, onAccessLost: () => { lost++; } });
         await flushAsync();
         assert.equal(lost, 1, 'a refused boot read must re-open the unlock card');
         assert.equal(getSyncChip(), null, 'no "try again" beside the unlock card — it could never win');
@@ -699,7 +688,7 @@ describe('a refused read re-locks; a failed one offers the retry', () => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         resetKnowledge();
         _fetchImpl = () => Promise.reject(DENIED());
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {}, onAccessLost: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {}, onAccessLost: () => {} });
         await flushAsync();
         const monthNow = (d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`)(new Date());
         assert.equal(knowledgeOf(monthNow), 'unknown', 'the refusal was recorded as a failed month');
@@ -709,7 +698,7 @@ describe('a refused read re-locks; a failed one offers the retry', () => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => Promise.reject(OFFLINE());
         let lost = 0;
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {}, onAccessLost: () => { lost++; } });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {}, onAccessLost: () => { lost++; } });
         await flushAsync();
         assert.equal(lost, 0, 'a network failure was treated as lost access');
         assert.ok(getSyncChip()?._classes.has('sync-chip-error'), 'the retry chip is the recovery for a network failure');
@@ -719,7 +708,7 @@ describe('a refused read re-locks; a failed one offers the retry', () => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => Promise.reject(OFFLINE());
         let lost = 0;
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {}, onAccessLost: () => { lost++; } });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {}, onAccessLost: () => { lost++; } });
         await flushAsync();
         const chip = getSyncChip();
         assert.ok(chip?._classes.has('sync-chip-error'), 'guard: the boot failure must offer the retry');
@@ -735,7 +724,7 @@ describe('a refused read re-locks; a failed one offers the retry', () => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => Promise.reject(OFFLINE());
         let lost = 0;
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {}, onAccessLost: () => { lost++; } });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {}, onAccessLost: () => { lost++; } });
         await flushAsync();
         const chip = getSyncChip();
         chip._fire('click');
@@ -752,7 +741,7 @@ describe('a refused read re-locks; a failed one offers the retry', () => {
     test('a boot read that FAILED for the network owes its three months a re-check on return', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => Promise.reject(OFFLINE());
-        initInitialFetch({ isTeamViewMode: () => true, renderCalendar: () => {}, renderTeamView: () => {}, onAccessLost: () => {} });
+        initInitialFetch({ isTeamViewMode: () => true, draw: () => {}, onAccessLost: () => {} });
         await flushAsync();
         assert.deepEqual(_owedHistory, [_addMonthsHistory[0]], 'the months a failed first load leaves on screen were never asked for again');
     });
@@ -760,7 +749,7 @@ describe('a refused read re-locks; a failed one offers the retry', () => {
     test('…and so does its retry; a REFUSED read owes nothing — the unlock card is the recovery', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => Promise.reject(OFFLINE());
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {}, onAccessLost: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {}, onAccessLost: () => {} });
         await flushAsync();
         _fetchImpl = () => Promise.reject(OFFLINE());
         getSyncChip()._fire('click');
@@ -779,7 +768,7 @@ describe('sync-chip state machine', () => {
     test('loading chip appears after 800ms when fetch is still pending', (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => new Promise(() => {});
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
 
         assert.equal(getSyncChip(), null, 'no chip before 800ms');
         t.mock.timers.tick(800);
@@ -792,7 +781,7 @@ describe('sync-chip state machine', () => {
     test('timeout at 10s changes chip to error state with retry button enabled', (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => new Promise(() => {});
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         t.mock.timers.tick(800);   // loading chip created
         t.mock.timers.tick(9200);  // 10s total → timeout fires
 
@@ -806,7 +795,7 @@ describe('sync-chip state machine', () => {
     test('timeout removes calendar-fetching class', (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => new Promise(() => {});
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         t.mock.timers.tick(800);
         assert.ok(_calGrid._classes.has('calendar-fetching'), 'class added at 800ms');
         t.mock.timers.tick(9200);
@@ -821,7 +810,7 @@ describe('sync-chip state machine', () => {
         /** @type {((v?: any) => void)[]} */ const pending = [];
         _fetchImpl = () => new Promise(res => { pending.push(res); });
 
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         // Let phase 1 (cache paint) + authReady settle so the SERVER fetch is actually in flight and
         // `resolveIt` is assigned — since v19.01 the authoritative read starts a few microtasks after
         // init, not synchronously (AUTH_AND_SESSIONS.md → "The two-phase load (E1)").
@@ -845,7 +834,7 @@ describe('retry', () => {
     test('retry chip text changes to "Retrying…" immediately before await', (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => new Promise(() => {});
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         t.mock.timers.tick(800);
         t.mock.timers.tick(9200);
 
@@ -859,7 +848,7 @@ describe('retry', () => {
     test('retry calls addFetchedMonths again to re-register the month range', (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => new Promise(() => {});
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         t.mock.timers.tick(800);
         t.mock.timers.tick(9200);
 
@@ -869,22 +858,27 @@ describe('retry', () => {
         assert.equal(_addMonthsHistory.length, countBefore + 1);
     });
 
-    test('retry success: chip removed and renderCalendar called', async (t) => {
+    test('retry success: chip removed and the answer drawn', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => new Promise(() => {});
         /** @type {boolean[]} */ const flagAtRender = [];
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { flagAtRender.push(_fakeFetchInProgress); } });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => { flagAtRender.push(_fakeFetchInProgress); rebuildHeader(); } });
         await flushAsync();        // the boot's read is out, and stays out
+        assert.equal(said(), '', 'the line is on the page, empty, before anything is said in it');
         t.mock.timers.tick(800);
         t.mock.timers.tick(9200);
 
         const chip = getSyncChip();
         assert.ok(chip?._classes.has('sync-chip-error'));
         assert.match(said() ?? '', /^Couldn’t update shifts\./, 'the failure is spoken');
+        t.mock.timers.tick(3000);
+        assert.equal(said(), '', 'and taken away once heard');
+        rebuildHeader();
+        assert.equal(said(), '', 'a chip put back after a redraw is not said again');
         flagAtRender.length = 0;   // the deadline drew the failure; what follows is the retry's
 
         _fetchImpl = () => Promise.resolve();
-        chip._fire('click');
+        getSyncChip()._fire('click');
         assert.equal(said(), 'Retrying');
         await flushAsync();
 
@@ -896,7 +890,7 @@ describe('retry', () => {
     test('retry failure: chip stays in error state with retry enabled', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => new Promise(() => {});
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         t.mock.timers.tick(800);
         t.mock.timers.tick(9200);
 
@@ -920,7 +914,7 @@ describe('retry', () => {
         let resolveOrig, rejectOrig;
         _fetchImpl = () => new Promise((res, rej) => { resolveOrig = res; rejectOrig = rej; });
 
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         // As above: phase 1 and authReady settle first, so the SERVER fetch is in flight and `rejectOrig` assigned.
         await flushAsync();
         t.mock.timers.tick(800);
@@ -953,7 +947,7 @@ describe('retry', () => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         /** @type {(e: any) => void} */ let rejectOrig = () => {};
         _fetchImpl = () => new Promise((_, rej) => { rejectOrig = rej; });
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         await flushAsync();
         t.mock.timers.tick(10000);
         const chip = getSyncChip();
@@ -972,7 +966,7 @@ describe('retry', () => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         /** @type {(v?: any) => void} */ let resolveOrig = () => {};
         _fetchImpl = () => new Promise(r => { resolveOrig = r; });
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         await flushAsync();
         t.mock.timers.tick(10000);
         /** @type {(e: any) => void} */ let failRetry = () => {};
@@ -993,7 +987,7 @@ describe('retry', () => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         /** @type {(v?: any) => void} */ let resolveOrig = () => {};
         _fetchImpl = () => new Promise(r => { resolveOrig = r; });
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         await flushAsync();
         t.mock.timers.tick(10000);
         // The retry never answers; the original's later reads (the months either side of today's) do.
@@ -1015,7 +1009,7 @@ describe('retry', () => {
     test('a retry that never answers hands the control back after 10s, as a failed one does', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => new Promise(() => {});
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         await flushAsync();
         t.mock.timers.tick(800);
         t.mock.timers.tick(9200);
@@ -1058,7 +1052,7 @@ describe('retry', () => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => new Promise(() => {});
         let rendered = 0;
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { rendered++; } });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => { rendered++; } });
         await flushAsync();
         t.mock.timers.tick(10000);
         const chip = getSyncChip();
@@ -1075,10 +1069,33 @@ describe('retry', () => {
         assert.ok(rendered > before, 'and the month is drawn from it');
     });
 
+    // The expected order on a dead signal: the limit says so, and the same read fails a moment later. Reported again, it
+    // took the keyboard out of the panel the member had opened since, and brought back a chip already dismissed.
+    test('a retry that fails after its limit is reported once: no focus taken, no chip brought back', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        _fetchImpl = () => Promise.reject(new Error('the first load fails'));
+        const { dismissSyncError } = initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
+        await flushAsync();
+        const chip = getSyncChip();
+        /** @type {(e: any) => void} */ let fail = () => {};
+        _fetchImpl = () => new Promise((_, rej) => { fail = rej; });
+        chip._fire('click');
+        await flushAsync(5);
+        t.mock.timers.tick(10000);
+        assert.deepEqual(_focused, [chip], 'premise: the limit reported it');
+        global.document.activeElement = makeEl('input');   // the member opens a panel
+        dismissSyncError();                                // …and its Try again takes over from the chip
+        fail(new Error('and then the read fails'));
+        await flushAsync(5);
+        assert.deepEqual(_focused, [chip], 'the second report took the keyboard from the panel');
+        assert.equal(chip._removed, true, 'the second report brought the chip back');
+        assert.equal(_header._children.filter(c => c._classes.has('sync-chip') && !c._removed).length, 0);
+    });
+
     test('a retry answered in time leaves no limit behind to say it failed', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => new Promise(() => {});
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         await flushAsync();
         t.mock.timers.tick(10000);
         const chip = getSyncChip();
@@ -1094,7 +1111,7 @@ describe('retry', () => {
     test('a retry that FAILS in time is reported once — the limit does not report it a second time', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => new Promise(() => {});
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         await flushAsync();
         t.mock.timers.tick(10000);
         const chip = getSyncChip();
@@ -1114,7 +1131,7 @@ describe('retry', () => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => Promise.reject(new Error('the first load fails'));
         let lost = 0;
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {}, onAccessLost: () => { lost++; } });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {}, onAccessLost: () => { lost++; } });
         await flushAsync();
         const chip = getSyncChip();
         assert.ok(chip?._classes.has('sync-chip-error'), 'premise: the retry chip is up');
@@ -1152,7 +1169,7 @@ describe('the read ticket: an outcome after access went stands down on every pat
         /** @type {(e: any) => void} */ let fail = () => {};
         _fetchImpl = () => new Promise((_, rej) => { fail = rej; });
         let renders = 0, lost = 0;
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { renders++; }, onAccessLost: () => { lost++; } });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => { renders++; }, onAccessLost: () => { lost++; } });
         await flushAsync();
         lock();
         fail(OFFLINE());
@@ -1169,7 +1186,7 @@ describe('the read ticket: an outcome after access went stands down on every pat
     test('a RETRY that fails after a lock takes its chip away and records nothing', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => Promise.reject(OFFLINE());
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {}, onAccessLost: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {}, onAccessLost: () => {} });
         await flushAsync();
         const chip = getSyncChip();
         assert.ok(chip?._classes.has('sync-chip-error'), 'premise: the retry chip is up');
@@ -1191,7 +1208,7 @@ describe('the read ticket: an outcome after access went stands down on every pat
     test('the retry\'s time limit after a lock stands down: no "Still couldn\'t update", nothing recorded', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => Promise.reject(OFFLINE());
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {}, onAccessLost: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {}, onAccessLost: () => {} });
         await flushAsync();
         const chip = getSyncChip();
         _fetchImpl = () => new Promise(() => {});   // the retry never answers
@@ -1212,7 +1229,7 @@ describe('the read ticket: an outcome after access went stands down on every pat
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => Promise.reject(OFFLINE());
         /** @type {boolean[]} */ const flagAtRender = [];
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { flagAtRender.push(_fakeFetchInProgress); }, onAccessLost: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => { flagAtRender.push(_fakeFetchInProgress); }, onAccessLost: () => {} });
         await flushAsync();
         const chip = getSyncChip();
         _fetchImpl = () => new Promise(() => {});
@@ -1230,7 +1247,7 @@ describe('the read ticket: an outcome after access went stands down on every pat
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => new Promise(() => {});   // the boot read never answers
         let renders = 0;
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { renders++; }, onAccessLost: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => { renders++; }, onAccessLost: () => {} });
         await flushAsync();
         t.mock.timers.tick(800);
         assert.equal(visibleChips().length, 1, 'premise: "Updating shifts…"');
@@ -1251,7 +1268,7 @@ describe('the read ticket: an outcome after access went stands down on every pat
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => new Promise(() => {});
         /** @type {boolean[]} */ const flagAtRender = [];
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { flagAtRender.push(_fakeFetchInProgress); }, onAccessLost: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => { flagAtRender.push(_fakeFetchInProgress); }, onAccessLost: () => {} });
         await flushAsync();
         t.mock.timers.tick(800);
         _grantGen = 1;
@@ -1268,7 +1285,7 @@ describe('the read ticket: an outcome after access went stands down on every pat
         _fetchImpl = () => new Promise(() => {});
         _cacheFetchImpl = () => { lock(); return Promise.resolve(true); };
         let renders = 0;
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { renders++; }, onAccessLost: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => { renders++; }, onAccessLost: () => {} });
         await flushAsync(6);
         assert.equal(renders, 0, 'a locked Calendar was drawn from the cache');
     });
@@ -1278,11 +1295,11 @@ describe('the read ticket: an outcome after access went stands down on every pat
 // Each test calls the listener the module registered, so a missing registration fails every one.
 
 describe('visibilitychange', () => {
-    test('handler does not call renderCalendar when document.hidden is true', (t) => {
+    test('the handler draws nothing when document.hidden is true', (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => new Promise(() => {});
         let rendered = false;
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { rendered = true; } });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => { rendered = true; } });
         global.document.hidden = true;
         _docListeners['visibilitychange']?.[0]?.();
         assert.equal(rendered, false);
@@ -1298,8 +1315,7 @@ describe('visibilitychange', () => {
         _releaseImpl = () => ['2026-10'];
         let repaints = 0, refetches = 0;
         initInitialFetch({
-            isTeamViewMode: () => true, renderCalendar: () => {},
-            renderTeamView: () => { repaints++; }, refetchTeamView: () => { refetches++; },
+            isTeamViewMode: () => true, draw: () => { repaints++; }, refetchTeamView: () => { refetches++; },
         });
         global.document.hidden = false;
         const listeners = _docListeners['visibilitychange'];
@@ -1315,8 +1331,8 @@ describe('visibilitychange', () => {
         t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
         let renders = 0, refetches = 0;
         let teamView = false;
-        initInitialFetch({ isTeamViewMode: () => teamView, renderCalendar: () => { renders++; },
-            renderTeamView: () => {}, refetchTeamView: () => { refetches++; } });
+        initInitialFetch({ isTeamViewMode: () => teamView, draw: () => { renders++; },
+            refetchTeamView: () => { refetches++; } });
         await flushAsync();
         const settled = renders;
         _releaseImpl = () => ['2026-10'];
@@ -1340,7 +1356,7 @@ describe('visibilitychange', () => {
         /** @type {any} */ (global).addEventListener = (/** @type {string} */ evt, /** @type {Function} */ fn) => { (winListeners[evt] ??= []).push(fn); };
         try {
             let renders = 0;
-            initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { renders++; } });
+            initInitialFetch({ isTeamViewMode: () => false, draw: () => { renders++; } });
             await flushAsync();
             const settled = renders;
             /** @type {number[]} */
@@ -1362,7 +1378,7 @@ describe('visibilitychange', () => {
         }
     });
 
-    // A RETURN IS NOT A FIRST LOAD. The page wires `renderCalendar` to its
+    // A RETURN IS NOT A FIRST LOAD. The page wires `draw` to its
     // first-load repaint, which also times the ready metric, so every ten-minute re-check and every return to
     // the page was logged as a first load. They go through `repaint`, the page's background repaint.
     test('a return, the ten-minute check and a Back restore repaint through `repaint`, never the first load\'s callback', async (t) => {
@@ -1372,7 +1388,7 @@ describe('visibilitychange', () => {
         /** @type {any} */ (global).addEventListener = (/** @type {string} */ evt, /** @type {Function} */ fn) => { (winListeners[evt] ??= []).push(fn); };
         try {
             let firstLoad = 0, background = 0;
-            initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { firstLoad++; }, repaint: () => { background++; } });
+            initInitialFetch({ isTeamViewMode: () => false, draw: () => { firstLoad++; }, repaint: () => { background++; } });
             await flushAsync();
             const settled = firstLoad;
             _releaseImpl = () => ['2026-10'];
@@ -1391,7 +1407,7 @@ describe('visibilitychange', () => {
     test('…but not while hidden, nor on a Calendar that has lost its access', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
         let renders = 0;
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { renders++; } });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => { renders++; } });
         await flushAsync();
         const settled = renders;
         _releaseImpl = () => ['2026-10'];
@@ -1413,7 +1429,7 @@ describe('visibilitychange', () => {
         /** @type {any} */ (global).addEventListener = (/** @type {string} */ evt, /** @type {Function} */ fn) => { (winListeners[evt] ??= []).push(fn); };
         try {
             let renders = 0;
-            initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => { renders++; } });
+            initInitialFetch({ isTeamViewMode: () => false, draw: () => { renders++; } });
             await flushAsync();
             const settled = renders;
             _releaseImpl = () => ['2026-10'];
@@ -1450,7 +1466,7 @@ describe('E1 — auth must not gate the cache paint', () => {
 
         initInitialFetch({
             isTeamViewMode: () => false,
-            renderCalendar,
+            draw: renderCalendar,
             authReady: new Promise(() => {}),   // never resolves — a hung sign-in
         });
         await flushAsync(6);
@@ -1475,7 +1491,7 @@ describe('E1 — auth must not gate the cache paint', () => {
             return Promise.resolve(true);
         };
         _fetchImpl = () => new Promise(() => {});
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {}, authReady: new Promise(() => {}) });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {}, authReady: new Promise(() => {}) });
         await flushAsync(6);
         assert.equal(knowledgeOf(key(now)), 'cached');
         assert.equal(knowledgeOf(key(prev)), 'unknown', 'a month this device never loaded was marked known');
@@ -1490,7 +1506,7 @@ describe('E1 — auth must not gate the cache paint', () => {
 
         initInitialFetch({
             isTeamViewMode: () => false,
-            renderCalendar,
+            draw: renderCalendar,
             authReady: new Promise(() => {}),
         });
         await flushAsync(6);
@@ -1510,7 +1526,7 @@ describe('E1 — auth must not gate the cache paint', () => {
 
         initInitialFetch({
             isTeamViewMode: () => false,
-            renderCalendar: () => {},
+            draw: () => {},
             authReady: new Promise(() => {}),   // sign-in never settles
         });
         await flushAsync();
@@ -1544,7 +1560,7 @@ describe('E1 — auth must not gate the cache paint', () => {
 
         initInitialFetch({
             isTeamViewMode: () => false,
-            renderCalendar: mock.fn(),
+            draw: mock.fn(),
             authReady: Promise.resolve(),
         });
         await flushAsync(8);
@@ -1561,7 +1577,7 @@ describe('E1 — auth must not gate the cache paint', () => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         initInitialFetch({
             isTeamViewMode: () => false,
-            renderCalendar: () => {},
+            draw: () => {},
             authReady: new Promise(() => {}),   // sign-in never settles
         });
         await flushAsync();
@@ -1596,7 +1612,7 @@ describe('recovery without a sync chip (first run · team view)', () => {
 
     test('a failed fetch still releases the three months when no chip can be shown', async () => {
         _fetchImpl = () => Promise.reject(new Error('offline'));
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         await flushAsync(6);
 
         assert.deepEqual(new Set(_clearMonthsHistory), new Set(_addMonthsHistory[0]),
@@ -1607,7 +1623,7 @@ describe('recovery without a sync chip (first run · team view)', () => {
 
     test('a failed fetch with no header does not throw, and still clears the fetch state', async () => {
         _fetchImpl = () => Promise.reject(new Error('offline'));
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         await flushAsync(6);
 
         // If ensureChipAttached()'s null return were dereferenced, the catch would throw before
@@ -1619,7 +1635,7 @@ describe('recovery without a sync chip (first run · team view)', () => {
     test('the 10s timeout with no header leaves no fetching state on the grid', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => new Promise(() => {});
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         await flushAsync();
 
         t.mock.timers.tick(800);
@@ -1635,22 +1651,15 @@ describe('recovery without a sync chip (first run · team view)', () => {
     test('a failed fetch in TEAM VIEW releases the months AND repaints the team grid', async () => {
         // Team View has no sync chip. Since v20.40 a week whose months are unknown withholds its rows,
         // and only a repaint can replace the wait copy with the failure copy and its "Try again" — so
-        // on the chip-less surface the repaint is not cosmetic, it IS the recovery. It must still be
-        // the TEAM renderer: repainting the personal calendar over a team view would be the v18.21
-        // stand-down bug from the other direction.
+        // on the chip-less surface the repaint is not cosmetic, it IS the recovery.
         _fetchImpl = () => Promise.reject(new Error('offline'));
-        let teamRendered = false, calRendered = false;
-        initInitialFetch({
-            isTeamViewMode: () => true,
-            renderCalendar: () => { calRendered = true; },
-            renderTeamView: () => { teamRendered = true; },
-        });
+        let drawn = false;
+        initInitialFetch({ isTeamViewMode: () => true, draw: () => { drawn = true; } });
         await flushAsync(6);
 
         assert.equal(_clearMonthsHistory.length, 3,
             'Team View has no chip either — the release is half of its recovery story');
-        assert.equal(teamRendered, true, 'the failure has to reach the screen somehow');
-        assert.equal(calRendered,  false, 'and never as the personal calendar');
+        assert.equal(drawn, true, 'the failure has to reach the screen somehow');
     });
 });
 
@@ -1668,7 +1677,7 @@ describe('the owed retry survives having nowhere to show it', () => {
 
     test('a failure with no header shows the retry chip once a header is rendered', async () => {
         _fetchImpl = () => Promise.reject(new Error('offline'));
-        initInitialFetch({ isTeamViewMode: () => true, renderCalendar: () => {}, renderTeamView: () => {} });
+        initInitialFetch({ isTeamViewMode: () => true, draw: () => {} });
         await flushAsync(6);
 
         assert.equal(getSyncChip(), null, 'no header yet, so nothing can be shown — as before');
@@ -1687,7 +1696,7 @@ describe('the owed retry survives having nowhere to show it', () => {
     test('the late chip really retries — it is a control, not a label', async () => {
         let calls = 0;
         _fetchImpl = () => { calls++; return Promise.reject(new Error('offline')); };
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         await flushAsync(6);
         const before = calls;
 
@@ -1712,7 +1721,7 @@ describe('the owed retry survives having nowhere to show it', () => {
         /** @type {((v?: any) => void)[]} */ const pending = [];
         _fetchImpl = () => new Promise(res => { pending.push(res); });
 
-        initInitialFetch({ isTeamViewMode: () => true, renderCalendar: () => {}, renderTeamView: () => {} });
+        initInitialFetch({ isTeamViewMode: () => true, draw: () => {} });
         await flushAsync(6);
 
         t.mock.timers.tick(800);
@@ -1734,7 +1743,7 @@ describe('the owed retry survives having nowhere to show it', () => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         let calls = 0;
         _fetchImpl = () => { calls++; return Promise.reject(new Error('offline')); };
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         await flushAsync(6);
 
         renderHeaderIntoDOM();
@@ -1765,7 +1774,7 @@ describe('the loading chip survives a calendar re-render', () => {
     test('a header rebuild after 800ms puts "Updating shifts…" back', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => new Promise(() => {});   // the server read is still out
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         t.mock.timers.tick(800);
         assert.equal(getSyncChip()?.textContent, '↻ Updating shifts…', 'precondition: the loading chip shows');
 
@@ -1791,7 +1800,7 @@ describe('the loading chip survives a calendar re-render', () => {
 describe('the retry survives a calendar re-render', () => {
     test('a header rebuild does not take the owed retry away', async () => {
         _fetchImpl = () => Promise.reject(new Error('offline'));
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         await flushAsync(6);
         assert.ok(getSyncChip(), 'precondition: the error chip is showing');
 
@@ -1808,7 +1817,7 @@ describe('the retry survives a calendar re-render', () => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         let calls = 0;
         _fetchImpl = () => { calls++; return Promise.reject(new Error('offline')); };
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });
         await flushAsync(6);
 
         _fetchImpl = () => { calls++; return new Promise(() => {}); };   // the retry hangs
@@ -1841,12 +1850,8 @@ describe('team view retry recovery', () => {
         // already in flight, so the repaint we assert on can only have come from doRetry.
         let calls = 0;
         _fetchImpl = () => { calls++; return new Promise(() => {}); };
-        let teamRenders = 0, calRenders = 0;
-        initInitialFetch({
-            isTeamViewMode: () => true,
-            renderCalendar: () => { calRenders++; },
-            renderTeamView: () => { teamRenders++; },
-        });
+        let teamRenders = 0;
+        initInitialFetch({ isTeamViewMode: () => true, draw: () => { teamRenders++; } });
         await flushAsync(6);
         assert.equal(calls, 1, 'the original request must already be in flight before we arm the retry');
 
@@ -1861,7 +1866,6 @@ describe('team view retry recovery', () => {
         // could no longer tell the two apart.
         const teamAtDeadline = teamRenders;
         assert.equal(teamAtDeadline, 1, 'the deadline itself repaints once, into the failed state');
-        assert.equal(calRenders, 0, 'and never as the personal calendar');
 
         _fetchImpl = () => { calls++; return Promise.resolve(); };
         chip._fire('click');
@@ -1873,8 +1877,6 @@ describe('team view retry recovery', () => {
 
         assert.ok(teamRenders > teamAtDeadline,
             'the retry must repaint whichever view the user is actually looking at');
-        assert.equal(calRenders, 0,
-            'repainting the personal calendar would leave the team grid stale behind a success message');
     });
 
     test('a failed retry releases the months so a later navigation can re-fetch', async (t) => {
@@ -1885,7 +1887,7 @@ describe('team view retry recovery', () => {
         // looking at, so the attribution is checked rather than assumed.
         let calls = 0;
         _fetchImpl = () => { calls++; return new Promise(() => {}); };   // original: hangs forever
-        initInitialFetch({ isTeamViewMode: () => true, renderCalendar: () => {}, renderTeamView: () => {} });
+        initInitialFetch({ isTeamViewMode: () => true, draw: () => {} });
         await flushAsync(6);
         assert.equal(calls, 1, 'the original request must already be in flight before we arm the retry');
 

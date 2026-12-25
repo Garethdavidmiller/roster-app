@@ -392,76 +392,57 @@ export function buildWeekGridInto(container, dateStr) {
     }
 }
 
+/** Has the week on screen its seven days, or a sentence in their place? */
+let _weekDrawn = false;
+
 /** Re-render the week for the selected member and date (or no member, loading, failed), and the bulk bar and Save on
  *  every branch: a bar counting the previous week's rows has a Save that does nothing. */
 export function renderWeekGrid() {
-    const fieldMember = /** @type {HTMLSelectElement|null} */ (document.getElementById('fieldMember'));
-    const fieldDate   = /** @type {HTMLInputElement|null} */ (document.getElementById('fieldDate'));
-    const weekGrid    = document.getElementById('weekGrid');
-    const bulkBar     = document.getElementById('bulkBar');
-    const memberName  = fieldMember?.value;
-    const dateStr     = fieldDate?.value;
+    const weekGrid   = document.getElementById('weekGrid');
+    const bulkBar    = document.getElementById('bulkBar');
+    const memberName = /** @type {HTMLSelectElement|null} */ (document.getElementById('fieldMember'))?.value ?? '';
+    const dateStr    = /** @type {HTMLInputElement|null} */ (document.getElementById('fieldDate'))?.value ?? '';
 
-    updateWeekNavLabel(dateStr ?? '');
+    updateWeekNavLabel(dateStr);
 
-    if (!memberName || !dateStr) {
-        // Somebody who cannot pick a member has their own, unless they left the roster while signed in and
-        // admin-app.js cleared the selects; "Select a date above" would then be untrue.
-        const why = _canPickMember ? 'Choose a name and a week above to see their days.'
-            : !memberName ? NOT_ON_ROSTER_LINE : 'Select a date above to load the week.';
-        if (weekGrid) weekGrid.innerHTML = `<div class="week-empty">${why}</div>`;
-        if (bulkBar)  { bulkBar.style.display = 'none'; bulkBar.inert = false; }
-        updateSaveBtn();
-        return;
+    const loading = !!memberName && !!dateStr && !hasOverrideAuthorityFor(memberName) && !loadFailedFor(memberName);
+    const instead = loading ? '<div class="week-empty" role="status">Loading this person’s saved changes…</div>'
+        : _noWeekHtml(memberName, dateStr);
+    _weekDrawn = !instead;
+    if (weekGrid) {
+        weekGrid.innerHTML = instead;
+        if (_weekDrawn) {
+            const panel = document.createElement('div');
+            panel.className = 'week-panel';
+            buildWeekGridInto(panel, dateStr);
+            weekGrid.appendChild(panel);
+        } else document.getElementById('retryWeekLink')?.addEventListener('click',
+            () => { loadOverrides({ everyone: false, member: memberName }); });   // this member: a capped re-read never covers them
     }
-
-    // AN UNREAD MEMBER IS NOT A MEMBER WITH NO CHANGES (header). `loadOverrides` re-renders on arrival.
-    if (!hasOverrideAuthorityFor(memberName)) {
-        // WAITING AND STUCK ARE DIFFERENT STATES. The retry is here as well as in Saved Changes: this is the card
-        // being read.
-        if (weekGrid) {
-            if (loadFailedFor(memberName)) {
-                weekGrid.innerHTML = '<div class="week-empty" role="alert">' + (globalThis.navigator?.onLine === false
-                    ? 'You’re offline — this person’s saved changes can’t be checked until you reconnect.'
-                    : 'Couldn’t load this person’s saved changes.')
-                    + `<br>${retryButtonHtml('id="retryWeekLink"')}</div>`;
-                const r = document.getElementById('retryWeekLink');
-                const again = () => { loadOverrides({ everyone: false, member: memberName }); };   // this member: a capped re-read never covers them
-                r?.addEventListener('click', again);
-            } else {
-                weekGrid.innerHTML = '<div class="week-empty" role="status">Loading this person’s saved changes…</div>';
-            }
-        }
-        // THE MANY-DAYS PANEL KEEPS ITS PLACE WHILE THE WEEK LOADS: shown only on arrival, it would push the week
-        // down by its own height (~320px on a phone) as the admin reaches for it. So it is there but INERT. A FAILED
-        // load hides it.
-        if (bulkBar) {
-            const waiting = !loadFailedFor(memberName);
-            bulkBar.style.display = waiting ? 'block' : 'none';
-            bulkBar.inert = waiting;
-        }
-        updateSaveBtn();
-        return;
-    }
-
-    if (weekGrid) weekGrid.innerHTML = '';
-
-    // A name the roster no longer has (unreachable from the select today): said, never an empty card.
-    if (!teamMembers.find(m => m.name === memberName)) {
-        if (weekGrid) weekGrid.innerHTML = `<div class="week-empty">${_canPickMember
-            ? 'This person isn’t on the roster any more. Choose another name above.' : NOT_ON_ROSTER_LINE}</div>`;
-        if (bulkBar) { bulkBar.style.display = 'none'; bulkBar.inert = false; }
-        updateSaveBtn();
-        return;
-    }
-
-    const panel = document.createElement('div');
-    panel.className = 'week-panel';
-    buildWeekGridInto(panel, dateStr);
-    if (weekGrid) weekGrid.appendChild(panel);
-    if (bulkBar)  { bulkBar.style.display = 'block'; bulkBar.inert = false; }
+    // THE MANY-DAYS PANEL KEEPS ITS PLACE WHILE THE WEEK LOADS: shown only on arrival, it would push the week down by
+    // its own height (~320px on a phone) as the admin reaches for it. So it is there but inert (`_syncInert`). With no
+    // week coming it is hidden.
+    if (bulkBar) bulkBar.style.display = _weekDrawn || loading ? 'block' : 'none';
+    _syncInert();
     resetBulkPills();
     updateSaveBtn();
+}
+
+/** Why there is no week to draw, as the card's one sentence, or '' when there is one.
+ *  @param {string} memberName @param {string} dateStr @returns {string} */
+function _noWeekHtml(memberName, dateStr) {
+    // Somebody who cannot pick a member has their own, unless they left the roster while signed in and
+    // admin-app.js cleared the selects; "Select a date above" would then be untrue.
+    if (!memberName || !dateStr) return `<div class="week-empty">${_canPickMember ? 'Choose a name and a week above to see their days.'
+        : !memberName ? NOT_ON_ROSTER_LINE : 'Select a date above to load the week.'}</div>`;
+    // AN UNREAD MEMBER IS NOT A MEMBER WITH NO CHANGES (header), and a read that failed is not one still waiting. The
+    // retry is here as well as in Saved Changes: this is the card being read. `loadOverrides` re-renders on arrival.
+    if (!hasOverrideAuthorityFor(memberName)) return `<div class="week-empty" role="alert">${loadFailedFor(memberName) === 'offline'
+        ? 'You’re offline — this person’s saved changes can’t be checked until you reconnect.'
+        : 'Couldn’t load this person’s saved changes.'}<br>${retryButtonHtml('id="retryWeekLink"')}</div>`;
+    // A name the roster no longer has (unreachable from the select today): said, never an empty card.
+    return teamMembers.some(m => m.name === memberName) ? '' : `<div class="week-empty">${_canPickMember
+        ? 'This person isn’t on the roster any more. Choose another name above.' : NOT_ON_ROSTER_LINE}</div>`;
 }
 
 // A save awaiting the server: Save and both sticky-bar buttons stay disabled, or a keystroke re-arms Save and a
@@ -483,8 +464,14 @@ export function setSaveInFlight(on, { grid = false, sending = null } = {}) {
     _saveInFlight = !!on;
     _weekHeld = _saveInFlight && grid;
     _sending = _saveInFlight ? sending : null;
-    for (const id of ['weekGrid', 'bulkBar']) { const el = document.getElementById(id); if (el) el.inert = _weekHeld; }
+    _syncInert();
     updateSaveBtn();
+}
+/** Neither the week nor its many-days panel can be used while the week's own save sends, nor the panel with no week. */
+function _syncInert() {
+    const weekGrid = document.getElementById('weekGrid'), bulkBar = document.getElementById('bulkBar');
+    if (weekGrid) weekGrid.inert = _weekHeld;
+    if (bulkBar)  bulkBar.inert  = _weekHeld || !_weekDrawn;
 }
 /** Is any override write on this page still sending? One lock for the grid AND the range cards. @returns {boolean} */
 export function isSaveInFlight() { return _saveInFlight; }
@@ -527,9 +514,8 @@ export function updateSaveBtn() {
     if (!weekGrid || !saveBtn) return;
     const rows       = /** @type {HTMLElement[]} */ ([...weekGrid.querySelectorAll('.day-row')]);
     rows.forEach(_syncOverwriteBadge); updateBulkSelCount();
-    const saveCount  = rows.filter(r => r.dataset.type && !r.classList.contains('prefilled-existing')).length;
-    const delCount   = rows.filter(r => !r.dataset.type && r.dataset.existingId).length;
-    const total = saveCount + delCount;
+    const staged     = rows.filter(isStagedRow), total = staged.length;
+    const saveCount  = staged.filter(r => r.dataset.type).length, delCount = total - saveCount;   // a staged row with no type is a removal
     saveBtn.disabled = total === 0 || _saveInFlight;
     // The unsaved banner's "Discard and continue" too: a landing save would reset the NEW view's rows.
     for (const id of ['stagedSaveBtn', 'stagedDiscardBtn', 'unsavedDiscardBtn']) { const b = /** @type {HTMLButtonElement|null} */ (document.getElementById(id)); if (b) b.disabled = _saveInFlight; }

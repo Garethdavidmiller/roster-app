@@ -28,9 +28,12 @@ import { parseHTML } from '../test-fixtures/vendor/linkedom-0.18.15.mjs';   // v
 //      reads it: the first option when none is marked, '' once set to a value it lacks — linkedom has a getter only,
 //      and answers `undefined`; `selectedIndex` reads and sets the same choice by position (-1 for none), which
 //      linkedom leaves `undefined`;
-//   2. `focus()` moves `document.activeElement`, and does nothing on a disabled control — linkedom only fires the event;
-//   3. `new Option(text, value, defaultSelected, selected)` — made in the installed document (`installDom`).
-//   4. a tick box or radio READS `checked`: ticked in the page's markup it is ticked, set it is what was set, and
+//   2. `focus()` moves `document.activeElement` to an element a browser would focus, and does NOTHING to any other:
+//      one that is not focusable (a `<div>` with no tabindex), disabled, hidden, in an inert or closed part of the page,
+//      or not in the page at all; `blur()` gives the focus back to the body. linkedom only fires the events;
+//   3. what is TYPED in a text box is its value and never its `value` attribute, which is only what it began with;
+//   4. `new Option(text, value, defaultSelected, selected)` — made in the installed document (`installDom`).
+//   5. a tick box or radio READS `checked`: ticked in the page's markup it is ticked, set it is what was set, and
 //      choosing a radio unticks the others of its name — linkedom has no `checked` at all, so a box the markup ticks
 //      read `undefined` (found 25 Dec 2026, once tests ran on the page's own rows). One difference from a browser,
 //      on purpose: the tick is KEPT in the `checked` attribute, because that is where linkedom's `:checked` looks,
@@ -41,7 +44,7 @@ import { parseHTML } from '../test-fixtures/vendor/linkedom-0.18.15.mjs';   // v
     Object.defineProperty(proto('select'), 'value', {
         configurable: true,
         get() {
-            const chosen = this.querySelector('option[selected]');
+            const chosen = [...this.querySelectorAll('option[selected]')].at(-1);   // two marked: a browser shows the last
             if (chosen) return chosen.value;
             // A drop-down with nothing marked shows its first option, as a browser's does; one SET to a value it
             // lacks shows none, and reads '' — until its options change, when a browser chooses the first again.
@@ -63,7 +66,7 @@ import { parseHTML } from '../test-fixtures/vendor/linkedom-0.18.15.mjs';   // v
         configurable: true,
         get() {
             const options = /** @type {HTMLOptionElement[]} */ ([...this.options]);
-            const marked = options.findIndex(o => o.hasAttribute('selected'));
+            const marked = options.map(o => o.hasAttribute('selected')).lastIndexOf(true);
             if (marked !== -1) return marked;
             const none = this._fakeDomNone === options.map(o => o.value).join('\n');
             return none ? -1 : options.findIndex(o => !o.hasAttribute('disabled'));
@@ -73,6 +76,14 @@ import { parseHTML } from '../test-fixtures/vendor/linkedom-0.18.15.mjs';   // v
             options.forEach((o, at) => o.toggleAttribute('selected', at === Number(i)));
             this._fakeDomNone = options[Number(i)] ? null : options.map(o => o.value).join('\n');
         },
+    });
+    // The kinds of box whose value IS their attribute (HTML: the default modes), and so not typed text.
+    const ATTRIBUTE_VALUE = /^(hidden|submit|button|reset|image|checkbox|radio)$/i;
+    const inputValue = /** @type {PropertyDescriptor} */ (Object.getOwnPropertyDescriptor(proto('input'), 'value'));
+    Object.defineProperty(proto('input'), 'value', {
+        configurable: true,
+        get() { return this._fakeDomTyped ?? inputValue.get?.call(this) ?? ''; },
+        set(v) { if (ATTRIBUTE_VALUE.test(this.getAttribute('type') || '')) inputValue.set?.call(this, v); else this._fakeDomTyped = String(v ?? ''); },
     });
     Object.defineProperty(proto('input'), 'checked', {
         configurable: true,
@@ -86,12 +97,24 @@ import { parseHTML } from '../test-fixtures/vendor/linkedom-0.18.15.mjs';   // v
             }
         },
     });
-    const elementProto = Object.getPrototypeOf(Object.getPrototypeOf(proto('button')));   // HTMLElement
-    const linkedomFocus = elementProto.focus;
+    const FOCUSABLE = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, iframe, [tabindex], [contenteditable]:not([contenteditable="false"])';
+    // Not drawn, or not to be reached: in this element or round it. (A `display` from a stylesheet is the browser lanes'.)
+    const OUT_OF_REACH = '[hidden], [inert], [style*="display:none"], [style*="display: none"], [style*="visibility:hidden"], [style*="visibility: hidden"], dialog:not([open])';
+    /** @param {any} el */
+    const takesFocus = (el) => el.isConnected && el.matches(FOCUSABLE) && !el.disabled && !el.closest(OUT_OF_REACH)
+        && !(el.matches('button, input, select, textarea') && el.closest('fieldset[disabled]'))
+        && !(el.closest('details:not([open])') && !el.matches('summary'));
+    const elementProto = Object.getPrototypeOf(proto('button'));   // HTMLElement
+    const { focus: linkedomFocus, blur: linkedomBlur } = elementProto;
     elementProto.focus = function focus() {
-        if (this.disabled) return;   // a disabled control takes no focus, as in a browser
+        if (!takesFocus(this)) return;
         /** @type {any} */ (this.ownerDocument)._fakeDomActive = this;
         linkedomFocus.call(this);
+    };
+    elementProto.blur = function blur() {
+        const page = /** @type {any} */ (this.ownerDocument);
+        if (page._fakeDomActive === this) page._fakeDomActive = null;
+        linkedomBlur.call(this);
     };
     Object.defineProperty(Object.getPrototypeOf(probe), 'activeElement', {
         configurable: true,

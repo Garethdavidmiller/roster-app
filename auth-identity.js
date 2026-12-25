@@ -4,7 +4,7 @@
  * normalised surname password) from their display name. No imports, so unit-testable; firebase-client.js re-exports
  * `normaliseSurname` and `nameToEmail`.
  *
- * The derivation has a DELIBERATE duplicate in `functions/roster-parse-helpers.js` (`surnameCore`): CommonJS cannot
+ * The derivation has a DELIBERATE duplicate in `functions/auth-identity.js` (`surnameCore`): CommonJS cannot
  * import a browser module. ONE copy per side — here, `lettersOnly`. `surname-parity.test.mjs` keeps them in sync (its
  * source checks read THIS file).
  *

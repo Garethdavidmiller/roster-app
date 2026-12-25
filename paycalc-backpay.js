@@ -15,13 +15,13 @@ import {
 import { getPeriods, currentPeriodNum, periodByNum, todaysPeriodNum, payslipPeriodNum, _setSelectPeriod, buildBackPayPeriodSelect, payslipMayBeInHand } from './paycalc-periods.js';
 import { paidInPeriodNum, _awardBackdateDate, accrueAwardWindow, awardWindow } from './paycalc-backpay-accrual.js';
 import { renderBpLedger, ledgerEstimate, bpTaxLineHtml } from './paycalc-backpay-ledger.js';
-import { awardGrade, getEffectiveContr, getProRateFactor, settledRate } from './paycalc-settings.js';
+import { awardGrade, getEffectiveContr, getProRateFactor, isPeriodPriced, settledRate } from './paycalc-settings.js';
 import { asSignedInMember } from './paycalc-grade-setting.js';
 import { lsGet, lsGetChecked } from './ls.js';
 import { paySetVerified, payDel } from './paycalc-store.js';
 import { bpKey, readSavedPeriod } from './paycalc-migrations.js';
 import { _decodeHours } from './paycalc-hpp-reads.js';
-import { fdShort, fdLong, fdList, fmt } from './paycalc-format.js';
+import { fdShort, fdLong, fdList, fmt, unpricedLeftOut } from './paycalc-format.js';
 import { skippedAdvice } from './paycalc-unread.js';
 import { numVal, pctVal } from './paycalc-inputs.js';
 import { readBpFields, bpFieldWrites, resolveAuthoritativeRates, allRatesOnRecord, resolvePaidInPeriod, blobFitsGrade, newerSaveAction } from './paycalc-backpay-state.js';
@@ -169,10 +169,7 @@ export function applyBpMode(mode = '') {
   return m;
 }
 
-/**
- * Pre-fill the card's inputs for the VIEWED payslip's award year, then recompute.
- * @returns {BpResult}
- */
+/** Pre-fill the card's inputs for the VIEWED payslip's award year, then recompute. @returns {BpResult} */
 export function prefillBackPay() {
   _trackMemberEdits();
   const curP = periodByNum(currentPeriodNum());
@@ -630,7 +627,7 @@ function _estimate({ ty, from, pNum }, { oldRate, newRate, oldLondon, newLondon,
     window: awardWindow(getPeriods(), ty, { capNum: cap || Infinity, awardFrom: from }),
     rateDiff: newRate - oldRate, londonDiff: hasLondon ? newLondon - oldLondon : 0,
     backdate: _awardBackdateDate(ty), read: p => readSavedPeriod(p.num),
-    effContr: getEffectiveContr, proRateFactor: getProRateFactor, hours: _decodeHours,
+    priced: isPeriodPriced, effContr: getEffectiveContr, proRateFactor: getProRateFactor, hours: _decodeHours,
   });
 }
 
@@ -689,6 +686,7 @@ function _workedOutLump(pass, est, rates, allLocked) {
   // An unreadable period was excluded, so say the lump may be too low.
   const unread = est.skipped.length;
   if (unread) noticeEl.innerHTML += `<span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn’t read ${unread} saved payslip${unread > 1 ? 's' : ''} (${est.skipped.map(fdShort).join(', ')}), so this total may be too low. ${skippedAdvice({ unread: est.unread, damaged: unread - est.unread }, { where: ' on the calculator' }).replace(/^o/, 'O')}, then check again.</span>`;
+  if (est.unpriced) noticeEl.innerHTML += `<span class="bp-notice-sep">${unpricedLeftOut(est.unpriced)}</span>`;
   _surfaceCorruptReset(noticeEl, pass.ty.label);
 
   const lands = state === 'computed' && pass.pNum > 0;

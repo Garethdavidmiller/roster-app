@@ -10,9 +10,9 @@
 /* The header shares the CARD's surface, with a hairline beneath it: a grey band made every card read
    as a form from an older app, and the title now carries the hierarchy the band stood in for. */
 @media print { .card-header { border-bottom: 1px solid var(--border-light); gap: 3px; } }
-/* Card titles are `h2` on every app page, and only h2 is styled: when this selector accepted h3 too,
-   one page's cards all became h3, looked right, and its outline ran h1 → h3 unseen (axe's heading-order
-   rule is best-practice, not WCAG A/AA, so the a11y gate never saw it). A stray h3 now looks wrong. */
+/* Card titles are `<h2 aria-level="3">` on every app page (under the page's own h2), and only h2 is styled: when
+   this selector accepted h3 too, one page's cards all became h3, looked right, and its outline ran h1 → h3 unseen
+   (axe's heading-order rule is best-practice, not WCAG A/AA). A stray h3 now looks wrong. */
 /* 14px (--type-body), so a title out-ranks its card's 13px rows. NOT 15px (tried, measured at 360–390px):
    it tipped "🏖️ Holiday Pay Premium (HPP)" onto two lines at 375px, and it may not be shortened (paycalc.md
    invariant 16). The slight negative tracking is bolder Inter's; `text-wrap: balance` evens a wrap.
@@ -39,7 +39,7 @@
     gap: 0.25em;
 }
 /* `pretty`: a wrapped hint no longer ends on one word alone. */
-.card-header .hint { display: block; text-wrap: var(--wrap-prose); }
+.card-header .hint { display: block; overflow-wrap: anywhere; text-wrap: var(--wrap-prose); }
 @media print { .card-header .hint { font-size: var(--type-small); color: var(--text-light); } }
 /* A "☰ → Daily Huddle" path told to staff is one token, not three words: without this the wrap
    could land between the burger glyph and the arrow, leaving a line starting "→ Daily Huddle" that
@@ -55,8 +55,7 @@
     margin-left: auto;
     transition: transform var(--dur-base) var(--ease-standard);
     flex-shrink: 0;
-    /* The chevron is the focusable collapse toggle (v17.50 — the header is no longer role="button",
-    so it can't nest the Tips button). It needs its own pointer + a visible keyboard focus ring. */
+    /* The chevron is the focusable toggle; the header is not, because it holds the Tips button. */
     cursor: pointer;
     touch-action: manipulation;
     width: 28px;
@@ -113,15 +112,12 @@
 @media print { .card-header-toggle { display: flex; align-items: flex-start; } }
 /* THE TITLE BLOCK MAY SHRINK, AND ITS HINT BREAK. A flex item's minimum is its MIN-CONTENT, so one
    unbreakable token in the hint (a saved work email at 320px) pinned the block and pushed the
-   `flex-shrink: 0` actions past the card's edge, where `overflow: hidden` deleted the chevron. The wrap
-   shrinks the min-content and keeps the address readable; `min-width: 0` (below) covers the h2. */
-.card-header .hint { overflow-wrap: anywhere; }
+   `flex-shrink: 0` actions past the card's edge, where `overflow: hidden` deleted the chevron. The hint's
+   `overflow-wrap: anywhere` (above) shrinks the min-content and keeps the address readable; `min-width: 0`
+   (below) covers the h2. */
 
-/* The title block takes what the actions cluster leaves, and may shrink (`min-width: 0` covers the h2).
-   On screen every card page draws its header as Satin's grid (the Satin block, below), so this flex row
-   is what a printout and Pay's hours header (`.card-header--row`) keep. The em container queries that
-   moved a chip under larger text went with the chips' move into the hint line (whole-app check, 18 Dec
-   2026: inert on every page, box for box). */
+/* The title block takes what the actions cluster leaves, and may shrink (`min-width: 0` covers the h2). On screen every
+   card page draws its header as Satin's grid (below), so this flex row is what a printout and Pay's hours header keep. */
 .card-header-toggle, .card-header--row { flex-wrap: wrap; }
 .card-header-toggle > :first-child, .card-header--row > :first-child { flex: 1 1 0%; min-width: 0; }
 /* Reduced motion: the chevrons still turn over to say open or shut — they do not swing there. */
@@ -190,12 +186,10 @@
 }
 @media print { .field-eyebrow { font-size: var(--type-small); font-weight: 600; color: var(--text-light); } }
 /* A LABEL IS ITS OWN LINE, or the 4px above its field never lands: a <label> is inline, and an inline box's bottom
-   margin is ignored, so a form built from the shared parts set its label flush on the field (the Satin coverage review,
-   10 Dec 2026, building SATIN_DESIGN_LANGUAGE.md §0.3's dialog). Settings had made its own a block
-   with a class of its own (`.contact-label`); every other label is a flex item, where it changes nothing. */
+   margin is ignored. Every label but this one is a flex item, where it changes nothing. */
 label.field-eyebrow { display: block; }
 
-/* ── AND A TAP TARGET round the 6×15px glyph, not a bigger glyph (the title column has no pixels to spare).
+/* A 44px TAP TARGET round the 28px circle, not a bigger circle (the title column has no pixels to spare).
    `inset` is SYMMETRIC because the open arrow rotates 180deg, and this with it. */
 .collapse-chevron::after {
     content: '';
@@ -204,7 +198,7 @@ label.field-eyebrow { display: block; }
 }
 .collapse-chevron:focus-visible {
     outline: var(--focus-outline);
-    outline-offset: 6px;   /* round the arrow's tap area, not its 6×15 glyph: a 12×22 ring beside a full-width header was missed */
+    outline-offset: 6px;   /* clear of its 28px circle: a ring hugging it, beside a full-width header, was missed */
 }
 
 /* ── A PAGE'S OWN FIELD, on the two pages that style fields by element (Admin and Operations) ──
@@ -243,10 +237,8 @@ label.field-eyebrow { display: block; }
 }
 
 /* ── Action buttons ─────────────────────────────────────────────── */
-/* `display: inline-flex` out-specifies the UA's `[hidden] { display: none }`, so a button the
-   code has hidden by ATTRIBUTE would otherwise render in full while every line around it believes
-   it is gone — no error, no warning. Found by page-visibility-parity.test.mjs the first time an
-   install button was hidden that way. */
+/* `display: inline-flex` out-specifies the UA's `[hidden] { display: none }`, so a button hidden by ATTRIBUTE would
+   render in full while the code believes it is gone (page-visibility-parity.test.mjs). */
 .btn-action[hidden] { display: none !important; }
 
 /* The way on inside a message: "Try again" (`retryButtonHtml`) or "Reload the page" (`offerReload`, status-text.js). */
@@ -261,7 +253,7 @@ label.field-eyebrow { display: block; }
     padding: 11px 16px;
     border-radius: var(--radius-button);
     font-size: var(--type-button);
-    font-weight: 700;
+    font-weight: 600;
     border: 1.5px solid transparent;
     cursor: pointer;
     /* The class is also worn by an <a> (Settings → Pay Calculator Data), which would otherwise
@@ -276,11 +268,8 @@ label.field-eyebrow { display: block; }
 .btn-action:active:not(:disabled) { transform: scale(var(--press-scale)); }
 .btn-action + .btn-action    { margin-top: 8px; }
 .btn-primary                 { background: var(--primary-blue); color: white; }
-.btn-primary:active:not(:disabled) { background: var(--primary-blue-dark); }
 
-/* ── Save / primary-action button (admin, operations, links pages) ─
-   The same face as `.btn-action.btn-primary`, to the pixel: 44px, its padding, its weight and no
-   tracking (it was 45px and 0.2px apart, so two primaries side by side on one page did not match). */
+/* ── Save / primary-action button (Admin, Operations): `.btn-action.btn-primary`'s face, to the pixel ── */
 .btn-save {
     width: 100%;
     box-sizing: border-box;
@@ -397,14 +386,14 @@ label.field-eyebrow { display: block; }
  */
 @media screen {
     /* ── THE POP-UPS: every lightbox, sheet, picker, dialog and notice, and the sign-in screens ── */
-    .lb-overlay#iconLightbox, .lb-overlay#travelSheet, .lb-overlay#tipsLightbox, .lb-overlay#monthJumpOverlay, .lb-overlay#navNoticesLightbox, .lb-overlay#navComingSoonLightbox, .lb-overlay.picker-sheet-overlay, .lb-overlay.dp-overlay, .lb-overlay.dialog-overlay, .lb-overlay:has(> .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear), > .dialog-lb-content) { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
-    .picker-sheet, .dp-content, #tipsLightboxContent, #monthJumpCard, #travelSheetContent, #iconLightboxContent, .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear), #navNoticesContent, #navComingSoonContent, .dialog-lb-content { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue); background: var(--surface); color: var(--text-dark); border: 0; border-radius: var(--radius-panel); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); text-align: left; }
+    .lb-overlay#iconLightbox, .lb-overlay#travelSheet, .lb-overlay#tipsLightbox, .lb-overlay#monthJumpOverlay, .lb-overlay#navNoticesLightbox, .lb-overlay#navComingSoonLightbox, .lb-overlay.picker-sheet-overlay, .lb-overlay.dp-overlay, .lb-overlay.dialog-overlay, .lb-overlay:has(> .notice-lb-content:not(.notice-lb-content--season), > .dialog-lb-content) { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .picker-sheet, .dp-content, #tipsLightboxContent, #monthJumpCard, #travelSheetContent, #iconLightboxContent, .notice-lb-content:not(.notice-lb-content--season), #navNoticesContent, #navComingSoonContent, .dialog-lb-content { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue); background: var(--surface); color: var(--text-dark); border: 0; border-radius: var(--radius-panel); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); text-align: left; }
     .picker-top, .picker-search, .tips-lb-top { background: var(--surface); }
-    .picker-sheet .lb-close, #travelSheetContent .lb-close, .dp-content .lb-close, #tipsLightboxContent .lb-close, #iconLightboxContent .lb-close, .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear) .lb-close, #navNoticesContent .lb-close, #navComingSoonContent .lb-close { width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); }
-    .picker-sheet .lb-close::before, #travelSheetContent .lb-close::before, .dp-content .lb-close::before, #tipsLightboxContent .lb-close::before, #iconLightboxContent .lb-close::before, .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear) .lb-close::before, #navNoticesContent .lb-close::before, #navComingSoonContent .lb-close::before { content: ''; position: absolute; inset: -4px; }
+    .picker-sheet .lb-close, #travelSheetContent .lb-close, .dp-content .lb-close, #tipsLightboxContent .lb-close, #iconLightboxContent .lb-close, .notice-lb-content:not(.notice-lb-content--season) .lb-close, #navNoticesContent .lb-close, #navComingSoonContent .lb-close { width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); }
+    .picker-sheet .lb-close::before, #travelSheetContent .lb-close::before, .dp-content .lb-close::before, #tipsLightboxContent .lb-close::before, #iconLightboxContent .lb-close::before, .notice-lb-content:not(.notice-lb-content--season) .lb-close::before, #navNoticesContent .lb-close::before, #navComingSoonContent .lb-close::before { content: ''; position: absolute; inset: -4px; }
     .picker-sheet .lb-close::before { inset: -4px -4px -13px; }
-    .picker-head b, .dp-title, .tips-lb-title, #monthJumpCard > h2, .travel-lb-title, .dialog-title, .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear) .lightbox-app-name, #navNoticesContent > .nav-cs-title, #navComingSoonContent .nav-cs-title { color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; text-align: left; text-wrap: balance; }
-    .picker-head span, .notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *), .lightbox-version, .nav-notices-intro { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-align: left; text-wrap: wrap; }
+    .picker-head b, .dp-title, .tips-lb-title, #monthJumpCard > h2, .travel-lb-title, .dialog-title, .notice-lb-content:not(.notice-lb-content--season) .lightbox-app-name, #navNoticesContent > .nav-cs-title, #navComingSoonContent .nav-cs-title { color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; text-align: left; text-wrap: balance; }
+    .picker-head span, .notice-date:not(.notice-lb-content--season *), .lightbox-version, .nav-notices-intro { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-align: left; text-wrap: wrap; }
     .nav-notices-empty, #navComingSoonContent .nav-cs-body { text-wrap: wrap; }
     .sp-ptile { --k: var(--border-mid); width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-title); flex: none; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     .sp-ptile[data-page="calendar"] { --k: var(--accent-gold); }
@@ -446,7 +435,7 @@ label.field-eyebrow { display: block; }
     .dp-quick-btn::after { content: ''; position: absolute; inset: -4px -2px; }
     .dp-quick-now::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--accent-gold); vertical-align: 1px; }
     .dp-quick-btn:disabled { color: var(--text-light); background: var(--surface-sunken); }
-    #monthJumpCard { padding: 18px 16px max(16px, env(safe-area-inset-bottom)); }
+    #monthJumpCard { --sheet-pad-x: 20px; padding: 18px var(--sheet-pad-x) max(16px, env(safe-area-inset-bottom)); }
     #monthJumpCard > h2 { margin: 2px 0 14px; }
     .month-jump-selects { gap: 8px; }
     body .month-jump-selects select { min-height: 48px; border: 0; border-radius: 10px; background-color: white; box-shadow: inset 0 0 0 1px var(--border-control); color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700; text-align: left; padding-left: 14px; }
@@ -468,16 +457,16 @@ label.field-eyebrow { display: block; }
     .notice-lb-content:has(.payslip-peek) { width: min(var(--modal-wide), var(--modal-cap)); }
     .tips-lb-glossary > span[aria-hidden="true"] { flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium); background: color-mix(in oklab, var(--primary-blue) 7%, white); }
     #tipsLbBody strong { color: var(--primary-blue); }
-    .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear) { padding: 0; }
-    .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { display: grid; column-gap: 12px; align-items: center; background: none; border: 0; text-align: left; grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: auto auto; row-gap: 10px; padding: 18px 18px 10px; }
-    .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .lightbox-app-name { margin: 0; grid-row: 2; grid-column: 1 / -1; align-self: start; width: auto; min-width: 0; }
-    .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { margin: 0; grid-row: 1; grid-column: 2; align-self: center; margin-right: 44px; }
+    .notice-lb-content:not(.notice-lb-content--season) { padding: 0; }
+    .notice-head:not(.notice-lb-content--season *) { display: grid; column-gap: 12px; align-items: center; background: none; border: 0; text-align: left; grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: auto auto; row-gap: 10px; padding: 18px 18px 10px; }
+    .notice-head:not(.notice-lb-content--season *) > .lightbox-app-name { margin: 0; grid-row: 2; grid-column: 1 / -1; align-self: start; width: auto; min-width: 0; }
+    .notice-head:not(.notice-lb-content--season *) > .notice-date:not(.notice-lb-content--season *) { margin: 0; grid-row: 1; grid-column: 2; align-self: center; margin-right: 44px; }
     .notice-date[data-section]::before { content: attr(data-section) ' · '; }
-    .notice-main:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { padding: 4px 18px 6px; background: none; }
-    .notice-main:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *):not(:has(~ .notice-actions:not([hidden]))) { padding-bottom: 18px; }   /* no act below it: the words keep the panel's own foot */
-    .notice-body:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; text-align: left; }
-    .notice-body:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) strong { color: var(--primary-blue); }
-    .notice-body:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) a { color: var(--primary-blue); font-weight: 600; }
+    .notice-main:not(.notice-lb-content--season *) { padding: 4px 18px 6px; background: none; }
+    .notice-main:not(.notice-lb-content--season *):not(:has(~ .notice-actions:not([hidden]))) { padding-bottom: 18px; }   /* no act below it: the words keep the panel's own foot */
+    .notice-body:not(.notice-lb-content--season *) { color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; text-align: left; }
+    .notice-body:not(.notice-lb-content--season *) strong { color: var(--primary-blue); }
+    .notice-body:not(.notice-lb-content--season *) a { color: var(--primary-blue); font-weight: 600; }
     .notice-actions > * { width: 100%; }
     /* About is a COLUMN, its logo placed absolutely beside the name: a grid panel cannot pin its ✕ (overlay-panel-scroll.js →
        pinCloseButton), so on a short phone the ✕ scrolled away (2.10). The name and version share the logo's 44px, centred. */
@@ -504,7 +493,7 @@ label.field-eyebrow { display: block; }
     #iconLightboxContent > .lightbox-print-wrap ~ .lightbox-bug-link:first-of-type, #iconLightboxContent > .lightbox-badge + .lightbox-bug-link { margin-top: 10px; }
     #navNoticesContent > .nav-cs-title { display: flex; align-items: center; gap: 12px; padding-inline: 0 48px; margin-bottom: 10px; }
     #navNoticesContent, #navComingSoonContent { width: min(var(--modal-standard), var(--modal-cap)); }
-    .nav-notices-intro { margin: 0 0 12px; margin-bottom: 10px; line-height: 1.4; }
+    .nav-notices-intro { margin: 0 0 10px; line-height: 1.4; }
     .nav-notices-empty { color: var(--text-mid); font-size: var(--type-label); text-align: left; padding: 4px 0 0; }
     .notices-item-section { color: var(--text-mid); font-size: var(--type-small); font-weight: 700; letter-spacing: 0; text-transform: none; }
     .notices-item-section--pay { color: var(--success-text); }
@@ -520,12 +509,12 @@ label.field-eyebrow { display: block; }
     .notices-item-more::before { content: ''; position: absolute; inset: -4px 0; }
     .dialog-actions .dialog-btn { flex: 1; }
     .dialog-input:focus-visible { outline: var(--focus-outline); outline-offset: 1px; box-shadow: var(--focus-ring); }
-    .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .sp-ptile { grid-row: 1; grid-column: 1; }
-    .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *):not(:has(.notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *))) > .lightbox-app-name { grid-row: 1; grid-column: 2; align-self: center; margin-right: 44px; }
-    .notice-photo-credit:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { color: var(--text-mid); }
-    .notice-photo-credit:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) a { color: var(--primary-blue); }
-    .notice-series:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { color: var(--text-mid); }
-    .notice-photo-open:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { border-radius: 10px; overflow: hidden; }
+    .notice-head:not(.notice-lb-content--season *) > .sp-ptile { grid-row: 1; grid-column: 1; }
+    .notice-head:not(.notice-lb-content--season *):not(:has(.notice-date:not(.notice-lb-content--season *))) > .lightbox-app-name { grid-row: 1; grid-column: 2; align-self: center; margin-right: 44px; }
+    .notice-photo-credit:not(.notice-lb-content--season *) { color: var(--text-mid); }
+    .notice-photo-credit:not(.notice-lb-content--season *) a { color: var(--primary-blue); }
+    .notice-series:not(.notice-lb-content--season *) { color: var(--text-mid); }
+    .notice-photo-open:not(.notice-lb-content--season *) { border-radius: 10px; overflow: hidden; }
     body:is(.card-page, .roster-page) button.btn-destroys.btn-destroys.btn-destroys:not(:disabled) { background: color-mix(in oklab, var(--error-red) 7%, white); color: var(--error-text); }   /* a quiet act that destroys, beside the navy act: the error's colour, never plain grey. Named three times to outrank each page's own quiet button */
     .dialog-lb-content .dialog-btn-confirm.danger { background: var(--error-red); color: white; }
     #iconLightboxContent > .lightbox-print-wrap:has(> .lightbox-print-hint:not([hidden])) { grid-template-columns: 48px minmax(0, 1fr); grid-template-rows: 38px auto; gap: 0; }
@@ -538,7 +527,7 @@ label.field-eyebrow { display: block; }
         #iconLightboxContent > .lightbox-print-wrap:has(> .lightbox-print-hint:not([hidden])) > .lightbox-print-btn { display: grid; grid-template: subgrid / 32px minmax(0, 1fr); row-gap: 0; align-items: start; justify-items: start; }
     }
     #iconLightboxContent > .lightbox-print-wrap > .lightbox-print-hint { grid-column: 2; grid-row: 2; padding: 0 12px 8px 0; margin: 0; line-height: 1.4; pointer-events: none; }
-    .notice-photo-expand:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { width: 32px; height: 32px; border-radius: 10px; color: white; border: 0; background: color-mix(in srgb, var(--primary-blue) 72%, transparent); }
+    .notice-photo-expand:not(.notice-lb-content--season *) { width: 32px; height: 32px; border-radius: 10px; color: white; border: 0; background: color-mix(in srgb, var(--primary-blue) 72%, transparent); }
     #loginOverlay:not(.login-overlay--inline), #pwForceOverlay:not(.login-overlay--inline) { top: calc(max(3px, env(safe-area-inset-top)) + 56px); background: var(--primary-blue); padding: 0 max(3px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left)); align-items: flex-start; justify-content: stretch; overflow-y: auto; }
     #loginOverlay.login-overlay--inline { padding: 0; }
     body:not(.auth-ready):has(:is(#loginOverlay, #pwForceOverlay).visible) .app-header { display: flex; }
@@ -605,15 +594,13 @@ label.field-eyebrow { display: block; }
     }
     #huddleViewer { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); justify-content: flex-end; padding-top: max(24px, calc(env(safe-area-inset-top) + 12px)); }
     body #huddleViewerHeader { display: grid; grid-template-columns: 40px minmax(0, 1fr) 36px; column-gap: 12px; row-gap: 2px; align-items: center; background: var(--surface); color: var(--primary-blue); border-bottom: 1px solid var(--border-light); border-radius: var(--radius-panel) var(--radius-panel) 0 0; padding-top: 16px; padding-bottom: 12px; }
-    body #huddleViewerBody { background: var(--surface); flex: 0 1 auto; }
+    body #huddleViewerBody { flex: 0 1 auto; padding-top: 6px; padding-inline: max(18px, env(safe-area-inset-left)) max(18px, env(safe-area-inset-right)); background: var(--surface); color: var(--text-dark); }
     #huddleViewerBody:has(.huddle-open-prompt) { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
     #huddleViewerHeader > .sp-ptile { grid-row: 1 / span 2; }
     #huddleViewerTitle { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
     #huddleViewerClose, #docViewerClose { width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); }
     #huddleViewerClose { grid-column: 3; grid-row: 1 / span 2; position: relative; top: auto; right: auto; }
-    #huddleViewerClose:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     #huddleViewerClose::before, #docViewerClose::before { content: ''; position: absolute; inset: -4px; }
-    body #huddleViewerBody { padding-top: 6px; padding-inline: max(18px, env(safe-area-inset-left)) max(18px, env(safe-area-inset-right)); color: var(--text-dark); }
     #huddleViewerBody h1 { font-size: var(--type-large); color: var(--primary-blue); letter-spacing: -0.02em; line-height: 1.3; margin: 12px 0 4px; text-wrap: balance; }
     #huddleViewerBody h2, #huddleViewerBody h3 { font-size: var(--type-medium); color: var(--primary-blue); margin: 16px 0 4px; padding-top: 14px; border-top: 1px solid var(--border-light); line-height: 1.3; }
     #huddleViewerBody p { margin: 0.35em 0; }
@@ -651,11 +638,8 @@ label.field-eyebrow { display: block; }
     .lb-overlay.photo-viewer { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
     .photo-viewer .lb-close { position: absolute; top: 18px; right: 18px; z-index: 2; width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--surface); color: var(--primary-blue); font-size: var(--type-body); box-shadow: var(--shadow-2); }
     .photo-viewer .lb-close::before { content: ''; position: absolute; inset: -4px; }
-    .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear) .lb-close:focus-visible, #iconLightboxClose:focus-visible, #navNoticesClose:focus-visible, #navComingSoonClose:focus-visible, .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear) .btn-action:focus-visible, .lightbox-bug-link:focus-visible, .lightbox-print-btn:focus-visible, .notice-cta:focus-visible, #navNoticesList:focus-visible, .notice-main:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) a:focus-visible, .notice-photo-open:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *):focus-visible { outline: var(--focus-outline); }
-    .notice-actions .btn-action.btn-primary, .notice-actions .btn-action.btn-secondary, body.card-page .notice-actions .btn-action.btn-primary, body.card-page .notice-actions .btn-action.btn-secondary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; font-size: var(--type-body); font-weight: 600; }
-    .notice-actions .btn-action.btn-primary, body.card-page .notice-actions .btn-action.btn-primary { background: var(--primary-blue); color: white; }
+    .notice-actions .btn-action.btn-primary, .notice-actions .btn-action.btn-secondary, body.card-page .notice-actions .btn-action.btn-primary, body.card-page .notice-actions .btn-action.btn-secondary { border: 0; font-size: var(--type-body); }
     #iconLightboxContent > .lb-close, #alLightboxContent > .lb-close { grid-area: auto; }
-    #monthJumpCard { --sheet-pad-x: 20px; padding-inline: 20px; }
     @media (min-width: 601px) {
         #monthJumpCard { width: min(var(--modal-standard), var(--modal-cap)); }
     }
@@ -682,7 +666,7 @@ label.field-eyebrow { display: block; }
         .dialog-input, body .month-jump-selects select { border: 1px solid CanvasText; }
     }
     /* ── THE MENU: the drawer, and the rail beside the page on a computer ── */
-    .nav-panel-head { padding: max(18px, env(safe-area-inset-top)) 16px 14px; border-bottom: 1px solid var(--border-light); }
+    .nav-panel-head { padding: max(15px, env(safe-area-inset-top)) 16px 11px; border-bottom: 1px solid var(--border-light); }
     .nav-panel-pill .sp-ico { flex: none; width: 36px; height: 36px; display: grid; place-items: center; font-size: var(--type-large); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     .nav-panel-pill--calendar { --k: var(--accent-gold); }
     .nav-panel-pill--admin { --k: var(--primary-blue); }
@@ -704,30 +688,27 @@ label.field-eyebrow { display: block; }
     .nav-panel-pill .sp-ico, .nav-panel-link > span:first-child { border-radius: 10px; }
     .nav-panel-close, .nav-panel-bell { width: 36px; height: 36px; min-width: 0; min-height: 0; position: relative; }
     .nav-panel-close::before, .nav-panel-bell::before { content: ''; position: absolute; inset: -4px; }
-    .nav-panel-head { padding-top: max(15px, env(safe-area-inset-top)); padding-bottom: 11px; }
-    .nav-gs-input { caret-color: var(--primary-blue); }
     .nav-gs-input:focus-visible { outline: var(--focus-outline); outline-offset: 1px; border-color: var(--primary-blue); box-shadow: var(--focus-ring); background-color: white; }
     .nav-gs-flag--draft { color: var(--text-mid); }
     .nav-gs-result { min-height: 44px; align-items: center; }
     .nav-gs-result > span:first-child { background: color-mix(in oklab, var(--primary-blue) 7%, white); }
     .nav-gs-result .nav-link-title { color: var(--primary-blue); font-weight: 600; }
     .nav-gs-result .nav-link-sub { color: var(--text-mid); }
-    .nav-panel-pill:focus-visible, .nav-panel-link:focus-visible, .nav-panel-brand:focus-visible, .nav-panel-close:focus-visible, body:is(.card-page, .roster-page) .nav-panel-bell:focus-visible, .nav-panel-signout:focus-visible, .nav-panel-guides-toggle:focus-visible { outline: var(--focus-outline); }
     /* ── THE CARD PAGES' RECIPE: the masthead, the page head, the cards and their controls ── */
     body.card-page { background: var(--primary-blue); padding: max(3px, env(safe-area-inset-top)) max(3px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left)); }
-    body:not([data-app-page="calendar"]) .btn-burger::after { content: ''; width: 17px; height: 2px; border-radius: 2px; background: white; box-shadow: 0 -5.5px 0 white, 0 5.5px 0 white; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
     .app-icon { width: 34px; height: 34px; border: 0; box-sizing: content-box; padding: 5px; border-radius: 15px; box-shadow: none; outline: 1px solid var(--on-navy-hairline); outline-offset: -5px; filter: drop-shadow(0 2px 4px color-mix(in srgb, black 35%, transparent)); margin: -5px 0; }
+    /* The name stays beside the ☰ at every width, never centred, as on the Calendar (device audit, 20 Dec 2026). */
     .sp-w1 { color: white; }
-    .sp-w2 { color: var(--on-navy-muted); font-weight: 600; margin-left: 0; }
+    .sp-w2 { color: var(--on-navy-muted); font-weight: 600; }
+    .sp-w1, .sp-w2 { display: inline-block; white-space: nowrap; }
     main.container { background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 6px 0 4px; box-shadow: var(--shadow-3); gap: 0; }
     .col-main, .col-side { gap: 0; }
     .card { background: none; box-shadow: none; border: 0; border-radius: 0; margin: 0; border-top: 1px solid var(--border-light); }
-    .card-header, .card-header-toggle { background: none; border-bottom: 0; padding: 16px 16px 6px; }
+    .card-header { padding: 16px 16px 6px; background: none; border-bottom: 0; }
     .card-header h2 { font-size: var(--type-body); letter-spacing: -0.01em; line-height: 1.25; color: var(--primary-blue); }
-    .card-header .hint { color: var(--text-mid); margin-top: 2px; }
+    .card-header .hint { margin-top: 2px; color: var(--text-mid); font-size: var(--type-small); }
     .card-body { padding: 4px 16px 18px; }
-    body.card-page .card-year-chip { background: color-mix(in oklab, var(--al) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 40%, white); border: 0; color: var(--al-text); }
-    body:not([data-app-page="calendar"]) .btn-burger { width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 0; color: transparent; flex: none; display: grid; place-items: center; background: var(--on-navy-raised); box-shadow: inset 0 0 0 1px var(--on-navy-hairline); position: relative; }
+    body.card-page .card-year-chip { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border: 0; color: var(--text-mid); }
     .card-header-toggle > .card-header-actions { display: contents; }
     .card-header-toggle > div:first-child { grid-column: 1; grid-row: 1; }
     .card-header-toggle .card-year-chip { grid-column: 1; grid-row: 2; justify-self: start; padding: 0 7px; line-height: max(18px, 1.25em); font-size: var(--type-small); font-weight: 700; }
@@ -735,14 +716,9 @@ label.field-eyebrow { display: block; }
         .app-header { gap: 8px; padding-inline: 12px; }
         .app-header h1 { font-size: var(--type-medium); }
     }
-    /* THE NAME STAYS BESIDE THE MENU AT EVERY WIDTH (device audit, 20 Dec 2026). shared-header.css centred it on the
-       header from 1024px, a rule from before Satin; the Satin Calendar keeps it beside ☰ on a tablet (v29.39), so an iPad
-       Pro or a landscape iPad showed it beside ☰ on the Calendar and in the middle on every other page. That rule is
-       gone; where the rail stands the masthead is not drawn at all. */
-    .sp-w1, .sp-w2 { display: inline-block; white-space: nowrap; }
     .card:has(.card-collapsible-body.open) .card-year-chip:not(.errorlog-count-chip) { display: none; }
     .btn-card-tips, .collapse-chevron { position: relative; }
-    .btn-card-tips::before, .collapse-chevron::before { content: ''; position: absolute; inset: -8px; }
+    .btn-card-tips::before { content: ''; position: absolute; inset: -8px; }
     .card-header-toggle .collapse-chevron { margin: 0; grid-column: 4; grid-row: 1; margin-left: 16px; }
     .card-header-toggle > div:first-child, #change-shift .card-header--row > div:first-child { display: contents !important; }
     .card-header-toggle h2, #change-shift .card-header--row h2 { grid-column: 1; grid-row: 1; margin: 0; }
@@ -751,14 +727,12 @@ label.field-eyebrow { display: block; }
     .sp-hintline > .hint { display: inline; }
     .sp-hintline > .card-year-chip { vertical-align: 1px; margin: 0 6px 0 0; display: inline-block; }
     .sp-hintline > .card-year-chip[hidden], .sp-hintline > .card-year-chip:empty { display: none; }
-    .card-header .hint { font-size: var(--type-small); }
     body.card-page .card-year-chip strong { font-weight: inherit; }
     body.card-page .sp-page-head + * { border-top: 0 !important; }
     body.card-page:has(:is(#loginOverlay, #pwForceOverlay).visible, .role-card:not(.hidden)) .sp-page-head { display: none; }
-    .card-header-toggle, #change-shift .card-header--row { display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 16px; align-items: center; padding: 14px 16px 14px; row-gap: 5px; padding-top: 12px; padding-bottom: 9px; }
+    .card-header-toggle, #change-shift .card-header--row { display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; row-gap: 5px; padding: 12px 16px 9px; }
     .card-header-toggle .btn-card-tips, .card-header-toggle .collapse-chevron, #change-shift .card-header--row .btn-card-tips { margin-block: -5px; }
     .card-header .hint, .card-header-toggle .sp-hintline { line-height: 1.4; }
-    .card-header-toggle { grid-template-columns: minmax(0, 1fr) auto auto auto; column-gap: 0; }
     .card-header-toggle .btn-card-tips { grid-column: 3; grid-row: 1; margin-left: 12px; }
     .card-header-toggle:not(.sp-chip-up) .card-year-chip { vertical-align: middle; margin-block: -2px; }
     .card-header-toggle.sp-chip-up .sp-hintline { display: contents; }
@@ -788,7 +762,7 @@ label.field-eyebrow { display: block; }
     .sp-page-head > .sp-door-title { grid-column: 2; align-self: start; margin: 0; font-size: var(--type-large); letter-spacing: -0.02em; line-height: max(22px, 1.22em); }
     .sp-page-head > .sp-door-line { grid-column: 2; align-self: start; font-weight: 600; text-wrap: wrap; }
     .save-hint:empty, .settings-save-feedback:empty { display: none; }
-    .collapse-chevron::before { content: ''; position: static; inset: auto; width: 7px; height: 7px; border-right: 2px solid var(--primary-blue); border-bottom: 2px solid var(--primary-blue); border-radius: 1px; transform: translateY(-2px) rotate(45deg); }
+    .collapse-chevron::before { content: ''; width: 7px; height: 7px; border-right: 2px solid var(--primary-blue); border-bottom: 2px solid var(--primary-blue); border-radius: 1px; transform: translateY(-2px) rotate(45deg); }
     body[data-app-page="settings"] .card-header-toggle:has(h2 > span[aria-hidden="true"]) .sp-hintline, body[data-app-page="operations"] .card-header-toggle:has(h2 > span[aria-hidden="true"]) .sp-hintline, body[data-app-page="operations"] .card-header-toggle:has(h2 > span[aria-hidden="true"]) :not(.sp-hintline) > .hint { padding-left: calc(max(28px, 2em) + 8px); }
     body[data-app-page="settings"] .card-header-toggle.sp-chip-up:has(h2 > span[aria-hidden="true"]) .sp-hintline > .hint, body[data-app-page="operations"] .card-header-toggle.sp-chip-up:has(h2 > span[aria-hidden="true"]) .sp-hintline > .hint { padding-left: calc(max(28px, 2em) + 8px); }
     /* A SECTION LEADS WITH ITS STATUS where a page's sections have one (§3.4 rule 7): a 28px tile, a breath of navy until the page
@@ -797,10 +771,9 @@ label.field-eyebrow { display: block; }
     body:is([data-app-page="settings"], [data-app-page="operations"], [data-app-page="paycalc"]) .card-header h2:has(> span[aria-hidden="true"]:first-child) { display: flex; align-items: center; column-gap: 0; }
     body:is([data-app-page="settings"], [data-app-page="operations"], [data-app-page="paycalc"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--primary-blue); --fill: 5%; --edge: 13%; display: inline-grid; place-items: center; flex: none; width: max(28px, 1.75em); height: max(28px, 1.75em); margin: -6px 8px -6px 0; border-radius: 10px; font-size: var(--type-body); background: color-mix(in oklab, var(--k) var(--fill), white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) var(--edge), white); }
     .card-collapsible-body > .card-body { padding: 0; }
-    body.card-page .sp-door-line, .card-explainer, .card-note, .field-hint, .payslip-note, .roster-card-note, .disclaimer-privacy, .disclaimer-text, .hpp-mode-text, .bp-mode-opt, #setupBannerBody, #setupRestore, #bpRatesLine, .h-sub, .b-lbl, body[data-app-page="selector"] .sp-door-line { line-height: 1.4; }
+    body.card-page .sp-door-line, .card-explainer, .card-note, .field-hint, .payslip-note, .roster-card-note, .disclaimer-privacy, .disclaimer-text, .hpp-mode-text, #setupBannerBody, #setupRestore, #bpRatesLine, .b-lbl, body[data-app-page="selector"] .sp-door-line { line-height: 1.4; }
     body.card-page main p, body.card-page main li { line-height: 1.4; }
-    .card-collapsible-body, .collapsible-body.open { padding-top: 3px; }
-    body.card-page:not([data-app-page="calendar"]) .card-collapsible-body > .card-body { padding-top: 0; }
+    .card-collapsible-body { padding-top: 3px; }
     .card-collapsible-body > :first-child, .collapsible-body > :first-child, .card-collapsible-body > .card-body > :first-child { margin-top: 0; }
     body.card-page strong, b, body.roster-page strong { font-weight: 700; }
     #acctGradeFilterTrigger .fieldpick-face { font-size: var(--type-body); }
@@ -809,7 +782,7 @@ label.field-eyebrow { display: block; }
     .note-box.note-box--gold { --note-tone: var(--primary-blue); }
     .note-box.note-box--amber { --note-tone: var(--orange); --note-wash: 10%; --note-edge: 40%; }
     .note-box.note-box--error { --note-tone: var(--error-red); --note-wash: 10%; --note-edge: 40%; background: var(--error-bg); }
-    .btn-action.btn-secondary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
+    .btn-action.btn-secondary { border: 0; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
     /* One disabled face for every card page's act: Settings had none, so "Still saving…" stood there in full navy. */
     body.card-page .btn-action:is(.btn-primary, .btn-secondary):disabled { opacity: 1; background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); cursor: default; }
     body.card-page .shift-badge.badge-unknown { border: 0; }
@@ -878,11 +851,9 @@ label.field-eyebrow { display: block; }
         body.sp-rail .nav-panel { top: 16px; bottom: 16px; left: 16px; width: var(--rail-w, 288px); transform: none; visibility: visible; transition: none; border-radius: var(--radius-panel); box-shadow: var(--shadow-3); z-index: calc(var(--z-drawer) - 1000); }
         body.sp-rail .nav-panel-footer { border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
         body.sp-rail .nav-panel-overlay, body.sp-rail .nav-panel-close { display: none; }
-        /* BESIDE THE RAIL THE HEADER IS NOT DRAWN, BUT IT IS STILL THE PAGE'S BANNER AND <h1> (screen-reader pass, 16 Dec 2026).
-           It was display: none, which took the page's only top-level heading out with it: on a computer every app page began
-           at an h2, and the Calendar had no heading at all. Kept in the tree, clipped to nothing as .visually-hidden is, it reads
-           "Marylebone Roster" first, as on a phone. Its controls are removed outright (☰, the logo's way back):
-           a clipped control would still take a Tab press, with nothing to see (e2e/screen-reader.spec.js). */
+        /* BESIDE THE RAIL THE HEADER IS NOT DRAWN, BUT IT IS STILL THE PAGE'S BANNER AND ITS ONLY <h1>: clipped to nothing as
+           .visually-hidden is, so it reads "Marylebone Roster" first, as on a phone. Its controls are removed outright (☰, the
+           logo's way back): a clipped control would still take a Tab press, with nothing to see (e2e/screen-reader.spec.js). */
         body.sp-rail:has(> #navPanel) .app-header, body.sp-rail:has(> #navPanel) .container > .header { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
         body.sp-rail:has(> #navPanel) .app-header :is(button, a, img), body.sp-rail:has(> #navPanel) .container > .header :is(button, a, img, .header-left, .header-right, [tabindex]) { display: none; }
         body.sp-rail:has(> #navPanel):is(.card-page, .roster-page) { padding-top: 16px; }
@@ -916,9 +887,8 @@ label.field-eyebrow { display: block; }
         body.roster-page.roster-page #calendarDisplay, .calendar-container { flex: none; }
         #calendarDisplay .calendar-grid, #calendarSnapshot .calendar-grid { flex: none; grid-auto-rows: auto; }
         body.roster-page.roster-page #calendarDisplay .calendar-day, body.roster-page.roster-page #calendarDisplay .cp-d, body.roster-page.roster-page #calendarSnapshot .calendar-day { aspect-ratio: 16 / 10; min-height: 84px; min-width: 0; justify-self: stretch; }
-        /* …WITHIN ITS COLUMN: through the 16:10, the 84px floor asked every day for 134px across, wider than a column
-           under about 1400px, so the days ran 10px past their columns, over the gaps and each other, and the grid landed
-           off the skeleton that drew it (e2e/calendar-access.spec.js → "the grid lands where the skeleton drew it"). The day takes its column's width. */
+        /* …WITHIN ITS COLUMN: through the 16:10, the 84px floor asks every day for 134px across, wider than a column under
+           about 1400px, and the days run over the gaps and each other (e2e/calendar-access.spec.js → "the grid lands where the skeleton drew it"). */
         #calendarDisplay .calendar-day:not(.other-month), #calendarSnapshot .calendar-day:not(.other-month) { display: flex; flex-direction: column; justify-content: center; }
         #calendarDisplay .sf-body, #calendarSnapshot .sf-body { margin-top: 10px; padding-bottom: 0; }
         body.roster-page.roster-page #calendarDisplay .sf-start, body.roster-page.roster-page #calendarDisplay .sf-end, body.roster-page.roster-page #calendarSnapshot .sf-start, body.roster-page.roster-page #calendarSnapshot .sf-end { font-size: var(--type-medium); line-height: 1.2; }
@@ -929,10 +899,9 @@ label.field-eyebrow { display: block; }
         #calendarDisplay .calendar-day.christmas-day:not(.calendar-fetching *):has(.sf-end, .sf-raw)::after, #calendarSnapshot .calendar-day.christmas-day:not(.calendar-fetching *):has(.sf-end, .sf-raw)::after { top: 7px !important; right: 8px; font-size: var(--type-small) !important; }
         body.roster-page.roster-page.roster-page { padding-bottom: 24px; }
         body.roster-page.roster-page .sp-bar { position: sticky; bottom: 24px; left: auto; transform: none; align-self: center; margin-top: 16px; border: 0; border-radius: var(--radius-panel); box-shadow: inset 0 0 0 1px var(--on-navy-hairline), var(--shadow-3); }
-        /* THE DOCK KEEPS ITS PLACE (owner, 16 Dec 2026). It stood straight under the card, and Team Week View's card is a
-           different height from the month's, so the five moved as the view changed: at 1366×860, 101px. The pointer that
-           pressed 👥 Team was no longer over 📅 Month. The page's spare height now goes ABOVE the dock, so on a screen the
-           card fits it stands at the window's foot in both views; where the page is taller it sticks at the same 24px the
+        /* THE DOCK KEEPS ITS PLACE (owner, 16 Dec 2026): Team Week View's card is a different height from the month's, and
+           the five must not move under the pointer as the view changes. So the page's spare height goes ABOVE the dock: where the
+           card fits, it stands at the window's foot in both views; where the page is taller it sticks at the same 24px the
            page leaves below it in flow, so the two agree to the pixel (e2e/calendar-desktop.spec.js → CAL2). */
         body.roster-page > .container { margin-bottom: auto; }
     }
@@ -984,19 +953,17 @@ label.field-eyebrow { display: block; }
         .nav-panel-brand:hover .nav-panel-title { text-decoration: underline; text-underline-offset: 3px; }
         .sp-bar:not(.sp-selbar--inpage) button:hover { background: var(--on-navy-raised); color: white; }
         /* Today answers the pointer as every day does — its edge darkens and it gains a shadow — and keeps its gold ring, the
-           glow beneath it deepening. It was drawn the same under the pointer as at rest, the one day that did not answer
-           (owner, 16 Dec 2026; e2e/calendar-desktop.spec.js → CAL9). */
+           glow beneath it deepening (owner, 16 Dec 2026; e2e/calendar-desktop.spec.js → CAL9). */
         .calendar-day.today:not(.other-month):hover { border-color: color-mix(in oklab, var(--k) 80%, var(--primary-blue)); box-shadow: 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold), 0 6px 18px var(--gold-glow), 0 2px 8px color-mix(in srgb, var(--primary-blue) 14%, transparent); }
         .calendar-day:not(.other-month):not(.today):not(.selector-blank):hover { border-color: color-mix(in oklab, var(--k) 80%, var(--primary-blue)); box-shadow: 0 2px 8px color-mix(in srgb, var(--primary-blue) 14%, transparent); }
         .card-header-toggle:hover, .content-card .card-header-toggle:hover { background: color-mix(in oklab, var(--primary-blue) 3%, transparent); }
         .calendar-header button#prevMonth:not([aria-disabled="true"]):hover, .calendar-header button#nextMonth:not([aria-disabled="true"]):hover { background: color-mix(in oklab, var(--primary-blue) 14%, white); }
         body .btn-burger:hover { background: var(--on-navy-raised-strong); }
-        /* THE SHARED PARTS ANSWER TOO (audit, 22 Dec 2026). Satin's resting rules out-ranked each one's older `:hover`, so on
-           Admin, Settings, the Calendar and every pop-up these did nothing under a mouse. The control's own colour a shade
-           deeper (SATIN_DESIGN_LANGUAGE.md §7.1), a chosen or disabled one never; a season card's ✕ keeps its own. What one page
-           draws answers at the end of its own Satin rules. Held by e2e/hover.spec.js. */
+        /* THE SHARED PARTS ANSWER TOO: the control's own colour a shade deeper (SATIN_DESIGN_LANGUAGE.md §7.1), a chosen or
+           disabled one never; a season card's ✕ keeps its own. What one page draws answers at the end of its own Satin rules.
+           Held by e2e/hover.spec.js. */
         body:is(.card-page, .roster-page) :is(.btn-save, .dialog-btn-confirm:not(.danger), .notice-cta, .notices-item-more, .btn-action.btn-primary, #monthJumpConfirm):hover:not(:disabled) { background: var(--primary-blue-dark); }
-        body:is(.card-page, .roster-page) :is(.btn-card-tips, .dialog-btn-cancel, .btn-action.btn-secondary, #monthJumpCancel):hover:not(:disabled), :is(.picker-sheet, .dp-content, .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear), .photo-viewer-content, #tipsLightboxContent, #iconLightboxContent, #navNoticesContent, #navComingSoonContent, #travelSheetContent, #docViewerContent, #huddleViewerHeader, #dayDetailContent, #alLightboxContent) .lb-close:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+        body:is(.card-page, .roster-page) :is(.btn-card-tips, .dialog-btn-cancel, .btn-action.btn-secondary, #monthJumpCancel):hover:not(:disabled), :is(.picker-sheet, .dp-content, .notice-lb-content:not(.notice-lb-content--season), .photo-viewer-content, #tipsLightboxContent, #iconLightboxContent, #navNoticesContent, #navComingSoonContent, #travelSheetContent, #docViewerContent, #huddleViewerHeader, #dayDetailContent, #alLightboxContent) .lb-close:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         .dialog-btn-confirm.danger:hover:not(:disabled) { background: var(--error-banner); }
         .tips-lb-glossary:hover, #iconLightboxContent :is(.lightbox-print-btn, .lightbox-bug-link):hover { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
         .nav-panel-close:hover { background: var(--nav-raised-strong); }
@@ -1006,24 +973,19 @@ label.field-eyebrow { display: block; }
         body .sp-sub .fieldpick:hover:not(:disabled) { background-color: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); }
         #monthJumpCard select:hover { background-color: color-mix(in oklab, var(--primary-blue) 4%, white); }
     }
-    /* ── A PRESS ANSWERS, EVERYWHERE (SATIN_DESIGN_LANGUAGE.md §7.1). The browser's grey tap flash is off (shared-base.css), and
-       only the controls that had been given a press of their own said anything in its place: on a phone two in three did
-       nothing under a finger — the arrows, a day, a menu row, a section's ▾. One rule, by what a thing IS, so a new control
-       has it already; an act that also moves in (`--press-scale`) keeps that. Opacity, so it shows on paper, navy and a tint
-       alike and moves nothing. Safari draws `:active` only on a page that listens for a touch: page-shell.js.
-       Held by e2e/press.spec.js. ── */
-    body:is(.card-page, .roster-page) :where(button, a[href], summary, [role="button"], [role="option"], [role="gridcell"][tabindex], .calendar-day, .month-year):not(:disabled, [aria-disabled="true"], .other-month):active { opacity: 0.72; }
-    /* …AND THE WORDS THAT ACT TINT AS WELL. On an iPhone's engine a button set in a line of words (`inline-block`) takes the
-       rule above and does not draw the fade: `:active` true, the rule matched, the opacity still 1 (e2e/press.spec.js on
-       WebKit, 22 Dec 2026: "Add them" on Pay). A tint of its own ink it does draw. */
-    :is(.net-ytd-btn, .banner-link, .bp-ytd-link, .actuals-import-link, .top-prompt-dismiss, .top-prompt-later):active:not(:disabled) { background-color: color-mix(in oklab, currentColor 14%, transparent); border-radius: 7px; }
-    /* ── WINDOWS HIGH CONTRAST on the card pages (audit, 22 Dec 2026): the ☰'s three bars are a background and its shadows, so the
-       theme left Admin, Settings, Pay, Operations, and New CEA Link a blank circle; a Save was a loose word.
+    /* ── A PRESS ANSWERS, EVERYWHERE (SATIN_DESIGN_LANGUAGE.md §7.1): the browser's grey tap flash is off (shared-base.css), so
+       something must say it. One rule, by what a thing IS, so a new control has it already; an act that also moves in
+       (`--press-scale`) keeps that. Opacity, so it shows on paper, navy and a tint alike and moves nothing. Safari draws
+       `:active` only on a page that listens for a touch: page-shell.js. Held by e2e/press.spec.js. ── */
+    body:is(.card-page, .roster-page) :where(button, a[href], summary, [role="button"], [role="gridcell"][tabindex], .calendar-day, .month-year):not(:disabled, [aria-disabled="true"], .other-month):active { opacity: 0.72; }
+    /* …AND THE WORDS THAT ACT TINT AS WELL: an iPhone's engine matches the rule above on a button set in a line of words
+       (`inline-block`) and does not draw the fade (e2e/press.spec.js on WebKit). A tint of its own ink it does draw. */
+    :is(.net-ytd-btn, .banner-link, .bp-ytd-link, .actuals-import-link, .top-prompt-dismiss, .top-prompt-later):active:not(:disabled) { background-color: color-mix(in oklab, currentColor 14%, transparent); }
+    :is(.net-ytd-btn, .banner-link, .bp-ytd-link, .actuals-import-link):active:not(:disabled) { border-radius: 7px; }   /* the words alone: the strip's ✕ and "Not now" keep their own shape */
+    /* ── WINDOWS HIGH CONTRAST on the card pages (audit, 22 Dec 2026): the theme drops a Save's fill, and left a loose word.
        After every resting rule above. Admin's, Settings' and each other page's own acts: at the end of their own rules. ── */
     @media (forced-colors: active) {
-        body:not([data-app-page="calendar"]) .btn-burger { border: 1px solid ButtonText; }
-        body:not([data-app-page="calendar"]) .btn-burger::after { forced-color-adjust: none; background: ButtonText; box-shadow: 0 -5.5px 0 ButtonText, 0 5.5px 0 ButtonText; }
-        body.card-page :is(.btn-save, .btn-action.btn-primary, .btn-action.btn-secondary) { border: 1px solid ButtonText; }
+        body:is(.card-page, .roster-page) :is(.btn-save, .btn-action.btn-primary, .btn-action.btn-secondary), body:is(.card-page, .roster-page) .notice-actions .btn-action[class] { border: 1px solid ButtonText; }
     }
     /* ── THE EMOJI on Windows (windows-emoji.js → emojiOnWindows) ── */
     @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-0.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+1F1E6, U+1F1E7, U+1F1E8, U+1F1E9, U+1F1EA, U+1F1EB, U+1F1EC, U+1F1ED, U+1F1EE, U+1F1F0, U+1F1F1, U+1F1F2, U+1F1F3, U+1F1F4, U+1F1F5, U+1F1F7, U+1F1F8, U+1F1F9, U+1F1FA, U+1F1FB, U+1F1FD, U+1F1FF; }
@@ -1038,7 +1000,7 @@ label.field-eyebrow { display: block; }
     @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-9.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+26A1, U+270D, U+2728, U+2B50, U+1F440, U+1F441, U+1F446, U+1F44B, U+1F464, U+1F465, U+1F642, U+1F916, U+1F91D, U+1F9E0; }
     html.sp-win { --font-sans: 'Inter', 'MYB Emoji', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif; }
     /* ── `hidden` still hides ── */
-    .nav-panel-bell[hidden], .dialog-btn[hidden], .notice-cta[hidden], .notice-actions[hidden], #iconLightboxContent > .lightbox-bug-link[hidden], .pwf-escape[hidden] { display: none; }
+    .nav-panel-bell[hidden], .dialog-btn[hidden], .notice-cta[hidden], .notice-actions[hidden], #iconLightboxContent > .lightbox-bug-link[hidden] { display: none; }
 }
 @media screen and (max-width: 600px) {
     /* ── the bottom sheets, a phone's ── */
@@ -1046,19 +1008,13 @@ label.field-eyebrow { display: block; }
 }
 
 /* The page head (page-shell.js → `.sp-door-head`, and the sign-in card's lead line) is screen furniture: printed,
-   it pushed a filled pay estimate onto a third sheet. Paper keeps each page's own printed heading (10 Dec 2026). It sat
-   in shared-base.css, marked to move with the shared layer, until 2.10; scoped since as the lead line's screen rule is
-   (every page that draws either wears a Satin class). */
+   it pushed a filled pay estimate onto a third sheet. Paper keeps each page's own printed heading (10 Dec 2026). */
 @media print { .sp-door-head, .sp-door-lead { display: none !important; } }
 
-/* THE MASTHEAD every Satin printout opens with, and the paper's tokens. Once, here,
- * in a sheet every app page loads (it was a copy in each of four sheets until Admin, Settings and Operations printed with it too).
- *
- * SATIN ON PAPER (owner, 11 Dec 2026: "Do all your recommendations", approving the print prototype and its approval pack;
- * experiments/print/ holds the capture spec that drew every sheet before and after). OUTSIDE the sheet's `@media screen`. Every rule is `@media print` and scoped to a Satin body
- * class, which every app page carries. It changes HOW a
- * printout looks, never WHAT prints: each page's own print stylesheet still decides what is hidden, the breaks and the
- * paper. The conventions are SATIN_DESIGN_LANGUAGE.md §6.12.
+/* THE MASTHEAD every Satin printout opens with, and the paper's tokens. Once, here, in a sheet every app page loads.
+ * SATIN ON PAPER (owner, 11 Dec 2026; experiments/print/ holds the capture spec that drew every sheet). OUTSIDE the
+ * sheet's `@media screen`: every rule is `@media print`. It changes HOW a printout looks, never WHAT prints: each page's
+ * own print stylesheet still decides what is hidden, the breaks and the paper. The conventions: SATIN_DESIGN_LANGUAGE.md §6.12.
  */
 @media print {
     /* ── The tokens paper uses (from the app's own, so the paper and the screen are one palette) ─────────────────── */
@@ -1066,6 +1022,7 @@ label.field-eyebrow { display: block; }
         --pr-navy: var(--primary-blue, oklch(23.3% 0.068 251.2deg));
         --pr-ink: var(--text-dark, oklch(32.1% 0 0));
         --pr-quiet: var(--text-mid, oklch(45% 0 0));
+        --pr-faint: oklch(70% 0 0);         /* a day with nothing on it: Team week's rest, the Year before the link starts */
         --pr-hair: oklch(86% 0 0);          /* a hairline that survives a station laser printer: border-light's 93% did not */
         --pr-gold: var(--accent-gold, oklch(84.7% 0.1734 92.3deg));
         --pr-green: var(--green, oklch(48.5% 0.145 144.2deg));
@@ -1097,15 +1054,10 @@ label.field-eyebrow { display: block; }
     .pr-mast [hidden] { display: none !important; }
 }
 
-/* WHAT ADMIN, SETTINGS AND OPERATIONS PRINT: a note, in Satin's paper. Here, with the masthead above, because those
- * three pages load no paper of their own.
- *
- * SATIN ON PAPER, THE REST OF IT (owner, 11 Dec 2026: "design the rest of the printouts in highly designed, highly polished
- * cohesive satin design"). The three are interactive pages and print no content by decision (v18.71: "nothing here is
- * meaningful on paper"): each prints a note saying so, its words in the page's `.print-notice`. Today's design set them as
- * one centred paragraph on a blank sheet; here the sheet opens with the masthead every Satin printout has, and the note is
- * a card — the page's tile, what the page is, and what to do instead (Admin: the Calendar prints your shifts). It changes
- * how the note looks, never what prints.
+/* WHAT ADMIN, SETTINGS AND OPERATIONS PRINT: a note, in Satin's paper, here because those three load no paper of their own.
+ * They are interactive pages and print no content by decision: each says so, its words in the page's `.print-notice`, under
+ * the masthead every Satin printout has: the page's tile, what the page is, and what to do instead (Admin: the Calendar
+ * prints your shifts). It changes how the note looks, never what prints.
  */
 @media print {
     body:has(> .print-notice) { padding: 0 !important; margin: 0 !important; background: white !important; }

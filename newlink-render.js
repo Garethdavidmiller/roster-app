@@ -133,7 +133,7 @@ function weeksShape(p) {
  */
 export function renderChanges(c, newTimes) {
     const row = (/** @type {import('./newlink-guide.js').Change} */ x) => `<li class="nl-change"><span class="nl-change-what">${esc(x.label)}</span><span class="nl-change-fig"><span class="visually-hidden">today </span><span class="nl-change-was">${figureText(x.today)}</span> <span aria-hidden="true">→</span><span class="visually-hidden">, the new link </span> <b>${figureText(x.now)}</b></span>${x.note ? `<span class="nl-change-note">${esc(x.note)}</span>` : ''}</li>`;
-    const side = (/** @type {string} */ kind, /** @type {string} */ id, /** @type {string} */ icon, /** @type {string} */ title, /** @type {string} */ body) => `<section class="nl-side nl-side--${kind}" aria-labelledby="${id}"><h3 class="nl-side-h" id="${id}"><span aria-hidden="true">${icon}</span> ${title}</h3>${body}</section>`;
+    const side = (/** @type {string} */ kind, /** @type {string} */ id, /** @type {string} */ icon, /** @type {string} */ title, /** @type {string} */ body) => `<section class="nl-side nl-side--${kind}" aria-labelledby="${id}"><h4 class="nl-side-h" id="${id}"><span aria-hidden="true">${icon}</span> ${title}</h4>${body}</section>`;
     const times = newTimes.length ? `<li class="nl-change"><span class="nl-change-what">New shift times to learn</span><span class="nl-change-fig"><b>${newTimes.length}</b></span><span class="nl-times">${newTimes.map(t => `<span class="nl-time">${esc(t.replace('-', '–'))}</span>`).join(' ')}</span></li>` : '';
     return `<p class="nl-gist nl-change-key">Counts are for one year: <span class="nl-change-was">today</span> <span aria-hidden="true">→</span><span class="visually-hidden">, then</span> <b>the new link</b></p>
     <div class="nl-common">${side('gain', 'nlGainsH', '✅', 'What gets better', `<ul class="nl-changes">${c.better.map(row).join('')}</ul>`)}
@@ -163,9 +163,9 @@ export function renderList(items, cls = 'nl-list') {
 export function renderDiffers({ differs, rule, glance, base }) {
     const slug = (/** @type {string} */ s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const side = (/** @type {'gain'|'cost'} */ kind, /** @type {ReadonlyArray<string>} */ items) => `<div class="nl-side nl-side--${kind}">
-            <h5 class="nl-side-h"><span aria-hidden="true">${kind === 'gain' ? '✅' : '➖'}</span> ${kind === 'gain' ? 'Better' : 'Worse'} than the other two</h5>${renderList(items)}</div>`;
+            <h6 class="nl-side-h"><span aria-hidden="true">${kind === 'gain' ? '✅' : '➖'}</span> ${kind === 'gain' ? 'Better' : 'Worse'} than the other two</h6>${renderList(items)}</div>`;
     const one = (/** @type {import('./newlink-data.js').Differ} */ d) => `<section class="nl-differ-one" aria-labelledby="nlDiffer-${slug(d.design)}">
-        <h4 class="nl-sub" id="nlDiffer-${slug(d.design)}">${esc(d.design)}</h4>${side('gain', d.better)}${side('cost', d.worse)}
+        <h5 class="nl-sub" id="nlDiffer-${slug(d.design)}">${esc(d.design)}</h5>${side('gain', d.better)}${side('cost', d.worse)}
     </section>`;
     const ordered = aToZ(differs.map(d => ({ ...d, name: d.design })));
     return `<div class="nl-differ">${ordered.map(one).join('')}</div>
@@ -195,10 +195,7 @@ export function renderFigures(p, columns) {
     return `<table class="nl-fig"><caption class="visually-hidden">${esc(ifYou(p.who))}: today and the new link</caption>${head}<tbody>${body}</tbody></table>${figuresKey(p)}`;
 }
 
-/**
- * The key beneath a table that says "up to" (TEACH IN PLACE: in a folded card it goes unread).
- * @param {Persona} p
- */
+/** The key beneath a table that says "up to" (TEACH IN PLACE: in a folded card it goes unread). @param {Persona} p */
 export const figuresKey = (p) => p.rows.some(r => r.cells.some(c => /up to/.test(c.text)))
     ? '<p class="nl-fig-key">“Up to” is when a cover week falls in the worst place.</p>' : '';
 
@@ -215,7 +212,7 @@ export function renderPersonas(personas, columns, chosen) {
     const shown = chosen === 'all' ? personas : personas.filter(p => p.id === chosen);
     // A way back that says where it goes: nothing on screen says that pressing the chosen tile again does it.
     return shown.map(p => `<section class="nl-persona" aria-labelledby="nl-${p.id}-h">
-        <h3 class="nl-persona-h" id="nl-${p.id}-h"><span aria-hidden="true">${esc(p.icon)}</span> ${esc(ifYou(p.who))}</h3>
+        <h4 class="nl-persona-h" id="nl-${p.id}-h"><span aria-hidden="true">${esc(p.icon)}</span> ${esc(ifYou(p.who))}</h4>
         <p class="nl-gist">${esc(p.gist)}</p>
         ${renderFigures(p, columns)}
     </section>`).join('') + `<p class="nl-back-row"><button type="button" class="nl-back" data-persona-reset><span aria-hidden="true">←</span> Back to the six short answers</button></p>`;
@@ -374,7 +371,7 @@ export function renderPack(pack, base, film = null) {
     const list = (/** @type {PackFile[]} */ files, lead = '') => `<ul class="nl-files">${lead}${files.map(f => fileRow(f, base)).join('')}</ul>`;
     if (designs.length < 2) return `${list([...pack], film ? filmRow(film, base) : '')}<p class="nl-note">${film ? 'The PDFs open on this page, and the film on its own. They all need a connection.' : 'The files open on this page, and need a connection.'}</p>`;
     return [...designs, null].map(d => ({ d, files: pack.filter(f => (f.design ?? null) === d) })).filter(g => g.files.length)
-        .map(g => `<h4 class="nl-sub">${esc(g.d ?? FOR_ALL_THREE)}</h4>${list(g.files)}`).join('');
+        .map(g => `<h5 class="nl-sub">${esc(g.d ?? FOR_ALL_THREE)}</h5>${list(g.files)}`).join('');
 }
 
 /**

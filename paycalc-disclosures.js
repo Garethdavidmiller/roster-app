@@ -29,10 +29,7 @@ export function setDisclosure(btnId, bodyId, open, opts = {}) {
   opts.onToggle?.(open, body);
 }
 
-/**
- * Toggle a disclosure (the click path).
- * @param {string} btnId @param {string} bodyId @param {DisclosureOpts} [opts]
- */
+/** Toggle a disclosure (the click path). @param {string} btnId @param {string} bodyId @param {DisclosureOpts} [opts] */
 function toggleDisclosure(btnId, bodyId, opts = {}) {
   const body = /** @type {HTMLElement|null} */ (document.getElementById(bodyId));
   if (!body) return;

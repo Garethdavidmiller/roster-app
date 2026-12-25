@@ -19,7 +19,7 @@ row to the code. “Its header” is the comment at the top of the owner's file,
 | What may a Sunday not hold? | `override-utils.js` → `SUNDAY_FORBIDDEN_TYPES`, `isOverrideDisplaySuppressed` | `paycalc-roster-suggestions.js`, `al-swapped-days.js`, `christmas-leave.js`, and the seven layers in `CLAUDE.md` | `override-utils`, `admin-bulk-apply` | `CLAUDE.md` |
 | Is a shift early, late or night, and what is it called? | `roster-data.js` → `getShiftKind`, `shiftBadgeParts` | `calendar-team-view.js`, `shift-words.js` | `roster-data` | `.claude/rules/roster-data.md` |
 | Which days are paydays and cut-offs? | `roster-data.js` → `getPaydaysAndCutoffs`, `isPayday`, `isCutoffDate` | `calendar-renderer.js`; the next row's copy, held equal | `roster-data`, `payday-cutoff-parity` | `PAYCALC_REFERENCE.md` |
-| Which morning does the pay reminder go? | `functions/roster-parse-helpers.js` → `isPayCutoffDay` | `functions/documents.js` (to whom: pay-reminder.js, beside it); settings-tips.js tells staff the day | `payday-cutoff-parity` | its header |
+| Which morning does the pay reminder go? | `functions/pay-cycle.js` → `isPayCutoffDay` | `functions/documents.js` (to whom: pay-reminder.js, beside it); settings-tips.js tells staff the day | `payday-cutoff-parity` | its header |
 | Which days are bank holidays? | `roster-data.js` → `getBankHolidays`, `isBankHoliday` | `calendar-renderer.js`, `paycalc-periods.js` | `roster-data` | `MAINTENANCE_CALENDAR.md` |
 | What is an Other day, and what does it pay? | `other-day.js` → `OTHER_FLAVOURS`, `resolveOtherPay` | `shift-words.js`, `admin-week-editor.js`, `paycalc-roster-suggestions.js` | `override-utils`, `paycalc-roster-suggestions` | `OTHER_DAYS.md` Phase B |
 | What time did somebody type? | `clock-input.js` → `readClockBox` | `admin-time-inputs.js`, `operations-roster-upload.js` | `clock-input` | its header |
@@ -86,7 +86,7 @@ row to the code. “Its header” is the comment at the top of the owner's file,
 | Who gets a notification? | `functions/push.js` → `sendTargetedPush`, `fanOutPush` | `functions/pay-reminder.js`, `functions/reset-request.js`, `functions/documents.js` | `push-transport` | `.claude/rules/notifications.md` |
 | What does a notification say, and how long may it wait? | `functions/push-notices.js` → `buildPushPayload` | `functions/pay-reminder.js`, `functions/reset-request.js`, `functions/documents.js` | `push-notices` | `.claude/rules/notifications.md` |
 | May a notice open now? | `overlay.js` → `openNoticeIfClear` | `calendar-notices.js`, `admin-notice.js`, `paycalc-notice.js` | `overlay-history`, `notice-engine` | `.claude/rules/nav-drawer.md` |
-| Which clock says a record is old enough to delete? | `firebase-client.js` → `trustedNow` | `analytics-client.js`, `al-leave-save.js`, `al-line-move-save.js` | `al-leave-save`, `analytics-client` | its header |
+| Which clock says a record is old enough to delete? | `firebase-client.js` → `trustedNow` | `analytics-client.js`, `al-leave-save.js` (`clearBefore`) | `al-leave-save`, `analytics-client` | its header |
 | Has the new CEA link started? | `newlink-config.js` → `linkStarted` | `newlink-app.js`, `newlink-render.js`, `links-selector-app.js` | `newlink-render`, `newlink-config` | `NEW_LINK_START.md` |
 
 ## Pairs that sound alike and are not

@@ -10,7 +10,7 @@
  * account set-up are Operations' (operations-app.js).
  */
 
-import { CONFIG, teamMembers } from './roster-data.js';
+import { CONFIG, teamMembers, linkableDate } from './roster-data.js';
 import { formatISO } from './date-format.js';
 import { isRestGap } from './admin-period-dates.js';
 import { auth, writeWithClaimRetry } from './firebase-client.js';
@@ -19,13 +19,13 @@ import { startPage } from './page-start.js';
 import { createDraftSlot, weekRestoredLine } from './unsaved-draft.js';
 import { getSession, clearSession, sessionReady, reconcileExpiredIdentity } from './session.js';
 import { navGatesFor } from './auth-policy.js';
-import { deleteIfUnchanged, allowanceFiguresState, allowanceFiguresHeld, whenAllowanceFigures, onAllowanceFiguresSettled } from './admin-override-store.js';
+import { deleteIfUnchanged, landWrite, allowanceFiguresState, allowanceFiguresHeld, whenAllowanceFigures, onAllowanceFiguresSettled } from './admin-override-store.js';
 import { allowanceSheetLine } from './al-allowance-state.js';
-import { PILL_TYPES, getAllOverrides, buildMemberDateMap, removeFromCache, initOverrides, loadOverrides, renderWeekGrid, updateWeekNavLabel, renderTable, executeSave, formatDisplay, resetBulkPills, updateSaveBtn, resetTableMemberFilter, _hasStagedEdits, isSaveInFlight, hasOverrideAuthorityFor, ensureMemberLoaded, sendingDays } from './admin-overrides.js';
+import { PILL_TYPES, getAllOverrides, buildMemberDateMap, initOverrides, loadOverrides, renderWeekGrid, updateWeekNavLabel, renderTable, executeSave, formatDisplay, resetBulkPills, updateSaveBtn, resetTableMemberFilter, _hasStagedEdits, isSaveInFlight, hasOverrideAuthorityFor, ensureMemberLoaded, sendingDays } from './admin-overrides.js';
 import { readWeekDraft, applyWeekDraft, unsavedWeekDraft, keptWeekDraft } from './admin-week-row-state.js';
 import { typePillHtml } from './admin-shift-types.js';
 import { syncWeekAfterOwnWrite } from './admin-own-write.js';
-import { weekStepTarget, linkableDate, sameWeek } from './admin-shift-rules.js';
+import { weekStepTarget, sameWeek } from './admin-shift-rules.js';
 import { initLeaveYearPanel } from './admin-leave-year.js';
 import { setLeaveYear } from './admin-leave-year-save.js';
 import { initALSection } from './admin-al.js';
@@ -194,6 +194,9 @@ export function init() {
         }
         return false;
     }
+
+    /** Does the select offer this name? @param {HTMLSelectElement} sel @param {string} val */
+    const _canSelect = (sel, val) => [...sel.options].some(o => o.value === val);
 
     // Restore the last-used member if still SELECTABLE, or the field would be blank. With nothing to restore the
     // first member is chosen HERE: WebKit does not skip the disabled placeholder.
@@ -495,13 +498,15 @@ export function init() {
         if (!btn) return;
         const memberName = btn.dataset.member || '';
         const date       = btn.dataset.date || '';
+        // A hidden member is not in the dropdown; going on would edit whoever IS selected. REFUSED BEFORE THE UNSAVED
+        // CHANGES ARE ASKED ABOUT: a Discard given for a move that is then refused leaves the rows staged and unguarded.
+        if (!_canSelect(fieldMember, memberName)) {
+            // The staff list is in the code, so only the master admin can put a member back on it; no other admin.
+            showError(`${memberName} isn’t on the roster any more, so this change can’t be edited here. Delete it in Saved Changes, or ${currentUser === CONFIG.MASTER_ADMIN ? 'put them back on the roster first' : `ask ${CONFIG.MASTER_ADMIN} to put them back on the roster`}.`);
+            return;
+        }
         const go = () => {
-            // A hidden member is not in the dropdown; going on would edit whoever IS selected.
-            if (!_setSelectValue(fieldMember, memberName)) {
-                // The staff list is in the code, so only the master admin can put a member back on it; no other admin.
-                showError(`${memberName} isn’t on the roster any more, so this change can’t be edited here. Delete it in Saved Changes, or ${currentUser === CONFIG.MASTER_ADMIN ? 'put them back on the roster first' : `ask ${CONFIG.MASTER_ADMIN} to put them back on the roster`}.`);
-                return;
-            }
+            _setSelectValue(fieldMember, memberName);
             fieldDate.value   = date;
             lastFieldDate     = date;
             // `_setSelectValue` fires no 'change', so without this the next booking records against the previous
@@ -610,7 +615,7 @@ export function init() {
         showConfirm: (q) => _confirmBar.show(q),
         sessionReady, signedIn: () => !!auth.currentUser,
         commit: (shown) => withSlowSaveNotice(writeWithClaimRetry(() => deleteIfUnchanged(shown)), { held: false }),
-        removeFromCache,
+        landDelete: (ids, draw) => landWrite([], ids, draw),
         afterDelete: () => { renderTable(); refreshLeaveViews(); },
         syncWeek: syncWeekAfterOwnWrite,
         showToast,
@@ -801,7 +806,7 @@ export function init() {
          *  and week and puts back each row whose saved record has not changed since. */
         const _offerDraft = async () => {
             const d = _draft.peek(), member = String(d?.scope.member ?? ''), date = String(d?.scope.date ?? '');
-            if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(date) || ![...fieldMember.options].some(o => o.value === member)
+            if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !_canSelect(fieldMember, member)
                 || !(currentIsAdmin || currentIsManager || member === currentUser)) return;
             await ensureMemberLoaded(member).catch((e) => console.warn('[Admin] Draft offer: the member did not load:', e));
             if (!hasOverrideAuthorityFor(member)) return;   // kept for a later load

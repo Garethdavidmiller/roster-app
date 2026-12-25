@@ -34,8 +34,9 @@ export const CALENDAR_NOTICE_FLAGS = Object.freeze([
     'myb_notice_christmas_carol_2026_done',   // the Christmas Carol history notice, 24 Dec 2026 – 31 Jan 2027
     'myb_notice_christmas_2026_2_done',         // a thought for Christmas, 22–27 Dec 2026, first in the queue
     'myb_notice_new_year_2027_done',          // a thought for the New Year, 05:00 31 Dec 2026 – 3 Jan 2027, second
+    'myb_notice_valentines_2027_done',        // a thought for Valentine's Day, 14 Feb 2027 alone, third
     'myb_notice_premium_2526_3_done',           // check your premium estimate, 25 Dec 2026 – 15 Jan 2027 (the Pay page's, in short)
-    'myb_notice_train_sites_2026_done',       // Trains, now in the menu, 20 Dec 2026 – 31 Jan 2027, third
+    'myb_notice_train_sites_2026_done',       // Trains, now in the menu, 20 Dec 2026 – 31 Jan 2027, fourth
 ]);
 
 /** The other pages' notices and the panels that open by themselves on a first visit. */

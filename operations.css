@@ -53,9 +53,9 @@ body.auth-ready .container { display: grid; }
     flex-wrap: wrap;
     margin-bottom: 10px;
 }
-/* THE DATE SITS BESIDE "Choose file" WHEREVER THE TWO FIT (22 and 24 Nov 2026). The trigger's shared
-   `flex: 1` is a ZERO basis, so the row never wrapped and the words ran under the button instead
-   (measured at 320px). `auto` asks for the words' own width, so the button drops to the next line
+/* THE DATE SITS BESIDE "Choose file" WHEREVER THE TWO FIT (22 and 24 Nov 2026). `flex: 1` is a ZERO
+   basis, so the row never wrapped and the words ran under the button instead (measured at 320px).
+   `auto` asks for the words' own width, so the button drops to the next line
    exactly when the two do not fit side by side. The 999 : 1 growth is the "sidebar" split: on a shared
    line the date takes all but a thousandth of the spare width; alone on a line the button fills it —
    a button under a field matches the field (css-tokens.md). Text that still does not fit on a line of

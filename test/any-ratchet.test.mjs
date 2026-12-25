@@ -156,7 +156,7 @@ const ANY_CEILINGS = {
     'functions/doc-link-rotation.js':     1,
     'functions/doc-url-core.js':          3,
     'functions/error-log-notify.js':      2,
-    'functions/index.js':                 2,
+    'functions/index.js':                 1,
     'functions/member-identity.js':       1,
     'functions/request-helpers.js':       2,
     'functions/reset-request.js':         2,

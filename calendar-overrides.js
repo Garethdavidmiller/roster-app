@@ -14,7 +14,7 @@ import { getShiftKind } from './roster-data.js';
 import { formatISO } from './date-format.js';
 import { reconcileRangeIntoCache, collectOverrideRecords, isOtherValue } from './override-utils.js';
 import { dayShown } from './christmas-leave.js';
-import { noteKnowledge, noteCheckFailed, knowledgeOf, forget as forgetKnowledge } from './calendar-data-state.js';
+import { monthKey, noteKnowledge, noteCheckFailed, knowledgeOf, forget as forgetKnowledge } from './calendar-data-state.js';
 import { hasCalendarAccess, grantNumber, setCalendarAccess, onCalendarAccess } from './calendar-access-state.js';
 import { lsGet, lsSet } from './ls.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
@@ -88,16 +88,20 @@ const _recheckOwed = new Set();
 // clear it, or the legend serves a stale type set (an AL cell with no AL item).
 const shiftTypesMonthCache = new Map();
 
-// Keeps ensureOverridesCached() from a competing fetch while the initial 3-month load is in flight.
+// THE FIRST LOAD'S HOLD: while it is out, its own months start no read of their own, because its retry is the sync chip.
+// ANY OTHER MONTH READS FOR ITSELF: held too, it said "Checking this month" for a read that was never going to answer it.
 export let _initialFetchInProgress = false;
+/** @type {Set<string>} */
+let _firstLoadMonths = new Set();
 
-/** @param {boolean} v */
-export function setInitialFetchInProgress(v) { _initialFetchInProgress = v; }
+/** @param {boolean} v @param {string[]} [months] the month keys it holds */
+export function setInitialFetchInProgress(v, months = []) { _initialFetchInProgress = v; _firstLoadMonths = new Set(months); }
 
-/**
- * Pre-claim months as fetched before awaiting: the initial 3-month fetch's guard against redundant reads.
- * @param {string[]} keys
- */
+/** Is this one of the first load's months, and the load still out? Then no other read of it starts, and no Try again is
+ *  drawn that could not start one. @param {number} year @param {number} month 0-indexed */
+export function firstLoadHolds(year, month) { return _initialFetchInProgress && _firstLoadMonths.has(monthKey(year, month)); }
+
+/** Pre-claim months as fetched before awaiting: the first load's guard against redundant reads. @param {string[]} keys */
 export function addFetchedMonths(keys) { const now = Date.now(); keys.forEach(k => { fetchedMonths.add(k); _settledAt.set(k, now); }); }
 
 /**
@@ -123,7 +127,7 @@ export function monthAnsweredAt(key) { return _answeredAt.get(key); }
 /**
  * Release every SETTLED month older than `maxAgeMs`, so the next render re-reads it (CALENDAR_DATA.md 18): else a
  * shared PC or a resumed iPhone shows the morning's roster as current. A failed re-read keeps the grid as the
- * labelled saved copy. In-flight months are left, and nothing is released while the initial fetch runs. A month
+ * labelled saved copy. In-flight months are left, and so are the first load's while it is out. A month
  * whose last check failed over a saved copy is handed back WHATEVER ITS AGE, or "couldn't check for changes" stays
  * until Try again.
  * @param {number} maxAgeMs
@@ -131,13 +135,13 @@ export function monthAnsweredAt(key) { return _answeredAt.get(key); }
  * @returns {string[]} the month keys the next render should read again
  */
 export function releaseStaleMonths(maxAgeMs, now = Date.now()) {
-    if (_initialFetchInProgress) return [];
+    const held = (/** @type {string} */ key) => _initialFetchInProgress && _firstLoadMonths.has(key);
     // A Set: a month can be both stale and owed a re-check.
     /** @type {Set<string>} */
     const released = new Set();
     for (const key of [...fetchedMonths]) {
         // In flight. Reachable: the first load's retry re-claims its window over a month a navigation is reading.
-        if (_monthWaiters.has(key)) continue;
+        if (_monthWaiters.has(key) || held(key)) continue;
         const at = _settledAt.get(key);
         if (at === undefined || now - at < maxAgeMs) continue;
         fetchedMonths.delete(key);
@@ -145,8 +149,7 @@ export function releaseStaleMonths(maxAgeMs, now = Date.now()) {
         released.add(key);
     }
     // Not one claimed again since it failed: the retry already out will settle it.
-    for (const key of _recheckOwed) if (!fetchedMonths.has(key)) released.add(key);
-    _recheckOwed.clear();
+    for (const key of [..._recheckOwed]) if (!held(key)) { _recheckOwed.delete(key); if (!fetchedMonths.has(key)) released.add(key); }
     return [...released];
 }
 
@@ -182,15 +185,6 @@ const _monthWaiters = new Map();
 // Team View never writes the cache itself: it uses the shared month fetch, so there is ONE authoritative reconciler
 // per month (CALENDAR_DATA.md 6).
 
-/**
- * @param {number} year
- * @param {number} month - 0-indexed
- * @returns {string}
- */
-export function monthKey(year, month) {
-    return `${year}-${String(month + 1).padStart(2, '0')}`;
-}
-
 // ── WHO OWNS A MONTH'S CACHE ENTRY (CALENDAR_DATA.md 5) ──
 // `reconcileRangeIntoCache` is AUTHORITATIVE for its range: right for one read, wrong for two that settle out of
 // order, where a slow older read evicts what a newer one loaded. Ordering the RENDER without ordering the WRITE is
@@ -209,10 +203,7 @@ const _monthOwner = new Map();
 
 /** @typedef {{ grant: number, seq: number }} ReadTicket */
 
-/**
- * Take a ticket at the moment a read is issued.
- * @returns {ReadTicket}
- */
+/** Take a ticket at the moment a read is issued. @returns {ReadTicket} */
 export function issueReadTicket() { return { grant: grantNumber(), seq: ++_readSeq }; }
 
 /**
@@ -492,9 +483,7 @@ export async function ensureOverridesCached(year, month, renderFn) {
     _repaintWaiters(waiters);
 }
 
-/**
- * Call every waiter of a settled month read; one that throws must not stop the rest. @param {Set<Function>} waiters
- */
+/** Call every waiter of a settled month read; one that throws must not stop the rest. @param {Set<Function>} waiters */
 function _repaintWaiters(waiters) {
     for (const fn of waiters) {
         try { fn(); } catch (e) { console.error('[Calendar] repaint after a month read failed', e); }

@@ -8,10 +8,7 @@
 
 import { MONTH_ABB } from './roster-data.js';
 
-/**
- * The Sunday that starts `date`'s week, at LOCAL midnight.
- * @param {Date|number|string} date @returns {Date}
- */
+/** The Sunday that starts `date`'s week, at LOCAL midnight. @param {Date|number|string} date @returns {Date} */
 export function getSunday(date) {
     const d = new Date(date);
     d.setHours(0, 0, 0, 0);

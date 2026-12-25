@@ -859,11 +859,21 @@ test.describe('Windows High Contrast — the card pages keep their buttons', () 
         await expectEdges(page, ['#tvPrevWeek']);
     });
 
-    test('the Calendar: Try again on a month that could not be read', async ({ page }) => {
+    test('the Calendar: Try again on a month, and on leave, that could not be read', async ({ page }) => {
         await seedCalendarMember(page);
         await page.addInitScript(() => { const w = /** @type {any} */ (window); (w.__E2E = w.__E2E || {}).failGetDocs = true; });
         await page.goto('/');
         await expectEdges(page, ['.calendar-pending-retry']);
+        await page.locator('#alBtn').click();
+        await expectEdges(page, ['#alLbRetry']);
+    });
+
+    // A pop-up's own acts outrank the shared edge, which left "Yes, it's mine" and "No — delete it" as two loose lines.
+    test('Pay: the two answers of a pop-up', async ({ page }) => {
+        await openInvented(page, { name: 'H. Contrastexample', clock: '2026-12-19T09:00:00Z', payday: '2026-12-18', size: { width: 412, height: 915 } });
+        await page.emulateMedia({ forcedColors: 'active' });
+        await page.evaluate(() => document.getElementById('dataOwnerLightbox')?.classList.add('open', 'visible'));
+        await expectEdges(page, ['#dataOwnerMine', '#dataOwnerFresh']);
     });
 });
 

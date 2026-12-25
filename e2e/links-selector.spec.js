@@ -7,7 +7,7 @@
  * the swipe move it; the address and this device keep the choice; and a day opens its panel. The rules themselves —
  * which line a date falls on, Christmas, a choice that names nothing — are links-selector-core.test.mjs.
  */
-import { test, expect, appTab, withOtherStaff } from './fixtures.js';
+import { test, expect, appTab, withOtherStaff, withRosterRows } from './fixtures.js';
 import { agreeStartDay, collectFatalErrors, seedSession, scaleText } from './helpers.js';
 import { CONFIG, teamMembers, getBaseShift } from '../roster-data.js';
 import { isChristmasLeaveDay } from '../christmas-leave.js';
@@ -239,7 +239,7 @@ test.describe('links selector', () => {
         const xmas = page.locator('.calendar-day[data-detail-day="Saturday 25 December 2027"]');
         await expect(xmas).toHaveAttribute('data-detail-shift-value', 'AL');
         await xmas.click();
-        await expect(page.locator('#dayDetailChristmas')).toContainText('Christmas Day: due at work, so this is annual leave');
+        await expect(page.locator('#dayDetailChristmas')).toContainText('Due at work on Christmas Day, so this is annual leave');
     });
 
     test('the keyboard is the Calendar\'s: arrows walk the days, PgDn changes month, Enter opens a day, T comes back', async ({ page }) => {
@@ -472,7 +472,7 @@ test.describe('links selector', () => {
         await page.goto(`/links-selector.html?proposal=${CODE}&line=${line}`);
         for (let n = 0; n < 23; n++) await page.locator('#nextMonth').click();
         await page.locator('.calendar-day[data-detail-day="Tuesday 26 December 2028"]').click();
-        await expect(page.locator('#dayDetailChristmas')).toHaveText('Boxing Day: due at work, so this is annual leave. It does not come off the allowance.');
+        await expect(page.locator('#dayDetailChristmas')).toHaveText('Due at work on Boxing Day, so this is annual leave. It doesn’t come off the allowance.');
     });
 
     test('coming back to the app with a day open: closing it gives the keyboard back to that day', async ({ page }) => {
@@ -768,7 +768,7 @@ test.describe('links selector', () => {
         // the Year's days before the start carry their date alone, so the key names no roster (the audit of 18 Dec 2026)
         await expect(page.locator('#selectorLegendBlank')).toBeVisible();
         await expect(page.locator('#selectorLegendBlank .legend-text')).toHaveText('Before the new link');
-        await expect(page.locator('#prevMonth')).toHaveAttribute('aria-label', 'Prev year');
+        await expect(page.locator('#prevMonth')).toHaveAttribute('aria-label', 'Previous year');
         await expect(page.locator('#prevMonth')).toHaveAttribute('aria-disabled', 'true');
         // Every day of three months: the kind of day the proposal gives, by its colour class and its spoken words
         const kind = (/** @type {string} */ s) => s === 'RD' || s === 'OFF' ? 'tv-rest' : s === 'SPARE' ? 'tv-spare' : s === 'AL' ? 'tv-al' : null;
@@ -935,6 +935,36 @@ test.describe('links selector', () => {
         await page.locator('#selectorNoteBox .btn-card-tips').click();
         await expect(page.locator('#tipsLightbox')).toContainText('The new link has started.');
         await expect(page.locator('#tipsLightbox')).not.toContainText(/roster yet|decided later|until the new link starts/);
+    });
+
+    // With mine still draws the link the colleague has just left, which is what it compares; it went on calling it
+    // "Your roster today", in the column, the caption, the note and the printout. On a page LEFT OPEN across the start.
+    test('A colleague moved onto the new link: With mine names the roster they left, from that day, on a page left open too', async ({ page }) => {
+        await agreeStartDay(page);
+        await withRosterRows(page, [`{ name: 'Q. Example', currentWeek: 1, rosterType: 'main', role: 'CEA',
+            rosterChanges: [{ from: new Date(2027, 0, 17), rosterType: 'bilingual', currentWeek: 1 }] }`]);
+        await seedSession(page, 'Q. Example');
+        await page.clock.install({ time: new Date(2027, 0, 16, 23, 58) });
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=5&view=mine`);
+        const col = page.locator('.cmp-table thead th.cmp-mine'), sub = page.locator('.picker-sheet');
+        const gold = await page.evaluate(() => { const p = document.createElement('i'); p.style.color = 'var(--accent-gold)'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; });
+        const named = async (/** @type {string} */ mine, /** @type {string} */ asked) => {
+            await expect(col).toHaveText(mine);
+            const ring = await col.evaluate(e => getComputedStyle(e).boxShadow);
+            expect(ring.includes(gold), `${mine}: gold is the colour of now (${ring})`).toBe(mine === 'Your roster today');
+            await expect(page.locator('.cmp-table caption')).toHaveText(`${mine} beside ${NAME}: January 2027`);
+            await expect(page.locator('#selectorNote')).toHaveText(`${mine}, without leave or changed shifts, beside ${NAME}.`);
+            await expect(page.locator('#selectorPrintChoice')).toContainText(`${mine} beside ${NAME}`);
+            await expect(page.locator('#selectorTipMine')).toHaveText(`With mine puts ${mine.toLowerCase()} beside the new link`);
+            await page.locator('#selectorLineTrigger').click();
+            await page.clock.runFor(1000);
+            await expect(sub).toContainText(asked);
+            await page.keyboard.press('Escape');
+            await page.clock.runFor(1000);
+        };
+        await named('Your roster today', 'Who starts on which week is decided later, so try a few.');
+        await page.clock.runFor('03:00');
+        await named('Your old roster', 'Any week shows its own months.');
     });
 
     test('Beside your roster, the key names only what the table draws — never a spare day from before the link starts', async ({ page }) => {

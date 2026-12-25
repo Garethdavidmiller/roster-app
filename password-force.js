@@ -70,9 +70,9 @@ export function shouldForcePasswordSet({ flagOn, occasion, authStatus, migrated 
     return !migrated;
 }
 
+/** Built afresh for each showing: a closed one still holds the last showing's typed words and its listeners. */
 function _mount() {
-    const existing = document.getElementById('pwForceOverlay');
-    if (existing) return existing;
+    document.getElementById('pwForceOverlay')?.remove();
     const el = document.createElement('div');
     el.id = 'pwForceOverlay';
     el.setAttribute('role', 'dialog');
@@ -131,7 +131,7 @@ export function passwordStepMayBeDue(member) {
  * askCurrent?: boolean }} [opts] @returns {Promise<void>}
  */
 function _show(member, { askCurrent = false } = {}) {
-    const overlay  = /** @type {HTMLElement} */ (_mount());
+    const overlay  = _mount();
     const newEl    = /** @type {HTMLInputElement} */ (document.getElementById('pwfNew'));
     const confEl   = /** @type {HTMLInputElement} */ (document.getElementById('pwfConfirm'));
     const curWrap  = /** @type {HTMLElement} */ (document.getElementById('pwfCurrentWrap'));
@@ -394,6 +394,8 @@ export async function initPasswordForce(member, { ready } = {}) {
         authStatus,
         migrated,
     })) return false;
+    // Up already: they are being asked, and a second showing would take what they have typed.
+    if (document.getElementById('pwForceOverlay')?.classList.contains('visible')) return false;
 
     try {
         // NOTE for whoever adds a second post-login overlay: anything that must happen when this one OPENS has to

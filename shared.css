@@ -117,9 +117,9 @@
        clears WCAG AA 4.5:1 on white where the base fills (--ot / --al) sit right at the margin. */
     --ot-text:      oklch(42.0% 0.1323 273.8deg);
     --al-text:      oklch(43.0% 0.1010 182.5deg);
-    /* Today's gold glow, --accent-gold at 25% (rgb(245, 200, 0)): at rest, and at the height of its pulse (index.css). */
-    --gold-glow: rgba(245, 200, 0, 0.25);
-    --gold-glow-peak: rgba(245, 200, 0, 0.7);
+    /* Today's gold glow: at rest, and at the height of its pulse (index.css). */
+    --gold-glow: color-mix(in srgb, var(--accent-gold) 25%, transparent);
+    --gold-glow-peak: color-mix(in srgb, var(--accent-gold) 70%, transparent);
     /* ☀️ Early shift BADGE fill (white text). The BRIGHTEST/most-saturated true-orange that still
        clears WCAG AA 4.5:1 under white text — L57% at the original hue = 4.64:1. This is the
        accessible ceiling, so the badge is as close to the bright cell orange as white text allows;
@@ -171,17 +171,23 @@
     --history:      oklch(52.0% 0.080 45.0deg);   /* white on it 5.6:1 */
 
     /* 🎄 The Christmas message's card (owner, 5 Dec 2026: "traditional seasonal, classy, mature"): evergreen and
-       antique gold, measured on the ground — the body's white at 82% 10.0:1, the date's 70% 7.7:1, the gold 8.1:1. */
+       antique gold, measured on the ground — the body's white at 78% 9.2:1, the date's 70% 7.7:1, the gold 8.1:1. */
     --christmas-ground:      oklch(28.0% 0.055 165deg);
     --christmas-ground-lift: oklch(33.0% 0.060 165deg);   /* the top of the sheet's gradient */
     --christmas-gold:        oklch(82.0% 0.100 85deg);
 
     /* 🕛 The New Year message's card (owner, 5 Dec 2026): midnight and champagne — a near-black with a cool indigo
-       tint, so it reads as night beside the app's navy. Measured on the ground: the body's white at 82% 12.9:1, the
+       tint, so it reads as night beside the app's navy. Measured on the ground: the body's white at 78% 11.7:1, the
        date's 70% 9.5:1, the champagne 12.9:1. */
     --newyear-ground:        oklch(17.0% 0.030 285deg);
     --newyear-ground-lift:   oklch(24.0% 0.045 280deg);   /* the top of the sheet's gradient */
     --newyear-champagne:     oklch(87.0% 0.045 85deg);
+
+    /* 💌 The Valentine's Day message's card (owner, 25 Dec 2026): claret and rose gold. Measured on the ground: the body's
+       white at 78% 10.1:1, the date's 70% 8.3:1, the rose gold 9.6:1. */
+    --valentine-ground:      oklch(26.0% 0.066 12deg);
+    --valentine-ground-lift: oklch(31.5% 0.078 14deg);   /* the top of the sheet's gradient */
+    --valentine-rose-gold:   oklch(84.0% 0.060 40deg);
 
     /* Settings page */
     --indigo:       oklch(48.0% 0.175 272.0deg);
@@ -226,13 +232,8 @@
     /* Unsaved-changes banner */
     --warning-amber: oklch(42.5% 0.1075 53.2deg);
 
-    /* The gold wash — "something here wants doing" (Settings, Operations, Pay): one fill, one edge. */
-
     /* Roster conflict text */
     --conflict-strong: oklch(41.6% 0.0924 66.4deg);
-
-    /* ── Admin row / nav state backgrounds ──────────────────────── */
-    --week-current-bg:        color-mix(in oklch, var(--accent-gold) 22%, white); /* today's gold, as the Calendar marks today */
 
     /* ── Neutral palette ──────────────────────────────────────────
        Three text greys, two border weights, two background fills.
@@ -385,10 +386,11 @@
     /* TEXT on the navy canvas — for anything outside the white cards: an on-WHITE colour such as
        `--text-mid` fails contrast there. */
     --on-navy-muted:    rgba(255, 255, 255, 0.70);   /* secondary text */
+    --on-navy-strong:   rgba(255, 255, 255, 0.85);   /* a line that leads, and the light focus ring */
 
     --focus-outline: 2px solid var(--primary-blue);
     --focus-outline-gold: 2px solid var(--accent-gold);
-    --focus-outline-light: 2px solid rgba(255, 255, 255, 0.85);
+    --focus-outline-light: 2px solid var(--on-navy-strong);
 
     /* ── Motion ──────────────────────────────────────────
        One vocabulary for the whole app instead of cubic-beziers
@@ -406,22 +408,23 @@
     --dur-slower: 0.3s; /* content reveals: a card's body opening */
 
     /* Stacking order: every overlay takes one of these, never a number of its own. */
-    --z-drawer:   7800;   /* the nav drawer — above every fixed bottom bar (Admin's staged changes 7400,
-                             --z-toast, the AL confirm bar 7600), which at 300 covered its footer and
+    --z-unsaved:  7400;   /* Admin's Unsaved bar */
+    --z-toast:    7500;   /* the save toast (admin-grid.css) and the slow-save notice */
+    --z-question: 7600;   /* Admin's over-allowance question, over the bar and the toast at the same foot */
+    --z-drawer:   7800;   /* the nav drawer — above those three, which at 300 covered its footer and
                              Sign out; below every lightbox, dialog and sheet it opens */
-    --z-toast:    7500;   /* the save toast (admin.css) and slow-save notice, under the AL confirm bar */
     --z-lightbox: 8000;   /* .lb-overlay base (About, Tips, dialogs, the date picker, one-time notices);
                              a confirm dialog opened over a higher layer lifts above it (overlay.js) */
     --z-notice:   8500;   /* above that, below login: the Huddle viewer, a notice's photo, Pay's ? panel */
     --z-login:    9000;   /* login overlay — must sit above content and notices */
-    --z-picker:   9100;   /* the app's own select sheet — see .picker-sheet-overlay below */
+    --z-picker:   9100;   /* the app's own select sheet — see .picker-sheet-overlay (shared-overlays.css) */
     --z-splash:   9999;   /* the launch splash + hover tooltip (top of everything) */
     --press-scale: 0.97;
 
     /* ── App-drawn checkbox + radio ─────────────────────
        The two tokens a SITE may set to recolour the control without restating the recipe —
        `--check-fill` is the checked fill and tick/dot contrast partner; `--check-border` the
-       resting border. The recipe itself lives under "NATIVE CONTROLS THE APP DRAWS" below. */
+       resting border. The recipe itself lives under "NATIVE CONTROLS THE APP DRAWS" (shared-base.css). */
     --check-fill:   var(--primary-blue);
     --check-border: var(--border-control);
 

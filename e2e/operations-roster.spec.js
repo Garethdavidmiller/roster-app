@@ -478,6 +478,8 @@ test('operations: a flagged roster cell can be resolved from the review table', 
     const picked = await page.evaluate(() => (/** @type {any} */ (window).__E2E?.batchWrites || [])
         .filter((/** @type {any} */ w) => w.date === '2026-08-06').map((/** @type {any} */ w) => [w.memberName, w.type, w.value, w.source]));
     expect(picked, 'the picked reading is what is written for its day').toEqual([[ME, 'rdw', '14:30-22:00', 'roster_import']]);
+    const paths = await page.evaluate(() => /** @type {any} */ (window).__E2E.setWrites.filter((/** @type {any} */ w) => w.data.source === 'roster_import').map((/** @type {any} */ w) => w.path));
+    expect([paths.length, new Set(paths).size, paths.every((/** @type {string} */ p) => /^overrides\/[^/]+$/.test(p))], 'four new records, none over another').toEqual([4, 4, true]);
 });
 
 // "Skip all" must skip the row the admin was LEAST sure about (v21.94). `UNREADABLE` gained a
@@ -605,6 +607,7 @@ test('operations: an unreadable row with no readings shows the saved entry it wo
 // The server's refusals are written FOR the admin ("check the roster type is correct"); a generic
 // "Unexpected error" in their place hid the one instruction that would have fixed the upload.
 test('operations: a refused roster read shows the server\'s own reason', async ({ page }) => {
+    await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true }; });
     await seedSession(page, 'G. Miller');
     await page.route('**/parseRosterPDF*', route => route.fulfill({ status: 502, contentType: 'application/json',
         body: JSON.stringify({ error: 'The AI found no recognisable staff members — check the roster type is correct and try again' }) }));
@@ -1402,6 +1405,7 @@ test('operations: a key press inside the entry editor keeps focus on the control
 // operations-roster-upload.test.mjs; these drive the real button, so what the handler hands the rule —
 // the time the read started, `navigator.onLine` — is what is tested.
 test.describe('operations: the roster read, cut off', () => {
+    test.beforeEach(({ page }) => page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true }; }));
     /** Open the upload card and choose a PDF. @param {import('@playwright/test').Page} page */
     async function choosePdf(page) {
         await page.evaluate(() => {

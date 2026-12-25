@@ -9,7 +9,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { MONEY_BOXES, MONEY_UNREADABLE, MONEY_NO_MINUS, MONEY_LEFT_ATTR, paintMoneyWarning } from '../paycalc-inputs.js';
+import { MONEY_BOXES, MONEY_UNREADABLE, MONEY_NO_MINUS, MONEY_LEFT_ATTR, paintMoneyWarning, markMoneyKept } from '../paycalc-inputs.js';
+import { setUnread } from '../paycalc-store.js';
 
 const HTML = readFileSync(new URL('../paycalc.html', import.meta.url), 'utf8');
 
@@ -34,7 +35,7 @@ describe('the money boxes', () => {
 
 describe('paintMoneyWarning', () => {
     class Node {
-        constructor(tag = 'div') { this.tagName = tag; this.id = ''; this.className = ''; this.value = ''; this._attrs = {}; this.children = []; this._text = ''; this.parentElement = null; this.writes = 0;
+        constructor(tag = 'div') { this.tagName = tag; this.id = ''; this.className = ''; this.value = ''; this._attrs = {}; this.dataset = {}; this.children = []; this._text = ''; this.parentElement = null; this.writes = 0;
             this.classList = { _s: new Set(), contains: c => this.classList._s.has(c), toggle: (c, on) => (on ? this.classList._s.add(c) : this.classList._s.delete(c)) }; }
         get textContent() { return this._text + this.children.map(c => c.textContent).join(''); }
         set textContent(v) { this._text = String(v); this.children = []; this.writes++; }
@@ -116,6 +117,32 @@ describe('paintMoneyWarning', () => {
         f.input.value = '12.50';
         paintMoneyWarning('ytdPay');
         assert.equal(f.warn().classList.contains('show'), false, 'a finished figure there reads');
+    });
+    // TYPING NEVER ENDS "Not saved" (second check, 25 Dec 2026): with the mark gone at the first key, the same figure typed again fired no
+    // `change`, so nothing saved it and nothing said so. What the box says is what is wrong with it NOW, once per line.
+    test('a figure the device did not keep says so while it is typed again, gives way to a figure that cannot be read, and comes back', () => {
+        const f = field('612.40');
+        const LINE = '⚠ Not saved — this device didn’t keep it. Try again.';
+        markMoneyKept(f.input, false);
+        paintMoneyWarning('ytdPay');
+        assert.equal(f.warn().textContent, LINE);
+        assert.equal(f.input.getAttribute('aria-invalid'), null, 'the figure is not at fault');
+        const said = f.warn().writes;
+        for (const v of ['6', '612.4', '612.40']) { f.input.value = v; paintMoneyWarning('ytdPay'); }
+        assert.equal(f.warn().writes, said, 'the same line was written again, so a screen reader hears it at every key');
+        f.input.value = '612abc'; paintMoneyWarning('ytdPay');
+        assert.equal(f.warn().textContent, MONEY_UNREADABLE);
+        assert.equal(f.input.getAttribute('aria-invalid'), 'true');
+        f.input.value = '612.40'; paintMoneyWarning('ytdPay');
+        assert.equal(f.warn().textContent, LINE);
+        assert.equal(f.input.getAttribute('aria-invalid'), null);
+        // While something has to load first the box says that, and once it has, that no longer (`notKeptLine`).
+        setUnread('settings'); paintMoneyWarning('ytdPay');
+        assert.match(f.warn().textContent, /^⚠ Not saved — your settings couldn’t be loaded\. Select Try again first\.$/);
+        setUnread(null); paintMoneyWarning('ytdPay');
+        assert.equal(f.warn().textContent, LINE);
+        markMoneyKept(f.input, true); paintMoneyWarning('ytdPay');
+        assert.equal(f.warn().classList.contains('show'), false);
     });
     test('a figure that reads, or one on its way, builds nothing', () => {
         for (const v of ['', '21,000.40', '£1,234', '12.', '-', '−5', ',5']) {

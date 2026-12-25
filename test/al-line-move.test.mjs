@@ -3,7 +3,7 @@
 // Every person here is invented; the lines are the main link's own, found by the shape a test needs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lineMoveFor, lineMoveToCheck, withoutMove } from '../al-line-move.js';
+import { lineMoveFor, lineMovesToCheck, withoutMove } from '../al-line-move.js';
 import { CONFIG, getBaseShift } from '../roster-data.js';
 import { formatISO, isSunday, parseISODate } from '../date-format.js';
 import { isRestShift } from '../override-utils.js';
@@ -70,6 +70,33 @@ test('leave marked as a swapped working day comes back when the new line rests t
     assert.deepEqual(kept.holidays.map(h => h.marked), [[wed]]);
     // The same day unmarked was free before the move and still is: nothing changed, so nothing is said.
     assert.deepEqual(run(m, [leave(wed)]).back, []);
+});
+
+test('leave the old line never charged and the new one does is NAMED with the allowance either side, and nothing is changed', () => {
+    const { m, mon } = find((a, b) => a[2] === '-' && b[2] === 'W');
+    const wed = add(mon, 2), move = run(m, [leave(wed)]);
+    assert.deepEqual([move.costs, move.holidays.map(h => h.costs), move.add, move.back, move.marked, move.left], [[wed], [[wed]], [], [], [], []]);
+    assert.equal(move.years[0].after - move.years[0].before, -1);
+    // A day this card added is on the old line's rest day too: it was named when it was added, and what it costs has been said.
+    const after = lineMoveFor({ member: m, change: m.rosterChanges[0], records: [leave(wed)], todayStr: TODAY, added: new Set([wed]) });
+    assert.deepEqual([after.costs, after.years[0].after - after.years[0].before], [[], 0]);
+    // Leave over Rest Day Working is free on every line, and a day already gone is nobody's to mention.
+    assert.deepEqual(run(m, [leave(wed, { replacedType: 'rdw' })]).costs, []);
+    assert.deepEqual(lineMoveFor({ member: m, change: m.rosterChanges[0], records: [leave(wed)], todayStr: add(wed, 1) }).costs, []);
+});
+
+test('every line to every line, leave on every day of a fortnight: the allowance never falls with no day named', () => {
+    let spare = 0, fell = 0;
+    for (let was = 1; was <= WEEKS; was++) for (let now = 1; now <= WEEKS; now++) {
+        const m = mover(was, now), o = withoutMove(m, m.rosterChanges[0]), booked = days('2027-02-15', 13).filter(d => !isSunday(d));
+        const move = run(m, booked.map(d => leave(d)));
+        const y = move.years.find(x => x.year === 2027);
+        if (y.after >= y.before) continue;
+        fell++;
+        assert.ok(move.costs.length >= y.before - y.after, `${was}→${now}: ${y.before} to ${y.after}, naming ${move.costs}`);
+        if (move.costs.some(d => works(o, d))) spare++;   // past a Spare week's four on the old line, not a rest day
+    }
+    assert.ok(fell && spare, 'premise: a rest day that now works, and a Spare week that is no longer one');
 });
 
 test('a day inside the holiday that holds another record is named and left alone', () => {
@@ -282,14 +309,35 @@ test('25 and 26 December are neither added nor taken back', () => {
     assert.ok(due && changed, 'premise: some new line is due at work on them, and other days of the fortnight do come back');
 });
 
-test('the move checked is the nearest one still ahead, today included, or else one of the last four weeks', () => {
+test('the moves checked are the one they are on, for four weeks, and the next one ahead, today included', () => {
     const c = d => ({ from: parseISODate(d), rosterType: 'main', currentWeek: 1 });
     const m = { ...mover(1, 2), rosterChanges: [c('2026-03-01'), c('2027-05-02'), c('2027-02-07')] };
-    assert.equal(formatISO(lineMoveToCheck(m, TODAY).from), '2027-02-07');
-    assert.equal(formatISO(lineMoveToCheck(m, '2027-02-07').from), '2027-02-07');
-    assert.equal(formatISO(lineMoveToCheck(m, '2027-02-08').from), '2027-05-02', 'a move still ahead comes before one just made');
-    assert.equal(formatISO(lineMoveToCheck(m, '2027-05-30').from), '2027-05-02');
-    assert.equal(lineMoveToCheck(m, '2027-05-31'), null);
-    assert.equal(lineMoveToCheck({ name: NAME }, TODAY), null);
+    const on = day => lineMovesToCheck(m, day).map(({ change, until }) => [formatISO(change.from), until]);
+    assert.deepEqual([on(TODAY), on('2027-02-07')], [[['2027-02-07', null]], [['2027-02-07', null]]]);
+    assert.deepEqual(on('2027-02-08'), [['2027-02-07', '2027-05-02'], ['2027-05-02', null]], 'one just made is not dropped for one ahead, and ends where that starts');
+    assert.deepEqual([on('2027-03-08'), on('2027-05-30'), on('2027-05-31')], [[['2027-05-02', null]], [['2027-05-02', null]], []]);
+    // Both begun: the first decides no day from today on.
+    assert.deepEqual(lineMovesToCheck({ ...m, rosterChanges: [c('2027-02-07'), c('2027-02-14')] }, '2027-02-20').map(x => formatISO(x.change.from)), ['2027-02-14']);
+    assert.deepEqual(lineMovesToCheck({ name: NAME }, TODAY), []);
     assert.deepEqual(m.rosterChanges.map(x => formatISO(x.from)), ['2026-03-01', '2027-05-02', '2027-02-07'], 'the member table is not re-ordered');
+});
+
+test('two moves close together: the first is put right up to the day the second starts, as if it were the only one', () => {
+    const NEXT = '2027-02-21', day = '2027-02-09';
+    let changed = 0, held = 0;
+    for (let was = 1; was <= WEEKS; was++) for (let now = 1; now <= WEEKS; now++) {
+        const only = mover(was, now), change = only.rosterChanges[0], then = { from: parseISODate(NEXT), rosterType: 'main', currentWeek: 1 + now % WEEKS };
+        const m = { ...only, rosterChanges: [change, then] }, o = withoutMove(only, change);
+        const records = days('2027-02-15', 13).filter(d => works(o, d)).map(d => leave(d));
+        const alone = lineMoveFor({ member: only, change, records, todayStr: day }), first = lineMoveFor({ member: m, change, until: NEXT, records, todayStr: day });
+        const before = ds => ds.filter(d => d < NEXT);
+        assert.deepEqual([first.add.map(a => a.date), first.back, first.beside], [before(alone.add.map(a => a.date)), before(alone.back), before(alone.beside)], `${was}→${now}`);
+        const second = lineMoveFor({ member: m, change: then, records, todayStr: day });
+        assert.ok([...second.add.map(a => a.date), ...second.back, ...second.beside].every(d => d >= NEXT), 'and no day is in both');
+        if (first.add.length || first.back.length) changed++;
+        // Leave after the second one starts is the second's to count: it never moves the first one's figures.
+        const later = lineMoveFor({ member: m, change, until: NEXT, records: records.filter(r => r.date >= NEXT), todayStr: day }).years[0];
+        if (later) { assert.equal(later.before, later.after, `${was}→${now}`); held++; }
+    }
+    assert.ok(changed && held, 'premise');
 });

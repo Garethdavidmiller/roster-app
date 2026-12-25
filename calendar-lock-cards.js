@@ -303,9 +303,8 @@ export function showMemberPanel(name, why = 'This device needs to sign you in ag
 
     submit.addEventListener('click', async () => {
         // The form pre-selects this member's grade and name; `presetName` never widens who may sign in.
-        // ITS WAY BACK IS THIS CARD, IN PLACE. The modal form's link and Escape both go to `./`, the page it is already
-        // on, and would reload into this same card. So the form is given an `alternative`, and Escape is caught before
-        // the form's own handler and sent to the same place, never while its sign-in is out.
+        // ITS WAY BACK IS THIS CARD, IN PLACE. The modal form's link and Escape go to `./`, the page it is already on,
+        // and would reload into this same card. So the form is given an `alternative`, which takes both.
         const back = (/** @type {typeof import('./login-overlay.js')} */ m) => {
             m.dismissLoginOverlay();
             if (submit.isConnected) { try { submit.focus(); } catch { /* noop */ } }
@@ -314,13 +313,6 @@ export function showMemberPanel(name, why = 'This device needs to sign you in ag
             if (document.getElementById('loginOverlay')) return;   // already up — the form never mounts twice
             m.initLoginOverlay({ pageLabel: 'Calendar', onSuccess: () => { _deps.finishSignIn(); }, presetName: name,
                 alternative: { label: '← Back', onSelect: () => back(m) } });
-            // Capture: it runs before the form's own Escape, and `stopImmediatePropagation` keeps that from following
-            // its link.
-            document.getElementById('loginOverlay')?.addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
-                if (e.key !== 'Escape') return;
-                e.stopImmediatePropagation();
-                if (!signInInFlight()) back(m);
-            }, true);
         };
         if (_signInForm) { open(_signInForm); return; }   // inside the tap
         /** @type {typeof import('./login-overlay.js')} */ let mod;

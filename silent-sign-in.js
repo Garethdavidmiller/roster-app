@@ -26,6 +26,11 @@
  * (`planSilentAttempt`). A refused surname or a THROTTLE is an answer and is noted (or every load would ask again and
  * keep the station's lock-out going), and a refused surname stops there. NO answer is not noted (the next load would
  * read it as refused), and it is asked once per sign-in attempt, not on each of its retries.
+ *
+ * ── A THROTTLE BEFORE ANY REFUSAL SAYS NOTHING OF THE SURNAME ──
+ * So a device with no flag notes only WHEN, in the same key (`throttledNote`), and is held for `THROTTLE_HOLD_MS` under
+ * the throttle's own code: nothing is asked, and the session is kept, as on the load that met it. Then it asks as if
+ * nothing were remembered. A typed sign-in is never held.
  */
 
 import { isCredentialRejection } from './auth-identity.js';
@@ -47,6 +52,13 @@ export const noDefaultKey = (name) => 'myb_auth_nodefault_' + name;
 /** How often a FLAGGED device still asks whether an admin reset ended its session (invariant 23). */
 export const RESET_RECHECK_MS = 6 * 3_600_000;
 
+/** How long an UNFLAGGED device asks nothing after Google rate-limited it: long enough that a shared address is not kept
+ *  locked out by its own page loads, short enough that a cleared limit is soon found cleared. */
+export const THROTTLE_HOLD_MS = 15 * 60_000;
+
+/** The memory of a throttle met with no refusal behind it. @param {number} now @returns {string} */
+export const throttledNote = (now) => 'throttled:' + now;
+
 /**
  * What the silent attempt may try for one member, given what this device remembers.
  * @param {{ surname: string, stored: string|null, now: number, unansweredThisAttempt: boolean, online?: boolean }} p
@@ -56,6 +68,12 @@ export const RESET_RECHECK_MS = 6 * 3_600_000;
  *   — the error session.js records, so it ends TRANSIENT and the session is kept
  */
 export function planSilentAttempt({ surname, stored, now, unansweredThisAttempt, online }) {
+    const throttled = /^throttled:(\d+)$/.exec(stored ?? '');
+    if (throttled) {
+        const since = now - Number(throttled[1]);
+        if (since >= 0 && since < THROTTLE_HOLD_MS) return { candidates: [], recheck: false, held: 'auth/too-many-requests' };
+        stored = null;
+    }
     // A FLAG IS A FLAG, WHATEVER TIME IT CARRIES. A marker that cannot be a past time (not a time, or in the FUTURE
     // after a clock ran ahead) is DUE, read as long ago; otherwise the device would never ask about a reset.
     const at = Number(stored);
@@ -72,7 +90,8 @@ export function planSilentAttempt({ surname, stored, now, unansweredThisAttempt,
 
 /**
  * What a recheck's reset-probe answer does to the memory — only ever asked on a recheck. A refused surname is not here:
- * it is noted and stops the attempt on EVERY silent sign-in, a recheck or not (`weighResetProbe`, session.js).
+ * it is noted and stops the attempt on EVERY silent sign-in, a recheck or not (`weighResetProbe`, session.js), which
+ * notes an unflagged device's throttle too.
  * @param {number|null|'credential'|'throttled'} resetAt  `probeResetAtMs`'s answer
  * @returns {{ note: boolean, unanswered: boolean }}  `note`: write the memory again, now; `unanswered`: hold the rest
  *   of this attempt's retries

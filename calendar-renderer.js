@@ -11,15 +11,15 @@
 import { DAY_NAMES, MONTH_NAMES, isBankHoliday, isChristmasDay, isEasterSunday, isPayday, isCutoffDate, getShiftClass, getShiftBadge, shiftBadgeParts, getWeekNumberForDate, getRosterForMember, resolveMemberRoster, getBaseShift, isWorkedShift, getPatternShift, SWIPE_THRESHOLD, SWIPE_VELOCITY } from './roster-data.js';
 import { escapeHtml } from './html-utils.js';
 import { isSameDay, formatISO, DAY_NAMES_FULL } from './date-format.js';
-import { isBeforeMemberStart, isOtherValue, christmasDayName, isRestShift, hoursSlotTime } from './override-utils.js';
+import { isBeforeMemberStart, isOtherValue, christmasDayName, isRestShift, hoursSlotTime, ROSTER_IMPORT } from './override-utils.js';
 import { isChristmasLeaveDay, dayShown, isUncountedChristmasLeave } from './christmas-leave.js';
 import { carriedFrom } from './leave-year.js';
 import { workedTimes } from './team-overlap.js';
 // Shared with Team Week View and the Links Selector, so a day reads the same on every surface.
 import { shiftWords, shiftExplanation, splitShiftLine, CHRISTMAS_LEAVE_WORDS } from './shift-words.js';
 import { getCurrentMember } from './calendar-member.js';
-import { rosterOverridesCache, monthKey } from './calendar-overrides.js';
-import { knowledgeOf, decideDisplay } from './calendar-data-state.js';
+import { rosterOverridesCache } from './calendar-overrides.js';
+import { monthKey, knowledgeOf, decideDisplay, SAVED_COPY_WORDS } from './calendar-data-state.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /**
@@ -31,7 +31,7 @@ import { knowledgeOf, decideDisplay } from './calendar-data-state.js';
  * @returns {string}
  */
 function changeProvenance(source, changedBy) {
-    if (source === 'roster_import') return 'From the weekly roster';
+    if (source === ROSTER_IMPORT) return 'From the weekly roster';
     return changedBy ? `Last saved by ${changedBy}` : '';
 }
 
@@ -39,8 +39,7 @@ function changeProvenance(source, changedBy) {
  * WHAT IS TRUE OF THIS DATE: the day markers as icon + name, in the cell's OWN icons (`index.css`), because the
  * panel is where a member asks "what is that star?". ORDER: what the day IS, then Today, then what it PAYS. Boxing
  * Day is deliberately absent, as in the cell (26 December reads as an overtime opportunity).
- * @param {{isToday?:boolean, isBH?:boolean, isXmas?:boolean, isEaster?:boolean, isPay?:boolean, isCutoff?:boolean}}
- *   f
+ * @param {{isToday?:boolean, isBH?:boolean, isXmas?:boolean, isEaster?:boolean, isPay?:boolean, isCutoff?:boolean}} f
  * @returns {{icon:string, label:string}[]}
  */
 export function dayMarkers(f) {
@@ -212,11 +211,9 @@ export function cellFace({ shift, rdwTime = '', markers }) {
     } else {
         words = [['sf-word', word]];
     }
-    // THE CORNER SAYS ONE THING (owner decision: the star and the shift's emoji were "fighting for the same
-    // position", and Christmas Day's tree was drawn twice). What the day IS or PAYS (⭐ 🐣 💷 ✂️) when it is
-    // something you would otherwise miss, else the shift's emoji. Christmas Day's mark is the tree, drawn by
-    // index.css or index-loading.css and standing for its bank holiday too, so it is not repeated here. The day
-    // sheet still lists every marker.
+    // THE CORNER SAYS ONE THING (owner decision): what the day IS or PAYS (⭐ 🐣 💷 ✂️) when it is something you would
+    // otherwise miss, else the shift's emoji. Christmas Day's mark is the stylesheets' tree, which stands for its bank
+    // holiday too, so it is not repeated here. The day sheet still lists every marker.
     const christmas = markers.some(m => m.label === 'Christmas Day');
     const corner = markers.filter(m => m.label !== 'Today' && m.label !== 'Christmas Day' && !(christmas && m.label === 'Bank holiday'))
         .map(m => m.icon ?? '').join('');
@@ -226,7 +223,6 @@ export function cellFace({ shift, rdwTime = '', markers }) {
 /**
  * Draw a cell's face (`cellFace`) into the cell `createDayCell` has just filled. A filler day, and a Links Selector
  * day before its proposal starts, have no face.
- *
  * THE WORDS ARE DRAWN, NOT WRITTEN: each is its span's `data-t`, painted by CSS (`.sf-body [data-t]::before`).
  * Written as text, start and end on lines of their own read "Late 14:0022:30", which is not in the cell's name, so
  * a voice command naming what it sees could miss the day (WCAG 2.5.3).
@@ -270,16 +266,12 @@ export function getSwipeDirection(/** @type {number} */ startX, /** @type {numbe
 }
 
 /**
- * The panel drawn INSTEAD of the month when its overrides are not known yet (CALENDAR_DATA.md 1).
- *
- * Deliberately not the dimmed grid: legible times read as "here is your roster", and a cell that might be wrong
- * must not be on screen at all. The copy names what is missing, because a rest day drawn without its overrides
- * looks exactly like a rest day.
- *
- * THE MONTH'S SHAPE, EMPTY (owner decision): under the message card sits a ghost of the month, its weekday row and
- * one empty tile a day, with NO times, words or numbers in it (index-loading.css, `.cp-ghost` and `.cp-card`). It
- * keeps the page's height, so nothing jumps when the month arrives. It is `aria-hidden`: a screen reader hears the
- * message alone.
+ * The panel drawn INSTEAD of the month when its overrides are not known yet (CALENDAR_DATA.md 1). Not the dimmed grid:
+ * legible times read as "here is your roster", and a cell that might be wrong must not be on screen at all. The copy
+ * names what is missing, because a rest day drawn without its overrides looks exactly like a rest day.
+ * THE MONTH'S SHAPE, EMPTY (owner decision): under the message card, a ghost of the month (`buildGhostMonth`) keeps the
+ * page's height, so nothing jumps when the month arrives. NO times, words or numbers in it, and `aria-hidden`: a screen
+ * reader hears the message alone.
  * @param {'loading'|'unavailable'} display
  * @param {() => void} [onRetry] omit to draw no button (see buildCalendarContainer's opts)
  * @param {number} [month] 0–11, for the ghost's shape @param {number} [year]
@@ -343,7 +335,6 @@ export const RENDER_FAILED_WORDS = Object.freeze({
 
 /**
  * The panel drawn when a month's render THROWS.
- *
  * ITS HEADING IS KEPT FOR THE CONTROLS: the real ‹ › and the name picker live in the month on screen
  * (calendar-month-head.js puts them there). Without one the reader could neither move the month nor pick another
  * name, and an installed iPhone app cannot reload. It reads nothing of the roster.
@@ -407,9 +398,8 @@ function monthWeeks(member, firstDay, lastDay) {
     const { weekPrefix, cycleLength } = getRosterForMember(member, firstDay);
     // A rosterChanges move mid-month puts the two ends on DIFFERENT rosters, so a "Weeks X–Y" range would mix two
     // numbering schemes: the label is dropped for that month. Every day cell is still resolved per date.
-    const first = member ? resolveMemberRoster(member, firstDay) : null;
-    const last  = member ? resolveMemberRoster(member, lastDay)  : null;
-    const changes = !!first && !!last && (first.rosterType !== last.rosterType || first.currentWeek !== last.currentWeek);
+    const first = resolveMemberRoster(member, firstDay), last = resolveMemberRoster(member, lastDay);
+    const changes = first.rosterType !== last.rosterType || first.currentWeek !== last.currentWeek;
     return { first: getWeekNumberForDate(firstDay, member), last: getWeekNumberForDate(lastDay, member), prefix: changes ? '' : weekPrefix, cycleLength };
 }
 
@@ -432,7 +422,7 @@ function staleNote(onRetry) {
     note.className = 'calendar-stale-note';
     const words = document.createElement('span');
     words.setAttribute('role', 'status');
-    words.textContent = 'Saved copy — couldn’t check for changes';
+    words.textContent = SAVED_COPY_WORDS;
     note.appendChild(words);
     if (onRetry) {
         const btn = document.createElement('button');
@@ -500,6 +490,9 @@ function changeDetail(day, shiftLabel, known) {
         // start date, where everything is `RD` and the panel would confirm a rest day nobody was rostered for.
         return { detailAsRostered: known && !day.preStart ? '1' : undefined };
     }
+    // CHRISTMAS LEAVE IS THE ROSTER'S OWN RULE, so nobody changed the day: the panel says what it would have been, with no
+    // "Changed" and no "Last saved by", even where a record it overrules lies underneath.
+    if (christmasLeave) return { detailWouldBe: rosteredShift, detailWouldBeSaid: shiftWords(rosteredShift) };
     return {
         detailBase: shiftWords(rosteredShift),
         // The raw VALUES: the panel derives colour and emoji from `shiftBadgeParts`, as the cell does, and nothing
@@ -510,9 +503,7 @@ function changeDetail(day, shiftLabel, known) {
         // The new value WITH its time, for the spoken sentence: "changed to Late shift" says nothing about a change
         // that is only a time.
         detailNowSaid: shiftLabel + rdwHours(day),
-        // Christmas leave comes from the roster, so a suppressed document underneath must not lend it a "changed
-        // by" line.
-        detailBy: christmasLeave ? undefined : changeProvenance(override?.source, override?.changedBy) || undefined,
+        detailBy: changeProvenance(override?.source, override?.changedBy) || undefined,
     };
 }
 
@@ -656,11 +647,9 @@ export function buildCalendarContainer(month, year, opts = {}) {
         const cell = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.calendar-day'));
         // A filler cell carries no data-detail-*, so it would open a BLANK panel.
         if (!cell || cell.classList.contains('other-month')) return;
-        // ONE RULE, EVERY POINTER: clicking a day opens the day panel (owner: "I want the day detail lightboxes
-        // like mobile on desktop"). There must be no pointer branch here. It REPLACED one: a mouse click on a
-        // pay-marked cell jumped to the calculator (now the panel's "Pay estimate" button) and on any other cell did
-        // nothing. THE KEYBOARD IS DELIBERATELY DIFFERENT: Enter on a focused pay cell jumps, and opens this panel when
-        // the jump is refused (calendar-keyboard.js).
+        // ONE RULE, EVERY POINTER: a click opens the day panel, a pay-marked day's too (owner: "I want the day detail
+        // lightboxes like mobile on desktop"), so there must be no pointer branch here. THE KEYBOARD IS DELIBERATELY
+        // DIFFERENT: Enter on a focused pay cell jumps, and opens this panel when the jump is refused (calendar-keyboard.js).
         onDayDetail?.(cell);
     });
 

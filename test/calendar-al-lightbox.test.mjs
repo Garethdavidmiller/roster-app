@@ -364,6 +364,30 @@ describe('the day panel', () => {
         assert.equal(byId('dayDetailChangeSaid').textContent, '');
     });
 
+    test('CHRISTMAS LEAVE IS NOT A CHANGE: what the day would have been, and neither "Changed" nor anybody\'s name', () => {
+        openDayDetail(cell({ detailShiftValue: 'AL', detailShift: 'Annual Leave', detailChristmas: 'Christmas Day',
+            detailWouldBe: '14:00-22:30', detailWouldBeSaid: 'Late shift 14:00-22:30' }));
+        assert.equal(byId('dayDetailChristmas').textContent, 'Due at work on Christmas Day, so this is annual leave. It doesn’t come off the allowance.');
+        assert.deepEqual([byId('dayDetailChange').hidden, byId('dayDetailChangeFrom').textContent, byId('dayDetailBy').hidden], [false, 'Would have been', true]);
+        assert.equal(byId('dayDetailChangeSaid').textContent, 'Would have been: Late shift 14:00-22:30');
+        assert.equal(byId('dayDetailContent').hasAttribute('data-changed'), false, 'the "Changed" tag and the crossing-out are drawn from this');
+        // …and a day somebody did change, opened after it, has its own caption and its tag back.
+        openDayDetail(cell({ detailShiftValue: 'AL', detailShift: 'Annual Leave', detailBase: 'Early shift 06:00-14:00', detailBaseShift: '06:00-14:00', detailNowShift: 'AL' }));
+        assert.equal(byId('dayDetailChangeFrom').textContent, CAPTION_BASE);
+        assert.equal(byId('dayDetailContent').hasAttribute('data-changed'), true);
+    });
+
+    test('TODAY is said in words under the date, and is not a chip as well', () => {
+        const today = { icon: '📍', label: 'Today' }, holiday = { icon: '⭐', label: 'Bank holiday' };
+        const drawn = (/** @type {any[]} */ markers) => {
+            openDayDetail(cell({ detailShiftValue: 'RD', detailShift: 'Rest day', ...(markers.length ? { detailMarkers: JSON.stringify(markers), detailExtras: markers.map(m => m.label).join(', ') } : {}) }));
+            return [byId('dayDetailNow').hidden, byId('dayDetailExtras').hidden, byId('dayDetailExtras').children.length];
+        };
+        assert.deepEqual(drawn([holiday, today]), [false, false, 1]);
+        assert.deepEqual(drawn([today]), [false, true, 0], 'an empty row of chips is not drawn');
+        assert.deepEqual(drawn([holiday]), [true, false, 1], 'another day does not say it');
+    });
+
     test('the panel says WHOSE day it is, under the date and in the dialog\'s name — as the leave panel does', () => {
         openDayDetail(cell({ detailShiftValue: 'RD', detailShift: 'Rest day', detailWho: 'Q. Example' }));
         assert.equal(byId('dayDetailWho').textContent, 'Q. Example');
@@ -656,6 +680,7 @@ describe('the panel reads every day this year\'s allowance holds', async () => {
             const note = byId('alLbError');
             assert.equal(note.hidden, false, 'a figure not checked now was labelled as checked');
             assert.equal(note.textContent, 'Couldn’t check the clerks’ leave sheet again — allowance when last checked: 30 days');
+            assert.deepEqual([note.dataset.tone, byId('alLbRetry').hidden], ['check', true], 'a failed check is orange, with figures to read');
             assert.equal(readLeaveBalance(PERSON.name, THIS_YEAR)?.entitlement, 30, 'the code’s figure was saved over the clerks’');
         } finally { allowanceFails = null; }
         // With no saved copy, there is no figure of theirs to keep: the code's is drawn, said to be unchecked.
@@ -914,6 +939,7 @@ describe('panels audit B4: a late answer about the clerks’ figures redraws fro
             await p; await settle(); await settle();
             assert.equal(byId('alLbBooked').textContent, '1', 'premise: this read’s booking is drawn');
             assert.equal(byId('alLbError').textContent, 'Checking the allowance on the clerks’ leave sheet…', 'premise: still checking');
+            assert.equal(byId('alLbError').dataset.tone, 'plain', 'nothing has failed yet');
             release(allowanceSnap());   // the allowance read lands late
             await settle();
             assert.equal(byId('alLbBooked').textContent, '1', 'the panel went back to the saved copy’s figures');

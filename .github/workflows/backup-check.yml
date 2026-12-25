@@ -74,6 +74,8 @@ jobs:
           {
             echo "## Firestore backups — \`$PROJECT\`"
             echo ""
+            echo "Asked as \`$ACCOUNT\`."
+            echo ""
           } >> "$GITHUB_STEP_SUMMARY"
 
           # ── 1 · managed backup SCHEDULES ────────────────────────────────────────────────────

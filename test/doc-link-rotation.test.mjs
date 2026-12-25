@@ -200,11 +200,13 @@ function world({ files, records, created = {}, failSet, failGet, failTx, onTxGet
     };
     const db = {
         collection: (/** @type {string} */ name) => ({
-            get: async () => {
+            // The stored link alone: a Huddle record carries its converted text too.
+            select: (/** @type {string[]} */ ...fields) => ({ get: async () => {
+                assert.deepEqual(fields, ['storageUrl']);
                 reads.set(name, (reads.get(name) ?? 0) + 1);
                 onRecordsRead?.(name, /** @type {number} */ (reads.get(name)));
                 return { docs: [...store.keys()].filter(p => p.startsWith(`${name}/`)).map(snapOf) };
-            },
+            } }),
         }),
         runTransaction: async (/** @type {(tx: any) => Promise<any>} */ fn) => {
             const first = await attempt(fn);

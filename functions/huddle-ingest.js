@@ -11,14 +11,26 @@ const { onRequest } = require('firebase-functions/v2/https');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getStorage } = require('firebase-admin/storage');
 const crypto = require('crypto');
-const { parseStrictIsoDate, fileSignatureMatches } = require('./roster-parse-helpers');
-const { pruneOldHuddles } = require('./huddle-retention');
-const { headerText } = require('./request-helpers');
+const { parseStrictIsoDate } = require('./roster-parse-helpers');
+const { pruneOldHuddles, isFileOfDate } = require('./huddle-retention');
+const { headerText, fileSignatureMatches } = require('./request-helpers');
 const { fieldsOf } = require('./caught');
 const { REGION } = require('./region');
 
-/** What a Huddle upload found under its date: whether a record was there, and who wrote it.
- *  @typedef {{ existed: boolean, replacedBy: any }} Replaced */
+/**
+ * The codes the Admin SDK runs a transaction again on (`isRetryableTransactionError`, @google-cloud/firestore), so the
+ * ones a commit that LANDED can still end in: CANCELLED, UNKNOWN, DEADLINE_EXCEEDED, RESOURCE_EXHAUSTED, ABORTED,
+ * INTERNAL, UNAVAILABLE and UNAUTHENTICATED, with 409, its newer spelling of ABORTED. The browser's own list is
+ * documents-client.js's.
+ */
+const COMMIT_UNKNOWN_CODES = new Set([1, 2, 4, 8, 10, 13, 14, 16, 409]);
+
+/** `uploadedBy` on every Huddle this flow files. onHuddleCreated (./documents.js) and `isNewArrival` read it back, and so
+ *  does the browser, as HUDDLE_FLOW_UPLOADER (doc-dates.js), which doc-dates.test.mjs holds equal to this. */
+const FLOW_UPLOADER = 'power-automate';
+
+/** What a Huddle upload found under its date: whether a record was there, who wrote it, and the file it named.
+ *  @typedef {{ existed: boolean, replacedBy: any, replacedPath: any }} Replaced */
 
 /** @param {string} c */
 const isControl = (c) => c.charCodeAt(0) < 0x20 || c.charCodeAt(0) === 0x7f;
@@ -69,36 +81,25 @@ function decodeFile(body, filename, maxBytes) {
 }
 
 /**
- * The Storage path of the version this upload replaces, read BEFORE the doc is overwritten so its object can be deleted
- * once the new metadata commits. It feeds ONLY that cleanup: whether to notify is decided inside the metadata
- * transaction (`commitMetadata`). A failed read leaves the prior object for pruneOldHuddles.
- * @param {string} date @returns {Promise<string|null>}
- */
-async function previousStoragePath(date) {
-    try {
-        const prevSnap = await getFirestore().collection('huddles').doc(date).get();
-        return prevSnap.exists ? (prevSnap.data() || {}).storagePath || null : null;
-    } catch (readErr) {
-        console.warn('[ingestHuddle] Could not read previous huddle metadata (non-fatal, cleanup only):', fieldsOf(readErr).message);
-        return null;
-    }
-}
-
-/**
  * Save the file, and answer the link staff open it by: a download-token URL, NOT a v4 signed URL — v4 expiry is capped
  * at 7 DAYS, which would 403 on huddles still inside the 3-month retention window. It is a bearer URL (ARCHITECTURE.md
  * EXC-007), which getDocumentUrl's short-lived links narrow. The bucket segment must match isSafeStorageUrl's
- * allowlist.
+ * allowlist. A failure takes the file away again: no record names it, and nothing else would for three months.
  * @param {ReturnType<ReturnType<typeof getStorage>['bucket']>} bucket @param {string} storagePath
  * @param {Buffer} buffer @param {'docx'|'pdf'} fileType @returns {Promise<string>}
  */
 async function storeFile(bucket, storagePath, buffer, fileType) {
     const file = bucket.file(storagePath);
-    await file.save(buffer, { contentType: fileType === 'docx'
-        ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-        : 'application/pdf' });
     const downloadToken = crypto.randomUUID();
-    await file.setMetadata({ metadata: { firebaseStorageDownloadTokens: downloadToken } });
+    try {
+        await file.save(buffer, { contentType: fileType === 'docx'
+            ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+            : 'application/pdf' });
+        await file.setMetadata({ metadata: { firebaseStorageDownloadTokens: downloadToken } });
+    } catch (err) {
+        await file.delete().catch(() => {});
+        throw err;
+    }
     return `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(storagePath)}?alt=media&token=${downloadToken}`;
 }
 
@@ -111,7 +112,7 @@ async function storeFile(bucket, storagePath, buffer, fileType) {
  * @param {Replaced} written
  */
 function isNewArrival({ existed, replacedBy }) {
-    return !existed || (typeof replacedBy === 'string' && replacedBy !== '' && replacedBy !== 'power-automate');
+    return !existed || (typeof replacedBy === 'string' && replacedBy !== '' && replacedBy !== FLOW_UPLOADER);
 }
 
 /**
@@ -121,14 +122,13 @@ function isNewArrival({ existed, replacedBy }) {
  * @param {import('firebase-functions/params').SecretParam} deps.VAPID_PRIVATE_KEY
  * @param {(req: any, res: any, logTag: string) => Promise<string|null>} deps.readRawBody  null once it has answered
  * @param {() => { year: number, month: number, day: number }} deps.nowInLondon  a 0-based month, as `Date` takes it
- * @param {(err: unknown) => boolean} deps.isRetriableFirestoreError  commit-ambiguous classifier
  * @param {number}   deps.MAX_FILE_BYTES
  * @param {number}   deps.MAX_HUDDLE_HTML_CHARS
  * @param {(collectionName: string, date: string) => Promise<boolean>} deps.isLatestOfKind
- * @param {(huddleDate: string, vapidPrivate: any) => Promise<void>} deps.sendHuddlePushNotifications
+ * @param {(huddleDate: string, vapidPrivate: any) => Promise<number>} deps.sendHuddlePushNotifications
  */
 function buildIngestHuddle({
-    HUDDLE_SECRET, VAPID_PRIVATE_KEY, readRawBody, nowInLondon, isRetriableFirestoreError,
+    HUDDLE_SECRET, VAPID_PRIVATE_KEY, readRawBody, nowInLondon,
     MAX_FILE_BYTES, MAX_HUDDLE_HTML_CHARS, isLatestOfKind, sendHuddlePushNotifications,
 }) {
 
@@ -197,7 +197,7 @@ function buildIngestHuddle({
             return await getFirestore().runTransaction(async tx => {
                 const snap = await tx.get(huddleRef);
                 const cur = snap.exists ? (snap.data() || {}) : null;
-                const before = { existed: snap.exists, replacedBy: cur ? cur.uploadedBy : null };
+                const before = { existed: snap.exists, replacedBy: cur && cur.uploadedBy, replacedPath: cur && cur.storagePath };
                 // This ingest's own earlier attempt, committed: the same path, any key (above). (`?? before` cannot
                 // apply: only an attempt that wrote can have put this path here.)
                 if (cur && cur.storagePath === storagePath) return seenByWrite ?? before;
@@ -206,23 +206,20 @@ function buildIngestHuddle({
                 return before;
             });
         } catch (metaErr) {
-            if (!isRetriableFirestoreError(metaErr)) {
-                // Definite non-commit: safe to delete the just-uploaded object so it isn't orphaned.
-                await bucket.file(storagePath).delete().catch(() => {});
-                throw metaErr;
+            const { code } = fieldsOf(metaErr);
+            // A FAILED TRANSACTION MAY HAVE COMMITTED, its answer lost and every retry failing too. A 500 would leave a
+            // live Huddle unannounced: Power Automate's retry finds this flow's own record and stays silent. So READ:
+            // a record naming this request's storagePath means the commit landed.
+            const live = await huddleRef.get().then(snap => snap.data() ?? {}, () => null);   // null: unread
+            if (live?.storagePath === storagePath) {
+                console.warn(`[ingestHuddle] metadata transaction failed (${code}), but its commit had landed — carrying on`);
+                return /** @type {Replaced} */ (seenByWrite);
             }
-            // A RETRIABLE ERROR CAN FOLLOW A COMMIT THAT LANDED, its answer lost and every retry failing too. A 500
-            // would leave a live Huddle unannounced: Power Automate's retry finds this flow's own record and stays
-            // silent. So READ. A record naming this request's storagePath means the commit landed. No record, another
-            // path or a failed read is no answer: deleting the object could orphan a record that did commit (staff tap
-            // a 404), so it is LEFT and the error rethrown.
-            const live = await huddleRef.get().then(snap => snap.data(), () => null);   // null: unread
-            if (!live || live.storagePath !== storagePath) {
-                console.warn(`[ingestHuddle] metadata transaction failed (${fieldsOf(metaErr).code}) and ${live === null ? 'the record could not be read back' : 'the record does not name this upload'} — leaving new object in place (commit-ambiguous), not deleting`);
-                throw metaErr;
-            }
-            console.warn(`[ingestHuddle] metadata transaction failed (${fieldsOf(metaErr).code}), but its commit had landed — carrying on`);
-            return /** @type {Replaced} */ (seenByWrite);
+            // The object goes only when the record was read AND no commit can still be on its way: deleting one a
+            // record comes to name is a 404 for whoever taps it, where a stray file costs storage.
+            if (live && !COMMIT_UNKNOWN_CODES.has(/** @type {number} */ (code))) await bucket.file(storagePath).delete().catch(() => {});
+            else console.warn(`[ingestHuddle] metadata transaction failed (${code}) and ${live ? 'the record does not name this upload' : 'the record could not be read back'} — leaving new object in place (commit-ambiguous), not deleting`);
+            throw metaErr;
         }
     }
 
@@ -249,7 +246,7 @@ function buildIngestHuddle({
  * Request headers:
  *   Authorization:    Bearer <HUDDLE_SECRET>
  *   Content-Type:     text/plain
- *   X-Huddle-Date:    YYYY-MM-DD   (London date of the huddle)
+ *   X-Huddle-Date:    YYYY-MM-DD   (the London date the email was RECEIVED, usually the evening before the day it is for)
  *   X-Huddle-Filename: huddle.pdf  (original filename — detects pdf vs docx)
  * Request body: the raw base64 file content as plain text (Power Automate's contentBytes, no JSON wrapper).
  * Success response (200): { "success": true, "date": "2026-03-19", "storageUrl": "https://..." }
@@ -314,8 +311,6 @@ const ingestHuddle = onRequest(
         const uploadId    = crypto.randomBytes(4).toString('hex');
         const storagePath = `huddles/${date}-${uploadId}.${fileType}`;
 
-        const prevStoragePath = await previousStoragePath(date);
-
         try {
             const bucket = getStorage().bucket();
             const storageUrl = await storeFile(bucket, storagePath, fileBuffer, fileType);
@@ -327,19 +322,18 @@ const ingestHuddle = onRequest(
                 storagePath,
                 fileType,
                 uploadedAt: FieldValue.serverTimestamp(),
-                uploadedBy: 'power-automate',
+                uploadedBy: FLOW_UPLOADER,
                 ...(htmlContent !== null ? { htmlContent } : {}),
             });
 
-            // Metadata committed: delete the previous version's object. A failure just leaves one stale file.
-            if (prevStoragePath && prevStoragePath !== storagePath) {
-                await bucket.file(prevStoragePath).delete().catch(delErr =>
+            // Metadata committed: delete the file of the record it replaced, and only one of this date's own
+            // (`isFileOfDate`). A failure just leaves one stale file. Do NOT sweep `huddles/<date>*` HERE: Power Automate
+            // can double-run a date, and a sweep could catch a CONCURRENT ingest's just-committed object, a staff-visible
+            // 404. pruneOldHuddles reclaims a stray later, only through `sweepHuddleOrphans` (huddle-retention.js).
+            if (isFileOfDate(date, written.replacedPath) && written.replacedPath !== storagePath) {
+                await bucket.file(written.replacedPath).delete().catch(delErr =>
                     console.warn('[ingestHuddle] Old huddle object cleanup failed (non-fatal):', delErr.message));
             }
-            // When the pre-upload read failed, a prior version is left orphaned. Do NOT sweep `huddles/<date>*` HERE:
-            // Power Automate can double-run a date, and a sweep could catch a CONCURRENT ingest's just-committed
-            // object, a staff-visible 404. pruneOldHuddles reclaims it later, only through `sweepHuddleOrphans`
-            // (huddle-retention.js).
 
             console.log(`[ingestHuddle] Uploaded ${fileType} for ${date} (${fileBuffer.length} bytes)`);
 
@@ -372,4 +366,4 @@ const ingestHuddle = onRequest(
     return ingestHuddle;
 }
 
-module.exports = { buildIngestHuddle };
+module.exports = { buildIngestHuddle, FLOW_UPLOADER };

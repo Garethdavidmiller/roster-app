@@ -66,7 +66,7 @@ function _snap(rows) {
 const mod = await import('../calendar-overrides.js');
 const {
     hasOverrideAccess, rosterOverridesCache,
-    fetchOverridesForRange, fetchOverridesForRangeFromCache, ensureOverridesCached, clearFetchedMonth, monthKey,
+    fetchOverridesForRange, fetchOverridesForRangeFromCache, ensureOverridesCached, clearFetchedMonth,
     setOverrideAccessLostHandler,
 } = mod;
 // THE ONE WRITE. The gate has no writer of its own: it reads calendar-access-state.js, so
@@ -75,7 +75,7 @@ const { setCalendarAccess } = await import('../calendar-access-state.js');
 // NOT mocked, and that is the point: `calendar-data-state.js` is pure and holds the module state
 // the calendar reads back to decide what it may SHOW. A month the gate was supposed to skip
 // entirely, left recorded as `error`, is the difference between a cached grid and a failure panel.
-const { knowledgeOf, forget } = await import('../calendar-data-state.js');
+const { monthKey, knowledgeOf, forget } = await import('../calendar-data-state.js');
 // Also not mocked: the classifier every caller of the authoritative read keys its recovery on.
 const { isAccessFailure } = await import('../claim-retry.js');
 

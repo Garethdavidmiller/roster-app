@@ -2,8 +2,10 @@
 /**
  * write-gate.js — what a write whose outcome is UNKNOWN stops, and the words for it: the signed-out code and line,
  * the one-unconfirmed-write gate (`runGatedWrite`), and the count of background writes no page started, which every
- * update reload waits for. No imports. Re-exported by claim-retry.js, the one place callers import it from.
+ * update reload waits for. Re-exported by claim-retry.js, the one place callers import it from.
  */
+
+import { asksReload } from './status-text.js';   // imports nothing
 
 /** The code a request rejects with when its account signs out before it settles. */
 export const SIGNED_OUT_CODE = 'auth/signed-out-during-request';
@@ -36,7 +38,7 @@ export function signedOutLine(what, whereToCheck) {
 export const UNCONFIRMED_CODE = 'writes/unconfirmed';
 
 /** What the reader is told when that happens. */
-export const UNCONFIRMED_LINE = 'An earlier change on this page was not confirmed. Reload the page before making another, so what actually saved is on screen.';
+export const UNCONFIRMED_LINE = asksReload('An earlier change on this page was not confirmed. Reload the page before making another, so what actually saved is on screen.');
 
 let _unconfirmedWrites = 0;
 

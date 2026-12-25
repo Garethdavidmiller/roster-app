@@ -36,9 +36,9 @@ import { expect } from './fixtures.js';
 import { seedSession, seedMember } from './helpers.js';
 import { NOTICE_FLAGS } from './notice-flags.js';
 
-/** A Wednesday inside G. Miller's rendered roster window — a stable "Today" cell and a
- *  deterministic pay period, independent of the wall clock the suite runs on. */
-export const FIXED_TIME = new Date('2026-07-15T09:00:00Z');
+/** 09:00 in London (the printed sheets are stamped with it) on a Wednesday inside G. Miller's rendered roster window — a
+ *  stable "Today" cell and a deterministic pay period, independent of the wall clock the suite runs on. */
+export const FIXED_TIME = new Date('2026-07-15T09:00:00+01:00');
 
 /** Pre-dismiss every one-time overlay/notice so no lightbox floats over the captured layout: every notice
  *  (NOTICE_FLAGS, e2e/notice-flags.js), the Pay page's legacy data-ownership prompt and the Calendar's

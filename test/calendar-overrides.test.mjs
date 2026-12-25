@@ -105,7 +105,7 @@ mock.module('../roster-data.js', {
 const {
     rosterOverridesCache, _initialFetchInProgress,
     setInitialFetchInProgress, addFetchedMonths, clearFetchedMonth,
-    monthKey, _monthSlices, fetchOverridesForRange, fetchOverridesForRangeFromCache,
+    _monthSlices, fetchOverridesForRange, fetchOverridesForRangeFromCache,
     ensureOverridesCached, getShiftTypesInMonth, releaseStaleMonths, oweRecheck, SERVED_FROM_CACHE,
     READ_SUPERSEDED, issueReadTicket, answerStillWanted, setOverrideAccessLostHandler,
     releaseFirstLoadMonths, monthAnsweredAt,
@@ -114,7 +114,7 @@ const {
 // open and shut it the way the access layer does.
 const { setCalendarAccess } = await import('../calendar-access-state.js');
 // The REAL knowledge module — this suite is where a read's outcome becomes a claim about a month.
-const { knowledgeOf, noteKnowledge, decideDisplay, forget: forgetKnowledge } = await import('../calendar-data-state.js');
+const { monthKey, knowledgeOf, noteKnowledge, decideDisplay, forget: forgetKnowledge } = await import('../calendar-data-state.js');
 
 // Open the Calendar access gate for this whole file: every read refuses to run without it, and this suite is about
 // what the reads DO once permitted. The gate itself is `calendar-access-gate.test.mjs`, which asserts that nothing
@@ -608,12 +608,16 @@ describe('a settled month is re-read once it is old (Oct 2026 review)', () => {
         await pending;
     });
 
-    test('nothing is released while the initial fetch still owns its months', () => {
-        addFetchedMonths(['2044-03']);
-        setInitialFetchInProgress(true);
-        try { assert.deepEqual(releaseStaleMonths(0, Date.now() + 10 * HOUR), []); }
+    test('while the first load is out its own months are kept, claimed or owed a re-check, and any other month ages as usual', () => {
+        const later = Date.now() + 10 * HOUR;
+        releaseStaleMonths(0, later);   // start with none claimed
+        addFetchedMonths(['2044-03', '2044-08']);
+        setInitialFetchInProgress(true, ['2044-03', '2044-04']);
+        for (const key of ['2044-04', '2044-09']) noteKnowledge(key, 'cached');   // a saved copy is what is owed one
+        oweRecheck(['2044-04', '2044-09']);
+        try { assert.deepEqual(releaseStaleMonths(0, later).sort(), ['2044-08', '2044-09'], 'the load’s own two wait for it'); }
         finally { setInitialFetchInProgress(false); }
-        assert.ok(releaseStaleMonths(0, Date.now() + 10 * HOUR).includes('2044-03'), 'and once it settles, its months age like any other');
+        assert.deepEqual(releaseStaleMonths(0, later).sort(), ['2044-03', '2044-04'], 'and once it settles, they age like any other');
     });
 });
 
@@ -1335,7 +1339,8 @@ describe('the initial fetch after a grant', async () => {
 
     beforeEach(() => {
         _savedDoc = /** @type {any} */ (globalThis).document;
-        /** @type {any} */ (globalThis).document = { getElementById: () => null, querySelector: () => null, addEventListener: () => {}, body: null };
+        /** @type {any} */ (globalThis).document = { getElementById: () => null, querySelector: () => null, addEventListener: () => {}, body: null,
+            createElement: () => ({ setAttribute() {} }) };
         mock.timers.enable({ apis: ['setTimeout'] });
         rosterOverridesCache.clear();
         forgetKnowledge();
@@ -1356,7 +1361,7 @@ describe('the initial fetch after a grant', async () => {
     test('ONE cache read, unscoped — every member\'s cached rows are loaded, not one member\'s', async () => {
         holdWhole(thisMonth);
         setCalendarAccess(true);
-        const { cacheSettled } = initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {}, authReady: Promise.resolve() });
+        const { cacheSettled } = initInitialFetch({ isTeamViewMode: () => false, draw: () => {}, authReady: Promise.resolve() });
         assert.equal(await cacheSettled, true);
         await _tick(10);
         assert.equal(_cacheQueries.length, 1, 'a boot made more than one cache read — a scoped read and its re-read are back');
@@ -1416,7 +1421,7 @@ describe('losing access through the first load\'s chip forgets what the old gran
         _mockCacheDocs = [AL(`${thisMonth}-10`)];   // the device holds this month: phase 1 paints it
         holdWhole(thisMonth);
         setCalendarAccess(true);
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {}, authReady: Promise.resolve(),
+        initInitialFetch({ isTeamViewMode: () => false, draw: () => {}, authReady: Promise.resolve(),
             onAccessLost: () => setCalendarAccess(false) });
         await _tick(30);
         assert.equal(knowledgeOf(thisMonth), 'cached', 'premise: the first load painted the saved copy');
@@ -1478,7 +1483,7 @@ describe('the first load\'s failure chip and a month that then loads by itself',
             createElement: (/** @type {string} */ tag) => ({ tag, type: '', className: '', textContent: '', disabled: false, onclick: null,
                 isConnected: false, setAttribute() {}, remove() { this.isConnected = false; }, focus() {} }),
             addEventListener: (/** @type {string} */ type, /** @type {Function} */ fn) => { (listeners[type] ||= []).push(fn); },
-            hidden: false, body: {},
+            hidden: false, body: { appendChild() {} },
         };
         /** @type {any} */ (globalThis).MutationObserver = class {
             /** @param {Function} cb */ constructor(cb) { this.cb = cb; }
@@ -1502,7 +1507,7 @@ describe('the first load\'s failure chip and a month that then loads by itself',
     });
 
     test('the first load fails once, the failure render\'s own read of the month works: no chip above it', async () => {
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar, authReady: Promise.resolve() });
+        initInitialFetch({ isTeamViewMode: () => false, draw: renderCalendar, authReady: Promise.resolve() });
         renderCalendar();                     // the boot's own first render
         await _tick(30);
         _releases.shift()?.(OFFLINE());       // the three-month read fails — a blip
@@ -1526,7 +1531,7 @@ describe('the first load\'s failure chip and a month that then loads by itself',
         _getDocsFromCacheFlag = true;         // no signal: the server reads are answered by the cache
         holdWhole(monthKey(y, m));            // …from a month this device read whole on an earlier open
         try {
-            initInitialFetch({ isTeamViewMode: () => false, renderCalendar, authReady: Promise.resolve() });
+            initInitialFetch({ isTeamViewMode: () => false, draw: renderCalendar, authReady: Promise.resolve() });
             renderCalendar();
             await _tick(30);
             while (_releases.length) { _releases.shift()?.(); await _tick(30); }   // every read the boot makes, answered by the cache

@@ -17,7 +17,7 @@
 
 import { HPP_FRACTION, HPP_PERCENT } from './paycalc-calc.js';
 import { getPeriods, periodByNum, payslipMayBeInHand } from './paycalc-periods.js';
-import { fmt, fdList, fdLong } from './paycalc-format.js';
+import { fmt, fdList, fdLong, gapInWords } from './paycalc-format.js';
 import { formatISO } from './date-format.js';
 import { skippedAdvice } from './paycalc-unread.js';
 import { parseSmartFloatOrNull } from './number-utils.js';
@@ -312,15 +312,13 @@ const _estimateName = choice => (choice === 'ytd' ? 'Rough estimate' : choice ==
  * @returns {{ short: string, sentence: string }|null}
  */
 export function hppDifference(estimate, payslip, choice = 'hours') {
-  if (!(estimate > 0)) return null;
-  const gap = Math.round((payslip - estimate) * 100) / 100;
-  if (Math.abs(gap) < 0.01) return { short: 'the same', sentence: 'Your payslip’s premium matches the estimate.' };
-  const word = gap < 0 ? 'less' : 'more';
+  const short = gapInWords(estimate, payslip);
+  if (!short) return null;
+  if (short === 'the same') return { short, sentence: 'Your payslip’s premium matches the estimate.' };
   const why = choice === 'ytd' ? ' The rough estimate is only approximate.'
-    : choice === 'hours' && gap > 0 ? ' Payroll works it out from all your pay; a gap usually means payslips, or overtime, that aren’t entered here.'
+    : choice === 'hours' && payslip > estimate ? ' Payroll works it out from all your pay; a gap usually means payslips, or overtime, that aren’t entered here.'
     : ' Payroll works it out from all your pay.';
-  return { short: `${fmt(Math.abs(gap))} ${word}`,
-    sentence: `Your payslip’s premium is ${fmt(Math.abs(gap))} ${word} than the estimate.${why}` };
+  return { short, sentence: `Your payslip’s premium is ${short} than the estimate.${why}` };
 }
 
 /**

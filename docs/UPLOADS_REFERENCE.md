@@ -361,4 +361,4 @@ first:
    (`DOC_FETCH_BUDGET_MS`). The tab goes to the signed URL, or to the stored `storageUrl` when none came or it names
    a different file (`resolveDocumentOpenUrl`); a `.docx` through Microsoft's Office Online viewer
    (`officeViewerUrl`). With no document, or a failed read, the tab closes and a lightbox says so.
-4. Repeat taps are ignored while a fetch is in flight (`_docFetching`).
+4. Repeat taps on a row are ignored while its own fetch is in flight; the other rows stay live.

@@ -113,6 +113,18 @@ export const FOR_WHOM = Object.freeze([
 ]);
 
 /**
+ * The refusal card's words, here and on the Links Selector (`does`: 'It is' the new rota, or 'It shows' it). Two answers,
+ * each true for its reader: an Other Staff login has no roster line; anybody else (a bilingual contract, a Dispatcher)
+ * keeps their own link, so never "yet". @param {{ page: string, does: string, otherStaff: boolean }} o
+ */
+export function refusalWords({ page, does, otherStaff }) {
+    const what = `${does} the new rota for colleagues on a normal CEA contract`;
+    return otherStaff
+        ? { title: `${page} is for the CEA roster`, why: `${what}. An Other Staff login has no roster line, so there is nothing here for it.` }
+        : { title: `${page} doesn’t apply to your contract`, why: `${what}, and yours keeps its own link.` };
+}
+
+/**
  * The chosen design as a proposal, read by both pages, so they cannot disagree. A name off the shortlist THROWS
  * rather than guess. The argument is for a test.
  * @param {string} [chosen]

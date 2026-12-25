@@ -554,7 +554,7 @@ describe('initCalendarAccess', () => {
 
     // K1. The come-back card opens the MODAL form, whose way back — "← Back to
     // roster" and Escape — went to `./`: the page it is on, reloading into the same card.
-    test('the come-back form\'s way back is the come-back card, in place — its button and Escape, never a reload', async () => {
+    test('the come-back form\'s way back is the come-back card, in place, never a reload (Escape goes there too: login-overlay.test.mjs)', async () => {
         sessionValue = { name: 'G. Miller' };
         await initCalendarAccess({ onGranted: () => {} });
         await new Promise(r => setTimeout(r, 0));   // let the silent attempt settle
@@ -570,21 +570,6 @@ describe('initCalendarAccess', () => {
         assert.equal(loginDismissals, 1, 'the form stayed up');
         assert.equal(lockCardId(), 'calendarLock', 'the come-back card is not where the form left it');
         assert.equal(focused, 1, 'focus was not given back to the card\'s Sign in');
-        // …and Escape goes to the same place, ahead of the form's own (which follows the link).
-        const onKey = document.getElementById('loginOverlay')._listeners.get('keydown');
-        assert.ok(onKey, 'nothing catches Escape before the form\'s own handler reloads the page');
-        let stopped = 0;
-        const press = (/** @type {string} */ key) => onKey({ key, stopImmediatePropagation() { stopped++; } });
-        press('Tab');
-        assert.equal(stopped, 0, 'a key other than Escape was taken from the form (its focus trap needs Tab)');
-        press('Escape');
-        assert.equal(stopped, 1, 'the form\'s own Escape still ran, and reloads');
-        assert.equal(loginDismissals, 2);
-        // Mid-sign-in, Escape is still kept from the form's handler, and does nothing — as the form's own does.
-        loginBusy = true;
-        press('Escape');
-        assert.equal(stopped, 2);
-        assert.equal(loginDismissals, 2, 'Escape took the form down under its own sign-in');
         assert.deepEqual(ops.filter(o => o === 'reload' || o.startsWith('replace')), [], 'the way back reloaded the page');
     });
 

@@ -11,6 +11,9 @@ import { CONFIG, MONTH_NAMES } from './roster-data.js';
 import { getDisplayMonth, getDisplayYear } from './calendar-state.js';
 import { formatISO, sundayOf } from './date-format.js';
 
+/** The page's title on the month shown, drawn or swiped to. */
+export const monthPageTitle = () => `${MONTH_NAMES[getDisplayMonth()]} ${getDisplayYear()} — Marylebone Roster`;
+
 /**
  * Whether a month is the first or the last the app reaches.
  * @param {number} year @param {number} month 0-indexed

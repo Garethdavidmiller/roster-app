@@ -881,7 +881,7 @@ describe('the no-surname-default memory (v21.62)', () => {
 // The describe above drives them through the real sign-in; this pins each rule on its own, so a change
 // to one says which rule moved rather than which sign-in now behaves differently.
 const silentRules = await import('../silent-sign-in.js');
-const { noDefaultKey, RESET_RECHECK_MS, planSilentAttempt, afterRecheck, remembersRefusal } = silentRules;
+const { noDefaultKey, RESET_RECHECK_MS, planSilentAttempt, afterRecheck, throttledNote, remembersRefusal } = silentRules;
 describe('silent-sign-in.js — what the sign-in nobody typed may try', () => {
     const NOW = 1_800_000_000_000;
     const plan = (/** @type {string|null} */ stored, unansweredThisAttempt = false, surname = 'miller', online = true) =>
@@ -926,6 +926,14 @@ describe('silent-sign-in.js — what the sign-in nobody typed may try', () => {
     test('a recheck this attempt already asked, unanswered, is held — but only a recheck', () => {
         assert.deepEqual(plan('1', true), { candidates: [], recheck: true, held: 'auth/reset-check-unavailable' });
         assert.deepEqual(plan(null, true), { candidates: ['miller'], recheck: false, held: null }, 'nothing remembered is not a recheck');
+    });
+
+    test('a throttle with no refusal behind it holds for 15 minutes, then asks as if nothing were remembered', () => {
+        const HOLD = 15 * 60 * 1000;
+        const held = { candidates: [], recheck: false, held: 'auth/too-many-requests' };
+        for (const ago of [0, HOLD - 1]) assert.deepEqual(plan(throttledNote(NOW - ago)), held, `${ago} ms after`);
+        // Due, or written by a clock that ran ahead: the surname was never refused here, so this is no recheck.
+        for (const at of [NOW - HOLD, NOW + 1]) assert.deepEqual(plan(throttledNote(at)), plan(null), `noted at ${at - NOW}`);
     });
 
     test('a name with no surname to try tries nothing', () => {
@@ -1944,6 +1952,18 @@ describe('a silent re-sign-in after an admin reset', () => {
         assert.equal(_signInCalls, 0);
         assert.equal(getFirebaseAuthError(), 'auth/too-many-requests');
         assert.equal(store.has(AUTH_KEY), true, 'nothing is destroyed');
+        // …AND THE NEXT LOADS ASK NOTHING (31.04 check): each one sent another password sign-in from the station's one
+        // address, which kept the lock-out going. The load ends as this one did: held, and the session kept.
+        const calls = _probeCalls;
+        assert.equal(await ensureFirebaseSession('G. Miller'), false);
+        assert.equal(_probeCalls, calls, 'the next load asked again while the station was throttled');
+        assert.equal(terminalAuthEvent({ named: false, stalled: false, error: getFirebaseAuthError() ?? null }).type, 'TRANSIENT',
+            'a rate limit read as a refusal, which ends the session');
+        assert.equal(store.has(AUTH_KEY), true);
+        // A typed sign-in is never held by it, and clears it.
+        _resetAtMs = 0;
+        assert.equal(await ensureFirebaseSession('G. Miller', undefined, 'miller'), true);
+        assert.equal(store.has('myb_auth_nodefault_G. Miller'), false);
     });
 
     test('a surname the probe says is WRONG stops there: remembered, and never sent again to the SDK (review, Nov 2026)', async () => {

@@ -23,7 +23,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { repoFiles } from '../scripts/repo-files.mjs';
-import { buildCopies, COPIES, firstDifference } from '../scripts/generate-copies.mjs';
+import { servedSources } from '../scripts/strip-comments.mjs';
+import { buildCopies, COPIES, firstDifference, localImports } from '../scripts/generate-copies.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -47,6 +48,33 @@ for (const { copy, file, content } of built) {
             + `If you edited a GENERATED region by hand, edit its source instead.\n  first difference at ${firstDifference(have, content)}`);
     });
 }
+
+// The generator reads imports with patterns, because it runs with nothing installed. A `/*` inside a string would take the
+// code after it for a comment, and a module hidden there would be missing from the service worker's list: the page would
+// fail offline alone (25 Dec 2026). So a real parser reads the same files wherever there is one.
+const parse = await import('acorn').then(m => /** @type {any} */ (m.parse), () => null);
+test('the imports the generator reads are the ones the code has, file by file', { skip: parse ? false : 'acorn is not installed (npm ci)' }, () => {
+    const imported = (/** @type {any} */ node) => {
+        /** @type {string[]} */ const found = [];
+        const walk = (/** @type {any} */ n) => {
+            if (!n || typeof n !== 'object') return;
+            if (Array.isArray(n)) { n.forEach(walk); return; }
+            if (/^(?:Import|Export\w+)(?:Declaration|Expression)$/.test(n.type) && typeof n.source?.value === 'string') found.push(n.source.value);
+            for (const k of Object.keys(n)) if (k !== 'source') walk(n[k]);
+        };
+        walk(node);
+        return found.filter(p => /^\.\/.*\.m?js$/.test(p)).map(p => p.slice(2));
+    };
+    const same = (/** @type {string[]} */ list) => [...new Set(list)].sort();
+    const files = servedSources(repoFiles(ROOT)).filter(f => f.endsWith('.js'));
+    let seen = 0;
+    for (const f of files) {
+        const real = same(imported(parse(read(f), { ecmaVersion: 'latest', sourceType: 'module' })));
+        seen += real.length;
+        assert.deepEqual(same(localImports(read(f), true)), real, `${f}: scripts/generate-copies.mjs misreads its imports — is there a "/*" inside a string?`);
+    }
+    assert.ok(files.length > 200 && seen > 500, `only ${seen} imports in ${files.length} files`);
+});
 
 test('a merge left unfinished in a file it owns is refused, by file and line, never written round', () => {
     const torn = (/** @type {string} */ f) => (f === 'docs/FILE_INDEX.md' ? read(f).replace(/^├── overlay\.js .*$/m, m => `<<<<<<< HEAD\n${m}\n=======\n>>>>>>> origin/main`) : read(f));

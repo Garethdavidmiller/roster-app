@@ -142,13 +142,13 @@ export function readArchivedNotices() {
 
 /**
  * THE NOTICES APP NOTICES CAN SHOW AGAIN IN FULL (owner decision): "Read in full" on the record opens the notice
- * itself. Only a notice whose words stay true and which asks nothing of the reader: the history notices, and the two
- * that explain a part of the app (Team View, the Links Selector). The install, move, timetable and New link notices are
- * LEFT OUT: their words go out of date, or their buttons act. Every id is a row of the Calendar's list
- * (calendar-notice-list.js; notice-words.test.mjs holds the two equal), so a notice's 180-day clean-up takes its id off
- * here too, and a record that outlives it shows its summary alone.
+ * itself. Only a notice whose words stay true and which asks nothing of the reader: the history notices, Valentine's
+ * Day's story, and the two that explain a part of the app (Team View, the Links Selector). The install, move,
+ * timetable and New link notices are LEFT OUT: their words go out of date, or their buttons act. Every id is a row of
+ * the Calendar's list (calendar-notice-list.js; notice-words.test.mjs holds the two equal), so a notice's 180-day
+ * clean-up takes its id off here too, and a record that outlives it shows its summary alone.
  */
-export const READ_AGAIN_IDS = Object.freeze(['christmas-carol-2026', 'project-evergreen-2026', 'adrian-shooter-2026', 'baker-street-bank-2026', 'west-hampstead-2026', 'marylebone-platforms-2026', 'marylebone-revamp-2026', 'marylebone-closure-2026', 'watkins-tower-2026', 'beatles-2026', 'great-central-2026', 'balcombe-street-2026', 'links-selector-2026', 'team-view-2026']);
+export const READ_AGAIN_IDS = Object.freeze(['valentines-2027', 'christmas-carol-2026', 'project-evergreen-2026', 'adrian-shooter-2026', 'baker-street-bank-2026', 'west-hampstead-2026', 'marylebone-platforms-2026', 'marylebone-revamp-2026', 'marylebone-closure-2026', 'watkins-tower-2026', 'beatles-2026', 'great-central-2026', 'balcombe-street-2026', 'links-selector-2026', 'team-view-2026']);
 
 /** Can App Notices show this record's notice again in full? @param {unknown} id @returns {boolean} */
 export function noticeReadsAgain(id) {

@@ -79,8 +79,11 @@ Copy `admin-notice.js`. It gives way to anything the page must ask first (the se
   opened again (a row in the About panel, the ? panel).
 - **A seasonal prompt has the same fault**: key it to the member's own data instead.
 - **When what it asks for becomes a control on the same screen, retire it early.** It is then arguing with the app.
-- **An occasion** (Christmas, the New Year) may wear its own card (`look`; owner, 10 Dec 2026). A new one adds its ornament in
-  `notice-card.js`, its modifier to each `:not(…)` in shared-cards.css, and its case to `e2e/satin-pages.spec.js` → "the season's two cards".
+- **An occasion** (Christmas, the New Year, Valentine's Day) may wear its own card (`look`; owner, 10 Dec 2026). A new one adds its
+  ornament in `notice-card.js`, its three colours (shared.css, with their contrast) under its modifier in index-panels.css, and its
+  case to `e2e/satin-pages.spec.js` → "the occasion cards". Every rule that sets these cards apart asks for `--season`, which the
+  card adds. **Its words are the owner's standard**: one large, true idea that shows staff what they already do in a new light,
+  then a wish for the reader. A story keeps its people's names.
 
 ## Retire one, when `npm test` says so (or early, because it stopped being true)
 
@@ -89,5 +92,6 @@ Copy `admin-notice.js`. It gives way to anything the page must ask first (the se
 1. Delete its row and its comment.
 2. Its flag out of `e2e/notice-flags.js`, its row out of `SAYS`, and its id out of `READ_AGAIN_IDS`.
 3. A photo it alone used: the file, its `CREDITS.md` section and its `IMAGE_ASSETS` line.
-4. A `theirs` or `ACTS` entry nothing uses now.
+4. A `theirs` or `ACTS` entry nothing uses now; an occasion's look (its ornament, its modifier, its colours, its row in the
+   occasion cards' test).
 5. Bump the version. App Notices keeps its own copy on each device, so nothing leaves the drawer.

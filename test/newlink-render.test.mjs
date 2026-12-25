@@ -65,10 +65,10 @@ test('the screen-reader lines for the two choices: one name for the six short an
 
 test('the record\'s files stand under each design A to Z whatever order the data gives; one design\'s are one list, unheaded', () => {
     const theirs = PACK.filter(f => f.design && f.design !== designName(WON));
-    const heads = [...renderPack([...theirs].reverse(), 'https://x/').matchAll(/<h4 class="nl-sub">([^<]+)<\/h4>/g)].map(m => m[1]);
+    const heads = [...renderPack([...theirs].reverse(), 'https://x/').matchAll(/<h5 class="nl-sub">([^<]+)<\/h5>/g)].map(m => m[1]);
     assert.deepEqual(heads, aToZ(PROPOSALS).map(designName).filter(n => n !== designName(WON)));
     const own = renderPack(PACK.filter(f => !theirs.includes(f)), 'https://x/');
-    assert.doesNotMatch(own, /<h4/);
+    assert.doesNotMatch(own, /<h5/);
     assert.match(own, /The files open on this page, and need a connection\./);
 });
 
@@ -97,7 +97,7 @@ test('the status card says when the link starts and what it is: its length, its 
 
 test('what changes: a cost card beside the gain card, every row with today\'s figure and the new one, said to a screen reader', () => {
     const html = changes();
-    const cards = [...html.matchAll(/<section class="nl-side nl-side--(\w+)" aria-labelledby="(\w+)"><h3 class="nl-side-h" id="(\w+)">/g)];
+    const cards = [...html.matchAll(/<section class="nl-side nl-side--(\w+)" aria-labelledby="(\w+)"><h4 class="nl-side-h" id="(\w+)">/g)];
     assert.deepEqual(cards.map(m => m[1]), ['gain', 'cost', 'same'], 'what it gives, what it costs, and what stays');
     for (const [, , by, id] of cards) assert.equal(by, id, 'each named by its own heading');
     const rows = [...html.matchAll(/<li class="nl-change">([\s\S]*?)<\/li>/g)].map(m => m[1].replace(/<span class="nl-times">[\s\S]*$/, ''));
@@ -312,21 +312,21 @@ test('everything it prints is escaped', () => {
 test('THE RECORD, EVENLY: each of the three A to Z, a "better" and a "worse" panel each, in that order (12 Nov 2026)', () => {
     // backwards in, A to Z out: the order is the page's rule, never the data's
     const html = renderDiffers({ differs: [...DIFFERS].reverse(), rule: DIFFER_RULE, glance: GLANCE, base: 'https://x/' });
-    const names = [...html.matchAll(/<h4 class="nl-sub" id="nlDiffer-[a-z0-9-]+">([^<]+)<\/h4>/g)].map(m => m[1]);
+    const names = [...html.matchAll(/<h5 class="nl-sub" id="nlDiffer-[a-z0-9-]+">([^<]+)<\/h5>/g)].map(m => m[1]);
     assert.deepEqual(names, COLUMNS.slice(1), 'the shortlist A to Z, each once');
     // the same two panels for every one — the shape favours none — and drawn as the guide draws a gain and a cost
-    const panels = [...html.matchAll(/<div class="nl-side nl-side--(gain|cost)">\s*<h5 class="nl-side-h"><span aria-hidden="true">(✅|➖)<\/span> (Better|Worse) than the other two<\/h5>/g)];
+    const panels = [...html.matchAll(/<div class="nl-side nl-side--(gain|cost)">\s*<h6 class="nl-side-h"><span aria-hidden="true">(✅|➖)<\/span> (Better|Worse) than the other two<\/h6>/g)];
     assert.deepEqual(panels.map(m => m[1]), names.flatMap(() => ['gain', 'cost']), 'better, then worse, for each');
     assert.ok(panels.every(m => (m[1] === 'gain') === (m[2] === '✅' && m[3] === 'Better')), 'the tick and the word go with the colour');
     // every point is printed, under its own design
     for (const d of DIFFERS) {
-        const own = html.slice(html.indexOf(`>${d.design}</h4>`), html.indexOf('</section>', html.indexOf(`>${d.design}</h4>`)));
+        const own = html.slice(html.indexOf(`>${d.design}</h5>`), html.indexOf('</section>', html.indexOf(`>${d.design}</h5>`)));
         for (const s of [...d.better, ...d.worse]) assert.ok(own.includes(s.replace(/&/g, '&amp;')), `${d.design}: "${s}" is under its name`);
     }
     // each section is named by its heading, and the ids are unique
     const ids = [...html.matchAll(/aria-labelledby="(nlDiffer-[a-z0-9-]+)"/g)].map(m => m[1]);
     assert.equal(new Set(ids).size, DIFFERS.length);
-    for (const id of ids) assert.match(html, new RegExp(`<h4 class="nl-sub" id="${id}">`));
+    for (const id of ids) assert.match(html, new RegExp(`<h5 class="nl-sub" id="${id}">`));
 });
 
 test('WHERE THEY DIFFER says its rule beneath the points, and offers the comparison as the pack offers a file', () => {

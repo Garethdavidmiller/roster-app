@@ -27,14 +27,17 @@ import { test as base, expect } from '@playwright/test';
 // The key the app keeps the latest Newsletter's date under — the app's own constant, so there is one spelling.
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
 import { inventedRow } from '../test-fixtures/invented-members.mjs';
+import { CONFIG } from '../roster-data.js';
 
 // The Firebase SDK stub — every gstatic entrypoint is served this one module. It is a real file
 // (test-fixtures/e2e-firebase-stub.js, whose header says what it answers) so ESLint and the type-checker
-// read it; read once, when the fixtures load.
+// read it; read once, when the fixtures load. Its two imports of the app's own modules are pointed at the page being
+// tested, so it reads the roster that page was served, invented members and all.
 const FIREBASE_STUB = readFileSync(new URL('../test-fixtures/e2e-firebase-stub.js', import.meta.url), 'utf8');
 
 /**
- * Per-page CONFIG overrides applied to roster-data.js as it is served.
+ * CONFIG overrides applied to roster-data.js as it is served, for every tab of the test's browser: a second tab of the
+ * app is served the same roster as the first.
  *
  * ONE route handler applies ALL of them (registered in the `page` fixture below), because Playwright
  * runs only the most-recently-registered matching handler and `route.fetch()` inside it bypasses the
@@ -42,12 +45,12 @@ const FIREBASE_STUB = readFileSync(new URL('../test-fixtures/e2e-firebase-stub.j
  * two flag helpers silently got only one of them. Nothing did yet, but adding a third flag made that
  * a matter of when. Helpers now just RECORD an override.
  *
- * @type {WeakMap<import('@playwright/test').Page, Record<string, [RegExp, string]>>}
+ * @type {WeakMap<import('@playwright/test').BrowserContext, Record<string, [RegExp, string]>>}
  */
 const _configOverrides = new WeakMap();
 
 /**
- * Record a CONFIG rewrite for this page. `key` de-duplicates (a helper called twice wins once).
+ * Record a CONFIG rewrite for this page's browser. `key` de-duplicates (a helper called twice wins once).
  * @param {import('@playwright/test').Page} page
  * @param {string} key
  * @param {RegExp} pattern   what to find in the served roster-data.js
@@ -62,14 +65,15 @@ function _setConfigOverride(page, key, pattern, value) {
         throw new Error(`${key}: set after the page loaded ${page.url()}. Call it BEFORE page.goto() — `
             + 'WebKit keeps the roster-data.js it already holds, so a later load would not see it.');
     }
-    const current = _configOverrides.get(page) || {};
+    const current = _configOverrides.get(page.context()) || {};
     current[key] = [pattern, value];
-    _configOverrides.set(page, current);
+    _configOverrides.set(page.context(), current);
 }
 
 /**
- * A SECOND TAB of the app in this test's browser — same storage, so a member signed in on the first is
- * signed in here — under the suite's routes. Open every app tab through this, never a bare
+ * A SECOND TAB of the app in this test's browser — same storage, so a member signed in on the first is signed in here
+ * (the session, and the account the stub remembers in it), with the same invented rows and CONFIG switches — under the
+ * suite's routes. Open every app tab through this, never a bare
  * `context.newPage()`: one without the routes loaded the real SDK, which needs the network, and drew
  * nothing (review of v27.14; runner-parity.test.mjs holds every spec to it).
  * @param {import('@playwright/test').BrowserContext} context
@@ -87,8 +91,8 @@ export async function appTab(context) {
  * @param {import('@playwright/test').Browser} browser @param {import('@playwright/test').TestInfo} info
  */
 export async function freshBrowser(browser, info) {
-    const { baseURL, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent } = info.project.use;
-    const context = await browser.newContext({ baseURL, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, serviceWorkers: 'block' });
+    const { baseURL, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, timezoneId } = info.project.use;
+    const context = await browser.newContext({ baseURL, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, timezoneId, serviceWorkers: 'block' });
     const page = await context.newPage();
     await routeAppPage(page);
     return { context, page };
@@ -101,8 +105,21 @@ export async function freshBrowser(browser, info) {
  * @param {import('@playwright/test').Page} page
  */
 async function routeAppPage(page) {
+    // SEEDERS ADD THEIR KNOBS, WHATEVER THEY WRITE. Many a spec says `window.__E2E = { … }`, which threw away what a
+    // seeder before it had set (who is signed in, which rows a collection holds), silently. Here an object assigned to
+    // the seam TAKES OVER the knobs it does not name itself, so the later word still wins and nothing else is lost.
+    // Registered first, so it stands before every other init script, on every load.
+    await page.addInitScript(() => {
+        /** @type {any} */ let knobs = {};
+        Object.defineProperty(window, '__E2E', { configurable: true, get: () => knobs, set: next => {
+            if (!next || next === knobs) return;
+            for (const k of Object.keys(knobs)) if (!(k in next)) Object.defineProperty(next, k, /** @type {PropertyDescriptor} */ (Object.getOwnPropertyDescriptor(knobs, k)));
+            knobs = next;
+        } });
+    });
+
     await page.route('https://www.gstatic.com/firebasejs/**', route =>
-        route.fulfill({ contentType: 'text/javascript', body: FIREBASE_STUB }));
+        route.fulfill({ contentType: 'text/javascript', body: FIREBASE_STUB.replaceAll("from '../", `from '${new URL(route.request().frame().url()).origin}/`) }));
 
     // The silent re-sign-in asks about the last admin reset BEFORE it signs in, over the two REST
     // APIs (Oct 2026 — `probeResetAtMs` in firebase-client.js). Hermetic default: the sign-in is
@@ -123,13 +140,22 @@ async function routeAppPage(page) {
         // assertions that have nothing to do with passwords. Compel tests opt back in with
         // `forcePasswordSet(page)`.
         body = body.replace(/FORCE_PASSWORD_SET:\s*(?:true|false)/, 'FORCE_PASSWORD_SET: false');
-        for (const [pattern, value] of Object.values(_configOverrides.get(page) || {})) {
+        for (const [pattern, value] of Object.values(_configOverrides.get(page.context()) || {})) {
             // A pattern the served file no longer matches would change nothing, and the test would run against the
             // suite's default while believing it had set the switch: refused, as the newlink-config.js route does.
             if (!pattern.test(body)) throw new Error(`roster-data.js no longer matches ${pattern} — re-anchor the CONFIG override`);
             body = body.replace(pattern, value);
         }
         await route.fulfill({ response: res, body, contentType: 'text/javascript' });
+    });
+    await page.route('**/roster-member-data.js', async route => {
+        const rows = _extraRows.get(page.context());
+        if (!rows) return route.fallback();
+        const res = await route.fetch();
+        const body = await res.text();
+        const end = /\n\];\s*$/;
+        if (!end.test(body)) throw new Error('withRosterRows: roster-member-data.js no longer ends with the `];` of teamMembers — re-anchor it');
+        await route.fulfill({ response: res, contentType: 'text/javascript', body: body.replace(end, `\n${rows.map(r => `    ${r},`).join('\n')}\n];\n`) });
     });
 }
 
@@ -169,6 +195,18 @@ export async function withManagers(page, names) {
 }
 
 /**
+ * Add an INVENTED admin beside the master admin (CONFIG.ADMIN_NAMES), and answer their name: whoever covers for the owner
+ * today is a colleague, and the list may one day hold nobody else. Call BEFORE page.goto().
+ * @param {import('@playwright/test').Page} page
+ * @returns {Promise<string>}
+ */
+export async function withSecondAdmin(page) {
+    const name = await withInventedMember(page, { name: 'C. Exampleton' });
+    _setConfigOverride(page, 'ADMIN_NAMES', /ADMIN_NAMES:\s*\[[^\]]*\]/, `ADMIN_NAMES: ${JSON.stringify([CONFIG.MASTER_ADMIN, name])}`);
+    return name;
+}
+
+/**
  * Serve one boolean CONFIG switch (roster-data.js) to this page with `value`, whatever the suite's default for it. A
  * switch the served file no longer declares as `KEY: true|false` is refused by the route, rather than the page loading
  * with the suite's default and the test passing on the wrong page. Call BEFORE page.goto().
@@ -181,11 +219,11 @@ export function withConfigSwitch(page, key, value) {
     _setConfigOverride(page, key, new RegExp(`${key}:\\s*(?:true|false)`), `${key}: ${value}`);
 }
 
-/** The invented roster rows recorded for each page, served by ONE route (`withRosterRows`). @type {WeakMap<import('@playwright/test').Page, string[]>} */
+/** The invented roster rows recorded for each test's browser (`withRosterRows`), served by `routeAppPage`. @type {WeakMap<import('@playwright/test').BrowserContext, string[]>} */
 const _extraRows = new WeakMap();
 
 /**
- * Serve INVENTED members in the real roster module for this page — the one route for extra roster rows. Each row is
+ * Serve INVENTED members in the real roster module for this page and every other tab of its browser. Each row is
  * a plain object (written as JSON) or the JavaScript source of one, for a field JSON cannot carry
  * (`roleHistory: [{ role: 'CEA', until: new Date(2026, 9, 1) }]`). They go in at the end of `teamMembers`, so the
  * app reads them exactly as it would a real row. A test that names a member beside a record uses one of these, never
@@ -199,19 +237,7 @@ const _extraRows = new WeakMap();
  */
 export async function withRosterRows(page, rows) {
     if (page.url() !== 'about:blank') throw new Error(`withRosterRows: set after the page loaded ${page.url()} — call it BEFORE page.goto()`);
-    const first = !_extraRows.has(page);
-    const recorded = _extraRows.get(page) || [];
-    recorded.push(...rows.map(r => (typeof r === 'string' ? r : JSON.stringify(r))));
-    _extraRows.set(page, recorded);
-    if (!first) return;
-    await page.route('**/roster-member-data.js', async route => {
-        const res = await route.fetch();
-        const body = await res.text();
-        const end = /\n\];\s*$/;
-        if (!end.test(body)) throw new Error('withRosterRows: roster-member-data.js no longer ends with the `];` of teamMembers — re-anchor it');
-        const added = (_extraRows.get(page) || []).map(r => `    ${r},`).join('\n');
-        await route.fulfill({ response: res, contentType: 'text/javascript', body: body.replace(end, `\n${added}\n];\n`) });
-    });
+    _extraRows.set(page.context(), [...(_extraRows.get(page.context()) || []), ...rows.map(r => (typeof r === 'string' ? r : JSON.stringify(r)))]);
 }
 
 /**

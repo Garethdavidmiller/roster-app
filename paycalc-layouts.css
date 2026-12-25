@@ -1,28 +1,6 @@
 /* Marylebone Roster — paycalc-layouts.css, part 5 of the 9 files paycalc.css is served as:
-   the tablet and desktop layouts, the Year to Date notice and reduced motion (paper is paycalc-paper.css).
+   the desktop layout and reduced motion (paper is paycalc-paper.css).
    paycalc.css's header names all 9 and says why their order is the cascade. */
-
-    /* ═══════════════════════════════════════════════════════════════════
-       TABLET & DESKTOP  —  min-width only; mobile (< 768px) untouched
-       ═══════════════════════════════════════════════════════════════════ */
-
-    /* ── Tablet: 768px — single column, more breathing room ── */
-    @media (min-width: 768px) {
-      /* Period selector: pull nav pills onto same line as the dropdown */
-      .period-controls {
-        grid-template-areas:
-          "tabs   tabs"
-          "select nav"
-          "meta   meta"
-          "save   save";
-      }
-      #periodSelect,
-      #periodSelectTrigger { grid-area: select; }
-      /* As tall as the select beside them (laptop polish, 13 Nov 2026): centred, they were 8px shorter. */
-      .period-nav     { grid-area: nav; width: auto; flex-wrap: nowrap; align-self: stretch; }
-      .nav-pill       { flex: none; }
-      #rosterViewLink { grid-column: 1 / -1; } /* span both cols of the period-controls subgrid */
-    }
 
     /* ── Desktop: 1024px — a three-column WORKSPACE in ONE shared grid row: .pc-work across the two work columns,
        .pc-side in col 3, so neither column's height can open a void in the other. Below 1024px nothing here
@@ -48,10 +26,6 @@
         align-items: start;
       }
 
-      /* Cards carry margin-bottom:16px for mobile stacking — reset here so row-gap is the
-         only vertical spacing (avoids 32px double-gaps). */
-      main > * { margin-bottom: 0; }
-
       /* The refusal card is the ONLY thing on the page when it shows (everything else is hidden with
          it — role-unsupported, below), so it has no edges to share. It spans the band and the panel
          recipe's `margin: auto` centres it, as the sign-in card is centred. */
@@ -64,8 +38,6 @@
         grid-column: 1 / 3; align-self: start;
         display: flex; flex-direction: column;
       }
-      @media print { .pc-work { grid-row: 1; } }
-      .pc-work > * { margin-bottom: 0; }   /* flex `gap` owns the spacing (the `main > *` reset misses these nested cards) */
       /* The period band heads the work stack, then Hours (Fill from calendar at its top is the obvious
          first action), then Settings. `order` moves paint, not Tab, so the DOM matches
          (wireSettingsCard, paycalc-settings.js); these hold the order for the paint before it runs. */
@@ -80,13 +52,11 @@
         grid-column: 3; align-self: start;
         display: flex; flex-direction: column;
       }
-      @media print { .pc-side { grid-row: 1; } }
 
       /* The footer rows sit on the work columns too, so the page has the SAME two edges at the
          bottom as at the top. */
       .guide-footer-link    { grid-column: 1 / 3; }
       .disclaimer           { grid-column: 1 / 3; }
-      @media print { .disclaimer { grid-row: 3; } }
     }
     @media (min-width: 1024px) {
       /* Fill from calendar — the obvious first action, top left — takes a little more room. */

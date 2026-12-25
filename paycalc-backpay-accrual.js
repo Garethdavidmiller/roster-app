@@ -12,6 +12,7 @@ import { periodsInTaxYear } from './paycalc-hpp-schedule.js';
 import { CONFIG as PERIOD_CONFIG } from './paycalc-periods.js';
 import { allRatesOnRecord } from './paycalc-backpay-state.js';
 import { isDataEmpty } from './paycalc-format.js';
+import { daysInclusive } from './roster-roles.js';
 /** @typedef {import('./paycalc-periods.js').Period} Period */
 
 /**
@@ -44,8 +45,7 @@ export function awardWindow(periods, awardTy, { capNum = Infinity, awardFrom = a
 }
 
 /**
- * 1 April of an award tax year, the date Chiltern backdates a pay award TO. Noon, like every period date here, so a
- * subtraction is a whole number of days; midnight would be out by a fraction across the March clock change.
+ * 1 April of an award tax year, the date Chiltern backdates a pay award TO. Noon, like every period date here.
  *
  * @param {{label: string}} awardTy a TAX_YEARS entry — '2026/27' → 1 Apr 2026
  * @returns {Date|null}
@@ -68,9 +68,7 @@ export function awardWindowDays(p, backdatedFrom, periodDays = PERIOD_CONFIG.PER
   if (!p?.start || !p?.cutoff || !backdatedFrom) return null;
   if (p.start  >= backdatedFrom) return null;   // every period but the first
   if (p.cutoff <  backdatedFrom) return 0;      // wholly before the award
-  const DAY  = 86400000;
-  const days = Math.round((p.cutoff.getTime() - backdatedFrom.getTime()) / DAY) + 1;  // inclusive
-  return Math.max(0, Math.min(periodDays, days));
+  return Math.max(0, Math.min(periodDays, daysInclusive(backdatedFrom, p.cutoff)));
 }
 
 /**
@@ -127,10 +125,11 @@ export function _accrueBackPayPeriod(i) {
  * @typedef {{ p: Period, amount: number, days: number|null }} BackPayRow
  *   One payslip's arrears, penny-rounded; `days` is the first period's count from 1 April, null for a whole period.
  * @typedef {{ rows: BackPayRow[], total: number, inWindow: number, employed: number, entered: number,
- *   missing: Date[], skipped: Date[], unread: number }} BackPayAccrual
+ *   missing: Date[], skipped: Date[], unread: number, unpriced: number }} BackPayAccrual
  *   `employed` — the window's payslips the member was employed for; `entered` — those with hours saved; `missing` —
- *   the paydays of those with none, counted at the basic-rate arrears only; `skipped` — the paydays whose saved hours
- *   could not be read, of which storage refused `unread`.
+ *   the paydays of those with none, counted at the basic-rate arrears only; `skipped` — the paydays left out because
+ *   their saved hours could not be read or priced, `unread` of them intact in storage; `unpriced` — payslips worked
+ *   under a role with no rates, which are in none of the counts above.
  */
 
 /**
@@ -140,17 +139,19 @@ export function _accrueBackPayPeriod(i) {
  * Every payslip in the window counts, even one never opened: a contracted week is owed the rise whether worked or on
  * leave (owner decision). One with no hours saved accrues the contracted part and London only, and is NAMED in
  * `missing`, unless it is from before a joiner started or not yet PAID at `now` (its hours cannot all be in). One
- * whose hours cannot be read is NAMED in `skipped`, never dropped silently.
+ * whose hours cannot be read is NAMED in `skipped`, never dropped silently. One with a day under a role with no rates is
+ * owed nothing this can work out (invariant 13), so it is left out and counted.
  * @param {{ window: Period[], rateDiff: number, londonDiff: number, backdate: Date|null,
  *   read: (p: Period) => { data?: any, error?: boolean, unread?: boolean },
- *   effContr: (p: Period) => number, proRateFactor: (p: Period) => number,
+ *   priced: (p: Period) => boolean, effContr: (p: Period) => number, proRateFactor: (p: Period) => number,
  *   hours: (p: Period, d: any) => any, now?: Date }} a
  * @returns {BackPayAccrual}
  */
-export function accrueAwardWindow({ window, rateDiff, londonDiff, backdate, read, effContr, proRateFactor, hours, now = new Date() }) {
+export function accrueAwardWindow({ window, rateDiff, londonDiff, backdate, read, priced, effContr, proRateFactor, hours, now = new Date() }) {
   /** @type {BackPayAccrual} */
-  const out = { rows: [], total: 0, inWindow: 0, employed: 0, entered: 0, missing: [], skipped: [], unread: 0 };
+  const out = { rows: [], total: 0, inWindow: 0, employed: 0, entered: 0, missing: [], skipped: [], unread: 0, unpriced: 0 };
   for (const p of window) {
+    if (!priced(p)) { out.unpriced++; continue; }
     try {
       out.inWindow++;
       if (proRateFactor(p) > 0) out.employed++;
@@ -180,8 +181,9 @@ export function accrueAwardWindow({ window, rateDiff, londonDiff, backdate, read
         out.rows.push({ p, amount, days: awardWindowDays(p, backdate) });
       }
     } catch (e) {
-      // A corrupted period must not abort the lump, nor be dropped silently.
+      // One period must not abort the lump, nor be dropped silently. It was READ, so its hours are intact.
       out.skipped.push(p.payday);
+      out.unread++;
       console.warn('[PayCalc] Back-pay skipped period', p.num, e);
     }
   }

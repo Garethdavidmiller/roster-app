@@ -8,7 +8,7 @@
  */
 
 import { CONFIG } from './roster-data.js';
-import { CONTACT_EMAIL_MAX, contactEmailProblem, workEmailLocalPart, workEmailFrom, emailMayBeAnyDomain } from './email-utils.js';
+import { contactEmailProblem, contactEmailProblemWords, workEmailLocalPart, workEmailFrom, emailMayBeAnyDomain } from './email-utils.js';
 import { formatDayMonthYear } from './date-format.js';
 import { getStaffContact, saveStaffContact, deleteStaffContact, withClaimRetry } from './firebase-client.js';
 import { sessionReady } from './session.js';
@@ -36,7 +36,7 @@ export function initEmailCard({ member, reportSetting, cardHandles }) {
     // REPORT BEFORE BAILING. `unknown` outranks every other state, so a card that never reports holds the whole
     // summary on "Checking your settings…", hiding a genuine to-do on a DIFFERENT card. Nothing was learnt:
     // `error`, not `n/a`.
-    if (!emailInput || !saveBtn) { reportSetting('work-email', 'error', 'Couldn’t check'); return; }
+    if (!emailInput || !saveBtn || !feedback) { reportSetting('work-email', 'error', 'Couldn’t check'); return; }
 
     cardHandles['work-email'] = initCardCollapse('contactToggleHeader', 'contactBody', 'contactChevron');
 
@@ -70,10 +70,14 @@ export function initEmailCard({ member, reportSetting, cardHandles }) {
     emailInput.addEventListener('blur', stripDomain);
     // "✓ SAVED" ANSWERS THE ADDRESS IT WAS SAID ABOUT: typing a different one clears it.
     let savedEmail = '';   // the full address the card last saw saved; '' when none is
-    /** An empty box counts when nothing is saved. */
-    const boxIsSaved = () => (emailInput.value.trim() ? full(emailInput.value) : '').toLowerCase() === savedEmail.toLowerCase();
+    /** Is this the address in the box? An empty box holds ''. @param {string} email */
+    const boxHolds = email => (emailInput.value.trim() ? full(emailInput.value) : '').toLowerCase() === email.toLowerCase();
+    const boxIsSaved = () => boxHolds(savedEmail);
+    /** The address a save took, and what is known of it: a write on its way carries that one, not "typed and not sent".
+     *  @type {{ email: string, state: 'saving'|'unconfirmed' }|null} */
+    let sent = null;
     // Only what the MEMBER typed: the box is also filled from what is saved, and emptied by a removal.
-    reportWork('your work email', () => (userHasTyped && !boxIsSaved() ? 'editing' : null));
+    reportWork('your work email', () => (!userHasTyped || boxIsSaved() ? null : sent && boxHolds(sent.email) ? sent.state : 'editing'));
     emailInput.addEventListener('input', () => {
         if (feedback.classList.contains('ok') && !boxIsSaved()) setFeedback('', '');
         // …and "not saved yet" is untrue once the box is typed back to the saved address.
@@ -169,19 +173,16 @@ export function initEmailCard({ member, reportSetting, cardHandles }) {
         const email = full(emailInput.value);
         setFeedback('', '');
 
-        // ONE DECISION, worded here (contactEmailProblem, email-utils.js): Operations asks it too, and it is the
-        // rule's.
+        // The one decision (contactEmailProblem, email-utils.js) Operations and the rules share.
         const problem = contactEmailProblem(email, member);
         if (problem) {
-            setFeedback({ 'empty': 'Enter your work email address.',
-                'too-long': `That address is too long. An email address can be up to ${CONTACT_EMAIL_MAX} characters.`,
-                'invalid': 'That doesn’t look like an email address. Check it and save again.',
-                'not-chiltern': `Use your Chiltern work email, ending @${CONFIG.WORK_EMAIL_DOMAIN}.` }[problem], 'err', emailInput);
+            setFeedback(contactEmailProblemWords(problem, { empty: 'Enter your work email address.', whose: 'your' }), 'err', emailInput);
             emailInput.focus(); return;
         }
 
         saveBtn.disabled    = true;
         saveBtn.textContent = 'Saving…';
+        sent = { email, state: 'saving' };
         // A CORRECTION TYPED WHILE THE SAVE IS OUT IS KEPT, never overwritten by the saved address under "✓
         // Saved", and the card says it is not saved yet.
         const typedSince = watchTyping(emailInput);   // the same address retyped is nothing new (typed-since.js)
@@ -201,6 +202,7 @@ export function initEmailCard({ member, reportSetting, cardHandles }) {
             saveUnknown = isUnknownOutcome(err);
             setFeedback(writeFailureLine(err, { failed: 'Couldn’t save', what: 'the save', whereToCheck: 'that your email is saved' }), 'err');
         } finally {
+            sent = saveUnknown ? { email, state: 'unconfirmed' } : null;
             // A write whose outcome is unknown keeps the control off until reload (AUTH_AND_SESSIONS 22): pressed
             // again, it could only be refused.
             saveBtn.disabled    = saveUnknown;

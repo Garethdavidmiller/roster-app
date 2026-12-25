@@ -13,15 +13,15 @@
  * because a week was written onto the wrong days, or nearly was.
  */
 
-import { MONTH_ABB, getShiftBadge } from './roster-data.js';
-import { formatISO, isSunday, parseISODate } from './date-format.js';
+import { getShiftBadge } from './roster-data.js';
+import { DAY_NAMES, formatDayMonth, formatISO, isSunday, parseISODate } from './date-format.js';
 import { escapeHtml } from './html-utils.js';
 import { db, collection, query, where, getDocs, COLLECTIONS } from './firebase-client.js';
 import { parseOtherValue } from './override-utils.js';
 import { overrideFromSnapshot } from './override-compare.js';
 import { shapeClockBoxInPlace, readClockBox, noteClockBoxBefore } from './clock-input.js';
 import { paintUnreadableRow, commitEntry, redrawEntry, toggleEntry, entryClick, entryLeftAsRest } from './roster-entry-control.js';
-import { isZeroLengthRange, isTimeRange } from './roster-cell-rules.js';
+import { isZeroLengthRange, isTimeRange, cellOf } from './roster-cell-rules.js';
 import { computeCellStates, RDW_PREFIX, isRdwEncoded, stripRdw, isUnknownEncoded, stripUnknown, collectRosterWrites, reviewOutcome,
     outcomeHtml, carryReviewAnswers, personSummary, alignmentOf, pressTick, skipRow, answerSwap, pickReading, toggleEntryOpen,
     pickConflict, unsavedWork, reviewAnswered } from './roster-review-states.js';
@@ -35,15 +35,13 @@ import { saveRosterWrites, refuseIfUploadedSince, IMPORT_CHANGED_CODE, refusalLi
 
 /** @typedef {import('./roster-review-states.js').CellState} CellState */
 
-const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
 /**
  * How a review row names its day: "Mon" and "2 Nov".
  * @param {string} date ISO @returns {{ dayName: string, dateStr: string }}
  */
 function dayLabel(date) {
     const d = parseISODate(date);
-    return { dayName: DAY_NAMES[d.getDay()], dateStr: `${d.getDate()} ${MONTH_ABB[d.getMonth()]}` };
+    return { dayName: DAY_NAMES[d.getDay()], dateStr: formatDayMonth(d) };
 }
 
 /**
@@ -255,6 +253,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
     // refreshOutcome, which would hand Save back mid-save, and a roster import mints new ids, so a second press
     // writes a second copy of every row (slow-save.js's rule 2).
     let _saving = false;
+    let _saveRefused = false;   // an earlier write is unconfirmed: the gate refuses this review's Save until a reload
     let _readWeek = '';   // the week ending a read in flight was SENT with
     const lockForSave = (/** @type {boolean} */ on) => {
         _saving = on; changeList.inert = on; cancelBtn.disabled = on; fileInput.disabled = on;
@@ -269,29 +268,33 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         return _cellStates && reviewSection.classList.contains('visible') && unsavedWork(_cellStates) ? 'editing' : null;
     };
 
-    // The week the form offers first: from Thursday, the following week (owner decision — roster-alignment.js has the
-    // rule). ASKED AGAIN while nobody has picked one, as the picker opens and as Read roster is pressed: set once at
-    // load, a page opened on a Wednesday and used on Thursday sends that release with the week before's date, and a
-    // scanned PDF lands seven days early. A READ ONCE SENT HOLDS ITS WEEK until another file is chosen: a retry sends
-    // the SAME file, so it must send the same week, even across midnight on a Wednesday.
-    let _weekTouched = false;
+    // The week the form offers first: from Thursday, the following week (owner decision; `defaultWeekEnding`), asked
+    // again each time the form is used, or a page left open sends the next release a week early. A PICKED WEEK STAYS,
+    // across Saves and files (one sheet a grade, all for one week), until the default is no longer what it was at the
+    // pick. It never lapses under a review (open until its Save settles) or a file already chosen. A READ ONCE SENT HOLDS
+    // ITS WEEK while its file is there: a retry sends the SAME file.
+    let _pickedUnder = '';   // the default week when a week was picked; '' while none is
     let _weekSent = false;
-    const _refreshDefaultWeek = () => {
-        if (_weekTouched || _weekSent || _readWeek) return;
+    const _refreshDefaultWeek = (newFile = false) => {
+        const file = !!fileInput.files?.length;
+        if (_readWeek || (_weekSent && file)) return;
         const want = defaultWeekEnding(Date.now());
+        if (_pickedUnder && (_pickedUnder === want || (file && !newFile) || reviewSection.classList.contains('visible'))) return;
+        _pickedUnder = '';
         if (weekEndingEl.value === want) return;
         weekEndingEl.value = want;
         weekEndingEl.dispatchEvent(new CustomEvent('date-refreshed'));   // the picker's label only — not a pick
     };
     _refreshDefaultWeek();
-    weekEndingEl.addEventListener('date-picker-opening', _refreshDefaultWeek);
+    weekEndingEl.addEventListener('date-picker-opening', () => _refreshDefaultWeek());
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') _refreshDefaultWeek(); });
 
     // Snap any other day to the next Saturday: a date input has no day-of-week restriction.
     weekEndingEl.addEventListener('change', () => {
         // LOCKED WHILE A READ IS OUT: the picker's trigger does not follow the input's `disabled`, so a week picked
         // mid-read is put back. The form must show the week that was SENT, which the review is for.
         if (_readWeek) { weekEndingEl.value = _readWeek; return; }
-        _weekTouched = true;
+        _pickedUnder = defaultWeekEnding(Date.now());
         if (!weekEndingEl.value) return;
         const picked = parseISODate(weekEndingEl.value);
         const day    = picked.getDay(); // 0=Sun … 6=Sat
@@ -304,7 +307,8 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
 
     fileInput.addEventListener('change', () => {
         const file = fileInput.files?.[0];
-        _weekSent = false;   // another file: the week it is for is asked again (above)
+        _weekSent = false;
+        _refreshDefaultWeek(true);   // another file: the week it is for is asked again, on screen before it can be read
         parseFeedback.textContent = '';
         parseFeedback.className   = 'huddle-feedback';
         if (!file) {
@@ -383,6 +387,9 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             parseFeedback.className   = 'huddle-feedback huddle-feedback--working';
 
             const idToken = await getIdToken();
+            // No Firebase user even after the restore: the whole PDF would go under "Bearer undefined", to be refused.
+            if (!idToken) throw Object.assign(new Error('no admin signed in on this device'), { adminLine:
+                'Your admin sign-in couldn’t be confirmed on this device. Sign out, sign back in, then try again.' });
             // iOS Safari aborts uncontrolled fetches at ~60s; an explicit AbortController gives a known window and a
             // typed AbortError. Above the server's limit, never below (`PARSE_ABORT_MS`).
             const abortCtrl  = new AbortController();
@@ -563,8 +570,9 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 applyFeedback.textContent = UNCONFIRMED_LINE;
                 applyFeedback.className   = 'huddle-feedback huddle-feedback--err';
                 offerReload(applyFeedback);
-                applyBtn.disabled    = true;
-                applyBtn.textContent = 'Save changes';
+                _saveRefused = true;
+                lockForSave(false);
+                refreshShownOutcome();
                 return;
             }
             // ONLY OUR OWN WORDS ARE SHOWN: the wait for this device's unsent saves (`unsent`) words its reason for
@@ -611,7 +619,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
          * @param {string} key @param {CellState} s
          */
         const guardedInner = (key, s) => {
-            const date = key.slice(key.lastIndexOf('|') + 1);
+            const { date } = cellOf(key);
             return reviewRow({ key, s, date, ...dayLabel(date), shiftDisplay, savedShiftDisplay }).html;
         };
 
@@ -637,13 +645,15 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             cancelBtn?.classList.remove('roster-cancel-btn--primary');
             if (cancelBtn) cancelBtn.textContent = 'Upload a different file';
             const writes = o.updates + o.clears;
-            applyBtn.disabled    = writes === 0;
-            applyBtn.textContent = writes === 0 ? 'Nothing to save' : `Save ${writes} change${writes !== 1 ? 's' : ''}`;
+            applyBtn.disabled    = writes === 0 || _saveRefused;
+            applyBtn.textContent = _saveRefused ? 'Save changes'
+                : writes === 0 ? 'Nothing to save' : `Save ${writes} change${writes !== 1 ? 's' : ''}`;
             const html = outcomeHtml(o);
             outcomeEl.hidden = !html;
             outcomeEl.innerHTML = html;
         }
         refreshShownOutcome = refreshOutcome;
+        _saveRefused = false;
 
         changeList.innerHTML = '';
 

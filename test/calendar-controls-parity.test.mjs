@@ -100,8 +100,8 @@ test('3. the member select carries no max-width under its group (the cyclic-perc
 // A grid since Satin, so nothing wraps out of it: the title's own column takes the width the two arrows leave, and may
 // shrink under its words, which wrap inside it.
 test('4. the month heading keeps its arrows whole, and the month wraps between them', () => {
-    assert.match(css, /body\[data-app-page="calendar"\] \.calendar-header \{[^}]*grid-template-columns:\s*36px 1fr 36px/);
-    assert.match(css, /\.calendar-header > \.sp-title \{[^}]*min-width:\s*0/);
+    assert.match(css, /\n\s*\.calendar-header \{[^}]*grid-template-columns:\s*36px 1fr 36px/);
+    assert.match(css, /\.calendar-header > \.sp-title > \.week-info \{[^}]*min-width:\s*0/);
 });
 
 // The app-wide fallback ring is NAVY, so a control on navy with no rule of its own is a Tab stop with no visible
@@ -215,8 +215,8 @@ test('15. the leave panel\'s links wear the day panel\'s leave button', () => {
 // The overlay bands are `--z-*` tokens in shared.css. A literal there is a guess about everybody else's
 // layer: the month jump's 7000 sat under the drawer (7800) and the slow-save notice (7500). The small
 // literals left are stacking WITHIN a cell, a header or a table, and stay well under the bands.
-// The Calendar is held tighter (under 100) than the app: css-scale-parity block 6 refuses a band
-// literal (8000 and up) in every app stylesheet, where Admin's bottom bars legitimately sit at 7400/7600.
+// The Calendar is held tighter (under 100) than the app: css-scale-parity block 6 refuses only a band
+// literal (`--z-unsaved` and up) in every app stylesheet.
 test('10. no literal z-index reaches the overlay bands — those are the --z-* scale', () => {
     const literal = NESTED.flatMap(r => [...r.body.matchAll(/z-index\s*:\s*(-?\d+)/g)].map(m => ({ s: r.selector, z: Number(m[1]) })));
     assert.ok(literal.length >= 3, 'the local stacking literals are found');

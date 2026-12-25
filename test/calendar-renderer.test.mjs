@@ -102,7 +102,6 @@ mock.module('../calendar-overrides.js', {
         // The real one — the renderer looks a month's KNOWLEDGE up under this key, so a stubbed
         // format here would make every lookup miss and the grid would be withheld in every test
         // for a reason no assertion would name.
-        monthKey: (year, month) => `${year}-${String(month + 1).padStart(2, '0')}`,
     },
 });
 
@@ -1294,16 +1293,17 @@ describe('Christmas leave — due at work on 25/26 December shows as leave that 
         assert.ok(RESTER, 'needs a CEA resting on Boxing Day 2026');
     });
 
-    test('nothing recorded: annual leave, said to be Christmas leave, changed from what was ROSTERED', () => {
+    test('nothing recorded: annual leave, said to be Christmas leave, and what it WOULD HAVE BEEN — never a change nobody made', () => {
         const cell = cellFor(build(MEMBER), 25);
         assert.equal(cell.dataset.detailShiftValue, 'AL');
         assert.equal(cell.dataset.detailChristmas, 'Christmas Day');
         assert.match(cell.getAttribute('aria-label'), /Annual Leave \(Christmas, not counted\)/);
-        // The pair must not read "Rest → Annual Leave" about somebody rostered a turn that day.
-        assert.equal(cell.dataset.detailBaseShift, realRosterData.getPatternShift(MEMBER, XMAS));
-        assert.notEqual(cell.dataset.detailBaseShift, 'RD');
-        assert.equal(cell.dataset.detailBy, undefined, 'Christmas leave is nobody\'s change');
-        assert.equal(cell.dataset.detailFromChristmas, undefined, 'the left badge is the pattern, the base roster');
+        // The turn the member was rostered, never "Rest", which `getBaseShift` makes the day.
+        assert.equal(cell.dataset.detailWouldBe, realRosterData.getPatternShift(MEMBER, XMAS));
+        assert.notEqual(cell.dataset.detailWouldBe, 'RD');
+        assert.match(cell.dataset.detailWouldBeSaid ?? '', / shift \d\d:\d\d-\d\d:\d\d$/);
+        // It is the roster's own rule, so nothing says "Changed" (owner, 25 Dec 2026), and nobody is said to have saved it.
+        for (const k of ['detailBaseShift', 'detailNowShift', 'detailBy', 'detailFromChristmas']) assert.equal(cell.dataset[k], undefined, k);
     });
 
     test('a worked Boxing Day is work, and carries its year, which its day in lieu is worded from', () => {

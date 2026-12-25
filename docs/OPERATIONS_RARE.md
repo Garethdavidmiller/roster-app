@@ -70,9 +70,8 @@ before it releases anything, but a merge can skip what only the pull request's C
    `visual-webkit` (report-only by design). Whether the iPhone's `webkit (mobile-safari…)` entries gate
    merging is your call: the deploy runs a few Safari tests, not that lane (DECISIONS.md → "A few Safari
    tests gate the release"). **Never add the desktop `webkit (webkit, n/5)`
-   checks**, nor `webkit-changed` (it runs on pull requests only): the first run only nightly
-   on `main` (`webkit-nightly.yml`), never on a pull request, so a required one would never report and would
-   block every merge.
+   checks**: they run only nightly on `main` (`webkit-nightly.yml`), never on a pull request, so a required
+   one would never report and would block every merge.
 2. **Require approval for outside contributors — made 10 Nov 2026.** Settings → Actions → General →
    "Approval for running fork pull request workflows from contributors" → **Require approval for all
    external contributors**.
@@ -81,7 +80,7 @@ before it releases anything, but a merge can skip what only the pull request's C
 
 **What it means for a release.** The deploy's gate jobs are `check`, the five `smoke` shards, `csp`,
 `signed-in` (Android Chrome) and `safari` (the iPhone's engine); the slowest is a `smoke` shard, about 7
-minutes. When the pull request's own run passed the first four on the identical tree, they stand aside and
+minutes. When the pull request's own run passed the first four on the identical tree the same day, they stand aside and
 the deploy waits for `safari` alone (3m 57s on the first release to run it, v26.31 on 18 November 2026, whose
 whole deploy took 6m 29s). `safari` never stands aside. The deploy's `tested` job says which way it went. A
 docs- or tests-only push releases nothing; a failed gate leaves the previous release live, and the

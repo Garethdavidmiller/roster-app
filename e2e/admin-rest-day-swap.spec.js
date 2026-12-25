@@ -58,8 +58,7 @@ async function openAdminOn(page, who, docs = []) {
         /** @type {any} */ (window).__E2E = { ...(/** @type {any} */ (window).__E2E || {}), docs: rows };
     }, docs);
     await openAdminOnThisWeek(page);
-    await page.locator('#fieldMember').selectOption(who.name);
-    await waitForReadsToLand(page, 'the member’s records never answered');
+    await waitForReadsToLand(page, 'the member’s records never answered', { after: () => page.locator('#fieldMember').selectOption(who.name) });
 }
 
 /** What a day of leave the page wrote must say. @param {ReturnType<typeof inventedCea>} who @param {string} date */

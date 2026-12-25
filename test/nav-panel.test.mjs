@@ -1071,6 +1071,39 @@ describe('a refusal from the server asks for a sign-in, and never for a PIN, on 
 // `initNavPanel`; these hold the hand-over itself, which a part reading the wrong collaborator would break.
 
 describe('nav-latest-doc.js — a late answer acts only while the drawer is the open surface', () => {
+    beforeEach(() => mock.timers.enable({ apis: ['setTimeout'] }));
+    afterEach(() => mock.timers.reset());
+    // EACH ROW ITS OWN FETCH (31.04 check): one flag served all three, so the Newsletter tapped while the Circular was
+    // loading was dropped, with nothing on its row to say so.
+    for (const tab of [true, false]) test(`two rows tapped one after the other are both answered, ${tab ? 'each in its own tab' : 'and with no tab the last one tapped is shown'}`, async () => {
+        const { createLatestDocOpener } = await import('../nav-latest-doc.js');
+        const STORED = 'https://firebasestorage.googleapis.com/v0/b/myb-roster.appspot.com/o/x.pdf?alt=media&token=';
+        /** @type {string[]} */ const went = [];
+        let closes = 0;
+        global.window = /** @type {any} */ ({ open: () => (tab ? { opener: null, close() {}, location: { set href(/** @type {string} */ v) { went.push(v); } } } : null) });
+        const handoff = { setAttribute() {}, href: '', click() { went.push(this.href); } };
+        const opener = createLatestDocOpener({
+            panel: /** @type {any} */ ({ isConnected: true, querySelector: () => handoff }), isPanelOpen: () => true,
+            closePanel: () => { closes++; }, _closePanelVisualOnly() {}, _openComingSoon() {},
+            canReadDocuments: () => true, authReady: Promise.resolve(), _usageId: null,
+        });
+        const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+        /** @type {Record<string, () => void>} */ const answer = {};
+        const rows = Object.fromEntries(['circular', 'newsletter'].map(id => [id, liveEl(['nav-panel-link'])]));
+        let reads = 0;
+        const tap = (/** @type {string} */ id) => opener(rows[id], () => { reads++; return new Promise(r => { answer[id] = () => r({ storageUrl: STORED + id, fileType: 'pdf', storagePath: `${id}/x.pdf` }); }); }, id);
+        tap('circular'); tap('newsletter'); tap('circular');
+        await flush();
+        assert.equal(reads, 2, 'a second row was refused while the first was loading, or one row asked twice');
+        assert.ok(rows.newsletter.classList.contains('nav-panel-link--loading'), 'the second row showed no sign it was tapped');
+        answer.newsletter(); await flush();
+        assert.equal(closes, 0, 'the drawer closed over a row still loading');
+        assert.equal(rows.newsletter.classList.contains('nav-panel-link--loading'), false);
+        answer.circular(); await flush();
+        assert.deepEqual(went, tab ? [STORED + 'newsletter', STORED + 'circular'] : ['./#newsletter'], 'the earlier tap took the page from the later one');
+        assert.equal(closes, tab ? 1 : 0);
+    });
+
     test('a refused gate explains itself in the info panel, through the drawer\'s own two calls, and opens no tab', async () => {
         const { createLatestDocOpener } = await import('../nav-latest-doc.js');
         for (const open of [true, false]) {
@@ -1425,6 +1458,28 @@ describe('the drawer on a real page', () => {
             settling.splice(0).forEach(fn => fn());
             for (let i = 0; i < 5; i++) await Promise.resolve();
             assert.deepEqual(seen(), opens_ ? [opens_] : [], `${row}: never opened`);
+        }
+    });
+});
+
+// LAST IN THE FILE: what this read learns of the Huddle stays in doc-dates.js, and the drawer's own tests start from storage.
+describe('nav-latest-doc.js — a Huddle read in the app', () => {
+    // Second check, 25 Dec 2026: the Huddle's tab was closed for the in-app viewer, and a Circular tapped since kept the viewer from opening. Nothing was said.
+    test('a Huddle that must be read in the app still opens there when another row was tapped since, wherever each row has its own tab', async () => {
+        const { createLatestDocOpener } = await import('../nav-latest-doc.js');
+        for (const tab of [true, false]) {
+            /** @type {string[]} */ const went = [];
+            global.window = /** @type {any} */ ({ open: () => (tab ? { opener: null, close() { went.push('tab closed'); }, location: { href: '' } } : null) });
+            const handoff = { setAttribute() {}, href: '', click() { went.push(this.href); } };
+            const opener = createLatestDocOpener({
+                panel: /** @type {any} */ ({ isConnected: true, querySelector: () => handoff }), isPanelOpen: () => true,
+                closePanel() {}, _closePanelVisualOnly() {}, _openComingSoon() {},
+                canReadDocuments: () => true, authReady: Promise.resolve(), _usageId: null,
+            });
+            opener(liveEl(['nav-panel-link']), async () => ({ date: '2026-12-25', fileType: 'docx', htmlContent: '<p>x</p>' }), 'huddle');
+            opener(liveEl(['nav-panel-link']), () => new Promise(() => {}), 'circular');
+            for (let i = 0; i < 20; i++) await Promise.resolve();
+            assert.deepEqual(went, tab ? ['tab closed', './#huddle'] : [], tab ? 'the Huddle\'s tab closed and nothing opened' : 'the page is the later tap\'s');
         }
     });
 });

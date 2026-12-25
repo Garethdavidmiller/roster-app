@@ -31,8 +31,8 @@ export const NOTIF_PROMPT_DONE = 'myb_notif_prompt_done';
 
 /**
  * Prefix (+ member name) of the one-shot "a real sign-in just happened" marker for the forced set-password overlay
- * (AUTH_AND_SESSIONS.md → "The forced password overlay"). WRITTEN by login-core.js (`holdPasswordMarker`) and
- * login-overlay.js, CONSUMED by password-force.js.
+ * (AUTH_AND_SESSIONS.md → "The forced password overlay"). WRITTEN by login-core.js (`holdPasswordMarker`),
+ * CONSUMED by password-force.js.
  */
 export const PW_FORCE_PENDING_PREFIX = 'myb_pw_force_pending_';
 
@@ -54,6 +54,10 @@ export const SW_UPDATE_RELOAD = 'myb_perf_sw_reload';
  */
 export const SELECTOR_CHOICE = 'myb_links_selector_choice';
 export const SELECTOR_WELCOME_SEEN = 'myb_links_selector_welcome_seen';
+
+/** The Holiday Pay Premium notice's seen-flag, which the Pay page's notice and the Calendar's shorter one both answer. In
+ *  paycalc-migrations.js → `_ACTIVE_DEVICE_KEYS` too: undeclared there, it reads as pay data with no owner. */
+export const NOTICE_HPP_KEY = 'myb_pc_hpp_notice_2526_5_shown';
 
 /**
  * A copy of the Pay Calculator's figures was kept ('1'), or only begun ('started': a download, or text copied), AT THE

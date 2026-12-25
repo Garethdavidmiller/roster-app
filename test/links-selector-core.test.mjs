@@ -17,13 +17,14 @@ import { START_DAY as REAL_START } from '../newlink-config.js?real';
 import { withExampleStart } from '../test-fixtures/new-link-start.mjs';
 import { PROPOSALS, proposalDisplayName } from '../newlink-proposals.js';
 import { DAYS, ROTATING_LINES } from '../newlink-proposals.js';
+import { formatISO } from '../date-format.js';
 
 // The arithmetic, on an example start: the real day is a setting, and moving it is not a fault here.
 const provisional = mock.module('../newlink-config.js', { namedExports: await withExampleStart() });
-const { START_DAY, chosenProposal } = await import('../newlink-config.js');
-const { STARTS, FIRST_MONTH, LAST_MONTH, startDate, lineOn, dayOn, isCoverLine, lineOptions,
-    monthLines, inRange, openingMonth, stepMonth, initialChoice, choiceQuery, MONTH_PARAM, monthParam, parseMonthParam, shiftTypesInMonth, hasBlankDays, ignoredWords, refusalWords,
-    tableRows, VIEW_PARAM, MINE_VIEW, MONTH_VIEW, YEAR_VIEW, rosterDayOn, shiftTypesInYear,
+const { START_DAY, chosenProposal, refusalWords } = await import('../newlink-config.js');
+const { FIRST_MONTH, LAST_MONTH, startDate, lineOn, dayOn, isCoverLine, lineOptions,
+    monthLines, inRange, openingMonth, stepMonth, initialChoice, choiceQuery, MONTH_PARAM, monthParam, parseMonthParam, shiftTypesInMonth, hasBlankDays, ignoredWords,
+    tableRows, VIEW_PARAM, MINE_VIEW, MONTH_VIEW, YEAR_VIEW, rosterDayOn, mineName, shiftTypesInYear,
     countedDates, dayTotals, totalsWords, totalsRows, WEEK_WHY, preferenceAsk } = await import('../links-selector-core.js');
 
 const day = (/** @type {number} */ y, /** @type {number} */ m, /** @type {number} */ d) => new Date(y, m - 1, d);
@@ -33,7 +34,7 @@ const WON = chosenProposal();
 test('the start is a Sunday, the one setting the New CEA Link page reads too', () => {
     const [y, m, d] = REAL_START.split('-').map(Number);
     assert.equal(new Date(y, m - 1, d).getDay(), 0, `${REAL_START} is not a Sunday — a link turns on a Sunday`);
-    assert.equal(STARTS, START_DAY, 'the Selector dates the link from newlink-config.js → START_DAY');
+    assert.equal(formatISO(startDate()), START_DAY, 'the Selector dates the link from newlink-config.js → START_DAY');
     assert.deepEqual({ ...FIRST_MONTH }, { year: startDate().getFullYear(), month: startDate().getMonth() });
     assert.deepEqual({ ...LAST_MONTH }, { year: startDate().getFullYear() + 1, month: 11 }, 'it runs to the end of the following year');
 });
@@ -193,21 +194,14 @@ test('a shared link that named nothing here says so, and what is shown instead',
     assert.match(ignoredWords(['line', 'view'], 'Balanced V6', 1), /so this shows week 1\. It shows the month, not the view the address asked for\.$/);
 });
 
-test('the refusal card tells each reader what is true for them — never "not yet" to somebody it will never admit', () => {
-    assert.match(refusalWords({ otherStaff: true }).title, /for the CEA roster/);
-    assert.match(refusalWords({ otherStaff: false }).title, /doesn’t apply to your contract/);
-    for (const otherStaff of [true, false]) {
-        const { title, why } = refusalWords({ otherStaff });
+test('the refusal card, on this page and on New CEA Link, tells each reader what is true for them — never "not yet" to somebody it will never admit', () => {
+    const NUMBER = /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+proposals?\b/i;   // the shortlist is PROPOSALS
+    for (const [page, does] of [['The Links Selector', 'It shows'], ['The new link', 'It is']]) for (const otherStaff of [true, false]) {
+        const { title, why } = refusalWords({ page, does, otherStaff });
+        assert.equal(title, otherStaff ? `${page} is for the CEA roster` : `${page} doesn’t apply to your contract`);
         // the vote is in: the rota is the new one, never "proposed"; and nobody refused is waiting for it
-        assert.match(why, /It shows the new rota for colleagues/);
+        assert.ok(why.startsWith(`${does} the new rota for colleagues`), why);
         assert.doesNotMatch(`${title} ${why}`, /\byet\b/);
-    }
-});
-
-test('the refusal card states no count of proposals — the shortlist is PROPOSALS, and a number here drifts from it', () => {
-    const NUMBER = /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+proposals?\b/i;
-    for (const who of [{ otherStaff: false }, { otherStaff: true }]) {
-        const { title, why } = refusalWords(who);
         assert.doesNotMatch(`${title} ${why}`, NUMBER);
     }
 });
@@ -350,6 +344,12 @@ test('With mine: "your roster today" stays today\'s link once the move onto the 
     // A move that has already happened, or comes before the new link, is theirs.
     const earlier = { ...m, rosterChanges: [{ from: before, rosterType: other, currentWeek: 1 }, moved.rosterChanges[0]] };
     assert.ok(days.some(d => rosterDayOn(earlier, d).shift !== rosterDayOn(m, d).shift), 'an earlier move was dropped too');
+    // …AND THE COLUMN IS NAMED FOR WHAT IT IS: that column went on being called "Your roster today" once they had left it.
+    const eve = new Date(start.getFullYear(), start.getMonth(), start.getDate() - 1, 23, 59);
+    assert.equal(mineName(moved, eve), 'Your roster today', 'the night before, it still is');
+    assert.equal(mineName({ ...moved, rosterChanges: [{ ...moved.rosterChanges[0], from: new Date(+start + 12 * 3600_000) }] }, start), 'Your old roster', 'from the first minute of the day');
+    assert.equal(mineName(m, new Date(2028, 0, 1)), 'Your roster today', 'a colleague who does not move is still on it');
+    assert.equal(mineName({ ...m, rosterChanges: [earlier.rosterChanges[0]] }, new Date(2028, 0, 1)), 'Your roster today', 'an earlier move is their roster today');
 });
 
 test('a step: a month moves by one; a year lands in every year the page shows, however late in it the page begins', () => {
@@ -541,6 +541,8 @@ test('the ? panel, opened on a page left open, no longer asks for a week after t
     const now = () => agreed.CARD_TIPS.selector.sections.flatMap((/** @type {any} */ s) => s.items).map((/** @type {any} */ i) => i.html).join(' ');
     t.mock.timers.setTime(+new Date(2027, 0, 16));
     assert.match(now(), /Not on your roster yet/, 'the day before an agreed start');
+    assert.match(now(), /puts your roster today beside the new link/);
     t.mock.timers.setTime(+new Date(2027, 0, 17));
     assert.match(now(), /The new link has started/);
+    assert.doesNotMatch(now(), /your roster today|you work it until then/, 'the reader is on another roster now');
 });

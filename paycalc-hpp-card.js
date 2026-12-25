@@ -11,6 +11,7 @@
  */
 
 import { moneyTextComplete } from './number-utils.js';
+import { $, setText, markRow, markMoneyKept } from './paycalc-inputs.js';
 import { premiumView, premiumNoteHtml } from './paycalc-hpp-view.js';
 /** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
 /** @typedef {import('./paycalc-periods.js').Period} Period */
@@ -20,14 +21,15 @@ import { premiumView, premiumNoteHtml } from './paycalc-hpp-view.js';
 /** @typedef {{ viewedTy: TaxYear|null, viewedP: Period|undefined, hold: boolean }} HppCtx */
 
 /**
- * Put a premium read off a payslip back in its box. Never over the member's own text while it is not a figure: it
- * stays, with its reason under it, but only on the payslip it was typed for. Carried to another, a "." would hide that
- * payslip's confirmed premium, and clearing it would then delete that premium (`data-for` names whose text the box
- * holds).
- * @param {HTMLInputElement} input @param {string|null} raw the figure as stored @param {string} on the payslip, in words
+ * Put a stored premium figure back in its box. Never over the member's own text while it is not a figure, or one the
+ * device did not keep: it stays, with its reason under it, but only on the payslip or year it was typed for. Carried to
+ * another, a "." would hide that payslip's confirmed premium, and clearing it would then delete that premium
+ * (`data-for` names whose text the box holds).
+ * @param {HTMLInputElement} input @param {string|null} raw the figure as stored @param {string} on whose it is, in words
  */
 export function showTypedFigure(input, raw, on) {
-  if (document.activeElement !== input && (input.dataset.for !== on || moneyTextComplete(input.value))) input.value = raw || '';
+  const theirs = input.dataset.for === on && (!!input.dataset.notKept || !moneyTextComplete(input.value));
+  if (document.activeElement !== input && !theirs) { input.value = raw || ''; markMoneyKept(input, true); }
   input.dataset.for = on;
 }
 
@@ -59,12 +61,6 @@ const _shownAs = /** @type {Record<string, string>} */ ({});
 /** Keep a fill's receipt for the next render. @param {string} tyLabel @param {string[]} lines */
 export function setHppFillReceipt(tyLabel, lines) { _receipts.set(tyLabel, { lines, id: ++_receiptSerial }); }
 
-/** @param {string} id */
-const $ = id => document.getElementById(id);
-/** Name a figure by its ROLE and year (paycalc-breakdown.js's header). @param {Element|null} el @param {string} key */
-const _markRow = (el, key) => { if (typeof el?.setAttribute === 'function') el.setAttribute('data-row', key); };
-/** @param {string} id @param {string} text */
-const _text = (id, text) => { const el = $(id); if (el) el.textContent = text; };
 /** @param {string} id @param {string} html */
 const _html = (id, html) => { const el = $(id); if (el) el.innerHTML = html; };
 /** @param {string} id @param {boolean} hidden */
@@ -79,9 +75,9 @@ const _chipYear = ty => (/^\d{4}\/\d{2}$/.test(ty.label) ? ty.label.slice(2) : t
 function _paintTile(block, r, v) {
   const ids = HPP_BLOCKS[block];
   $(ids.tile)?.classList.toggle('hpp-result--none', !v.tile.green);
-  _text(ids.label, v.tile.title);
-  _markRow($(ids.amount), `hpp-est-${r.ty.label}`);
-  _text(ids.amount, v.tile.figure);
+  setText(ids.label, v.tile.title);
+  markRow($(ids.amount), `hpp-est-${r.ty.label}`);
+  setText(ids.amount, v.tile.figure);
   _html(ids.basis, v.tile.basis);
 }
 
@@ -89,10 +85,10 @@ function _paintTile(block, r, v) {
 function _paintAmounts(block, r, v) {
   const ids = HPP_BLOCKS[block], y = r.ty.label;
   for (const [id, role] of /** @type {const} */ ([[ids.hoursAmt, 'hours'], [ids.ytdAmt, 'ytd'], [ids.exactAmt, 'exact']])) {
-    _markRow($(id), `hpp-mode-${role}-${y}`);
-    _text(id, v.amounts[role]);
+    markRow($(id), `hpp-mode-${role}-${y}`);
+    setText(id, v.amounts[role]);
   }
-  _text(ids.modeName, `Where should the ${y} estimate come from?`);
+  setText(ids.modeName, `Where should the ${y} estimate come from?`);
 }
 
 /** The fill's button, and its receipt. @param {HppBlock} block @param {HppFigure} r @param {PremiumView} v */
@@ -107,7 +103,7 @@ function _paintFill(block, r, v) {
   _hide(ids.hoursWrap, v.ask.kind !== 'fill');
   if (btn && !btn.dataset.filling) {
     btn.dataset.ty = r.ty.label;
-    if (v.ask.kind === 'fill') _text(ids.fillLabel, v.ask.label);
+    if (v.ask.kind === 'fill') setText(ids.fillLabel, v.ask.label);
   }
   const rEl = $(ids.receipt);
   if (!rEl) return;
@@ -125,13 +121,13 @@ function _paintTaxable(block, v) {
   if (v.source !== 'ytd') return;
   const typeHere = v.ask.kind === 'taxable-here';
   _hide(ids.ytdField, !typeHere);
-  if (typeHere) _text(ids.ytdLabel, v.ask.label);
-  else {
-    // A figure typed and not saved never comes back with the box.
+  // A figure typed and not saved never comes back with the box, nor stands under another year's label.
+  if (!typeHere || $(ids.ytdLabel)?.textContent !== v.ask.label) {
     _say(ids.ytdWarn, '');
     const box = /** @type {HTMLInputElement|null} */ ($(ids.ytdInput));
-    if (box) { box.value = ''; box.removeAttribute?.('aria-invalid'); }
+    if (box) { box.value = ''; markMoneyKept(box, true); box.removeAttribute?.('aria-invalid'); }
   }
+  if (typeHere) setText(ids.ytdLabel, v.ask.label);
   _html(ids.ytdNeeds, v.ask.html);
 }
 
@@ -140,7 +136,7 @@ function _paintBefore(v, hold) {
   const b = v.before;
   _hide('hppBeforeField', !b);
   if (!b) return;
-  _text('hppBeforeLabel', b.label);
+  setText('hppBeforeLabel', b.label);
   const input = /** @type {HTMLInputElement|null} */ ($('hppBeforeIn'));
   if (input) { showTypedFigure(input, b.raw, b.on); input.disabled = hold; }
   _html('hppBeforeHint', b.html);
@@ -155,7 +151,7 @@ function _paintSources(block, r, v, hold) {
   _paintTaxable(block, v);
   if (block === 'lead') _paintBefore(v, hold);
   _hide(ids.exactWrap, v.source !== 'exact');
-  if (v.ask.kind === 'figure') { _text(ids.exactLabel, v.ask.label); _text(ids.exactHint, v.ask.html); }
+  if (v.ask.kind === 'figure') { setText(ids.exactLabel, v.ask.label); setText(ids.exactHint, v.ask.html); }
 }
 
 /**
@@ -186,7 +182,7 @@ export function renderHppNext(ty, r, ctx) {
     return;
   }
   if (toggle) { toggle.hidden = false; toggle.dataset.year = ty.label; }   // "For the premium"'s link looks for it
-  _text('hppNextToggleLabel', `${ty.label}’s premium (January ${ty.hppPaidJan})`);
+  setText('hppNextToggleLabel', `${ty.label}’s premium (January ${ty.hppPaidJan})`);
   _hide('hppNextBody', toggle?.getAttribute('aria-expanded') !== 'true');
   const v = premiumView(r, { isLead: false, viewedTy: ctx.viewedTy, viewedP: ctx.viewedP });
   _paintTile('next', r, v);

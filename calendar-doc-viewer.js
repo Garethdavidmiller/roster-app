@@ -261,7 +261,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
                     // The SIGNED-IN member, never the selected one: on the station PC the selection is whichever row
                     // was picked last, and excluding on it drops staff opens and counts the admin's own.
                     recordOpen(key, getSession()?.name ?? null);
-                    // Resolved AT THE TAP: after twenty minutes the signed url has lapsed. One near its expiry is
+                    // Resolved AT THE TAP: on a viewer left open the signed url has lapsed. One near its expiry is
                     // passed over for the stored one, which never lapses.
                     const open = resolveDocumentOpenUrl({ signed, stored: doc.storageUrl, fileType: doc.fileType, storagePath: doc.storagePath });
                     if (open) window.open(open.url, '_blank', 'noopener');

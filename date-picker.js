@@ -38,7 +38,7 @@ export function monthCells(year, month) {
     const cells = /** @type {(string|null)[]} */ ([]);
     for (let i = 0; i < startOff; i++) cells.push(null);
     for (let d = 1; d <= daysInMonth; d++) {
-        cells.push(`${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
+        cells.push(formatISO(new Date(year, month, d)));
     }
     return cells;
 }

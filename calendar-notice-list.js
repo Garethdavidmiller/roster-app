@@ -11,6 +11,7 @@
  * An entry's comment holds what its words rest on: the owner's decisions, and the sources of a historical fact.
  */
 
+import { NOTICE_HPP_KEY } from './storage-keys.js';
 /** @typedef {import('./notice-card.js').Notice} Notice */
 
 /** @type {readonly Notice[]} */
@@ -65,6 +66,35 @@ export const CALENDAR_NOTICES = Object.freeze([
             title: 'A thought for the New Year',
             body: 'Every town once kept its own time, until Britain gave up its own noons so that people could meet. Every '
                 + 'departure is a promise that someone will be met: may the year ahead keep its promises to you.',
+        },
+    },
+    // ── A thought for Valentine's Day (owner, 25 Dec 2026: the story of the best man, "mention the actual location and the
+    // brother's name"; unsigned) ──
+    // IT IS MIKE'S STORY, BY NAME: that nobody else would do is its whole point. The turn is to the reader's OWN love, and
+    // fits anybody loved by anybody, so it never says partner, wife or husband. No link or "Not now". ITS OWN LOOK:
+    // `.notice-lb-content--valentine`, index-panels.css. No photo (owner: "better without the picture").
+    // Sources: Mike McCartney in Disc & Music Echo, 22 March 1969 (the-paulmccartney-project.com, "Paul McCartney marries
+    // Linda Eastman"): his train from Birmingham broke down, another witness was standing by, and Paul's words. "An hour
+    // late" is that page's; the Daily Mirror said 55 minutes. The register office was in Marylebone Town Hall.
+    // Shown on the day alone, then kept in App Notices for its 180 days (owner).
+    // @removeAfter 2027-08-13 the Valentine's Day notice and its look (valentines-2027, posted 14 Feb 2027), 180 days on — /new-notice's retire checklist
+    {
+        id: 'valentineNotice', badge: '💌', tile: 'season', section: 'Valentine’s Day', look: 'valentine',
+        doneKey: 'myb_notice_valentines_2027_done', starts: new Date(2027, 1, 14), lastDay: '14 Feb 2027',
+        words: [
+            'In March 1969 Mike McCartney’s train broke down on the way to Marylebone Town Hall, a few minutes’ walk from our station. '
+            + 'He was best man to his brother Paul, who was marrying Linda Eastman. He got there an hour late, sure he’d missed it. '
+            + '“No,” said Paul. “We’ve been waiting for you.”',
+            'Somebody could have stood in, but nobody else was Mike. The people who love us wait like that, for the end of a late turn, '
+            + 'for the key in the door. It can look like lost time. It is love, saying nobody else will do. May there always be somebody '
+            + 'waiting for you.',
+        ],
+        greeting: 'Happy Valentine’s Day',
+        record: {
+            id: 'valentines-2027', section: 'General', date: '14 Feb 2027',
+            title: 'A thought for Valentine’s Day',
+            body: 'In 1969 Mike McCartney’s train broke down on the way to his brother Paul’s wedding at Marylebone Town Hall, and '
+                + 'Paul waited for him. The people who love us wait for us like that.',
         },
     },
     // ── Live travel, in the menu (owner) ──
@@ -133,11 +163,11 @@ export const CALENDAR_NOTICES = Object.freeze([
     // ── Check a rough Holiday Pay Premium estimate (owner) ──
     // The short form of the Pay page's own, for whoever is paid the 2025/26 premium; its link opens the premium
     // card there. Its words are the Pay page's exactly: which payslip, which line, and the box of the same name.
-    // @removeAfter 2027-06-23 the Calendar's premium notice (hpp_2526, posted 25 Dec 2026), 180 days on — /new-notice's retire checklist
+    // @removeAfter 2027-06-23 the Calendar's premium notice (hpp_2526_2, posted 25 Dec 2026), 180 days on — /new-notice's retire checklist
     {
         id: 'premiumNotice', badge: '💷', tile: 'pay',
         doneKey: 'myb_notice_premium_2526_3_done', starts: new Date(2026, 11, 25), lastDay: '15 Jan 2027',
-        theirs: 'premium', alsoAnswers: 'myb_pc_hpp_notice_2526_5_shown',   // the Pay page's own NOTICE_HPP_KEY, held equal by the test
+        theirs: 'premium', alsoAnswers: NOTICE_HPP_KEY,   // the Pay page's own ask
         title: 'Get your premium estimate right',
         words: [
             'Your Holiday Pay Premium for 2025/26 is paid on <strong>15&nbsp;January&nbsp;2027</strong>. If you’ve made a rough estimate, it’s too high until last January’s premium is taken out: by about £8 for every £100 of that premium.',

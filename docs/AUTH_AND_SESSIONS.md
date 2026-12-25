@@ -37,7 +37,7 @@ retired one is struck through in place, never renumbered.
 | 9 | **Anonymous grants nothing.** A rule written `request.auth != null` admits every visitor, because anybody can make an anonymous session. Ask for a claim, never for a session — true of every read rule, and direct Storage reads are admin-only (members open a document by its stored or signed URL). | `firestore.rules` · `storage.rules` · `rules-claim-gate.test.mjs` (every rule and rules function that tests for a session must also ask a claim, on every path) |
 | 10 | ~~**The PIN is never compared on the client, and never enters the repository.**~~ Retired with the staff PIN (23 Nov 2026). Its value still never enters the repository (`OPERATIONS_RARE.md` → "The staff PIN (retired)"). | `calendar-viewer-parity.test.mjs` (Contract B) |
 | 11 | **The forced-password overlay fails OPEN, both before and after showing.** A mandatory overlay that cannot be satisfied is a lockout. | `password-force.js` |
-| 12 | **Identity derivation exists three times and may not drift.** The surname rule is spelled once on each side of the ESM/CommonJS boundary — `lettersOnly` in `auth-identity.js`, `surnameCore` in `functions/roster-parse-helpers.js` — and `firestore.rules` carries a third copy of `nameToEmail` (`memberEmailFor`), which `storage.rules` repeats word for word. A drifted email provisions an account that does not exist while "Set up accounts" reports success, and a drifted rules copy locks that member out. | `auth-identity.js` · `functions/roster-parse-helpers.js` · `firestore.rules` (`memberEmailFor`) · `storage.rules` · `surname-parity.test.mjs` · `firestore.rules.test.mjs` (whole-roster test) · `rules-claim-gate.test.mjs` (the two rules files) |
+| 12 | **Identity derivation exists three times and may not drift.** The surname rule is spelled once on each side of the ESM/CommonJS boundary — `lettersOnly` in `auth-identity.js`, `surnameCore` in `functions/auth-identity.js` — and `firestore.rules` carries a third copy of `nameToEmail` (`memberEmailFor`), which `storage.rules` repeats word for word. A drifted email provisions an account that does not exist while "Set up accounts" reports success, and a drifted rules copy locks that member out. | `auth-identity.js` · `functions/auth-identity.js` · `firestore.rules` (`memberEmailFor`) · `storage.rules` · `surname-parity.test.mjs` · `firestore.rules.test.mjs` (whole-roster test) · `rules-claim-gate.test.mjs` (the two rules files) |
 | 13 | **`initErrorReporter()` needs an auth context.** Called bare, every write is silently rejected by the rules — so the error log looks healthy because it is broken. Three canonical call sites (the Calendar, the `sessionReady` pages, and the Pay Calculator), and they differ because the pages establish identity differently. | `error-reporter.js` (header) |
 | 14 | ~~**Overtime has two audiences, and reviewing is not participating.**~~ Retired with the Overtime page (4 Dec 2026). The rule stands for its return: `git show 01ec1a5be2:docs/archive/OVERTIME_AVAILABILITY.md`. The number is kept, not reused. | — |
 | 15 | **A saved work email is an ADDRESS, not a credential.** `staffContact.workEmail` is what somebody typed; nothing has shown that anyone can receive mail there. It may recover an account only after possession is proven and recorded server-side. Wiring "send a reset here" to an unverified address is account takeover by mistyping. | `SECURITY_RELEASE_PLAN.md` → C2 (design) · not yet built |
@@ -206,8 +206,9 @@ the strict rules deny. Rollback is reverting a release.
 
 - **Firebase restores its own session** (the common case) — no password is needed.
 - **Evicted, un-migrated** — the automatic surname attempt runs, except: REFUSED when this device's session began before the
-  account's last `resetAt` (invariant 23), HELD when that time cannot be confirmed, and SKIPPED after a definitive rejection
-  on this device. A skipped device still asks the reset check (`probeResetAtMs`) every six hours (`RESET_RECHECK_MS`,
+  account's last `resetAt` (invariant 23), HELD when that time cannot be confirmed — and for 15 minutes after Google rate-limits
+  the question, so a throttled station address is left alone — and SKIPPED after a definitive rejection on this device. A
+  skipped device still asks the reset check (`probeResetAtMs`) every six hours (`RESET_RECHECK_MS`,
   `silent-sign-in.js`).
 - **Evicted, migrated** — cannot be re-authenticated silently, ever, so the sign-in shows again: the honest cost of a real
   password, not a bug. On the Pay Calculator (soft) the roster pre-fill quietly does not load.
@@ -287,11 +288,12 @@ the surname password" (26 Nov 2026).
   the admin ticks "Their phone is lost or stolen"**: then nothing is sent, because it would land on that phone, and every push
   record the account owns is deleted. The password is still the surname afterwards, so Operations asks the admin to have them
   sign in elsewhere promptly. Every word the Reset says is `operations-reset.js`.
+- **Which admin did it is in the Functions log**, by sign-in address: every reset, Set up accounts run, leaver disabled and link rotation.
 - **Nothing else overwrites a chosen password.** `setupRosterAuth` sets one only when it creates an account (stamping
   `resetAt` first, so a recreated account never inherits an old `passwordSetAt`) and otherwise only enables and disables —
   with two take-backs, each stamped first: an account at a roster email carrying no custom claims (registered from outside) is
   reset, renamed, enabled and signed out (`mustReclaim`, `functions/member-identity.js`); and a disabled leaver's account is
-  reset before it is re-enabled, so a returning name never inherits an old password.
+  reset, then given its own claims, before it is re-enabled, so a returning name never inherits an old password or tier.
 - **It is a one-way door.** Members have chosen passwords, so a hosting revert to code that derives the surname would lock
   them out: the passwords are forward-fix only. The fallback is to reset a migrated member back to the surname; the reset is
   on the server so that it survives a hosting revert.

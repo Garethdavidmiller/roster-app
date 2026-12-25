@@ -30,9 +30,7 @@
 
 /* The day panel's last line: the same reminder as the note above the month, for a panel that covers it. */
 .selector-day-note {
-    margin: 2px 0 0;
-    width: 100%;
-    text-align: center;
+    margin: 0;
     color: var(--text-mid);
     font-size: var(--type-small);
 }
@@ -87,8 +85,7 @@ body.selector-compare-active .selector-pay-key { display: none; }
 .yr-months { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; }
 @media print { .yr-months { gap: 14px 12px; } }
 @media (min-width: 600px) { .yr-months { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (min-width: 1024px) { .yr-months { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-@media print { .yr-months { gap: 18px 20px; } } }
+@media (min-width: 1024px) { .yr-months { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .yr-month { min-width: 0; }
 .yr-name { font-size: var(--type-body); margin: 0 0 2px; }
 .yr-open { border: 0; border-radius: var(--radius-xs); background: none; font: inherit; cursor: pointer; text-underline-offset: 3px; }
@@ -156,8 +153,6 @@ body.selector-year-active .selector-marker-key { display: none; }
  */
 @media screen {
     .sp-sheet { background: var(--surface); border-radius: var(--radius-panel); box-shadow: var(--shadow-3); margin: 0 0 8px; display: flex; flex-direction: column; }
-    .sp-sheet > *, .sp-sheet .calendar-container, .sp-sheet .legend { background: none; border-radius: 0; margin: 0; box-shadow: none; }
-    .sp-sheet > .legend { border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
     /* THE HEAD SAYS WHAT THIS IS, ONCE (owner, 22 Dec 2026): the new link by name, its start and "not on your roster yet" on
        the page's own line, the ? a circle at its end. */
     .selector-head { grid-template-columns: 40px minmax(0, 1fr) 28px; padding-bottom: 10px; border-bottom: 0; }
@@ -193,9 +188,8 @@ body.selector-year-active .selector-marker-key { display: none; }
     .sp-choice > .control-group--stacked:has(.fieldpick:focus-visible) { outline: var(--focus-outline); outline-offset: 2px; }
     #selectorControls .fieldpick::before { content: ''; position: absolute; inset: 0; }
     #selectorControls .fieldpick:focus-visible { outline: none; }
-    #calendarDisplay:has(> .role-card) { background: none; }   /* the refusal card is the whole sheet: the month's square one showed at its corners */
-    .calendar-container { padding-top: 12px; }
-    .calendar-header { grid-template-columns: 36px 1fr 36px; margin: 0 0 10px; }
+    .calendar-container { border-top: 1px solid var(--border-light); padding-top: 12px; }
+    .calendar-header > .sp-title { display: flex; flex-direction: column; align-items: center; min-width: 0; }
     .yr-title { font-size: var(--type-title); letter-spacing: -0.02em; line-height: 1.15; color: var(--primary-blue); }
     .calendar-day.selector-blank .day-number { color: var(--text-light); }
     .legend-color.selector-blank-key { background: transparent; border: 1px dashed var(--border-mid); }
@@ -237,7 +231,8 @@ body.selector-year-active .selector-marker-key { display: none; }
         .cmp-table .cmp-time .sp-t1, .cmp-table .cmp-time .sp-t2 { display: block; }
     }
     .cmp-table thead th.cmp-chosen { background: color-mix(in oklab, var(--primary-blue) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); color: var(--primary-blue); }
-    .cmp-table thead th.cmp-mine { background: var(--surface); box-shadow: inset 0 0 0 2px var(--accent-gold); color: var(--gold-text); }
+    .cmp-table thead th.cmp-mine { background: var(--surface); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); }
+    .cmp-table thead th.cmp-mine.cmp-now { box-shadow: inset 0 0 0 2px var(--accent-gold); color: var(--gold-text); }   /* gold is now: not the roster they have left */
     .cmp-table .cmp-week th { padding: 12px 4px 3px; background: none; border: 0; border-radius: 0; color: var(--text-mid); font-size: var(--type-small); font-weight: 700; letter-spacing: 0; }
     .cmp-table .cmp-totals .cmp-week th { border-top: 1px solid var(--border-light); padding-top: 14px; }
     body .cmp-table tbody th.tv-name-col { font-size: var(--type-badge); }
@@ -325,7 +320,7 @@ body.selector-year-active .selector-marker-key { display: none; }
     }
     .yr-grid thead th { font-size: 6.5pt !important; font-weight: 700 !important; color: var(--pr-quiet) !important; background: none !important; }
     .yr-day.tv-rest  { background: white !important; border-color: var(--border-mid) !important; color: var(--pr-quiet) !important; font-weight: 600 !important; }
-    .yr-day.yr-blank { background: white !important; border: 1px dashed var(--pr-hair) !important; color: oklch(70% 0 0) !important; font-weight: 600 !important; }
+    .yr-day.yr-blank { background: white !important; border: 1px dashed var(--pr-hair) !important; color: var(--pr-faint) !important; font-weight: 600 !important; }
     /* Today, as the printed key promises: the month's printed today (index-loading.css → .calendar-day.today), in small. */
     .yr-day.yr-today { border: 1.5pt solid var(--pr-gold) !important; }
 

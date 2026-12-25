@@ -242,7 +242,7 @@ export function christmasLeaveByYear({ member, overrides, thisYear }) {
  * @param {string} dayName
  * @returns {string}
  */
-export const christmasDueLine = (dayName) => `${dayName}: due at work, so this is annual leave. It does not come off the allowance.`;
+export const christmasDueLine = (dayName) => `Due at work on ${dayName}, so this is annual leave. It doesn’t come off the allowance.`;
 
 /**
  * The line on a Boxing Day worked when due at work: what it earns, and where that day goes (owner decision: it can be
@@ -265,5 +265,5 @@ export function christmasLeaveLine(dates) {
         .map(d => christmasDayName(d)?.replace(' ', '\u00a0'))
         .filter(Boolean);
     if (!names.length) return null;
-    return `${names.join(' and ')}: annual leave that does not come off the allowance`;
+    return `${names.join(' and ')}: annual leave that doesn’t come off the allowance`;
 }

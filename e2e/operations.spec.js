@@ -404,9 +404,8 @@ test('operations offline: App speed, Usage and the Error Log refuse a cached ans
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = { docsFromCache: true,
             // A cached copy for every card, so one that ignored where its answer came from would paint
-            // it: speed samples and page views (every single-document read gets this one object) and
-            // an unresolved error.
-            getDocData: { samples: { '25_64|calendar|ready|lt500ms|standalone|4g': 300 }, counts: { calendar: 1284 } },
+            // it: speed samples, page views and an unresolved error.
+            getDocData: { 'analytics/perf_': { samples: { '25_64|calendar|ready|lt500ms|standalone|4g': 300 } }, 'analytics/pv_': { counts: { calendar: 1284 } } },
             docsByPath: { resetRequests: [], staffContact: [], passwordStatus: [] },
             docs: [{ id: 'err1', memberName: 'G. Miller', page: 'admin.html', message: 'boom', stack: '', appVersion: 'x', userAgent: 'ua', timestamp: Date.now(), resolved: false }],
         };

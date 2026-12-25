@@ -26,16 +26,15 @@ import { TEAM_VIEW, SELECTED_MEMBER } from './storage-keys.js';
 import { teamMembers } from './roster-data.js';
 import { snapshotMonth, saveSnapshotMonths, clearSnapshot, MONTHS_BEFORE, MONTHS_AFTER } from './calendar-snapshot.js';
 import { getDisplayMonth, getDisplayYear, addMonths } from './calendar-state.js';
-import { knowledgeOf } from './calendar-data-state.js';
+import { monthKey, knowledgeOf } from './calendar-data-state.js';
 import { mountLockCard } from './calendar-lock-slot.js';
 
 /**
  * The months the stored copy keeps around `now`, as month keys.
  * @param {Date} now
- * @param {(year: number, month: number) => string} monthKey - calendar-overrides.js's, handed in
  * @returns {string[]}
  */
-export function ownCopyWindow(now, monthKey) {
+export function ownCopyWindow(now) {
     /** @type {string[]} */ const keys = [];
     for (let d = -MONTHS_BEFORE; d <= MONTHS_AFTER; d++) {
         const { month, year } = addMonths(now.getMonth(), now.getFullYear(), d);
@@ -75,7 +74,6 @@ export function ownMonthsToStore(name, cache, keys, knowledge) {
  *   isTeamViewMode: () => boolean,
  *   currentMemberName: () => string|undefined,
  *   cache: Map<string, any>,
- *   monthKey: (year: number, month: number) => string,
  *   answeredAt: (key: string) => number|undefined,
  *   buildCalendarContainer: (month: number, year: number, opts: any) => HTMLElement,
  *   markMilestone: (id: 'rosterSnapshot') => void,
@@ -132,7 +130,7 @@ export function createOwnCopy(deps) {
             if (deps.accessType() !== 'named' || !isOwnView(name ?? '') || deps.isTeamViewMode()
                 || deps.currentMemberName() !== name) return;
             const months = ownMonthsToStore(/** @type {string} */ (name), deps.cache,
-                ownCopyWindow(new Date(), deps.monthKey), knowledgeOf);
+                ownCopyWindow(new Date()), knowledgeOf);
             // STAMPED WITH WHEN THE SERVER ANSWERED IT, not with this render: else a page left in memory for days
             // re-stamps months nobody has re-read, and MAX_AGE_MS counts from the last save. No answer time, not
             // kept.

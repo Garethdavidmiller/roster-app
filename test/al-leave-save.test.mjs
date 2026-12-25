@@ -280,6 +280,12 @@ describe('the Save', () => {
         fs.failTransactions({ error: Object.assign(new Error('queued saves'), { code: 'unavailable', unsent: true }) });
         const unsent = await saveLeavePlans([a, c], { uploadId: SAVE_ID });
         assert.equal(unsent.partial, false, 'a transaction that waited for this device’s own saves never started');
+        // Any other code short of the server's own refusal (a test of its own, below) may hide a commit too.
+        for (const code of ['internal', 'unknown', 'cancelled', 'aborted', undefined]) {
+            fs.failTransactions({ error: Object.assign(new Error('no answer'), { code }) });
+            const out = await saveLeavePlans([a, c], { uploadId: SAVE_ID });
+            assert.deepEqual([out.stopped, out.partial, [...out.unconfirmed]], ['failed', true, [[CEA.name, [WORK]]]], String(code));
+        }
     });
 
     test('an account gone mid-write stops everybody, unconfirmed — it may still send once they sign back in', async () => {
@@ -873,7 +879,7 @@ describe('removing leave the sheet lacks (owner, 29 Nov 2026: the workbook is th
 });
 
 describe('leave over a shift (owner, 29 Nov 2026): the Save writes it, the log names it with the shift, the Undo puts the shift back', () => {
-    test('a roster upload’s shift answered "leave": written over at the fixed id with the Save’s id, logged in fromShift, and its Undo writes the shift back, manual', async () => {
+    test('a roster upload’s shift answered "leave": written over at the fixed id with the Save’s id, logged in fromShift, and its Undo shows that same shift again', async () => {
         seed(CEA, WORK, 'upload-shift', { type: 'shift', value: '06:20-14:20', source: 'roster_import' });
         const unanswered = await planFor(CEA, [WORK, WORK2], { clerksLastSaved: LATER_COPY });
         assert.deepEqual([unanswered.writes.map(w => w.kind), unanswered.unanswered], [['add'], [WORK]], 'premise: asked, and unanswered writes nothing');
@@ -882,7 +888,7 @@ describe('leave over a shift (owner, 29 Nov 2026): the Save writes it, the log n
         const id = newUploadLogId();
         const out = await saveLeavePlans([a], { uploadId: id });
         assert.equal(out.stopped, null);
-        assert.equal(server.has('overrides/upload-shift'), false, 'the upload’s shift goes with the write');
+        assert.equal(server.has('overrides/upload-shift'), true, 'the upload’s shift stands under the leave');
         assert.deepEqual({ ...atFixed(CEA, WORK), createdAt: undefined }, { memberName: CEA.name, date: WORK, type: 'annual_leave', value: 'AL', note: '',
             source: 'manual', changedBy: ADMIN, replacedType: 'shift', uploadId: id, createdAt: undefined });
         const reread = await readMemberRecords([CEA.name]);
@@ -894,9 +900,9 @@ describe('leave over a shift (owner, 29 Nov 2026): the Save writes it, the log n
             [[dayKey(CEA.name, WORK), dayKey(CEA.name, WORK2)].sort(), [`${dayKey(CEA.name, WORK)}|06:20-14:20`], []]);
         const [log] = await readUploadLogs(YEAR);
         const res = await undoUpload(log, { recordsByName: await readMemberRecords([CEA.name]), undoneBy: 'F. Example' });
-        assert.deepEqual([res.removed, res.reshifted, res.kept], [[dayKey(CEA.name, WORK2)], [dayKey(CEA.name, WORK)], []]);
-        assert.deepEqual({ ...atFixed(CEA, WORK), createdAt: undefined }, { memberName: CEA.name, date: WORK, type: 'shift', value: '06:20-14:20', note: '',
-            source: 'manual', changedBy: 'F. Example', createdAt: undefined }, 'the shift back, as a MANUAL one, with no mark and nothing it replaced');
+        assert.deepEqual([res.removed, res.reshifted, res.kept], [[dayKey(CEA.name, WORK2)], [dayKey(CEA.name, WORK)], []], 'said as a shift put back');
+        assert.deepEqual([atFixed(CEA, WORK), server.get('overrides/upload-shift')?.value], [undefined, '06:20-14:20'],
+            'the leave goes and the upload’s own shift is the day again — not a hand-made copy of it, which the next upload would ask about');
         assert.equal(atFixed(CEA, WORK2), undefined, 'the plain add is taken back');
         assert.deepEqual(server.get(`alUploads/${id}`).undone, [dayKey(CEA.name, WORK), dayKey(CEA.name, WORK2)].sort());
     });
@@ -905,9 +911,10 @@ describe('leave over a shift (owner, 29 Nov 2026): the Save writes it, the log n
 describe('leave over an absence (owner, 29 Nov 2026): the Save writes it, the log names it, the Undo puts the absence back', () => {
     /** CEA absent on WORK (as Admin's absence card writes one, at the fixed id) and nothing on WORK2; the sheet has
      *  leave on both, and the admin answers WORK "Yes, leave". Saved and logged as the card does.
-     *  @param {string[]} [days] the sheet's @param {{ type: string, value: string }} [was] */
-    async function savedOverAbsence(days = [WORK, WORK2], was = { type: 'sick', value: 'SICK' }) {
-        seed(CEA, WORK, manualOverrideId(CEA.name, WORK), was);
+     *  @param {string[]} [days] the sheet's @param {{ type: string, value: string, replacedType?: string, source?: string }} [was]
+     *  @param {string} [at] the record's id */
+    async function savedOverAbsence(days = [WORK, WORK2], was = { type: 'sick', value: 'SICK' }, at = manualOverrideId(CEA.name, WORK)) {
+        seed(CEA, WORK, at, was);
         const a = await planFor(CEA, days, { clerksLastSaved: LATER_COPY, answers: new Map([[WORK, 'leave']]) });
         assert.deepEqual(a.writes.map(w => w.kind), [was.type === 'sick' ? 'add-over-absence' : 'add-over-shift', 'add'].slice(0, days.length), 'premise');
         const id = newUploadLogId();
@@ -949,6 +956,20 @@ describe('leave over an absence (owner, 29 Nov 2026): the Save writes it, the lo
             const res = await undoUpload(log, { recordsByName: await readMemberRecords([CEA.name]), undoneBy: ADMIN });
             assert.deepEqual([atFixed(CEA, WORK).type, res.logged], [was?.type ?? 'sick', 'written']);
         }
+    });
+
+    test('the absence comes back as it was: over a recorded rest day still that, and a roster upload’s own is uncovered', async () => {
+        // The leave carries 'shift' so that it uses a day (owner, 25 Dec 2026); the absence never did.
+        const rest = await savedOverAbsence([WORK], { type: 'sick', value: 'SICK', replacedType: 'correction' });
+        assert.deepEqual([atFixed(CEA, WORK).replacedType, rest.log.fromAbsence], ['shift', [`${dayKey(CEA.name, WORK)}|correction`]]);
+        const res = await undoUpload(rest.log, { recordsByName: await readMemberRecords([CEA.name]), undoneBy: ADMIN });
+        assert.deepEqual([atFixed(CEA, WORK).type, atFixed(CEA, WORK).replacedType, res.reabsent], ['sick', 'correction', [dayKey(CEA.name, WORK)]]);
+
+        server.clear();
+        const upload = await savedOverAbsence([WORK], { type: 'sick', value: 'SICK', source: 'roster_import' }, 'upload-absence');
+        const again = await undoUpload(upload.log, { recordsByName: await readMemberRecords([CEA.name]), undoneBy: ADMIN });
+        assert.deepEqual([atFixed(CEA, WORK), server.get('overrides/upload-absence')?.type], [undefined, 'sick'], 'no hand-made copy over it');
+        assert.deepEqual([again.removed, again.reabsent, again.reshifted], [[], [dayKey(CEA.name, WORK)], []], 'said as an absence put back');
     });
 
     test('a change landing just before the rewrite is refused and kept, and the rest of that person’s days still go', async () => {
@@ -1274,6 +1295,8 @@ describe('booked leave on a new line: one person, one transaction', () => {
         assert.equal((await save()).why, 'offline');
         fs.failTransactions({ error: Object.assign(new Error('no'), { code: 'permission-denied' }) });
         assert.equal((await save()).why, 'failed');
+        fs.failTransactions({ error: Object.assign(new Error('?'), { code: 'internal' }) });
+        assert.equal((await save()).why, 'unsure', 'it may have landed, so it is never called "nothing saved"');
         fs.cacheReads({ via: 'getDocs' });
         await assert.rejects(readMoveRecords('2027-01-01'), (/** @type {any} */ e) => e.code === CACHED_READ);
     });

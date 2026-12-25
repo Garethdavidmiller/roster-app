@@ -16,6 +16,7 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { shouldReport } from '../client-errors.js';
 
 const HOST = 'myb-roster.web.app';
@@ -50,7 +51,11 @@ describe('empty and cross-origin script errors', () => {
         // The Firebase SDK and Mammoth are the app's code for this purpose — a crash in them is
         // app-breaking, so the cross-origin rule must not swallow it.
         assert.equal(reports('t is not a function', SDK), true);
-        assert.equal(reports('convert failed', 'https://cdn.jsdelivr.net/npm/mammoth/mammoth.browser.min.js'), true);
+        // Every host the CSP lets a script load from, so a CDN that moves cannot take its errors out of the log.
+        const csp = readFileSync(new URL('../firebase.json', import.meta.url), 'utf8').match(/script-src ([^;]*)/)?.[1] ?? '';
+        const hosts = csp.split(' ').filter(s => s.startsWith('https://'));
+        assert.ok(hosts.length >= 2, `premise: the CSP names the CDNs (${csp})`);
+        for (const host of hosts) assert.equal(reports('convert failed', `${host}x.js`), true, host);
     });
 });
 

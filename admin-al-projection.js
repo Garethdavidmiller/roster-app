@@ -14,8 +14,8 @@
 
 import { projectAnnualLeaveOverage, getBaseShift } from './roster-data.js';
 import { parseISODate, isSunday } from './date-format.js';
-import { isRestShift, isBeforeMemberStart, nextLeaveYear, winnersByDate, christmasDayName } from './override-utils.js';
-import { WORKED_OVERRIDE_TYPES } from './admin-shift-types.js';
+import { isRestShift, isBeforeMemberStart, nextLeaveYear, winnersByDate, christmasDayName, isRosterImport } from './override-utils.js';
+import { TYPES, WORKED_OVERRIDE_TYPES } from './admin-shift-types.js';
 import { swapDecisionDates, restDayLeaveDates, rangeWriteDates, absenceHiddenDates, replacedTypeOnWrite } from './al-swapped-days.js';
 import { consumesEntitlement, countedAlDates, entitlementFor, isWorkingDate, winningEntriesOfType, lowersAllowance,
     spareWeekDays, allowanceYearsReached } from './al-entitlement.js';
@@ -236,8 +236,9 @@ export function replacedWords({ writing, ovByDate = null, type }) {
     for (const d of writing) {
         const ov = ovByDate?.get?.(d);
         const turn = ov?.type === 'shift' || ov?.type === 'spare_shift';
-        if (!ov || ov.type === type || (turn && ov.source === 'roster_import')) continue;
-        const kind = turn ? 'Changed shift' : dayWords(String(ov.value ?? ''));
+        if (!ov || ov.type === type || (turn && isRosterImport(ov))) continue;
+        // Rest Day Working's value is its hours alone, so its TYPE names it.
+        const kind = turn ? 'Changed shift' : ov.type === 'rdw' ? TYPES.rdw.label : dayWords(String(ov.value ?? ''));
         byKind.set(kind, [...(byKind.get(kind) ?? []), d]);
     }
     return [...byKind].map(([kind, days]) => `${kind} replaced on ${namedDays(days)}`);

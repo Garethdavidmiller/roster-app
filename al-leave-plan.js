@@ -15,8 +15,8 @@
  *                 absence ('add-over-absence') as Admin's card does, carrying `replacedType` (a swapped shift
  *                 underneath is kept) and logged in `fromAbsence` so Undo restores the absence. The answer says it uses
  *                 a leave day, so it ALWAYS does (owner, 25 Dec 2026): where the absence had replaced a rest day, or
- *                 work the member was not contracted for, 'shift' is carried instead of it. "absence" writes
- *                 nothing (`keptAbsence`); unanswered nothing
+ *                 work the member was not contracted for, 'shift' is carried instead of it, and the log keeps what the
+ *                 absence had. "absence" writes nothing (`keptAbsence`); unanswered nothing
  *   differs/shift (`shiftQuestion`; owner decision): the same. "leave" writes 'add-over-shift' (`replacedType:
  *                 'shift'`, costs a day), logged in `fromShift` with the shift's value; "shift" → `keptShift`
  *                 Not asked: a roster shift in a week not yet worked, a record newer than the sheet (`newerRecord`),
@@ -52,15 +52,15 @@
  * ── A JANUARY DAY CAN COME OUT OF THE YEAR BEFORE (owner, 22 Dec 2026) ── The sheet says who carries days over,
  * never which days they are (AL_WORKBOOK.md §9), so the card lets the admin say so on each January day a Save would
  * write (`januaryDays`). Unsaid, a day is the sheet's: its own year's, or last year's where only a comment on a
- * closed slot names it. The cap is Admin's (leave-year.js, decision 3): no day more than last year has left. A day
- * the app already holds is moved in Admin.
+ * closed slot names it. The cap is Admin's (leave-year.js, decision 3): no day more than last year has left, WHOEVER
+ * chose it and however long ago (`withinLastYear`). A day the app already holds is moved in Admin.
  *
  * Every replaced or overwritten record travels as the ROW the check loaded: `commitChecked` compares rows, and
  * Operations has no Admin cache (an id alone must hold nothing).
  */
 
 import { manualOverrideId } from './override-id.js';
-import { nextReplacedType, isContractedWorkOverride, isForbiddenOnSunday, isChristmasOrBoxingDay, chunkByWrites, winnersByDate } from './override-utils.js';
+import { nextReplacedType, isContractedWorkOverride, isForbiddenOnSunday, isChristmasOrBoxingDay, isRosterImport, chunkByWrites, winnersByDate } from './override-utils.js';
 import { replacedTypeForSwap } from './al-swapped-days.js';
 import { nextLeaveYear, isValidLeaveYear, canChooseLeaveYear, leaveYearChoiceEnabled } from './leave-year.js';
 import { alPosition } from './al-entitlement.js';
@@ -121,11 +121,12 @@ export const removableDate = date => writableDate(date) && !isChristmasOrBoxingD
  * @typedef {{ kind: 'add'|'add-swapped'|'add-over-absence'|'add-over-shift'|'swap'|'remove'|'reabsence'|'reshift', date: string, fixedId: string, shown: any|null,
  *             replaces: any[], fields: { memberName: string, date: string, type: string, value: string,
  *             note: string, source: string, changedBy: string, replacedType: string|null, leaveYear: number|null
- *             }|null, replacedFrom?: string|null, shiftValue?: string|null }} PlannedWrite
+ *             }|null, replacedFrom?: string|null, shiftValue?: string|null, absenceReplaced?: string|null }} PlannedWrite
  *   `shown`: the record the check loaded at the fixed id, or else whatever won the day, or null: what the checked
  *   commit requires the day still to hold; `replaces`: the rows deleted with it; `fields`: the record written, null
  *   for a 'remove'. `replacedFrom`, on a 'remove' only: the winning leave row's `replacedType`, or null (logged in
- *   `removedReplaced`). `shiftValue`, on an 'add-over-shift' only: the shift it replaces (logged in `fromShift`)
+ *   `removedReplaced`). `shiftValue`, on an 'add-over-shift' only: the shift it replaces (logged in `fromShift`).
+ *   `absenceReplaced`: what an absence had replaced, where its leave carries 'shift' instead (logged in `fromAbsence`)
  * @typedef {{ name: string, confirmed: boolean, writes: PlannedWrite[], leftFree: string[], leftFreeHeld: string[], keptAbsence: string[],
  *             unanswered: string[], removedSince: string[], questions: string[], removing: string[],
  *             removingReplaced: string[], keptReplaced: string[], keptShift: string[], changedSince: string[],
@@ -303,11 +304,11 @@ export function writeFor({ kind, name, date, pattern, mine, leaveYear, changedBy
     const onDay = mine.filter(r => r.date === date);
     const winner = winnersByDate(onDay, name).get(date) ?? null;
     const atFixed = onDay.find(r => r.id === fixedId) ?? null;
-    // Whatever won the day, and every manual copy of it, except the fixed id, which is overwritten.
+    // Every hand-made record of the day except the fixed id, which is overwritten. A roster PDF's entry stands under it.
     /** @type {Map<string, any>} */ const replaces = new Map();
     for (const r of onDay) {
         if (r.id === fixedId) continue;
-        if (r === winner || (r.source ?? '') !== 'roster_import') replaces.set(r.id, r);
+        if (!isRosterImport(r)) replaces.set(r.id, r);
     }
     const swap = kind === 'add-swapped' || kind === 'swap', carried = nextReplacedType(winner, LEAVE_TYPE);
     const free = kind === 'add-over-absence' && isContractedWorkOverride(carried ? { type: carried } : null, pattern) === false;
@@ -317,7 +318,8 @@ export function writeFor({ kind, name, date, pattern, mine, leaveYear, changedBy
     return { kind, date, fixedId, shown: atFixed ?? winner, replaces: [...replaces.values()],
         fields: { memberName: name, date, type: LEAVE_TYPE, value: 'AL', note: '', source: 'manual', changedBy,
             replacedType: replacedType ?? null, leaveYear: year ?? null },
-        ...(kind === 'add-over-shift' ? { shiftValue: winner?.type === SHIFT_TYPE ? String(winner.value ?? '') : null } : {}) };
+        ...(kind === 'add-over-shift' ? { shiftValue: winner?.type === SHIFT_TYPE ? String(winner.value ?? '') : null } : {}),
+        ...(free ? { absenceReplaced: carried } : {}) };
 }
 
 /** How many Firestore writes one planned day costs: its record, and a delete per record it replaces.
@@ -361,26 +363,42 @@ export function recordsAfter(records, plan, now = new Date()) {
         ...plan.writes.filter(w => w.fields).map(w => ({ id: w.fixedId, ...w.fields, createdAt: now }))];
 }
 
+/** @typedef {{ plan: PersonPlan, member: any, records: any[], year: number, todayStr: string }} JanuaryOf  `plan`: as if confirmed */
+/** The days of the sheet's own January the plan adds leave on. @param {PersonPlan} plan @param {number} year */
+const januaryAdds = (plan, year) => plan.writes.filter(w => w.fields && w.kind !== 'swap' && w.date.startsWith(`${year}-`) && canChooseLeaveYear(w.date));
+/** What last year is left with once `plan` is saved. @param {JanuaryOf} a */
+const lastYearLeft = ({ plan, member, records, year, todayStr }) => alPosition({ overrides: recordsAfter(records, plan), member, year: year - 1, todayStr }).remaining;
+/** The plan with one of its writes paid from `leaveYear`. @param {PersonPlan} plan @param {PlannedWrite} write @param {number|null} leaveYear @returns {PersonPlan} */
+const paidFrom = (plan, write, leaveYear) => ({ ...plan, writes: plan.writes.map(w => (w === write
+    ? { ...w, fields: /** @type {NonNullable<typeof w.fields>} */ ({ ...w.fields, leaveYear }) } : w)) });
+
+/** The plan with no more January days charged to last year than it has left (header): past that, the latest goes back to
+ *  its own year first, as al-line-move.js settles them. With no allowance on record there is nothing to judge by.
+ *  @param {JanuaryOf} a @returns {PersonPlan} */
+export function withinLastYear(a) {
+    let { plan } = a;
+    const moved = januaryAdds(plan, a.year).filter(w => w.fields?.leaveYear === a.year - 1).sort((x, y) => x.date.localeCompare(y.date));
+    for (let w = moved.pop(); w && (lastYearLeft({ ...a, plan }) ?? 0) < 0; w = moved.pop()) plan = paidFrom(plan, w, null);
+    return plan;
+}
+
 /**
  * The January days of a plan whose allowance the admin may choose (header), and what last year is left with: every
  * day of the sheet's own January the plan ADDS leave on. Null when there is none, the choice is switched off, or
  * the app has no allowance on record for last year and no day is charged to it.
  * `open` is the cap, asked by TRYING one more day, as Admin's panel does (`movesBackWithin`), so the Boxing Day day
  * in lieu a moved day can bring with it is counted.
- * @param {{ plan: PersonPlan, member: any, records: any[], year: number, todayStr: string }} a  `plan`: as if confirmed
+ * @param {JanuaryOf} a
  * @returns {{ prev: number, dates: string[], moved: string[], left: number|null, open: boolean }|null}
  */
-export function januaryDays({ plan, member, records, year, todayStr }) {
-    const prev = year - 1;
-    const own = plan.writes.filter(w => w.fields && w.kind !== 'swap' && w.date.startsWith(`${year}-`) && canChooseLeaveYear(w.date));
+export function januaryDays(a) {
+    const prev = a.year - 1, own = januaryAdds(a.plan, a.year);
     if (!own.length || !leaveYearChoiceEnabled()) return null;
     const moved = own.filter(w => w.fields?.leaveYear === prev).map(w => w.date);
-    const leftWith = (/** @type {PersonPlan} */ p) => alPosition({ overrides: recordsAfter(records, p), member, year: prev, todayStr }).remaining;
-    const left = leftWith(plan);
+    const left = lastYearLeft(a);
     if (left === null && !moved.length) return null;
     const next = own.find(w => w.fields?.leaveYear !== prev);
-    const tried = next ? leftWith({ ...plan, writes: plan.writes.map(w => (w === next
-        ? { ...w, fields: /** @type {NonNullable<typeof w.fields>} */ ({ ...w.fields, leaveYear: prev }) } : w)) }) : null;
+    const tried = next ? lastYearLeft({ ...a, plan: paidFrom(a.plan, next, prev) }) : null;
     return { prev, dates: own.map(w => w.date), moved, left, open: tried !== null && tried >= 0 };
 }
 

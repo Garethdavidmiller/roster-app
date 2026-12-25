@@ -23,55 +23,61 @@
  * which (`leaving`), and from then on they are `left`: named, never offered again.
  *
  * ── A MOVE IS CHECKED FOR FOUR WEEKS AFTER IT TOO ── Somebody missed before the start day must not drop off the card
- * on it. Only days from today on are touched.
+ * on it. Only days from today on are touched. ANOTHER MOVE AHEAD DOES NOT TAKE ITS PLACE: the first is checked up to the
+ * day the next one starts (`until`).
  *
- * ── NEVER TOUCHED ── A day before the move or already gone, a Sunday, 25 and 26 December; leave that was already free
- * on the old line and still is; and a day inside a holiday that holds any other record (an absence, Rest Day Working, a
- * correction): it is somebody's own entry, so it is named (`held`).
+ * ── LEAVE THAT STARTS TO COST A DAY IS NAMED (`costs`) ── Leave free on the old line (its rest day, or past a Spare
+ * week's four) and charged on the new takes the allowance down with nothing to put right: it stays off, at the new
+ * line's cost, as the rest of the holiday does. Not a day this card added.
+ *
+ * ── NEVER TOUCHED ── A day before the move or already gone, a Sunday, 25 and 26 December; leave free on both lines; and
+ * a day inside a holiday that holds any other record (an absence, Rest Day Working, a correction): it is somebody's own
+ * entry, so it is named (`held`).
  */
 
 import { getBaseShift } from './roster-data.js';
 import { formatISO, isSunday, parseISODate } from './date-format.js';
-import { isRestShift, isBeforeMemberStart, mergeBookedPeriods, winnersByDate } from './override-utils.js';
-import { alPosition, costsWithoutSpareCap } from './al-entitlement.js';
+import { isRestShift, isBeforeMemberStart, mergeBookedPeriods, shiftISODate, winnersByDate } from './override-utils.js';
+import { alPosition, consumesEntitlement, costsWithoutSpareCap } from './al-entitlement.js';
 import { isValidLeaveYear, leaveYearOf } from './leave-year.js';
+import { LEAVE_TYPE } from './al-leave-plan.js';
 
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 /** @typedef {NonNullable<TeamMember['rosterChanges']>[number]} LineChange */
 /**
- * @typedef {{ start: string, end: string, add: string[], back: string[], beside: string[], held: string[], marked: string[], left: string[] }} MovedHoliday
+ * @typedef {{ start: string, end: string, add: string[], back: string[], costs: string[], beside: string[], held: string[], marked: string[], left: string[] }} MovedHoliday
  *   one holiday the move touches, ISO dates ascending. `add` holds every day offered, a skipped one too
  * @typedef {{ year: number, before: number|null, after: number|null }} YearLeft  days left of a year's allowance
  * @typedef {{ name: string, from: string, holidays: MovedHoliday[], add: Array<{ date: string, leaveYear: number|null }>,
- *             back: string[], marked: string[], held: string[], beside: string[], left: string[], leaving: string[], years: YearLeft[] }} LineMove
-  *   `left`: days answered "leave it" before; `leaving`: those this confirmation would leave; `before`: what the person
-  *   has left as booked, on the old line; `after`: on the new line, once `add` and `back` are done
+ *             back: string[], costs: string[], marked: string[], held: string[], beside: string[], left: string[], leaving: string[], years: YearLeft[] }} LineMove
+  *   `left`: days answered "leave it" before; `leaving`: those this confirmation would leave; `before`: what is left as
+  *   booked, on the old line, or as it stands once this card has put some of it right; `after`: with `add` and `back` done
   */
 
-const LEAVE = 'annual_leave';
 /** How far outside a holiday its rest days are looked for: longer than any run of rest a line has. */
 const BESIDE_MAX = 14;
-/** @param {string} date @param {number} n @returns {string} */
-const shiftDay = (date, n) => { const d = parseISODate(date); return formatISO(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)); };
 
 /** How long after its start day a move is still checked (header). */
 const CHECKED_AFTER_DAYS = 28;
 
 /**
- * The move whose leave is to be checked: the next one ahead, today's included, or else the latest of the last four
- * weeks. Null where there is neither.
- * @param {TeamMember|null|undefined} member @param {string} todayStr @returns {LineChange|null}
+ * The moves whose leave is to be checked (header): the one the person is on, if it is of the last four weeks, and the
+ * next one ahead, today's included. `until`: the day the next one starts, null for the last.
+ * @param {TeamMember|null|undefined} member @param {string} todayStr @returns {Array<{ change: LineChange, until: string|null }>}
  */
-export function lineMoveToCheck(member, todayStr) {
-    const since = shiftDay(todayStr, -CHECKED_AFTER_DAYS);
+export function lineMovesToCheck(member, todayStr) {
+    const since = shiftISODate(todayStr, -CHECKED_AFTER_DAYS);
     const near = (member?.rosterChanges ?? []).filter(c => formatISO(c.from) >= since).sort((a, b) => +a.from - +b.from);
-    return near.find(c => formatISO(c.from) >= todayStr) ?? near.at(-1) ?? null;
+    const ahead = near.findIndex(c => formatISO(c.from) >= todayStr);
+    return (ahead < 0 ? near : near.slice(0, ahead + 1))
+        .map((change, i, all) => ({ change, until: all[i + 1] ? formatISO(all[i + 1].from) : null }))
+        .filter(({ until }) => until === null || until > todayStr);
 }
 
-/** The person as they would be without that change, and any after it.
- * @param {TeamMember} member @param {LineChange} change @returns {TeamMember} */
-export function withoutMove(member, change) {
-    return { ...member, rosterChanges: (member.rosterChanges ?? []).filter(c => +c.from < +change.from) };
+/** The person as they would be without that change and any after it, or, given `until`, with those that start from then.
+ * @param {TeamMember} member @param {LineChange} change @param {string|null} [until] @returns {TeamMember} */
+export function withoutMove(member, change, until = null) {
+    return { ...member, rosterChanges: (member.rosterChanges ?? []).filter(c => +c.from < +change.from || (until !== null && formatISO(c.from) >= until)) };
 }
 
 /** A day that can hold leave at all. (25 and 26 December are rest on every line and cost nothing.)
@@ -82,18 +88,20 @@ const lineWorks = (m, d) => holdsLeave(m, d) && !isRestShift(getBaseShift(m, par
 
 /**
  * What the move does to one person's booked leave, and what puts it right (header).
- * @param {{ member: TeamMember, change: LineChange, records: any[], todayStr: string, keep?: Set<string>, gaveBack?: Set<string>, skip?: Set<string>, left?: Set<string> }} a
- *   `records`: every record the person has, as the server holds them; `keep`: the marked days that stay leave;
- *   `gaveBack`: days this check has already given back, still part of their holiday, so it stays one holiday;
- *   `skip`: days to add that are to be left; `left`: days answered so before
+ * @param {{ member: TeamMember, change: LineChange, until?: string|null, records: any[], todayStr: string, keep?: Set<string>, gaveBack?: Set<string>, added?: Set<string>, skip?: Set<string>, left?: Set<string> }} a
+ *   `until`: as `lineMovesToCheck`; `records`: every record the person has, as the server holds them; `keep`: the marked
+ *   days that stay leave; `gaveBack`: days this check has already given back, still part of their holiday, so it stays one
+ *   holiday; `added`: days it has added; `skip`: days to add that are to be left; `left`: days answered so before
  * @returns {LineMove}
  */
-export function lineMoveFor({ member, change, records, todayStr, keep = new Set(), gaveBack = new Set(), skip = new Set(), left = new Set() }) {
+export function lineMoveFor({ member, change, until = null, records, todayStr, keep = new Set(), gaveBack = new Set(), added = new Set(), skip = new Set(), left = new Set() }) {
     const from = formatISO(change.from);
     const first = from > todayStr ? from : todayStr;
     const old = withoutMove(member, change);
+    /** Is this a day the move decides, and not gone? @param {string} d */
+    const decides = d => d >= first && (until === null || d < until);
     const held = winnersByDate(records, member.name);
-    const booked = [...held].filter(([d, r]) => r.type === LEAVE && holdsLeave(member, d)).map(([d]) => d).sort();
+    const booked = [...held].filter(([d, r]) => r.type === LEAVE_TYPE && holdsLeave(member, d)).map(([d]) => d).sort();
     // A rest day on the old line, or one recorded over it, joins two booked days into one holiday.
     const gapWasRest = (/** @type {string} */ d) => !lineWorks(old, d) || held.get(d)?.type === 'correction';
     const cost = { old: (/** @type {string} */ d) => costsWithoutSpareCap(old, d, held), now: (/** @type {string} */ d) => lineWorks(member, d) };
@@ -101,18 +109,18 @@ export function lineMoveFor({ member, change, records, todayStr, keep = new Set(
     /** The run of the old line's rest days next to a holiday. @param {string} edge @param {number} step @param {string} [stop] @returns {string[]} */
     const restBeside = (edge, step, stop = '') => {
         /** @type {string[]} */ const run = [];
-        for (let d = shiftDay(edge, step); run.length < BESIDE_MAX && d >= stop && gapWasRest(d) && !held.has(d); d = shiftDay(d, step)) run.push(d);
+        for (let d = shiftISODate(edge, step); run.length < BESIDE_MAX && d >= stop && gapWasRest(d) && !held.has(d); d = shiftISODate(d, step)) run.push(d);
         return run;
     };
 
     /** @type {LineMove} */
-    const out = { name: member.name, from, holidays: [], add: [], back: [], marked: [], held: [], beside: [], left: [], leaving: [], years: [] };
+    const out = { name: member.name, from, holidays: [], add: [], back: [], costs: [], marked: [], held: [], beside: [], left: [], leaving: [], years: [] };
     const inHoliday = [...booked, ...[...gaveBack].filter(d => !held.has(d))].sort();
-    for (const { start, end } of mergeBookedPeriods(inHoliday, gapWasRest, d => shiftDay(d, 1))) {
-        /** @type {MovedHoliday} */ const h = { start, end, add: [], back: [], beside: [], held: [], marked: [], left: [] };
-        for (let d = start < first ? first : start; d <= end; d = shiftDay(d, 1)) {
+    for (const { start, end } of mergeBookedPeriods(inHoliday, gapWasRest, d => shiftISODate(d, 1))) {
+        /** @type {MovedHoliday} */ const h = { start, end, add: [], back: [], costs: [], beside: [], held: [], marked: [], left: [] };
+        for (let d = start < first ? first : start; d <= end && decides(d); d = shiftISODate(d, 1)) {
             const record = held.get(d);
-            if (record?.type === LEAVE) {
+            if (record?.type === LEAVE_TYPE) {
                 if (!cost.old(d) || cost.now(d)) continue;
                 if (record.replacedType && left.has(d)) { h.left.push(d); continue; }
                 if (record.replacedType) h.marked.push(d);
@@ -122,14 +130,24 @@ export function lineMoveFor({ member, change, records, todayStr, keep = new Set(
             }
         }
         // Forward from a holiday that ended before the move too: its last rest days can reach over the start day.
-        h.beside = [...restBeside(start, -1, first), ...restBeside(end, 1)].filter(d => d >= first && cost.now(d)).sort();
-        if (h.add.length || h.back.length || h.beside.length || h.held.length || h.marked.length || h.left.length) out.holidays.push(h);
+        h.beside = [...restBeside(start, -1, first), ...restBeside(end, 1)].filter(d => decides(d) && cost.now(d)).sort();
+        out.holidays.push(h);
         out.add.push(...h.add.filter(d => !skip.has(d)).map(d => ({ date: d, leaveYear: yearFor(d, booked, held) })));
         out.leaving.push(...h.add.filter(d => skip.has(d)), ...h.marked.filter(d => keep.has(d)));
         out.left.push(...h.left);
         out.back.push(...h.back); out.held.push(...h.held); out.beside.push(...h.beside); out.marked.push(...h.marked);
     }
-    settleYears(out, () => yearsLeft({ member, old, records, move: out, todayStr }));
+    // Asked of the leave as it will stand: a day added or given back moves what a Spare week's four fall on.
+    const settled = winnersByDate(recordsAfterMove(records, out), member.name);
+    const startsToCost = (/** @type {string} */ d) => held.get(d)?.type === LEAVE_TYPE && settled.get(d)?.type === LEAVE_TYPE && !added.has(d)
+        && !consumesEntitlement(old, d, held) && consumesEntitlement(member, d, settled);
+    for (const h of out.holidays) {
+        h.costs = booked.filter(d => decides(d) && d >= h.start && d <= h.end && startsToCost(d));
+        out.costs.push(...h.costs);
+    }
+    out.holidays = out.holidays.filter(h => [h.add, h.back, h.costs, h.beside, h.held, h.marked, h.left].some(days => days.length));
+    const was = added.size + gaveBack.size ? member : withoutMove(member, change, until);
+    settleYears(out, () => yearsLeft({ member, was, records, move: out, todayStr }));
     return out;
 }
 
@@ -162,18 +180,18 @@ function yearFor(date, booked, held) {
 /** The person's records once the move is put right. @param {any[]} records @param {LineMove} move @returns {any[]} */
 function recordsAfterMove(records, move) {
     const back = new Set(move.back);
-    return [...records.filter(r => !(r.memberName === move.name && r.type === LEAVE && back.has(r.date))),
-        ...move.add.map(({ date, leaveYear }) => ({ memberName: move.name, date, type: LEAVE, value: 'AL', source: 'manual', leaveYear }))];
+    return [...records.filter(r => !(r.memberName === move.name && r.type === LEAVE_TYPE && back.has(r.date))),
+        ...move.add.map(({ date, leaveYear }) => ({ memberName: move.name, date, type: LEAVE_TYPE, value: 'AL', source: 'manual', leaveYear }))];
 }
 
 /**
- * Days left of each allowance the move reaches: as booked on the old line, and on the new line once put right.
- * @param {{ member: TeamMember, old: TeamMember, records: any[], move: LineMove, todayStr: string }} a @returns {YearLeft[]}
+ * Days left of each allowance the move reaches: as booked, read on `was`'s line, and on the new line once put right.
+ * @param {{ member: TeamMember, was: TeamMember, records: any[], move: LineMove, todayStr: string }} a @returns {YearLeft[]}
  */
-function yearsLeft({ member, old, records, move, todayStr }) {
+function yearsLeft({ member, was, records, move, todayStr }) {
     const after = recordsAfterMove(records, move);
-    const years = new Set([...records, ...after].filter(r => r.memberName === move.name && r.type === LEAVE && r.date >= move.from).map(r => leaveYearOf(r)));
+    const years = new Set([...records, ...after].filter(r => r.memberName === move.name && r.type === LEAVE_TYPE && r.date >= move.from).map(r => leaveYearOf(r)));
     return [...years].filter(y => typeof y === 'number').sort().map(year => ({ year,
-        before: alPosition({ overrides: records, member: old, year, todayStr }).remaining,
+        before: alPosition({ overrides: records, member: was, year, todayStr }).remaining,
         after: alPosition({ overrides: after, member, year, todayStr }).remaining }));
 }

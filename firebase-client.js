@@ -109,7 +109,7 @@ function _setMemberPersistence() {
         });
 }
 
-// The one restore bound (8s), shared with session.js and login-core.js.
+// The one restore bound (8s), shared with session.js and login-overlay.js.
 import { AUTH_RESTORE_TIMEOUT_MS } from './silent-sign-in.js';
 
 /**

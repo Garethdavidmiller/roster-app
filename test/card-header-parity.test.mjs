@@ -8,7 +8,8 @@
  *   1. A card title is an `h2`. operations.html marked all nine of its cards up as `h3` while the
  *      other four pages used `h2`; `shared.css` styled both identically, so it LOOKED right while
  *      the page's heading outline ran h1 → h3 with no h2 at all. axe's heading-order rule is tagged
- *      best-practice rather than WCAG A/AA, so the accessibility gate never saw it.
+ *      best-practice rather than WCAG A/AA, so the accessibility gate never saw it. It is SPOKEN at level 3
+ *      (`aria-level`), under the page's own title at level 2: Admin, Pay and New CEA Link said 2 for both (Dec 2026).
  *
  *   2. Every card title carries a leading emoji. "Change a Shift" — the Admin page's primary card —
  *      was the ONLY one in the app without one, so the odd one out was also the most prominent.
@@ -61,21 +62,21 @@ function cardHeaderBlocks(html) {
 
     const isBoundary = (/** @type {string[]} */ t) => t.includes('card') || t.includes('card-header');
 
-    /** @type {Array<{ tag: string|null, text: string }>} */
+    /** @type {Array<{ tag: string|null, level: string, text: string }>} */
     const out = [];
     attrs.forEach((a, i) => {
         if (!a.tokens.includes('card-header')) return;
         const next = attrs.slice(i + 1).find(b => isBoundary(b.tokens));
         const end  = Math.min(next ? next.index : html.length, a.index + 4000);
-        const h = /<(h[1-6])\b[^>]*>([\s\S]*?)<\/\1>/.exec(html.slice(a.index, end));
-        out.push(h ? { tag: h[1], text: h[2] } : { tag: null, text: '' });
+        const h = /<(h[1-6])\b([^>]*)>([\s\S]*?)<\/\1>/.exec(html.slice(a.index, end));
+        out.push(h ? { tag: h[1], level: /\baria-level="(\d)"/.exec(h[2])?.[1] ?? h[1][1], text: h[3] } : { tag: null, level: '', text: '' });
     });
     return out;
 }
 
 /** Only the blocks that actually have a heading — for the tag/emoji conventions. */
 const cardHeadings = html =>
-    /** @type {Array<{ tag: string, text: string }>} */
+    /** @type {Array<{ tag: string, level: string, text: string }>} */
     (cardHeaderBlocks(html).filter(b => b.tag !== null));
 
 /** Strip tags/entities and any HTML comment, leaving the visible title text. */
@@ -94,12 +95,13 @@ test('every .card-header block actually has a heading', () => {
     }
 });
 
-test('every card title is an h2 (no skipped heading levels)', () => {
+test('every card title is an h2 at level 3, under its page\'s own title at level 2 (no skipped heading levels)', () => {
     for (const page of PAGES) {
+        assert.match(read(page), /<h2 class="sp-door-title">/, `${page}: the page's own title, one level above its cards`);
         const headings = cardHeadings(read(page));
         assert.ok(headings.length > 0, `${page}: expected at least one .card-header heading`);
-        const wrong = headings.filter(h => h.tag !== 'h2').map(h => `${h.tag}: ${visible(h.text)}`);
-        assert.deepEqual(wrong, [], `${page} must use h2 for card titles, found → ${wrong.join(' · ')}`);
+        const wrong = headings.filter(h => h.tag !== 'h2' || h.level !== '3').map(h => `${h.tag}, level ${h.level}: ${visible(h.text)}`);
+        assert.deepEqual(wrong, [], `${page} must use <h2 aria-level="3"> for card titles, found → ${wrong.join(' · ')}`);
     }
 });
 
@@ -131,7 +133,7 @@ test('every card title\'s emoji is its FIRST element, wrapped as the hanging lay
 // THE GROUP LABELS ON THE PAGE CANVAS ARE HEADINGS WHEREVER THEY APPEAR (v26.24). Settings' three ("Your account",
 // "This device", "Your data") were h2s and Operations' three ("Publish", "Roster & accounts", "Monitoring") were
 // <p>s, though one recipe draws both — so a screen reader's list of headings named the groups on one page and none
-// of them on the other. Both are h2s now, at the level of the card titles beside them.
+// of them on the other. Both are h2s now, one level above the card titles they gather.
 test('the group labels on the page canvas are h2 headings, on every page that has them', () => {
     // Walked by CLASS across the card pages, never by page name: page-contract-parity refuses a page
     // list typed into this suite. Settings' and Operations' labels look alike, so they read alike.

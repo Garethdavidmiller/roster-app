@@ -39,29 +39,22 @@ export const blockCommentsOut = (src, blank = () => '') => (IS_PAGE.test(src) ? 
 
 // A SLASH-STAR INSIDE A STRING OPENS NO COMMENT (test audit, 22 Dec 2026). The bare pattern takes the glob in
 // `page.route('https://identitytoolkit.googleapis.com/**', …)` for an opening, and everything from it to the next
-// comment's close goes unread: about 170 lines across six browser specs were. An opener with an ODD number of one kind
-// of quote before it on its line is inside a string, and stays. Wrong only in the loud direction: a comment kept by
-// mistake (an apostrophe earlier on its line) is read as code, never the reverse — which is also why `blockCommentsOut`
-// above was not simply switched over: fourteen served modules have such a line, and each scan would need looking at.
-// FOR A SCAN OF THE BROWSER SPECS, THE SCRIPTS OR eslint.config.js, USE THIS ONE: those are the files with globs.
+// comment's close goes unread: about 170 lines across six browser specs were. So the source is read token by token: a
+// block comment goes, and a line comment, a string, a template (with one more inside its `${}`) or a regular expression is
+// stepped over whole, whatever it holds. Counting the quotes before it on its line, as this once did, took the apostrophe
+// of `// don't route 'https://a/**'` for a string's end, and lost the code after it.
+// `blockCommentsOut` above was not simply switched over: fourteen served modules have such a line, and each scan would
+// need looking at. FOR A SCAN OF THE BROWSER SPECS, THE SCRIPTS OR eslint.config.js, USE THIS ONE: those are the files with globs.
+const COMMENT = String.raw`\/\*[\s\S]*?\*\/`, SINGLE = String.raw`'(?:[^'\\\n]|\\[\s\S])*'`, DOUBLE = String.raw`"(?:[^"\\\n]|\\[\s\S])*"`;
+const INSIDE = '`(?:[^`\\\\]|\\\\[\\s\\S])*`';   // a template inside another's `${}`
+const HOLE = String.raw`\$\{(?:${COMMENT}|${SINGLE}|${DOUBLE}|${INSIDE}|\{[^{}]*\}|[^{}])*?\}`;
+const TOKEN = new RegExp([COMMENT, SINGLE, DOUBLE, `\`(?:[^\`\\\\$]|\\\\[\\s\\S]|\\$(?!\\{)|${HOLE})*\``,
+    String.raw`(?<!:)\/\/[^\n]*`,   // not a URL's
+    String.raw`(?<=(?:^|[(,=:[!&|?{};+*%~^<>-]|\b(?:return|typeof|case|in|of))[ \t]*)\/(?:[^\\/[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+\/[a-z]*`,
+].join('|'), 'gm'), HOLES = new RegExp(HOLE, 'g');
 /** @param {string} s @returns {string} */
-export function blockCommentsOutsideStrings(s) {
-    /** @type {string[]} */ const out = [];
-    // `line`: what has been KEPT of the current line — so a comment already taken out lends the next one no quote
-    // (`/* the reader's */ .a {} /* next */`), and a stylesheet reads exactly as the bare pattern read it.
-    let i = 0, line = '';
-    const keep = (/** @type {string} */ text) => { out.push(text); const nl = text.lastIndexOf('\n'); line = nl === -1 ? line + text : text.slice(nl + 1); };
-    while (i < s.length) {
-        const at = s.indexOf('/*', i);
-        if (at === -1) { keep(s.slice(i)); break; }
-        keep(s.slice(i, at));
-        if (['\'', '"', '`'].some(q => (line.split(q).length - 1) % 2 === 1)) { keep('/*'); i = at + 2; continue; }
-        const end = s.indexOf('*/', at + 2);
-        if (end === -1) { keep(s.slice(at)); break; }
-        i = end + 2;
-    }
-    return out.join('');
-}
+export const blockCommentsOutsideStrings = (s) => s.replace(TOKEN, t => (t.startsWith('/*') ? ''
+    : t[0] === '`' ? t.replace(HOLES, hole => '${' + blockCommentsOutsideStrings(hole.slice(2))) : t));
 
 /** What `src` calls `name`, something it imports: the name after `as`, or the export's own.
  *  @param {string} src @param {string} name @returns {string} */
@@ -85,25 +78,26 @@ export const servedModules = () => readdirSync(ROOT)
  */
 
 /**
- * Scan files for refused patterns. An exemption is keyed `<file>:<label>` and carries its reason; one that excuses
- * nothing any more is reported as STALE, so it cannot outlive the code it was written for. Each use comes back with
- * the text it matched, so a test words its own message as it always has.
- * @param {{ files: string[], code: (file: string) => string, refusals: Refusal[], allow?: Record<string, string> }} scan
+ * Scan files for refused patterns. An exemption is keyed `<file>:<label>`, says how many `uses` it excuses and carries its
+ * `why`: one more in that file is found like any other, and one that excuses fewer than it says is reported as STALE, so it
+ * can neither cover the next offender nor outlive the code it was written for. Each use comes back with the text it
+ * matched, so a test words its own message as it always has.
+ * @param {{ files: string[], code: (file: string) => string, refusals: Refusal[], allow?: Record<string, { uses: number, why: string }> }} scan
  * @returns {{ found: Array<{ file: string, label: string, matches: string[] }>, stale: string[] }}
  */
 export function refusedUses({ files, code, refusals, allow = {} }) {
     /** @type {Array<{ file: string, label: string, matches: string[] }>} */ const found = [];
-    const used = new Set();
+    /** @type {Record<string, number>} */ const used = {};
     for (const file of files) {
         const src = code(file);
         for (const { re, label } of refusals) {
             const matches = [...src.matchAll(new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g'))].map(m => m[0]);
-            if (!matches.length) continue;
-            const key = `${file}:${label}`;
-            if (key in allow) used.add(key); else found.push({ file, label, matches });
+            const excused = allow[`${file}:${label}`]?.uses ?? 0;
+            used[`${file}:${label}`] = matches.length;
+            if (matches.length > excused) found.push({ file, label, matches: matches.slice(excused) });
         }
     }
-    return { found, stale: Object.keys(allow).filter(k => !used.has(k)) };
+    return { found, stale: Object.keys(allow).filter(k => (used[k] ?? 0) < allow[k].uses) };
 }
 
 /**

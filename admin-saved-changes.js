@@ -18,6 +18,7 @@
  * sheet could not be checked, and are asked again when they arrive (`recheck`, admin-confirm-bar.js).
  */
 
+import { withoutOutrankedImports } from './override-utils.js';
 import { teamMembers } from './roster-data.js';
 import { auth, writeWithClaimRetry } from './firebase-client.js';
 import { planAlDelete } from './admin-al-week-save.js';
@@ -25,10 +26,10 @@ import { figuresTrust } from './admin-al-projection.js';
 import { TYPES } from './admin-shift-types.js';
 import { DELETE_ANYWAY } from './admin-confirm-bar.js';
 import { savedChangeCardHtml, unreadListHtml, emptyListHtml, listCountText, monthLabel } from './admin-saved-changes-render.js';
-import { getAllOverrides, removeFromCache, isTruncated, coversAllStaff, OVERRIDES_QUERY_CAP, loadOverrides, withManualDuplicates,
+import { getAllOverrides, landWrite, isTruncated, coversAllStaff, OVERRIDES_QUERY_CAP, loadOverrides, withManualDuplicates,
          asShown, deleteIfUnchanged, deleteChunks, staleDeleteVerdict, DELETE_REFUSED, deleteFailureLine, hasOverrideAuthorityFor, loadFailedFor,
          allowanceFiguresState, allowanceFiguresHeld } from './admin-override-store.js';
-import { setStatus, offerReload } from './status-text.js';
+import { asksReload, setStatus, offerReload } from './status-text.js';
 import { unconfirmedWriteLine, failureAdvice, SIGNED_OUT_LINE } from './claim-retry.js';
 import { withSlowSaveNotice } from './slow-save.js';
 import { withClearedDays } from './admin-own-write.js';
@@ -57,7 +58,7 @@ const _olderWhere = (picked, older) => {
 const _newestFirst = (a, b) => (b.date || '').localeCompare(a.date || '')
     || (a.memberName || '').localeCompare(b.memberName || '') || String(a.id).localeCompare(String(b.id));
 /** Why a bulk delete stopped part done: a later chunk found a changed row. */
-const PART_REFUSED = 'someone else has changed one of them since your list loaded. Reload the page to see the latest.';
+const PART_REFUSED = asksReload('Someone else has changed one of them since your list loaded. Reload the page to see the latest.');
 let _currentIsAdmin   = false;
 let _currentIsManager = false;
 /** @type {(msg: string) => void} */          let _showError      = () => {};
@@ -184,7 +185,8 @@ export function renderTable() {
     // everyone's.
     const memberFilter = showAll ? '' : (selectedMember || '');
     if (memberFilter) tableBody?.classList.add('oc-single-member'); else tableBody?.classList.remove('oc-single-member');
-    const memberRows   = getAllOverrides().filter(o => !memberFilter || o.memberName === memberFilter).sort(_newestFirst);
+    // One row a day: a PDF entry under a hand change is not in force, and comes back to the list when that change goes.
+    const memberRows   = withoutOutrankedImports(getAllOverrides().filter(o => !memberFilter || o.memberName === memberFilter)).sort(_newestFirst);
 
     _drawAllStaffButton(selectedMember, showAll);
 
@@ -195,7 +197,7 @@ export function renderTable() {
         const failed = loadFailedFor(memberFilter);
         say('listCount', failed ? 'Error' : 'Loading…');
         say('overridesCountChip', '');
-        drawNoRows(unreadListHtml(failed, globalThis.navigator?.onLine === false));
+        drawNoRows(unreadListHtml(failed));
         return;
     }
 
@@ -252,6 +254,14 @@ function _refocusAfterDelete(pos) {
 const _deleteOverage = (rows) => planAlDelete({ rows, members: teamMembers, overrides: getAllOverrides(), isRead: hasOverrideAuthorityFor,
     ...figuresTrust({ state: allowanceFiguresState, held: allowanceFiguresHeld }) });
 
+/** A delete has landed: the list and the week follow it, then `_onAfterSave`, which asks whether anything is still staged.
+ *  @param {string[]} ids @param {any[]} shown the records deleted @returns {string[]} the days whose staged change went */
+function _landDelete(ids, shown) {
+    /** @type {string[]} */ const cleared = [];
+    landWrite([], ids, () => { renderTable(); cleared.push(..._onOwnWrite(shown)); _onAfterSave(); });
+    return cleared;
+}
+
 /** @param {MouseEvent} e */
 async function _handleDelete(e) {
     const btn     = /** @type {HTMLButtonElement|null} */ (/** @type {Element} */ (e.target).closest('.btn-delete'));
@@ -268,10 +278,10 @@ async function _handleDelete(e) {
 async function _deleteRow(btn, confirmed, atPress) {
     // Say so, not "check your connection".
     if (!auth.currentUser) { disarmConfirm(btn, '✕'); _sayList(`⚠ ${SIGNED_OUT_LINE}`, 'error'); return; }
-    const deleted = getAllOverrides().find(o => o.id === btn.dataset.id);
     // The row AND any older manual copy of the day, or the older resurfaces. One transaction.
     const ids = atPress?.ids ?? [...withManualDuplicates([btn.dataset.id ?? ''])];
     const shown = atPress?.shown ?? asShown(ids);   // what the transaction compares the server with
+    const deleted = shown.find(o => o.id === btn.dataset.id);   // as pressed: a load since may have dropped it
     const overage = confirmed || !_showALConfirm ? null : _deleteOverage(shown);
     if (overage && _showALConfirm) {
         disarmConfirm(btn, '✕');
@@ -287,16 +297,10 @@ async function _deleteRow(btn, confirmed, atPress) {
     try {
         // Compared and deleted in ONE transaction, so a colleague's edit cannot land between.
         await withSlowSaveNotice(writeWithClaimRetry(() => deleteIfUnchanged(shown)), { held: false });
-        removeFromCache(ids);
-        renderTable();
-        // The week follows the delete, before `_onAfterSave` asks whether anything is still staged.
-        const cleared = _onOwnWrite(shown);
-        _onAfterSave();
-        if (deleted) {
-            const typeMeta = TYPES[deleted.type];
-            _sayList(withClearedDays(`✓ Deleted: ${deleted.memberName} — ${formatDisplay(deleted.date)} (${typeMeta ? typeMeta.label : deleted.type})${_olderCopies(ids.length - 1)}`, cleared),
-                'success', cleared.length ? 0 : 6000);   // a cleared change stays until the next message
-        }
+        const cleared = _landDelete(ids, shown);
+        const what = deleted ? `: ${deleted.memberName} — ${formatDisplay(deleted.date)} (${TYPES[deleted.type]?.label ?? deleted.type})` : '';
+        _sayList(withClearedDays(`✓ Deleted${what}${_olderCopies(ids.length - 1)}`, cleared),
+            'success', cleared.length ? 0 : 6000);   // a cleared change stays until the next message
         if (hadFocus && focusStillWith(btn)) _refocusAfterDelete(pos);
     } catch (err) {
         console.error('[Admin] Delete failed:', err);
@@ -316,13 +320,13 @@ function _initOverridesTable() {
     // Delegated: one listener per event type, not one per row per render.
     const tableBody = document.getElementById('overrideTableBody');
     if (tableBody) {
-        // An unread member's Retry asks for THAT member: a bare load re-reads everybody after All staff.
-        const retry = () => { loadOverrides({ everyone: false, member: fieldMember?.value ?? '' }); };
         tableBody.addEventListener('click', (e) => {
             const target = /** @type {Element} */ (e.target);
             if (target.closest('.btn-delete')) return _handleDelete(e);
             if (target.closest('.btn-edit'))   return _onEditRow(e);
-            if (target.closest('[data-retry-member]')) retry();
+            // Try again: everybody, or the member on screen NOW — never the default, which after All staff is everybody.
+            const again = /** @type {HTMLElement|null} */ (target.closest('[data-retry]'));
+            if (again) loadOverrides({ everyone: again.dataset.retry === 'everyone', member: fieldMember?.value ?? '' });
         });
         tableBody.addEventListener('change', (e) => {
             if (/** @type {Element} */ (e.target).closest('.row-select')) _updateBulkDeleteVisibility();
@@ -387,10 +391,7 @@ function _initOverridesTable() {
                     committed.push(...chunk); landed++;
                 }
             }), { batched: chunks.length > 1, held: false });
-            removeFromCache(ids);
-            renderTable();
-            const cleared = _onOwnWrite([...shown.values()]);   // as after one delete
-            _onAfterSave();
+            const cleared = _landDelete(ids, [...shown.values()]);
             const older = ids.filter(id => !picked.includes(id)).map(id => shown.get(id));
             _sayList(withClearedDays(`✓ Deleted ${picked.length} saved change${picked.length !== 1 ? 's' : ''}${_olderCopies(older.length,
                 _olderWhere(picked.map(id => shown.get(id)), older))}`, cleared),
@@ -399,11 +400,7 @@ function _initOverridesTable() {
         } catch (err) {
             console.error('[Admin] Bulk delete failed:', err);
             /** @type {string[]} */ let cleared = [];   // the week follows what did land
-            if (committed.length) {
-                removeFromCache(committed); renderTable();
-                cleared = _onOwnWrite(committed.map(id => shown.get(id)));
-                _onAfterSave();   // the leave banner and Recorded dates count what is gone
-            }
+            if (committed.length) cleared = _landDelete(committed, committed.map(id => shown.get(id)));
             const refused = /** @type {{ code?: string }|null|undefined} */ (err)?.code === DELETE_REFUSED, cause = refused ? PART_REFUSED : failureAdvice(err);   // said for where the fix is (claim-retry.js)
             const unsure = unconfirmedWriteLine(err, 'this delete', 'Saved Changes');
             // AN UNKNOWN OUTCOME FIRST (it may still land), then PART DONE (a refusal says "nothing was deleted"),

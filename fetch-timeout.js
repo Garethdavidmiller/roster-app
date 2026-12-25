@@ -187,13 +187,13 @@ export function serverAnswer(err) {
  * The server's REFUSAL inside such an error, or null.
  * The bodies are JSON with an `error` sentence written for the admin, which must not become a bare "Retry" that can
  * never succeed. A 4xx is an ANSWER, returned with its reason; a 5xx, a network failure or a timeout is not a
- * refusal.
+ * refusal, and nor is a 408, which is the platform's own timeout and may come while the function still runs.
  * @param {{ message?: string }|null|undefined} err
  * @returns {{ status: number, reason: string }|null}
  */
 export function serverRefusal(err) {
     const answer = serverAnswer(err);
-    if (!answer || answer.status < 400 || answer.status > 499) return null;
+    if (!answer || answer.status < 400 || answer.status > 499 || answer.status === 408) return null;
     let reason = answer.body.trim();
     try { const parsed = JSON.parse(reason); if (parsed && typeof parsed.error === 'string') reason = parsed.error; } catch { /* not JSON — the body is the reason */ }
     return { status: answer.status, reason: reason || `The server refused the request (${answer.status}).` };

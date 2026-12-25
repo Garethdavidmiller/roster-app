@@ -16,12 +16,15 @@
  *    filters.
  * 2. **Only a kind declared `structured` is ever JSON-parsed.** `code` holds `1257L` and `rate` holds `21.49`; parsing
  *    them to test for damage would report every healthy device as corrupt.
- * 3. **A tax year is anchored `\d{4}_\d{2}` at the END of the tail.** `setup_years_migrated` is a `setup_*` key that is
+ * 3. **A tax year is anchored `\d{4}_\d{2}` at the END of the tail.** `SETUP_YEARS_MARKED` is a `setup_*` key that is
  *    not a year, and `ytd_pay` is a prefix of `ytd_pay_2026_27`.
  */
 
 import { pensionTimelineReadable } from './paycalc-pension.js';
 import { isDataEmpty, hasSavedComparison, listWords, plural } from './paycalc-format.js';
+
+/** The tail of the mark that a member's tax years were stamped "checked", once (paycalc-migrations.js → setupYearsKey). */
+export const SETUP_YEARS_MARKED = 'setup_years_migrated';
 
 /**
  * The kinds, in the order a member would want them read back. Each entry declares:
@@ -40,14 +43,14 @@ export const KEY_KINDS = [
     { id: 'payslip',  label: 'payslip figures',          structured: true, test: t => /^p\d+$/.test(t) },
     { id: 'snapshot', label: 'figures filled from your calendar', structured: true, test: t => /^snap_\d+$/.test(t) },
     { id: 'hpp',      label: 'Holiday Pay Premium', structured: t => t.startsWith('hpp_mode_'),
-                                                                           test: t => /^hpp_(est|actual|inc|mode)_\d{4}_\d{2}$/.test(t) },
+                                                                           test: t => /^hpp_(est|actual|inc|mode)_\d{4}_\d{2}$/.test(t) || t === 'hpp_actual' },
     { id: 'backpay',  label: 'back pay',                 structured: true, test: t => /^bp_state(_\d{4}_\d{2})?$/.test(t) },
     { id: 'ytd',      label: 'Year to Date figures',                       test: t => /^ytd_(pay|tax|src)_\d{4}_\d{2}$/.test(t) || /^ytd_(pay|tax)$/.test(t) },
     { id: 'yearSetup',label: 'tax year setup',                             test: t => /^setup_\d{4}_\d{2}$/.test(t) },
     { id: 'pension',  label: 'pension', structured: t => t === 'pension_timeline',
                                                                            test: t => /^pension(_optout|_timeline)?$/.test(t) },
     { id: 'actuals',  label: 'payslip comparison',       structured: true, test: t => t === 'actuals' },
-    { id: 'settings', label: 'your settings',                              test: t => /^(rate|rates|grade|grade_from|grade_kept|grade_note|code|sl|pg_loan|sl_paid_off|setup|setup_years_migrated)$/.test(t) },
+    { id: 'settings', label: 'your settings',                              test: t => /^(rate|rates|grade|grade_from|grade_kept|grade_note|code|sl|pg_loan|sl_paid_off|setup)$/.test(t) || t === SETUP_YEARS_MARKED },
 ];
 
 /** Resolve a kind's `structured` flag, which may be a predicate on the tail. */
@@ -106,7 +109,7 @@ export function isAppsOwn(tail, value) {
 
 /** Does the page write this again by itself on its next load? Then a difference in it is none between two copies.
  *  @param {string} tail @returns {boolean} */
-export const isRewritten = tail => /^(setup_years_migrated|hpp_est_.*)$/.test(tail);
+export const isRewritten = tail => tail === SETUP_YEARS_MARKED || tail.startsWith('hpp_est_');
 
 /**
  * Name ONE entry the way a message about it should read ("payslip 16", "back pay 2026/27"). The number is the app's

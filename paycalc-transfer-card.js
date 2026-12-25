@@ -53,7 +53,7 @@ import {
 import { inventoryOf, inventoryLines, keysWithFigures } from './paycalc-inventory.js';
 import { holdBefore, noteRestored, dropHeld, restoreNoteFor } from './paycalc-restore-note.js';
 import { plural } from './paycalc-format.js';
-import { offerReload } from './status-text.js';
+import { asksReload, offerReload } from './status-text.js';
 
 /** No backup is near this; a film chosen by mistake is, and reading one whole can take the page down. */
 const MAX_BACKUP_BYTES = 5_000_000;
@@ -192,7 +192,6 @@ export function initTransferCard() {
             allControls.forEach(b => { if (b) b.disabled = true; });
             return;
         }
-        allControls.forEach(b => { if (b) b.disabled = false; });
         const keys = ownKeys();
         // NOTHING ANYBODY ENTERED: the app's own marks are not figures (`restoreChanges`), and offering to save them put
         // two buttons and a list above the one thing a new phone is here for.
@@ -208,7 +207,7 @@ export function initTransferCard() {
         // ITEMISE, don't total: a payslip count hides the pension timeline, back pay and Year to Date figures. "On this
         // device", not "Saved on this device", which under SAVE A COPY reads as "already backed up".
         summaryEl.textContent = 'On this device:';
-        paintInventory(inventoryLines(inventoryOf(keysWithFigures(keys, pcPrefix(), lsGet), pcPrefix())));
+        paintInventory(inventoryLines(inventoryOf(keysWithFigures(keys, pcPrefix(), k => all[k]), pcPrefix())));
     }
 
     /**
@@ -416,8 +415,8 @@ export function initTransferCard() {
         if (outcome.reason === 'unreadable') return UNREAD_BEFORE_RESTORE;
         // The old data would not go: a MERGE, not the replace the member agreed to, so never reported as success.
         if (outcome.reason === 'surplus-remains') {
-            return 'The figures were written, but some of the pay data that was here couldn’t be removed, so both are now '
-                + `present. Reload the page and ${again}; if it still fails, contact the admin.`;
+            return asksReload('The figures were written, but some of the pay data that was here couldn’t be removed, so both are now '
+                + `present. Reload the page and ${again}; if it still fails, contact the admin.`);
         }
         // 'part-restored' — and anything else a read-back did not prove restored.
         if (!outcome.restored) {
@@ -471,7 +470,7 @@ export function initTransferCard() {
     refreshSummary();
 
     // THE LIST SAYS WHAT IS HERE NOW: read again each time the card opens, by whatever route, and while it is open
-    // after any entry elsewhere on the page, once that entry's own handler has saved it.
+    // once entries elsewhere on the page pause. It reads every figure, so never once a keystroke.
     const bodyEl = document.getElementById('payTransferBody');
     const isOpen = () => !!bodyEl?.classList.contains('open');
     if (bodyEl && typeof MutationObserver === 'function') {
@@ -482,10 +481,12 @@ export function initTransferCard() {
             wasOpen = open;
         }).observe(bodyEl, { attributes: true, attributeFilter: ['class'] });
     }
+    let settled = 0;
     /** @param {Event} e */
     const afterEntryElsewhere = (e) => {
         if (!isOpen() || (e.target instanceof Node && card.contains(e.target))) return;
-        setTimeout(refreshSummary, 0);
+        clearTimeout(settled);
+        settled = window.setTimeout(refreshSummary, 400);
     };
     document.addEventListener('input', afterEntryElsewhere);
     document.addEventListener('change', afterEntryElsewhere);

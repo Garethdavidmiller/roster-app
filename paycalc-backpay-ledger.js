@@ -15,63 +15,57 @@
  * (`bp-total`), and these are only a display beside it.
  */
 
-import { fmt, fdLong } from './paycalc-format.js';
+import { fmt, fdLong, gapInWords, unpricedLeftOut } from './paycalc-format.js';
+import { $, setText } from './paycalc-inputs.js';
 import { formatISO } from './date-format.js';
 import { openCard } from './card-collapse.js';
 
 /**
- * The payslip's back pay against the estimate, in words: "£148.46 less", "£12.00 more", or "the same" under a
- * penny; never a bare minus sign. Null with no estimate to compare.
+ * The payslip's back pay against the estimate (`gapInWords`), and the sentence on it. Null with no estimate to compare.
  * @param {number|null} estimate @param {number} payslip @returns {{ short: string, sentence: string }|null}
  */
 export function bpDifference(estimate, payslip) {
-  if (!(estimate != null && estimate > 0)) return null;
-  const gap = Math.round((payslip - estimate) * 100) / 100;
-  if (Math.abs(gap) < 0.01) return { short: 'the same', sentence: 'Your payslip’s back pay matches the estimate.' };
-  const amount = fmt(Math.abs(gap));
-  return gap < 0
-    ? { short: `${amount} less`, sentence: `Your payslip’s back pay is ${amount} less than the estimate. If yours is lower, check you added every back-pay line.` }
-    : { short: `${amount} more`, sentence: `Your payslip’s back pay is ${amount} more than the estimate.` };
+  const short = gapInWords(estimate, payslip);
+  if (!short) return null;
+  if (short === 'the same') return { short, sentence: 'Your payslip’s back pay matches the estimate.' };
+  const check = short.endsWith('less') ? ' If yours is lower, check you added every back-pay line.' : '';
+  return { short, sentence: `Your payslip’s back pay is ${short} than the estimate.${check}` };
 }
-
-/** @param {string} id */
-const $ = id => document.getElementById(id);
-/** @param {string} id @param {string} text */
-const _text = (id, text) => { const el = $(id); if (el) el.textContent = text; };
 
 /**
  * What part 4 needs of the accrual: its total as the estimate (null with no usable rate pair, or where nothing
- * accrued), and how complete it is.
+ * accrued), and how complete it is. `unpriced`: payslips it leaves out, worked in a grade with no rates.
  * @param {import('./paycalc-backpay-accrual.js').BackPayAccrual|null} est
- * @returns {{ estimate: number|null, skipped: number, missing: number }}
+ * @returns {{ estimate: number|null, skipped: number, missing: number, unpriced: number }}
  */
 export function ledgerEstimate(est) {
-  if (!est) return { estimate: null, skipped: 0, missing: 0 };
-  return { estimate: est.total > 0 ? est.total : null, skipped: est.skipped.length, missing: est.missing.length };
+  if (!est) return { estimate: null, skipped: 0, missing: 0, unpriced: 0 };
+  return { estimate: est.total > 0 ? est.total : null, skipped: est.skipped.length, missing: est.missing.length, unpriced: est.unpriced };
 }
 
 /**
  * Part 4's words and rows. `payslip` is the typed figure (null or 0: no rows); `estimate` null draws "—"; `skipped`
- * payslips could not be read and `missing` ones had no hours saved. Either makes the estimate low, and the hint says
+ * payslips could not be read, `missing` ones had no hours saved and `unpriced` ones are left out. Each makes the estimate low, and the hint says
  * so, or a payslip figure above it would read as payroll's mistake.
  * Called on EVERY exit of calcBackPay, so no row outlives the render that drew it and the hint always names the
  * payslip that carries the lump.
- * @param {{ estimate: number|null, payslip: number|null, payday: Date|null, skipped?: number, missing?: number }|null} s
+ * @param {{ estimate: number|null, payslip: number|null, payday: Date|null, skipped?: number, missing?: number, unpriced?: number }|null} s
  */
 export function renderBpLedger(s) {
   const ledger = $('bpLedger');
   const on = s?.payday ? `your ${fdLong(s.payday)} payslip` : 'the payslip that carried it';
-  _text('bpManualHint', `Add together every back-pay line on ${on}. It may be split across basic pay, overtime, RDW and London Allowance.`);
+  setText('bpManualHint', `Add together every back-pay line on ${on}. It may be split across basic pay, overtime, RDW and London Allowance.`);
   if (!ledger) return;
   ledger.hidden = !(s && s.payslip != null && s.payslip > 0);
   if (!s || ledger.hidden) return;
   const payslip = /** @type {number} */ (s.payslip);
   const est = s.estimate != null && s.estimate > 0 ? s.estimate : null;
   const diff = bpDifference(est, payslip);
-  _text('bpLedgerEst', est != null ? fmt(est) : '—');
-  _text('bpLedgerPayslip', fmt(payslip));
-  _text('bpLedgerDiff', diff ? diff.short : '—');
-  _text('bpLedgerHint', diff ? `${diff.sentence}${_lowNotes(s.missing ?? 0, s.skipped ?? 0)}` : 'There’s no estimate to compare it with.');
+  setText('bpLedgerEst', est != null ? fmt(est) : '—');
+  setText('bpLedgerPayslip', fmt(payslip));
+  setText('bpLedgerDiff', diff ? diff.short : '—');
+  setText('bpLedgerHint', diff ? `${diff.sentence}${_lowNotes(s.missing ?? 0, s.skipped ?? 0)}${s.unpriced ? ` ${unpricedLeftOut(s.unpriced, 'The estimate leaves')}` : ''}`
+    : 'There’s no estimate to compare it with.');
 }
 
 /** Why the estimate may be low. @param {number} missing @param {number} skipped @returns {string} */

@@ -261,7 +261,7 @@ export function runFailure(err) {
     if (status === 503 && body && body.changed === false) {
         return 'Couldn’t read the documents, so nothing was changed. Try again in a minute.';
     }
-    const refused = status === 408 ? null : serverRefusal(err);
+    const refused = serverRefusal(err);
     if (refused) return `Couldn’t replace the links: ${reasonOf(refused)}. Nothing was changed.`;
     return UNKNOWN;
 }

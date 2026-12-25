@@ -141,7 +141,7 @@ function beforeStartCell(date, mine) {
     cell.dataset.blankDay = String(d);
     const was = mine ? rosterDayOn(mine, date).shift : '';
     const wasWords = was ? shiftWords(was) : '';
-    cell.setAttribute('aria-label', `${FULL_DAY_NAMES[date.getDay()]} ${d} — before the new link starts${wasWords ? ` · your roster today: ${wasWords}` : ''} — ${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`);
+    cell.setAttribute('aria-label', `${FULL_DAY_NAMES[date.getDay()]} ${d} — before the new link starts${wasWords ? ` · your roster: ${wasWords}` : ''} — ${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`);
     cell.setAttribute('role', 'img');
     cell.setAttribute('tabindex', '-1');
     cell.dataset.tooltip = 'Before the new link starts';
@@ -273,8 +273,8 @@ const TOTAL_FILL = Object.freeze(/** @type {Record<string, string>} */ ({ early:
     spare: 'tv-spare', rest: 'tv-rest', christmasLeave: 'tv-al', sunday: 'tv-rdw', weekendsOff: 'tv-rest' }));
 
 /**
- * One column of a side-by-side table: a proposal from the chosen week, or the reader's own roster today.
- * @typedef {{ name: string, kind: 'proposal'|'mine', chosen?: boolean,
+ * One column of a side-by-side table: a proposal from the chosen week, or the reader's own roster (`now`: the one they are on, headed in gold).
+ * @typedef {{ name: string, kind: 'proposal'|'mine', chosen?: boolean, now?: boolean,
  *   dayAt: (date: Date) => import('./links-selector-core.js').SelectorDay, isCover?: (line: number) => boolean }} TableColumn
  */
 
@@ -323,7 +323,7 @@ export function buildSelectorTable(columns, startLine, year, month, opts) {
 
     const monthName = MONTH_NAMES[month];
     const span = columns.length;
-    const colClass = (/** @type {TableColumn} */ c) => `${c.chosen ? ' cmp-chosen' : ''}${c.kind === 'mine' ? ' cmp-mine' : ''}`;
+    const colClass = (/** @type {TableColumn} */ c) => `${c.chosen ? ' cmp-chosen' : ''}${c.kind === 'mine' ? ' cmp-mine' : ''}${c.now ? ' cmp-now' : ''}`;
     const head = columns.map(c => `<th scope="col" class="cmp-col${colClass(c)}"${c.chosen ? ' aria-current="true"' : ''}>${escapeHtml(c.name)}</th>`).join('');
     const rows = tableRows(startLine, year, month);
     // WHAT A CELL CANNOT SAY, said under the table in the day panel's own words, since these cells open nothing. Only
@@ -365,7 +365,7 @@ export function buildSelectorTable(columns, startLine, year, month, opts) {
         groups[groups.length - 1].push(rowHtml(row));
     }
     const body = groups.filter(g => g.length).map(g => `<tbody>${g.join('')}</tbody>`).join('');
-    // What each column adds up to, over the SAME days in every column, so "Your roster today" is never counted over a
+    // What each column adds up to, over the SAME days in every column, so the reader's own is never counted over a
     // longer month than the proposal beside it.
     const dates = countedDates(year, month);
     const from = countedFrom(dates, year, month);

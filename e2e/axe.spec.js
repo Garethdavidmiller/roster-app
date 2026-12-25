@@ -155,7 +155,7 @@ async function faded(page) {
  * the measurement stays, because what it refuses is still real:
  *   · a panel that is not opaque has nothing fixed to measure against — the page behind decides — and says so as a
  *     0:1 entry (a panel with its fill taken away passed the scan alone, mutation-checked);
- *   · a panel that wears a GRADIENT (the two seasonal notices) is measured against every colour in it, and the worst
+ *   · a panel that wears a GRADIENT (the occasion notices) is measured against every colour in it, and the worst
  *     is the answer; any other background image is refused the same way as a see-through panel.
  * @param {import('@playwright/test').Page} page
  * @param {string} panelSel  the opaque panel

@@ -27,7 +27,13 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { splitStatusGlyph, setStatus, STATUS_GLYPHS, speakAfterMount, markFault, offerReload } from '../status-text.js';
+import { getEventListeners } from 'node:events';
+import { readdirSync, readFileSync } from 'node:fs';
+import { splitStatusGlyph, setStatus, STATUS_GLYPHS, speakAfterMount, markFault, offerReload, asksReload } from '../status-text.js';
+import { SAVE_WORDS } from '../al-leave-words.js';
+import { blockCommentsOut } from './lib/source-scan.mjs';
+
+const ROOT = new URL('../', import.meta.url);
 
 /** The smallest DOM these functions touch: createElement, createTextNode, appendChild, textContent. */
 function makeEl() {
@@ -219,19 +225,32 @@ describe('markFault — the box a refusal is about says so itself', () => {
         markFault([a, b], 'err');
         assert.deepEqual([a.at, b.at], [{}, { 'aria-describedby': 'hint' }]);
     });
+    test('a correction takes the mark off, and a box marked again and again holds one listener', () => {
+        const b = Object.assign(new EventTarget(), box());
+        for (let i = 0; i < 3; i++) markFault([b], 'err', b);
+        assert.equal(getEventListeners(b, 'input').length, 1, 'one more was left on the box at every refusal');
+        b.dispatchEvent(new Event('input'));
+        assert.equal(b.at['aria-invalid'], undefined, 'a corrected box is still marked wrong');
+        markFault([b], 'err', b);
+        b.dispatchEvent(new Event('input'));
+        assert.equal(b.at['aria-invalid'], undefined, 'and only the first correction took it off');
+    });
 });
 
-describe('offerReload — words that say "Reload the page" carry the button that does it', () => {
+describe('offerReload — a message that asks for a reload carries the button that does it', () => {
+    const LINE = asksReload('Someone else has changed Mon 5 Oct. Reload the page to see the latest, then try again.');
     test('the button is added after the words, and does the reload; any other words are left as they are', () => {
         const el = makeEl();
-        setStatus(el, '⚠ Someone else has changed Mon 5 Oct. Reload the page to see the latest, then try again.');
+        setStatus(el, `⚠ ${LINE}`);
         let reloads = 0;
         offerReload(/** @type {any} */ (el), () => { reloads++; });
         const btn = el.childNodes.at(-1);
         assert.deepEqual([btn.type, btn.textContent], ['button', 'Reload the page']);
         btn._on.click();
         assert.equal(reloads, 1);
-        for (const said of ['⚠ Couldn’t save — check your connection.', '']) {
+        // THE MESSAGE SAYS SO, NOT ITS WORDING (31.04 check): the leave sheet's Save that sent nothing names a reload
+        // only as a last resort, and was given the button on its first failure, over a check a reload throws away.
+        for (const said of ['⚠ Couldn’t save — check your connection.', '', `⚠ ${SAVE_WORDS.failedBeforeSending}`]) {
             const other = makeEl();
             setStatus(other, said);
             const before = other.childNodes.length;
@@ -239,5 +258,28 @@ describe('offerReload — words that say "Reload the page" carry the button that
             assert.equal(other.childNodes.length, before, said || 'an empty line');
         }
         assert.doesNotThrow(() => offerReload(null));
+    });
+
+    // A NEW MESSAGE DECIDES: said by `asksReload`, or here with why it has no button.
+    test('every message that names a reload says whether it asks for one', () => {
+        /** @type {Record<string, [number, string]>} */ const NO_BUTTON = {
+            'al-leave-words.js': [1, 'a last resort, over a check a reload throws away'],
+            'operations-reset.js': [1, 'a dialog, whose own button answers it'],
+            'admin-day-change.js': [1, 'a day’s reason in the list, not a status line'],
+            'pdf-viewer-core.js': [2, 'the viewer draws its own button'],
+            'status-text.js': [1, 'the button'],
+        };
+        /** @type {Record<string, number>} */ const unsaid = {};
+        let asked = 0;
+        for (const file of readdirSync(ROOT).filter(f => f.endsWith('.js') && f !== 'guide-index.js')) {
+            const src = blockCommentsOut(readFileSync(new URL(file, ROOT), 'utf8')).replace(/(^|\s)\/\/.*$/gm, '');
+            const wrapped = [...src.matchAll(/asksReload\([\s\S]*?\)(?=[;,)]*\n)/g)].map(m => [m.index, m.index + m[0].length]);
+            for (const m of src.matchAll(/reload the page/gi)) {
+                if (wrapped.some(([from, to]) => m.index > from && m.index < to)) asked++;
+                else unsaid[file] = (unsaid[file] ?? 0) + 1;
+            }
+        }
+        assert.deepEqual(unsaid, Object.fromEntries(Object.entries(NO_BUTTON).map(([f, [n]]) => [f, n])));
+        assert.ok(asked >= 12, `only ${asked} messages ask for a reload`);
     });
 });

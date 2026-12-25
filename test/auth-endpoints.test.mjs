@@ -51,9 +51,10 @@ const ADMIN    = 'G. Miller';
 const MEMBER   = 'L. Spexample';        // on the roster, and not the admin
 const MEMBER2  = 'A. Haexample';        // a SECOND ordinary member, for the coalescing cases
 const MANAGER  = 'D. Waexample';        // roles.manager
+const COVER    = 'C. Exampleton';       // roles.admin: a SECOND admin, whoever the real list holds today
 /** The server's roster-members.json with the colleagues above added: what `build` serves unless a test brings its own. */
 const SERVER_ROSTER = withInventedOnRoster(JSON.parse(readFileSync(new URL('functions/roster-members.json', REPO_ROOT_URL), 'utf8')),
-    { cea: [MEMBER, MEMBER2], manager: [MANAGER] });
+    { cea: [MEMBER, MEMBER2], manager: [MANAGER], admin: [COVER] });
 const ADMIN_UID = 'uid_admin_gm';
 /** The push key pair every build hands the endpoints, so a test can ask WHICH keys a send was set up with. */
 const VAPID_SECRET = { value: () => 'private' };
@@ -207,6 +208,8 @@ function makeDb(seed = {}) {
  * @param {boolean} o.vapidFail      the push keys will not load: `setupWebPush` throws
  * @param {boolean} o.pushHangs      the push service never answers — the case the reset request's
  *                                  10-second limit exists for
+ * @param {boolean} o.pushTimesOut   the push service never answers, and the send gives up at its own `timeoutMs`,
+ *                                  accepted by nobody, as the real transport's does
  * @param {object}  o.seed           starting Firestore contents, by collection
  * @param {object}  o.authFail       force one Auth call to throw, e.g. { setCustomUserClaims: 'boom' };
  *                                  `getUserByEmail` and `createUser` take the ONE address that fails
@@ -234,6 +237,7 @@ function build({
     pushAccepts = 1,
     pushFail = null,
     pushHangs = false,
+    pushTimesOut = false,
     pushDeferred = false,
     claimTxFail = null,
     recordTxFail = null,
@@ -370,6 +374,7 @@ function build({
         updateUser: async (uid, patch) => {
             authOps.push({ op: 'updateUser', uid, patch });
             if (onPasswordWrite && patch && 'password' in patch) await onPasswordWrite(db);
+            if (authFail.enable && patch && patch.disabled === false) throw new Error(authFail.enable);
             // `updateUserCode` gives the failure an Auth code, as the SDK's errors carry one.
             if (authFail.updateUser) throw Object.assign(new Error(authFail.updateUser), authFail.updateUserCode ? { code: authFail.updateUserCode } : {});
             return { uid, ...patch };
@@ -412,6 +417,7 @@ function build({
             // as a reportable stage rather than a failed reset, a branch a fake that can only succeed never reaches.
             if (pushFail) throw new Error(pushFail);
             if (pushHangs) return new Promise(() => {});
+            if (pushTimesOut) return new Promise((resolve) => { setTimeout(() => resolve(0), opts.timeoutMs); });
             if (pushDeferred) return new Promise((resolve) => { held.push(resolve); });
             // The REAL sendTargetedPush returns how many subscriptions accepted the message, and the reset endpoint
             // acts on that number: a fake returning undefined would make every "did it record that the admin was
@@ -514,10 +520,8 @@ describe('the reset request tells the ADMIN, and only the admin', () => {
         assert.deepEqual(db._dump('passwordStatus'), {});
     });
 
-    test('every admin on the list is told, whoever is covering (owner, 24 Dec 2026)', async (t) => {
-        const other = SERVER_ROSTER.roles.admin.find((/** @type {string} */ n) => n !== ADMIN);
-        if (!other) return t.skip('one admin on the list');
-        const { eps, sends } = build({ existingUsers: [{ uid: 'uid_cover', email: emailFor(other), customClaims: { admin: true, name: other, member: other } }] });
+    test('every admin on the list is told, whoever is covering (owner, 24 Dec 2026)', async () => {
+        const { eps, sends } = build({ existingUsers: [{ uid: 'uid_cover', email: emailFor(COVER), customClaims: { admin: true, name: COVER, member: COVER } }] });
         await call(eps.requestPasswordReset, reqFor(MEMBER));
         assert.deepEqual(sends.map((s) => s.uids), [[ADMIN_UID, 'uid_cover']]);
     });
@@ -680,13 +684,23 @@ describe('the reset request tells the ADMIN, and only the admin', () => {
             'the cleared request came back as a row holding only notifiedAt');
     });
 
-    test('the admin push is bounded well inside the endpoint\'s 10-second answer budget', async () => {
-        // With the transport's default 10 s per send and the lookups in front of it, a stalled push
-        // service always outlasted the budget — the case in which the work above outlives the answer.
-        const { eps, sends } = build();
-        await call(eps.requestPasswordReset, reqFor(MEMBER));
-        const t = sends[0].opts && sends[0].opts.timeoutMs;
-        assert.ok(Number.isFinite(t) && t > 0 && t <= 5_000, `the admin push went out bounded by ${t} ms`);
+    test('a push service that stalls on BOTH tries is given up inside the 10-second budget, its claim released', async () => {
+        // One try fitted the budget at 5 s each and the second did not, so the release ran after the answer had gone.
+        mock.timers.enable({ apis: ['setTimeout'] });
+        try {
+            const { eps, sends, db } = build({ pushTimesOut: true });
+            let out = null;
+            call(eps.requestPasswordReset, reqFor(MEMBER)).then(o => { out = o; });
+            let seconds = 0;
+            for (; seconds < 20 && !out; seconds++) {
+                for (let i = 0; i < 50 && !out; i++) await new Promise(r => setImmediate(r));
+                if (!out) mock.timers.tick(1_000);
+            }
+            assert.equal(sends.length, 2, 'fixture check: it was tried twice');
+            assert.equal(out?.code, 200);
+            assert.ok(seconds < 10, `answered after ${seconds} s, by the budget running out`);
+            assert.ok(!('notifyClaimedAt' in db._dump('resetRequests')[MEMBER]), 'the claim still holds the queue');
+        } finally { mock.timers.reset(); }
     });
 });
 
@@ -1541,7 +1555,7 @@ describe('setupRosterAuth stamps `member`, and takes back an account it never st
 // surname come back onto the roster — the leaver returning, or a new starter who shares them — the derived email is
 // the same account. Re-enabled as it stood, whoever knew the leaver's password signed in as the member on the roster
 // today. Now it is put back on the surname default, signed out and stamped exactly as an admin reset is, its old push
-// records go, and only then is it enabled — and the admin is told, by name.
+// records go, it is given its own claims, and only then is it enabled — and the admin is told, by name.
 describe('setupRosterAuth never re-enables an account on its old password', () => {
     const disabledAccount = (name) => ({ uid: uidFor(name), email: emailFor(name), displayName: name, disabled: true,
         customClaims: { name, member: name }, providerData: [{ providerId: 'password' }, { providerId: 'google.com' }] });
@@ -1565,8 +1579,10 @@ describe('setupRosterAuth never re-enables an account on its old password', () =
         const iEnable = at((o) => o.op === 'updateUser' && o.patch && o.patch.disabled === false);
         const iClaims = at((o) => o.op === 'setCustomUserClaims');
         assert.ok(iRevoke > iReset, 'every old session is revoked');
-        assert.ok(iEnable > iRevoke, 'enabled only once its credential and sessions are dealt with');
-        assert.ok(iClaims > iEnable, 'and claimed after that');
+        assert.ok(iClaims > iRevoke, 'claimed once its credential and sessions are dealt with');
+        // It carries the claims it was disabled with: enabled first, a stamp that then failed left it usable at the
+        // previous holder's tier until a later run (25 Dec 2026).
+        assert.ok(iEnable > iClaims, 'and enabled only after that');
         const stamp = stamps.find((s) => s.member === MEMBER);
         assert.ok(stamp && stamp.at <= authOps.indexOf(reset), 'resetAt is stamped first — the previous holder\'s devices must type a password');
         assert.deepEqual(released, [uidFor(MEMBER)], 'the previous holder\'s phones stop receiving this member\'s notices');
@@ -1585,6 +1601,25 @@ describe('setupRosterAuth never re-enables an account on its old password', () =
             assert.ok(out.body.failed.some((f) => f.startsWith(`${MEMBER} (re-enable-failed`)), out.body.failed.join(' | '));
         });
     }
+
+    // @guards setup-enable-after-claims
+    test('a claim write that fails leaves it DISABLED — never usable at the tier its last holder had', async () => {
+        const admin = { ...disabledAccount(MEMBER), customClaims: { name: MEMBER, member: MEMBER, admin: true } };
+        const { eps, authOps } = build({ existingUsers: [admin], authFail: { setCustomUserClaims: 'unavailable' } });
+        const out = await call(eps.setupRosterAuth, asAdmin({}));
+        const ops = authOps.filter((o) => o.uid === uidFor(MEMBER));
+        assert.ok(ops.some((o) => o.op === 'setCustomUserClaims'), 'premise: the stamp was tried');
+        assert.ok(!ops.some((o) => o.op === 'updateUser' && o.patch.disabled === false), 'enabled while it still says admin');
+        assert.deepEqual(out.body.reclaimed, [], 'not reported as handed back');
+        assert.ok(out.body.failed.some((f) => f.startsWith(`${MEMBER} (re-enable-failed`) && /so it stays disabled/.test(f)), out.body.failed.join(' | '));
+    });
+
+    test('an enable that fails is reported, and the name is not told it was handed back', async () => {
+        const { eps } = build({ existingUsers: [disabledAccount(MEMBER)], authFail: { enable: 'unavailable' } });
+        const out = await call(eps.setupRosterAuth, asAdmin({}));
+        assert.deepEqual(out.body.reclaimed, []);
+        assert.ok(out.body.failed.includes(`${MEMBER} (re-enable-failed: unavailable)`), out.body.failed.join(' | '));
+    });
 
     // A RELEASE THAT FAILS HOLDS THE ENABLE (review D4, Nov 2026). It used to be best-effort: the account
     // was enabled anyway, and an enabled roster member is never in `disabledLeaverUids`, so no later run
@@ -1807,6 +1842,27 @@ describe('setupRosterAuth stamps a NEW account before creating it', () => {
         assert.deepEqual(stamps, [], 'and nothing was stamped on a guess');
         assert.ok(out.body.failed.some((f) => f.startsWith(`${MEMBER} (lookup-failed`)), out.body.failed.join(' | '));
     });
+});
+
+// WHO DID IT (25 Dec 2026). The roster lists more than one admin, and none of these left a line saying which: a reset
+// that worked left none at all.
+test('a run, a leaver disabled and a reset are each logged with the admin who did it — and no credential', async (t) => {
+    const said = [];
+    for (const level of ['log', 'warn', 'error']) t.mock.method(console, level, (...a) => { said.push(a.map(String).join(' ')); });
+    const leaver = { uid: 'uid_leaver', email: 'x.gone@myb-roster.local', disabled: false };
+    const { eps } = build({ existingUsers: [leaver] });
+    await call(eps.setupRosterAuth, asAdmin({ removeOrphans: true, confirmOrphanRemoval: true, confirmUids: [leaver.uid] }));
+    await call(eps.resetMemberPassword, asAdmin({ member: MEMBER }));
+    await call(eps.resetMemberPassword, asAdmin({ member: MEMBER2, lostDevice: true }));
+    const by = emailFor(ADMIN);
+    for (const line of [`[setupRosterAuth] Run by ${by}: accounts, and disabling leavers`,
+        `[setupRosterAuth] Disabled + revoked leaver: ${leaver.email}, by ${by}`,
+        `[resetMemberPassword] ${MEMBER} put back on the surname default by ${by}`,
+        `[resetMemberPassword] ${MEMBER2} put back on the surname default by ${by} (lost or stolen phone)`]) {
+        assert.ok(said.includes(line), `no line reads: ${line}`);
+    }
+    // The bearer, the password itself (the surname, when it stands alone) and any push address stay out of the log.
+    for (const line of said) assert.doesNotMatch(line, /\btok\b|password[^.]*\b(spexample|haexample)\b|https:/i, line);
 });
 
 describe('setupRosterAuth previews leavers before it disables them', () => {
@@ -2261,7 +2317,7 @@ test('the module never reaches for a broadcast sender', () => {
  */
 describe('getAccountSetupGaps — the provisioning audit', () => {
     const { resolveRosterAuthConfig, claimsForTier } = require('./functions/account-rules.js');
-    const { nameToEmail } = require('./functions/roster-parse-helpers.js');
+    const { nameToEmail } = require('./functions/auth-identity.js');
     const rosterCfg = resolveRosterAuthConfig(SERVER_ROSTER);
     const SETS = {
         adminSet:    new Set(rosterCfg.admin),
@@ -2408,7 +2464,7 @@ describe('getAccountSetupGaps — the provisioning audit', () => {
  */
 describe('getSignInStats — the exact sign-in count', () => {
     const { resolveRosterAuthConfig } = require('./functions/account-rules.js');
-    const { nameToEmail } = require('./functions/roster-parse-helpers.js');
+    const { nameToEmail } = require('./functions/auth-identity.js');
     const rosterCfg = resolveRosterAuthConfig(SERVER_ROSTER);
     const masterSet = new Set(rosterCfg.master);
     const members = rosterCfg.processMembers.filter((n) => !masterSet.has(n));

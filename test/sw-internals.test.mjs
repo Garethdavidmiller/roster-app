@@ -16,8 +16,7 @@
 // through `new Function` — a copy of the function, which broke on any move of code and could not see
 // a helper that leant on anything else in the file. A rename now fails at the lookup below.
 //
-// Covers: _appCacheVersion + compareAppCacheDesc (the v16.86 cross-version cache sort — previously
-// only exercised by a one-off render check), ctSafe (content-type guard), unredirect (redirect strip).
+// Covers: isOlderVersion + compareAppCacheDesc (the cross-version cache order), ctSafe (content-type guard), unredirect (redirect strip).
 // Part of test:hygiene (no mocks).
 
 import { test, describe } from 'node:test';
@@ -26,6 +25,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import vm from 'node:vm';
+import { versionNumber } from '../perf-stats.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -63,26 +63,11 @@ function swFunctions(names) {
     return found;
 }
 
-const SW_FNS = swFunctions(['_appCacheVersion', 'compareAppCacheDesc', 'ctSafe', 'unredirect', 'isOlderVersion']);
+const SW_FNS = swFunctions(['compareAppCacheDesc', 'ctSafe', 'unredirect', 'isOlderVersion']);
 const { compareAppCacheDesc, ctSafe, unredirect, isOlderVersion } = SW_FNS;
-/** The sandbox's arrays are another realm's, which deepEqual tells apart from this one's, so the pair
- *  is copied into an ordinary array before it is compared. @param {string} name */
-const _appCacheVersion = (name) => [...SW_FNS._appCacheVersion(name)];
 
 // A minimal Response-like stub for ctSafe (it only reads headers.get). @param {string|null} ct
 const resWithCt = (ct) => ({ headers: { get: () => ct } });
-
-describe('_appCacheVersion', () => {
-    test('parses a normal name; a missing minor is 0 and a garbage suffix [0,0], never NaN', () => {
-        assert.deepEqual(_appCacheVersion('myb-roster-v16.85'), [16, 85], 'parses a normal cache name to [major, minor]');
-        assert.deepEqual(_appCacheVersion('myb-roster-v16'), [16, 0], 'a missing minor defaults to 0 (never NaN)');
-        assert.deepEqual(_appCacheVersion('myb-roster-vXYZ'), [0, 0], 'a garbage suffix yields [0,0], never NaN (comparator safety)');
-    });
-    test('parses a two-digit minor and a .00 minor', () => {
-        assert.deepEqual(_appCacheVersion('myb-roster-v17.00'), [17, 0]);
-        assert.deepEqual(_appCacheVersion('myb-roster-v16.09'), [16, 9]);
-    });
-});
 
 describe('compareAppCacheDesc', () => {
     test('sorts real (two-digit-minor) app caches NEWEST-first', () => {
@@ -172,6 +157,14 @@ describe('isOlderVersion', () => {
         assert.equal(isOlderVersion('24.99', '25.00'), true);
         assert.equal(isOlderVersion('12.18.2', '12.19.0'), true);
         assert.equal(isOlderVersion('12.19.0', '12.19'), false);
+    });
+    // A classic worker cannot import the pages' answer, so there are two: one version read as newer by one half and older by
+    // the other is an update the page never hears of, or a cache swept from under it.
+    test('it orders every release as the pages do (perf-stats.js → versionNumber)', () => {
+        const versions = ['9.99', '24.85', '25.05', '25.7', '25.10', '25.70', '31.00', '31.04'];
+        for (const a of versions) for (const b of versions) {
+            assert.equal(isOlderVersion(a, b), versionNumber(a) < versionNumber(b), `${a} against ${b}`);
+        }
     });
     test('an unparseable name is kept, never swept', () => {
         assert.equal(isOlderVersion('test', '25.06'), false);

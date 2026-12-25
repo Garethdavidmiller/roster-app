@@ -134,7 +134,7 @@ one").
 The `@myb-roster.local` domain is synthetic: nothing receives mail there.
 
 **Three copies of the email rule, kept equal:** `nameToEmail` / `normaliseSurname` in `auth-identity.js`, the CommonJS
-twin in `functions/roster-parse-helpers.js`, and `memberEmailFor` in `firestore.rules` (`storage.rules` repeats it,
+twin in `functions/auth-identity.js`, and `memberEmailFor` in `firestore.rules` (`storage.rules` repeats it,
 held equal by `rules-claim-gate.test.mjs`) — a mismatch with the rules copy locks that member out. `surname-parity.test.mjs` pins the first two, the whole-roster test in
 `firestore.rules.test.mjs` the third. The rules engine's `lower()` lowers A–Z only, so `memberEmailFor` maps İ
 (U+0130) and the Kelvin sign (U+212A) by hand.
@@ -329,8 +329,8 @@ or answers are unsaved — **Clear the check** when done to let it in.
   written after the clerks saved this copy, when it comes out of another year's allowance, and — every day of theirs —
   when the person's sheet has over-quota days with no dates (or no totals row). **Not removed yet:** when the weekly
   roster put it in a week not yet worked. **Asked first** ("Remove this leave?", owner, 29 Nov 2026) when it was
-  recorded over a swapped or changed day: *Yes, remove it* returns the day to the base roster; *No, keep it* removes
-  nothing. Otherwise the Save removes it, with every leave record of that day.
+  recorded over a swapped or changed day: *Yes, remove it* returns the day to what the roster has for it (a
+  roster PDF's entry if there is one, otherwise the base pattern); *No, keep it* removes nothing. Otherwise the Save removes it, with every leave record of that day.
 - **Confirm the person.** The box says what it does ("Add 2 days of leave for …, and remove 1 day of leave the sheet
   doesn't have"), beside that person's figures **after** the Save and whatever would still differ. There is no "accept
   all". When every answer keeps its day there is no box, and the button says **Nothing to save**.
@@ -351,9 +351,9 @@ year that changed leave or an allowance has an **Undo**:
 
 - It takes back only days nobody has changed since, naming the rest, and **puts back each day it removed** that still
   holds nothing — as leave, over the swap it had been recorded over, where it had one.
-- Leave written over an absence or a shift goes **back to that absence or shift**, written by you — so a shift the weekly
-  roster had put there comes back as a **manual** one, which the next roster upload of that week will not replace, and
-  that day is not asked about on the next check.
+- Leave written over an absence or a shift goes **back to that absence or shift**. One the weekly roster had put there
+  was still under the leave, so it shows again as the roster's own, and the next check asks about that day again. Any
+  other is written back by you.
 - A counted swap is never taken back.
 - It works once. One that **stops part way** is finished by pressing it again; one pressed after the Save was undone
   elsewhere writes nothing and says so.

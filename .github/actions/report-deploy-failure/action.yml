@@ -53,9 +53,11 @@ inputs:
     required: true
   # How the deploy ended, because the two need different words (whole-app review, 10 Nov 2026). A
   # job that runs out of its timeout-minutes ends CANCELLED, not failed, and may have stopped
-  # part-way through its release.
+  # part-way through its release. And one that uploaded, then failed its own check of the live site, did
+  # deploy: `unconfirmed` says that much and no more. `mirror`: this target went out, and the run's failure
+  # elsewhere held back the Pages mirror, which follows a run that passed.
   result:
-    description: 'How the deploy job ended, failure (the default) or cancelled, which is how a job that ran out of time ends.'
+    description: 'How the deploy job ended, failure (the default), cancelled, which is how a job that ran out of time ends, unconfirmed, uploaded with the live check after it failed, or mirror, deployed with only the Pages mirror held back.'
     required: false
     default: 'failure'
   # The Pages mirror publishes the commit a Hosting run released, which is often behind the commit
@@ -104,6 +106,14 @@ runs:
           "**${TARGET} did not finish deploying.** It was cut off — it ran out of time, or the run was" \
           "cancelled — so what is live depends on how far it got: the last successful deploy, this" \
           "commit, or, for Cloud Functions, which deploy one by one, some functions on each.")
+        elif [ "$RESULT" = "unconfirmed" ]; then
+          HEADLINE=$(printf '%s\n' \
+          "**${TARGET} was uploaded, and the check of the live site after it failed.** This commit may be" \
+          "live, or the site may not be answering: open it in a private window before anything else.")
+        elif [ "$RESULT" = "mirror" ]; then
+          HEADLINE=$(printf '%s\n' \
+          "**${TARGET} went out, and the Pages mirror did not.** This commit is live on the main address." \
+          "Another job in the run failed, and the mirror is published only after a run that passed.")
         elif [ "$SHA" = "none" ]; then
           HEADLINE="**${TARGET} did not deploy.** It stopped before choosing what to publish, so nothing went out."
         else
@@ -112,16 +122,7 @@ runs:
           "deploy shipped — this commit did **not** go out.")
         fi
 
-        BODY=$(printf '%s\n' \
-        "$HEADLINE" \
-        "" \
-        "| | |" \
-        "|---|---|" \
-        "| Workflow | \`${WORKFLOW}\` |" \
-        "| Commit | ${COMMIT} |" \
-        "| App version at this commit | ${VERSION} |" \
-        "| Run | ${RUN_URL} |" \
-        "" \
+        REST=$(printf '%s\n' \
         "### Why this needs looking at rather than ignoring" \
         "" \
         "The app is offline-first, so **installed phones keep working from cache** and will show no" \
@@ -143,6 +144,26 @@ runs:
         "   older version live." \
         "3. **If it is a real failure** — fix forward on a branch as usual. Do not weaken the gate." \
         "4. Close this issue once the live version matches." )
+        if [ "$RESULT" = "mirror" ]; then
+          REST=$(printf '%s\n' \
+          "### What to do" \
+          "" \
+          "Staff on the main address have this release: only the old Pages address was left behind, and the next" \
+          "release that passes brings it up to date. To do it now, open the Actions tab and choose **Run workflow** on" \
+          "\`${WORKFLOW}\`, on \`main\`: once that run passes, the mirror follows. Then close this issue.")
+        fi
+
+        BODY=$(printf '%s\n' \
+        "$HEADLINE" \
+        "" \
+        "| | |" \
+        "|---|---|" \
+        "| Workflow | \`${WORKFLOW}\` |" \
+        "| Commit | ${COMMIT} |" \
+        "| App version at this commit | ${VERSION} |" \
+        "| Run | ${RUN_URL} |" \
+        "" \
+        "$REST" )
 
         gh label create "$LABEL" --color B60205 \
           --description "A deploy workflow failed and production may be stale" 2>/dev/null || true
@@ -155,7 +176,10 @@ runs:
             || echo "::warning::Could not comment on issue #$EXISTING — the real failure is above."
         else
           echo "Opening a deploy-failure issue"
-          gh issue create --title "⚠️ Deploy failed — ${TARGET} did not update" \
+          TITLE="⚠️ Deploy failed — ${TARGET} did not update"
+          if [ "$RESULT" = "unconfirmed" ]; then TITLE="⚠️ Deploy not confirmed — ${TARGET}"; fi
+          if [ "$RESULT" = "mirror" ]; then TITLE="⚠️ The Pages mirror was left behind — ${TARGET} went out"; fi
+          gh issue create --title "$TITLE" \
             --label "$LABEL" --body "$BODY" \
             || echo "::warning::Could not open a deploy-failure issue — the real failure is above."
         fi

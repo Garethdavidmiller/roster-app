@@ -72,7 +72,7 @@ const SINGLE_CONSUMER_OK = {
 };
 
 /** A CLASSIC script cannot import, so it spells its key out; the test named here holds that copy equal. */
-const CLASSIC_COPIES = /** @type {Record<string, string>} */ ({ OLD_PAY_SAVED: 'mirror-gate.js' });   // mirror-gate.test.mjs
+const CLASSIC_COPIES = /** @type {Record<string, string>} */ ({ OLD_PAY_SAVED: 'mirror-gate.js', NOTICE_HPP_KEY: 'mirror-gate.js' });   // mirror-gate.test.mjs
 
 /** Comments are documentation, not use. Both forms, and the `//` case guards the `://` in a URL. */
 function stripComments(src) {

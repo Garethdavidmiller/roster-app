@@ -107,7 +107,8 @@ export const SAVE_TIMEOUT_MS = 8000;
  * overlay on "Saving…" with its escape hidden.
  *
  * **Only for operations that change NOTHING** — a read, or an idempotent re-auth. Its rejection means "it did not
- * happen", which for a STATE-CHANGING call we cannot claim: use `settleOrTimeout`.
+ * happen", which for a STATE-CHANGING call we cannot claim: use `settleOrTimeout`. The sign-in itself is the one
+ * exception (login-core.js): its caller keeps the attempt and answers for one that lands late (`late`).
  * @template T @param {Promise<T>} promise @param {number} ms @returns {Promise<T>}
  */
 export function withTimeout(promise, ms) {

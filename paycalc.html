@@ -257,7 +257,7 @@
 
   <!-- SETUP BANNER: shown when current tax year's settings haven't been confirmed yet -->
   <div class="setup-banner hidden" id="setupBanner">
-    <h2 id="setupBannerTitle"><span aria-hidden="true">👋</span> Estimate your <span class="lbl-keep">take-home</span><span id="setupBannerYear"></span></h2>
+    <h2 aria-level="3" id="setupBannerTitle"><span aria-hidden="true">👋</span> Estimate your <span class="lbl-keep">take-home</span><span id="setupBannerYear"></span></h2>
     <!-- THE WELCOME NAMES ITS DEFAULTS (evolution plan, Release 8). The list is the settings this payslip is
          priced on, read from the Settings card's own controls and repainted on every price — paycalc-welcome.js
          says why, and what it never claims. The button IS Save settings, and comes after the line saying the
@@ -316,7 +316,7 @@
   <div class="content-card" id="settingsCard">
     <div class="card-header card-header-toggle" id="settingsToggle">
       <div>
-        <h2><span aria-hidden="true">⚙️</span> Your Settings</h2>
+        <h2 aria-level="3"><span aria-hidden="true">⚙️</span> Your Settings</h2>
         <div class="sp-hintline"><span class="card-year-chip" id="settingsPeriodChip"></span><span class="hint" id="settingsHint">Check once per tax year — pension saves per payslip</span></div>
       </div>
       <div class="card-header-actions">
@@ -487,7 +487,7 @@
   <div class="content-card" id="hoursCard">
     <div class="card-header card-header--row">
       <div>
-        <h2><span aria-hidden="true">⏱️</span> Your Hours This Period</h2>
+        <h2 aria-level="3"><span aria-hidden="true">⏱️</span> Your Hours This Period</h2>
         <!-- The promise is only made where it is kept (the iPhone audit, 7 Nov 2026): a browser that
              will not save gets the warning instead — `body.storage-blocked`, set from ls.js's
              `lsAvailable()` by paycalc-app.js, and swapped in paycalc.css. -->
@@ -749,7 +749,7 @@
 
   </div><!-- /.pc-work -->
 
-  <!-- DESKTOP SIDEBAR (column 3): the result + the four occasional cards. `.pc-side` is
+  <!-- DESKTOP SIDEBAR (column 3): the result, the year so far and the occasional cards. `.pc-side` is
        display:contents on mobile (DOM order unchanged there) and a flex column on desktop,
        so column 3 is filled and the cards stack tight instead of leaving a navy void. -->
   <div class="pc-side">
@@ -874,7 +874,7 @@
   <div class="content-card" id="payslipCard">
     <div class="card-header card-header-toggle" id="payslipCardToggle">
       <div>
-        <h2><span aria-hidden="true">📊</span> Year&nbsp;to&nbsp;Date Figures</h2>
+        <h2 aria-level="3"><span aria-hidden="true">📊</span> Year&nbsp;to&nbsp;Date Figures</h2>
         <!-- The year, then the status chip, which shows even while the card is closed: whether the entered figures are used
              on the VIEWED payslip's tax, what the payslip they came from passes them to, or that the premium uses
              them. Written by updateYtdNote (paycalc-ytd-card.js). -->
@@ -937,7 +937,7 @@
   <div class="content-card" id="hppCard">
     <div class="card-header card-header-toggle" id="hppCardToggle">
       <div>
-        <h2><span aria-hidden="true">🏖️</span> Holiday Pay Premium (HPP)</h2>
+        <h2 aria-level="3"><span aria-hidden="true">🏖️</span> Holiday Pay Premium (HPP)</h2>
         <div class="sp-hintline"><span class="card-year-chip" id="hppYearChip"></span><span class="hint">Extra pay each January for the overtime and <span class="keep-whole">rest-day</span> pay your annual leave missed — look for the green note on that payslip</span></div>
       </div>
       <div class="card-header-actions">
@@ -960,7 +960,7 @@
         <div class="hpp-basis" id="hppBasis"></div>
       </div>
       <div class="field" id="hppModeRow">
-        <label id="hppModeName">Where should the estimate come from?</label>
+        <div class="field-eyebrow" id="hppModeName">Where should the estimate come from?</div>
         <div class="hpp-mode-toggle" role="radiogroup" aria-labelledby="hppModeName">
           <label class="hpp-mode-opt"><input type="radio" name="hppMode" id="hppModeHours" value="hours" checked> <span class="hpp-mode-text">From your payslips in the calculator — most accurate</span> <span class="hpp-mode-amt" id="hppModeHoursAmt"></span></label>
           <label class="hpp-mode-opt"><input type="radio" name="hppMode" id="hppModeYtd" value="ytd"> <span class="hpp-mode-text">Rough estimate from your Year to Date pay</span> <span class="hpp-mode-amt" id="hppModeYtdAmt"></span></label>
@@ -1038,7 +1038,7 @@
         <div class="hpp-basis" id="hppNextBasis"></div>
       </div>
       <div class="field">
-        <label id="hppNextModeName">Where should the estimate come from?</label>
+        <div class="field-eyebrow" id="hppNextModeName">Where should the estimate come from?</div>
         <div class="hpp-mode-toggle" role="radiogroup" aria-labelledby="hppNextModeName">
           <label class="hpp-mode-opt"><input type="radio" name="hppNextMode" id="hppNextModeHours" value="hours" checked> <span class="hpp-mode-text">From your payslips in the calculator — most accurate</span> <span class="hpp-mode-amt" id="hppNextModeHoursAmt"></span></label>
           <label class="hpp-mode-opt"><input type="radio" name="hppNextMode" id="hppNextModeYtd" value="ytd"> <span class="hpp-mode-text">Rough estimate from your Year to Date pay</span> <span class="hpp-mode-amt" id="hppNextModeYtdAmt"></span></label>
@@ -1079,7 +1079,7 @@
   <div class="content-card" id="backPayCard">
     <div class="card-header card-header-toggle" id="backPayCardToggle">
       <div>
-        <h2><span aria-hidden="true">📈</span> Pay Rise Back Pay</h2>
+        <h2 aria-level="3"><span aria-hidden="true">📈</span> Pay Rise Back Pay</h2>
         <div class="sp-hintline"><span class="card-year-chip" id="bpYearChip"></span><span class="hint">When a pay rise is backdated, what you’re owed for the months already worked comes as one lump on one payslip — look for the green note there</span></div>
       </div>
       <div class="card-header-actions">
@@ -1124,7 +1124,7 @@
       <!-- Where the lump comes from: worked out from your hours, or the figure on your payslip (the default for a year
            already paid). -->
       <div class="field" id="bpModeRow" hidden>
-        <label id="bpModeName">Where should this figure come from?</label>
+        <div class="field-eyebrow" id="bpModeName">Where should this figure come from?</div>
         <div class="bp-mode-toggle" role="radiogroup" aria-labelledby="bpModeName">
           <label class="bp-mode-opt"><input type="radio" name="bpMode" id="bpModeCompute" value="compute"> Work it out from your hours</label>
           <!-- DISABLED while the paid-in payslip is still to come, as there is no printed figure to copy. calcBackPay owns the
@@ -1146,7 +1146,7 @@
       <div class="field-hint" id="bpRatesLine" style="display:none"></div>
 
       <div class="field" id="bpRateField">
-        <label id="bpRateName">Hourly rate</label>
+        <div class="field-eyebrow" id="bpRateName">Hourly rate</div>
         <div class="field-pair" role="group" aria-labelledby="bpRateName">
           <div class="pfx field-col">
             <span class="pfx-sym">£</span>
@@ -1161,7 +1161,7 @@
       </div>
 
       <div class="field" id="bpLondonField">
-        <label id="bpLondonName">London Allowance <span class="note">a payslip</span></label>
+        <div class="field-eyebrow" id="bpLondonName">London Allowance <span class="note">a payslip</span></div>
         <div class="field-pair" role="group" aria-labelledby="bpLondonName">
           <div class="pfx field-col">
             <span class="pfx-sym">£</span>
@@ -1214,7 +1214,7 @@
   <div class="content-card" id="decimalConverterCard">
     <div class="card-header card-header-toggle" id="decimalConverterToggle">
       <div>
-        <h2><span aria-hidden="true">🔢</span> Decimal Hours Converter</h2>
+        <h2 aria-level="3"><span aria-hidden="true">🔢</span> Decimal Hours Converter</h2>
         <span class="hint">Turn a payslip decimal into hours and minutes</span>
       </div>
       <div class="card-header-actions">
@@ -1240,7 +1240,7 @@
   <div class="content-card" id="payTransferCard">
     <div class="card-header card-header-toggle" id="payTransferToggle">
       <div>
-        <h2><span aria-hidden="true">💾</span> Move Your Pay Data</h2>
+        <h2 aria-level="3"><span aria-hidden="true">💾</span> Move Your Pay Data</h2>
         <span class="hint">Keep a copy, or move it to a new phone</span>
       </div>
       <div class="card-header-actions">

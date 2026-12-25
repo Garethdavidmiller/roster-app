@@ -80,6 +80,8 @@ export function showFirstRunPrompt() {
     const el = document.getElementById('calendarDisplay');
     if (!el) return;
     const words = getSession()?.name ? FIRST_RUN_WORDS.noRosterOfItsOwn : FIRST_RUN_WORDS.signedOut;
+    // Already up: every draw comes here, and the first load alone makes several, each of which would say it again.
+    if (el.querySelector('.first-run-prompt h2')?.textContent === words.heading) return;
     el.innerHTML =
         '<div class="first-run-prompt">' +
           '<div class="first-run-emoji" aria-hidden="true">👋</div>' +

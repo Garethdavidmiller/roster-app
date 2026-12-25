@@ -14,7 +14,7 @@
  * themselves (e2e/notice-photos.spec.js), so a new notice joins without anybody listing it here.
  */
 import { defineConfig, devices } from '@playwright/test';
-import { devServer } from './dev-server.mjs';
+import { devServer, timezoneId } from './dev-server.mjs';
 
 const DEV = devServer(4001);
 
@@ -30,6 +30,7 @@ export default defineConfig({
     reporter: 'list',
     use: {
         baseURL: DEV.baseURL,
+        timezoneId,
         serviceWorkers: 'block',
         trace: 'off',
     },

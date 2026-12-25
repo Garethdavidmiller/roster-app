@@ -316,6 +316,20 @@ describe('the wiring, with a stand-in page', () => {
                 ({ disabled: false, dataset: { date: '2027-01-05', year: '2026' }, getAttribute: () => 'false' }) } });
             assert.deepEqual(saved, []);
             assert.equal(d.feedback.textContent, '⚠ Not moved — 2026 has no days left.');
+            // …and a day that went during the wait (deleted from another card) is said as that, never as a year with none left.
+            overrides = [january];
+            allowance.whenReady = async () => { overrides = []; };
+            await d.body.listeners[0]({ target: { closest: () =>
+                ({ disabled: false, dataset: { date: '2027-01-05', year: '2026' }, getAttribute: () => 'false' }) } });
+            assert.equal(d.feedback.textContent, '⚠ Not moved — this day is no longer listed as leave that can move. Check Saved Changes to see what it holds now.');
+            // A wait that THROWS frees the buttons: held for good, no January day could be moved until a reload.
+            overrides = [january];
+            allowance.whenReady = async () => { throw new Error('x'); };
+            await d.body.listeners[0]({ target: { closest: () =>
+                ({ disabled: false, dataset: { date: '2027-01-05', year: '2026' }, getAttribute: () => 'false' }) } });
+            assert.equal(d.feedback.textContent, '⚠ failed');
+            assert.doesNotMatch(button(d.body.innerHTML, '2027-01-05', 2026), / disabled/);
+            assert.deepEqual(saved, []);
         });
     });
 

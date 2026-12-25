@@ -9,6 +9,7 @@ import { isRestShift, OTHER_FLAVOURS, isOtherValue, parseOtherValue } from './ot
 export { nextLeaveYear } from './leave-year.js';      // beside its sibling `nextReplacedType`: what a rewrite carries
 export {
     isRestShift, OTHER_FLAVOURS, OTHER_RDW_DEFAULT_MINS, OTHER_DAY_KINDS, isOtherValue, parseOtherValue, composeOtherValue, resolveOtherPay,
+    CLOCK_RANGE,
 } from './other-day.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
@@ -220,7 +221,7 @@ export function collectOverrideRecords(snapshot) {
  * An override's Firestore WRITE document: the SINGLE source for the field set the rules require (a field hand-built on
  * one path is a silent `permission-denied` there). `createdAt` is INJECTED, keeping this Firebase-free.
  * `note` IS WRITE-ONLY AND ALWAYS '': free text about a colleague is a GDPR exposure, but the rules require it.
- * Retiring it is three backend-first pushes, in order: (1) rules drop `is string`/`size()`, keeping it in `hasOnly`;
+ * Retiring it is three backend-first pushes, in order: (1) rules drop `note == ''`, keeping it in `hasOnly`;
  * (2) the client stops writing it; (3) rules drop it from `hasOnly` (docs/DATA_MODEL.md → overrides).
  * `uploadId` comes ONLY from the third argument: the leave sheet's Undo trusts a record carrying it as that Save's own,
  * which holds only while every other save drops it.
@@ -298,6 +299,16 @@ export function nextReplacedType(existing, newType) {
  */
 
 /**
+ * The `source` of a record a weekly roster upload wrote; every other record was made by hand, one with no source
+ * included. THE ONE SPELLING: a mistyped copy reads an upload's record as hand-made, and the source decides what a Save
+ * may delete. (firestore.rules holds the word a second time, as it must.)
+ */
+export const ROSTER_IMPORT = 'roster_import';
+
+/** Did a weekly roster upload write this record? @param {{ source?: unknown }|null|undefined} record @returns {boolean} */
+export const isRosterImport = (record) => record?.source === ROSTER_IMPORT;
+
+/**
  * Should `incoming` replace `existing` in the cache? (1) A manual override always beats roster_import, so a human
  * correction survives a re-upload; (2) within a source class, the newer createdAt wins.
  * @param {OverrideRanking|null|undefined} existing
@@ -306,8 +317,7 @@ export function nextReplacedType(existing, newType) {
  */
 export function shouldReplaceOverride(existing, incoming) {
     if (!existing) return true;
-    const existingIsImport = (existing.source || '') === 'roster_import';
-    const incomingIsImport = (incoming.source || '') === 'roster_import';
+    const existingIsImport = isRosterImport(existing), incomingIsImport = isRosterImport(incoming);
     if (existingIsImport && !incomingIsImport) return true;
     if (!existingIsImport && incomingIsImport) return false;
     return tsToMillis(incoming.createdAt) >= tsToMillis(existing.createdAt);
@@ -337,17 +347,28 @@ export function winnersByDate(records, name) {
  * @returns {Set<string>} `ids` and every copy they outrank
  */
 export function withOutrankedManualCopies(rows, ids) {
-    const manual = (/** @type {OverrideRanking} */ o) => (o.source || '') !== 'roster_import';
     const outranks = (/** @type {OverrideRanking & { id?: unknown }} */ r, /** @type {OverrideRanking & { id?: unknown }} */ o) =>
         shouldReplaceOverride(o, r) && (!shouldReplaceOverride(r, o) || String(r.id) > String(o.id));
     const out = new Set(ids);
     for (const id of [...out]) {
         const r = rows.find(o => o.id === id);
-        if (!r || !manual(r)) continue;
-        rows.filter(o => o.id !== r.id && o.memberName === r.memberName && o.date === r.date && manual(o) && outranks(r, o))
+        if (!r || isRosterImport(r)) continue;
+        rows.filter(o => o.id !== r.id && o.memberName === r.memberName && o.date === r.date && !isRosterImport(o) && outranks(r, o))
             .forEach(o => out.add(o.id));
     }
     return out;
+}
+
+/**
+ * The records IN FORCE on a list: a roster PDF's entry standing under somebody's hand-made change of the same day
+ * decides nothing until that change is deleted (`shouldReplaceOverride`), so it is left out.
+ * @template {{ source?: unknown, memberName?: string, date?: string }} T
+ * @param {T[]} rows every record held for the days listed @returns {T[]}
+ */
+export function withoutOutrankedImports(rows) {
+    const day = (/** @type {T} */ r) => `${r.memberName}|${r.date}`;
+    const byHand = new Set(rows.filter(r => !isRosterImport(r)).map(day));
+    return rows.filter(r => !isRosterImport(r) || !byHand.has(day(r)));
 }
 
 /**
@@ -391,8 +412,8 @@ export function reconcileRangeIntoCache(cache, records, startStr, endStr, opts =
     return displayChanged;
 }
 
-/** Shift a "YYYY-MM-DD" by ±N days (UTC-safe). @param {string} dateStr @param {number} deltaDays */
-function _shiftISODate(dateStr, deltaDays) {
+/** A "YYYY-MM-DD" moved by ±N days (UTC-safe). @param {string} dateStr @param {number} deltaDays @returns {string} */
+export function shiftISODate(dateStr, deltaDays) {
     const [y, m, d] = dateStr.split('-').map(Number);
     return new Date(Date.UTC(y, m - 1, d + deltaDays)).toISOString().slice(0, 10);
 }
@@ -404,9 +425,11 @@ function _shiftISODate(dateStr, deltaDays) {
  * middle of remaining leave).
  * THE EDGE SUNDAY: the Recorded-dates list never shows a Sunday, so a booking ending or starting on one is listed short
  * of it. The Sunday straight after `end` / before `start`, reached through rest days, counts as part of the range
- * …BUT ONLY A CORRECTION THAT BOOKING WROTE: `recordRangeOverrides` commits leave and corrections in one batch, so
+ * …BUT ONLY A CORRECTION THAT BOOKING WROTE, never a roster PDF's: `recordRangeOverrides` commits leave and corrections in one batch, so
  * their `createdAt`s are one instant; an edge correction with another stamp (a manager's own Rest Day) is kept.
  * INTERIOR Sundays go with the period.
+ * EACH DAY IS ASKED FOR WHAT IT SHOWS (`winnersByDate`), now for what goes and AFTERWARDS for what is left: a roster PDF's
+ * entry under a hand change is no leave until that change is deleted, and then it is.
  * @param {Array<{id:string,memberName:string,date:string,type:string,value:string,createdAt?:any}>} allOverrides
  * @param {{type:string, memberName:string, start:string, end:string,
  *          isRestGap?: (dateStr: string) => boolean}} range  type is 'annual_leave' | 'sick'; start/end
@@ -415,38 +438,38 @@ function _shiftISODate(dateStr, deltaDays) {
  */
 export function computePeriodDeleteIds(allOverrides, { type, memberName, start, end, isRestGap = () => false }) {
     const inRange = (/** @type {{ memberName: string, date: string }} */ o) => o.memberName === memberName && o.date >= start && o.date <= end;
-    const leaveIds = new Set(allOverrides.filter(o => inRange(o) && o.type === type).map(o => o.id));
+    const shown = winnersByDate(allOverrides, memberName);
+    const leaveIds = new Set(allOverrides.filter(o => inRange(o) && o.type === type && shown.get(o.date)?.type === type).map(o => o.id));
     // Dates of AL/sick overrides (either type) that SURVIVE this delete.
+    const going = withOutrankedManualCopies(allOverrides, leaveIds);
     const remainingLeaveDates = new Set(
-        allOverrides
-            .filter(o => o.memberName === memberName &&
-                (o.type === 'annual_leave' || o.type === 'sick') && !leaveIds.has(o.id))
-            .map(o => o.date)
+        [...winnersByDate(allOverrides.filter(o => !going.has(o.id)), memberName).values()]
+            .filter(o => o.type === 'annual_leave' || o.type === 'sick').map(o => o.date)
     );
     // ACCEPTED TRADE-OFF: docs carry no booking identity, so this can FALSE-KEEP a stale RD. The opposite error
     // resurrects a WORKED shift inside someone's leave.
     const _spansSunday = (/** @type {string} */ sundayISO) =>
-        [-2, -1, 1, 2].some(off => remainingLeaveDates.has(_shiftISODate(sundayISO, off)));
+        [-2, -1, 1, 2].some(off => remainingLeaveDates.has(shiftISODate(sundayISO, off)));
     /** The first Sunday stepping `dir` from `from`, if only rest days lie between. @param {string} from @param {number} dir */
     const edgeSunday = (from, dir) => {
-        let d = _shiftISODate(from, dir);
-        for (let i = 0; i < 6 && !isSunday(d); i++, d = _shiftISODate(d, dir)) if (!isRestGap(d)) return null;
+        let d = shiftISODate(from, dir);
+        for (let i = 0; i < 6 && !isSunday(d); i++, d = shiftISODate(d, dir)) if (!isRestGap(d)) return null;
         return isSunday(d) ? d : null;
     };
     const edges = new Set([edgeSunday(end, 1), edgeSunday(start, -1)].filter(Boolean));
     const bookedAt = new Set(allOverrides.filter(o => leaveIds.has(o.id)).map(o => tsToMillis(o.createdAt)).filter(Boolean));
-    const sameBooking = (/** @type {{ date: string, createdAt?: unknown }} */ o) => edges.has(o.date) && bookedAt.has(tsToMillis(o.createdAt));
+    const sameBooking = (/** @type {{ date: string, source?: unknown, createdAt?: unknown }} */ o) => !isRosterImport(o) && edges.has(o.date) && bookedAt.has(tsToMillis(o.createdAt));
     const correctionIds = allOverrides
         .filter(o => o.memberName === memberName && (inRange(o) || sameBooking(o)) &&
             o.type === 'correction' && o.value === 'RD' && isSunday(o.date) &&
-            !_spansSunday(o.date))
+            shown.get(o.date)?.type === 'correction' && !_spansSunday(o.date))
         .map(o => o.id);
     return [...leaveIds, ...correctionIds];
 }
 
 /** A worked time range, `HH:MM-HH:MM`, a one-digit hour accepted (deliberately looser than roster-data's
- *  `SHIFT_TIME_REGEX`). The ONE spelling of the test: the roster import and Change a Shift ask these, never a regex of
- *  their own. */
+ *  `SHIFT_TIME_REGEX`). The ONE spelling of the test: the roster import, Change a Shift and the leave sheet's words ask
+ *  these, never a regex of their own. The bounded range a RECORD may hold is `CLOCK_RANGE` (other-day.js). */
 const TIME_RANGE = String.raw`\d{1,2}:\d{2}-\d{1,2}:\d{2}`;
 const TIME_RANGE_RE = new RegExp(`^${TIME_RANGE}$`);
 const TIME_RANGE_ANYWHERE = new RegExp(TIME_RANGE);
@@ -526,6 +549,9 @@ export const SUNDAY_FORBIDDEN_TYPES = Object.freeze(['annual_leave', 'sick', 'ot
 /** @param {string} type an override type id @returns {boolean} */
 export function isForbiddenOnSunday(type) { return SUNDAY_FORBIDDEN_TYPES.includes(type); }
 
+/** "This time is rest-day working", between a roster's parse and its save only: an override's `type` carries it instead. */
+export const RDW_PREFIX = 'RDW|';
+
 /**
  * The parsed-roster VALUE a chosen override TYPE (plus times) amounts to, so a cell the review answers by hand goes
  * through `normaliseCellValue` and every guard. `other` is deliberately NOT handled: the entry control uses
@@ -544,7 +570,7 @@ export function manualCellValue(type, from = '', to = '') {
     // The boxes are text, so nothing else rejects `29:00`. `24:00` is refused too: a midnight finish is `00:00`.
     if (!isClockTime(from) || !isClockTime(to)) return null;
     const range = `${from}-${to}`;
-    return type === 'rdw' ? `RDW|${range}` : range;
+    return type === 'rdw' ? `${RDW_PREFIX}${range}` : range;
 }
 
 /** Parsed roster VALUES that cannot stand on a Sunday, and what they become instead. The import NORMALISES rather than

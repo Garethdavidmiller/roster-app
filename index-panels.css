@@ -65,12 +65,7 @@
 
         /* ---- About panel: Tips / keyboard shortcuts section (index.html's #calendarTips / #teamViewTips) ----
            Only the Calendar's About has one, so these live here; shared.css owns `.touch-only` and its `[hidden]`. */
-        .lightbox-tips {
-            margin-top: 16px;
-            padding-top: 14px;
-            border-top: 1px solid rgba(255,255,255,0.12);
-            width: 100%;
-        }
+        .lightbox-tips { width: 100%; }
         .lightbox-tip {
             display: flex;
             align-items: center;
@@ -133,11 +128,13 @@
             justify-content: flex-start;
             padding-right: 44px;
         }
-        .day-detail-week { text-align: center; order: 2; }
-        .day-detail-week[hidden] { display: none !important; }
-        .day-detail-who { overflow-wrap: anywhere; order: 1; }
-        /* THE SHIFT, LED BY ITS OWN KIND GLYPH (the cell's, from `shiftBadgeParts`). NORMAL TEXT FLOW, NOT A
-           FLEX ROW: as a flex column the glyph stayed centred against a wrapped line, away from its words. */
+        /* Each part carries the dot BEFORE it, and the line is clipped by a dot's width on the left: so the first has none,
+           and nor does one that wraps, which on a narrow phone left a dot hanging at the end of the line above. */
+        .day-detail-meta { --dot: 17px; display: flex; flex-wrap: wrap; width: calc(100% + var(--dot)); margin-left: calc(-1 * var(--dot)); clip-path: inset(0 0 0 var(--dot)); }
+        .day-detail-meta > *::before { content: '·'; content: '·' / ''; display: inline-block; width: var(--dot); text-align: center; color: var(--border-mid); }
+        .day-detail-who { overflow-wrap: anywhere; }
+        /* THE SHIFT: its words, and its times under them, with its kind's glyph (the cell's, from `shiftBadgeParts`) at the
+           words' right. */
         .day-detail-shift {
             font-size: 21px;
             font-weight: 700;
@@ -193,13 +190,6 @@
         .day-detail-change,
         .day-detail-asrostered,
         .day-detail-markers { width: 100%; border-top: 0; padding-top: 0; }
-        /* `~`, NOT `+`: "anything above" is what is meant — a block inserted between ("As rostered")
-           breaks an adjacent-sibling selector. The two are never both live: a day was changed or not. */
-        .day-detail-change:not([hidden]) ~ .day-detail-markers,
-        .day-detail-asrostered:not([hidden]) ~ .day-detail-markers {
-            border-top: none;
-            padding-top: 6px;
-        }
         .day-detail-change { display: flex; padding-top: 2px; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
         .day-detail-change[hidden] { display: none !important; }
         /* "AS ROSTERED" — the change block's other state, the quietest line: it CONFIRMS. `display: flex`
@@ -299,7 +289,6 @@
             transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
             --ddb: var(--primary-blue);
             --ddb-hover: var(--primary-blue-dark);
-            --t: var(--blue-sky);
             justify-content: flex-start;
             gap: 10px;
             padding: 0 12px 0 6px;
@@ -309,6 +298,10 @@
             border-radius: var(--radius-button);
             min-height: 44px;
         }
+        .day-detail-pay-btn { --t: var(--green); }
+        .day-detail-leave-btn { --t: var(--al); }
+        .day-detail-absence-btn { --t: var(--absence); }
+        .day-detail-team-btn { --t: var(--blue-sky); }
         /* `display: inline-flex` out-specifies the `hidden` attribute — the page-visibility-parity
            trap, and on a BUTTON it is worse than a stray row: an action for a day that has none. */
         .day-detail-pay-btn[hidden],
@@ -345,7 +338,6 @@
 
         /* ---- Annual Leave lightbox (on a phone a sheet: above) ---- */
         #alLightboxContent {
-            flex-direction: column;
             border-radius: var(--radius-panel);
             --sheet-pad-x: 20px;   /* its side padding, which the phone sheet's handle spans (above) */
             padding: 32px var(--sheet-pad-x) 28px;
@@ -369,10 +361,9 @@
             align-items: center;
             text-align: left;
         }
-        /* …AND IT SCROLLS, IT DOES NOT SQUASH. A capped flex column shrinks a child whose flex minimum
-           is zero before it scrolls, and `.al-lb-stats`'s `overflow: hidden` makes it zero (measured at
-           667×375). A day-panel zone given `overflow` would need this too; the landscape e2e checks both. */
-        #alLightboxContent > * { flex-shrink: 0; grid-column: 1 / -1; }
+        /* A GRID, so past its cap it scrolls: a flex column first squashed `.al-lb-stats`, whose `overflow: hidden` lets it
+           shrink to nothing (measured at 667×375). The landscape e2e checks it. */
+        #alLightboxContent > * { grid-column: 1 / -1; }
         #alLightboxClose { --lb-close-disc: var(--primary-blue); --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue); border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); font-size: var(--type-body); width: 36px; height: 36px; min-width: 0; min-height: 0; z-index: 2; }   /* the navy ✕ pair, shared.css → "The ✕ — ONE colour" */
 
         .al-lb-title  { font-weight: 700; align-self: end; margin-right: 44px; color: var(--primary-blue); letter-spacing: -0.02em; line-height: 1.15; font-size: var(--type-large); }
@@ -477,28 +468,32 @@
         #alLbRetry { margin-top: 8px; }
         .al-lb-carry[hidden] { display: none !important; }
 
-/* THE SEASONAL CARDS — the two notices with a look of their own (owner, 5 Dec 2026: "traditional seasonal, classy,
-   mature, in line with the wording"), an exception to "no per-notice CSS" made on the owner's word; each leaves with
-   its notice (Christmas after 27 December, New Year after 3 January). A printed card's grammar, kept quiet: a sheet
-   of the season's colour, a hairline frame in its metal inset from the edge, the masthead centred over a drawn ornament
-   between two rules, and the greeting set apart at the foot. ONE recipe, read through three custom properties each
-   card sets (`--season-ground`, `--season-lift`, `--season-metal`), so the two cannot drift: Christmas is evergreen
-   and antique gold, the New Year midnight and champagne. The PROSE stays left-aligned — paragraphs of five lines
-   ("Prose is left-aligned once it passes ~2 lines", css-tokens.md); only the short masthead and the one-line greeting
-   centre, as About's masthead does. Inter only, no snow, no clip-art. Contrast is measured on each ground beside its
-   tokens (shared.css). After the opaque sheet rule, which it re-grounds at equal specificity: HERE, in the Calendar's
-   own sheet, because the cards are only ever on the Calendar, and this sheet is linked after the shared ones. */
+/* THE OCCASION CARDS — the notices with a look of their own (owner, 5 Dec 2026: "traditional seasonal, classy, mature, in
+   line with the wording"), an exception to "no per-notice CSS" made on the owner's word; each look leaves with its notice.
+   A printed card's grammar, kept quiet: a sheet of the occasion's colour, a hairline frame in its metal inset from the
+   edge, the masthead centred over a drawn ornament between two rules, and the greeting set apart at the foot. ONE recipe
+   for every card marked `--season` (notice-card.js), read through the three custom properties its own modifier sets, so no
+   two can drift: Christmas is evergreen and antique gold, the New Year midnight and champagne, Valentine's Day claret and
+   rose gold. The PROSE stays left-aligned — paragraphs of five lines ("Prose is left-aligned once it passes ~2 lines",
+   css-tokens.md); only the short masthead and the one-line greeting centre, as About's masthead does. Inter only, no snow,
+   no clip-art. Contrast is measured on each ground beside its tokens (shared.css). After the opaque sheet rule, which it
+   re-grounds at equal specificity: HERE, in the Calendar's own sheet, because the cards are only ever on the Calendar, and
+   this sheet is linked after the shared ones. */
 .notice-lb-content--christmas { --season-ground: var(--christmas-ground); --season-lift: var(--christmas-ground-lift); --season-metal: var(--christmas-gold); }
 .notice-lb-content--newyear   { --season-ground: var(--newyear-ground);   --season-lift: var(--newyear-ground-lift);   --season-metal: var(--newyear-champagne); }
-.notice-lb-content--christmas,
-.notice-lb-content--newyear {
+.notice-lb-content--valentine { --season-ground: var(--valentine-ground); --season-lift: var(--valentine-ground-lift); --season-metal: var(--valentine-rose-gold); }
+.notice-lb-content--season {
+    --lb-close-color: var(--lb-close-navy);
+    --lb-close-hover: var(--lb-close-navy-hover);
     --lb-close-disc: var(--season-ground);
     background-color: var(--season-ground);
     background-image: linear-gradient(180deg, var(--season-lift), var(--season-ground) 60%);
-    border-color: color-mix(in oklch, var(--season-metal) 35%, transparent);
+    border: 1px solid color-mix(in oklch, var(--season-metal) 35%, transparent);
+    box-shadow: var(--shadow-3);
 }
-.notice-lb-content--christmas::before,
-.notice-lb-content--newyear::before {   /* the inset frame: drawn over the sheet, never in the way of a tap */
+/* Gold focus on the dark ground, where every other control's navy ring vanishes. */
+.notice-lb-content--season :is(.lb-close, .btn-action, .notice-main a):focus-visible { outline: var(--focus-outline-gold); }
+.notice-lb-content--season::before {   /* the inset frame: drawn over the sheet, never in the way of a tap */
     content: '';
     position: absolute;
     inset: 7px;
@@ -506,17 +501,15 @@
     border-radius: calc(var(--radius-panel) - 7px);
     pointer-events: none;
 }
-.notice-lb-content--christmas .notice-head,
-.notice-lb-content--newyear .notice-head { align-items: center; text-align: center; border-bottom: 0; padding-bottom: 8px; }
-.notice-lb-content--christmas .notice-date,
-.notice-lb-content--newyear .notice-date { text-align: center; }
+.notice-lb-content--season .notice-head { align-items: center; text-align: center; border-bottom: 0; padding-bottom: 8px; }
+.notice-lb-content--season .notice-date { text-align: center; }
 .notice-badge--season {   /* inside a seasonal card, so it reads that card's metal */
     background: transparent;
     color: var(--season-metal);
     box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--season-metal) 60%, transparent);
 }
 /* The rule under the masthead: a drawn ornament between two hairlines — Christmas's four-point star, the New Year's
-   clock at twelve (drawn, so no font decides its shape). */
+   clock at twelve, Valentine's heart (drawn, so no font decides its shape). */
 .notice-ornament { display: flex; align-items: center; gap: 10px; padding: 2px var(--space-5) 0; color: var(--season-metal); }
 .notice-ornament::before,
 .notice-ornament::after { content: ''; flex: 1; height: 1px; background: color-mix(in oklch, var(--season-metal) 45%, transparent); }

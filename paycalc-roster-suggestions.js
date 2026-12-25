@@ -170,8 +170,8 @@ export async function fetchOverridesForPeriod(p, memberName) {
 // ── SUGGESTION ENGINE ──
 /** A bare Training day from the pattern, on a bank holiday: the contracted day (owner). */
 const BARE_TRAINING_DAY_MINS = 7 * 60;
-/** A default the member checks, never a record. */
-const BARE_DAY_LABEL = `${BARE_TRAINING_DAY_MINS / 60}h default — adjust to actual`;
+/** What a day's row says where its minutes are a default the member checks, never a record. @param {number} mins */
+const _defaultLabel = mins => `${mins / 60}h default — adjust to actual`;
 
 /** One day behind an answer. `type` is the category it counts towards.
  *  @typedef {{ date: Date, shift: string, type: string, source: 'base'|'override' }} RosterDay */
@@ -262,11 +262,11 @@ function dayParts(day, baseValue, as) {
   // An Other day on a rest day: bank holiday overtime on a bank holiday, else RDW; never split into overtime.
   if (as.restDay) {
     const { mins, time } = as.restDay;
-    return [part(isBH ? 'bhOt' : 'rdw', mins, time ?? `${OTHER_RDW_DEFAULT_MINS / 60}h default — adjust to actual`, 'override', !time)];
+    return [part(isBH ? 'bhOt' : 'rdw', mins, time ?? _defaultLabel(OTHER_RDW_DEFAULT_MINS), 'override', !time)];
   }
   const baseOther = parseOtherValue(baseValue);
   const bareTraining = isBH && !!baseOther && !baseOther.time && !baseOther.rdw;
-  if (bareTraining && as.value === baseValue) return [part('bh', BARE_TRAINING_DAY_MINS, BARE_DAY_LABEL, 'base', true)];
+  if (bareTraining && as.value === baseValue) return [part('bh', BARE_TRAINING_DAY_MINS, _defaultLabel(BARE_TRAINING_DAY_MINS), 'base', true)];
   if (!_hasTimes(as.value)) return [];
 
   /** The rostered shift's minutes; null where there is none to cap against. */
@@ -284,7 +284,7 @@ function dayParts(day, baseValue, as) {
     if (!isBH) return [part('rdw', mins, as.value, 'override')];
     // A rest day worked on a rostered bank holiday shows both: the rostered hours, and the overtime.
     const overtime = part('bhOt', mins, as.value, 'override');
-    return rostered === null ? [overtime] : [part('bh', rostered, bareTraining ? BARE_DAY_LABEL : baseValue, 'base', bareTraining), overtime];
+    return rostered === null ? [overtime] : [part('bh', rostered, bareTraining ? _defaultLabel(BARE_TRAINING_DAY_MINS) : baseValue, 'base', bareTraining), overtime];
   }
   const over = as.recorded && rostered !== null ? Math.max(0, mins - rostered) : 0;
   /** @param {BoxType} type */

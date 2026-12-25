@@ -66,7 +66,9 @@ lane is a choice: one that mocks a module (`mock.module`) needs `unit`, for its 
 **A stand-in must behave like what it stands in for** (12 Dec 2026): a unit test's page is a real DOM
 from `test/fake-dom.mjs` (linkedom, vendored: nothing to install), drawn from the page's own markup where it can be, and
 `fake-dom-ratchet.test.mjs` caps the hand-built selector fakes left; both Firebase fakes hold an
-offline write until the connection returns, and refuse a field that is `undefined`, as the real SDK does.
+offline write until the connection returns, and refuse a field that is `undefined`, as the real SDK does. The browser
+suites' one (`test-fixtures/e2e-firebase-stub.js`, which documents its knobs) lets the seeded member read and write only
+what the rules would. Every browser lane runs on London time.
 
 **When a test that reads source text breaks on wording or layout alone, fix the test, not only its
 string.** Test what the app DOES where you can: drive the real module (`notifCardWords` over every
@@ -142,8 +144,8 @@ Shift", "Absent", "Year to Date").
   is apt, so it needs root; without it the launch dies listing missing shared objects, which reads
   like "unsupported". The standing "do not run playwright install" advice is about CHROMIUM, which IS
   pre-installed — it is not a ban on installing WebKit.
-  **How to read a red `webkit` job:** an engine difference fails both attempts, so red means something. CI retries once: on a branch
-  push that absorbs a slow runner, while on a pull request a pass only on retry fails the run too, unless the local server
+  **How to read a red `webkit` job:** an engine difference fails both attempts, so red means something. CI retries once, and before
+  a merge a pass only on retry fails the run too, unless the local server
   dropped the connection (`e2e/flaky-reporter.mjs`). Different names failing between runs is a flake; the same test again is a
   fault (`playwright.webkit.mjs` has the one case that gets this wrong). A pass on retry can be a real bug: give it one run that logs before
   calling it a flake. **Never skip a test on WebKit.** The lane is the iPhone Pro size staff carry under the iPhone 13 descriptor, upright: only
@@ -191,19 +193,18 @@ Shift", "Absent", "Year to Date").
   `scripts/mutation-manifest.mjs` (a WIRING line on a path that moves money, decides access or names
   a person) broken in turn through `scripts/mutate.mjs`, with the narrowest Node suite that should
   notice run before and after. It fails when a mutant SURVIVES — a line no test would notice
-  breaking — or gives no verdict. Weekly and non-blocking in `mutation.yml`, because a full run takes
-  minutes and a survivor is a test to write, not a release to hold. It needs `npm ci` and `npm ci
-  --prefix functions` and nothing else; a line only a browser can see is the browser lanes' work and is
+  breaking — or gives no verdict. Weekly and non-blocking in `mutation.yml`: a survivor is a test to write,
+  not a release to hold. It needs `npm ci` and `npm ci --prefix functions`; a line only a browser can see is
   not listed. A STALE entry (its line edited away) does not wait for the schedule: `npm test` runs the
   sweep's `--check-only` (`mutation-sweep-script.test.mjs`), so re-aim the entry in the same commit.
 - **`npm run test:break -- <script.js>`** — `scripts/break-report.mjs`: every simple fault the script can
   hold (an operator swapped, a guard forced, a call removed, a string changed), each made in a COPY of
   the repository outside the tree, with the script's own Node tests run on it and the TESTS that failed
-  recorded. It answers what a line count cannot: which tests catch a fault no other test catches, and
-  which faults nothing catches. Run by a person, before and after reshaping tests: `--compare <the
-  earlier results>` fails on any fault the tests caught before and miss now. Minutes for one script;
-  it needs `npm ci`, and it is not in CI. A fault nothing catches is a line to READ, not yet a test to
-  write: some change nothing a person could see.
+  recorded. It answers which tests catch a fault no other test catches, and
+  which faults nothing catches. Run by hand, before and after reshaping tests: `--compare <the earlier
+  results>` fails on any fault caught before and missed now. Minutes for one script;
+  it needs `npm ci`, and is not in CI. A fault nothing catches is a line to READ: some change nothing
+  a person could see.
 - **At a later date** — `date-ahead.yml` runs `npm test` and `test:functions` weekly as if at the next New Year
   and three months on. Locally: `TEST_NOW=2027-01-02T10:00:00Z NODE_OPTIONS=--import=$PWD/scripts/shift-clock.mjs
   npm test` (the Node clock only; its header lists what it does not move).

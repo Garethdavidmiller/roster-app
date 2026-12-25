@@ -234,6 +234,20 @@ describe('a day in the week grid is the day the member\'s own calendar draws', (
         assert.doesNotMatch(cellOf(training.name, 0), /tv-other/, 'an Other day was drawn on a Sunday');
     });
 
+    // From `shiftBadgeParts`, as the Calendar's badge is; 🪑 for an absence, never an illness face (GDPR).
+    test('each kind of day wears the Calendar\'s own badge: its emoji, then its short word or its hours', () => {
+        const DAYS = /** @type {const} */ ([['sick', 'SICK', '🪑 Absent', 'sick'], ['other', 'TRG', '🏷️ Train', 'other'], ['spare_shift', 'SPARE', '📋 Spare', 'spare'],
+            ['shift', '06:20-14:20', '☀️ 06:20-14:20', 'early'], ['shift', '14:00-22:00', '🌙 14:00-22:00', 'late'], ['annual_leave', 'AL', '🏖️ AL', 'al']]);
+        DAYS.forEach(([type, value], i) => record(CEAS[0].name, `2026-11-${16 + i}`, type, value));
+        openOn(2026, 10);
+        goTo('2026-11-15');
+        DAYS.forEach(([type, , text, cls], i) => {
+            const cell = cellOf(CEAS[0].name, 1 + i);
+            assert.match(cell, new RegExp(`\\btv-${cls}\\b`), type);
+            assert.ok(cell.includes(`>${text}<`), `${type}: ${cell}`);
+        });
+    });
+
     test('a rest day worked is SAID with its hours: the cell\'s words are all a screen reader has', () => {
         record(CEAS[0].name, '2026-11-11', 'rdw', '07:00-15:00');
         openOn(2026, 10);
