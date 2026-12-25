@@ -866,8 +866,8 @@ tables and the shared pop-ups. Its own rules are `links-selector.css`. What only
   neither is gold.
 - **A day before the link** is a dashed outline on paper; a month's totals are figure tiles in their kinds' tints; a link that named
   nothing here is the orange tile.
-- **In With mine** the new link's column is a breath of navy, and "Your roster today" is ringed in gold: your roster today is the
-  now beside it.
+- **In With mine** the new link's column is a breath of navy. "Your roster today" is ringed in gold, the now beside it;
+  "Your old roster" is not.
 - **At larger text** (With mine) the new link's name wraps in its column head, and a time too wide for its column stands start
   over end, as a day in the month does — never broken at its dash. Whether it stacks is a container query in em, so at the normal size
   on a 375px phone every time keeps its one line.

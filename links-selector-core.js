@@ -98,13 +98,12 @@ export function dayOn(proposal, startLine, date) {
 const onTodaysLink = (member) => member?.rosterChanges?.some(c => c.from >= startDate())
     ? { ...member, rosterChanges: member.rosterChanges.filter(c => c.from < startDate()) } : member;
 
-/** What With mine calls the reader's column (`rosterDayOn`): their roster today, until their own move onto the new link
- *  comes round; from that day, the one they have left. By the member's move, not the link's start: a colleague who does
- *  not move (a fixed pattern) is still on it. @param {TeamMember|null|undefined} member @param {Date} [now] */
-export function mineName(member, now = new Date()) {
-    const moved = member?.rosterChanges?.some(c => c.from >= startDate() && formatISO(c.from) <= formatISO(now));
-    return moved ? 'Your old roster' : 'Your roster today';
-}
+/** Has the reader moved? By their own move, not the link's start: a fixed pattern never does. @param {TeamMember|null|undefined} member @param {Date} [now] */
+export const movedOn = (member, now = new Date()) =>
+    !!member?.rosterChanges?.some(c => c.from >= startDate() && formatISO(c.from) <= formatISO(now));
+
+/** What With mine calls the reader's column (`rosterDayOn`). @param {TeamMember|null|undefined} member @param {Date} [now] */
+export const mineName = (member, now = new Date()) => (movedOn(member, now) ? 'Your old roster' : 'Your roster today');
 
 /**
  * The reader's OWN roster on `date`, on today's link, for With mine (owner decision: clear labelling). The base roster

@@ -93,8 +93,8 @@ export const CALENDAR_NOTICES = Object.freeze([
         record: {
             id: 'valentines-2027', section: 'General', date: '14 Feb 2027',
             title: 'A thought for Valentine’s Day',
-            body: 'When Mike McCartney’s train broke down in 1969, his brother Paul held the wedding at Marylebone Town Hall until '
-                + 'he came. The people who love us wait for us like that.',
+            body: 'In 1969 Mike McCartney’s train broke down on the way to his brother Paul’s wedding at Marylebone Town Hall, and '
+                + 'Paul waited for him. The people who love us wait for us like that.',
         },
     },
     // ── Live travel, in the menu (owner) ──

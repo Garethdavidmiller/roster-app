@@ -57,7 +57,7 @@ import { proposalDisplayName } from './newlink-proposals.js';
 import { STARTS, linkStarted, chosenProposal, startQualifier, refusalWords } from './newlink-config.js';
 import { buildSelectorMonth, buildSelectorTable, buildSelectorYear } from './links-selector-render.js';
 import { FIRST_MONTH, LAST_MONTH, inRange, openingMonth, stepMonth, shiftTypesInMonth, hasBlankDays, initialChoice, choiceQuery, lineOptions, startDate,
-    lineOn, ignoredWords, rosterDayOn, mineName, isCoverLine, dayOn, shiftTypesInYear, countedDates, MONTH_VIEW, YEAR_VIEW, MINE_VIEW, WEEK_WHY, preferenceAsk } from './links-selector-core.js';
+    lineOn, ignoredWords, rosterDayOn, mineName, movedOn, isCoverLine, dayOn, shiftTypesInYear, countedDates, MONTH_VIEW, YEAR_VIEW, MINE_VIEW, WEEK_WHY, preferenceAsk } from './links-selector-core.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** New CEA Link, opened on one proposal's weeks (newlink-app.js → WEEKS_PARAM). */
@@ -330,7 +330,7 @@ function runSelector(member, tips) {
     const caption = () => view === MINE_VIEW ? `${mineName(myRow)} beside ${proposalDisplayName(proposal)}` : proposalDisplayName(proposal);
     const build = (/** @type {number} */ y, /** @type {number} */ m) => {
         if (view === MINE_VIEW && myRow) return buildSelectorTable([
-            { name: mineName(myRow), kind: 'mine', dayAt: (d) => rosterDayOn(myRow, d) },
+            { name: mineName(myRow), kind: 'mine', now: !movedOn(myRow), dayAt: (d) => rosterDayOn(myRow, d) },
             { name: proposalDisplayName(proposal), kind: 'proposal', chosen: true, dayAt: (d) => dayOn(proposal, line, d), isCover: (n) => isCoverLine(proposal, n) },
         ], line, y, m, { caption: caption(), weeksOf: proposalDisplayName(proposal) });
         if (view === YEAR_VIEW) return buildSelectorYear(proposal, line, y,

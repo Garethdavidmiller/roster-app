@@ -273,8 +273,8 @@ const TOTAL_FILL = Object.freeze(/** @type {Record<string, string>} */ ({ early:
     spare: 'tv-spare', rest: 'tv-rest', christmasLeave: 'tv-al', sunday: 'tv-rdw', weekendsOff: 'tv-rest' }));
 
 /**
- * One column of a side-by-side table: a proposal from the chosen week, or the reader's own roster today.
- * @typedef {{ name: string, kind: 'proposal'|'mine', chosen?: boolean,
+ * One column of a side-by-side table: a proposal from the chosen week, or the reader's own roster (`now`: the one they are on, headed in gold).
+ * @typedef {{ name: string, kind: 'proposal'|'mine', chosen?: boolean, now?: boolean,
  *   dayAt: (date: Date) => import('./links-selector-core.js').SelectorDay, isCover?: (line: number) => boolean }} TableColumn
  */
 
@@ -323,7 +323,7 @@ export function buildSelectorTable(columns, startLine, year, month, opts) {
 
     const monthName = MONTH_NAMES[month];
     const span = columns.length;
-    const colClass = (/** @type {TableColumn} */ c) => `${c.chosen ? ' cmp-chosen' : ''}${c.kind === 'mine' ? ' cmp-mine' : ''}`;
+    const colClass = (/** @type {TableColumn} */ c) => `${c.chosen ? ' cmp-chosen' : ''}${c.kind === 'mine' ? ' cmp-mine' : ''}${c.now ? ' cmp-now' : ''}`;
     const head = columns.map(c => `<th scope="col" class="cmp-col${colClass(c)}"${c.chosen ? ' aria-current="true"' : ''}>${escapeHtml(c.name)}</th>`).join('');
     const rows = tableRows(startLine, year, month);
     // WHAT A CELL CANNOT SAY, said under the table in the day panel's own words, since these cells open nothing. Only

@@ -87,8 +87,7 @@ export function wireHppInputs({ calculate }) {
         const box = /** @type {HTMLInputElement} */ (document.getElementById(id));
         const commit = () => { markMoneyNotKept(box, commitHppActual(yearOf(), box.value) ? null : _notKeptLine()); then(); };
         box.addEventListener('change', commit);
-        // ONE THE DEVICE DID NOT KEEP is tried again each time its box is left, and on Enter: the same figure typed
-        // again fires no `change`.
+        // ONE THE DEVICE DID NOT KEEP is tried again on leaving and on Enter: the same figure typed again fires no `change`.
         const again = () => { if (box.dataset.notKept) commit(); };
         box.addEventListener('focusout', again);
         box.addEventListener('keydown', (e) => { if (e.key === 'Enter') again(); });

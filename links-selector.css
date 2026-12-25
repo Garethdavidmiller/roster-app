@@ -231,7 +231,8 @@ body.selector-year-active .selector-marker-key { display: none; }
         .cmp-table .cmp-time .sp-t1, .cmp-table .cmp-time .sp-t2 { display: block; }
     }
     .cmp-table thead th.cmp-chosen { background: color-mix(in oklab, var(--primary-blue) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); color: var(--primary-blue); }
-    .cmp-table thead th.cmp-mine { background: var(--surface); box-shadow: inset 0 0 0 2px var(--accent-gold); color: var(--gold-text); }
+    .cmp-table thead th.cmp-mine { background: var(--surface); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); }
+    .cmp-table thead th.cmp-mine.cmp-now { box-shadow: inset 0 0 0 2px var(--accent-gold); color: var(--gold-text); }   /* gold is now: not the roster they have left */
     .cmp-table .cmp-week th { padding: 12px 4px 3px; background: none; border: 0; border-radius: 0; color: var(--text-mid); font-size: var(--type-small); font-weight: 700; letter-spacing: 0; }
     .cmp-table .cmp-totals .cmp-week th { border-top: 1px solid var(--border-light); padding-top: 14px; }
     body .cmp-table tbody th.tv-name-col { font-size: var(--type-badge); }

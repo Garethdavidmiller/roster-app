@@ -947,8 +947,11 @@ test.describe('links selector', () => {
         await page.clock.install({ time: new Date(2027, 0, 16, 23, 58) });
         await page.goto(`/links-selector.html?proposal=${CODE}&line=5&view=mine`);
         const col = page.locator('.cmp-table thead th.cmp-mine'), sub = page.locator('.picker-sheet');
+        const gold = await page.evaluate(() => { const p = document.createElement('i'); p.style.color = 'var(--accent-gold)'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; });
         const named = async (/** @type {string} */ mine, /** @type {string} */ asked) => {
             await expect(col).toHaveText(mine);
+            const ring = await col.evaluate(e => getComputedStyle(e).boxShadow);
+            expect(ring.includes(gold), `${mine}: gold is the colour of now (${ring})`).toBe(mine === 'Your roster today');
             await expect(page.locator('.cmp-table caption')).toHaveText(`${mine} beside ${NAME}: January 2027`);
             await expect(page.locator('#selectorNote')).toHaveText(`${mine}, without leave or changed shifts, beside ${NAME}.`);
             await expect(page.locator('#selectorPrintChoice')).toContainText(`${mine} beside ${NAME}`);

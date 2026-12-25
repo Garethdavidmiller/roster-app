@@ -158,14 +158,16 @@
 }
 /* …and the 4px ring every field wears: without it here the card borrowed one from Admin's and Operations'
    field rules and had none on the seven other pages. */
-.login-field select:focus-visible,
-.login-field .fieldpick:focus-visible,
-.login-field input:not([type="checkbox"]):not([type="radio"]):focus-visible {
-    border-color: var(--primary-blue);
-    outline: var(--focus-outline);
-    outline-offset: 2px;
-    box-shadow: var(--focus-ring);
-    background-color: white;       /* brighten to white on focus — matches the app's fields */
+@media screen {   /* paper has no focus (shared-base.css), and this page opens with a box focused */
+    .login-field select:focus-visible,
+    .login-field .fieldpick:focus-visible,
+    .login-field input:not([type="checkbox"]):not([type="radio"]):focus-visible {
+        border-color: var(--primary-blue);
+        outline: var(--focus-outline);
+        outline-offset: 2px;
+        box-shadow: var(--focus-ring);
+        background-color: white;       /* brighten to white on focus — matches the app's fields */
+    }
 }
 /* A THUMB'S 44px on a touch screen: at 375px the two pickers and the password measured 40px, the reset link 42px
    and the set-password card's escape ~30px. AFTER the base rules, which it must outrank at equal specificity

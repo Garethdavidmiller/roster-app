@@ -629,6 +629,30 @@ for (const [url, ready] of /** @type {Array<[string, string]>} */ ([
     });
 }
 
+// PAPER HAS NO FOCUS. The rule took away the outline alone, and a sign-in field also wears a navy edge and a 4px glow,
+// so Pay printed signed out carried them round "Choose your grade", where the page puts the cursor on a computer.
+test('a sign-in box left focused prints as it does unfocused @print', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });   // no colour read half-way through its change
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/paycalc.html');
+    await expect(page.locator('#loginCard')).toBeVisible();
+    const look = (/** @type {string} */ id) => page.locator(`#${id}`).evaluate(e => { const s = getComputedStyle(e);
+        return [s.outlineStyle, s.boxShadow, s.borderTopColor, s.backgroundColor].join(' | '); });
+    for (const id of ['loginGradeTrigger', 'loginPassword']) {
+        await page.evaluate(() => /** @type {HTMLElement} */ (document.activeElement)?.blur());
+        await page.emulateMedia({ media: 'print' });
+        const rest = await look(id);
+        await page.emulateMedia({ media: 'screen' });
+        const screenRest = await look(id);
+        await page.keyboard.press('Tab');   // the keyboard's focus, so a ring is due
+        await page.locator(`#${id}`).evaluate(e => { /** @type {any} */ (e).disabled = false; e.focus(); });
+        await expect.poll(() => look(id), { message: `premise: #${id} wears its ring on screen` }).not.toBe(screenRest);
+        await page.emulateMedia({ media: 'print' });
+        await expect.poll(() => look(id), { message: `#${id} prints inside its ring` }).toBe(rest);
+        await page.emulateMedia({ media: 'screen' });
+    }
+});
+
 // ── A NAME IS NEVER ELLIPSISED ON PAPER (v23.71) ────────────────────────────────────────────────
 // THE MEASUREMENT THAT MISSED THIS IS THE POINT. The v23.20 print review read each name cell's box and
 // recorded "no ellipsis in either orientation" — wrongly: with `overflow: hidden` and `text-overflow:
