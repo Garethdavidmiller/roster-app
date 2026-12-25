@@ -499,7 +499,6 @@
     .team-table tbody td.tv-today-col::before { left: 0; border-radius: 2px 0 0 2px; }
     .team-table tbody td.tv-today-col::after { right: 0; border-radius: 0 2px 2px 0; }
     body .team-table tbody th.tv-name-col { background: var(--surface); color: var(--text-dark); font-weight: 600; border: 0; border-radius: 0; padding: 0 4px; box-shadow: 0 0 0 2px var(--surface); font-size: var(--type-small); letter-spacing: -0.02em; }
-    .team-table tbody tr:nth-child(even) th.tv-name-col { background: var(--surface); }
     body .team-table tr.tv-my-row th.tv-name-col { border-left: 0; background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--primary-blue); font-weight: 700; box-shadow: 0 0 0 2px var(--surface); }
     .tv-cell { --k: var(--border-mid); padding: 3px; border: 0; border-radius: 7px; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--primary-blue); font-size: var(--type-badge); font-weight: 600; font-variant-numeric: normal; letter-spacing: -0.02em; line-height: 1.25; }
     .tv-cell:is(.tv-spare, .tv-al, .tv-sick, .tv-other) { color: var(--ink); }

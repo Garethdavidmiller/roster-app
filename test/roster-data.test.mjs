@@ -512,7 +512,7 @@ describe('🪑 is the absence emoji everywhere a day is drawn — never an illne
             ['calendar-team-view.js', /=== 'SICK'\)\s+return \{ text: '([^ ']+) Absent'/],
             ['glossary.js', /term: 'Absent', icon: '([^']+)'/],
             ['admin-sick.js', /return `(\S+) <strong>\$\{\w+\}<\/strong>/],
-            ['admin.html', /<h2><span aria-hidden="true">([^<]+)<\/span> Record Absence<\/h2>/],
+            ['admin.html', /<h2[^>]*><span aria-hidden="true">([^<]+)<\/span> Record Absence<\/h2>/],
             ['staff-guide.html', /<span class="sb sb-absent">(\S+) Absent<\/span>/],
         ];
         for (const [file, re] of SOURCES) {

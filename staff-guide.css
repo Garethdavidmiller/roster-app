@@ -167,9 +167,9 @@
 .install-card { padding: 10px 11px; background: var(--card); }
 @media print { .install-card { border: 1px solid var(--border); } }
 .install-os   { font-weight: 700; color: var(--navy); margin-bottom: 4px; font-size: var(--type-small); }
-@media print { .install-os { font-size: 11px; margin-bottom: 1px; } }
 .install-steps { color: var(--mid); line-height: 1.6; }
-@media print { .install-steps { font-size: 11px; } }
+/* On paper the phone's name runs into its steps, so the iPhone's longer first step adds no line: the sheet has none to spare. */
+@media print { .install-os, .install-steps { display: inline; font-size: 11px; } .install-os { margin-right: 4px; } }
 
 /* ── AN ODD LAST ITEM SPANS BOTH COLUMNS ────────────────────────────────────────────────────
    An orphan in column 1 with an empty cell beside it reads in print as a missing item.
