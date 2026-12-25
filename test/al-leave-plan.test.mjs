@@ -22,7 +22,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ANSWERS, ABSENCE_ANSWERS, SHIFT_ANSWERS, isShiftQuestion, REPLACED_ANSWERS, isReplacedQuestion, dayKey, parseDayKey, writableDate, questionsFor, planPerson,
     writeFor, writesFor, saveTotals, recordsAfter, saveRefusal, oldestSaveableYear,
-    questionKinds, carryAnswers, ANSWERS_BY_KIND, WRITING_ANSWERS, removableDate, saveParts, januaryDays } from '../al-leave-plan.js';
+    questionKinds, carryAnswers, ANSWERS_BY_KIND, WRITING_ANSWERS, removableDate, saveParts, januaryDays, withinLastYear } from '../al-leave-plan.js';
 import { LOG_MAX_DAYS, LOG_MAX_ALLOWANCES, HELD_STATES, judgeUploads, logLists, logFields, planUndo, landedWrites, changedDays, logCounts,
     logBegan, uploadLogYears, oldestKeptLogYear } from '../al-leave-log.js';
 import { receiptWords, savedCounts } from '../al-leave-words.js';
@@ -1596,6 +1596,17 @@ describe('which year pays for a January day (owner, 22 Dec 2026)', () => {
         const worked = [...leaving(0), rec(CEA, '2026-12-26', 'shift', '13:30-21:00')];
         assert.deepEqual([ask(chosen([], worked), worked)?.left, ask(chosen([], worked), worked)?.open], [0, true]);
         assert.deepEqual([ask(chosen([JAN], worked), worked)?.left, ask(chosen([JAN], worked), worked)?.open], [0, false]);
+    });
+    test('a day charged to last year while it had room, or by the sheet itself, goes back to its own year once last year has none: the latest first', () => {
+        const capped = (/** @type {string[]} */ moved, /** @type {number} */ n) => {
+            const records = leaving(n);
+            return paidBy(withinLastYear({ plan: chosen(moved, records), member: CEA, records, year: 2027, todayStr: '2026-12-22' }));
+        };
+        assert.deepEqual([capped([JAN, JAN2], 2)[JAN2], capped([JAN, JAN2], 1), capped([JAN, JAN2], 0)],
+            [2026, { [JAN]: 2026, [JAN2]: null, [MARCH]: null }, { [JAN]: null, [JAN2]: null, [MARCH]: null }]);
+        // Joined with the new year: there is no figure to judge the sheet's own charge by, so it stands.
+        const joiner = { ...CEA, startDate: new Date(2027, 0, 1) };
+        assert.equal(paidBy(withinLastYear({ plan: chosen([JAN]), member: joiner, records: [], year: 2027, todayStr: '2026-12-22' }))[JAN], 2026);
     });
     test('nothing is asked with no January day to add: none on the sheet, or every one already in the app', () => {
         assert.equal(ask(plan(compare27([leave(CEA, MARCH)]), [])), null);

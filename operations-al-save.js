@@ -54,14 +54,15 @@
  * The January days a person's Save would add sit in one fold above their box, a tick each for "last year pays for
  * this" (al-leave-plan.js → `januaryDays`). It is open where the sheet itself points at last year — days carried
  * forward, or a day named on a closed slot — and closed otherwise, because most January leave is this year's. A
- * choice is kept across checks, and is unsaved while it differs from the sheet's.
+ * choice is kept across checks, and is unsaved while it differs from the sheet's. One last year can no longer pay for,
+ * by the records a new check reads, is dropped (`withinLastYear`): the fold shows it unticked, and says what is left.
  *
  * ── NOTHING IS KEPT ──
  * The answers name colleagues against their leave, so they live in this module's memory alone, never in storage, and
  * the page asks before it is left while any are unsaved (`alSheetUnsaved`, operations-al-sheet.js).
  */
 import { planPerson, saveTotals, recordsAfter, saveRefusal, parseDayKey, isAbsenceQuestion, isShiftQuestion,
-    isReplacedQuestion, questionKinds, carryAnswers, januaryDays, ANSWERS_BY_KIND, WRITING_ANSWERS } from './al-leave-plan.js';
+    isReplacedQuestion, questionKinds, carryAnswers, januaryDays, withinLastYear, ANSWERS_BY_KIND, WRITING_ANSWERS } from './al-leave-plan.js';
 import { judgeUploads, logLists, logFields, landedWrites, changedDays, logCounts, landedAllowances } from './al-leave-log.js';
 import { readAllowanceRows } from './al-allowance-read.js';
 import { withStoredAllowance } from './al-allowance-figures.js';
@@ -198,25 +199,26 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
     // EACH PERSON IS PLANNED ONCE PER ANSWER, NOT ONCE PER ROW: a plan depends only on this check and their answers,
     // and unkept, every drawn day would plan every person again.
     /** @type {Map<string, PersonPlan>} */ const planned = new Map();
+    /** @param {string} name */
+    const whose = name => ({ member: teamMembers.find(m => m.name === name), records: records.get(name) ?? [], year: file.year, todayStr });
     /** One person's part, as it stands or as if confirmed. @param {string} name @param {boolean} asConfirmed @returns {PersonPlan} */
     const planOf = (name, asConfirmed) => {
         const key = `${asConfirmed}|${name}`;
         const kept = planned.get(key);
         if (kept) return kept;
-        const plan = planPerson({ person: people.get(name), records: records.get(name) ?? [],
+        const plan = withinLastYear({ ...whose(name), plan: planPerson({ person: people.get(name), records: records.get(name) ?? [],
             answers: answers.get(name) ?? new Map(), confirmed: asConfirmed, protectedKeys,
             // The admin's choice on a January day comes first (header). Otherwise the sheet charges every day it
             // lists to its own year; the planner keeps that only for a next-January day (leave-year.js).
             leaveYears: new Map(daysOf(name).map((/** @type {import('./al-leave-file.js').LeaveDay} */ d) => [d.date, years.get(name)?.get(d.date) ?? d.leaveYear ?? file.year])), changedBy: me ?? '',
-            fileDigest: file.digest });
+            fileDigest: file.digest }) });
         planned.set(key, plan);
         return plan;
     };
     /** @param {string} name */
     const replan = name => { planned.delete(`true|${name}`); planned.delete(`false|${name}`); };
     /** @param {string} name */
-    const januaryOf = name => januaryDays({ plan: planOf(name, true), member: teamMembers.find(m => m.name === name),
-        records: records.get(name) ?? [], year: file.year, todayStr });
+    const januaryOf = name => januaryDays({ ...whose(name), plan: planOf(name, true) });
     /**
      * Keep the year chosen for a January day, or forget it where it is the sheet's own again.
      * @param {string} name @param {string} date @param {number} year
@@ -271,6 +273,8 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
         if (!people.has(name)) continue;
         const still = new Set(januaryOf(name)?.dates ?? []);
         for (const [date, y] of was) if (still.has(date)) chooseYear(name, date, y);
+        const paid = new Set(januaryOf(name)?.moved);
+        for (const [date, y] of years.get(name) ?? []) if (y !== file.year && !paid.has(date)) chooseYear(name, date, file.year);
     }
     // A check that cannot be saved shows no box, so it keeps the ticks as they were: an unreadable record of earlier
     // Saves is a moment's lost signal, not a decision.

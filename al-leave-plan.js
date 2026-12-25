@@ -52,8 +52,8 @@
  * ── A JANUARY DAY CAN COME OUT OF THE YEAR BEFORE (owner, 22 Dec 2026) ── The sheet says who carries days over,
  * never which days they are (AL_WORKBOOK.md §9), so the card lets the admin say so on each January day a Save would
  * write (`januaryDays`). Unsaid, a day is the sheet's: its own year's, or last year's where only a comment on a
- * closed slot names it. The cap is Admin's (leave-year.js, decision 3): no day more than last year has left. A day
- * the app already holds is moved in Admin.
+ * closed slot names it. The cap is Admin's (leave-year.js, decision 3): no day more than last year has left, WHOEVER
+ * chose it and however long ago (`withinLastYear`). A day the app already holds is moved in Admin.
  *
  * Every replaced or overwritten record travels as the ROW the check loaded: `commitChecked` compares rows, and
  * Operations has no Admin cache (an id alone must hold nothing).
@@ -364,26 +364,47 @@ export function recordsAfter(records, plan, now = new Date()) {
         ...plan.writes.filter(w => w.fields).map(w => ({ id: w.fixedId, ...w.fields, createdAt: now }))];
 }
 
+/** Whose January, over which records (`januaryDays`, `withinLastYear`).
+ *  @typedef {{ plan: PersonPlan, member: any, records: any[], year: number, todayStr: string }} JanuaryOf  `plan`: as if confirmed */
+
+/** The days of the sheet's own January the plan adds leave on. @param {PersonPlan} plan @param {number} year */
+const januaryAdds = (plan, year) => plan.writes.filter(w => w.fields && w.kind !== 'swap' && w.date.startsWith(`${year}-`) && canChooseLeaveYear(w.date));
+/** What last year is left with once `plan` is saved. @param {JanuaryOf} a */
+const lastYearLeft = ({ plan, member, records, year, todayStr }) => alPosition({ overrides: recordsAfter(records, plan), member, year: year - 1, todayStr }).remaining;
+/** The plan with one of its writes paid from `leaveYear`. @param {PersonPlan} plan @param {PlannedWrite} write @param {number|null} leaveYear @returns {PersonPlan} */
+const paidFrom = (plan, write, leaveYear) => ({ ...plan, writes: plan.writes.map(w => (w === write
+    ? { ...w, fields: /** @type {NonNullable<typeof w.fields>} */ ({ ...w.fields, leaveYear }) } : w)) });
+
+/**
+ * The plan with no more January days charged to last year than it has left (header): past that, the latest goes back to
+ * its own year first, as al-line-move.js settles them. A day chosen while last year had room, or one the sheet itself
+ * charges there, is judged as any other. With no allowance on record for last year there is nothing to judge by.
+ * @param {JanuaryOf} a @returns {PersonPlan}
+ */
+export function withinLastYear(a) {
+    let { plan } = a;
+    const moved = januaryAdds(plan, a.year).filter(w => w.fields?.leaveYear === a.year - 1).sort((x, y) => x.date.localeCompare(y.date));
+    for (let w = moved.pop(); w && (lastYearLeft({ ...a, plan }) ?? 0) < 0; w = moved.pop()) plan = paidFrom(plan, w, null);
+    return plan;
+}
+
 /**
  * The January days of a plan whose allowance the admin may choose (header), and what last year is left with: every
  * day of the sheet's own January the plan ADDS leave on. Null when there is none, the choice is switched off, or
  * the app has no allowance on record for last year and no day is charged to it.
  * `open` is the cap, asked by TRYING one more day, as Admin's panel does (`movesBackWithin`), so the Boxing Day day
  * in lieu a moved day can bring with it is counted.
- * @param {{ plan: PersonPlan, member: any, records: any[], year: number, todayStr: string }} a  `plan`: as if confirmed
+ * @param {JanuaryOf} a
  * @returns {{ prev: number, dates: string[], moved: string[], left: number|null, open: boolean }|null}
  */
-export function januaryDays({ plan, member, records, year, todayStr }) {
-    const prev = year - 1;
-    const own = plan.writes.filter(w => w.fields && w.kind !== 'swap' && w.date.startsWith(`${year}-`) && canChooseLeaveYear(w.date));
+export function januaryDays(a) {
+    const prev = a.year - 1, own = januaryAdds(a.plan, a.year);
     if (!own.length || !leaveYearChoiceEnabled()) return null;
     const moved = own.filter(w => w.fields?.leaveYear === prev).map(w => w.date);
-    const leftWith = (/** @type {PersonPlan} */ p) => alPosition({ overrides: recordsAfter(records, p), member, year: prev, todayStr }).remaining;
-    const left = leftWith(plan);
+    const left = lastYearLeft(a);
     if (left === null && !moved.length) return null;
     const next = own.find(w => w.fields?.leaveYear !== prev);
-    const tried = next ? leftWith({ ...plan, writes: plan.writes.map(w => (w === next
-        ? { ...w, fields: /** @type {NonNullable<typeof w.fields>} */ ({ ...w.fields, leaveYear: prev }) } : w)) }) : null;
+    const tried = next ? lastYearLeft({ ...a, plan: paidFrom(a.plan, next, prev) }) : null;
     return { prev, dates: own.map(w => w.date), moved, left, open: tried !== null && tried >= 0 };
 }
 
