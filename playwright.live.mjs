@@ -11,6 +11,7 @@
 // blindness the suite exists to defeat. Every run is a cold visitor.
 
 import { defineConfig, devices } from '@playwright/test';
+import { timezoneId } from './e2e/dev-server.mjs';
 
 export default defineConfig({
     testDir: './e2e',
@@ -31,6 +32,7 @@ export default defineConfig({
     // the console output impossible to attribute to an origin.
     workers: 1,
     use: {
+        timezoneId,
         serviceWorkers: 'block',
         trace: 'retain-on-failure',
     },

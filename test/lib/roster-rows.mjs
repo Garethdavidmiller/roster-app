@@ -47,6 +47,6 @@ export const DISPATCHER = rowOfShape('a Dispatcher', m => m.role === 'Dispatcher
 export const STEADY_CES = rowOfShape('a CES on the CES roster with no start date or earlier grade',
     m => m.role === 'CES' && m.rosterType === 'ces' && !m.roleHistory?.length && !m.startDate && !m.hidden);
 
-/** A CEA on one grade all along: no start date, no earlier grade. */
-export const STEADY_CEA = rowOfShape('a CEA with no start date or earlier grade',
-    m => m.role === 'CEA' && !m.roleHistory?.length && !m.startDate && !m.hidden);
+/** A CEA on the main roster and its contract all along: one grade, no start date, no earlier grade, no move of line. */
+export const STEADY_CEA = rowOfShape('a CEA on the main roster with no start date, earlier grade or move of line',
+    m => m.role === 'CEA' && m.rosterType === 'main' && !m.bilingualContract && !m.rosterChanges?.length && !m.roleHistory?.length && !m.startDate && !m.hidden);

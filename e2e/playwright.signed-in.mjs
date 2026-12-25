@@ -13,7 +13,7 @@
 // check. So every path below is relative to e2e/, and the output goes to the root like every lane's.
 
 import { defineConfig, devices } from '@playwright/test';
-import { devServer } from './dev-server.mjs';
+import { devServer, timezoneId } from './dev-server.mjs';
 import { IPHONE_PRO_VIEWPORT } from '../playwright.webkit.mjs';
 
 const DEV = devServer(4001);
@@ -42,6 +42,7 @@ export default defineConfig({
 
     use: {
         baseURL: DEV.baseURL,
+        timezoneId,
         // The app's service worker would answer fetches itself and step around the routes that send
         // the SDK's calls to the emulators.
         serviceWorkers: 'block',

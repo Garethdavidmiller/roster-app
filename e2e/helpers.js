@@ -15,32 +15,19 @@ import { clickOnce } from './click-once.js';
 
 export { CALENDAR_NOTICE_FLAGS, NOTICE_FLAGS };
 
-// Collect uncaught JS exceptions on a page. Firebase network/auth errors are
-// filtered out — they're expected when running against localhost with no valid
-// referrer, and the app handles them gracefully with no visible effect.
-/** @param {import('@playwright/test').Page} page @returns {string[]} */
+/**
+ * Collect the uncaught errors a page throws — EVERY one, but for the browser noise the app's own error log leaves out.
+ *
+ * It asks the app's own rule (`shouldReport`, client-errors.js, which matches whole messages and argues each) and adds no
+ * exemption of its own: any error the app would log still fails the test. It used to drop anything mentioning Firebase,
+ * `auth/`, "network request failed" or "failed to fetch", from the days when the real SDK ran against localhost — which is
+ * how Chromium words a lazy `import()` that cannot load and any `fetch` left without a catch, so neither could fail a spec.
+ * @param {import('@playwright/test').Page} page @returns {string[]}
+ */
 export function collectFatalErrors(page) {
     /** @type {string[]} */
     const errors = [];
-    page.on('pageerror', err => {
-        const msg = err.message || '';
-        if (
-            msg.includes('FirebaseError') ||
-            msg.includes('auth/') ||
-            msg.toLowerCase().includes('network request failed') ||
-            msg.toLowerCase().includes('failed to fetch')
-        ) return;
-        // WHAT THE APP'S OWN ERROR LOG IGNORES, THIS IGNORES TOO (3 Nov 2026, Playwright 1.63). Chromium
-        // 153 rejects the declarative page-to-page view transition (`@view-transition` in shared.css)
-        // when a test navigates mid-transition — "Transition was aborted because of invalid state" —
-        // which Android Chrome 152 already did on real phones; Chromium 141 never did under test.
-        // client-errors.js keeps exactly that out of the Error Log, with the reasoning, so this asks
-        // the same rule rather than restating it. Called with the message alone, it drops only
-        // browser noise (that, "Script error.", ResizeObserver loops, a service-worker update that
-        // failed on a network blip): any error the app would log still fails the test.
-        if (!shouldReport(msg.trim(), '', 'localhost')) return;
-        errors.push(msg);
-    });
+    page.on('pageerror', err => { if (shouldReport((err.message || '').trim(), '', 'localhost')) errors.push(err.message); });
     return errors;
 }
 /**
@@ -64,15 +51,29 @@ export function suppressCalendarNotices(page) {
 // seeder here does. A spec that is ABOUT a notice re-enables it with `clearNoticeFlags`, which runs a later
 // addInitScript — later init scripts run after this one, so the remove wins.
 /** @param {import('@playwright/test').Page} page @param {string} [name] */
-export function seedSession(page, name = 'G. Miller') {
-    return page.addInitScript(([n, flags]) => {
-        localStorage.setItem('myb_admin_session', JSON.stringify({
-            name: n,
-            ver: 2,
+export function seedSession(page, name = 'G. Miller') { return seedDevice(page, { session: name }); }
+
+/**
+ * What every seeder below puts on the device, in ONE init script: the signed-in session (as session.js → `saveSession`
+ * writes it), the calendar picked on this device, the Firebase account, and every one-time notice marked done.
+ * @param {import('@playwright/test').Page} page
+ * @param {{ session?: string, member?: string, account?: boolean, once?: 'session'|'notices' }} device
+ *   `once`: seed it all, or the notices alone, on the tab's first load only
+ */
+function seedDevice(page, device) {
+    return page.addInitScript(({ session, member, account, once, flags }) => {
+        const seeded = `__e2e_${once}_seeded`;
+        let again = false;   // private mode: seed every load
+        if (once) try { again = !!sessionStorage.getItem(seeded); sessionStorage.setItem(seeded, '1'); } catch (_) { /* none */ }
+        if (again && once === 'session') return;
+        if (session) localStorage.setItem('myb_admin_session', JSON.stringify({
+            name: session, ver: 2, createdAt: Date.now(),
             expiry: Date.now() + 90 * 24 * 60 * 60 * 1000,   // arbitrary future — NOT SESSION_MS
         }));
-        for (const k of flags) localStorage.setItem(k, '1');
-    }, /** @type {[string, string[]]} */ ([name, [...NOTICE_FLAGS]]));
+        if (member) localStorage.setItem('myb_roster_selected_member', member);
+        if (account) window.__E2E = { authUser: true };
+        if (!again) for (const k of flags) localStorage.setItem(k, '1');
+    }, { ...device, flags: [...NOTICE_FLAGS] });
 }
 
 /**
@@ -83,8 +84,9 @@ export function seedSession(page, name = 'G. Miller') {
 export function agreeStartDay(page) {
     return page.route('**/newlink-config.js', async route => {
         const res = await route.fetch();
-        const body = (await res.text()).replace(/export const START_DAY_CONFIRMED = \w+;/, 'export const START_DAY_CONFIRMED = true;');
-        await route.fulfill({ response: res, body, contentType: 'text/javascript' });
+        const src = await res.text(), setting = /export const START_DAY_CONFIRMED = \w+;/;
+        if (!setting.test(src)) throw new Error('agreeStartDay: newlink-config.js no longer says START_DAY_CONFIRMED that way — re-anchor it');
+        await route.fulfill({ response: res, body: src.replace(setting, 'export const START_DAY_CONFIRMED = true;'), contentType: 'text/javascript' });
     });
 }
 
@@ -122,41 +124,14 @@ export function clearNoticeFlags(page, keys = [...CALENDAR_NOTICE_FLAGS]) {
  * localStorage key) cannot reset it and re-arm the seed.
  * @param {import('@playwright/test').Page} page @param {string} name
  */
-export function seedSessionOnce(page, name = 'G. Miller') {
-    return page.addInitScript(([n, flags]) => {
-        if (sessionStorage.getItem('__e2e_session_seeded')) return;
-        sessionStorage.setItem('__e2e_session_seeded', '1');
-        localStorage.setItem('myb_admin_session', JSON.stringify({
-            name: n, ver: 2, expiry: Date.now() + 90 * 24 * 60 * 60 * 1000,
-        }));
-        for (const k of flags) localStorage.setItem(k, '1');
-    }, /** @type {[string, string[]]} */ ([name, [...NOTICE_FLAGS]]));
-}
+export function seedSessionOnce(page, name = 'G. Miller') { return seedDevice(page, { session: name, once: 'session' }); }
 
 // Seed a chosen calendar member so index.html renders the grid instead of the first-run
 // "choose your name" prompt (shown when no visible member is saved and the session, if any, has no visible row).
 //
 // ALSO MARKS EVERY ONE-TIME NOTICE DONE, as seedSession does — a seeded member is exactly the audience for one.
 /** @param {import('@playwright/test').Page} page @param {string} [name] */
-export function seedMember(page, name = 'G. Miller') {
-    return page.addInitScript(([n, flags]) => {
-        localStorage.setItem('myb_roster_selected_member', n);
-        for (const k of flags) localStorage.setItem(k, '1');
-    }, /** @type {[string, string[]]} */ ([name, [...NOTICE_FLAGS]]));
-}
-
-// Select the first real grade, then its first member, and return that member's default
-// password (`surnamePassword`, auth-identity.js).
-/** @param {import('@playwright/test').Page} page */
-export async function pickFirstMemberAndPassword(page) {
-    await page.locator('#loginGrade option').nth(1).waitFor({ state: 'attached' });
-    await page.locator('#loginGrade').selectOption({ index: 1 });
-    await page.locator('#loginName option').nth(1).waitFor({ state: 'attached' });
-    // The option was waited for above, and every member option carries its name as its value.
-    const name = /** @type {string} */ (await page.locator('#loginName option').nth(1).getAttribute('value'));
-    await page.locator('#loginName').selectOption(name);
-    return { name, pw: surnamePassword(name) };
-}
+export function seedMember(page, name = 'G. Miller') { return seedDevice(page, { member: name }); }
 
 // Desktop widths exercised by the geometry checks (1024 = the desktop breakpoint edge).
 export const DESKTOP_WIDTHS = [1024, 1280, 1440];
@@ -165,7 +140,7 @@ export const DESKTOP_WIDTHS = [1024, 1280, 1440];
 // (unconditional since the `ENFORCE_NAMED_SESSION` switch was retired v24.34) must then re-prompt.
 /** @param {import('@playwright/test').Page} page @param {string} [name] */
 export async function armEnforcementWithFailingSignIn(page, name = 'G. Miller') {
-    await page.addInitScript(() => { window.__E2E = { failSignIn: true }; });
+    await page.addInitScript(() => { window.__E2E = { authUser: false, failSignIn: true }; });
     await seedSession(page, name);
 }
 
@@ -339,18 +314,7 @@ export async function openReference(page) {
  * gate gets the roster on screen.
  * @param {import('@playwright/test').Page} page @param {string} [name]
  */
-export function seedMemberSession(page, name = 'G. Miller') {
-    return page.addInitScript(([n, flags]) => {
-        localStorage.setItem('myb_admin_session', JSON.stringify({
-            name: n, ver: 2,
-            expiry: Date.now() + 90 * 24 * 60 * 60 * 1000,   // arbitrary future — NOT SESSION_MS
-        }));
-        localStorage.setItem('myb_roster_selected_member', n);
-        // Same notice suppression as seedSession, same reason — see the note there.
-        for (const k of flags) localStorage.setItem(k, '1');
-        window.__E2E = Object.assign(window.__E2E || {}, { authUser: true });
-    }, /** @type {[string, string[]]} */ ([name, [...NOTICE_FLAGS]]));
-}
+export function seedMemberSession(page, name = 'G. Miller') { return seedDevice(page, { session: name, member: name, account: true }); }
 
 /**
  * The DEFAULT for a Calendar spec that is about what the Calendar does once it is open, not about the
@@ -362,27 +326,13 @@ export function seedMemberSession(page, name = 'G. Miller') {
  * A spec that seeds another session or picks a calendar (`seedSession`, `seedMember`) after this one
  * wins, because later init scripts run last. One that needs the session WITHOUT the identity sets
  * `window.__E2E.authUser = false` in an init script of its own.
+ *
+ * The notices are marked done ONCE PER TAB, not on every load: a signed-in member is exactly who they are FOR, so a spec
+ * whose subject is their order across reloads runs on this seed too, clears the flags once, and would otherwise find each
+ * notice it was waiting for answered on the member's behalf.
  * @param {import('@playwright/test').Page} page @param {string} [name]
  */
-export function seedCalendarMember(page, name = 'G. Miller') {
-    return page.addInitScript(([n, flags]) => {
-        localStorage.setItem('myb_admin_session', JSON.stringify({
-            name: n, ver: 2,
-            expiry: Date.now() + 90 * 24 * 60 * 60 * 1000,   // arbitrary future — NOT SESSION_MS
-        }));
-        window.__E2E = Object.assign(window.__E2E || {}, { authUser: true });
-        // The one-time notices are suppressed as `seedSession` suppresses them (the same keys, and the
-        // reason is there) — but ONCE PER TAB, not on every load. A signed-in member is exactly who the
-        // notices are FOR, so a spec whose subject is the notices' order across reloads runs on this
-        // seed too: it clears the flags once (a later init script, behind a sentinel of its own), and a
-        // re-seed on each reload would answer for the member every notice it was waiting for.
-        try {
-            if (sessionStorage.getItem('__e2e_member_flags_seeded')) return;
-            sessionStorage.setItem('__e2e_member_flags_seeded', '1');
-        } catch (_) { /* private mode: seed every load, as seedSession does */ }
-        for (const k of flags) localStorage.setItem(k, '1');
-    }, /** @type {[string, string[]]} */ ([name, [...NOTICE_FLAGS]]));
-}
+export function seedCalendarMember(page, name = 'G. Miller') { return seedDevice(page, { session: name, account: true, once: 'notices' }); }
 
 /**
  * Record what each new live region matching `selector` said at the FIRST FRAME after it was put on
@@ -771,10 +721,9 @@ export async function panelAtRest(panel) {
  * once the page marked itself ready. What this waits for instead:
  *
  *  - the `myb-page-ready` mark (perf-reporter.js), which a coordinator stamps once its own content is
- *    on screen — every app page in this harness but the Calendar;
- *  - the CALENDAR, which this harness gives no Firebase identity, so it never marks itself usable: it
- *    asks to be signed in again, and that card (`#calLockWhy`, written by calendar-lock-cards.js) is
- *    its settled state.
+ *    on screen;
+ *  - the Calendar's sign-in card (`#calLockWhy`, written by calendar-lock-cards.js), its settled state
+ *    when nobody is signed in: it never marks itself usable then.
  *
  * Admin marks itself usable a beat BEFORE content a sweep measures, and is waited for too: it draws its week grid when the
  * member's saved changes land (until then it holds the "Loading…" status, which is not a settled state).
@@ -798,23 +747,30 @@ export async function waitForPageSettled(page) {
 }
 
 /**
- * WAIT UNTIL EVERY FIRESTORE READ STARTED SO FAR HAS ANSWERED (test audit, 7 Nov 2026).
+ * WAIT UNTIL EVERY FIRESTORE READ THE PAGE HAS ASKED FOR HAS ANSWERED (test audit, 7 Nov 2026).
  *
- * The stub counts reads as they start (`docReads`) and as they answer (`docReadsSettled`,
- * test-fixtures/e2e-firebase-stub.js → `getDocs`), and the second moves in a reaction registered before the page's own — so once
- * the two agree, every collection read the page has asked for has been delivered, and whatever the
- * page did with each answer synchronously or in microtasks has happened. That is the signal a fixed
- * sleep was guessing at in "let the first load land" and "let the slow read come back".
+ * The stub counts reads of every kind as they start (`reads`) and as they answer (`readsSettled`,
+ * test-fixtures/e2e-firebase-stub.js → `_counted`), and the second moves in a reaction registered before the page's own — so
+ * once the two agree, every read has been delivered, and whatever the page did with each answer synchronously or in
+ * microtasks has happened. That is the signal a fixed sleep was guessing at.
  *
- * Only where the spec MUTATES `window.__E2E` rather than replacing it (the stub's `getDocs` says why), and
- * never while a read is deliberately held (`docsHeld`) — that one has not answered, by design.
- * @param {import('@playwright/test').Page} page @param {string} [message]
+ * NOTHING ASKED FOR YET IS NOT "ALL ANSWERED": this also waits for at least one read, and for the counts to hold still
+ * between two looks. Where a PRESS starts the read, hand the press in as `after`: it may start its read a step later, and
+ * only a read asked for since then is the one meant.
+ * Never while a read is deliberately held (`docsHeld`) — that one has not answered, by design.
+ * @param {import('@playwright/test').Page} page @param {string} [message] @param {{ after?: () => Promise<unknown> }} [opts]
  */
-export async function waitForReadsToLand(page, message = 'a Firestore read never answered') {
-    await expect.poll(() => page.evaluate(() => {
-        const e = /** @type {any} */ (window).__E2E || {};
-        return (e.docReadsSettled || 0) >= (e.docReads || 0);
-    }), { message }).toBe(true);
+export async function waitForReadsToLand(page, message = 'a Firestore read never answered', { after } = {}) {
+    const counts = () => page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; return [e.reads || 0, e.readsSettled || 0]; });
+    const since = after ? (await counts())[0] : 0;
+    await after?.();
+    let before = '';
+    await expect.poll(async () => {
+        const [asked, answered] = await counts();
+        const now = `${answered} of ${asked} answered, more than ${since} wanted`, still = now === before;
+        before = now;
+        return still && asked > since && answered === asked ? 'landed' : now;
+    }, { message, intervals: [50] }).toBe('landed');
 }
 
 /**

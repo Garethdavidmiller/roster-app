@@ -10,6 +10,7 @@
 // (firebase emulators:exec --only hosting '…'), so there is NO webServer block here.
 
 import { defineConfig, devices } from '@playwright/test';
+import { timezoneId } from './e2e/dev-server.mjs';
 
 export default defineConfig({
     testDir: './e2e',
@@ -23,6 +24,7 @@ export default defineConfig({
     forbidOnly: !!process.env.CI,
     reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
     use: {
+        timezoneId,
         // Match the hosting-emulator bind in firebase.json (127.0.0.1, not "localhost", to avoid the
         // IPv6/IPv4 split the main config documents).
         baseURL: 'http://127.0.0.1:5000',

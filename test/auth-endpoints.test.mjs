@@ -54,9 +54,10 @@ const ADMIN    = 'G. Miller';
 const MEMBER   = 'L. Spexample';        // on the roster, and not the admin
 const MEMBER2  = 'A. Haexample';        // a SECOND ordinary member, for the coalescing cases
 const MANAGER  = 'D. Waexample';        // roles.manager
+const COVER    = 'C. Exampleton';       // roles.admin: a SECOND admin, whoever the real list holds today
 /** The server's roster-members.json with the colleagues above added: what `build` serves unless a test brings its own. */
 const SERVER_ROSTER = withInventedOnRoster(JSON.parse(readFileSync(new URL('functions/roster-members.json', REPO_ROOT_URL), 'utf8')),
-    { cea: [MEMBER, MEMBER2], manager: [MANAGER] });
+    { cea: [MEMBER, MEMBER2], manager: [MANAGER], admin: [COVER] });
 const ADMIN_UID = 'uid_admin_gm';
 /** The push key pair every build hands the endpoints, so a test can ask WHICH keys a send was set up with. */
 const VAPID_SECRET = { value: () => 'private' };
@@ -530,10 +531,8 @@ describe('the reset request tells the ADMIN, and only the admin', () => {
         assert.deepEqual(db._dump('passwordStatus'), {});
     });
 
-    test('every admin on the list is told, whoever is covering (owner, 24 Dec 2026)', async (t) => {
-        const other = SERVER_ROSTER.roles.admin.find((/** @type {string} */ n) => n !== ADMIN);
-        if (!other) return t.skip('one admin on the list');
-        const { eps, sends } = build({ existingUsers: [{ uid: 'uid_cover', email: emailFor(other), customClaims: { admin: true, name: other, member: other } }] });
+    test('every admin on the list is told, whoever is covering (owner, 24 Dec 2026)', async () => {
+        const { eps, sends } = build({ existingUsers: [{ uid: 'uid_cover', email: emailFor(COVER), customClaims: { admin: true, name: COVER, member: COVER } }] });
         await call(eps.requestPasswordReset, reqFor(MEMBER));
         assert.deepEqual(sends.map((s) => s.uids), [[ADMIN_UID, 'uid_cover']]);
     });

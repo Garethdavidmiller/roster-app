@@ -107,7 +107,6 @@ test('signing in from the front door SAVES the session and lands on the roster �
     // GRANTS IN PLACE (calendar-access.js → `finishSignIn`) through the boot's own grant — no second
     // code path, and since v26.40 no reload: the page the member typed on is the page they read.
     const errors = collectFatalErrors(page);
-    await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { signInEstablishes: true }); });
     await suppressCalendarNotices(page);   // nothing seeds a session here, so nothing else keeps a notice off the menu
     await page.goto('/index.html');
     await expect(page.locator('#calendarLock #loginCard')).toBeVisible();
@@ -148,7 +147,7 @@ test('after a sign-out the next person opens on their OWN month, not the last pe
     await seedSessionOnce(page, 'G. Miller');
     await suppressCalendarNotices(page);
     await page.addInitScript(() => {
-        window.__E2E = Object.assign(window.__E2E || {}, { authUser: !sessionStorage.getItem('__e2e_signed_out'), signInEstablishes: true });
+        window.__E2E = Object.assign(window.__E2E || {}, { authUser: !sessionStorage.getItem('__e2e_signed_out') });
         if (!localStorage.getItem('myb_roster_selected_member') && !sessionStorage.getItem('__e2e_signed_out')) {
             localStorage.setItem('myb_roster_selected_member', 'G. Miller'); localStorage.setItem('myb_team_view', '1');
         }
@@ -190,7 +189,7 @@ test('no connection: a held session is told the connection is the problem, never
     await expect(page.locator('#calNoConnWhy')).toContainText('don’t need to sign in again');
     await expect(card).toBeVisible();
     // The signal comes back: the browser's `online` opens the roster by itself, with no reload.
-    await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.failSignIn = false; e.signInEstablishes = true; });
+    await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.failSignIn = false; });
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
     await expect(page.locator('#calendarDisplay')).toBeVisible({ timeout: 20_000 });
     await expect(card).toHaveCount(0);
@@ -253,7 +252,7 @@ test('the member\'s come-back card signs them in in place too, and the full-scre
     await expect(signIn).toBeEnabled({ timeout: 20_000 });
     await markThisPage(page);
     // From here a sign-in succeeds, as a typed one does for a member who knows their password.
-    await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.failSignIn = false; e.signInEstablishes = true; });
+    await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.failSignIn = false; });
     await signIn.click();
     await expect(page.locator('#loginOverlay')).toBeVisible();
     await page.locator('#loginPassword').fill('miller');
@@ -269,7 +268,6 @@ test('a member whose access lapsed, then signs in, still RELOADS — the Calenda
     // grant, and the sign-in hands the member a fresh one rather than repainting the old. (Until the
     // staff PIN was retired this was a PIN viewer's lapse; a member's is the only one left.)
     await seedMemberSession(page, 'G. Miller');
-    await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { signInEstablishes: true }); });
     await page.goto('/index.html');
     await expect(page.locator('#calendarDisplay')).toBeVisible();
     await page.evaluate(async () => { (await import('./calendar-access.js')).handleAccessLost(); });
@@ -403,7 +401,7 @@ test('no connection: a cold Circular link is not told to sign in, and opens when
     await pageTimePasses(page, 1500);   // the boot has ended; a viewer settled by its end says "Sign in" here
     await expect(page.locator('#docViewerBody'), 'a dropped signal told the member to sign in').not.toContainText('Sign in');
     expect(await docReads(page), 'a Calendar with no answer read the Circular').toBe(0);
-    await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.failSignIn = false; e.signInEstablishes = true; });
+    await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.failSignIn = false; });
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
     await expect(page.locator('#docViewerBody'), 'the grant did not finish the tap that waited for it')
         .toContainText('No Weekly Retail Circular has been uploaded yet', { timeout: 20_000 });
@@ -416,7 +414,6 @@ test('no connection: a cold Circular link is not told to sign in, and opens when
 // still reloads (`finishSignIn`'s fallback) carries it across (`pagehide`, calendar-doc-viewer.js and
 // calendar-huddle-viewer.js). These two are the in-place half, and say so.
 test('locked: a Circular deep link is FINISHED by a sign-in — in place', async ({ page }) => {
-    await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { signInEstablishes: true }); });
     await page.goto('/index.html#circular');
     await expect(page.locator('#calendarLock #loginCard')).toBeVisible();
     await expect(page.locator('#docViewerBody')).toContainText('Sign in to read the Weekly Retail Circular', { timeout: 3000 });
@@ -433,8 +430,7 @@ test('locked: a Circular deep link is FINISHED by a sign-in — in place', async
 test('locked: a Daily Huddle tap is FINISHED by a sign-in', async ({ page }) => {
     const stored = 'https://firebasestorage.googleapis.com/v0/b/myb-roster.appspot.com/o/huddles%2F2026-09-25.pdf?alt=media&token=e2e';
     await page.addInitScript((s) => {
-        window.__E2E = Object.assign(window.__E2E || {}, { signInEstablishes: true,
-            huddleDoc: { date: '2026-09-25', storageUrl: s, fileType: 'pdf' } });
+        window.__E2E = { huddleDoc: { date: '2026-09-25', storageUrl: s, fileType: 'pdf' } };
     }, stored);
     await page.goto('/');
     await expect(page.locator('#calendarLock #loginCard')).toBeVisible();
@@ -853,9 +849,6 @@ test('an EVICTED identity signs the member back in silently, with no sign-in car
     // recoverable without asking them for anything at all.
     await seedSession(page, 'G. Miller');
     await seedMember(page, 'G. Miller');
-    await page.addInitScript(() => {
-        window.__E2E = Object.assign(window.__E2E || {}, { signInEstablishes: true });
-    });
     await page.goto('/index.html');
 
     await expect(page.locator('#calendarDisplay')).toBeVisible({ timeout: 20_000 });
@@ -1455,7 +1448,6 @@ test('the forced set-password step runs after a slow identity restore', async ({
 // nothing may grant before the sign-in has finished and written it (calendar-access.js, `finishSignIn`).
 test('the forced set-password step runs after a front-door sign-in, with no reload', async ({ page }) => {
     await forcePasswordSet(page);
-    await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { signInEstablishes: true }); });
     await page.goto('/index.html');
     await expect(page.locator('#calendarLock #loginCard')).toBeVisible();
     await markThisPage(page);
@@ -1488,12 +1480,10 @@ test('the forced set-password step runs when a typed sign-in the app ended lands
     await page.clock.resume();
     await expect(page.locator('#loginError'), 'premise: the app ended the attempt and said so').toHaveText(/^Couldn’t complete sign-in/);
     await expect(page.locator('#pwForceOverlay')).toHaveCount(0);
-    // The answer lands: Firebase announces the member — their own account, so it carries their email —
-    // to every listener.
+    // The answer lands: Firebase announces the member to every listener.
     await page.evaluate(() => {
         const e = /** @type {any} */ (window).__E2E;
         e.hangSignIn = false;
-        e.authUserEmail = 'g.miller@myb-roster.local';
         e.restoreAuth();
     });
     await expect(page.locator('#pwForceOverlay'), 'the late sign-in opened the Calendar without the set-password step').toBeVisible({ timeout: 20_000 });
@@ -1600,7 +1590,6 @@ async function heldSessionWithReset(page, resetAgoMs) {
         }));
         localStorage.setItem('myb_roster_selected_member', 'G. Miller');
         for (const k of flags) localStorage.setItem(k, '1');
-        window.__E2E = Object.assign(window.__E2E || {}, { signInEstablishes: true });
     }, [...NOTICE_FLAGS]);
     await page.route('https://firestore.googleapis.com/**/documents/passwordStatus/**', route => route.fulfill(resetAgoMs
         ? { status: 200, contentType: 'application/json',

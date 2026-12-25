@@ -31,7 +31,7 @@
  */
 
 import { defineConfig, devices } from '@playwright/test';
-import { devServer } from './e2e/dev-server.mjs';
+import { devServer, timezoneId } from './e2e/dev-server.mjs';
 import { IPHONE_PRO_VIEWPORT } from './playwright.webkit.mjs';
 
 // Its own port, so a run here cannot adopt — or be adopted by — the Chromium visual lane's server.
@@ -59,6 +59,7 @@ export default defineConfig({
     reporter: [['list']],
     use: {
         baseURL: DEV.baseURL,
+        timezoneId,
         // As every lane that loads the app through the route-stubbed fixtures: a registered worker
         // `clients.claim()`s the page and fetches past the routes, the Firebase stub's among them
         // (playwright.config.mjs says why). Only the offline lane allows one, on purpose.

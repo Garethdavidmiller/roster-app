@@ -29,7 +29,7 @@ test('operations: App speed card renders both sections + empty-state verdict (no
 // load, and read "newer versions are slower" off rows that measured only the code arriving.
 test('operations: App speed splits the busiest page’s Usable opens by app version and by how it was opened', async ({ page }) => {
     await page.addInitScript(() => {
-        window.__E2E = { ...(window.__E2E || {}), getDocData: { samples: {
+        window.__E2E = { ...(window.__E2E || {}), getDocData: { 'analytics/perf_': { samples: {
             // Usable: quick in the installed app, slow in a browser tab (and few of those), and a
             // straggling older release whose every open took over a second.
             '24_96|calendar|ready|lt500ms|standalone|4g': 300,
@@ -41,7 +41,7 @@ test('operations: App speed splits the busiest page’s Usable opens by app vers
             // a split read from it instead of from Usable would print 0% on every row.
             '24_96|calendar|domReady|lt500ms|standalone|4g': 443,
             '24_96|paycalc|domReady|lt500ms|standalone|4g': 20,
-        } } };
+        } } } };
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
@@ -74,7 +74,7 @@ test('operations: App speed splits the busiest page’s Usable opens by app vers
 // column that collapses is invisible to every assertion about the data behind it.
 test('operations: App speed shows THREE milestones, and a page with no ready data says so', async ({ page }) => {
     await page.addInitScript(() => {
-        window.__E2E = { ...(window.__E2E || {}), getDocData: { samples: {
+        window.__E2E = { ...(window.__E2E || {}), getDocData: { 'analytics/perf_': { samples: {
             // The Calendar reports all three. The gap between "code loaded" and "usable" is the
             // finding the metric exists for, so the fixture carries it: quick code, slow page.
             '20_80|calendar|fcp|lt500ms|standalone|4g': 200,
@@ -84,7 +84,7 @@ test('operations: App speed shows THREE milestones, and a page with no ready dat
             // another bar — a filled-in figure would be a number nobody measured.
             '20_80|paycalc|fcp|lt500ms|standalone|4g': 30,
             '20_80|paycalc|domReady|lt500ms|standalone|4g': 30,
-        } } };
+        } } } };
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
@@ -136,14 +136,14 @@ test('operations: App speed shows THREE milestones, and a page with no ready dat
 test('operations: a month still holding the retired metrics renders none of their blocks', async ({ page }) => {
     await page.addInitScript(() => {
         const k = (m, b, n, mode = 'standalone', conn = '4g') => [`24_80|calendar|${m}|${b}|${mode}|${conn}`, n];
-        window.__E2E = { ...(window.__E2E || {}), getDocData: { samples: Object.fromEntries([
+        window.__E2E = { ...(window.__E2E || {}), getDocData: { 'analytics/perf_': { samples: Object.fromEntries([
             k('domReady', 'lt500ms', 300), k('domReady', '1-3s', 90, 'browser', '3g'),
             k('ready', 'lt500ms', 250), k('ready', '1-3s', 60, 'browser'),
             k('swBoot', 'lt500ms', 300), k('sdkLoad', '500ms-1s', 300), k('appBoot', 'lt500ms', 300), k('ttfb', 'lt500ms', 300),
             k('authBoot', '1-3s', 300), k('access', 'lt500ms', 300), k('rosterCached', 'lt500ms', 280), k('rosterLive', '1-3s', 290),
             k('readyCached', 'lt500ms', 240), k('readyFetched', '1-3s', 60), k('readyProvisional', 'lt500ms', 30),
             k('swrCount', '31+', 200), k('swrCount', '0', 90), k('readyHeavySwr', '1-3s', 40),
-        ]) } };
+        ]) } } };
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
@@ -214,8 +214,8 @@ test('operations: App speed says how full the month’s record is, once it is ha
     await seedSession(page, 'G. Miller');
     for (const [keys, says, warns] of /** @type {const} */ ([[10998, '55% full', false], [15998, '80% full', true], [19998, 'is full, so these figures have stopped changing', true]])) {
         await page.addInitScript((n) => {
-            window.__E2E = { ...(window.__E2E || {}), getDocData: { samples: Object.fromEntries(
-                Array.from({ length: n }, (_, i) => [`v${i}.0|admin|ready|lt500ms|standalone|4g`, 1])) } };
+            window.__E2E = { ...(window.__E2E || {}), getDocData: { 'analytics/perf_': { samples: Object.fromEntries(
+                Array.from({ length: n }, (_, i) => [`v${i}.0|admin|ready|lt500ms|standalone|4g`, 1])) } } };
         }, keys);
         await page.goto('/operations.html');
         const line = page.locator('#pageSpeedContent .usage-note', { hasText: 'speed record' });
@@ -229,11 +229,11 @@ test('operations: App speed says how full the month’s record is, once it is ha
 // red "30%" read as "30% bad". The word under it is the fix; the sub-line still names all three.
 test('operations: App speed’s headline number says it is the quick share', async ({ page }) => {
     await page.addInitScript(() => {
-        window.__E2E = { ...(window.__E2E || {}), getDocData: { samples: {
+        window.__E2E = { ...(window.__E2E || {}), getDocData: { 'analytics/perf_': { samples: {
             'v24.98|login|loginTotal|lt500ms|standalone|4g': 30,
             'v24.98|login|loginTotal|1-3s|standalone|4g': 20,
             'v24.98|login|loginTotal|3-8s|standalone|4g': 50,
-        } } };
+        } } } };
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
@@ -376,11 +376,11 @@ test('operations: an empty App speed month says it fills in once, not on every p
 // code-loaded ones wore no marker and read like a finding.
 test('operations: a thin Usable bar beside a full code-loaded one wears its own "(few)"', async ({ page }) => {
     await page.addInitScript(() => {
-        window.__E2E = { ...(window.__E2E || {}), getDocData: { samples: {
+        window.__E2E = { ...(window.__E2E || {}), getDocData: { 'analytics/perf_': { samples: {
             'v24.98|calendar|fcp|lt500ms|standalone|4g': 500,
             'v24.98|calendar|domReady|lt500ms|standalone|4g': 500,
             'v24.98|calendar|ready|3-8s|standalone|4g': 6,
-        } } };
+        } } } };
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
@@ -395,12 +395,12 @@ test('operations: a thin Usable bar beside a full code-loaded one wears its own 
 // ── A share never rounds to a lie (App Speed review, Oct 2026) ───────────────────────────────────
 test('operations: a share that rounds to nothing reads "<1%", and one short of all ">99%"', async ({ page }) => {
     await page.addInitScript(() => {
-        window.__E2E = { ...(window.__E2E || {}), getDocData: { samples: {
+        window.__E2E = { ...(window.__E2E || {}), getDocData: { 'analytics/perf_': { samples: {
             '24_96|calendar|ready|lt500ms|standalone|4g': 399,
             '24_96|calendar|ready|1-3s|standalone|4g': 1,
             '24_95|calendar|ready|lt500ms|standalone|4g': 150,
             '24_96|calendar|domReady|lt500ms|standalone|4g': 550,
-        } } };
+        } } } };
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
@@ -422,7 +422,7 @@ test('operations: App speed lists the newest versions and adds the rest up as on
         // And one from before CLEAN_TIMINGS_FROM, timed the other way: never added into the rows after it (24h review).
         samples['24_90|calendar|ready|lt500ms|standalone|ios'] = 120;
         samples['30_06|calendar|domReady|lt500ms|standalone|ios'] = 960;
-        window.__E2E = { ...(window.__E2E || {}), getDocData: { samples } };
+        window.__E2E = { ...(window.__E2E || {}), getDocData: { 'analytics/perf_': { samples } } };
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
@@ -445,7 +445,7 @@ test('operations: App speed says how many opens were left before they were usabl
             '30_12|paycalc|leftBeforeReady|lt500ms|browser|android': 4,
             '30_09|calendar|ready|lt500ms|standalone|ios': 900,   // before it could be said: not in the share
         };
-        window.__E2E = { ...(window.__E2E || {}), getDocData: { samples } };
+        window.__E2E = { ...(window.__E2E || {}), getDocData: { 'analytics/perf_': { samples } } };
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
@@ -463,7 +463,7 @@ test('operations: App speed times each document, and says what never appeared', 
             '30_12|newsletter|docOpen|lt500ms|browser|computer': 3,
             '30_12|circular|docLeft|3-8s|browser|android': 1,
         };
-        window.__E2E = { ...(window.__E2E || {}), getDocData: { samples } };
+        window.__E2E = { ...(window.__E2E || {}), getDocData: { 'analytics/perf_': { samples } } };
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
@@ -486,13 +486,13 @@ test('operations: App speed with no document opens yet says this month fills in'
 
 test('operations: App speed splits Usable by device, and says what it could not place', async ({ page }) => {
     await page.addInitScript(() => {
-        window.__E2E = { ...(window.__E2E || {}), getDocData: { samples: {
+        window.__E2E = { ...(window.__E2E || {}), getDocData: { 'analytics/perf_': { samples: {
             '30_06|calendar|ready|lt500ms|standalone|ios': 90,
             '30_06|calendar|ready|1-3s|browser|android': 60,
             '30_06|calendar|ready|lt500ms|browser|computer': 25,
             '30_05|calendar|ready|lt500ms|standalone|4g': 40,        // an older key: a connection class, not a device
             '30_06|calendar|domReady|lt500ms|standalone|ios': 215,
-        } } };
+        } } } };
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
@@ -508,10 +508,10 @@ test('operations: App speed splits Usable by device, and says what it could not 
 test('operations: App speed\'s chip waits for enough opens to mean something', async ({ page }) => {
     // Three opens on the 1st of a month printed "100% quick" on the folded row.
     await page.addInitScript(() => {
-        window.__E2E = { ...(window.__E2E || {}), getDocData: { samples: {
+        window.__E2E = { ...(window.__E2E || {}), getDocData: { 'analytics/perf_': { samples: {
             '30_06|calendar|ready|lt500ms|standalone|ios': 3,
             '30_06|calendar|domReady|lt500ms|standalone|ios': 3,
-        } } };
+        } } } };
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
@@ -838,13 +838,13 @@ test('operations: App speed states the stored-copy share against the versions th
      * that could have reported one make it 60%.
      */
     await page.addInitScript(() => {
-        window.__E2E = { ...(window.__E2E || {}), getDocData: { samples: {
+        window.__E2E = { ...(window.__E2E || {}), getDocData: { 'analytics/perf_': { samples: {
             '24_84|calendar|ready|lt500ms|standalone|4g':          1300,
             '24_85|calendar|ready|lt500ms|standalone|4g':           600,
             '24_85|calendar|rosterSnapshot|lt500ms|standalone|4g':  360,
             '24_84|calendar|domReady|lt500ms|standalone|4g':       1300,
             '24_85|calendar|domReady|lt500ms|standalone|4g':        600,
-        } } };
+        } } } };
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
@@ -858,11 +858,11 @@ test('operations: App speed states the stored-copy share against the versions th
 
 test('operations: App speed shows no stored-copy block when no copy was shown', async ({ page }) => {
     await page.addInitScript(() => {
-        window.__E2E = { ...(window.__E2E || {}), getDocData: { samples: {
+        window.__E2E = { ...(window.__E2E || {}), getDocData: { 'analytics/perf_': { samples: {
             '24_84|calendar|ready|lt500ms|standalone|4g':  600,
             '24_84|calendar|ready|1-3s|browser|4g':         60,
             '24_84|calendar|domReady|lt500ms|standalone|4g': 660,
-        } } };
+        } } } };
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
@@ -882,7 +882,7 @@ test('operations: App speed times the wait after a release, from the version tha
      * opens above any more: a reload nobody watched is not in "Usable", so the ratio meant nothing.
      */
     await page.addInitScript(() => {
-        window.__E2E = { ...(window.__E2E || {}), getDocData: { samples: {
+        window.__E2E = { ...(window.__E2E || {}), getDocData: { 'analytics/perf_': { samples: {
             '24_97|calendar|readyUpdate|3-8s|standalone|4g':     400,
             '24_98|calendar|readyUpdate|lt500ms|standalone|4g':   30,
             '24_98|calendar|readyUpdate|1-3s|standalone|4g':       6,
@@ -890,7 +890,7 @@ test('operations: App speed times the wait after a release, from the version tha
             '24_98|calendar|ready|lt500ms|standalone|4g':        600,
             '24_98|calendar|domReady|lt500ms|standalone|4g':     600,
             '24_98|paycalc|domReady|lt500ms|standalone|4g':      300,
-        } } };
+        } } } };
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');

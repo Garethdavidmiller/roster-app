@@ -62,8 +62,7 @@ test('operations attention: resolving every error clears the strip, not just the
 
     const strip = page.locator('#attentionStrip');
     await expect(strip).toContainText('Unresolved errors');
-    // Both queries in getClientErrors read the same seeded rows, so the card shows two.
-    await expect(page.locator('#errorLogCountChip')).toHaveText('2');
+    await expect(page.locator('#errorLogCountChip')).toHaveText('1');
 
     // What the in-place refresh will read back: the server now has nothing.
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.docs = []; });
@@ -72,7 +71,7 @@ test('operations attention: resolving every error clears the strip, not just the
     await expect(page.locator('#errorLogContent')).toContainText('No errors recorded');
     await expect(page.locator('#errorLogCountChip')).toHaveText('');
     // The chip and the strip are two voices for one fact. With `opts` dropped the strip kept
-    // "Unresolved errors 2" over a card saying there are none.
+    // "Unresolved errors 1" over a card saying there are none.
     await expect(strip).not.toContainText('Unresolved errors');
 });
 
@@ -90,7 +89,7 @@ test('operations attention: a refresh that FAILS withdraws the strip item, as it
     await page.locator('.error-resolve-all-btn').click();
     await expect(page.locator('#errorLogContent')).toContainText("Couldn’t load the error log");
     await expect(page.locator('#errorLogCountChip')).toHaveText('');
-    await expect(strip, 'an unknown count is not still "2 unresolved errors" above a failed panel').not.toContainText('Unresolved errors');
+    await expect(strip, 'an unknown count is not still "1 unresolved error" above a failed panel').not.toContainText('Unresolved errors');
 });
 
 test('operations attention: a retry after a failed load still reaches the strip', async ({ page }) => {
@@ -108,7 +107,7 @@ test('operations attention: a retry after a failed load still reaches the strip'
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.failGetDocs = false; });
     await page.locator('#errorLogContent .card-retry-btn').click();
 
-    await expect(page.locator('#errorLogCountChip')).toHaveText('2');
+    await expect(page.locator('#errorLogCountChip')).toHaveText('1');
     // The false all-clear: the card lists errors and the strip did not exist at all.
     await expect(page.locator('#attentionStrip')).toContainText('Unresolved errors');
 });
@@ -116,10 +115,9 @@ test('operations attention: a retry after a failed load still reaches the strip'
 /**
  * Serve the Error Log its rows from the page, and optionally hold or refuse each Resolve — by patching
  * analytics-client.js as it is served, through the one route `stubUsageReads` and `stubPerfReads` share
- * (helpers.js → `patchAnalyticsClient`). The harness's
- * getDocs cannot do either: it answers BOTH of getClientErrors' queries with the same rows and ignores
- * the cap, so it can neither keep resolved and unresolved apart nor say "truncated", and every write
- * it makes lands at once. LOUD on a missing anchor, so a renamed function fails here, not silently.
+ * (helpers.js → `patchAnalyticsClient`): "truncated" said over three rows, not over the hundred the cap
+ * takes, and one Resolve held while another is not. LOUD on a missing anchor, so a renamed function
+ * fails here, not silently.
  * `window.__E2E.errorRows` replaces the rows for every later read; `resolveGate(id)` runs before each
  * Resolve's write, so a test can hold one open or make it fail. No stub Firebase user: neither card
  * needs one, and without it the account audit and the sign-in counts stop before they fetch anything.

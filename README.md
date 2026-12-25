@@ -66,7 +66,10 @@ lane is a choice: one that mocks a module (`mock.module`) needs `unit`, for its 
 **A stand-in must behave like what it stands in for** (12 Dec 2026): a unit test's page is a real DOM
 from `test/fake-dom.mjs` (linkedom, vendored: nothing to install), drawn from the page's own markup where it can be, and
 `fake-dom-ratchet.test.mjs` caps the hand-built selector fakes left; both Firebase fakes hold an
-offline write until the connection returns, and refuse a field that is `undefined`, as the real SDK does.
+offline write until the connection returns, and refuse a field that is `undefined`, as the real SDK does. The browser
+suites' one (`test-fixtures/e2e-firebase-stub.js`) is signed in as the seeded session's member and lets their token read
+and write only what the rules would; a spec that needs another answer names a knob, each documented there. Every browser
+lane and its test process run on London time (`e2e/dev-server.mjs`), as every member of staff does.
 
 **When a test that reads source text breaks on wording or layout alone, fix the test, not only its
 string.** Test what the app DOES where you can: drive the real module (`notifCardWords` over every

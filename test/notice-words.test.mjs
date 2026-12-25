@@ -111,10 +111,10 @@ describe('every notice', () => {
         // …bar the Links Selector's ? panel, which opens itself on a first visit and is no notice.
         assert.deepEqual(NOTICE_FLAGS.filter(k => !EVERY.some(n => n.doneKey === k)), ['myb_links_selector_welcome_seen']);
         const helpers = read('e2e/helpers.js');
-        for (const [fn, list] of Object.entries({ seedSession: 'NOTICE_FLAGS', seedSessionOnce: 'NOTICE_FLAGS', seedMember: 'NOTICE_FLAGS',
-            seedMemberSession: 'NOTICE_FLAGS', seedCalendarMember: 'NOTICE_FLAGS', suppressCalendarNotices: 'CALENDAR_NOTICE_FLAGS' })) {
-            const from = helpers.indexOf(`export function ${fn}(`);
-            assert.ok(from >= 0 && helpers.slice(from, helpers.indexOf('\n}\n', from)).includes(`[...${list}]`), `${fn} must hand its init script [...${list}]`);
+        const seeders = ['seedSession', 'seedSessionOnce', 'seedMember', 'seedMemberSession', 'seedCalendarMember'];
+        for (const [fn, hands] of [['seedDevice', '[...NOTICE_FLAGS]'], ['suppressCalendarNotices', '[...CALENDAR_NOTICE_FLAGS]'], ...seeders.map(fn => [fn, 'return seedDevice(page, {'])]) {
+            const from = helpers.indexOf(`function ${fn}(`);
+            assert.ok(from >= 0 && helpers.slice(from, helpers.indexOf('\n\n', from)).includes(hands), `${fn} must hand its init script the notices' flags: ${hands}`);
         }
         for (const file of ['e2e/visual-harness.js', 'e2e/calendar-access.spec.js', 'e2e/signed-in.spec.js']) assert.ok(read(file).includes('[...NOTICE_FLAGS'), file);
     });

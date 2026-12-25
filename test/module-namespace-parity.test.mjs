@@ -27,6 +27,15 @@ const files = [...readdirSync(new URL('test/', ROOT)).filter(f => /\.m?js$/.test
  *  @param {string} src */
 const uncomment = src => blockCommentsOutsideStrings(src).replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
 
+test('the comment reader takes out block comments and nothing else, whatever a string, a line comment or a pattern holds', () => {
+    for (const [src, want] of [
+        ["// don't route the glob 'https://a/**' twice\nkeep(1); /* gone */ keep(2);", "// don't route the glob 'https://a/**' twice\nkeep(1);  keep(2);"],
+        ['const t = `one\n/** not a comment\n`; keep(1); /* gone */', 'const t = `one\n/** not a comment\n`; keep(1); '],
+        ['`${a(/** @type {any} */ (b))} /* text */ ${c ? `/* text */` : \'}\'}`; keep(1); /* gone */', '`${a( (b))} /* text */ ${c ? `/* text */` : \'}\'}`; keep(1); '],
+        ["s.replace(/['\"`]/*2, ''); keep(1);", "s.replace(/['\"`]/*2, ''); keep(1);"], ["/* the reader's */ .a {} /* next */", ' .a {} '],
+    ]) assert.equal(blockCommentsOutsideStrings(src), want);
+});
+
 /** The names a module exports, read from its source (no execution: some need a browser), following `export *`.
  *  THE one reader of a module's exports, scripts/module-exports.mjs `esmExports` — the one FILE_INDEX.md's export
  *  lines are written by; this kept a third copy of its own until 18 Dec 2026, and it had already drifted (it
