@@ -268,28 +268,33 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         return _cellStates && reviewSection.classList.contains('visible') && unsavedWork(_cellStates) ? 'editing' : null;
     };
 
-    // The week the form offers first: from Thursday, the following week (owner decision; `defaultWeekEnding`). ASKED
-    // AGAIN while nobody has picked one, as the picker opens and as Read roster is pressed, or a page opened on a
-    // Wednesday sends Thursday's release a week early. A READ ONCE SENT HOLDS ITS WEEK until another file is chosen: a
-    // retry sends the SAME file. A SAVE ENDS BOTH: the week was that roster's, and the next may be days later.
-    let _weekTouched = false;
+    // The week the form offers first: from Thursday, the following week (owner decision; `defaultWeekEnding`), asked
+    // again each time the form is used, or a page left open sends the next release a week early. A PICKED WEEK STAYS,
+    // across Saves and files (one sheet a grade, all for one week), until the default is no longer what it was at the
+    // pick. It never lapses under a review (open until its Save settles) or a file already chosen. A READ ONCE SENT HOLDS
+    // ITS WEEK while its file is there: a retry sends the SAME file.
+    let _pickedUnder = '';   // the default week when a week was picked; '' while none is
     let _weekSent = false;
-    const _refreshDefaultWeek = () => {
-        if (_weekTouched || _weekSent || _readWeek) return;
+    const _refreshDefaultWeek = (newFile = false) => {
+        const file = !!fileInput.files?.length;
+        if (_readWeek || (_weekSent && file)) return;
         const want = defaultWeekEnding(Date.now());
+        if (_pickedUnder && (_pickedUnder === want || (file && !newFile) || reviewSection.classList.contains('visible'))) return;
+        _pickedUnder = '';
         if (weekEndingEl.value === want) return;
         weekEndingEl.value = want;
         weekEndingEl.dispatchEvent(new CustomEvent('date-refreshed'));   // the picker's label only — not a pick
     };
     _refreshDefaultWeek();
-    weekEndingEl.addEventListener('date-picker-opening', _refreshDefaultWeek);
+    weekEndingEl.addEventListener('date-picker-opening', () => _refreshDefaultWeek());
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') _refreshDefaultWeek(); });
 
     // Snap any other day to the next Saturday: a date input has no day-of-week restriction.
     weekEndingEl.addEventListener('change', () => {
         // LOCKED WHILE A READ IS OUT: the picker's trigger does not follow the input's `disabled`, so a week picked
         // mid-read is put back. The form must show the week that was SENT, which the review is for.
         if (_readWeek) { weekEndingEl.value = _readWeek; return; }
-        _weekTouched = true;
+        _pickedUnder = defaultWeekEnding(Date.now());
         if (!weekEndingEl.value) return;
         const picked = parseISODate(weekEndingEl.value);
         const day    = picked.getDay(); // 0=Sun … 6=Sat
@@ -302,7 +307,8 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
 
     fileInput.addEventListener('change', () => {
         const file = fileInput.files?.[0];
-        _weekSent = false;   // another file: the week it is for is asked again (above)
+        _weekSent = false;
+        _refreshDefaultWeek(true);   // another file: the week it is for is asked again, on screen before it can be read
         parseFeedback.textContent = '';
         parseFeedback.className   = 'huddle-feedback';
         if (!file) {
@@ -505,11 +511,6 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 + (dups ? ` ${dups} earlier entr${dups === 1 ? 'y' : 'ies'} for the same day${dups === 1 ? '' : 's'} also removed.` : '')
                 + (refused ? ` ${refused} with a start time equal to its finish ${refused === 1 ? 'was' : 'were'} not written.` : '');
             applyFeedback.className   = 'huddle-feedback huddle-feedback--ok';
-
-            // The week was this roster's. One picked since it was read is for the next, and stays.
-            if (weekEndingEl.value === _parsedResult.weekEnding) _weekTouched = false;
-            _weekSent = false;
-            _refreshDefaultWeek();   // at once, so the form shows the week the next roster would be sent with
 
             // So it cannot be applied twice.
             reviewSection.classList.remove('visible');

@@ -103,7 +103,6 @@ mock.module('../overlay.js', { namedExports: { confirmDialog: async (/** @type {
 const card = await import('../operations-roster-upload.js');
 const { teamMembers, getBaseShift } = await import('../roster-data.js');
 const { formatDisplay } = await import('../admin-period-dates.js');
-const { defaultWeekEnding } = await import('../roster-alignment.js');
 const { IMPORT_CHANGED_CODE } = await import('../roster-import-save.js');
 const { SIGNED_OUT_CODE, UNCONFIRMED_CODE, UNCONFIRMED_LINE } = await import('../claim-retry.js');
 
@@ -175,6 +174,10 @@ const read = async (parse) => {
     await choose({ name: 'week-25.pdf', size: 2048 });
     await tap($('#rosterParseBtn'));
 };
+/** Pick a week ending as the date picker does. @param {string} iso */
+const pickWeek = async (iso) => { $('#rosterWeekEnding').value = iso; $('#rosterWeekEnding').dispatchEvent(new (/** @type {any} */ (globalThis).Event)('change')); await settle(); };
+/** The admin comes back to the tab. */
+const backInView = () => { /** @type {any} */ (doc).visibilityState = 'visible'; doc.dispatchEvent(new (/** @type {any} */ (globalThis).Event)('visibilitychange')); };
 const rowOf = (/** @type {any} */ m, /** @type {string} */ d) => $(`.roster-change-row[data-key="${m.name}|${d}"]`);
 const sectionOf = (/** @type {any} */ m) => $(`.roster-person-section[data-member="${m.name}"]`);
 /** Every record the Save sent, flattened. */
@@ -244,28 +247,55 @@ describe('Save sends exactly the ticked rows, as roster-import records', () => {
         assert.ok($('#rosterApplyFeedback').classList.contains('huddle-feedback--ok'));
     });
 
-    // Kept past its Save, a hand-picked week would send the next roster, days later on the same open page, a week early.
-    test('a Save puts the week back to the default for the next roster; until then a picked week stays', async () => {
+    // ONE SHEET A GRADE, SEVERAL IN A SITTING, all for one hand-picked week: a Save must not move it. But the page stays
+    // open for days, and a pick made before the default week moved on would send the next release a week early.
+    test('a picked week serves every sheet of a sitting, and lapses once the default week has moved on', async (t) => {
         const week = () => $('#rosterWeekEnding').value;
+        const change = [row(A, { [TUE]: NEW_TIME })];
+        let now = Date.parse('2026-06-24T10:00:00Z');   // a Wednesday: the form offers 27 June
+        t.mock.method(Date, 'now', () => now);
+        await pickWeek(SAT);
+        for (const grade of ['cea', 'ces']) {
+            $('#rosterType').value = grade;
+            await read(parseOf(change));
+            await tap($('#rosterApplyBtn'));
+            assert.equal(week(), SAT, `the week moved once the ${grade} sheet was saved`);
+        }
+        now = Date.parse('2026-06-25T10:00:00Z');   // Thursday: it offers 4 July
+        await choose({ name: 'next.pdf', size: 2048 });
+        assert.equal(week(), '2026-07-04', 'the next file would be read under a week picked for the last ones');
+        await tap($('#rosterParseBtn'));
+        assert.deepEqual(sent.map(x => [x.headers['X-Roster-Type'], x.headers['X-Week-Ending']]), [['cea', SAT], ['ces', SAT], ['ces', '2026-07-04']]);
+        await tap($('#rosterApplyBtn'));
+        now = Date.parse('2026-07-02T10:00:00Z');   // a week later, the same page
+        backInView();
+        assert.equal(week(), '2026-07-11', 'an empty form still held the week of the last roster sent');
+    });
+
+    test('…but never under a review, nor under a file already chosen; back on an empty form it does', async (t) => {
+        const week = () => $('#rosterWeekEnding').value;
+        let now = Date.parse('2026-06-24T10:00:00Z');
+        t.mock.method(Date, 'now', () => now);
+        let moved = 0;
+        $('#rosterWeekEnding').addEventListener('date-refreshed', () => { moved++; });
+        await pickWeek(SAT);
+        await choose({ name: 'waiting.pdf', size: 2048 });
+        now = Date.parse('2026-06-25T10:00:00Z');
+        backInView();
+        assert.equal(week(), SAT, 'the week was changed under a file already chosen for it');
+        await tap($('#rosterParseBtn'));
+        assert.equal(sent.at(-1)?.headers['X-Week-Ending'], SAT, 'the file was read under another week than the one on screen');
+        await pickWeek(SAT);
         await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
-        commitHook = () => { throw Object.assign(new Error('no'), { code: 'permission-denied' }); };
+        now = Date.parse('2026-07-02T10:00:00Z');   // the Thursday after, the review still open
+        backInView();
+        await choose({ name: 'another.pdf', size: 2048 });
+        assert.equal(week(), SAT, 'the week was changed while a review was open');
         await tap($('#rosterApplyBtn'));
-        assert.equal(week(), SAT, 'a Save that was refused moved the week');
-        await tap($('#rosterCancelBtn'));
-        assert.equal(week(), SAT, 'a roster that was never saved lost its picked week');
-        commitHook = () => {};
-        await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
-        await tap($('#rosterApplyBtn'));
-        const next = defaultWeekEnding(Date.now());
-        assert.notEqual(next, SAT, 'premise');
-        assert.equal(week(), next, 'the form still shows the week of the roster just saved');
-        await read(parseOf([row(A, { [TUE]: NEW_TIME })], { weekEnding: next }));
-        assert.deepEqual(sent.map(x => x.headers['X-Week-Ending']), [SAT, SAT, next]);
-        // Picked while this one is still on screen, a week is for the roster after it.
-        $('#rosterWeekEnding').value = '2026-06-27';
-        $('#rosterWeekEnding').dispatchEvent(new (/** @type {any} */ (globalThis).Event)('change'));
-        await tap($('#rosterApplyBtn'));
-        assert.equal(week(), '2026-06-27', 'the week picked for the next roster was taken back');
+        assert.equal(sets()[0].date, TUE);
+        assert.deepEqual([week(), moved], [SAT, 0]);
+        backInView();
+        assert.deepEqual([week(), moved], ['2026-07-11', 1], 'the form is empty, and still shows a week picked under an older default');
     });
 
     test('a saved review is closed and cannot be saved twice', async () => {
