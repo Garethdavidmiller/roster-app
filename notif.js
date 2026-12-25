@@ -7,7 +7,7 @@
  *   notifSupported()        → push usable on this device/browser
  *   getNotifState()         → reads state AND runs the VAPID-rotation and re-save side effects
  *   peekNotifState()        → this browser's view only, no side effects (for frequent UI reads)
- *   enableNotifications({beforeSubscribe}?) → requests permission at once (inside the tap), then subscribes
+ *   enableNotifications({beforeSubscribe, stillAsking}?) → requests permission at once (inside the tap), then subscribes
  *   disableNotifications()  → unsubscribes, removes the server record
  *   notifOffByChoice()      → the member switched them off on this device (not a lapse)
  *   releaseDevicePush(ms?)  → on SIGN-OUT: drop this device's server record
@@ -226,19 +226,31 @@ export async function peekNotifState() {
     }
 }
 
+/** The turn-on in flight. @type {Promise<'on'|'off-default'|'off-lapsed'|'denied'|'unsupported'>|null} */
+let _enabling = null;
+
+/** How long a tap waits on the browser's own question before its button is given back. */
+const ASK_LIMIT_MS = 15_000;
+
 /**
  * Turn notifications on: request permission if not yet asked, then subscribe. 'denied' if blocked; 'off-default' on the
  * GitHub Pages mirror (`onPagesMirror`), where nothing is asked.
  * THE PERMISSION REQUEST IS MADE BEFORE ANYTHING IS AWAITED: call straight from the tap, with no `await` first. iPhone
  * Safari (and Firefox) honour `requestPermission()` only while the tap's activation lasts. Anything needed before the
  * record is SAVED (Settings' session: `savePushSubscription` names the signed-in owner) goes in `beforeSubscribe`.
+ * IT MAY NEVER SETTLE: Chrome's quiet prompt is easy to miss, and an unanswered question has no end. So each tap is told
+ * once, after `ASK_LIMIT_MS`, and gives its button back; a later tap waits on the same question, never asks a second.
+ * Only the ASK is bounded here: the subscribe and its save have their own limits.
  * @param {object} [opts]
  * @param {() => Promise<unknown>} [opts.beforeSubscribe] awaited after permission is granted, before the subscription
  *   is made and saved. A rejection is ignored.
+ * @param {() => void} [opts.stillAsking] the browser's question is still unanswered at the limit
  * @returns {Promise<'on'|'off-default'|'off-lapsed'|'denied'|'unsupported'>}
  */
-export async function enableNotifications({ beforeSubscribe } = {}) {
-    return _announce(await _enableNotifications(beforeSubscribe));
+export function enableNotifications({ beforeSubscribe, stillAsking } = {}) {
+    const timer = setTimeout(() => { if (Notification.permission === 'default') stillAsking?.(); }, ASK_LIMIT_MS);
+    _enabling ??= _enableNotifications(beforeSubscribe).then(_announce).finally(() => { _enabling = null; });
+    return _enabling.finally(() => clearTimeout(timer));
 }
 
 /**

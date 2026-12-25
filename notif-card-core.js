@@ -39,9 +39,8 @@ export function punctuateKinds(kinds) {
     return bare.map((k, i) => (i < bare.length - 1 ? `${k} ·` : k));
 }
 
-/** After `askLimitMs` with the browser's question unanswered: Chrome's quiet prompt is easy to miss and may never
- *  settle. */
-export const STILL_ASKING_LINE = 'Your browser is still asking whether to allow notifications. Answer its prompt and this card will update.';
+/** The browser's question still unanswered (notif.js → `stillAsking`), on the card and in the bell's panel. */
+export const STILL_ASKING_LINE = 'Your browser is still asking whether to allow notifications. Choose Allow in its prompt to turn them on.';
 /** After a failed subscribe. A dismissed prompt and a refusal each speak in their state's own words. */
 export const ENABLE_FAILED_LINE = 'Couldn’t turn notifications on. Check your connection and try again — if it keeps failing, contact the admin.';
 /** Turning them OFF failed: they are still on, so it says so. */

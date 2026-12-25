@@ -30,6 +30,8 @@ const blockedBellText = (currentPage) => 'Notifications are blocked for this app
  * draws the bell.
  */
 const ENABLE_FAILED_PANEL = Object.freeze({ dataset: Object.freeze({ csTitle: 'Couldn’t turn notifications on', csIcon: '🔕' }) });
+/** …one whose question the browser is still asking (notif.js → `stillAsking`). */
+const STILL_ASKING_PANEL = Object.freeze({ dataset: Object.freeze({ csTitle: 'Look for your browser’s question', csIcon: '🔕' }) });
 /** …and one to turn them OFF that failed: the bell stays 🔔. */
 const DISABLE_FAILED_PANEL = Object.freeze({ dataset: Object.freeze({ csTitle: 'Couldn’t turn notifications off', csIcon: '🔔' }) });
 
@@ -65,6 +67,7 @@ export function wireNavBell({ currentPage, _closePanelVisualOnly, _openComingSoo
     // than the tap's, whose read still predates the answer. So a refresh that finds a tap in flight after its first
     // wait stands aside (`_bellBusy`).
     let _bellGen    = 0;
+    let _tap        = 0;   // the newest tap to toggle
 
     /** Apply a state to the toggle's glyph and accessible name.
      * @param {any} state
@@ -114,6 +117,23 @@ export function wireNavBell({ currentPage, _closePanelVisualOnly, _openComingSoo
      */
     const drawerStillOpen = () => !bell?.closest?.('[aria-hidden="true"]');
 
+    /**
+     * Say why in the drawer's info panel, while the drawer still stands. The words are imported at the tap; offline on a
+     * first visit that import rejects, and the bell's glyph already says it.
+     * @param {{ dataset: object }} panel @param {'ENABLE_FAILED_LINE'|'DISABLE_FAILED_LINE'|'STILL_ASKING_LINE'|'MIRROR_OFF_LINE'} line
+     */
+    async function explain(panel, line) {
+        if (!drawerStillOpen()) return;
+        try {
+            const words = await import('./notif-card-core.js');
+            if (!drawerStillOpen()) return;
+            _closePanelVisualOnly();
+            _openComingSoon(/** @type {HTMLElement} */ (/** @type {unknown} */ (panel)), words[line]);
+        } catch (err) {
+            console.warn('[Nav] The bell could not say why:', err);
+        }
+    }
+
     bell?.addEventListener('click', async () => {
         if (_bellBusy) return;
         const state = bell.dataset.notifState;
@@ -124,19 +144,12 @@ export function wireNavBell({ currentPage, _closePanelVisualOnly, _openComingSoo
         // OFF on the Pages mirror. Busy across the import, so a second tap waits.
         if (mirrorOff(state)) {
             _bellBusy = true;
-            try {
-                const { MIRROR_OFF_LINE } = await import('./notif-card-core.js');
-                if (!drawerStillOpen()) return;
-                _closePanelVisualOnly();
-                _openComingSoon(/** @type {HTMLElement} */ (/** @type {unknown} */ (MIRROR_OFF_PANEL)), MIRROR_OFF_LINE);
-            } catch (err) {
-                console.warn('[Nav] Bell mirror panel failed:', err);
-            } finally {
-                _bellBusy = false;
-            }
+            await explain(MIRROR_OFF_PANEL, 'MIRROR_OFF_LINE');
+            _bellBusy = false;
             return;
         }
         _bellBusy = true;
+        const mine = ++_tap;
         _bellGen++;   // a refresh still reading from before this tap must not paint over it
         bell.dataset.notifState = 'loading';
         const turning = state === 'on' ? 'off' : 'on';
@@ -144,30 +157,25 @@ export function wireNavBell({ currentPage, _closePanelVisualOnly, _openComingSoo
         bell.disabled = true;
         let failed = false;
         /** @type {string|null} */ let answer = null;
+        const release = () => { bell.disabled = false; _bellBusy = false; };
+        const stillAsking = () => { release(); void _refreshBell(); void explain(STILL_ASKING_PANEL, 'STILL_ASKING_LINE'); };
         try {
-            answer = turning === 'off' ? await disableNotifications() : await enableNotifications();
+            answer = turning === 'off' ? await disableNotifications() : await enableNotifications({ stillAsking });
+            _bellGen++;   // a read begun while the browser was asking is older than this answer
             _paintBell(answer);
         } catch (err) {
             console.warn('[Nav] Bell toggle failed:', err);
             failed = true;
         } finally {
-            bell.disabled = false;
-            _bellBusy = false;
+            release();
         }
+        if (mine !== _tap) return;   // a later tap waited on the same answer, and speaks for both
         // Once the tap has let go, or the refresh stands aside.
         if (failed) await _refreshBell();
         // Permission given but no subscription made, or a turn-OFF the browser refused (still receiving): say so. A
         // dismissed prompt and a refusal are the member's own answers and need no telling.
-        else if (answer === (turning === 'on' ? 'off-lapsed' : 'on') && drawerStillOpen()) {
-            // Caught: offline on a first visit the import rejects, and the 🔕 already says it.
-            try {
-                const { ENABLE_FAILED_LINE, DISABLE_FAILED_LINE } = await import('./notif-card-core.js');
-                if (!drawerStillOpen()) return;
-                _closePanelVisualOnly();
-                _openComingSoon(/** @type {HTMLElement} */ (/** @type {unknown} */ (turning === 'on' ? ENABLE_FAILED_PANEL : DISABLE_FAILED_PANEL)), turning === 'on' ? ENABLE_FAILED_LINE : DISABLE_FAILED_LINE);
-            } catch (err) {
-                console.warn('[Nav] Bell enable-failed panel failed:', err);
-            }
+        else if (answer === (turning === 'on' ? 'off-lapsed' : 'on')) {
+            await (turning === 'on' ? explain(ENABLE_FAILED_PANEL, 'ENABLE_FAILED_LINE') : explain(DISABLE_FAILED_PANEL, 'DISABLE_FAILED_LINE'));
         }
     });
 
