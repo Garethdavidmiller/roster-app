@@ -1302,6 +1302,11 @@ describe('the retired opt-out flag is not converted a second time', () => {
         assert.equal(periodDefaultPension(today), 0, 'and priced with a pension');
         assert.equal(S.saveSettings(), true);
         assert.equal(JSON.parse(_ls.get(SK.pensionTimeline)).at(-1).out, true, 'the next setting stored "contributing" over the opt-out');
+        // …and a rejoin made first ENDS that spell at the payslip on screen, rather than erasing it.
+        _ls.delete(SK.pensionTimeline);
+        card.pensionOptOutCheck.checked = false; card.pensionOptOutFrom.value = String(today.num);
+        S.saveSettings();
+        assert.deepEqual(JSON.parse(_ls.get(SK.pensionTimeline)).map((/** @type {any} */ c) => c.out), [true, false]);
     });
 
     test('a read of the timeline refused after the load prices nobody as contributing', async () => {
