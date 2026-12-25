@@ -29,10 +29,10 @@ mock.module(R + 'overlay.js', { namedExports: { lockBodyScroll() {}, unlockBodyS
     registerPopInterceptor() {}, whenHistorySettled: (fn) => fn(), watchScrollFade: () => () => {}, closeOnBackdropTap() {} } });
 installMemoryStorage();   // the real ls.js, over empty memory storage
 mock.module(R + 'usage-reporter.js', { namedExports: { recordUsage() {}, recordOpen() {} } });
-function el() { const a = new Map(); const on = {}; return { on, dataset: {}, style: {}, textContent: '', hidden: false, disabled: false,
+function el() { const a = new Map(); const on = {}; const self = { on, dataset: {}, style: {}, textContent: '', hidden: false, disabled: false,
     classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, addEventListener: (t, f) => { on[t] = f; }, removeEventListener() {},
     setAttribute: (k, v) => a.set(k, String(v)), removeAttribute: (k) => a.delete(k), getAttribute: (k) => a.get(k) ?? null, hasAttribute: (k) => a.has(k),
-    focus() {}, remove() {}, appendChild() {}, querySelector: () => null, querySelectorAll: () => [] }; }
+    focus() { document.activeElement = self; }, remove() {}, appendChild() {}, querySelector: () => null, querySelectorAll: () => [] }; return self; }
 const els = new Map();
 globalThis.document = { getElementById: (id) => { if (!els.has(id)) els.set(id, el()); return els.get(id); }, createElement: () => el(), body: el(),
     addEventListener() {}, removeEventListener() {}, querySelector: () => null, querySelectorAll: () => [] };

@@ -213,8 +213,15 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         _stopBodyFade(); _stopBodyFade = watchScrollFade(/** @type {HTMLElement|null} */ (panel.querySelector('.nav-panel-body')));
         _refreshLiveRows();
         // Once the slide has started, so a screen reader announces the dialog, not the ✕ alone — and unless the drawer
-        // has closed since.
-        setTimeout(() => { if (_panelOpen) closeBtn?.focus(); }, FOCUS_DELAY_MS);
+        // has closed since. A browser refuses what is still hidden, as the drawer is until its first frame, so on a phone
+        // held up at that moment it is asked again, a frame at a time: asked once, the keyboard stayed behind the menu.
+        let asks = 30;
+        const takeKeyboard = () => {
+            if (!_panelOpen) return;
+            closeBtn?.focus();
+            if (document.activeElement !== closeBtn && asks-- > 0) requestAnimationFrame(takeKeyboard);
+        };
+        setTimeout(takeKeyboard, FOCUS_DELAY_MS);
     }
 
     // Shared closed-state DOM mutations. Focus inside the panel moves OUT first, so aria-hidden never lands on it.

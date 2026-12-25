@@ -41,7 +41,7 @@ function el(id) {
             toggle: (c, on2) => { on2 ? e.classList.add(c) : e.classList.remove(c); }, contains: (c) => cls.has(c) },
         addEventListener: (t, fn) => { on[t] = fn; }, removeEventListener() {},
         setAttribute: (k, v) => attrs.set(k, String(v)), removeAttribute: (k) => attrs.delete(k), getAttribute: (k) => attrs.has(k) ? attrs.get(k) : null,
-        hasAttribute: (k) => attrs.has(k), focus() {}, blur() {}, remove() {}, appendChild() {}, append() {}, querySelector: () => null, querySelectorAll: () => [],
+        hasAttribute: (k) => attrs.has(k), focus() { document.activeElement = e; }, blur() {}, remove() {}, appendChild() {}, append() {}, querySelector: () => null, querySelectorAll: () => [],
         getBoundingClientRect: () => ({ top: 0 }),
     };
     return e;
