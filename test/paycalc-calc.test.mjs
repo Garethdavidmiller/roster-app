@@ -946,6 +946,15 @@ describe('computeTax', () => {
     });
   }
 
+  // HMRC's PAYE tax table routines, 5.4 (BR), 6.4 (D) and 9.1 (week 1): the pay is rounded down to the pound, then taxed.
+  // £2,000.99 is £2,000, on this payslip or as the pay for the year.
+  test('a flat-rate code taxes whole pounds, like every other code', () => {
+    for (const [code, want] of /** @type {const} */ ([['BR', 400], ['D0', 800], ['D1', 900], ['SBR', 400], ['SD0', 420], ['SD1', 840], ['SD2', 900], ['SD3', 960], ['BRW1', 400]]))
+      assert.equal(computeTax(2000.99, code, T25).tax, want, code);
+    // £1,000.60 by payslip 1 is £200.00 Tax Paid; £1,000.60 more makes £2,001.20 for the year, £400.20, so £200.20 here.
+    assert.equal(computeTax(1000.60, 'BR', T25, { ytdPay: 1000.60, ytdTax: 200, periodN: 2 }).tax, 200.20, 'the year\'s pay, not each payslip\'s');
+  });
+
   test('0T code → no personal allowance, all taxed at 20%', () => {
     // No allowance: taxable floor(£1,000) = £1,000, inside the basic band (£37,700 ÷ 13 = £2,900) × 20% = £200.00
     assert.equal(computeTax(1000, '0T', T25).tax, 200);

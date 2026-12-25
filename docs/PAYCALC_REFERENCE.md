@@ -267,6 +267,8 @@ This is how each works.
   returns 0 there and the UI disables it for that year.
 - **One undergraduate plan + a Postgraduate Loan can apply together** — a plan `<select>` (None/1/2/4/5) plus a separate
   Postgraduate Loan yes/no; `pricePayslip` sums `computeSL(plan) + computeSL('postgrad')`. HMRC deducts both independently.
+- **A flat-rate code (BR, D0, D1, the Scottish D codes) taxes the whole pay, rounded DOWN to the pound first** as every other
+  code is (HMRC, PAYE tax table routines, 5.4 and 6.4).
 - **Scottish flat-rate codes:** `SD0`→intermediate 21% (`bands[2]`), `SD1`→higher 42% (`bands[3]`), `SD2`→advanced 45%
   (`bands[4]`), `SD3`→top 48% (`bands[5]`). rUK has no D2/D3.
 - **A week 1 / month 1 code is read however a payslip prints it.** `readTaxCode` is the ONE reader of a tax code — `computeTax`
@@ -287,7 +289,7 @@ This is how each works.
   - **The costs, accepted by the owner:** a member whose code was raised since the payslip the figures came from gets the
     standard figure with a line saying payroll may give some back, not the refund itself; one whose code was LOWERED since gets
     it with a line saying payroll may take more, not the collection itself.
-  - **A flat-rate code (BR, D0, D1, the Scottish flat rates) can never be moved by figures that fit**, so the take-home's line
+  - **A flat-rate code (BR, D0, D1, the Scottish flat rates) is moved by no more than pennies by figures that fit**, so the take-home's line
     never asks for them there (`ytdUpdateFrom`), as for NT.
 - **An over-collected cumulative year that FITS its code is REPORTED, never netted.** Real cumulative PAYE refunds it.
   `computeTax` keeps the deduction at £0 and returns the over-collection as `refund`; the summary's Income Tax row says a refund

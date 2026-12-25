@@ -563,14 +563,16 @@ export function computeTax(sacGross, taxCode, t, { ytdPay = null, ytdTax = null,
 
   function taxOnAmount(/** @type {number} */ amount, /** @type {number|null} */ scale) {
     if (baseCode === 'NT') return 0;
-    // The flat-rate codes are taxed on pay to the penny, unfloored; not yet checked: VAL-PAY-009.
-    if (baseCode === 'BR' || baseCode === 'SBR') return amount * (isScottish ? SCOT.bands[1].rate : TAX.r20);
+    // The flat-rate codes: the whole of the pay, floored to the pound like every other code's (HMRC, PAYE tax table
+    // routines, 5.4 and 6.4).
+    const wholePay = floorPounds(amount);
+    if (baseCode === 'BR' || baseCode === 'SBR') return wholePay * (isScottish ? SCOT.bands[1].rate : TAX.r20);
     // SD0 = Scottish INTERMEDIATE (bands[2]); SD1 = Scottish HIGHER (bands[3]). rUK D0 = higher, D1 = additional.
-    if (baseCode === 'D0' || baseCode === 'SD0') return amount * (isScottish ? SCOT.bands[2].rate : TAX.r40);
-    if (baseCode === 'D1' || baseCode === 'SD1') return amount * (isScottish ? SCOT.bands[3].rate : TAX.r45);
+    if (baseCode === 'D0' || baseCode === 'SD0') return wholePay * (isScottish ? SCOT.bands[2].rate : TAX.r40);
+    if (baseCode === 'D1' || baseCode === 'SD1') return wholePay * (isScottish ? SCOT.bands[3].rate : TAX.r45);
     // SD2 = Scottish ADVANCED (bands[4]); SD3 = Scottish TOP (bands[5]): there is no rUK D2 or D3.
-    if (baseCode === 'SD2') return amount * SCOT.bands[4].rate;
-    if (baseCode === 'SD3') return amount * SCOT.bands[5].rate;
+    if (baseCode === 'SD2') return wholePay * SCOT.bands[4].rate;
+    if (baseCode === 'SD3') return wholePay * SCOT.bands[5].rate;
     const pa = resolvePA(scale != null);
     const scaledPa = pa * (scale || 1);
     // HMRC floors taxable income to the whole pound before applying rates (verified against real payslips).
