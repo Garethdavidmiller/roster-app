@@ -447,6 +447,17 @@ describe('a day shown wrongly — what each surface draws', () => {
             'a worked Boxing Day is work, not leave');
         assert.deepEqual(christmasLeaveDates({ member: CEA, year: 2026, overrides: [ov(CEA, '2026-12-25', 'correction', 'RD')] }),
             ['2026-12-26'], 'a correction is rest');
+        // A record the day cannot SHOW leaves it Christmas leave, and listed (break-it report, 25 Dec 2026: every
+        // record tried here was one the day does show, so asking as if it were no Christmas at all passed). An absence
+        // over recorded work is the owner's rule of 24 Dec 2026: the day goes back to leave.
+        for (const [why, hidden] of /** @type {[string, any][]} */ ([
+            ['an absence that took recorded work off', { ...ov(CEA, '2026-12-26', 'sick', 'SICK'), replacedType: 'shift' }],
+            ['a Spare turn', ov(CEA, '2026-12-26', 'spare_shift', 'SPARE')],
+            ['an Other day', ov(CEA, '2026-12-26', 'other', 'TRG')],
+        ])) {
+            assert.equal(resolveDayShift(hidden, 'RD', false, true, true).shift, 'AL', `premise: ${why} is not drawn there`);
+            assert.deepEqual(christmasLeaveDates({ member: CEA, year: 2026, overrides: [hidden] }), ['2026-12-25', '2026-12-26'], why);
+        }
         assert.deepEqual(christmasLeaveDates({ member: RESTER, year: 2026, overrides: [] }),
             isChristmasLeaveDay(RESTER, XMAS_2026) ? ['2026-12-25'] : []);
         for (const m of ACTIVE) {

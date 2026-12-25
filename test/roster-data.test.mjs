@@ -13,7 +13,7 @@ import { test, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { getBankHolidays, isBankHoliday, isChristmasDay, isEasterSunday, getPaydaysAndCutoffs, paydayForCutoff, isPayday, isCutoffDate, isWorkedShift, projectAnnualLeaveOverage, validateRosterPatterns, isChristmasRD, isEarlyShift, isNightShift, getShiftKind, getShiftClass, getShiftBadge, shiftBadgeParts, getWeekNumberForDate, getRosterForMember, resolveMemberRoster, getBaseShift, teamMembers, hasTeamGradeLine, computeEaster, avatarInitials, avatarHue, getSpecialDayBadges, CONFIG, fixedRoster, FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS, weeklyRoster, bilingualRoster, cesRoster, dispatcherRoster, getMembersForGrade, signInMembers, isOtherStaff } from '../roster-data.js';
+import { getBankHolidays, isBankHoliday, isChristmasDay, isEasterSunday, getPaydaysAndCutoffs, paydayForCutoff, isPayday, isCutoffDate, isWorkedShift, projectAnnualLeaveOverage, validateRosterPatterns, isChristmasRD, isEarlyShift, isNightShift, SHIFT_TIME_REGEX, getShiftKind, getShiftClass, getShiftBadge, shiftBadgeParts, getWeekNumberForDate, getRosterForMember, resolveMemberRoster, getBaseShift, teamMembers, hasTeamGradeLine, computeEaster, avatarInitials, avatarHue, getSpecialDayBadges, CONFIG, fixedRoster, FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS, weeklyRoster, bilingualRoster, cesRoster, dispatcherRoster, getMembersForGrade, signInMembers, isOtherStaff } from '../roster-data.js';
 import { formatISO } from '../date-format.js';
 import { inventedRow } from '../test-fixtures/invented-members.mjs';
 // The grade on a day lives beside the data it reads, in a module of its own (roster-data.js is at its size cap).
@@ -557,6 +557,34 @@ test('getShiftBadge showTime: a worked shift shows its TIME instead of Early/Lat
     assert.match(getShiftBadge('22:00-06:00', { showTime: true }), /aria-label="Night shift, 22:00 to 06:00"/);
 });
 
+// THE WHOLE BADGE, CHARACTER FOR CHARACTER (break-it report, 25 Dec 2026). Every check above looks for a piece of it,
+// so a stray character after the badge, drawn on every day of every page, passed them all.
+test('getShiftBadge: the markup is exactly an icon and a label inside one badge, and nothing after it', () => {
+    assert.equal(getShiftBadge('RD'), '<span class="shift-badge badge-rest"><span aria-hidden="true">🏠</span><span>Rest</span></span>');
+    assert.equal(getShiftBadge('06:20-14:20'), '<span class="shift-badge badge-early"><span aria-hidden="true">☀️</span><span>Early</span></span>');
+    assert.equal(getShiftBadge('06:20-14:20', { showTime: true }),
+        '<span class="shift-badge badge-early" aria-label="Early shift, 06:20 to 14:20"><span aria-hidden="true">☀️</span><span>06:20-14:20</span></span>');
+});
+
+// WHAT COUNTS AS A SHIFT TIME had no test of its own (break-it report, 25 Dec 2026): the pattern with its start or its
+// end left open, or refusing an hour written with one digit, passed this file and the twenty-five others asked.
+test('SHIFT_TIME_REGEX: a start and an end on the clock, the whole value and nothing round it', () => {
+    for (const [value, want, why] of /** @type {[string, boolean, string][]} */ ([
+        ['06:00-14:00', true, 'the usual form'],
+        ['6:00-14:00', true, 'an hour may be one digit at the start'],
+        ['06:00-4:00', true, 'and at the end'],
+        ['23:59-00:00', true, 'the last minute of the day, to midnight'],
+        ['24:00-08:00', false, 'there is no hour 24'],
+        ['06:60-14:00', false, 'nor minute 60'],
+        ['x06:00-14:00', false, 'nothing before it'],
+        ['06:00-14:00x', false, 'nothing after it'],
+        ['TRG 06:00-14:00', false, 'an Other day with times is not a time'],
+        ['06:00-14:00 RDW', false, 'nor one with the RDW marker'],
+        ['06:00', false, 'one time is not a shift'],
+        ['', false, 'nor is nothing'],
+    ])) assert.equal(SHIFT_TIME_REGEX.test(value), want, `"${value}": ${why}`);
+});
+
 test('getShiftBadge showTime: a value with no time is untouched — its word IS the information', () => {
     for (const v of ['RD', 'OFF', 'SPARE', 'AL', 'SICK', 'RDW', 'TRG', 'IND 08:00-16:00', 'nonsense']) {
         assert.equal(getShiftBadge(v, { showTime: true }), getShiftBadge(v),
@@ -1089,6 +1117,7 @@ test('avatarInitials: null, empty, two-word, one-word and hyphenated names', () 
         // 'C. Sample-Example' → parts = ['C.','Sample-Example'], first='C', last='S'
         ['C. Sample-Example', 'CS', 'hyphenated surname uses first letter of last token'],
         ['g. miller', 'GM', 'the result is always upper case'],
+        ['123 456', '?', 'a name with no letters is "?" too'],
     ]) assert.equal(avatarInitials(name), initials, title);
 });
 
