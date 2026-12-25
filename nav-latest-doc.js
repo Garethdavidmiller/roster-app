@@ -33,7 +33,7 @@ const DOC_FETCH_BUDGET_MS = 8000;
 export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePanelVisualOnly, _openComingSoon, canReadDocuments, authReady, _usageId }) {
     /** The rows with a fetch in flight: a repeated tap on one waits, and its neighbours stay live. @type {Set<string>} */
     const _fetching = new Set();
-    /** The row last tapped. The in-app viewer shows one document, so only that row's may take the page there. */
+    /** The row last tapped. Where no tab opens, every row is shown in this page, so only that row's may take it. */
     let _lastTapped = '';
 
     /**
@@ -77,8 +77,9 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
         /** Open the Calendar's in-app viewer instead: on the Calendar a hash change after the drawer's Back echo;
          *  elsewhere a navigation, and the drawer's entry goes with the page. */
         const _handOverToViewer = () => {
-            if (panel.isConnected === false || _lastTapped !== docId) {
-                // The drawer the tap came from has been rebuilt, or another document has been asked for since.
+            if (panel.isConnected === false || (!newTab && _lastTapped !== docId)) {
+                // The drawer the tap came from has been rebuilt; or no tab opens here, so the one page is the later
+                // tap's. Where each row opens its own tab, this tap's was closed for the viewer: it is still owed it.
             } else {
                 // THROUGH THE DRAWER'S OWN LINK PATH (`_followNav`, nav-panel.js), on the Calendar too: `location.href` would skip the unsaved-work question, which
                 // watches `.nav-panel a[href]` (page-session.js).

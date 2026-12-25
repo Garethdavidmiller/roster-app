@@ -608,12 +608,16 @@ describe('a settled month is re-read once it is old (Oct 2026 review)', () => {
         await pending;
     });
 
-    test('nothing is released while the initial fetch still owns its months', () => {
-        addFetchedMonths(['2044-03']);
-        setInitialFetchInProgress(true);
-        try { assert.deepEqual(releaseStaleMonths(0, Date.now() + 10 * HOUR), []); }
+    test('while the first load is out its own months are kept, claimed or owed a re-check, and any other month ages as usual', () => {
+        const later = Date.now() + 10 * HOUR;
+        releaseStaleMonths(0, later);   // start with none claimed
+        addFetchedMonths(['2044-03', '2044-08']);
+        setInitialFetchInProgress(true, ['2044-03', '2044-04']);
+        for (const key of ['2044-04', '2044-09']) noteKnowledge(key, 'cached');   // a saved copy is what is owed one
+        oweRecheck(['2044-04', '2044-09']);
+        try { assert.deepEqual(releaseStaleMonths(0, later).sort(), ['2044-08', '2044-09'], 'the load’s own two wait for it'); }
         finally { setInitialFetchInProgress(false); }
-        assert.ok(releaseStaleMonths(0, Date.now() + 10 * HOUR).includes('2044-03'), 'and once it settles, its months age like any other');
+        assert.deepEqual(releaseStaleMonths(0, later).sort(), ['2044-03', '2044-04'], 'and once it settles, they age like any other');
     });
 });
 

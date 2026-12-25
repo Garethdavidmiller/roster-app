@@ -471,14 +471,14 @@ export function initInitialFetch({ isTeamViewMode, draw, refetchTeamView = draw,
   // month grid's render already re-reads what it is missing.
   // ONLY WHILE THE CALENDAR HOLDS ACCESS: a locked page would redraw the emptied grid behind the lock card.
   const refreshIfStale = (maxAgeMs = STALE_MONTH_MS) => {
-    if (!hasOverrideAccess()) return;
-    if (releaseStaleMonths(maxAgeMs).length) (isTeamViewMode() ? refetchTeamView : repaint)();
+    const due = hasOverrideAccess() && releaseStaleMonths(maxAgeMs).length > 0;
+    if (due) (isTeamViewMode() ? refetchTeamView : repaint)();
+    return due;
   };
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
     // Suspended mid-load (iOS): re-render from whatever is cached, so the calendar is not blank.
-    if (_initialFetchInProgress) { if (hasOverrideAccess()) repaint(); return; }
-    refreshIfStale();
+    if (!refreshIfStale() && _initialFetchInProgress && hasOverrideAccess()) repaint();
   });
   globalThis.addEventListener?.('pageshow', (/** @type {any} */ e) => { if (e.persisted) refreshIfStale(0); });   // globalThis: the Node suites have no window
   // …AND WHILE IT STAYS IN VIEW: a page never hidden (a station PC left on Team View) never comes BACK into view, and

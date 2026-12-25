@@ -127,7 +127,7 @@ export function monthAnsweredAt(key) { return _answeredAt.get(key); }
 /**
  * Release every SETTLED month older than `maxAgeMs`, so the next render re-reads it (CALENDAR_DATA.md 18): else a
  * shared PC or a resumed iPhone shows the morning's roster as current. A failed re-read keeps the grid as the
- * labelled saved copy. In-flight months are left, and nothing is released while the initial fetch runs. A month
+ * labelled saved copy. In-flight months are left, and so are the first load's while it is out. A month
  * whose last check failed over a saved copy is handed back WHATEVER ITS AGE, or "couldn't check for changes" stays
  * until Try again.
  * @param {number} maxAgeMs
@@ -135,13 +135,13 @@ export function monthAnsweredAt(key) { return _answeredAt.get(key); }
  * @returns {string[]} the month keys the next render should read again
  */
 export function releaseStaleMonths(maxAgeMs, now = Date.now()) {
-    if (_initialFetchInProgress) return [];
+    const held = (/** @type {string} */ key) => _initialFetchInProgress && _firstLoadMonths.has(key);
     // A Set: a month can be both stale and owed a re-check.
     /** @type {Set<string>} */
     const released = new Set();
     for (const key of [...fetchedMonths]) {
         // In flight. Reachable: the first load's retry re-claims its window over a month a navigation is reading.
-        if (_monthWaiters.has(key)) continue;
+        if (_monthWaiters.has(key) || held(key)) continue;
         const at = _settledAt.get(key);
         if (at === undefined || now - at < maxAgeMs) continue;
         fetchedMonths.delete(key);
@@ -149,8 +149,7 @@ export function releaseStaleMonths(maxAgeMs, now = Date.now()) {
         released.add(key);
     }
     // Not one claimed again since it failed: the retry already out will settle it.
-    for (const key of _recheckOwed) if (!fetchedMonths.has(key)) released.add(key);
-    _recheckOwed.clear();
+    for (const key of [..._recheckOwed]) if (!held(key)) { _recheckOwed.delete(key); if (!fetchedMonths.has(key)) released.add(key); }
     return [...released];
 }
 

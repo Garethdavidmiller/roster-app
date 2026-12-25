@@ -1461,3 +1461,25 @@ describe('the drawer on a real page', () => {
         }
     });
 });
+
+// LAST IN THE FILE: what this read learns of the Huddle stays in doc-dates.js, and the drawer's own tests start from storage.
+describe('nav-latest-doc.js — a Huddle read in the app', () => {
+    // Second check, 25 Dec 2026: the Huddle's tab was closed for the in-app viewer, and a Circular tapped since kept the viewer from opening. Nothing was said.
+    test('a Huddle that must be read in the app still opens there when another row was tapped since, wherever each row has its own tab', async () => {
+        const { createLatestDocOpener } = await import('../nav-latest-doc.js');
+        for (const tab of [true, false]) {
+            /** @type {string[]} */ const went = [];
+            global.window = /** @type {any} */ ({ open: () => (tab ? { opener: null, close() { went.push('tab closed'); }, location: { href: '' } } : null) });
+            const handoff = { setAttribute() {}, href: '', click() { went.push(this.href); } };
+            const opener = createLatestDocOpener({
+                panel: /** @type {any} */ ({ isConnected: true, querySelector: () => handoff }), isPanelOpen: () => true,
+                closePanel() {}, _closePanelVisualOnly() {}, _openComingSoon() {},
+                canReadDocuments: () => true, authReady: Promise.resolve(), _usageId: null,
+            });
+            opener(liveEl(['nav-panel-link']), async () => ({ date: '2026-12-25', fileType: 'docx', htmlContent: '<p>x</p>' }), 'huddle');
+            opener(liveEl(['nav-panel-link']), () => new Promise(() => {}), 'circular');
+            for (let i = 0; i < 20; i++) await Promise.resolve();
+            assert.deepEqual(went, tab ? ['tab closed', './#huddle'] : [], tab ? 'the Huddle\'s tab closed and nothing opened' : 'the page is the later tap\'s');
+        }
+    });
+});

@@ -348,7 +348,7 @@ function runSelector(member, tips) {
         for (const [btn, delta] of /** @type {Array<[HTMLButtonElement, number]>} */ ([[prevBtn, -1], [nextBtn, 1]])) {
             const to = shift(delta);
             paintEndButton(btn, !inRange(to.year, to.month));
-            btn.setAttribute('aria-label', `${delta < 0 ? 'Prev' : 'Next'} ${view === YEAR_VIEW ? 'year' : 'month'}`);
+            btn.setAttribute('aria-label', `${delta < 0 ? 'Previous' : 'Next'} ${view === YEAR_VIEW ? 'year' : 'month'}`);
         }
     }
     /** The printed masthead's words (links-selector.html → #selectorPrintChoice). */

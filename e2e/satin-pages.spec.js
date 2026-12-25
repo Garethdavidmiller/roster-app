@@ -1127,6 +1127,7 @@ test('satin pages: a door head with no line under it centres its title on the ti
     await page.goto('/paycalc.html');
     const signIn = page.locator('#loginCard .sp-door-head');
     await expect(signIn.locator('.sp-door-line')).toBeVisible();
+    await expect(signIn.getByRole('heading', { level: 2, name: 'Sign in' }), 'the card has a heading for a screen reader').toBeVisible();
     expect(await off(signIn), 'the title over its line, above the middle').toBeGreaterThan(4);
 
     const dispatcher = /** @type {string} */ (teamMembers.find(m => !m.hidden && m.role === 'Dispatcher')?.name);

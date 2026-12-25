@@ -13,7 +13,7 @@
  * (.claude/rules/calendar.md → "A change to the Calendar's state brings a test of the ORDER it could
  * break"). This file tries the orders nobody thought of: thousands of sequences of the events that
  * move the Calendar — access granted and lost, reads issued and answered in any order and every way,
- * swipes, the clock, a new name, Team View, Try again — through the REAL modules, with eight rules
+ * swipes, the clock, a new name, Team View, Try again — through the REAL modules, with nine rules
  * checked after every event. The review's advice was to keep testing sequences of events alongside
  * individual functions; this is that advice made permanent, so the next change to the Calendar's state
  * meets it without anybody having to remember.
@@ -60,6 +60,8 @@
  *   8. A MONTH IS READ ONCE AT A TIME. A draw joins the read already out for its month rather than
  *      starting a second — unless the month has been handed back since that read went out: by Try
  *      again, by a stale month released, or by a read of it that failed.
+ *   9. AN OLD MONTH IS READ AGAIN ON THE RETURN (CALENDAR_DATA.md 18), the first load still out or not:
+ *      only that load's own months wait for it.
  *
  * The page's idea of whether access is held is kept by this file from the events it ran, NOT read
  * from the modules, so a module that miscounts its grants cannot also mislead the check (a mutation
@@ -500,10 +502,24 @@ const EVENTS = [
     // THE FIRST LOAD'S OWN EVENTS. Its clock moves (the 800 ms chip, the 10 s deadline, the retry's own
     // limits, the ten-minute check), and its chip is pressed.
     // The page back in view WHILE THE FIRST LOAD IS OUT: its own listener, which repaints from what is held.
-    ['page back in view mid-load', 2, p => {
+    ['page back in view mid-load', 2, async p => {
         if (!p.firstLoadRan || !overrides._initialFetchInProgress) return false;
         count('page back in view mid-load');
-        for (const fn of p.docListeners.visibilitychange ?? []) fn();
+        const back = () => { for (const fn of p.docListeners.visibilitychange ?? []) fn(); };
+        if (p.teamView || p.gesture || !p.open || p.rng() < 0.5) return back();
+        // Or: a month the load never reads is opened and answered, and the phone sleeps for twenty minutes. The clock
+        // moves and no timer fires (`setTime`).
+        const month = MONTHS[p.shown = 3];
+        draw(p, 'press');
+        await settle();
+        const read = p.pending.find((/** @type {any} */ r) => r.month === month.key && r.epoch === p.epoch);
+        if (read) await answer(p, read, 'ok');
+        if (knowledgeOf(month.key) !== 'authoritative' || !overrides._initialFetchInProgress) return;
+        mock.timers.setTime(Date.now() + 20 * 60_000);
+        back();
+        await settle();
+        count('an old month, back in view mid-load');
+        if (!p.pending.some((/** @type {any} */ r) => r.month === month.key && r.epoch === p.epoch)) violation(p, 9, `${month.key}, twenty minutes old, is drawn as current with nothing out to check it`);
     }],
     ['time passes', 3, p => {
         if (!p.firstLoadRan) return false;
@@ -643,7 +659,7 @@ async function runSequence(seed) {
     report(p);
 }
 
-test('the Calendar keeps its eight rules through thousands of random orders of its events', async (t) => {
+test('the Calendar keeps its nine rules through thousands of random orders of its events', async (t) => {
     // The modules log a failed read; a thousand sequences would print thousands of lines. Any OTHER
     // error they log — a listener that threw, a repaint that threw — is a fault, and fails the run.
     // Node's own warnings are not the modules' errors. Node 24 — CI's runtime — writes them through
@@ -687,7 +703,7 @@ test('the Calendar keeps its eight rules through thousands of random orders of i
         'read asked for while locked', 'wound down current',
         'first load started', 'wanted first-load month ok', 'wanted first-load month offline', 'wanted first-load cache hit',
         'stale first-load month ok', 'stale first-load cache hit', 'time passes', 'chip pressed', 'wanted first-load window ok',
-        'access lost by the first load', 'page back in view mid-load',
+        'access lost by the first load', 'page back in view mid-load', 'an old month, back in view mid-load',
     ]) {
         assert.ok((seen.get(what) ?? 0) >= 20, `"${what}" happened ${seen.get(what) ?? 0} time(s) across ${RUNS} sequences — too rarely for the rules about it to be tested`);
     }

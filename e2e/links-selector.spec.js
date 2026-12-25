@@ -768,7 +768,7 @@ test.describe('links selector', () => {
         // the Year's days before the start carry their date alone, so the key names no roster (the audit of 18 Dec 2026)
         await expect(page.locator('#selectorLegendBlank')).toBeVisible();
         await expect(page.locator('#selectorLegendBlank .legend-text')).toHaveText('Before the new link');
-        await expect(page.locator('#prevMonth')).toHaveAttribute('aria-label', 'Prev year');
+        await expect(page.locator('#prevMonth')).toHaveAttribute('aria-label', 'Previous year');
         await expect(page.locator('#prevMonth')).toHaveAttribute('aria-disabled', 'true');
         // Every day of three months: the kind of day the proposal gives, by its colour class and its spoken words
         const kind = (/** @type {string} */ s) => s === 'RD' || s === 'OFF' ? 'tv-rest' : s === 'SPARE' ? 'tv-spare' : s === 'AL' ? 'tv-al' : null;
