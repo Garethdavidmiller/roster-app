@@ -7,7 +7,8 @@
  * localStorage, read and written via ls.js, with ONE deliberate sessionStorage exception (`SW_UPDATE_RELOAD`).
  */
 
-/** The member selected in the roster view, shared by the Calendar and Admin so the two stay in sync. */
+/** The member selected in the roster view, shared by the Calendar and Admin so the two stay in sync. Whoever signs in
+ *  next starts without it, and without `TEAM_VIEW` (session.js → `saveSession`). */
 export const SELECTED_MEMBER = 'myb_roster_selected_member';
 
 /**

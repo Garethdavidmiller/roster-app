@@ -101,7 +101,7 @@ test('the search module, when it could not load, is asked for again on the next 
         return real(id);
     };
     wireGuideFold();
-    const visit = async () => { asked = 0; real('navGuideSearchInput').on.focus(); await new Promise(r => setTimeout(r, 20)); return asked > 0; };
+    const visit = async () => { asked = 0; real('navGuideSearchInput').on.focus(); for (let i = 0; i < 60 && !asked; i++) await new Promise(r => setTimeout(r, 5)); return asked > 0; };
     assert.equal(await visit(), true, 'premise: the first visit asks for the search');
     assert.match(real('navGuideSearchStatus').textContent, /unavailable/, 'a search that could not start said nothing');
     signal = true;

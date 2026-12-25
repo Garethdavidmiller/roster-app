@@ -1142,6 +1142,23 @@ describe('saveSession', () => {
         assert.deepEqual(Object.keys(s).sort(), ['createdAt', 'expiry', 'name', 'ver']);
     });
 
+    // Owner, 25 Dec 2026: the next person to sign in was shown the last one's month.
+    test('somebody this device was not already holding starts on their own month; the same person keeps what they had open', () => {
+        const held = (/** @type {Record<string, unknown>} */ o) => JSON.stringify({ name: 'G. Miller', ver: SESSION_VER, expiry: Date.now() + SESSION_MS, ...o });
+        for (const [why, record, keeps] of /** @type {const} */ ([
+            ['signed out before', null, false],
+            ['the last session had expired', held({ expiry: 1 }), false],
+            ['somebody else was still held', held({ name: 'Q. Example' }), false],
+            ['their own session was still held', held({}), true],
+        ])) {
+            store.clear();
+            store.set('myb_roster_selected_member', 'A. Example'); store.set('myb_team_view', '1');
+            if (record) store.set(AUTH_KEY, record);
+            assert.equal(saveSession('G. Miller'), true);
+            assert.deepEqual([store.get('myb_roster_selected_member'), store.get('myb_team_view')], keeps ? ['A. Example', '1'] : [undefined, undefined], why);
+        }
+    });
+
     test('returns false when storage is blocked (write swallowed → read-back mismatch)', () => {
         // Simulate iOS Private Browsing: lsSet swallows the throw, so nothing is stored and the
         // read-back returns null !== payload. runNamedSignIn relies on this to fail sign-in cleanly.

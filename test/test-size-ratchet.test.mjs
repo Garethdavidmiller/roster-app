@@ -35,7 +35,9 @@ import { TEST_SUITES, suiteFiles, suiteLines, suiteCapFor } from '../scripts/rat
 
 /** Each suite's cap, in lines (`countLines`, summed over `suiteFiles`). Lowered by `npm run ratchets:update`. */
 const CAPS = {
-    'test/': 167_000,   // ← 24 Dec 2026, raised from 166,300, the whole-app audit: how each function is started, what an error record holds, the
+    'test/': 167_200,   // ← 25 Dec 2026: the recovery of a page whose script never ran, the wrong grade's sheet, and every
+                        //   kind of day an absence can sit on (owner): new rules, each broken on purpose first.
+                        // ← 24 Dec 2026, raised from 166,300, the whole-app audit: how each function is started, what an error record holds, the
                         //   other security headers, the clean-ups' clock, 10px text, and the decision map. Each was broken on purpose first.
                         // ← 24 Dec 2026: 13 days in a row, and the admin's override of it and of the 12 hours' rest (owner): new rules.
                         // ← 22 Dec 2026: the TEST AUDIT raised it (and it has come down since). Every Node suite was read
@@ -43,7 +45,8 @@ const CAPS = {
                         //   password, an access tier, a push and a document link are handed; the leave file's validator and its
                         //   builder's refusals; the public member table's vocabulary; scans a comment, a string or an @media block
                         //   had switched off. Nothing here duplicates a test that already held its line (each was proved not to).
-    'e2e/':   68_000,   // ← 22 Dec 2026, the same audit: the Pay Calculator's money read off the page, the
+    'e2e/':   68_100,   // ← 25 Dec 2026: the same recovery on six pages, and the next person's own month (owner).
+                        // ← 22 Dec 2026, the same audit: the Pay Calculator's money read off the page, the
                         //   Calendar's and Admin's gaps, the guides' landings with scripts refused, tap reach, and helpers that
                         //   now say what they surveyed
 };

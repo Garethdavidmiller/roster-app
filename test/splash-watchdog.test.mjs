@@ -33,6 +33,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { APP_PAGES } from '../scripts/app-pages.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -76,7 +77,7 @@ function usableWith(state) {
     /** @type {Function[]} */ const timers = [];
     let reloads = 0;
     runWatchdog({
-        document: { ...page, visibilityState: 'visible', body: { contains: () => false, appendChild() {} },
+        document: { ...page, visibilityState: 'visible', body: { classList: { contains: () => false }, contains: () => false, appendChild() {} },
                     createElement: el, addEventListener() {}, removeEventListener() {} },
         sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
         location: { reload: () => { reloads++; } },
@@ -170,7 +171,7 @@ function launch({ hidden = false, page = 'stuck', store = new Map(), world = {} 
     const splashUp = () => state === 'stuck' || state === 'usable-under-splash';
     const document = {
         visibilityState: hidden ? 'hidden' : 'visible',
-        body: { contains: (/** @type {any} */ e) => e === splash && splashUp(), appendChild: (/** @type {any} */ e) => { built.push(e); } },
+        body: { classList: { contains: () => false }, contains: (/** @type {any} */ e) => e === splash && splashUp(), appendChild: (/** @type {any} */ e) => { built.push(e); } },
         getElementById(/** @type {string} */ id) {
             if (id === 'splash') return splashUp() ? splash : null;
             if (id === 'calendarDisplay') {
@@ -308,7 +309,7 @@ describe('the watchdog stands down on the RIGHT condition', () => {
             const byId = (/** @type {string} */ id) => allUnder(dlg).find(n => n.id === id);
             assert.match(textUnder(byId(dlg.attrs['aria-labelledby']) ?? el('none')), /couldn.t finish loading/,
                 `${page}: the dialog is not named from its title`);
-            assert.match(textUnder(byId(dlg.attrs['aria-describedby']) ?? el('none')), /took too long/,
+            assert.match(textUnder(byId(dlg.attrs['aria-describedby']) ?? el('none')), /didn.t load/,
                 `${page}: the dialog is not described by its explanation`);
             assert.equal(dlg.attrs['aria-modal'], 'true');
             assert.equal(dlg.attrs['aria-hidden'], 'false', `${page}: the dialog is still hidden from a screen reader, as the splash was`);
@@ -478,6 +479,98 @@ describe('the watch — only a page that has been SEEN for a whole window is jud
         assert.equal(w.reloads(), 0, 'premise: the panel itself reloaded nothing');
         button.click();
         assert.equal(w.reloads(), 1, 'the one action the panel offers first does nothing');
+    });
+});
+
+// ── EVERY PAGE BUT THE CALENDAR (owner, 25 Dec 2026) ────────────────────────────────────────────
+//
+// Audit of v31.01: a phone that had saved part of a release opened Pay just after the next, its files did not fit together,
+// and no script ran. The page looked right, said "No entries saved" and kept nothing typed. Only the Calendar watched itself.
+describe('a page behind the loading sheet — judged once, as it finishes loading', () => {
+    /** @typedef {{ state: string }} Worker */
+    /**
+     * One load of such a page. `drawn`: its own script ran. `sw`: the worker in charge, and what its update check finds.
+     * @param {{ drawn?: boolean, store?: Map<string, string>, sw?: { reg?: any, update?: () => Promise<any> }|null }} [o]
+     */
+    function open({ drawn = false, store = new Map(), sw = null } = {}) {
+        let reloads = 0;
+        /** @type {Record<string, Function[]>} */ const on = {};
+        /** @type {{ fn: Function, ms: number }[]} */ const timers = [];
+        /** @type {any[]} */ const built = [];
+        const listen = (/** @type {string} */ t, /** @type {Function} */ f) => { (on[t] ||= []).push(f); };
+        const document = { visibilityState: 'visible', documentElement: { classList: { contains: (/** @type {string} */ c) => drawn && c === 'page-drawn' } },
+            body: { classList: { contains: (/** @type {string} */ c) => c === 'page-waits' }, contains: () => false, appendChild: (/** @type {any} */ e) => { built.push(e); } },
+            getElementById: () => null, querySelector: () => null, createElement: el, addEventListener: listen, removeEventListener() {} };
+        runWatchdog({ document, window: { addEventListener: listen }, location: { pathname: '/paycalc.html', reload: () => { reloads++; } },
+            sessionStorage: { getItem: (/** @type {string} */ k) => store.get(k) ?? null, setItem: (/** @type {string} */ k, /** @type {string} */ v) => { store.set(k, v); }, removeItem: (/** @type {string} */ k) => { store.delete(k); } },
+            setTimeout: (/** @type {Function} */ fn, /** @type {number} */ ms) => timers.push({ fn, ms }), clearTimeout() {},
+            navigator: sw ? { serviceWorker: { controller: {}, addEventListener: listen,
+                getRegistration: async () => ({ update: sw.update ?? (async () => {}), ...sw.reg }) } } : {} });
+        const settle = async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); };
+        return { store, timers, reloads: () => reloads, panel: () => built[0] ?? null,
+            finishes: async () => { for (const f of on.load ?? []) f(); await settle(); },
+            takesOver: async () => { for (const f of on.controllerchange ?? []) f(); await settle(); } };
+    }
+
+    test('a page whose script ran is left alone, and gives the tab its reload back', async () => {
+        const w = open({ drawn: true, store: new Map([[RELOAD_KEY, '1']]) });
+        await w.finishes();
+        assert.deepEqual([w.reloads(), w.panel(), w.store.has(RELOAD_KEY)], [0, null, false]);
+    });
+
+    test('nothing is timed before it finishes loading: a slow connection is never reloaded', () => {
+        const w = open();
+        assert.deepEqual([w.timers, w.reloads()], [[], 0]);
+    });
+
+    test('a page whose script never ran reloads itself once, and still stuck after that says so, at once', async () => {
+        const store = new Map();
+        const first = open({ store });
+        await first.finishes();
+        assert.deepEqual([first.reloads(), first.panel()], [1, null]);
+        const second = open({ store });
+        lastFocused = null;
+        await second.finishes();
+        assert.equal(second.reloads(), 0, 'a second automatic reload — the loop the flag exists to stop');
+        assert.match(textUnder(second.panel() ?? el('none')), /couldn.t finish loading/);
+        assert.equal(lastFocused?.textContent, 'Reload');
+        // The sheet hides a page's own parts for three seconds, and a hidden button cannot take focus.
+        assert.match(second.panel().style.cssText, /visibility:visible;animation:none/);
+    });
+
+    test('a new release on its way takes over first, or the reload would load the same mixture again', async () => {
+        for (const reg of [{ installing: {} }, { waiting: {} }, { active: { state: 'activating' } }]) {
+            const w = open({ sw: { reg } });
+            await w.finishes();
+            assert.equal(w.reloads(), 0, `${Object.keys(reg)[0]}: reloaded onto the release that is leaving`);
+            await w.takesOver();
+            assert.equal(w.reloads(), 1);
+        }
+    });
+
+    test('nothing newer, no connection, or no answer: it reloads anyway, once', async () => {
+        const none = open({ sw: { reg: { active: { state: 'activated' } } } });
+        await none.finishes();
+        assert.equal(none.reloads(), 1, 'nothing newer');
+        const offline = open({ sw: { update: async () => { throw new TypeError('offline'); } } });
+        await offline.finishes();
+        assert.equal(offline.reloads(), 1, 'offline');
+        const silent = open({ sw: { update: () => new Promise(() => {}) } });
+        await silent.finishes();
+        assert.equal(silent.reloads(), 0, 'premise');
+        assert.deepEqual(silent.timers.map(t => t.ms), [8000]);
+        silent.timers[0].fn();
+        await silent.takesOver();
+        assert.equal(silent.reloads(), 1, 'the bound, then a late worker');
+    });
+
+    test('every app page loads it, as a classic script before its own: it runs when no module can', () => {
+        for (const { file, id } of APP_PAGES) {
+            const html = readFileSync(new URL(file, REPO_ROOT_URL), 'utf8'), at = html.indexOf('<script defer src="./splash-watchdog.js"></script>');
+            assert.ok(at > 0 && at < html.indexOf('</head>'), `${file} does not load it in its head`);
+            // The Calendar is watched by its splash; every other page must be one that marks itself drawn.
+            assert.equal(/<body[^>]*\bpage-waits\b/.test(html), id !== 'calendar', `${file}: body.page-waits`);
+        }
     });
 });
 

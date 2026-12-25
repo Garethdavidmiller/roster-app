@@ -813,7 +813,10 @@ test('admin: deleting recorded leave while the week grid\'s question is up asks 
 test('admin: a leave preview drawn before the member\'s records arrive is redrawn when they do', async ({ page }) => {
     test.setTimeout(30_000);
     await page.clock.setFixedTime(new Date('2026-08-27T09:00:00Z'));
+    // Somebody else's week first, so that choosing G. Miller below is a SWITCH, which reads their records.
+    const first = await withInventedMember(page, { name: 'S. Siexample' });
     await seedSession(page, 'G. Miller');
+    await page.addInitScript(n => localStorage.setItem('myb_roster_selected_member', n), first);
     await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {}; w.__E2E.docs = []; });
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });

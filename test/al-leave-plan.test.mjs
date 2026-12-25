@@ -21,7 +21,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ANSWERS, ABSENCE_ANSWERS, SHIFT_ANSWERS, isShiftQuestion, REPLACED_ANSWERS, isReplacedQuestion, dayKey, parseDayKey, writableDate, questionsFor, planPerson,
-    writesFor, saveTotals, recordsAfter, saveRefusal, oldestSaveableYear,
+    writeFor, writesFor, saveTotals, recordsAfter, saveRefusal, oldestSaveableYear,
     questionKinds, carryAnswers, ANSWERS_BY_KIND, WRITING_ANSWERS, removableDate, saveParts, januaryDays } from '../al-leave-plan.js';
 import { LOG_MAX_DAYS, LOG_MAX_ALLOWANCES, HELD_STATES, judgeUploads, logLists, logFields, planUndo, landedWrites, changedDays, logCounts,
     logBegan, uploadLogYears, oldestKeptLogYear } from '../al-leave-log.js';
@@ -30,7 +30,8 @@ import { comparePerson, DAY_STATES } from '../al-leave-compare.js';
 import { getBaseShift, isBankHoliday } from '../roster-data.js';
 import { parseISODate, isSunday } from '../date-format.js';
 import { manualOverrideId } from '../override-id.js';
-import { SUNDAY_FORBIDDEN_TYPES } from '../override-utils.js';
+import { SUNDAY_FORBIDDEN_TYPES, LEGACY_OVERRIDE_TYPES, nextReplacedType } from '../override-utils.js';
+import { TYPES } from '../admin-shift-types.js';
 import { consumesEntitlement, alPosition } from '../al-entitlement.js';
 import { winnersByDate } from '../override-utils.js';
 import { LEAVE_FILE_MAX_AGE_DAYS } from '../al-leave-file.js';
@@ -463,6 +464,32 @@ describe('sheet leave over an absence: asked "was it leave?" (owner, 29 Nov 2026
         assert.equal(w.kind, 'add-over-absence');
         assert.equal(w.fields?.replacedType, 'shift', 'the swap underneath is kept, so the leave costs a day');
         assert.deepEqual([w.shown, w.replaces], [absent, [absent]], 'the winner, at a random id, is deleted; the import copy under a manual one stays');
+    });
+
+    // Audit of v31.01: an absence that had itself replaced a recorded rest day gave leave that cost nothing, though the
+    // answer says "uses a leave day", and the next check showed the day as free with no question to put it right.
+    test('"Yes, leave — uses a leave day" always uses one, whatever the absence had replaced (owner, 25 Dec 2026)', () => {
+        let asked = 0; const wouldBeFree = [];
+        for (const date of [WORK, REST]) for (const under of [null, ...Object.keys(TYPES), ...LEGACY_OVERRIDE_TYPES]) {
+            const what = `an absence over ${under ?? 'nothing'} on a rostered ${pat(CEA, date)}`;
+            const absent = rec(CEA, date, 'sick', 'SICK', { id: manualOverrideId(CEA.name, date), ...(under ? { replacedType: under } : {}) });
+            const person = compare(CEA, [leave(CEA, date)], [absent]);
+            if (!questionsFor(person).includes(date)) continue;   // the Calendar draws the rest day, not the absence
+            asked++;
+            const p = plan(person, [absent], { answers: new Map([[date, 'leave']]) }), after = recordsAfter([absent], p);
+            assert.equal(consumesEntitlement(CEA, date, winnersByDate(after, CEA.name)), true, `${what}: the leave costs a day`);
+            assert.equal(stateOf(compare(CEA, [leave(CEA, date)], after), date), 'match', `${what}: and the next check agrees with the sheet`);
+            // What it replaced is carried as before wherever that already costs a day.
+            const carried = nextReplacedType(absent, 'annual_leave');
+            const costs = consumesEntitlement(CEA, date, new Map([[date, { type: 'annual_leave', value: 'AL', replacedType: carried }]]));
+            assert.equal(p.writes[0].fields?.replacedType, costs ? carried : 'shift', what);
+            if (!costs) wouldBeFree.push(`${pat(CEA, date) === 'RD' ? 'rest' : 'work'} ${under}`);
+        }
+        assert.ok(asked > Object.keys(TYPES).length, `premise: ${asked} of them are asked about`);
+        // Only where that was the answer: leave moved to a new line (al-line-move-save.js) still carries what it lands on.
+        const rest = rec(CEA, WORK, 'correction', 'RD');
+        assert.equal(writeFor({ kind: 'add', name: CEA.name, date: WORK, mine: [rest], leaveYear: null, changedBy: ADMIN }).fields?.replacedType, 'correction');
+        assert.deepEqual(wouldBeFree.sort(), ['rest other', 'rest spare_shift', 'work correction', 'work overtime', 'work rdw'], 'the days this rule is for');
     });
 
     test('never asked "was it leave?" over an absence: an absence drawn as the rest day, a correction (a shift has its own question, below)', () => {

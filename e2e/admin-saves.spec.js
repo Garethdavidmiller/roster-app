@@ -16,47 +16,37 @@ import {
     inventedCea, serveInventedMember, openAdminOnDecember, openAdminOnThisWeek, LEAVE_LIST_DAY, unfoldBulkBar,
 } from './admin-helpers.js';
 
-test('admin: saving reports the DAYS it changed, not just how many', async ({ page }) => {
-    // executeSave refuses without a Firebase user ("You've been signed out"), which is right — so
-    // opt the stub in, the way every other spec that reaches a real write does.
-    await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true }; });
+/**
+ * Admin, signed in as G. Miller, on an INVENTED colleague's week of five worked weekdays, with leave on all five and Save
+ * the next press. Leave on a rest day is warned about and refused until accepted (owner, 30 Nov 2026), which is not what
+ * these tests are about, so WHOSE week and WHICH week are both said here: opened on today's, one of them failed by the
+ * calendar (20 Sep 2026), and trusting "whoever Admin opens on", all five did when that changed (25 Dec 2026).
+ * @param {import('@playwright/test').Page} page
+ */
+async function stageFiveDaysOfLeave(page) {
+    const colleague = await withInventedMember(page, { name: 'S. Siexample', currentWeek: 1 });
     await seedSession(page, 'G. Miller');
-
-    // ── THIS TEST NAVIGATES TO A FIXED WEEK, AND IT HAS TO (v24.19) ────────────────────────────
-    //
-    // It needs a CLEAN multi-day save: it bulk-applies ANNUAL LEAVE to Mon–Fri and asserts the
-    // receipt names the days it changed. Annual leave on a base REST DAY is warned about rather than
-    // defaulted — the rest-day warning, with its one answer "Use a leave day" (owner, 30 Nov 2026) — and
-    // the save REFUSES the day until it is accepted. That rule is correct, and it is not what this
-    // test is about.
-    //
-    // Whether Mon–Fri contains a rest day depends on where the default member's rotation sits in
-    // the week the page opens on, and the page opened on TODAY's week. So this test passed or
-    // failed according to the date it was run on, with nothing in it saying so. It went red on
-    // 20 Sep 2026 — on main, on both engines, and on the retry — having never been touched.
-    //
-    // So it drives the app's OWN week navigation to a fixed week, as a user would.
-    //
-    // The week is one where the dropdown's first member, which is what a fresh profile selects,
-    // works all five days. If the roster data ever moves under this, the failure
-    // is the app's own refusal naming the offending date, which says exactly what happened; a scan
-    // of `getBaseShift` over successive Sundays finds the next clean week.
+    await page.addInitScript(n => localStorage.setItem('myb_roster_selected_member', n), colleague);
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
-
     await page.locator('#fieldDate').evaluate((el) => {
         /** @type {HTMLInputElement} */ (el).value = '2027-01-11';       // Monday
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    // Fail LOUDLY if that did not land where it should, rather than through whatever the save does
-    // about it — a wrong week would make every assertion below meaningless.
+    // Fail LOUDLY if that did not land: on another week every assertion that follows is meaningless.
     await expect(page.locator('#weekNavLabel')).toContainText(/Jan(?: 2027)?$/);
-
-    // Stage several days through the real bulk path, then save.
+    await expect(page.locator('#fieldMember')).toHaveValue(colleague);
     await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
     await page.locator('#bulkSelMonFri').click();
     await page.locator('#bulkTypePills .pill-annual_leave').click();
     await page.locator('#bulkApplyBtn').click();
+}
+
+test('admin: saving reports the DAYS it changed, not just how many', async ({ page }) => {
+    // executeSave refuses without a Firebase user ("You've been signed out"), which is right — so
+    // opt the stub in, the way every other spec that reaches a real write does.
+    await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true }; });
+    await stageFiveDaysOfLeave(page);
     await page.locator('#saveBtn').click();
 
     const feedback = page.locator('#formFeedback');
@@ -268,20 +258,7 @@ test('admin: a save that is waiting for the server says so, and the notice clear
     await page.addInitScript(() => {
         window.__E2E = { ...(window.__E2E || {}), authUser: true, holdCommits: true, slowSaveMs: 300 };
     });
-    await seedSession(page, 'G. Miller');
-    await page.goto('/admin.html');
-    await page.waitForSelector('.day-row', { timeout: 10000 });
-    // The same fixed, all-working week the receipt test uses, and for the same reason: annual leave on
-    // a rest day is warned about and refused until accepted, which is not what this test is about.
-    await page.locator('#fieldDate').evaluate((el) => {
-        /** @type {HTMLInputElement} */ (el).value = '2027-01-11';
-        el.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-    await expect(page.locator('#weekNavLabel')).toContainText(/Jan(?: 2027)?$/);
-    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
-    await page.locator('#bulkSelMonFri').click();
-    await page.locator('#bulkTypePills .pill-annual_leave').click();
-    await page.locator('#bulkApplyBtn').click();
+    await stageFiveDaysOfLeave(page);
     await page.locator('#saveBtn').click();
 
     const notice = page.locator('#slowSaveNotice');
@@ -330,18 +307,7 @@ test('admin: a slow save says "Waiting for signal" only when the browser reports
             if (d?.phase === 'done') /** @type {any} */ (window).__slowSaveDone = d;
         });
     });
-    await seedSession(page, 'G. Miller');
-    await page.goto('/admin.html');
-    await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldDate').evaluate((el) => {
-        /** @type {HTMLInputElement} */ (el).value = '2027-01-11';
-        el.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-    await expect(page.locator('#weekNavLabel')).toContainText(/Jan(?: 2027)?$/);
-    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
-    await page.locator('#bulkSelMonFri').click();
-    await page.locator('#bulkTypePills .pill-annual_leave').click();
-    await page.locator('#bulkApplyBtn').click();
+    await stageFiveDaysOfLeave(page);
     await context.setOffline(true);
     await page.locator('#saveBtn').click();
     const notice = page.locator('#slowSaveNotice');
@@ -441,18 +407,7 @@ test('admin: a save whose sign-in is revoked mid-save stops waiting and offers t
     await page.addInitScript(() => {
         window.__E2E = { ...(window.__E2E || {}), authUser: true, holdCommits: true };
     });
-    await seedSession(page, 'G. Miller');
-    await page.goto('/admin.html');
-    await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldDate').evaluate((el) => {
-        /** @type {HTMLInputElement} */ (el).value = '2027-01-11';
-        el.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-    await expect(page.locator('#weekNavLabel')).toContainText(/Jan(?: 2027)?$/);
-    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
-    await page.locator('#bulkSelMonFri').click();
-    await page.locator('#bulkTypePills .pill-annual_leave').click();
-    await page.locator('#bulkApplyBtn').click();
+    await stageFiveDaysOfLeave(page);
     await page.locator('#saveBtn').click();
     await expect(page.locator('#saveBtn')).toContainText('Saving');
 
@@ -472,18 +427,7 @@ test('admin: a save whose sign-in is revoked mid-save stops waiting and offers t
 // ids and wrote a second copy beside the first. The page now refuses any new write until reloaded.
 test('admin: after a save left unconfirmed by a sign-out, the next save is refused until reload', async ({ page }) => {
     await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true, holdCommits: true }; });
-    await seedSession(page, 'G. Miller');
-    await page.goto('/admin.html');
-    await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('#fieldDate').evaluate((el) => {
-        /** @type {HTMLInputElement} */ (el).value = '2027-01-11';
-        el.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-    await expect(page.locator('#weekNavLabel')).toContainText(/Jan(?: 2027)?$/);
-    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
-    await page.locator('#bulkSelMonFri').click();
-    await page.locator('#bulkTypePills .pill-annual_leave').click();
-    await page.locator('#bulkApplyBtn').click();
+    await stageFiveDaysOfLeave(page);
     await page.locator('#saveBtn').click();
     await expect(page.locator('#saveBtn')).toContainText('Saving');
     await page.evaluate(() => /** @type {any} */ (window).__E2E.revokeAuth());
