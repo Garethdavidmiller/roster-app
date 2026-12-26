@@ -1,13 +1,13 @@
 // @lane hygiene
 /**
- * staff-wording-parity.test.mjs — the words staff read are spelt one way: UK English throughout (owner, 3 Nov 2026), and
- * RDW has one name on screen, "Rest Day Working".
+ * staff-wording-parity.test.mjs — the words staff read are spelt one way: UK English throughout (owner, 3 Nov 2026), RDW
+ * has one name on screen, "Rest Day Working", and a plain-English pass keeps the railway's own words.
  * Run: node scripts/run-tests.mjs test/staff-wording-parity.test.mjs   (part of `npm run test:hygiene`)
  *
  * @nodeps-safe — runs on a bare checkout with nothing installed.
  *
- * Three rules, each a spelling refused in every file staff are served. Comments are stripped, so a header may quote what
- * it forbids. A floor, not a proof: copy put together at runtime is outside it.
+ * Rules 1 to 3 refuse a spelling in every file staff are served; rule 4 REQUIRES a word. Comments are stripped, so a
+ * header may quote what it forbids. A floor, not a proof: copy put together at runtime is outside it.
  *
  *   1. UK ENGLISH. It flags only words that are American spellings and NOTHING ELSE here: `color` and `center` are CSS's,
  *      `program`, `toward` and `license` (the verb) are UK English too. `behavior` is a platform name, so it is checked
@@ -19,10 +19,10 @@
  *      rate") it is an ordinary noun phrase. Not functions/: its one use is the import's vocabulary, read by a model.
  *
  *   3. 3 NOVEMBER 2026, 17:15, AND NO EXCLAMATION MARKS. Refused: a month-first date ("Nov 3, 2026", "January 1st"), a
- *      12-hour time ("6:30 PM", "515pm", "6 p.m."), an exclamation mark ending a word of copy.
- *      Left alone by construction, never by a list: CODE'S `!` has a different neighbour on one side (`!x`, `a != b`,
- *      `red !important`, `[a-z!/]`), and a date straight after the regex escape `\b` is a script LOOKING FOR somebody
- *      else's words. A surface that must quote a 12-hour time argues its exception here.
+ *      12-hour time ("6:30 PM", "515pm", "6 p.m."), an exclamation mark ending a word of copy. Left alone by construction,
+ *      never by a list: CODE'S `!` has a different neighbour on one side (`!x`, `a != b`, `red !important`, `[a-z!/]`),
+ *      and a date straight after the regex escape `\b` is a script LOOKING FOR somebody else's words.
+ *   4. RAILWAY WORDS STAY (owner, 26 Dec 2026): one once simplified away, or matched to a payslip or a ticket.
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,8 +31,8 @@ import { TYPES } from '../admin-shift-types.js';
 import { shiftWords } from '../shift-words.js';
 import { GLOSSARY } from '../glossary.js';
 import { pageBlockComments } from './lib/source-scan.mjs';
+import { sentencesOf, lostWords } from '../scripts/wording-lost.mjs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const read = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8');
@@ -292,5 +292,42 @@ describe('dates are 3 November 2026, times are 17:15, and the copy is calm', () 
             'the app writes dates day-first (3 November 2026), times on the 24-hour clock (17:15) and a calm\n' +
             'sentence with no exclamation mark (CLAUDE.md → How to work with the owner; staff-copy.md):\n  '
             + offenders.join('\n  '));
+    });
+});
+
+/** Rule 4. The word, and every surface that must say it. @type {ReadonlyArray<[string, string[]]>} */
+const KEPT_WORDS = [
+    ['gateline', ['nav-destinations.js', 'rangers-guide.html', 'railcard-guide.html']],
+    ['cut-off', ['settings.html', 'settings-tips.js', 'staff-guide.html', 'index.html', 'paycalc-help.js', 'glossary.js']],
+    ['Saturday six days before payday', ['settings-tips.js']],
+    ['leave in lieu', ['admin-al-projection.js', 'admin-tips.js', 'christmas-leave.js', 'staff-guide.html']],
+    ['base roster', ['admin-week-editor.js', 'calendar-al-lightbox.js', 'glossary.js']],
+    ['rostered shift', ['paycalc.html', 'paycalc-help.js', 'paycalc-guide.html']],
+    ['uncontracted', ['paycalc-help.js']],
+    ['cover week', ['newlink-tips.js', 'links-selector-tips.js', 'glossary.js']],
+    ['salary sacrifice', ['paycalc-guide.html']],
+    ['undertaking</em>', ['fip-guide.html']],
+    ['Flexi Season', ['railcard-guide.html']],
+    ['Duo', ['railcard-guide.html']],
+    ['wrong permissions', ['operations-account-setup.js', 'operations-tips.js']],
+];
+
+describe('a railway word is explained, never dropped', () => {
+    for (const [word, files] of KEPT_WORDS) test(`"${word}" is still said on ${files.length === 1 ? files[0] : `${files.length} surfaces`}`, () => {
+        for (const f of files) assert.ok(code(read(f), f).toLowerCase().includes(word.toLowerCase()),
+            `${f} no longer says "${word}". Keep the word and explain it beside it (.claude/rules/staff-copy.md)`);
+    });
+});
+
+describe('wording:lost names the word a plain-English pass took off a page', () => {
+    const lost = (/** @type {string} */ f, /** @type {string} */ a, /** @type {string} */ b) => [...lostWords(sentencesOf(f, a), sentencesOf(f, b)).keys()];
+    test('a script: v31.12 lost "Saturday", and the count of the days a figure', () => {
+        assert.deepEqual(lost('x.js', "const a = 'On the <b>cut-off</b> Saturday, 6 days before payday';", '// Saturday\nconst a = `Before the cut-offs, ${n} days before payday`;'), ['on', 'saturday', '6']);
+    });
+    test('a page: v31.12 lost "cut-off"; a comment and a script are not words on the page', () => {
+        assert.deepEqual(lost('x.html', '<p>A pay reminder on <em>cut-off</em> days</p>', '<!-- <b>cut-off</b> days --><script>"on"</script><p>A pay reminder before payday</p>'), ['on', 'cut-off', 'day']);
+    });
+    test('a word that moved, or changed only its plural, is not lost', () => {
+        assert.deepEqual(lost('x.html', '<li>Two railway words</li>', '<li>A word here</li><li>two railways</li>'), []);
     });
 });

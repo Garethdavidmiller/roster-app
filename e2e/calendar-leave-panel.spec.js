@@ -204,7 +204,7 @@ test('christmas: a day due at work is leave never counted, and a worked Boxing D
     await expect(cell('Saturday 26 December 2026')).toHaveAttribute('data-detail-shift-value', 'RDW');
     await cell('Saturday 26 December 2026').click();
     await expect(line).toBeVisible();
-    await expect(line).toHaveText('Working Boxing Day when due at work earns one extra day of annual leave. It can be taken from 27 December. If leave later in December 2026 goes over that year’s allowance, the extra day covers it; otherwise it is added to the 2027 allowance.');
+    await expect(line).toHaveText('Working Boxing Day when due at work earns one day of leave in lieu: an extra day of annual leave. It can be taken from 27 December. If leave later in December 2026 goes over that year’s allowance, the extra day covers it; otherwise it is added to the 2027 allowance.');
     await page.locator('#dayDetailClose').click();
     // An ordinary day says nothing about Christmas — absent means HIDDEN, not an empty line.
     await cell('Thursday 24 December 2026').click();

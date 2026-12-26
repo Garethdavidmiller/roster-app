@@ -1070,6 +1070,7 @@ roster-app/
 │   ├── break-report.mjs ← `npm run test:break -- <script>`: which TESTS catch which deliberate fault, in copies outside the tree; `--compare` judges a change to tests
 │   ├── break-mutants.mjs ← every simple fault a script can hold, and the report's sums
 │   ├── notices.mjs ← `npm run notices`: every one-time notice, and which are live
+│   ├── wording-lost.mjs ← `npm run wording:lost`: every word a wording change took off a page; run before a plain-English pass merges
 │   ├── repo-files.mjs ← THE ONE LISTING of the repository's files, for a check that reads them all
 │   ├── changed-specs.mjs ← the browser tests a pull request changed, for computer Safari
 │   ├── remove-after.mjs ← `npm run expiries`: every `@removeAfter` tag, soonest first

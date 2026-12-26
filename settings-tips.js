@@ -43,7 +43,7 @@ export const CARD_TIPS = {
                 { icon: '📋', html: '<strong>Daily Huddle</strong> — the day’s briefing, usually sent the evening before.' },
                 { icon: '📰', html: '<strong>Weekly Retail Circular</strong> — when a new one is posted.' },
                 { icon: '🗞️', html: '<strong>Marylebone Newsletter</strong> — when a new one is posted.' },
-                { icon: '💷', html: '<strong>Pay reminder</strong> — for CEA and CES colleagues, to enter your hours. It comes on the <strong>pay cut-off</strong>: the last day your next payslip covers, six days before payday.' },
+                { icon: '💷', html: '<strong>Pay reminder</strong> — for CEA and CES colleagues, to enter your hours. It comes on the <strong>pay cut-off</strong>, the Saturday six days before payday: the last day that payslip covers.' },
                 { icon: '🔑', html: '<strong>Password reset</strong> — only if the admin resets your password, or it is changed with a one-time code, so you know to sign in again.' },
                 // The admin's alone: tips-lightbox.js drops an `adminOnly` item for everyone else.
                 { icon: '🙋', adminOnly: true, html: '<strong>Reset requests</strong> — when a colleague asks for a password reset from the sign-in card.' },

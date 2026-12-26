@@ -256,9 +256,8 @@ async function signInFirstTime(page, name) {
 }
 
 /**
- * Wait for the record that `name` chose their own password (`passwordStatus`) to reach the database.
- * It is a background write (firebase-client.js → changeOwnPassword): until it lands, the account still
- * reads as on the surname default, and the next sign-in is compelled to choose again.
+ * Wait for the record that `name` chose their own password (`passwordStatus`), a background write (firebase-client.js
+ * → changeOwnPassword): until it lands, the next sign-in is compelled to choose again.
  * @param {string} name
  */
 async function ownPasswordRecorded(name) {

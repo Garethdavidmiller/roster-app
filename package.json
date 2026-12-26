@@ -25,6 +25,7 @@
     "test:break": "node scripts/break-report.mjs",
     "expiries": "node scripts/remove-after.mjs",
     "notices": "node scripts/notices.mjs",
+    "wording:lost": "node scripts/wording-lost.mjs",
     "bump": "node scripts/bump-version.mjs",
     "generate:roster-members": "node scripts/generate-copies.mjs",
     "generate:guide-index": "node scripts/generate-copies.mjs",

@@ -144,7 +144,7 @@ export function initALSection({
         const kept = left.rest.filter(d => left.keptLeave.includes(d));
         if (bare.length > 0)   parts.push(`${bare.length} rest day${bare.length > 1 ? 's' : ''} not counted, nothing recorded: ${named(bare)}`);
         if (kept.length > 0)   parts.push(`${kept.length} rest day${kept.length > 1 ? 's' : ''} not counted, the leave already recorded there stays: ${named(kept)}`);
-        if (beforeStart > 0)   parts.push(`${beforeStart} day${beforeStart > 1 ? 's' : ''} skipped before the start date`);
+        if (beforeStart > 0)   parts.push(`${beforeStart} day${beforeStart > 1 ? 's' : ''} skipped before their start date`);
         if (sundayNote)        parts.push(sundayNote);
         if (projection.christmas.length > 0) {
             const names = [.../** @type {Set<string>} */ (new Set(projection.christmas.map(christmasDayName)))];

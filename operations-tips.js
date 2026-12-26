@@ -81,7 +81,7 @@ export const CARD_TIPS = {
         title: 'Staff Login Accounts',
         sections: [{ items: [
             { icon: '🔐', html: 'Gives everybody on the roster a login, so the app knows who is saving changes.' },
-            { icon: '🔎', html: 'The card checks first. <strong>“members are not set up”</strong> names anyone with no login, or whose login can’t do what their job needs; <strong>“leavers can still sign in”</strong> names anyone who has left and still has a working login. <strong>✓ Everyone on the roster has a login</strong> means there is nothing to do.' },
+            { icon: '🔎', html: 'The card checks first. <strong>“members are not set up”</strong> names anyone with no login, or whose login can’t do what their job needs (wrong permissions); <strong>“leavers can still sign in”</strong> names anyone who has left and still has a working login. <strong>✓ Everyone on the roster has a login</strong> means there is nothing to do.' },
             { icon: '✅', html: 'Safe to run any time: a login that works keeps its password. A new starter’s first password is their surname, and the app asks them to choose their own.' },
             { icon: '🔁', html: 'It <strong>resets</strong> two kinds of login to the person’s surname and signs them out: one that is <strong>disabled</strong> (switched off), and one with <strong>no permissions</strong> (made outside the app). The card names them before you press, and the result names them again — tell them their password is their surname.' },
             // The server reads the DEPLOYED roster-members.json, so a press before the starter's release is live
@@ -188,7 +188,7 @@ export const CARD_TIPS = {
                 { icon: '⏳', html: 'A code works <strong>once</strong> and lasts <strong>24 hours</strong>, so give it when they are ready to use it. You see it only once. If it goes astray, give another: only the newest one works. Their current password carries on working until they use the code.' },
                 { icon: '🛑', html: 'After <strong>five wrong tries</strong> a code stops, and their name appears under Password Reset Requests. Speak to them, then give another.' },
                 { icon: '📵', html: 'If their phone is <strong>lost or stolen</strong>, tick the box when you give the code. Their old password stops at once, they are signed out everywhere, and their notifications stop on every device. Their row reads <strong>Default</strong> until they choose a new password. Tell them the code yourself, never on the lost phone.' },
-                { icon: '↩️', html: '<strong>Reset to their surname instead</strong>, under the same question, is the older way: the password goes back to their <strong>surname</strong>, which is easy to guess, and the app asks them to choose a new one as they sign in. Use it only if a code can’t be used.' },
+                { icon: '↩️', html: '<strong>Reset to their surname instead</strong>, under the same question, is the older way: the password goes back to their <strong>surname</strong>, which is easy to guess, they are signed out on every device, and the app asks them to choose a new one as they sign in. Use it only if a code can’t be used.' },
             ]},
         ],
     },
@@ -202,7 +202,7 @@ export const CARD_TIPS = {
             ]},
             { heading: 'Devices in use', items: [
                 { icon: '📱', html: 'The same question as a <strong>trend</strong>: how many <strong>devices</strong> people opened the app on this month, with last month’s full figure beside it, and in the last 30 days. It keeps a month-by-month history, which the figures above do not.' },
-                { icon: '🧮', html: 'One person on a phone <em>and</em> a laptop counts <strong>twice</strong>. So does <strong>installing on an iPhone</strong> — the Home Screen app does not share Safari’s storage — and so does clearing a browser’s data. Read it for the direction of travel, not as a headcount.' },
+                { icon: '🧮', html: 'One person on a phone <em>and</em> a laptop counts <strong>twice</strong>, and two people who share one computer count as two. <strong>Installing on an iPhone</strong> counts again too — the Home Screen app does not share Safari’s storage — and so does clearing a browser’s data. Read it for the direction of travel, not as a headcount.' },
             ]},
             { heading: 'Page popularity', items: [
                 { icon: '👀', html: 'How many times each page was opened, and each document, guide and Travel link. A page counts when it <strong>loads</strong>: going back to the app while it is still open does not count again. Guides count when opened from the <strong>☰ menu</strong>. <strong>This month / Last month</strong> switches the window.' },

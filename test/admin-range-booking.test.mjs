@@ -1107,7 +1107,7 @@ describe('M. the Absence card names a day before the start date and the Christma
         const s = /** @type {Date} */ (/** @type {any} */ (joiner).startDate);
         const before = (/** @type {number} */ n) => iso10(new Date(s.getFullYear(), s.getMonth(), s.getDate() - n));
         const html = preview(/** @type {any} */ (joiner).name, before(3), before(1));
-        assert.match(html, /Also: 3 days skipped before the start date/);
+        assert.match(html, /Also: 3 days skipped before their start date/);
         assert.doesNotMatch(html, /rest day/);
     });
 
@@ -1126,7 +1126,7 @@ describe('M. the Absence card names a day before the start date and the Christma
         for (const fn of el('alTo')._on.change ?? []) fn();
         const html = el('alPreview').innerHTML;
         assert.match(html, /of Annual Leave/, 'premise: the range holds days the card will write');
-        assert.match(html, /2 days skipped before the start date/);
+        assert.match(html, /2 days skipped before their start date/);
     });
 });
 
@@ -1523,16 +1523,16 @@ describe('Q. leave over a worked Boxing Day: the receipt gives the preview’s c
     test('Boxing Day alone: "No days", as the preview says, naming Boxing Day and its day in lieu — never "Recorded 0 days"', async () => {
         const { preview, said } = await book(BOX, BOX, 1);
         assert.match(preview, /<strong>No days<\/strong>/, `premise: the preview charges nothing — ${preview}`);
-        assert.match(preview, /extra day of leave earned by working it is taken back/, 'premise: the preview says the day in lieu goes');
+        assert.match(preview, /day of leave in lieu earned by working it is taken back/, 'premise: the preview says the day in lieu goes');
         assert.doesNotMatch(said, /Recorded 0 days/, said);
-        assert.ok(said.includes(`No days of Annual Leave charged for ${QB.name} — Boxing Day recorded as leave, so the extra day of leave earned by working it is taken back`), said);
+        assert.ok(said.includes(`No days of Annual Leave charged for ${QB.name} — Boxing Day recorded as leave, so the day of leave in lieu earned by working it is taken back`), said);
     });
 
     test('Boxing Day and the Monday: "Recorded 1 day", as the preview says, the Boxing Day named apart — never "Recorded 2 days"', async () => {
         const { preview, said } = await book(BOX, MON, 2);
         assert.match(preview, /<strong>1 day<\/strong>/, `premise: the preview charges the Monday — ${preview}`);
         assert.doesNotMatch(said, /Recorded 2 days/, said);
-        assert.ok(said.includes(`Recorded 1 day of Annual Leave for ${QB.name} — Boxing Day recorded as leave, so the extra day of leave earned by working it is taken back`), said);
+        assert.ok(said.includes(`Recorded 1 day of Annual Leave for ${QB.name} — Boxing Day recorded as leave, so the day of leave in lieu earned by working it is taken back`), said);
     });
 });
 

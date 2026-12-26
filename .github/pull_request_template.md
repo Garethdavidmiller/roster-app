@@ -30,6 +30,9 @@
 - [ ] `npm test` passes
 - [ ] New logic has a unit test, or the gap is noted in `KNOWN_LIMITATIONS.md`
 
+### Words staff read
+- [ ] A plain-English pass: `npm run wording:lost` read, and every railway word and fact it lists put back or named in the summary as dropped on purpose (CLAUDE.md → Staff-facing wording conventions)
+
 ### Documentation
 - [ ] A new module is listed in `docs/FILE_INDEX.md` (`npm run generate:copies`; generated-copies.test.mjs and the pre-commit hook enforce it); a decision that binds one area is recorded in that area's `.claude/rules/` file, and only one that binds several areas in `CLAUDE.md` (it is size-capped)
 - [ ] `npm run generate:copies` run if any module's exports changed (generated-copies.test.mjs fails a stale export line)

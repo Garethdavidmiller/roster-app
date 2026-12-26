@@ -1565,7 +1565,7 @@ for (const [grade, gets] of /** @type {const} */ ([['CEA', true], ['CES', true],
         expect(name, `premise: the roster has a current ${grade} member`).toBeTruthy();
         await settingsWithPush(page, /** @type {string} */ (name));
         await expect(page.locator('#notifToggleHeader .hint')).toHaveText(
-            gets ? 'This device only: new documents, and a pay reminder before payday'
+            gets ? 'This device only: new documents, and a pay reminder on pay cut-off day'
                 : 'This device only: new documents', { useInnerText: true });
         await expect(page.locator('#notifKindPay')).toBeVisible({ visible: gets });
         // The status line points at the list, which is the member's own — so it never names the pay reminder.
