@@ -21,7 +21,7 @@ change the table, then search this file for prose that restates it.**
 | **A7 — deploy credential scope** | Code side done: the backup check reads its account from the `BACKUP_CHECK_SERVICE_ACCOUNT` repository variable, and alerts only on a definite "no backups" | **Owner, in GCP:** limit the WIF provider to `refs/heads/main`, then give the backup check a read-only account — the commands are `RECOVERY_RUNBOOK.md` → "Tightening it" | — | A token for `github-deploy@` cannot be minted from any ref but `main`, and the weekly backup check no longer runs as the deploy account |
 | **C — passwords** | Forced migration and the reset queue live | **C5** — retire the surname default | Track E (below): members who only read the roster never signed in, so the metric could not converge — a premise gone since the staff PIN was retired (23 Nov 2026); what that does to the gate is part of the open decision. **⚠️ A SECOND ROUTE is on the table and NOT adopted** — C6 (below) would let the remaining surname credentials be replaced server-side with unknown random ones, which answers the CREDENTIAL question without touching the READ question: "C5 — the open decision", below. Until the owner decides, this row stands as written | ≥90% migrated **and** a proven recovery route for the remainder |
 | **C2 — email verification/reset** | Deferred | — | Needs an email relay that does not exist | Relay available and owner wants it. **A saved address is not a credential** — possession must be proven and recorded (`verifiedAt`) before it can recover an account; design under C2, below |
-| **C6 — one-time recovery/activation codes** | Proposed, not started | Owner decision | — | Design under C6, below. Supersedes C4′ (the admin reset) as the recovery path. C4′ stays live until C6 does — break-glass may not have a gap |
+| **C6 — one-time recovery/activation codes** | The server half: `issueRecoveryCode`, `redeemRecoveryCode` and the closed `recoveryCodes` (owner's yes, 26 Dec 2026) | The screens, in a release of their own once the server's deploy is confirmed; then the old reset goes | — | An admin gives a code in Operations, the member uses it on the sign-in card, and no route puts an account back on its surname except Set up accounts. C4′ (the admin reset) stays live until then — break-glass may not have a gap |
 | **F — step-up for sensitive admin actions** | **Declined** (owner, 27 Nov 2026) | — | — | Not to be built: DECISIONS.md → "No password check before admin actions". If it is ever reopened, invariant 16 (AUTH_AND_SESSIONS.md) still says how |
 | **D — App Check** | Deferred, not started | **D1** — monitor mode | Owner decision | Legitimate traffic characterised over a real window before any enforcement |
 | **E — full-app auth** | E0 ✓ v19.00 · E1 ✓ v19.01 · **the READ closure is IN FORCE since 26 Aug 2026** — the Calendar asks for a named session (DECISIONS.md → "The staff PIN retired"), and the server refuses anything without a verified member (`isMember()`) or `admin`. RECOVERY_RUNBOOK → "Tightening a read rule" has the order | **E3** — INDIVIDUAL authentication as designed, if it is ever required. E2 was superseded, not built: an anonymous sign-in would have satisfied it | Owner decision, most likely forced externally by a Chiltern IT requirement that each person authenticates | Owner approval + rollback rehearsed + **E3 criteria pre-registered before telemetry starts** |
@@ -78,31 +78,15 @@ owner decides what is worth doing and when):
 
 ### C6 — one-time recovery and activation codes
 
-**Supersedes C4′, the admin reset, as the recovery mechanism**, because **the repair mechanism for the migration re-creates
-the condition the migration removes**: the surname is valid again, at the moment the account is least attended.
+What the server does, and why, is `AUTH_AND_SESSIONS.md` → "One-time codes". What is left:
 
-- **`issueRecoveryCode`** — admin-only, the same shell and guard as `resetMemberPassword`; the target checked against
-  `activeMembers`. Stores the code's **hash** and returns the plaintext once, never again.
-- **`redeemRecoveryCode`** — **unauthenticated, and it would be the app's most dangerous endpoint**: it takes a name, a code
-  and a new password, and on success sets the credential, so it needs a per-name and an all-sources throttle.
-- **The code**: from a CSPRNG, nothing derived from the name or the date; at least 40 bits, Crockford base32 (no `I`, `L`,
-  `O`, `U`), grouped for reading aloud (`J7KM-42PX-QT`); **single-use and 24 hours** — it is a bearer token a colleague has
-  heard; **hashed with a server-side secret** (HMAC-SHA256 keyed from Secret Manager, or scrypt — a bare digest of 40 bits is
-  crackable from an export); never logged, never in analytics or the error log; compared timing-safely.
-- **Storage — `recoveryCodes/{memberName}`**: one live code per member, so the collection can never exceed the roster; a
-  second code overwrites the first, which is also how revoking works. Fields `hash`, `expiresAt`, `issuedBy`/`issuedAt`,
-  `attempts`/`lastAttemptAt`, `usedAt`, all Admin SDK; **client read and write denied entirely**, the admin included.
-- **Throttling, two ways**: per name, from the code's own `attempts` (a handful of failures burns it and tells the admin);
-  and an all-sources ceiling under a fixed key no header can influence — the station sits behind one corporate NAT address,
-  and a caller can prepend to `x-forwarded-for`, so a per-source key must come from its END.
-- **Claim the code first, then set the password.** If the password write then fails the code is spent and the response says to
-  ask for another; the reverse order lets a second redeem set a password somebody else chose.
-- **On success**: set the credential, revoke every session, stamp `passwordStatus.passwordSetAt` server-side and mark the code
-  used.
+- **The screens**: Operations gives a code where it now resets, keeping the lost-or-stolen box; the sign-in card takes a code and
+  a new password. Every place that tells somebody to sign in with their surname after a reset changes with them.
+- **Then remove `resetMemberPassword`**, in a release after the screens have been used for real: until then a revert of the
+  screens is the way back, and it needs the old endpoint there.
 - **It is also the ACTIVATION path**: `setupRosterAuth` could create an account with an unknown random credential and the admin
-  issue an activation code — which is what makes C5's second route possible.
-- **What stays**: the member's end of the queue. The admin's answer becomes "issue a code", and the admin never learns a
-  working credential at all.
+  give an activation code — which is what makes C5's second route possible. **Not adopted**: Set up accounts still uses the
+  surname (C5, below).
 
 ### C5 — the open decision
 

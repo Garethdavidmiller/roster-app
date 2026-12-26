@@ -1430,14 +1430,19 @@ describe('errorLogNotice (the Error Log notification record)', () => {
         }
     });
 
-    test('oneOffPushes, the one-off notification send record, is closed the same way (v26.94)', async () => {
-        // A client that could write it could block the send, or delete the claim and let a second run send again.
-        for (const db of [adminDb(), memberDb(), managerDb('D. Waexample'), viewerDb(), anonDb()]) {
-            await assertFails(getDoc(doc(db, 'oneOffPushes', 'newlink-vote-2026')));
-            await assertFails(setDoc(doc(db, 'oneOffPushes', 'newlink-vote-2026'), { outcome: 'sent' }));
-            await assertFails(deleteDoc(doc(db, 'oneOffPushes', 'newlink-vote-2026')));
-        }
-    });
+    // Why each is closed: beside its block in firestore.rules.
+    for (const [name, id, data] of /** @type {[string, string, object][]} */ ([['oneOffPushes', 'newlink-vote-2026', { outcome: 'sent' }],
+        ['recoveryCodes', 'G. Miller', { attempts: 0 }], ['recoveryCodes', '_everybody', { tries: 0 }]])) {
+        test(`${name}/${id} is closed the same way, to its own member and the admin too`, async () => {
+            await testEnv.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), name, id), data));
+            for (const db of [adminDb(), memberDb(), namedDb('G. Miller'), managerDb('D. Waexample'), viewerDb(), anonDb()]) {
+                await assertFails(getDoc(doc(db, name, id)));
+                await assertFails(setDoc(doc(db, name, id), data));
+                await assertFails(updateDoc(doc(db, name, id), data));
+                await assertFails(deleteDoc(doc(db, name, id)));
+            }
+        });
+    }
 
     test('the closed record closes nothing else: the admin still reads the Error Log itself', async () => {
         // Guard the guard: every assertion above is an assertFails, which a deny-everything rules file passes.
@@ -3111,6 +3116,7 @@ describe('the browser tests\' stand-in answers as these rules do', () => {
         clientErrors: { id: () => goneId(), make: () => VALID_ERROR() },
         pushSubscriptions: { id: () => goneId(), make: () => VALID_SUB() },
         errorLogNotice: { id: () => 'last', make: () => ({ at: at() }) }, oneOffPushes: { id: () => goneId(), make: () => ({ at: at() }) },
+        recoveryCodes: { make: () => ({ salt: HEX, hash: HEX, attempts: 0, expiresAt: at() }) },
         alUploads: { id: () => goneId(), change: undo, make: () => ({ year: 2026, fileDigest: `sha256:${HEX}`, workbookSha256: HEX, clerksLastSaved: '2026-11-06T14:22:10Z',
             lastSavedByClerk: true, savedAt: at(), savedBy: ME, appVersion: APP_VERSION, inLine: ['B. Example|2026-03-02'], added: [], removed: [] }) },
         leaveMoves: { id: () => goneId(), change: undo, make: who => ({ memberName: who, moveFrom: '2027-01-17', savedAt: at(), savedBy: ME, appVersion: APP_VERSION,

@@ -4,6 +4,9 @@
  * functions/reset-request.js — `requestPasswordReset`, the doorbell a locked-out member rings for the admin, and the
  * one push that rings it. Built by auth-endpoints.js; its pure decisions are reset-request-rules.js.
  *
+ * A ONE-TIME CODE STOPPED BY WRONG TRIES RINGS THE SAME BELL (`reportStoppedCode`, for recovery-codes.js): the member
+ * is locked out again, so they go back in the same queue, marked, under the same one-push-per-burst rule.
+ *
  * THE KILL SWITCH STAYS IN auth-endpoints.js, ON PURPOSE: `RESET_REQUESTS_ENABLED` is where the break-glass
  * instructions say it is (AUTH_AND_SESSIONS.md → "The reset-request queue"), handed in here as `enabled`. Only `true`
  * opens the door, so a builder that forgets to pass it closes it — the visible failure.
@@ -92,9 +95,10 @@ const ADMIN_NOTIFY_CLAIM_MS = ADMIN_NOTIFY_BUDGET_MS + 5_000;
  * @param {string} member                  who asked (from the server-owned roster)
  * @param {string[]} adminNames            roster-members.json roles.admin
  * @param {import('firebase-functions/params').SecretParam} vapidPrivate
+ * @param {boolean} codeStopped            they did not ask: their one-time code stopped
  * @returns {Promise<void>}
  */
-async function notifyAdminOfResetRequest(member, adminNames, vapidPrivate) {
+async function notifyAdminOfResetRequest(member, adminNames, vapidPrivate, codeStopped) {
     const uids = await enabledAdminUids(adminNames, '[requestPasswordReset]');
     if (uids.length === 0) return;   // sendTargetedPush would refuse anyway; skip the VAPID setup
 
@@ -143,7 +147,7 @@ async function notifyAdminOfResetRequest(member, adminNames, vapidPrivate) {
         try {
             // Inside the try: a VAPID key that will not load must still release the claim.
             setupWebPush(vapidPrivate, VAPID_PUBLIC_KEY);
-            const { headline, body } = buildResetRequestNotice(member, pending);
+            const { headline, body } = buildResetRequestNotice(member, pending, { codeStopped });
             accepted = await sendTargetedPush(
                 buildPushPayload({
                     feature: 'resetRequest',
@@ -172,6 +176,43 @@ async function notifyAdminOfResetRequest(member, adminNames, vapidPrivate) {
         if (accepted > 0) return;
         console.warn('[requestPasswordReset] nothing accepted the push for', member, '— not stamping notifiedAt');
     }
+}
+
+/**
+ * Tell the admin, and never fail or hold up the caller for it. TIME-BOXED, and that is the load-bearing part: a try/catch
+ * survives only a REJECTION, and none of these network calls is guaranteed to settle. Unbounded, a hung push service
+ * would eat the function's time and answer an error to a member whose request WAS recorded. The race stops the WAITING,
+ * not the work, hence each send's own bound and the `update()` above.
+ * @param {string} member @param {string[]} adminNames @param {{ codeStopped?: boolean }} [why]
+ * @returns {Promise<void>}
+ */
+async function ringAdmin(member, adminNames, { codeStopped = false } = {}) {
+    /** @type {ReturnType<typeof setTimeout>|undefined} */ let notifyTimer;
+    try {
+        await Promise.race([
+            notifyAdminOfResetRequest(member, adminNames, VAPID_PRIVATE_KEY, codeStopped),
+            new Promise((_, rej) => {
+                notifyTimer = setTimeout(() => rej(new Error('notify timed out')), ADMIN_NOTIFY_BUDGET_MS);
+            }),
+        ]);
+    } catch (e) {
+        console.warn('[requestPasswordReset] admin notify failed for', member, fieldsOf(e).message);
+    } finally {
+        // Or the losing timer runs on for its full 10s after the answer has gone.
+        clearTimeout(notifyTimer);
+    }
+}
+
+/**
+ * A member's one-time code has stopped: put them in the queue, marked, and tell the admin. Their account was just
+ * looked up, so what the card says to do is known.
+ * @param {string} member @param {string[]} adminNames
+ * @returns {Promise<void>}
+ */
+async function reportStoppedCode(member, adminNames) {
+    await getFirestore().collection('resetRequests').doc(member).set({ memberName: member, codeStopped: true,
+        requestedAt: FieldValue.serverTimestamp(), provisioned: true, disabled: false }, { merge: true });
+    await ringAdmin(member, adminNames, { codeStopped: true });
 }
 
 const requestPasswordReset = onRequest(
@@ -231,6 +272,7 @@ const requestPasswordReset = onRequest(
                     memberName:  member,
                     requestedAt: FieldValue.serverTimestamp(),
                     count:       FieldValue.increment(1),
+                    codeStopped: FieldValue.delete(),   // this time they asked
                 };
                 Object.assign(data, provisioned === null
                     ? { provisioned: FieldValue.delete(), disabled: FieldValue.delete() } : { provisioned, disabled });
@@ -242,26 +284,8 @@ const requestPasswordReset = onRequest(
                         'provisioned:', provisioned);
 
             // Tell the admin ONLY on a recorded request. It can NEVER fail the request: a push outage turned into a 500
-            // would send the member away thinking nobody heard. TIME-BOXED, and that is the load-bearing part: a
-            // try/catch survives only a REJECTION, and none of these network calls is guaranteed to settle. Unbounded,
-            // a hung push service would eat the function's 30s and answer an error to a member whose request WAS
-            // recorded. The race stops the WAITING, not the work, hence each send's own bound and the `update()` above.
-            if (recorded) {
-                /** @type {ReturnType<typeof setTimeout>|undefined} */ let notifyTimer;
-                try {
-                    await Promise.race([
-                        notifyAdminOfResetRequest(member, cfg.admin, VAPID_PRIVATE_KEY),
-                        new Promise((_, rej) => {
-                            notifyTimer = setTimeout(() => rej(new Error('notify timed out')), ADMIN_NOTIFY_BUDGET_MS);
-                        }),
-                    ]);
-                } catch (e) {
-                    console.warn('[requestPasswordReset] admin notify failed for', member, fieldsOf(e).message);
-                } finally {
-                    // Or the losing timer runs on for its full 10s after the answer has gone.
-                    clearTimeout(notifyTimer);
-                }
-            }
+            // would send the member away thinking nobody heard.
+            if (recorded) await ringAdmin(member, cfg.admin);
             // IDENTICAL body either way: a `throttled: true` is an oracle — anyone could poll the 50 public names and
             // learn who is locked out RIGHT NOW, a ready-made pretext for a "hi, it's IT about your password reset"
             // call. AND NO SOONER than the floor, or the timing says it instead.
@@ -277,7 +301,7 @@ const requestPasswordReset = onRequest(
     }
 );
 
-    return { requestPasswordReset };
+    return { requestPasswordReset, reportStoppedCode };
 }
 
 module.exports = { buildResetRequestEndpoint };

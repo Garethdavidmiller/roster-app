@@ -802,6 +802,16 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // ── recoveryCodes — the one-time codes ───────────────────────────────────────────────────────
+    // One document per member with a code, holding its salted hash, its end and its wrong tries, and
+    // `_everybody`, the tries at all of them. Written and read ONLY by functions/recovery-codes.js through
+    // the Admin SDK. Closed to every client, the admin included: a hash that can be read can be guessed at
+    // for as long as somebody likes, and a client that could write here could put the tries back to none,
+    // or put in a hash of its own choosing and set anybody's password with it.
+    match /recoveryCodes/{memberName} {
+      allow read, write: if false;
+    }
+
     // ── alUploads — the annual leave uploader's log (v26.11; DATA_MODEL.md → alUploads) ──────────
     //
     // One document per Save on Operations → Annual leave sheet: which copy of the clerks' workbook

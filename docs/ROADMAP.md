@@ -130,13 +130,13 @@ written down before telemetry starts, so they cannot be chosen after seeing the 
 When its boxes may drop the lines that say what changed: DECISIONS.md → "Pay's first-visit Settings, and the Railcard's corrections".
 
 ### Passwords — reset your own, and no more surname passwords (Tracks C6, C5 and C2)
-**Status:** Planned (owner, 26 Dec 2026) · **Owner:** Gareth · **Blocker:** a yes to step 1, the route for step 2, a way to send
-email for step 3 · **Design and status of record:** `SECURITY_RELEASE_PLAN.md` → Track C and its rows
+**Status:** Planned (owner, 26 Dec 2026) · **Owner:** Gareth · **Blocker:** the route for step 2, a way to send email
+for step 3 · **Design and status of record:** `SECURITY_RELEASE_PLAN.md` → Track C and its rows
 
 **Why:** a forgotten password waits for the admin, whose reset makes the surname work again, and a surname is easy to guess.
 
-1. **A one-time code (C6).** The admin issues it and the member sets their own password with it, so a reset no longer brings the
-   surname back. First, because the other two lean on it.
+1. **A one-time code (C6).** Being built (yes, 26 Dec 2026): the server first, then the screens. The admin gives it and the
+   member sets their own password with it, so a reset no longer brings the surname back.
 2. **Retire the surname (C5).** Irreversible. Two routes, neither adopted: `SECURITY_RELEASE_PLAN.md` → "C5 — the open decision".
 3. **Reset it yourself by email (C2).** To a work email the member has proved is theirs; the app cannot send email today.
 
