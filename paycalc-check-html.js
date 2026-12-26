@@ -161,7 +161,7 @@ function endHtml(view, facts, check) {
   const chip = (/** @type {string} */ k, /** @type {string} */ words) => `<button type="button" class="btn-action btn-secondary btn-small" data-line="${k}" data-extra="${k}">${words}</button>`;
   const chips = `<div class="pck-chips">${view.absent.map(l => chip(l.k, l.name)).join('')}${chip('else', 'Something else')}</div>`;
   if (view.half === 'pay') return `<div class="pck-tile"><h3 aria-level="4">Yours has a line that isn’t here</h3>`
-    + (check.extra === 'else' ? box('How much is it? (£)') : `<p>Look for one that isn’t in the list above. Which is it?</p>${chips}<p class="pck-hint">Can’t find one? Select any line above to check it again.</p>`) + '</div>';
+    + (check.extra === 'else' ? box('How much is it? (£)') : `<p>Look for one that isn’t in the list above. An absence or a correction can have a line of its own. Which is it?</p>${chips}<p class="pck-hint">Can’t find one? Select any line above to check it again.</p>`) + '</div>';
   // The pay before tax matched, so whatever is left is in the deductions, and what they earned is right.
   const right = (/** @type {string} */ words, more = '') => `<div class="pck-tile pck-tile--ok" tabindex="-1"><h3 aria-level="4"><span aria-hidden="true">✓</span> Your pay is right</h3><p>${words}</p>${more}</div>`;
   const out = view.rows.filter(r => r.answer === 'diff').map(r => r.line.k);
