@@ -52,7 +52,7 @@ const {
     hasBoxingDay, hasBankHoliday, updateBhRows,
     _setSelectPeriod, prevPeriod, nextPeriod, taxYearTabTarget, jumpToTaxYear, todaysVisiblePeriodNum,
     computeEarliestVisiblePNum, setEarliestVisiblePeriod, getEarliestVisiblePNum,
-    visiblePeriods, isTaxYearVisible, payslipsShownTo, ytdAutoSource, ytdSourceOffered, payslipMayBeInHand,
+    visiblePeriods, isTaxYearVisible, payslipsShownTo, ytdAutoSource, ytdSourceOffered, payslipMayBeInHand, payslipCanBeChecked, payslipToCheck,
     periodLinkMissNote, ytdUpdateFrom, ytdHelpsNextPayslip, ytdAnchorStatus, ytdSourceToStamp, appendPayslipOptions, ytdSourceAfterRetype,
     periodPaidInMonth, YTD_SRC_EARLY, buildBackPayPeriodSelect,
 } = await import('../paycalc-periods.js');
@@ -737,7 +737,7 @@ describe('Year to Date source — offered and auto-anchored only where the app c
     });
 
     // THE PAYSLIP IN HAND, AS ONE RULE
-    // "Check against your payslip" appeared only from payday, so a member comparing the payslip in
+    // The payslip check appeared only from payday, so a member comparing the payslip in
     // their hand — days before it paid, which is when they hold it — found no box. It now shares
     // the picker's rule, and these pin that the two cannot drift apart.
     test('a payslip may be in hand from its cut-off, and stays so once paid', () => {
@@ -749,6 +749,26 @@ describe('Year to Date source — offered and auto-anchored only where the app c
         assert.equal(payslipMayBeInHand(sep25, new Date(2026, 8, 22, 10)), true, 'between cut-off and payday');
         assert.equal(payslipMayBeInHand(aug28, new Date(2026, 8, 22, 10)), true, 'a paid payslip');
         assert.equal(payslipMayBeInHand(oct23, new Date(2026, 8, 22, 10)), false, 'the next one, not yet cut off');
+    });
+
+    test('the payslip to check is the latest that may be in hand, until a week after its payday — then none, until the next cut-off', () => {
+        const num = (/** @type {Date} */ now) => payslipToCheck(now)?.num ?? null;
+        assert.equal(num(new Date(2026, 8, 18, 23, 59)), null, 'three weeks after one, and not yet at the next cut-off');
+        assert.equal(num(new Date(2026, 8, 20, 9)), sep25.num, 'from its cut-off');
+        assert.equal(num(new Date(2026, 8, 25, 18)), sep25.num, 'the evening of payday, when the page has moved on');
+        assert.equal(num(new Date(2026, 9, 2, 9)), sep25.num, 'a week after it');
+        assert.equal(num(new Date(2026, 9, 3, 9)), null, 'the day after that');
+    });
+
+    test('a payslip from before somebody started is never theirs to check, though their joining tax year still shows it', () => {
+        const now = new Date(2026, 8, 20, 9);
+        setEarliestVisiblePeriod(/** @type {any} */ ({ name: 'N. Newexample', startDate: new Date(2026, 8, 22) }));   // after the 25 Sep payslip's cut-off
+        try {
+            assert.ok(visiblePeriods().some((/** @type {any} */ p) => p.num === sep25.num), 'premise: the page can show it');
+            assert.equal(payslipToCheck(now), null);
+            assert.equal(payslipCanBeChecked(sep25, now), false, 'nor when they page back to it');
+            assert.equal(payslipCanBeChecked(oct23, new Date(2026, 9, 18, 13)), true, 'their first is');
+        } finally { setEarliestVisiblePeriod(null); }
     });
 
     test('a payslip of ANOTHER tax year is never offered, however long ago it was paid', () => {

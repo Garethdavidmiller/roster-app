@@ -18,7 +18,7 @@
 import { initSelectSheets } from './select-sheet.js';
 import { formatISO } from './date-format.js';
 import { taxYearForPeriod } from './paycalc-calc.js';
-import { resetOverrides, getOverridesFetchState } from './paycalc-roster-suggestions.js';
+import { resetOverrides, getOverridesFetchState, getRosterSuggestion } from './paycalc-roster-suggestions.js';
 import { lsGet, lsKeys, lsAvailable, lsGetChecked, requestPersistentStorage } from './ls.js';
 import { setUnread, unreadNow, paySetVerified, payDel, payDelVerified } from './paycalc-store.js';
 import { getSession, ensureNamedSession, reconcileExpiredIdentity, getFirebaseAuthError } from './session.js';
@@ -72,7 +72,9 @@ import { wireSettingsInputs } from './paycalc-settings-inputs.js';
 import { classifyPayKey } from './paycalc-inventory.js';
 
 import { setStatus } from './status-text.js';
-import { wireYtdLine, wireActualCheckSpeech } from './paycalc-result-headline.js';
+import { wireYtdLine } from './paycalc-result-headline.js';
+import { createPayslipCheck } from './paycalc-check-card.js';
+import { KEPT_FIELD } from './paycalc-check.js';
 import { wireBannerTicks, premiumBoxWaiting } from './paycalc-money-banner.js';
 import { initPaycalcStickyTotal } from './paycalc-sticky-total.js';
 import { createClearConfirm } from './paycalc-clear-confirm.js';
@@ -80,7 +82,7 @@ import { createSaveLine, saveStatusWords, settingsReread } from './paycalc-save-
 import { markUnsavedCalendarFigures } from './paycalc-calendar-figures.js';
 import { unreadLine, unreadPart, paintUnread } from './paycalc-unread.js';
 import { refreshYtdSrc, wireYtdCard } from './paycalc-ytd-card.js';
-import { setDisclosure, toggleHoursExtra, toggleHppNote, toggleBD, toggleActualMore, toggleDisclaimer } from './paycalc-disclosures.js';
+import { setDisclosure, toggleHoursExtra, toggleHppNote, toggleBD, toggleDisclaimer } from './paycalc-disclosures.js';
 
 /**
  * May the drawer's document links read (`canReadDocuments`)? Only while `name` is still this device's session:
@@ -575,7 +577,7 @@ export function init() {
       payDel(snapKey(pNum));
       // BEFORE blanking: programmatic writes fire no 'input', so a fetch in flight would refill the cleared fields.
       _hoursTouchedSinceFetch = true;
-      clearRosterSuggestedAll();
+      clearRosterSuggestedAll(); _check.forget();
       writeFormData(emptyPeriodData()); takeDownSatWarn();
       _paintDefaultPension(periodByNum(pNum));   // writeFormData leaves a null pension blank
       _adj.negative = false;
@@ -589,10 +591,20 @@ export function init() {
 
     // ── CALCULATION ENGINE: the ONE price-and-paint pass (paycalc-price-and-paint.js), handed only what this
     // coordinator holds.
+    const _check = createPayslipCheck({ setOther: (v) => {
+      _adj.negative = v < 0;
+      /** @type {HTMLInputElement} */ (document.getElementById('otherAdj')).value = v ? Math.abs(v).toFixed(2) : '';
+      _adj.paint();
+      if (v) setDisclosure('hoursShowMore', 'hoursExtra', true);   // never money added in a closed fold
+      autosave();
+    }, goTo: num => { _setSelectPeriod(document.getElementById('periodSelect'), num); onPeriodChange(); } });
     const _priceAndPaint = createCalculate({
       adjNegative: () => _adj.negative,
       ytdRead: () => _ytdRead,
       becomeUnread: _becomeUnread,
+      // The calendar's days only once its recorded changes are in hand: the usual pattern alone would send somebody
+      // looking for a line their payslip never had.
+      paintCheck: (pass, p) => _check.paint({ ...pass, days: getOverridesFetchState(p) === 'loaded' ? getRosterSuggestion(p, getLoggedMember())?.days ?? [] : null }),
     });
     // Each hours box's "needs a number" line on EVERY price, so a payslip loaded over an unreadable box takes it down;
     // the money boxes' after the pass, which repaints the premium card's. LAST, the calendar figures not saved (owner
@@ -649,11 +661,8 @@ export function init() {
 
     // The Hours card's own boxes (paycalc-hours-inputs.js).
     wireHoursInputs({ autosave, touched: () => { _hoursTouchedSinceFetch = true; } });
-    // The payslip check's figures persist with the period; autosave() re-renders the verdict.
-    document.getElementById('actualNetInput')?.addEventListener('input', autosave);
-    for (const _id of ['actualGrossInput', 'actualPensionInput', 'actualTaxInput', 'actualNiInput'])
-      document.getElementById(_id)?.addEventListener('input', autosave);
-    document.getElementById('actualMoreBtn')?.addEventListener('click', toggleActualMore);
+    // What the payslip check keeps of the payslip persists with it (paycalc-check-card.js types into these).
+    for (const field of Object.values(KEPT_FIELD)) document.getElementById(`${field}Input`)?.addEventListener('input', autosave);
 
     // What each card's inputs re-run; the prior year's confirmed premium commits on `change`, never on `input`.
     wireBackPayInputs();
@@ -770,7 +779,6 @@ export function init() {
     openCardNamedByHash('payslipCard', 'payslipCardBody', 'payslipCardToggle');
     openCardNamedByHash('hppCard', 'hppCardBody', 'hppCardToggle', premiumBoxWaiting);   // the Calendar's premium notice's link
     wireYtdLine();
-    wireActualCheckSpeech();   // the verdict is spoken on `change`, never per keystroke
     wireSettingsCard({ openCardNamedByHash });
     // Pay data is localStorage-only and evictable until asked otherwise (ls.js).
     requestPersistentStorage(pcPrefix());

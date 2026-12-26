@@ -370,7 +370,6 @@ roster-app/
 ├── paycalc-result-headline.js ← which figure is the headline, and its name
 ├── paycalc-ytd-card.js ← the Year to Date card
 ├── paycalc-ytd-payoff.js ← what the Year to Date figures changed, in words
-├── paycalc-check-evidence.js ← what typed payslip lines PROVE for the payslip check
 ├── paycalc-ytd-in-place.js ← Taxable Pay typed in the premium card, into an EMPTY pair only
 ├── paycalc-disclosures.js ← the page's button-and-panel disclosures
 ├── paycalc-payslip-header.js ← how the payslip on screen is named, and Prev / Next
@@ -416,6 +415,9 @@ roster-app/
 ├── paycalc-calc.js ← the pay maths: tax, NI, loans, gross, grades, tax years
 ├── paycalc-price-and-paint.js ← the ONE price-and-paint pass (`createCalculate`)
 ├── paycalc-card-inputs.js ← what each back-pay and premium control re-runs
+├── paycalc-check-card.js ← "Check against your payslip" on the page: the taps, what each one writes, and the card's drawing.
+├── paycalc-check-html.js ← "Check against your payslip", the words and the markup.
+├── paycalc-check.js ← "Check against your payslip", the rules: what the payslip should say line by line, which question comes next, and what an answer means.
 ├── paycalc-hours-inputs.js ← what typing in the Hours card's boxes does
 ├── paycalc-settings-inputs.js ← what changing a Settings box re-runs
 ├── paycalc-help.js ← the Pay Calculator's `?` words
@@ -586,6 +588,8 @@ roster-app/
 │   ├── clock-input.test.mjs ← the clock-box guard and shaper
 │   ├── roster-data.test.mjs ← roster-data.js and roster-roles.js
 │   ├── paycalc-calc.test.mjs ← the pay maths
+│   ├── paycalc-check-card.test.mjs ← the payslip check on the page
+│   ├── paycalc-check.test.mjs ← the payslip check's rules and words
 │   ├── paycalc-payslips-2627.test.mjs ← the calculator against real 2026/27 payslips (gitignored fixture; absent → skip)
 │   ├── paycalc-roster-suggestions.test.mjs ← the pre-fill engine
 │   ├── roster-parse-helpers.test.mjs / admin-rangepicker.test.mjs / client-errors.test.mjs / usage-stats.test.mjs / perf-stats.test.mjs ← the modules of those names
@@ -730,7 +734,6 @@ roster-app/
 │   ├── paycalc-ytd-card.test.mjs ← the note, chip and source anchor
 │   ├── paycalc-hours-inputs.test.mjs ← the Hours and Settings boxes through their real listeners
 │   ├── paycalc-ytd-payoff.test.mjs ← its words, and `taxStandalone`
-│   ├── paycalc-check-evidence.test.mjs ← proven only to the penny
 │   ├── paycalc-ytd-in-place.test.mjs ← an empty pair only
 │   ├── paycalc-card-inputs.test.mjs ← the premium's Taxable Pay box, saved before a repaint
 │   ├── paycalc-price-and-paint.test.mjs ← a refused store makes the page unread, never priced
@@ -929,7 +932,7 @@ roster-app/
 │   ├── paycalc-unread.spec.js ← a payslip that could not be read, and Try again
 │   ├── paycalc-ytd.spec.js ← the payslip check and Year to Date
 │   ├── paycalc-ytd-payoff.spec.js ← what Year to Date changed
-│   ├── paycalc-check.spec.js ← the payslip check under the take-home tile
+│   ├── paycalc-check.spec.js ← the payslip check, through real taps; the take-home bar
 │   ├── paycalc-ytd-in-place.spec.js ← Taxable Pay typed in the premium card
 │   ├── paycalc-lumps-coming.spec.js ← the "Coming up" rows and cross-links
 │   ├── paycalc-welcome.spec.js ← the first-visit welcome
@@ -1018,11 +1021,12 @@ roster-app/
 │   ├── touch-projects.js ← `TOUCH_PROJECTS`; imports nothing
 │   ├── click-once.js ← `clickInView`'s fallback never clicks twice
 │   ├── helpers.js ← shared helpers, the session seeders among them
-│   ├── satin-density.spec.js ← the space a screen spends on the reference phone
-│   ├── satin-lone.js ← finds a line holding one lone word, and a button far wider than its words
+│   ├── satin-density.spec.js ← the space a phone screen spends
+│   ├── satin-colour.js ← finds a kind of day or pay shown in grey
+│   ├── satin-lone.js ← finds a lone word on a line, and a button far wider than its words
 │   ├── satin-space.js ← finds paper with nothing on it
-│   ├── satin-words.js ← finds a split time range, a hanging arrow, a cut field, a grey-on-grey act
-│   ├── satin-states.js ← `STATES`: every state of every page (a section open, a pop-up, an answer, an error) in ONE list, one opener each
+│   ├── satin-words.js ← finds words split, cut off or greyed out
+│   ├── satin-states.js ← `STATES`: every state of every page in ONE list, one opener each
 │   ├── satin-residue.js ← finds what a Satin screen still draws the old way
 │   ├── satin-type.js ← the type census of a page
 │   ├── pdf-sheets.js ← what the print suites read off a PDF
@@ -1361,13 +1365,15 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-backpay-state.js` — `BP_FIELDS` · `readBpFields` · `bpFieldWrites` · `resolveAuthoritativeRates` · `blobFitsGrade` · `allRatesOnRecord` · `resolvePaidInPeriod` · `newerSaveAction`
 - `paycalc-backpay.js` — `viewedAwardTaxYear` · `applyBpMode` · `prefillBackPay` · `restoreBpState` · `raiseByPercent` · `bpStoryHtml` · `calcBackPay` · `bpState` · `onBackPayChange` · `runCalcBackPay` · `applyBpRisePct` · `refreshBackPayCard` · `syncBackPayForViewedYear`
 - `paycalc-boot.js` — none
-- `paycalc-breakdown.js` — `taxCodeNotRecognised` · `fmtHrsMins` · `buildSummaryRows` · `standInNote` · `scottishStandIn` · `buildLoanLines` · `ytdMisfitNote` · `buildBreakdownRows` · `notEnteredNames` · `notEnteredRow` · `breakdownRoundingNote` · `buildActualCheck` · `buildActualComparison` · `buildProvChips` · `buildBreakBar`
+- `paycalc-breakdown.js` — `plainTaxCode` · `shownTaxCode` · `taxCodeNotRecognised` · `fmtHrsMins` · `buildSummaryRows` · `standInNote` · `scottishStandIn` · `buildLoanLines` · `ytdMisfitNote` · `buildBreakdownRows` · `notEnteredNames` · `notEnteredRow` · `breakdownRoundingNote` · `buildProvChips` · `buildBreakBar`
 - `paycalc-calc.js` — `P_YR` · `RATE_125` · `RATE_150` · `RATE_300` · `TAX_YEARS` · `TAX_BY_YEAR` · `NI_BY_YEAR` · `SL_BY_YEAR` · `SCOTTISH_TAX_BY_YEAR` · `PENSION_STEPS` · `AWARD_RATES` · `GRADES` · `awardRatesFor` · `awardFromForYear` · `isPreAwardPeriod` · `getRateForPeriod` · `HPP_FRACTION` · `HPP_PERCENT` · `calcBandedTax` · `offsetOf` · `pNumAt` · `firstPNumOf` · `lastPNumOf` · `getTaxYearForOffset` · `taxYearForPeriod` · `periodInTaxYear` · `getThresholds` · `getLondonAllowanceForPeriod` · `getPensionForPeriod` · `calcProRateFactor` · `proRateDays` · `capHours` · `computeGross` · `countedHours` · `payslipGross` · `readTaxCode` · `YTD_FIT_TOLERANCE` · `computeTax` · `computeNI` · `computeSL` · `loanThreshold` · `pricePayslip` · `takeHomeInputs`
 - `paycalc-calendar-figures.js` — `unsavedCalendarFigures` · `unsavedCalendarCats` · `markUnsavedCalendarFigures` · `fillReceiptWords`
 - `paycalc-card-inputs.js` — `wireBackPayInputs` · `wireHppInputs`
-- `paycalc-check-evidence.js` — `checkEvidence`
+- `paycalc-check-card.js` — `createPayslipCheck`
+- `paycalc-check-html.js` — `noteText` · `EXTRA_LINE` · `lumpAdded` · `TO_CHECK` · `headOf` · `checkHtml` · `moveBy` · `minsOf` · `unreadHtml` · `whichHtml`
+- `paycalc-check.js` — `LINES` · `lineOf` · `KEPT_FIELD` · `checkFigures` · `newCheck` · `answerFor` · `dropStale` · `asShown` · `checkView` · `calendarWeeks` · `hoursFields` · `hoursAsSlip`
 - `paycalc-clear-confirm.js` — `createClearConfirm`
-- `paycalc-disclosures.js` — `setDisclosure` · `toggleHoursExtra` · `toggleHppNote` · `toggleBD` · `toggleBpBreakdown` · `toggleActualMore` · `toggleDisclaimer`
+- `paycalc-disclosures.js` — `setDisclosure` · `toggleHoursExtra` · `toggleHppNote` · `toggleBD` · `toggleBpBreakdown` · `toggleDisclaimer`
 - `paycalc-fill-year.js` — `FETCH_TIMEOUT_MS` · `answerWithin` · `fillablePeriods` · `fillYearFromCalendar` · `fillYearReceipt`
 - `paycalc-form-data.js` — `emptyPeriodData` · `syncNoSpecialTick` · `pensionToStore` · `readOtherAdj` · `readFormData` · `settingFieldsWrite` · `planSettingWrite` · `writeFormData`
 - `paycalc-format.js` — `fdShort` · `fdLong` · `fdRange` · `estimated` · `lumpsIncluded` · `listWords` · `plural` · `fmt` · `gapInWords` · `moneyFieldText` · `unpricedLeftOut` · `fmtRate` · `fdList` · `clampMinute` · `minutesFieldText` · `decimalToHM` · `HM_PAIRS` · `HOURS_LABELS` · `hasSavedComparison` · `isDataEmpty`
@@ -1392,10 +1398,10 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-payslip-header.js` — `paintPayslipHeader` · `buildTyTabs` · `stampPaycalcPrintLine` · `periodFace` · `drawNowDot`
 - `paycalc-pension.js` — `parsePensionTimeline` · `pensionTimelineReadable` · `serialisePensionTimeline` · `isOptedOutAt` · `withPensionChange` · `withOptOutStartAt` · `optOutStartRefusedBy` · `withRejoinAt` · `optOutStartsAt` · `migrateLegacyOptOut`
 - `paycalc-period-merge.js` — `PERIOD_UNITS` · `planPeriodSave` · `formChangedSince` · `fieldsOfUnits` · `unitValueText` · `periodSaveQuestion`
-- `paycalc-periods.js` — `CONFIG` · `getPeriods` · `periodByNum` · `payslipPeriodNum` · `computeEarliestVisiblePNum` · `payslipsShownTo` · `setEarliestVisiblePeriod` · `getEarliestVisiblePNum` · `visiblePeriods` · `isTaxYearVisible` · `todaysPeriodNum` · `currentTaxYear` · `taxYearBegun` · `currentPeriodNum` · `viewedPeriod` · `hasBoxingDay` · `bhsForYear` · `hasBankHoliday` · `updateBhRows` · `_setSelectPeriod` · `appendPayslipOptions` · `offerRecordedPayslip` · `periodLinkMissNote` · `periodPaidInMonth` · `buildPeriodSelect` · `payslipMayBeInHand` · `ytdSourceOffered` · `ytdAutoSource` · `ytdSourceToStamp` · `YTD_SRC_EARLY` · `ytdSourceAfterRetype` · `ytdAnchorStatus` · `buildYtdSourceSelect` · `buildBackPayPeriodSelect` · `updateTyTabs` · `taxYearTabTarget` · `todaysVisiblePeriodNum` · `jumpToTaxYear` · `prevPeriod` · `nextPeriod` · `ytdHelpsNextPayslip` · `ytdUpdateFrom`
+- `paycalc-periods.js` — `CONFIG` · `getPeriods` · `periodByNum` · `payslipPeriodNum` · `computeEarliestVisiblePNum` · `payslipsShownTo` · `setEarliestVisiblePeriod` · `getEarliestVisiblePNum` · `visiblePeriods` · `isTaxYearVisible` · `todaysPeriodNum` · `currentTaxYear` · `taxYearBegun` · `currentPeriodNum` · `viewedPeriod` · `hasBoxingDay` · `bhsForYear` · `hasBankHoliday` · `updateBhRows` · `_setSelectPeriod` · `appendPayslipOptions` · `offerRecordedPayslip` · `periodLinkMissNote` · `periodPaidInMonth` · `buildPeriodSelect` · `payslipMayBeInHand` · `payslipCanBeChecked` · `payslipToCheck` · `ytdSourceOffered` · `ytdAutoSource` · `ytdSourceToStamp` · `YTD_SRC_EARLY` · `ytdSourceAfterRetype` · `ytdAnchorStatus` · `buildYtdSourceSelect` · `buildBackPayPeriodSelect` · `updateTyTabs` · `taxYearTabTarget` · `todaysVisiblePeriodNum` · `jumpToTaxYear` · `prevPeriod` · `nextPeriod` · `ytdHelpsNextPayslip` · `ytdUpdateFrom`
 - `paycalc-price-and-paint.js` — `createCalculate`
 - `paycalc-restore-note.js` — `dropHeld` · `holdBefore` · `noteRestored` · `restoreNoteFor`
-- `paycalc-result-headline.js` — `headlineLabels` · `renderResultHeadline` · `renderUnpricedPayslip` · `renderActualCheck` · `wireActualCheckSpeech` · `renderYtdLine` · `wireYtdLine`
+- `paycalc-result-headline.js` — `headlineLabels` · `renderResultHeadline` · `renderUnpricedPayslip` · `renderYtdLine` · `wireYtdLine`
 - `paycalc-role-card.js` — `PAYCALC_GUIDE_URL` · `unsupportedRoleCopy` · `paintRoleCard` · `PAYCALC_SIGN_IN_ABOUT`
 - `paycalc-roster-hint.js` — `_confBadge` · `snapKey` · `recordCalendarFigures` · `_restoreRosterSuggested` · `updateRosterHint` · `updateJoinerNotice` · `toggleRosterDays` · `clearRosterSuggestedAll` · `_applyRosterSuggestion` · `fillCategoryFromRoster` · `refreshFromCalendarInBackground` · `fillFromRoster`
 - `paycalc-roster-suggestions.js` — `_setOverridesForTest` · `_addBhDateForTest` · `_removeBhDateForTest` · `resetOverrides` · `getOverridesFetchState` · `fetchOverridesForPeriod` · `getRosterSuggestion`

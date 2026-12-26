@@ -20,7 +20,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, isTouchProject, scaleText, clippedText } from './helpers.js';
-import { openInvented, savedPayslips } from './paycalc-helpers.js';
+import { openInvented, savedPayslips, walkCheck } from './paycalc-helpers.js';
 
 /** 19 Dec 2026, the day after the 18 Dec payday: that payslip is in hand, the premium is coming, back pay was paid. */
 const CLOCK = '2026-12-19T09:00:00Z', PAYDAY = '2026-12-18';
@@ -30,8 +30,7 @@ const SEED = { ...savedPayslips(37, 49), ...savedPayslips(50, 54) };
 /** @param {import('@playwright/test').Page} page @param {{ width: number, height: number }} size */
 async function openFilled(page, size) {
     await openInvented(page, { name: 'L. Largeexample', clock: CLOCK, payday: PAYDAY, size, setup: false, seed: SEED });
-    await page.locator('#actualNetInput').fill('2800');
-    await page.locator('#actualNetInput').blur();
+    await walkCheck(page, 'DDD =2400');
     for (const t of ['#hppCardToggle', '#backPayCardToggle', '#payslipCardToggle']) await page.locator(t).click();
     await page.locator('#ytdPay').fill('20000');
     await page.locator('#ytdTax').fill('2500');
@@ -40,7 +39,7 @@ async function openFilled(page, size) {
     await page.locator('#bpManualAmt').fill('402.75');
     await page.locator('#bpManualAmt').blur();
     // The premises, by name: each new piece this state is for is on the page.
-    for (const sel of ['#setupDefaults', '#actualVerdict .check-actual-line', '#lumpsComing .coming-row', '#ytdYearSoFar .yearso-row',
+    for (const sel of ['#setupDefaults', '.pck-line--now', '.pck-pair .btn-action', '#lumpsComing .coming-row', '#ytdYearSoFar .yearso-row',
         '#hppCardBody .hpp-mode-opt', '#bpLedger', '#ytdPremiumLink', '.period-pick-label'])
         await expect(page.locator(sel).first(), `premise: ${sel} is on screen`).toBeVisible();
 }

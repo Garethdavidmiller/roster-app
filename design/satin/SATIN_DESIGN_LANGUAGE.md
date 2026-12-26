@@ -14,8 +14,8 @@ and then the reason is written beside the rule.
 
 | You are… | Read |
 |---|---|
-| adding or changing a control, a pop-up, a section | §0, and finish with §0.4 |
-| building a whole new screen | §0, then §11, which points at the rest |
+| adding or changing a control, a pop-up, a section | §0, **its colour plan first**, and finish with §0.4 |
+| building a whole new screen | §0, its colour plan first, then §11, which points at the rest |
 | choosing a colour | §3 — by meaning, never by eye |
 | making a screen less grey, or asked "can it have more colour?" | §3.5 |
 | choosing a shape, a corner, a circle, a tile | §4 |
@@ -41,6 +41,39 @@ named here, or cited from the code, does not exist.
 
 §1–§13 say what Satin *is*; this section says what to *type*: which token, class or helper carries each role, which
 component to reuse, two worked examples, how to prove the result, and what to do when nothing fits.
+
+**THE COLOUR PLAN COMES FIRST — before any markup** (owner, 26 Dec 2026: "that's how it should have been built from the start"). Build
+in navy and grey and add colour at the end, and it is not added: the payslip check passed every test on its space, its sizes and its
+buttons with overtime, Rest Day Working and Saturdays all grey, on a page that draws each in a colour of its own. So, before the first line:
+
+1. **List everything the screen will show more than once, and its one big figure.**
+2. **Give each its meaning in §3.4's words**: a kind of day or pay, how something stands, now, a page, an action, or *nothing*.
+3. **Find where the app already draws that meaning, and take that colour and that shape** — the rest of the same page first.
+4. **Say how strongly**: the subject the strongest; a row in its tint, or a chip in it on a plain row; never both (§3.5).
+
+| The thing | What it means | Its colour | Taken from |
+|---|---|---|---|
+| Credited to Bank | money that is yours | green: its tile, its figure in success ink | Pay's take-home tile and row |
+| Overtime, RDW, Saturday, bank holiday lines | that rate of pay | the rate's hue: a chip on its row, the tile when it is the one asked | the Hours card's rows |
+| Tax, NI, pension, student loan | that part of the pay | its colour in the share bar | the bar above it |
+| Basic Pay, London Allowance, the totals | nothing | paper, a breath of navy when asked | — |
+| Same · Different · matches · ask your manager | done · needs you · good news · a warning | green ✓ · orange ! · green tile · orange tile | §3.4, Status |
+| The folded card itself | to do, on the days there is one · done | its tile orange · green, as Your Settings' | §3.4, rule 7 |
+
+That is the payslip check's plan. **Yours goes in the PR** (its template asks). A row that says "nothing" is an answer; a row left out is
+not. `e2e/satin-colour.js` then fails the build on any kind of day or pay whose row wears none of its colour, in every state (§10).
+
+**AND ASK HOW OFTEN IT IS USED, AND WHEN — that decides where it goes** (owner, 26 Dec 2026, of the same check: "used one day a month, but
+very useful on that day").
+
+| Used | Where it goes |
+|---|---|
+| most visits | open, where the eye lands first |
+| now and then, on no particular day | a folded card (§6.2), in the order people need them |
+| **on a day you can name** | a folded card **on a phone's first screen** while that day lasts, its tile orange until it is done — and **not on the page at all** the rest of the time |
+
+Then open the page as somebody would **on that day**, at 360px: the check stood two and a half screens down, and from midday on payday was not on
+the page that opened. How often a thing is used decides its room; how much it is wanted that day decides its place.
 
 **One markup, one layer of styling.** Write ordinary app markup with the shared classes below; the stylesheets draw it.
 A selector is written plainly (`.card-header`, never behind a page's class), and a thing is styled in ONE rule: to change
@@ -97,6 +130,7 @@ do nothing never wear a button's box.
 | On **one thing in a list** — a person, a fault, a day | add **`.btn-small`** | 30px, reaching 44 | **its words'**, navy too, on one line beside its neighbours | `--type-label` 13px / 600 |
 | **A pop-up's** | `.dialog-btn` | 44px | the pop-up's: side by side, or stacked at one width (§6.1). The sign-in card's stack too, at a page's 15px | `--type-body` **14px** / 600 |
 | One of several **answers** | the segment (§6.1) | 30–34px, reaching 44 | its share of the track | 13px / 600 |
+| **A question with two answers**, neither chosen yet (Same / Different; which is right?) | two equal white acts, 8px apart, on the question's breath of navy; the one given takes the navy edge. An answer that does something says what on a 12px line under it (Pay's `.pck-seg`, `.pck-pair`). Equal and wide because they are tapped line after line; asked once, in passing ("Is it 1257L?"), each is as wide as its words | 40px, reaching 44; 44 with the line | half each; one above the other at large text | 15px / 600 |
 | **Words** in a line that act | the page's own | a 30px box, reaching 44 (§7.1) | its words' | its line's |
 
 A bar across a card is as loud as Save, mostly empty: `stretchedActs` (`e2e/satin-lone.js`) fails on 24px of
@@ -381,7 +415,7 @@ A change is done when **all** of these hold, and not before:
    | Admin at 1.15×, from "Change a Shift" to the first day | no gap past 14px |
 
    A new budget is a row here **and** a test there, in the same change. Put the before and after numbers in the PR.
-6. **Check the colour, not only that nothing clashes** (owner, 22 Dec 2026). Admin reads at a glance because everything on it
+6. **Check the colour against its plan** (§0's first step; owner, 22 and 26 Dec 2026). Admin reads at a glance because everything on it
    that repeats wears what it means. On every state you photographed, **and in every email sent**:
    - **List what repeats, and what each MEANS in §3.4's words.** `states.spec.mjs` with `REF=1` writes the list for you
      (`<state>.colours.txt`: each repeated thing, its words, and the Satin colour of its fill, edge and ink). "Nothing" stays
@@ -570,7 +604,8 @@ wherever you meet it (owner, 8 Dec 2026).
    leads with its tile".
 8. **Where a thing has a meaning, it shows it** (owner, 9 Dec 2026). Rules 1–7 say what colour may not do; read alone, they make
    "no colour" the safe answer. So, before a screen is done: every repeated thing with a meaning in this register wears it, and
-   no change makes a meaning greyer than it was. Held by `e2e/satin-pages.spec.js` → "the colour register".
+   no change makes a meaning greyer than it was. Held by `e2e/satin-pages.spec.js` → "the colour register", and
+   by `e2e/satin-colour.js` on every state.
 
 ### 3.5 Adding colour — how to make a dull screen better
 
@@ -952,7 +987,7 @@ Admin's recipe whole, its head "Pay Calculator" (§6.2); what only Pay has is in
 - **Gold means it came from your calendar** — the one gold that is not "now" (owner, 16 Dec 2026). A figure the calendar gave is a gold
   tint with a deeper gold edge, saved or not; **one not yet saved takes a dashed edge on the same gold** (§6; `.roster-unsaved`, one
   derivation, `paycalc-calendar-figures.js`). The dash survives High Contrast; paper prints the figure bare.
-- **From your calendar** is one table: a kind whose hours match and are saved a green tile, one that differs an orange tile, one shown and
+- **From your calendar** is one table, each row's emoji on a tile in its rate's hue: a kind whose hours match and are saved a green tile, one that differs an orange tile, one shown and
   not saved a gold tile with the dashed edge ("Suggested, not saved"), one not yet filled a plain row; the save line counts the figures not
   saved and names the act that keeps them. Each row is a subgrid of the list, so names, hours and day counts each start at one place. The
   box's width in em picks the shape, the same for every row: from 32em one line; below it the hours and day count go under the name; under
@@ -967,7 +1002,7 @@ Admin's recipe whole, its head "Pay Calculator" (§6.2); what only Pay has is in
 - **Where a figure comes from** is one white list: a row each, hairlines between, the chosen row a breath of navy with its words navy 600.
 - **Your Settings' tile is its status**: green once checked for this payslip's tax year, orange until then, no status on a year that is over.
 - **States**: the save line is quiet when nothing is saved, green only when saved; Clear armed is the error-tint pill; the payslip
-  check's verdict is a tile in its meaning (green matches, orange differs); an open section drops its datum, as Admin's; Add is a quiet
+  check's lines are rows under hairlines, the one asked about a tile with white acts, each in the colour §0's plan gives it (green the same, orange differs, never red); an open section drops its datum, as Admin's; Add is a quiet
   circle, and set to deduct it takes the error's tint (it decides whether money is added or taken off).
 - **Words that act on a line of facts** ("Clear all entries", the calendar link) are 30px boxes with a 44px reach (§7.1).
 - **Move Your Pay Data**: two jobs, each a titled part under a hairline; one navy act (Send, Download, or Restore where nothing is saved); the paste box folded.
@@ -1280,7 +1315,7 @@ The staff copy rules are `.claude/rules/staff-copy.md`. What a DESIGN change add
 | Test | Holds |
 |---|---|
 | `e2e/satin-pages.spec.js`, `e2e/satin-calendar.spec.js` | the design on the real app. The ones to know: "the type audit" (sizes, weights), "every card page opens the same way", "one look" (one pill, one ?, no box sitting on a line), "no paper with nothing on it", "the colour register", "every focus ring stands out from its surface", "every pop-up on the Calendar and Pay", "nothing on a Satin page is still drawn today's way" (the residue reader) |
-| `e2e/satin-states.spec.js` | "no paper with nothing on it" (§7.3), no act wider than its job (§0.1), nothing cut short, split or grey on grey (`e2e/satin-words.js`), on **every state of every page**: the reference phone, a larger one at 1.3× text, and a computer |
+| `e2e/satin-states.spec.js` | "no paper with nothing on it" (§7.3), no act wider than its job (§0.1), nothing cut short, split or grey on grey (`e2e/satin-words.js`), **no kind of day or pay shown in grey** (`e2e/satin-colour.js`; §3.4 rule 8), on **every state of every page**: the reference phone, a larger one at 1.3× text, and a computer |
 | `e2e/satin-density.spec.js` | the page heads' height budgets (§0.4 step 5) |
 | `e2e/iphone-audit.spec.js` | every page at three iPhone widths, some on their side: no sideways scroll, no words cut without an ellipsis, no target under 24px, no field under 16px, no sheet or its close off the screen |
 | `test/satin-guide.test.mjs` | this guide: every file, token, class, test and section it names exists |

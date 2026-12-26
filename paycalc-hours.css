@@ -239,25 +239,6 @@
         line-height: 1.4;
     }
     @media print { .yearso-proj { line-height: 1.5; font-size: 9pt !important; color: var(--pr-ink) !important; padding: 2px 0 0 !important; } }
-    /* "Check against your payslip": a quiet self-check at the foot of the result card — a hairline
-       above, a 16px input (the iOS focus-zoom floor), and the calm status voices for the verdict:
-       never red, as a mismatch is information, not an error. */
-    .check-actual .pfx { margin-top: 6px; }
-    @media (min-width: 601px) { .check-actual .pfx { max-width: 18em; } }   /* em: its own prompt fits at any text size */
-    /* The field convention — the token border and focus ring every other input wears. */
-    .check-actual input:not([type="checkbox"]):not([type="radio"]) {
-      width: 100%; min-height: 44px; font-size: var(--type-medium); padding: 8px 10px 8px max(26px, calc(12px + 0.85em));   /* `.pfx input`'s £ room */
-      border: var(--field-border); border-radius: var(--radius-field);
-      background-color: var(--field-bg);
-      transition: border-color var(--dur-base), box-shadow var(--dur-base), background-color var(--dur-base);
-    }
-    /* The outline AND the ring, as every other field on the page (`.field input`) — not the ring alone
-       (whole-app review, 24 Nov 2026). */
-    .check-actual input:not([type="checkbox"]):not([type="radio"]):focus-visible {
-      border-color: var(--primary-blue); box-shadow: var(--focus-ring);
-      background-color: white; outline: var(--focus-outline); outline-offset: 2px;
-    }
-
     /* First-run banner */
     .setup-banner h2 { font-weight: 700; margin: 0 0 4px; color: var(--primary-blue); font-size: var(--type-medium); letter-spacing: -0.02em; line-height: 1.25; }
     .setup-banner p  { font-size: var(--type-label); margin: 0; color: var(--text-dark); }

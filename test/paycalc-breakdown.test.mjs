@@ -7,7 +7,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { sheetFiles } from '../scripts/app-pages.mjs';
-import { fmtHrsMins, buildSummaryRows, buildLoanLines, buildBreakdownRows, buildActualCheck, buildProvChips, buildActualComparison,
+import { fmtHrsMins, buildSummaryRows, buildLoanLines, buildBreakdownRows, buildProvChips,
     buildBreakBar, taxCodeNotRecognised, ytdMisfitNote, breakdownRoundingNote, notEnteredNames, notEnteredRow } from '../paycalc-breakdown.js';
 import { getThresholds, computeGross, RATE_125, RATE_150, RATE_300 } from '../paycalc-calc.js';
 
@@ -269,9 +269,8 @@ describe('an unrecognised tax code is said under Income Tax', () => {
     test('each hint fits its slip, and a code is quoted as the payslip prints it', () => {
         assert.match(taxCodeNotRecognised('1182').row, /ends in a letter, like the L in 1257L/, 'numbers with no letter');
         assert.match(taxCodeNotRecognised('DO').field, /zero, not the letter O/);
-        // Only the look-alike: an O that is no zero typed wrong gets no such hint, on the row or in the check.
-        for (const code of ['NONE', '1257LNONCUM']) assert.doesNotMatch(taxCodeNotRecognised(code).field
-            + buildActualCheck(2800, 3033.40, { taxCode: code, recognised: false, pension: 0 }), /letter O/, code);
+        // Only the look-alike: an O that is no zero typed wrong gets no such hint, on the row.
+        for (const code of ['NONE', '1257LNONCUM']) assert.doesNotMatch(taxCodeNotRecognised(code).field, /letter O/, code);
         assert.ok(!/zero|ends in a letter/.test(taxCodeNotRecognised('500K').row), 'no hint that does not fit');
         assert.match(taxCodeNotRecognised('OTM1').row, /<strong>OT M1<\/strong>/, 'the emergency suffix is its own word');
         assert.match(taxCodeNotRecognised('OTWK1').row, /<strong>OT WK1<\/strong>/, 'and so is the way a payslip prints it');
@@ -488,198 +487,6 @@ test('buildBreakdownRows: SL stopped-deducting note (v18.41) — active plan onl
         'omitted param defaults to still-repaying');
 });
 
-// "Check against your payslip" verdict (v18.42 — review item 3). Bands are the documented
-// tolerances: ≤£2 = the cumulative-PAYE drift the payslip regression allows; larger gaps point at
-// the known less-accurate cases rather than alarming.
-test('buildActualCheck: a payslip paying more, with its premium not estimated, names the premium and nothing else to check first', () => {
-    const used = { taxCode: '1257L', recognised: true, pension: 150, premiumMissing: true };
-    const more = buildActualCheck(3400, 2900, used);
-    assert.match(more, /£500\.00 more than this estimate\. .*start with the Holiday Pay Premium card/);
-    assert.doesNotMatch(more, /[Ff]irst|tax code/, 'one first step, not two');
-    assert.equal(buildActualCheck(3400, 2900, { ...used, recognised: false }), more, 'whatever else is there to check');
-    for (const [why, html] of /** @type {[string, string][]} */ ([
-        ['a payslip that pays LESS is not missing pay', buildActualCheck(2400, 2900, used)],
-        ['nor is a small gap', buildActualCheck(2915, 2900, used)],
-        ['£25.00 is still a small one', buildActualCheck(2925, 2900, used)],
-        ['nor one whose premium is in the estimate', buildActualCheck(3400, 2900, { ...used, premiumMissing: false })],
-    ])) assert.doesNotMatch(html, /Holiday Pay Premium card/, why);
-});
-
-test('buildActualCheck: quiet when empty; band boundaries; direction named', () => {
-    assert.equal(buildActualCheck(0, 2900), '', 'no figure → nothing rendered');
-    assert.match(buildActualCheck(2900, 2900), /Matches your payslip exactly/);
-    // "Exactly" is to the penny: one penny out is a penny out, and is said (test audit, 22 Dec 2026 — the edge
-    // could move to 50p with this file green).
-    assert.match(buildActualCheck(2900.01, 2900), /Matches your payslip to within £0\.01/);
-    assert.doesNotMatch(buildActualCheck(2899.99, 2900), /exactly/);
-    assert.match(buildActualCheck(2901.50, 2900), /within £1\.50/, 'inside the £2 rounding band');
-    assert.match(buildActualCheck(2901.50, 2900), /check-ok/);
-    const near = buildActualCheck(2910, 2900);
-    assert.match(near, /£10\.00 more/, 'direction: payslip pays more');
-    assert.match(near, /Year to Date/, 'points at the sharpening lever');
-    const far = buildActualCheck(2800, 2900);
-    assert.match(far, /£100\.00 less/, 'direction: payslip pays less');
-    assert.match(far, /absence, back pay, a payroll correction, or a student loan deduction that isn’t on the payslip/);
-    assert.ok(!/check-ok/.test(far), 'a large gap is not a green line');
-});
-
-// THE BANDS' EDGES ARE INCLUSIVE (pay audit G5, 16 Dec 2026): exactly £2.00 out is still payroll
-// rounding, and exactly £25.00 out is still "Close". Both are whole pennies in floating point.
-test('buildActualCheck: £2.00 exactly is rounding, £25.00 exactly is close — the edges belong to the band below', () => {
-    assert.match(buildActualCheck(2902, 2900), /check-ok/, '£2.00 out is inside the rounding band');
-    assert.match(buildActualCheck(2902, 2900), /within £2\.00/);
-    assert.match(buildActualCheck(2902.01, 2900), /check-near/, 'a penny past it is not');
-    assert.match(buildActualCheck(2925, 2900), /^<div class="check-actual-line check-near">Close — /, '£25.00 out is close');
-    assert.doesNotMatch(buildActualCheck(2925.01, 2900), /Close — /, 'a penny past it is not');
-    // The same edge on the unrecognised-code branch.
-    assert.match(buildActualCheck(2925, 2900, { taxCode: 'OT', recognised: false, pension: 0 }), /Close — /);
-    assert.doesNotMatch(buildActualCheck(2925.01, 2900, { taxCode: 'OT', recognised: false, pension: 0 }), /Close — /);
-});
-
-// THE ESTIMATE'S OWN SETTINGS COME FIRST (v24.87). A colleague's estimate ran £111.51 over her
-// payslip with every hour right — no pension and the default tax code where her payslip showed
-// £151.86 and 1182L — and this line sent her to hours, absence and back pay. Organised by what a
-// wrong line COSTS: naming the wrong figure sends the member to correct something already right;
-// naming none (the old line) leaves the actual cause unmentioned.
-test('buildActualCheck: a big gap names THIS estimate\'s tax code and pension, before anything else', () => {
-    const text = (/** @type {string} */ h) => h.replace(/<[^>]+>/g, '');
-    // Her case: £3,114.48 paid, £3,225.99 estimated, with no pension and the default code.
-    const hers = text(buildActualCheck(3114.48, 3225.99, { taxCode: '1257L', pension: 0 }));
-    assert.match(hers, /£111\.51 less/);
-    assert.match(hers, /this estimate uses tax code 1257L and no pension\./, 'the two settings, as facts about the estimate');
-    assert.match(hers, /Tax Code and the “Smart RPS CR Scheme” line on your payslip/, 'where each is printed — the payslip’s own words');
-    assert.match(hers, /Your Settings/, 'and where to change them');
-    assert.ok(hers.indexOf('tax code 1257L') < hers.indexOf('hours are complete'), 'the settings come FIRST');
-    assert.match(hers, /If they match, check this payslip’s hours are complete/, 'the old checks follow, conditionally');
-    assert.match(hers, /absence, back pay, a payroll correction, or a student loan deduction that isn’t on the payslip/);
-
-    // A pension that IS being taken is stated as its amount — never as "no pension".
-    const taken = text(buildActualCheck(2800, 2900, { taxCode: '1182L', pension: 151.86 }));
-    assert.match(taken, /this estimate uses tax code 1182L and a pension of £151\.86\./);
-    assert.doesNotMatch(taken, /no pension/);
-});
-
-test('buildActualCheck: a close gap names the tax code first — before the Year to Date advice', () => {
-    // A wrong code is exactly this size (£23.20 on hers), and Year to Date figures make a wrong code
-    // WORSE — so the order of the two sentences is the point, not the wording.
-    const text = (/** @type {string} */ h) => h.replace(/<[^>]+>/g, '');
-    const close = text(buildActualCheck(3114.48, 3137.68, { taxCode: '1257L', pension: 151.86 }));
-    assert.match(close, /^Close — your payslip pays £23\.20 less than this estimate\./);
-    assert.match(close, /this estimate’s tax code, 1257L, matches the Tax Code on your payslip/);
-    assert.ok(close.indexOf('1257L') < close.indexOf('Year to Date'), 'the code before the Year to Date figures');
-    assert.match(close, /If it does, small gaps usually come from tax adjustments; copying your Year to Date figures brings the next estimate closer/);
-    assert.doesNotMatch(close, /pension/, 'a pension is never a gap this small — naming it would be noise');
-    // Where copying them cannot help the next estimate (a week 1 code, the year's last payslip), the advice goes.
-    const noHelp = text(buildActualCheck(3114.48, 3137.68, { taxCode: '1257LM1', pension: 151.86, ytdHelpsNext: false }));
-    assert.match(noHelp, /tax code, 1257L M1, matches.*If it does, small gaps usually come from tax adjustments\.$/);
-});
-
-test('buildActualCheck: nothing typed into the Tax Code box reaches the page as markup', () => {
-    // A real PAYE code is letters and digits; anything else is described, never quoted.
-    for (const [actual, estimated] of [[2800, 2900], [2890, 2900]]) {
-        const html = buildActualCheck(actual, estimated, { taxCode: '12<img src=x>57L', pension: 0 });
-        assert.doesNotMatch(html, /<img/, `£${estimated - actual} gap: the typed markup is not echoed`);
-        assert.match(html, /the tax code in Your Settings/, `£${estimated - actual} gap: it is described instead`);
-    }
-});
-
-test('buildActualCheck: a code the calculator does not recognise is named as that — never as applied (v24.89)', () => {
-    const text = (/** @type {string} */ h) => h.replace(/<[^>]+>/g, '');
-    // "OT" typed for a payslip's 0T: priced on the standard allowance, £233.40 out.
-    const big = text(buildActualCheck(2800, 3033.40, { taxCode: 'OT', recognised: false, pension: 151.86 }));
-    assert.doesNotMatch(big, /this estimate uses tax code OT/, 'the false claim v24.87 made');
-    assert.match(big, /The tax code in Your Settings, OT, isn’t one the calculator recognises, so this estimate uses the standard allowance instead/);
-    assert.match(big, /0T and D0 are written with a zero, not the letter O/, 'the look-alike, named');
-    assert.match(big, /This estimate also takes a pension of £151\.86/);
-    assert.match(big, /If both are right, check this payslip’s hours are complete/);
-    // The zero-not-O hint only where an O was typed.
-    const close = text(buildActualCheck(3100, 3111.40, { taxCode: '1182', recognised: false, pension: 151.86 }));
-    assert.match(close, /^Close — your payslip pays £11\.40 less than this estimate\. The tax code in Your Settings, 1182, isn’t one/);
-    assert.doesNotMatch(close, /letter O/);
-    // No Year to Date advice while the code is unreadable: with a wrong code they make it worse.
-    assert.doesNotMatch(close, /Year to Date/);
-    // A code that is not even plain text is described, never quoted.
-    const odd = buildActualCheck(2800, 3033.40, { taxCode: '12<b>', recognised: false, pension: 0 });
-    assert.doesNotMatch(odd, /<b>/);
-    assert.match(text(odd), /The tax code in Your Settings isn’t one the calculator recognises/);
-});
-
-test('buildActualCheck: with Year to Date figures in use, a big gap names the payslip they count from (v24.89)', () => {
-    const text = (/** @type {string} */ h) => h.replace(/<[^>]+>/g, '');
-    // 22 Oct: figures copied from the 23 Oct payslip, stamped as the 25 Sep one — the 23 Oct pay
-    // counted twice, £193.40 out. The card names its payslip; the line a member reads now does too.
-    const big = text(buildActualCheck(2800, 2993.40, { taxCode: '1257L', pension: 151.86, ytdFrom: '25 Sep' }));
-    assert.match(big, /this estimate uses tax code 1257L and a pension of £151\.86\./, 'the two settings still first');
-    assert.match(big, /It also counts your Year to Date figures as copied from your 25 Sep payslip — if they came from a later one, choose that payslip in the Year to Date Figures card\./);
-    assert.ok(big.indexOf('tax code 1257L') < big.indexOf('25 Sep') && big.indexOf('25 Sep') < big.indexOf('hours are complete'),
-        'settings, then the anchor, then the hours');
-    assert.match(big, /If all of that matches, check this payslip’s hours are complete/);
-    // A close gap is never a whole payslip counted twice, and the figures are already in.
-    const close = text(buildActualCheck(3114.48, 3130.00, { taxCode: '1257L', pension: 151.86, ytdFrom: '25 Sep' }));
-    assert.doesNotMatch(close, /25 Sep|copying your Year to Date figures/);
-    assert.match(close, /If it does, small gaps usually come from tax adjustments\.$/);
-    // Without them in use, nothing changes; and only a payday label is ever quoted.
-    assert.doesNotMatch(text(buildActualCheck(2800, 2993.40, { taxCode: '1257L', pension: 151.86 })), /counts your Year to Date/);
-    assert.doesNotMatch(buildActualCheck(2800, 2993.40, { taxCode: '1257L', pension: 0, ytdFrom: '<b>25 Sep</b>' }), /<b>|counts your Year to Date/);
-});
-
-test('buildActualCheck: told nothing about the settings, it says what it said before v24.87', () => {
-    // The two lines above are only as good as the call site passing the REAL figures — that is
-    // pinned in a browser (e2e/paycalc-ytd.spec.js). Here: no settings, no claims about them.
-    assert.doesNotMatch(buildActualCheck(2800, 2900), /tax code|pension/i);
-    assert.doesNotMatch(buildActualCheck(2910, 2900), /tax code|pension/i);
-    assert.equal(buildActualCheck(2900, 2900, { taxCode: '1257L', pension: 0 }),
-        buildActualCheck(2900, 2900), 'an exact match has nothing to explain');
-});
-
-// CALL 3: A SETTING THE TYPED LINES PROVE RIGHT IS DROPPED (owner, 19 Dec 2026; evolution plan, Release 7)
-// A member who typed the payslip's pension line, equal to the estimate's to the penny, was still sent to check the
-// pension. `pensionProven` (paycalc-check-evidence.js) drops it; the tax code is ALWAYS named; nothing else changes.
-describe('buildActualCheck: a pension the typed lines prove right is not asked about (call 3)', () => {
-    const text = (/** @type {string} */ h) => h.replace(/<[^>]+>/g, '');
-    test('a big gap with the pension proven names only the code', () => {
-        const proven = text(buildActualCheck(2800, 2993.40, { taxCode: '1257L', pension: 151.86, pensionProven: true }));
-        assert.match(proven, /^Your payslip pays £193\.40 less than this estimate\. /, 'the gap, as before');
-        assert.match(proven, /Your pension matches your payslip, so check the tax code first: this estimate uses tax code 1257L\. Compare it with the Tax Code on your payslip, and correct it in Your Settings\. If it matches, check this payslip’s hours are complete/);
-        assert.doesNotMatch(proven, /£151\.86|Smart RPS CR Scheme|two settings|no pension/, 'the pension is neither quoted nor asked about');
-        // And with Year to Date figures in use, the anchor sentence still follows the code.
-        const ytd = text(buildActualCheck(2800, 2993.40, { taxCode: '1257L', pension: 151.86, ytdFrom: '25 Sep', pensionProven: true }));
-        assert.match(ytd, /this estimate uses tax code 1257L\. Compare it with the Tax Code/);
-        assert.match(ytd, /copied from your 25 Sep payslip/);
-        assert.doesNotMatch(ytd, /£151\.86|Smart RPS CR Scheme/);
-        // An unrecognised code: named as that, and the pension acknowledged rather than asked about.
-        const odd = text(buildActualCheck(2800, 3033.40, { taxCode: 'OT', recognised: false, pension: 151.86, pensionProven: true }));
-        assert.match(odd, /The tax code in Your Settings, OT, isn’t one the calculator recognises/);
-        assert.match(odd, /Your pension matches your payslip\. If the tax code is right, check this payslip’s hours are complete/);
-        assert.doesNotMatch(odd, /both/, 'one setting is left to check, so never "both"');
-        assert.doesNotMatch(odd, /£151\.86|Smart RPS CR Scheme/);
-    });
-    test('the tax code is ALWAYS named, whatever is proven', () => {
-        for (const [a, e] of [[2800, 2993.40], [2980, 2993.40]])
-            assert.match(text(buildActualCheck(a, e, { taxCode: '1182L', pension: 0, pensionProven: true })), /1182L/);
-    });
-    test('unproven, nothing changes — byte for byte', () => {
-        for (const used of [{ taxCode: '1257L', pension: 151.86 }, { taxCode: '1257L', pension: 0, ytdFrom: '25 Sep' },
-                            { taxCode: 'OT', recognised: false, pension: 151.86 }])
-            for (const [a, e] of [[2800, 2993.40], [2980, 2993.40], [2993.40, 2993.40]])
-                assert.equal(buildActualCheck(a, e, { ...used, pensionProven: false }), buildActualCheck(a, e, used));
-        // A close gap never named the pension, so proving it changes nothing there either.
-        assert.equal(buildActualCheck(2980, 2993.40, { taxCode: '1257L', pension: 151.86, pensionProven: true }),
-            buildActualCheck(2980, 2993.40, { taxCode: '1257L', pension: 151.86 }));
-    });
-    test('never red: every verdict, proven or not, is check-ok or check-near — a mismatch is information', () => {
-        for (const pensionProven of [false, true])
-            for (const used of [{}, { taxCode: '1257L', pension: 151.86 }, { taxCode: 'OT', recognised: false, pension: 0 },
-                                { taxCode: '1257L', pension: 151.86, ytdFrom: '25 Sep' }])
-                for (const a of [1, 2000, 2800, 2980, 2992, 2993.40, 3100, 9000]) {
-                    const html = buildActualCheck(a, 2993.40, { ...used, pensionProven });
-                    const classes = [...html.matchAll(/class="([^"]*)"/g)].map(m => m[1]).join(' ');
-                    assert.match(classes, /^check-actual-line check-(ok|near)$/, `£${a}: ${classes}`);
-                    assert.doesNotMatch(html, /error|danger|warn|alert|red\b|invalid/i, `£${a}: nothing that reads as an error`);
-                }
-    });
-});
-
 // Provenance chips (v18.44 — review item 1): the take-home £ names its sources; a normal payslip
 // renders NOTHING.
 test('buildProvChips: empty on a normal payslip; one chip per active source', () => {
@@ -746,76 +553,6 @@ test('paycalc.css never lets a summary figure wrap or shrink', () => {
     assert.ok(rule, '.sum-row .val rule not found');
     assert.match(rule[0], /white-space:\s*nowrap/);
     assert.match(rule[0], /flex-shrink:\s*0/);
-});
-
-// buildActualComparison (v22.07) — the estimate-vs-payslip table
-describe('buildActualComparison', () => {
-    // `gross` is Taxable Pay — the pay AFTER the pension, as the payslip prints it: 3808.87 − 151.86.
-    const EST = { gross: 3657.01, pension: 151.86, tax: 538.80, ni: 215.48, net: 2902.73 };
-
-    test('net alone renders NOTHING — the verdict line owns that case, and a one-row echo of it is noise', () => {
-        assert.equal(buildActualComparison({ actual: { gross: null, pension: null, tax: null, ni: null, net: 2902.73 }, estimate: EST }), '');
-    });
-
-    test('only the lines the member typed render — an absent figure is not a £0 claim', () => {
-        const html = buildActualComparison({ actual: { gross: 3657.01, pension: null, tax: 540.20, ni: null, net: null }, estimate: EST });
-        assert.match(html, /Income Tax/);
-        assert.ok(!/Pension contribution/.test(html));
-        assert.ok(!/National Insurance/.test(html));
-        assert.ok(!/Take-home/.test(html));
-    });
-
-    test('the pay row carries the payslip\'s own name, Taxable Pay — not the summary\'s Total pay', () => {
-        // The estimate's Total pay row is BEFORE the pension and the payslip's figure is after it, so a
-        // row named "Total pay" invited the one figure the comparison does not hold.
-        const html = buildActualComparison({ actual: { gross: 3657.01, pension: null, tax: null, ni: null, net: null }, estimate: EST });
-        assert.match(html, /<th scope="row">Taxable Pay<\/th>/);
-        assert.doesNotMatch(html, /Total pay/);
-    });
-
-    test('the difference is signed actual-minus-estimate, and an exact match reads as a dash', () => {
-        const html = buildActualComparison({ actual: { gross: 3657.01, pension: null, tax: 540.20, ni: 210.48, net: null }, estimate: EST });
-        assert.match(html, /cmp-same">—</);                       // gross matches → dash, muted
-        assert.match(html, /cmp-diff">\+£1\.40</);               // payslip tax is MORE
-        assert.match(html, /cmp-diff">−£5\.00</);                 // payslip NI is LESS
-    });
-
-    test('the table explains NOTHING — no cause words ever appear', () => {
-        const html = buildActualComparison({ actual: { gross: 3500, pension: 100, tax: 600, ni: 200, net: 2600 }, estimate: EST });
-        for (const banned of ['usually', 'check', 'because', 'adjust', 'correction']) {
-            assert.ok(!html.toLowerCase().includes(banned), `cause-guessing word "${banned}" leaked into the table`);
-        }
-    });
-});
-
-describe('buildActualCheck quotes the tax code as the payslip prints it (v24.96)', () => {
-    test('an emergency suffix is its own word', () => {
-        const h = buildActualCheck(2800, 2993.40, { taxCode: '1257LM1', recognised: true, pension: 0 });
-        assert.match(h, /tax code <strong>1257L M1<\/strong>/);
-        assert.match(buildActualCheck(2800, 2993.40, { taxCode: '1257LX', recognised: true, pension: 0 }), /<strong>1257L X<\/strong>/);
-        assert.match(buildActualCheck(2800, 2993.40, { taxCode: 'K500W1', recognised: true, pension: 0 }), /<strong>K500 W1<\/strong>/);
-    });
-    test('a plain code is unchanged, and markup never gets through', () => {
-        assert.match(buildActualCheck(2800, 2993.40, { taxCode: '1257L', recognised: true, pension: 0 }), /<strong>1257L<\/strong>/);
-        assert.match(buildActualCheck(2800, 2993.40, { taxCode: 'BR', recognised: true, pension: 0 }), /<strong>BR<\/strong>/);
-        assert.doesNotMatch(buildActualCheck(2800, 2993.40, { taxCode: '<b>1257L</b>', recognised: true, pension: 0 }), /<b>/);
-    });
-    // THE SLASH, DASH AND BRACKETS A PAYSLIP PRINTS are read by readTaxCode on purpose, and were never
-    // quoted back (pay audit, 16 Dec 2026): "1257L/M1" fell to "the tax code in Your Settings".
-    test('a marker after a slash, a dash or in brackets is quoted as its own word', () => {
-        assert.match(buildActualCheck(2800, 2993.40, { taxCode: '1257L/M1', recognised: true, pension: 0 }), /<strong>1257L M1<\/strong>/);
-        assert.match(buildActualCheck(2800, 2993.40, { taxCode: '1257L-W1', recognised: true, pension: 0 }), /<strong>1257L W1<\/strong>/);
-        assert.match(buildActualCheck(2800, 2993.40, { taxCode: '1257L(MONTH1)', recognised: true, pension: 0 }), /<strong>1257L \(MONTH1\)<\/strong>/);
-        assert.doesNotMatch(buildActualCheck(2800, 2993.40, { taxCode: '1257L/<b>', recognised: true, pension: 0 }), /<b>/,
-            'a slash lets no markup through');
-        assert.doesNotMatch(buildActualCheck(2800, 2993.40, { taxCode: '1257L/"X', recognised: true, pension: 0 }), /"X/);
-    });
-    test('the zero-not-O and ends-in-a-letter hints read the code, not its marker', () => {
-        assert.doesNotMatch(taxCodeNotRecognised('1182/MONTH1').row, /letter O/, 'the O of MONTH is no typo for 0T');
-        assert.match(taxCodeNotRecognised('1182/MONTH1').row, /ends in a letter/);
-        assert.match(taxCodeNotRecognised('OT/M1').row, /<strong>OT M1<\/strong>.*letter O/);
-        assert.doesNotMatch(buildActualCheck(2800, 3033.40, { taxCode: '1182/MONTH1', recognised: false, pension: 0 }), /letter O/);
-    });
 });
 
 // THE ROWS AND THE TOTAL A PENNY APART, SAID (D2, the Pay plan of 19 Dec 2026)

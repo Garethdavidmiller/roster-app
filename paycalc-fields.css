@@ -187,7 +187,7 @@ body.role-unsupported .disclaimer { display: none; }
    banners, the sticky £, the notes, and the year-so-far card, whose rewriting run is skipped. !important: the
    banners carry paintBanner's inline `display`. */
 body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #payBreakLegend, #summary,
-  #bpActiveBanner, #hppActiveBanner, #resultRateNotice, #checkActualWrap, #bdBtn, #bdBody,
+  #bpActiveBanner, #hppActiveBanner, #resultRateNotice, #payCheck, #bdBtn, #bdBody,
   #stickyTotal, #ytdYearSoFar, #ytdJanHppHint, #pensionWarn) { display: none !important; }
 
 /* ── Fill-the-year receipt — lives in the year-so-far block; its act is the quiet line's words (Satin, below) ── */
@@ -201,40 +201,72 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
 }
 .yearso-receipt div + div { margin-top: 4px; }
 
-/* ── Estimate-vs-payslip comparison ───────────────────────────────────────────────────────── */
-.check-more-btn {
-    font-family: var(--font-sans);
-    cursor: pointer;
-}
-.check-more-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px 10px;
-    margin: 6px 0 4px;
-}
-.check-more-field {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    font-size: var(--type-small);
-    color: var(--text-mid);
-    font-weight: 600;
-}
-.actual-cmp {
-    width: 100%;
-    margin-top: 8px;
-    border-collapse: collapse;
-    font-size: var(--type-small);
-    font-variant-numeric: tabular-nums;
-}
-.actual-cmp th, .actual-cmp td { padding: 4px 6px; text-align: right; }
-.actual-cmp td { white-space: nowrap; }   /* a difference never leaves its minus sign on the line above */
-/* The table's OUTER cells sit flush, sharing the card's one left edge with the fields above; the 6px cell
-   padding is for the gutters BETWEEN columns. */
-.actual-cmp tr > :first-child { padding-left: 0; }
-.actual-cmp tr > :last-child  { padding-right: 0; }
-.actual-cmp th[scope="row"] { text-align: left; font-weight: 600; color: var(--text-mid); }
-.actual-cmp thead th { color: var(--text-light); font-weight: 600; border-bottom: 1px solid var(--border-light); }
-.actual-cmp tbody tr + tr { border-top: 1px solid var(--border-light); }
-.actual-cmp .cmp-same { color: var(--text-light); }
-.actual-cmp .cmp-diff { font-weight: 700; color: var(--primary-blue); }
+/* ── CHECK YOUR PAYSLIP (SATIN_DESIGN_LANGUAGE.md §0, its colour plan) ──
+   The payslip's lines as rows under hairlines, the one asked about a tile. EACH WEARS WHAT IT IS: an hours line its rate's hue,
+   in its kind's list (shared-header.css → THE KINDS OF DAY); a deduction its part of the share bar above; money that is yours
+   green. Green is the same, orange differs, never red (owner). What sits on a tint is white, not a second tint. */
+#payCheckBody { --k: var(--primary-blue); --ink: var(--primary-blue); --fill: 5%; --edge: 16%; --white-edge: inset 0 0 0 1px var(--border-mid); }
+.pck-line:not(:is([data-line="basic"], [data-line="london"], [data-line="other"], [data-line="total"], [data-line="tax"])) { --fill: 8%; --edge: 34%; }
+.pay-check :is([data-line="bank"], [data-line="hpp"], [data-line="bp"]) { --k: var(--green); --ink: var(--success-text); }
+.pay-check [data-line="pension"] { --k: var(--pay-pension); }
+.pay-check [data-line="ni"] { --k: var(--blue-sky); }
+.pay-check [data-line="sl"] { --k: var(--purple); }
+.pck-line:is([data-line="bank"], [data-line="hpp"], [data-line="bp"]) .pck-amt { color: var(--success-text); }
+.pck-chip { display: inline-block; margin: 2px 0 0; padding: 0 7px; border-radius: 7px; background: color-mix(in oklab, var(--k) 11%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); color: var(--ink); font-weight: 600; line-height: 1.5; }
+.pck-line--now .pck-chip { background: white; }   /* a chip on a tinted row is white (§3.5) */
+.pck-foot { margin: 12px 0 0; font-size: var(--type-label); }
+.pck-lead { margin: 0 0 8px; font-size: var(--type-label); line-height: 1.4; }
+:is(.pck-list, .pck-tile) + .pck-lead { margin-top: 8px; }
+.pck-list { margin: 0; padding: 0; list-style: none; }
+.pck-line { border-top: 1px solid var(--border-light); }
+.pck-list > .pck-line:first-child, .pck-line--now, .pck-line--now + .pck-line { border-top-color: transparent; }
+.pck-row { display: grid; grid-template-columns: max(20px, 1.4em) minmax(0, 1fr) auto; column-gap: 10px; align-items: center; width: 100%; min-height: 44px; padding: 4px 0; border: 0; background: none; color: var(--text-dark); font: inherit; font-size: var(--type-body); text-align: left; }
+button.pck-row { cursor: pointer; }
+.pck-mark { display: grid; place-items: center; width: max(20px, 1.4em); aspect-ratio: 1; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--border-control); font-size: var(--type-small); font-weight: 700; line-height: 1; }
+.pck-line--same .pck-mark::before { content: '✓'; content: '✓' / ''; }
+.pck-line--diff .pck-mark::before { content: '\21'; content: '\21' / ''; }   /* an exclamation mark */
+.pck-line--same .pck-mark { background: var(--success-text); box-shadow: none; color: white; }
+.pck-line--diff .pck-mark { background: color-mix(in oklab, var(--orange) 16%, white); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--orange) 70%, white); color: var(--orange-text); }
+.pck-name { display: block; font-weight: 600; }
+.pck-sub { display: block; color: var(--text-mid); font-size: var(--type-small); }
+.pck-amt { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pck-line--total :is(.pck-name, .pck-amt) { color: var(--primary-blue); font-weight: 700; }
+.pck-line--now { margin: 0 -10px; padding: 6px 10px 12px; border-radius: var(--radius-button); background: color-mix(in oklab, var(--k) var(--fill), white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) var(--edge), white); }
+.pck-what { margin: 0 0 10px; font-size: var(--type-label); line-height: 1.4; }
+.pck-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pck-seg button { position: relative; min-height: 40px; padding: 4px 8px; border: 0; border-radius: var(--radius-button); background: white; box-shadow: var(--white-edge); color: var(--primary-blue); font: 600 var(--type-button) var(--font-sans); cursor: pointer; }
+.pck-seg button::before { content: ''; position: absolute; inset: -2px -4px; }
+.pck-seg button[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--primary-blue); font-weight: 700; }
+.pck-help { margin: 12px 0 0; }
+.pay-check :is(.pck-help, .pck-tile, .pck-which) p { margin: 0 0 10px; font-size: var(--type-label); line-height: 1.4; }
+.pay-check .field-eyebrow { margin: 0 0 4px; }
+.pck-ask { display: flex; gap: 8px; }
+.pay-check input#payCheckIn { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border: var(--field-border); border-radius: var(--radius-field); background-color: white; color: var(--text-dark); font: 400 var(--type-medium) var(--font-sans); }
+.pay-check input#payCheckIn:focus-visible { border-color: var(--primary-blue); outline: var(--focus-outline); outline-offset: 2px; box-shadow: var(--focus-ring); }
+.pay-check p.pck-hint { margin: 6px 0 0; color: var(--text-mid); font-size: var(--type-small); }
+.pck-which:not(:empty) { margin-top: 12px; }
+.pck-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.pck-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5em), 1fr)); gap: 8px; }   /* em: one above the other once the text is large */
+.pay-check .btn-action.btn-secondary { margin: 0; background: white; box-shadow: var(--white-edge); }
+:is(.pck-acts, .pck-pair) .btn-action.btn-secondary { flex-direction: column; align-items: flex-start; justify-content: center; padding: 7px 14px; line-height: 1.3; text-align: left; }
+.pck-pair .btn-action.btn-secondary { width: auto; }
+.pck-pair .btn-action.btn-secondary:has(small) { justify-content: flex-start; }
+:is(.pck-acts, .pck-pair) small { color: var(--text-mid); font-size: var(--type-small); font-weight: 400; }
+.pck-tile { margin: 0; padding: 10px 12px 12px; border-radius: 10px; background: color-mix(in oklab, var(--k) var(--fill), white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) var(--edge), white); }
+:is(.pck-list, .pck-lead) + .pck-tile { margin-top: 12px; }
+.pck-tile h3 { margin: 0 0 4px; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
+.pay-check .pck-tile > p:last-child { margin: 0; }
+.pck-tile:is(.pck-tile--ok, [data-line]) { --k: var(--green); --fill: 9%; --edge: 34%; }
+.pck-tile--ok h3 { color: var(--success-text); }
+.pck-tile--ask { --k: var(--orange); --fill: 9%; --edge: 34%; }
+/* A missing line's button is white on its tile, so its edge and its words carry the hue. */
+.pay-check .pck-chips .btn-small:not([data-line="else"]) { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); }
+.pck-chips { display: flex; flex-wrap: wrap; gap: 12px 8px; }
+.pay-check .pck-chips + p.pck-hint { margin-top: 12px; }
+.pck-tile h3 + .field-eyebrow { margin-top: 8px; }
+.pck-weeks, .pay-check p.pck-note { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); font-size: var(--type-label); }
+.pck-weeks b { display: block; margin-bottom: 2px; color: var(--text-mid); font-weight: 600; }
+.pck-weeks > span { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; padding: 3px 0; font-variant-numeric: tabular-nums; }
+.pck-link { position: relative; padding: 0; border: 0; background: none; color: var(--primary-blue); font: 600 var(--type-label) var(--font-sans); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; cursor: pointer; }
+.pck-link::before { content: ''; position: absolute; inset: -13px -8px; }
+.pay-check :is(button, .pck-tile):focus-visible { outline: var(--focus-outline); outline-offset: 2px; }

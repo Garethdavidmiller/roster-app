@@ -227,20 +227,15 @@ describe('a row or a card says what it is for, and only that', () => {
         for (const place of [/phone/, /Home Screen app/, /web address/, /Restore a backup/]) assert.match(said, place);
     });
 
-    test('the payslip comparison asks for the pay figure it compares: Taxable Pay (paycalc-1-15)', async () => {
-        // The table sets the payslip's Taxable Pay — after the pension — against the estimate's pay
-        // after the pension, and its row says so. The box it is typed into asked for "Total pay",
-        // placeholder "Gross": the figure BEFORE the pension, so a member reading it typed the wrong
-        // line and the row showed the whole pension as a difference.
-        const { buildActualComparison } = await import('../paycalc-breakdown.js');
-        const table = buildActualComparison({ actual: { gross: 1, pension: null, tax: null, ni: null, net: null },
-            estimate: { gross: 1, pension: 0, tax: 0, ni: 0, net: 0 } });
-        const row = /<th scope="row">([^<]+)<\/th>/.exec(table)?.[1];
-        assert.equal(row, 'Taxable Pay', 'premise: the comparison names the payslip\'s own line');
-        const box = /<label class="check-more-field">([^<]*)<span class="pfx">(?:(?!<\/label>)[\s\S])*?id="actualGrossInput"[^>]*placeholder="([^"]*)"/.exec(html);
-        assert.ok(box, 'the comparison\'s pay box is missing from paycalc.html');
-        assert.equal(text(box[1]), row, 'the box asks for one figure and the row compares another');
-        assert.equal(box[2], row, 'the placeholder names a different payslip line');
+    test('the payslip check calls each hours line what its Hours row says it shows as', async () => {
+        const { LINES } = await import('../paycalc-check.js');
+        const { HM_PAIRS } = await import('../paycalc-format.js');
+        const shown = Object.fromEntries(HM_PAIRS.map(({ cat, hId }) => {
+            const above = text(html.slice(0, html.indexOf(`id="${hId}"`)));   // the row's line stands before its boxes
+            return [cat, [...above.matchAll(/Shows as “([^”]+)”/g)].at(-1)?.[1].replace('&nbsp;', ' ')];
+        }));
+        assert.deepEqual(Object.fromEntries(LINES.filter(l => l.hours).map(l => [l.k, l.name])), shown,
+            'a member would look for a line by one name in the check and by another in the Hours card');
     });
 
     test('the guide says Year to Date figures that do not fit the code are refused in BOTH directions', () => {

@@ -29,7 +29,7 @@ function stickHairline(doc) {
 }
 
 /**
- * MANY DAYS AT ONCE OPENS FOLDED, ON EVERY SCREEN (owner decision): open, it takes 290px of the 412px reference phone
+ * MANY DAYS AT ONCE OPENS FOLDED, ON EVERY SCREEN (owner decision): open, it takes 290px of a 412px phone
  * and pushes the week's days below it. Ticking a day in the week OPENS it, that being the first of its three steps; a
  * tick never folds it. admin-week-editor.js still shows and hides the whole panel.
  * @param {Window} win

@@ -81,18 +81,6 @@ function refitBpBreakdown() {
   if (body?.classList.contains('open')) body.style.maxHeight = `${body.scrollHeight}px`;
 }
 
-/**
- * The payslip check's extra lines ("Compare more payslip lines"): plain aria-expanded/hidden, no state class. Restoring
- * saved figures opens it too (writeFormData).
- */
-export function toggleActualMore() {
-  const _b = /** @type {HTMLButtonElement} */ (document.getElementById('actualMoreBtn'));
-  const _w = document.getElementById('actualMoreWrap');
-  const _open = _b.getAttribute('aria-expanded') === 'true';
-  _b.setAttribute('aria-expanded', _open ? 'false' : 'true');
-  if (_w) _w.hidden = _open;
-}
-
 /** The disclaimer's More/Less: an inline span with no state class, so not the core above. */
 export function toggleDisclaimer() {
   const extra  = /** @type {HTMLElement} */ (document.getElementById('disclaimerExtra'));

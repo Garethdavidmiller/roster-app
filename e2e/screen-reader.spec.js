@@ -13,6 +13,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { seedSession, seedMemberSession, isTouchProject, waitForPageSettled } from './helpers.js';
+import { walkCheck, openCheck } from './paycalc-helpers.js';
 import { SCREENS, showScreen } from './screens.js';
 
 /** Emoji, as a screen reader would read one aloud (the variation selector alone is silent). */
@@ -71,74 +72,41 @@ for (const screen of SCREENS) {
     });
 }
 
-// THE PAYSLIP CHECK'S VERDICT IS SPOKEN ON `change`, NEVER PER KEYSTROKE (Pay evolution plan, Release 7; review 2's finding
-// 4). The verdict under "Check against your payslip" is repainted on every calculate() run — every keystroke in any box —
-// so as a live region it re-announced on each of them, mid-figure ("…£2,722.16 more…", "…£2,443.16 less…"). It is no
-// longer one: an off-screen region speaks the verdict once the member COMMITS a figure (the box's `change`), and stays
-// silent while anything else repaints it. Read off the region's own writes, which is what a screen reader is handed.
-test('a screen reader hears the payslip check\'s verdict once a figure is committed, not on every keystroke', async ({ page }) => {
+// THE PAYSLIP CHECK, HEARD. It is redrawn on every calculate() run — every keystroke in any box — so it is no live region: an
+// off-screen one says what an answer CHANGED, once. The questions are heard by the focus landing on them, each in a group
+// named by its line and its figure; a line already answered says which way, which on screen only its mark shows.
+test('a screen reader hears the payslip check: each question by its line and figure, what an answer changed once, and nothing on a keystroke', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-12-19T09:00:00Z'));   // the 18 Dec payslip is in hand
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); });
     await page.goto('/paycalc.html?payday=2026-12-18');
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
-    const verdict = page.locator('#actualVerdict'), spoken = page.locator('#actualVerdictSpoken');
-    await expect(page.locator('#checkActualWrap'), 'premise: the payslip is in hand').toBeVisible();
-    expect(await verdict.evaluate(el => el.closest('[aria-live]')?.id ?? null), 'the verdict is not inside any live region').toBeNull();
+    await page.locator('#otH').fill('6');
+    const spoken = page.locator('#payCheckSay'), check = page.locator('#payCheck');
+    expect(await page.locator('#payCheckBody').evaluate(el => el.closest('[aria-live]')?.id ?? null), 'the check is not inside any live region').toBeNull();
     await expect(spoken).toHaveAttribute('aria-live', 'polite');
-    await expect(spoken).toHaveAttribute('role', 'status');
-    // Every state the region is left in, in order — the empty ones too, because emptying it is what lets the same words
-    // be heard again; `said` is what is spoken, the non-empty ones.
     await spoken.evaluate(el => {
         /** @type {any} */ (window).__log = [];
         new MutationObserver(() => { /** @type {any} */ (window).__log.push((el.textContent ?? '').trim()); })
             .observe(el, { childList: true, subtree: true, characterData: true });
     });
-    const log = () => page.evaluate(() => /** @type {string[]} */ (/** @type {any} */ (window).__log));
-    const said = async () => (await log()).filter(Boolean);
-    // Long enough for anything a keystroke had set speaking to have been written: the region is written a frame and a
-    // task after it is asked (status-text.js → speakAfterMount), so this waits a frame and a task behind it, not a guess.
+    const said = async () => (await page.evaluate(() => /** @type {string[]} */ (/** @type {any} */ (window).__log))).filter(Boolean);
+    // Long enough for anything a keystroke had set speaking to have been written (status-text.js → speakAfterMount).
     const pastSpeech = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))));
-
-    // Four keystrokes: four verdicts painted, nothing spoken.
-    const box = page.locator('#actualNetInput');
-    await box.click();
-    const painted = [];
-    for (const key of ['2', '8', '0', '0']) {
-        await box.press(key);
-        painted.push(await verdict.textContent());
-    }
-    expect(new Set(painted).size, 'premise: each keystroke repainted the verdict').toBeGreaterThan(1);
+    await expect(check.getByRole('button', { name: 'Toggle Check Your Payslip', expanded: false }), 'the folded card, by its name').toBeVisible();
+    await openCheck(page);
+    const net = await page.locator('#netDisplay').textContent();
+    await expect(check.getByRole('group', { name: `Credited to Bank, ${net}. Is it the same on your payslip?` }).getByRole('button', { name: 'Same' })).toBeVisible();
+    await walkCheck(page, 'DD');
+    await expect(check.getByRole('button', { name: /^Credited to Bank .*different on yours$/ })).toBeVisible();
+    for (let i = 0; i < 8 && await page.locator('#payCheck .pck-line--now[data-line="ot"]').count() === 0; i++) await walkCheck(page, 'S');
+    await walkCheck(page, 'D');
+    await page.locator('#payCheckIn').pressSequentially('8.25');
     await pastSpeech();
-    expect(await said(), 'nothing is spoken while the figure is typed').toEqual([]);
-
-    // Leaving the box commits it: the verdict on screen is spoken, once, without its glyph read as a word.
-    await box.press('Tab');
-    const words = (/** @type {string} */ (await verdict.textContent())).trim();
-    await expect.poll(said).toEqual([words]);
-    expect(words, 'premise: a big gap, so a sentence to hear').toMatch(/^Your payslip pays £[\d,.]+ less than this estimate\./);
-
-    // The same verdict committed again ("2800.00" for "2800"): heard again — the region empties, then fills, so a screen
-    // reader is handed a change and not the words it already holds.
-    await box.fill('2800.00');
-    await box.press('Tab');
-    await expect.poll(said).toEqual([words, words]);
-    const tail = (await log()).slice(-2);
-    expect(tail, 'emptied, then filled with the same words').toEqual(['', words]);
-    await expect(verdict, 'premise: the very same verdict').toHaveText(words);
-
-    // Another box's keystrokes repaint the verdict too — still silent — and its `change` speaks it again.
-    await page.locator('#actualMoreBtn').click();
-    const pensionBox = page.locator('#actualPensionInput');
-    await pensionBox.pressSequentially('12');
-    await pastSpeech();
-    expect((await said()).length, 'typing in another line of the check speaks nothing').toBe(2);
-    await pensionBox.press('Tab');
-    await expect.poll(async () => (await said()).length).toBe(3);
-    // Anything else that re-runs the calculation — an hours box — repaints the verdict and leaves the region alone.
-    const before = await verdict.textContent();
+    expect(await said(), 'nothing is spoken while a figure is typed').toEqual([]);
+    await walkCheck(page, 'theirs');
+    await expect.poll(said).toEqual(['Overtime is now 8h 15m, not 6h. Is this the same on yours now?']);
     await page.locator('#rdwH').fill('4');
-    await expect(verdict, 'premise: the verdict was repainted').not.toHaveText(/** @type {string} */ (before));
     await pastSpeech();
-    expect((await said()).length, 'a recalculation elsewhere is not announced').toBe(3);
+    expect((await said()).length, 'a recalculation elsewhere is not announced').toBe(1);
 });

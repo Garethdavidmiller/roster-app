@@ -95,7 +95,7 @@ test('admin: a staged day says before → after beside Save, and the receipt say
     await monday.locator('.type-pill-btn[data-type="annual_leave"]').click();
     const preview = page.locator('#gridPreview');
     await expect(preview).toContainText('You’re about to change 1 day');
-    await expect(preview.locator('.grid-preview-days li')).toHaveText(new RegExp(`11 Jan.*: ${words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
+    await expect(preview.locator('.grid-preview-days li')).toHaveText(new RegExp(`11 Jan.*: ${literal(words)}$`));
     // A list inside a <span> is invalid HTML (phrasing content may not hold one); the sentence's wrapper is a <div>.
     await expect(preview.locator('span ul, strong ul'), 'the day list is not nested inside phrasing content').toHaveCount(0);
 
@@ -104,7 +104,7 @@ test('admin: a staged day says before → after beside Save, and the receipt say
     await expect(feedback).toContainText('1 change saved for', { timeout: 10000 });
     const receipt = feedback.locator('.save-receipt');
     await receipt.locator('summary').click();
-    await expect(receipt.locator('li')).toHaveText(new RegExp(`11 Jan.* — ${words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
+    await expect(receipt.locator('li')).toHaveText(new RegExp(`11 Jan.* — ${literal(words)}$`));
 });
 
 /**
@@ -130,7 +130,7 @@ async function openMillerJanuaryWeek(page, docs) {
 }
 
 /** @param {string} s */
-const literal = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const literal = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s');   // `\s`: the arrow is held to a word by a space that never breaks
 
 // REST DAY WORKING SAYS ITS HOURS, before and after. The Calendar's resolver answers 'RDW' with the hours beside
 // it (`rdwTime`), and the line read only the first, so it said "Rest day → RDW" where the Calendar draws the hours.

@@ -203,12 +203,5 @@ export function writeFormData(d, { only } = {}) {
         const _el = /** @type {HTMLInputElement|null} */ (document.getElementById(String(id)));
         if (_el) _el.value = v != null ? String(v) : '';
     }
-    // Saved payslip lines must not be restored into a CLOSED disclosure, on the page and invisible.
-    if (_actuals.some(([, v]) => v != null)) {
-        const _btn = document.getElementById('actualMoreBtn');
-        const _wrap = document.getElementById('actualMoreWrap');
-        if (_btn) _btn.setAttribute('aria-expanded', 'true');
-        if (_wrap) _wrap.hidden = false;
-    }
     return { adjNegative };
 }

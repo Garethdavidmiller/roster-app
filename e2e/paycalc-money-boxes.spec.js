@@ -87,22 +87,10 @@ test('money boxes: the premium card’s Taxable Pay box writes nothing for "1e6"
     expect(errors).toHaveLength(0);
 });
 
-test('money boxes: the take-home’s own boxes — the check, the adjustment, the pension and the premium you type', async ({ page }) => {
+test('money boxes: the take-home’s own boxes — the adjustment, the pension and the premium you type', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await openInvented(page, { name: 'M. Moneyexample', clock: '2026-12-19T09:00:00Z', payday: '2026-12-18', size: SIZE, seed: payslips(50, 59) });
     const blank = await net(page);
-    // The check: a lenient read called "3169abc" a figure and gave a verdict.
-    await type(page, 'actualNetInput', `${Math.round(blank)}abc`);
-    await saysWhy(page, 'actualNetInput');
-    await expect(page.locator('#actualVerdict')).toBeEmpty();
-    await page.locator('#actualMoreBtn').click();
-    for (const id of ['actualGrossInput', 'actualPensionInput', 'actualTaxInput', 'actualNiInput']) {
-        await type(page, id, '151.86e2');
-        await saysWhy(page, id);
-        await type(page, id, '');
-        await expect(page.locator(`#${id}Unreadable`)).toBeHidden();
-    }
-    await type(page, 'actualNetInput', '');
     // The adjustment would have added £50.
     await page.locator('#hoursShowMore').click();
     await type(page, 'otherAdj', '50abc');

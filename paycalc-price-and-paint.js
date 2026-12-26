@@ -16,14 +16,14 @@
  * unread — and a refused read here makes the page unread (`becomeUnread`) before anything is priced.
  */
 
-import { formatISO } from './date-format.js';
+import { formatISO, MONTH_NAMES } from './date-format.js';
 import { parseAmountOrNull } from './number-utils.js';
 import { RATE_125, RATE_150, RATE_300, taxYearForPeriod, getThresholds, payslipGross, pricePayslip, takeHomeInputs } from './paycalc-calc.js';
-import { lsGetChecked } from './ls.js';
+import { lsGet, lsGetChecked } from './ls.js';
 import { unreadNow } from './paycalc-store.js';
 import {
   currentPeriodNum, periodByNum, hasBoxingDay, hasBankHoliday, getPeriods,
-  isTaxYearVisible, payslipMayBeInHand, ytdUpdateFrom, ytdHelpsNextPayslip,
+  isTaxYearVisible, payslipMayBeInHand, payslipCanBeChecked, payslipToCheck, todaysVisiblePeriodNum, ytdUpdateFrom, ytdHelpsNextPayslip,
 } from './paycalc-periods.js';
 import {
   getEffectiveContr, getLoggedMember, getProRateFactor, periodDefaultPension, unpricedLineFor, settingsRead, periodRate,
@@ -34,16 +34,17 @@ import { readPayslipHpp } from './paycalc-hpp-reads.js';
 import { premiumSource, premiumStillToEstimate } from './paycalc-hpp-rough.js';
 import { hppPayslipForTaxYear } from './paycalc-hpp-schedule.js';
 import { viewedAwardTaxYear, bpState } from './paycalc-backpay.js';
-import { SK, ytdSrcKey, readPayslipActuals, isActualsDev } from './paycalc-migrations.js';
+import { SK, periodKey, ytdSrcKey, readPayslipActuals, isActualsDev } from './paycalc-migrations.js';
 import { fdShort, fmt } from './paycalc-format.js';
 import { renderYearCard } from './paycalc-year-card.js';
 import { hhmmDec, paintTaxCodeWarning } from './paycalc-inputs.js';
 import { readOtherAdj, syncNoSpecialTick } from './paycalc-form-data.js';
 import { buildSummaryRows, buildLoanLines, scottishStandIn, buildBreakdownRows, buildProvChips, buildBreakBar, notEnteredNames, notEnteredRow } from './paycalc-breakdown.js';
-import { renderResultHeadline, renderYtdLine, renderUnpricedPayslip, renderActualCheck } from './paycalc-result-headline.js';
+import { renderResultHeadline, renderYtdLine, renderUnpricedPayslip } from './paycalc-result-headline.js';
 import { backPayBannerCopy, hppBannerCopy, paintBanner, paintComing } from './paycalc-money-banner.js';
 import { lumpsComing, comingRowsHtml, ytdNudgeLump } from './paycalc-lumps-coming.js';
 import { unreadNote } from './paycalc-unread.js';
+import { checkFigures, hoursAsSlip } from './paycalc-check.js';
 import { updateYtdNote } from './paycalc-ytd-card.js';
 import { ytdPayoff } from './paycalc-ytd-payoff.js';
 
@@ -69,6 +70,33 @@ function _comingFacts(p, card, greenNote) {
 /** This payslip carries a premium the estimate has none of — unless the member has recorded that it paid nothing.
  *  @param {import('./paycalc-calc.js').TaxYear|null|undefined} ty the year whose premium it carries @param {number} counted @param {{ hasActual: boolean, amount: number }} held */
 const _premiumMissing = (ty, counted, held) => !!ty && isTaxYearVisible(ty) && counted === 0 && !(held.hasActual && held.amount === 0);
+
+/** The last payslip, still to be checked, when `p` is today's and not yet in hand (`payslipToCheck` says why). Reads only.
+ *  @param {import('./paycalc-periods.js').Period} p @returns {{ num: number, day: string }|null} */
+function _lastToCheck(p) {
+  const due = payslipMayBeInHand(p) || p.num !== todaysVisiblePeriodNum() ? null : payslipToCheck();
+  if (!due) return null;
+  /** @type {{ actualNet?: number|null }|null} */ let saved = null;
+  try { saved = JSON.parse(lsGet(periodKey(due.num)) ?? 'null'); } catch { /* unreadable: still to check */ }
+  return saved?.actualNet == null ? { num: due.num, day: fdShort(due.payday) } : null;
+}
+
+/**
+ * What the payslip check is told of this payslip besides its figures (paycalc-check-card.js → CheckPass). `lumps`: money it
+ * carries that the estimate leaves out: the premium with no figure yet (null), or either lump waiting to be ticked in.
+ * @param {{ p: import('./paycalc-periods.js').Period, ty: import('./paycalc-calc.js').TaxYear, ytdCopy: import('./paycalc-periods.js').Period|null, ytdFrom: string,
+ *   usingCumulative: boolean, code: string,
+ *   recognised: boolean, premiumMissing: boolean, premium: number, premiumIn: number, backPayHere: boolean, backPay: number,
+ *   backPayIn: number }} o
+ */
+function _checkFacts({ p, ty, ytdCopy, ytdFrom, usingCumulative, code, recognised, premiumMissing, premium, premiumIn, backPayHere, backPay, backPayIn }) {
+  /** @type {{ k: 'hpp'|'bp', amount: number|null }[]} */ const lumps = [];
+  if (premiumMissing || (premium > 0 && !premiumIn)) lumps.push({ k: 'hpp', amount: premium > 0 ? premium : null });
+  if (backPayHere && !backPayIn) lumps.push({ k: 'bp', amount: backPay });
+  return { key: formatISO(p.payday), inHand: payslipCanBeChecked(p), day: fdShort(p.payday), due: p.num === payslipToCheck()?.num, last: _lastToCheck(p), payslip: `${p.payday.getDate()} ${MONTH_NAMES[p.payday.getMonth()]}`,
+    hasBh: hasBankHoliday(p), hasBox: hasBoxingDay(p), code, recognised, lumps,
+    ytd: { copy: ytdCopy ? fdShort(ytdCopy.payday) : '', from: usingCumulative ? ytdFrom : '', next: ytdHelpsNextPayslip(p, ty, code) } };
+}
 
 /**
  * The two STORED answers the pass prices on beside the boxes: the payslip the Year to Date figures came from and the
@@ -163,13 +191,15 @@ function updateBreakBar(figures) {
 /**
  * The pass, closed over what only the coordinator holds.
  * @param {{ adjNegative: () => boolean, ytdRead: () => boolean,
- *   becomeUnread: (part: import('./paycalc-unread.js').UnreadPart) => void }} deps
+ *   becomeUnread: (part: import('./paycalc-unread.js').UnreadPart) => void,
+ *   paintCheck: (pass: Omit<import('./paycalc-check-card.js').CheckPass, 'days'>, p: import('./paycalc-periods.js').Period) => void }} deps
  *   `adjNegative` the ± button's sign for "Any other payslip adjustment"; `ytdRead` whether the Year to Date figures
  *   on screen were read; `becomeUnread` the page's answer to a read refused while pricing — it calls this pass again,
- *   which then shows no figure.
+ *   which then shows no figure; `paintCheck` draws "Check Your Payslip" (paycalc-check-card.js) from the figures
+ *   this pass priced.
  * @returns {() => boolean} calculate — true when the payslip was priced
  */
-export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
+export function createCalculate({ adjNegative, ytdRead, becomeUnread, paintCheck }) {
   // The last breakdown render, so an identical string skips innerHTML's parse. The summary is not cached: a confirmed
   // payslip's figures write it too (paycalc-result-headline.js).
   /** @type {string | null} */
@@ -210,14 +240,17 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
 
     const otherAdj = readOtherAdj(adjNegative());   // to the penny, as a save stores it
 
-    // The hours, the London Allowance and contracted hours (a joiner's share scales them) and the gross.
+    // The hours, the London Allowance and contracted hours (a joiner's share scales them) and the gross. `hours` is the
+    // form's own, or the check's with the payslip's in place of a line the member disputes (paycalc-check.js rule 5).
+    const grossOn = (/** @type {typeof hhmmDec} */ hours) => payslipGross(_curP, _ty, {
+      rate, peerDays: peer, otherAdj,
+      hours, hasBankHoliday, hasBoxingDay, getProRateFactor, getEffectiveContr,
+    });
+    const parts = grossOn(hhmmDec);
     const { london: LONDON, satHrs, bhHrs, bhOtHrs, oHrs, rHrs, sHrs, bHrs,
             gross, satCapped, bhCapped, nonBhNorm,
             gBasicNorm, gBasicSat, gBankHol, gBhOt, gOvertime,
-            gRdw, gSunday, gBoxing, gPeer } = payslipGross(_curP, _ty, {
-      rate, peerDays: peer, otherAdj,
-      hours: hhmmDec, hasBankHoliday, hasBoxingDay, getProRateFactor, getEffectiveContr,
-    });
+            gRdw, gSunday, gBoxing, gPeer } = parts;
 
     // Whether the back-pay lump JOINS is takeHomeInputs' rule.
     const _bp = bpState();
@@ -242,11 +275,8 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
     const _ytdSrc = _stored.ytdSrc;
 
     // WHAT THIS PAYSLIP IS PRICED ON: a blank or unreadable box is null, never 0.
-    const {
-      bpThisPeriod: _bpThisPeriod, hppForPeriod: _hppForPeriod, grossWithBp, pension,
-      slStopFrom: _slPaidOffFromP, slPaidOff, pricing,
-    } = takeHomeInputs({
-      p: _curP, ty: _ty, gross, plan, pgLoan, slSkip, thresholds,
+    const inputsOn = (/** @type {number} */ total) => takeHomeInputs({
+      p: _curP, ty: _ty, gross: total, plan, pgLoan, slSkip, thresholds,
       backPay: { pNum: _bp.pNum, amount: _bp.amount, included: _bp.included },
       premium: { amount: _hppRes.amount, included: _hppRes.included },   // OPT-IN, like back pay
       pensionBox: _typed('pensionAmt'),
@@ -258,6 +288,10 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
       ytdSrc: _ytdSrc,
       taxCode: /** @type {HTMLInputElement} */ (document.getElementById('taxCode')).value,
     });
+    const {
+      bpThisPeriod: _bpThisPeriod, hppForPeriod: _hppForPeriod, grossWithBp, pension,
+      slStopFrom: _slPaidOffFromP, slPaidOff, pricing,
+    } = inputsOn(gross);
     document.getElementById('pensionWarn')?.classList.toggle('show', pension > grossWithBp && pension > 0);
     // PRICED by the one pipeline the year so far also uses. Nothing below re-prices.
     const {
@@ -282,13 +316,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
     // No pension, no note: Taxable Pay then equals Total pay.
     /** @type {HTMLElement} */ (document.getElementById('payslipNote')).hidden = !(pension > 0);
 
-    // Checked against the pension the estimate DEDUCTED (sacGross floors at zero).
     const ytdFrom = _paidOn(_ytdSrc);
-    renderActualCheck({ inHand: payslipMayBeInHand(_curP), net, taxCode: taxCodeUsed, recognised: taxCodeKnown,
-      deducted: Math.min(pension, Math.max(0, grossWithBp)), ytdFrom: usingCumulative ? ytdFrom : '',
-      premiumMissing: _premiumMissing(_hppTy, _hppForPeriod, _hppRes), ytdHelpsNext: ytdHelpsNextPayslip(_curP, _ty, taxCodeUsed),
-      estimate: { gross: sacGross, pension, tax, ni, net } });
-
     const _chipsEl = document.getElementById('provChips');
     if (_chipsEl) {
       _chipsEl.innerHTML = buildProvChips({
@@ -342,8 +370,19 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
     const _greenNote = { hpp: _hppAvailableHere, bp: _bpAvailableHere };
 
     // The Year to Date line under the £ (owner decision). The lump changes what it says, never whether it shows.
-    renderYtdLine(_actual ? null : ytdUpdateFrom({ p: _curP, ty: _ty, src: _ytdSrc, inUse: usingCumulative,
-      taxCode: taxCodeUsed, recognised: taxCodeKnown, misfit: !!taxYtdMisfit }), ytdNudgeLump(_greenNote));
+    const _ytdCopy = ytdUpdateFrom({ p: _curP, ty: _ty, src: _ytdSrc, inUse: usingCumulative,
+      taxCode: taxCodeUsed, recognised: taxCodeKnown, misfit: !!taxYtdMisfit });
+    renderYtdLine(_actual ? null : _ytdCopy, ytdNudgeLump(_greenNote));
+
+    // The payslip check, priced by this pass's own two steps whichever hours it asks for.
+    const _checked = _checkFacts({ p: _curP, ty: _ty, ytdCopy: _ytdCopy, ytdFrom, usingCumulative, code: taxCodeUsed, recognised: taxCodeKnown,
+      premiumMissing: _premiumMissing(_hppTy, _hppForPeriod, _hppRes), premium: _hppRes.amount, premiumIn: _hppForPeriod,
+      backPayHere: _bpAvailableHere, backPay: _bp.amount, backPayIn: _bpThisPeriod });
+    paintCheck({ ..._checked,
+      figuresOn: (slip) => {
+        const on = grossOn(hoursAsSlip(hhmmDec, slip)), inputs = inputsOn(on.gross);
+        return checkFigures({ parts: on, inputs, priced: pricePayslip(inputs.pricing), peerDays: peer, other: otherAdj });
+      } }, _curP);
 
     _paintGreenNotes({ p: _curP, bp: _bp, bpAvailable: _bpAvailableHere, bpThisPeriod: _bpThisPeriod,
       hpp: _hppRes, hppAvailable: _hppAvailableHere, hppForPeriod: _hppForPeriod });

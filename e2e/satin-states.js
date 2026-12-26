@@ -4,7 +4,7 @@
 // sizes.spec.mjs). A new page state joins here (SATIN_DESIGN_LANGUAGE.md §0.4).
 import { withRosterRows, withInventedMember, withManagers, withOtherStaff } from './fixtures.js';
 import { alSheetFixture } from './al-sheet-fixture.js';
-import { openInvented, savedPayslips } from './paycalc-helpers.js';
+import { openInvented, savedPayslips, savedHours, walkCheck } from './paycalc-helpers.js';
 import { lineMoveFixture, MOVE_TODAY } from './line-move-fixture.js';
 import { CONFIG } from '../roster-data.js';
 import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, stubPerfReads, stubUsageReads, openRosterReview, asMirrorGate } from './helpers.js';
@@ -72,6 +72,14 @@ const alSheet = async (/** @type {Page} */ p) => {
     await p.locator('#alSheetResult details').evaluateAll(ds => ds.forEach(d => { /** @type {HTMLDetailsElement} */ (d).open = true; }));
     await p.locator('#alSheetResult').scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
 };
+/** The payslip check on the 18 Dec 2026 payslip, in hand, walked as far as `taps` (paycalc-helpers.js → walkCheck).
+ *  @param {string|null} taps null: the card left folded @param {Record<string, unknown>} [hours] */
+const check = (taps, hours = {}) => async (/** @type {Page} */ p) => {
+    await openInvented(p, { name: 'C. Checkexample', clock: '2026-12-19T09:00:00Z', payday: '2026-12-18',
+        seed: { p59: savedHours({ satH: 0, otH: 6, otM: 30, rdwH: 0, ...hours }) },   // Saturday, Sunday and the rest day worked are the calendar's
+        docs: [{ id: 'o1', memberName: 'C. Checkexample', date: '2026-12-03', type: 'rdw', value: '07:00-15:00', source: 'manual' }] });
+    if (taps !== null) await walkCheck(p, taps);
+};
 /** The longest names a roster could hold, a Boxing Day and a busy week, for the harder half of each page. */
 const LONG = 'W. Featherstonehaugh-Marchbanks';
 const big = { satH: 24, sunH: 36, sunM: 45, bhH: 16, otH: 42, otM: 15, rdwH: 48, rdwM: 30, peer: 6, otherAdj: -1234.56, actualNet: 5432.1 };
@@ -132,6 +140,16 @@ export const STATES = {
     'pay-breakdown': async p => { await pay(p); await tap(p, '#prevBtn'); await tap(p, '#bdBtn'); },
     'pay-all-open': async p => { await pay(p); for (const id of ['settingsCard', 'payslipCard', 'hppCard', 'backPayCard', 'decimalConverterCard', 'payTransferCard']) await openCard(p, id); await p.waitForTimeout(500); },
     'pay-next-year': async p => { await pay(p); await p.getByText('2027/28', { exact: true }).first().click(); await p.waitForTimeout(600); },
+    // The payslip check, folded, at its first question, on a line that differs, at each of its ends (paycalc-check.js).
+    'pay-check-shut': check(null),
+    'pay-check': check(''),
+    'pay-check-line': check('DDSSSS D =7'),
+    'pay-check-basic': check('DDD =2400'),
+    'pay-check-claim': check('DDD =2596.85', { otherAdj: -50 }),
+    'pay-check-ask': check('DDSSSS D none mine S'),
+    'pay-check-end': check('DDSSSSSS', { otH: 0, otM: 0 }),
+    'pay-check-tax': check('DS D codeyes'),
+    'pay-check-match': check('S'),
     'pay-signin': async p => { await on(p); await p.goto('/paycalc.html'); await p.locator('#loginCard').waitFor(); },
     // ── The Links Selector ──
     'selector-month': selector,

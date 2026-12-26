@@ -275,10 +275,11 @@ test('7. every control the Staff Guide names is still drawn under that name', ()
 
 test('7. every control the Pay guide names is still drawn under that name', () => {
     drawnAndNamed({
-        'paycalc.html': ['Mine match — save them', 'Compare more payslip lines', 'Breakdown by payslip', 'Decimal Hours Converter', 'Move Your Pay Data',
+        'paycalc.html': ['Mine match — save them', 'Breakdown by payslip', 'Decimal Hours Converter', 'Move Your Pay Data',
             'Print pay estimate', 'Download backup', 'Show days', 'Unusual deductions or corrections', 'Which payslip?', 'Hours worked',
-            'View on your calendar', 'Save settings'],
+            'View on your calendar', 'Save settings', 'Check Your Payslip'],
         'paycalc-year-card.js': ['Fill these from your calendar'],
+        'paycalc-check-html.js': ['Credited to Bank', 'Same', 'Different'],
     }, text(read('paycalc-guide.html').replace(/<!--[\s\S]*?-->/g, '')), 'Pay guide');
 });
 

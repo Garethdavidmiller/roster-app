@@ -36,7 +36,7 @@ import { test, expect } from './fixtures.js';
 import { seedSession, seedMemberSession, seedCalendarMember, stubPerfReads, stubUsageReads, openRosterReview, isTouchProject } from './helpers.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { CONFIG } from '../roster-data.js';
-import { openInvented, savedPayslips } from './paycalc-helpers.js';
+import { openInvented, savedPayslips, walkCheck } from './paycalc-helpers.js';
 import zlib from 'node:zlib';
 
 // One engine for the whole file: forced-colours emulation is Chromium's alone. The CSS's shape is pinned where it runs
@@ -711,14 +711,13 @@ test.describe('Windows High Contrast — Pay\'s states keep their edges', () => 
         expect(kept, `the calendar's figure, kept, differs from a typed one by ${kept} px — gold was all that told them apart`).toBeGreaterThan(20);
 
         // Every tile and chip: its edge, taken off by a style rule, moves pixels.
-        await box('actualNetInput').fill('2800');
-        await box('actualNetInput').blur();
+        await walkCheck(page, 'DDSS');
         for (const t of ['#hppCardToggle', '#backPayCardToggle', '#payslipCardToggle']) await page.locator(t).click();
         await box('ytdPay').fill('20000');
         await box('ytdTax').fill('2500');
         await box('ytdTax').blur();
         for (const [what, sel] of /** @type {Array<[string, string]>} */ ([
-            ['the take-home tile', '.result-net'], ['the check\'s verdict', '#actualVerdict .check-actual-line'],
+            ['the take-home tile', '.result-net'], ['the check\'s line in hand', '.pck-line--now'], ['its two answers', '.pck-line--now .pck-seg button'], ['a line\'s mark', '.pck-line--same .pck-mark'],
             ['the welcome\'s list', '#setupDefaults'], ['the premium\'s tile', '#hppCardBody > .hpp-result'],
             ['the back pay\'s tile', '#backPayTotal'], ['Year to Date\'s status chip', '#ytdStatusChip'],
             ['Year to Date\'s well', '#payslipCardBody > .field:has(.field-pair)'],
