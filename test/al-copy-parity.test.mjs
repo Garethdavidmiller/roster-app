@@ -10,14 +10,10 @@
  *
  * ── WHAT IT PINS, AND THE HALF THAT IS EASY TO GET WRONG ───────────────────────────────────────
  *
- * THE RULE MOVED AGAIN ON 30 NOV 2026 (owner): the leave card's RANGE now skips every rest day and asks
- * nothing ("The multi-day annual leave pickers should continue to skip rest days"), naming each one; leave on
- * ONE rest day that counts is Change a Shift's, behind a warning with one answer, "Use a leave day". So the
- * leave copy must say the range skips a rest day, point to Change a Shift for the one that counts, and teach
- * no question — and the Change a Shift copy must teach the warning.
- * ABSENCE still skips rest days "automatically" and never mentions a swap — so its copy is pinned too. A
- * sweep that "fixed" both would break the one that was true, which is exactly the shape of mistake a
- * find-and-replace makes.
+ * THE RULE (owner, 30 Nov 2026): the leave card's RANGE skips every rest day, asks nothing and names each one; leave on
+ * ONE rest day that counts is Change a Shift's, behind a warning with one answer, "Use a leave day". RECORDING IS NOT
+ * ASKING (26 Dec 2026): both cards say so. ABSENCE skips rest days "automatically" and never mentions a swap, so its copy
+ * is pinned too: a sweep that "fixed" both would break the one that was true.
  *
  * The tips are read from `CARD_TIPS` itself (admin-tips.js, pure data), item by item, so an audience
  * variant is a field (`adminOnly` / `staffOnly`), not a line of source text.
