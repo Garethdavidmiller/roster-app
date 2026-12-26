@@ -43,8 +43,8 @@ the module header.
 | 13 | **A role with no confirmed rates gets no figure at all**, rather than a caption over somebody else's — and nothing sends such a member to the page either (the Calendar's premium notice asks the same function, `calendar-notices.js` → `THEIRS`). **It is the role AT THE TIME** (owner, 16 Nov 2026): a member is admitted when they held a priced grade on any day of the payslips the page shows, or today, and each payslip with a day under a role with no rates shows NO figure (`unpricedPayslipLine`) — never CEA's rate in its place, on any surface. | `roster-data.js` → `gradeForRole` · `pay-audience.js` → `payCalculatorPrices` · `paycalc-grade.js` → `payslipPriced` · `functions/pay-reminder.js` (the pay reminder push goes to CEA and CES members only — owner, 10 Nov 2026) |
 | 14 | **The first period of an award window is a FRACTION**, not a whole period — its shifts run back into March and the award starts 1 April. Counting it whole made the lump 19% high against a real payslip. The rule is unit-tested; the thing that can silently regress is the window's accrual PASSING it, so `paycalc-backpay.test.mjs` drives the real `calcBackPay` against a fake `document` and asserts the returned £, alongside the rendered £ in `e2e/paycalc-backpay.spec.js` ("the back-pay lump scales the first period"). ONE accrual of the window, `accrueAwardWindow`, prices the lump and part 4's estimate. | `paycalc-backpay-accrual.js` → `accrueAwardWindow`, `awardWindowFactor` |
 | 15 | **What a pay key IS has ONE authority, and an unrecognised one is carried, never dropped.** `paycalc-inventory.js` classifies; the backup summary, the card's itemised list and the damage preflight all ask it. A hand-written list restating the key vocabulary silently under-reported tax years — and a backup states what it holds ITEMISED, because a payslip count describes neither side of a replace. | `paycalc-inventory.js` |
-| 16 | **The HPP and back-pay card HEADERS are the app's passive teaching of two entitlements, and the only route that reaches a member who does not already know to go looking.** Their collapsed title + hint say WHAT the money is as well as WHEN it comes ("Extra pay each January for the overtime and rest-day pay your annual leave missed — look for the green note on that payslip"; lengthened by the owner, 28 Nov 2026) — that is where a colleague who has never heard of HPP learns it exists. The result banners that promote both are gated on a STORED estimate (`_hppAvailableHere`, `_bpAvailableHere`), which needs prior-year hours — so the member who most needs the teaching gets no banner (the "Coming up" rows are their route). The Pay Calculator Guide has an `<h2>` for each, so the headers are not the only EXPLANATION — they are the only route that asks nothing of the reader first: a member who has never heard of HPP has no reason to open a guide looking for it. Never hide, group or shorten these headers without an owner decision; the case that nearly did is DECISIONS.md → "More pay tools" … DECLINED, and the principle is CLAUDE.md → "Plain English that TEACHES". | `paycalc.html` (card headers) · `paycalc-price-and-paint.js` (banner gates) · `paycalc-lumps-coming.js` |
-| 17 | **A payslip is priced at the grade held on its days** (owner, 13 Nov 2026). The roster dates a grade (`roleHistory`), so a promotion re-prices nothing before it; a payslip that SPANS one is each grade's rate weighted by its days, UNROUNDED — `calculate()` asks `periodRate`, never the field's two decimals, which would leave 140 contracted hours 45p short of 35 at one rate and 105 at the other. A grade chosen by hand covers WHOLE payslips from the one the member names, and only the roster's own dates split one. A member who never changed grade is priced to the last binary digit as before (`byDays` hands back the shared figure itself). The back-pay card prices ONE grade, so a promotion dated inside an award's backdated months fails a data test before it can be priced. By days is the owner's reading, not yet a payslip's: VAL-PAY-005 holds it open until the real one settles it. | `paycalc-grade.js` · `paycalc-settings.js` (`periodRate`, `settledRateFor`, `awardGrade`) · `paycalc-grade.test.mjs` · `paycalc-grade-wiring.test.mjs` |
+| 16 | **The HPP and back-pay card HEADERS are the app's passive teaching of two entitlements, and the only route that reaches a member who does not already know to go looking.** Their collapsed title + hint say WHAT the money is as well as WHEN it comes ("Extra pay each January for the overtime and rest-day pay your annual leave missed — look for the green note on that payslip"; lengthened by the owner, 28 Nov 2026) — that is where a colleague who has never heard of HPP learns it exists. The result banners that promote both are gated on a STORED estimate (`_hppAvailableHere`, `_bpAvailableHere`), which needs prior-year hours — so the member who most needs the teaching gets no banner (the "Coming up" rows are their route). The guide explains each too, but nobody who has never heard of HPP opens a guide looking for it. Never hide, group or shorten these headers without an owner decision; the case that nearly did is DECISIONS.md → "More pay tools" … DECLINED, and the principle is CLAUDE.md → "Plain English that TEACHES". | `paycalc.html` (card headers) · `paycalc-price-and-paint.js` (banner gates) · `paycalc-lumps-coming.js` |
+| 17 | **A payslip is priced at the grade held on its days** (owner, 13 Nov 2026). The roster dates a grade (`roleHistory`), so a promotion re-prices nothing before it; a payslip that SPANS one is each grade's rate weighted by its days, UNROUNDED — `calculate()` asks `periodRate`, never the field's two decimals, which would leave 140 contracted hours 35p short of 35 at one rate and 105 at the other. A grade chosen by hand covers WHOLE payslips from the one the member names, and only the roster's own dates split one. A member who never changed grade is priced to the last binary digit as before (`byDays` hands back the shared figure itself). The back-pay card prices ONE grade: a promotion on the roster inside an award's months fails a data test, and one chosen by hand is said on the card (`awardGradeSpan`). By days is the owner's reading, not yet a payslip's: VAL-PAY-005 holds it open until the real one settles it. | `paycalc-grade.js` · `paycalc-settings.js` (`periodRate`, `settledRateFor`, `awardGrade`) · `paycalc-grade.test.mjs` · `paycalc-grade-wiring.test.mjs` |
 | 18 | **Year to Date figures are used only when they FIT the tax code** (owner, 15 Nov 2026; both directions from 21 Nov). Tax Paid more than £2 over OR under what the code takes, worked out over the year, by the payslip the figures came from did not come from that code worked out the normal way: the payslip is then taxed ON ITS OWN and the line under Income Tax shows both figures. Over the code read as £0 tax and "a refund may be due"; under it charged the whole year's "shortfall" on the next payslip — most often a Settings code with less tax-free pay than the payslip's, or figures filed one payslip early. K codes are checked only over: the 50% limit leaves their Tax Paid short by design. | `paycalc-calc.js` → `computeTax` (`ytdMisfit`, `YTD_FIT_TOLERANCE`) · `paycalc-calc.test.mjs` ("must fit the tax code") · `e2e/paycalc-ytd.spec.js` ("cannot come from the tax code") |
 | 19 | **Every write of a member's pay data goes through the write gate, which refuses while anything is unread** (`paySet`, `payDel`, `paySetVerified`, `payDelVerified`, `paySetBothVerified`) — never ls.js's own writers, so a new writer cannot forget "nothing writes until a read has worked". The exemptions (a migration, a load's conversion, a restore) are argued in the test. | `paycalc-store.js` · `paycalc-store-parity.test.mjs` |
 
@@ -86,8 +86,8 @@ section.
   "NC" is not HMRC's marker and stays unrecognised.
 - **An over-collected cumulative year that fits its code is REPORTED, never netted** — one mistyped
   Year to Date figure would otherwise invent money.
-- **The 50% overriding limit is for K codes ONLY**; every other code is bounded by what the period's
-  pay leaves (`payLimited`).
+- **HMRC's 50% limit is applied to K codes**, the only ones whose working can reach it; any other is
+  bounded by what the pay leaves (`payLimited`).
 - **Cumulative PAYE needs BOTH Year to Date figures, and `0` is a figure** — weakening the `&&` charged
   more than twice the true deduction on the 13 Feb 2026 fixture payslip.
 - **Deductions STOP from a specific payslip**, never by setting the plan to None, which strips earlier
@@ -136,15 +136,15 @@ section.
   rumoured figure (`MAINTENANCE_CALENDAR.md`). A pay award moves the pension too, so read the
   `Smart RPS CR Scheme` lines off the award payslip AND the one before it.
 
-## Tax-free pay: (code × 10) + 9 on the Year to Date path ONLY (measured)
+## Tax-free pay: (code × 10) + 9 on the Year to Date path, never the one-payslip estimate (measured)
 
-HMRC grants the TOP of a code's £10 band (1257L = £12,579). `computeTax` applies the 9 on the
-CUMULATIVE path (Year to Date figures entered) and NOT on the one-period estimate, because that is
+HMRC grants the TOP of a code's £10 band (1257L = £12,579), a K code's too.
+`computeTax` applies the 9 on the CUMULATIVE path (Year to Date figures entered) and for a week 1 / month 1
+code, and NOT on the one-period estimate of a cumulative code, because that is
 what the thirteen real 2025/26 payslips say: cumulative without it ran high every period (worst £3.75
 by March) and with it lands within 25p (held by a 30p test in the payslip lane); the one-period
 estimate matches 9 of 13 to the penny without it and only 7 with it. **Do not "make them consistent"
-in either direction** — both directions were mutated and both fail. K codes are untouched (no K-code
-payslip to check).
+in either direction** — both directions were mutated and both fail. No K-code or week 1 payslip has been seen.
 
 The **"Any other payslip adjustment"** box is added to pay and taxed (owner decision, Oct 2026): an
 expense refund does not belong in it, and the row and the guide say so.
@@ -168,8 +168,7 @@ expense refund does not belong in it, and the row and the guide say so.
   payslip of that year can be in hand are `YTD_SRC_EARLY`, never nothing.
 - **The cumulative method engages ONLY on the payslip straight after the source** (`takeHomeInputs`,
   rule 5). **That guard is one line and its regression is quiet on screen** — the chip and the note
-  follow what `computeTax` did — so `paycalc-calc.test.mjs` pins it at `takeHomeInputs`. (`e2e/paycalc-ytd.spec.js`
-  passes without it: its figures fail the fit check there too.)
+  follow what `computeTax` did — pinned by `paycalc-calc.test.mjs` at `takeHomeInputs` and by `e2e/paycalc-ytd.spec.js`.
 - **The take-home asks for the latest Year to Date figures wherever copying them would change the
   estimate** (owner, 7 Nov 2026; `ytdUpdateFrom` says when it stays quiet).
 - **"Check Your Payslip" says what each line should be; the member answers Same or Different** (owner, 26 Dec
@@ -210,6 +209,7 @@ exact payslip line name first and quote it.
 | Pension contribution | `Smart RPS CR Scheme` | — |
 | Year-to-date pay figure (for accurate tax) | `Taxable Pay` (in the **Year to Date** box, at the **bottom left** of a Chiltern payslip — owner, 22 Oct 2026) | — |
 | Year-to-date tax figure | `Tax Paid` (in the same **Year to Date** box, bottom left) | — |
+| Contracted hours | `Basic Pay` (can be two lines) | basic |
 | London Allowance | `London Allowance` | fixed |
 | Saturday (rostered) | `Ord Basic Pay @1.25` | 1.25× |
 | Bank Holiday worked (rostered) | `Bank Holiday Rostered 1.25` | 1.25× |

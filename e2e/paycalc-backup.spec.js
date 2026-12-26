@@ -1100,3 +1100,29 @@ test('paycalc: a browser that saves keeps its "Saved automatically" line', async
     await expect(page.locator('#hoursCard .hours-save-ok')).toBeVisible();
     await expect(page.locator('#hoursCard .hours-save-blocked')).toBeHidden();
 });
+
+// 0.8 seconds pass between "Restored" and the reload, over the OLD figures: one key pressed then saved every old setting
+// back (audit, 26 Dec 2026).
+test('paycalc: once a copy is restored, nothing can be typed over it before the page reloads', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const pc = await openInvented(page, { name: 'R. Restoreexample', clock: '2026-11-07T09:00:00Z', payday: '2026-10-23', seed: { p57: savedHours() } });
+    const text = await page.evaluate(async (prefix) => {
+        const m = await import('/paycalc-transfer.js');
+        const entries = Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith(prefix)).map(k => [k, /** @type {string} */ (localStorage.getItem(k))]));
+        return JSON.stringify(m.buildBackup({ entries: { ...entries, [`${prefix}code`]: '1100L' }, member: 'R. Restoreexample', slug: 'rrestoreexample', appVersion: 'x', exportedAt: '2026-11-01T00:00:00.000Z', prefix }));
+    }, pc);
+    await page.evaluate(() => {   // the instant it says so, somebody types
+        const status = /** @type {HTMLElement} */ (document.getElementById('ptStatus'));
+        new MutationObserver(() => { if (/^Restored/.test(status.textContent ?? '')) sessionStorage.setItem('inert', String(document.querySelector('main')?.inert)); }).observe(status, { childList: true, characterData: true, subtree: true });
+    });
+    await page.locator('#payTransferChevron').click();
+    await pasteBackup(page, text);
+    const reloaded = page.waitForEvent('load');
+    await page.locator('#ptPasteGo').click();
+    await page.locator('.dialog-overlay.visible .dialog-btn-confirm').click();
+    await reloaded;
+    await payPageReady(page);
+    expect(await page.evaluate(() => sessionStorage.getItem('inert')), 'the page could still be typed in').toBe('true');
+    expect(await page.evaluate(k => localStorage.getItem(k), `${pc}code`)).toBe('1100L');
+    expect(errors).toHaveLength(0);
+});

@@ -912,7 +912,9 @@ describe('computeTax', () => {
       assert.equal(r.recognised, true, `${c} is recognised`);
       assert.notEqual(r.tax, asDefault, `${c} must not price as 1257L`);
     }
-    for (const c of ['1257LM1', '1257LX', 'C1257L']) assert.equal(computeTax(2000, c, T25).tax, asDefault, `${c} is the default allowance by another name`);
+    assert.equal(computeTax(2000, 'C1257L', T25).tax, asDefault, 'the default allowance by another name');
+    // HMRC 8.1: worked as a year's first payslip, the 9 with it. floor(£2,000 − £12,579 ÷ 13) = £1,032 × 20%.
+    for (const c of ['1257LW1', '1257LM1', '1257LX']) assert.equal(computeTax(2000, c, T25).tax, 206.40, c);
   });
 
   test('a Tax Code box holding only spaces is blank: 1257L, recognised', () => {
@@ -1076,11 +1078,11 @@ describe('computeTax', () => {
   });
 
   test('W1 suffix → non-cumulative even when YTD values provided', () => {
-    // A pair that FITS 1257L (its own £225.80 by period 4), so the cumulative path is the plain code's
+    // A pair that FITS 1257L (nothing taken by period 4, with free pay to spare), so the cumulative path is the plain code's
     // and only the suffix can switch it off — a pair off the code would be refused whatever the suffix.
-    const opts = { ytdPay: 5000, ytdTax: dueBy('1257L', T25, 5000, 4), periodN: 5 };
-    const { tax: cumTax, usingCumulative: isCum } = computeTax(1200, '1257L', T25, opts);
-    const { tax: w1Tax, usingCumulative: isW1Cum } = computeTax(1200, '1257LW1', T25, opts);
+    const opts = { ytdPay: 3000, ytdTax: dueBy('1257L', T25, 3000, 4), periodN: 5 };
+    const { tax: cumTax, usingCumulative: isCum } = computeTax(3000, '1257L', T25, opts);
+    const { tax: w1Tax, usingCumulative: isW1Cum } = computeTax(3000, '1257LW1', T25, opts);
     assert.equal(isW1Cum, false, 'W1 code should not use cumulative path');
     assert.equal(isCum, true, 'Standard code with YTD should use cumulative');
     assert.notEqual(w1Tax, cumTax);
@@ -1526,6 +1528,15 @@ describe('Year to Date figures must fit the tax code before the cumulative metho
     const r = computeTax(pay, '1257L', T26, { ytdPay: pay * 8, ytdTax: onPayslip, periodN: 9 });
     assert.equal(r.usingCumulative, false, 'figures from 1383M do not fit 1257L');
     assert.equal(r.tax, computeTax(pay, '1257L', T26).tax, 'so the ninth is priced on its own, not with the year\'s difference on top');
+  });
+
+  // HMRC 4.3.1 works a K code's additional pay exactly as an L code's free pay, 9 and all. Without the 9 the tax fell short by a little more
+  // each payslip, and on pay taxed at 40% a member's own correct figures stopped fitting at about the tenth (26 Dec 2026).
+  test('a K code taxed at 40% still fits its own figures late in the year', () => {
+    // £30,876.20 by the 18 December payslip (period 10): + £1,009 × 10 ÷ 13 = £31,652 taxable. £29,000 × 20% + £2,652 × 40% = £6,860.80.
+    // £34,019.04 by the next: + £853.77 = £34,872. £31,900 × 20% + £2,972 × 40% = £7,568.80, less what was taken.
+    const r = computeTax(3142.84, 'K100', T26, { ytdPay: 30876.20, ytdTax: 6860.80, periodN: 11 });
+    assert.deepEqual([r.usingCumulative, r.ytdMisfit, r.tax], [true, null, 708]);
   });
 
   test('a K code under its working still runs cumulatively: the 50% limit leaves its Tax Paid short by design', () => {

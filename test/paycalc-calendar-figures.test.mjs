@@ -33,9 +33,9 @@ describe('unsavedCalendarFigures — one answer for the edge, the count and the 
         assert.deepEqual(unsavedCalendarFigures({ boxes: boxes({ rdwH: '8', rdwM: '05' }), saved: saved({ rdwH: 8, rdwM: 5 }) }).cats, []);
     });
 
-    test('a saved figure the calendar has since changed: only the box that differs takes the edge', () => {
+    test('a saved figure the calendar has since changed: both its boxes take the edge — half a figure is not one', () => {
         const r = unsavedCalendarFigures({ boxes: boxes({ rdwH: '16', rdwM: '00' }), saved: saved({ rdwH: 8 }) });
-        assert.deepEqual(r, { ids: ['rdwH'], cats: ['rdw'] });
+        assert.deepEqual(r, { ids: ['rdwH', 'rdwM'], cats: ['rdw'] });
     });
 
     test('an empty box is never counted — the stale-RDW clear empties one storage still holds', () => {

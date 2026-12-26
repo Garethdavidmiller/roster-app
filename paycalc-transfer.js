@@ -311,8 +311,13 @@ export function rekeyEntries(entries, fromSlug, toSlug) {
  */
 export function restoreChanges(here, arriving, prefix) {
     const tailOf = (/** @type {string} */ k) => k.slice(prefix.length);
+    // The payslip a year's figures came from says nothing once they are cleared: no loss.
+    const idle = (/** @type {Record<string,string>} */ data, /** @type {string} */ tail) => {
+        const year = /^ytd_src_(.+)$/.exec(tail)?.[1];
+        return !!year && !['pay', 'tax'].some(t => data[`${prefix}ytd_${t}_${year}`]?.trim());
+    };
     const entered = (/** @type {Record<string,string>} */ data) =>
-        keysWithFigures(Object.keys(data), prefix, k => data[k]).filter(k => !isAppsOwn(tailOf(k), data[k]));
+        keysWithFigures(Object.keys(data), prefix, k => data[k]).filter(k => !isAppsOwn(tailOf(k), data[k]) && !idle(data, tailOf(k)));
     const rank = (/** @type {string} */ k) => (KEY_KINDS.findIndex(kind => kind.id === classifyPayKey(tailOf(k)).kind) + 1) || Infinity;
     const periodOf = (/** @type {string} */ k) => classifyPayKey(tailOf(k)).period ?? 0;
     const nameOf = (/** @type {string} */ k) => { const n = nameOfEntry(k, prefix).replace(/^the /, ''); return n.charAt(0).toUpperCase() + n.slice(1); };

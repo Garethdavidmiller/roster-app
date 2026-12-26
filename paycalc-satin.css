@@ -144,6 +144,8 @@
     .bd-body.open .payslip-note { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 5%, white); color: var(--text-dark); }
     .bd-body.open #absenceCaveat { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
     #stickyTotal .sticky-label { color: var(--on-navy-muted); font-weight: 600; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; text-wrap: balance; font-size: var(--type-small); flex: 1 1 0; min-width: auto; }
+    /* On a computer the label stays beside its £ (paycalc-panels.css centres the two): stretched, they stood 695px apart. */
+    @media (min-width: 1024px) { #stickyTotal .sticky-label { flex: 0 1 auto; } #stickyTotal .sticky-amount { margin-left: 0; } }
     .ytd-yearso { margin: 0; padding: 14px 16px; border: 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--border-light); }
     .yearso-head { color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 8px; row-gap: 6px; }
     /* The year so far's one quiet line (Release 9): the count, the payslips not in, and "Fill these from your calendar" as

@@ -51,8 +51,8 @@ const settings = act('settings', 'Open Your Settings');
 
 /** A box to type in. @param {string} label @param {{ hint?: string, code?: boolean, none?: boolean }} [o] */
 const box = (label, { hint = '', code = false, none = false } = {}) => `<label class="field-eyebrow" for="payCheckIn">${label}</label>`
-  + `<div class="pck-ask"><input type="text" id="payCheckIn" autocomplete="off" enterkeyhint="done" ${code ? 'autocapitalize="characters" spellcheck="false"' : 'inputmode="decimal"'}${hint ? ' aria-describedby="payCheckHint"' : ''}>`
-  + `${none ? act('none', 'It’s not there') : ''}</div>${hint ? `<p class="pck-hint" id="payCheckHint">${hint}</p>` : ''}<div class="pck-which" id="payCheckWhich"></div>`;
+  + `<div class="pck-ask"><input type="text" id="payCheckIn" autocomplete="off" enterkeyhint="done" ${code ? 'autocapitalize="characters" spellcheck="false"' : 'inputmode="decimal"'}${hint ? ' aria-describedby="payCheckInHint"' : ''}>`
+  + `${none ? act('none', 'It’s not there') : ''}</div>${hint ? `<p class="pck-hint" id="payCheckInHint">${hint}</p>` : ''}<div class="pck-which" id="payCheckWhich"></div>`;
 
 /** The two answers. @param {string} k @param {string} name @param {string} figure @param {'same'|'diff'|null} answer */
 const seg = (k, name, figure, answer) => `<div class="pck-seg" role="group" aria-label="${name}, ${figure}. Is it the same on your payslip?">`
@@ -229,11 +229,13 @@ export const lumpAdded = k => `Your ${LUMP[k]} is added`;
 /** The folded card's line while a payslip is still to be checked: its chip says which. */
 export const TO_CHECK = 'Got this payslip? See if it matches';
 /**
- * How the check stands, for the folded card's own line and its tile. @param {CheckView} view @param {boolean} due it is the payslip to check now
+ * How the check stands, for the folded card's own line and its tile. Every pay line the same is an end too: only the deductions
+ * differ, and nothing is left to ask. @param {CheckView} view @param {Check} check @param {boolean} due it is the payslip to check now
  * @returns {{ state: 'ok'|'ask'|'todo'|'', hint: string }}
  */
-export function headOf(view, due) {
+export function headOf(view, check, due) {
   if (view.step === 'done') return view.disputes.length ? { state: 'ask', hint: `Ask your manager about ${listWords(view.disputes.map(cat => HOURS_LABELS[cat]))}` } : { state: 'ok', hint: '✓ It matches' };
+  if (view.step === 'lines' && view.half === 'ded' && !view.now && (check.extra === 'else' || view.rows.some(r => r.answer === 'diff'))) return { state: 'ok', hint: '✓ Your pay is right' };
   return { state: due ? 'todo' : '', hint: TO_CHECK };
 }
 
@@ -284,7 +286,6 @@ export function whichHtml(k, v, text, { row, readsCode, mine, spare }) {
   if (!row) return '';
   if (row.line.hours) {
     const theirs = /** @type {number} */ (minsOf(v)), shown = Math.round((row.hours ?? 0) * 60);
-    if (v >= 200) return '';
     if (shown !== mine && theirs === mine) return `<p>That’s the same as yours, so there’s nothing to ask about here.</p>${acts(act('agree', 'Count it as the same'))}`;
     if (shown !== mine && theirs === shown) return `<p>That’s what you said before.</p>${acts(next)}`;
     if (theirs === mine) return `<p>That’s the same as this page. If the money is different, it’s the rate: check your grade in Your Settings.</p>${acts(settings, next)}`;

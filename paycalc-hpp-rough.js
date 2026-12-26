@@ -12,9 +12,9 @@
 import { HPP_FRACTION, getLondonAllowanceForPeriod, awardFromForYear, awardRatesFor } from './paycalc-calc.js';
 import { CONFIG, getPeriods, payslipMayBeInHand, YTD_SRC_EARLY } from './paycalc-periods.js';
 import { awardGrade, periodRate, getEffectiveContr, getProRateFactor, isPeriodPriced } from './paycalc-settings.js';
-import { lsGet, lsGetChecked } from './ls.js';
+import { lsGetChecked } from './ls.js';
 import { readSavedPeriod, hppEstKey, hppActualKey, ytdSrcKey, ytdPayKey } from './paycalc-migrations.js';
-import { parseSmartFloat, parseSmartFloatOrNull } from './number-utils.js';
+import { parseSmartFloat } from './number-utils.js';
 import { hppPaidInTaxYear, periodsInTaxYear, januaryPayslipInTaxYear, yearBefore } from './paycalc-hpp-schedule.js';
 import { paidInPeriodNum, _awardBackdateDate, awardLumpNonPremium, awardWindow } from './paycalc-backpay-accrual.js';
 import { resolveAuthoritativeRates } from './paycalc-backpay-state.js';
@@ -248,20 +248,21 @@ export function premiumSource(ty, s = readHppState(ty), hours = undefined) {
   const h = hours ?? _hoursEstimate(ty, getPeriods());
   if (h.skipped.length > 0 || h.pCount >= h.total) return 'hours';
   if (h.pCount === 0) return 'ytd';
-  return _payHeldFor(ty) > h.pCount && !_roughRefused(ytdRoughHpp(ty)) ? 'ytd' : 'hours';
+  const y = ytdRoughHpp(ty);
+  // A refused read is not "no pay on record", or the hours figure is stored over the year's: 'ytd' unread stores nothing.
+  return !y.read || (_payHeldFor(ty, y.taxable) > h.pCount && !_roughRefused(y)) ? 'ytd' : 'hours';
 }
 
 /** Has the rough route a Taxable Pay it can read and will not price: under the expected basic pay, or covering a payslip
- *  in a grade with no rates? One it could not READ is not refused; it is kept, and never stored over.
- *  @param {ReturnType<typeof ytdRoughHpp>} y @returns {boolean} */
+ *  in a grade with no rates? @param {ReturnType<typeof ytdRoughHpp>} y @returns {boolean} */
 function _roughRefused(y) {
-  return y.read && (y.below || !!y.unpriced);
+  return y.below || !!y.unpriced;
 }
 
 /** How many of the year's payslips the Taxable Pay on record covers: those up to the one it was read off, or none where
- *  that is not known. @param {TaxYear} ty @returns {number} */
-function _payHeldFor(ty) {
-  if (!((parseSmartFloatOrNull(lsGet(ytdPayKey(ty)) ?? '') ?? 0) > 0)) return 0;
-  const from = parseInt(lsGet(ytdSrcKey(ty)) ?? '', 10) || 0;
+ *  that is not known. @param {TaxYear} ty @param {number} taxable @returns {number} */
+function _payHeldFor(ty, taxable) {
+  if (!(taxable > 0)) return 0;
+  const from = parseInt(lsGetChecked(ytdSrcKey(ty)).value ?? '', 10) || 0;   // read once already, just above
   return periodsInTaxYear(ty, getPeriods()).filter(p => p.num <= from).length;
 }

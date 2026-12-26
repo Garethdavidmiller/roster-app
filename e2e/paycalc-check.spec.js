@@ -157,6 +157,20 @@ test('paycalc: the take-home bar reads "Estimated · 18 Dec payslip · £… ›
     await expect(bar).toHaveAccessibleName(`Estimated, 18 Dec payslip, ${net} — go to the result`);
     await expect(bar).not.toContainText('Paid');
     expect((await bar.boundingBox())?.height ?? 0, 'at least 44px to tap').toBeGreaterThanOrEqual(44);
+    // On a computer the words sit beside their £: stretched to the bar's width, they stood 695px apart (26 Dec 2026).
+    if ((page.viewportSize()?.width ?? 0) < 1024) return;
+    const [label, amount] = await Promise.all(['#stickyLabel', '#stickyAmount'].map(s => page.locator(s).boundingBox()));
+    expect((amount?.x ?? 0) - ((label?.x ?? 0) + (label?.width ?? 0)), 'the gap between the words and the £').toBeLessThan(60);
+});
+
+test('paycalc: a card opened from the check takes the focus with it', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await open(page);
+    await walkCheck(page, 'DD D =3050.20');
+    await page.locator('#payCheck [data-do="settings"]').press('Enter');
+    await expect(page.locator('#gradeSelectTrigger'), 'left behind, the next Tab jumps back to the check').toBeFocused();
+    await expect(page.locator('#gradeSelectTrigger')).toBeInViewport();
+    expect(errors).toHaveLength(0);
 });
 
 // EVERY LINE IS THE PAGE'S OWN FIGURE. A colleague holds these against real money, so each is read off the ledger and the
@@ -178,6 +192,26 @@ test('paycalc: every line of the check is the figure the page shows for it', asy
     expect(await checkFigure(page, 'Tax')).toBe(await summaryPounds(page, 'sum-tax'));
     expect(await checkFigure(page, 'NI - A')).toBe(await summaryPounds(page, 'sum-ni'));
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+test('paycalc: Peer Training is in the check’s Basic Pay, hours and money, and a half-penny is the same penny in both', async ({ page }) => {
+    await open(page, { peer: 2, satH: 8, satM: 30, sunH: 7, sunM: 0 }, { docs: [] });
+    await page.locator('#bdBtn').click();
+    const bd = async (/** @type {string} */ key) => poundsOf((await page.locator(`#bdRows [data-row="${key}"] .b-val`).textContent()));
+    await walkCheck(page, 'DD');
+    expect(await checkFigure(page, 'Basic Pay')).toBeCloseTo(await bd('bd-basic') + await bd('bd-peer'), 2);
+    await expect(check(page).locator('.pck-line--now .pck-sub').first(), '131.5 contracted hours beside the Saturday, and 4 for the training').toHaveText(/^135\.50 hours/);
+    for (const [name, key] of [['Ord Basic Pay @1.25', 'bd-sat'], ['RDW Sun 1.5', 'bd-sun']]) expect(await checkFigure(page, name), name).toBe(await bd(key));
+});
+
+test('paycalc: with the calendar’s changes not in hand, an hours line lists no days to look for', async ({ page }) => {
+    await open(page, { satH: 8 }, { docs: [] });
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsHeld = true; });
+    await page.locator('#prevBtn').click(); await page.locator('#nextBtn').click();
+    await walkCheck(page, 'DDS');
+    await expect(now(page)).toHaveText('Ord Basic Pay @1.25');
+    await expect(check(page)).toContainText('Each week has a line of its own.');
+    await expect(check(page).locator('.pck-weeks'), 'the usual pattern’s Saturdays, as if they were on record').toHaveCount(0);
 });
 
 test('paycalc: Same ends it and is kept with the payslip; Different saves nothing; Start again forgets it', async ({ page }) => {
@@ -278,6 +312,30 @@ test('paycalc: a line that isn’t on this page: one it knows goes in its own Ho
     expect(await net()).toBeGreaterThan(was);
 });
 
+test('paycalc: a missing premium or pay rise is offered only on the payslip its card fills in: from any other, the figure landed on that one', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await open(page);
+    await walkCheck(page, 'DD');
+    const same = page.locator('#payCheck .pck-line--now [data-say="same"]'), chips = page.locator('#payCheck .pck-chips');
+    while (await same.count()) await same.click();
+    await expect(chips.locator('[data-extra="else"]')).toBeVisible();
+    await expect(chips.locator('[data-extra="hpp"], [data-extra="bp"]')).toHaveCount(0);
+    expect(errors).toHaveLength(0);
+});
+
+test('paycalc: January’s own payslip offers its premium, and picking it, a button and no box, keeps the focus in the check', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const same = page.locator('#payCheck .pck-line--now [data-say="same"]'), chips = page.locator('#payCheck .pck-chips');
+    await openInvented(page, { name: ME, clock: '2027-01-16T09:00:00Z', payday: '2027-01-15', seed: { p60: savedHours() } });
+    await walkCheck(page, 'DD');
+    while (await same.count()) await same.click();
+    await expect(chips.locator('[data-extra="bp"]')).toHaveCount(0);
+    await walkCheck(page, '+hpp');
+    await expect(check(page).locator('[data-do="hpp"]')).toBeVisible();
+    expect(await page.evaluate(() => !!document.activeElement?.closest('#payCheckBody')), 'the focus left the check').toBe(true);
+    expect(errors).toHaveLength(0);
+});
+
 test('paycalc: Basic Pay off by an amount is shown as the payslip’s, in the one adjustment; cleared, nothing of the check is left', async ({ page }) => {
     const { net, stored } = await open(page);
     const basic = await (async () => { await walkCheck(page, 'DD'); return checkFigure(page, 'Basic Pay'); })();
@@ -363,8 +421,8 @@ test('paycalc: a line changed and changed back is no difference at the end; a ch
     await expect(check(page)).toContainText('There’s nothing else to check.');
     await expect(check(page)).not.toContainText('difference');
     await expect(check(page), 'the calendar says 8h too').not.toContainText('calendar');
-    await walkCheck(page, 'restart DS D codeno =1257LM1 code');
-    await expect(check(page)).toContainText('The tax code is now 1257L M1. It makes no difference to this payslip.');
+    await walkCheck(page, 'restart DS D codeno =C1257L code');
+    await expect(check(page)).toContainText('The tax code is now C1257L. It makes no difference to this payslip.');
     await expect(now(page), 'so the tax is still in hand').toHaveText('Tax');
 });
 
@@ -372,10 +430,10 @@ test('paycalc: picking a missing line keeps the focus in the check, for a finger
     await open(page, { otH: 0, otM: 0 });
     const inside = () => page.evaluate(() => !!document.activeElement?.closest('#payCheckBody'));
     await walkCheck(page, 'DDSSSSSS');
-    for (const line of ['hpp', 'bp', 'else']) {
+    for (const line of ['ot', 'else']) {
         await walkCheck(page, `+${line}`);
         expect(await inside(), `after “${line}”`).toBe(true);
-        if (line !== 'else') await walkCheck(page, 'next');
+        if (line !== 'else') await page.locator(`#payCheck [data-open="${line}"]`).click();
     }
     await walkCheck(page, 'restart DS D');
     await page.locator('#taxCode').evaluate((e) => { /** @type {HTMLInputElement} */ (e).value = '<h1>TAP</h1>'; e.dispatchEvent(new Event('input', { bubbles: true })); });

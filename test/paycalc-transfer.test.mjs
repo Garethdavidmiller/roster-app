@@ -971,6 +971,13 @@ describe('what replacing would do, in a member’s words', () => {
         assert.deepEqual(changes(own, { p52: H(1) }), { same: false, empty: true, lost: [], changed: [] });
     });
 
+    // "Nothing you have entered would be lost" was said over both, and the restore then re-priced payslips (audit, 26 Dec 2026).
+    test('a payslip the member picked IS a loss while it prices something: where the figures came from, where a grade starts', () => {
+        const figures = { ytd_pay_2026_27: '20000', ytd_tax_2026_27: '3000' };
+        assert.deepEqual(changes({ ...figures, ytd_src_2026_27: '53' }, { ...figures, ytd_src_2026_27: '52' }).changed, ['Year to Date figures 2026/27']);
+        assert.deepEqual(changes({ grade: 'ces', grade_from: '53' }, { grade: 'ces', grade_from: '50' }).changed, ['Your settings']);
+    });
+
     test('a premium the member chose or typed IS a loss', () => {
         for (const mode of ['{"mode":"exact","exact":"100"}', '{"mode":"ytd","exact":""}', '{"mode":"hours","exact":"100"}', '{'])
             assert.deepEqual(changes({ hpp_mode_2026_27: mode }, { p52: H(1) }).lost, ['Holiday Pay Premium 2026/27'], mode);

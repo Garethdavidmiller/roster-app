@@ -95,8 +95,9 @@ export function classifyPayKey(tail) {
 }
 
 /** The app's own marks and workings, the premium it works out (`keepYearFigure`) among them: losing one loses nothing
- *  anybody entered. A NEW KEY JOINS THIS OR DOES NOT BY DECISION: the test names every one the app builds. */
-const APPS_OWN = /^(setup.*|snap_\d+|ytd_src_.*|hpp_est_.*|grade_(from|kept|note))$/;
+ *  anybody entered. Not a DATE a member picks, though the app can fill it first: the payslip a grade starts from, or the
+ *  one the Year to Date figures came from. Losing either re-prices payslips. A NEW KEY JOINS THIS OR DOES NOT BY DECISION: the test names every one the app builds. */
+const APPS_OWN = /^(setup.*|snap_\d+|hpp_est_.*|grade_(kept|note))$/;
 
 /**
  * Is this entry only the app's own? A premium's choice is, until it is not the default or holds a typed figure.

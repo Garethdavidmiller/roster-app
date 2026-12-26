@@ -29,6 +29,7 @@ import { fillYearFromCalendar, fillYearReceipt, answerWithin, FETCH_TIMEOUT_MS }
 import { fmt, fdList, fdShort, unpricedLeftOut } from './paycalc-format.js';
 import { skippedAdvice } from './paycalc-unread.js';
 import { paySetBothVerified, unreadNow } from './paycalc-store.js';
+import { setHtml } from './paycalc-inputs.js';
 /** @typedef {import('./paycalc-periods.js').Period} Period */
 
 /** @type {{ tyLabel: string, lines: string[] }|null} last fill's receipt: shown under ITS tax year only, and kept for
@@ -38,17 +39,23 @@ let _receipt = null;
 let _lastArgs = null;
 /** @type {((r: any) => void)|null} */
 let _afterFill = null;
+/** The coordinator's other hooks (`initYearCard`). @type {{ wrote: (r: any) => void, readCalendar: () => Promise<unknown>, unsaved: (pNum: number) => boolean }|null} */
+let _page = null;
 let _filling = false;
 /** How long any one fetch may hold the fill — the loop's and the re-fetch after it alike. */
 let _fetchTimeoutMs = FETCH_TIMEOUT_MS;
 
 /**
  * Wire the card once (delegated: every calculate replaces the block's children).
- * @param {{ afterFill: (r: any) => void, fetchTimeoutMs?: number }} cfg  coordinator hook: reload the visible form if
- *   it was filled, then recalculate. `fetchTimeoutMs` is for tests.
+ * @param {{ wrote: (r: any) => void, readCalendar: () => Promise<unknown>, unsaved: (pNum: number) => boolean,
+ *   afterFill: (r: any) => void, fetchTimeoutMs?: number }} cfg  the coordinator's: `wrote` — reload the visible form if it
+ *   was filled, AT ONCE, or a figure typed during the read after it is asked about as "another tab"'s; `readCalendar` — the
+ *   payslip on screen's own background read, which shows what it finds; `unsaved` — are there figures typed on this
+ *   payslip that storage does not hold?; `afterFill` — recalculate. `fetchTimeoutMs` is for tests.
  */
-export function initYearCard({ afterFill, fetchTimeoutMs }) {
+export function initYearCard({ afterFill, fetchTimeoutMs, ...page }) {
     _afterFill = afterFill;
+    _page = page;
     _fetchTimeoutMs = fetchTimeoutMs ?? FETCH_TIMEOUT_MS;
     const el = document.getElementById('ytdYearSoFar');
     el?.addEventListener('click', (e) => {
@@ -97,12 +104,12 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
     // FROM-ZERO: nothing READABLE entered, but paid periods are waiting. A year holding only UNREADABLE payslips lands
     // here too, rather than drawing £0.00 totals about pay nobody could read.
     if (!y.entered) {
-        if (!y.missing.length && !receiptHtml && !y.skipped) { el.hidden = true; el.innerHTML = ''; return; }
+        if (!y.missing.length && !receiptHtml && !y.skipped) { el.hidden = true; setHtml(el, ''); return; }
         el.hidden = false;
-        el.innerHTML =
+        setHtml(el,
             '<div class="yearso-head">This tax year so far</div>' + line +
             (y.skipped ? `<div class="yearso-proj pay-skip-warn"><span aria-hidden="true">⚠</span> Couldn’t read ${y.skipped} saved payslip${plural(y.skipped)}, so there is nothing to total yet — ${skippedAdvice({ unread: y.unread, damaged: y.skipped - y.unread })}.</div>` : '') +
-            receiptHtml;
+            receiptHtml);
         _restoreFocus(el, hadFocus);
         return;
     }
@@ -110,7 +117,7 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
     // `data-row` is each total's ROLE, never its words (paycalc-breakdown.js's header).
     const row = /** @param {string} lbl @param {number} val @param {string} key */ (lbl, val, key) =>
         `<div class="yearso-row" data-row="${key}"><span class="lbl">${lbl}</span><span class="val">≈ ${fmt(val)}</span></div>`;
-    el.innerHTML =
+    setHtml(el,
         '<div class="yearso-head">This tax year so far</div>' +
         // Said because the Year to Date card asks for "Taxable Pay" and "Tax Paid": copying THESE there would feed the
         // estimate back to itself.
@@ -129,7 +136,7 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
         // Payslips under a role with no rates are in none of the figures — said, not hidden. No tax year beside the
         // count: "4 2026/27 payslips" reads as two numbers.
         (y.unpriced ? `<div class="yearso-proj">${unpricedLeftOut(y.unpriced)}</div>` : '') +
-        receiptHtml;
+        receiptHtml);
     _restoreFocus(el, hadFocus);
 }
 
@@ -225,6 +232,7 @@ export async function runFillForYear({ ty, button = null, onReceipt, onError, af
             periods: _onScreenLast(periodsInTaxYear(ty, getPeriods())), member, now: new Date(),
             deps: {
                 timeoutMs: _fetchTimeoutMs,
+                unsaved: (pNum) => !!_page?.unsaved(pNum),
                 proRateFactor: getProRateFactor,
                 priced: isPeriodPriced,     // never a payslip the page cannot price — the "Not entered yet" list's own test
                 readSaved: readSavedPeriod,
@@ -239,25 +247,25 @@ export async function runFillForYear({ ty, button = null, onReceipt, onError, af
                 },
             },
         });
+        _page?.wrote(receipt);
         // The reset cancels a fetch the loop ABANDONED on its timeout; it also forgets every payslip's answer, so the
         // ON-SCREEN payslip's changes are fetched again before anything repaints.
         const cur = viewedPeriod();
         resetOverrides(cur && member.name ? 'checking' : 'base-only');
-        if (cur && member.name) {
+        if (cur && member.name && _page) {
             // Bounded like every fetch in the loop, or a silent connection leaves the receipt and the button waiting
             // for ever. No answer in time is base-only, and the reset cancels a late one.
-            let answer = 'base-only';
-            try { answer = await answerWithin(fetchOverridesForPeriod(cur, member.name), _fetchTimeoutMs); } catch { /* hint bar shows base-only */ }
+            const answer = await answerWithin(_page.readCalendar().catch(() => { /* hint bar shows base-only */ }), _fetchTimeoutMs);
             if (answer === 'timeout') resetOverrides('base-only');
         }
         const isHeld = (/** @type {Period} */ p) => held.has(p.num);
-        for (const list of [receipt.filled, receipt.unreached, receipt.checked, receipt.corrupt, receipt.unsaved]) list.sort((a, b) => a.num - b.num);   // named in order
+        for (const list of [receipt.filled, receipt.unreached, receipt.checked, receipt.corrupt, receipt.unsaved, receipt.typed]) list.sort((a, b) => a.num - b.num);   // named in order
         const lines = fillYearReceipt({ ...receipt,
             unsaved: receipt.unsaved.filter(p => !isHeld(p)), held: receipt.unsaved.filter(isHeld) }, fdShort);
         _filling = false;        // before the coordinator's re-render, so the button it draws is live
         _release(button);
         onReceipt(lines);
-        _afterFill?.(receipt);   // coordinator reloads the visible form if filled, then recalculates
+        _afterFill?.(receipt);
         afterRefresh();
         updateRosterHint();
     } catch (err) {

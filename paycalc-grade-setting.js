@@ -60,7 +60,7 @@ function readGradeSetting() {
   if (!gRead.ok || !fromRead.ok) { _gradeRefused = true; return null; }
   const g = gRead.value || '';
   const from = parseInt(fromRead.value ?? '', 10);
-  _gradeCache = GRADES[g]
+  _gradeCache = Object.hasOwn(GRADES, g)   // a stored "constructor" is no grade
     ? { grade: g, from: Number.isFinite(from) ? from : 0 }
     : { grade: FROM_ROSTER, from: 0 };
   return _gradeCache;
@@ -69,9 +69,9 @@ function readGradeSetting() {
 function invalidateGrade() { _gradeCache = null; }
 
 /**
- * The grades a payslip's days were worked under, for the signed-in member. With nobody the roster holds, the page has
- * already refused before anything is priced, so CEA stands in only for test harnesses and the instant before that
- * paints.
+ * The grades a payslip's days were worked under, for the member this page is for. With nobody the roster holds, the page
+ * has already refused before anything is priced, and one it was built for is held (`holdPageMember`), so CEA stands in
+ * only for test harnesses and the instant before that paints.
  * @param {Period|null|undefined} p
  * @returns {import('./paycalc-grade.js').GradePart[]}
  */
@@ -128,12 +128,21 @@ export function asSignedInMember(run) {
   try { return run(); } finally { _pass = null; }
 }
 
-/** Return the teamMembers entry for the logged-in session user, or null. */
+/** Whose figures are on this page. @type {import('./roster-data.js').TeamMember|null} */
+let _held = null;
+/**
+ * Hold the member this page was built for, once its storage is keyed to them (`setPaycalcNamespace`). A session that runs
+ * out with the page open, or one refused read of it, then answers nobody: priced on that, a CES or a joiner was shown, and
+ * SAVED, a full-time CEA's pay. Another person signing in reloads the page (page-session.js).
+ * @param {import('./roster-data.js').TeamMember|null} member
+ */
+export function holdPageMember(member) { _held = member; }
+
+/** The teamMembers entry for the signed-in member, or for the one the page was built for once nobody can be read; null for neither. */
 export function getLoggedMember() {
   if (_pass) return _pass.member;
-  const sess = getSession();
-  if (!sess?.name) return null;
-  return teamMembers.find(m => m.name === sess.name) || null;
+  const name = getSession()?.name;
+  return name ? teamMembers.find(m => m.name === name) || null : _held;
 }
 
 // ── A ROSTER GRADE THAT DIFFERS FROM A CHOSEN ONE IS ASKED ABOUT, NEVER APPLIED (owner decision) ──

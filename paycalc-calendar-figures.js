@@ -14,8 +14,8 @@
  * 2. ONE DERIVATION for the paint, the save line's count and the calendar row's "suggested, not saved". Never count
  *    `.roster-suggested` alone: a figure the member filled or saved stays gold.
  * 3. AN EMPTY BOX IS NEVER COUNTED, even where storage still holds a figure the calendar no longer gives.
- * 4. A FIGURE IS A PAIR. The count is of hours-and-minutes pairs, so "2 figures" is two rows; only the box that differs
- *    takes the edge.
+ * 4. A FIGURE IS A PAIR. The count is of hours-and-minutes pairs, so "2 figures" is two rows; where either box differs,
+ *    every gold box of the two that holds something takes the edge: "8" unsaved beside "00" saved is not a figure.
  * 5. A READ STORAGE REFUSED SAYS NOTHING. It is not "nothing saved": nothing is counted, and the edges stay as the last
  *    read drew them. A DAMAGED record keeps nothing on screen, so every filled gold box is unsaved; the save line's own
  *    warning outranks the count there.
@@ -44,13 +44,8 @@ export function unsavedCalendarFigures({ boxes, saved }) {
   /** @type {string[]} */ const ids = [];
   /** @type {string[]} */ const cats = [];
   for (const { cat, hId, mId } of HM_PAIRS) {
-    const mine = [hId, mId].filter(id => {
-      const box = boxes[id];
-      if (!box?.gold || String(box.value).trim() === '') return false;
-      if (!data) return true;
-      return _num(box.value) !== (Number(data[id]) || 0);
-    });
-    if (mine.length) { ids.push(...mine); cats.push(cat); }
+    const mine = [hId, mId].filter(id => boxes[id]?.gold && String(boxes[id].value).trim() !== '');
+    if (mine.some(id => !data || _num(boxes[id]?.value ?? '') !== (Number(data[id]) || 0))) { ids.push(...mine); cats.push(cat); }
   }
   return { ids, cats };
 }
@@ -106,7 +101,7 @@ export function fillReceiptWords({ written, cleared, kept = [], loaded, before, 
   // nothing the member had, and names what it kept.
   const stayed = kept.length ? ` · kept what you had for ${kept.join(' + ')}` : '', again = 'Check your connection, then try again.';
   if (!written.length && !cleared.length) {
-    if (loaded) return 'Nothing to fill — no special-rate shifts on this payslip';
+    if (loaded) return stayed ? `Nothing was changed: ${stayed.slice(3)}` : 'Nothing to fill — no special-rate shifts on this payslip';
     return stayed ? `Nothing was changed: your recorded shift changes couldn’t be loaded, so what you had for ${kept.join(' + ')} was kept. ${again}`
       : `Your usual pattern has nothing to fill here, and your recorded shift changes couldn’t be loaded. ${again}`;
   }
@@ -114,7 +109,7 @@ export function fillReceiptWords({ written, cleared, kept = [], loaded, before, 
   const gone = cleared.join(' + ');
   const did = (written.length ? `✓ Filled ${what}${cleared.length ? ` + cleared ${gone}` : ''}`
     : `✓ Cleared ${gone} — your calendar shows none`)
-    + (loaded ? '' : ` from your usual pattern only — recorded shift changes couldn’t be loaded (check your connection)${stayed}`);
+    + (loaded ? '' : ' from your usual pattern only — recorded shift changes couldn’t be loaded (check your connection)') + stayed;
   const was = _pounds(before), now = _pounds(after);
   if (!was || !now) return did;
   // Non-breaking inside the £ phrase, so a narrow line wraps before "Take-home".

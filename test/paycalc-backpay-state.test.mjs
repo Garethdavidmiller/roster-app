@@ -138,61 +138,19 @@ describe('authoritative rate figures', () => {
 });
 
 // ── DEFECTS 1 & 3 — which payslip the lump lands on ────────────────────────────────────────────
-describe('the paid-in period ladder', () => {
-    test('defect 1 — a DECIDED award derives, and ignores a stale saved value', () => {
-        // The 3.6% award moved 31 Jul → 28 Aug. A saved paid-in from before that move pins the lump
-        // to a payslip whose selector is now hidden, so the member sees the include banner on the
-        // wrong period with no control to fix it.
-        assert.equal(resolvePaidInPeriod({
-            awardDecided: true, derivedPNum: 57, savedPNum: 56, fallbackPNum: 55,
-        }), 57);
+describe('the payslip a lump lands on where nobody has said', () => {
+    // A saved choice is applied before this is asked, and a DATED award never asks for one: its list is hidden, and a value
+    // saved before the date moved (31 Jul → 28 Aug) pinned the lump to a payslip nobody could change (paycalc-backpay.test.mjs).
+    test('a dated award’s own payslip, else today’s — never 0 while either is known', () => {
+        assert.equal(resolvePaidInPeriod({ derivedPNum: 57, fallbackPNum: 55 }), 57);
+        assert.equal(resolvePaidInPeriod({ derivedPNum: null, fallbackPNum: 55 }), 55);
+        assert.equal(resolvePaidInPeriod({ derivedPNum: 57, fallbackPNum: null }), 57);
+        assert.equal(resolvePaidInPeriod({ derivedPNum: null, fallbackPNum: null }), 0);
     });
 
-    test('an UNDECIDED award keeps the member\'s own choice — it is the only answer there is', () => {
-        assert.equal(resolvePaidInPeriod({
-            awardDecided: false, derivedPNum: null, savedPNum: 56, fallbackPNum: 55,
-        }), 56);
-    });
-
-    test('defect 3 — it never returns 0 while ANY candidate exists', () => {
-        // Zero means "no paid-in period", which drops the lump to £0 — and on a decided award there
-        // is no visible control to put it back. This is the assertion to keep if the ladder is ever
-        // reordered: the ORDER is a judgement, but never-zero is the safety property.
-        const candidates = [
-            { awardDecided: true,  derivedPNum: null, savedPNum: null, fallbackPNum: 55 },
-            { awardDecided: true,  derivedPNum: null, savedPNum: 56,   fallbackPNum: null },
-            { awardDecided: false, derivedPNum: 57,   savedPNum: null, fallbackPNum: null },
-            { awardDecided: true,  derivedPNum: 57,   savedPNum: null, fallbackPNum: null },
-        ];
-        for (const c of candidates) {
-            assert.notEqual(resolvePaidInPeriod(c), 0,
-                `dropped to 0 with a candidate available: ${JSON.stringify(c)}`);
-        }
-    });
-
-    test('0 only when genuinely nothing is known', () => {
-        assert.equal(resolvePaidInPeriod({
-            awardDecided: true, derivedPNum: null, savedPNum: null, fallbackPNum: null,
-        }), 0);
-    });
-
-    test('a zero or negative candidate is treated as absent, not as a period', () => {
-        // Period numbers are 1-based, so 0 is the "no selection" sentinel a `<select>` yields — it
-        // must fall through the ladder rather than be returned as an answer.
-        assert.equal(resolvePaidInPeriod({
-            awardDecided: false, derivedPNum: 0, savedPNum: 0, fallbackPNum: 55,
-        }), 55);
-        assert.equal(resolvePaidInPeriod({
-            awardDecided: true, derivedPNum: -1, savedPNum: null, fallbackPNum: 55,
-        }), 55);
-    });
-
-    test('a non-numeric candidate (a raw select value) is refused', () => {
-        // `+bpSel.value` is the caller's job; passing the string through would make '56' truthy and
-        // return it as a period, which then fails an === comparison downstream.
-        assert.equal(resolvePaidInPeriod({
-            awardDecided: false, derivedPNum: null, savedPNum: /** @type {any} */ ('56'), fallbackPNum: 55,
-        }), 55);
+    test('0, a minus and a list’s own text are no payslip', () => {
+        // 0 is what a `<select>` with nothing picked yields; '56' would be returned and then fail every === downstream.
+        for (const n of [0, -1, /** @type {any} */ ('56')]) assert.equal(resolvePaidInPeriod({ derivedPNum: n, fallbackPNum: 55 }), 55);
     });
 });
 
