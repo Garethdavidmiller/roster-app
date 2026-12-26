@@ -1,6 +1,6 @@
 # Marylebone Roster — Product Roadmap
 
-*Last updated: December 2026 — v31.10 · Updated every 0.10 version*
+*Last updated: December 2026 — v31.20 · Updated every 0.10 version*
 
 **What should we build next, why, and what has to be true before we do it?** That is the only
 question this file answers. Open decisions stay here, in `NOW`: "you need to decide X" is roadmap.
