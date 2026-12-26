@@ -109,7 +109,7 @@ export function isAboutLinkAllowed(href) {
  * @returns {string}
  */
 export function resetRequestFailureLine(err, timedOut) {
-    if (timedOut) return 'Couldn’t confirm the request reached the admin — it may have gone through. If your password isn’t reset soon, contact the admin directly.';
+    if (timedOut) return 'Couldn’t confirm the request reached the admin — it may have gone through. If you don’t hear from them soon, contact the admin directly.';
     const status = serverAnswer(err)?.status;
     if (status === 404) return 'Your name isn’t on the app’s list for reset requests yet — contact the admin directly.';
     if (status === 503) return 'Reset requests aren’t available at the moment — contact the admin directly.';

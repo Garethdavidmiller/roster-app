@@ -265,6 +265,7 @@ describe('offerReload — a message that asks for a reload carries the button th
         /** @type {Record<string, [number, string]>} */ const NO_BUTTON = {
             'al-leave-words.js': [1, 'a last resort, over a check a reload throws away'],
             'operations-reset.js': [1, 'a dialog, whose own button answers it'],
+            'operations-code.js': [1, 'a dialog, whose own button answers it'],
             'admin-day-change.js': [1, 'a day’s reason in the list, not a status line'],
             'pdf-viewer-core.js': [2, 'the viewer draws its own button'],
             'status-text.js': [1, 'the button'],

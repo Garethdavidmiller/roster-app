@@ -1327,6 +1327,7 @@ test('every control on every page and guide is set in Inter, not the browser\'s 
         for (const id of ['accountStatusBody', 'usageBody', 'pageSpeedBody']) document.getElementById(id)?.classList.add('open');
         for (const id of ['usageToggleHeader', 'pageSpeedToggleHeader']) document.getElementById(id)?.click();
     });
+    await page.locator('.acct-row-head').first().click();
     await page.locator('.acct-row .email-set-btn').first().click();
     await expect(page.locator('.email-set-input')).toBeVisible();
     await expect(page.locator('.speed-toggle-btn').first(), 'premise: a month toggle is drawn').toBeAttached();

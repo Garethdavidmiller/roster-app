@@ -48,6 +48,7 @@ That file carries several things, two of which a new starter depends on, which i
       so run before that deploy it creates nothing for the new starter and still reports success.
 - [ ] ☰ → Operations → Staff Login Accounts → **Set up accounts** (creates the login)
 - [ ] Confirm password convention in `OPERATIONS_REFERENCE.md`
+- [ ] Or **give them a one-time code** instead of the surname password: Account status → their name → Give a code. It lasts 24 hours, so give it when they are ready to sign in. (The welcome emails still name the surname password; retiring that is decided and not yet done: `SECURITY_RELEASE_PLAN.md` → C5.)
 - [ ] **Record their work email** — Operations → Account status → Set email. Nothing prompts for this: a new starter's email is only ever added here (or by them in Settings → Work Email). Miss it and the account simply has no email on file, silently — the Account status card's "No work email" line is where you'd notice.
 
 ## Step 4 — Managers only: provision the claim

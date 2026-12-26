@@ -11,7 +11,7 @@ participant, claim, session-lifetime or persistence rules; a copy found elsewher
 
 **The invariants state WHAT must hold; the module header beside the code says WHY.** The decisions that span several modules
 are **"Why it is this way"**, below the architecture. **What is still to do is `SECURITY_RELEASE_PLAN.md`**: the status of
-every security track, and recovery codes (C6), email recovery (C2), retiring the surname (C5, an open owner decision), App
+every security track, and what follows recovery codes (C6), email recovery (C2), retiring the surname (C5), App
 Check (Track D) and the rest of Track E.
 
 **Invariants 15 and 16 describe things that are not built.** They are here because both are rules an implementation could
@@ -271,7 +271,7 @@ the surname password" (26 Nov 2026).
 
 ### The admin reset (break-glass)
 
-> **Being replaced by one-time codes** (below), and live until every screen uses them, because break-glass may not have a gap.
+> **Being replaced by one-time codes** (below): the quieter choice under Operations' "Give a code", kept while they are tested.
 > Its flaw: it makes the surname a valid credential again, at the moment the account is least attended.
 
 `resetMemberPassword` (`functions/auth-endpoints.js`):
@@ -301,7 +301,7 @@ the surname password" (26 Nov 2026).
 
 `issueRecoveryCode` and `redeemRecoveryCode` (`functions/recovery-codes.js`; the rules, `functions/recovery-code-rules.js`). The
 admin gives a locked-out member a code and the member sets their OWN password with it, so nobody is put back on a surname and
-the admin never learns a working password. What the screens still need: `SECURITY_RELEASE_PLAN.md` → C6.
+the admin never learns a working password. Operations' words are `operations-code.js`; the sign-in card's half is `login-code.js`.
 
 - **The code** is ten characters from a CSPRNG (fifty bits), read aloud in groups, good for 24 hours and once. The admin sees it
   once; the server keeps a salted scrypt hash, so it needs no secret of its own. A second code replaces the first, which is how

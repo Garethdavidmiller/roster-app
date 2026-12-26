@@ -582,7 +582,7 @@ label.field-eyebrow { display: block; }
     #loginCard .login-receipt:not(:empty) { margin: 12px 0 0; }
     #loginCard .login-receipt--ok { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
     #loginCard .login-receipt--fail { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
-    #loginSubmit, #pwfSave, #calLockSubmit, #calNoConnRetry { min-height: 44px; padding: 0 16px; margin: 4px 0 0; font-weight: 600; width: 100%; }
+    #loginSubmit, #loginCodeSubmit, #pwfSave, #calLockSubmit, #calNoConnRetry { min-height: 44px; padding: 0 16px; margin: 4px 0 0; font-weight: 600; width: 100%; }
     .cal-lock-card > #calLockSubmit, .cal-lock-card > #calNoConnRetry { margin-top: 16px; }
     #loginCard .login-status.visible { margin: 8px 0 0; color: var(--text-mid); font-size: var(--type-small); }
     #loginCard .login-reset-request:not([hidden]) { display: grid; gap: 8px; width: calc(100% + 32px); margin: 18px -16px 0; padding: 16px 16px 0; box-sizing: border-box; border: 0; border-top: 1px solid var(--border-light); border-radius: 0; background: none; text-decoration: none; text-align: left; min-height: 0; }
@@ -946,7 +946,7 @@ label.field-eyebrow { display: block; }
         body:is(.card-page, .roster-page) :is(.btn-save, .dialog-btn-confirm:not(.danger), .notice-cta, .notices-item-more, .btn-action.btn-primary, #monthJumpConfirm):hover:not(:disabled) { background: var(--primary-blue-dark); }
         body:is(.card-page, .roster-page) :is(.btn-card-tips, .dialog-btn-cancel, .btn-action.btn-secondary, #monthJumpCancel):hover:not(:disabled), :is(.picker-sheet, .dp-content, .notice-lb-content:not(.notice-lb-content--season), .photo-viewer-content, #tipsLightboxContent, #iconLightboxContent, #navNoticesContent, #navInfoContent, #travelSheetContent, #docViewerContent, #huddleViewerHeader, #dayDetailContent, #alLightboxContent) .lb-close:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         .dialog-btn-confirm.danger:hover:not(:disabled) { background: var(--error-banner); }
-        .tips-lb-glossary:hover, #iconLightboxContent :is(.lightbox-print-btn, .lightbox-bug-link):hover { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
+        .tips-lb-glossary:hover, .dialog-other:hover, #iconLightboxContent :is(.lightbox-print-btn, .lightbox-bug-link):hover { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
         /* A fold's arrow deepens with its heading, which is what the click works, and the name pickers in their sunken pill.
            `background-color`: Admin's chevron is an image. */
         .collapse-chevron:hover, body:is(.card-page, .roster-page) .card-header-toggle:hover .collapse-chevron { background: color-mix(in oklab, var(--primary-blue) 12%, white); }

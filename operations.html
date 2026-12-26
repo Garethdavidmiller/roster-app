@@ -119,6 +119,7 @@
     <link rel="modulepreload" href="./huddle.js">
     <link rel="modulepreload" href="./last-error.js">
     <link rel="modulepreload" href="./leave-year.js">
+    <link rel="modulepreload" href="./login-code.js">
     <link rel="modulepreload" href="./login-core.js">
     <link rel="modulepreload" href="./login-markup.js">
     <link rel="modulepreload" href="./login-overlay.js">
@@ -141,6 +142,7 @@
     <link rel="modulepreload" href="./operations-al-sheet.js">
     <link rel="modulepreload" href="./operations-app.js">
     <link rel="modulepreload" href="./operations-attention.js">
+    <link rel="modulepreload" href="./operations-code.js">
     <link rel="modulepreload" href="./operations-doc-links.js">
     <link rel="modulepreload" href="./operations-doc-uploads.js">
     <link rel="modulepreload" href="./operations-errors.js">
@@ -492,14 +494,14 @@
     </div>
 
     <!-- ==================== PASSWORD RESET REQUESTS ==================== -->
-    <!-- Sits directly ABOVE Account status because that is where the remedy is (its Reset button), so
+    <!-- Sits directly ABOVE Account status because that is where the remedy is (its “Give a code”), so
          the queue and the action are adjacent. Written only by the requestPasswordReset Cloud Function;
          no client can write this collection at all (firestore.rules). -->
     <div class="card" id="resetRequestsCard">
         <div class="card-header card-header-toggle" id="resetRequestsToggleHeader">
             <div>
                 <h2 aria-level="3"><span aria-hidden="true">🙋</span> Password Reset Requests</h2>
-                <div class="sp-hintline"><span class="card-year-chip errorlog-count-chip" id="resetRequestsCountChip"></span><span class="hint">Staff who selected “Can’t get in?”. Anybody can, so <strong>speak to them before resetting</strong></span></div>
+                <div class="sp-hintline"><span class="card-year-chip errorlog-count-chip" id="resetRequestsCountChip"></span><span class="hint">Staff who selected “Can’t get in?”. Anybody can, so <strong>speak to them first</strong></span></div>
             </div>
             <div class="card-header-actions">
                 <button type="button" class="btn-card-tips" data-card="reset-requests" aria-label="Tips for Password Reset Requests">?</button>
@@ -518,7 +520,7 @@
         <div class="card-header card-header-toggle" id="accountStatusToggleHeader">
             <div>
                 <h2 aria-level="3"><span aria-hidden="true">🔑</span> Account status</h2>
-                <span class="hint">Work email and password for each account — add an email, or reset a forgotten password</span>
+                <span class="hint">Work emails and passwords — give a code to anyone who can’t get in</span>
             </div>
             <div class="card-header-actions">
                 <button type="button" class="btn-card-tips" data-card="account-status" aria-label="Tips for Account status">?</button>

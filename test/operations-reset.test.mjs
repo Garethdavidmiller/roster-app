@@ -19,7 +19,7 @@ import assert from 'node:assert/strict';
 import { resetQuestion, resetFailure, resetOutcome, LOST_PHONE, endpointSentence, isMarkup } from '../operations-reset.js';
 import { FETCH_TIMEOUT_CODE } from '../fetch-timeout.js';
 import { buildAccountCalls } from '../account-calls.js';
-import { createRowLedger, paintReset } from '../operations-account-row.js';
+import { createRowLedger, paintCode } from '../operations-account-row.js';
 
 const NAME = 'A. Member';
 const LANDED = Object.freeze({ success: true, revoked: true, notified: true });
@@ -97,8 +97,8 @@ test('a reset whose admin sign-in could not be renewed was never sent: Retry, an
         // said "press Retry" beside a button that reads "Try again").
         const ledger = createRowLedger();
         ledger.setSaid(NAME, { reset: 'retry' });
-        const btn = /** @type {any} */ ({ textContent: '', disabled: true, setAttribute() {} });
-        paintReset(btn, NAME, ledger);
+        const btn = /** @type {any} */ ({ textContent: '', disabled: true, setAttribute() {}, classList: { toggle() {} } });
+        paintCode(btn, NAME, ledger);
         assert.ok(note?.message.endsWith(`then select ${btn.textContent}.`), `names the row's button, "${btn.textContent}"`);
     } finally { globalThis.fetch = realFetch; }
 });

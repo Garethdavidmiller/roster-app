@@ -13,6 +13,19 @@ import { LOST_PHONE } from '../operations-reset.js';
 // at 1366, and at 1024 not even "No work email" fitted. An invented address, longer than any real one.
 const LONG_EMAIL = 'firstname.considerablylongersurname@chilternrailways.co.uk';
 
+/** Open somebody's row to its buttons, as an admin does. @param {import('@playwright/test').Locator} row */
+async function openAccount(row) {
+    if (!await row.locator('.acct-fold').evaluate(d => /** @type {HTMLDetailsElement} */ (d).open)) await row.locator('.acct-row-head').click();
+    await expect(row.locator('.acct-fold')).toHaveJSProperty('open', true);
+}
+/** Open the card, its first two people, and anybody named. @param {import('@playwright/test').Page} page @param {string[]} names */
+async function openAccounts(page, ...names) {
+    await page.locator('.acct-row').nth(1).waitFor({ state: 'attached' });
+    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    for (const n of [0, 1]) await openAccount(page.locator('.acct-row').nth(n));
+    for (const name of names) await openAccount(page.locator(`.acct-row[data-member="${name}"]`));
+}
+
 /** Serve the account cards one stored address — LONG_EMAIL, for the first member the card lists.
  *  @param {import('@playwright/test').Page} page */
 async function seedLongEmail(page) {
@@ -23,14 +36,15 @@ async function seedLongEmail(page) {
     }, [first, LONG_EMAIL]);
 }
 
-/** The email's row and how its address is drawn: whole (no ellipsis, nothing scrolled away, no ancestor
- *  clipping any of it), on how many lines, and whether its line sits beside the head or under it.
+/** The row with the long address, opened, and how the address is drawn: whole (no ellipsis, nothing scrolled away, no
+ *  ancestor clipping any of it), and on how many lines.
  *  @param {import('@playwright/test').Page} page */
 async function longEmailRow(page) {
     await page.evaluate(() => /** @type {HTMLElement|null} */ (
         document.querySelector('#accountStatusCard .card-header-toggle'))?.click());
     const row = page.locator('.acct-row').filter({ hasText: LONG_EMAIL });
     await expect(row).toBeVisible();
+    await openAccount(row);
     return row.evaluate(r => {
         const em = /** @type {HTMLElement} */ (r.querySelector('.acct-email'));
         const range = document.createRange(); range.selectNodeContents(em);
@@ -42,15 +56,13 @@ async function longEmailRow(page) {
             const box = a.getBoundingClientRect();
             if (bits.some(q => q.left < box.left - 1 || q.right > box.right + 1 || q.top < box.top - 1 || q.bottom > box.bottom + 1)) clippedBy.push(a.id || a.className);
         }
-        const head = /** @type {HTMLElement} */ (r.querySelector('.acct-row-head')).getBoundingClientRect();
-        const line = /** @type {HTMLElement} */ (r.querySelector('.acct-row-email')).getBoundingClientRect();
         const rem = /** @type {HTMLElement} */ (r.querySelector('.email-set-btn--remove')).getBoundingClientRect();
         // Where it breaks: the text before the <wbr> on one line, the domain after it on the next.
         const tops = (/** @type {Node|null|undefined} */ n) => { if (!n) return []; const g = document.createRange(); g.selectNodeContents(n);
             return [...new Set([...g.getClientRects()].filter(q => q.width > 0).map(q => Math.round(q.top)))]; };
         const wbr = em.querySelector('wbr'), local = tops(wbr?.previousSibling), domain = tops(wbr?.nextSibling);
         return { text: em.textContent, scrolled: em.scrollWidth - em.clientWidth, ellipsis: getComputedStyle(em).textOverflow === 'ellipsis' && em.scrollWidth > em.clientWidth,
-                 clippedBy, lines: new Set(bits.map(q => Math.round(q.top))).size, underHead: line.top >= head.bottom - 1,
+                 clippedBy, lines: new Set(bits.map(q => Math.round(q.top))).size,
                  breaksAtTheAt: local.length === 1 && domain.length === 1 && domain[0] > local[0],
                  firstLine: Math.round(bits[0]?.width ?? 0),
                  removeInRow: rem.right <= r.getBoundingClientRect().right + 1 };
@@ -98,12 +110,14 @@ test('operations: Account-status email rows keep Edit/Remove on-screen at 375px,
     expect(overflow, 'no horizontal overflow').toBeLessThanOrEqual(1);
 });
 
-test('operations: at a desk a long work email is read whole, on a line of its own, while at 1366 an account without one stays one line', async ({ page }, info) => {
+test('operations: at a desk every work email is read whole, and once the card has the room each person is ONE line', async ({ page }, info) => {
+    // Two lines a person — the name over the address — until the card is wide enough for both; then one, at one x down the
+    // list. The first drawing at a desk was 4,617px of rows, and later half of them broke in two at 1366 (26 Dec 2026).
     test.skip(isTouchProject(info), 'a desk-sized window and a mouse');
     await seedLongEmail(page);
     await seedSession(page);
     await seedMember(page);
-    for (const width of [1024, 1366]) {
+    for (const width of [1024, 1200, 1280, 1366, 1600]) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto('/operations.html');
         await expect(page.locator('#accountStatusCard')).toBeVisible({ timeout: 10000 });
@@ -111,28 +125,22 @@ test('operations: at a desk a long work email is read whole, on a line of its ow
         expect(m.ellipsis, `${width}: no ellipsis`).toBe(false);
         expect(m.scrolled, `${width}: nothing scrolled out of the box`).toBeLessThanOrEqual(0);
         expect(m.clippedBy, `${width}: no ancestor cuts any of it`).toEqual([]);
-        expect(m.underHead, `${width}: the row cannot hold it beside the head, so its line is under it`).toBe(true);
-        expect(m.lines, `${width}: where it has the row's width, at most two lines`).toBeLessThanOrEqual(2);
-        // …and where it needs two, they break at the @ — the 📧 held to the name before it. (Satin's row, only since 2.5, holds
-        // it on one line at 1024.)
+        expect(m.lines, `${width}: at most two lines`).toBeLessThanOrEqual(2);
         if (m.lines > 1) expect(m.breaksAtTheAt, `${width}: name@ on one line, the domain on the next`).toBe(true);
         expect(m.removeInRow, `${width}: Remove stays inside the row`).toBe(true);
         const others = await page.evaluate((long) => [...document.querySelectorAll('.acct-row')]
             .filter(r => !(r.textContent ?? '').includes(long)).map(r => {
-                const head = /** @type {HTMLElement} */ (r.querySelector('.acct-row-head')).getBoundingClientRect();
-                const mail = /** @type {HTMLElement} */ (r.querySelector('.acct-row-email')).getBoundingClientRect();
-                const em = /** @type {HTMLElement} */ (r.querySelector('.acct-email'));
-                // One ROW (Satin's, only since 2.5: its 44px buttons make it 51px, and a long name's second line sits it a few
-                // pixels higher than its email) — the same rule as "with a mouse, each account is ONE line" below.
-                return { oneLine: Math.abs(head.top - mail.top) < 8 && mail.left > head.right && r.getBoundingClientRect().height < 64,
+                const at = (/** @type {string} */ q) => /** @type {HTMLElement} */ (r.querySelector(q)).getBoundingClientRect();
+                const em = /** @type {HTMLElement} */ (r.querySelector('.acct-email')), name = at('.acct-name'), mail = at('.acct-email');
+                return { h: r.getBoundingClientRect().height, mailX: Math.round(mail.left),
+                         beside: mail.left > name.left + 50 && Math.abs((mail.top + mail.bottom) - (name.top + name.bottom)) < 8,
                          whole: em.scrollWidth <= em.clientWidth && em.clientWidth > 0 };
             }), LONG_EMAIL);
         expect(others.length, `${width}: premise: the card lists the roster`).toBeGreaterThan(10);
-        // At 1024 the one-line row cannot hold even "No work email" and its button beside a 19rem head
-        // (it read "📧 N…"), so each takes the two-line shape — whole, where it was cut.
         expect(others.filter(o => !o.whole).length, `${width}: every other account's line is whole too`).toBe(0);
-        // At 1366 every other account is still ONE line — the audit's compact card, unchanged where it fitted.
-        if (width === 1366) expect(others.filter(o => !o.oneLine).length, '1366: every account without that address is one line').toBe(0);
+        expect(new Set(others.map(o => o.mailX)).size, `${width}: every email starts at the same x`).toBe(1);
+        expect(new Set(others.map(o => o.beside)), `${width}: and every row has the one shape`).toEqual(new Set([width === 1600]));
+        expect(Math.max(...others.map(o => o.h)), `${width}: a closed row is two lines at the most`).toBeLessThan(width === 1600 ? 50 : 60);
     }
 });
 
@@ -167,7 +175,7 @@ for (const width of [375, 1280]) {
             .toHaveText('No account yet — run Set up accounts');
         await expect(rows.filter({ hasText: 'O. Myexample' }).locator('.rr-remedy--setup'))
             .toHaveText('Account disabled — run Set up accounts');
-        await expect(rows.filter({ hasText: 'K. Jeexample' }).locator('.rr-remedy')).toHaveText('Reset below in Account status');
+        await expect(rows.filter({ hasText: 'K. Jeexample' }).locator('.rr-remedy')).toHaveText('Give a code below in Account status');
         await expect(page.locator('.rr-row', { hasText: 'K. Jeexample' })).toContainText('asked 4 times');
 
         // No row may overflow its own box — the failure mode that shipped. Checked per flex child,
@@ -379,7 +387,7 @@ for (const [code, line, staysOff] of [
         }, code);
         await seedSession(page, 'G. Miller');
         await page.goto('/operations.html');
-        await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+        await openAccounts(page);
         const row = page.locator('.acct-row').first();
         await row.locator('.email-set-btn').first().click();
         await row.locator('.email-set-form input').fill('test.person@chilternrailways.co.uk');
@@ -400,7 +408,7 @@ test('operations account status: an email that failed to save asks before a draw
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    await openAccounts(page);
     const armed = () => page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
     const row = page.locator('.acct-row').first();
     await row.locator('.email-set-btn').first().click();
@@ -427,7 +435,7 @@ test('operations account status: an Other Staff row takes an email on any domain
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    await openAccounts(page);
 
     const rostered = page.locator('.acct-row').first();
     await rostered.locator('.email-set-btn').first().click();
@@ -437,6 +445,7 @@ test('operations account status: an Other Staff row takes an email on any domain
 
     await page.locator('#acctGradeFilter').selectOption('Other Staff');
     const other = page.locator('.acct-row', { hasText: NAME });
+    await openAccount(other);
     await other.locator('.email-set-btn').first().click();
     await expect(other.locator('.email-set-form input')).toHaveAttribute('placeholder', 'name@theircompany.co.uk');
     await other.locator('.email-set-form input').fill('q.example');
@@ -457,7 +466,7 @@ test('operations account status: the email box is held while its save is out, an
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    await openAccounts(page);
     const row = page.locator('.acct-row').first();
     await row.locator('.email-set-btn').first().click();
     const input = row.locator('.email-set-form input');
@@ -482,7 +491,7 @@ test('operations account status: a save landing on one row leaves another row\'s
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    await openAccounts(page);
     const [a, b] = [page.locator('.acct-row').nth(0), page.locator('.acct-row').nth(1)];
     await a.locator('.email-set-btn').first().click();
     await a.locator('.email-set-form input').fill('first.colleague');
@@ -513,7 +522,7 @@ test('operations account status: an email form hidden by the grade filter keeps 
     await page.route(/getAccountSetupGaps|getSignInStats/, route => route.abort('failed'));   // hermetic
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    await openAccounts(page);
     const filter = page.locator('#acctGradeFilter');
     const choose = (/** @type {string} */ v) => filter.evaluate((el, val) => {
         /** @type {HTMLSelectElement} */ (el).value = val; el.dispatchEvent(new Event('change'));
@@ -525,6 +534,7 @@ test('operations account status: an email form hidden by the grade filter keeps 
     const name = await page.locator('.acct-row').evaluateAll((rs, inCes) => rs.map(r => /** @type {HTMLElement} */ (r).dataset.member)
         .find(n => !inCes.includes(n)), [...ces]);
     const row = page.locator(`.acct-row[data-member="${name}"]`);
+    await openAccount(row);
     await row.locator('.email-set-btn').first().click();
     await row.locator('.email-set-form input').fill('slow.save');
     await context.setOffline(true);
@@ -539,6 +549,7 @@ test('operations account status: an email form hidden by the grade filter keeps 
     await context.setOffline(false);                                      // the save fails while hidden
     await expect(note, 'the note did not say it had failed').toHaveText(`The email address for ${name} wasn’t saved. Choose All grades to review it.`);
     // …and ANOTHER colleague's editor is opened, which threw the failed form away (an outside review of v29.64, 17 Dec 2026).
+    await openAccount(page.locator('.acct-row').first());
     await page.locator('.acct-row').first().locator('.email-set-btn').first().click();
     await expect(page.locator('.acct-row').first().locator('.email-set-form'), 'premise: another editor is open').toHaveCount(1);
     await expect(note, 'opening another editor dropped the failed form').toContainText(String(name));
@@ -558,7 +569,7 @@ test('operations account status: the Enter that accepts an input method\'s sugge
     await page.route(/getAccountSetupGaps|getSignInStats/, route => route.abort('failed'));   // hermetic
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    await openAccounts(page);
     const row = page.locator('.acct-row').first();
     await row.locator('.email-set-btn').first().click();
     const input = row.locator('.email-set-form input');
@@ -583,15 +594,16 @@ test('operations account status: after a work email is saved and removed, focus 
     await page.setViewportSize({ width: 375, height: 700 });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    await openAccounts(page);
     const row = page.locator('.acct-row').nth(8);
     const name = await row.getAttribute('data-member');
+    await openAccount(row);
     await row.locator('.email-set-btn').first().click();
     await row.locator('.email-set-form input').fill('test.person');
     const before = await page.evaluate(() => window.scrollY);
     await row.locator('.email-set-save').click();
     const mine = page.locator(`.acct-row[data-member="${name}"]`);
-    await expect(mine.locator('.email-set-btn').first(), 'the saved row now offers Edit').toHaveText('Edit');
+    await expect(mine.locator('.email-set-btn').first(), 'the saved row now offers Edit').toHaveText('Edit email');
     await expect(mine.locator('.email-set-btn').first(), 'focus is on the member’s own Edit').toBeFocused();
     expect(Math.abs(await page.evaluate(() => window.scrollY) - before), 'the page did not jump to the grade filter').toBeLessThan(60);
     await mine.locator('.email-set-btn--remove').click();                // arms ("Remove?")
@@ -614,7 +626,7 @@ test('operations account status: a work-email Remove of unknown outcome says so,
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    await openAccounts(page, 'A. Haexample');
     const remove = page.locator('.email-set-btn--remove').first();
     await remove.click();          // arms ("Remove?")
     await pastDoubleTap(page);
@@ -640,7 +652,7 @@ test('operations account status: deleting the @ from a saved email is refused, n
     await page.route(/getAccountSetupGaps|getSignInStats/, route => route.abort('failed'));   // hermetic
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    await openAccounts(page, 'A. Haexample');
     const row = page.locator('.acct-row').filter({ has: page.locator('.email-set-btn--remove') }).first();
     await row.locator('.email-set-btn').first().click();
     const input = row.locator('.email-set-form input');
@@ -664,7 +676,7 @@ test('operations account status: a Remove waiting on the server says so, and kee
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
     await page.clock.runFor(2000);
-    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    await openAccounts(page, 'A. Haexample');
     const remove = page.locator('.email-set-btn--remove').first();
     await remove.click();                       // arms "Remove?"
     await page.clock.runFor(600);               // past the double-tap minimum (TWO_TAP_MIN_MS)
@@ -693,7 +705,7 @@ test('operations account status: an email Save waiting on the server says so', a
     await page.addInitScript((byPath) => { /** @type {any} */ (window).__E2E = { slowSaveMs: 200, docs: [], docsByPath: byPath }; }, ACCT_EMAIL_ROWS);
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    await openAccounts(page);
     const row = page.locator('.acct-row').filter({ hasNot: page.locator('.email-set-btn--remove') }).first();
     await row.locator('.email-set-btn').click();
     await row.locator('.email-set-form input').fill('test.person@chilternrailways.co.uk');
@@ -739,11 +751,14 @@ test('operations account status: every row button\'s name holds its visible word
         return route.fulfill({ status: Number(plan), contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
             body: JSON.stringify(plan === 200 ? { revoked: true, notified: true } : { error: 'Reset failed' }) });
     });
+    /** @type {() => void} */ let landCode = () => {};
+    await page.exposeFunction('__landCode', () => landCode());
+    await page.route('**/issueRecoveryCode', route => { landCode = () => { void route.fulfill(CODE_ANSWER()); }; });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    await openAccounts(page, 'A. Haexample');
     await expect(page.locator('.acct-row').first()).toBeVisible();
-    expect(await nameMismatches(page), 'resting: Set email · Edit · Remove · Reset').toEqual([]);
+    expect(await nameMismatches(page), 'resting: Set email · Edit · Remove · Give a code').toEqual([]);
 
     const plain = page.locator('.acct-row').filter({ hasNot: page.locator('.email-set-btn--remove') }).first();
     await plain.locator('.email-set-btn').click();
@@ -760,20 +775,30 @@ test('operations account status: every row button\'s name holds its visible word
     expect(await nameMismatches(page), 'Remove under way: Removing…').toEqual([]);
 
     const resetOn = async (/** @type {number} */ i) => {
-        await page.locator('.acct-row').nth(i).locator('.btn-acct-reset').click();
+        await openAccount(page.locator('.acct-row').nth(i));
+        await askReset(page, page.locator('.acct-row').nth(i));
         await page.locator('.lb-overlay.open .dialog-btn-confirm').click();   // an earlier, closed dialog is still in the DOM
     };
     await resetOn(0);
-    await expect(page.locator('.acct-row').nth(0).locator('.btn-acct-reset')).toHaveText('Resetting…');
+    await expect(page.locator('.acct-row').nth(0).locator('.btn-acct-code')).toHaveText('Resetting…');
     expect(await nameMismatches(page), 'a reset under way: Resetting…').toEqual([]);
     await resetOn(1);
-    await expect(page.locator('.acct-row').nth(1).locator('.btn-acct-reset')).toHaveText('Try again');
+    await expect(page.locator('.acct-row').nth(1).locator('.btn-acct-code')).toHaveText('Try again');
     expect(await nameMismatches(page), 'a reset that failed: Try again').toEqual([]);
     await page.locator('.lb-overlay.open .dialog-btn-confirm').click();   // the 500's own sentence, shown since the sign-in audit (Nov 2026)
     await resetOn(2);
-    await expect(page.locator('.acct-row').nth(2).locator('.btn-acct-reset')).toHaveText('Reset ✓');
-    await expect(page.locator('.acct-row').nth(2).locator('.btn-acct-reset')).toHaveAttribute('aria-label', /done/);
+    await expect(page.locator('.acct-row').nth(2).locator('.btn-acct-code')).toHaveText('Reset ✓');
+    await expect(page.locator('.acct-row').nth(2).locator('.btn-acct-code')).toHaveAttribute('aria-label', /done/);
     expect(await nameMismatches(page), 'a reset that landed: Reset ✓').toEqual([]);
+    await openAccount(page.locator('.acct-row').nth(3));
+    const codeBtn = page.locator('.acct-row').nth(3).locator('.btn-acct-code');
+    await codeBtn.click();
+    await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
+    await expect(codeBtn).toHaveText('Making a code…');
+    expect(await nameMismatches(page), 'a code on its way: Making a code…').toEqual([]);
+    await page.evaluate(() => /** @type {any} */ (window).__landCode());
+    await expect(codeBtn).toHaveText('Code given ✓');
+    expect(await nameMismatches(page), 'a code that landed: Code given ✓').toEqual([]);
 });
 
 // ── KEYBOARD FOCUS IS NEVER DROPPED ON THE PAGE (Nov 2026 review) ───────────────────────────────
@@ -784,7 +809,7 @@ test('operations account status: Escape out of the email form returns focus to i
     await page.addInitScript((byPath) => { /** @type {any} */ (window).__E2E = { docs: [], docsByPath: byPath }; }, ACCT_EMAIL_ROWS);
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    await openAccounts(page);
     const row = page.locator('.acct-row').filter({ hasNot: page.locator('.email-set-btn--remove') }).first();
     const btn = row.locator('.email-set-btn');
     await btn.focus();
@@ -796,7 +821,7 @@ test('operations account status: Escape out of the email form returns focus to i
     await expect(btn, 'focus fell to the page').toBeFocused();
 });
 
-test('operations account status: a reset that lands keeps focus on that row\'s Reset', async ({ page }) => {
+test('operations account status: a reset that lands keeps focus on that row\'s button', async ({ page }) => {
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [], passwordStatus: [], resetRequests: [] } };
     });
@@ -807,13 +832,12 @@ test('operations account status: a reset that lands keeps focus on that row\'s R
     }));
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    await openAccounts(page);
     const row = page.locator('.acct-row').nth(1);
     const name = await row.getAttribute('data-member');
-    await row.locator('.btn-acct-reset').focus();
-    await page.keyboard.press('Enter');
+    await askReset(page, row);
     await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
-    const again = page.locator(`.acct-row[data-member="${name}"] .btn-acct-reset`);
+    const again = page.locator(`.acct-row[data-member="${name}"] .btn-acct-code`);
     await expect(again).toHaveText('Reset ✓');
     await expect(again, 'the re-drawn list took focus with it').toBeFocused();
 });
@@ -830,10 +854,10 @@ test('operations account status: a reset out during a redraw stays "Resetting…
     await page.route('**/resetMemberPassword', route => { fail = () => route.abort('failed'); });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    await openAccounts(page);
     const name = await page.locator('.acct-row').nth(1).getAttribute('data-member');
-    const reset = page.locator(`.acct-row[data-member="${name}"] .btn-acct-reset`);
-    await reset.click();
+    const reset = page.locator(`.acct-row[data-member="${name}"] .btn-acct-code`);
+    await askReset(page, page.locator(`.acct-row[data-member="${name}"]`));
     await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
     await expect(reset).toHaveText('Resetting…');
     await expect.poll(() => fail !== null, { message: 'premise: the reset was sent' }).toBe(true);
@@ -847,7 +871,7 @@ test('operations account status: a reset out during a redraw stays "Resetting…
 });
 
 // AN ANSWER IS NEVER SAID TO A ROW THAT HAS GONE (an audit, 16 Dec 2026): a reset that failed while the grade filter hid
-// the member said "Try again" on a button no longer on the page, and back on All grades the row read plain "Reset", as
+// the member said "Try again" on a button no longer on the page, and back on All grades the row read plain, as
 // if nothing had been pressed. The answer is kept by member (operations-account-row.js → createRowLedger): the note
 // under the counts says whose answer is waiting, and the row says it when it is back.
 test('operations account status: a reset that fails while the filter hides the member says so when the row is back', async ({ page }) => {
@@ -859,7 +883,7 @@ test('operations account status: a reset that fails while the filter hides the m
     await page.route('**/resetMemberPassword', route => { fail = () => route.abort('failed'); });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    await openAccounts(page);
     const filter = page.locator('#acctGradeFilter');
     /** The grade filter chosen as its sheet chooses it: the value, then `change`. @param {string} grade */
     const choose = (grade) => filter.evaluate((el, g) => {
@@ -871,8 +895,8 @@ test('operations account status: a reset that fails while the filter hides the m
     const name = await page.locator('.acct-row').evaluateAll((rs, inCes) => rs.map(r => /** @type {HTMLElement} */ (r).dataset.member)
         .find(n => !inCes.includes(n)), ces);
     expect(name, 'premise: somebody All grades lists and CES does not').toBeTruthy();
-    const reset = page.locator(`.acct-row[data-member="${name}"] .btn-acct-reset`);
-    await reset.click();
+    const reset = page.locator(`.acct-row[data-member="${name}"] .btn-acct-code`);
+    await askReset(page, page.locator(`.acct-row[data-member="${name}"]`));
     await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
     await expect(reset).toHaveText('Resetting…');
     await expect.poll(() => fail !== null, { message: 'premise: the reset was sent' }).toBe(true);
@@ -914,7 +938,7 @@ test('operations account status: a failed Remove leaves the open edit form its o
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    await openAccounts(page, 'A. Haexample');
     const row = page.locator('.acct-row').filter({ has: page.locator('.email-set-btn--remove') }).first();
     await row.locator('.email-set-btn:not(.email-set-btn--remove)').click();   // Edit: the form opens
     await expect(row.locator('.email-set-form')).toBeVisible();
@@ -956,7 +980,7 @@ test('operations reset requests: a Clear that fails AFTER the list was redrawn r
 for (const [label, o, says, button] of /** @type {Array<[string, any, string[], string|null]>} */ ([
     ['a refused reset names the server\'s reason and offers no Try again',
         { status: 404, answer: { error: 'There’s no sign-in account for B. Toexample yet. Run Set up accounts first.' } },
-        ['The reset was refused', 'Run Set up accounts first'], 'Reset'],
+        ['The reset was refused', 'Run Set up accounts first'], 'Give a code'],
     ['a refusal that is an HTML page is not shown as the reason',
         { status: 404, body: '<!DOCTYPE html><html lang=en><title>Error 404 (Not Found)!!1</title><p><b>404.</b> That’s an error.' },
         ['The reset was refused', 'Nothing was reset'], null],
@@ -973,7 +997,7 @@ for (const [label, o, says, button] of /** @type {Array<[string, any, string[], 
         const dialog = page.locator('.lb-overlay.open');
         for (const s of says) await expect(dialog).toContainText(s);
         await expect(dialog, 'markup is never shown').not.toContainText('<');
-        if (button) await expect(row.locator('.btn-acct-reset')).toHaveText(button);
+        if (button) await expect(row.locator('.btn-acct-code')).toHaveText(button);
     });
 }
 
@@ -997,27 +1021,96 @@ async function openForReset(page, { status = 200, answer = {}, body } = {}) {
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    await openAccounts(page);
     const row = page.locator('.acct-row').first();
     return { sent, row, name: String(await row.getAttribute('data-member')) };
 }
-/** Press the row's Reset, tick the lost-phone box if asked, and confirm. @param {import('@playwright/test').Page} page @param {any} row */
+/** Open a row's question and take its second choice, which leaves the Reset's own question open.
+ *  @param {import('@playwright/test').Page} page @param {import('@playwright/test').Locator} row */
+async function askReset(page, row) {
+    await row.locator('.btn-acct-code').click();
+    await page.locator('.lb-overlay.open .dialog-other').click();
+    await expect(page.locator('.lb-overlay.open .dialog-title')).toHaveText('Reset password?');
+}
+/** Ask for a Reset, tick the lost-phone box if asked, and confirm. @param {import('@playwright/test').Page} page @param {any} row */
 async function pressReset(page, row, { lost = false } = {}) {
-    await row.locator('.btn-acct-reset').click();
+    await askReset(page, row);
     const dialog = page.locator('.lb-overlay.open');
     if (lost) await dialog.getByRole('checkbox', { name: LOST_PHONE.label }).check();
     await dialog.locator('.dialog-btn-confirm').click();
 }
 const LANDED = { ok: true, revoked: true, notified: true };
 
+// ── GIVE A CODE (owner, 26 Dec 2026) ────────────────────────────────────────────────────────────
+// The first answer to "I can't get in" (operations-code.js). The pop-up is the only copy of the code there is, so what a
+// browser must show is that nothing but a press that means it takes the code away, and that afterwards it is nowhere.
+const CODE = 'J7KM-42PX-QT';
+/** @param {any} [more] @returns {any} */
+const CODE_ANSWER = (more = {}) => ({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+    body: JSON.stringify({ ok: true, code: CODE, expiresAt: new Date(Date.now() + 864e5).toISOString(), ...more }) });
+
+test('operations: a code is asked for by name, shown once in groups, and only a press that means it takes it away', async ({ page }) => {
+    const { row, name } = await openForReset(page);
+    /** @type {any[]} */ const sent = [];
+    await page.route('**/issueRecoveryCode', route => { sent.push(route.request().postDataJSON()); return route.fulfill(CODE_ANSWER()); });
+    const btn = row.locator('.btn-acct-code');
+    await btn.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.locator('.lb-overlay.open');
+    await expect(dialog.locator('.dialog-title')).toHaveText(`Give ${name} a one-time code?`);
+    await expect(dialog.getByRole('checkbox', { name: LOST_PHONE.label })).not.toBeChecked();
+    await expect(dialog.locator('.dialog-btn-danger')).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'Give a code' }).click();
+    await expect(dialog.locator('.give-code-value')).toHaveText(CODE);
+    expect(sent).toEqual([{ member: name }]);
+    await expect(dialog, 'a screen reader spells it').toContainText('The code is J 7 K M, 4 2 P X, Q T.');
+    await expect(btn, 'premise: the list has been read again behind it').toHaveText('Code given ✓');
+    await expect.poll(() => dialog.evaluate(d => d.contains(document.activeElement)), 'the row took the keyboard back from the code').toBe(true);
+    await page.mouse.click(5, 5);
+    await expect(dialog.locator('.give-code-value'), 'a tap beside it threw the only copy away').toBeVisible();
+    await dialog.getByRole('button', { name: 'Done' }).click();
+    await expect(page.locator('.lb-overlay.open')).toHaveCount(0);
+    await expect(btn).toBeFocused();
+    await expect.poll(() => page.evaluate((c) => document.body.textContent?.includes(c), CODE), 'the code stayed in the page').toBe(false);
+});
+
+test('operations: a lost phone\'s code asks the server for that, and says what did not finish', async ({ page }) => {
+    const { row, name } = await openForReset(page);
+    /** @type {any[]} */ const sent = [];
+    await page.route('**/issueRecoveryCode', route => { sent.push(route.request().postDataJSON());
+        return route.fulfill(CODE_ANSWER({ lostDevice: true, revoked: false })); });
+    await row.locator('.btn-acct-code').click();
+    const dialog = page.locator('.lb-overlay.open');
+    await dialog.getByRole('checkbox', { name: LOST_PHONE.label }).check();
+    await dialog.locator('.dialog-btn-confirm').click();
+    await expect(dialog.locator('.give-code-warning')).toContainText('couldn’t be signed out straight away');
+    await expect(dialog.locator('.dialog-message')).toContainText('never the lost one');
+    expect(sent).toEqual([{ member: name, lostDevice: true }]);
+});
+
+test('operations: a code that could not be made says why, and Try again asks for a code', async ({ page }) => {
+    const { row } = await openForReset(page);
+    await page.route('**/issueRecoveryCode', route => route.fulfill({ status: 503, contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ error: 'The code could not be saved, so there is none to give.' }) }));
+    await row.locator('.btn-acct-code').click();
+    const dialog = page.locator('.lb-overlay.open');
+    await dialog.locator('.dialog-btn-confirm').click();
+    await expect(dialog.locator('.dialog-message')).toHaveText('The code could not be saved, so there is none to give.');
+    await dialog.locator('.dialog-btn-confirm').click();
+    await expect(row.locator('.btn-acct-code')).toHaveText('Try again');
+    await row.locator('.btn-acct-code').click();
+    await expect(dialog.locator('.dialog-title')).toContainText('one-time code?');
+});
+
+
 test('operations: Reset asks about a lost phone, unticked, and asks the server for it only when ticked', async ({ page }) => {
     const { sent, row, name } = await openForReset(page, { answer: LANDED });
-    await row.locator('.btn-acct-reset').click();
+    await askReset(page, row);
     const box = page.locator('.lb-overlay.open').getByRole('checkbox', { name: LOST_PHONE.label });
     await expect(box).not.toBeChecked();
     await expect(box).toHaveAccessibleDescription(LOST_PHONE.hint);
     await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
-    await expect(row.locator('.btn-acct-reset')).toHaveText('Reset ✓');
+    await expect(row.locator('.btn-acct-code')).toHaveText('Reset ✓');
     expect(sent, 'an unticked box sends exactly what a reset has always sent').toEqual([{ member: name }]);
     await pressReset(page, row, { lost: true });
     await expect.poll(() => sent.length).toBe(2);
@@ -1026,8 +1119,7 @@ test('operations: Reset asks about a lost phone, unticked, and asks the server f
 
 test('operations: the lost-phone box is the dialog\'s first stop — Space ticks it, Enter does not confirm, Tab reaches the buttons', async ({ page }) => {
     const { sent, row } = await openForReset(page, { answer: LANDED });
-    await row.locator('.btn-acct-reset').focus();
-    await page.keyboard.press('Enter');
+    await askReset(page, row);
     const dialog = page.locator('.lb-overlay.open');
     const box = dialog.getByRole('checkbox', { name: LOST_PHONE.label });
     await expect(box).toBeFocused();
@@ -1043,7 +1135,7 @@ test('operations: the lost-phone box is the dialog\'s first stop — Space ticks
     await expect(dialog.locator('.dialog-btn-confirm')).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(page.locator('.lb-overlay.open')).toHaveCount(0);
-    await expect(row.locator('.btn-acct-reset'), 'a dismissed dialog reset nothing').toHaveText('Reset');
+    await expect(row.locator('.btn-acct-code'), 'a dismissed dialog reset nothing').toHaveText('Give a code');
     expect(sent).toEqual([]);
 });
 
@@ -1069,7 +1161,7 @@ for (const [label, answer, title, says, never] of /** @type {Array<[string, any,
         for (const s of says) await expect(dialog).toContainText(s);
         if (title.endsWith('yourself')) await expect(dialog).toContainText(`Tell ${name} yourself`);
         await expect(dialog).not.toContainText(never);
-        await expect(row.locator('.btn-acct-reset')).toHaveText('Reset ✓');
+        await expect(row.locator('.btn-acct-code')).toHaveText('Reset ✓');
     });
 }
 
@@ -1090,10 +1182,9 @@ test('operations: a reset whose sign-out failed still says nobody told them, and
 // WHAT BECAME OF A RESET IS A REPORT (whole-app check, 17 Nov 2026). It came in the question's dialog, "Cancel"
 // beside "OK" — and beside a reset that had already happened, Cancel read as a way to undo it. And once it was read,
 // focus went back to the button that opened it, which the list had re-drawn by then, so it fell to the page.
-test('operations: a reset\'s report has one button, OK — and closing it returns focus to that row\'s Reset', async ({ page }) => {
+test('operations: a reset\'s report has one button, OK — and closing it returns focus to that row\'s button', async ({ page }) => {
     const { row, name } = await openForReset(page, { answer: { ok: true, revoked: true, notified: false } });
-    await row.locator('.btn-acct-reset').focus();
-    await page.keyboard.press('Enter');
+    await askReset(page, row);
     await page.locator('.lb-overlay.open .dialog-btn-confirm').click();       // the question: Reset
     const report = page.locator('.lb-overlay.open').filter({ hasText: 'they have not been told' });
     await expect(report).toBeVisible();
@@ -1102,7 +1193,7 @@ test('operations: a reset\'s report has one button, OK — and closing it return
     await expect(report.locator('.dialog-btn-confirm')).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.locator('.lb-overlay.open')).toHaveCount(0);
-    await expect(page.locator(`.acct-row[data-member="${name}"] .btn-acct-reset`), 'focus fell to the page').toBeFocused();
+    await expect(page.locator(`.acct-row[data-member="${name}"] .btn-acct-code`), 'focus fell to the page').toBeFocused();
 });
 
 // A NOTIFICATION TAP IS NOT A BACK PRESS (whole-app check, 17 Nov 2026). Tapped while Operations is open, a push is a
@@ -1114,8 +1205,8 @@ test('operations: a notification tap leaves an open question open, and takes its
     await page.route(/getAccountSetupGaps|getSignInStats/, route => route.abort('failed'));   // hermetic
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
-    await page.locator('.acct-row').first().locator('.btn-acct-reset').click();
+    await openAccounts(page);
+    await askReset(page, page.locator('.acct-row').first());
     const question = page.locator('.lb-overlay.open').filter({ hasText: 'Reset password?' });
     await expect(question).toBeVisible();
     await expect.poll(() => page.evaluate(() => history.state?.mybOverlay), 'premise: the question has its Back entry').toBe(true);
@@ -1142,7 +1233,7 @@ for (const [what, o, shown] of /** @type {Array<[string, any, boolean]>} */ ([
     test(`operations: a reset the server answered 500 shows ${what}, beside Try again`, async ({ page }) => {
         const { row } = await openForReset(page, o);
         await pressReset(page, row);
-        await expect(row.locator('.btn-acct-reset')).toHaveText('Try again');
+        await expect(row.locator('.btn-acct-code')).toHaveText('Try again');
         if (shown) {
             const dialog = page.locator('.lb-overlay.open');
             await expect(dialog.locator('.dialog-title')).toHaveText('The reset ran into a problem');
@@ -1176,14 +1267,16 @@ test('operations: a reset whose server never answers is not reported as a failur
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
     await page.clock.runFor(3000);
-    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    await openAccounts(page);
 
     const row = page.locator('.acct-row').first();
     const name = await row.getAttribute('data-member');
-    await row.locator('.btn-acct-reset').click();
-    await page.locator('.dialog-btn-confirm').click();
+    await row.locator('.btn-acct-code').click();
+    await page.locator('.dialog-other').click();
     await page.clock.runFor(1000);
-    await expect(row.locator('.btn-acct-reset')).toHaveText('Resetting…');
+    await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
+    await page.clock.runFor(1000);
+    await expect(row.locator('.btn-acct-code')).toHaveText('Resetting…');
 
     // Past the client's own 65s budget (above the endpoint's 60s ceiling — fetch-timeout.js).
     await page.clock.runFor(70_000);
@@ -1195,9 +1288,8 @@ test('operations: a reset whose server never answers is not reported as a failur
     await expect(dialog).toContainText('may still have gone through');
     // …and the button does not describe an outcome nobody knows. A dropped connection or a 5xx with no
     // sentence is just as unknown and DOES offer "Try again" (owner, 16 Dec 2026 — operations-reset.js
-    // `resetFailure`); only the timeout leaves the button on "Reset".
-    await expect(row.locator('.btn-acct-reset')).toHaveText('Reset');
-    await expect(row.locator('.btn-acct-reset')).not.toHaveText('Try again');
+    // `resetFailure`); only the timeout leaves the button at rest.
+    await expect(row.locator('.btn-acct-code')).toHaveText('Give a code');
 });
 
 test('operations: no account-status name is truncated at phone width', async ({ page }) => {
@@ -1232,6 +1324,7 @@ test('operations: at 320px the work-email Save under its field is the field\'s w
     await page.evaluate(() => /** @type {HTMLElement|null} */ (
         document.querySelector('#accountStatusCard .card-header-toggle'))?.click());
     await expect(page.locator('.acct-name').first()).toBeVisible();
+    await openAccount(page.locator('.acct-row').first());
     await page.locator('.acct-row .email-set-btn').first().click();
     const form = page.locator('.email-set-form').first();
     await expect(form).toBeVisible();
@@ -1577,47 +1670,66 @@ test('operations: Set up accounts names who lost access, and counts a disabled l
     await expect(result).toContainText('A leaver’s notifications couldn’t be switched off. Run Set up accounts again');
 });
 
-// ── THE DESKTOP AUDIT (Nov 2026) ─────────────────────────────────────────────────────────────────
-// Operations at the station PC's size. Geometry and computed style, because each defect here was
-// invisible to a behavioural assertion: every row and button was present and correct, and the page
-// was 4,617px of account rows, or its focus ring could not be seen.
+// ── A PERSON'S ROW OPENS, AND WHAT IT HOLDS IS NEVER LOST BY CLOSING IT (owner, 26 Dec 2026) ─────
+test('operations: a person\'s row opens to its buttons from the keyboard, answers the pointer, and does not close on an address being typed', async ({ page }, info) => {
+    await openForReset(page);
+    const row = page.locator('.acct-row').nth(4), head = row.locator('.acct-row-head'), code = row.locator('.btn-acct-code');
+    await expect(code, 'closed, the buttons are away').toBeHidden();
+    await expect(head).toContainText(/Default password/);
+    if (!isTouchProject(info)) {
+        const ground = () => head.evaluate(el => getComputedStyle(el).backgroundColor);
+        const resting = await ground();
+        await head.hover();
+        await expect.poll(ground, 'the row opens, so it answers the pointer').not.toBe(resting);
+    }
+    await head.focus();
+    await page.keyboard.press('Enter');
+    await expect(code).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(code, 'the act that gets them in is the first stop').toBeFocused();
+    // An editor left as it was goes with the row…
+    await row.locator('.email-set-btn').click();
+    await head.click();
+    await expect(code).toBeHidden();
+    await expect(row.locator('.email-set-form')).toHaveCount(0);
+    await head.click();
+    await expect(row.locator('.email-set-btn'), 'and its button is itself again').toHaveText('Set email');
+    // …and one with something in it keeps the row open.
+    await row.locator('.email-set-btn').click();
+    await row.locator('.email-set-input').fill('half.typed');
+    await head.click();
+    await expect(row.locator('.email-set-input')).toBeFocused();
+    await expect(row.locator('.email-set-input')).toHaveValue(/^half\.typed/);
+});
 
-test('operations: with a mouse, each account is ONE line, its email at one x down the list, and the row does not pretend to be clickable', async ({ page }, info) => {
-    // Two lines per member — the head over the email line, sized for a thumb at 375px — made Account
-    // status 4,617px tall at every desktop width. And each row's border changed under the pointer
-    // though nothing on the row is a target except its buttons.
-    test.skip(isTouchProject(info), 'a desk-sized window and a mouse');
-    await page.setViewportSize({ width: 1366, height: 900 });
+test('operations: a row\'s buttons are as wide as their words, on one line on a phone, and 44px to a thumb', async ({ page }, info) => {
+    await withInventedMember(page);
+    await page.setViewportSize({ width: 375, height: 740 });
+    await page.addInitScript(() => { window.__E2E = { docsByPath: { staffContact: [{ id: 'A. Haexample', memberName: 'A. Haexample', workEmail: 'a.haexample@chilternrailways.co.uk' }] } }; });
     await seedSession(page);
-    await seedMember(page);
     await page.goto('/operations.html');
-    await expect(page.locator('#accountStatusCard')).toBeVisible({ timeout: 10000 });
-    await page.evaluate(() => /** @type {HTMLElement|null} */ (
-        document.querySelector('#accountStatusCard .card-header-toggle'))?.click());
-    await expect(page.locator('.acct-row').first()).toBeVisible();
-    const rows = await page.evaluate(() => [...document.querySelectorAll('.acct-row')].map(r => {
-        const head = /** @type {HTMLElement} */ (r.querySelector('.acct-row-head')).getBoundingClientRect();
-        const mail = /** @type {HTMLElement} */ (r.querySelector('.acct-row-email')).getBoundingClientRect();
-        // Satin (only, since 2.5) centres the head on its 44px buttons, so a long name that takes two lines sits a few
-        // pixels higher than its email: still one row, read across.
-        return { h: Math.round(r.getBoundingClientRect().height), sameLine: Math.abs(head.top - mail.top) < 8 && mail.left > head.right,
-                 mailX: Math.round(mail.left) };
+    await openAccounts(page, 'A. Haexample');
+    const acts = await page.locator('.acct-row[data-member="A. Haexample"] .acct-row-acts > button').evaluateAll(bs => bs.map(b => {
+        const r = b.getBoundingClientRect(), words = document.createRange(), touch = getComputedStyle(b, '::before');
+        words.selectNodeContents(b);
+        return { top: Math.round(r.top), spare: r.width - words.getBoundingClientRect().width, touch: r.height - parseFloat(touch.top) - parseFloat(touch.bottom) };
     }));
-    expect(rows.length, 'premise: the card lists the roster').toBeGreaterThan(10);
-    expect(rows.filter(r => !r.sameLine).length, 'every member is one row: name, password and Reset, then the email').toBe(0);
-    // Satin's rows are its 44px buttons and their padding (51px); a long name's second line adds one line, never another row.
-    expect(Math.max(...rows.map(r => r.h)), 'so no row is two rows tall').toBeLessThan(64);
-    expect(new Set(rows.map(r => r.mailX)).size, 'every email starts at the same x').toBe(1);
-    // Not a control, so nothing changes under the pointer.
-    const row = page.locator('.acct-row').nth(3);
-    const edge = () => row.evaluate(el => getComputedStyle(el).borderTopColor);
-    await page.mouse.move(2, 2);
-    const resting = await edge();
-    const box = /** @type {{x:number,y:number,width:number,height:number}} */ (await row.boundingBox());
-    await page.mouse.move(box.x + 4, box.y + box.height / 2);
-    // Two frames for a hover to take effect, then until no transition is running: "did not change"
-    // passes trivially on a read taken before the change began.
-    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-    await expect.poll(() => row.evaluate(el => el.getAnimations().length)).toBe(0);
-    expect(await edge(), 'the row\'s edge does not answer the pointer').toBe(resting);
+    expect(acts.length, 'premise: the code, and the email\'s two').toBe(3);
+    expect(new Set(acts.map(a => a.top)).size, 'one line').toBe(1);
+    for (const a of acts) { expect(a.spare).toBeLessThan(26); expect(a.touch).toBeGreaterThanOrEqual(44); }
+});
+
+test('operations: a row left open is still open after the grade filter has hidden it', async ({ page }) => {
+    const { row } = await openForReset(page);
+    const other = page.locator('.acct-row').nth(4);
+    const name = await other.getAttribute('data-member');
+    await openAccount(other);
+    await row.locator('.acct-row-head').click();
+    await expect(row.locator('.acct-fold')).toHaveJSProperty('open', false);
+    const choose = (/** @type {string} */ v) => page.locator('#acctGradeFilter').evaluate((el, val) => { /** @type {HTMLSelectElement} */ (el).value = val; el.dispatchEvent(new Event('change')); }, v);
+    await choose('Dispatcher');
+    await expect(page.locator(`.acct-row[data-member="${name}"]`)).toHaveCount(0);
+    await choose('');
+    await expect(page.locator(`.acct-row[data-member="${name}"] .acct-fold`)).toHaveJSProperty('open', true);
+    await expect(row.locator('.acct-fold'), 'and a closed one is closed').toHaveJSProperty('open', false);
 });

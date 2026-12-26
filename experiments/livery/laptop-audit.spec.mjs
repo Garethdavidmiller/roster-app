@@ -197,7 +197,7 @@ for (const [label, w, h] of /** @type {const} */ ([['1280x650', 1280, 650], ['14
         save(`task admin ${label}`, r); await ctx.close();
     });
 
-    test(`task ops ${label}: the busiest table, its last row, the reset at the right edge`, async ({ browser }) => {
+    test(`task ops ${label}: the busiest table, its last row opened, and its first button's question`, async ({ browser }) => {
         const ctx = await browser.newContext({ viewport: { width: w, height: h } }); const page = await appTab(ctx);
         await open(page, 'operations');
         const r = {};
@@ -207,7 +207,8 @@ for (const [label, w, h] of /** @type {const} */ ([['1280x650', 1280, 650], ['14
         r.rows = await page.locator('.acct-row').count();
         if (r.rows) {
             await last.scrollIntoViewIfNeeded();
-            const btn = last.locator('button').last();
+            await last.locator('summary').click();
+            const btn = last.locator('.btn-acct-code');
             r.lastRowButton = await btn.evaluate(b => { const q = b.getBoundingClientRect(); return { right: Math.round(q.right), vw: innerWidth, text: (b.textContent ?? '').trim().slice(0, 30) }; }).catch(() => null);
             await btn.click({ timeout: 4000 }).catch(() => {}); await page.waitForTimeout(700);
             r.dialog = await page.evaluate(() => { const c = [...document.querySelectorAll('.lb-overlay.visible .lb-content')].at(-1); const b = c?.getBoundingClientRect();

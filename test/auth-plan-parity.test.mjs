@@ -21,7 +21,7 @@
  * the shipped design), SECURITY_RELEASE_PLAN.md (status, and the design of the work NOT yet built) and
  * RECOVERY_RUNBOOK.md (the operational steps). So the checks are now: the Track E phase list is whole
  * in its one home and agrees with the status table; the shipped design in AUTH_AND_SESSIONS.md does
- * not grow a second phase list; the rollout line is the canonical one; C5's unadopted route is marked
+ * not grow a second phase list; the rollout line is the canonical one; C5's unmade switch is marked
  * in BOTH places a reader meets it; the invariants for unbuilt work route to the plan; and the folded
  * documents stay folded — a fifth copy of the subject is how the drift starts again.
  *
@@ -209,37 +209,31 @@ describe('Track E — the canonical rollout sequence', () => {
     }
 });
 
-// ── C5: A DECISION THAT HAS NOT BEEN TAKEN ─────────────────────────────────────────────────────
-// "C5 — the open decision" sets out a second route to retiring the surname: once one-time recovery
-// codes exist, the remaining surname credentials could be replaced server-side, which answers the
-// CREDENTIAL question without touching the READ question that Track E owns. That is a materially
-// different plan from the one in the canonical status table, and the owner asked explicitly that it
-// not be adopted quietly.
-//
-// The failure mode is specific and it is not carelessness: a later session reads the section, finds
-// it persuasive, and starts *building* to it — updating the C row to match, or simply proceeding as
-// though the decision were made. Nothing would look wrong, and the only evidence that a decision had
-// been skipped would be the absence of a conversation nobody can grep for.
-//
-// So the not-adopted marking is pinned in BOTH places a reader meets it — the design section and the
-// status row. Adopting Route 2 then requires editing this test, which is the point: it turns a silent
-// drift into a deliberate act with a diff.
+// ── C5: THE DIRECTION IS CHOSEN, THE SWITCH IS NOT ─────────────────────────────────────────────
+// The owner chose on 26 Dec 2026: "We will test the codes for two weeks and then retire surname passwords". Replacing a
+// surname password cannot be undone for that person, and somebody still on one meets a shut door, so the switch itself
+// waits for the owner's yes with that day's figures. The failure mode is a later session reading the choice as the go.
+// So "not yet" is pinned in BOTH places a reader meets it, and making the switch means editing this test: a deliberate
+// act with a diff.
 
-describe('Track C — the open C5 decision and the unbuilt work', () => {
-    test('the C5 design section states that neither route is adopted', () => {
-        assert.ok(/### C5 — the open decision/.test(TRACK_C),
-            'Track C has lost its "### C5 — the open decision" section, which code and ROADMAP.md cite.');
-        assert.ok(/Neither is adopted\. The choice is the owner's/.test(TRACK_C),
-            'The C5 design no longer says its routes are unadopted. If the owner HAS chosen a route, say ' +
-            'so in the C row and update this test in the same commit. If they have not, restore the ' +
-            'marking — a section describing an alternative plan without saying it is unchosen is one somebody builds.');
+describe('Track C — the C5 switch not yet made, and the unbuilt work', () => {
+    test('the C5 design section says whose choice it was, and that the switch is not made', () => {
+        assert.match(TRACK_C, /### C5 — retiring the surname\n/, 'ROADMAP.md and MAINTENANCE_CALENDAR.md cite this heading');
+        assert.match(TRACK_C, /\*\*The direction is the owner's, 26 Dec 2026\*\*/);
+        assert.match(TRACK_C, /\*\*The switch is not made\*\*: it needs their yes/,
+            'The C5 design no longer says the switch is unmade. If the owner HAS said yes to it, say so in the C row and ' +
+            'update this test in the same commit.');
     });
 
     test('and the canonical table says the same thing, where status actually lives', () => {
         const cRow = SEC.split('\n').find(l => l.includes('**C — passwords**')) || '';
-        assert.ok(/SECOND ROUTE is on the table and NOT adopted/.test(cRow),
-            'The C — passwords row no longer records that a second route to C5 exists and is ' +
-            'unadopted. A reader who only opens the table must not be the only one who misses the choice.');
+        assert.match(cRow, /\*\*Nothing is switched yet\*\*/, 'a reader who only opens the table must not miss it');
+        assert.match(cRow, /then the owner's yes to the switch itself/);
+    });
+
+    test('nothing in the code has been switched: Set up accounts still seeds the surname', () => {
+        const endpoints = readFileSync('functions/auth-endpoints.js', 'utf8');
+        assert.match(endpoints, /password = nameToPassword\(name\)/, 'the switch has been made in code while the plan says it has not');
     });
 
     test("Track C's design states no stage of its own", () => {

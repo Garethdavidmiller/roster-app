@@ -664,7 +664,10 @@ test('an admin reset: the member\'s next load does not sign itself back in with 
     // The endpoint's own answer is what is read here, not the page's report of it: what Operations says
     // after a reset is its own spec's business (e2e/operations-accounts.spec.js).
     const answered = ops.waitForResponse((r) => r.url().endsWith('/resetMemberPassword') && r.request().method() === 'POST');
-    await ops.locator(`.acct-row[data-member="${MEMBER}"] .btn-acct-reset`).click();
+    await ops.locator(`.acct-row[data-member="${MEMBER}"] .acct-row-head`).click();
+    await ops.locator(`.acct-row[data-member="${MEMBER}"] .btn-acct-code`).click();
+    await ops.locator('.lb-overlay.open .dialog-other').click();   // "Reset to their surname instead"
+    await expect(ops.locator('.lb-overlay.open .dialog-title')).toHaveText('Reset password?');
     await clickDialogConfirm(ops);   // "Reset password?" → Reset
     expect(await (await answered).json(), 'reset, stamped first, and the member\'s other sessions revoked')
         .toMatchObject({ ok: true, member: MEMBER, revoked: true });

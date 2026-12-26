@@ -5,7 +5,7 @@
  * clipped by the page, the dock covered the key by design of a sticky bar, and the account rows only looked wrong.
  */
 import { test, expect } from './fixtures.js';
-import { seedSession, seedCalendarMember, seedMemberSession, suppressCalendarNotices, isTouchProject } from './helpers.js';
+import { seedSession, seedCalendarMember, suppressCalendarNotices, isTouchProject } from './helpers.js';
 
 test('admin: beside the menu every control of the right-hand column is on the screen, from 1024px up', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'resizes a desktop window');
@@ -73,22 +73,5 @@ test('sign-in: a short wide window (a laptop at 150% zoom, a phone on its side) 
         expect(Math.abs(box.x + box.width / 2 - width / 2), `${file}: centred`).toBeLessThan(12);
         // At 150% on a small laptop the act is on the first screen: Grade and Your name share a line for it (shared-login.css).
         if (height === 480) await expect(card.locator('button', { hasText: 'Sign in' }).first()).toBeInViewport({ ratio: 0.9 });
-    }
-});
-
-test('operations: an account row is one line or a tidy two, never a line broken with Reset left in the middle', async ({ page }, info) => {
-    test.skip(isTouchProject(info), 'the one-line row is a mouse\'s');
-    await seedMemberSession(page, 'G. Miller');
-    for (const width of [1024, 1200, 1280, 1340, 1366]) {
-        await page.setViewportSize({ width, height: 800 });
-        await page.goto('/operations.html');
-        await page.locator('#accountStatusChevron').click();
-        await page.locator('.acct-row').first().waitFor();
-        const odd = await page.evaluate(() => [...document.querySelectorAll('.acct-row')].map(r => {
-            const at = (/** @type {string} */ s) => /** @type {Element} */ (r.querySelector(s)).getBoundingClientRect();
-            const reset = at('.btn-acct-reset'), set = at('.email-set-btn');
-            return Math.abs(reset.top - set.top) < 12;   // the two buttons stand on one line, whichever shape the row takes
-        }).filter(ok => !ok).length);
-        expect(odd, `${width}px: rows whose two buttons stand on different lines`).toBe(0);
     }
 });

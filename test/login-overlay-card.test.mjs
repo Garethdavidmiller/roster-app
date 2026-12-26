@@ -652,7 +652,7 @@ describe('a sign-in that works', () => {
 });
 
 describe('the reset request', () => {
-    const SENT = /^Request sent\. Once the admin has reset it, sign in with your surname in lowercase/;
+    const SENT = /^Request sent\. The admin will give you a code to use here, or set your password back to your surname in lowercase/;
     const click = (/** @type {any} */ card) => card.reset.dispatchEvent(new Event('click'));
     /** The send goes through a dynamic import, so wait on the control coming back, not on a fixed count of turns.
      *  @param {any} card */

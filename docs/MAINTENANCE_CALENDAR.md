@@ -45,7 +45,7 @@ the *what*, and it is written down once.
 | Watch | Act at | Work |
 |---|---|---|
 | `overrides` document count | Design the archive at **~4,000**; it must land before **~5,000** | Query cost and client cache size both grow with it. A watch item today — no action needed yet, but the design should not start at 4,900 |
-| Migration percentage (`passwordStatus`) | **≥90%** | Track C5 — retire the surname default (closes `EXC-005`). Irreversible; also gated on Track E, unless the owner adopts the second route (`SECURITY_RELEASE_PLAN.md` → "C5 — the open decision", not adopted) |
+| One-time codes in use (Operations → Give a code) | **Two weeks** from the release that shipped the screens | Give the owner that day's figures (`passwordStatus`, `neverSignedIn`) and ask for their yes to Track C5 — retire the surname (closes `EXC-005`). Irreversible: `SECURITY_RELEASE_PLAN.md` → "C5 — retiring the surname" |
 | App Speed card, calendar tail | Material drift | A measured input, deliberately **not** a trigger for a build step — `DECISIONS.md` → "No build step" says what would reopen that, and `LATENCY.md` → Phase 3 holds the reading that would justify acting |
 
 ---

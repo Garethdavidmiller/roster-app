@@ -58,6 +58,13 @@
 /* The sign-in <form> exists for password managers only; it must not become a layout box between
    #loginCard and its fields (login-overlay.js). */
 .login-form { display: contents; }
+/* THE CARD HAS TWO FACES, ONE AT A TIME (login-code.js): a password, or a one-time code and a new password. The pickers stay,
+   and what each face leaves out is hidden here, never by `hidden`, which other parts of the card set for their own reasons. */
+#loginCard:not([data-mode="code"]) :is(#loginCodeForm, #loginUsePassword),
+#loginCard[data-mode="code"] :is(.login-pw-field, #loginError, #loginSubmit, .sp-door-lead, .login-about, .login-notice, .login-lead, .login-reset-request, .login-receipt, #loginUseCode, .login-back, .login-help) { display: none !important; }
+#loginCodeForm > .login-field:first-of-type { margin-top: 0 !important; }   /* it follows the pickers' own field, not a paragraph */
+#loginCard .sp-door-head { scroll-margin-top: 16px; }   /* brought back into view as the code's face opens */
+#loginCode { letter-spacing: 1px; font-variant-numeric: tabular-nums; }
 /* …EXCEPT on a short wide window (a laptop at 150%, a phone on its side): Grade and Your name share a line, which puts Sign in
    back on the screen. The card is wider there for it (shared-cards.css, `--sign-in-w`; e2e/large-screens.spec.js). */
 @media (min-width: 600px) and (max-height: 499px) {
@@ -191,7 +198,7 @@
     line-height: 1.4;
 }
 .login-error.visible { display: block; }
-#loginSubmit, #pwfSave, #calLockSubmit, #calNoConnRetry {
+#loginSubmit, #loginCodeSubmit, #pwfSave, #calLockSubmit, #calNoConnRetry {
     background: var(--primary-blue);
     color: white;
     border: none;
@@ -203,11 +210,13 @@
     transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
 }
 @media (hover: hover) and (pointer: fine) {
-    #loginSubmit:hover, #pwfSave:hover, #calLockSubmit:hover, #calNoConnRetry:hover { background: var(--primary-blue-dark); }
+    #loginSubmit:hover, #loginCodeSubmit:hover, #pwfSave:hover, #calLockSubmit:hover, #calNoConnRetry:hover { background: var(--primary-blue-dark); }
 }
-#loginSubmit:active, #pwfSave:active, #calLockSubmit:active, #calNoConnRetry:active { transform: scale(var(--press-scale)); }
+/* Windows High Contrast drops the fill, which left the card's one act a loose word. */
+@media (forced-colors: active) { #loginSubmit, #loginCodeSubmit, #pwfSave, #calLockSubmit, #calNoConnRetry { border: 1px solid ButtonText; } }
+#loginSubmit:active, #loginCodeSubmit:active, #pwfSave:active, #calLockSubmit:active, #calNoConnRetry:active { transform: scale(var(--press-scale)); }
 /* Disabled mid-sign-in or under the lock, it looks it; after :active, so a press does not scale. */
-#loginSubmit:disabled, #pwfSave:disabled, #calLockSubmit:disabled { opacity: .6; cursor: default; transform: none; }
+#loginSubmit:disabled, #loginCodeSubmit:disabled, #pwfSave:disabled, #calLockSubmit:disabled { opacity: .6; cursor: default; transform: none; }
 /* The no-connection card's Try again while its attempt is out: it looks busy, but stays enabled (calendar-lock-cards.js),
    so a keyboard user keeps the focus they pressed it with. A lighter navy, NOT a fade — "Trying…" is still read, and
    white over a 60% fade measured 4.4:1; this ground keeps it above 7:1. */

@@ -128,7 +128,7 @@ round a field. A surface you recolour takes its ring with it (§6).
 |---|---|---|---|
 | **Any pop-up** | a panel over the page | `.lb-overlay` > `.lb-content`, opened with **`createLightbox()`** — focus save and return, Escape, Android Back, the Tab trap, scroll lock. Never a hand-written lifecycle | [`calendar-month-jump.js`](../../calendar-month-jump.js) with `#monthJumpOverlay` in [`index.html`](../../index.html) |
 | **A question** | yes / no, one sentence | **`confirmDialog({ title, message, confirmLabel, danger })`** ([`overlay.js`](../../overlay.js)) — builds `.dialog-lb-content`, resolves `true`/`false` | [`settings-email-card.js`](../../settings-email-card.js) → "Remove your work email?" |
-| A question with one option | yes / no and one tick box | **`confirmWithOption({ …, option: { label, hint } })`** | [`operations-accounts.js`](../../operations-accounts.js) → `doReset`, words in [`operations-reset.js`](../../operations-reset.js) |
+| A question with one option | yes / no and one tick box; `other: { label }` adds a quieter way to do the job, under the buttons | **`confirmWithOption({ …, option: { label, hint } })`** | [`operations-accounts.js`](../../operations-accounts.js) → `giveCode`, words in [`operations-code.js`](../../operations-code.js) |
 | A one-line answer | a name, a label | **`promptDialog({ title, message, defaultValue, maxLength, confirmLabel })`** | no page asks one today; the helper is kept and tested (`overlay.test.mjs`) |
 | **A form of several fields** | edit a few related values | static markup from the shared dialog parts + `createLightbox()` — §0.3 A | `experiments/livery/form-dialog.spec.mjs` renders it |
 | A sheet on a phone | a picker or a form from the foot | add `lb-sheet` to the overlay and `<button class="lb-sheet-grab" tabindex="-1" aria-hidden="true">`, then **`wireSheetDrag({ handle, panel, close })`** ([`sheet-drag.js`](../../sheet-drag.js)) | `#monthJumpOverlay` |
@@ -170,17 +170,16 @@ round a field. A surface you recolour takes its ring with it (§6).
 
 ### 0.3 How do I put the pieces together?
 
-**A — A form dialog with a primary and a secondary action.** The app's live example is Operations' password reset: one
-question, one option, a destroying act. The caller only states the words and acts on the answer:
+**A — A form dialog with a primary and a secondary action.** The app's live example is Operations' one-time code: one
+question, one option, one act. The caller only states the words and acts on the answer:
 
 ```js
-// operations-accounts.js → doReset (the words are operations-reset.js → resetQuestion)
+// operations-accounts.js → giveCode (the words are operations-code.js → codeQuestion)
 const { confirmed, option: lostDevice } = await confirmWithOption({
-    title: 'Reset password?',
-    message: `Reset ${name}’s password to their surname default …`,
-    confirmLabel: 'Reset password',
-    danger: true,                                   // red: it destroys; otherwise navy
-    option: { label: 'Their phone is lost or stolen', hint: 'No reset notice is sent, …' },
+    title: `Give ${name} a one-time code?`,
+    message: 'They type it on the sign-in card …',
+    confirmLabel: 'Give a code',                    // navy; `danger: true` is red, for what destroys
+    option: { label: 'Their phone is lost or stolen', hint: 'Their password stops …' },
 });
 if (!confirmed) return;                             // Cancel, Escape, Back and the backdrop all land here
 ```
@@ -1011,8 +1010,8 @@ close `operations-reports.css`.
 | an upload (Huddle, Circular, Newsletter, Weekly Roster) | **one small form**: the day (and grade) and the file side by side on the sunken well, Choose file a paper row with its 📎 tile, the chosen file's row under them, the navy act across the foot |
 | Upload, Read roster, Check against the app, Save | the navy act; waiting for a file, the resting act (Admin's Save); its answer shown, the quiet tint |
 | Choose file, Try again, Upload a different file | the quiet act |
-| Reset, Set email, Clear, Skip all, Copy details, Resolve | the row's small quiet act — a rounded square's corner (a word, not a circle), reaching 44 |
-| Account status | one list, a member a row under a hairline; Default the warning's pill, their own password the green one. On a phone, or a card under 540px, two lines a member, 73px: the name and the pill, then the email with Reset beside Set email |
+| Clear, Skip all, Copy details, Resolve | the row's small quiet act — a rounded square's corner (a word, not a circle), reaching 44 |
+| Account status | one white list, a member a row that OPENS (`details.fold`): the name, Default the warning's pill or their own password the green one, the email under them — beside the name on a card of 40em. Open, a breath of navy, its small acts (the row above) their words' width: Give a code navy, Remove red |
 | Staff Login Accounts' answer | a status line on its tone's quiet tint: all set green, something to fix orange, could not check the sunken paper |
 | anything that waits for a decision (a reset request, an unresolved error, a roster day nobody could read, the leave sheet's days to ask about) | **one decision colour**, the warning's orange tile and ink (`--conflict-strong`, `--al-confirm-bg`) |
 | the roster review's days | **Admin's week rows**: each day wears the kind the roster writes, its chips paper edged in their kind; a decision the orange tile, a day set aside sunken |

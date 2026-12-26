@@ -6,7 +6,8 @@
  *
  * Owns: the card's UI, passing the TYPED password to Firebase (the authority — no local surname pre-check:
  * AUTH_AND_SESSIONS.md → "The gated dual-attempt"), and the client-side wrong-password lockout.
- * Does NOT own: what happens AFTER a confirmed sign-in — the caller passes onSuccess.
+ * Does NOT own: what happens AFTER a confirmed sign-in — the caller passes onSuccess; nor the card's other face, a
+ * one-time code and a new password (login-code.js), which ends in this card's own attempt.
  *
  * ── TWO WAYS TO MOUNT IT ──
  * By default a fixed full-screen OVERLAY: a modal dialog with a scroll lock, a focus trap, and Escape and a link back
@@ -34,6 +35,7 @@ import { markLoginStart, clearLoginStart, markAwaitingInput, whenPageDrawn } fro
 import { setStatus, speakAfterMount, markFault } from './status-text.js';
 import { warmSignInConnections } from './warm-connections.js';
 import { focusStillWith } from './two-tap.js';
+import { wireCodeMode } from './login-code.js';
 /** Said once a sign-in has been out for 8 seconds (owner's wording): slow, not failed. */
 const SIGN_IN_SLOW_LINE = 'Sign-in is taking longer than usual…';
 // Every grade is listed; per-page ACCESS is the caller's, after sign-in.
@@ -262,6 +264,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         // _signingIn, NOT submitBtn.disabled: the button is also disabled for the 30s lockout, when Escape must work.
         if (e.key === 'Escape') {
             if (_signingIn) return;
+            if (codeMode.isOpen()) { e.stopPropagation(); codeMode.leave(); return; }   // one step back, not off the page
             // It goes where the back control goes, and is spent there: the page beneath must not answer it too.
             if (alternative && !leadBtn) { e.stopPropagation(); alternative.onSelect(); }
             else window.location.href = backLink.getAttribute('href') || './';
@@ -303,8 +306,8 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         title: 'Choose your name', things: ['person', 'people'], searchLabel: 'Search names', createLightbox,
         focusOnPick: (value) => {
             if (!value) return null;
-            if (value !== nameSelect.value) { passwordInput.value = ''; _pwClearedFor = value; }
-            return passwordInput;
+            if (value !== nameSelect.value) { passwordInput.value = ''; codeMode.personIs(value); _pwClearedFor = value; }
+            return codeMode.firstBox() ?? passwordInput;
         },
     });
 
@@ -361,6 +364,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         markFault(faultBoxes(), 'loginError');   // the box is no longer called wrong, nor described by their message
         resetResetRequest();
         setPasswordShown(false);
+        codeMode.personIs(nameSelect.value);
         showLockFor();
     }
 
@@ -380,7 +384,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         // Already emptied in the tap for this name (`focusOnPick`): anything here now was typed for it.
         if (_pwClearedFor !== nameSelect.value) passwordInput.value = '';
         _pwClearedFor = '';
-        if (nameSelect.value) passwordInput.focus();
+        if (nameSelect.value) (codeMode.firstBox() ?? passwordInput).focus();
     });
 
     let _failCount   = 0;       // credential failures in a row by `_failFor`, the person they are counted for
@@ -478,7 +482,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
             resetBtn.hidden = true;
             // Hidden, it cannot keep the keyboard focus.
             if (hadFocus && focusStillWith(resetBtn)) passwordInput.focus();
-            setResetStatus('Request sent. Once the admin has reset it, sign in with your surname in lowercase and choose a new password. The admin may not see it until their next shift — you don’t need to ask again. If you need your shifts before then, ask your manager.', 'ok');
+            setResetStatus('Request sent. The admin will give you a code to use here, or set your password back to your surname in lowercase. Either way, you then choose a new one. They may not see this until their next shift — you don’t need to ask again. If you need your shifts before then, ask your manager.', 'ok');
         } catch (e) {
             console.warn('[Login] reset request failed:', e);
             if (!current()) return;
@@ -592,8 +596,41 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         return true;
     }
 
+    /**
+     * Keep the card still while something of its is in flight: the pickers, the Back link and the guide link, so neither
+     * a mid-submit tap nor a pick can strand somebody half signed in.
+     * @param {boolean} on
+     */
+    function setUnderWay(on) {
+        _signingIn = on;
+        setPickersInert(on);
+        backLink.classList.toggle('login-back--busy', on);
+        for (const link of [backLink, overlay.querySelector('.login-about-link')]) {
+            if (on) link?.setAttribute('aria-disabled', 'true'); else link?.removeAttribute('aria-disabled');
+        }
+    }
+
+    const codeMode = wireCodeMode({
+        overlay,
+        person: () => ({ grade: gradeSelect.value, name: nameSelect.value }),
+        triggers: { grade: gradeTrigger, name: nameTrigger },
+        busy: () => _attempting || _signingIn,
+        hold: setUnderWay,
+        say: setLoginStatus,
+        // The password has just been set, so a lock earned with the old one has nothing left to protect.
+        signIn: async (name, password) => {
+            _locks.delete(name);
+            if (_failFor === name) _failCount = 0;
+            passwordInput.value = password;
+            const opened = await attempt();
+            if (!opened && overlay.isConnected && nameSelect.value === name) setResetStatus('Your new password is set, so use it from now on.', 'ok');
+            return opened;
+        },
+    });
+
+    /** @returns {Promise<boolean>} whether it signed them in */
     async function attempt() {
-        if (_attempting || lockHolds()) return;
+        if (_attempting || lockHolds()) return false;
         _attempting = true;
         let repaintForCard = false;   // set when an attempt settles for somebody no longer in the card
         try {
@@ -605,21 +642,16 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
             errorEl.classList.remove('visible');
             markFault(faultBoxes(), 'loginError');
 
-            if (!gradeSelect.value)   { showError('Choose your grade first.', gradeTrigger()); gradeTrigger()?.focus(); return; }
-            if (!name)                { showError('Choose your name first.', nameTrigger()); nameTrigger()?.focus(); return; }
-            if (!typedPw.trim())      { showError('Enter your password.', passwordInput); passwordInput.focus(); return; }
+            if (!gradeSelect.value)   { showError('Choose your grade first.', gradeTrigger()); gradeTrigger()?.focus(); return false; }
+            if (!name)                { showError('Choose your name first.', nameTrigger()); nameTrigger()?.focus(); return false; }
+            if (!typedPw.trim())      { showError('Enter your password.', passwordInput); passwordInput.focus(); return false; }
 
             lsSet(GRADE_KEY, gradeSelect.value);
-            // Visible in-progress state: the button must not look idle and swallow taps. The Back link is inert too,
-            // so a mid-submit tap cannot strand the user half signed-in.
+            // Visible in-progress state: the button must not look idle and swallow taps.
             const hadFocus = document.activeElement === submitBtn;   // a disabled button lets go of the keyboard
             submitBtn.disabled = true;
             submitBtn.textContent = 'Signing in…';
-            _signingIn = true;
-            setPickersInert(true);
-            backLink.classList.add('login-back--busy');
-            backLink.setAttribute('aria-disabled', 'true');
-            overlay.querySelector('.login-about-link')?.setAttribute('aria-disabled', 'true');
+            setUnderWay(true);
             startStatusProgress();
             // Start the login-to-usable timer, read once on the destination page (perf-reporter.js).
             markLoginStart();
@@ -633,7 +665,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
                 // The late answer is waited for FIRST: it holds the set-password marker, so returning earlier would
                 // let the hold outlive the page.
                 if (_result.late) awaitLateSignIn(name, typedPw, _result.late);
-                if (await openOnHeldLateSignIn(name)) return;   // an earlier attempt of theirs signed them in meanwhile
+                if (await openOnHeldLateSignIn(name)) return true;   // an earlier attempt of theirs signed them in meanwhile
                 // A pick from a sheet already closing when Enter was pressed can still land. Then this failure is the
                 // EARLIER person's: counted for them, and nothing of it painted in front of somebody else.
                 if (nameSelect.value !== name) {
@@ -641,7 +673,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
                     submitBtn.disabled = false;
                     submitBtn.textContent = 'Sign in →';
                     repaintForCard = true;   // once `_signingIn` is down
-                    return;
+                    return false;
                 }
                 // The lockout is ONLY for a genuine wrong password, never a connectivity problem or `'other'`, which
                 // no password could fix.
@@ -655,7 +687,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
                         showError(/** @type {string} */ (_result.error), passwordInput);
                         passwordInput.value = '';
                         passwordInput.focus();
-                        return;
+                        return false;
                     }
                     passwordInput.value = '';
                     passwordInput.focus();
@@ -664,10 +696,11 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
                 submitBtn.textContent = 'Sign in →';
                 if (hadFocus && focusStillWith(submitBtn)) submitBtn.focus();   // to try again; a wrong password went to its box
                 showError(/** @type {string} */ (_result.error), _result.kind === 'credential' ? passwordInput : null);
-                return;
+                return false;
             }
             _heldLateSignIn = null;   // this attempt signed them in itself
             await opened(name);
+            return true;
         } finally {
             // Release the mutex every time — not latched for the 30-second lock, which would keep the NEXT person out
             // too. No handler may also reset `_attempting`: an early-returned call would clear it mid-flight and let
@@ -678,12 +711,8 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
                 submitBtn.disabled = false;
                 submitBtn.textContent = 'Sign in →';
             }
-            _signingIn = false;
-            setPickersInert(false);
+            setUnderWay(false);
             if (repaintForCard) showLockFor();
-            backLink.classList.remove('login-back--busy');
-            backLink.removeAttribute('aria-disabled');
-            overlay.querySelector('.login-about-link')?.removeAttribute('aria-disabled');
             clearStatusProgress();   // no progress timer outlives an attempt
         }
     }

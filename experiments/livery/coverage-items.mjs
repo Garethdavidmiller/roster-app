@@ -76,6 +76,10 @@ export const ITEMS = [
     ['ops-reset-choice', 'Operations: reset a password (its choice dialog)', async p => { await ops(p);
         await p.evaluate(() => { import('./overlay.js').then(m => m.confirmWithOption({ title: 'Reset G. Miller’s password?', message: 'Their password goes back to their surname, and every device they are signed in on is signed out within the hour.', confirmLabel: 'Reset password', danger: true,
             option: { label: 'Their phone was lost or stolen', hint: 'Sends them no notice, and forgets that phone’s notifications.' } })); }); await wait(p); }],
+    ['ops-code-ask', 'Operations: Give a code (its question)', async p => { await ops(p);
+        await p.evaluate(() => { Promise.all([import('./overlay.js'), import('./operations-code.js')]).then(([o, c]) => o.confirmWithOption(c.codeQuestion('Q. Example'))); }); await wait(p); }],
+    ['ops-code-shown', 'Operations: a lost phone’s one-time code, shown once', async p => { await ops(p);
+        await p.evaluate(() => { import('./operations-code.js').then(c => c.showCode('J7KM-42PX-QT', c.codeGiven('Q. Example', { ok: true, code: '', lostDevice: true, revoked: true, pushReleaseFailed: true, expiresAt: '2026-12-28T09:05:00Z' }, { lostDevice: true }))); }); await wait(p); }],
     // ── The Links Selector ──
     ['selector-month-jump', 'Links Selector: tap the month', async p => { await selector(p); await tap(p, '.month-year'); }],
     ['selector-day', 'Links Selector: tap a day', async p => { await selector(p); await tap(p, '.calendar-day:not(.other-month)'); }],
