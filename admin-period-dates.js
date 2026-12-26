@@ -110,12 +110,12 @@ export function keepWholeParts(text, names = []) {
 }
 
 /**
- * `text` as escaped HTML with each date, pair of clock times and any of `names` kept on one line.
+ * `text` as escaped HTML: each date, pair of clock times and any of `names` on one line, and an arrow with what it points to.
  * @param {string} text @param {string[]} [names] @returns {string}
  */
 export function keepWholeHtml(text, names = []) {
     return keepWholeParts(text, names)
-        .map(([s, whole]) => whole ? `<span class="keep-whole">${escapeHtml(s)}</span>` : escapeHtml(s)).join('');
+        .map(([s, whole]) => whole ? `<span class="keep-whole">${escapeHtml(s)}</span>` : escapeHtml(s).replace(/→ /g, '→\u00a0')).join('');
 }
 
 /**

@@ -325,9 +325,9 @@ test('picker sheet: Go to month on the phone sheet moves the Calendar to the mon
 
 // THE MONTH PICKER'S TWO ROWS ARE A THUMB'S (the 44px rule the day sheet's actions keep): the selects and the buttons
 // each a row of equal halves across the sheet, Cancel first. Centred (Satin's dialog, since the Calendar's move to Satin
-// only, 2.11) every control keeps Satin's 44px target — the previous design's compact size went with it — and the selects
-// keep their own widths: the sheet's halves do not reach the dialog.
-test('picker sheet: the month sheet’s selects and buttons are equal 44px halves across it; centred the selects are not', async ({ page }) => {
+// only, 2.11) every control keeps Satin's 44px target, and the same two halves: at their own widths the selects stood
+// narrower than the buttons under them (design audit, 26 Dec 2026).
+test('picker sheet: the month sheet’s selects and buttons are equal 44px halves across it, centred too', async ({ page }) => {
     await openAt(page, pickerNamed('the month picker'), PHONE);
     const rows = () => page.evaluate(() => {
         const box = (/** @type {Element} */ e) => e.getBoundingClientRect();
@@ -347,7 +347,7 @@ test('picker sheet: the month sheet’s selects and buttons are equal 44px halve
     await page.setViewportSize(DESK);
     const d = await rows();
     for (const c of [...d.selects, ...d.buttons]) expect(c.h, 'a centred control is under Satin’s 44px target').toBeGreaterThanOrEqual(44);
-    expect(Math.abs(d.selects[0].w - d.selects[1].w), `the sheet’s equal halves reached the centred dialog: ${JSON.stringify(d.selects)}`).toBeGreaterThan(1);
+    for (const [i, c] of d.selects.entries()) expect([c.l, c.w], 'a centred select is not over its button').toEqual([d.buttons[i].l, d.buttons[i].w]);
 });
 
 // A LONG LIST WITH A SEARCH BOX KEEPS ITS HEIGHT WHILE IT FILTERS (iPhone audit, 7 Nov 2026, carried onto the sheet):

@@ -46,7 +46,7 @@
             font-size: var(--type-badge);
             display: grid;
             align-items: end;   /* both labels sit on the first row, where larger text takes the left one to two lines */
-            grid-template-columns: 32px 1fr minmax(var(--wg-base-col), max-content);
+            grid-template-columns: 24px 1fr minmax(var(--wg-base-col), max-content);
             gap: 8px;
             background: transparent;
             font-weight: 600;
@@ -65,7 +65,7 @@
             background: white;
             box-shadow: inset 0 0 0 1px var(--border-light);
             display: grid;
-            grid-template-columns: 32px 1fr minmax(var(--wg-base-col), max-content);
+            grid-template-columns: 24px 1fr minmax(var(--wg-base-col), max-content);
             gap: 8px;
             align-items: center;
             transition: background var(--dur-fast) var(--ease-standard),
@@ -81,26 +81,10 @@
            room until a type needs one. */
         .day-row:not(.active):not(.selected) .col-pills { display: none; }
         .day-row:not(.active) .col-time  { display: none; }
+        .week-panel { container: weekrows / inline-size; }
 
-        @media (max-width: 680px) {
-            /* Shared label style for inline col labels injected via ::before */
-            .day-row.active .col-pills::before,
-            .day-row.selected .col-pills::before,
-            .day-row.active .col-time::before {
-                align-self: center;
-                margin-right: 6px;
-                flex-shrink: 0;
-            }
-            .day-row.active .col-pills::before,
-            .day-row.selected .col-pills::before { content: 'Type'; }
-            .day-row.active .col-time::before    { content: 'Time'; }
-        }
-
-        .col-check {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
+        /* On the row's own left edge, over the pills': centred in a 44px column it stood 11px in from everything under it. */
+        .col-check { display: flex; align-items: center; justify-content: flex-start; }
 
         /* The day's name and date are the tick's LABEL, so the whole day column is a target for it. */
         .col-day .day-name { font-size: var(--type-button); color: var(--primary-blue); font-weight: 700; }
@@ -151,10 +135,13 @@
 
         .time-hint {
             display: none;
-            flex-basis: 100%;
-            font-size: var(--type-small);   /* the app's hint size — it was 10px */
+            /* BESIDE the boxes, on two short lines where one will not fit: under them it took a line of every open day. */
+            flex: 1 1 7.5em;
+            text-wrap: balance;
+            line-height: 1.3;
+            font-size: var(--type-small);
             color: var(--text-light);
-            padding-left: 2px;
+            padding-left: 6px;
         }
         .day-row.active:not(.fixed-type) .time-hint { display: block; }
 

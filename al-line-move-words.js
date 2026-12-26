@@ -100,11 +100,11 @@ export function movePills(move) {
     ].filter(p => p.n > 0).map(({ key, text }) => ({ key, text }));
 }
 
-/** What pressing the person's button does. @param {LineMove} move @returns {string} */
+/** What pressing the person's button does. Their name heads the block, so it is in the button's accessible name only. @param {LineMove} move @returns {string} */
 export function saveWords(move) {
     const said = andList([move.add.length ? `add ${days(move.add.length)}` : '', move.back.length ? `give back ${days(move.back.length)}` : '',
         move.leaving.length ? `leave ${days(move.leaving.length)} as ${move.leaving.length === 1 ? 'it is' : 'they are'}` : ''].filter(Boolean));
-    return said ? `${said[0].toUpperCase()}${said.slice(1)} for ${move.name}` : 'Nothing to save';
+    return said ? `${said[0].toUpperCase()}${said.slice(1)}` : 'Nothing to save';
 }
 
 /** What a confirmation did. @param {Pick<MoveRecord, 'added'|'removed'|'left'>} r @returns {string} */

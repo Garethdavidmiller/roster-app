@@ -18,10 +18,10 @@ import { SAVE_WORDS } from './al-leave-words.js';
 export const NEWSLETTER_CARD = {
     /** @param {string} iso */
     told: iso => (isRecentIssue(iso)
-        ? 'staff can open it from ☰ → Marylebone Newsletter'
+        ? 'staff can open it from ☰ →\u00a0Marylebone Newsletter'
         : 'it is six weeks old or more by its date, so the ☰ menu won’t offer it'),
     /** @param {string} iso */
-    whereToCheck: iso => (isRecentIssue(iso) ? '☰ → Marylebone Newsletter'
+    whereToCheck: iso => (isRecentIssue(iso) ? '☰ →\u00a0Marylebone Newsletter'
         : 'whether it saved — the ☰ menu won’t offer an issue that old, so upload it again if you are not sure'),
 };
 
@@ -31,7 +31,7 @@ export const CARD_TIPS = {
         title: 'Daily Huddle',
         sections: [{ items: [
             // The three documents need a sign-in (owner decision; calendar-doc-access.js).
-            { icon: '📋', html: 'Upload the day’s Huddle briefing. Staff open it from ☰ → <strong>Daily Huddle</strong> on the Calendar, once they have signed in.' },
+            { icon: '📋', html: 'Upload the day’s Huddle briefing. Staff open it from ☰ →&nbsp;<strong>Daily Huddle</strong> on the Calendar, once they have signed in.' },
             { icon: '📅', html: 'Set the date to the day the Huddle is <strong>for</strong> — tomorrow’s, for one sent the evening before.' },
             { icon: '📄', html: '<strong>PDF</strong> — opens in the browser. <strong>Word (.docx)</strong> — shown inside the app; one too large to convert, or uploaded while the converter couldn’t be reached, opens in Microsoft’s Word viewer instead.' },
             // functions/documents.js: a hand upload notifies on CREATE only, and only when its date is the latest.
@@ -42,7 +42,7 @@ export const CARD_TIPS = {
     'weekly-circular': {
         title: 'Weekly Retail Circular',
         sections: [{ items: [
-            { icon: '📰', html: 'Upload the Weekly Retail Circular (PDF or Word) — staff open it from <strong>☰ → Weekly Retail Circular</strong>, once they have signed in.' },
+            { icon: '📰', html: 'Upload the Weekly Retail Circular (PDF or Word) — staff open it from <strong>☰ →&nbsp;Weekly Retail Circular</strong>, once they have signed in.' },
             { icon: '🔄', html: 'Uploading a new file for the same date replaces the previous one, and does not notify staff again. The first upload for a date notifies staff only if it is the newest; an older date is filed quietly.' },
             { icon: '📅', html: 'Set the date to <strong>the day it was issued</strong> — usually a Friday. The picker will not accept a future date, so a circular covering next week is still filed under the day it arrived.' },
         ]}],
@@ -50,7 +50,7 @@ export const CARD_TIPS = {
     'newsletter': {
         title: 'Marylebone Newsletter',
         sections: [{ items: [
-            { icon: '🗞️', html: 'Upload the latest Marylebone Newsletter (PDF or Word) — staff open it from <strong>☰ → Marylebone Newsletter</strong>, once they have signed in.' },
+            { icon: '🗞️', html: 'Upload the latest Marylebone Newsletter (PDF or Word) — staff open it from <strong>☰ →&nbsp;Marylebone Newsletter</strong>, once they have signed in.' },
             { icon: '⏳', html: 'The ☰ button offers each issue for <strong>six weeks</strong> from its date, then hides until the next upload, so an old issue is never offered as the latest.' },
             { icon: '🔄', html: 'Uploading a new file for the same date replaces the previous one, and does not notify staff again. The first upload for a date notifies staff only if it is the newest; an older date is filed quietly.' },
             { icon: '📅', html: 'Set the date to the issue date of the newsletter — the six weeks are counted from it.' },
@@ -173,14 +173,14 @@ export const CARD_TIPS = {
         sections: [
             { heading: 'What it shows', items: [
                 { icon: '📧', html: 'Each person’s <strong>work email</strong> — the address if they’ve added one, or “No work email” if not. It is for <strong>account recovery</strong>. Self-service recovery isn’t available yet, so nothing uses it today.' },
-                { icon: '🔑', html: 'Their <strong>password</strong> — either <strong>✓ Own</strong> (they’ve set their own in ☰ → Settings → Password) or <strong>Default</strong> (still the first one, their surname, which anybody could guess).' },
+                { icon: '🔑', html: 'Their <strong>password</strong> — either <strong>✓ Own</strong> (they’ve set their own in ☰ →&nbsp;Settings →&nbsp;Password) or <strong>Default</strong> (still the first one, their surname, which anybody could guess).' },
                 { icon: '👆', html: 'Select a <strong>name</strong> to open that person’s buttons. Select it again to close them.' },
                 { icon: '🔒', html: 'Each person can only see their <strong>own</strong> email; as admin you see everyone’s. Use the <strong>grade filter</strong> to track each grade.' },
             ]},
             { heading: 'Work email', items: [
                 // Settings is open to ANY named user (`auth-policy.js`: `requireNamed`, no role), Management
                 // included.
-                { icon: '⚙️', html: 'Anyone who can sign in can add their own email in ☰ → <strong>Settings → Work Email</strong> — the Management grade included. That is the easiest way to get them registered.' },
+                { icon: '⚙️', html: 'Anyone who can sign in can add their own email in ☰ →&nbsp;<strong>Settings →&nbsp;Work Email</strong> — the Management grade included. That is the easiest way to get them registered.' },
                 { icon: '📝', html: 'You can do it on anyone’s behalf here — <strong>Set email</strong> or <strong>Edit email</strong> to enter one, and a separate <strong>Remove email</strong> button to clear it. Useful if somebody is having trouble doing it themselves.' },
             ]},
             { heading: 'When somebody can’t get in', items: [

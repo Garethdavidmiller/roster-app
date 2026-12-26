@@ -71,6 +71,8 @@
 }
 .al-sheet-person-head::before { grid-column: 1; grid-row: 1; align-self: center; color: var(--text-mid); }
 .al-sheet-person-head > * { grid-column: 2; min-width: 0; }
+.al-sheet-person-head--plain { grid-template-columns: minmax(0, 1fr); }   /* nothing inside, so no chevron and no column kept for one */
+.al-sheet-person-head--plain > * { grid-column: 1; }
 .al-sheet-person-head:focus-visible, .al-sheet-more > summary:focus-visible,
 .al-sheet-group-head:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
 .al-sheet-person-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }

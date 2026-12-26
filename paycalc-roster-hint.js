@@ -209,9 +209,8 @@ export function updateRosterHint() {
   const hintTextEl = document.getElementById('rosterHintText');
   if (hintTextEl) {
     hintTextEl.textContent = state === 'loaded'
-      ? 'Likely special-rate hours only — Saturday, Sunday, bank holidays, overtime, Rest Day Working and Boxing Day. Check against what you actually worked.'
-      : 'Your usual shift pattern only — the changes recorded on your calendar haven’t loaded yet. Special-rate hours only; check against what you actually worked.';
-    // "Contracted hours are already in basic pay" is the card's own opening line, so it is not said here.
+      ? 'Likely special-rate hours only, from your calendar. Check them against what you actually worked.'
+      : 'Your usual shift pattern only — the changes recorded on your calendar haven’t loaded yet. Check it against what you actually worked.';
   }
   updateFillButton(p.num, s, state === 'loaded', drawn.length > 0 && drawn.every(({ look }) => look.state === MATCHED));
 
@@ -334,7 +333,7 @@ function redrawRows(rows, body) {
  * leaves a stale 7h), and while the recorded changes have NOT loaded: zero is then the absence of an answer, and the
  * tap retries the fetch.
  * @param {number} pNum @param {RosterSuggestion} s @param {boolean} loaded the recorded changes are in `s`
- * @param {boolean} matched every row already carries its ✓: the button goes quiet, for there is nothing left to bring in
+ * @param {boolean} matched every row carries its ✓, so a tap would change nothing: hidden, any focus going to "Show days".
  */
 function updateFillButton(pNum, s, loaded, matched) {
   const fillBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('fillFromRosterBtn'));
@@ -348,7 +347,9 @@ function updateFillButton(pNum, s, loaded, matched) {
   // …and disabled while a tap's own fetch is in flight, whatever refresh runs meanwhile: the in-flight guard would
   // swallow the next tap without a word.
   fillBtn.disabled = nothing || _fillInFlight;
-  fillBtn.className = `fill-roster-btn${loaded && matched && !clearable ? ' fill-roster-btn--settled' : ''}`;
+  const held = document.activeElement === fillBtn;
+  fillBtn.hidden = loaded && matched && !clearable;
+  if (held && fillBtn.hidden) document.getElementById('rosterDaysToggle')?.focus({ preventScroll: true });
   // "Replace" promises to replace the MEMBER'S figures, never the gold boxes the refresh only shows.
   fillBtn.textContent = nothing ? 'Nothing to fill this payslip'
     : _hasMembersOwn(pNum, cats) ? 'Replace with calendar values' : 'Fill from calendar';

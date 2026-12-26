@@ -163,14 +163,14 @@ describe('Enable and Disable, through the real card — and it hears myb:notif-c
         await openCard();
         assert.equal(els.notifDeniedMsg.hidden, false, 'the steps stayed hidden');
         assert.equal(els.notifDeniedMsg.textContent,
-            'On Android: tap the icon at the left of the address bar (a padlock or two sliders) → Site settings → Notifications → Allow. Then come back to this page — it updates by itself.');
+            'On Android: tap the icon at the left of the address bar (a padlock or two sliders) →\u00a0Site settings →\u00a0Notifications →\u00a0Allow. Then come back to this page — it updates by itself.');
         assert.ok(!shown(els.notifEnableBtn) && !shown(els.notifDisableBtn), 'a blocked device is offered no button');
         drawPage();
         /** @type {any} */ (globalThis.navigator).userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)';
         await openCard();
         const [lead, route, tail] = els.notifDeniedMsg.childNodes;
         assert.match(lead.textContent, /^In Chrome: /);
-        assert.deepEqual([route.className, route.textContent], ['nav-path', 'Site settings → Notifications → Allow']);
+        assert.deepEqual([route.className, route.textContent], ['nav-path', 'Site settings →\u00a0Notifications →\u00a0Allow']);
         assert.match(tail.textContent, /^\. In another browser, /);
     });
     test('markup missing: the card reports that it could not check, rather than saying nothing', async () => {

@@ -1,13 +1,9 @@
 // @ts-check
 /**
- * satin-lone.js — the SPACE a screen spends on nothing (SATIN_DESIGN_LANGUAGE.md §0.4 step 5), surveyed inside a page.
- * satin-space.js finds paper with NOTHING on it; this finds space spent on something that did not need it:
- *   · LONE WORD — a block of words that wraps so its last line holds one short word or a number ("…High Wycombe and 5" /
- *     "more"): a whole line, for a word. Re-word it, or hold it together (`\u00a0`). Headings and sentences in prose are
- *     included: a lone word under a heading is the same line spent.
+ * satin-lone.js — SPACE SPENT ON WHAT DID NOT NEED IT (SATIN_DESIGN_LANGUAGE.md §0.4 step 5), surveyed inside a page:
+ *   · LONE WORD — a block whose last line holds one short word or a number: re-word it, or hold it together (`\u00a0`).
  *   · HEAD — the page head's height, and whether its act stands on a band of its own under the name's line.
- * It reports; the caller decides (experiments/livery/states.spec.mjs prints it per state; e2e/satin-density.spec.js holds
- * each page's budget).
+ * It reports (experiments/livery/states.spec.mjs); e2e/satin-density.spec.js holds each page's budget.
  * @returns {{ lone: Array<{ el: string, text: string, word: string }>, head: { height: number, actOwnBand: boolean }|null, firstScreenEnd: number }}
  */
 export function loneSurvey() {
@@ -23,8 +19,7 @@ export function loneSurvey() {
         // A block that holds words of its own (not only child blocks).
         const own = [...el.childNodes].some(n => n.nodeType === 3 && (n.textContent ?? '').trim());
         if (!own) continue;
-        // WHERE THE LAST TWO WORDS WERE DRAWN, by their own boxes: `innerText` holds no break where a line wraps, so reading
-        // the words' text could never see a lone one (it reported none, on every page, until Dec 2026).
+        // Where the last two words were DRAWN, by their own boxes: `innerText` holds no break where a line wraps.
         /** @type {Array<{ word: string, box: DOMRect, node: Node }>} */ const words = [];
         const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
         for (let t = walk.nextNode(); t; t = walk.nextNode()) {
@@ -59,11 +54,8 @@ export function loneSurvey() {
 }
 
 /**
- * LONE ACT — a button standing on a band of its own inside a card, with nothing beside it, though it takes less than half
- * the row, where the band beside it has room for it (owner, 20 Dec 2026, the Trains station card: "Change station" alone under the line tags cost about 70px; the
- * page head's "Find a train" was the same fault one card up). A band holds a reader's words or the row's controls TOGETHER:
- * an act that fits beside its neighbour goes beside it. A button of 60% of the row or more is `stretchedActs`' question, not
- * this one's; nor is anything in a card's header (its helper keys) or in a dialog's foot reported.
+ * LONE ACT — a button on a band of its own inside a card, though the band above or below has room for it (owner, 20 Dec 2026).
+ * A button of 60% of the row or more is `stretchedActs`' question; nothing in a card's header or a dialog's foot is reported.
  * @param {Element} [root] where to look — the whole document by default
  * @returns {Array<{ el: string, text: string, width: number, row: number }>}
  */
@@ -90,9 +82,7 @@ export function loneActs(root = document.body) {
             return overlap > Math.min(o.height, r.height) * 0.5;
         })());
         if (beside) continue;
-        // Only where the band next to it has ROOM for it: a button that wrapped because the row above is full (two line
-        // tags at the larger text) is the layout fitting, not space spent. The band above or below — every line of words
-        // and every control within 28px of the button — is measured to its right-most edge.
+        // Only where the band above or below (every line of words and control within 28px) has ROOM for it.
         const scope = b.closest('.card') ?? box.parentElement ?? box;
         const rowRight = box.getBoundingClientRect().right;
         const rects = /** @type {DOMRect[]} */ ([]);
@@ -114,9 +104,8 @@ export function loneActs(root = document.body) {
 
 /**
  * STRETCHED ACT — a button drawn far wider than its words (owner, 26 Dec 2026: "Buttons have a lot of padding?"). BLOCKING, from
- * satin-states.spec.js. The rule is SATIN §0.1, Acts: full width is the foot's; never an act on one thing in a list, nor a LINK, navy
- * too: it goes somewhere, so it finishes nothing ("We've moved"'s was excused for being navy; owner, the same day). NOT reported: the main act, the one stacked under it, one sharing its row, a
- * pop-up's, one of a set, a row that opens. `surveyed`: how many were measured, so a screen with none does not read as clean.
+ * satin-states.spec.js. The rule is SATIN §0.1, Acts: full width is the foot's; never an act on one thing in a list, nor a LINK.
+ * NOT reported: the main act, the one stacked under it, one sharing its row, a pop-up's, one of a set, a row that opens. `surveyed`: how many were measured, so a screen with none does not read as clean.
  * @returns {{ found: Array<{ el: string, text: string, width: number, side: number }>, surveyed: number }}
  */
 export function stretchedActs() {
@@ -170,62 +159,4 @@ export function stretchedActs() {
         found.push({ el: `${b.tagName.toLowerCase()}${b.id ? '#' + b.id : ''}${[...b.classList].slice(0, 2).map(c => '.' + c).join('')}`, text: text.slice(0, 40), width: Math.round(r.width), side: Math.round(Math.min(left, right)) });
     }
     return { found, surveyed };
-}
-
-/**
- * REPEATED — a card's or page's sub-line that says again what its title says (the Trains station card's "Sundays · London
- * Marylebone → Birmingham Moor Street" under "Birmingham Moor Street" wrapped to a second line to repeat a name the reader
- * had just read). A sub-line adds what the title does not.
- * @returns {Array<{ title: string, line: string }>}
- */
-export function repeatedTitles() {
-    const words = (/** @type {Element|null|undefined} */ e) => ((/** @type {HTMLElement|null|undefined} */ (e))?.innerText ?? '').replace(/\p{Extended_Pictographic}|\uFE0F/gu, '').replace(/\s+/g, ' ').trim();
-    /** @type {Array<{ title: string, line: string }>} */
-    const out = [];
-    for (const h of document.querySelectorAll('.card-header, .sp-page-head')) {
-        if (!(h instanceof HTMLElement) || !h.checkVisibility?.()) continue;
-        const title = words(h.querySelector('h1, h2, h3, .sp-door-title'));
-        if (title.split(' ').length < 2) continue;
-        for (const l of h.querySelectorAll('.hint, .sp-door-line, .card-sub')) {
-            const line = words(l);
-            // The title said again AS A NAME, in its own capitals — "Saved changes for…" or "Save your work email" is a
-            // sentence that teaches, and "☰ → Daily Huddle" is the way to it; neither is the title repeated.
-            if (line && line.replaceAll(`☰ → ${title}`, '').includes(title)) out.push({ title, line });
-        }
-    }
-    return out;
-}
-
-/**
- * WRAPPED LABEL — a table's row label that wraps beside figures that each take one line, so every line under the
- * label's first is space spent on the label alone (the Trains station card's "Daytime, leaves Marylebone at" took two
- * lines beside ":00", at a 40% label column, and three coming back from Birmingham Moor Street; owner, 20 Dec 2026).
- * Shorten the label or widen its column — the figures beside it are short. A row whose figures take two lines (a
- * figure with small print beneath it) is not reported: the label's second line is free there.
- * @param {Element} [root] where to look — the whole document by default
- * @returns {Array<{ label: string, lines: number }>}
- */
-export function wrappedLabels(root = document.body) {
-    /** How many lines an element's words take. @param {Element} e */
-    const lines = e => {
-        const tops = new Set();
-        const walker = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
-        for (let t = walker.nextNode(); t; t = walker.nextNode()) {
-            if (!(t.textContent ?? '').trim() || t.parentElement?.closest('.sr-only')) continue;   // words only a screen reader hears
-            const range = document.createRange();
-            range.selectNodeContents(t);
-            for (const r of range.getClientRects()) if (r.width > 1) tops.add(Math.round(r.top));
-        }
-        return tops.size;
-    };
-    /** @type {Array<{ label: string, lines: number }>} */
-    const out = [];
-    for (const th of root.querySelectorAll('tbody th[scope="row"]')) {
-        if (!(th instanceof HTMLElement) || !th.checkVisibility?.()) continue;
-        const cells = [...(th.parentElement?.querySelectorAll('td') ?? [])].filter(td => td instanceof HTMLElement && td.checkVisibility?.());
-        if (!cells.length) continue;
-        const n = lines(th);
-        if (n > 1 && cells.every(td => lines(td) <= 1)) out.push({ label: th.innerText.replace(/\s+/g, ' ').trim(), lines: n });
-    }
-    return out;
 }

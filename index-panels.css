@@ -114,7 +114,7 @@
             text-align: left;
             padding-inline: 0;
             font-size: var(--type-large);
-            text-wrap: pretty;
+            text-wrap: balance;
             order: 0;
         }
         /* The date, then on one quiet line whose day it is and the roster week: ONE zone. */
@@ -388,9 +388,9 @@
         .al-lb-yearnav { display: flex; align-items: center; gap: 4px; margin: 6px 0 -8px; padding: 8px 10px 0; justify-content: space-between; background: color-mix(in oklab, var(--al) 10%, white); border: 1px solid color-mix(in oklab, var(--al) 34%, white); border-bottom: 0; border-radius: 14px 14px 0 0; }
         .al-lb-yearbtn { border: none; border-radius: 50%; font: inherit; cursor: pointer; transition: color var(--dur-med), background var(--dur-med); background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-weight: 600; position: relative; width: 36px; height: 36px; font-size: var(--type-title); line-height: 1; display: grid; place-items: center; padding: 0; }
         .al-lb-yearbtn[aria-disabled="true"] { cursor: default; opacity: 1; background: none; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-light); }
-        /* Two routes into Admin, one under the other; on a colleague's calendar the second is hidden. */
+        /* Two routes into Admin, side by side while each half holds its words, else stacked; on a colleague's calendar the second is hidden. */
         .al-lb-actions { display: flex; justify-content: center; width: 100%; margin-top: 4px; gap: 8px; flex-wrap: wrap; }
-        .al-lb-actions > .al-lb-link { text-align: center; white-space: nowrap; --t: var(--al); flex: 1 1 100%; max-width: none; min-height: 44px; justify-content: flex-start; gap: 10px; padding: 0 12px 0 6px; background: var(--primary-blue); color: white; font-size: var(--type-body); font-weight: 600; }
+        .al-lb-actions > .al-lb-link { text-align: center; white-space: nowrap; --t: var(--al); flex: 1 1 calc(6.5em + 56px); max-width: none; min-height: 44px; justify-content: flex-start; gap: 10px; padding: 0 12px 0 6px; background: var(--primary-blue); color: white; font-size: var(--type-body); font-weight: 600; }
 
         /* FOUR ACROSS WHERE THEY FIT, TWO BY TWO WHERE THEY DO NOT, AND NEVER CUT (owner, 16 Dec 2026; the Calendar
            drawing audit's D1). The row is a size container: where it is narrow FOR ITS TEXT — a container query in em

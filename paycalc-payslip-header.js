@@ -41,7 +41,7 @@ export function paintPayslipHeader({ p, pNum, ty, defaultPeriodNum: _defaultPeri
   }
 
   // The payday is NOT repeated here: the picker already reads it. Months short, or "2026" wraps on to a line alone.
-  /** @type {HTMLElement} */ (document.getElementById('pmRange')).textContent   = shortMonths(`Hours worked ${fdRange(p.start, p.cutoff)}`);
+  /** @type {HTMLElement} */ (document.getElementById('pmRange')).textContent   = shortMonths(`Hours worked ${fdRange(p.start, p.cutoff)}`).replace(/(\d) (?=[A-Z])|([a-z]) (?=\d{4})/g, '$1$2\u00a0');
   /** @type {HTMLElement} */ (document.getElementById('pmSub')).textContent     = `Tax year ${ty.label}`;
   /** @type {HTMLElement} */ (document.getElementById('periodBadge')).textContent = `P${payslipPeriodNum(p)}`;
   // fdLong: the result must spell the payday as the picker above it does.

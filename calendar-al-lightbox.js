@@ -651,7 +651,7 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
 
   /** Whose day, which day, and its roster week. @param {DOMStringMap} d */
   function sayWhichDay(d) {
-    dateEl.textContent = d.detailDay || '';
+    dateEl.textContent = (d.detailDay || '').replace(/(\d) /, '$1\u00a0');   // "16 / September" at larger text
     // The roster week for THIS date, or nothing: which members have one is the renderer's call (`weekContext`).
     line(weekEl, d.detailWeek);
     // WHOSE DAY IT IS: often a colleague's, and on a phone the glass blurs the picker that says whose. The dialog's

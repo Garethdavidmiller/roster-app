@@ -1020,8 +1020,8 @@ test('admin: selecting a pill with hours causes no horizontal blowout (touch lay
 // A DAY'S TWO TIME BOXES SHARE ONE LINE ON A 320px PHONE (polish, 29 Nov 2026). On touch each box was 105px,
 // and with the "Time" label, the dash and the gaps the pair needed 258px of a row that gives 242 — so the
 // finish dropped under the start and the dash dangled: "13:30 –" / "21:00". A mouse's 90px boxes always fitted,
-// which is why only the touch project can see it. At 375px the boxes keep their full 105px.
-test('admin: a day\'s start and finish share one line on a 320px phone, and keep 105px at 375px', async ({ page }, info) => {
+// which is why only the touch project can see it. From 360px the boxes are a mouse's 90px, which leaves the hint room beside them.
+test('admin: a day\'s start and finish share one line on a 320px phone, and are 90px at 360px with the hint beside them', async ({ page }, info) => {
     test.skip(!isTouchProject(info), 'the touch boxes are the wide ones');
     await seedSession(page);
     const boxes = async () => {
@@ -1039,10 +1039,10 @@ test('admin: a day\'s start and finish share one line on a 320px phone, and keep
     const [start, end] = await boxes();
     expect(end.top, `the finish box is on the start box's line at 320px (${start.top} vs ${end.top})`).toBe(start.top);
     expect(start.width, 'each box still holds a time').toBeGreaterThanOrEqual(64);
-    await page.setViewportSize({ width: 375, height: 800 });
-    await expect.poll(() => page.locator('.week-panel .day-row.active .col-time input.time-input')
-        .evaluateAll(els => els.slice(0, 2).map(e => Math.round(e.getBoundingClientRect().width))),
-        'at 375px the boxes are their full 105px, as before').toEqual([105, 105]);
+    await page.setViewportSize({ width: 360, height: 780 });
+    await expect.poll(() => page.locator('.week-panel .day-row.active .col-time').first().evaluate(col => {
+        const [a, b, hint] = [...col.querySelectorAll('input.time-input, .time-hint')].map(e => e.getBoundingClientRect());
+        return [Math.round(a.width), Math.round(b.width), hint.left >= b.right && hint.top < b.bottom]; }), 'at 360px the boxes are 90px, the hint beside them').toEqual([90, 90, true]);
 });
 
 // The Other submenu opens only on demand, so the all-pages tap-target gate (which scans pages as they

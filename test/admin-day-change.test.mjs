@@ -167,7 +167,7 @@ test('the preview says an accepted rest day becomes leave, and what an unaccepte
 test('the preview keeps each day\'s date and pair of times whole, and says the same words', () => {
     const { html } = gridPreviewHtml({ saveCount: 1, delCount: 0, memberName: 'Q. Example',
         changes: new Map([['2026-11-28', 'RDW 13:30–21:00 → Rest day']]) });
-    assert.match(html, /<li><span class="keep-whole">28 November 2026<\/span>: RDW <span class="keep-whole">13:30–21:00<\/span> → Rest day<\/li>/);
+    assert.match(html, /<li><span class="keep-whole">28 November 2026<\/span>: RDW <span class="keep-whole">13:30–21:00<\/span> →\u00a0Rest day<\/li>/, 'the arrow stays with what it points to');
 });
 
 test('the preview lists its days in date order, whatever order they were staged in, and a name is text', () => {

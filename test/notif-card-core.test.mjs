@@ -43,7 +43,7 @@ describe('a device that cannot get notifications is promised none', () => {
     });
     test('an iPhone already on the Home Screen with no push needs a newer iOS — and is listed nothing', () => {
         const w = notifCardWords(device({ ...IPHONE_TAB, installed: true }));
-        assert.equal(w.status, 'Notifications need iOS 16.4 or later. Update in Settings → General → Software Update.');
+        assert.equal(w.status, 'Notifications need iOS 16.4 or later. Update in Settings →\u00a0General →\u00a0Software Update.');
         assert.equal(w.chip, 'Not available');
         assert.equal(w.kinds, 'hidden');
     });
@@ -97,21 +97,21 @@ describe('a blocked device is told the route that exists on it — never assumin
     const steps = (/** @type {Partial<import('./notif-card-core.js').NotifDevice>} */ o) => notifCardWords(device({ state: 'denied', ...o })).steps;
     test('an iPhone: iOS Settings, under the name under its icon', () => {
         assert.deepEqual(steps({ ios: true, android: false, installed: true }),
-            { text: 'On iPhone or iPad: open Settings → Notifications, find Home Label (the name under its icon), and turn on Allow Notifications. Then come back to this page — it updates by itself.' });
+            { text: 'On iPhone or iPad: open Settings →\u00a0Notifications, find Home Label (the name under its icon), and turn on Allow Notifications. Then come back to this page — it updates by itself.' });
         assert.deepEqual(steps({ ios: true, android: false, installed: true, appLabel: null }),
-            { text: 'On iPhone or iPad: open Settings → Notifications, find this app by the name under its icon, and turn on Allow Notifications. Then come back to this page — it updates by itself.' });
+            { text: 'On iPhone or iPad: open Settings →\u00a0Notifications, find this app by the name under its icon, and turn on Allow Notifications. Then come back to this page — it updates by itself.' });
     });
     test('an Android tab: the address bar\'s icon, whichever browser draws it', () => {
         assert.deepEqual(steps({}),
-            { text: 'On Android: tap the icon at the left of the address bar (a padlock or two sliders) → Site settings → Notifications → Allow. Then come back to this page — it updates by itself.' });
+            { text: 'On Android: tap the icon at the left of the address bar (a padlock or two sliders) →\u00a0Site settings →\u00a0Notifications →\u00a0Allow. Then come back to this page — it updates by itself.' });
     });
     test('the installed Android app, which has no address bar: the phone\'s own settings', () => {
         assert.deepEqual(steps({ installed: true }),
-            { text: 'On Android: open your phone’s Settings → Apps, find Home Label (the name under its icon), and turn on Notifications. Then come back to this page — it updates by itself.' });
+            { text: 'On Android: open your phone’s Settings →\u00a0Apps, find Home Label (the name under its icon), and turn on Notifications. Then come back to this page — it updates by itself.' });
     });
     test('a computer: Chrome\'s route kept on one line, and a pointer for every other browser', () => {
         const s = /** @type {any} */ (steps({ android: false }));
-        assert.equal(s.route, 'Site settings → Notifications → Allow');
+        assert.equal(s.route, 'Site settings →\u00a0Notifications →\u00a0Allow');
         assert.equal(s.lead, 'In Chrome: click the icon at the left of the address bar (a padlock or two sliders)\u00a0→ ',
             'the icon is described, not named, and the arrow keeps to the word before it (a no-break space)');
         assert.equal(s.tail, '. In another browser, look in its settings for this site’s notifications. Then come back to this page — it updates by itself.');
