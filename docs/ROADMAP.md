@@ -56,9 +56,8 @@ this gate before it was coded, which is stronger than adding another test after 
 
 **Status:** Blocked on a Chiltern decision · **Owner:** Gareth + Chiltern management · **Review:** no date set — and it should have one
 
-This was one line under "Open decisions". It is in fact the largest single question in the roadmap,
-because it decides whether several features below should exist **at all** — not how they should be
-built. Until it is answered, the answer is assumed to be "informal staff utility".
+The largest single question in the roadmap: it decides whether several features below should exist
+**at all**, not how they should be built. Until it is answered, the answer is assumed to be "informal staff utility".
 
 **If Marylebone Roster remains an informal staff utility** — the position today — then it must not become
 the authoritative system for annual-leave approval, payroll, mandatory safety decisions, or official
@@ -80,9 +79,7 @@ joiners, leavers, password and MFA policy, account disablement and identity veri
 app consumes an identity and maps it to its own roles, which it already does cleanly via claims.
 That is a better end-state than maintaining a staff authentication system indefinitely, and it
 would supersede most of the Track C work left in `SECURITY_RELEASE_PLAN.md`. It is not a plan and needs no work: it depends
-entirely on Chiltern IT registering the application, which is this gate. Recorded so that nobody
-builds toward it, and so that nobody is surprised later that the custom work was the right call
-*until* the gate moved.
+entirely on Chiltern IT registering the application, which is this gate. Recorded so that nobody builds toward it.
 
 ---
 
@@ -287,11 +284,21 @@ The card, the two collections' rules and the `linksDesigner` permission went on 
 in the app can read what is left: in the Firebase console → Firestore, delete the retired `linkDesigns` and `linkTargetSets`. Then this
 entry goes.
 
+### The bilingual link (CEA BL) — the beginnings of a change
+**Status:** Idea — a discussion draft of 27 Nov 2026, nothing decided · **Owner:** Gareth · **Trigger:** an option is chosen ·
+**Evidence:** C · **The draft:** the `Linksdesigner` repository, `links/bilingual-6/`
+
+**Why:** the bilingual contract is being phased out, with no new ones, so its link could be shorter: 6 lines where today's has 8.
+Three options are drawn. Each keeps 4 days and 35 hours every week, but works one Sunday in three where today's works one in four.
+
+**If one is chosen**, it goes in as the new CEA link does, as a roster type of its own with dated moves, never by editing
+`bilingualRoster` (NEW_LINK_START.md → "When the new link starts"). The 34 days' leave belongs to the contract, not the line.
+
 ### Four small ideas from the link design move
 **Status:** Idea · **Owner:** Gareth · **Trigger:** none; each waits for somebody to want it
 
 - **A date on every pause:** after 60 days a paused feature comes back, moves out or goes.
-- **Judge the other links** — CES, Dispatcher and bilingual — for rest and fatigue, as a new CEA design is judged.
+- **Judge the other links** — CES and Dispatcher — for rest and fatigue, as a new CEA design is. The bilingual draft judges its own.
 - **How is the link doing?** Six months in, what Balanced V6 promised against how it went: totals only, never by name.
 - **Keep the timetable files** the train figures came from, so the next timetable is measured, not typed.
 
@@ -354,6 +361,20 @@ for everybody who does not pay it. Nothing ships until Q1 is answered, because i
 two wirings is right; the HR questions (Q2) shape the copy and defaults. **Success:** a member paying
 BRASS sets the figure once, and every period agrees with the payslip.
 
+### A payslip decoder
+**Status:** Idea — needs scoping (owner, 26 Dec 2026) · **Owner:** Gareth · **Trigger:** the owner picks a time to scope it
+
+**Why:** colleagues find the company's payslip confusing, so holding it against the calculator line by line is hard. The payslip is
+the problem: it is not written for somebody new to it.
+
+**Already there:** each Pay box names the payslip line it matches, and "Check against your payslip" compares five figures. Both start
+from the calculator. A decoder would start from the PAYSLIP: find a line on it, and read what it is, why it is there and which box it
+goes in.
+
+**To settle when scoping:** an invented payslip to tap, a list to search, or reading the member's own (private, so what may leave the
+phone?) · whether it explains or also compares · the lines nobody here has seen, a CES payslip's pension among them.
+**Success:** somebody who has never understood their payslip can match every line of it.
+
 ### Team Week and the roster import read the dated grade
 **Status:** Conditional · **Trigger:** a promotion that cannot be released between two roster uploads
 
@@ -367,8 +388,7 @@ changes grade"). Reading the grade on each week's own dates would lift that rule
 **Status:** Conditional · **Trigger:** supervisors say the week view is insufficient
 
 A single-day column showing who is working, spare or on AL, with a cover-status summary. **Partially
-addressed already:** Team Week View shows the whole team by week, and in practice that may be
-enough — supervisors can see the full week at a glance and identify gaps. No new data needed.
+addressed already:** Team Week View shows the whole team by week, which may be enough. No new data needed.
 
 ### Dark mode (toggleable)
 **Status:** Idea, prototyped 23 December 2026 · **Trigger:** the owner says go, after asking a few people on earlies and nights whether they would use it · **Owner:** Gareth · **Review:** February 2027 · **No work before the trigger**
@@ -402,19 +422,16 @@ every new screen. **Pictures, the full plan and the prototype's files** (the own
 ### Approval workflows (shift swaps)
 **Status:** Conditional · **Trigger:** demonstrated request volume · **Also gated by:** the governance gate
 
-**Overtime availability came out of this entry** (archived on 4 December 2026) — as a DECLARATION rather than
-a request: nobody approved or declined anything and no outcome was recorded against a person, which is
-why it cleared the governance gate this entry is still waiting on. Design: `docs/archive/README.md` says
-where it is kept.
+**Overtime availability came out of this entry** and was archived on 4 December 2026 (`docs/archive/README.md`). It was a
+declaration, not a request, so it cleared the governance gate this entry still waits on.
 
 What remains here is the genuinely approval-shaped case — **shift swaps**: staff submit a request, a
 supervisor approves or declines, and the outcome is recorded. The current auth model is sufficient
 for submitting; a supervisor UI would be needed.
 
 **The real question is still whether the volume exists.** If swaps are currently handled by direct
-conversation in small numbers, a formal workflow adds process without adding value. And the
-governance gate bites here in a way it did not for availability: an approval the company does not
-recognise is a worse outcome than no approval.
+conversation in small numbers, a formal workflow adds process without adding value. And an approval the company
+does not recognise is a worse outcome than no approval.
 
 ### Notifications for approval/assignment events
 **Status:** Conditional · **Depends on:** approval workflows above
