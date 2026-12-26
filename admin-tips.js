@@ -87,9 +87,11 @@ export const CARD_TIPS = {
         title: 'Record Absence',
         sections: [
             { heading: 'What to use it for', items: [
-                { icon: '📣', html: 'Recording an absence here does <strong>not</strong> report it. Tell your manager first, as usual.', staffOnly: true },
+                // Who is told depends on the absence (owner, 26 Dec 2026). "Unwell", never "sickness" (staff-copy.md).
+                { icon: '📣', html: 'Recording an absence here does <strong>not</strong> report it, so do that first. If you’re unwell, or need domestic or emergency leave, report it to the <strong>absence line</strong>. For a hospital appointment, ask <strong>your manager</strong>.', staffOnly: true },
+                { icon: '📣', html: 'Recording an absence here does <strong>not</strong> report it. Being unwell, domestic leave and emergency leave go to the <strong>absence line</strong>; a hospital appointment is granted by a <strong>manager</strong>.', adminOnly: true },
                 { icon: '🗓️', html: '<strong>Any kind of absence</strong>, for up to a year at a time.' },
-                { icon: '👨‍👩‍👧', html: 'Being unwell, a family or domestic emergency, caring for a relative — it is all the same entry here.' },
+                { icon: '👨‍👩‍👧', html: 'Being unwell, a hospital appointment, a family or domestic emergency, caring for a relative — it is all the same entry here.' },
                 { icon: '🪑', html: 'You never say why. Only the dates are saved; the reason is not recorded anywhere in the app.' },
             ]},
             { heading: 'Good to know', items: [
