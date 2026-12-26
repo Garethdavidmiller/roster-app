@@ -290,7 +290,7 @@ test('settings: an Other Staff login saves a work email on any domain, typed who
     await withOtherStaff(page, NAME);
     await seedMemberSession(page, NAME);
     await page.goto('/settings.html');
-    await expect(page.locator('#contactHint')).toHaveText('Save your work email for account recovery — getting back in if you forget your password');
+    await expect(page.locator('#contactHint')).toHaveText('Save your work email for account recovery if you forget your password');
     await expect(page.locator('#workEmailDomain'), 'no Chiltern domain beside their field').toHaveCount(0);
     // Nothing is saved, so the card has opened itself (a card that needs attention does).
     expect(await cardOpen(page, 'contactBody')).toBe(true);
