@@ -195,8 +195,7 @@ function _ensurePicker() {
      * THE QUICK CHOICES (owner decision): the day or week most people want, one tap away. A field whose own rule
      * decides its date opts out with `data-dp-quick="none"`: the roster's week ending, whose default follows the
      * Thursday release (roster-alignment.js), which "This week" would contradict. A choice past the field's `max` is
-     * disabled, never hidden, so the pair keeps its shape. TOMORROW, not yesterday, on a field that stops there, the
-     * Huddle's: it is the plan for the day ahead, sent the evening before (owner, 26 Dec 2026).
+     * disabled, never hidden. TOMORROW, not yesterday, where the field stops there: the Huddle, for the day ahead (owner, 26 Dec 2026).
      */
     function _renderQuick() {
         const kind = !_input || _input.dataset.dpQuick === 'none' ? '' : (_week ? 'week' : 'day');
