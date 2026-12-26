@@ -21,6 +21,7 @@ and then the reason is written beside the rule.
 | choosing a shape, a corner, a circle, a tile | §4 |
 | choosing a type size | §5 |
 | drawing a state: chosen, error, today, not saved | §6 |
+| sizing a button, or asked "why all this padding?" | §0.1, **Acts** |
 | spacing something, or asked "why the white space?" | §7.3, then §0.4 step 5 |
 | asked "why is this grey?", or "what does that colour mean?" | §3.4, then §0.4 step 6 |
 | checking larger text, a small phone, a computer | §8 |
@@ -79,11 +80,25 @@ owns the live tokens). Tokens are in `:root` in [`shared.css`](../../shared.css)
 | A hint or field note | `.hint`, a note under a field | `--type-small` 12px |
 | A pill (a state, a datum) | `.card-year-chip` | 12px / 700, 18px tall |
 | A chip on a dense row | the row's own chip class | `--type-badge` 11px / 700 — **nothing under 11px** |
-| A page's act | `.btn-action` | `--type-button` 15px / 600 |
-| **A pop-up's act** | `.dialog-btn` | `--type-body` **14px** / 600 |
 | A figure that is the point | the figure's own class, `tabular-nums` | 24–30px / 700 (`--type-xl` 24) |
 
 The full scale, and its three weights, is §5.
+
+**Acts** — which button, and **how wide** (owner, 26 Dec 2026: "Buttons have a lot of padding?"). **Full width belongs to the foot**: the
+navy act that finishes a thing, and the quiet one stacked right under it. **Every other act is as wide as its words.**
+
+| The act | Class | Drawn | Width | Words |
+|---|---|---|---|---|
+| **Finishes** a form, a card, an upload | `.btn-action.btn-primary` (Admin's `.btn-save`) | 44px, navy | **full**, at the foot of what it finishes | `--type-button` 15px / 600 |
+| The quiet second, **right under it** ("Cancel", "Upload a different file") | `.btn-action.btn-secondary` | 44px | full too: they are a pair | 15px / 600 |
+| **Any other act on a page** ("Try again", "Copy the list", "Show days ▾") | `.btn-action.btn-secondary` | 44px | **its words'** | 15px / 600; one that opens more, 14px |
+| On **one thing in a list** — a person, a fault, a day | add **`.btn-small`** | 30px, reaching 44 | **its words'**, navy too, on one line beside its neighbours | `--type-label` 13px / 600 |
+| **A pop-up's** | `.dialog-btn` | 44px | the pop-up's: side by side, or stacked at one width (§6.1). The sign-in card's stack too, at a page's 15px | `--type-body` **14px** / 600 |
+| One of several **answers** | the segment (§6.1) | 30–34px, reaching 44 | its share of the track | 13px / 600 |
+| **Words** in a line that act | the page's own | a 30px box, reaching 44 (§7.1) | its words' | its line's |
+
+A grey bar across a card is as loud as Save and mostly empty. `stretchedActs` (`e2e/satin-lone.js`) fails the build on one: more than 24px of
+nothing each side of the words of any act these rows do not let stretch. An act in a page's head: §6.2.
 
 **Spacing** — the card rhythm: `--space-2` 8, `--space-3` 12, `--space-4` 16, `--space-5` 24. **§7.3 is the one home of
 how space is spent**; these are the values you type most:
@@ -138,7 +153,7 @@ round a field. A surface you recolour takes its ring with it (§6).
 | **A date** | pick a day or a week | `<input type="date">` + **`initDatePickers([ids])`** — it hides the input behind a `button.date-trigger`, a compact pill with 📅 that keeps its own width, and titles the picker "Choose a date" — or **`openDatePicker(input, { title, week })`** from your own trigger for a title of your own ([`date-picker.js`](../../date-picker.js)) | [`operations-app.js`](../../operations-app.js) (the Huddle date); [`admin-app.js`](../../admin-app.js) ("Jump to a week") |
 | A file | upload a document | `<label class="huddle-file-label" for="…">Choose file</label>` (the quiet act) over `<input type="file" class="visually-hidden-file" aria-label="…">`, and a `.huddle-filename` line the page fills with the name and marks `.visible`, inside a `.huddle-file-chosen` row beside its `.huddle-filename-hint` ("Choose again to change it", `aria-hidden`): a 32px 📄 tile, the name 14/600, the hint under it. **What a tap opens is the phone's own file chooser**, drawn by Android or iOS, so it cannot be Satin | [`operations.html`](../../operations.html) → `#huddleUploadCard`; [`operations-doc-uploads.js`](../../operations-doc-uploads.js) |
 | A time | a shift's start or end | a text box shaped by [`clock-input.js`](../../clock-input.js) → `shapeClockBoxInPlace`, read by `readClockBox` | Admin's week editor |
-| A page's buttons | the main act; a quiet second | `.btn-action.btn-primary` / `.btn-action.btn-secondary` (`shared-cards.css`); Admin's Save is `.btn-save` | [`settings.html`](../../settings.html) → `#workEmailSaveBtn` |
+| A page's buttons | the main act; a quiet one; one on a list's row | `.btn-action.btn-primary` / `.btn-action.btn-secondary` / with `.btn-small` (`shared-cards.css`); which, and how wide: §0.1, **Acts** | [`settings.html`](../../settings.html) → `#workEmailSaveBtn` |
 | **A pop-up's buttons** | its act and its way out | `.dialog-actions` > `.dialog-btn.dialog-btn-cancel` + `.dialog-btn.dialog-btn-confirm` (`.danger` when it destroys) | built by `overlay.js` → `_openDialog` |
 | **A section of a card page** | one task on a page | `.card` > `.card-header.card-header-toggle` (`h2` with its emoji in `span[aria-hidden]`, `.hint`, `.card-header-actions`) + `.card-collapsible-body` > `.card-body` (`.card-explainer` first) | [`settings.html`](../../settings.html) → `#contactCard` |
 | The section's ? | its tips | `.btn-card-tips` `data-card="…"`, wired by **`initTipsLightbox`** ([`tips-lightbox.js`](../../tips-lightbox.js)) | every card page |
@@ -328,6 +343,7 @@ A change is done when **all** of these hold, and not before:
    | a question | `settings-confirm`, `pay-restore-confirm` | the same, with no fields |
    | an information pop-up | `about-calendar`, `tips-admin`, `calendar-notice-std` | ✕ 14px in from the corner · title 18/700 |
    | a sheet or picker | `calendar-month-jump`, `calendar-name-sheet`, `admin-week-picker` | 20px sides · handle · rows 48px |
+   | a button, a row of a list | the `states.spec.mjs` states `hard-accounts`, `ops-line-move-saved`, `pay` | §0.1's Acts: width, height, words |
    | a section on a card page | the `states.spec.mjs` state of the closest page (`settings`, `pay`, `ops-all-open`) | §5 sizes, §7.3 gaps |
 
 4. **Check the states that hide faults**: keyboard focus (Tab through — a ring on every stop, focus back on the opener when
@@ -344,15 +360,14 @@ A change is done when **all** of these hold, and not before:
    - **No row spends a line on a lone word**: re-word it, or hold the last words together (`\u00a0`). A row that wraps to
      three lines at 1.15× is asked whether it needs to.
    - **Count what each band costs**: a band, a margin or a line that holds nothing a reader needs is cut, not balanced.
-   - **No act stands alone on a band**: a button narrower than its row, with nothing beside it, goes beside its neighbour. A
-     full-width button is a choice, not a gap.
+   - **No act is wider than its job** (§0.1, Acts), and **none stands alone on a band** with room for it beside its neighbour.
    - **A sub-line adds; it never repeats its title.** Where a screen reader needs the full form, it keeps it.
    - **A table's labels fit their column**: widen the label column or shorten the label before letting it wrap beside
      one-line figures.
 
    Two scripts find these for you, and `states.spec.mjs` with `REF=1` prints both for every state: `e2e/satin-space.js`
-   (paper with NOTHING on it; it **fails the build**, §10) and `e2e/satin-lone.js` (space spent on something
-   that did not need it — `loneSurvey`, `loneActs`, `repeatedTitles`, `wrappedLabels`: a survey). `e2e/satin-density.spec.js`
+   (paper with NOTHING on it) and `e2e/satin-lone.js` (space spent on something that did not need it). `deadSpace` and
+   `stretchedActs` **fail the build** (§10); `loneSurvey`, `loneActs`, `repeatedTitles` and `wrappedLabels` are a survey. `e2e/satin-density.spec.js`
    holds the budgets:
 
    | Page, on the reference phone | Budget (a test) |
@@ -389,6 +404,8 @@ A change is done when **all** of these hold, and not before:
 3. **Extend the shared part** when the need will recur — a second page wants it, or it is a variant of an existing role.
    Change the shared rule (`shared*.css`), check every page that inherits it (photograph each), and add a guard where it can
    fail silently.
+   **Write it where the next screen will look**: a rule that would hold on a second page goes in §0 to §7, never only in one
+   page's section. The small act was described in Operations' alone, and the next list was built with the wrong button.
 4. **A genuinely new pattern** — a role no row of §0.1 or §0.2 covers — is a decision: build it once, photograph it beside
    the nearest Satin pattern, and ask the owner before it spreads. When it is accepted, it gets a row in §0.2, its rules in
    §3–§7, and a test.
@@ -413,7 +430,7 @@ Everything else follows from those five clauses:
 | *One light sheet under one navy frame* | cards floating on navy; a page that is a stack of separate boxes |
 | *A colour always means something* | colour for decoration; two meanings for one colour; one meaning in two colours |
 | *A shape always says what a thing is* | a round thing that is not a button; a pill that is not a state; a square button |
-| *No space is spent on nothing* | a band for one button beside room for it; an empty message line held open; a control drawn taller than its words; a gap left to "balance" a layout |
+| *No space is spent on nothing* | a band for one button beside room for it; an empty message line held open; a control drawn taller or wider than its job (§0.1, Acts); a gap left to "balance" a layout |
 | *One thing is the loudest* | an arrow as solid as Save; every section explaining itself before anyone asks; a page's name smaller than the month beside it |
 
 ## 2. The standards every screen is held to
@@ -423,7 +440,7 @@ Everything else follows from those five clauses:
    height and gap comes from the short lists below, and the checks (§10) prove it. Clean means nothing on screen that is not
    doing a job: no second edge round a box that is already a box, no tint behind a thing that means nothing, no line that says
    the line above again.
-2. **Compact: no unnecessary white space** (owner, 9, 20 and 21 Dec 2026). Space separates one group from the next and gives
+2. **Compact: no unnecessary white space, inside a button included** (owner, 9, 20, 21 and 26 Dec 2026). Space separates one group from the next and gives
    a control its reach; it is never decoration and never filler. How it is spent is §7.3, whose table is a **ceiling, not a
    target**.
 3. **Never taller without a written reason.** A change leaves no box, and no screen, taller than it was (§7.2). Where one must
@@ -639,7 +656,7 @@ included, and is never repeated in the corner. The day sheet lists every marker.
 | Size | For |
 |---|---|
 | **40px** | the masthead's menu, the one control on the navy frame |
-| **36px** | every control circle that MOVES or CLOSES — the arrows, a sheet's ✕, the bell, edit and delete, the pin to today — **quiet**: a breath of navy (7%), its mark navy; under a pointer 14% for the arrows, 12% for the rest; switched off, a hairline with no fill and light ink. **Solid navy is for the act** (Save, Sign in, Fill from calendar), so the arrows are never the darkest thing on the screen |
+| **36px** | every control circle that MOVES or CLOSES — the arrows, a sheet's ✕, the bell, edit and delete — **quiet**: a breath of navy (7%), its mark navy; under a pointer 14% for the arrows, 12% for the rest; switched off, a hairline with no fill and light ink. **Solid navy is for the act** (Save, Sign in, Fill from calendar), so the arrows are never the darkest thing on the screen |
 | **28px** | a section's ? and open/close — **the helper key**: filled with a breath of navy (7%), no edge, its ? navy 700, its open/close a **drawn chevron** (two 2px strokes, turned with the section), bare on a folded row. Smaller than the other circles, so it never outweighs a section's title (owner, 9 Dec 2026). Reach 44 (§7.1) |
 | 26px | the member's initials in the menu (an avatar, not a control) |
 
@@ -681,10 +698,10 @@ reason; `e2e/satin-pages.spec.js` → "the type audit" reads what every card pag
 | **15px** / 600 | names in rows you go down or tap through (a day's name, the menu's rows, the breakdown's lines), buttons |
 | **14px** / 700 (`--type-body`) | **a section's title on a card page**, navy (16px beside the rail) |
 | **14px** / 700 | a long name on a row (a saved change's date); a card's own title inside a section ("This tax year so far") |
-| **14px** / 600 | a field group's name (Pay's rates, "Rostered Saturday"); the facts under a heading (Pay's hours worked); a pop-up's act |
+| **14px** / 600 | a field group's name (Pay's rates, "Rostered Saturday"); the facts under a heading (Pay's hours worked); a pop-up's act, and one that opens more |
 | **14px** / 400 | prose — a sheet's or a pop-up's body text, a banner's message |
 | **13px** / 700 | **a heading inside a section** — a box's title (Pay's "From your calendar", Admin's "Apply to multiple days"), a subhead |
-| **13px** / 600 | the quiet line under a heading ("G. Miller · CEA Week 15"); **a field's name**, in the mid grey, on every card page |
+| **13px** / 600 | the quiet line under a heading ("G. Miller · CEA Week 15"); **a field's name**, in the mid grey, on every card page; a small act on a list's row |
 | **13px** / 400 | a section's opening line (`.card-explainer`) |
 | **12px** / 700 | **a pill** — 18px tall, 7px either side, whatever it says; its neutral is `--surface-sunken` |
 | **12px** / 400 | hints, notes under a field |
@@ -783,7 +800,7 @@ It lives in the shared Satin block, and a pop-up has no rules of its own: that i
 
 | Pop-up | How it wears the recipe |
 |---|---|
-| **Sign in, and its family** — the form, the Calendar's "sign in again", "Set your own password", a page's "not for your login" | **a page, not a box**: the masthead stays (its ☰ only where the page underneath can be used signed out: the Calendar), and ONE sheet from its foot, where the page's own sheet will start, 3px from the edges with the 24px corner. **The door's head** is the page's tile in its colour (📅 gold, 📝 Admin; 🔒 for setting a password), "Sign in" at 20px, the page's name as the quiet line. Then the page's own words as prose, the app's fields (one not yet usable is "cannot be chosen"), the navy act full width; under a hairline, "Can't get in?" as a second section with its quiet act; the way back a navy word, full width. "Show" a 7px chip; a refusal the error's tile with ⚠ |
+| **Sign in, and its family** — the form, the Calendar's "sign in again", "Set your own password", a page's "not for your login" | **a page, not a box**: the masthead stays (its ☰ only where the page underneath can be used signed out: the Calendar), and ONE sheet from its foot, where the page's own sheet will start, 3px from the edges with the 24px corner. **The door's head** is the page's tile in its colour (📅 gold, 📝 Admin; 🔒 for setting a password), "Sign in" at 20px, the page's name as the quiet line. Then the page's own words as prose, the app's fields (one not yet usable is "cannot be chosen"), the navy act full width; under a hairline, "Can't get in?" as a second section with its two quiet acts, one width: ask the admin, and "I have a code from the admin", which turns the same card to its code (the head says "Sign in with your code"; the code, then the new password twice); the way back a navy word, full width. "Show" a 7px chip; a refusal the error's tile with ⚠ |
 | **The Calendar with nobody chosen** (Other Staff) | the door's sheet: the 👋 tile, the question, then the name field that answers it, a form's width on a computer |
 | **The Calendar's front door** | the same, and one quiet sentence under its head saying what signing in gives you (`.sp-door-lead`; owner, 10 Dec 2026). No other page's door has it |
 | **The Daily Huddle** | a SHEET from the foot over the dimmed page, a little of the page left showing; a line and a button is a short sheet. Its head: the document's tile, "Daily Huddle", the day it is for as the quiet line ("Wednesday 10 February 2027"), the ✕ circle, a hairline. Section titles navy with a hairline above; the table a rounded thing with a sunken heading row, read at 14px; it scrolls inside itself, never squeezes, and its job column stays put |
@@ -936,7 +953,7 @@ Admin's recipe whole, its head "Pay Calculator" (§6.2); what only Pay has is in
   box's width in em picks the shape, the same for every row: from 32em one line; below it the hours and day count go under the name; under
   22em the day count has its own line. Nothing is ever cut.
 - **"Show days"** is the page's one disclosure recipe, drawn **white** on the box's breath of navy, where the 7% tint would not show: a quiet
-  act on a tinted surface takes white. Its days are chips in their kind's tint; under 20em each is two lines.
+  act on a tinted surface takes white. It shares "Fill from calendar"'s row where both fit. Its days are chips in their kind's tint; under 20em each is two lines.
 
 **Everything else**
 
@@ -1009,9 +1026,9 @@ close `operations-reports.css`.
 | the folded rows | a chip each: an upload's latest date, Usage this month's member-devices, App Speed this month's Usable quick share in its verdict's tone — none when the month has no Usable timings |
 | an upload (Huddle, Circular, Newsletter, Weekly Roster) | **one small form**: the day (and grade) and the file side by side on the sunken well, Choose file a paper row with its 📎 tile, the chosen file's row under them, the navy act across the foot |
 | Upload, Read roster, Check against the app, Save | the navy act; waiting for a file, the resting act (Admin's Save); its answer shown, the quiet tint |
-| Choose file, Try again, Upload a different file | the quiet act |
-| Clear, Skip all, Copy details, Resolve | the row's small quiet act — a rounded square's corner (a word, not a circle), reaching 44 |
-| Account status | one white list, a member a row that OPENS (`details.fold`): the name, Default the warning's pill or their own password the green one, the email under them — beside the name on a card of 40em. Open, a breath of navy, its small acts (the row above) their words' width: Give a code navy, Remove red |
+| Choose file, Try again, Check again, Copy the list, Clear the check | the quiet act, its words' width; Upload a different file, under Save, the pair's (§0.1, Acts) |
+| Clear, Skip all, Copy details, Resolve, Undo, Enter the shift | the small act (§0.1), on the 10px corner: a word, not a circle |
+| Account status | one white list, a member a row that OPENS (`details.fold`): the name, Default the warning's pill or their own password the green one, the email under them — beside the name on a card of 40em. Open, a breath of navy, its small acts on one line: Give a code navy, Remove red |
 | Staff Login Accounts' answer | a status line on its tone's quiet tint: all set green, something to fix orange, could not check the sunken paper |
 | anything that waits for a decision (a reset request, an unresolved error, a roster day nobody could read, the leave sheet's days to ask about) | **one decision colour**, the warning's orange tile and ink (`--conflict-strong`, `--al-confirm-bg`) |
 | the roster review's days | **Admin's week rows**: each day wears the kind the roster writes, its chips paper edged in their kind; a decision the orange tile, a day set aside sunken |
@@ -1118,7 +1135,7 @@ Held by `test/welcome-email-parity.test.mjs` → "every colour, size, corner and
 | Box | Height |
 |---|---|
 | Masthead | **56** on every page |
-| Buttons | **44** |
+| Acts | **44**, 36, 30: §0.1's table says which |
 | List and picker rows | **48** |
 | Admin's day rows | **52** |
 | Month cells | **70** at least, growing with their text |
@@ -1154,7 +1171,7 @@ first screen.
 | a note box and the words around it | its own 10px padding on top of the gap above — which is the box, not a gap |
 
 What a dialog, a label or a card's inside takes is §0.1. Held by `e2e/satin-states.spec.js` → "no paper with nothing on it": every state in
-`STATES`, on the reference phone at 1× and 1.3× text. The guides': `e2e/guides.spec.js` → "no paper with nothing on it".
+`STATES`, on the reference phone at 1× and 1.3× text and on a computer. The guides': `e2e/guides.spec.js` → "no paper with nothing on it".
 
 ---
 
@@ -1255,7 +1272,7 @@ The staff copy rules are `.claude/rules/staff-copy.md`. What a DESIGN change add
 | Test | Holds |
 |---|---|
 | `e2e/satin-pages.spec.js`, `e2e/satin-calendar.spec.js` | the design on the real app. The ones to know: "the type audit" (sizes, weights), "every card page opens the same way", "one look" (one pill, one ?, no box sitting on a line), "no paper with nothing on it", "the colour register", "every focus ring stands out from its surface", "every pop-up on the Calendar and Pay", "nothing on a Satin page is still drawn today's way" (the residue reader) |
-| `e2e/satin-states.spec.js` | "no paper with nothing on it" on **every state of every page**, at 1× and 1.3× text (§7.3) |
+| `e2e/satin-states.spec.js` | "no paper with nothing on it" (§7.3), and no act wider than its job (§0.1), on **every state of every page**: the reference phone at 1× and 1.3× text, and a computer |
 | `e2e/satin-density.spec.js` | the page heads' height budgets (§0.4 step 5) |
 | `e2e/iphone-audit.spec.js` | every page at three iPhone widths, some on their side: no sideways scroll, no words cut without an ellipsis, no target under 24px, no field under 16px, no sheet or its close off the screen |
 | `test/satin-guide.test.mjs` | this guide: every file, token, class, test and section it names exists |
@@ -1288,6 +1305,9 @@ two things — a box to its neighbour, its words to its own edges, one page's pi
 
 **Colour**, where a change could grey something: §0.4 step 6 (`colour-share.mjs` and `colour-census.mjs`, run by `states.spec.mjs`).
 
+**What the build's checks leave out, so look:** a control's height, a table's cells, whether the biggest thing is the right one, and any state not in
+`STATES`. A clean run says nothing was found where it looked: open the screen too.
+
 **What no machine here can see:** the on-screen keyboard, the home indicator's inset, Safari's toolbars, the installed app, VoiceOver and TalkBack (§13).
 
 ---
@@ -1303,7 +1323,7 @@ For a whole new screen. A new control on an existing screen needs only §0.
 5. **Colour by meaning** (§3). Ask of each colour: *what does it mean?* If the answer is "nothing", it is paper. Ask of each repeated thing: *has it a
    meaning it isn't showing?*
 6. **Shape by role** (§4). Ask of each round thing: *is it a button?*
-7. **States from §6**, never new ones; pop-ups from §6.1, with no rules of their own. **No box inside a tinted thing.**
+7. **States from §6**, never new ones; acts from §0.1's table, never a width of their own; pop-ups from §6.1, with no rules of their own. **No box inside a tinted thing.**
 8. **Spend no space on nothing** (§7.3): photograph the first screen and an open card on the reference phone at 1× and 1.3×, and cut every band that
    holds nothing a reader needs.
 9. **Put nothing inside an element a script writes words into.** `textContent` deletes whatever is there: a section's datum chips are the hint's

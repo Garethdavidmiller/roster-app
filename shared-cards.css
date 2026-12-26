@@ -760,7 +760,13 @@ label.field-eyebrow { display: block; }
     .note-box.note-box--gold { --note-tone: var(--primary-blue); }
     .note-box.note-box--amber { --note-tone: var(--orange); --note-wash: 10%; --note-edge: 40%; }
     .note-box.note-box--error { --note-tone: var(--error-red); --note-wash: 10%; --note-edge: 40%; background: var(--error-bg); }
-    .btn-action.btn-secondary { border: 0; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
+    /* HOW WIDE AN ACT IS (owner, 26 Dec 2026: "Buttons have a lot of padding?"; SATIN §0.1, Acts): full width is the FOOT's — the
+       navy act that finishes a form, and a quiet one stacked right under it. Any other quiet act is its words' width. */
+    .btn-action.btn-secondary { width: fit-content; max-width: 100%; border: 0; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
+    .btn-primary:not([hidden]) + .btn-action.btn-secondary:not(.btn-small), .lb-content .btn-action.btn-secondary { width: 100%; }
+    /* An act on ONE THING IN A LIST: 30px drawn, 44 to touch. */
+    .btn-action.btn-small { position: relative; flex: 0 0 auto; width: auto; min-height: 30px; margin: 0; padding: 0 10px; border-radius: 10px; font-size: var(--type-label); line-height: max(30px, 1.3em); }
+    .btn-action.btn-small::before { content: ''; position: absolute; inset: -7px -3px; }
     /* One disabled face for every card page's act: Settings had none, so "Still saving…" stood there in full navy. */
     body.card-page .btn-action:is(.btn-primary, .btn-secondary):disabled { opacity: 1; background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); cursor: default; }
     body.card-page .shift-badge.badge-unknown { border: 0; }

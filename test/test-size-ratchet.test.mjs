@@ -50,7 +50,8 @@ const CAPS = {
                         //   password, an access tier, a push and a document link are handed; the leave file's validator and its
                         //   builder's refusals; the public member table's vocabulary; scans a comment, a string or an @media block
                         //   had switched off. Nothing here duplicates a test that already held its line (each was proved not to).
-    'e2e/':   68_640,   // ← 26 Dec 2026, raised from 68,400: signing in with a one-time code, and Account status's rows that open.
+    'e2e/':   68_720,   // ← 26 Dec 2026, raised from 68,400: signing in with a one-time code, Account status's rows that open, and no
+                        //   button wider than its job on any state of any page (owner), which nothing measured before.
                         // ← 25 Dec 2026, raised from 68,100: every state of every page held to "no paper with nothing on it", at normal and
                         //   larger text (owner; the list of states moved in from experiments/), and v31.10's menu and Calendar look, which met it here.
                         // ← 25 Dec 2026: the same recovery on six pages, and the next person's own month (owner).

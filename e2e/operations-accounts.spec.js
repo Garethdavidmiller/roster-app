@@ -1703,12 +1703,14 @@ test('operations: a person\'s row opens to its buttons from the keyboard, answer
 });
 
 test('operations: a row\'s buttons are as wide as their words, on one line on a phone, and 44px to a thumb', async ({ page }, info) => {
-    await withInventedMember(page);
+    await withInventedMember(page, { name: 'A. Haexample', currentWeek: 2 });
     await page.setViewportSize({ width: 375, height: 740 });
     await page.addInitScript(() => { window.__E2E = { docsByPath: { staffContact: [{ id: 'A. Haexample', memberName: 'A. Haexample', workEmail: 'a.haexample@chilternrailways.co.uk' }] } }; });
     await seedSession(page);
     await page.goto('/operations.html');
     await openAccounts(page, 'A. Haexample');
+    // Opened by its own press: `openAccounts` opens the body alone, which leaves the card a folded row's width, narrower than a phone's.
+    await page.evaluate(() => { const t = /** @type {HTMLElement|null} */ (document.querySelector('#accountStatusCard .card-header-toggle')); document.getElementById('accountStatusBody')?.classList.remove('open'); t?.click(); });
     const acts = await page.locator('.acct-row[data-member="A. Haexample"] .acct-row-acts > button').evaluateAll(bs => bs.map(b => {
         const r = b.getBoundingClientRect(), words = document.createRange(), touch = getComputedStyle(b, '::before');
         words.selectNodeContents(b);

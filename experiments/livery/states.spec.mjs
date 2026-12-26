@@ -14,7 +14,7 @@ import { STATES, on, tap, calendar, admin, pay, selector, newlink } from '../../
 import { deadSpace } from '../../e2e/satin-space.js';
 import { legacyResidue } from '../../e2e/satin-residue.js';
 import { typeCensus } from '../../e2e/satin-type.js';
-import { loneSurvey, loneActs, repeatedTitles, wrappedLabels } from '../../e2e/satin-lone.js';
+import { loneSurvey, loneActs, repeatedTitles, stretchedActs, wrappedLabels } from '../../e2e/satin-lone.js';
 import { scaleText } from '../../e2e/helpers.js';
 import { anonymise } from './anonymise.mjs';
 import { colourShare } from './colour-share.mjs';
@@ -44,11 +44,13 @@ for (const [state, open] of Object.entries(STATES)) {
             const sp = await page.evaluate(loneSurvey);
             await page.screenshot({ path: `${OUT}${state}.first.png` });
             const acts = await page.evaluate(loneActs);
+            const stretched = await page.evaluate(stretchedActs);
             const repeats = await page.evaluate(repeatedTitles);
             const labels = await page.evaluate(wrappedLabels);
             console.log(`SPACE ${state} — head ${sp.head ? `${sp.head.height}px${sp.head.actOwnBand ? ', its act on a band of its own' : ''}` : 'none'}; `
                 + `${sp.lone.length} lone-word line(s)${sp.lone.map(l => `\n  lone ${l.el}: “…${l.text}”`).join('')}`
                 + acts.map(a => `\n  act alone on a band ${a.el} “${a.text}” (${a.width} of ${a.row}px)`).join('')
+                + stretched.found.map(a => `\n  act wider than its words ${a.el} “${a.text}” (${a.side}px spare each side of ${a.width})`).join('')
                 + repeats.map(r => `\n  sub-line repeats its title “${r.title}”: “${r.line}”`).join('')
                 + labels.map(l => `\n  label wraps beside one-line figures “${l.label}” (${l.lines} lines)`).join(''));
         }

@@ -20,7 +20,7 @@
   /* The chosen source's act, UNDER the list (never inside a radio's label) */
   #hppCardBody .hpp-act { margin: 10px 0 0; }
   #hppCardBody .hpp-act .btn-action[hidden], .hpp-next-toggle[hidden] { display: none !important; }
-  #hppCardBody .hpp-act .btn-action { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: var(--type-body); }
+  #hppCardBody .hpp-act .btn-action { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: var(--type-body); }
   #hppCardBody .hpp-act .field-hint { margin-top: 6px; }
   #hppCardBody .hpp-receipt { margin: 10px 0 0; border-radius: 10px; padding: 10px 12px; background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--text-dark); }
   #hppCardBody .hpp-receipt:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }

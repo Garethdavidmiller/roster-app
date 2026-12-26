@@ -306,7 +306,7 @@
     .huddle-file-label { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
     /* Once its answer is on screen, the button that read the file steps back, so the one navy act is the next step
        (as Booked leave's "Check again" does). */
-    #rosterUploadCard:has(#rosterReviewSection.visible) #rosterParseBtn:not(:disabled), #alSheetCard:has(#alSheetResult:not([hidden])) #alSheetCheckBtn:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
+    #rosterUploadCard:has(#rosterReviewSection.visible) #rosterParseBtn:not(:disabled), #alSheetCard:has(#alSheetResult:not([hidden])) #alSheetCheckBtn:not(:disabled) { width: fit-content; padding-inline: 16px; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
     .huddle-row .huddle-file-label { font-size: var(--type-body); flex: 1 1 auto; justify-content: flex-start; gap: 6px; min-height: 44px; padding: 0 6px; background: white; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); color: var(--primary-blue); }
     .huddle-file-label:has(+ .visually-hidden-file:focus-visible) { outline: var(--focus-outline); outline-offset: 2px; }
     /* A CHOSEN FILE IS A ROW: the 📄 tile, the name, and "Choose again to change it" under it. The hint is the markup's
@@ -366,8 +366,7 @@
     .error-reports li { padding: 6px 0; }
     .error-reports li + li { border-top: 1px solid var(--border-light); }
     .error-row--resolved .error-stack { background: white; }
-    body[data-app-page="operations"] .error-actions .btn-action.btn-secondary { width: auto; min-height: 30px; margin: 0; padding: 0 12px; border-radius: 10px; position: relative; background: white; font-size: var(--type-label); line-height: max(30px, 1.3em); }
-    .error-actions .btn-action.btn-secondary::before { content: ''; position: absolute; inset: -7px -3px; }
+    body[data-app-page="operations"] .error-actions .btn-action.btn-secondary { background: white; }
     @media (max-width: 359px) {
         .error-chips, .error-stack-details, .error-actions { padding-left: 0; }
     }
@@ -387,7 +386,7 @@
     .roster-choice-btn.is-chosen, .roster-choice-btn--skip.is-chosen, .roster-choice-btn[data-swap].is-chosen { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); }
     .roster-blocked .roster-choice-btn.is-chosen, .roster-blocked .roster-choice-btn--skip.is-chosen, .roster-blocked .roster-choice-btn[data-swap].is-chosen { background: none; box-shadow: none; color: var(--text-mid); font-weight: 600; }
     .roster-choice-btn[data-swap].is-chosen { color: var(--al-text); }
-    .roster-cancel-btn--primary { background: var(--primary-blue); color: white; }
+    .roster-cancel-btn--primary { width: 100%; background: var(--primary-blue); color: white; }
     .al-sheet-person { border: 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
     .al-sheet-totals li, .al-sheet-list li { display: grid; grid-template-columns: 12px 1fr; column-gap: 8px; margin: 0; }
     .al-sheet-list li::before { content: ''; width: 6px; height: 6px; margin: 0.5em 0 0 3px; border-radius: 50%; background: var(--text-light); box-shadow: none; }
@@ -414,8 +413,8 @@
     .email-set-error:empty { display: none; }
     #alSheetResult > h4.al-sheet-heading { margin-top: 0; }
     .al-sheet-count, .al-sheet-grade { padding: 0 7px; line-height: var(--ops-pill-lh); border: 0; border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; }
-    .roster-choicebox > .roster-choice-btn--enter, .roster-change-unreadable > .roster-choice-btn--enter { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); min-height: 40px; }
-    .roster-choice-btn::before { content: ''; position: absolute; inset: -6px -1px; }
+    .roster-choicebox > .roster-choice-btn--enter, .roster-change-unreadable > .roster-choice-btn--enter { justify-self: start; align-self: start; width: fit-content; min-height: 30px; padding: 0 10px; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
+    .roster-choice-btn::before { content: ''; position: absolute; inset: -7px -1px; }
     .roster-from-val .shift-badge { font-size: var(--type-badge); }
     /* A TYPE wears its own colour, as Admin's "Change a Shift" pills do: `--k` tints the pill and fills it once chosen,
        `--ink` is its words (page-identity-parity.test.mjs holds the two pages together, type by type). */

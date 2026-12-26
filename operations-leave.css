@@ -151,6 +151,9 @@
 .al-sheet-removed { font-size: var(--type-small); color: var(--text-mid); }
 .al-sheet-save-person { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border-light); }
 .al-sheet-save, .al-sheet-last { display: flex; flex-direction: column; gap: 8px; }
+.al-sheet-last:has(> .btn-small) { flex-direction: row; align-items: center; gap: 12px; }   /* what was saved, and its Undo beside it */
+.al-sheet-last:has(> .btn-small) > p { flex: 1 1 0; min-width: 0; }
+.line-move-save { width: fit-content; max-width: 100%; }   /* one person's, in a list */
 .al-sheet-save-intro, .al-sheet-last p { font-size: var(--type-label); color: var(--text-dark); }
 
 /* Booked leave on a new line (operations-line-move.js) borrows everything above; its own is the clerks' list, kept as

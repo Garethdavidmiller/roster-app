@@ -166,7 +166,7 @@ export function buildAccountRow(m, { ownPassword, email, ledger, onCode, onEmail
 
     const acts = el('div', 'acct-row-acts');
     /** @param {string} cls @returns {HTMLButtonElement} */
-    const button = (cls) => { const b = /** @type {HTMLButtonElement} */ (el('button', `btn-action ${cls}`)); b.type = 'button'; acts.append(b); return b; };
+    const button = (cls) => { const b = /** @type {HTMLButtonElement} */ (el('button', `btn-action btn-small ${cls}`)); b.type = 'button'; acts.append(b); return b; };
     // Offered ALWAYS, whatever the pill reads: its stamp can be lost after a real password change, and a member still on
     // their surname can be locked out too.
     const codeBtn = button('btn-primary btn-acct-code');

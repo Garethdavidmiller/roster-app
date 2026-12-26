@@ -1,12 +1,12 @@
 // @ts-check
-// EVERY STATE OF EVERY PAGE: NO PAPER WITH NOTHING ON IT (owner, 25 Dec 2026). The guide's rules were strict enough; what
-// HELD them was narrower: the blocking check read eight screens at 375px and normal text, and seven gaps stood where
-// nothing looked (a card's foot under a shut fold, a pop-up's title over its first section, a card opening on nothing).
-// This walks the survey's own list (satin-states.js) on the reference phone (412×915, SATIN_DESIGN_LANGUAGE.md §0.4
-// step 5) at normal text and at Android's largest, 1.3×, and fails on anything satin-space.js reports.
+// EVERY STATE OF EVERY PAGE: NO PAPER WITH NOTHING ON IT (owner, 25 Dec 2026), AND NO ACT WIDER THAN ITS JOB (owner, 26 Dec
+// 2026). Every state in satin-states.js, on the reference phone (412×915, SATIN_DESIGN_LANGUAGE.md §0.4 step 5) at normal
+// and 1.3× text, and on a computer: fails on anything satin-space.js reports, and on satin-lone.js → `stretchedActs`.
+// The guide's rules were strict enough; what HELD them was narrower: eight screens at one size, and never a button.
 import { test, expect } from './fixtures.js';
 import { STATES } from './satin-states.js';
 import { deadSpace } from './satin-space.js';
+import { stretchedActs } from './satin-lone.js';
 import { atRest, isTouchProject, scaleText } from './helpers.js';
 
 /** What the screen holds once two readings 250ms apart agree: a sheet still sliding is measured where it lands. @param {import('@playwright/test').Page} page */
@@ -25,20 +25,28 @@ async function settled(page) {
 
 for (const [state, open] of Object.entries(STATES)) {
     test(`satin states: no paper with nothing on it — ${state}`, async ({ page }, info) => {
-        test.skip(!isTouchProject(info), 'this measures the phone\'s layout');
+        test.skip(!isTouchProject(info), 'one project walks every state, at each size below');
         test.setTimeout(90_000);
-        await page.setViewportSize({ width: 412, height: 915 });
+        const PHONE = { width: 412, height: 915 }, COMPUTER = { width: 1366, height: 900 };
+        await page.setViewportSize(PHONE);
         await open(page);
         /** @type {string[]} */ const found = [];
-        for (const text of [1, 1.3]) {
+        let acts = 0;
+        for (const { size, text } of [{ size: PHONE, text: 1 }, { size: COMPUTER, text: 1 }, { size: PHONE, text: 1.3 }]) {
+            await page.setViewportSize(size);
             if (text !== 1) await scaleText(page, text);
+            const at = `${size.width}px wide at ${text}× text`;
             // From the top: a bar that stays put is measured in its place, not where a scroll left it.
             await page.evaluate(() => scrollTo(0, 0));
             const space = await settled(page);
             // "Nothing found" is only an answer where something was measured.
-            expect(space.surveyed, `${state} at ${text}×: premise: painted boxes were measured`).toBeGreaterThan(0);
-            for (const f of space) found.push(`at ${text}× text: ${f.kind} ${f.box} — ${f.detail}`);
+            expect(space.surveyed, `${state}, ${at}: premise: painted boxes were measured`).toBeGreaterThan(0);
+            for (const f of space) found.push(`${at}: ${f.kind} ${f.box} — ${f.detail}`);
+            const wide = await page.evaluate(stretchedActs);
+            acts += wide.surveyed;
+            for (const f of wide.found) found.push(`${at}: stretched act ${f.el} “${f.text}” — ${f.side}px of nothing each side of its words, in ${f.width}px`);
         }
-        expect(found, `${state}: paper with nothing on it (e2e/satin-space.js says what each kind means)`).toEqual([]);
+        expect(acts, `${state}: premise: buttons were measured`).toBeGreaterThan(0);
+        expect(found, `${state}: paper with nothing on it (e2e/satin-space.js says what each kind means; a stretched act: SATIN §0.1, Acts)`).toEqual([]);
     });
 }
