@@ -129,7 +129,8 @@ released, proves the live mirror serves that version, and reports a failure on t
 down if Pages is switched back to building from the branch, which is what the root `.nojekyll` is for. By hand: Actions
 → "Deploy GitHub Pages mirror" → Run workflow, from `main`.
 
-**Turning Pages off — on 31 January 2027** (owner, 23 Dec 2026). In one change, in this order:
+**Turning Pages off — on 1 January 2027.** The address closes on Thursday 31 December 2026 (owner, 26 Dec 2026; it had been
+31 January), and `moved.html` says so. In one change, in this order:
 
 1. **Turn off Pages** (Settings → Pages) and delete `.github/workflows/deploy-mirror.yml` and `.nojekyll` in the same
    change (the workflow fails, by design, when it cannot read the Pages setting).

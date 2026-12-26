@@ -102,7 +102,7 @@ test('a phone at the mirror lands on “We’ve moved”, with the phone steps a
     await page.goto('/settings.html');
     await page.waitForURL(/\/moved\.html\?p=settings\.html$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('We’ve moved');
-    await expect(page.locator('.mm-lead')).toHaveText('The app has a new address. It is the same app, and you sign in the same way:');
+    await expect(page.locator('.mm-closes, .mm-lead')).toHaveText(['This address closes on Thursday 31 December 2026', 'Move to the new one now. It is the same app, and you sign in the same way:']);
     await expect(page.locator('#mmGo')).toHaveAttribute('href', 'https://myb-roster.web.app/settings.html?from=old-pay');
     await expect(page.locator('#mmOnce')).toHaveText(/^This page isn’t the app\./);
     await expect(page.getByRole('heading', { name: 'Then set it up on your phone' })).toBeVisible();

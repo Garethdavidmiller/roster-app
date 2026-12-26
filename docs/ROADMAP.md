@@ -142,8 +142,8 @@ email for step 3 · **Design and status of record:** `SECURITY_RELEASE_PLAN.md` 
 
 **Success:** no surname signs anybody in, and somebody who forgets at 04:30 gets back in without waiting for the admin.
 
-### The old web address — turned off on 31 January 2027
-**Status:** Committed (owner, 23 Dec 2026) · **Owner:** Gareth · **Steps:** OPERATIONS_RARE.md → "The Pages mirror"
+### The old web address — closes on 31 December 2026
+**Status:** Committed (owner, 26 Dec 2026) · **Owner:** Gareth · **Steps:** OPERATIONS_RARE.md → "The Pages mirror"
 
 The GitHub Pages mirror has been closed since 17 December: it only sends people on, and lets anybody with Pay figures there save
 them. Remind anyone who has some before it goes. Files and folders (below) waits for it.
@@ -228,8 +228,8 @@ Pay (HPP · back pay · Year to Date · pension · payslip line names), FIP (Car
 vs reservations), Railcards (the railcard's discount vs the ticket's validity vs what staff actually
 do) and Rangers & Rovers (valid at Marylebone vs valid elsewhere).
 
-**Subjects 2 and 3 have shipped** (25 and 26 Dec 2026): a FIP coupon, with all five guides read as a newcomer
-(`.claude/rules/guide-pages.md`), then Admin and Settings (`.claude/rules/staff-copy.md`).
+**Subjects 2 to 4 have shipped** (25 and 26 Dec 2026): a FIP coupon, with all five guides read as a newcomer
+(`.claude/rules/guide-pages.md`), then Admin and Settings (`.claude/rules/staff-copy.md`), then the Railcard Guide.
 
 **Next: the owner picks.** HPP and back pay teach in place, so only a colleague's report reopens them.
 

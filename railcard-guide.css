@@ -47,7 +47,7 @@ body {
 /* Its look is guide-shell.css's — one heading on all five guides, and on screen the space over it. The space under it is
    this page's; paper keeps its own 22px over a heading. */
 .section { margin: 0 0 10px; }
-@media print { .section { margin-top: 22px; } .section:first-child { margin-top: 0; } }
+@media print { .section { margin-top: 22px; } .section:first-child { margin-top: 10px; } }
 
 /* ── Railcard card ───────────────────────── */
 /* PAPER'S CARD. On screen Satin (guide-shell.css, its last block) draws
@@ -193,6 +193,9 @@ body {
     padding-top: 1px;
 }
 @media print { .rc-layer-lbl { font-size: 10px; } }
+/* Alone on the page (Start here), its white is the box's own, so the ring shows; its words line up with the cards above. */
+.rc-words { margin-top: 0; background: var(--white); }
+.rc-words .rc-layer { background: none; padding-inline: 12px; }
 .rc-layer-lbl.official { color: var(--navy); }
 .rc-layer-lbl.local    { color: var(--amber); }
 .rc-layer-lbl.check    { color: var(--red); }
