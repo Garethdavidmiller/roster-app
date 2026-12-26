@@ -299,6 +299,14 @@
                 max-height: 100dvh;
             }
             .team-view-container, .team-table-wrap { flex: 0 1 auto; min-height: 0; }
+            /* WITH "ON WITH" OPEN THE CARD IS AS LONG AS THE LIST AND THE WEEK TOGETHER, and the page scrolls: held to its room,
+               it cut the list at its last names and left the week no height. The week's ceiling is what the bars leave it. */
+            body.team-view-active #calendarDisplay:has(.tv-onwith) { flex: none; max-height: none; }
+            .tv-onwith ~ .team-table-wrap {
+                flex: none;
+                max-height: max(calc(100vh - 298px), 50vh);
+                max-height: max(calc(100dvh - 298px), 50dvh);
+            }
         }
         /* THE TABLE'S RIGHT EDGE MATCHES ITS LEFT where it is not swiped (device audit, 20 Dec 2026): the box runs to the
            card's edges and the names stand 8px in, but the last day stood 2px from the card's right edge on every tablet

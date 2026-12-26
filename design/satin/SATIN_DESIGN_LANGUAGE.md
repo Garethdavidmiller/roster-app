@@ -352,10 +352,10 @@ A change is done when **all** of these hold, and not before:
 5. **Check the space, not only the fit** (owner, 20 Dec 2026). A screen can fit everywhere and still be loose. On **the
    reference phone — 412×915, at 1×, 1.15× and 1.3× text** (`REF=1`; `scaleText` in `e2e/helpers.js`; it is the owner's
    phone) — photograph the first screen of every page you touched, **and every state you touched**: each card open, each tab
-   chosen, an answer on screen, a long name in it, **and each at its EMPTIEST**. Answer each of these with a number:
+   chosen, an answer on screen, a long name in it, **and each at its EMPTIEST and FULLEST**. Answer each with a number:
    - **With the least it can hold, does the card end where its content ends?** The shortest tab, nothing recorded, a failed read.
-     Thirty names hide blank paper and eight show it: Team View stood 424px empty under CES, and every check had opened it on
-     CEA (owner, 26 Dec 2026). That state joins `STATES` beside the full one.
+     Team View stood 424px empty under CES's eight names (owner, 26 Dec 2026).
+   - **With the most, can every word be reached?** Both states join `STATES`.
    - **The page head is one band**: its name, its one line, and its act beside the name wherever the width allows. An act
      there never moves the name: it is drawn 36px with a 44px reach, centred on the name's line.
    - **The first screen shows the page's answer**: write down how many of its rows, or how much of its first card, the first
@@ -1146,6 +1146,7 @@ Held by `test/welcome-email-parity.test.mjs` → "every colour, size, corner and
 
 **A card is as tall as what it holds**; it never fills the screen for the look of it. Where a long list scrolls inside, the UNPAINTED
 area round the card takes the room, and the card shrinks but never grows (`flex: 0 1 auto`; `index-team.css`, `#calendarDisplay`).
+**Anything opened above that list ends it**: the page scrolls instead, or the card is cut short (“On with”).
 One exception: a picker with a search box keeps its height while it filters, or the box would slide under the keyboard.
 
 **Never taller without a reason written beside the rule.** Measure each box you touch before and after, on the reference phone (§0.4
@@ -1179,7 +1180,7 @@ first screen.
 | a note box and the words around it | its own 10px padding on top of the gap above — which is the box, not a gap |
 
 What a dialog, a label or a card's inside takes is §0.1. Held by `e2e/satin-states.spec.js` → "no paper with nothing on it": every state in
-`STATES`, emptiest and fullest, on the reference phone at 1× and 1.3× text and on a computer. The guides': `e2e/guides.spec.js` → "no paper with nothing on it".
+`STATES`, on the reference phone at 1× and 1.3× text and on a computer. The guides': `e2e/guides.spec.js` → "no paper with nothing on it".
 
 ---
 
@@ -1280,7 +1281,7 @@ The staff copy rules are `.claude/rules/staff-copy.md`. What a DESIGN change add
 | Test | Holds |
 |---|---|
 | `e2e/satin-pages.spec.js`, `e2e/satin-calendar.spec.js` | the design on the real app. The ones to know: "the type audit" (sizes, weights), "every card page opens the same way", "one look" (one pill, one ?, no box sitting on a line), "no paper with nothing on it", "the colour register", "every focus ring stands out from its surface", "every pop-up on the Calendar and Pay", "nothing on a Satin page is still drawn today's way" (the residue reader) |
-| `e2e/satin-states.spec.js` | "no paper with nothing on it" (§7.3), and no act wider than its job (§0.1), on **every state of every page**: the reference phone at 1× and 1.3× text, and a computer |
+| `e2e/satin-states.spec.js` | "no paper with nothing on it" (§7.3), no act wider than its job (§0.1), nothing cut short, on **every state of every page**: the reference phone at 1× and 1.3× text, and a computer |
 | `e2e/satin-density.spec.js` | the page heads' height budgets (§0.4 step 5) |
 | `e2e/iphone-audit.spec.js` | every page at three iPhone widths, some on their side: no sideways scroll, no words cut without an ellipsis, no target under 24px, no field under 16px, no sheet or its close off the screen |
 | `test/satin-guide.test.mjs` | this guide: every file, token, class, test and section it names exists |

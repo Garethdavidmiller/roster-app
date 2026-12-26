@@ -30,6 +30,9 @@ const openCard = (p, id) => p.evaluate(i => {
 
 // Ready when the month is drawn — `.sf-body` is Satin's, so today's design (a stuck bar's 'today' photo) waits on the day itself.
 export const calendar = async (/** @type {Page} */ p) => { await seedCalendarMember(p, ADMIN); await suppressCalendarNotices(p); await on(p); await p.goto('/'); await p.locator('.calendar-day:not(.other-month)').first().waitFor({ state: 'attached' }); };
+/** The day panel of a day WORKED: the clock is held, or on a rest day this opened another state (26 Dec 2026). */
+const workedDay = async (/** @type {Page} */ p) => { await p.clock.setFixedTime(new Date(2026, 8, 16, 9, 0)); await p.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { docs: [{ id: 'w', memberName: 'G. Miller', date: '2026-09-16', type: 'shift', value: '14:00-22:30', note: '' }] }); });
+    await calendar(p); await tap(p, '.calendar-day.today'); await p.waitForSelector('#dayDetailTeamBtn'); };
 export const admin = async (/** @type {Page} */ p, docs = true) => {
     await p.clock.setFixedTime(new Date(2026, 11, 9, 9, 0));
     if (docs) await p.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { docs: [
@@ -78,7 +81,7 @@ export const STATES = {
     // ── The Calendar ──
     'calendar-month': calendar,
     'calendar-next-month': async p => { await calendar(p); await tap(p, '#nextMonth'); },   // only #nextMonth: Satin moves the arrows into the header, where `button:last-of-type` is the name picker
-    'calendar-day-worked': async p => { await calendar(p); await tap(p, '.calendar-day.today'); },
+    'calendar-day-worked': workedDay,
     'calendar-day-rest': async p => { await calendar(p); await p.locator('.calendar-day:not(.other-month)', { hasText: 'Rest' }).first().click(); await p.waitForTimeout(450); },
     'calendar-day-leave': async p => { await calendar(p); await p.locator('.calendar-day:not(.other-month)', { hasText: 'AL' }).first().click(); await p.waitForTimeout(450); },
     'calendar-month-sheet': async p => { await calendar(p); await tap(p, '.month-year'); },
@@ -86,6 +89,8 @@ export const STATES = {
     'calendar-team': async p => { await calendar(p); await tap(p, '#teamViewBtn'); await p.waitForSelector('.team-table'); },
     // The same card with LESS in it: a shared card is checked at its emptiest too, where paper with nothing on it shows.
     'calendar-team-ces': async p => { await calendar(p); await tap(p, '#teamViewBtn'); await p.getByRole('tab', { name: 'CES', exact: true }).click(); await p.waitForTimeout(450); },
+    // …and at its FULLEST, a list opened above the week: what grows is where a card held to the screen is cut short.
+    'calendar-on-with': async p => { await workedDay(p); await tap(p, '#dayDetailTeamBtn'); await p.waitForSelector('#tvOnWith'); },
     'calendar-team-failed': async p => { await seedCalendarMember(p, ADMIN); await suppressCalendarNotices(p); await on(p); await p.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { failGetDocs: true }); });
         await p.goto('/'); await p.locator('.calendar-pending').waitFor(); await tap(p, '#teamViewBtn'); await p.locator('.tv-pending').waitFor(); },
     'calendar-leave': async p => { await calendar(p); await tap(p, '#alBtn'); },

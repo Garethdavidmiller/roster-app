@@ -1,5 +1,5 @@
 // @ts-check
-// EVERY STATE OF EVERY PAGE: NO PAPER WITH NOTHING ON IT (owner, 25 Dec 2026), AND NO ACT WIDER THAN ITS JOB (owner, 26 Dec
+// EVERY STATE OF EVERY PAGE: NO PAPER WITH NOTHING ON IT (owner, 25 Dec 2026), NO ACT WIDER THAN ITS JOB AND NOTHING CUT OFF (26 Dec
 // 2026). Every state in satin-states.js, on the reference phone (412×915, SATIN_DESIGN_LANGUAGE.md §0.4 step 5) at normal
 // and 1.3× text, and on a computer: fails on anything satin-space.js reports, and on satin-lone.js → `stretchedActs`.
 // The guide's rules were strict enough; what HELD them was narrower: eight screens at one size, and never a button.
@@ -45,6 +45,9 @@ for (const [state, open] of Object.entries(STATES)) {
             const wide = await page.evaluate(stretchedActs);
             acts += wide.surveyed;
             for (const f of wide.found) found.push(`${at}: stretched act ${f.el} “${f.text}” — ${f.side}px of nothing each side of its words, in ${f.width}px`);
+            // …AND NOTHING CUT OFF: a box that hides what overflows it, holding more than it shows, is words no scroll reaches (26 Dec 2026).
+            for (const cut of await page.evaluate(() => [...document.body.querySelectorAll('*')].filter(e => { const b = e.getBoundingClientRect(); return b.height > 60 && b.width > 60 && e.scrollHeight - e.clientHeight > 4
+                && /hidden|clip/.test(getComputedStyle(e).overflowY) && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }); }).map(e => `${e.id || e.className}: ${e.scrollHeight}px of content in ${e.clientHeight}px`))) found.push(`${at}: cut short — ${cut}`);
         }
         expect(acts, `${state}: premise: buttons were measured`).toBeGreaterThan(0);
         expect(found, `${state}: paper with nothing on it (e2e/satin-space.js says what each kind means; a stretched act: SATIN §0.1, Acts)`).toEqual([]);
