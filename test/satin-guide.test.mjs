@@ -7,9 +7,7 @@
  * them to five deleted files and to a table of measuring switches whose every host read a deleted stylesheet, and nothing
  * failed. So each KIND of name it uses is checked against the repository: links, files, colour and size tokens, classes and
  * ids, functions, and the tests it says hold a rule. The other direction too: a comment that cites "Satin §6.12" is a dead
- * end the day that section is renumbered.
- *
- * It cannot check that a rule is TRUE — that is what the tests the guide names are for.
+ * end the day that section is renumbered. It cannot check that a rule is TRUE: the tests the guide names are for that.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -110,6 +108,11 @@ test('every test the guide says holds a rule exists, by the words it quotes', ()
     for (const m of prose.matchAll(/^\| ((?:`(?:e2e|test)\/[^`]+`(?:, )?)+) \| (.*) \|$/gm)) check(m[1], m[2]);
     assert.ok(checked >= 25, `only ${checked} quoted tests were read`);
     assert.deepEqual(dead, [], 'the guide says these tests hold a rule, and no test has that title');
+});
+
+test('§7.3 quotes the limits beside a hairline that the white-space tool enforces', () => {
+    const [, over, under] = /const OVER = (\d+), UNDER = (\d+);/.exec(read('e2e/satin-space.js')) ?? [];
+    assert.ok(over && sectionText('7.3').includes(`${over}px over, ${under} under`), `§7.3 must say "${over}px over, ${under} under": e2e/satin-space.js enforces those`);
 });
 
 test('every section cited exists — inside the guide, and from the code that cites it', () => {

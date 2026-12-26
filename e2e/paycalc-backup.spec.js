@@ -8,7 +8,7 @@
  * payroll figure from being written beside one.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
-import { collectFatalErrors, seedSession } from './helpers.js';
+import { atRest, collectFatalErrors, seedSession } from './helpers.js';
 import { OLD_PAY_SAVED } from '../storage-keys.js';
 import { PT_QUIET, watchNoticeDecision, noticeDecided, payPageReady, openInvented, savedHours } from './paycalc-helpers.js';
 import { memberSlug } from '../paycalc-migrations.js';
@@ -28,12 +28,11 @@ async function pasteBackup(page, text) {
 }
 
 /**
- * THE PAGE HAS STOPPED GROWING — waited for, never slept past (test audit, 22 Dec 2026). The two deep-link tests below
- * measure where the card LANDS, and the page keeps growing after the first scroll (the period band, the calendar's rows
- * and the result card arrive late; card-collapse.js → `openCardNamedByHash` follows that growth with a ResizeObserver).
- * Each slept 900 ms and measured once: a guess at when the growth was over, which a slow runner loses in either
- * direction. Now the growth itself is the condition: the payslip priced and the calendar read answered, then the
- * document the same height on two looks two frames apart.
+ * THE PAGE HAS STOPPED GROWING — waited for, never slept past (test audit, 22 Dec 2026). The deep-link tests below measure
+ * where the card LANDS, and the page keeps growing after the first scroll (the period band, the calendar's rows and the
+ * result card arrive late; card-collapse.js → `openCardNamedByHash` follows that growth). A 900 ms sleep was a guess a slow
+ * runner lost in either direction, so the growth is the condition: the payslip priced and the calendar read answered,
+ * then the document the same height on two looks two frames apart.
  * @param {import('@playwright/test').Page} page
  */
 async function pageHasGrown(page) {
@@ -45,6 +44,10 @@ async function pageHasGrown(page) {
 }
 /** The card's top edge once it is there to measure. @param {import('@playwright/test').Locator} card */
 const topOf = async (card) => (await card.boundingBox())?.y ?? Infinity;
+/** Where the card landed: its top edge, or 0 once the page's end is reached. It is the page's LAST card, and with nothing
+ *  saved the page ends 283px under its top: no scroll left is a landing, and the drift these tests are for had 605px of it.
+ *  @param {import('@playwright/test').Page} page @param {import('@playwright/test').Locator} card */
+const landedAt = async (page, card) => (await page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY)) < 1 ? 0 : topOf(card);
 
 test('paycalc: the Settings deep link lands on the backup card OPEN', async ({ page }) => {
     // A bare fragment jump would scroll to a collapsed header, which reads as a dead link.
@@ -63,17 +66,48 @@ test('paycalc: the Settings deep link lands on the backup card OPEN', async ({ p
     // with 605px of scroll still available, i.e. the page had not bottomed out). Anything below
     // roughly a third of the viewport means the correction has regressed.
     await pageHasGrown(page);
-    // VISIBLE before positioned (Sep 2026). A hidden card has no box, and `box.y` on null failed this
-    // test with a TypeError — a failure by accident, which protects by accident. Measured in a
-    // throwaway prototype that hid the card behind a disclosure control: the body still gained
-    // `.open`, every scroll correction ran as a no-op against `display: none`, and the member landed
-    // at the top of the page with nothing to explain why. This line makes that regression fail as
-    // what it is. (The prototype was not adopted — DECISIONS.md, "More pay tools" — but the weakness
-    // it found in this test was real.)
+    // VISIBLE before positioned (Sep 2026). A hidden card has no box, and `box.y` on null failed this test with a TypeError:
+    // a failure by accident, which protects by accident. A throwaway prototype that hid the card behind a disclosure
+    // control showed it: the body still gained `.open`, every scroll correction was a no-op against `display: none`, and
+    // the member landed at the top of the page with nothing to say why. (Not adopted: DECISIONS.md, "More pay tools".)
     const card = page.locator('#payTransferCard');
     await expect(card, 'the backup card must be visible before its landing position means anything').toBeVisible();
     const vh = page.viewportSize().height;
-    await expect.poll(() => topOf(card), { message: `where the card landed, of ${vh}px` }).toBeLessThan(vh / 3);
+    await expect.poll(() => landedAt(page, card), { message: `where the card landed, of ${vh}px (0: the page's end is reached)` }).toBeLessThan(vh / 3);
+});
+
+// THE TAKE-HOME BAR'S SPACE CAN ARRIVE LAST: 67px of PADDING on <body>, which a watch of the body's content box never
+// heard of (a slow WebKit run, 25 Dec 2026, left the card 349px down with 67px of scroll to spare). The bar's report is
+// held until the card has landed. The card is opened FIRST: one still opening brings itself back up whatever is watched,
+// and this way the bar comes two frames into the watch's four seconds on any runner.
+test('paycalc: the backup card keeps its landing when the take-home bar reserves its space last', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSession(page);
+    await page.addInitScript(PT_QUIET);
+    await page.addInitScript(() => {
+        /** @type {(() => void)[] | null} */ let held = [];
+        const Real = window.IntersectionObserver;
+        window.IntersectionObserver = class extends Real {
+            constructor(/** @type {IntersectionObserverCallback} */ report, /** @type {IntersectionObserverInit} */ init) {
+                super((entries, observer) => { if (held) held.push(() => report(entries, observer)); else report(entries, observer); }, init);
+            }
+        };
+        /** @type {any} */ (window).__letObserversReport = () => { const waiting = held ?? []; held = null; waiting.forEach(run => run()); };
+    });
+    await page.goto('/paycalc.html');
+    await pageHasGrown(page);
+    const card = page.locator('#payTransferCard');
+    await page.locator('#payTransferToggle').click();
+    await expect(page.locator('#payTransferBody')).toHaveClass(/open/);
+    await atRest(page);
+    await page.locator('#setupRestore').getByRole('link', { name: 'Move Your Pay Data' }).click();   // the watch starts here
+    const before = await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => {
+        done({ atPageEnd: document.documentElement.scrollHeight - innerHeight - scrollY < 1, bar: document.body.classList.contains('sticky-active') });
+        /** @type {any} */ (window).__letObserversReport();
+    }))));
+    expect(before, 'premise: the card had landed, with no bar yet').toEqual({ atPageEnd: true, bar: false });
+    await expect(page.locator('body'), 'premise: the bar has reserved its space').toHaveClass(/sticky-active/);
+    await expect.poll(() => landedAt(page, card), 'the card is brought back up as the page’s foot grows').toBe(0);
 });
 
 // The Year to Date card's deep link (v24.86)

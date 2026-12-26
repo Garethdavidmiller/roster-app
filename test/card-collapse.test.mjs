@@ -3,24 +3,20 @@
  * card-collapse.test.mjs — the deep link that opens a collapsed card by name (`openCardNamedByHash`).
  * Run: node scripts/run-tests.mjs test/card-collapse.test.mjs   (part of `npm run test:hygiene`)
  *
- * `initCardCollapse` is tested by overlay.test.mjs, through overlay.js's re-export. The deep link had no
- * Node test, and its rules are the kind that look right and are not: it opens the card through the SAME
- * click a tap makes, it corrects the scroll each time the page GROWS rather than after a guessed delay
- * (card-collapse.js has the measurements that retired the timer), the first real gesture stops it for
- * good, and the watch ends by itself. Plain stubs for the handful of globals the deep link reads; the folded rows are
- * marked on a real DOM (fake-dom.mjs).
+ * `initCardCollapse` is tested by overlay.test.mjs, through overlay.js's re-export. The deep link's rules are the kind
+ * that look right and are not: it opens the card through the SAME click a tap makes, it corrects the scroll each time
+ * the page GROWS rather than after a guessed delay (card-collapse.js has the measurements that retired the timer), the
+ * first real gesture stops it for good, and the watch ends by itself. Plain stubs for the globals it reads; the folded
+ * rows are marked on a real DOM (fake-dom.mjs).
  */
 import { test, describe, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { domFrom } from './fake-dom.mjs';
 
-/** @type {Map<string, Set<Function>>} */
-const winListeners = new Map();
-/** @type {Map<string, any>} */
-const elements = new Map();
-/** @type {any[]} */
-let observers = [];
+const winListeners = /** @type {Map<string, Set<Function>>} */ (new Map());
+const elements = /** @type {Map<string, any>} */ (new Map());
+let observers = /** @type {any[]} */ ([]);
 
 const g = /** @type {any} */ (globalThis);
 g.window = {
@@ -36,8 +32,8 @@ g.history = { pushState() {}, back() {} };
 g.document = { getElementById: (/** @type {string} */ id) => elements.get(id) ?? null };
 g.MouseEvent = class { constructor(/** @type {string} */ type, /** @type {object} */ init) { this.type = type; Object.assign(this, init); } };
 class FakeResizeObserver {
-    constructor(/** @type {Function} */ cb) { this.cb = cb; this.targets = /** @type {any[]} */ ([]); this.disconnected = false; observers.push(this); }
-    observe(/** @type {any} */ t) { this.targets.push(t); }
+    constructor(/** @type {Function} */ cb) { this.cb = cb; this.targets = /** @type {any[]} */ ([]); this.options = /** @type {any[]} */ ([]); this.disconnected = false; observers.push(this); }
+    observe(/** @type {any} */ t, /** @type {any} */ o) { this.targets.push(t); this.options.push(o); }
     disconnect() { this.disconnected = true; }
 }
 
@@ -100,6 +96,7 @@ describe('openCardNamedByHash — the deep link that opens a collapsed card', ()
         openCardNamedByHash('payCard', 'payBody', 'payToggle');
         const [ro] = observers;
         assert.ok(ro, 'the page body is watched for growth');
+        assert.deepEqual(ro.options, [{ box: 'border-box' }], 'by its BORDER box: space reserved as padding (Pay’s take-home bar) is growth too');
         ro.cb();
         ro.cb();
         assert.equal(card.scrolls.length, 3, 'one scroll at once, one per growth');

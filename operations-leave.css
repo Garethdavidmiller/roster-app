@@ -13,7 +13,7 @@
    (operations-reports.css). Every chip ink measured
    on its wash at 4.6:1 or more (the red the tightest, 4.67:1; the grey 6.0:1), and every one carries
    words — the kinds added later reuse these pairs, so no new contrast is introduced. */
-.al-sheet-paste-label { display: block; margin-bottom: 6px; }
+.al-sheet-paste-label { display: block; margin-bottom: 4px; }
 /* The Pay Calculator's paste box (.pt-paste), as a second way in — but capped at seven lines: a pasted
    leave file is machine text nobody reads, and at a third of the screen it buried the card's answer.
    Set in Inter, as the Pay Calculator's box now is too: every control this page styles is (pages.spec.js,
@@ -102,6 +102,7 @@
 .al-sheet-total--beyond { --al-sheet-ink: var(--al-deep); --al-sheet-wash: var(--al-light); }
 
 .al-sheet-person-body { display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px 32px; }
+.al-sheet-person-body:empty { display: none; }   /* nothing holds room for words that are not there (Satin 7.3) */
 .al-sheet-explain, .al-sheet-names { font-size: var(--type-label); color: var(--text-dark); }
 /* A colleague's name is one piece on a line, never "A." / "Surname". */
 .al-sheet-whole { white-space: nowrap; }
@@ -155,6 +156,7 @@
 /* Booked leave on a new line (operations-line-move.js) borrows everything above; its own is the clerks' list, kept as
    typed so it copies and selects as it reads. */
 .line-move-clerks { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border-light); }
+.line-move-clerks > .al-sheet-heading { margin-top: 0; }   /* the hairline's 12px is the whole gap: with the heading's own 6px it was 18 */
 .line-move-list {
     padding: 10px 12px; border-radius: var(--radius-xs); background: var(--surface-sunken); white-space: pre-line; overflow-wrap: anywhere;
     font-size: var(--type-label); color: var(--text-dark); -webkit-user-select: text; user-select: text;

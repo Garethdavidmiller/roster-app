@@ -1,11 +1,13 @@
-// EVERY STATE THE SATIN WALKS OPEN, one opener each: states.spec.mjs photographs them on a phone and a laptop, sizes.spec.mjs
-// through every window size. Signed in as each page needs, on fixture data and a fixed clock.
-import { withRosterRows, withInventedMember, withManagers, withOtherStaff } from '../../e2e/fixtures.js';
-import { alSheetFixture } from '../../e2e/al-sheet-fixture.js';
-import { openInvented, savedPayslips } from '../../e2e/paycalc-helpers.js';
-import { lineMoveFixture, MOVE_TODAY } from '../../e2e/line-move-fixture.js';
-import { CONFIG } from '../../roster-data.js';
-import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, stubPerfReads, stubUsageReads, openRosterReview, asMirrorGate } from '../../e2e/helpers.js';
+// @ts-check
+// EVERY STATE OF EVERY PAGE, one opener each, signed in as each page needs, on fixture data and a fixed clock.
+// satin-states.spec.js holds each to "no paper with nothing on it"; experiments/livery photographs them (states.spec.mjs,
+// sizes.spec.mjs). A new page state joins here (SATIN_DESIGN_LANGUAGE.md §0.4).
+import { withRosterRows, withInventedMember, withManagers, withOtherStaff } from './fixtures.js';
+import { alSheetFixture } from './al-sheet-fixture.js';
+import { openInvented, savedPayslips } from './paycalc-helpers.js';
+import { lineMoveFixture, MOVE_TODAY } from './line-move-fixture.js';
+import { CONFIG } from '../roster-data.js';
+import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, stubPerfReads, stubUsageReads, openRosterReview, asMirrorGate } from './helpers.js';
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 const ME = 'G. Miller';

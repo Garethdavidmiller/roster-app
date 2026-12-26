@@ -445,7 +445,8 @@ label.field-eyebrow { display: block; }
     body .month-jump-selects select { min-height: 48px; border: 0; border-radius: 10px; background-color: white; box-shadow: inset 0 0 0 1px var(--border-control); color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700; text-align: left; padding-left: 14px; }
     .month-jump-actions { gap: 8px; margin-top: 14px; }
     .month-jump-actions > button { flex: 1; }
-    .tips-lb-section { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; text-transform: none; margin: 12px 0 8px; }
+    /* No top margin: every section but the first sets its own (below), and the first sits under the head's 22px. With 12px more it was 34. */
+    .tips-lb-section { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; text-transform: none; margin: 0 0 8px; }
     .tips-lb-section:not(:first-child) { border-top: 1px solid var(--border-light); padding-top: 14px; margin-top: 14px; }
     /* A PAYSLIP, DRAWN: the one line to look for, marked in the app's gold, the rest of the slip only suggested. */
     .payslip-peek { margin: 16px 2px; padding: 12px 16px 16px; border-radius: var(--radius-sm); background: white; box-shadow: var(--shadow-2); }

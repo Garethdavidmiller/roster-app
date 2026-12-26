@@ -10,7 +10,7 @@
 //   LIVERY_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --config=experiments/livery/playwright.config.mjs \
 //     --trace off experiments/livery/states.spec.mjs --reporter=line
 import { test } from '../../e2e/fixtures.js';
-import { STATES, on, tap, calendar, admin, pay, selector, newlink } from './states-list.mjs';
+import { STATES, on, tap, calendar, admin, pay, selector, newlink } from '../../e2e/satin-states.js';
 import { deadSpace } from '../../e2e/satin-space.js';
 import { legacyResidue } from '../../e2e/satin-residue.js';
 import { typeCensus } from '../../e2e/satin-type.js';
