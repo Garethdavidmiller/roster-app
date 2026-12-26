@@ -22,8 +22,10 @@ import { COMMENT_SCOPES, scopeCommentLines, commentCapFor, commentLines, servedS
 
 /** Comment lines allowed, by scope. Lowered by `npm run ratchets:update`. */
 const CAPS = {
-    'served code': 33_840,   // ← 26 Dec 2026, raised from 33,500: one-time codes, whose public endpoint changes a password, then their two screens' files
-    'the tests':   47_570,   // ← 26 Dec 2026, raised from 47,520: the one-time codes' four `@guards` tags, and why
+    'served code': 33_867,   // ← 26 Dec 2026, raised from 33,840: the half-hourly look at the website (site-watch.js), and its rules
+                             // ← 26 Dec 2026, raised from 33,500: one-time codes, whose public endpoint changes a password, then their two screens' files
+    'the tests':   47_594,   // ← 26 Dec 2026, raised from 47,570: GitHub's own scripts for "everything passed" and the site watch, driven
+                             // ← 26 Dec 2026, raised from 47,520: the one-time codes' four `@guards` tags, and why
                              // ← 25 Dec 2026, raised from 47,500: the list of page states moved in from experiments/ with its 26 notes
 };
 

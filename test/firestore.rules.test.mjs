@@ -1410,23 +1410,25 @@ describe('clientErrors', () => {
     });
 });
 
-// errorLogNotice — the admin's Error Log notification record (v26.04)
+// errorLogNotice — the records of the two notices the master admin alone is sent: the Error Log's (v26.04), the website's
 
-describe('errorLogNotice (the Error Log notification record)', () => {
-    // Written only by the scheduled function, through the Admin SDK. A client that could WRITE it could
-    // move the line past entries nobody has been told about, or hold the hourly gap shut for ever.
+describe('errorLogNotice (the records of the master admin\'s two notices)', () => {
+    // Written only by the scheduled functions, through the Admin SDK. A client that could WRITE one could
+    // move the line past entries nobody has been told about, or hold a gap shut for ever.
     const RECORD = () => ({ announcedThrough: Timestamp.fromMillis(0), lastAttemptAt: null });
 
     test('no client reads it — not even the admin, whose notification it is', async () => {
         for (const db of [adminDb(), memberDb(), managerDb('D. Waexample'), viewerDb(), anonDb()]) {
-            await assertFails(getDoc(doc(db, 'errorLogNotice', 'state')));
+            for (const id of ['state', 'siteWatch']) await assertFails(getDoc(doc(db, 'errorLogNotice', id)));
         }
     });
 
     test('no client writes it — not even the admin', async () => {
         for (const db of [adminDb(), memberDb(), managerDb('D. Waexample'), viewerDb(), anonDb()]) {
-            await assertFails(setDoc(doc(db, 'errorLogNotice', 'state'), RECORD()));
-            await assertFails(deleteDoc(doc(db, 'errorLogNotice', 'state')));
+            for (const id of ['state', 'siteWatch']) {
+                await assertFails(setDoc(doc(db, 'errorLogNotice', id), RECORD()));
+                await assertFails(deleteDoc(doc(db, 'errorLogNotice', id)));
+            }
         }
     });
 
