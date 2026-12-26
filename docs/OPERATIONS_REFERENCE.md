@@ -223,7 +223,7 @@ my login the master admin").
 everywhere, but only until the next Functions deploy re-creates it. For good: remove `sendErrorLogNotification` from the
 builder's return in `documents.js` and from `functions-surface.test.mjs`, and deploy.
 
-**It costs nothing:** one of two Cloud Scheduler jobs, and three are free per billing account. Rules:
+**It is free:** three Cloud Scheduler jobs are, and we have three. Rules:
 `functions/error-log-notice.js`; sender: `functions/error-log-notify.js`; record: DATA_MODEL.md → `errorLogNotice`.
 
 ---

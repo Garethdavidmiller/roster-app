@@ -27,6 +27,7 @@ const { setupWebPush, fanOutPush } = require('./push');
 const { bearerToken, requireAdmin, readJsonBody } = require('./request-helpers');
 const { sendPayReminder } = require('./pay-reminder');
 const { notifyAdminOfErrorLog } = require('./error-log-notify');
+const { checkSite } = require('./site-watch');
 const { fieldsOf } = require('./caught');
 const { REGION } = require('./region');
 const { rotateDocumentLinks: rotateLinks } = require('./doc-link-rotation');
@@ -307,6 +308,26 @@ const sendErrorLogNotification = onSchedule(
     }
 );
 
+/** watchSite — every half hour: does the app's website load? The rules: ./site-watch.js. Never beside the check above. */
+const watchSite = onSchedule(
+    {
+        schedule:       '7,37 * * * *',
+        timeZone:       'Europe/London',
+        region:         REGION,
+        secrets:        [VAPID_PRIVATE_KEY],
+        maxInstances:   1,
+        timeoutSeconds: 120,   // two looks and the half minute between them
+    },
+    async () => {
+        try {
+            await checkSite({ vapidPrivate: VAPID_PRIVATE_KEY, vapidPublic: VAPID_PUBLIC_KEY, STAFF_SITE_URL, roster: rosterMembers });
+        } catch (err) {
+            console.error('[siteWatch] Unhandled error:', err);
+            throw err;
+        }
+    }
+);
+
     /**
      * POST /getDocumentUrl — a SHORT-LIVED URL for the latest document of one kind (owner decision;
      * `AUTH_AND_SESSIONS.md` → "The document files (E6)").
@@ -441,7 +462,7 @@ const sendErrorLogNotification = onSchedule(
         },
     );
 
-    return { ingestHuddle, getDocumentUrl, rotateDocumentLinks, onHuddleCreated, onCircularCreated, onNewsletterCreated, sendPayReminderNotification, sendErrorLogNotification };
+    return { ingestHuddle, getDocumentUrl, rotateDocumentLinks, onHuddleCreated, onCircularCreated, onNewsletterCreated, sendPayReminderNotification, sendErrorLogNotification, watchSite };
 }
 
 module.exports = { buildDocumentEndpoints };

@@ -596,9 +596,10 @@ that never clears, a `404`, a CSP violation, a missing API-key referrer entry. T
 - **Never treat "my phone works" as evidence the site is up.** Test the live URLs in a fresh private window — the checklist and cadence are
   **CLAUDE.md → "Deployment health check"** — after any change to `firebase.json` (CSP/headers), the Firebase SDK version, the API-key
   allowlist or the hosting setup.
-- **Who else notices:** `live-health.yml` (`npm run test:live` on a GitHub runner, both origins, a DIRECT connection; a page still failing
-  a minute later is reported on the `deploy-failure` issue), and `production-currency.yml` for the served VERSION, which reads a stuck
-  splash as current. Neither replaces the manual check.
+- **Who else notices:** `watchSite` (`functions/site-watch.js`), every half hour: do the pages and their scripts arrive? It tells the
+  master admin's phone. `live-health.yml` (`npm run test:live` on a GitHub runner, both origins, a DIRECT connection), about three times a
+  day: do they open? A page still failing a minute later is reported on the `deploy-failure` issue. `production-currency.yml`: is it the
+  right VERSION? None replaces the manual check.
 - **One red line is the policy working:** a refused `www.google.com/images/cleardot.gif` after leaving a page with an open Firestore
   connection (`e2e/csp.spec.js` names it).
 - **A deploy-ignore pattern must never match a file the app loads.** That outage was a `**/*.mjs` in `firebase.json`'s hosting

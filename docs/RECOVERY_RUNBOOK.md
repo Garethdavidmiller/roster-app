@@ -499,7 +499,7 @@ after step 1 means the condition was mistyped; re-run step 1 with the line exact
 | Bad Rules deploy | Console → Rules → Rollback to the previous version (seconds) — never past v24.23 | Firebase Console |
 | Members denied everywhere after a claims change | Set up accounts (read its ❌ Failed and 🔁 Reset lines + audit), then wait ≤1h or bump `CLAIM_EPOCH` — not a rules rollback | Operations |
 | The admin lost the admin claim | Playbook J — the console cannot set a claim; another admin's Set up accounts, or a one-off Admin SDK script | local + Operations |
-| Broken live site | Revert the commit and bump; Console → Hosting → Rollback is the stopgap | git + Firebase Console |
+| Broken live site (or the notice "App website — not loading") | Revert the commit and bump; Console → Hosting → Rollback is the stopgap | git + Firebase Console |
 | Everything failing at once | Check status pages; wait; don't redeploy | status.firebase.google.com |
 | Auth silently failing | Check API-key referrer allowlist | GCP → Credentials |
 | Genuine data loss | PITR snapshot export → read → re-enter by hand | gcloud |

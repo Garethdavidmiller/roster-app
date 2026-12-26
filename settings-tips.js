@@ -48,6 +48,7 @@ export const CARD_TIPS = {
                 // The admin's alone: tips-lightbox.js drops an `adminOnly` item for everyone else.
                 { icon: '🙋', adminOnly: true, html: '<strong>Reset requests</strong> — when a colleague asks for a password reset from the sign-in card.' },
                 { icon: '🐛', adminOnly: true, html: '<strong>Error Log</strong> — for ' + CONFIG.MASTER_ADMIN + ' only: when new entries are recorded, at most once an hour.' },
+                { icon: '🔧', adminOnly: true, html: '<strong>App website</strong> — for ' + CONFIG.MASTER_ADMIN + ' only: when the app’s website stops loading, and when it is back.' },
             ]},
             { heading: 'How it works', items: [
                 { icon: '🔔', html: 'A notification is a short message on your phone’s lock screen, even when the roster is closed. Tap it to open the right page.' },

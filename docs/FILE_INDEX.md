@@ -829,6 +829,7 @@ roster-app/
 │   ├── push-transport.test.mjs ← the two push senders: **too wide is a leak, miscounted is a lie**
 │   ├── push-notices.test.mjs ← every push PAYLOAD, and the push guards
 │   ├── error-log-notify.test.mjs ← the master admin's devices only, once an hour
+│   ├── site-watch.test.mjs ← the half-hourly look at the website: every way it stops loading, who is told, and how often
 │   ├── index-endpoints.test.mjs ← `parseRosterPDF` executed
 │   ├── page-visibility-parity.test.mjs ← **`hidden` must actually hide**
 │   ├── pre-commit-parity.test.mjs ← the pre-commit hook can READ what it checks
@@ -1122,6 +1123,7 @@ roster-app/
     ├── doc-url-core.js ← who may be handed a document URL. It MIRRORS firestore.rules and takes a KIND, never a path
     ├── doc-link-rotation.js ← new keys for every stored document's link (EXC-007)
     ├── london-clock.js ← the London day of an instant, and whole-day sums on ISO dates. **Requires nothing**
+    ├── site-watch.js ← tell the MASTER ADMIN's devices when the app's website stops loading, and when it loads again.
     ├── roster-members.json ← GENERATED server-owned names and roles: `npm run generate:copies`
     └── package.json
 ```
@@ -1491,4 +1493,5 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/roster-sheet-grade.js` — `ROSTER_GRADES` · `wrongGradeMessage`
 - `functions/roster-sunday-repair.js` — `applySundayScanCorrections` · `settleDisputedSundays`
 - `functions/roster-week-heading.js` — `weekEndingsOnPage` · `checkSheetWeek`
+- `functions/site-watch.js` — `checkSite` · `siteWatchWords` · `PAGES` · `SECOND_LOOK_AFTER_MS`
 <!-- exports:end -->

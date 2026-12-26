@@ -2,10 +2,9 @@
 //
 // The app is offline-first, and CLAUDE.md repeatedly warns that a broken SW silently masks live
 // outages — yet the smoke config BLOCKS service workers (so the Firebase route stub owns the
-// network), so nothing exercises the SW's real runtime promise: precache + serve-from-cache offline.
+// network), so nothing there exercises the SW's real runtime promise: precache + serve-from-cache offline.
 // This config ALLOWS the SW and runs one spec that loads the app, goes offline, and asserts the SW
-// still serves the precached assets + the navigation shell. Opt-in / not in the smoke gate (SW
-// timing is environment-sensitive), mirroring playwright.csp.mjs and playwright.visual.mjs.
+// still serves the precached assets + the navigation shell. e2e.yml's `offline` job runs it on every change.
 
 import { defineConfig, devices } from '@playwright/test';
 import { devServer, timezoneId } from './e2e/dev-server.mjs';

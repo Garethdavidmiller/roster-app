@@ -82,9 +82,8 @@ behind the rules".
 - **A gap in the version space is the rule working** — never reuse a number to close it up.
 - **The increment is exactly 0.01 per change — never 0.10**, and never a value ≤ `main`'s: the version
   names the SW cache. The "every 0.10" rule below is only when to re-stamp docs.
-- **"CI is green" means the run that COMPLETED included the `version` job, and no run FAILED** — one of
-  each PR's two runs is cancelled by design. A red `version` job on a release that shipped fine is
-  probably the two-runs trap (`e2e.yml`).
+- **"CI is green" means the PULL REQUEST's own `everything passed` check** (`e2e.yml`). A push stands aside
+  for its pull request, so its run can finish green having tested nothing.
 - **Do not stack a branch on an unmerged one** — `main` squash-merges. **Once your own PR has
   squash-merged, restart its branch from `main`**; where a force push is refused, `git checkout -B
   <branch> origin/main && git merge -s ours origin/<branch>` makes the restart a fast-forward.
