@@ -75,7 +75,7 @@ row to the code. “Its header” is the comment at the top of the owner's file,
 | Who may open a page, and which pills are drawn? | `auth-policy.js` → `PAGE_POLICIES`, `requirePage`, `navGatesFor` | `page-start.js`, `page-session.js` and every page | `auth-policy`, `nav-gates` | `AUTH_AND_SESSIONS.md` 9, 19 |
 | Is somebody signed in on this device, and for how long? | `session.js` → `getSession`, `SESSION_MS` | every page: `page-start.js`, `calendar-access.js` and more | `session` | `AUTH_AND_SESSIONS.md` 1, 2 |
 | Which account is a name's? | `auth-identity.js` → `nameToEmail` | `session.js`, `firebase-client.js`; the server and the rules have copies, held equal | `session`, `surname-parity` | `AUTH_AND_SESSIONS.md` |
-| Is this caller an admin, on the server? | `functions/request-helpers.js` → `requireAdmin` | `functions/auth-endpoints.js`, `functions/account-reads.js`, `functions/documents.js` | `auth-endpoints`, `index-endpoints` | `AUTH_AND_SESSIONS.md` 3 |
+| Is this caller an admin, on the server? | `functions/request-helpers.js` → `requireAdmin` | `functions/auth-endpoints.js`, `functions/recovery-codes.js`, `functions/account-reads.js`, `functions/documents.js` | `auth-endpoints`, `index-endpoints` | `AUTH_AND_SESSIONS.md` 3 |
 | Which leavers' logins does a sweep close? | `functions/account-lifecycle.js` → `sweepAgainstPreview` | `functions/auth-endpoints.js` | `account-lifecycle`, `auth-endpoints` | its header |
 
 ## Updates, notices and clean-ups

@@ -11,6 +11,7 @@ paths:
   - "functions/pay-cycle.js"
   - "functions/auth-endpoints.js"
   - "functions/reset-request.js"
+  - "functions/recovery-codes.js"
   - "functions/admin-recipients.js"
   - "functions/index.js"
   - "service-worker.js"
@@ -35,7 +36,7 @@ and needs its own explicit rules, which every Web Push notification staff receiv
 are enforced by a single builder, `buildPushPayload` in `functions/push-notices.js`, which the senders
 import (`functions/documents.js`,
 `functions/pay-reminder.js`, `functions/auth-endpoints.js`,
-`functions/reset-request.js`, `functions/error-log-notify.js`); the
+`functions/reset-request.js`, `functions/recovery-codes.js`, `functions/error-log-notify.js`); the
 service worker renders the result.
 
 ## The core principle (what ties a notification to the app)
@@ -52,7 +53,7 @@ change, and reliably on Android and iOS (emoji render inline). The icon is alway
 | Marylebone Newsletter | 🗞️ | Operations card + nav "Marylebone Newsletter" | `newsletter` | document |
 | Pay reminder | 💷 | Pay nav pill / paycalc | `pay-reminder` | event |
 | Password reset request | 🙋 | Operations "Password Reset Requests" card | `reset-request` | event |
-| Password was reset | 🔑 | Settings "Password" card | `password-reset` | event |
+| Password was reset, or changed with a one-time code | 🔑 | Settings "Password" card | `password-reset` | event |
 | New Error Log entries (master admin only) | 🐛 | Operations "Needs attention" strip → Error Log | `error-log` | event |
 
 A new notifying feature: the checklist at the end.
@@ -151,6 +152,8 @@ addressed-to-one-person notification uses `sendTargetedPush` and keeps that shap
   roster. The body says that it changed, that the member must sign in again (a reset signs every
   device out — AUTH_AND_SESSIONS 23) and that they then choose their own — never WHAT to sign in
   with: "your surname" is the derivation rule, as much a leak as the credential itself.
+- **Nor is a one-time code**, in any push: whoever holds the phone could use it. When a code is USED the member's devices are told
+  so (`PASSWORD_CHANGED`), because it may not have been them.
 - **The uid is the one the endpoint already resolved** to write the password, not a fresh
   name→address→uid lookup (the reset-request notice needs one; this is addressed to the account the
   handler is already holding), so there is no resolution step to widen or miss.
@@ -166,7 +169,7 @@ says to reset again with the box ticked.
 **Why the queue depth is in the reset-request title.** One stable tag per feature means a second
 request *replaces* the first on the lock screen, so the headline states the current total
 (`2 waiting`) and the body names whoever just asked: the newest notification summarises the whole
-queue. Built by the pure `buildResetRequestNotice` (`functions/reset-request-rules.js`), never inline.
+queue. A one-time code that stopped rings the same bell in its own words. Built by the pure `buildResetRequestNotice` (`functions/reset-request-rules.js`), never inline.
 
 ## Only to a push service
 

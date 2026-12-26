@@ -1,7 +1,8 @@
 /**
  * functions/auth-endpoints.js — the ACCOUNT-AND-CREDENTIAL domain: setupRosterAuth (accounts and claim tiers from
  * the server-owned roster) and resetMemberPassword (the admin break-glass). It also BUILDS requestPasswordReset
- * (./reset-request.js) and the admin reads getSignInStats and getAccountSetupGaps (./account-reads.js).
+ * (./reset-request.js), the one-time codes issueRecoveryCode and redeemRecoveryCode (./recovery-codes.js), and the admin
+ * reads getSignInStats and getAccountSetupGaps (./account-reads.js).
  *
  * A factory (documents.js's header says why). This is the ORCHESTRATION; the pure DECISIONS are in
  * account-rules.js, member-identity.js and account-lifecycle.js. index.js re-exports the handlers under the SAME
@@ -27,6 +28,7 @@ const { setupWebPush, sendTargetedPush, releasePushForOwner } = require('./push'
 const { requireAdmin, readJsonBody, refuseBrokenRoster } = require('./request-helpers');
 const { mustReclaim, claimedByAnotherMember, unlinkOtherProviders } = require('./member-identity');
 const { buildResetRequestEndpoint } = require('./reset-request');
+const { buildRecoveryCodeEndpoints } = require('./recovery-codes');
 const { buildAccountReadEndpoints, listAllUsers } = require('./account-reads');
 const { passwordWriteRefused, unwrittenResetAnswer, elevatedClaimsLost, disabledLeaverUids, sweepAgainstPreview } = require('./account-lifecycle');
 const { fieldsOf } = require('./caught');
@@ -57,6 +59,37 @@ async function stampResetAt(member, { remember = false } = {}) {
 async function restoreResetAt(member, { previous, writeTime }) {
     await getFirestore().collection('passwordStatus').doc(member).update(
         { resetAt: previous === undefined ? FieldValue.delete() : previous }, { lastUpdateTime: writeTime });
+}
+
+/**
+ * Give an account a password its member did not choose — the admin reset's, or one nobody knows — with `resetAt` stamped
+ * FIRST. THE STAMP MUST LAND: it keeps the other devices out once the old password has gone (AUTH_AND_SESSIONS.md 23);
+ * after a failed one nothing is changed. A write that throws was REFUSED (nothing changed, so the stamp goes back) or is
+ * UNKNOWN (it stays): account-lifecycle.js.
+ * @param {import('firebase-admin/auth').UserRecord} user @param {string} member
+ * @param {import('firebase-admin/auth').UpdateRequest} patch
+ * @param {{ tag: string, by: string|undefined }} log
+ * @returns {Promise<{ status: number, error: string }|null>}  what to answer, or null once the password has changed
+ */
+async function writeStampedPassword(user, member, patch, { tag, by }) {
+    let stamp;
+    try {
+        stamp = await stampResetAt(member, { remember: true });
+    } catch (stampErr) {
+        console.error(`${tag} resetAt stamp failed — nothing was changed for`, member, fieldsOf(stampErr).code, stampErr);
+        return { status: 503, error: 'Could not record the reset, so nothing was changed — try again' };
+    }
+    try {
+        await getAuth().updateUser(user.uid, patch);
+        return null;
+    } catch (writeErr) {
+        let restored = false;
+        if (passwordWriteRefused(writeErr)) try { await restoreResetAt(member, stamp); restored = true; } catch (restoreErr) {
+            console.error(`${tag} the refused reset stays stamped for`, member, fieldsOf(restoreErr).code, restoreErr);
+        }
+        console.error(`${tag} password write failed for`, member, fieldsOf(writeErr).code, { restored, by }, writeErr);
+        return unwrittenResetAnswer(member, writeErr, { restored });
+    }
 }
 const rosterMembers = require('./roster-members.json');
 
@@ -334,9 +367,10 @@ async function sweepLeavers({ confirmOrphanRemoval, confirmUids }, activeEmails,
  * @param {string[]} deps.ADMIN_FUNCTION_ORIGINS
  * @param {number}   [deps.resetRequestAnswerFloorMs]  the test seam for RESET_REQUEST_ANSWER_FLOOR_MS;
  *                                                   index.js passes nothing, so production keeps it
+ * @param {number}   [deps.recoveryRefusalFloorMs]     the same seam for recovery-codes.js's REFUSAL_FLOOR_MS
  */
 function buildAuthEndpoints({ VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, STAFF_SITE_URL, ADMIN_FUNCTION_ORIGINS,
-    resetRequestAnswerFloorMs }) {
+    resetRequestAnswerFloorMs, recoveryRefusalFloorMs }) {
 
 /**
  * POST /setupRosterAuth — create Firebase Auth accounts for every active member and optionally disable leavers.
@@ -476,32 +510,10 @@ const resetMemberPassword = onRequest(
                 res.status(409).json({ error: `${member}’s account is disabled, so a reset would not let them in. Run Set up accounts: it re-enables the account on their surname default.` });
                 return;
             }
-            // THE STAMP FIRST, AND IT MUST LAND: it keeps the other devices out once the password is the surname
-            // default (AUTH_AND_SESSIONS.md 23). Stamped after, a failed write lets the lost phone back in.
-            let stamp;
-            try {
-                stamp = await stampResetAt(member, { remember: true });
-            } catch (stampErr) {
-                console.error('[resetMemberPassword] resetAt stamp failed — nothing was changed for', member,
-                              fieldsOf(stampErr).code, stampErr);
-                res.status(503).json({ error: 'Could not record the reset, so nothing was changed — try again' });
-                return;
-            }
-            // REFUSED (nothing changed, so the stamp goes back) or UNKNOWN (it stays): account-lifecycle.js.
-            try {
-                await getAuth().updateUser(user.uid, takeBack
-                    ? { password, displayName: member, disabled: false, ...unlinkOtherProviders(user) }
-                    : { password });
-            } catch (writeErr) {
-                let restored = false;
-                if (passwordWriteRefused(writeErr)) try { await restoreResetAt(member, stamp); restored = true; } catch (restoreErr) {
-                    console.error('[resetMemberPassword] the refused reset stays stamped for', member, fieldsOf(restoreErr).code, restoreErr);
-                }
-                console.error('[resetMemberPassword] password write failed for', member, fieldsOf(writeErr).code, { restored, by: admin.email }, writeErr);
-                const { status, error } = unwrittenResetAnswer(member, writeErr, { restored });
-                res.status(status).json({ error });
-                return;
-            }
+            const failed = await writeStampedPassword(user, member, takeBack
+                ? { password, displayName: member, disabled: false, ...unlinkOtherProviders(user) }
+                : { password }, { tag: '[resetMemberPassword]', by: admin.email });
+            if (failed) { res.status(failed.status).json({ error: failed.error }); return; }
             // ── PAST THIS LINE THE CREDENTIAL HAS CHANGED, AND NOTHING MAY SAY OTHERWISE ──
             // "The reset failed" would have the admin retry, or tell the member their old password still works. So
             // each later stage is attempted, and REPORTED, on its own.
@@ -573,12 +585,18 @@ const resetMemberPassword = onRequest(
 // false and deploy functions to reject every caller. A constant, not a Firestore flag: an incident switch must not
 // depend on a read the incident might be affecting.
 const RESET_REQUESTS_ENABLED = true;
-const { requestPasswordReset } = buildResetRequestEndpoint({ VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, STAFF_SITE_URL,
+const { requestPasswordReset, reportStoppedCode } = buildResetRequestEndpoint({ VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, STAFF_SITE_URL,
     ADMIN_FUNCTION_ORIGINS, enabled: RESET_REQUESTS_ENABLED, resetRequestAnswerFloorMs });
+
+// One-time codes, by ./recovery-codes.js. The same kind of switch: `false` stops codes being given AND used. The admin
+// reset above still works, and is the way in while this is off.
+const RECOVERY_CODES_ENABLED = true;
+const { issueRecoveryCode, redeemRecoveryCode } = buildRecoveryCodeEndpoints({ VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, STAFF_SITE_URL,
+    ADMIN_FUNCTION_ORIGINS, enabled: RECOVERY_CODES_ENABLED, writeStampedPassword, reportStoppedCode, refusalFloorMs: recoveryRefusalFloorMs });
 
 const { getSignInStats, getAccountSetupGaps } = buildAccountReadEndpoints({ ADMIN_FUNCTION_ORIGINS, rosterMembers });
 
-    return { setupRosterAuth, resetMemberPassword, requestPasswordReset, getSignInStats, getAccountSetupGaps };
+    return { setupRosterAuth, resetMemberPassword, requestPasswordReset, issueRecoveryCode, redeemRecoveryCode, getSignInStats, getAccountSetupGaps };
 }
 
 module.exports = { buildAuthEndpoints };

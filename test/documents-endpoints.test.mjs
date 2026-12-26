@@ -1276,7 +1276,7 @@ describe('the pay reminder reaches only a member\'s OWN account (whole-app revie
 
 describe('push-copy — every notification the app sends fits the design language', () => {
     const SITE = 'https://myb-roster.web.app';
-    const { PASSWORD_RESET_BODY, buildPushPayload } = require('./functions/push-notices.js');
+    const { PASSWORD_RESET_BODY, PASSWORD_CHANGED, buildPushPayload } = require('./functions/push-notices.js');
     const { buildResetRequestNotice } = require('./functions/reset-request-rules.js');
     const { noticeWords, summariseNewEntries, NOTICE_SCAN_LIMIT } = require('./functions/error-log-notice.js');
     const snap = (/** @type {string} */ date) => ({ params: { date }, data: { data: () => ({ date }) } });
@@ -1301,9 +1301,10 @@ describe('push-copy — every notification the app sends fits the design languag
         out.push({ kind: 'pay', payload: pay.targeted[0].payload });
 
         out.push({ kind: 'password-reset', payload: buildPushPayload({ feature: 'passwordReset', body: PASSWORD_RESET_BODY, baseUrl: SITE }) });
-        for (const pending of [1, 2, 99]) {
-            out.push({ kind: `reset-request (${pending} waiting)`, payload: buildPushPayload({ feature: 'resetRequest',
-                ...buildResetRequestNotice(LONGEST_NAME, pending), url: `${SITE}/operations.html#reset-requests` }) });
+        out.push({ kind: 'password-reset (a code was used)', payload: buildPushPayload({ feature: 'passwordReset', ...PASSWORD_CHANGED, baseUrl: SITE }) });
+        for (const codeStopped of [false, true]) for (const pending of [1, 2, 99]) {
+            out.push({ kind: `reset-request (${pending} waiting${codeStopped ? ', a code stopped' : ''})`, payload: buildPushPayload({ feature: 'resetRequest',
+                ...buildResetRequestNotice(LONGEST_NAME, pending, { codeStopped }), url: `${SITE}/operations.html#reset-requests` }) });
         }
         const entry = (/** @type {string} */ message) => ({ message, resolved: false });
         const slow = 'Slow save (diagnostic): x';

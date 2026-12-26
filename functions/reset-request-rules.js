@@ -7,6 +7,8 @@
  * (./reset-request.js).
  */
 
+const { CODE_TRIES } = require('./recovery-code-rules');
+
 /**
  * Is this request RECORDED (true), or absorbed as a duplicate (false)?
  *
@@ -60,9 +62,10 @@ function shouldNotifyAdmin(otherNotifiedAtMs, nowMs, windowMs) {
  * "urgent"/"locked out": the admin decides urgency, and a request is not proof of one.
  * @param {string} member    display name, from the server-owned roster
  * @param {number} pending   uncleared rows in resetRequests (>= 1), the number on the Operations card's count chip
+ * @param {{ codeStopped?: boolean }} [why]  they did not ask: their one-time code had too many wrong tries
  * @returns {{ headline: string, body: string }}
  */
-function buildResetRequestNotice(member, pending) {
+function buildResetRequestNotice(member, pending, { codeStopped = false } = {}) {
     const n = Number.isFinite(Number(pending)) && Number(pending) >= 1 ? Math.floor(Number(pending)) : 1;
     const others = n - 1;
     return {
@@ -70,7 +73,7 @@ function buildResetRequestNotice(member, pending) {
         // 1 waiting" reads as something about YOUR password. It matches the card it opens.
         headline: `Reset requests — ${n} waiting`,
         // ONE wording for any queue (owner decision). The longest roster name with 98 others still fits 80 characters.
-        body: `${member} asked for a password reset.`
+        body: (codeStopped ? `${member}’s code stopped after ${CODE_TRIES} wrong tries.` : `${member} asked for a password reset.`)
             + (others > 0 ? ` ${others} other${others === 1 ? '' : 's'} waiting.` : ''),
     };
 }

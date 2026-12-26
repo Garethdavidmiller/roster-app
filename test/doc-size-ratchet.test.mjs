@@ -114,7 +114,7 @@ const CAPS = {
     'docs/PAYCALC_REFERENCE.md':            54_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
     'docs/RECOVERY_RUNBOOK.md':              37_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
     'docs/ROADMAP.md':                       35_000,   // 26 Dec 2026: raised from 34,000 for five entries the owner asked for or is owed (passwords to the payslip decoder), history folded first.
-    'docs/SECURITY_RELEASE_PLAN.md':         29_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
+    'docs/SECURITY_RELEASE_PLAN.md':         27_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
     'docs/VALIDATION_REGISTER.md':           12_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
 };
 

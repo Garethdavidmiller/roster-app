@@ -108,7 +108,7 @@ documents and stylesheets are rowed by hand, and so is a task whose file nobody 
 | localStorage: wrappers / cross-file keys | `ls.js` / `storage-keys.js` |
 | Cloud Functions: what is deployed | `functions/index.js` |
 | Cloud Functions: documents and the Huddle | `functions/documents.js` · `functions/huddle-ingest.js` · `functions/huddle-retention.js` |
-| Cloud Functions: accounts and resets | `functions/auth-endpoints.js` · `functions/account-lifecycle.js` · `functions/account-rules.js` · `functions/reset-request.js` · `functions/reset-request-rules.js` |
+| Cloud Functions: accounts and resets | `functions/auth-endpoints.js` · `functions/account-lifecycle.js` · `functions/account-rules.js` · `functions/recovery-codes.js` · `functions/recovery-code-rules.js` · `functions/reset-request.js` · `functions/reset-request-rules.js` |
 | Cloud Functions: push | `functions/push.js` · `functions/push-guards.js` · `functions/push-notices.js` (every payload) · `functions/pay-reminder.js` |
 | The Functions' region / their address in the browser | `functions/region.js` / `function-url.js` |
 | A guide page | its `.html` and `.css` · shared chrome `guide-shell.css` · FIP's script `fip-guide.js` |
@@ -824,6 +824,7 @@ roster-app/
 │   ├── firebase-client.test.mjs ← the real module on the recording fake SDK
 │   ├── auth-endpoints.test.mjs ← the account handlers, on fakes
 │   ├── account-lifecycle.test.mjs ← the rules at their edges
+│   ├── recovery-code-rules.test.mjs ← a one-time code's rules, and the password rule held to the browser's
 │   ├── documents-endpoints.test.mjs ← functions/documents.js's handlers: no double push, no silent non-push
 │   ├── push-transport.test.mjs ← the two push senders: **too wide is a leak, miscounted is a lie**
 │   ├── push-notices.test.mjs ← every push PAYLOAD, and the push guards
@@ -1093,6 +1094,8 @@ roster-app/
     ├── account-reads.js ← its two admin READS
     ├── account-lifecycle.js ← the pure rules at the edges of an account's life
     ├── account-rules.js ← claim tiers, leaver orphans, the provisioning audit, sign-in counts
+    ├── recovery-codes.js ← one-time codes: the admin gives one, the member sets their own password with it
+    ├── recovery-code-rules.js ← what a code is, how it is kept, and when it still works
     ├── reset-request.js ← `requestPasswordReset`, the public doorbell: it resets nothing
     ├── reset-request-rules.js ← its throttle, push window and words
     ├── admin-recipients.js ← WHO a notice for the admin may reach
@@ -1471,8 +1474,10 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/pay-cycle.js` — `isPayCutoffDay`
 - `functions/pay-reminder.js` — `PAY_REMINDER_GRADES` · `sendPayReminder`
 - `functions/push-guards.js` — `shouldDeleteSubscription` · `isAllowedPushEndpoint`
-- `functions/push-notices.js` — `NOTIFICATION_FEATURES` · `PASSWORD_RESET_BODY` · `buildPushPayload`
+- `functions/push-notices.js` — `NOTIFICATION_FEATURES` · `PASSWORD_RESET_BODY` · `PASSWORD_CHANGED` · `buildPushPayload`
 - `functions/push.js` — `getWebPush` · `setupWebPush` · `sendTargetedPush` · `fanOutPush` · `releasePushForOwner` · `pushSendOptions`
+- `functions/recovery-code-rules.js` — `CODE_ALPHABET` · `CODE_LENGTH` · `CODE_LIFE_MS` · `CODE_TRIES` · `MIN_PASSWORD_LENGTH` · `newCode` · `groupCode` · `unknownPassword` · `readCode` · `sealCode` · `codeMatches` · `overtaken` · `liveCode` · `newPasswordProblem`
+- `functions/recovery-codes.js` — `buildRecoveryCodeEndpoints`
 - `functions/region.js` — `REGION`
 - `functions/request-helpers.js` — `jsonBodyOf` · `readJsonBody` · `headerText` · `bearerToken` · `requireAdmin` · `readRawBody` · `fileSignatureMatches` · `refuseBrokenRoster`
 - `functions/reset-request-rules.js` — `shouldRecordResetRequest` · `shouldNotifyAdmin` · `buildResetRequestNotice`

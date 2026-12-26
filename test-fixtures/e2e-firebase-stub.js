@@ -151,7 +151,7 @@ const RULES = {
   huddles: ['member', 'admin'], circulars: ['member', 'admin'], newsletters: ['member', 'admin'],
   staffContact: ['own', 'own'], passwordStatus: ['own', 'self', 'nobody'], resetRequests: ['admin', 'nobody', 'admin'],
   analytics: ['admin', 'member', 'nobody'], pushSubscriptions: ['nobody', 'member'], clientErrors: ['admin', 'create'],
-  errorLogNotice: ['nobody', 'nobody'], oneOffPushes: ['nobody', 'nobody'],   // the server's own
+  errorLogNotice: ['nobody', 'nobody'], oneOffPushes: ['nobody', 'nobody'], recoveryCodes: ['nobody', 'nobody'],   // the server's own
 };
 /** @param {0|1|2} kind read, write or delete @param {string} col @param {{ id?: string, about?: (string|undefined)[], creates?: boolean }} [doc] */
 const _allowed = (kind, col, { id, about = [], creates = false } = {}) => {

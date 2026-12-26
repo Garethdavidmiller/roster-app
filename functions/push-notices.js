@@ -53,6 +53,11 @@ for (const [name, f] of Object.entries(NOTIFICATION_FEATURES)) {
  */
 const PASSWORD_RESET_BODY = 'The admin reset your password. Sign in again, then choose your own.';
 
+/** The same notice when the member's one-time code was USED (recovery-codes.js), in case it was not them: how it was
+ *  changed, and what to do. No code and no password, as above. */
+const PASSWORD_CHANGED = Object.freeze({ headline: 'Password changed — was it you?',
+    body: 'It was changed with a one-time code. If that wasn’t you, tell the admin.' });
+
 /**
  * Build a Web Push payload to the notification design language.
  * @param {object} opts
@@ -93,4 +98,4 @@ function _clipNotifText(s, max) {
     return (sp >= max - 12 ? hard.slice(0, sp) : hard).trimEnd() + '…';
 }
 
-module.exports = { NOTIFICATION_FEATURES, PASSWORD_RESET_BODY, buildPushPayload };
+module.exports = { NOTIFICATION_FEATURES, PASSWORD_RESET_BODY, PASSWORD_CHANGED, buildPushPayload };

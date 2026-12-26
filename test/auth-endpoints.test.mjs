@@ -150,7 +150,8 @@ function makeDb(seed = {}) {
                         }
                         merge(name, id, data);
                         return { writeTime: writeTimeOf(name, id) };
-                    } }),
+                    },
+                    delete: async () => { db._delete(name, id); } }),
                 select: (...fields) => ({ _query: name, _fields: fields, get: async () => querySnap(name, fields) }),
             };
         },
@@ -257,7 +258,8 @@ function build({
     // Runs as the password is written, before any injected failure: another device's write landing
     // between the stamp and its restore. Given the db.
     onPasswordWrite = null,
-    // The reset request's answer floor (functions-core-4). 0 keeps this suite fast; `null` builds the
+    codeSaveFail = null,   // every write to `recoveryCodes` outside a transaction throws
+    // The reset request's answer floor, and the code refusals' (functions-core-4). 0 keeps this suite fast; `null` builds the
     // endpoint exactly as index.js does, with production's floor.
     answerFloorMs = 0,
 } = {}) {
@@ -309,6 +311,7 @@ function build({
     const plainCollection = db.collection.bind(db);
     db.collection = (name) => {
         const c = plainCollection(name);
+        if (name === 'recoveryCodes' && codeSaveFail) return { ...c, doc: (id) => ({ ...c.doc(id), set: async () => { throw new Error(codeSaveFail); } }) };
         if (name !== 'passwordStatus') return c;
         return { ...c, doc: (id) => {
             const d = c.doc(id);
@@ -406,7 +409,7 @@ function build({
     // assertion below would run against the real SDK.
     const stub = (p, exports) => { require.cache[p] = { id: p, filename: p, loaded: true, exports }; };
     stub(authPath, { getAuth: () => auth });
-    stub(firePath, { getFirestore: () => db, FieldValue: firestore.FieldValue });
+    stub(firePath, { getFirestore: () => db, FieldValue: firestore.FieldValue, Timestamp: { fromMillis: (ms) => ({ toMillis: () => ms }) } });
     /** The `pushDeferred` sends still waiting: the push service answers only when the test says so. */
     const held = [];
     require.cache[pushPath]  = { id: pushPath, filename: pushPath, loaded: true, exports: {
@@ -442,11 +445,12 @@ function build({
     // reset-request.js too: it holds requestPasswordReset and destructures the same transport at load, so a copy
     // cached by an earlier build would send through that build's fakes.
     delete require.cache[require.resolve('./functions/reset-request.js')];
+    delete require.cache[require.resolve('./functions/recovery-codes.js')];
     delete require.cache[require.resolve('./functions/auth-endpoints.js')];
     const { buildAuthEndpoints } = require('./functions/auth-endpoints.js');
     const eps = buildAuthEndpoints({
         ...ENDPOINT_DEPS,
-        ...(answerFloorMs === null ? {} : { resetRequestAnswerFloorMs: answerFloorMs }),
+        ...(answerFloorMs === null ? {} : { resetRequestAnswerFloorMs: answerFloorMs, recoveryRefusalFloorMs: answerFloorMs }),
     });
     return { eps, sends, keySetups, db, authOps, users, released, releasedAt, stamps, restores,
         /** Every held send answers, each accepted by `n` subscriptions. */
@@ -454,7 +458,7 @@ function build({
 }
 
 function makeRes() {
-    const out = { code: 200, body: null };
+    const out = { code: 200, body: null, headers: /** @type {Record<string, string>} */ ({}) };
     const res = new EventEmitter();
     let done = false;
     Object.assign(res, {
@@ -462,7 +466,7 @@ function makeRes() {
         json(b) { out.body = b; res.end(); return res; },
         send(b) { out.body = b; res.end(); return res; },
         setHeader() { return res; }, getHeader() { return undefined; }, removeHeader() { return res; },
-        set() { return res; }, vary() { return res; }, writeHead(c) { out.code = c; return res; },
+        set(k, v) { out.headers[k] = v; return res; }, vary() { return res; }, writeHead(c) { out.code = c; return res; },
         end() { if (!done) { done = true; process.nextTick(() => res.emit('finish')); } return res; },
     });
     return { res, out };
@@ -1196,6 +1200,7 @@ describe('every admin endpoint checks the token for REVOCATION, not merely for s
     const ADMIN_ENDPOINTS = [
         { name: 'setupRosterAuth',     run: (eps) => call(eps.setupRosterAuth, asAdmin({})) },
         { name: 'resetMemberPassword', run: (eps) => call(eps.resetMemberPassword, asAdmin({ member: MEMBER })) },
+        { name: 'issueRecoveryCode',   run: (eps) => call(eps.issueRecoveryCode, asAdmin({ member: MEMBER, lostDevice: true })) },
         { name: 'getSignInStats',      run: (eps) => call(eps.getSignInStats, getAsAdmin()) },
         { name: 'getAccountSetupGaps', run: (eps) => call(eps.getAccountSetupGaps, getAsAdmin()) },
     ];
@@ -2817,11 +2822,11 @@ describe('resetMemberPassword when the password write throws', () => {
 
     for (const [what, code] of [['no code at all', undefined], ['a network error', 'app/network-error'],
         ['an unknown service error', 'auth/internal-error'], ['a refusal of the read that follows the write', 'auth/quota-exceeded']]) {
-        test(`an UNKNOWN outcome (${what}) KEEPS the stamp, and says resetting again is safe`, async () => {
+        test(`an UNKNOWN outcome (${what}) KEEPS the stamp, and says trying again is safe`, async () => {
             const { eps, db, authOps, restores } = build({ seed: withOldStamp, authFail: { updateUser: 'lost', updateUserCode: code } });
             const out = await call(eps.resetMemberPassword, asAdmin({ member: MEMBER }));
             assert.equal(out.code, 500);
-            assert.match(out.body.error, /isn’t known whether[\s\S]*Resetting again is safe\./);
+            assert.match(out.body.error, /isn’t known whether[\s\S]*Trying again is safe\./);
             assert.notEqual(db._dump('passwordStatus')[MEMBER].resetAt, OLD, 'the stamp was taken back from a password that may have changed');
             assert.deepEqual(restores, [], 'and nothing tried to');
             assert.deepEqual(after(authOps, 'revokeRefreshTokens'), []);
@@ -2892,6 +2897,335 @@ describe('the reset-request kill switch closes the door on the server (whole-app
         assert.deepEqual(sends, [], 'nobody is told');
         assert.deepEqual(db._dump('resetRequests'), {}, 'nothing is recorded');
         // The admin's own reset is the way through while the door is shut: it must still work.
+        assert.equal((await call(eps.resetMemberPassword, asAdmin({ member: MEMBER }))).code, 200);
+    });
+});
+
+// ── ONE-TIME CODES (functions/recovery-codes.js) — the one PUBLIC endpoint that changes a password: each refusal is asked what it WROTE ──
+describe('one-time codes', () => {
+    const uid = `uid_${emailFor(MEMBER).split('@')[0]}`;
+    const CHOSEN = 'three brown teapots';
+    const give = (eps, body = {}) => call(eps.issueRecoveryCode, asAdmin({ member: MEMBER, ...body }));
+    const use = (eps, code, body = {}) => call(eps.redeemRecoveryCode, reqWith({ member: MEMBER, code, password: CHOSEN, ...body }));
+    const changes = (authOps) => authOps.filter((o) => AUTH_MUTATIONS.includes(o.op));
+    const kept = (db, name = MEMBER) => db._dump('recoveryCodes')[name];
+    const ago = (ms) => { const at = Date.now() - ms; return { toMillis: () => at }; };   // the clock is read once: twice can be a tick apart
+    const wrong = (code) => (code.startsWith('Z') ? 'Y' : 'Z') + code.slice(1);
+    /** Its answer, and how long it waited once `begun()`: scrypt is real work, and must not run the pretend clock on. */
+    const onPretendClock = async (run, begun) => {
+        mock.timers.enable({ apis: ['setTimeout'] });
+        try {
+            let out = /** @type {any} */ (null), ms = 0;
+            const started = Date.now();
+            run().then((o) => { out = o; });
+            while (!out && Date.now() - started < 10_000) {
+                await new Promise(setImmediate);
+                if (!out && begun()) { mock.timers.tick(10); ms += 10; }
+            }
+            assert.ok(out, 'never answered');
+            return [out, ms];
+        } finally { mock.timers.reset(); }
+    };
+    const queued = (db) => db._dump('resetRequests')[MEMBER]?.codeStopped === true;
+
+    test('the admin gets a code once; the server keeps a hash; nothing else changes until it is used', async () => {
+        const { eps, db, authOps, sends, stamps } = build({ seed: { resetRequests: { [MEMBER]: { memberName: MEMBER, count: 2 } } } });
+        const before = Date.now();
+        const out = await give(eps);
+        assert.equal(out.code, 200, JSON.stringify(out.body));
+        assert.match(out.body.code, /^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{2}$/);
+        assert.deepEqual(Object.keys(out.body).sort(), ['code', 'expiresAt', 'member', 'ok']);
+        assert.equal(out.headers['Cache-Control'], 'no-store', 'no browser or proxy keeps an answer that holds a code');
+        const life = Date.parse(out.body.expiresAt) - before;
+        assert.ok(life >= 24 * 3600_000 && life < 24 * 3600_000 + 60_000, `it lasts a day, not ${life} ms`);
+        assert.equal(kept(db).expiresAt.toMillis(), Date.parse(out.body.expiresAt), 'the time the admin is told is the time it ends');
+        assert.equal(kept(db).issuedBy, emailFor(ADMIN));
+        assert.ok(!JSON.stringify(db._dump('recoveryCodes')).includes(out.body.code.replace(/-/g, '')), 'the code itself was stored');
+        assert.deepEqual(changes(authOps), [], 'a code given by mistake must harm nobody');
+        assert.deepEqual([sends, stamps], [[], []]);
+        assert.deepEqual(db._dump('resetRequests'), {}, 'their request has been answered');
+    });
+
+    // @guards code-spent-first
+    test('used, it sets the password they chose, signs the account out, and tells its own devices alone', async () => {
+        const said = [];
+        const spies = ['log', 'warn', 'error'].map((k) => mock.method(console, k, (...a) => { said.push(a.map(String).join(' ')); }));
+        try {
+            const { eps, db, authOps, sends } = build();
+            const { code } = (await give(eps)).body;
+            db._write('resetRequests', MEMBER, { memberName: MEMBER, count: 1 });
+            const typed = ` ${code.toLowerCase().replace(/-/g, ' ')} `;
+            const out = await use(eps, typed, { password: `  ${CHOSEN} ` });
+            assert.deepEqual([out.code, out.body], [200, { ok: true, member: MEMBER, revoked: true, stamped: true }]);
+            assert.deepEqual(changes(authOps), [
+                { op: 'updateUser', uid, patch: { password: CHOSEN } },   // trimmed, as sign-in trims it
+                { op: 'revokeRefreshTokens', uid }]);
+            const status = db._dump('passwordStatus')[MEMBER];
+            assert.ok(status.passwordSetAt && !status.resetAt, 'else they are asked to choose a password they have just chosen');
+            assert.deepEqual(db._dump('resetRequests'), {}, 'they are in, so nobody is waiting');
+            assert.deepEqual(sends.map((s) => s.uids), [[uid]], 'the account\'s own devices, and nobody else\'s');
+            assert.match(`${sends[0].payload.title} ${sends[0].payload.body}`, /Password changed[\s\S]*one-time code[\s\S]*tell the admin/);
+            assert.ok(kept(db).usedAt && !kept(db).hash && !kept(db).salt, 'a spent code keeps no hash');
+
+            const again = await use(eps, code, { password: 'somebody else' });
+            assert.deepEqual([again.code, again.body.reason], [403, 'code'], 'a code works once');
+            assert.equal(changes(authOps).length, 2, 'and the second use changed nothing');
+            const everywhere = JSON.stringify([sends, said, db._dump('recoveryCodes')]);
+            for (const secret of [code, code.replace(/-/g, ''), typed.trim(), CHOSEN]) assert.ok(!everywhere.includes(secret), `"${secret}" was logged, stored or pushed`);
+            assert.ok(said.some((l) => l.includes(emailFor(ADMIN))), 'which admin gave it is in the log');
+        } finally { for (const s of spies) s.mock.restore(); }
+    });
+
+    // @guards code-compared
+    test('no code, a wrong one, a used one and a late one are answered alike, and change nothing', async () => {
+        /** @type {any[]} */ const answers = [];
+        for (const state of ['none', 'wrong', 'used', 'late']) {
+            const { eps, db, authOps } = build();
+            let { code } = (await give(eps)).body;
+            if (state === 'none') db._delete('recoveryCodes', MEMBER);
+            if (state === 'wrong') code = wrong(code);
+            if (state === 'used') db._write('recoveryCodes', MEMBER, { usedAt: { toMillis: () => NOW } });
+            if (state === 'late') db._write('recoveryCodes', MEMBER, { expiresAt: ago(1) });
+            answers.push(await use(eps, code));
+            assert.deepEqual(changes(authOps), [], state);
+        }
+        for (const a of answers) assert.deepEqual(a, answers[0]);
+        assert.equal(answers[0].body.reason, 'code');
+    });
+
+    test('a refusal is held to production\'s floor, so its timing says nothing either', async () => {
+        const { eps } = build({ answerFloorMs: null });
+        const t0 = Date.now();
+        assert.equal((await use(eps, 'J7KM-42PX-QT')).code, 403);
+        assert.ok(Date.now() - t0 >= 1_900, `answered after ${Date.now() - t0} ms`);
+    });
+
+    // @guards code-try-counted
+    test('five wrong tries stop the code, right or not, and put the member back in the admin\'s queue', async () => {
+        const { eps, db, sends, authOps } = build();
+        const { code } = (await give(eps)).body;
+        for (let i = 0; i < 4; i++) assert.equal((await use(eps, wrong(code))).code, 403);
+        assert.deepEqual(sends, [], 'a few mistypes are nobody\'s business');
+        db._write('resetRequests', MEMBER, { memberName: MEMBER, count: 2 });
+        await use(eps, wrong(code));
+        assert.deepEqual(sends.map((s) => s.uids), [[ADMIN_UID]], 'the admin, once, and only the admin');
+        assert.match(sends[0].payload.body, new RegExp(`${MEMBER}’s code stopped after 5 wrong tries`));
+        assert.deepEqual([queued(db), db._dump('resetRequests')[MEMBER].count], [true, 2], 'marked, and how often they have asked is kept');
+        assert.equal((await use(eps, code)).body.reason, 'code', 'the right code still opened a stopped one');
+        assert.equal(sends.length, 1, 'and a stopped code rings nobody again');
+        assert.deepEqual(changes(authOps), []);
+        await call(eps.requestPasswordReset, reqFor(MEMBER));
+        db._write('resetRequests', MEMBER, { requestedAt: { toMillis: () => NOW - 3600_000 } });
+        await call(eps.requestPasswordReset, reqFor(MEMBER));
+        assert.ok(!('codeStopped' in db._dump('resetRequests')[MEMBER]), 'and when they ask again themselves, the row says so');
+        assert.equal((await use(eps, (await give(eps)).body.code)).code, 200, 'a new code starts afresh');
+    });
+
+    test('the fifth try is still a try: the right code opens on it', async () => {
+        const { eps } = build();
+        const { code } = (await give(eps)).body;
+        for (let i = 0; i < 4; i++) await use(eps, wrong(code));
+        assert.equal((await use(eps, code)).code, 200);
+    });
+
+    test('guesses made at the same moment cannot outrun the count, and one code cannot be used twice at once', async () => {
+        const guessed = build();
+        const { code } = (await give(guessed.eps)).body;
+        const all = await Promise.all(Array.from({ length: 12 }, (_, i) => use(guessed.eps, i === 11 ? code : wrong(code))));
+        assert.deepEqual([kept(guessed.db).attempts, new Set(all.map((o) => o.body.reason)), changes(guessed.authOps)], [12, new Set(['code']), []], 'every try is on the count before any is checked, so the right one among twelve opens nothing');
+        assert.deepEqual([queued(guessed.db), guessed.sends.length], [true, 1], 'a code stopped by a burst, past the fifth and not on it, is still reported');
+
+        const twice = build();
+        const good = (await give(twice.eps)).body.code;
+        const outs = await Promise.all(['first choice', 'second choice'].map((password) => use(twice.eps, good, { password })));
+        assert.deepEqual(outs.map((o) => o.code).sort(), [200, 403]);
+        assert.equal(twice.authOps.filter((o) => o.op === 'updateUser').length, 1, 'both set a password');
+    });
+
+    test('when the answer to the save that spends the code is lost, the same request is not refused by its own use', async () => {
+        const { eps, db } = build();
+        const { code } = (await give(eps)).body;
+        const plainTx = db.runTransaction;
+        db.runTransaction = async (...a) => { await plainTx.apply(db, a); return plainTx.apply(db, a); };
+        assert.equal((await use(eps, code)).code, 200);
+        assert.equal((await use(eps, code)).body.reason, 'code', 'and it is spent for everybody else');
+    });
+
+    test('a slow push cannot hold the fifth refusal past the floor: only a name with a code would be slow', async () => {
+        const { eps, db } = build({ pushHangs: true });
+        const { code } = (await give(eps)).body;
+        for (let i = 0; i < 4; i++) await use(eps, wrong(code));
+        const [out, ms] = await onPretendClock(() => use(eps, wrong(code)), () => queued(db));
+        assert.equal(out.body.reason, 'code');
+        assert.ok(ms < 1_000, `answered after ${ms} ms`);
+        assert.ok(queued(db), 'the member is in the queue whatever the push does');
+    });
+
+    test('a newer code replaces the one before it', async () => {
+        const { eps } = build();
+        const first = (await give(eps)).body.code, second = (await give(eps)).body.code;
+        assert.equal((await use(eps, first)).code, 403);
+        assert.equal((await use(eps, second)).code, 200);
+    });
+
+    // @guards code-overtaken
+    test('a code ends when the password is set another way: today\'s reset, a lost phone\'s, or the member\'s own change', async () => {
+        const early = async (eps, db) => { const { code } = (await give(eps)).body; db._write('recoveryCodes', MEMBER, { issuedAt: ago(1000) }); return code; };
+        for (const [why, world, change] of [
+            ['reset', {}, (eps) => call(eps.resetMemberPassword, asAdmin({ member: MEMBER }))],
+            ['the lost phone\'s new code could not be kept', {}, (eps, db) => { db._write('passwordStatus', MEMBER, { resetAt: ago(0) }); }],
+            ['their own change', {}, (eps, db) => { db._write('passwordStatus', MEMBER, { passwordSetAt: ago(0) }); }]]) {
+            const { eps, db, authOps } = build(world);
+            const code = await early(eps, db);
+            await change(eps, db);
+            const before = changes(authOps).length;
+            assert.equal((await use(eps, code)).body.reason, 'code', why);
+            assert.deepEqual([changes(authOps).length, kept(db).attempts], [before, 0], `${why}: there was nothing to try`);
+        }
+        for (const [why, col, landed] of [['a reset', 'passwordStatus', { resetAt: ago(0) }], ['a newer code', 'recoveryCodes', { hash: 'bb' }],
+            ['another use', 'recoveryCodes', { hash: undefined, usedAt: ago(0) }]]) {
+            const { eps, db, authOps } = build();
+            const code = await early(eps, db);
+            const plainTx = db.runTransaction;
+            let n = 0;
+            db.runTransaction = (...a) => { n++; db._write(col, MEMBER, landed); return plainTx.apply(db, a); };
+            assert.equal((await use(eps, code)).body.reason, 'code', why);
+            assert.deepEqual([n, changes(authOps)], [1, []], `${why} that lands between the check and the spend`);
+        }
+        const refused = build({ authFail: { updateUser: 'no', updateUserCode: 'auth/invalid-password' } });
+        const still = await early(refused.eps, refused.db);
+        assert.equal((await call(refused.eps.resetMemberPassword, asAdmin({ member: MEMBER }))).code, 409);
+        assert.equal((await use(refused.eps, still)).body.reason, 'spent', 'a refused reset takes its stamp back, so the code was still good; the password write is what fails in this world');
+    });
+
+    test('a slip costs no try, and a name off the roster goes no further', async () => {
+        const { eps, db, authOps } = build();
+        const { code } = (await give(eps)).body;
+        for (const [body, status, reason] of [
+            [{ password: 'short' }, 400, 'password'], [{ password: 'Spexample2026' }, 400, 'password'], [{ password: undefined }, 400, 'password'],
+            [{ code: code.slice(1) }, 400, 'shape'], [{ code: undefined }, 400, 'shape'],
+            [{ member: 'Z. Nobody' }, 404, undefined], [{ member: '' }, 400, undefined]]) {
+            const out = await use(eps, code, body);
+            assert.deepEqual([out.code, out.body.reason], [status, reason], JSON.stringify(body));
+        }
+        assert.equal((await call(eps.redeemRecoveryCode, { ...reqWith({ member: MEMBER, code, password: CHOSEN }), method: 'GET' })).code, 405);
+        assert.equal(kept(db).attempts, 0);
+        assert.deepEqual(changes(authOps), []);
+    });
+
+    test('a lost phone is shut out first: stamp, a password nobody knows, signed out, its notices gone — then the code', async () => {
+        const { eps, db, authOps, stamps, released, releasedAt, sends } = build();
+        const out = await give(eps, { lostDevice: true });
+        assert.deepEqual({ ...out.body, code: '', expiresAt: '' }, { ok: true, member: MEMBER, code: '', expiresAt: '', lostDevice: true, revoked: true, pushReleased: 1 });
+        const [write, revoke] = changes(authOps);
+        assert.deepEqual([write.op, write.uid, revoke.op, revoke.uid], ['updateUser', uid, 'revokeRefreshTokens', uid]);
+        assert.ok(write.patch.password.length >= 40 && !/spexample/i.test(write.patch.password), 'the phone could still sign in with the surname');
+        assert.ok(stamps[0].at <= authOps.indexOf(write), 'the stamp lands before the password moves');
+        assert.deepEqual([released, releasedAt[0] > authOps.indexOf(revoke)], [[uid], true]);
+        assert.deepEqual(sends, [], 'a notice would light up the lost phone');
+        assert.ok(!JSON.stringify(out.body).includes(write.patch.password));
+        assert.equal((await use(eps, out.body.code)).code, 200);
+        const { passwordSetAt, resetAt } = db._dump('passwordStatus')[MEMBER];
+        assert.ok(passwordSetAt.toMillis() >= resetAt.toMillis(), 'and they are on their own password again');
+        for (const lostDevice of ['true', 1]) {
+            const plain = build();
+            assert.ok(!('lostDevice' in (await give(plain.eps, { lostDevice })).body), 'only the boolean');
+            assert.deepEqual(changes(plain.authOps), []);
+        }
+    });
+
+    // @guards code-lost-phone-shut-out
+    test('a lost phone that could not be shut out gets no code; one that was, says so even when the code is not kept', async () => {
+        for (const [o, status] of [[{ stampFail: 'down' }, 503], [{ authFail: { updateUser: 'no', updateUserCode: 'auth/invalid-password' } }, 409], [{ authFail: { updateUser: 'lost' } }, 500]]) {
+            const { eps, db } = build(o);
+            const out = await give(eps, { lostDevice: true });
+            assert.deepEqual([out.code, kept(db), out.body.code], [status, undefined, undefined], JSON.stringify(o));
+        }
+        const partly = await give(build({ authFail: { revokeRefreshTokens: 'x' }, releaseFail: 'x' }).eps, { lostDevice: true });
+        assert.deepEqual([partly.code, partly.body.revoked, partly.body.pushReleaseFailed, 'pushReleased' in partly.body], [200, false, true, false]);
+        const lost = build({ codeSaveFail: 'down' });
+        assert.match((await give(lost.eps, { lostDevice: true })).body.error, /phone is signed out[\s\S]*Try again/);
+        const plain = await give(build({ codeSaveFail: 'down' }).eps);
+        assert.deepEqual([plain.code, /password has not changed/.test(plain.body.error)], [503, true]);
+    });
+
+    test('no code for an account it could not open, or a name it does not know — and none is used on one', async () => {
+        const account = (over) => ({ existingUsers: [{ uid, email: emailFor(MEMBER), disabled: false, customClaims: { member: MEMBER, name: MEMBER }, ...over }] });
+        for (const [why, world, status] of [
+            ['disabled', account({ disabled: true }), 409], ['registered outside the app', account({ customClaims: undefined }), 409],
+            ['another member\'s', account({ customClaims: { member: MEMBER2, name: MEMBER2 } }), 409],
+            ['Auth is down', { authFail: { getUserByEmail: emailFor(MEMBER) } }, 503]]) {
+            const { eps, db, authOps } = build(world);
+            const out = await give(eps, { lostDevice: true });
+            assert.deepEqual([out.code, kept(db), changes(authOps)], [status, undefined, []], why);
+        }
+        const unknown = build();
+        assert.equal((await give(unknown.eps, { member: 'Z. Nobody' })).code, 404);
+        assert.equal((await give(unknown.eps, { member: '' })).code, 400);
+        assert.deepEqual(unknown.db._dump('recoveryCodes'), {});
+
+        for (const since of [{ disabled: true }, { customClaims: undefined }, { customClaims: { member: MEMBER2, name: MEMBER2 } }]) {
+            const { eps, db, users, authOps, sends } = build(account({}));
+            const { code } = (await give(eps)).body;
+            Object.assign(users.get(emailFor(MEMBER)), since);
+            assert.deepEqual([(await use(eps, wrong(code))).body.reason, (await use(eps, code)).body.reason], ['code', 'account'], 'only the right code learns the account is shut');
+            assert.deepEqual([kept(db).usedAt, changes(authOps)], [undefined, []], 'an account that changed after its code was given: nothing is opened, or spent');
+            for (let i = 0; i < 3; i++) await use(eps, wrong(code));
+            assert.deepEqual([kept(db).attempts, db._dump('resetRequests'), sends], [5, {}, []], 'a row saying Reset, for an account a reset is refused on');
+        }
+    });
+
+    test('a manager, and somebody with no sign-in, cannot give a code', async () => {
+        for (const [token, status] of [[{ manager: true, name: MANAGER, member: MANAGER }, 403], [{ name: MEMBER, member: MEMBER }, 403], [null, 401]]) {
+            const { eps, db, authOps } = build({ token });
+            assert.equal((await give(eps, { lostDevice: true })).code, status);
+            assert.deepEqual([db._dump('recoveryCodes'), changes(authOps)], [{}, []]);
+        }
+    });
+
+    test('a password the service refused says so; one nobody can vouch for says that; the code is spent either way', async () => {
+        for (const [updateUserCode, status, reason] of [['auth/invalid-password', 409, 'spent'], [undefined, 500, 'unconfirmed']]) {
+            const { eps, db, authOps, stamps, sends } = build({ authFail: { updateUser: 'x', updateUserCode } });
+            const { code } = (await give(eps)).body;
+            const out = await use(eps, code);
+            assert.deepEqual([out.code, out.body.reason], [status, reason]);
+            assert.ok(kept(db).usedAt, 'it could be used again to overwrite what just landed');
+            assert.deepEqual([stamps, sends, authOps.filter((o) => o.op === 'revokeRefreshTokens')], [[], [], []], 'nothing is claimed about a password that may not have changed');
+        }
+        const down = build({ authFail: { getUserByEmail: emailFor(MEMBER) } });
+        assert.deepEqual([(await use(down.eps, 'J7KM-42PX-QT')).body.reason, down.db._dump('recoveryCodes')], ['trouble', {}]);
+    });
+
+    test('once the password has changed, nothing that follows can say it did not', async () => {
+        const { eps, db } = build({ authFail: { revokeRefreshTokens: 'x' }, stampFail: 'x', pushFail: 'x' });
+        db._write('resetRequests', MEMBER, { memberName: MEMBER });
+        const { code } = (await give(eps)).body;
+        const out = await use(eps, code);
+        assert.deepEqual([out.code, out.body], [200, { ok: true, member: MEMBER, revoked: false, stamped: false }]);
+    });
+
+    test('nor can a service that never answers', async () => {
+        const { eps, db, authOps } = build({ pushHangs: true });
+        const { code } = (await give(eps)).body;
+        const plain = db.collection;
+        db.collection = (name) => { const c = plain(name); return name === 'passwordStatus' ? { ...c, doc: (id) => ({ ...c.doc(id), set: () => new Promise(() => {}) }) } : c; };
+        const [out, ms] = await onPretendClock(() => use(eps, code), () => authOps.some((o) => o.op === 'updateUser'));
+        assert.deepEqual([out.code, out.body.revoked, out.body.stamped], [200, true, false]);
+        assert.ok(ms < 30_000, `answered after ${ms} ms, and the function is stopped at 60 s`);
+    });
+
+    test('RECOVERY_CODES_ENABLED = false stops codes being given and used, and leaves the admin reset', async () => {
+        const { db, authOps } = build();
+        const path = require.resolve('./functions/auth-endpoints.js');
+        const src = readFileSync(path, 'utf8');
+        const ON = 'const RECOVERY_CODES_ENABLED = true;';
+        assert.equal(src.split(ON).length - 1, 1, 'fixture check: the switch is where the notes say, and on');
+        const Module = require('node:module');
+        const flipped = Object.assign(new Module(path, null), { filename: path, paths: Module._nodeModulePaths(dirname(path)) });
+        flipped._compile(src.replace(ON, 'const RECOVERY_CODES_ENABLED = false;'), path);
+        const eps = flipped.exports.buildAuthEndpoints({ ...ENDPOINT_DEPS, recoveryRefusalFloorMs: 0 });
+        assert.equal((await give(eps, { lostDevice: true })).code, 503);
+        assert.deepEqual([(await use(eps, 'J7KM-42PX-QT')).body.reason, db._dump('recoveryCodes'), changes(authOps)], ['closed', {}, []]);
         assert.equal((await call(eps.resetMemberPassword, asAdmin({ member: MEMBER }))).code, 200);
     });
 });
