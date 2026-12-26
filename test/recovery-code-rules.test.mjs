@@ -50,26 +50,28 @@ describe('what a code is', () => {
 });
 
 describe('when a code may still be tried', () => {
-    const good = { salt: 'aa', hash: 'bb', attempts: 0, expiresAt: at(NOW + 1) };
+    const good = { salt: 'aa', hash: 'bb', attempts: 0, issuedAt: at(NOW - 100), expiresAt: at(NOW + 1) };
     test('until its time, its fifth wrong try, or its use — and never when that cannot be read', () => {
-        assert.deepEqual(R.liveCode(good, NOW), { salt: 'aa', hash: 'bb', tries: 0 });
-        assert.equal(R.liveCode({ ...good, attempts: R.CODE_TRIES - 1 }, NOW)?.tries, R.CODE_TRIES - 1, 'the last try is a try');
+        assert.deepEqual(R.liveCode(good, undefined, NOW), { salt: 'aa', hash: 'bb', tries: 0 });
+        assert.equal(R.liveCode({ ...good, attempts: R.CODE_TRIES - 1 }, {}, NOW)?.tries, R.CODE_TRIES - 1, 'the last try is a try');
         for (const [why, record] of /** @type {[string, any][]} */ ([
             ['none was given', undefined], ['its time is now', { ...good, expiresAt: at(NOW) }],
             ['every try is used', { ...good, attempts: R.CODE_TRIES }], ['it was used', { ...good, usedAt: at(NOW - 5) }],
             ['its end is missing', { ...good, expiresAt: undefined }], ['its end is not a time', { ...good, expiresAt: 'tomorrow' }],
             ['its tries are missing', { ...good, attempts: undefined }], ['its tries are not a number', { ...good, attempts: 'none' }],
             ['its hash has gone', { ...good, hash: undefined }], ['its salt is empty', { ...good, salt: '' }],
-        ])) assert.equal(R.liveCode(record, NOW), null, why);
+            ['when it was given cannot be read', { ...good, issuedAt: undefined }],
+        ])) assert.equal(R.liveCode(record, {}, NOW), null, why);
+        assert.equal(R.liveCode({ ...good, attempts: 9 }, {}, NOW, { counted: true })?.tries, 9, 'a try already counted hands back the count, for the endpoint to refuse');
+        assert.equal(R.liveCode({ ...good, attempts: 1, usedAt: at(NOW) }, {}, NOW, { counted: true }), null);
     });
 
-    test('everybody\'s tries are counted for an hour, and then again from nothing', () => {
-        const open = { tries: 7, windowStartedAt: at(NOW - R.SHARED_WINDOW_MS + 1) };
-        assert.deepEqual(R.sharedTries(open, NOW), { tries: 7, startedAt: NOW - R.SHARED_WINDOW_MS + 1 });
-        const fresh = { tries: 0, startedAt: NOW };
-        assert.deepEqual(R.sharedTries({ tries: 7, windowStartedAt: at(NOW - R.SHARED_WINDOW_MS) }, NOW), fresh);
-        assert.deepEqual(R.sharedTries({ tries: 7, windowStartedAt: at(NOW + R.SHARED_WINDOW_MS) }, NOW), fresh, 'a stamp far ahead cannot shut the door for ever');
-        for (const record of [undefined, {}, { tries: 7 }, { tries: 'lots', windowStartedAt: at(NOW) }]) assert.deepEqual(R.sharedTries(/** @type {any} */ (record), NOW), fresh);
+    test('and until the password is set any other way after it was given', () => {
+        for (const field of ['resetAt', 'passwordSetAt']) {
+            assert.equal(R.liveCode(good, { [field]: at(NOW - 99) }, NOW), null, `${field} after it`);
+            assert.ok(R.liveCode(good, { [field]: at(NOW - 100) }, NOW), `${field} before it: a lost phone is stamped, then given its code`);
+        }
+        assert.ok(R.liveCode(good, { resetAt: 'junk', passwordSetAt: null }, NOW), 'a stamp nobody can read is no evidence');
     });
 });
 

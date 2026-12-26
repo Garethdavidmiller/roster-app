@@ -23,11 +23,6 @@ const CODE_LENGTH = 10;
 const CODE_LIFE_MS = 24 * 60 * 60 * 1000;
 /** Tries before a code stops. Fifty bits make the odds of a guess nothing; this is what a person mistyping needs. */
 const CODE_TRIES = 5;
-/** Tries at EVERY live code together, in one window. Past it nobody's code is tried — or used up — so a sweep of the
- *  staff list cannot stop everybody's. One fixed count, for all callers: the station is behind one address, and a
- *  caller can write what it likes in `x-forwarded-for`. */
-const SHARED_TRIES = 20;
-const SHARED_WINDOW_MS = 60 * 60 * 1000;
 /** A chosen password's floor — `MIN_PASSWORD_LENGTH` in the browser's auth-identity.js, held equal by a test. */
 const MIN_PASSWORD_LENGTH = 8;
 /** Firebase's own ceiling: longer is refused, and the code would be spent finding out. */
@@ -83,31 +78,31 @@ const msOf = (t) => {
 };
 
 /**
- * The code on record, if it may still be tried — else null: none given, used, stopped by wrong tries, or past its
- * time. Anything it cannot read is null too: a code whose end is unknown has ended.
+ * Has the password been set another way since this code was given: by a reset, a lost phone's shut-out or the member?
+ * Then it has ended: it may be in a message on that phone. So has one whose own time cannot be read.
  * @param {Record<string, unknown>|undefined} record  `recoveryCodes/{member}`
- * @param {number} nowMs
- * @returns {{ salt: string, hash: string, tries: number }|null}
+ * @param {Record<string, unknown>|undefined} status  `passwordStatus/{member}`
+ * @returns {boolean}
  */
-function liveCode(record, nowMs) {
-    const { salt, hash, attempts, usedAt, expiresAt } = record ?? {};
-    if (typeof salt !== 'string' || typeof hash !== 'string' || !salt || !hash || usedAt) return null;
-    if (typeof attempts !== 'number' || !(attempts < CODE_TRIES)) return null;
-    return msOf(expiresAt) > nowMs ? { salt, hash, tries: attempts } : null;
+function overtaken(record, status) {
+    const issued = msOf(record?.issuedAt);
+    return Number.isNaN(issued) || msOf(status?.resetAt) > issued || msOf(status?.passwordSetAt) > issued;
 }
 
 /**
- * The tries everybody has made in the current window. A window that has ended, or cannot be read, starts again: each
- * code's own count still holds.
- * @param {Record<string, unknown>|undefined} record
+ * The code on record, if it may still be tried — else null: none given, used, stopped by wrong tries, past its time, or
+ * overtaken. Anything it cannot read is null too: a code whose end is unknown has ended.
+ * @param {Record<string, unknown>|undefined} record  `recoveryCodes/{member}`
+ * @param {Record<string, unknown>|undefined} status  `passwordStatus/{member}`
  * @param {number} nowMs
- * @returns {{ tries: number, startedAt: number }}
+ * @param {{ counted?: boolean }} [opts]  this try is already in `attempts`: hand back the count, over the limit or not
+ * @returns {{ salt: string, hash: string, tries: number }|null}
  */
-function sharedTries(record, nowMs) {
-    const { tries, windowStartedAt } = record ?? {};
-    const startedAt = msOf(windowStartedAt);
-    const open = typeof tries === 'number' && Math.abs(nowMs - startedAt) < SHARED_WINDOW_MS;
-    return open ? { tries, startedAt } : { tries: 0, startedAt: nowMs };
+function liveCode(record, status, nowMs, { counted = false } = {}) {
+    const { salt, hash, attempts, usedAt, expiresAt } = record ?? {};
+    if (typeof salt !== 'string' || typeof hash !== 'string' || !salt || !hash || usedAt) return null;
+    if (typeof attempts !== 'number' || !(counted || attempts < CODE_TRIES)) return null;
+    return msOf(expiresAt) > nowMs && !overtaken(record, status) ? { salt, hash, tries: attempts } : null;
 }
 
 /**
@@ -124,5 +119,5 @@ function newPasswordProblem(member, password) {
     return surname && password.toLowerCase().replace(/[^a-z]/g, '') === surname ? 'The new password cannot be the surname' : null;
 }
 
-module.exports = { CODE_ALPHABET, CODE_LENGTH, CODE_LIFE_MS, CODE_TRIES, SHARED_TRIES, SHARED_WINDOW_MS, MIN_PASSWORD_LENGTH,
-    newCode, groupCode, unknownPassword, readCode, sealCode, codeMatches, liveCode, sharedTries, newPasswordProblem };
+module.exports = { CODE_ALPHABET, CODE_LENGTH, CODE_LIFE_MS, CODE_TRIES, MIN_PASSWORD_LENGTH,
+    newCode, groupCode, unknownPassword, readCode, sealCode, codeMatches, overtaken, liveCode, newPasswordProblem };

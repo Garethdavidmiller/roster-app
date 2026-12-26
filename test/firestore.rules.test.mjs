@@ -1432,7 +1432,7 @@ describe('errorLogNotice (the Error Log notification record)', () => {
 
     // Why each is closed: beside its block in firestore.rules.
     for (const [name, id, data] of /** @type {[string, string, object][]} */ ([['oneOffPushes', 'newlink-vote-2026', { outcome: 'sent' }],
-        ['recoveryCodes', 'G. Miller', { attempts: 0 }], ['recoveryCodes', '_everybody', { tries: 0 }]])) {
+        ['recoveryCodes', 'G. Miller', { attempts: 0 }]])) {
         test(`${name}/${id} is closed the same way, to its own member and the admin too`, async () => {
             await testEnv.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), name, id), data));
             for (const db of [adminDb(), memberDb(), namedDb('G. Miller'), managerDb('D. Waexample'), viewerDb(), anonDb()]) {

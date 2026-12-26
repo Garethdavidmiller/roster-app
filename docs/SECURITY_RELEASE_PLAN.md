@@ -83,7 +83,8 @@ What the server does, and why, is `AUTH_AND_SESSIONS.md` → "One-time codes". W
 - **The screens**: Operations gives a code where it now resets, keeping the lost-or-stolen box; the sign-in card takes a code and
   a new password. Every place that tells somebody to sign in with their surname after a reset changes with them.
 - **Then remove `resetMemberPassword`**, in a release after the screens have been used for real: until then a revert of the
-  screens is the way back, and it needs the old endpoint there.
+  screens is the way back, and it needs the old endpoint there. **Settle first**: anybody can stop a live code with five wrong
+  tries, over and over, and the reset is what gets round that today.
 - **It is also the ACTIVATION path**: `setupRosterAuth` could create an account with an unknown random credential and the admin
   give an activation code — which is what makes C5's second route possible. **Not adopted**: Set up accounts still uses the
   surname (C5, below).

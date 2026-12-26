@@ -1476,7 +1476,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/push-guards.js` — `shouldDeleteSubscription` · `isAllowedPushEndpoint`
 - `functions/push-notices.js` — `NOTIFICATION_FEATURES` · `PASSWORD_RESET_BODY` · `PASSWORD_CHANGED` · `buildPushPayload`
 - `functions/push.js` — `getWebPush` · `setupWebPush` · `sendTargetedPush` · `fanOutPush` · `releasePushForOwner` · `pushSendOptions`
-- `functions/recovery-code-rules.js` — `CODE_ALPHABET` · `CODE_LENGTH` · `CODE_LIFE_MS` · `CODE_TRIES` · `SHARED_TRIES` · `SHARED_WINDOW_MS` · `MIN_PASSWORD_LENGTH` · `newCode` · `groupCode` · `unknownPassword` · `readCode` · `sealCode` · `codeMatches` · `liveCode` · `sharedTries` · `newPasswordProblem`
+- `functions/recovery-code-rules.js` — `CODE_ALPHABET` · `CODE_LENGTH` · `CODE_LIFE_MS` · `CODE_TRIES` · `MIN_PASSWORD_LENGTH` · `newCode` · `groupCode` · `unknownPassword` · `readCode` · `sealCode` · `codeMatches` · `overtaken` · `liveCode` · `newPasswordProblem`
 - `functions/recovery-codes.js` — `buildRecoveryCodeEndpoints`
 - `functions/region.js` — `REGION`
 - `functions/request-helpers.js` — `jsonBodyOf` · `readJsonBody` · `headerText` · `bearerToken` · `requireAdmin` · `readRawBody` · `fileSignatureMatches` · `refuseBrokenRoster`

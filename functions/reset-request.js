@@ -43,7 +43,7 @@ function buildResetRequestEndpoint({ VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, STAFF_
 /**
  * requestPasswordReset — a locked-out member asks the admin to reset their password.
  *
- * THE APP'S ONLY PUBLIC UNAUTHENTICATED ENDPOINT, deliberately: a member who has forgotten their password has no
+ * A PUBLIC, UNAUTHENTICATED ENDPOINT, deliberately (redeemRecoveryCode is the other): a member who has forgotten their password has no
  * Firebase identity, so a direct Firestore write is impossible for exactly the person who needs this (an anonymous
  * session is refused outright: AUTH_AND_SESSIONS.md 9). `resetRequests` stays CLOSED to clients (`allow write: if
  * false`), and every validation is server-side.
@@ -204,8 +204,8 @@ async function ringAdmin(member, adminNames, { codeStopped = false } = {}) {
 }
 
 /**
- * A member's one-time code has stopped: put them in the queue, marked, and tell the admin. Their account was just
- * looked up, so what the card says to do is known.
+ * A member's one-time code has stopped: put them in the queue, marked, and tell the admin. Called only for an account
+ * the caller has just found usable, so the row may say so.
  * @param {string} member @param {string[]} adminNames
  * @returns {Promise<void>}
  */

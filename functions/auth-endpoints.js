@@ -60,6 +60,7 @@ async function restoreResetAt(member, { previous, writeTime }) {
     await getFirestore().collection('passwordStatus').doc(member).update(
         { resetAt: previous === undefined ? FieldValue.delete() : previous }, { lastUpdateTime: writeTime });
 }
+
 /**
  * Give an account a password its member did not choose — the admin reset's, or one nobody knows — with `resetAt` stamped
  * FIRST. THE STAMP MUST LAND: it keeps the other devices out once the old password has gone (AUTH_AND_SESSIONS.md 23);

@@ -305,16 +305,18 @@ the admin never learns a working password. What the screens still need: `SECURIT
 
 - **The code** is ten characters from a CSPRNG (fifty bits), read aloud in groups, good for 24 hours and once. The admin sees it
   once; the server keeps a salted scrypt hash, so it needs no secret of its own. A second code replaces the first, which is how
-  one is withdrawn.
+  one is withdrawn. **It also ends when the password is set any other way after it was given** (`overtaken`): a reset, a lost
+  phone's shut-out or the member's own change. The old code may be in a message on the phone that was lost.
 - **Giving one changes nothing else**: the current password works until the code is used, because a request proves nothing about
   who sent it. **The exception is a lost or stolen phone** (`lostDevice`): the account's password becomes one nobody knows,
   stamped, signed out and its push records deleted, BEFORE the code exists.
-- **`redeemRecoveryCode` is public, and the only public endpoint that changes a password.** It is bounded by five tries a code,
-  twenty an hour at everybody's together (`recoveryCodes/_everybody`: one count, because the station is behind one address and
-  `x-forwarded-for` is the caller's to write), and `maxInstances: 3`. The shared count refuses a try without using up the
-  member's own.
-- **Accepted:** names are public, so anybody can stop a live code with five wrong tries. They gain nothing by it, the admin is
-  told, and gives another.
+- **`redeemRecoveryCode` is public, and the only public endpoint that changes a password.** It is bounded by five tries a code
+  and `maxInstances: 3`. **There is no limit across everybody's codes**: five tries at fifty bits need none, and anybody could
+  use one up to keep every locked-out member out. A try is counted by an increment, not a transaction, whose retries were slow
+  enough to say which names had a live code.
+- **Accepted:** names are public, so anybody can stop a live code with five wrong tries, and go on doing it. They gain nothing
+  by it and the admin is told, but it becomes a way to keep somebody out once the old reset goes. And a reset that
+  lands in the instant between a code being spent and its password being written can be overwritten by it.
 - **A stopped code puts the member back in the reset queue**, marked `codeStopped`, and rings the admin's bell
   (`reportStoppedCode`). A mistyped code or a password the app would refuse costs no try.
 - **It signs nobody in.** The member then signs in with their new password: the rules believe a `name` only on a password

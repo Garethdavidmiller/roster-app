@@ -178,10 +178,9 @@ using a one-time code deletes the row. Why, and the admin's push: `AUTH_AND_SESS
 salt, hash     hex — the code's scrypt hash; both deleted when it is used
 expiresAt      when it stops working: 24 hours after it was given
 attempts       int — tries so far; at 5 it stops. lastAttemptAt: the last one
-issuedAt, issuedBy  when it was given, and the admin's sign-in address
-usedAt         when it was used
+issuedAt, issuedBy  when it was given, and the admin's sign-in address. A later `passwordStatus` stamp ends the code
+usedAt, use    when it was used, and the mark of the request that used it
 ```
-`_everybody` (no member's name) holds `tries` and `windowStartedAt`: every try at any live code in the current hour.
 **Server-only: `allow read, write: if false`**, the admin included. A new code replaces the document, so there is never more
 than one per member, and a finished one is left until then: it holds nothing that opens anything.
 

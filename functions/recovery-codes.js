@@ -8,8 +8,9 @@
  *
  * ── redeemRecoveryCode IS THE ONE PUBLIC ENDPOINT THAT CHANGES A PASSWORD ──
  * Whoever calls it has no sign-in: that is who needs it. The code is the whole proof, so:
- *  · A TRY IS COUNTED BEFORE THE CODE IS CHECKED, in a transaction, so parallel guesses cannot outrun the count. Five
- *    wrong ones stop the code and tell the admin; a shared count bounds everybody's together.
+ *  · A TRY IS COUNTED BEFORE THE CODE IS CHECKED, so guesses made together cannot outrun the count. Five wrong ones stop
+ *    the code and tell the admin. There is no limit across everybody's codes: it would guard nothing five tries at fifty
+ *    bits do not, and anybody could use it up to keep everybody out.
  *  · THE CODE IS SPENT BEFORE THE PASSWORD IS WRITTEN. If the write then fails, the member asks for another. The other
  *    way round, a second use of one code could overwrite the password just chosen.
  *  · NO CODE, A WRONG CODE, A USED ONE and one past its time get the same answer, no sooner than the same moment: the
@@ -22,6 +23,7 @@
  * device is signed out and its push records go, all before the code exists.
  */
 
+const { randomUUID } = require('crypto');
 const { onRequest } = require('firebase-functions/v2/https');
 const { getAuth } = require('firebase-admin/auth');
 const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
@@ -30,28 +32,32 @@ const { buildPushPayload, PASSWORD_CHANGED } = require('./push-notices');
 const { resolveRosterAuthConfig } = require('./account-rules');
 const { passwordWriteRefused } = require('./account-lifecycle');
 const { mustReclaim, claimedByAnotherMember } = require('./member-identity');
-const { CODE_LIFE_MS, CODE_TRIES, SHARED_TRIES, newCode, groupCode, unknownPassword, readCode, sealCode, codeMatches,
-    liveCode, sharedTries, newPasswordProblem } = require('./recovery-code-rules');
+const { CODE_LIFE_MS, CODE_TRIES, newCode, groupCode, unknownPassword, readCode, sealCode, codeMatches,
+    overtaken, liveCode, newPasswordProblem } = require('./recovery-code-rules');
 const { setupWebPush, sendTargetedPush, releasePushForOwner } = require('./push');
 const { requireAdmin, readJsonBody, refuseBrokenRoster } = require('./request-helpers');
 const { fieldsOf } = require('./caught');
 const { REGION } = require('./region');
 const rosterMembers = require('./roster-members.json');
 
-/** The shared count's document. No roster name can be it: every one has a space. */
-const EVERYBODY = '_everybody';
 /** No refusal of a code sooner than this: a name with no live code takes fewer steps, and the timing would say so. */
 const REFUSAL_FLOOR_MS = 2_000;
 /** The member is waiting to sign in: their other devices' notice may not hold them up for the transport's default. */
 const NOTICE_TIMEOUT_MS = 4_000;
+/** A service that never answers is a stage that failed: unbounded, it would take the answer with it. */
+const STAGE_TIMEOUT_MS = 8_000;
 
-/** One stage after the password has changed: tried and logged on its own, because nothing may then say it did not.
+/** One stage whose failure may not change the answer: tried and logged on its own.
  *  @param {string} what @param {string} member @param {() => Promise<unknown>} run @returns {Promise<boolean>} did it land */
 async function stage(what, member, run) {
-    try { await run(); return true; } catch (e) {
+    /** @type {ReturnType<typeof setTimeout>|undefined} */ let timer;
+    try {
+        await Promise.race([run(), new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('no answer')), STAGE_TIMEOUT_MS); })]);
+        return true;
+    } catch (e) {
         console.error(`[recovery-codes] ${what} failed for`, member, fieldsOf(e).code, fieldsOf(e).message);
         return false;
-    }
+    } finally { clearTimeout(timer); }
 }
 
 /**
@@ -69,6 +75,8 @@ function buildRecoveryCodeEndpoints({ VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, STAFF
     enabled, writeStampedPassword, reportStoppedCode, refusalFloorMs = REFUSAL_FLOOR_MS }) {
 
 const codes = () => getFirestore().collection('recoveryCodes');
+/** When the member's password was last set, and by whom: what ends a code given before it. @param {string} member */
+const statusOf = (member) => getFirestore().collection('passwordStatus').doc(member);
 
 /**
  * issueRecoveryCode — admin only. Answers with the code ONCE; the server keeps only its hash, so a code that was not
@@ -139,7 +147,7 @@ const issueRecoveryCode = onRequest(
             console.error('[issueRecoveryCode] the code could not be kept for', member, fieldsOf(e).code, e);
             res.status(503).json({ error: lostDevice
                 ? `${member}’s phone is signed out and their old password no longer works, but the code could not be saved. Try again to give them one.`
-                : 'The code could not be saved, so nothing was changed — try again' });
+                : `The code could not be saved, so there is none to give yet. ${member}’s password has not changed. Try again.` });
             return;
         }
         console.log(`[issueRecoveryCode] a code for ${member} by ${admin.email}${lostDevice ? ' (lost or stolen phone)' : ''}`);
@@ -166,44 +174,46 @@ async function accountFor(member) {
 }
 
 /**
- * Count one try at this member's code, and hand back what to check it against — or why there is nothing to check. The
- * shared count is asked first, so a try it refuses uses up nobody's code.
+ * Count one try at this member's code, and hand back what to check it against, or null where there is nothing to check.
+ * COUNTED, THEN READ BACK: guesses made at one moment each read a count with their own try in it, so no more than five
+ * are ever checked. Not a transaction: two at once would collide and wait a second or more to try again, and only where
+ * there IS a live code, so the wait would say so.
  * @param {string} member
- * @returns {Promise<{ refused: 'busy'|'code' } | { refused?: undefined, salt: string, hash: string, tries: number }>}
+ * @returns {Promise<{ salt: string, hash: string, tries: number }|null>}  `tries` can be past the limit: do not check it then
  */
-function takeATry(member) {
-    return getFirestore().runTransaction(async (tx) => {
-        const everybody = codes().doc(EVERYBODY), mine = codes().doc(member);
-        const shared = sharedTries((await tx.get(everybody)).data(), Date.now());
-        if (shared.tries >= SHARED_TRIES) return { refused: 'busy' };
-        const live = liveCode((await tx.get(mine)).data(), Date.now());
-        if (!live) return { refused: 'code' };
-        const tries = live.tries + 1;
-        tx.update(mine, { attempts: tries, lastAttemptAt: FieldValue.serverTimestamp() });
-        tx.set(everybody, { tries: shared.tries + 1, windowStartedAt: Timestamp.fromMillis(shared.startedAt) });
-        return { ...live, tries };
-    });
+async function takeATry(member) {
+    const mine = codes().doc(member);
+    /** @param {boolean} counted */
+    const live = async (counted) => {
+        const [code, status] = await Promise.all([mine.get(), statusOf(member).get()]);
+        return liveCode(code.data(), status.data(), Date.now(), { counted });
+    };
+    if (!(await live(false))) return null;
+    await mine.update({ attempts: FieldValue.increment(1), lastAttemptAt: FieldValue.serverTimestamp() });
+    return live(true);
 }
 
 /**
- * Spend the code that was just checked. False when another request spent it first, or a newer code replaced it. Its
- * hash goes with it.
+ * Spend the code that was just checked. False when another request spent it first, a newer code replaced it, or the
+ * password was set another way meanwhile. Its hash goes with it. `use` is this request's own mark: when the answer to
+ * the save is lost, the transaction runs again and must not take its own use for somebody else's.
  * @param {string} member @param {string} hash @returns {Promise<boolean>}
  */
 function spendCode(member, hash) {
+    const use = randomUUID();
     return getFirestore().runTransaction(async (tx) => {
         const mine = codes().doc(member);
-        const now = (await tx.get(mine)).data();
-        if (now?.hash !== hash || now.usedAt) return false;
-        tx.update(mine, { usedAt: FieldValue.serverTimestamp(), hash: FieldValue.delete(), salt: FieldValue.delete() });
+        const now = (await tx.get(mine)).data(), status = (await tx.get(statusOf(member))).data();
+        if (now?.use === use) return true;
+        if (now?.hash !== hash || overtaken(now, status)) return false;   // a used one has no hash
+        tx.update(mine, { use, usedAt: FieldValue.serverTimestamp(), hash: FieldValue.delete(), salt: FieldValue.delete() });
         return true;
     });
 }
 
-/** What each refusal says. The sign-in card has words of its own, by `reason` (login-code.js). */
+/** What each refusal says. `reason` is for the sign-in card, which has words of its own. */
 const REFUSALS = Object.freeze({
     code:        { status: 403, error: 'That code did not work' },
-    busy:        { status: 429, error: 'Too many codes have been tried — wait an hour, or ask the admin' },
     account:     { status: 409, error: 'This account cannot be used just now — ask the admin' },
     spent:       { status: 409, error: 'The password was not changed, and the code is used up — ask the admin for another' },
     unconfirmed: { status: 500, error: 'It is not known whether the password changed — try the new one, and ask the admin for another code if it does not work' },
@@ -222,12 +232,8 @@ const redeemRecoveryCode = onRequest(
         const answerNotBefore = Date.now() + refusalFloorMs;
         /** @param {keyof typeof REFUSALS} reason */
         const refuse = (reason) => { res.status(REFUSALS[reason].status).json({ error: REFUSALS[reason].error, reason }); };
-        /** @param {'busy'|'code'} reason */
-        const refuseLater = async (reason) => {
-            const holdMs = answerNotBefore - Date.now();
-            if (holdMs > 0) await new Promise((resolve) => setTimeout(resolve, holdMs));
-            refuse(reason);
-        };
+        const held = () => new Promise((resolve) => setTimeout(resolve, Math.max(0, answerNotBefore - Date.now())));
+        const refuseCode = async () => { await held(); refuse('code'); };
         if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return; }
         if (enabled !== true) { res.status(503).json({ error: 'One-time codes are switched off for now', reason: 'closed' }); return; }
 
@@ -250,15 +256,17 @@ const redeemRecoveryCode = onRequest(
             // Looked up BEFORE the try is counted: if Auth is down, the member's code is untouched.
             user = await accountFor(member);
             const tried = await takeATry(member);
-            if (tried.refused) { await refuseLater(tried.refused); return; }
-            if (!(await codeMatches(code, tried))) {
+            if (!tried) { await refuseCode(); return; }
+            if (tried.tries > CODE_TRIES || !(await codeMatches(code, tried))) {
                 console.warn(`[redeemRecoveryCode] a wrong code for ${member} (${tried.tries} of ${CODE_TRIES})`);
-                if (tried.tries >= CODE_TRIES) await stage('telling the admin', member, () => reportStoppedCode(member, cfg.admin));
-                await refuseLater('code');
+                // Not for an account no reset could open: the row would tell the admin to reset it. No longer than the
+                // floor, or a slow push would say that this name had a code. The row is written first.
+                if (user && tried.tries >= CODE_TRIES) await Promise.race([held(), stage('telling the admin', member, () => reportStoppedCode(member, cfg.admin))]);
+                await refuseCode();
                 return;
             }
             if (!user) { refuse('account'); return; }
-            if (!(await spendCode(member, tried.hash))) { await refuseLater('code'); return; }
+            if (!(await spendCode(member, tried.hash))) { await refuseCode(); return; }
         } catch (e) {
             console.error('[redeemRecoveryCode] failed before the password for', member, fieldsOf(e).code, fieldsOf(e).message);
             refuse('trouble');
@@ -276,8 +284,7 @@ const redeemRecoveryCode = onRequest(
         const [revoked, stamped] = await Promise.all([
             stage('sign-out', member, () => getAuth().revokeRefreshTokens(uid)),
             // Else the member is shown as on their surname, and asked to choose a password they have just chosen.
-            stage('passwordSetAt stamp', member, () => getFirestore().collection('passwordStatus').doc(member)
-                .set({ passwordSetAt: FieldValue.serverTimestamp() }, { merge: true })),
+            stage('passwordSetAt stamp', member, () => statusOf(member).set({ passwordSetAt: FieldValue.serverTimestamp() }, { merge: true })),
             stage('clearing the request', member, () => getFirestore().collection('resetRequests').doc(member).delete()),
             // To the devices the account already has, the uid the password was written to: if somebody else used the
             // code, this is how the member hears. A lost phone's records went when its code was given.
