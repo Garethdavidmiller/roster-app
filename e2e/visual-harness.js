@@ -24,8 +24,8 @@
  *     since v20.12 `decideAccess` needs BOTH, and a session alone captures the member's sign-in
  *     card instead of the roster on every calendar surface;
  *   · every one-time overlay is pre-dismissed, so no lightbox floats over the capture;
- *   · and the settle waits on the page rather than on a clock — visible, network idle, fonts
- *     loaded, two frames painted.
+ *   · and the settle waits on the page rather than on a clock — visible, network idle (to a
+ *     ceiling: `settle`), fonts loaded, two frames painted.
  *
  * The FONT wait is the one that looks optional and is not: a capture taken before
  * `document.fonts.ready` gets fallback metrics, which moves text a pixel or two everywhere and
@@ -39,6 +39,8 @@ import { NOTICE_FLAGS } from './notice-flags.js';
 /** 09:00 in London (the printed sheets are stamped with it) on a Wednesday inside G. Miller's rendered roster window — a
  *  stable "Today" cell and a deterministic pay period, independent of the wall clock the suite runs on. */
 export const FIXED_TIME = new Date('2026-07-15T09:00:00+01:00');
+const QUIET_CEILING_MS = 10_000;   // inside the shorter lane's 30s test, with the comparison's own 10s after it
+const unheard = /** @type {WeakSet<import('@playwright/test').Page>} */ (new WeakSet());   // pages whose idle signal never came: not waited for twice
 
 /** Pre-dismiss every one-time overlay/notice so no lightbox floats over the captured layout: every notice
  *  (NOTICE_FLAGS, e2e/notice-flags.js), the Pay page's legacy data-ownership prompt and the Calendar's
@@ -69,12 +71,12 @@ export async function prep(page, size) {
     await dismissOneTimeOverlays(page);
 }
 
-/** Wait for the app to settle DETERMINISTICALLY: the key element visible, network idle (stubbed
- *  reads resolved), web fonts fully loaded (no FOUT metric shift), then two animation frames so
- *  the final layout has painted before we capture. @param {import('@playwright/test').Page} page @param {string} ready a selector */
+/** Wait for the app to settle: the key element visible, the network idle (stubbed reads resolved), web fonts loaded (no
+ *  FOUT metric shift), two frames painted. The idle wait is a COURTESY WITH A CEILING, never a gate: WebKit's signal failed
+ *  to come once with every file long in (26 Dec 2026). The comparison decides. @param {import('@playwright/test').Page} page @param {string} ready a selector */
 export async function settle(page, ready) {
     await expect(page.locator(ready).first()).toBeVisible();
-    await page.waitForLoadState('networkidle');
+    if (!unheard.has(page)) await page.waitForLoadState('networkidle', { timeout: QUIET_CEILING_MS }).catch(() => unheard.add(page));
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 }
