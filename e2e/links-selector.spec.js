@@ -14,6 +14,7 @@ import { isChristmasLeaveDay } from '../christmas-leave.js';
 import { PROPOSALS, proposalDisplayName } from '../newlink-proposals.js';
 import { dayOn, startDate } from '../links-selector-core.js';
 import { chosenProposal, startQualifier } from '../newlink-config.js';
+import { inventedRow } from '../test-fixtures/invented-members.mjs';
 import { formatDayMonthYear } from '../date-format.js';
 import { SELECTOR_CHOICE, SELECTOR_WELCOME_SEEN as WELCOME_KEY } from '../storage-keys.js';
 
@@ -25,6 +26,8 @@ const CODE = WON.code;
 const OTHER = /** @type {import('../newlink-proposals.js').Proposal} */ (PROPOSALS.find(p => p !== WON));
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
+/** A colleague on today's link, as With mine draws them: without their move onto the new one, once it is in the roster. @param {any} m @returns {any} */
+const todaysLine = m => ({ ...m, rosterChanges: m.rosterChanges?.filter((/** @type {any} */ c) => c.from < startDate()) });
 
 test.describe('links selector', () => {
     // Before the link starts, so the page opens on its first month, January 2027.
@@ -709,7 +712,7 @@ test.describe('links selector', () => {
         // February 2027, day by day: the left column is the Calendar's base day for the signed-in member
         await page.locator('#nextMonth').click();
         await expect(page.locator('.month-year')).toHaveText('February 2027');
-        const me = /** @type {any} */ (teamMembers.find(m => m.name === ADMIN));
+        const me = todaysLine(teamMembers.find(m => m.name === ADMIN));
         const rows = page.locator('.cmp-table tbody:not(.cmp-totals) tr:not(.cmp-week)');
         await expect(rows).toHaveCount(28);
         const text = (/** @type {string} */ shift) => shift === 'RD' || shift === 'OFF' ? '–' : shift === 'SPARE' ? '📋 Spare' : shift === 'AL' ? '🏖️ AL' : shift;
@@ -733,7 +736,7 @@ test.describe('links selector', () => {
         await page.locator('#monthJumpMonth').selectOption('11');
         await page.locator('#monthJumpConfirm').click();
         await expect(page.locator('.month-year')).toHaveText('December 2027');
-        const me = /** @type {any} */ (teamMembers.find(m => m.name === ADMIN));
+        const me = todaysLine(teamMembers.find(m => m.name === ADMIN));
         const v6 = WON;
         const row = (/** @type {number} */ d) => page.locator('.cmp-table tbody:not(.cmp-totals) tr:not(.cmp-week)').nth(d - 1);
         for (const d of [25, 27]) {
@@ -968,11 +971,12 @@ test.describe('links selector', () => {
     });
 
     test('Beside your roster, the key names only what the table draws — never a spare day from before the link starts', async ({ page }) => {
-        // A member whose January 2027 has spare days ONLY before the 17th, and a proposal week with none from the 17th.
-        const me = /** @type {any} */ (teamMembers.find(m => !m.managerOnly && !m.hidden && Array.from({ length: 31 }, (_, i) => i + 1)
-            .every(d => (getBaseShift(m, new Date(2027, 0, d)) === 'SPARE') === (d < 17 && getBaseShift(m, new Date(2027, 0, d)) === 'SPARE'))
-            && Array.from({ length: 16 }, (_, i) => getBaseShift(m, new Date(2027, 0, i + 1))).includes('SPARE')));
-        expect(me, 'premise: a member whose only spare days in January 2027 come before the 17th').toBeTruthy();
+        // A line whose January 2027 has spare days ONLY before the 17th, and a proposal week with none from the 17th.
+        const spare = (/** @type {any} */ m) => Array.from({ length: 31 }, (_, i) => i + 1).filter(d => getBaseShift(m, new Date(2027, 0, d)) === 'SPARE');
+        const me = /** @type {any} */ (Array.from({ length: CONFIG.MAIN_ROSTER_WEEKS }, (_, i) => inventedRow({ currentWeek: i + 1 }))
+            .find(m => spare(m).length > 0 && spare(m).every(d => d < 17)));
+        expect(me, 'premise: a line whose only spare days in January 2027 come before the 17th').toBeTruthy();
+        await withRosterRows(page, [me]);
         const v6 = WON;
         expect(Array.from({ length: 15 }, (_, i) => /** @type {any} */ (dayOn(v6, 2, new Date(2027, 0, 17 + i))).shift)).not.toContain('SPARE');
         await seedSession(page, me.name);

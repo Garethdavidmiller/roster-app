@@ -13,11 +13,13 @@ export const APP_VERSION = '31.12';
 export const CONFIG = {
     MAIN_ROSTER_WEEKS:                20,
     BILINGUAL_ROSTER_WEEKS:           8,
+    CEA2027_ROSTER_WEEKS:             26,
     CES_ROSTER_WEEKS:                 10,
     DISPATCHER_ROSTER_WEEKS:          10,
     PAYDAY_INTERVAL_DAYS:             28,
     FIRST_PAYDAY:                     new Date(2026, 1, 13, 12, 0, 0),          // Feb 13, 2026
     MAIN_ROSTER_REFERENCE_DATE:       new Date(2026, 1, 8,  12, 0, 0),          // Feb 8, 2026 (G. Miller on Week 3)
+    CEA2027_ROSTER_REFERENCE_DATE:    new Date(2027, 0, 17, 12, 0, 0),          // The new CEA link's first Sunday, provisional: START_DAY (newlink-config.js), changed with it
     BILINGUAL_ROSTER_REFERENCE_DATE:  new Date(2026, 1, 15, 12, 0, 0),          // Feb 15, 2026 (D. Irvine on BL Week 3)
     CES_ROSTER_REFERENCE_DATE:        new Date(2026, 1, 15, 12, 0, 0),          // Feb 15, 2026 (F. Mohamed on CES Week 1)
     DISPATCHER_ROSTER_REFERENCE_DATE: new Date(2026, 1, 1,  12, 0, 0),          // Feb 1, 2026 (Minto on Week 1, all 10 consecutive)
@@ -122,10 +124,10 @@ export function projectAnnualLeaveOverage({ name, year, existingALDates, newALDa
 }
 
 // ── ROSTER PATTERNS ── The arrays live in roster-cycle-data.js.
-import { weeklyRoster, bilingualRoster, fixedRoster, cesRoster, dispatcherRoster, FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS } from './roster-cycle-data.js';
+import { weeklyRoster, cea2027Roster, bilingualRoster, fixedRoster, cesRoster, dispatcherRoster, FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS } from './roster-cycle-data.js';
 import { isOtherValue, parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
 import { isClockTime } from './clock-input.js';
-export { weeklyRoster, bilingualRoster, fixedRoster, cesRoster, dispatcherRoster, FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS };
+export { weeklyRoster, cea2027Roster, bilingualRoster, fixedRoster, cesRoster, dispatcherRoster, FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS };
 
 // ── SHARED CONSTANTS ──
 
@@ -420,11 +422,11 @@ export function getSpecialDayBadges(date) {
  * WHY ONLY BARE, AND NEVER ON A SUNDAY: a time rides in `resolveEffectiveShift`'s `rdwTime`, which only overrides fill,
  * so 'TRG 09:00-16:00' would draw no time in the cell while the day panel printed one; 'TRG RDW' would show as rest day
  * working and pay nothing; and an Other day is never a Sunday (OTHER_DAYS.md).
- * @param {Record<string, Record<string, Record<string, string>>>} [rosters] every roster type by default; a test passes
- *   its own
+ * @param {Record<string, Record<string, Record<string, string>>>} [rosters] every type in ROSTER_TYPES by default; a test
+ *   passes its own
  * @returns {number} how many cells failed
  */
-export function validateRosterPatterns(rosters = { weeklyRoster, bilingualRoster, fixedRoster, cesRoster, dispatcherRoster }) {
+export function validateRosterPatterns(rosters = Object.fromEntries(Object.entries(ROSTER_TYPES).map(([type, { data }]) => [type, data]))) {
     const isRange = (/** @type {string} */ v) => { const [s, e, more] = String(v).split('-'); return more === undefined && isClockTime(s) && isClockTime(e ?? '') && s !== e; };
     const VALID_KEYWORDS = new Set(['RD', 'OFF', 'SPARE']);
     const isBareFlavour = (/** @type {string} */ v) => Object.prototype.hasOwnProperty.call(OTHER_FLAVOURS, v);
@@ -577,6 +579,7 @@ export function getShiftBadge(timeStr, opts = /** @type {{showTime?: boolean}} *
  */
 export const ROSTER_TYPES = Object.freeze({
     main:       { type: 'main',       data: weeklyRoster,     cycleLength: CONFIG.MAIN_ROSTER_WEEKS,       weekPrefix: 'CEA Week',      referenceSunday: CONFIG.MAIN_ROSTER_REFERENCE_DATE },
+    cea2027:    { type: 'cea2027',    data: cea2027Roster,    cycleLength: CONFIG.CEA2027_ROSTER_WEEKS,    weekPrefix: 'CEA Week',      referenceSunday: CONFIG.CEA2027_ROSTER_REFERENCE_DATE },
     bilingual:  { type: 'bilingual',  data: bilingualRoster,  cycleLength: CONFIG.BILINGUAL_ROSTER_WEEKS,  weekPrefix: 'BL Week',       referenceSunday: CONFIG.BILINGUAL_ROSTER_REFERENCE_DATE },
     ces:        { type: 'ces',        data: cesRoster,        cycleLength: CONFIG.CES_ROSTER_WEEKS,        weekPrefix: 'CES Week',      referenceSunday: CONFIG.CES_ROSTER_REFERENCE_DATE },
     dispatcher: { type: 'dispatcher', data: dispatcherRoster, cycleLength: CONFIG.DISPATCHER_ROSTER_WEEKS, weekPrefix: 'Dispatch Week', referenceSunday: CONFIG.DISPATCHER_ROSTER_REFERENCE_DATE },

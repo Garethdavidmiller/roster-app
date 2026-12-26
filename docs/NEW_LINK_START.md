@@ -52,33 +52,36 @@ no start date — `getBaseShift` reads one table for every date — so an in-pla
 re-judges leave already taken and moves "Fill from calendar" on past payslips. Nothing errors; `roster-data.test.mjs` ("a
 pattern in force is never edited in place") fails instead.
 
-**Bring the link in as its own roster type, and move each colleague onto it with a dated `rosterChanges` entry**, in one
-release:
+**The link is its own roster type, `cea2027`, and it is in the app with nobody on it.** The table is `cea2027Roster`
+(`roster-cycle-data.js`), its length and first Sunday are `CEA2027_ROSTER_WEEKS` and `CEA2027_ROSTER_REFERENCE_DATE` in `CONFIG`,
+and its row is in `ROSTER_TYPES` (`roster-data.js`). It draws nothing until somebody is moved onto it.
+`newlink-config.test.mjs` holds the table to the chosen design cell for cell and its first Sunday to `START_DAY`, and walks a
+colleague onto each of the 26 lines: no day before the move changes, and every day after it is the one the Links Selector showed.
 
-1. **The table.** Add the chosen design's weeks to `roster-cycle-data.js` as a NEW export, copied cell for cell from
-   `newlink-proposals.js`. Add it to `validateRosterPatterns`' default list (`roster-data.js`), or nothing checks it; every
-   cell must pass (RD, OFF, SPARE, a real `HH:MM-HH:MM` whose ends differ, or a bare Other flavour Monday to Saturday).
-   Classify it in `public-data-classification.test.mjs` (a shift pattern, public).
-2. **Its length and reference Sunday** in `CONFIG` (`roster-data.js`): a `…_ROSTER_WEEKS` equal to the design's number of
-   lines, and a `…_ROSTER_REFERENCE_DATE` at noon on a Sunday — the start Sunday is simplest — each classified in
-   `public-data-classification.test.mjs`.
-3. **The type:** one row in `ROSTER_TYPES` (`roster-data.js`: table, length, week prefix, reference Sunday). The
-   member check at start-up reads it (`calendar-member.js`). **An unknown type falls through to `main`
-   silently**, drawing today's link under the new name.
-4. **The moves.** For each colleague on the owner's list (by CONTRACT, not line: a normal CEA contract on the bilingual link
+**What is left is one release, once the owner has the start day and everyone's lines:**
+
+1. **The day.** Set `START_DAY` and `START_DAY_CONFIRMED` (`newlink-config.js`), `CEA2027_ROSTER_REFERENCE_DATE` (`roster-data.js`,
+   noon on that same Sunday) and `LINK_STARTS` (`docs/links-26/tooling/link.mjs`). `roster-data.test.mjs` pins that Sunday by hand
+   and names each place to change.
+2. **The moves.** For each colleague on the owner's list (by CONTRACT, not line: a normal CEA contract on the bilingual link
    moves too; the CEA on a fixed pattern holds one of the 26 lines but keeps the fixed hours, Monday to Friday for now
    (owner, 24 Dec 2026), so their row needs no entry unless that changes: ask again before the start), ADD a `rosterChanges` entry
-   `{ from: <start Sunday>, rosterType: '<new type>', currentWeek: <their line> }` after any existing ones. With the
-   reference Sunday set to the start Sunday, `currentWeek` is simply their starting line (it is REFERENCE-ANCHORED:
-   `.claude/rules/roster-data.md`).
-5. **Leave `weeklyRoster` and each member's base fields untouched.** They draw every day before the start.
-6. **Before releasing:** check every member's base shift on every date before the start Sunday is unchanged (snapshot and
-   compare), that each mover's first week reads their line, and that the new type is in the `ROTATING` set of
-   `roster-data.test.mjs`'s "no two rows hold one rotating line" test; then the suite must pass. No
-   `npm run generate:copies`: the server copy carries no `rosterChanges` and no pattern.
-7. **Booked leave, the same day the moves are released** (owner, 22 Dec 2026): the section below. The moment the move ships,
+   `{ from: <start Sunday>, rosterType: 'cea2027', currentWeek: <their line> }` after any existing ones. `currentWeek` is simply
+   their starting line, because the reference Sunday is the start Sunday (it is REFERENCE-ANCHORED:
+   `.claude/rules/roster-data.md`). **Spell the type exactly: an unknown one draws today's link, silently.** Two colleagues on
+   one line fail `roster-data.test.mjs`.
+3. **Leave `weeklyRoster` and each member's base fields untouched.** They draw every day before the start.
+4. **Before releasing:** take every member's base shift on every date before the start Sunday, with and without the moves, and
+   compare: nothing may differ. Read each mover's first week against their line. Then the suite must pass, and again with the
+   clock past the start (`scripts/shift-clock.mjs`). No `npm run generate:copies`: the server copy carries no `rosterChanges` and
+   no pattern.
+5. **Booked leave, the same day the moves are released** (owner, 22 Dec 2026): the section below. The moment the move ships,
    a stored leave day now on a rest day costs nothing, and a working day now inside a holiday shows as a shift. Have
    Resources' agreement to the extra days first.
+
+**Rehearsed on 26 Dec 2026** on a private copy, every normal-contract CEA on an invented line. The app needed no change. Tests that
+had borrowed a colleague who had never moved now use an invented one (`inventedAtWorkOn`, `line-move-fixture.js`), and the quick
+tests passed on 17 January, 15 February, 7 April and 27 December 2027 as well.
 
 ## Booked leave on a new line
 

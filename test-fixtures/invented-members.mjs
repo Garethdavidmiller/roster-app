@@ -11,6 +11,7 @@
  * find the invented member there, so each helper below puts the row where the code under test reads it, and gives
  * back the way to take it out again:
  *   · `inventedRow`        — a client `teamMembers` row (roster-member-data.js shape), a main-line CEA by default;
+ *   · `inventedAtWorkOn`    — such a row, in the week of the main line that is due at work on a given day;
  *   · `serveInventedRows`  — pushes rows onto the live `teamMembers` array a unit test imported, and answers the undo
  *     (a suite that serves its colleagues for its whole run, before the modules that read the roster load, keeps them:
  *     each test file runs in a process of its own);
@@ -30,6 +31,23 @@ export const INVENTED_NAME = 'Q. Example';
  */
 export function inventedRow(fields = {}) {
     return { name: INVENTED_NAME, currentWeek: 1, rosterType: 'main', role: 'CEA', ...fields };
+}
+
+/**
+ * An invented main-line CEA whose own pattern has them at work on `day`, in the first week of the line that does.
+ * For a test that needs such a pattern: searching the live rows for one stops finding anybody the day everyone on
+ * the line is given a dated move onto another (the new CEA link), and a loop that then fills up on "their" working
+ * days never ends.
+ * @param {{ getPatternShift: Function, isWorkedShift: Function, CONFIG: any }} roster roster-data.js, or those three of it
+ * @param {Date} day
+ * @param {Record<string, unknown>} [fields] any other properties of the row
+ */
+export function inventedAtWorkOn({ getPatternShift, isWorkedShift, CONFIG }, day, fields = {}) {
+    for (let currentWeek = 1; currentWeek <= CONFIG.MAIN_ROSTER_WEEKS; currentWeek++) {
+        const row = inventedRow({ ...fields, currentWeek });
+        if (isWorkedShift(getPatternShift(row, day))) return row;
+    }
+    throw new Error(`no week of the main line is at work on ${day.toDateString()}`);
 }
 
 /**

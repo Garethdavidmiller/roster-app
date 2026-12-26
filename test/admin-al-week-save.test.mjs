@@ -17,6 +17,7 @@ import assert from 'node:assert/strict';
 
 import { teamMembers, getBaseShift, getPatternShift, isWorkedShift, getBankHolidays, CONFIG } from '../roster-data.js';
 import { formatISO } from '../date-format.js';
+import { inventedAtWorkOn } from '../test-fixtures/invented-members.mjs';
 import { planAlLeave, planAlWeekSave, planAlDelete } from '../admin-al-week-save.js';
 import { isChristmasLeaveDay } from '../christmas-leave.js';
 // The cross-layer block at the foot needs the surfaces the review named, not just the planner:
@@ -446,8 +447,7 @@ describe('a save that moves the Boxing Day day in lieu is costed against the all
     // showed no bar and left the member one over, and recording the work with a day of leave raised a
     // false one.
     const BOXING = '2026-12-26';
-    const cea = teamMembers.find(m => m.role === 'CEA' && !m.hidden && !m.startDate && !m.proRatedAL
-        && m.bilingualContract !== true && !['RD', 'OFF', 'SPARE'].includes(getPatternShift(m, new Date(2026, 11, 26))));
+    const cea = inventedAtWorkOn({ getPatternShift, isWorkedShift, CONFIG }, new Date(2026, 11, 26));
     /** Working days the member's pattern has in `year`, from March. @param {number} year */
     const workdaysIn = year => {
         /** @type {string[]} */ const out = [];
@@ -465,8 +465,6 @@ describe('a save that moves the Boxing Day day in lieu is costed against the all
         planAlWeekSave({ member: cea, memberName: cea.name, toSave, toDelete, overrides,
             ovByDate: new Map(overrides.map(o => [o.date, o])) });
     const book = (/** @type {string} */ date) => ({ memberName: cea.name, date, type: 'annual_leave', value: 'AL', note: '' });
-
-    test('the fixture is a CEA due at work on Boxing Day 2026', () => assert.ok(cea));
 
     test('unticking the worked Boxing Day and booking a day with one left raises the bar', () => {
         const p = plan([...leave(32), worked], [book(workdays[32])], ['bx']);

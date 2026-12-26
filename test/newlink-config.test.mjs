@@ -22,7 +22,11 @@ import { CHOSEN, STARTS, START_DAY, START_DAY_CONFIRMED, startQualifier, TIMETAB
 import { startsWords, designName } from '../newlink-render.js';
 import { PROPOSALS } from '../newlink-proposals.js';
 import { PAGE_POLICIES, requirePage, canOpenNewlink, rolesFor } from '../auth-policy.js';
-import { teamMembers, CONFIG } from '../roster-data.js';
+import { teamMembers, CONFIG, cea2027Roster, getBaseShift, validateRosterPatterns } from '../roster-data.js';
+import { dayOn, startDate } from '../links-selector-core.js';
+import { isChristmasLeaveDay } from '../christmas-leave.js';
+import { formatISO } from '../date-format.js';
+import { inventedRow } from '../test-fixtures/invented-members.mjs';
 import { NAV_PAGES } from '../nav-destinations.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -200,6 +204,30 @@ test('nothing is written on the canvas under the last card — the footer line w
     assert.match(main, /<\/div>\s*$/, 'the last thing in <main> is the last card, closing');
     const css = readFileSync(new URL('./newlink.css', REPO_ROOT_URL), 'utf8');
     assert.doesNotMatch(css, /\.nl-prepared\b/, 'and no style is left for it');
+});
+
+// THE ROSTER WAITING FOR THE LINK IS THE ONE COLLEAGUES CHOSE (26 Dec 2026). `cea2027Roster` is a second copy of it, counted
+// from a second copy of the start day; nobody is on it until docs/NEW_LINK_START.md → "The moves".
+test('the new link in the roster is the chosen design, cell for cell, counted from the day the pages give', () => {
+    assert.deepEqual(cea2027Roster, Object.fromEntries(Object.entries(chosenProposal().patterns).map(([week, days]) => [week, { ...days }])));
+    assert.equal(formatISO(CONFIG.CEA2027_ROSTER_REFERENCE_DATE), START_DAY, 'move CONFIG.CEA2027_ROSTER_REFERENCE_DATE with START_DAY, or every line is weeks out');
+    assert.equal(validateRosterPatterns({ cea2027Roster }), 0);
+});
+// THE REHEARSAL: from every starting line, a colleague moved as that page says keeps every day before the start, and gets
+// after it exactly the days the Links Selector showed them — which counts its weeks by sums of its own.
+test('moved onto the new link from any line: the days before are untouched, and every day after is the Selector\'s', () => {
+    const shown = (/** @type {any} */ m, /** @type {Date} */ d) => isChristmasLeaveDay(m, d) ? 'AL' : getBaseShift(m, d);
+    let kept = 0, moved = 0;
+    for (let line = 1; line <= CONFIG.CEA2027_ROSTER_WEEKS; line++) {
+        const today = inventedRow({ currentWeek: (line - 1) % CONFIG.MAIN_ROSTER_WEEKS + 1 });
+        const mover = { ...today, rosterChanges: [{ from: startDate(), rosterType: 'cea2027', currentWeek: line }] };
+        for (const d = new Date(2026, 0, 1, 12); d.getFullYear() < 2029; d.setDate(d.getDate() + 1)) {
+            const sel = dayOn(chosenProposal(), line, d);
+            assert.equal(shown(mover, d), sel.blank ? shown(today, d) : sel.shift, `line ${line}, ${formatISO(d)}`);
+            if (sel.blank) kept++; else moved++;
+        }
+    }
+    assert.ok(kept > 26 * 365 && moved > 26 * 700, `premise: ${kept} days before the move and ${moved} after it were read`);
 });
 
 test('the timetable date is Chiltern\'s December 2026 change, on its Sunday', () => {

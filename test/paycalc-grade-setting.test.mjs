@@ -24,7 +24,7 @@ const who = fakeSession(mock);
 const _realRosterData = await import('../roster-data.js?real');
 const { teamMembers } = await import('../roster-member-data.js');
 // The rows these tests sign in as, chosen by shape (payroll-anonymity.test.mjs).
-const { PROMOTED, STEADY_CES, INTO_MANAGEMENT } = await import('./lib/roster-rows.mjs');
+const { PROMOTED, STEADY_CES, STEADY_CEA, INTO_MANAGEMENT } = await import('./lib/roster-rows.mjs');
 mock.module('../roster-data.js', {
     namedExports: {
         ..._realRosterData,   // the shipped module; only what is listed below is replaced
@@ -317,11 +317,9 @@ describe('saving the setting from the Grade box', () => {
     // of them stayed at CEA rates, under a date naming another. Reproduced in a browser with its clock set to
     // 20 Dec 2026 and the 23 Oct payslip on screen: the box named 15 Jan 2027. The row is picked by SHAPE.
     test('a grade chosen for the first time starts at the payslip ON SCREEN — never today\'s', (t) => {
-        const CEA_ALL_YEAR = /** @type {string} */ (teamMembers.find(m => m.role === 'CEA' && !m.hidden
-            && !m.managerOnly && !m.startDate && !m.roleHistory && !m.rosterChanges)?.name);
         const DEC_20 = new Date(2026, 11, 20, 10);
-        load(CEA_ALL_YEAR, { grade: 'roster' }, t, DEC_20);
-        who.signInAs(CEA_ALL_YEAR);
+        load(STEADY_CEA, { grade: 'roster' }, t, DEC_20);
+        who.signInAs(STEADY_CEA);
         const today = String(P.todaysPeriodNum());
         assert.equal(page.gradeFrom.value, today, 'premise: built before the selector existed, with today’s payslip');
         page.periodSelect = { value: '57' };       // the selector is built, and the 23 Oct payslip is on screen

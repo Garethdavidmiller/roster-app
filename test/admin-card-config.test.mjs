@@ -32,7 +32,8 @@ mock.module('../admin-overrides.js', { namedExports: {
 
 const { initSickSection } = await import('../admin-sick.js');
 const { initALSection } = await import('../admin-al.js');
-const { teamMembers, isBankHoliday, getBaseShift, getPatternShift, CONFIG } = await import('../roster-data.js');
+const { isBankHoliday, getBaseShift, getPatternShift, isWorkedShift, CONFIG } = await import('../roster-data.js');
+const { inventedAtWorkOn } = await import('../test-fixtures/invented-members.mjs');
 const { parseISODate } = await import('../date-format.js');
 const { entitlementFor } = await import('../al-entitlement.js');
 const { isRestShift } = await import('../override-utils.js');
@@ -102,9 +103,7 @@ describe('the Absence card', () => {
     // (`projectAbsenceRange`), shows the shared bar, and "Save anyway" resumes THIS card's save.
     // An INVENTED person on a real pattern.
     describe('an absence that takes back a day in lieu', () => {
-        const pattern = /** @type {any} */ (teamMembers.find(m => m.role === 'CEA' && !m.hidden && !m.startDate && !m.proRatedAL
-            && !m.rosterChanges && m.bilingualContract !== true && !isRestShift(getPatternShift(m, new Date(2026, 11, 26))) && getPatternShift(m, new Date(2026, 11, 26)) !== 'SPARE'));
-        const person = { ...pattern, name: 'Z. Invented' };
+        const person = inventedAtWorkOn({ getPatternShift, isWorkedShift, CONFIG }, new Date(2026, 11, 26), { name: 'Z. Invented' });
         const worked = { id: 'zbx', memberName: person.name, date: '2026-12-26', type: 'rdw', value: '06:00-14:00', source: 'manual', createdAt: new Date(2026, 11, 27) };
         /** The next year filled to `n` days of leave on working weekdays, with the Boxing Day worked. */
         function nextYear(/** @type {number} */ n) {
@@ -121,7 +120,6 @@ describe('the Absence card', () => {
         const ask = (/** @type {any} */ cfg) => overageOf(cfg, { member: person.name, dates: ['2026-12-26'], memberObj: person });
 
         test('premise: a pattern due at work on Boxing Day 2026, whose worked day lifts 2027 by one', () => {
-            assert.ok(pattern);
             assert.equal(entitlementFor(person, 2027, [worked]), /** @type {number} */ (entitlementFor(person, 2027, [])) + 1);
         });
 
@@ -293,9 +291,7 @@ describe('the leave card', () => {
     describe('a member with a worked Boxing Day and next year full', () => {
         const BOXING = '2026-12-26';
         /** An invented main-line CEA due at work on Boxing Day 2026, on whichever week of the line that is. */
-        const member = /** @type {any} */ ([...Array(CONFIG.MAIN_ROSTER_WEEKS)].map((_, i) =>
-            ({ name: 'F. Fixture', role: 'CEA', rosterType: 'main', currentWeek: i + 1 }))
-            .find(m => !['RD', 'OFF', 'SPARE'].includes(getPatternShift(m, parseISODate(BOXING)))));
+        const member = /** @type {any} */ (inventedAtWorkOn({ getPatternShift, isWorkedShift, CONFIG }, parseISODate(BOXING), { name: 'F. Fixture' }));
         const worked = { id: 'bx', memberName: 'F. Fixture', type: 'rdw', date: BOXING, value: '06:00-14:00' };
         /** 33 days of 2027 leave on the member's working days: the 32 and the Boxing Day's day in lieu. */
         function fullNextYear() {

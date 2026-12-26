@@ -791,7 +791,7 @@ describe('the January days the Admin card offers to move', () => {
     // (owner, 25 Nov 2026: "a January day charged back included"): after the move 2026 is 33 of 33 and 2027
     // keeps its figure. `remaining >= 1` alone refused it, saying "2026 has no days left".
     test('THE CAP COUNTS THE DAY IN LIEU: at 0 with Boxing Day worked, a day may still move back', () => {
-        const due = teamMembers.find(m => ['CEA', 'CES'].includes(m.role) && !m.hidden && !m.startDate && !m.rosterChanges
+        const due = teamMembers.find(m => ['CEA', 'CES'].includes(m.role) && !m.hidden && !m.startDate
             && !m.roleHistory && isChristmasLeaveDay(m, new Date(2026, 11, 26)));
         assert.ok(due, 'premise: a member due at work on Boxing Day 2026');
         const P = { ...due, name: 'L. Lieu' };

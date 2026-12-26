@@ -9,8 +9,9 @@ import { formatISO, isSunday, parseISODate } from '../date-format.js';
 import { isRestShift } from '../override-utils.js';
 import { lineMoveFor } from '../al-line-move.js';
 
-/** The day it is on the page: a Monday, four weeks and more before the move. */
-export const MOVE_TODAY = '2027-01-04', MOVE_FROM = '2027-02-07';
+/** The day it is on the page: a Monday, four weeks and more before the move. In 2030, past every move the real roster holds: a
+ *  colleague really moving (everybody, onto the new CEA link) would be on the card too. */
+export const MOVE_TODAY = '2030-01-28', MOVE_FROM = '2030-03-03';
 const add = (/** @type {string} */ iso, /** @type {number} */ n) => { const d = parseISODate(iso); return formatISO(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)); };
 const works = (/** @type {any} */ m, /** @type {string} */ d) => !isSunday(d) && !isRestShift(getBaseShift(m, parseISODate(d)));
 
@@ -20,7 +21,7 @@ export function lineMoveFixture() {
     /** @param {string} name @param {number} was @param {number} now @returns {any} */
     const member = (name, was, now) => ({ name, role: 'CEA', rosterType: 'main', currentWeek: was, bilingualContract: false,
         rosterChanges: [{ from: parseISODate(MOVE_FROM), rosterType: 'main', currentWeek: now }] });
-    let stamp = Date.parse('2026-11-01T10:00:00Z');
+    let stamp = Date.parse('2029-11-01T10:00:00Z');
     /** @param {string} name @param {string} date @param {Record<string, unknown>} [more] */
     const leave = (name, date, more = {}) => ({ id: `${name.replace(/\W+/g, '_')}_${date}`, memberName: name, date, type: 'annual_leave', value: 'AL',
         note: '', source: 'manual', changedBy: name, createdAt: ++stamp, ...more });
@@ -28,7 +29,7 @@ export function lineMoveFixture() {
     const find = (name, book, fits) => {
         for (let was = 1; was <= weeks; was++) for (let now = 1; now <= weeks; now++) {
             const m = member(name, was, now), before = { ...m, rosterChanges: [] };
-            const records = book(before, '2027-02-15');
+            const records = book(before, '2030-03-11');
             if (!records.length) continue;
             const move = lineMoveFor({ member: m, change: m.rosterChanges[0], records, todayStr: MOVE_TODAY });
             if (fits(move)) return { member: m, records, move };
@@ -42,6 +43,6 @@ export function lineMoveFixture() {
     const settled = find('C. Settled', (m, mon) => week(m, mon).slice(0, 1), mv => !mv.add.length && !mv.back.length && !mv.beside.length);
     const people = { both, swapped, settled };
     const rows = Object.values(people).map(({ member: m }) => `{ name: ${JSON.stringify(m.name)}, role: 'CEA', rosterType: 'main', currentWeek: ${m.currentWeek}, `
-        + `rosterChanges: [{ from: new Date(2027, 1, 7), rosterType: 'main', currentWeek: ${m.rosterChanges[0].currentWeek} }] }`);
+        + `rosterChanges: [{ from: new Date(2030, 2, 3), rosterType: 'main', currentWeek: ${m.rosterChanges[0].currentWeek} }] }`);
     return { ...people, rows, records: Object.values(people).flatMap(p => p.records) };
 }
