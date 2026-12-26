@@ -11,7 +11,7 @@ import { dayLabel, CARD_WORDS, checkedWords, SAVE_WORDS, questionWords, confirmW
     NEWER_NOT_ASKED, answeredNoWords, allowanceSetWords } from '../al-leave-words.js';
 import { entitlementFor } from '../al-entitlement.js';
 import { LEAVE_FILE_MAX_AGE_DAYS } from '../al-leave-file.js';
-import { openAlSheet, chooseLeaveFile, tapIsHeld, alSheetCardBusy, personRow } from './operations-helpers.js';
+import { LATE_IN_THE_YEAR, openAlSheet, chooseLeaveFile, tapIsHeld, alSheetCardBusy, personRow } from './operations-helpers.js';
 
 // ANNUAL LEAVE SHEET: THE SAVE (Phase 2b, 14 Nov 2026)
 // operations-al-save.js on the real page: a rest day answered in Admin's own words, a person confirmed,
@@ -414,7 +414,8 @@ test('operations annual leave sheet: leave over an absence is asked about, saved
 // (al-leave-plan.test.mjs); this is the wiring.
 test('operations annual leave sheet: leave over a shift is asked about, saved when answered Yes, and its Undo puts the shift back', async ({ page }) => {
     const errors = collectFatalErrors(page);
-    const fx = await alSheetFixture();
+    await page.clock.setFixedTime(LATE_IN_THE_YEAR);
+    const fx = await alSheetFixture({ today: LATE_IN_THE_YEAR });
     const day = fx.dates.missing;   // a working day on A's pattern, which the sheet has as leave
     const fixedId = manualOverrideId(fx.A.name, day);
     const uploaded = { id: `upload-${day}`, memberName: fx.A.name, date: day, type: 'shift', value: '06:20-14:20', note: '',

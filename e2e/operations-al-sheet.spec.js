@@ -14,7 +14,7 @@ import { writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseISODate } from '../date-format.js';
-import { openAlSheet, chooseLeaveFile, tapIsHeld, alSheetCardBusy, personRow } from './operations-helpers.js';
+import { LATE_IN_THE_YEAR, openAlSheet, chooseLeaveFile, tapIsHeld, alSheetCardBusy, personRow } from './operations-helpers.js';
 
 // ── ANNUAL LEAVE SHEET (14 Nov 2026) ────────────────────────────────────────────────────────────────
 // Phase 1 of the leave uploader (docs/DECISIONS.md → The annual leave uploader): a sealed leave file in, each member's
@@ -452,7 +452,8 @@ test('operations annual leave sheet: on a copy that cannot be saved, leave the s
 
 // …nor is sheet leave over a shift: the row says a Save would ask, and that this copy cannot be saved.
 test('operations annual leave sheet: on a copy that cannot be saved, sheet leave over a shift says so and asks nothing', async ({ page }) => {
-    const fx = await alSheetFixture({ savedDaysAgo: LEAVE_FILE_MAX_AGE_DAYS + 6 });
+    await page.clock.setFixedTime(LATE_IN_THE_YEAR);
+    const fx = await alSheetFixture({ today: LATE_IN_THE_YEAR, savedDaysAgo: LEAVE_FILE_MAX_AGE_DAYS + 6 });
     const day = fx.dates.missing;
     await openAlSheet(page, [...fx.records, { id: `upload-${day}`, memberName: fx.A.name, date: day, type: 'shift', value: '06:20-14:20', note: '',
         source: 'roster_import', createdAt: 1_770_000_000_000 }]);
