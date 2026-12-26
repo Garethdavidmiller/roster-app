@@ -2,7 +2,7 @@
 
 # Operations Reference — the regular jobs
 
-*Last updated: December 2026 — v31.10 · Updated every 0.10 version*
+*Last updated: December 2026 — v31.20 · Updated every 0.10 version*
 
 What the person running the app does most weeks and whenever people change: the steps and facts, for the owner and for
 an editor. What changed at which version is in git, not here. Three companions hold what is needed less often:

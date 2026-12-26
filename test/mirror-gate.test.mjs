@@ -86,6 +86,16 @@ test('its copies are the originals: the main address, the device-only Pay keys, 
     assert.deepEqual(listed, [...DEVICE_KEYS].sort(), 'paycalc-migrations.js → DEVICE_KEYS, every key and no other');
 });
 
+// The owner's date (26 Dec 2026). Pages goes off the day after.
+test('the day the old address closes is a real day, and the same one everywhere it is said', () => {
+    const read = (/** @type {string} */ f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/<!--[\s\S]*?-->/g, '').replaceAll('&nbsp;', ' ');
+    const day = new Date(2026, 11, 31), said = day.toLocaleDateString('en-GB', { dateStyle: 'full' }).replace(',', '');
+    assert.ok(read('moved.html').includes(`This address closes on ${said}<`), `moved.html should say ${said}`);
+    assert.ok(read('install-notice.js').includes(`closes on <strong>${said.replace(' 2026', '')}<`), 'the notice in the app');
+    for (const f of ['moved.html', 'install-notice.js']) assert.deepEqual([...new Set(read(f).match(/\d+ December/g))], ['31 December'], f);
+    assert.match(read('docs/MAINTENANCE_CALENDAR.md'), /\*\*Fri 1 Jan 2027\*\*[^\n]*\*\*Turn GitHub Pages off\*\*/);
+});
+
 test('a computer at the mirror is sent to moved.html, carrying the page, its query and its hash', () => {
     assert.equal(run({ path: '/roster-app/' }).replaced, './moved.html?p=');
     assert.equal(run({ path: '/roster-app/index.html' }).replaced, './moved.html?p=');

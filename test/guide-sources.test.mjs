@@ -1190,13 +1190,9 @@ test('rangers: absence from the page is never presented as invalidity', () => {
 });
 
 // RAILCARD: THE MARYLEBONE OPERATIONAL CONTRACT (v20.38)
-// Every test below pins a claim that, if it regressed, would make a Marylebone staff member refuse
-// a valid discounted ticket or accept an invalid one. Two of them pin errors that ACTUALLY SHIPPED
-// and stood for months — the Network boundary and "16-17 is digital only" — which is why they are
-// asserted as concepts rather than left to review.
-//
-// They are deliberately semantic, not prose-shaped: wording must stay free to improve. What is
-// pinned is the meaning a reader takes away.
+// Every test below pins a claim that, if it regressed, would make a colleague refuse a valid discounted ticket or accept
+// an invalid one; two (the Network boundary, "16-17 is digital only") shipped and stood for months. They pin the meaning
+// a reader takes away, never the prose, which must stay free to improve.
 const RC_HTML = rendered('railcard-guide.html');   // comments gone: see `rendered`
 
 /** Visible text of a fragment: no comments, no tags, every entity the page uses read as its character — a banned
@@ -1207,23 +1203,15 @@ const rcText = (s) => s.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' '
 /** The page's visible text. */
 const RC_TEXT = rcText(RC_HTML);
 
-/* THE CORRECTION CALLOUTS ARE THE ONE PLACE THE OLD WRONG WORDING MAY APPEAR, and that is the point
- * of them: a staff member who learned "not valid past Banbury" from this page needs to be told, in
- * those words, that it was wrong. So the "must not say X" scans below run against the page with
- * `.rc-correction` blocks removed.
- *
- * That exemption is EARNED, not granted by the class name — `correctionsAreNegations` below fails
- * if any correction block lacks an explicit negation, so the class cannot become a place to park a
- * live claim the guards would otherwise catch. */
+/* THE CORRECTION CALLOUTS ARE THE ONE PLACE THE OLD WRONG WORDING MAY APPEAR: whoever learned it here must be told, in those
+ * words, that it was wrong. So the "must not say X" scans below run without the `.rc-correction` blocks, and
+ * `correctionsAreNegations` fails on a block with no explicit negation, so no live claim can hide in one. */
 const CORRECTIONS = [...RC_HTML.matchAll(/<div class="rc-chiltern rc-correction">([\s\S]*?)<\/div>/g)]
     .map(m => m[1]);
 const RC_TEXT_LIVE = rcText(RC_HTML.replace(/<div class="rc-chiltern rc-correction">[\s\S]*?<\/div>/g, ' '));
 
-/* ONE CARD, BOUNDED BY ITSELF (audit, 16 Dec 2026). The card guards below read a fixed 3000- or
- * 4000-character slice from a card's id, and that slice ran into the NEXT card: the Two Together guard
- * found its "09:30" in GroupSave, ~3900 characters on, so a broken Two Together window passed; and
- * deleting Disabled Persons' Class row passed, on the next card's. A card ends where the next card or
- * section heading starts — its own markup, and no other card's. */
+/* ONE CARD, BOUNDED BY ITSELF (audit, 16 Dec 2026): it ends where the next card or section heading starts. A fixed slice ran
+ * into the NEXT card, so a broken Two Together window passed on GroupSave's "09:30". */
 const RC_CARD_START = /<div class="rc(?: [^"]*)?" id="rc-[a-z0-9-]+"/g;
 /** @param {string} id @returns {string} the card's markup, comments stripped */
 function rcCard(id) {
@@ -1417,7 +1405,7 @@ test('railcard: the legend separates the DISCOUNT from the ticket', () => {
     // The old legend said "£ = travel OK, but a minimum fare applies", which reads as though the
     // Railcard settles whether somebody may travel. It does not — it settles the price.
     assert.doesNotMatch(RC_TEXT, /£\s*=\s*travel OK/i);
-    assert.match(RC_TEXT, /Neither symbol says the passenger cannot travel/i,
+    assert.match(RC_TEXT, /None of these says the passenger cannot travel/i,
         'the legend must state that a missing discount is not a bar on travel');
 });
 
@@ -1569,7 +1557,8 @@ test('railcard: every fare figure on the page is one of the figures the register
     // £12 is stated six times, £13 four, £1 seven, £23.60 four (audit T4). A figure changed in some places
     // and not others leaves a figure this list does not hold. Change a figure everywhere, its row, and here.
     const FIGURES = new Set(['£1', '£12', '£13', '£23.60']);   // rc-minfare, rc-network-area, rc-travelcard-min, rc-child-60
-    const found = new Set([...RC_TEXT.matchAll(/£\d+(?:\.\d\d)?/g)].map(m => m[0]));
+    const rules = rcText(RC_HTML.replace(/<span data-gs-example>[\s\S]*?<\/span>/g, ''));   // a worked example's sums are no rule
+    const found = new Set([...rules.matchAll(/£\d+(?:\.\d\d)?/g)].map(m => m[0]));
     assert.deepEqual([...found].filter(f => !FIGURES.has(f)), [], 'a fare figure the register does not hold');
     for (const f of FIGURES) assert.ok(found.has(f), `premise: the page no longer states ${f} — update this list`);
 });

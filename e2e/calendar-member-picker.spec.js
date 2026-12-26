@@ -95,10 +95,9 @@ test('calendar: the name sheet offers a filter, and picking a filtered row still
     });
     const fragment = target.text.split('.').pop().trim().slice(0, 4);
 
-    await box.fill(fragment);
-    const after = await shownNow();
-    expect(after, `typing "${fragment}" filtered nothing`).toBeLessThan(before);
-    expect(after).toBeGreaterThan(0);
+    await box.fill(fragment);   // asked until it answers: Safari can deliver the letters just after `fill` returns
+    await expect.poll(shownNow, `typing "${fragment}" filtered nothing`).toBeLessThan(before);
+    expect(await shownNow()).toBeGreaterThan(0);
     await expect(page.locator('.picker-head span'), 'the subtitle must say how much is hidden')
         .toHaveText(new RegExp(`of ${total}`));
 

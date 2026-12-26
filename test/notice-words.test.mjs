@@ -249,7 +249,7 @@ describe('the install notice, on every browser', () => {
     });
     test('through the old address: that first, and saving the figures left there BEFORE the old app is deleted', () => {
         const left = say({ how: 'ios', pay: true, old: { pay: true } });
-        assert.match(left, /You came in through the old address, which only shows “We’ve moved” now\..*Are your Pay Calculator figures still at the old address\? Open it and tap Save my pay figures before you delete the old app\./);
+        assert.match(left, /You came in through the old address, which closes on Thursday 31 December\..*Are your Pay Calculator figures still at the old address\? Open it and tap Save my pay figures by 31 December, before you delete the old app\./);
         // Somebody who restored them and comes in that way again, by habit, was told they had not moved.
         assert.doesNotMatch(left, /haven’t moved/, 'the page cannot know that');
         assert.doesNotMatch(left, /copy them first/, 'the figures are told of once');
