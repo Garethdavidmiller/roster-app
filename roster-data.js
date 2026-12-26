@@ -6,7 +6,7 @@
 // embeds APP_VERSION.
 
 /** Single source of truth for the app version. `npm run bump next` writes it, never by hand. */
-export const APP_VERSION = '31.13';
+export const APP_VERSION = '31.16';
 
 // ── CONFIGURATION ──
 

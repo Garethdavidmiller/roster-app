@@ -107,7 +107,7 @@ export const NAV_GUIDES = Object.freeze([
     { icon: '📘', label: 'Staff & Admin Guide',  sub: 'The app, leave and absence', url: './staff-guide.html',    openId: 'guide-staff'    },
     { icon: '💷', label: 'Pay Calculator Guide', sub: 'Take-home pay and payslips', url: './paycalc-guide.html',  openId: 'guide-paycalc'  },
     { icon: '🎫', label: 'Railcard Guide',       sub: 'The discount each card gives', url: './railcard-guide.html', openId: 'guide-railcard' },
-    { icon: '🗺️', label: 'Rangers & Rovers Guide', sub: 'Checking area tickets', url: './rangers-guide.html',  openId: 'guide-rangers'  },
+    { icon: '🗺️', label: 'Rangers & Rovers Guide', sub: 'Area tickets at the gateline', url: './rangers-guide.html',  openId: 'guide-rangers'  },
     { icon: '🇪🇺', label: 'FIP Travel Guide',     sub: 'Free or cheaper rail in Europe', url: './fip-guide.html',      openId: 'guide-fip'      },
 ].map(g => Object.freeze(g)));
 

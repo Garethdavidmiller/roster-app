@@ -877,7 +877,7 @@ test('the CLAUDE.md architecture table states decisions, not retrospectives', ()
 // The remedy when it fails is never to trim prose evenly. Find the reasoning that has drifted back in from a module
 // header, a rule file or another document, move it BACK, and leave the pointer. It has come down from 320,000 that way
 // (11 Sep 2026); leaving a cap high after a pass banks the saving as permission to spend it again.
-const CLAUDE_MD_CAP = 40_600;
+const CLAUDE_MD_CAP = 40_820;   // ← 26 Dec 2026, from 40,600: a plain-English pass keeps every fact and railway word (owner)
 test('CLAUDE.md stays affordable — it is loaded into every session', () => {
     const chars = CLAUDE.length;
     assert.ok(chars > 30_000, 'CLAUDE.md was not read — this test is checking nothing');

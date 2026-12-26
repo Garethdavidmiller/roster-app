@@ -743,7 +743,7 @@ test('admin: a leave range across a start date asks nothing about the days befor
     await expect(preview).toContainText('3 days');
     // The question's own markup went on 30 Nov 2026, so its absence proves nothing: what the two days are SAID to be, and
     // that nothing in the preview waits for an answer.
-    await expect(preview).toContainText('2 days skipped before the start date');
+    await expect(preview).toContainText('2 days skipped before their start date');
     await expect(preview, 'a day before the start date was called a rest day').not.toContainText('rest day');
     await expect(preview.getByRole('button'), 'a question about a day before the start date').toHaveCount(0);
     await clickInView(page.locator('#alSaveBtn'));
@@ -768,7 +768,7 @@ test('admin: the leave preview names the days before the start date as such, not
     await page.locator('#alRpGrid .rp-day[data-iso="2026-06-07"]').click();
     const preview = page.locator('#alPreview');
     await expect(preview).toContainText('3 days of Annual Leave');
-    await expect(preview).toContainText('Also: 2 rest days not counted, nothing recorded: Sat 6 Jun, Sun 7 Jun; 2 days skipped before the start date');
+    await expect(preview).toContainText('Also: 2 rest days not counted, nothing recorded: Sat 6 Jun, Sun 7 Jun; 2 days skipped before their start date');
 });
 
 test('admin: the week-grid header and its rows share ONE column template, at every width', async ({ page }) => {
