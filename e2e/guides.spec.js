@@ -2594,18 +2594,18 @@ test('fip: a focused country row shows its whole ring, inside the card that clip
     expect(seen, `the ring (${m.colour}) on the row (${m.ground}) is ${seen.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
 });
 
-test('fip: the text link centres under its buttons, the no-match box keeps the column, and the note tag prints in colour', async ({ page }) => {
-    // `text-align` cannot centre an inline-flex item; the desktop reading measure caught the no-match
-    // <p>, a boxed callout; and the print rule that keeps the tags' colours left out `.tag-note`.
+test('fip: the text link starts where its buttons do, the no-match box keeps the column, and the note tag prints in colour', async ({ page }) => {
+    // The buttons are as wide as their words, so the link under them takes their left edge; the desktop reading
+    // measure caught the no-match <p>, a boxed callout; and the print rule that keeps the tags' colours left out `.tag-note`.
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/fip-guide.html');
-    const gap = await page.locator('.btn-text-link').first().evaluate(a => {
+    const lefts = await page.locator('#sec-apply ~ :is(.btn-primary, .btn-secondary, .btn-text-link)').evaluateAll(as => as.map(a => {
         const range = document.createRange();
         range.selectNodeContents(a);
-        const t = range.getBoundingClientRect(), r = a.getBoundingClientRect();
-        return { left: t.left - r.left, right: r.right - t.right };
-    });
-    expect(Math.abs(gap.left - gap.right), 'the link text sits in the middle of its row').toBeLessThanOrEqual(2);
+        return { act: a.className, box: Math.round(a.getBoundingClientRect().left), words: Math.round(range.getBoundingClientRect().left) };
+    }));
+    const [call] = lefts, links = lefts.filter(l => l.act === 'btn-text-link');
+    expect(links.map(l => l.words), 'each link\'s words start at the buttons\' left edge').toEqual([call.box, call.box]);
     await page.locator('#countrySearch').fill('qwertyzzz');
     await expect(page.locator('#countryNoMatch')).toBeVisible();
     const [box, other] = await page.evaluate(() => [document.getElementById('countryNoMatch'), document.querySelector('.box')]

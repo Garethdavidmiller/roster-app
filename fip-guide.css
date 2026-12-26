@@ -409,24 +409,28 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
 .rule-list li.no::before  { content: '✗'; color: var(--red-text); }
 
 /* ── CTA buttons ─────────────────────────── */
+/* Links, so each is as wide as its words (SATIN §0.1, Acts), side by side where two fit. */
 .btn-primary, .btn-secondary {
-    display: block;
-    width: 100%;
-    text-align: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    box-sizing: border-box;
+    vertical-align: top;
     text-decoration: none;
+    font-size: 15px;
+    font-weight: 600;
     border-radius: 12px;   /* the app's --radius-button */
     cursor: pointer;
     font-family: inherit;
     transition: background 0.15s, border-color 0.15s;
-    margin-bottom: 10px;
+    margin: 0 4px 8px 0;
 }
 .btn-primary {
     background: var(--navy);
     color: white;
     border: none;
-    padding: 14px 20px;
-    font-size: 15px;
-    font-weight: 700;
+    padding: 0 16px;
 }
 .btn-primary:active { background: var(--navy-dark); }
 /* THE CALL AND BOOK BUTTONS ANSWER A MOUSE. Fine pointers only, where a hover cannot stick after a tap. */
@@ -440,16 +444,12 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     background: white;
     color: var(--navy);
     border: 2px solid var(--navy);
-    padding: 12px 20px;
-    font-size: 14px;
-    font-weight: 700;
+    padding: 0 14px;
 }
 .btn-text-link {
-    display: inline-flex;
+    display: flex;   /* a line of its own, under the buttons and at their left edge */
     align-items: center;
-    justify-content: center;   /* `text-align` alone centres only a wrapped line; flex places the item */
-    width: 100%;
-    text-align: center;
+    width: fit-content;
     text-decoration: underline;
     border-radius: 12px;
     cursor: pointer;
@@ -457,7 +457,7 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     margin-bottom: 10px;
     color: var(--navy);
     font-size: 13px;
-    padding: 8px;
+    padding: 0;
     background: none;
     border: none;
     min-height: 44px;
@@ -622,9 +622,9 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
        words, the booking site its address, and the two RST forms print theirs after them. The ↗ text links
        stay off: their addresses are the same sites again. */
     .btn-primary, .btn-secondary {
+        display: block; min-height: 0;
         background: none; border: 0; border-radius: 0;
         padding: 0; margin: 0 0 4px;
-        width: auto; text-align: left;
         color: var(--navy); font-size: 13px; font-weight: 700; text-decoration: none;
         break-inside: avoid;
     }
