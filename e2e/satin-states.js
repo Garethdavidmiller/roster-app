@@ -30,6 +30,9 @@ const openCard = (p, id) => p.evaluate(i => {
 
 // Ready when the month is drawn — `.sf-body` is Satin's, so today's design (a stuck bar's 'today' photo) waits on the day itself.
 export const calendar = async (/** @type {Page} */ p) => { await seedCalendarMember(p, ADMIN); await suppressCalendarNotices(p); await on(p); await p.goto('/'); await p.locator('.calendar-day:not(.other-month)').first().waitFor({ state: 'attached' }); };
+/** The day panel of a day WORKED: the clock is held, or on a rest day this opened another state (26 Dec 2026). */
+const workedDay = async (/** @type {Page} */ p) => { await p.clock.setFixedTime(new Date(2026, 8, 16, 9, 0)); await p.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { docs: [{ id: 'w', memberName: 'G. Miller', date: '2026-09-16', type: 'shift', value: '14:00-22:30', note: '' }] }); });
+    await calendar(p); await tap(p, '.calendar-day.today'); await p.waitForSelector('#dayDetailTeamBtn'); };
 export const admin = async (/** @type {Page} */ p, docs = true) => {
     await p.clock.setFixedTime(new Date(2026, 11, 9, 9, 0));
     if (docs) await p.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { docs: [
@@ -78,12 +81,18 @@ export const STATES = {
     // ── The Calendar ──
     'calendar-month': calendar,
     'calendar-next-month': async p => { await calendar(p); await tap(p, '#nextMonth'); },   // only #nextMonth: Satin moves the arrows into the header, where `button:last-of-type` is the name picker
-    'calendar-day-worked': async p => { await calendar(p); await tap(p, '.calendar-day.today'); },
+    'calendar-day-worked': workedDay,
     'calendar-day-rest': async p => { await calendar(p); await p.locator('.calendar-day:not(.other-month)', { hasText: 'Rest' }).first().click(); await p.waitForTimeout(450); },
     'calendar-day-leave': async p => { await calendar(p); await p.locator('.calendar-day:not(.other-month)', { hasText: 'AL' }).first().click(); await p.waitForTimeout(450); },
     'calendar-month-sheet': async p => { await calendar(p); await tap(p, '.month-year'); },
     'calendar-name-sheet': async p => { await calendar(p); await tap(p, '.sp-sub .fieldpick, :has(> #teamMemberSelect) > .fieldpick'); },   // Satin's sub-head, or today's own picker
     'calendar-team': async p => { await calendar(p); await tap(p, '#teamViewBtn'); await p.waitForSelector('.team-table'); },
+    // The same card with LESS in it: a shared card is checked at its emptiest too, where paper with nothing on it shows.
+    'calendar-team-ces': async p => { await calendar(p); await tap(p, '#teamViewBtn'); await p.getByRole('tab', { name: 'CES', exact: true }).click(); await p.waitForTimeout(450); },
+    // …and at its FULLEST, a list opened above the week: what grows is where a card held to the screen is cut short.
+    'calendar-on-with': async p => { await workedDay(p); await tap(p, '#dayDetailTeamBtn'); await p.waitForSelector('#tvOnWith'); },
+    'calendar-team-failed': async p => { await seedCalendarMember(p, ADMIN); await suppressCalendarNotices(p); await on(p); await p.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { failGetDocs: true }); });
+        await p.goto('/'); await p.locator('.calendar-pending').waitFor(); await tap(p, '#teamViewBtn'); await p.locator('.tv-pending').waitFor(); },
     'calendar-leave': async p => { await calendar(p); await tap(p, '#alBtn'); },
     // On a computer the masthead is the rail's head, so About opens from the rail's brand.
     'calendar-about': async p => { await calendar(p); await tap(p, await rail(p) ? '#navPanelBrand' : '.title-icon'); },
@@ -96,6 +105,7 @@ export const STATES = {
     // ── Admin ──
     'admin-week': p => admin(p),
     'admin-sections': async p => { await admin(p); await openCard(p, 'overridesCard'); await openCard(p, 'book-annual-leave'); await p.locator('#overridesChevron, #alChevron').evaluateAll(b => b.forEach(x => x.getAttribute('aria-expanded') === 'false' && /** @type {HTMLElement} */ (x).click())); await p.waitForTimeout(500); },
+    'admin-empty': async p => { await admin(p, false); for (const id of await p.locator('.card[id]').evaluateAll(cs => cs.map(c => c.id))) await openCard(p, id); await p.waitForTimeout(500); },
     'admin-name-sheet': async p => { await admin(p); await tap(p, '#fieldMemberTrigger'); },
     'admin-week-picker': async p => { await admin(p); await tap(p, '#weekNavLabel'); },
     'admin-tips': async p => { await admin(p); await tap(p, '#change-shift .btn-card-tips'); },
@@ -121,6 +131,7 @@ export const STATES = {
     'pay-tips': async p => { await pay(p); await tap(p, '.btn-card-tips[data-card="hours"]'); },
     'pay-breakdown': async p => { await pay(p); await tap(p, '#prevBtn'); await tap(p, '#bdBtn'); },
     'pay-all-open': async p => { await pay(p); for (const id of ['settingsCard', 'payslipCard', 'hppCard', 'backPayCard', 'decimalConverterCard', 'payTransferCard']) await openCard(p, id); await p.waitForTimeout(500); },
+    'pay-next-year': async p => { await pay(p); await p.getByText('2027/28', { exact: true }).first().click(); await p.waitForTimeout(600); },
     'pay-signin': async p => { await on(p); await p.goto('/paycalc.html'); await p.locator('#loginCard').waitFor(); },
     // ── The Links Selector ──
     'selector-month': selector,
@@ -129,10 +140,14 @@ export const STATES = {
     'selector-help': async p => { await selector(p); await tap(p, '.sp-sheet .btn-card-tips, #selectorHelpBtn, .selector-help-btn, .btn-card-tips[data-card="selector"]'); },
     // ── New CEA Link ──
     'newlink': newlink,
+    'newlink-choice': async p => { await newlink(p); await tap(p, '.nl-tile'); },
     // ── Operations ──
     'ops': async p => { await seedSession(p, ADMIN); await on(p); await stubPerfReads(p); await stubUsageReads(p); await p.goto('/operations.html'); await p.locator('#rosterUploadCard').waitFor(); await p.waitForTimeout(800); },
     'ops-all-open': async p => { await seedSession(p, ADMIN); await on(p); await stubPerfReads(p); await stubUsageReads(p); await p.goto('/operations.html'); await p.locator('#rosterUploadCard').waitFor(); await p.waitForTimeout(800);
         for (const id of await p.locator('.card[id]').evaluateAll(cs => cs.map(c => c.id))) await openCard(p, id); await p.waitForTimeout(800); },
+    'ops-huddle-date': async p => { await STATES.ops(p); await openCard(p, 'huddleUploadCard'); await p.waitForTimeout(500); await tap(p, '#huddleDate + .date-trigger'); },
+    'ops-empty': async p => { await seedSession(p, ADMIN); await on(p); await p.goto('/operations.html'); await p.locator('#rosterUploadCard').waitFor(); await p.waitForTimeout(800);   // nothing counted, nothing asked for
+        for (const id of await p.locator('.card[id]').evaluateAll(cs => cs.map(c => c.id))) if (id !== 'accountStatusCard') await openCard(p, id); await p.waitForTimeout(800); },
     'ops-review': async p => { await seedSession(p, ADMIN); await on(p); await openRosterReview(p); await p.waitForTimeout(800); },   // the helper signs nobody in
     'ops-line-move': async p => { await lineMove(p); },
     'ops-line-move-saved': async p => { await lineMove(p); await p.locator('.line-move-save').first().click(); await p.waitForTimeout(800); await p.locator('#lineMoveCard details').evaluateAll(ds => ds.forEach(d => { /** @type {HTMLDetailsElement} */ (d).open = true; })); },

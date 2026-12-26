@@ -17,7 +17,8 @@
  *     in two parts, the same fill edge to edge: the pair is balanced, and neither half is.
  *   · PADDED — a box under 200px tall with more than 18px above or below its content. Satin's note boxes take 10–12
  *     (SATIN_DESIGN_LANGUAGE.md §7.3); 18 is the most any of them needs with its words' own line-height.
- *   · EMPTY BAND — more than 30px, inside a box, with nothing drawn across it (§7.3).
+ *   · EMPTY BAND — more than 30px, inside a box, with nothing drawn across it (§7.3): between two things, or at the head
+ *     or FOOT of a tall one: Team View's stood 424px empty under CES's names (owner, 26 Dec 2026). A dimmed ground is not paper.
  *   · SECTION BREAK — beside a hairline inside a box: more than 24px of nothing over it, or more than 18 under it. §7.3
  *     gives a break 12px either side of its hairline, and 18 over it at the most (a section that never folds); each limit
  *     is the loosest of those and 6px for the leading of the words either side (body text at 1.3× stands 5px of it).
@@ -166,6 +167,7 @@ export async function deadSpace(page, opts = {}) {
             // A side its content touches is a frame round rows or a part joined to the next box, not padding.
             if (own && !joined && Math.min(above, below) > 1 && Math.abs(above - below) > 6) found.push({ box: label, kind: 'unbalanced', detail: `${above}px above, ${below}px below`, above, below });
             if (own && Math.max(above, below) > 18) found.push({ box: label, kind: 'padded', detail: `${above}px above, ${below}px below`, above, below });
+            if (!own && !rowMate && !box.matches('.lb-overlay') && Math.max(above, below) > 30) found.push({ box: label, kind: 'empty band', detail: `${above}px of nothing at its head, ${below}px at its foot`, above, below });
             // Empty bands: sweep down the box, carrying the lowest edge drawn so far.
             const sorted = [...rects].sort((p, q) => p.top - q.top);
             let reach = sorted[0].bottom, last = sorted[0].of, lastLine = !!sorted[0].line;

@@ -434,8 +434,8 @@ label.field-eyebrow { display: block; }
     .dp-week .dp-day.dp-inweek.dp-today { color: var(--primary-blue); background: radial-gradient(circle closest-side, transparent 55%, var(--accent-gold) 57%, var(--accent-gold) 64%, transparent 66%), white; }
     .dp-week .dp-day.dp-today.dp-hoverweek:not(.dp-inweek) { background: var(--sp-today-disc), var(--sp-dp-band); }
     .dp-grid:not(.dp-week) .dp-day.dp-today:not(.dp-off):not(.dp-sel):hover { background: var(--sp-today-disc); }
-    .dp-quick:not([hidden]) { display: flex; justify-content: center; gap: 8px; margin: 2px 0 10px; }
-    .dp-quick-btn { min-height: 36px; padding: 0 14px; border: 0; border-radius: var(--radius-pill); position: relative; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font: inherit; font-size: var(--type-label); font-weight: 600; }
+    .dp-quick:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 2px 0 10px; }
+    .dp-quick-btn { min-height: 36px; padding: 0 12px; white-space: nowrap; border: 0; border-radius: var(--radius-pill); position: relative; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font: inherit; font-size: var(--type-label); font-weight: 600; }
     .dp-quick-btn::after { content: ''; position: absolute; inset: -4px -2px; }
     .dp-quick-now::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--accent-gold); vertical-align: 1px; }
     .dp-quick-btn:disabled { color: var(--text-light); background: var(--surface-sunken); }

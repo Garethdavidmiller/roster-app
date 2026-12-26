@@ -153,7 +153,7 @@ body { font-size: var(--type-body); color: var(--text-dark); }
 @media print { .nl-fig-key { line-height: 1.45; } }
 /* The way back to the six short answers: a button, drawn as one (Satin, below). */
 .nl-back-row { margin: 16px 0 0; }
-.nl-back { padding: 8px 14px; cursor: pointer; touch-action: manipulation; transition: transform var(--dur-fast) var(--ease-standard); display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin: 14px 0 0; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
+.nl-back { padding: 8px 16px; cursor: pointer; touch-action: manipulation; transition: transform var(--dur-fast) var(--ease-standard); display: flex; align-items: center; justify-content: center; gap: 6px; width: fit-content; max-width: 100%; min-height: 44px; margin: 0; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
 .nl-back:active { transform: scale(var(--press-scale)); }
 
 /* ── The weeks ────────────────────────────────────────────────────────────────────────────────── */

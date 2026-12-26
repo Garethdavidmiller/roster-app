@@ -500,15 +500,22 @@ for (const [width, height] of [[375, 667], [390, 844], [667, 375], [1366, 650], 
     });
 }
 
+/** Team View on a grade long enough to scroll, with the strips that can stand above its card answered. @param {import('@playwright/test').Page} page @param {number} width @param {number} height */
+async function openLongGrade(page, width, height) {
+    await page.setViewportSize({ width, height });
+    await seedMemberSession(page, 'G. Miller');
+    await page.addInitScript(() => { for (const k of ['myb_notif_prompt_done', 'myb_install_prompt_done']) { try { localStorage.setItem(k, '1'); } catch { /* private mode */ } } });
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    for (const strip of ['#notifPrompt', '#installPrompt']) await expect(page.locator(strip), 'premise: no strip above the card').toBeHidden();
+    await page.locator('#teamViewBtn').click();
+    await expect(page.locator('.team-table tbody tr').nth(15), 'a grade long enough to need scrolling').toBeAttached();
+}
+
 // …and on PAPER the cap is lifted. A sheet is under 1024px wide, so the phone rule matches in print
 // too, and a printed grade would stop at the first screenful of names, with nothing to say so.
 test('calendar: a printed Team View is not cut to the phone\'s scroll box', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 420 });   // a box of 210px, under the printed table
-    await seedMemberSession(page, 'G. Miller');
-    await page.goto('/');
-    await expect(page.locator('.calendar-day').first()).toBeVisible();
-    await page.locator('#teamViewBtn').click();
-    await expect(page.locator('.team-table tbody tr').nth(15)).toBeAttached();
+    await openLongGrade(page, 375, 420);   // a box of 210px, under the printed table
     await page.emulateMedia({ media: 'print' });
     const h = await page.evaluate(() => ({
         wrap: /** @type {Element} */ (document.querySelector('.team-table-wrap')).getBoundingClientRect().height,
@@ -519,67 +526,53 @@ test('calendar: a printed Team View is not cut to the phone\'s scroll box', asyn
     await page.emulateMedia({ media: 'screen' });
 });
 
-// …and on a phone the names run to the foot of their card (owner's phone, 10 Nov 2026). From v25.49 the
-// box's height was worked out beside the card, the screen less 250px, while the card reached the foot of
-// the screen by its own route. Wherever the two disagreed, an empty band showed under the last name: 27px
-// on any phone, 82px on the owner's, where the page came out 55px taller than the screen. The box now
-// takes what the card has left. The second case stands in for that phone: a test browser never makes the
-// page taller than the screen by itself, so it is made so here, as the phone made it.
-// THE STRIPS ARE ANSWERED FIRST, as on the owner's phone and on every device after its first visits:
-// the notifications strip, which a test browser shows (permission never asked), and on the iPhone engine
-// the install strip, which outranks it. Either stands above the card and soaks up the band, so with one
-// on screen the old rule passed this test (measured: every size on Chrome, every size on the iPhone).
-// THE BAND IS MEASURED TO THE CARD'S LAST THING SHOWN: the swipe hint where a touch screen still shows
-// it, the box everywhere else. The floor has its own assertion, because only a short screen reaches it
-// and nothing else here would notice it gone.
-// IN SATIN (the Calendar's only design since 2.11) the card keeps a 6px foot under its box (`--team-foot`, its curve
-// less the box's — the fade test below), so the band allowed is that foot, read off the card. And Satin's rows are
-// shorter, so at 390×844 the whole grade fits its box and there is nothing to fill; a 760px-tall window stands in.
+// …and on a phone a LONG grade's card takes all the room there is, its names running to its foot (owner's phone, 10 Nov
+// 2026: the box's height was worked out beside the card, and wherever the two disagreed an empty band showed, 82px on that
+// phone, whose page came out 55px taller than the screen; the second case makes a test browser's page so).
+// THE STRIPS ARE ANSWERED FIRST: either stands above the card and soaks up the band, and with one on screen the old rule
+// passed. THE BAND IS MEASURED to the card's last thing shown, and allowed the card's own foot (`--team-foot`). At 390×844
+// the whole grade fits, so a 760px-tall window stands in; the floor, half a screen, has its own assertion.
 for (const [width, height, taller] of [[360, 695, 0], [360, 695, 55], [390, 760, 0], [667, 375, 0]]) {
-    test(`calendar: the Team View table fills its card at ${width}×${height}${taller ? `, the page ${taller}px taller than the screen` : ''}`, async ({ page }) => {
-        await page.setViewportSize({ width, height });
-        await seedMemberSession(page, 'G. Miller');
-        await page.addInitScript(() => {
-            for (const k of ['myb_notif_prompt_done', 'myb_install_prompt_done']) { try { localStorage.setItem(k, '1'); } catch { /* private mode */ } }
-        });
-        await page.goto('/');
-        await expect(page.locator('.calendar-day').first()).toBeVisible();
-        await expect(page.locator('#notifPrompt'), 'premise: no notifications strip above the card').toBeHidden();
-        await expect(page.locator('#installPrompt'), 'premise: no install strip above the card').toBeHidden();
+    test(`calendar: a long Team View grade fills its room at ${width}×${height}${taller ? `, the page ${taller}px taller than the screen` : ''}`, async ({ page }) => {
+        await openLongGrade(page, width, height);
         if (taller) await page.addStyleTag({ content: `body { min-height: calc(100dvh + ${taller}px) !important; }` });
-        await page.locator('#teamViewBtn').click();
-        await expect(page.locator('.team-table tbody tr').nth(15), 'a grade long enough to need scrolling').toBeAttached();
         const g = await page.evaluate(() => {
             const card = /** @type {Element} */ (document.querySelector('.team-view-container'));
             const shown = [...card.querySelectorAll('.team-table-wrap, .tv-scroll-hint')].filter(e => e.getBoundingClientRect().height > 0);
             const box = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect();
-            return { vh: innerHeight, card: card.getBoundingClientRect().bottom - parseFloat(getComputedStyle(card).paddingBottom),
-                last: shown[shown.length - 1].getBoundingClientRect().bottom,
+            return { vh: innerHeight, room: box('.container').bottom, cardBox: card.getBoundingClientRect().bottom, last: shown[shown.length - 1].getBoundingClientRect().bottom,
+                card: card.getBoundingClientRect().bottom - parseFloat(getComputedStyle(card).paddingBottom),
                 wrap: box('.team-table-wrap').height, table: box('.team-table').height, pageH: document.documentElement.scrollHeight };
         });
         expect(g.table, 'premise: a grade taller than its box, or there is nothing to fill').toBeGreaterThan(g.wrap);
         if (taller) expect(g.pageH - g.vh, 'premise: the page is taller than the screen, as on the owner\'s phone').toBeGreaterThanOrEqual(taller - 1);
         expect(Math.round(g.card - g.last), 'an empty band runs under the last name, inside the card\'s foot').toBeLessThanOrEqual(1);
+        expect(Math.round(g.room - g.cardBox), 'the card stops short of the page\'s foot, with names still to scroll to').toBeLessThanOrEqual(9);
         expect(g.wrap, 'the box is under half the screen: two or three rows where the screen is short').toBeGreaterThanOrEqual(g.vh / 2 - 1);
     });
 }
 
-// …AND A SHORT GRADE'S SWIPE LINE STANDS UNDER ITS LAST NAME (design review, 24 Dec 2026): the box filled the card for eight
-// names as for thirty, so the line sat 250px below the table it is about.
-test('calendar: the swipe line stands under a short grade\'s last name', async ({ page }, info) => {
-    test.skip(!isTouchProject(info), 'the line is a touch screen\'s');
-    await page.setViewportSize({ width: 412, height: 915 });
-    await page.goto('/');
-    await page.locator('#teamViewBtn').click();
-    await page.getByRole('tab', { name: 'CES' }).click();
-    const hint = page.locator('.tv-scroll-hint');
-    await expect(hint).toBeVisible();
-    const gap = await page.evaluate(() => {
-        const last = /** @type {Element} */ (document.querySelector('.team-table tbody tr:last-child')).getBoundingClientRect().bottom;
-        return /** @type {Element} */ (document.querySelector('.tv-scroll-hint')).getBoundingClientRect().top - last;
+// …AND A SHORT GRADE'S CARD ENDS UNDER ITS LAST NAME (owner, 26 Dec 2026): it filled the room for eight names as for thirty,
+// so at 412×915 CES's stood over 424px of paper with nothing on it. The swipe line stands between the two.
+for (const [width, height] of [[412, 915], [375, 667], [768, 1024]]) {
+    test(`calendar: a short grade's card ends under its last name at ${width}×${height}`, async ({ page }, info) => {
+        test.skip(!isTouchProject(info), 'the swipe line is a touch screen\'s');
+        await page.setViewportSize({ width, height });
+        await page.goto('/');
+        await page.locator('#teamViewBtn').click();
+        for (const grade of ['CES', 'Dispatcher']) {
+            await page.getByRole('tab', { name: grade, exact: true }).click();
+            const g = await page.evaluate(() => {
+                const bottom = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect().bottom;
+                const name = bottom('.team-table tbody tr:last-child'), line = document.querySelector('.tv-scroll-hint')?.getBoundingClientRect(), swipe = line?.height ? line : null;
+                return { gap: swipe ? swipe.top - name : 0, foot: bottom('.team-view-container') - (swipe ? swipe.bottom : name), swipes: !!swipe, room: bottom('#calendarDisplay') - bottom('.team-view-container') };
+            });
+            expect(g.room, `${grade}: premise: the room is taller than the card, or there is no paper to leave empty`).toBeGreaterThan(40);
+            expect(g.swipes, 'premise: the swipe line shows where the week is swiped').toBe(width < 600);
+            expect(Math.max(g.gap, g.foot), `${grade}: paper with nothing on it under the last name, or under its swipe line`).toBeLessThanOrEqual(12);
+        }
     });
-    expect(gap, 'the line is parted from the names it is about').toBeLessThanOrEqual(12);
-});
+}
 
 // …and where the grade runs on below, the box's foot SAYS so (owner, 11 Dec 2026, a phone's screenshot: "Does the
 // area immediately above the bottom menu panel look a bit strange?"). Once the swipe line has been dismissed for good
@@ -587,15 +580,8 @@ test('calendar: the swipe line stands under a short grade\'s last name', async (
 // the names' white corners outside its curve. The foot fades while names lie below and not at the end, and in Satin
 // the box's corners are the card's curve.
 test('calendar: the Team View box fades its foot while names lie below, and ends on the card\'s curve', async ({ page }) => {
-    await page.setViewportSize({ width: 412, height: 790 });
-    await seedMemberSession(page, 'G. Miller');
-    await page.addInitScript(() => {
-        for (const k of ['myb_notif_prompt_done', 'myb_install_prompt_done', 'myb_team_scroll_seen']) { try { localStorage.setItem(k, '1'); } catch { /* private mode */ } }
-    });
-    await page.goto('/');
-    await expect(page.locator('.calendar-day').first()).toBeVisible();
-    await page.locator('#teamViewBtn').click();
-    await expect(page.locator('.team-table tbody tr').nth(15), 'a grade long enough to need scrolling').toBeAttached();
+    await page.addInitScript(() => { try { localStorage.setItem('myb_team_scroll_seen', '1'); } catch { /* private mode */ } });
+    await openLongGrade(page, 412, 790);
     const wrap = page.locator('.team-table-wrap');
     expect(await wrap.evaluate(w => w.scrollHeight > w.clientHeight + 2), 'premise: the grade is taller than its box').toBe(true);
     const mask = () => wrap.evaluate(w => getComputedStyle(w).maskImage || getComputedStyle(w).webkitMaskImage);
@@ -626,16 +612,7 @@ test('calendar: the Team View box fades its foot while names lie below, and ends
 for (const [width, height] of /** @type {const} */ ([[1024, 600], [1024, 700], [1280, 593], [1366, 650], [1536, 735]])) {
     test(`calendar: on a laptop the Team View card ends where the month does, ${width}×${height}`, async ({ page }, info) => {
         test.skip(isTouchProject(info), 'a laptop window');
-        await page.setViewportSize({ width, height });
-        await seedMemberSession(page, 'G. Miller');
-        await page.addInitScript(() => {
-            for (const k of ['myb_notif_prompt_done', 'myb_install_prompt_done']) { try { localStorage.setItem(k, '1'); } catch { /* private mode */ } }
-        });
-        await page.goto('/');
-        await expect(page.locator('.calendar-day').first()).toBeVisible();
-        await expect(page.locator('#notifPrompt'), 'premise: no notifications strip above the card').toBeHidden();
-        await page.locator('#teamViewBtn').click();
-        await expect(page.locator('.team-table tbody tr').nth(15), 'a grade long enough to need scrolling').toBeAttached();
+        await openLongGrade(page, width, height);
         const g = await page.evaluate(() => {
             const box = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect();
             return { vh: innerHeight, below: box('.sp-bar').top - box('.team-view-container').bottom,
@@ -1114,6 +1091,15 @@ test('team view: the "On with" card is by role and keeps every colleague to one 
         expect(row.inside, `${row.name}'s row ran past the card`).toBe(true);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 'the page scrolls sideways').toBeLessThanOrEqual(0);
+    // THE CARD IS AS LONG AS THE LIST AND THE WEEK TOGETHER (26 Dec 2026): held to the screen, it cut the last names and left the week no height.
+    for (const [width, height] of [[320, 720], [412, 915], [768, 1024], [667, 375]]) {
+        await page.setViewportSize({ width, height });
+        const [list, week, table, whole, room] = await page.evaluate(() => ['#tvOnWith', '.team-table-wrap', '.team-table', '.team-view-container', '#calendarDisplay'].map(q => /** @type {Element} */ (document.querySelector(q)).getBoundingClientRect().toJSON()));
+        expect(week.top, `${width}×${height}: the week is drawn over the list`).toBeGreaterThan(list.bottom);
+        expect(week.height, `${width}×${height}: the week has no room under the list`).toBeGreaterThanOrEqual(Math.min(table.height, height / 2) - 1);
+        expect(week.height, `${width}×${height}: the week is taller than the screen leaves it, so its dates scroll away from its names`).toBeLessThanOrEqual(Math.max(height - 298, height / 2) + 1);
+        expect(Math.max(week.bottom - whole.bottom, whole.bottom - room.bottom), `${width}×${height}: the card is cut short of what it holds`).toBeLessThanOrEqual(0);
+    }
 });
 
 // NEVER "NOBODY" ABOVE SOMEBODY WHOSE HOURS ARE UNKNOWN (review, 30 Nov 2026): the card said "Nobody on at the same

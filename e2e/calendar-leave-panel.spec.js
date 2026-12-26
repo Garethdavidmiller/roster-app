@@ -582,7 +582,7 @@ for (const size of [{ width: 1280, height: 800 }, { width: 768, height: 1024 }])
         expect(Math.abs(g.cx - g.vw / 2), 'not centred across').toBeLessThanOrEqual(1);
         expect(Math.abs(g.cy - g.vh / 2), 'not centred down').toBeLessThanOrEqual(1);
         expect(g.w).toBe(340);
-        expect([g.foot, g.edge, g.pad], 'in Satin (2.11) no edge line').toEqual(['24px', '0px', '32px 20px 28px']);
+        expect([g.foot, g.edge, g.pad], 'in Satin (2.11) no edge line').toEqual(['24px', '0px', '20px']);
         await expect(page.locator('#alLightbox'), 'the centred panel dims the page, with no blur (Satin, 2.11)').toHaveCSS('backdrop-filter', 'none');
         await expect(page.locator('#alLightboxGrab')).toBeHidden();
         // IN SATIN (2.11) the two links stack, each a full-width row of the panel, 44px or more, its tile first.
