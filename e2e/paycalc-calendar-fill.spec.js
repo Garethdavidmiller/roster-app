@@ -221,12 +221,12 @@ test('paycalc: Fill — saved and gold says nothing unsaved, and the receipt\'s 
     await openJuly(page, { rdwH: 4, rdwM: 0 });   // 4h typed earlier; the calendar says 8
     await expect(page.locator('#rdwH')).toHaveValue('4');
     await expect(page.locator('#fillFromRosterBtn')).toHaveText('Replace with calendar values');
-    const before = await page.locator('#netDisplay').textContent();
     await page.locator('#fillFromRosterBtn').click();
     await expect(page.locator('#rdwH')).toHaveValue('8');
     await expect(page.locator('#fillFromRosterBtn'), 'every row matches: a tap would change nothing, so the button goes').toBeHidden();
     await page.locator('#rdwH').fill('5'); await page.locator('#rdwH').press('Tab');
     await expect(page.locator('#fillFromRosterBtn'), 'and is back as soon as a figure differs').toBeVisible();
+    const before = await page.locator('#netDisplay').textContent();
     await page.locator('#fillFromRosterBtn').focus(); await page.keyboard.press('Enter');
     await expect(page.locator('#rosterDaysToggle'), 'the keyboard’s place passes to what stands there now').toBeFocused();
     const after = await page.locator('#netDisplay').textContent();
@@ -238,9 +238,6 @@ test('paycalc: Fill — saved and gold says nothing unsaved, and the receipt\'s 
     await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
     await expect(page.locator('#rosterRows .roster-row--unsaved')).toHaveCount(0);
     await expect(page.locator('#rosterRows [data-cat="rdw"]')).toHaveClass(/roster-row--matched/);
-    // A second fill of figures already counted moves nothing, and says so.
-    await page.locator('#fillFromRosterBtn').click();
-    await expect(page.locator('#rosterHintText')).toContainText(`. Take\u2011home ${after}, unchanged`);
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
@@ -573,8 +570,9 @@ test('paycalc: Fill from calendar is a main button at every width, and its longe
     await seedMember(page, 'C. Reexample');
     await page.goto('/paycalc.html');
     await page.locator('#periodSelect').selectOption('56');
-    await page.locator('#bhH').fill('7');
+    await page.locator('#bhH').fill('3');   // not the calendar's 7h: Replace is offered only while a figure differs
     const btn = page.locator('#fillFromRosterBtn');
+    await expect(btn, 'premise: there is something to replace').toBeVisible();
     await expect(btn, 'premise: the longer label is showing').toHaveText('Replace with calendar values');
     for (const width of [320, 360, 390, 1280]) {
         await page.setViewportSize({ width, height: 800 });
@@ -587,13 +585,13 @@ test('paycalc: Fill from calendar is a main button at every width, and its longe
                 size: getComputedStyle(el).fontSize, mainSize: getComputedStyle(main).fontSize,
                 lines: new Set([...range.getClientRects()].map(r => Math.round(r.top))).size,
                 clipped: el.scrollWidth > el.clientWidth,
-                corner: getComputedStyle(more).borderTopLeftRadius, mainCorner: getComputedStyle(main).borderTopLeftRadius,
+                corner: getComputedStyle(more).borderTopLeftRadius,
             };
         });
         expect(m.size, `${width}px: the calendar button is the size of the page’s main buttons`).toBe(m.mainSize);
         expect(m.clipped, `${width}px: the label is never cut off`).toBe(false);
         if (width >= 360) expect(m.lines, `${width}px: the longer label fits one line`).toBe(1);
-        expect(m.corner, 'the show-more button under Hours wears the button corner').toBe(m.mainCorner);
+        expect(m.corner, 'the show-more button under Hours wears the small act’s corner (SATIN §0.1)').toBe('10px');
     }
 });
 
@@ -669,8 +667,11 @@ test('paycalc: Replace never clears hours the calendar only learns about second-
     await page.locator('#otH').fill('3');
     await page.locator('#otM').fill('45');
     await page.locator('#rdwH').fill('8');
+    // Replace is offered only while a figure differs, so one the calendar DOES know is made to.
+    await page.locator('#satH').fill('1'); await page.locator('#satH').press('Tab');
     await page.locator('#fillFromRosterBtn').click();
     await expect(page.locator('#rosterHintText')).toContainText(/✓ Filled/);   // the fill DID run
+    await expect(page.locator('#satH'), 'premise: and it replaced what the calendar knows').not.toHaveValue('1');
     await expect(page.locator('#otH')).toHaveValue('3');
     await expect(page.locator('#otM')).toHaveValue('45');
     await expect(page.locator('#rdwH')).toHaveValue('8');
@@ -914,10 +915,12 @@ test('paycalc: the calendar rows are one table — names, hours, day counts and 
             const countEl = /** @type {Element} */ (row.querySelector('.roster-row-meta > :first-child'));
             const count = /** @type {DOMRect} */ (box(countEl));
             return { countLines: lines(countEl), oneLine: Math.abs(label.top - total.top) < 4 && Math.abs(label.top - count.top) < 6,
-                totalUnder: total.top >= label.bottom - 1, countOwnLine: count.top >= total.bottom - 1,
+                totalUnder: total.top >= label.bottom - 1, countOwnLine: count.top >= total.bottom - 1, countLeft: Math.round(count.left * 2) / 2,
                 says: row.matches('.roster-row--differs') || countEl.nextElementSibling !== null };
         });
-        return { em, labels: lefts('.roster-row-label'), totals: lefts('.roster-row-total'), counts: lefts('.roster-row-meta > :first-child'),
+        // A count on its row's own third line starts under the hours; every other count starts at one place beside them.
+        const countLefts = (/** @type {boolean} */ own) => new Set(rows.filter(r => r.countOwnLine === own).map(r => r.countLeft)).size;
+        return { em, labels: lefts('.roster-row-label'), totals: lefts('.roster-row-total'), counts: Math.max(countLefts(true), countLefts(false)),
             tags: lefts('.roster-row-meta > .roster-row-unsaved'), tagCount: document.querySelectorAll('.roster-row-unsaved').length,
             plain: document.querySelectorAll('.roster-row:not(.roster-row--matched, .roster-row--differs, .roster-row--unsaved)').length,
             broken: rows.filter(r => r.countLines > 1).length, oneLine: rows.map(r => r.oneLine),

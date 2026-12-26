@@ -138,7 +138,7 @@ test('operations new line: leave over a swapped shift is asked about, and goes b
     await b.locator('.al-sheet-person-head').click();
     const save = b.locator('.line-move-save'), tick = b.getByRole('checkbox', { name: `${W.giveBack}: ${dayLabel(day)}` });
     await expect(tick).not.toBeChecked();
-    await expect(save, 'nothing is chosen for the admin: it says what it would leave').toHaveText(`Leave 1 day as it is for ${swapped.member.name}`);
+    await expect(save, 'nothing is chosen for the admin: it says what it would leave').toHaveText('Leave 1 day as it is');
     await tick.check();
     await expect(save).toHaveText(saveWords(swapped.move));
     await expect(b.locator('.al-sheet-figures')).toHaveText(allowanceWords(swapped.move));

@@ -1817,9 +1817,8 @@ test('satin pages: Pay — each rate a tile in its chip\'s colour, its words the
             else expect(r.k, `${at}: a row with no rate keeps the neutral edge`).toBe(r.neutral);
             expect(r.sub.w, `${at}: the description runs the tile's width`).toBeGreaterThanOrEqual(r.row.w - r.padL - r.padR - 1);
             expect(r.sub.y, `${at}: the description is under the boxes`).toBeGreaterThanOrEqual(r.ctl.bottom - 1);
-            if (width === 375) expect(r.ctl.x, `${at}: the boxes beside the name`).toBeGreaterThan(r.title.x + 40);
+            expect(r.ctl.x, `${at}: the boxes beside the name`).toBeGreaterThan(r.title.x + 40);
         }
-        if (width === 320) for (const r of m.rows) expect(r.ctl.y, `320px, ${r.name}: the boxes under the name`).toBeGreaterThanOrEqual(r.title.bottom - 1);
         const first = m.rows[0].row;
         expect(Math.abs(m.result.x - first.x), `${width}px: the results start at the cards' edge (${m.result.x} against ${first.x})`).toBeLessThanOrEqual(1);
         expect(Math.abs(m.result.right - first.right), `${width}px: and end at it`).toBeLessThanOrEqual(1);

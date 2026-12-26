@@ -323,7 +323,7 @@ test('day detail: a Christmas day a record changed from its Christmas leave says
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
     await page.locator('.calendar-day:not(.other-month)').nth(24).click();
-    await expect(page.locator('#dayDetailDate')).toHaveText(/25 December 2026/);
+    await expect(page.locator('#dayDetailDate')).toHaveText(/25\sDecember 2026/);
     await expect(page.locator('#dayDetailChangePair .ddc-badge').first(), 'premise: the badge is the leave').toContainText('AL');
     await expect(page.locator('#dayDetailChangeFrom')).toHaveText('Changed from Christmas leave');
     await expect(page.locator('#dayDetailChangeSaid')).toHaveText(/^Changed from Christmas leave to /);
@@ -409,7 +409,7 @@ test('day detail: states the roster week under the date', async ({ page }) => {
     await page.locator('#dayDetailClose').click();
     await expect(page.locator('#dayDetailLightbox')).not.toHaveClass(/\bopen\b/);
     await page.locator('.calendar-day[data-detail-iso="2026-09-23"]').click();
-    await expect(page.locator('#dayDetailDate')).toHaveText(/23 September 2026/);
+    await expect(page.locator('#dayDetailDate')).toHaveText(/23\sSeptember 2026/);
     await expect(week, 'a later day states the week of another day').toHaveText(new RegExp(`^[A-Za-z]+ Week ${weekOf(23)}$`));
 });
 

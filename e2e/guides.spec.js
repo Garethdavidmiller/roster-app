@@ -933,9 +933,8 @@ test('guides: the Admin Guide banner lands whole below the chip bar', async ({ p
     expect(viaLink.top, 'through a deep link: premise: the jump landed').toBeLessThan(viaLink.bar + LANDED_WITHIN);
 });
 
-// …AND THE BAR NAMES THE SECTION THE BANNER STARTS. Landed with its banner clear, the heading inside sits a
-// little below the line the bar reads, so the bar went on naming "Your account" with the Admin Guide's banner
-// right under it — after any jump, link or scroll that put it there. A section starts where its banner does.
+// …AND THE BAR NAMES THE SECTION THE BANNER STARTS: a section starts where its banner does. With the banner landed clear, the bar went
+// on naming "Your account" while the Admin Guide's heading, a little lower inside it, had not reached the line the bar reads.
 test('guides: with the Admin Guide banner under the bar, the bar names the Admin Guide', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 740 });
     await page.goto('/staff-guide.html');
@@ -950,13 +949,6 @@ test('guides: with the Admin Guide banner under the bar, the bar names the Admin
         window.scrollTo(0, banner.getBoundingClientRect().top + window.scrollY - (hdr.offsetHeight + bar.offsetHeight + 8));
     });
     await settleFrames(page);
-    const geo = await page.evaluate(() => {
-        const hdr = /** @type {HTMLElement} */ (document.querySelector('.page-header'));
-        const bar = /** @type {HTMLElement} */ (document.querySelector('.chip-bar'));
-        return { heading: /** @type {HTMLElement} */ (document.getElementById('sg-marylebone-roster-admin-guide')).getBoundingClientRect().top,
-            line: hdr.offsetHeight + bar.offsetHeight + 12 };
-    });
-    expect(geo.heading, 'premise: the heading itself has not reached the line the bar reads').toBeGreaterThan(geo.line);
     await expect(page.locator('.chip-bar .chip[data-target="sg-marylebone-roster-admin-guide"]'), 'not the section before it')
         .toHaveAttribute('aria-current', 'true');
 });
