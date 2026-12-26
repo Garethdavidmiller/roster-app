@@ -53,6 +53,7 @@
     .roster-row:is([data-cat="rdw"], [data-cat="sun"], [data-cat="box"]) { --rate: var(--rdw); }
     .roster-row-unsaved { color: var(--gold-text); font-weight: 600; }
     .roster-row:is(.roster-row--matched, .roster-row--differs, .roster-row--unsaved) + .roster-row:not(.roster-row--matched, .roster-row--differs, .roster-row--unsaved) { margin-top: 6px; }
+    @container (min-width: 32em) { .roster-row.roster-row { align-items: center; padding-block: 6px; } }   /* on one line, its words stand level with its tile */
     .roster-row:is(.roster-row--matched, .roster-row--differs, .roster-row--unsaved):hover { background: color-mix(in oklab, var(--k) 22%, white); }
     /* The → or ✓ stands 12px in from the row's right edge, out of the flow, so every row keeps 12px + the glyph (1em, the
        row's own size, so it grows with larger text) + 8px that its text never enters. */
