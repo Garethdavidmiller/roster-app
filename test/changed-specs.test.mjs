@@ -69,7 +69,7 @@ describe('which lines changed', () => {
     });
 });
 
-test('e2e.yml runs them in computer Safari, on whichever run of a branch survives, from this script', () => {
+test('e2e.yml runs them in computer Safari, on a push and on a pull request, from this script', () => {
     const yml = readFileSync(new URL('../.github/workflows/e2e.yml', import.meta.url), 'utf8');
     const job = yml.slice(yml.indexOf('\n  webkit-changed:'), yml.indexOf('\n  # Emulator integration pack'));
     assert.ok(job.length > 500, 'the job was found');
@@ -78,10 +78,8 @@ test('e2e.yml runs them in computer Safari, on whichever run of a branch survive
     assert.match(job, /if \[ "\$EVENT" = "push" \]; then[\s\S]*compare\/main\.\.\.\$SHA" --jq \.merge_base_commit\.sha[\s\S]*git fetch [^\n]*"\$base"/,
         'a push has no merge commit: it is compared with where the branch left main');
     assert.match(job, /node scripts\/changed-specs\.mjs "\$base"/);
-    // A branch's push run sometimes outlives its pull request's (e2e.yml's own header), so nothing that protects a merge
-    // may ask which of the two it is (25 Dec 2026). This workflow never runs on main.
+    // A test that passed only on its retry fails either kind of run. This workflow never runs on main.
     assert.match(yml, /branches-ignore:\n\s+- main /);
-    assert.doesNotMatch(yml, /github\.event_name == 'pull_request'/);
     assert.equal(yml.match(/PW_FAIL_ON_FLAKY: true$/gm)?.length, 4, 'smoke, webkit, webkit-changed and signed-in each fail on a test that passed only on its retry');
     assert.match(job, /xargs[^\n]*npm run test:webkit -- --project=webkit/);
 });

@@ -11,23 +11,18 @@ on:
       - '.github/**'
   pull_request:
 
-# ── ONE RUN PER BRANCH ─────────────────────────────────────────────────────────────────────────
+# ── ONE RUN PER CHANGE ─────────────────────────────────────────────────────────────────────────
 #
-# `push` and `pull_request` both fire here, so without this a branch with an open pull request paid for
-# two whole suites, and merging stopped neither. The later run cancels the earlier.
+# `push` and `pull_request` both fire for a branch with an open pull request. The pull request's run is the one that
+# counts: it checks out the MERGE COMMIT, what merging would produce, where a push's checks out the branch alone. So
+# the `guard` job makes the push stand aside when a pull request is testing the branch, and a pull request that has
+# just been opened stops the push run already going (owner, 26 Dec 2026).
 #
-# They are not always the same tree. A `push` run checks out the branch head; a `pull_request` run the
-# MERGE COMMIT of that head with main, which is the better evidence once main has moved. The group does not
-# encode that preference: whichever fires later wins, ordinarily the pull request's. Making it a rule would
-# mean paying for both suites on every push to an open pull request; not making it costs, now and then, a pass
-# on a stale base, which the deploy's own gate catches. Weighed and left (DECISIONS.md), and race-detector.yml
-# counts how often it goes the wrong way.
-#
-# THE KEY IS `head_ref || ref_name`, and the fallback is the point. The usual recipe, `github.ref`, is
-# refs/heads/<branch> on a push and refs/pull/<n>/merge on a pull request, so it files the two under
-# different groups and cancels neither. These two land on the same bare branch name.
+# THE TWO EVENTS KEEP GROUPS OF THEIR OWN, so neither can cancel the other from here. In one group whichever fired
+# LATER won, and that was the push's 5 times in six days (CI audit, 26 Dec 2026). Within an event, a newer push
+# cancels the older one's run.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
@@ -36,6 +31,10 @@ jobs:
   # After a merge a branch is reset to main and pushed, and that push ran the whole suite again over a
   # commit main had already accepted. So one API call, no checkout (about 4 seconds on a real run): `identical`
   # means this IS main's tip, `behind` an ancestor of it; `ahead` or `diverged` is work to test.
+  #
+  # NOR IS A BRANCH A PULL REQUEST IS ALREADY TESTING (the top of this file). Only a pull request open on this very
+  # commit counts, and only once GitHub says it can merge: with a conflict GitHub starts no pull request run at all,
+  # and then this push's run is the only one there is.
   #
   # IT FAILS OPEN IN EVERY DIRECTION. An unnecessary run costs minutes; a wrongly skipped one is a green
   # suite that tested nothing. So an API error is `unknown` and runs, a pull_request is never asked, and
@@ -53,7 +52,8 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      pull-requests: read   # the docs-only check lists the PR's files
+      pull-requests: read   # the docs-only check lists the PR's files; the push asks for its pull request
+      actions: write        # a new pull request stops the push run already going. This job installs and checks out nothing
     outputs:
       skip: ${{ steps.check.outputs.skip }}
       browsers: ${{ steps.docs.outputs.browsers }}
@@ -99,6 +99,9 @@ jobs:
           EVENT: ${{ github.event_name }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
+          OWNER: ${{ github.repository_owner }}
+          BRANCH: ${{ github.ref_name }}
+          WAIT_S: '5'
         run: |
           if [ "$EVENT" != "push" ]; then
             echo "a $EVENT event is always tested"
@@ -110,10 +113,40 @@ jobs:
           case "$status" in
             identical|behind)
               echo "this commit is already on main — nothing new to test"
-              echo "skip=true" >> "$GITHUB_OUTPUT" ;;
-            *)
-              echo "skip=false" >> "$GITHUB_OUTPUT" ;;
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0 ;;
           esac
+          # `mergeable` is null while GitHub works it out after a push, so it is asked for up to half a minute.
+          pr=$(gh api "repos/$REPO/pulls?state=open&head=$OWNER:$BRANCH&per_page=1" --jq '.[0].number // empty' 2>/dev/null || true)
+          for _ in 1 2 3 4 5 6; do
+            [ -n "$pr" ] || break
+            answer=$(gh api "repos/$REPO/pulls/$pr" --jq '"\(.head.sha) \(.mergeable)"' 2>/dev/null || echo unknown)
+            echo "pull request #$pr => $answer"
+            case "$answer" in
+              "$SHA true")
+                echo "pull request #$pr is testing this commit as it would merge — this run stands aside"
+                echo "skip=true" >> "$GITHUB_OUTPUT"
+                exit 0 ;;
+              *" false") break ;;
+            esac
+            sleep "$WAIT_S"
+          done
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      # The branch was usually pushed a moment before its pull request was opened, and that push's run is under way. Later
+      # pushes stand aside by themselves (above). A run it cannot stop costs a second suite, never a missing one.
+      - name: Stop the push run this pull request replaces
+        if: github.event_name == 'pull_request' && (github.event.action == 'opened' || github.event.action == 'reopened') && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          ids=$(gh api --method GET "repos/$REPO/actions/workflows/e2e.yml/runs" -f event=push -f branch="$BRANCH" -f per_page=20 \
+            --jq '.workflow_runs[] | select(.status != "completed") | .id' 2>/dev/null || true)
+          for id in $ids; do
+            if gh api --method POST "repos/$REPO/actions/runs/$id/cancel" --silent; then echo "stopped push run $id"; else echo "::notice::push run $id could not be stopped, so both will finish"; fi
+          done
 
   # ── TWO BRANCHES MAY NOT SHIP THE SAME VERSION ───────────────────────────────────────────────
   #
@@ -153,8 +186,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           HERE_REF: ${{ github.head_ref || github.ref_name }}
+          EVENT: ${{ github.event_name }}
         run: |
           set -uo pipefail
+
+          # A PUSH IS TOLD, A PULL REQUEST IS REFUSED (owner, 26 Dec 2026). The version is taken LAST, just before the
+          # pull request (CLAUDE.md → Version bumping), so a branch still being worked on has none yet: red there meant
+          # nothing, 14 times in six days, and taught people to pass over red.
+          refuse() {
+            if [ "$EVENT" = "push" ]; then echo "::notice::Before the pull request: $1"; exit 0; fi
+            echo "::error::$1"
+            exit 1
+          }
           git fetch --no-tags --quiet origin main
 
           hundredths() { awk -F. '{printf "%d", $1*100 + substr($2 "00",1,2)}' <<<"$1"; }
@@ -207,8 +250,7 @@ jobs:
           fi
 
           if [ "$(hundredths "$OURS")" -le "$(hundredths "$MAIN")" ]; then
-            echo "::error::This branch changes served files but its version (v$OURS) does not exceed main (v$MAIN). Run npm run bump next. Shipping a version twice leaves service-worker.js byte-identical across two releases, so devices that took the first install no new worker - the v22.29 incident, which does NOT produce a merge conflict."
-            exit 1
+            refuse "This branch changes served files but its version (v$OURS) does not exceed main (v$MAIN). Run npm run bump next. Shipping a version twice leaves service-worker.js byte-identical across two releases, so devices that took the first install no new worker - the v22.29 incident, which does NOT produce a merge conflict."
           fi
           echo "v$OURS is above v$MAIN."
 
@@ -217,20 +259,17 @@ jobs:
           # A list that cannot be read is not "no clash": the job fails, and a re-run asks again.
           if ! OPEN=$(gh api "repos/$REPO/pulls?state=open&per_page=100" --paginate \
               --jq '.[] | "\(.number) \(.head.sha) \(.head.ref)"'); then
-            echo "::error::The open pull requests could not be listed, so v$OURS could not be checked against them. Re-run this job."
-            exit 1
+            refuse "The open pull requests could not be listed, so v$OURS could not be checked against them. Re-run this job."
           fi
           while read -r NUM SHA REF; do
             [ -n "$NUM" ] || continue
             [ "$REF" = "$HERE_REF" ] && continue
             if ! gh api -H "Accept: application/vnd.github.raw" "repos/$REPO/contents/roster-data.js?ref=$SHA" > "$RUNNER_TEMP/pr-$NUM.js"; then
-              echo "::error::Pull request #$NUM's version could not be read, so v$OURS could not be checked against it. Re-run this job."
-              exit 1
+              refuse "Pull request #$NUM's version could not be read, so v$OURS could not be checked against it. Re-run this job."
             fi
             THEIRS=$(grep -m1 -oE "APP_VERSION = .[0-9]+[.][0-9]+." "$RUNNER_TEMP/pr-$NUM.js" | grep -oE "[0-9]+[.][0-9]+" || true)
             [ "$THEIRS" = "$OURS" ] || continue
-            echo "::error::Pull request #$NUM already holds v$OURS. Run npm run bump next to take the next free number: two releases on one version ship the same service worker, and no device updates."
-            exit 1
+            refuse "Pull request #$NUM already holds v$OURS. Run npm run bump next to take the next free number: two releases on one version ship the same service worker, and no device updates."
           done <<<"$OPEN"
           echo "No other open pull request holds v$OURS."
 
@@ -410,7 +449,7 @@ jobs:
           # END GENERATED shards
     # A stuck-job guard, not a budget: a job that outgrows it reads as CANCELLED, as though somebody had
     # stopped it, so it is set at several times a normal run.
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:
@@ -418,38 +457,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Get the browser ready
+        timeout-minutes: 20
+        uses: ./.github/actions/browser-ready
         with:
-          node-version: '24'
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      # THE BROWSER IS CACHED; ITS SYSTEM LIBRARIES CANNOT BE. The download comes from the Actions cache, under
-      # the Playwright version. A pull request's run reads only its own entries and main's, so
-      # warm-browser-cache.yml saves them under main. The libraries are apt packages, installed on every run by
-      # .github/actions/install-browser-deps in bounded attempts (it says why), with a limit of their own here:
-      # a stalled mirror fails THIS step by name, rather than having the job cancelled as if somebody stopped it.
-      - name: Restore Playwright Chromium from the cache
-        id: pw-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-chromium-${{ hashFiles('node_modules/@playwright/test/package.json') }}
-      - name: Install Playwright Chromium
-        if: steps.pw-cache.outputs.cache-hit != 'true'
-        run: npx playwright install chromium
-      - name: Install Chromium's system libraries
-        timeout-minutes: 8
-        uses: ./.github/actions/install-browser-deps
-        with:
-          browser: chromium
-
-      # The files as Hosting will publish them, so what is tested is what staff get (scripts/strip-comments.mjs).
-      - name: Take the comments out, as the release does
-        run: node scripts/strip-comments.mjs --write
+          browsers: chromium
 
       - name: Run smoke tests
         run: npm run test:e2e -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }} --workers=4
@@ -503,7 +515,7 @@ jobs:
           # END GENERATED shards
     # The TEST STEP carries the budget (25 minutes, against a hang and not a slow day: a shard takes 10 to 13).
     # This is the backstop, wider on purpose, so a slow install cannot spend the tests' time.
-    timeout-minutes: 35
+    timeout-minutes: 50
     permissions:
       contents: read
     steps:
@@ -511,48 +523,11 @@ jobs:
         with:
           persist-credentials: false
 
-      # CRASH DUMPS OFF THE DISK. WebKit processes crash two to six times in a shard, with the tests passing
-      # regardless, and the runner wrote a 6.6 GB dump for each, onto a disk with about 14 GB free ("ENOSPC").
-      # The crash is still RECORDED (the step after the tests lists them); its memory is not written.
-      - name: Record crashes, without writing their dumps
-        run: |
-          sudo mkdir -p /etc/systemd/coredump.conf.d
-          printf '[Coredump]\nStorage=none\nProcessSizeMax=0\n' | sudo tee /etc/systemd/coredump.conf.d/no-dumps.conf
-          df -h /
-
-      - name: Install Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Get the browser ready
+        timeout-minutes: 20
+        uses: ./.github/actions/browser-ready
         with:
-          node-version: '24'
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      # WebKit needs a long list of GTK/GStreamer libraries that no runner ships by default, and without
-      # them every test fails at browser launch with an error that looks nothing like a test failure:
-      # the install-browser-deps step below installs them, bounded, on every run.
-      # Browser restored from the Actions cache, keyed on the Playwright version — the reasoning is on
-      # the smoke job in e2e.yml. A cache hit still installs the apt libraries, which it cannot hold.
-      - name: Restore Playwright WebKit from the cache
-        id: pw-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-webkit-${{ hashFiles('node_modules/@playwright/test/package.json') }}
-      - name: Install Playwright WebKit
-        if: steps.pw-cache.outputs.cache-hit != 'true'
-        run: npx playwright install webkit
-      # The system libraries, with a time limit of their own. Why: e2e.yml's smoke job.
-      - name: Install WebKit's system libraries
-        timeout-minutes: 8
-        uses: ./.github/actions/install-browser-deps
-        with:
-          browser: webkit
-
-      # The files as Hosting will publish them, so what is tested is what staff get (scripts/strip-comments.mjs).
-      - name: Take the comments out, as the release does
-        run: node scripts/strip-comments.mjs --write
+          browsers: webkit
 
       - name: Run the smoke suite under WebKit
         timeout-minutes: 25
@@ -583,14 +558,12 @@ jobs:
 
   # THE BROWSER TESTS A BRANCH CHANGED, IN COMPUTER SAFARI (owner, 23 Dec 2026). That browser runs in full only at night
   # (webkit-nightly.yml), so a new test that was wrong there was found the morning after it merged. scripts/changed-specs.mjs
-  # finds the tests whose own lines changed; most branches change few or none, and then nothing is installed. On a push too:
-  # that run is sometimes the one that survives (the top of this file). Each setup step is the webkit job's above, which says
-  # why it is there.
+  # finds the tests whose own lines changed; most branches change few or none, and then it is over in a minute.
   webkit-changed:
     needs: guard
     if: ${{ !cancelled() && needs.guard.outputs.skip != 'true' && needs.guard.outputs.browsers != 'false' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 50
     permissions:
       contents: read
     steps:
@@ -600,14 +573,11 @@ jobs:
           # A pull request's merge commit and its parents: HEAD^1 is the branch it merges into.
           fetch-depth: 2
 
-      - name: Install Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Get the browser ready
+        timeout-minutes: 20
+        uses: ./.github/actions/browser-ready
         with:
-          node-version: '24'
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
+          browsers: webkit
 
       - name: Find the browser tests this branch changed
         id: changed
@@ -626,33 +596,6 @@ jobs:
           node scripts/changed-specs.mjs "$base" > "$RUNNER_TEMP/changed-specs.txt"
           cat "$RUNNER_TEMP/changed-specs.txt"
           if [ -s "$RUNNER_TEMP/changed-specs.txt" ]; then echo "any=true" >> "$GITHUB_OUTPUT"; fi
-
-      - name: Record crashes, without writing their dumps
-        if: steps.changed.outputs.any == 'true'
-        run: |
-          sudo mkdir -p /etc/systemd/coredump.conf.d
-          printf '[Coredump]\nStorage=none\nProcessSizeMax=0\n' | sudo tee /etc/systemd/coredump.conf.d/no-dumps.conf
-
-      - name: Restore Playwright WebKit from the cache
-        if: steps.changed.outputs.any == 'true'
-        id: pw-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-webkit-${{ hashFiles('node_modules/@playwright/test/package.json') }}
-      - name: Install Playwright WebKit
-        if: steps.changed.outputs.any == 'true' && steps.pw-cache.outputs.cache-hit != 'true'
-        run: npx playwright install webkit
-      - name: Install WebKit's system libraries
-        if: steps.changed.outputs.any == 'true'
-        timeout-minutes: 8
-        uses: ./.github/actions/install-browser-deps
-        with:
-          browser: webkit
-
-      - name: Take the comments out, as the release does
-        if: steps.changed.outputs.any == 'true'
-        run: node scripts/strip-comments.mjs --write
 
       - name: Run them in computer Safari
         if: steps.changed.outputs.any == 'true'
@@ -718,7 +661,7 @@ jobs:
     if: ${{ !cancelled() && needs.guard.outputs.skip != 'true' && needs.guard.outputs.browsers != 'false' }}
     # ubuntu-24.04, not -latest: the visual baselines are drawn on 24.04 (e2e.yml's smoke job says why)
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -726,36 +669,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Get the browser ready
+        timeout-minutes: 20
+        uses: ./.github/actions/browser-ready
         with:
-          node-version: '24'
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      # Browser restored from the Actions cache, keyed on the Playwright version — the reasoning is on
-      # the smoke job in e2e.yml. A cache hit still installs the apt libraries, which it cannot hold.
-      - name: Restore Playwright Chromium from the cache
-        id: pw-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-chromium-${{ hashFiles('node_modules/@playwright/test/package.json') }}
-      - name: Install Playwright Chromium
-        if: steps.pw-cache.outputs.cache-hit != 'true'
-        run: npx playwright install chromium
-      # The system libraries, with a time limit of their own. Why: e2e.yml's smoke job.
-      - name: Install Chromium's system libraries
-        timeout-minutes: 8
-        uses: ./.github/actions/install-browser-deps
-        with:
-          browser: chromium
-
-      # The files as Hosting will publish them, so what is tested is what staff get (scripts/strip-comments.mjs).
-      - name: Take the comments out, as the release does
-        run: node scripts/strip-comments.mjs --write
+          browsers: chromium
 
       - name: Run deployed-CSP proof
         run: npm run test:csp
@@ -768,6 +686,49 @@ jobs:
         with:
           name: playwright-report-csp
           path: playwright-report/
+          retention-days: 7
+
+  # ── WITH NO SIGNAL (owner, 26 Dec 2026) ───────────────────────────────────────────────────────
+  #
+  # The installed app opened with no connection, as a member underground does. Every other browser job BLOCKS the
+  # service worker, so the Firebase stand-in owns the network, and only this one runs the real worker: install, cache,
+  # and serve from the cache with the network cut (playwright.offline.mjs). A fault here reaches every installed phone
+  # and hides behind the pages those phones have already saved.
+  #
+  # It ran weekly, on its own, for fear of flakes on a worker's timing. In 22 weeks it never failed once, and it takes
+  # under a minute, so a change to the worker is now tried before it merges instead of the Monday after.
+  offline:
+    needs: guard
+    if: ${{ !cancelled() && needs.guard.outputs.skip != 'true' && needs.guard.outputs.browsers != 'false' }}
+    # ubuntu-24.04, not -latest: the visual baselines are drawn on 24.04 (e2e.yml's smoke job says why)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get the browser ready
+        timeout-minutes: 20
+        uses: ./.github/actions/browser-ready
+        with:
+          browsers: chromium
+
+      - name: Open the app with no signal
+        timeout-minutes: 8
+        run: npm run test:offline
+        env:
+          CI: true
+
+      # This lane's config reports to the log alone; its traces are what a failure leaves (playwright.offline.mjs).
+      - name: Upload the failing tests' traces
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: offline-test-results
+          path: test-results/
           retention-days: 7
 
   # ── THE SIGNED-IN LANE (external review, 11 Nov 2026) ─────────────────────────────────────────
@@ -799,54 +760,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Get the browser ready
+        timeout-minutes: 20
+        uses: ./.github/actions/browser-ready
         with:
-          node-version: '24'
-          cache: npm
-
-      # The Firestore emulator is a Java program.
-      - name: Install Java 25 (Firebase emulators)
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: 'temurin'
-          java-version: '25'
-
-      - name: Install root dependencies
-        run: npm ci
-
-      # The Functions emulator loads the real functions, so their packages must be installed.
-      - name: Install function dependencies
-        run: npm ci
-        working-directory: functions
-
-      # Both phone engines run in this one job, so their browsers keep a cache entry of their own:
-      # the `chromium` and `webkit` entries the other jobs use hold one browser each, and saving this
-      # job's folder under either key would put both browsers into it.
-      - name: Restore Playwright Chromium and WebKit from the cache
-        id: pw-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-chromium-webkit-${{ hashFiles('node_modules/@playwright/test/package.json') }}
-      - name: Install Playwright Chromium and WebKit
-        if: steps.pw-cache.outputs.cache-hit != 'true'
-        run: npx playwright install chromium webkit
-      # The system libraries, with a time limit of their own. Why: e2e.yml's smoke job.
-      - name: Install Chromium's system libraries
-        timeout-minutes: 8
-        uses: ./.github/actions/install-browser-deps
-        with:
-          browser: chromium
-      - name: Install WebKit's system libraries
-        timeout-minutes: 8
-        uses: ./.github/actions/install-browser-deps
-        with:
-          browser: webkit
-
-      # The files as Hosting will publish them, so what is tested is what staff get (scripts/strip-comments.mjs).
-      - name: Take the comments out, as the release does
-        run: node scripts/strip-comments.mjs --write
+          browsers: chromium webkit
+          emulators: 'true'
 
       - name: Run the signed-in journeys on both phone engines
         timeout-minutes: 15
@@ -884,7 +803,7 @@ jobs:
     if: ${{ !cancelled() && needs.guard.outputs.skip != 'true' && needs.guard.outputs.browsers != 'false' }}
     # ubuntu-24.04, not -latest: the visual baselines are drawn on 24.04 (e2e.yml's smoke job says why)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 35
     continue-on-error: true
     # It reports in two voices, a comment and a check of its own, `visual baselines (webkit)`: both are
     # `visual-webkit-report`, which installs nothing, for the reason written above `visual-report`. This job
@@ -899,36 +818,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Get the browser ready
+        timeout-minutes: 20
+        uses: ./.github/actions/browser-ready
         with:
-          node-version: '24'
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      # Browser restored from the Actions cache, keyed on the Playwright version — the reasoning is on
-      # the smoke job in e2e.yml. A cache hit still installs the apt libraries, which it cannot hold.
-      - name: Restore Playwright WebKit from the cache
-        id: pw-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-webkit-${{ hashFiles('node_modules/@playwright/test/package.json') }}
-      - name: Install Playwright WebKit
-        if: steps.pw-cache.outputs.cache-hit != 'true'
-        run: npx playwright install webkit
-      # The system libraries, with a time limit of their own. Why: e2e.yml's smoke job.
-      - name: Install WebKit's system libraries
-        timeout-minutes: 8
-        uses: ./.github/actions/install-browser-deps
-        with:
-          browser: webkit
-
-      # The files as Hosting will publish them, so what is tested is what staff get (scripts/strip-comments.mjs).
-      - name: Take the comments out, as the release does
-        run: node scripts/strip-comments.mjs --write
+          browsers: webkit
 
       - name: Compare against the committed WebKit baselines
         id: compare
@@ -1117,7 +1011,7 @@ jobs:
     # 25, not 15 (7 Oct 2026): the Chromium install alone ran for the whole of a 15-minute cap on a
     # slow runner, cancelling the job before a single baseline was compared. The cap is a backstop
     # against a hang; the comparison itself takes about five minutes.
-    timeout-minutes: 25
+    timeout-minutes: 40
     continue-on-error: true
     # Read only. This job runs every dependency's install script, so it holds no write: the comment
     # and the check run that report on it are `visual-report`, below, which installs nothing.
@@ -1131,32 +1025,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Get the browser ready
+        timeout-minutes: 20
+        uses: ./.github/actions/browser-ready
         with:
-          node-version: '24'
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      # Browser restored from the Actions cache, keyed on the Playwright version — the reasoning is on
-      # the smoke job in e2e.yml. A cache hit still installs the apt libraries, which it cannot hold.
-      - name: Restore Playwright Chromium from the cache
-        id: pw-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-chromium-${{ hashFiles('node_modules/@playwright/test/package.json') }}
-      - name: Install Playwright Chromium
-        if: steps.pw-cache.outputs.cache-hit != 'true'
-        run: npx playwright install chromium
-      # The system libraries, with a time limit of their own. Why: e2e.yml's smoke job.
-      - name: Install Chromium's system libraries
-        timeout-minutes: 8
-        uses: ./.github/actions/install-browser-deps
-        with:
-          browser: chromium
+          browsers: chromium
 
       # `print-visual.spec.js` rasterises page 1 of the real generated PDF, and poppler is what
       # does it. WITHOUT THIS STEP THE PRINT BASELINES WOULD SKIP ON EVERY RUN — loudly, the spec
@@ -1164,10 +1037,6 @@ jobs:
       # only affects this report-only job, so a bad day for the mirror cannot fail a gate.
       - name: Install poppler (rasterises the printed sheet)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
-
-      # The files as Hosting will publish them, so what is tested is what staff get (scripts/strip-comments.mjs).
-      - name: Take the comments out, as the release does
-        run: node scripts/strip-comments.mjs --write
 
       # The outcome is CAPTURED, never swallowed: `continue-on-error` or a `|| true` alone would discard
       # the one fact the report job needs.
@@ -1436,3 +1305,44 @@ jobs:
           retention-days: 1   # the deploy takes only today's
           # A re-run of this run records the same tree again.
           overwrite: true
+
+  # ── ONE ANSWER: DID EVERYTHING PASS? (owner, 26 Dec 2026) ─────────────────────────────────────
+  #
+  # GitHub can refuse a merge until the checks it is given have passed, and it is given them BY NAME. The browser jobs'
+  # names carry their shard ("smoke (chromium, 1/3)"), so a list of them would block every merge the day the cut changed,
+  # and a job added later would never be asked about. So the setting names this one job (OPERATIONS_RARE.md → "The
+  # owner's GitHub settings"), and this job waits for the rest; workflow-hygiene.test.mjs fails if one is left out.
+  #
+  # THREE THINGS IT MUST GET RIGHT, each a way for GitHub to let an untested change through:
+  #   · IT ALWAYS RUNS. GitHub reads a SKIPPED check as a pass, and a job whose `needs` failed is skipped.
+  #   · A SKIPPED JOB IS A PASS ONLY WHERE THE GUARD SAID SO: every job on a push that stood aside, the browser jobs on
+  #     a pull request no page could look different for. Skipped for any other reason, it did not run.
+  #   · THE NAME IS THE PULL REQUEST'S ALONE. A push that stands aside finishes in seconds on the same commit, and under
+  #     one name its answer would stand for the run still going.
+  # The iPhone's jobs are in it: staff use both phones equally. The pictures are not: they report, and never block
+  # (owner, 25 Dec 2026).
+  everything-passed:
+    needs: [guard, version, unit, nodeps, functions, smoke, webkit, webkit-changed, rules, csp, offline, signed-in]
+    if: ${{ always() }}
+    name: ${{ github.event_name == 'pull_request' && 'everything passed' || 'branch checks finished' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Did every check pass?
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          BROWSER_JOBS: smoke webkit webkit-changed csp offline signed-in
+        run: |
+          not_passed=$(jq -r --arg browser "$BROWSER_JOBS" '
+            .guard.outputs as $g
+            | ($g.skip == "true") as $aside | ($g.browsers == "false") as $words
+            | to_entries[] | select(.key != "guard") | . as $job
+            | select($job.value.result != "success")
+            | select(($job.value.result == "skipped" and ($aside or ($words and ($browser | split(" ") | index($job.key) != null)))) | not)
+            | "\($job.key): \($job.value.result)"' <<< "$RESULTS")
+          if [ -n "$not_passed" ]; then
+            echo "::error title=Not everything passed::$(printf '%s' "$not_passed" | tr '\n' ' ')"
+            exit 1
+          fi
+          echo "Everything passed."

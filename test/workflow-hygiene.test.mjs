@@ -27,6 +27,7 @@ import { createHash } from 'node:crypto';
 import { SPREAD, BASES, BROWSER_REFUSED_PORTS, portFor, devServerPort, devServer } from '../e2e/dev-server.mjs';
 import { STILL_BUMPS, configProjects, shardEntries, specList } from '../scripts/generate-copies.mjs';
 import { SHARD_WEIGHTS, LANE_JOBS, laneFor } from '../scripts/ci-shards.mjs';
+import { workflow, workflowSource, browserReadyCalls, browserReadySteps, BROWSER_READY } from './lib/workflows.mjs';
 
 // Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -69,12 +70,12 @@ describe('a scheduled check that fails says so in an issue', () => {
     // GitHub's own word for it is an email to whoever last changed the schedule; the Mutation sweep was red for a week
     // before anybody looked (whole-app audit, 22 Dec 2026).
     /** Scheduled, and rightly without the shared reporter: each says so its own way. */
-    const OWN_WAY = ['live-health.yml', 'backup-check.yml', 'race-detector.yml', 'production-currency.yml', 'warm-browser-cache.yml'];
-    const scheduled = readdirSync(WF_DIR).filter(f => /\.ya?ml$/.test(f) && /^ {2}schedule:/m.test(readFileSync(join(WF_DIR, f), 'utf8')));
-    test('the scheduled workflows are found', () => assert.ok(scheduled.length >= 10, scheduled.join(' ')));
+    const OWN_WAY = ['live-health.yml', 'backup-check.yml', 'production-currency.yml', 'warm-browser-cache.yml'];
+    const scheduled = readdirSync(WF_DIR).filter(f => /\.ya?ml$/.test(f) && /^ {2}schedule:/m.test(workflow(f)));
+    test('the scheduled workflows are found', () => assert.ok(scheduled.length >= 8, scheduled.join(' ')));
     for (const file of scheduled.filter(f => !OWN_WAY.includes(f))) {
         test(`${file}: a failed or timed-out job reaches report-failure.yml`, () => {
-            const src = readFileSync(join(WF_DIR, file), 'utf8');
+            const src = workflow(file);
             const job = /\n {2}report:\n([\s\S]*?)(?=\n {2}[\w-]+:\n|$)/.exec(src)?.[1] ?? '';
             assert.match(job, /uses: \.\/\.github\/workflows\/report-failure\.yml/);
             assert.match(job, /if: failure\(\) \|\| contains\(needs\.\*\.result, 'cancelled'\)/);
@@ -82,14 +83,14 @@ describe('a scheduled check that fails says so in an issue', () => {
             const needs = /needs: ([\w-]+)/.exec(job)?.[1];
             assert.match(src, new RegExp(`^ {2}${needs}:$`, 'm'), 'it waits for a job that exists');
             const label = /label: ([\w-]+)/.exec(job)?.[1];
-            const sharing = scheduled.filter(f => readFileSync(join(WF_DIR, f), 'utf8').includes(`label: ${label}\n`));
+            const sharing = scheduled.filter(f => workflow(f).includes(`label: ${label}\n`));
             assert.deepEqual(sharing, [file], 'two checks under one label hide each other');
         });
     }
 });
 
 describe('the weekly backup check is red when a backup is off, and never for not being able to look', () => {
-    const script = stepScript(readFileSync(join(WF_DIR, 'backup-check.yml'), 'utf8'), 'Ask whether backups exist');
+    const script = stepScript(workflow('backup-check.yml'), 'Ask whether backups exist');
     /** @param {string} schedules  @param {string} pitr what `gcloud` prints for each question, or '!' for a refusal */
     const ask = (schedules, pitr) => runStep(script, { env: { PROJECT: 'p', ACCOUNT: 'a@b', GOOGLE_APPLICATION_CREDENTIALS: '/dev/null' },
         tools: { gcloud: `say() { [ "$1" = '!' ] && { echo PERMISSION_DENIED >&2; exit 1; }; [ -z "$1" ] || echo "$1"; exit 0; }
@@ -209,7 +210,7 @@ describe('a failed deploy is announced, whenever it fails', () => {
 
     test('the deploy workflows are all present', () => {
         for (const f of DEPLOY_WORKFLOWS) {
-            assert.ok(readFileSync(join(WF_DIR, f), 'utf8').length > 0, `${f} is missing or empty`);
+            assert.ok(workflow(f).length > 0, `${f} is missing or empty`);
         }
     });
 
@@ -248,7 +249,7 @@ describe('a failed deploy is announced, whenever it fails', () => {
         test(`${file}: the reporter is NOT also an in-job step`, () => {
             // Two reporters on one failure comment twice on the same issue, and a channel that
             // repeats itself is one people stop reading. One notifier, covering both classes.
-            const src = readFileSync(join(WF_DIR, file), 'utf8');
+            const src = workflow(file);
             const jobsAt = src.search(/^jobs:/m);
             const deployBlock = src.slice(jobsAt).split(/^ {2}report-failure:[ \t]*$/m)[0];
             assert.ok(!/report-deploy-failure/.test(deployBlock),
@@ -272,7 +273,7 @@ describe('a failed deploy is announced, whenever it fails', () => {
         // 10 Nov 2026 review: the mirror publishes the commit a Hosting run released, while its own
         // run's commit is main's tip — usually a merge Hosting has not released yet. The reporter
         // only waited for the deploy job, so it could not see the plan's choice and named the tip.
-        const src = readFileSync(join(WF_DIR, 'deploy-mirror.yml'), 'utf8');
+        const src = workflow('deploy-mirror.yml');
         const block = src.slice(src.search(/^ {2}report-failure:[ \t]*$/m));
         assert.match(block, /^ {4}needs: \[plan, deploy\][ \t]*$/m, 'the reporter must wait for the plan to read its choice');
         assert.match(block, /^ {10}sha: \$\{\{ needs\.plan\.outputs\.sha \|\| 'none' \}\}[ \t]*$/m,
@@ -328,7 +329,7 @@ describe('a failed deploy is announced, whenever it fails', () => {
         // the job's own limit cancels it — the silent ending the reporter now catches, but a step
         // that fails by name says what hung. Every curl in every workflow carries a limit.
         for (const f of readdirSync(WF_DIR).filter(n => /\.ya?ml$/.test(n))) {
-            const unbounded = readFileSync(join(WF_DIR, f), 'utf8').split('\n')
+            const unbounded = workflow(f).split('\n')
                 .filter(l => !l.trim().startsWith('#') && /\bcurl\s+-/.test(l) && !/--max-time\s+\d+/.test(l));
             assert.deepEqual(unbounded, [], `${f}: a curl with no --max-time`);
         }
@@ -433,26 +434,21 @@ if (a[0] === 'api') {
     });
 });
 
-// THE SUITE MUST NOT RUN TWICE, AND MUST NOT SKIP ITSELF (1 Sep 2026)
-// Two separate ways this repo burned a full ten-job suite on nothing, on 1 Sep 2026:
+// THE SUITE MUST NOT RUN TWICE, AND MUST NOT SKIP ITSELF (1 Sep and 26 Dec 2026)
+// `push` and `pull_request` both trigger e2e.yml, so a branch with a pull request open would run everything twice, and
+// a branch reset to main after a merge would run it all again on a commit main had accepted. The `guard` job answers
+// both. Until 26 Dec 2026 one shared `concurrency` group did the first, and whichever event fired LATER won: the
+// push's run, on the branch alone, 5 times in six days (CI audit).
 //
-//   1. `push` and `pull_request` both trigger e2e.yml, so a pushed branch with a PR open ran
-//      everything twice over one tree — and a merge cancelled neither, leaving four WebKit jobs
-//      grinding on a PR that no longer existed.
-//   2. Resetting the branch after a merge (`git checkout -B <branch> origin/main`, force-push)
-//      pushed a commit that had gone green minutes earlier and was already on main. Full re-run.
-//
-// The fixes are a `concurrency` group and a `guard` job. Both are asserted HERE rather than left
-// to review because both fail SILENTLY and in opposite directions — a broken concurrency key just
-// costs money, while a broken guard reports a green suite that ran nothing, on a branch somebody
-// is about to merge.
+// Asserted HERE rather than left to review because it fails SILENTLY and in opposite directions: a push that never
+// stands aside costs a second suite, while one that stands aside wrongly reports a green suite that ran nothing, on a
+// branch somebody is about to merge. So the guard's own script is run, on each answer GitHub can give it.
 //
 // The job list is read FROM THE FILE, never written down here. A hand-kept list is how a job added
 // next year opts out of the guard by simply not being mentioned — the failure mode this repo has
 // hit with the enumerated CSS class list, the `paths:` globs and the hand-listed `node --check`.
-describe('e2e.yml runs once per branch, and only on new work', () => {
-    const E2E = join(WF_DIR, 'e2e.yml');
-    const src = readFileSync(E2E, 'utf8');
+describe('e2e.yml runs once per change, and only on new work', () => {
+    const src = workflow('e2e.yml');
     const jobsAt = src.search(/^jobs:/m);
     const body = src.slice(jobsAt);
 
@@ -469,7 +465,7 @@ describe('e2e.yml runs once per branch, and only on new work', () => {
 
     test('a superseded run is cancelled', () => {
         const group = /^concurrency:\n {2}group: (.+)$/m.exec(src);
-        assert.ok(group, 'e2e.yml declares no concurrency group — a push and its PR run in full, twice');
+        assert.ok(group, 'e2e.yml declares no concurrency group — two pushes run in full, one after the other');
         assert.match(src, /^ {2}cancel-in-progress: true$/m,
             'the concurrency group must cancel in progress; queueing them still runs both');
     });
@@ -550,17 +546,55 @@ describe('e2e.yml runs once per branch, and only on new work', () => {
         assert.equal(verdict('25.10', '25.09'), 'allowed', 'the minor is hundredths: 10 is above 09');
     });
 
-    test('the concurrency key collides a push with its own pull_request', () => {
-        // The point of the whole change. `github.ref` is refs/heads/<branch> on a push and
-        // refs/pull/<n>/merge on a PR, so keying on it alone puts the two events in different
-        // groups and cancels nothing — a fix that reads as correct and does not work.
-        const group = /^concurrency:\n {2}group: (.+)$/m.exec(src)[1];
-        assert.match(group, /github\.head_ref/,
-            `the concurrency group is ${group} — without github.head_ref a push and its pull_request `
-            + 'land in different groups, which is the duplication this was added to stop');
-        assert.ok(!/github\.ref\s*}}/.test(group),
-            `the concurrency group is ${group} — github.ref carries the refs/pull/<n>/merge form on a `
-            + 'PR, so it can never match the same branch pushed; use github.ref_name as the fallback');
+    test('a push and its pull request keep groups of their own, so neither can cancel the other', () => {
+        const group = /^concurrency:\n {2}group: (.+)$/m.exec(src)?.[1] ?? '';
+        assert.match(group, /github\.event_name/, `the group is ${group}: in one group the later event cancels the earlier, and that can be the push`);
+        assert.match(group, /github\.head_ref \|\| github\.ref_name/, 'and one branch\'s runs share a group, so a newer push cancels the older one\'s');
+    });
+
+    describe('a push stands aside for the pull request testing the same commit, and for nothing less', () => {
+        const script = stepScript(src, 'Is this commit already on main?');
+        /** The step's answer on a push, given how main compares, the branch's open pull request and what it says each time it is asked.
+         *  @param {{ main?: string, pr?: number|null, says?: ([string, boolean|null]|null)[], event?: string }} o */
+        const skips = ({ main = 'ahead', pr = 7, says = [['abc', true]], event = 'push' }) => runStep(script, {
+            gh: `const { readFileSync, writeFileSync, existsSync } = require('node:fs');
+if (/\\/compare\\//.test(a[1])) { if (${JSON.stringify(main)} === '!') process.exit(1); process.stdout.write(jq({ status: ${JSON.stringify(main)} })); }
+else if (/\\/pulls\\?state=open&head=o:claude\\/x&/.test(a[1])) process.stdout.write(jq(${JSON.stringify(pr ? [{ number: pr }] : [])}));
+else if (/\\/pulls\\/7$/.test(a[1])) {
+    const n = existsSync('asked') ? Number(readFileSync('asked', 'utf8')) : 0, all = ${JSON.stringify(says)}, one = all[Math.min(n, all.length - 1)];
+    writeFileSync('asked', String(n + 1));
+    if (!one) process.exit(1);
+    process.stdout.write(jq({ head: { sha: one[0] }, mergeable: one[1] }));
+} else process.exit(2);`,
+            env: { EVENT: event, REPO: 'o/r', SHA: 'abc', OWNER: 'o', BRANCH: 'claude/x', WAIT_S: '0' },
+        }).outputs.skip;
+        for (const [name, o, want] of /** @type {const} */ ([
+            ['a pull request is open on this commit and can merge', {}, 'true'],
+            ['GitHub is still working out whether it can merge, then says yes', { says: [['old', null], ['abc', null], ['abc', true]] }, 'true'],
+            ['no pull request', { pr: null }, 'false'],
+            ['it has a conflict, so GitHub starts no run for it', { says: [['abc', false]] }, 'false'],
+            ['it is on another commit', { says: [['old', true]] }, 'false'],
+            ['GitHub never says', { says: [['abc', null]] }, 'false'],
+            ['GitHub does not answer', { says: [null] }, 'false'],
+            ['the comparison with main fails, and there is no pull request', { main: '!', pr: null }, 'false'],
+            ['the commit is main\'s own', { main: 'identical', pr: null }, 'true'],
+            ['a pull request\'s own run never asks', { event: 'pull_request', main: 'identical' }, 'false'],
+        ])) test(`${name}: ${want === 'true' ? 'stands aside' : 'runs'}`, () => assert.equal(skips(/** @type {any} */ (o)), want));
+    });
+
+    test('a pull request just opened stops the push run already going, and a run it cannot stop is no failure', () => {
+        const script = stepScript(src, 'Stop the push run this pull request replaces');
+        const runs = [{ id: 1, status: 'in_progress' }, { id: 2, status: 'completed' }, { id: 3, status: 'queued' }];
+        const stop = (/** @type {boolean} */ works) => runStep(script, { env: { REPO: 'o/r', BRANCH: 'claude/x' },
+            gh: `if (a.includes('POST')) { console.log(a.find(x => /cancel$/.test(x))); process.exit(${works ? 0 : 1}); }
+if (!a.includes('event=push') || !a.includes('branch=claude/x')) process.exit(2);
+process.stdout.write(jq({ workflow_runs: ${JSON.stringify(runs)} }));` });
+        const r = stop(true);
+        assert.deepEqual([...r.out.matchAll(/runs\/(\d)\/cancel/g)].map(m => m[1]), ['1', '3'], r.out);
+        assert.equal(stop(false).status, 0, 'both runs finish: a second suite, never a missing one');
+        const step = blockOf('guard').slice(blockOf('guard').indexOf('Stop the push run'));
+        assert.match(step, /if: github\.event_name == 'pull_request' && \(github\.event\.action == 'opened' \|\| github\.event\.action == 'reopened'\)/,
+            'only one just opened: later pushes stand aside by themselves, and stopping one of those would mark the commit cancelled');
     });
 
     test('every job is gated on the guard — including one added later', () => {
@@ -585,7 +619,8 @@ describe('e2e.yml runs once per branch, and only on new work', () => {
         // string. Under `!= 'true'` the suite runs anyway (a wasted run). Under `== 'false'`
         // every job would skip and the run would go green having tested nothing — which is the
         // one outcome nobody would look at twice.
-        for (const name of jobs.filter(n => n !== 'guard')) {
+        // `everything-passed` always runs: its own tests say why.
+        for (const name of jobs.filter(n => n !== 'guard' && n !== 'everything-passed')) {
             const block = blockOf(name);
             const gate = /^ {4}if: (.+)$/m.exec(block);
             assert.ok(gate, `${name}: no job-level if — 'needs: guard' alone skips it when guard fails`);
@@ -599,21 +634,45 @@ describe('e2e.yml runs once per branch, and only on new work', () => {
         }
     });
 
-    test('the guard only ever skips a push, and treats an unreadable answer as new work', () => {
-        const block = blockOf('guard');
-        assert.match(block, /"\$EVENT" != "push"/,
-            'the guard must exempt every non-push event outright — a pull_request tests a merge '
-            + 'preview that is not on main by construction, and asking the API about it invites a '
-            + 'wrong skip on the run people actually read');
-        assert.match(block, /\|\|\s*echo unknown/,
-            'the compare call must fall back to `unknown` on failure. Without it a transient API '
-            + 'error makes `status` empty, and an empty case is one careless glob away from '
-            + 'matching the skip branch.');
-        assert.match(block, /identical\|behind\)/,
-            'the guard must skip only `identical` (this IS main) and `behind` (an ancestor of main). '
-            + '`ahead` and `diverged` are work main has not seen.');
-        assert.ok(!/skip=true/.test(block.split(/identical\|behind\)/)[0]),
-            'nothing may set skip=true before the compare has been read');
+    describe('one check says whether everything passed, and GitHub is told to wait for it alone', () => {
+        const REPORTS = ['guard', 'visual', 'visual-webkit', 'visual-report', 'visual-webkit-report', 'tested', 'everything-passed'];
+        const block = blockOf('everything-passed'), checks = jobs.filter(n => !REPORTS.includes(n));
+        const listed = (/^ {4}needs: \[(.+)\]$/m.exec(block)?.[1] ?? '').split(', ');
+        const browserJobs = (/BROWSER_JOBS: (.+)$/m.exec(block)?.[1] ?? '').split(' ');
+
+        test('it waits for every job but the reports, one added later included', () => {
+            assert.ok(checks.length >= 11, checks.join(' '));
+            assert.deepEqual(listed.sort(), ['guard', ...checks].sort(), 'a job missing here can fail and the merge still go through');
+        });
+        test('it always runs, and only a pull request\'s run carries the name GitHub waits for', () => {
+            assert.match(block, /^ {4}if: \$\{\{ always\(\) \}\}$/m, 'GitHub reads a skipped check as a pass');
+            assert.match(block, /^ {4}name: \$\{\{ github\.event_name == 'pull_request' && 'everything passed' \|\| '(?!everything passed')[^']+' \}\}$/m,
+                'a push that stood aside finishes first, on the same commit: under one name its answer would stand for both');
+        });
+        test('the jobs it lets a words-only pull request skip are exactly the ones the guard skips then', () => {
+            assert.deepEqual(browserJobs.sort(), checks.filter(n => /outputs\.browsers != 'false'/.test(blockOf(n))).sort());
+        });
+        const script = stepScript(src, 'Did every check pass?');
+        /** @param {Record<string, string>} results what is not a success @param {{ skip?: string, browsers?: string }} [outputs] */
+        const verdict = (results, outputs = { skip: 'false', browsers: 'true' }) => runStep(script, { env: { BROWSER_JOBS: browserJobs.join(' '),
+            RESULTS: JSON.stringify(Object.fromEntries(['guard', ...checks].map(n => [n, { result: results[n] ?? 'success', outputs: n === 'guard' ? outputs : {} }]))) } });
+        const all = (/** @type {string[]} */ names, /** @type {string} */ r) => Object.fromEntries(names.map(n => [n, r]));
+        for (const [name, results, outputs, green] of /** @type {[string, Record<string, string>, any, boolean][]} */ ([
+            ['everything passed', {}, undefined, true],
+            ['one job failed', { smoke: 'failure' }, undefined, false],
+            ['one was cut off', { webkit: 'cancelled' }, undefined, false],
+            ['one was skipped and the guard never said so', { webkit: 'skipped' }, undefined, false],
+            ['a words-only pull request skipped the browser jobs', all(browserJobs, 'skipped'), { skip: 'false', browsers: 'false' }, true],
+            ['…and a job with no browser too', { ...all(browserJobs, 'skipped'), unit: 'skipped' }, { skip: 'false', browsers: 'false' }, false],
+            ['…and a unit test failed', { ...all(browserJobs, 'skipped'), unit: 'failure' }, { skip: 'false', browsers: 'false' }, false],
+            ['a push stood aside', all(checks, 'skipped'), { skip: 'true', browsers: 'true' }, true],
+            ['the guard died and everything ran', { guard: 'failure' }, {}, true],
+            ['the guard died and a job did not run', { guard: 'failure', unit: 'skipped' }, {}, false],
+        ])) test(`${name}: ${green ? 'passes' : 'refuses'}`, () => {
+            const r = verdict(results, outputs);
+            assert.equal(r.status, green ? 0 : 1, r.out);
+            if (!green) for (const n of Object.keys(results).filter(x => x !== 'guard' && !(outputs?.browsers === 'false' && browserJobs.includes(x)))) assert.match(r.out, new RegExp(`${n}: ${results[n]}`));
+        });
     });
 
     test('a documentation-only pull request skips the browser jobs, and nothing else', () => {
@@ -623,8 +682,8 @@ describe('e2e.yml runs once per branch, and only on new work', () => {
         // A heredoc's body is text a step WRITES, not a command it runs, so it is taken out first: each
         // visual report job names `npm run test:visual` in the comment it posts, and starts no browser.
         const commands = (/** @type {string} */ block) => block.replace(/<<-?['"]?(\w+)['"]?[^\n]*\n[\s\S]*?\n[ \t]*\1[ \t]*(?=\n|$)/g, '');
-        const startsBrowser = (/** @type {string} */ name) => /install-browser-deps|npm run test:(?:e2e|webkit|csp|signed-in|visual)/.test(commands(blockOf(name)));
-        for (const name of jobs.filter(n => n !== 'guard')) {
+        const startsBrowser = (/** @type {string} */ name) => /install-browser-deps|npm run test:(?:e2e|webkit|csp|signed-in|visual|offline)/.test(commands(blockOf(name)));
+        for (const name of jobs.filter(n => n !== 'guard' && n !== 'everything-passed')) {
             const gate = /^ {4}if: (.+)$/m.exec(blockOf(name))?.[1] ?? '';
             if (startsBrowser(name)) {
                 assert.match(gate, /needs\.guard\.outputs\.browsers\s*!=\s*'false'/,
@@ -703,7 +762,7 @@ describe('e2e.yml runs once per branch, and only on new work', () => {
 // refusals, and how each job USES its entry.
 /** A job's block in a workflow file, by name: '' (and start -1) where the file has no such job. @param {string} file @param {string} name */
 function jobBlock(file, name) {
-    const src = readFileSync(join(WF_DIR, file), 'utf8');
+    const src = workflow(file);
     const body = src.slice(src.search(/^jobs:/m));
     const start = body.search(new RegExp(`^ {2}${name}:[ \\t]*$`, 'm'));
     if (start === -1) return { start, block: '' };   // never the file's first job in its place
@@ -811,9 +870,9 @@ describe('the PR lane runs the Chromium suite exactly as the Hosting deploy\'s g
 // cancelled check of `deploy` alone sees that. Give a test job `id-token: write` and every test and
 // install script runs where a Google credential can be minted — which is how the Functions and Rules
 // deploys ran until 17 Nov 2026, and the Hosting one's install until then, under a comment saying not.
-/** One workflow's jobs, each block with its comment lines dropped, and a deploy's gate. @param {string} file */
-function deployWorkflow(file) {
-    const src = readFileSync(join(WF_DIR, file), 'utf8');
+/** One workflow's jobs, each block with its comment lines dropped, and a deploy's gate: as they run, unless `src` says.
+ *  @param {string} file @param {string} [src] */
+function deployWorkflow(file, src = workflow(file)) {
     const body = src.slice(src.search(/^jobs:/m));
     const heads = [...body.matchAll(/^ {2}([A-Za-z_][\w-]*):[ \t]*$/gm)];
     /** @type {Map<string, string>} */
@@ -878,7 +937,7 @@ describe('a few Safari tests gate the Hosting release', () => {
     });
 
     test('and WebKit runs in no other gate job', () => {
-        const others = gate.filter(n => n !== 'safari' && /webkit|mobile-safari/i.test(jobs.get(n) ?? ''));
+        const others = gate.filter(n => n !== 'safari' && /browser: webkit|install [a-z ]*webkit|test:webkit|mobile-safari/i.test(jobs.get(n) ?? ''));
         assert.deepEqual(others, [],
             `${others.join(', ')} would run WebKit in the Hosting gate beyond the few tests in the safari job. The whole suite there `
             + 'makes every release wait for its slowest shard: the owner\'s call (DECISIONS.md → "A few Safari tests gate the release").');
@@ -1064,7 +1123,7 @@ describe('the Hosting deploy skips only what the PR lane proved, on the same tre
     });
 
     test('a proof counts on the day its run started, and never the day after: some tests fail from a date', () => {
-        const script = stepScript(readFileSync(join(WF_DIR, 'deploy-hosting.yml'), 'utf8'), 'Was this tree proven today?');
+        const script = stepScript(workflow('deploy-hosting.yml'), 'Was this tree proven today?');
         const now = Number(execFileSync('date', ['+%s'], { encoding: 'utf8' })) * 1000;   // the step's clock, which shift-clock.mjs cannot move
         const tree = 'c'.repeat(40), day = (/** @type {number} */ back) => new Date(now - back * 86_400_000).toISOString();
         const asked = (/** @type {object} */ run, event = 'push') => runStep(script, { env: { REPO: 'o/r', SHA: 'x', EVENT: event }, gh: `
@@ -1119,7 +1178,7 @@ describe('the deploy workflows serialise rather than race', () => {
 
     /** @param {string} file */
     const concurrencyOf = (file) => {
-        const src = readFileSync(join(WF_DIR, file), 'utf8');
+        const src = workflow(file);
         const m = /^concurrency:\n {2}group: (.+)\n {2}cancel-in-progress: (\S+)/m.exec(src);
         return m ? { group: m[1].trim(), cancel: m[2].trim() } : null;
     };
@@ -1162,7 +1221,7 @@ describe('the deploy workflows serialise rather than race', () => {
         // and it would have gone on being wrong in the other direction too, passing happily on
         // three groups that all resolved to the same value by some other route.
         const groups = DEPLOYS.map((f) => {
-            const src = readFileSync(join(WF_DIR, f), 'utf8');
+            const src = workflow(f);
             const name = /^name:\s*(.+)$/m.exec(src)[1].trim();
             return concurrencyOf(f).group.replace(/\$\{\{\s*github\.workflow\s*\}\}/g, name);
         });
@@ -1176,7 +1235,7 @@ describe('the deploy workflows serialise rather than race', () => {
         // workflows sharing a name would collapse into one group — and e2e.yml cancels, so a
         // collision there would let a test run cancel a release.
         const names = readdirSync(WF_DIR).filter(f => /\.ya?ml$/.test(f)).map(f => {
-            const n = /^name:\s*(.+)$/m.exec(readFileSync(join(WF_DIR, f), 'utf8'));
+            const n = /^name:\s*(.+)$/m.exec(workflow(f));
             return n ? n[1].trim() : f;
         });
         assert.equal(new Set(names).size, names.length,
@@ -1325,7 +1384,7 @@ process.stdout.write(execFileSync('jq', ['-r', jq], { input: JSON.stringify(body
 // Nothing is run on GitHub here, so the plan step's own script is run, with `gh` stubbed and a run
 // list in which the stranger's run is the newest of all.
 describe('the Pages mirror publishes only a release this repository made', () => {
-    const script = stepScript(readFileSync(join(WF_DIR, 'deploy-mirror.yml'), 'utf8'), 'Decide what to publish');
+    const script = stepScript(workflow('deploy-mirror.yml'), 'Decide what to publish');
     const OURS = 1001, THEIRS = 2002;
     const A = 'a'.repeat(40), B = 'b'.repeat(40), C = 'c'.repeat(40), F = 'f'.repeat(40);
     const run = (/** @type {object} */ r) => ({ head_branch: 'main', status: 'completed', conclusion: 'success',
@@ -1567,7 +1626,7 @@ describe('a re-run never puts an older tree live', () => {
 
     for (const wf of ['deploy-hosting.yml', 'deploy-functions.yml', 'deploy-rules.yml']) {
         test(`${wf}: the check runs right after the checkout, before any credential, and can read the runs`, () => {
-            const src = readFileSync(join(WF_DIR, wf), 'utf8');
+            const src = workflow(wf);
             const deploy = src.slice(src.search(/^ {2}deploy:[ \t]*$/m), src.search(/^ {2}not-main:[ \t]*$/m));
             const checkout = deploy.indexOf('uses: actions/checkout@');
             const guard = deploy.indexOf('uses: ./.github/actions/refuse-overtaken-rerun');
@@ -1751,7 +1810,7 @@ describe('the version guard exempts only what cannot go stale', () => {
      * **can a stale copy of this file reach a member's device?** Only what the service worker
      * caches can, plus what carries policy at the edge.
      */
-    const e2eSrc = readFileSync(join(WF_DIR, 'e2e.yml'), 'utf8');
+    const e2eSrc = workflow('e2e.yml');
     // Found by the diff it filters, whatever the list is assigned to, and reported INSIDE a test: an
     // assertion thrown while this block is being set up registers none of its tests, and a run
     // narrowed with --test-name-pattern then passes having checked nothing (10 Nov 2026).
@@ -1869,7 +1928,7 @@ describe('the version guard exempts only what cannot go stale', () => {
          * `herePr` this run's own number — absent on a push run, which finds it in the list instead.
          * @param {Record<string, string>} files
          * @param {{ bump?: string, alsoOnMain?: boolean, failLandedDiff?: boolean,
-         *           prs?: Array<{ num: number, ref: string, version: string }>, herePr?: string, ghFails?: boolean }} [o]
+         *           prs?: Array<{ num: number, ref: string, version: string }>, herePr?: string, ghFails?: boolean, push?: boolean }} [o]
          */
         const verdict = (files, o = {}) => {
             const dir = realpathSync(mkdtempSync(join(tmpdir(), 'version-guard-')));
@@ -1930,7 +1989,7 @@ describe('the version guard exempts only what cannot go stale', () => {
                 const PATH = `${ghBin}:${o.failLandedDiff ? `${bin}:` : ''}${process.env.PATH}`;
                 try {
                     return { status: 0, out: execFileSync('bash', ['-e', join(dir, 'version.sh')],
-                        { cwd: work, env: { ...env, PATH, RUNNER_TEMP: dir, REPO: 'o/r', HERE_REF: 'feature', HERE_PR: o.herePr ?? '',
+                        { cwd: work, env: { ...env, PATH, RUNNER_TEMP: dir, REPO: 'o/r', HERE_REF: 'feature', HERE_PR: o.herePr ?? '', EVENT: o.push ? 'push' : 'pull_request',
                             FAKE_OPEN, FAKE_VERSIONS, FAKE_GH_FAIL: o.ghFails ? '1' : '' }, encoding: 'utf8', stdio: 'pipe' }) };
                 } catch (/** @type {any} */ e) {
                     return { status: e.status, out: `${e.stdout ?? ''}${e.stderr ?? ''}` };
@@ -1969,7 +2028,19 @@ describe('the version guard exempts only what cannot go stale', () => {
             assert.match(elsewhere.out, /No other open pull request holds v25\.65/);
         });
 
-        test('a push run skips its own pull request by branch; a branch with none is refused by any holder', () => {
+        // The version is taken last, so a branch still being worked on has none: red there meant nothing (owner, 26 Dec 2026).
+        test('a push, before its pull request, is told and never refused', () => {
+            const change = { 'index.html': '<p>two</p>\n' };
+            for (const [o, said] of /** @type {const} */ ([[{}, /::notice::Before the pull request: This branch changes served files/],
+                [{ bump: '25.65', prs: [{ num: 21, ref: 'other', version: '25.65' }] }, /::notice::Before the pull request: Pull request #21 already holds/]])) {
+                const r = verdict(change, { .../** @type {any} */ (o), push: true });
+                assert.equal(r.status, 0, r.out);
+                assert.match(r.out, said);
+                assert.doesNotMatch(r.out, /::error::|No other open/, 'and it does not go on to say it passed');
+            }
+        });
+
+        test('a run skips its own pull request by branch; one with none is refused by any holder', () => {
             const change = { 'index.html': '<p>two</p>\n' };
             const mineInList = verdict(change, { bump: '25.65', prs: [{ num: 20, ref: 'feature', version: '25.65' }, { num: 21, ref: 'other', version: '25.66' }] });
             assert.equal(mineInList.status, 0, `its own entry must not refuse it:\n${mineInList.out}`);
@@ -2066,7 +2137,7 @@ describe('every workflow that installs also caches the install', () => {
     // just takes longer, which reads as ordinary CI slowness rather than as a missing line.
     // PER JOB (whole-app check, 18 Dec 2026): matched anywhere in the file, one job's cache passed for a job without.
     for (const f of readdirSync(WF_DIR).filter(n => n.endsWith('.yml'))) {
-        const src = readFileSync(join(WF_DIR, f), 'utf8');
+        const src = workflow(f);
         if (!/npm ci\b/.test(src)) continue;
         test(`${f}: every job that installs caches npm`, () => {
             const uncached = [...deployWorkflow(f).jobs]
@@ -2642,7 +2713,7 @@ describe('every run-script stays inside its own block scalar', () => {
         /** @type {string[]} */
         const offences = [];
         for (const f of readdirSync(WF_DIR).filter(n => /\.ya?ml$/.test(n))) {
-            const lines = readFileSync(join(WF_DIR, f), 'utf8').split('\n');
+            const lines = workflow(f).split('\n');
             for (let i = 0; i < lines.length; i++) {
                 const open = lines[i].match(BLOCK);
                 if (!open) continue;
@@ -2676,7 +2747,7 @@ describe('every run-script stays inside its own block scalar', () => {
         const files = readdirSync(WF_DIR).filter(n => /\.ya?ml$/.test(n));
         assert.ok(files.length >= 8, `only ${files.length} workflows found in ${WF_DIR}`);
         const anyBlock = files.some(f =>
-            readFileSync(join(WF_DIR, f), 'utf8').split('\n').some(l => BLOCK.test(l)));
+            workflow(f).split('\n').some(l => BLOCK.test(l)));
         assert.ok(anyBlock, 'no `run: |` block found at all — the opener regex has stopped matching');
     });
 });
@@ -2704,6 +2775,9 @@ describe('a stalled apt mirror costs a retry, not the job (23–24 Oct 2026)', (
      *     action, or it has no second attempt;
      *   · each calling step has a limit of its own (8 minutes or less) inside its job's, names its
      *     browser, may not continue past a failure, and runs on every path;
+     *   · most jobs reach it through .github/actions/browser-ready, whose steps can carry no limit (GitHub gives an
+     *     action's step no `timeout-minutes`), so there the CALL has one, above the libraries' 8 minutes and inside its
+     *     job's with the tests' own;
      *   · in the action, `timeout` wraps apt AS ROOT, only the download phase is bounded, the final
      *     install is not, and the attempts' worst case fits inside those 8 minutes.
      *
@@ -2735,7 +2809,10 @@ describe('a stalled apt mirror costs a retry, not the job (23–24 Oct 2026)', (
     let bounded = 0;
 
     for (const file of files) {
-        const src = readFileSync(join(WF_DIR, file), 'utf8');
+        const src = workflow(file);
+        const calls = browserReadyCalls(workflowSource(file));
+        // What the shared set-up brings in is held by the test of its calls, below; the steps written here are these.
+        const direct = calls.reduce((s, c) => s.replace(browserReadySteps(c), ''), src);
 
         test(`${file}: no browser install brings its own libraries`, () => {
             const offenders = stepsOf(src).filter(s => /npx playwright install\b[^\n]*--with-deps/.test(s))
@@ -2756,7 +2833,7 @@ describe('a stalled apt mirror costs a retry, not the job (23–24 Oct 2026)', (
 
         test(`${file}: every install of the libraries is bounded, inside its job's own limit`, () => {
             /** @type {string[]} */ const faults = [];
-            for (const [jobName, job] of deployWorkflow(file).jobs) {
+            for (const [jobName, job] of deployWorkflow(file, direct).jobs) {
                 const jobLimit = Number(/^ {4}timeout-minutes:[ \t]*(\d+)/m.exec(job)?.[1]);
                 for (const step of stepsOf(job)) {
                     if (field(step, 'uses') !== ACTION_USE) continue;
@@ -2778,14 +2855,36 @@ describe('a stalled apt mirror costs a retry, not the job (23–24 Oct 2026)', (
             }
             assert.deepEqual(faults, [], faults.join('\n'));
         });
+
+        if (calls.length) test(`${file}: every call of the shared set-up is bounded, and leaves its job time for the tests`, () => {
+            /** @type {string[]} */ const faults = [];
+            for (const [jobName, job] of deployWorkflow(file, workflowSource(file)).jobs) {
+                const call = stepsOf(job).find(s => field(s, 'uses') === BROWSER_READY);
+                if (!call) continue;
+                const jobLimit = Number(/^ {4}timeout-minutes:[ \t]*(\d+)/m.exec(job)?.[1]), limit = Number(field(call, 'timeout-minutes'));
+                const others = stepsOf(job).filter(s => s !== call).reduce((n, s) => n + Number(field(s, 'timeout-minutes') ?? 0), 0);
+                if (!(limit >= 2 * MAX_MINUTES)) faults.push(`${jobName}: ${limit} minutes cannot hold both browsers' libraries at their slowest`);
+                if (!(jobLimit >= limit + others + 5)) faults.push(`${jobName}: the set-up's ${limit} minutes and the tests' ${others} do not fit its ${jobLimit}`);
+                if (field(call, 'if') !== null || field(call, 'continue-on-error') !== null) faults.push(`${jobName}: the set-up must run on every path, and fail the job when it fails`);
+                bounded += 1;
+            }
+            assert.deepEqual(faults, [], faults.join('\n'));
+        });
     }
+
+    test('the shared set-up names a cache entry main fills for every engine it is asked for, and refuses any other', () => {
+        const script = stepScript(readFileSync('.github/actions/browser-ready/action.yml', 'utf8'), 'Name the browser cache');
+        for (const file of files) for (const { browsers } of browserReadyCalls(workflowSource(file))) {
+            assert.equal(runStep(script, { env: { BROWSERS: browsers } }).outputs.key, browsers.replaceAll(' ', '-'), `${file} asks for "${browsers}"`);
+        }
+        for (const wrong of ['', 'webkit chromium', 'firefox']) assert.equal(runStep(script, { env: { BROWSERS: wrong } }).status, 1, wrong);
+    });
 
     test('the scan found the installs it is about', () => {
         // Runs after the per-file tests above (node:test runs a describe's tests in order). Every
-        // contract above passes on a scan that matched nothing, so pin it to what IS there: the eight
-        // jobs that install a browser as of 23 Oct 2026 — the smoke, webkit, csp, visual and
-        // visual-webkit jobs, the release gate, the live health check and the offline proof.
-        assert.ok(bounded >= 8, `found ${bounded} bounded installs of the libraries; expected at least 8`);
+        // contract above passes on a scan that matched nothing, so pin it to what IS there: e2e.yml's eight browser
+        // jobs, the release gate's four, the nightly and the live health check.
+        assert.ok(bounded >= 14, `found ${bounded} bounded installs of the libraries; expected at least 14`);
     });
 
     describe('the action itself', () => {
@@ -2931,122 +3030,6 @@ describe('every CI lane runs the command it is there for', () => {
     });
 });
 
-// THE RACE DETECTOR FILES WHAT IT FINDS, ONCE, AND COUNTS ONLY RACES (10 Nov 2026 review)
-// race-detector.yml found races and could not file them: it has no checkout, and gh's issue and
-// label commands look for one, so every call failed, a warning went to a green hourly log, and no
-// `ci-race` issue could appear — which reads as "no races", the very question DECISIONS.md is waiting
-// on. It also counted an ordinary double push as a "superseded" race, and would have re-posted each
-// instance every hour. Its step is run here with real Python and a `gh` that, like the real one with
-// no checkout, refuses issue and label commands unless GH_REPO names the repository.
-describe('the race detector files what it finds, once, and counts only races', () => {
-    const script = stepScript(readFileSync(join(WF_DIR, 'race-detector.yml'), 'utf8'),
-        'Find commits where the branch-head run beat the merge-result run');
-    const [R, S, D, E] = ['a', 'b', 'd', 'e'].map(c => c.repeat(40));
-    const at = (/** @type {string} */ hms) => `2026-11-09T${hms}Z`;
-    const tests = (/** @type {string} */ sha, /** @type {string} */ event, /** @type {string} */ conclusion, /** @type {string} */ queued) =>
-        ({ name: 'Tests', head_sha: sha, event, conclusion, created_at: at(queued), run_started_at: at(queued),
-            head_branch: 'claude/x', html_url: `https://example.invalid/${sha[0]}-${event}` });
-    const RUNS = [
-        // The race, consequential: the push run was queued 4 minutes AFTER the merge-result run, cancelled it, and passed.
-        tests(R, 'pull_request', 'cancelled', '11:49:00'), tests(R, 'push', 'success', '11:53:00'),
-        // The race, superseded: queued after it too, then cancelled by the next push to the branch.
-        tests(S, 'pull_request', 'cancelled', '12:00:00'), tests(S, 'push', 'cancelled', '12:03:00'),
-        // NOT a race — a double push: D's push run was queued first and cancelled by its own merge-result
-        // run, which E's push then cancelled; E's own pair then ran the designed way.
-        tests(D, 'push', 'cancelled', '13:00:00'), tests(D, 'pull_request', 'cancelled', '13:00:05'),
-        tests(E, 'push', 'cancelled', '13:05:00'), tests(E, 'pull_request', 'success', '13:05:04'),
-        // Another workflow's runs are not this one's business.
-        { ...tests(D, 'pull_request', 'cancelled', '13:00:05'), name: 'Deploy Firebase Hosting' },
-    ];
-    const ghStub = `#!/usr/bin/env node
-const { readFileSync, appendFileSync, writeFileSync } = require('node:fs');
-const a = process.argv.slice(2);
-appendFileSync(process.env.GH_LOG, a.slice(0, 2).join(' ') + '\\n');
-if (a[0] === 'api') { process.stdout.write(readFileSync(process.env.STUB_RUNS, 'utf8')); process.exit(0); }
-if (!process.env.GH_REPO) { console.error('failed to run git: fatal: not a git repository (or any of the parent directories): .git'); process.exit(1); }
-if (a[0] === 'issue' && a[1] === 'list') { process.stdout.write(process.env.STUB_EXISTING && (a.includes('all') || !process.env.STUB_EXISTING.endsWith('CLOSED')) ? process.env.STUB_EXISTING + '\\n' : ''); process.exit(0); }
-if (a[0] === 'issue' && a[1] === 'view') { process.stdout.write(process.env.STUB_KNOWN || ''); process.exit(0); }
-if (a[0] === 'label' && a[1] === 'create') process.exit(0);
-if (a[0] === 'issue' && (a[1] === 'create' || a[1] === 'comment')) {
-    if (process.env.STUB_FAIL_FILE) { console.error('HTTP 502'); process.exit(1); }
-    writeFileSync(process.env.GH_BODY, a.slice(0, 3).join(' ') + '\\n' + a[a.indexOf('--body') + 1]);
-    process.exit(0);
-}
-console.error('stub gh: unexpected ' + a.join(' ')); process.exit(2);
-`;
-    /** @param {Record<string, string>} [env] */
-    const detect = (env = {}) => {
-        const dir = mkdtempSync(join(tmpdir(), 'race-'));
-        try {
-            const bin = join(dir, 'bin');
-            mkdirSync(bin);
-            writeFileSync(join(bin, 'gh'), ghStub, { mode: 0o755 });
-            writeFileSync(join(dir, 'detect.sh'), script);
-            writeFileSync(join(dir, 'runs-fixture.json'), JSON.stringify({ workflow_runs: RUNS }));
-            writeFileSync(join(dir, 'calls'), '');
-            writeFileSync(join(dir, 'body'), '');
-            /** @type {Record<string, string|undefined>} */
-            const vars = { ...process.env, PATH: `${bin}:${process.env.PATH}`, GH_LOG: join(dir, 'calls'), GH_BODY: join(dir, 'body'),
-                STUB_RUNS: join(dir, 'runs-fixture.json'), GH_TOKEN: 'stub', REPO: 'owner/roster-app', ...env };
-            delete vars.GH_REPO;   // the workflow's env does not set it; the script must
-            let status = 0, out = '';
-            try {
-                out = execFileSync('bash', ['-e', 'detect.sh'], { cwd: dir, env: vars, encoding: 'utf8', stdio: 'pipe' });
-            } catch (/** @type {any} */ e) {
-                status = e.status;
-                out = `${e.stdout ?? ''}${e.stderr ?? ''}`;
-            }
-            return { status, out, body: readFileSync(join(dir, 'body'), 'utf8'),
-                calls: readFileSync(join(dir, 'calls'), 'utf8').split('\n').filter(Boolean) };
-        } finally {
-            rmSync(dir, { recursive: true, force: true });
-        }
-    };
-    const short = (/** @type {string} */ sha) => `\`${sha.slice(0, 9)}\``;
-
-    test('it files the two races in a new issue, and creates the label first', () => {
-        const r = detect();
-        assert.equal(r.status, 0, r.out);
-        assert.match(r.body, /^issue create /, `no issue was filed:\n${r.out}`);
-        assert.ok(r.body.includes(`**consequential** · ${short(R)}`), r.body);
-        assert.ok(r.body.includes(`**superseded** · ${short(S)}`), r.body);
-        assert.ok(r.calls.indexOf('label create') > -1 && r.calls.indexOf('label create') < r.calls.indexOf('issue create'),
-            `the label must exist before the issue that carries it:\n${r.calls.join('\n')}`);
-    });
-
-    test('a double push is not a race', () => {
-        const r = detect();
-        for (const sha of [D, E]) assert.ok(!r.body.includes(short(sha)), `${short(sha)} was counted as a race:\n${r.body}`);
-    });
-
-    test('an instance the open issue already records is not posted again', () => {
-        const r = detect({ STUB_EXISTING: '7 OPEN', STUB_KNOWN: `- **consequential** · ${short(R)} on \`claude/x\` …` });
-        assert.match(r.body, /^issue comment 7\n/, `the open issue was not commented on:\n${r.out}`);
-        assert.ok(!r.body.includes(short(R)), 'an instance already on the issue was posted again');
-        assert.ok(r.body.includes(short(S)), 'the new instance must still be posted');
-    });
-
-    test('when every instance is already recorded, nothing is posted', () => {
-        const r = detect({ STUB_EXISTING: '7 OPEN', STUB_KNOWN: `${short(R)}\n${short(S)}` });
-        assert.equal(r.status, 0, r.out);
-        assert.equal(r.body, '', 'a comment repeating what the issue already says was posted');
-        assert.match(r.out, /No new wrong-way races/);
-    });
-
-    test('a closed issue still answers for what it recorded: only a new instance opens another', () => {
-        assert.equal(detect({ STUB_EXISTING: '7 CLOSED', STUB_KNOWN: `${short(R)}\n${short(S)}` }).body, '');
-        const r = detect({ STUB_EXISTING: '7 CLOSED', STUB_KNOWN: short(R) });
-        assert.match(r.body, /^issue create /, r.out);
-        assert.ok(!r.body.includes(short(R)) && r.body.includes(short(S)), r.body);
-    });
-
-    test('an instance it cannot file fails the run instead of warning a green log', () => {
-        const r = detect({ STUB_FAIL_FILE: '1' });
-        assert.equal(r.status, 1, `a race that could not be filed left the run green:\n${r.out}`);
-        assert.match(r.out, /::error::could not create the tracking issue/);
-    });
-});
-
 // A LANE UPLOADS THE FOLDER ITS OWN PLAYWRIGHT CONFIG WRITES (10 Nov 2026 review)
 // live-health.yml and offline.yml uploaded `playwright-report/` on failure, and their configs report
 // to the log only — only the html reporter writes that folder — so a failure left no artefact and
@@ -3111,7 +3094,7 @@ describe('a lane uploads the folder its own Playwright config writes', () => {
 // any page opened. The issue's first hint then said such a failure was "a TLS or DNS answer, not an
 // app one". The hint must leave the outage possible and say how to tell.
 describe('the live-site alert does not send its reader away from an outage', () => {
-    const src = readFileSync(join(WF_DIR, 'live-health.yml'), 'utf8');
+    const src = workflow('live-health.yml');
     const hint = src.slice(src.indexOf('"1. The run\'s log names the page'), src.indexOf('"2. A stuck splash'));
 
     test('the hint was found', () => {
@@ -3189,7 +3172,7 @@ describe('no install script runs beside a token it could use', () => {
         return m ? `${m[1]}\n${m[2]}` : null;
     };
     /** A workflow with its comment lines dropped: the prose names everything it explains. @param {string} f */
-    const read = (f) => readFileSync(join(WF_DIR, f), 'utf8').split('\n').filter(l => !/^\s*#/.test(l)).join('\n');
+    const read = (f) => workflow(f).split('\n').filter(l => !/^\s*#/.test(l)).join('\n');
 
     test('the workflows were actually read, and the readers find what they look for', () => {
         assert.ok(files.includes('live-health.yml') && files.includes('e2e.yml'), `read: ${files.join(', ')}`);
@@ -3248,7 +3231,7 @@ describe('no install script runs beside a token it could use', () => {
 // the check read nonsense, and the mirror stayed on the old release while every suite here was green. So
 // the step's own script is run, against this tree standing in for the archived site.
 test('deploy-mirror.yml: its precache check passes on this tree', () => {
-    const script = stepScript(readFileSync(join(WF_DIR, 'deploy-mirror.yml'), 'utf8'), 'Every precached file is in the site');
+    const script = stepScript(workflow('deploy-mirror.yml'), 'Every precached file is in the site');
     const dir = mkdtempSync(join(tmpdir(), 'mirror-precache-'));
     try {
         symlinkSync(realpathSync('.'), join(dir, '_site'));
@@ -3270,7 +3253,7 @@ test('deploy-mirror.yml: its precache check passes on this tree', () => {
 // paths, none of them a module, and passed on a site with no calendar-app.js. So the step is run against
 // this tree with one generated module taken out, and must refuse it.
 test('deploy-mirror.yml: its precache check refuses a site missing one of the generated app files', () => {
-    const script = stepScript(readFileSync(join(WF_DIR, 'deploy-mirror.yml'), 'utf8'), 'Every precached file is in the site');
+    const script = stepScript(workflow('deploy-mirror.yml'), 'Every precached file is in the site');
     const gone = 'calendar-app.js';
     assert.match(readFileSync('service-worker.js', 'utf8'), new RegExp(`const APP_FILES = \\[[^\\]]*'${gone}'`),
         `premise: ${gone} is one of the worker's generated APP_FILES`);
@@ -3295,7 +3278,7 @@ test('deploy-mirror.yml: its precache check refuses a site missing one of the ge
 // another job's browsers would warm the wrong folder.
 describe('every Playwright cache key a workflow restores is warmed on main', () => {
     const KEY = /key: playwright-\$\{\{ runner\.os \}\}-([a-z-]+)-\$\{\{ hashFiles\('node_modules\/@playwright\/test\/package\.json'\) \}\}/;
-    const warmSrc = readFileSync(join(WF_DIR, 'warm-browser-cache.yml'), 'utf8');
+    const warmSrc = workflow('warm-browser-cache.yml');
     const warmed = new Map([...warmSrc.matchAll(/- \{ key: ([a-z-]+), browsers: ([a-z ]+) \}/g)].map(m => [m[1], m[2].trim()]));
 
     test('the warm matrix is read, and installs what each key names', () => {
@@ -3305,7 +3288,7 @@ describe('every Playwright cache key a workflow restores is warmed on main', () 
     });
 
     for (const file of readdirSync(WF_DIR).filter(f => /\.ya?ml$/.test(f) && f !== 'warm-browser-cache.yml')) {
-        const src = readFileSync(join(WF_DIR, file), 'utf8');
+        const src = workflow(file);
         const restores = src.split(/\n(?= {6}- )/).filter(step => /uses: actions\/cache@/.test(step) && /ms-playwright/.test(step));
         const named = (src.match(/^\s+path:.*ms-playwright/gm) ?? []).length;
         if (!named) continue;
