@@ -155,7 +155,7 @@ admin `.btn-save`, settings/operations `.btn-action`, shared `#loginSubmit`) sha
 `:active { transform: scale(var(--press-scale)) }` with `transform` in its `transition`; `--press-scale`
 is `0.97`, `1` under reduced motion. **The Satin block also shortens every transition and animation
 to 0.01ms under reduced motion** (shared-cards.css, guide-shell.css); that still fires `transitionend`,
-so a lightbox's close lands. Keeping it or the per-component rules is the owner's call (18 Dec 2026).
+so a lightbox's close lands. It starts none: `:where(body) *` has no transition unless its own rule gives it one. Keeping it or the per-component rules is the owner's call (18 Dec 2026).
 Nav-drawer pills/links keep their opacity-based press — do not scale them.
 
 ## Chips — pill radius, and the weight tiers
