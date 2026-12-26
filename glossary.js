@@ -83,6 +83,8 @@ export const GLOSSARY = Object.freeze(/** @type {GlossaryEntry[]} */ ([
     // allowance differs (al-contract.js), but no figure is said here (rule 2).
     { group: 'Grades and rosters', term: 'Bilingual contract', icon: '\ud83d\udde3\ufe0f', line: 'A CEA contract once given to staff who could help tourists in another language, now being merged into the main CEA grade.', match: [/\bbilingual\b/i] },
     // As the Calendar shows it, "CEA Week 6" (calendar-renderer.js). A fixed pattern has no number.
+    // The pattern before any change (`getBaseShift`), the words Admin and the day panel use for it (owner decision).
+    { group: 'Grades and rosters', term: 'Base roster', icon: '\ud83d\udcc6', line: 'Your usual pattern of shifts and rest days, before leave, an absence or any other change to a day.', match: [/\bbase roster\b/i] },
     { group: 'Grades and rosters', term: 'Week number', icon: '\ud83d\uddd3\ufe0f', line: 'Which week of your roster you are on, such as Week 6; each has its own shifts, and you move to the next one every Sunday.', match: [/\bweek number\b/i, /\bWeek \d+\b/] },
     // newlink-tips.js's own definition.
     { group: 'Grades and rosters', term: 'Link', icon: '\ud83d\udd01', line: 'The set of weeks everyone on a roster works through in turn, one week each, then on to the next.', match: [/\b(?:the|today[’']s) (?:new )?link\b/i] },

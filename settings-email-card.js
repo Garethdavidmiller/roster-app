@@ -100,7 +100,7 @@ export function initEmailCard({ member, reportSetting, cardHandles }) {
     // Before saving, the subtitle says WHY to save an address; after, WHICH address is saved, which a collapsed
     // card has to answer.
     const hintEl = document.getElementById('contactHint');
-    const WHY_HINT = anyDomain ? 'Save your work email for account recovery' : 'Save your Chiltern work email for account recovery';
+    const WHY_HINT = `Save your ${anyDomain ? '' : 'Chiltern '}work email for account recovery if you forget your password`;
     if (hintEl && anyDomain) hintEl.textContent = WHY_HINT;   // the markup's words name Chiltern's domain
 
     // Takes the FULL address explicitly: the field holds only the local part, so reading it back would put a

@@ -181,6 +181,11 @@
     .al-swap-btn::before { content: ''; position: absolute; inset: -2px 0; }
     .al-swap-btn[aria-pressed="true"] { background: var(--al); color: white; box-shadow: none; }
     /* The row's quiet notes are ONE line style (admin-staged.css lists them together): Satin's step reaches all four. */
+    /* What the two short names stand for, said where the choice is made: under the first ticked day with no type yet, once
+       for the week however many are ticked. A Sunday's own note names RDW. */
+    .pill-key { display: none; flex-basis: 100%; margin-top: 2px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
+    .day-row.selected .pill-key { display: block; }
+    .day-row.selected:has(.pill-key) ~ .day-row.selected .pill-key { display: none; }
     :is(.sunday-note, .christmas-note, .start-note, .free-leave-note) { flex-basis: 100%; margin-top: 4px; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; background: none; border: 0; padding: 0; }
     body.card-page .type-pill-btn:disabled { background: none; box-shadow: none; outline: 1px dashed var(--border-mid); outline-offset: -1px; color: var(--text-light); text-decoration: line-through; opacity: 1; }
     .other-flavour-btn::before { content: ''; position: absolute; inset: -6px 0; }

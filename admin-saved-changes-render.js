@@ -32,7 +32,7 @@ export function savedChangeCardHtml(o, formatDisplay) {
             <label class="oc-select"><input type="checkbox" class="row-select" data-id="${eid}" aria-label="Select ${ename} ${eday}"></label>
             <div class="oc-body">
                 <div class="oc-head"><span class="oc-date">${eday}</span><span class="oc-member">${ename}</span></div>
-                <div class="oc-detail"><span class="list-type-pill lpill-${etype}">${typeMeta ? typeMeta.label : etype}</span>${isRosterImport(o) ? '<span class="source-pill">PDF upload</span>' : ''}${rowValueText(etype, value) ? `<span class="oc-value">${keepWholeHtml(rowValueText(etype, value))}</span>` : ''}</div>
+                <div class="oc-detail"><span class="list-type-pill lpill-${etype}">${typeMeta ? typeMeta.label : etype}</span>${isRosterImport(o) ? '<span class="source-pill">Weekly roster</span>' : ''}${rowValueText(etype, value) ? `<span class="oc-value">${keepWholeHtml(rowValueText(etype, value))}</span>` : ''}</div>
             </div>
             <div class="oc-actions">
                 <button type="button" class="btn-edit" data-member="${ename}" data-date="${edate}" aria-label="Edit ${ename} ${eday}">✎</button>
@@ -64,7 +64,7 @@ export function unreadListHtml(failed, everyone = false) {
  */
 export function emptyListHtml(member) {
     const who = member ? ` for ${escapeHtml(member)}` : '';
-    return `<div class="override-state">No recorded changes yet${who}. Any shifts you record will appear here.</div>`;
+    return `<div class="override-state">No recorded changes yet${who}. Leave, absences and shift changes show here once recorded.</div>`;
 }
 
 /**

@@ -16,7 +16,7 @@ paths:
 ---
 # Staff-facing words that teach — the owner's standard
 
-It binds every surface a colleague reads, so it loads with the files that carry those words.
+It binds every surface a colleague reads.
 CLAUDE.md keeps a summary ("Plain English that TEACHES") and the canonical terms on one line; this file
 is the ONE home of the wording conventions and their reasons (the last section).
 
@@ -85,17 +85,21 @@ helpdesk at 22:00. The app is the source. See ROADMAP.md → "Plain-English educ
 Applies to **all user-visible copy** (cards, hints, tips, lightboxes, error banners, notifications) — not to code identifiers, data values, or comments.
 
 **"the admin" vs "your manager" — who a staff member is told to contact:**
-- **App / account matters → "the admin".** Anything about the app itself or a staff member's account: password reset, who can read a saved work email, a technical failure (roster won't display, a Huddle link is broken, data won't load). The admin (developer/app owner) fixes these.
-- **Work / operational matters → "your manager".** Anything about the roster as work: booking annual leave, recording absence, shift changes, general rota queries. The manager owns these.
-- Rationale: staff can't fix app faults by asking a line manager, and the admin isn't the right contact for an AL request. Matching the contact to the problem is the whole point. When in doubt, ask: *"is this a broken-app problem or a work problem?"*
-- Note on data access: only the **owner of it and the admins** (two since v31.00) can read a `staffContact` work email (Firestore rules) — a manager cannot — so "only you and the admins can see this email" is the factually correct phrasing, never "your manager".
+- **App / account matters → "the admin".** Anything about the app itself or a staff member's account: password reset, who can read a saved work email, a technical failure (roster won't display, a Huddle link is broken, data won't load).
+- **Work / operational matters → "your manager".** Anything about the roster as work: annual leave, shift changes, general rota queries.
+- In doubt, ask: *"is this a broken-app problem or a work problem?"*
+- **Recording is not asking.** The app records leave already agreed and an absence already reported; it does neither. Say so where
+  it is met: "once it’s agreed", "Tell the absence line or your manager first". Being unwell, domestic and emergency leave go to the
+  absence line; a hospital appointment is granted by a manager (owner, 26 Dec 2026).
+- Note on data access: only the **owner of it and the admins** (two since v31.00) can read a `staffContact` work email (Firestore rules) — a manager cannot — so "only you and the admins can see this email" is the correct phrasing.
 
 **Canonical terms (use these exact forms in visible copy):**
+- **"Base roster"** (owner) — the usual pattern, before any change. Explain it where it is first met; never rename it.
 - **"Change a Shift"** — never "override", "Recording a Shift Change", or "shift override" (the word "override" stays in code/data only).
 - **"Absent" / "record an absence"** — never "sick"/"sickness" in UI copy (the reason is never stored — GDPR). The internal data value `SICK` and ids are fine.
 - **"Year to Date"** — always spelled out, never bare "YTD". The two payslip figures are exactly **"Taxable Pay"** and **"Tax Paid"** (never "Gross Pay" for the YTD figure). See `.claude/rules/paycalc.md` → payslip line names.
 - **"Fill from calendar" / "From your calendar" / "Replace with calendar values"** — the paycalc pre-fill reads the *calendar* function, not the base roster; do not reword to "roster".
-- **"account recovery"** is the term for what a saved work email is FOR (owner decision; "self-service password reset (in a future update)" read like a product roadmap). It separates the two questions a member actually has. **Why you are giving us this:** "Save your Chiltern work email for account recovery." **What works today:** "Self-service recovery isn't available yet. For now, ask the admin if you forget your password." Never "coming soon". The future email route is SECURITY_RELEASE_PLAN.md track C2. A password *reset* exists **today** via the admin (Operations → Account status → Reset), and staff can set their own password (Settings → Password), so do NOT say a password reset is flatly "not available" — only the *email self-service* route is future. The sign-in card's words are "Ask the admin to reset your password".
+- **"account recovery"** is the term for what a saved work email is FOR (owner decision; "self-service password reset (in a future update)" read like a product roadmap). **Why you are giving us this:** "Save your Chiltern work email for account recovery if you forget your password." **What works today:** "Self-service recovery isn't available yet. For now, ask the admin if you forget your password." Never "coming soon". The future email route is SECURITY_RELEASE_PLAN.md track C2. A password *reset* exists **today** via the admin (Operations → Account status → Reset), and staff can set their own password (Settings → Password), so do NOT say a password reset is flatly "not available" — only the *email self-service* route is future. The sign-in card's words are "Ask the admin to reset your password".
 - **App name "Marylebone Roster"** — the on-screen name everywhere (incl. bug-report `appLabel` as "Marylebone Roster — <Page>"). **Never "MYB" for the APP or one of its tools** — not "MYB Roster", not "MYB Pay Calculator", not "MYB member". As the app name it survives only in the iOS home-screen `apple-mobile-web-app-title` meta, the manifest's `short_name` (exempt by key in `app-name-parity.test.mjs`) and comments.
   **But MYB as the STATION CODE is correct and stays** — it is Marylebone's three-letter code, staff use it daily, and the guides carry "Chiltern Railways · MYB Station" and "MYB mornings" correctly. The test is what the letters NAME: the station, fine; the software, never. Enforced by `app-name-parity.test.mjs`.
 - **Documents:** "Daily Huddle" (proper noun), "Weekly Retail Circular", "Marylebone Newsletter".

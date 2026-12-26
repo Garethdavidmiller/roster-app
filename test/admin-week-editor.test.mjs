@@ -320,7 +320,7 @@ describe('the Save button counts the same rows _hasStagedEdits does', () => {
     test('with nothing staged the bar is hidden and the hint tells the admin what to do', () => {
         saveEnabledFor([row(), row()]);
         assert.equal(byId.get('stagedBar').hidden, true);
-        assert.match(byId.get('saveBtnHint').textContent, /Select a type on at least one day/);
+        assert.match(byId.get('saveBtnHint').textContent, /^Tick a day and choose its type, then save$/);
     });
 });
 

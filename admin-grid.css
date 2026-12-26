@@ -45,6 +45,7 @@
             color: var(--text-light);
             font-size: var(--type-badge);
             display: grid;
+            align-items: end;   /* both labels sit on the first row, where larger text takes the left one to two lines */
             grid-template-columns: 32px 1fr minmax(var(--wg-base-col), max-content);
             gap: 8px;
             background: transparent;

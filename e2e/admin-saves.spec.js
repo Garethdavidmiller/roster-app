@@ -1095,7 +1095,7 @@ test('admin: deleting a change made over a roster PDF day shows the PDF\'s shift
     await expect(page.locator('#listFeedback')).toContainText('Deleted', { timeout: 10000 });
     await expect(row.locator('.type-pill-btn[data-type="shift"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(row.locator('.day-start'), 'its own times, not the pattern\'s').toHaveValue('10:35');
-    await expect(page.locator('#overrideTableBody .source-pill'), 'and the PDF\'s entry is what the list holds').toHaveText('PDF upload');
+    await expect(page.locator('#overrideTableBody .source-pill'), 'and the PDF\'s entry is what the list holds').toHaveText('Weekly roster');
 });
 
 // …AND A CLEARED CHANGE TAKES THE OVER-ALLOWANCE QUESTION WITH IT. "Save anyway" writes the batch captured

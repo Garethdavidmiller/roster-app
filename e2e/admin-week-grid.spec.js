@@ -966,6 +966,7 @@ test('admin: on a phone the bulk-bar pills share the chips\' left edge, and so d
     });
     expect(Math.abs(row.pill - row.expected), `the per-row pills are left-aligned on a phone, as the bulk bar's are — ${JSON.stringify(row)}`)
         .toBeLessThanOrEqual(1);
+    for (const n of [1, 2]) { await page.locator('.week-panel .day-row .day-cb').nth(n).check(); await expect(page.locator('.pill-key:visible'), 'AL and RDW are spelt out once for the week').toHaveText(['AL is Annual Leave · RDW is Rest Day Working']); }
 });
 
 // ADMIN TOUCH LAYOUT — no horizontal blowout when a pill with hours is selected

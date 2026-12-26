@@ -267,7 +267,7 @@ test('7. every control the Staff Guide names is still drawn under that name', ()
         'admin-week-collect.js': ['Use a leave day'],
         'admin-week-row-state.js': ['✓ Saved', '⚠ Updating', '⚠ Removing'],
         'admin-week-editor.js': ['Pay as Rest Day Working (RDW)'],
-        'admin-saved-changes-render.js': ['PDF upload'],
+        'admin-saved-changes-render.js': ['Weekly roster'],
         'roster-review-rows.js': ['Keep saved', 'Use new roster'],
     };
     drawnAndNamed(DRAWN_BY, shown, 'Staff Guide');

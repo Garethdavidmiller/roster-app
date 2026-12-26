@@ -246,6 +246,7 @@ function rowHtml(day, isToday, badgeHTML) {
             <div class="col-base">${getShiftBadge(baseShown, { showTime: true })}</div>
             <div class="col-pills">
                 ${PILL_TYPES.map(t => typePillHtml(t)).join('\n                ')}
+                ${day.sunday ? '' : '<span class="pill-key" aria-hidden="true"><span class="keep-whole">AL is Annual Leave ·</span> <span class="keep-whole">RDW is Rest Day Working</span></span>'}
                 ${rowNotesHtml(day)}
             </div>
             <div class="col-time">
@@ -348,7 +349,7 @@ export function buildWeekGridInto(container, dateStr) {
     header.className = 'week-grid-header';
     header.innerHTML = `
         <div class="hdr-check"></div>
-        <div class="hdr-day">Day</div>
+        <div class="hdr-day">Tick a day to change it</div>
         <div class="hdr-base">Base roster</div>`;
     container.appendChild(header);
 
@@ -363,7 +364,8 @@ export function buildWeekGridInto(container, dateStr) {
         const day = gridDay(member, date, memberDateMap.get(formatISO(date)));
         const { dateISO, existing, baseShift } = day, isToday = dateISO === todayISO;
         const badges = getSpecialDayBadges(date);
-        badges.forEach(b => weekBadges.set(b.icon, b.title));
+        // "Pay cut-off" is payroll's word, so the key says what it is, as the Calendar's day panel does.
+        badges.forEach(b => weekBadges.set(b.icon, b.title === 'Pay cut-off' ? 'Pay cut-off: the last day the next payday covers' : b.title));
 
         const row = document.createElement('div');
         row.className = 'day-row' + (existing ? ' has-override' : '') + (isToday ? ' today' : '');
@@ -534,5 +536,5 @@ export function updateSaveBtn() {
     // this says why a tap on it does nothing.
     const hint = document.getElementById('saveBtnHint');
     if (hint) hint.textContent = _weekHeld ? 'You can change this week again once the save has finished.'
-        : previewShown ? '' : 'Select a type on at least one day, then save your changes';
+        : previewShown ? '' : 'Tick a day and choose its type, then save';
 }
