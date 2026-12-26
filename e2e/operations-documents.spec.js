@@ -122,7 +122,7 @@ for (const [label, issue, told] of /** @type {[string, () => string, string][]} 
         if (issue()) await setUploadDate(page, 'newsletter', issue());
         await page.setInputFiles('#newsletterFileInput', { name: 'doc.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fixture') });
         await page.locator('#newsletterUploadBtn').click();
-        const toldPattern = told.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const toldPattern = told.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s');   // the arrow is held to its page by a no-break space
         await expect(page.locator('#newsletterFeedback')).toHaveText(
             new RegExp(`^Newsletter uploaded for \\d{1,2} ${FULL_MONTH} \\d{4} — ${toldPattern}$`));
     });

@@ -56,7 +56,8 @@ for (const [state, open] of Object.entries(STATES)) {
             read += words.surveyed;
             for (const f of words.found) found.push(`${at}: ${f}`);
             // …AND NOTHING CUT OFF: a box that hides what overflows it, holding more than it shows, is words no scroll reaches (26 Dec 2026).
-            for (const cut of await page.evaluate(() => [...document.body.querySelectorAll('*')].filter(e => { const b = e.getBoundingClientRect(); return b.height > 60 && b.width > 60 && e.scrollHeight - e.clientHeight > 4
+            // Not a table: it grows to hold its rows, and Safari reads one a header row too tall after a change of width.
+            for (const cut of await page.evaluate(() => [...document.body.querySelectorAll(':not(table)')].filter(e => { const b = e.getBoundingClientRect(); return b.height > 60 && b.width > 60 && e.scrollHeight - e.clientHeight > 4
                 && /hidden|clip/.test(getComputedStyle(e).overflowY) && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }); }).map(e => `${e.id || e.className}: ${e.scrollHeight}px of content in ${e.clientHeight}px`))) found.push(`${at}: cut short — ${cut}`);
         }
         expect(acts, `${state}: premise: buttons were measured`).toBeGreaterThan(0);

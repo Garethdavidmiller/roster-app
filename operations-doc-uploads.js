@@ -18,9 +18,9 @@ export function initDocumentUploadCards({ currentUser, afterUpload = () => {} })
         dateId: 'circularDate', fileId: 'circularFileInput',
         fileLabelId: 'circularFileName', uploadBtnId: 'circularUploadBtn',
         feedbackId: 'circularFeedback', uploadFn: uploadCircular, currentUser,
-        successMsg: date => `Circular uploaded for ${date} — staff can open it from ☰ → Weekly Retail Circular`,
+        successMsg: date => `Circular uploaded for ${date} — staff can open it from ☰ →\u00a0Weekly Retail Circular`,
         btnLabel: 'Upload Circular', logPrefix: 'Circular', onUploaded: iso => { noteUploaded('circular', iso); afterUpload('circular'); },   // this device's ☰ date at once
-        whereToCheck: '☰ → Weekly Retail Circular',
+        whereToCheck: '☰ →\u00a0Weekly Retail Circular',
         noun: 'Circular', newest: getLatestCircular,   // a newer one filed hides this one: its receipt says so
     });
     initDocUploadCard({

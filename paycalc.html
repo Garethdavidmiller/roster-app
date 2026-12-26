@@ -430,14 +430,14 @@
       <div class="field hidden" id="slPaidOffField">
         <!-- Said only when it applies: this block shows once a loan is chosen, the same condition that shows the tick it
              names under Hours (paycalc-price-and-paint.js). -->
-        <div class="field-hint field-hint-lead" id="slEveryPayslip">A loan applies to every payslip — if one didn’t deduct it, say so under <strong>Hours → Unusual deductions or corrections</strong>.</div>
+        <div class="field-hint field-hint-lead" id="slEveryPayslip">A loan applies to every payslip — if one didn’t deduct it, say so under <strong>Hours →&nbsp;Unusual deductions or corrections</strong>.</div>
         <label for="slPaidOffFrom">Student loan stopped being deducted?</label>
         <select id="slPaidOffFrom">
           <!-- Keep this short: a 360px phone gives the control 264px, and a longer label ("…from my payslip") was cut mid-word
                without looking broken. -->
           <option value="">No — still deducted</option>
         </select>
-        <div class="field-hint">If your payslip <strong>stopped</strong> showing a student loan deduction — repaid in full, or moved to direct debit — pick the <strong>first payslip that had no deduction</strong>. Earlier payslips keep theirs, so they still match. This is one-way: if deductions later <strong>restart</strong>, leave this as No and instead tick “Student loan was not deducted on this payslip” (Hours → Unusual deductions or corrections) on each payslip in the gap.</div>
+        <div class="field-hint">If your payslip <strong>stopped</strong> showing a student loan deduction — repaid in full, or moved to direct debit — pick the <strong>first payslip that had no deduction</strong>. Earlier payslips keep theirs, so they still match. This is one-way: if deductions later <strong>restart</strong>, leave this as No and instead tick “Student loan was not deducted on this payslip” (Hours →&nbsp;Unusual deductions or corrections) on each payslip in the gap.</div>
       </div>
 
       <button type="button" class="btn-action btn-primary" id="saveSettingsBtn">Save settings</button>
@@ -1331,8 +1331,10 @@
     <img src="icon-v2-192.png" id="lightboxAppIcon" alt="Chiltern Railways app icon">
     <div class="lightbox-app-name">Marylebone Roster</div>
     <div class="lightbox-version">Version <span id="lightboxVersion"></span></div>
-    <div id="lightboxUpdateStatus" class="lightbox-status"></div>
-    <div class="lightbox-badge"><span class="badge-glyph" aria-hidden="true">💷</span> Pay</div>
+    <div class="lightbox-marks">
+        <div id="lightboxUpdateStatus" class="lightbox-status"></div>
+        <div class="lightbox-badge"><span class="badge-glyph" aria-hidden="true">💷</span> Pay</div>
+    </div>
     <div class="lightbox-privacy">Pay data is saved in this browser on this device — the app never sends it to a server.</div>
     <!-- Print, then the link rows, then Report a bug: the order every About panel keeps. -->
     <div class="lightbox-print-wrap">

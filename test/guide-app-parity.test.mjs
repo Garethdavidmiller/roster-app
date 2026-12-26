@@ -49,7 +49,7 @@ import { sheetFiles } from '../scripts/app-pages.mjs';
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const read = (/** @type {string} */ f) => readFileSync(new URL(`./${f}`, REPO_ROOT_URL), 'utf8');
-const GUIDE = read('staff-guide.html');
+const GUIDE = read('staff-guide.html').replace(/<span class="keep-range">([^<]*)<\/span>/g, '$1');   // a held range reads as its words
 
 /** Visible text of an HTML fragment: tags dropped, the entities this guide uses decoded. */
 function text(/** @type {string} */ html) {
