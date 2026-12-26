@@ -60,11 +60,11 @@
     <p>Each card is checked against <strong>its Railcard’s own conditions</strong>, and the Marylebone
     rules against <strong>Chiltern’s own pages</strong>; a rule that is Chiltern’s alone is marked
     <span class="tl-tag local">Marylebone</span>. One line is still a draft: how long a Jobcentre Plus card
-    lasts is <em>not established</em>. <strong>A Railcard discount is not the same thing as a valid
-    ticket</strong> — check both.</p>
+    lasts is <em>not established</em>.</p>
 </div>
 
 <nav class="chip-bar" aria-label="Jump to section">
+    <button class="chip" type="button" data-target="rc-start">Start here</button>
     <button class="chip" type="button" data-target="rc-quick">Quick check</button>
     <button class="chip" type="button" data-target="rc-mornings">MYB mornings</button>
     <button class="chip" type="button" data-target="rc-cards">A&ndash;Z</button>
@@ -75,46 +75,73 @@
 
 <main class="content">
 
+    <!-- THE "START HERE" (owner, 26 Dec 2026): what the thing is, the two questions, and the words the rest of the page uses, once.
+         Kept to one phone screen: somebody at the gateline is on their way to the quick check. -->
+    <h2 class="section" id="rc-start">What is a Railcard?</h2>
+
+    <div class="qc-intro" data-guide-source="rc-basics">
+        <p><strong>A card the customer buys to pay less for train tickets</strong>, usually a third less. It lasts
+        one year or three, and they must have it with them when they travel. <strong>It is not a ticket</strong>: a
+        discount is not the same thing as a valid ticket, so you check both.</p>
+    </div>
+    <div class="split">
+        <div class="split-half">
+            <div class="split-head">Does the discount apply?</div>
+            <p>This is the <strong>Railcard’s</strong> rule. On weekday mornings some take nothing off, and some
+            stop at a lowest price.</p>
+        </div>
+        <div class="split-half">
+            <div class="split-head">Is the ticket valid on this train?</div>
+            <p>This is the <strong>ticket’s</strong> rule. On a weekday, an Off-Peak into Marylebone before 10:00
+            is not valid, whichever Railcard bought it.</p>
+        </div>
+    </div>
+    <div class="rc-layers rc-words" data-guide-source="rc-ticket-words rc-minfare">
+        <div class="rc-layer"><span class="rc-layer-lbl">Anytime</span><span>A ticket with <strong>no time limit</strong>.</span></div>
+        <div class="rc-layer"><span class="rc-layer-lbl">Off-Peak</span><span>Cheaper, because it is <strong>not valid in the busy hours</strong> (the <em>peak</em>). At weekends it is valid all day.</span></div>
+        <div class="rc-layer"><span class="rc-layer-lbl">Super Off-Peak</span><span>Cheaper again, with <strong>more hours when it is not valid</strong>.</span></div>
+        <div class="rc-layer"><span class="rc-layer-lbl">Advance</span><span>Bought ahead, for <strong>one train</strong>: the date and train it names, and no other.</span></div>
+        <div class="rc-layer"><span class="rc-layer-lbl">Minimum fare</span><span>The <strong>lowest price a Railcard can bring a ticket down to</strong>. <span data-gs-example>With a £12 minimum, a third off £15 would be £10, so they pay £12.</span></span></div>
+    </div>
+
     <!-- GROUPED BY THE KIND OF RULE, NOT BY CARD: A to Z answers "somebody handed me this card"; the morning question is "what sort
          of restriction is this?". -->
     <h2 class="section" id="rc-quick">The quick check</h2>
 
     <div class="qc-intro" data-guide-source="rc-myb-restrictions rc-travelcard-min">
-        <p><strong>There are only four kinds of morning rule</strong>, and one concession with no
-        blanket rule. Work out which one you are looking at and the rest follows. The morning limits
-        lift at weekends and on bank holidays for all of them. Two minimums do not: the
-        <strong>£1 child</strong> fare, and the <strong>Anytime Day Travelcard</strong> minimum on
-        every Railcard that discounts one.</p>
+        <p><strong>There are only four kinds of morning rule</strong>, and one concession (money off without a
+        Railcard) with no single rule. Work out which one you are looking at and the rest follows. The morning
+        limits lift at weekends and on bank holidays for all of them. Two minimum fares do not: the
+        <strong>£1 child</strong> fare, and the <strong>Anytime Day Travelcard’s</strong>.</p>
     </div>
 
     <div class="qc-group qc-none">
         <div class="qc-head"><span class="qc-tok" aria-hidden="true">✓</span> No Railcard time limit at all</div>
         <div class="qc-cards">16&ndash;17 Saver &middot; Disabled Persons</div>
         <div class="qc-note">The discount works at any time. <strong>The ticket can still be
-        restricted</strong> — an Off-Peak into Marylebone before 10:00 is invalid whatever card
-        paid for it.</div>
+        restricted</strong>: an Off-Peak into Marylebone before 10:00 is not valid.</div>
     </div>
 
     <div class="qc-group qc-min">
         <div class="qc-head"><span class="qc-tok" aria-hidden="true">£</span> Minimum fare before 10:00 &mdash; not a ban</div>
         <div class="qc-cards">16&ndash;25 &middot; 26&ndash;30 &middot; HM Forces &middot; Veterans</div>
         <div class="qc-note">They <strong>may</strong> travel; the discounted fare just cannot fall
-        below <strong>£12</strong>. The minimum never applies to Advance tickets. Waived in July &amp; August for 16&ndash;25,
-        HM Forces and Veterans &mdash; <strong>not</strong> for 26&ndash;30.</div>
+        below <strong>£12</strong>. The minimum never applies to Advance tickets, nor in July &amp; August for 16&ndash;25,
+        HM Forces and Veterans. For 26&ndash;30 it applies <strong>all year</strong>.</div>
     </div>
 
     <div class="qc-group qc-fixed">
         <div class="qc-head"><span class="qc-tok" aria-hidden="true">⊘</span> Fixed Railcard cutoff &mdash; same everywhere</div>
         <div class="qc-cards">Two Together <strong>09:30</strong> &middot; Annual Gold Card <strong>09:30</strong> &middot; Network <strong>10:00</strong></div>
-        <div class="qc-note">A clock time set by the Railcard itself, not by the ticket. Network also
-        carries a <strong>£13</strong> adult minimum fare Mon&ndash;Fri &mdash; plus a <strong>£1
+        <div class="qc-note">A clock time set by the Railcard itself, not by the ticket. Before it there is
+        <strong>no discount</strong>. Network also has a <strong>£13</strong> adult minimum fare Mon&ndash;Fri &mdash; plus a <strong>£1
         child</strong> minimum that applies <strong>at all times</strong>, weekends included.</div>
     </div>
 
     <div class="qc-group qc-fare">
         <div class="qc-head"><span class="qc-tok" aria-hidden="true">↳</span> Follows the ticket &mdash; no Railcard time of its own</div>
         <div class="qc-cards">Family &amp; Friends &middot; Senior &middot; GroupSave</div>
-        <div class="qc-note">The discount becomes available <strong>when the equivalent Off-Peak fare
+        <div class="qc-note">The discount starts <strong>when the Off-Peak ticket for that journey
         does</strong>. So the answer is the <em>ticket’s</em> rule, and at Marylebone that depends on
         <strong>which way they are going</strong> &mdash; see below.</div>
     </div>
@@ -122,15 +149,15 @@
     <div class="qc-group qc-other">
         <div class="qc-head"><span class="qc-tok" aria-hidden="true">·</span> Other concession</div>
         <div class="qc-cards">Jobcentre Plus</div>
-        <div class="qc-note">50% off <strong>selected</strong> ticket types. There is no blanket
-        morning rule to apply &mdash; check the ticket type is one the card discounts.</div>
+        <div class="qc-note">50% off <strong>selected</strong> ticket types. There is no single
+        morning rule &mdash; check the ticket type is one the card discounts.</div>
     </div>
 
     <!-- What "follows the ticket" means here: Chiltern's own Off-Peak rule, which depends on the direction. It is Chiltern's, not
          a Railcard's, and says so. -->
     <h2 class="section" id="rc-mornings">Marylebone mornings &mdash; the ticket’s rule</h2>
 
-    <div class="myb-panel" data-guide-source="rc-myb-offpeak">
+    <div class="myb-panel" data-guide-source="rc-myb-offpeak rc-restriction-code">
         <div class="myb-panel-head">
             <span class="tl-tag local">Marylebone</span>
             <span class="myb-panel-title">Ordinary Off-Peak on Chiltern, weekdays</span>
@@ -150,7 +177,7 @@
                 <span class="myb-rule myb-rule--ok">No morning restriction</span>
             </div>
             <div class="myb-row">
-                <span class="myb-way">Pay-as-you-go area <span class="myb-way-sub">Aylesbury Vale Parkway, Aylesbury, Princes Risborough, High Wycombe and south</span></span>
+                <span class="myb-way">Pay-as-you-go area (tap in, tap out) <span class="myb-way-sub">Aylesbury Vale Parkway, Aylesbury, Princes Risborough, High Wycombe and south</span></span>
                 <span class="myb-rule myb-rule--mid">Cannot depart before <strong>09:30</strong>, or <strong>16:00&ndash;19:00</strong></span>
             </div>
         </div>
@@ -158,27 +185,29 @@
         cannot be used arriving Marylebone <strong>before 11:30</strong>, or departing London
         04:30&ndash;08:30 or 16:00&ndash;19:00. Weekends and bank holidays are Off-Peak all day.</p>
         <p class="myb-foot myb-foot--warn"><strong>This is the ticket’s rule, not the Railcard’s</strong>,
-        and it is a guide to the common case. Individual restriction codes, contactless and
-        pay-as-you-go all differ &mdash; <strong>the fare and restriction shown by the retail system
-        is the authority</strong>.</p>
+        and it is a guide to the common case. Contactless and pay-as-you-go differ, and so can a ticket’s own <strong>restriction code</strong>
+        (two characters that say when it is valid; look them up in National Rail’s
+        <a href="https://www.nationalrail.co.uk/ticket-types/ticket-validity-finder/" target="_blank" rel="noopener">Ticket Validity Finder</a>).
+        <strong>The fare and restriction shown by the retail system</strong>, where you sell or look up a ticket,
+        <strong>is the authority</strong>.</p>
     </div>
 
     <!-- Each symbol is about the DISCOUNT, never whether somebody may travel; the ticket has its own line. -->
     <div class="key">
-        <span class="key-item"><strong>£</strong> = the discount still applies, subject to a minimum fare</span>
+        <span class="key-item"><strong>£</strong> = the discount applies, down to a minimum fare</span>
         <span class="key-item"><strong>⊘</strong> = the discount is not available yet</span>
         <span class="key-item"><strong>↳</strong> = follows the ticket’s own Off-Peak rule</span>
     </div>
     <div class="key key--ticket">
-        <span class="key-item"><strong>Neither symbol says the passenger cannot travel.</strong> They may travel on any ticket that is valid for that train &mdash; at the undiscounted price if the discount does not apply.</span>
+        <span class="key-item"><strong>None of these says the passenger cannot travel.</strong> They may travel on any ticket that is valid for that train &mdash; at the undiscounted price if the discount does not apply.</span>
     </div>
     <!-- The MORNING limits all lapse at weekends; the MINIMUM FARES do not (rc-network-area, rc-travelcard-min). Never say both do. -->
     <div class="weekend-note" data-guide-source="rc-travelcard-min">
         <strong>Weekends &amp; bank holidays</strong> — the <strong>morning limits</strong> on this
         page do not apply, and neither does Network’s <strong>£13 adult</strong> minimum fare.
         <strong>Some minimum fares still do</strong> — the <strong>£1 child</strong> minimum,
-        and the <strong>Anytime Day Travelcard</strong> minimum on every Railcard (£23.60 on most),
-        apply at all times. <strong>Who can
+        and the one on an <strong>Anytime Day Travelcard</strong> (a day’s unlimited travel round London by
+        train, Tube and bus), which is on every Railcard that discounts one and £23.60 on most. <strong>Who can
         travel</strong>, the card’s <strong>area</strong>, and any <strong>companion/child</strong>
         rules still do too. Check the card.
     </div>
@@ -228,7 +257,7 @@
                     <span class="rc-sub">£12 &middot; never on Advance &middot; not on public holidays &middot; waived all July &amp; August</span>
                 </span>
             </div>
-            <div class="rc-row"><span class="rc-lbl">Card</span><span class="rc-val">Physical or digital. A physical one <strong>bought at a station</strong> has a separate <strong>16&ndash;25 Photocard</strong> that must be shown with it</span></div>
+            <div class="rc-row"><span class="rc-lbl">Card</span><span class="rc-val">Physical or digital. A physical one <strong>bought at a station</strong> has a separate <strong>16&ndash;25 Photocard</strong> (a second card with their photo) that must be shown with it</span></div>
             <div class="rc-row" data-guide-source="rc-1625-class"><span class="rc-lbl">Class</span><span class="rc-val">Standard, and <strong>First Class Advance</strong>. No discount on other First Class tickets</span></div>
         </div>
         <div class="rc-chiltern">
@@ -301,12 +330,12 @@
                 </span>
             </div>
             <div class="rc-row"><span class="rc-lbl">Who</span><span class="rc-val">At least <strong>1 cardholder + 1 child aged 5&ndash;15</strong> &mdash; or an under-5 with a discounted child ticket. Max 4 adults (incl. cardholders) + 4 children, <strong>travelling with the holder throughout</strong></span></div>
-            <div class="rc-row"><span class="rc-lbl">Class</span><span class="rc-val">No First Class discount, <strong>except</strong> a weekend upgrade on payment of the supplement</span></div>
+            <div class="rc-row"><span class="rc-lbl">Class</span><span class="rc-val">No First Class discount, <strong>except</strong> a weekend upgrade, if they pay the supplement (the extra for First Class)</span></div>
         </div>
         <div class="rc-layers">
             <div class="rc-layer"><span class="rc-layer-lbl official">Official</span><span>No discount on <strong>morning peak services for journeys that start and end within the Network Railcard area</strong>, Mon&ndash;Fri except public holidays. <strong>The time off-peak starts varies by station.</strong></span></div>
-            <div class="rc-layer"><span class="rc-layer-lbl local">Marylebone</span><span><strong>Direction decides it.</strong> Inbound needs to arrive after 10:00; outbound south of Banbury lifts after 08:30; outbound to Banbury and north has no morning restriction. See the panel above.</span></div>
-            <div class="rc-layer"><span class="rc-layer-lbl check">Check</span><span>Super Off-Peak, pay-as-you-go and individual restriction codes differ. Use the fare the retail system actually offers.</span></div>
+            <div class="rc-layer"><span class="rc-layer-lbl local">Marylebone</span><span><strong>Direction decides it.</strong> Inbound (into Marylebone) must arrive after 10:00. Outbound (leaving it), the limit to south of Banbury ends at 08:30, and to Banbury and north there is none. See the panel above.</span></div>
+            <div class="rc-layer"><span class="rc-layer-lbl check">Check</span><span>Super Off-Peak, pay-as-you-go and a ticket’s own restriction code can differ. Use the fare the retail system actually offers.</span></div>
         </div>
         <div class="rc-chiltern">
             <span class="ct-label">Which journeys the peak rule covers:</span> only those that
@@ -415,9 +444,7 @@
             <span class="ct-label">How far up our line:</span> the area reaches <strong>Banbury and
             Kings Sutton</strong> and stops. <strong>Leamington Spa, Warwick, Warwick Parkway,
             Hatton, Lapworth, Dorridge, Solihull and Birmingham Moor Street / Snow Hill are outside
-            it.</strong> <strong>Banbury is the boundary station</strong> &mdash; which is what makes
-            the rule below usable: a passenger going further needs the onward ticket bought before
-            they pass it, on a train that calls there.
+            it.</strong> <strong>Banbury is the boundary station</strong>, the last one inside.
         </div>
         <div class="rc-chiltern">
             <span class="ct-label">At Marylebone, 10:00 means 10:00:</span> the Railcard publishes a
@@ -425,8 +452,8 @@
             <strong>No Chiltern service and no station on our route is on it</strong> — so there is no
             early exception to look for here.
             <br><span class="ct-label">Leaving the area:</span> a Network Railcard may be used
-            <strong>as far as the boundary</strong>; the ticket for the rest must be bought
-            <strong>before crossing it</strong>, and the train must stop at the boundary station.
+            <strong>as far as the boundary</strong>; the onward ticket, for the rest, must be bought
+            <strong>before crossing it</strong>, and the train must call at the boundary station.
         </div>
     </div>
 
@@ -510,15 +537,15 @@
                 <span class="rc-lbl">When</span>
                 <span class="rc-val">
                     <span class="rc-cutoff fare">↳ Follows the <strong>Off-Peak</strong> ticket</span>
-                    <span class="rc-sub">Where no Off-Peak fare exists, it rides another ticket valid after 09:30&nbsp;Mon&ndash;Fri</span>
+                    <span class="rc-sub">Where no Off-Peak fare exists, it comes off another ticket valid after 09:30&nbsp;Mon&ndash;Fri</span>
                 </span>
             </div>
             <div class="rc-row"><span class="rc-lbl">Who</span><span class="rc-val">Same <strong>origin, destination and route</strong>, travelling together <strong>at all times</strong></span></div>
             <div class="rc-row"><span class="rc-lbl">Class</span><span class="rc-val"><strong>No First Class</strong>. Cannot be combined with a Railcard</span></div>
         </div>
         <div class="rc-chiltern">
-            <span class="ct-label">09:30 is not a GroupSave cutoff:</span> the discount normally rides
-            an Off-Peak ticket, so <strong>that ticket’s restriction controls</strong>. The 09:30
+            <span class="ct-label">09:30 is not a GroupSave cutoff:</span> the discount normally comes off
+            an Off-Peak ticket, so <strong>that ticket’s restriction decides</strong>. The 09:30
             figure only appears where the journey has <em>no</em> Off-Peak fare at all, and then it
             describes <strong>the replacement ticket</strong>, not the discount.
         </div>
@@ -544,7 +571,7 @@
         </div>
         <div class="gotcha" data-guide-source="rc-minfare rc-travelcard-min">
             <span class="gotcha-tag">Minimum fare</span>
-            <span class="gotcha-text">Charge the <strong>higher</strong> of the discounted fare or the minimum: <strong>£12</strong> on 16&ndash;25, 26&ndash;30, HM Forces and Veterans; <strong>£13</strong> on Network (Mon&ndash;Fri only). The £12 and £13 never apply to Advance tickets. Senior, Two Together, Family &amp; Friends, Disabled Persons and 16&ndash;17 have <strong>no general adult minimum</strong>. <strong>Every Railcard sets a minimum on a discounted Anytime Day Travelcard, every day</strong>: <strong>£23.60</strong> on most, while HM Forces and the Gold Card set their own &mdash; check the current fare. The <strong>£1 child</strong> minimum applies every day too.</span>
+            <span class="gotcha-text">The discount can bring a fare down to the minimum, never under it: <strong>£12</strong> on 16&ndash;25, 26&ndash;30, HM Forces and Veterans; <strong>£13</strong> on Network (Mon&ndash;Fri only). <strong>A ticket that already costs less gets no discount</strong>: charge its ordinary price. The £12 and £13 never apply to Advance tickets. Senior, Two Together, Family &amp; Friends, Disabled Persons and 16&ndash;17 have <strong>no general adult minimum</strong>. <strong>Every Railcard sets a minimum on a discounted Anytime Day Travelcard, every day</strong>: <strong>£23.60</strong> on most, while HM Forces and the Gold Card set their own &mdash; check the current fare. The <strong>£1 child</strong> minimum applies every day too.</span>
         </div>
         <div class="gotcha" data-guide-source="rc-london-discounts">
             <span class="gotcha-tag">London &amp; Oyster</span>
@@ -552,7 +579,7 @@
         </div>
         <div class="gotcha" data-guide-source="rc-1617-season rc-flexi-season">
             <span class="gotcha-tag">Season tickets</span>
-            <span class="gotcha-text">Most railcards <strong>do not discount season tickets</strong>, Flexi Season included. The <strong>16&ndash;17 Saver</strong> does: its card shows a separate <em>“Season ticket valid to date”</em>. A <strong>Jobcentre Plus</strong> card takes 50% off a <strong>Flexi Season</strong>. A Gold Card is <em>issued with</em> an annual season — it doesn’t discount one. Anything else: <strong>check the retail system</strong>.</span>
+            <span class="gotcha-text">Most railcards <strong>do not discount season tickets</strong>, Flexi Season (8 days’ travel in 28) included. The <strong>16&ndash;17 Saver</strong> does: its card shows a separate <em>“Season ticket valid to date”</em>. A <strong>Jobcentre Plus</strong> card takes 50% off a <strong>Flexi Season</strong>. A Gold Card is <em>issued with</em> an annual season — it doesn’t discount one. Anything else: <strong>check the retail system</strong>.</span>
         </div>
         <div class="gotcha" data-guide-source="rc-duo">
             <span class="gotcha-tag">Duo tickets</span>
@@ -632,18 +659,18 @@
     <!-- Before travel it can still be put right; after travel it cannot. The second half points at Chiltern's procedure and invents
          no excess, Penalty Fare or escalation rule. -->
     <h2 class="section" id="rc-wrong">If something is wrong</h2>
-    <div class="split">
+    <div class="split" data-guide-source="rc-excess-words">
         <div class="split-half">
-            <div class="split-head">Before travel — selling or at the barrier outbound</div>
+            <div class="split-head">Before travel — selling, or at the gateline outbound (going out)</div>
             <p>The goal is a <strong>valid ticket before they travel</strong>. Check the Railcard, the
             fare available for that train, the time restriction, any minimum fare, the route, the
             group and the class. If the discount doesn’t apply, sell what does.</p>
         </div>
         <div class="split-half">
-            <div class="split-head">After travel — inbound at the gateline</div>
+            <div class="split-head">After travel — at the gateline inbound (coming in)</div>
             <p>The journey has happened, so the question is whether the discounted ticket was valid,
-            and then <strong>current Chiltern revenue procedure</strong> — excess or Penalty Fare.
-            That is a Chiltern decision, not one this page makes.</p>
+            and then <strong>current Chiltern revenue procedure</strong>: an excess (the difference between
+            the fare they paid and one that is valid) or a Penalty Fare (a set charge for travelling without a valid ticket). That is a Chiltern decision, not one this page makes.</p>
         </div>
     </div>
     <div class="gotcha gotcha--wide" data-guide-source="rc-forgotten-chiltern">

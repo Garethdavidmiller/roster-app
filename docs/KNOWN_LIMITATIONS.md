@@ -2,7 +2,7 @@
 
 # KNOWN_LIMITATIONS.md — what the app cannot do today, and why
 
-*Last updated: December 2026 — v31.10 · Updated every 0.10 version*
+*Last updated: December 2026 — v31.20 · Updated every 0.10 version*
 
 These are known, not oversights. Read before filing a bug or suggesting a fix.
 
@@ -541,7 +541,7 @@ a false pass, because behind the dev container's proxy the SDK never reached the
 `mirror-gate.js` sends every device at the mirror to “We’ve moved” (OPERATIONS_RARE.md → "The Pages mirror —
 closed"). It is a courtesy, not access control — nothing at the mirror is secret that the main address protects. **What
 still opens the app there:** a browser with scripts off (which cannot run the app either); and, by design, the Pay
-Calculator through `?keep=pay` for a browser holding figures there. **What would end it:** turning Pages off.
+Calculator through `?keep=pay` for a browser holding figures there. **What ends it:** turning Pages off, due 1 January 2027.
 
 ### GitHub Pages mirror — CSP via `<meta>`, with two residual header-only gaps
 

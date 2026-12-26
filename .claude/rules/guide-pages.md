@@ -374,6 +374,9 @@ as though a Railcard settles whether somebody may travel; it settles the price. 
 invents Marylebone times (`~10:00`, `~09:30`) on Family & Friends and Senior, which have **no Railcard
 time of their own at all**.
 
+**The guide opens with A and B** (*"What is a Railcard?"*, 26 Dec 2026), and with the five words the rest of it uses, said once. It
+stays within one phone screen: somebody at the gateline is on the way to the quick check.
+
 **The morning rules come in kinds that must stay visibly different:** no limit (16-17, Disabled) ·
 a minimum fare, which is *not* a ban (16-25, 26-30, HM Forces, Veterans) · a fixed Railcard cutoff
 (Two Together and Gold 09:30, Network 10:00) · follows-the-ticket (F&F, Senior, GroupSave). Rendering

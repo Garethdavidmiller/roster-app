@@ -245,7 +245,7 @@ test.describe('install notice — on an iPhone', () => {
         await page.goto('/');
         const notice = page.locator('#installNoticeLb');
         await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-        await expect(notice).toContainText('You came in through the old address');
+        await expect(notice).toContainText('You came in through the old address, which closes on Thursday 31 December.');
         await expect(notice).toContainText('Are your Pay Calculator figures still at the old address? Open it');
         await expect(notice).toContainText('Add to Home Screen');
         await expect(notice, 'the general lines stand down').not.toContainText(/works better from your home screen|in Safari first|stay behind/);

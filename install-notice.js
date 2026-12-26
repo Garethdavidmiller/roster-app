@@ -19,10 +19,10 @@
 function words({ how, pay, old }) {
     const say = [];
     if (old) {
-        say.push('You came in through the <strong>old address</strong>, which only shows “We’ve moved” now. Put this app on your home screen and use that instead.');
+        say.push('You came in through the <strong>old address</strong>, which closes on <strong>Thursday 31&nbsp;December</strong>. Put this app on your home screen and use that instead.');
         // Pay figures BEFORE the delete: on an iPhone, deleting the old app deletes what is saved in it.
         // ASKED, not stated: figures are still there however many copies have been restored here, and nothing tells the two apart.
-        if (old.pay && pay) say.push('<strong>Are your Pay Calculator figures still at the old address?</strong> Open it and tap <strong>Save my pay figures</strong> before you delete the old app. Then restore them in this one: Pay page, 💾&nbsp;Move Your Pay Data.');
+        if (old.pay && pay) say.push('<strong>Are your Pay Calculator figures still at the old address?</strong> Open it and tap <strong>Save my pay figures</strong> by 31&nbsp;December, before you delete the old app. Then restore them in this one: Pay page, 💾&nbsp;Move Your Pay Data.');
     } else {
         say.push(`The roster works better from your home screen: one tap opens it full screen${pay ? ', and the pay figures you save in the home screen app are far less likely to be cleared' : ''}.`);
     }

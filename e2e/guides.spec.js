@@ -522,7 +522,7 @@ test('fip: scrollspy marks the chip for the section scrolled into view', async (
 // current stayed current wherever the reader went. The scroll's behaviour is read off the call itself: an
 // instant and a smooth jump end in the same place, so a test that only looked at the landing could not tell.
 for (const [guide, first, last, phone] of /** @type {Array<[string, string, string, boolean?]>} */ ([
-    ['railcard-guide', 'rc-quick', 'rc-digital'],
+    ['railcard-guide', 'rc-start', 'rc-digital'],
     ['rangers-guide', 'rr-quick', 'rr-checks'],
     // The document guides at a phone's width: on their two desktop columns no chip follows the reader (below).
     ['staff-guide', 'sg-getting-started', 'sg-weekly-roster-upload-admins-only', true],

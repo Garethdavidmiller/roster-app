@@ -8,7 +8,7 @@
    full width; the address it goes to is set apart above it as a pill a person can read aloud or type. Updating the
    bookmark, or setting the app up on a phone, is a real sequence, so it is numbered (§9 — structure is information). The Pay figures, when this browser
    has any, are the one thing to do FIRST, so they sit in the warning's tile between the address and the act, and take the navy
-   act until a copy has been saved (`.mm-pay-first`). No gold: gold means now (§3.4), and nothing on this page is now. */
+   act until a copy has been saved (`.mm-pay-first`). The closing date is the warning's ink under the title, with no box of its own. No gold: gold means now (§3.4), and nothing on this page is now. */
 
 body.mirror-moved-page {
   margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; box-sizing: border-box;
@@ -29,7 +29,8 @@ body.mirror-moved-page {
   margin: 2px 0 0; color: var(--primary-blue); font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em;
   text-wrap: balance;
 }
-.mm-lead { margin: 12px 0 0; font-size: var(--type-body); line-height: 1.5; color: var(--text-dark); }
+.mm-closes { margin: 12px 0 0; color: var(--orange-text); font-size: var(--type-large); font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; text-wrap: balance; }
+.mm-lead { margin: 6px 0 0; font-size: var(--type-body); line-height: 1.5; color: var(--text-dark); }
 .mm-address {
   margin: 16px 0 0; padding: 12px 16px; border-radius: 14px; text-align: center;
   background: color-mix(in oklab, var(--primary-blue) 6%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 16%, white);
