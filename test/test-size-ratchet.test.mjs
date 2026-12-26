@@ -35,8 +35,8 @@ import { TEST_SUITES, suiteFiles, suiteLines, suiteCapFor } from '../scripts/rat
 
 /** Each suite's cap, in lines (`countLines`, summed over `suiteFiles`). Lowered by `npm run ratchets:update`. */
 const CAPS = {
-    'test/': 168_440,   // ← 26 Dec 2026, raised from 168,000: one-time codes (owner), the first public endpoint that changes a password; every
-                        //   refusal is asked what it wrote, and 44 of its lines were broken on purpose. Two passes over it added 40.
+    'test/': 168_470,   // ← 26 Dec 2026, raised from 168,100: one-time codes (owner), the first public endpoint that changes a password: 44 of its lines broken on purpose.
+                        // ← 26 Dec 2026, raised from 168,000: the new CEA link's table held to the chosen design, and a move onto each of its lines.
                         // ← 25 Dec 2026, raised from 167,000: about 100 faults found by reading v31.04, each fixed with the test that was missing
                         //   (a PDF's entry under a hand change, an upload's receipt, a repeated event, the browser stand-in held to the rules).
                         // ← 25 Dec 2026: the recovery of a page whose script never ran, the wrong grade's sheet, and every

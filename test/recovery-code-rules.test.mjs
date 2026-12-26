@@ -1,6 +1,5 @@
 // @lane hygiene
-// The rules of a one-time code (functions/recovery-code-rules.js), at their edges; auth-endpoints.test.mjs drives the
-// endpoints that ask them. Run: node scripts/run-tests.mjs test/recovery-code-rules.test.mjs
+// The rules of a one-time code (functions/recovery-code-rules.js), at their edges. auth-endpoints.test.mjs drives the endpoints.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';

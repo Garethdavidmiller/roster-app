@@ -25,7 +25,7 @@ const fs = fakeFirestore(mock, { uses: ['collection', 'doc', 'where', 'query', '
 const col = fs.col;
 fakeSession(mock, { name: 'G. Miller' });
 mock.module('../overlay.js', { namedExports: { confirmDialog: async () => true, isOverlayOpen: () => false } });
-mock.timers.enable({ apis: ['Date'], now: new Date('2027-01-04T09:00:00Z') });
+mock.timers.enable({ apis: ['Date'], now: new Date('2030-01-28T09:00:00Z') });
 fs.clock = Date.now();   // the server's clock is the page's today
 
 const { lineMoveFixture, MOVE_TODAY, MOVE_FROM } = await import('../e2e/line-move-fixture.js');
@@ -88,18 +88,18 @@ test('leave the new line starts to charge is named to the admin, with what it do
     const m = { ...both.member, name: 'D. Charged' }, leave = (/** @type {string} */ date) => ({ memberName: m.name, date, type: 'annual_leave', value: 'AL', source: 'manual', createdAt: { toMillis: () => 1 } });
     teamMembers.push(m);
     // A rest day of the old line that the new one works, with nothing beside it to mention instead.
-    const day = Array.from({ length: 300 }, (_, i) => formatISO(new Date(2027, 2, 1 + i))).find(d => {
+    const day = Array.from({ length: 300 }, (_, i) => formatISO(new Date(2030, 2, 25 + i))).find(d => {
         const { costs, beside } = lineMoveFor({ member: m, change: m.rosterChanges[0], records: [leave(d)], todayStr: MOVE_TODAY });
         return costs.length && !beside.length;
     });
     assert.ok(day, 'premise: this line has one');
     col('overrides').set('free', leave(day));
     await check();
-    const row = person(m.name), left = alPosition({ overrides: [...col('overrides').values()], member: m, year: 2027, todayStr: MOVE_TODAY }).remaining;
+    const row = person(m.name), left = alPosition({ overrides: [...col('overrides').values()], member: m, year: 2030, todayStr: MOVE_TODAY }).remaining;
     assert.equal(row.closest('.al-sheet-group').querySelector('.al-sheet-heading').textContent, W.mention);
     const tile = [...row.querySelectorAll('.al-sheet-day')].find((/** @type {any} */ t) => t.querySelector('.al-sheet-app').textContent === KIND_WORDS.costs(1));
     assert.ok(tile?.querySelector('.al-sheet-date').textContent.startsWith(tileDates([day], false)), 'by its date');
-    assert.equal(row.querySelector('.al-sheet-figures').textContent, `2027: ${left} days left, was ${left + 1}`);
+    assert.equal(row.querySelector('.al-sheet-figures').textContent, `2030: ${left} days left, was ${left + 1}`);
     assert.equal(row.querySelector('.line-move-save'), null);
     // The days a Save adds are rest days of the old line too, and are not named again afterwards.
     await press('line-move-save');
@@ -109,14 +109,14 @@ test('leave the new line starts to charge is named to the admin, with what it do
 });
 
 test('somebody with a move just made and another ahead has a row for each, and each is saved and undone on its own', async () => {
-    const base = both.member, FIRST = '2026-12-20', [ahead] = base.rosterChanges;
+    const base = both.member, FIRST = '2030-01-13', [ahead] = base.rosterChanges;
     const leave = (/** @type {string} */ date) => ({ id: `e-${date}`, memberName: 'E. Twice', date, type: 'annual_leave', value: 'AL', source: 'manual', createdAt: { toMillis: () => 1 } });
-    // Any line whose move to the one `base` is on puts something right in January.
+    // Any line whose move to the one `base` is on puts something right between the two.
     const twice = Array.from({ length: 20 }, (_, i) => ({ ...base, name: 'E. Twice', currentWeek: i + 1,
-        rosterChanges: [{ ...ahead, from: new Date(2026, 11, 20), currentWeek: base.currentWeek }, ahead] })).map(m => ({ m, move: lineMoveFor({ member: m,
-        change: m.rosterChanges[0], until: MOVE_FROM, records: ['2027-01-18', '2027-01-19', '2027-01-20'].map(leave), todayStr: MOVE_TODAY }) })).find(x => x.move.back.length);
+        rosterChanges: [{ ...ahead, from: new Date(2030, 0, 13), currentWeek: base.currentWeek }, ahead] })).map(m => ({ m, move: lineMoveFor({ member: m,
+        change: m.rosterChanges[0], until: MOVE_FROM, records: ['2030-02-11', '2030-02-12', '2030-02-13'].map(leave), todayStr: MOVE_TODAY }) })).find(x => x.move.back.length);
     assert.ok(twice, 'premise');
-    for (const { id, ...r } of [...['2027-01-18', '2027-01-19', '2027-01-20'].map(leave), ...both.records.map((/** @type {any} */ r) => leave(r.date))]) col('overrides').set(id, r);
+    for (const { id, ...r } of [...['2030-02-11', '2030-02-12', '2030-02-13'].map(leave), ...both.records.map((/** @type {any} */ r) => leave(r.date))]) col('overrides').set(id, r);
     teamMembers.splice(0, teamMembers.length, twice.m);
     await check();
     const rows = [FIRST, MOVE_FROM].map(d => rowWords('E. Twice', d));
@@ -184,9 +184,9 @@ test('an Undo of a day left that was never a day to add leaves nothing "unsaved"
 
 test('the days left are counted from the clerks’ stored allowance, before anything else on the page has read it', async () => {
     const stored = 11;
-    col('alAllowances').set('x', { memberName: NAME, year: 2027, allowance: stored, source: 'leave_sheet' });
+    col('alAllowances').set('x', { memberName: NAME, year: 2030, allowance: stored, source: 'leave_sheet' });
     await check();
-    const codes = alPosition({ overrides: both.records, member: { ...both.member, rosterChanges: [] }, year: 2027, todayStr: MOVE_TODAY });
+    const codes = alPosition({ overrides: both.records, member: { ...both.member, rosterChanges: [] }, year: 2030, todayStr: MOVE_TODAY });
     assert.equal(codes.entitlement, stored, 'the figure is in use');
     assert.match(person().querySelector('.al-sheet-figures').textContent, new RegExp(`\\b${stored - both.records.length} days left`));
 });

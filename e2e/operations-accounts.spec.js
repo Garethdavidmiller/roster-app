@@ -1357,7 +1357,7 @@ test('operations: the account gaps name who Set up accounts will reset, before i
     await expect(gaps).toContainText('B. Khexample (account disabled)');
     await expect(gaps.locator('.auth-gap-fix')).toHaveText(['Select Set up accounts below.',
         'It will reset the passwords of S. Siexample and B. Khexample to their surnames and sign them out — tell them afterwards.']);
-    await expect(page.locator('#authSetupBody .auth-desc')).toContainText('resets two kinds of account to the surname default and signs them out');
+    await expect(page.locator('#authSetupBody .auth-desc')).toContainText('Two kinds are put back to the surname and signed out');
 
     const tips = page.locator('#tipsLightboxContent');
     await openCardTips(page, 'staff-login');

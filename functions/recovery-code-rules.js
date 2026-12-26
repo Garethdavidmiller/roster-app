@@ -60,11 +60,8 @@ async function sealCode(code) {
     return { salt: salt.toString('hex'), hash: (await digest(code, salt)).toString('hex') };
 }
 
-/**
- * Is this the code that was sealed? Compared in constant time.
- * @param {string} code @param {{ salt: string, hash: string }} sealed
- * @returns {Promise<boolean>}
- */
+/** Is this the code that was sealed? Compared in constant time.
+ *  @param {string} code @param {{ salt: string, hash: string }} sealed @returns {Promise<boolean>} */
 async function codeMatches(code, { salt, hash }) {
     const kept = Buffer.from(hash, 'hex');
     const given = await digest(code, Buffer.from(salt, 'hex'));

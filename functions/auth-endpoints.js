@@ -157,7 +157,7 @@ async function takeOnExisting(name, email, password, report, found) {
         // hand that member this one's identity and tier.
         const other = claimedByAnotherMember(existing);
         if (other) {
-            report.failed.push(`${name} (${email} holds an account claimed for "${other}" — check it in the Firebase console)`);
+            report.failed.push(`${name} (${email} holds a login that belongs to "${other}" — tell whoever looks after the app’s code to check it in the Firebase console)`);
             console.error(`[setupRosterAuth] ${email} holds an account claimed for another member — not adopted`);
             return null;
         }
@@ -499,7 +499,7 @@ const resetMemberPassword = onRequest(
             // this one's default.
             const other = claimedByAnotherMember(user);
             if (other) {
-                res.status(409).json({ error: `${email} holds an account claimed for "${other}" — check it in the Firebase console` });
+                res.status(409).json({ error: `${email} holds a login that belongs to "${other}", so nothing was reset. Tell whoever looks after the app’s code to check it in the Firebase console.` });
                 return;
             }
             // AN ACCOUNT THIS SERVER NEVER STAMPED is TAKEN BACK, not just re-passworded: its display name and any

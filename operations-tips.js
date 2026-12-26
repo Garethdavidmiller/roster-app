@@ -60,6 +60,7 @@ export const CARD_TIPS = {
         title: 'Weekly Roster',
         sections: [
             { heading: 'How it works', items: [
+                { icon: '🗓️', html: 'Upload each week’s roster when it comes out, usually on a <strong>Thursday</strong>, one PDF for each roster type. From Thursday the form offers next week’s date for you.' },
                 { icon: '1️⃣', html: 'Choose the <strong>roster type</strong> (CEA / Bilingual, CES, or Dispatchers) and the <strong>week ending date</strong> — always a Saturday, and a date that is not one is moved forward to the next Saturday for you.' },
                 { icon: '2️⃣', html: 'Choose the PDF roster file and select <strong>Read roster</strong> — the app reads the shifts. It usually takes a few seconds, sometimes half a minute: keep this screen open until it finishes. The spinner means it is still working.' },
                 // The review has a per-day ✓ tick, on by default, and Skip all / Restore per person; no per-day Save
@@ -79,13 +80,13 @@ export const CARD_TIPS = {
     'staff-login': {
         title: 'Staff Login Accounts',
         sections: [{ items: [
-            { icon: '🔐', html: 'Creates a sign-in account for every active staff member so the app knows who is saving changes.' },
-            { icon: '🔎', html: 'The card checks first. <strong>“members are not set up”</strong> names anyone with no account or the wrong permissions; <strong>“leavers can still sign in”</strong> names anyone who has left and still has a working account. <strong>✓ Everyone on the roster has a login</strong> means there is nothing to do.' },
-            { icon: '✅', html: 'Safe to run any time for everyone already set up — a working account keeps its password, and a new joiner gets an account with their surname as the password.' },
-            { icon: '🔁', html: 'It <strong>resets</strong> two kinds of account to the surname default and signs them out: one with <strong>no permissions</strong> (registered outside the app) and one that is <strong>disabled</strong>. The card names them before you press, and the result names them again — tell them their password is their surname.' },
+            { icon: '🔐', html: 'Gives everybody on the roster a login, so the app knows who is saving changes.' },
+            { icon: '🔎', html: 'The card checks first. <strong>“members are not set up”</strong> names anyone with no login, or whose login can’t do what their job needs; <strong>“leavers can still sign in”</strong> names anyone who has left and still has a working login. <strong>✓ Everyone on the roster has a login</strong> means there is nothing to do.' },
+            { icon: '✅', html: 'Safe to run any time: a login that works keeps its password. A new starter’s first password is their surname, and the app asks them to choose their own.' },
+            { icon: '🔁', html: 'It <strong>resets</strong> two kinds of login to the person’s surname and signs them out: one that is <strong>disabled</strong> (switched off), and one with <strong>no permissions</strong> (made outside the app). The card names them before you press, and the result names them again — tell them their password is their surname.' },
             // The server reads the DEPLOYED roster-members.json, so a press before the starter's release is live
             // creates nothing.
-            { icon: '👤', html: 'Run this when someone <strong>joins</strong> — once the app update that adds them to the roster has gone live. Before that there is no account for it to create.' },
+            { icon: '👤', html: 'Run this when someone <strong>joins</strong> — once the app update that adds them to the roster has gone live. That update is made by whoever looks after the app’s code; before it there is no login for this to make.' },
             { icon: '🚪', html: 'Tick <strong>“Disable accounts for anyone no longer on the roster”</strong> and run it when someone <strong>leaves</strong> — their account is disabled so they can no longer sign in.' },
         ]}],
     },
@@ -124,7 +125,7 @@ export const CARD_TIPS = {
                 { icon: '🔒', html: 'Nothing is kept on this device, and <strong>Clear the check</strong> takes it off the screen. Nothing is saved until you <strong>confirm a person</strong> and select <strong>Save</strong>.' },
             ]},
             { heading: 'Getting a leave file', items: [
-                { icon: '🧾', html: 'The app can’t read the workbook itself. Upload it in a Claude session and ask for a <strong>leave file</strong>. Where the sheet is unclear — a misspelt name, a date with no year — the session asks you rather than guessing.' },
+                { icon: '🧾', html: 'The app can’t read the workbook itself. <strong>Whoever looks after the app’s code</strong> makes a leave file from it, in a Claude session: ask them for one. Where the sheet is unclear — a misspelt name, a date with no year — they will ask rather than guess.' },
                 { icon: '🔏', html: 'The file is <strong>sealed</strong>: change a single character by hand and this card refuses it. Ask for a new file instead.' },
                 { icon: '🗓️', html: `The card says when the clerks last saved their sheet. A copy more than ${LEAVE_FILE_MAX_AGE_DAYS} days old carries a warning, because anything booked since then shows as <strong>only in the app</strong>.` },
             ]},
@@ -160,7 +161,7 @@ export const CARD_TIPS = {
         title: 'Password Reset Requests',   // no emoji: no other Operations panel's title wears one
         sections: [{ items: [
             { icon: '🔑', html: 'Staff who select <strong>“Can’t get in? Ask the admin to reset your password”</strong> on the sign-in card appear here. Nothing is reset automatically — <strong>you</strong> do it, from Account status below.' },
-            { icon: '⚠️', html: '<strong>Requests are not verified.</strong> The sign-in card has no way to prove who is asking, so anyone could file a request in someone else’s name. <strong>Confirm with the member before resetting</strong> — a reset puts them back on their surname default and signs them out on every device.' },
+            { icon: '⚠️', html: '<strong>Speak to the person before you reset.</strong> The sign-in card can’t prove who is asking, so anybody could send a request in someone else’s name. A reset makes their surname the password again and signs them out on every device.' },
             { icon: '🆕', html: 'A row saying <strong>“No account yet”</strong> means there is no account for them yet, so there is nothing to reset. Run <strong>Set up accounts</strong> instead.' },
             { icon: '🚫', html: 'A row saying <strong>“Account disabled”</strong> means the account is switched off, so a reset would not let them in. Run <strong>Set up accounts</strong> instead: it switches the account back on with their surname as the password, and signs them out.' },
             { icon: '🧹', html: '<strong>Clear</strong> removes the row once you have dealt with it. If they ask again it comes back, with the count showing how many times.' },
@@ -171,7 +172,7 @@ export const CARD_TIPS = {
         sections: [
             { heading: 'What it shows', items: [
                 { icon: '📧', html: 'Each person’s <strong>work email</strong> — the address if they’ve added one, or “No work email” if not. It is for <strong>account recovery</strong>. Self-service recovery isn’t available yet, so nothing uses it today.' },
-                { icon: '🔑', html: 'Their <strong>password</strong> — either <strong>✓ Own</strong> (they’ve set their own in ☰ → Settings → Password) or <strong>Default</strong> (still on the guessable surname default).' },
+                { icon: '🔑', html: 'Their <strong>password</strong> — either <strong>✓ Own</strong> (they’ve set their own in ☰ → Settings → Password) or <strong>Default</strong> (still the first one, their surname, which anybody could guess).' },
                 { icon: '🔒', html: 'Each person can only see their <strong>own</strong> email; as admin you see everyone’s. Use the <strong>grade filter</strong> to track each grade.' },
             ]},
             { heading: 'Work email', items: [
@@ -182,7 +183,7 @@ export const CARD_TIPS = {
             ]},
             { heading: 'Resetting a password', items: [
                 // Reset is offered to EVERYONE, and the new password is compelled, not optional.
-                { icon: '↩️', html: '<strong>Reset</strong> is offered next to <strong>everyone</strong>. Use it if someone has forgotten their password — it goes back to their <strong>surname default</strong> and they’re signed out on every device. Resetting an account that is already on the default is harmless, and still signs them out on every device.' },
+                { icon: '↩️', html: '<strong>Reset</strong> is offered next to <strong>everyone</strong>. Use it if someone has forgotten their password — it goes back to their <strong>surname</strong> and they’re signed out on every device. Resetting somebody whose password is already their surname is harmless, and still signs them out.' },
                 { icon: '🔒', html: 'They sign in with their surname again, and the app then <strong>asks them to choose a new password</strong> before they can carry on.' },
                 { icon: '📵', html: 'If their phone is <strong>lost or stolen</strong>, tick the box in the Reset dialog. No reset notice is sent — it would show on that phone — and their notifications stop on every device, so <strong>tell them yourself</strong>.' },
             ]},
@@ -196,8 +197,8 @@ export const CARD_TIPS = {
                 { icon: '\u{1F423}', html: '<strong>Never signed in</strong> is the one to act on: accounts set up that have never been used — staff who may not know the app exists.' },
                 { icon: '\u{1F514}', html: '<strong>Notifications on</strong> — how many devices will receive the Daily Huddle and other notifications. <strong>On Apple devices</strong> are iPhones and iPads with the app on the Home Screen (an iPhone can only get notifications there), and Macs using Safari. ' + CONFIG.MASTER_ADMIN + '’s devices are left out.' },
             ]},
-            { heading: 'Member-devices in use', items: [
-                { icon: '📱', html: 'The same question as a <strong>trend</strong>: how many <strong>member-and-device pairs</strong> opened the app this month, with last month’s full figure beside it, and in the last 30 days. It keeps a month-by-month history, which the figures above do not.' },
+            { heading: 'Devices in use', items: [
+                { icon: '📱', html: 'The same question as a <strong>trend</strong>: how many <strong>devices</strong> people opened the app on this month, with last month’s full figure beside it, and in the last 30 days. It keeps a month-by-month history, which the figures above do not.' },
                 { icon: '🧮', html: 'One person on a phone <em>and</em> a laptop counts <strong>twice</strong>. So does <strong>installing on an iPhone</strong> — the Home Screen app does not share Safari’s storage — and so does clearing a browser’s data. Read it for the direction of travel, not as a headcount.' },
             ]},
             { heading: 'Page popularity', items: [
@@ -242,19 +243,19 @@ export const CARD_TIPS = {
             { heading: 'What it captures', items: [
                 { icon: '🐛', html: 'Errors the app ran into on <strong>any of its pages</strong> — every page but the guides — across all staff, not just you.' },
                 { icon: '🐢', html: '<strong>Slow save (diagnostic)</strong> entries are not errors: each records a save that waited a long time for the server. They are listed for you to read, and left out of the count on the card.' },
-                { icon: '⎘', html: 'Use <strong>⎘ Copy details</strong> on any error to copy it formatted for diagnosis — the message, the page, the app version, the device and the time. It leaves out <strong>the name of the member it happened to</strong>: this card shows it, because unlike the Usage and App Speed cards it is not anonymous, but what you paste somewhere else does not need it.' },
+                { icon: '⎘', html: 'Use <strong>⎘ Copy details</strong> on any error to copy what is needed to find its cause — the message, the page, the app version, the device and the time — and send it to whoever looks after the app’s code. It leaves out <strong>the name of the member it happened to</strong>: this card shows it, because unlike the Usage and App Speed cards it is not anonymous, but what you paste somewhere else does not need it.' },
             ]},
             { heading: 'Resolving errors', items: [
                 { icon: '✓', html: '<strong>Resolve</strong> marks an error as reviewed. It stays in the list, dimmed, so you can see what you have been through (up to 30), and moves below the unresolved ones the next time the card loads.' },
                 // The toolbar button re-reads and pulls the next batch; a single row's Resolve does not.
-                { icon: '☑️', html: '<strong>✓ Resolve all shown</strong> resolves every entry in the list at once, then loads the next batch — useful after a bad release.' },
+                { icon: '☑️', html: '<strong>✓ Resolve all shown</strong> resolves every entry in the list at once, then loads the next batch — useful once an update has fixed them.' },
                 { icon: '🔄', html: 'There is nothing to tidy up: a resolved error is deleted by itself after 90 days.' },
                 // `errorChipText`: a cut list with no counted error shown has no count (never "0+").
                 { icon: '➕', html: 'A count ending in <strong>+</strong> means more than 100 entries are unresolved, so not all of them have loaded. If none of those shown is an error, the card shows no count until the rest load. <strong>✓ Resolve all shown</strong> loads the rest; resolving one at a time does not.' },
             ]},
             { heading: 'What to act on', items: [
-                { icon: '⚠️', html: '<strong>Worth investigating:</strong> the same error from multiple people, or new errors appearing after a deployment.' },
-                { icon: '🔕', html: '<strong>Usually safe to resolve:</strong> isolated one-off errors, errors from a browser extension (its stack trace names the extension), brief network failures.' },
+                { icon: '⚠️', html: '<strong>Worth investigating:</strong> the same error from several people, or new errors straight after an app update. Copy the details and send them to whoever looks after the app’s code.' },
+                { icon: '🔕', html: '<strong>Usually safe to resolve:</strong> an error that happened once, a lost connection, or one caused by a browser extension (an add-on somebody has put in their browser; <strong>Details</strong> names it).' },
             ]},
         ],
     },

@@ -31,7 +31,7 @@ async function initUsageCard() {
         // this month's, named by its month: early in a month it is the only thing that says whether a small number is
         // small. Every figure goes through `storedCount`: any signed-in session writes the counters, and a forged
         // `true` or 1e308 must not print as a count.
-        content.appendChild(reportHeading(4, '\u{1F4F1}', 'Member-devices in use', { rule: true }));
+        content.appendChild(reportHeading(4, '\u{1F4F1}', 'Devices in use', { rule: true }));
         const prevMonthCount = storedCount((stats.monthsHistory || {})[stats.prevMonth]);
         const accounts = document.createElement('div');
         accounts.className = 'usage-stats';
@@ -43,6 +43,7 @@ async function initUsageCard() {
         }
         accounts.appendChild(_stat(Math.max(0, storedCount(stats.accountsLast30)), 'last 30 days'));
         content.appendChild(accounts);
+        content.appendChild(Object.assign(document.createElement('p'), { className: 'usage-note', textContent: 'One person’s phone and laptop count as two.' }));
         // The folded row's chip says this until the exact count of people arrives and replaces it.
         if (chip) chip.textContent = `${storedCount(stats.accountsThisMonth).toLocaleString('en-GB')} this month`;
 

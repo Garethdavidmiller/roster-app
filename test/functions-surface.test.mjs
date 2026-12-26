@@ -48,8 +48,7 @@ const DEPLOY_SURFACE = [
     'setupRosterAuth',
     'resetMemberPassword',
     'requestPasswordReset',
-    // The one-time codes: the admin gives one, the member uses it (AUTH_AND_SESSIONS.md → "One-time codes").
-    'issueRecoveryCode',
+    'issueRecoveryCode',   // the admin gives a one-time code, and the member uses it
     'redeemRecoveryCode',
     'getSignInStats',
     'getAccountSetupGaps',

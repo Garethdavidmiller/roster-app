@@ -19,7 +19,7 @@ calculated, and `npm run generate:copies` is run for every new member, Managemen
 
 `rosterChanges` entries must be **sorted ascending by `from`** (`roster-data.test.mjs` fails an unsorted array). What an entry means: "What a `rosterChanges` entry means", below.
 
-**A `rosterChanges` entry's `currentWeek` is REFERENCE-ANCHORED, not "the week on the `from` date".** For a rotating target (`main`/`bilingual`/`ces`/`dispatcher`), `getWeekNumberForDate` derives the week from the TARGET type's own reference Sunday — `CONFIG.MAIN_ROSTER_REFERENCE_DATE` (8 Feb 2026) for `main`, `BILINGUAL_`/`CES_ROSTER_REFERENCE_DATE` (15 Feb 2026), `DISPATCHER_ROSTER_REFERENCE_DATE` (1 Feb 2026) — plus the whole-week offset, so `currentWeek` has the **same meaning as a member's base `currentWeek`**: the rotation row *at the reference Sunday*, NOT the row on the transition date. The difference is invisible only when `from` is a whole number of cycles from the reference Sunday. Author an **off-cycle** `from` with `currentWeek` meaning "the week starting on `from`" and the roster silently shifts by `weeksDiff mod cycleLength`. Always give the reference-anchored value — compute it the way you would set a base `currentWeek`. For a **fixed** target, `currentWeek` instead selects the `fixedRoster` pattern (1/2/3/4 — 3 is training with no times, a bare `TRG` Mon–Fri; 4 is pattern 2's hours on a placeholder line that RESTS ON BANK HOLIDAYS, `FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS`), with no anchoring.
+**A `rosterChanges` entry's `currentWeek` is REFERENCE-ANCHORED, not "the week on the `from` date".** For a rotating target (every type but `fixed`), `getWeekNumberForDate` derives the week from the TARGET type's own reference Sunday — `CONFIG.MAIN_ROSTER_REFERENCE_DATE` (8 Feb 2026) for `main`, `BILINGUAL_`/`CES_ROSTER_REFERENCE_DATE` (15 Feb 2026), `DISPATCHER_ROSTER_REFERENCE_DATE` (1 Feb 2026) — plus the whole-week offset, so `currentWeek` has the **same meaning as a member's base `currentWeek`**: the rotation row *at the reference Sunday*, NOT the row on the transition date. The difference is invisible only when `from` is a whole number of cycles from the reference Sunday. Author an **off-cycle** `from` with `currentWeek` meaning "the week starting on `from`" and the roster silently shifts by `weeksDiff mod cycleLength`. Always give the reference-anchored value — compute it the way you would set a base `currentWeek`. For a **fixed** target, `currentWeek` instead selects the `fixedRoster` pattern (1/2/3/4 — 3 is training with no times, a bare `TRG` Mon–Fri; 4 is pattern 2's hours on a placeholder line that RESTS ON BANK HOLIDAYS, `FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS`), with no anchoring.
 
 **A NEW base roster is a new table, never an edit.** A pattern has no start date — `getBaseShift` reads one table for every date — so editing a week, a cycle length or a reference Sunday in place redraws every day already worked. Bring a new link in as its own roster type and move each member onto it with a dated `rosterChanges` entry (`roster-cycle-data.js`'s header; the steps are NEW_LINK_START.md → "When the new link starts"). End a temporary move by ADDING an entry, never by deleting one, which redraws every date since the move. `roster-data.test.mjs` pins every existing week.
 
@@ -51,7 +51,7 @@ entitlement rules). The field reference and the warning in full are here, beside
 {
   name: 'N. Surname',      // MUST match Firestore memberName exactly
   currentWeek: 3,
-  rosterType: 'main',      // 'main' | 'bilingual' | 'fixed' | 'ces' | 'dispatcher'
+  rosterType: 'main',      // 'main' | 'cea2027' | 'bilingual' | 'fixed' | 'ces' | 'dispatcher'
   role: 'CEA',             // 'CEA' | 'CES' | 'Dispatcher' | 'Management' | 'Other Staff' — the grade NOW
   roleHistory: [{ role: 'CEA', until: new Date(2026, 10, 21) }], // Optional — earlier grades, each with
                            // its LAST day (midnight local, inclusive), oldest first; read through
@@ -102,6 +102,7 @@ would stay published, in the file and its history, after the person is back.
 | Type | Cycle |
 |------|-------|
 | main | `CONFIG.MAIN_ROSTER_WEEKS` weeks (`weeklyRoster`) |
+| cea2027 | `CONFIG.CEA2027_ROSTER_WEEKS` weeks (`cea2027Roster`): the new CEA link, nobody on it until its start (NEW_LINK_START.md) |
 | bilingual | `CONFIG.BILINGUAL_ROSTER_WEEKS` weeks (`bilingualRoster`) |
 | ces | `CONFIG.CES_ROSTER_WEEKS` weeks (`cesRoster`) |
 | dispatcher | `CONFIG.DISPATCHER_ROSTER_WEEKS` weeks (`dispatcherRoster`) |

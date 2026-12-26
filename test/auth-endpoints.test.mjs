@@ -258,8 +258,7 @@ function build({
     // Runs as the password is written, before any injected failure: another device's write landing
     // between the stamp and its restore. Given the db.
     onPasswordWrite = null,
-    // The one-time code cannot be kept: every write to `recoveryCodes` outside a transaction throws.
-    codeSaveFail = null,
+    codeSaveFail = null,   // every write to `recoveryCodes` outside a transaction throws
     // The reset request's answer floor, and the code refusals' (functions-core-4). 0 keeps this suite fast; `null` builds the
     // endpoint exactly as index.js does, with production's floor.
     answerFloorMs = 0,
@@ -2902,8 +2901,7 @@ describe('the reset-request kill switch closes the door on the server (whole-app
     });
 });
 
-// ── ONE-TIME CODES (functions/recovery-codes.js) ────────────────────────────────────────────────
-// The one PUBLIC endpoint that changes a password: each refusal is asked what it WROTE, not only what it said.
+// ── ONE-TIME CODES (functions/recovery-codes.js) — the one PUBLIC endpoint that changes a password: each refusal is asked what it WROTE ──
 describe('one-time codes', () => {
     const uid = `uid_${emailFor(MEMBER).split('@')[0]}`;
     const CHOSEN = 'three brown teapots';
@@ -2911,8 +2909,7 @@ describe('one-time codes', () => {
     const use = (eps, code, body = {}) => call(eps.redeemRecoveryCode, reqWith({ member: MEMBER, code, password: CHOSEN, ...body }));
     const changes = (authOps) => authOps.filter((o) => AUTH_MUTATIONS.includes(o.op));
     const kept = (db, name = MEMBER) => db._dump('recoveryCodes')[name];
-    /** A stamp fixed when it is made: one that asks the clock each time it is read can be a tick later than the code's "now". */
-    const ago = (ms) => { const at = Date.now() - ms; return { toMillis: () => at }; };
+    const ago = (ms) => { const at = Date.now() - ms; return { toMillis: () => at }; };   // the clock is read once: twice can be a tick apart
     const wrong = (code) => (code.startsWith('Z') ? 'Y' : 'Z') + code.slice(1);
     /** Its answer, and how long it waited once `begun()`: scrypt is real work, and must not run the pretend clock on. */
     const onPretendClock = async (run, begun) => {
@@ -3167,14 +3164,12 @@ describe('one-time codes', () => {
         assert.equal((await give(unknown.eps, { member: '' })).code, 400);
         assert.deepEqual(unknown.db._dump('recoveryCodes'), {});
 
-        // Changed AFTER the code was given (somebody left that day): the code opens nothing, and is not spent.
         for (const since of [{ disabled: true }, { customClaims: undefined }, { customClaims: { member: MEMBER2, name: MEMBER2 } }]) {
             const { eps, db, users, authOps, sends } = build(account({}));
             const { code } = (await give(eps)).body;
             Object.assign(users.get(emailFor(MEMBER)), since);
             assert.deepEqual([(await use(eps, wrong(code))).body.reason, (await use(eps, code)).body.reason], ['code', 'account'], 'only the right code learns the account is shut');
-            assert.ok(!kept(db).usedAt);
-            assert.deepEqual(changes(authOps), []);
+            assert.deepEqual([kept(db).usedAt, changes(authOps)], [undefined, []], 'an account that changed after its code was given: nothing is opened, or spent');
             for (let i = 0; i < 3; i++) await use(eps, wrong(code));
             assert.deepEqual([kept(db).attempts, db._dump('resetRequests'), sends], [5, {}, []], 'a row saying Reset, for an account a reset is refused on');
         }

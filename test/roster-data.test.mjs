@@ -13,7 +13,7 @@ import { test, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { getBankHolidays, isBankHoliday, isChristmasDay, isEasterSunday, getPaydaysAndCutoffs, paydayForCutoff, isPayday, isCutoffDate, isWorkedShift, projectAnnualLeaveOverage, validateRosterPatterns, isChristmasRD, isEarlyShift, isNightShift, SHIFT_TIME_REGEX, getShiftKind, getShiftClass, getShiftBadge, shiftBadgeParts, getWeekNumberForDate, getRosterForMember, resolveMemberRoster, getBaseShift, teamMembers, hasTeamGradeLine, computeEaster, avatarInitials, avatarHue, getSpecialDayBadges, CONFIG, fixedRoster, FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS, weeklyRoster, bilingualRoster, cesRoster, dispatcherRoster, getMembersForGrade, signInMembers, isOtherStaff } from '../roster-data.js';
+import { getBankHolidays, isBankHoliday, isChristmasDay, isEasterSunday, getPaydaysAndCutoffs, paydayForCutoff, isPayday, isCutoffDate, isWorkedShift, projectAnnualLeaveOverage, validateRosterPatterns, ROSTER_TYPES, isChristmasRD, isEarlyShift, isNightShift, SHIFT_TIME_REGEX, cea2027Roster, getShiftKind, getShiftClass, getShiftBadge, shiftBadgeParts, getWeekNumberForDate, getRosterForMember, resolveMemberRoster, getBaseShift, teamMembers, hasTeamGradeLine, computeEaster, avatarInitials, avatarHue, getSpecialDayBadges, CONFIG, fixedRoster, FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS, weeklyRoster, bilingualRoster, cesRoster, dispatcherRoster, getMembersForGrade, signInMembers, isOtherStaff } from '../roster-data.js';
 import { formatISO } from '../date-format.js';
 import { inventedRow } from '../test-fixtures/invented-members.mjs';
 // The grade on a day lives beside the data it reads, in a module of its own (roster-data.js is at its size cap).
@@ -273,6 +273,13 @@ describe('validateRosterPatterns: the Other family in a pattern', () => {
         const was = console.error; console.error = () => {};
         try { return fn(); } finally { console.error = was; }
     };
+    test('by itself it reads every roster type, one nobody is on yet included', () => {
+        for (const { type, data } of Object.values(ROSTER_TYPES)) {
+            const was = data[2].mon;
+            data[2].mon = 'nonsense';
+            try { assert.equal(quietly(() => validateRosterPatterns()), 1, type); } finally { data[2].mon = was; }
+        }
+    });
     test('a bare flavour on a weekday is accepted', () => {
         assert.equal(quietly(() => validateRosterPatterns(week({}))), 0);
         assert.equal(quietly(() => validateRosterPatterns(week({ mon: 'IND', sat: 'TEAM' }))), 0);
@@ -326,11 +333,13 @@ describe('a pattern in force is never edited in place', () => {
     const digest = (/** @type {Record<string, string>} */ week) =>
         createHash('sha256').update(DAYS.map(k => week[k]).join('|')).digest('hex').slice(0, 8);
     /** @type {Record<string, Record<number, Record<string, string>>>} */
-    const TABLES = { weeklyRoster, bilingualRoster, fixedRoster, cesRoster, dispatcherRoster };
+    const TABLES = { weeklyRoster, cea2027Roster, bilingualRoster, fixedRoster, cesRoster, dispatcherRoster };
     /** Week 1 first. A week of Spare on all seven days digests to '1089a547' wherever it appears. */
     const PINNED = {
         weeklyRoster: ['1089a547', '1eabcfbc', 'baa733f8', '45a0efd8', 'b402c7d5', '4de0e2e6', '1089a547', 'b9e0c3bb', '3cc3f934', '2f2d51b0',
                        '790b1ee8', '1089a547', 'da69c2a2', 'dbebf081', '078d038f', 'edc96eb1', '1089a547', 'e04d76a0', '4fb50022', '45adc273'],
+        cea2027Roster: ['1089a547', 'a5add900', 'b748f132', 'ea8e5c83', '166eb683', '1089a547', '6177d61e', 'f8467b42', '3447fa82', 'e08909a3', '1089a547', '430618e0', 'a77d8f8d',
+                        '8024b043', '01063e31', '1089a547', '19b65454', 'ca6874dc', 'fdf11292', '5c67d22d', '1089a547', '00753afc', 'c70d8b63', '5830aa74', '206dabd4', '76eb66c7'],
         bilingualRoster: ['1089a547', '45a0fabe', 'd8aabddb', '32db854e', '57d55631', '5a8850a7', '51b43c2c', '1089a547'],
         fixedRoster: ['cc3c67d4', '036722bc', '005e3a19', '036722bc'],   // 4 is 2's week; its bank holidays differ (below)
         cesRoster: ['5f974d01', 'abdac8bd', 'a72314b0', '1089a547', '7f51ec7e', '9b06e81f', '719872fb', 'efc75714', '1089a547', 'e6afee3f'],
@@ -359,16 +368,17 @@ describe('a pattern in force is never edited in place', () => {
     });
 
     test('and the constants that place each cycle in time are unchanged', () => {
-        const placed = Object.fromEntries(['MAIN', 'BILINGUAL', 'CES', 'DISPATCHER'].map(k => [k,
+        const placed = Object.fromEntries(['MAIN', 'CEA2027', 'BILINGUAL', 'CES', 'DISPATCHER'].map(k => [k,
             `${CONFIG[`${k}_ROSTER_WEEKS`]} weeks from ${formatISO(CONFIG[`${k}_ROSTER_REFERENCE_DATE`])}`]));
         assert.deepEqual(placed, {
-            MAIN: '20 weeks from 2026-02-08', BILINGUAL: '8 weeks from 2026-02-15',
+            MAIN: '20 weeks from 2026-02-08', CEA2027: '26 weeks from 2027-01-17',   // moves with the start day until somebody is on it
+            BILINGUAL: '8 weeks from 2026-02-15',
             CES: '10 weeks from 2026-02-15', DISPATCHER: '10 weeks from 2026-02-01',
         }, 'a cycle length or a reference Sunday moves every past date of every member on that cycle');
     });
 
     test('and each roster type still reads the table it always has', () => {
-        for (const [type, table] of /** @type {[string, any][]} */ ([['main', weeklyRoster], ['bilingual', bilingualRoster],
+        for (const [type, table] of /** @type {[string, any][]} */ ([['main', weeklyRoster], ['cea2027', cea2027Roster], ['bilingual', bilingualRoster],
             ['fixed', fixedRoster], ['ces', cesRoster], ['dispatcher', dispatcherRoster]])) {
             assert.equal(getRosterForMember({ rosterType: type, currentWeek: 1 }).data, table,
                 `pointing '${type}' at another table redraws every past date of every member on it`);
@@ -638,7 +648,7 @@ test('getRosterForMember: each roster type reads its OWN table and cycle — and
     // rota with nothing to say so, because every table is a valid rota.
     // The week label the Calendar prints beside the month (calendar-renderer.js) comes with it.
     for (const [rosterType, data, cycleLength, weekPrefix] of /** @type {[string, any, number, string][]} */ ([
-        ['main', weeklyRoster, CONFIG.MAIN_ROSTER_WEEKS, 'CEA Week'], ['bilingual', bilingualRoster, CONFIG.BILINGUAL_ROSTER_WEEKS, 'BL Week'],
+        ['main', weeklyRoster, CONFIG.MAIN_ROSTER_WEEKS, 'CEA Week'], ['cea2027', cea2027Roster, CONFIG.CEA2027_ROSTER_WEEKS, 'CEA Week'], ['bilingual', bilingualRoster, CONFIG.BILINGUAL_ROSTER_WEEKS, 'BL Week'],
         ['ces', cesRoster, CONFIG.CES_ROSTER_WEEKS, 'CES Week'], ['dispatcher', dispatcherRoster, CONFIG.DISPATCHER_ROSTER_WEEKS, 'Dispatch Week'],
         ['fixed', fixedRoster, 1, ''],
     ])) {
@@ -687,7 +697,7 @@ test('getWeekNumberForDate: CES week 1 on its own reference date, a week after, 
 // so no type can borrow another's and agree.
 test('getWeekNumberForDate: each rotating cycle is counted from its OWN reference Sunday, and wraps at its OWN length', () => {
     const placed = /** @type {[string, Date, number][]} */ ([
-        ['main', d(2026, 2, 8), 20], ['bilingual', d(2026, 2, 15), 8], ['ces', d(2026, 2, 15), 10], ['dispatcher', d(2026, 2, 1), 10],
+        ['main', d(2026, 2, 8), 20], ['cea2027', d(2027, 1, 17), 26], ['bilingual', d(2026, 2, 15), 8], ['ces', d(2026, 2, 15), 10], ['dispatcher', d(2026, 2, 1), 10],
     ]);
     for (const [rosterType, ref, length] of placed) {
         assert.equal(formatISO(CONFIG[`${rosterType.toUpperCase()}_ROSTER_REFERENCE_DATE`]), formatISO(ref), `premise: ${rosterType}'s reference Sunday`);
@@ -703,10 +713,10 @@ test('getWeekNumberForDate: each rotating cycle is counted from its OWN referenc
         // Saturday is the last day of the week that began on the reference Sunday; the next day starts week 2.
         assert.equal(getWeekNumberForDate(new Date(ref.getFullYear(), ref.getMonth(), ref.getDate() + 6, 12), inventedRow({ rosterType, currentWeek: 1 })), 1, `${rosterType}: Saturday is still that week`);
     }
-    // One date, four answers: on Sunday 15 February 2026 week 1 of each cycle has moved on by a different amount.
+    // One date, an answer each: on Sunday 15 February 2026 week 1 of each cycle has moved on by a different amount.
     const sameDay = Object.fromEntries(placed.map(([rosterType]) =>
         [rosterType, getWeekNumberForDate(d(2026, 2, 15), inventedRow({ rosterType, currentWeek: 1 }))]));
-    assert.deepEqual(sameDay, { main: 2, bilingual: 1, ces: 1, dispatcher: 3 });
+    assert.deepEqual(sameDay, { main: 2, cea2027: 5, bilingual: 1, ces: 1, dispatcher: 3 });
 });
 
 // YEARS OUT, AND THROUGH THE CLOCK CHANGES (break-it report, 25 Dec 2026). Every case above is within weeks of a
@@ -717,7 +727,7 @@ test('getWeekNumberForDate: each rotating cycle is counted from its OWN referenc
 test('getWeekNumberForDate: the rotation holds its place to the end of the navigable years, in a London summer and winter', () => {
     const was = process.env.TZ;
     // Each reference Sunday's calendar date, read in the zone the module built it in: the zone changes below.
-    const placed = ['main', 'bilingual', 'ces', 'dispatcher'].map(rosterType => {
+    const placed = ['main', 'cea2027', 'bilingual', 'ces', 'dispatcher'].map(rosterType => {
         const ref = CONFIG[`${rosterType.toUpperCase()}_ROSTER_REFERENCE_DATE`];
         return { rosterType, y: ref.getFullYear(), m: ref.getMonth(), day: ref.getDate(), length: CONFIG[`${rosterType.toUpperCase()}_ROSTER_WEEKS`] };
     });
@@ -739,7 +749,7 @@ test('getWeekNumberForDate: the rotation holds its place to the end of the navig
                     weeks++;
                     if (sunday.getTimezoneOffset() !== winter) summer++;
                 }
-                assert.ok(weeks > 4 * 52, `premise: ${rosterType} is followed for years (${weeks} weeks)`);
+                assert.ok(weeks > 3 * 52, `premise: ${rosterType} is followed for years (${weeks} weeks)`);
                 if (zone === 'Europe/London') assert.ok(summer > 100, `premise: ${summer} of those Sundays are on the other side of a clock change`);
             }
         }
@@ -750,7 +760,7 @@ test('getWeekNumberForDate: the rotation holds its place to the end of the navig
 // Sunday, is that table's own week for the member — and a week later the next week's.
 test('getBaseShift: a member on week 1 of each rotating cycle reads that cycle\'s week 1 in its reference week, then week 2', () => {
     for (const [rosterType, table, ref] of /** @type {[string, any, Date][]} */ ([
-        ['main', weeklyRoster, d(2026, 2, 8)], ['bilingual', bilingualRoster, d(2026, 2, 15)],
+        ['main', weeklyRoster, d(2026, 2, 8)], ['cea2027', cea2027Roster, d(2027, 1, 17)], ['bilingual', bilingualRoster, d(2026, 2, 15)],
         ['ces', cesRoster, d(2026, 2, 15)], ['dispatcher', dispatcherRoster, d(2026, 2, 1)],
     ])) {
         const member = inventedRow({ rosterType, currentWeek: 1 });
@@ -925,7 +935,7 @@ test('getBaseShift: a null or undefined member returns RD without throwing', () 
 //      are labels, and the Calendar's header reads them; `data` is the table itself;
 //   3. importing a pattern table at all — each module that does is allowed below with what it reads.
 describe('getBaseShift is the only way a member\'s day is read off the roster patterns', () => {
-    const TABLES = /\b(?:weeklyRoster|fixedRoster|bilingualRoster|cesRoster|dispatcherRoster)\b/;
+    const TABLES = /\b(?:weeklyRoster|cea2027Roster|fixedRoster|bilingualRoster|cesRoster|dispatcherRoster)\b/;
     /** Modules that may NAME a pattern table, each with why it is not a member's-day lookup. */
     const MAY_NAME_A_TABLE = {
         'roster-cycle-data.js': 'it DEFINES the tables',
@@ -1252,7 +1262,7 @@ describe('dayMarkers ↔ getSpecialDayBadges — one icon per day, three surface
 // a hidden row may share only a line it was on BEFORE the current holder arrived. Fixed patterns are
 // shared by design and are not lines.
 test('no two rows hold one rotating line, except a leaver\'s line taken after them', () => {
-    const ROTATING = new Set(['main', 'bilingual', 'ces', 'dispatcher']);
+    const ROTATING = new Set(['main', 'cea2027', 'bilingual', 'ces', 'dispatcher']);
     const midnight = (/** @type {Date} */ x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
     /** When a row came onto the line it holds on `day`: the later of its start and the move in force. */
     const arrived = (/** @type {any} */ m, /** @type {Date} */ day) => Math.max(
@@ -1471,7 +1481,9 @@ test('22 Nov 2026: K. Jedlinski takes W. Cummings\'s CES line, between M. Bowler
 });
 
 test('22 Nov 2026: M. Campbell takes the main CEA line K. Jedlinski leaves, between O. Mylla and L. Atrakimaviciene', () => {
-    const m = byName('M. Campbell');
+    const DAY = new Date(2026, 10, 22);   // their later moves, onto the new CEA link, are another line's
+    const thatDay = (/** @type {string} */ n) => ({ ...byName(n), rosterChanges: byName(n).rosterChanges?.filter((/** @type {any} */ c) => c.from <= DAY) });
+    const m = thatDay('M. Campbell');
     const k = byName('K. Jedlinski');
     // The line K. Jedlinski held from 28 Jun, as it would have run on without the promotion.
     const jedlinskiLine = { ...k, role: 'CEA', rosterChanges: k.rosterChanges.filter((/** @type {any} */ c) => c.rosterType === 'main') };
@@ -1483,8 +1495,8 @@ test('22 Nov 2026: M. Campbell takes the main CEA line K. Jedlinski leaves, betw
     }
     for (const when of [new Date(2026, 10, 22), new Date(2026, 10, 22 + 7 * len)]) {
         const wk = (/** @type {any} */ x) => getWeekNumberForDate(when, x);
-        assert.equal(wk(m), wk(byName('O. Mylla')) % len + 1, `one row after O. Mylla, ${when.toDateString()}`);
-        assert.equal(wk(byName('L. Atrakimaviciene')), wk(m) % len + 1, `one row before L. Atrakimaviciene, ${when.toDateString()}`);
+        assert.equal(wk(m), wk(thatDay('O. Mylla')) % len + 1, `one row after O. Mylla, ${when.toDateString()}`);
+        assert.equal(wk(thatDay('L. Atrakimaviciene')), wk(m) % len + 1, `one row before L. Atrakimaviciene, ${when.toDateString()}`);
     }
 });
 
@@ -1665,7 +1677,7 @@ test('a ROTATING line\'s week 4 still works its bank holidays: the rest rule bel
     // bank holiday, put on its own week 4: each must read exactly as its table says, rest day or shift.
     const DAY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
     let shifts = 0;
-    for (const [rosterType, table, len] of /** @type {[string, any, number][]} */ ([['main', weeklyRoster, CONFIG.MAIN_ROSTER_WEEKS],
+    for (const [rosterType, table, len] of /** @type {[string, any, number][]} */ ([['main', weeklyRoster, CONFIG.MAIN_ROSTER_WEEKS], ['cea2027', cea2027Roster, CONFIG.CEA2027_ROSTER_WEEKS],
         ['bilingual', bilingualRoster, CONFIG.BILINGUAL_ROSTER_WEEKS], ['ces', cesRoster, CONFIG.CES_ROSTER_WEEKS],
         ['dispatcher', dispatcherRoster, CONFIG.DISPATCHER_ROSTER_WEEKS]])) {
         for (const bh of getBankHolidays(2027)) {

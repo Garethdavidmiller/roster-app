@@ -246,7 +246,7 @@ test('operations new line: Check again keeps what was unticked, and the save lea
 // A record from before "left" was kept (the first day of the card) answered its swapped day by saying nothing. The person is
 // finished — but a box that is drawn can be ticked, so it has its button too.
 test('operations new line: a swapped day under an older confirmation can still be given back', async ({ page }) => {
-    const older = { id: 'old1', memberName: swapped.member.name, moveFrom: swapped.move.from, savedBy: 'G. Miller', appVersion: '30.59', added: ['x|2027-01-01'], removed: [], removedReplaced: [], removedYears: [] };
+    const older = { id: 'old1', memberName: swapped.member.name, moveFrom: swapped.move.from, savedBy: 'G. Miller', appVersion: '30.59', added: ['x|2030-01-01'], removed: [], removedReplaced: [], removedYears: [] };
     await openCard(page);
     await page.evaluate(r => { /** @type {any} */ (window).__E2E.docsByQuery.leaveMoves = [r]; }, older);
     await page.locator('#lineMoveCheckBtn').click();

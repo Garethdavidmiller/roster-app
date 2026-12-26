@@ -1065,7 +1065,8 @@ describe('the Hosting deploy skips only what the PR lane proved, on the same tre
 
     test('a proof counts on the day its run started, and never the day after: some tests fail from a date', () => {
         const script = stepScript(readFileSync(join(WF_DIR, 'deploy-hosting.yml'), 'utf8'), 'Was this tree proven today?');
-        const tree = 'c'.repeat(40), day = (/** @type {number} */ back) => new Date(Date.now() - back * 86_400_000).toISOString();
+        const now = Number(execFileSync('date', ['+%s'], { encoding: 'utf8' })) * 1000;   // the step's clock, which shift-clock.mjs cannot move
+        const tree = 'c'.repeat(40), day = (/** @type {number} */ back) => new Date(now - back * 86_400_000).toISOString();
         const asked = (/** @type {object} */ run, event = 'push') => runStep(script, { env: { REPO: 'o/r', SHA: 'x', EVENT: event }, gh: `
             const run = ${JSON.stringify({ path: '.github/workflows/e2e.yml', head_repository: { full_name: 'o/r' }, created_at: day(0), ...run })};
             process.stdout.write(jq(/commits/.test(a[1]) ? { tree: { sha: '${tree}' } } : /artifacts/.test(a[1]) ? { artifacts: [{ expired: false, workflow_run: { id: 7 } }] } : run));` }).outputs.tested;

@@ -116,7 +116,7 @@ const issueRecoveryCode = onRequest(
         }
         const other = claimedByAnotherMember(user);
         if (other) {
-            res.status(409).json({ error: `${user.email} holds an account claimed for "${other}" — check it in the Firebase console` });
+            res.status(409).json({ error: `${user.email} holds a login that belongs to "${other}", so no code was given. Tell whoever looks after the app’s code to check it in the Firebase console.` });
             return;
         }
         // Neither account could use the app on the password the code sets. Set up accounts takes back the one, and

@@ -1171,7 +1171,7 @@ What a dialog, a label or a card's inside takes is §0.1. Held by `e2e/satin-sta
   name line runs the sheet's full width; `stackNameLines` (`calendar-month-head.js`) compares the parts' widths with the line's on every
   draw and resize, and only where they cannot fit do the weeks stand under the name, centred, without the "·".
 - **Columns of names grow in `em`**, not px, and hold a name on ONE line. **Team's is the exception** (owner, 9 Dec 2026): 88px with 12px
-  names on one line, a longer one ending in "…", so three days fit beside it on a phone; from 768px every name stands whole (§12: ask
+  names on one line, a longer one ending in "…", so three days fit beside it on a phone; from 800px every name stands whole (§12: ask
   before changing it). **"Who's on with me" is the other way
   round** (owner, 16 Dec 2026; `index-team.css` → `.tv-onwith-name`): its job is to name them, so a long name takes a second line.
 - **A bar of words and buttons wraps when it runs out of room** (Admin's Unsaved bar: the words keep an `8em` floor, so at the normal size it
