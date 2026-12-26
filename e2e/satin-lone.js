@@ -114,8 +114,8 @@ export function loneActs(root = document.body) {
 
 /**
  * STRETCHED ACT — a button drawn far wider than its words (owner, 26 Dec 2026: "Buttons have a lot of padding?"). BLOCKING, from
- * satin-states.spec.js: 20 quiet ones were, and every tool here excused them. The rule is SATIN §0.1, Acts: full width is the
- * foot's; an act on one thing in a list never has it. NOT reported: the main act, the one stacked under it, one sharing its row, a
+ * satin-states.spec.js. The rule is SATIN §0.1, Acts: full width is the foot's; never an act on one thing in a list, nor a LINK, navy
+ * too: it goes somewhere, so it finishes nothing ("We've moved"'s was excused for being navy; owner, the same day). NOT reported: the main act, the one stacked under it, one sharing its row, a
  * pop-up's, one of a set, a row that opens. `surveyed`: how many were measured, so a screen with none does not read as clean.
  * @returns {{ found: Array<{ el: string, text: string, width: number, side: number }>, surveyed: number }}
  */
@@ -133,7 +133,7 @@ export function stretchedActs() {
         return a > 200 && 0.2126 * r + 0.7152 * g + 0.0722 * b < 110;
     };
     const buttons = [...document.querySelectorAll('button, a[href], [role="button"]')].filter(shown);
-    const main = buttons.filter(b => filled(b) || /** @type {HTMLButtonElement} */ (b).disabled);
+    const main = buttons.filter(b => b.tagName !== 'A' && filled(b) || /** @type {HTMLButtonElement} */ (b).disabled);
     /** @type {Array<{ el: string, text: string, width: number, side: number }>} */ const found = [];
     let surveyed = 0;
     for (const b of buttons) {

@@ -84,21 +84,22 @@ owns the live tokens). Tokens are in `:root` in [`shared.css`](../../shared.css)
 
 The full scale, and its three weights, is §5.
 
-**Acts** — which button, and **how wide** (owner, 26 Dec 2026: "Buttons have a lot of padding?"). **Full width belongs to the foot**: the
-navy act that finishes a thing, and the quiet one stacked right under it. **Every other act is as wide as its words.**
+**Acts** — which button, and **how wide** (owner, 26 Dec 2026). **Full width belongs to the foot**: the
+navy act that finishes a thing, and the quiet one stacked right under it. **Every other act is as wide as its words.** Words that
+do nothing never wear a button's box.
 
 | The act | Class | Drawn | Width | Words |
 |---|---|---|---|---|
 | **Finishes** a form, a card, an upload | `.btn-action.btn-primary` (Admin's `.btn-save`) | 44px, navy | **full**, at the foot of what it finishes | `--type-button` 15px / 600 |
 | The quiet second, **right under it** ("Cancel", "Upload a different file") | `.btn-action.btn-secondary` | 44px | full too: they are a pair | 15px / 600 |
-| **Any other act on a page** ("Try again", "Copy the list", "Show days ▾") | `.btn-action.btn-secondary` | 44px | **its words'** | 15px / 600; one that opens more, 14px |
+| **Any other act on a page** ("Try again", "Show days ▾"), and **every link, navy too**: it finishes nothing | `.btn-action.btn-secondary` | 44px | **its words'** | 15px / 600; one that opens more, 14px |
 | On **one thing in a list** — a person, a fault, a day | add **`.btn-small`** | 30px, reaching 44 | **its words'**, navy too, on one line beside its neighbours | `--type-label` 13px / 600 |
 | **A pop-up's** | `.dialog-btn` | 44px | the pop-up's: side by side, or stacked at one width (§6.1). The sign-in card's stack too, at a page's 15px | `--type-body` **14px** / 600 |
 | One of several **answers** | the segment (§6.1) | 30–34px, reaching 44 | its share of the track | 13px / 600 |
 | **Words** in a line that act | the page's own | a 30px box, reaching 44 (§7.1) | its words' | its line's |
 
-A grey bar across a card is as loud as Save and mostly empty. `stretchedActs` (`e2e/satin-lone.js`) fails the build on one: more than 24px of
-nothing each side of the words of any act these rows do not let stretch. An act in a page's head: §6.2.
+A bar across a card is as loud as Save, mostly empty: `stretchedActs` (`e2e/satin-lone.js`) fails on 24px of
+nothing each side of an act no row here lets stretch. An act in a page's head: §6.2.
 
 **Spacing** — the card rhythm: `--space-2` 8, `--space-3` 12, `--space-4` 16, `--space-5` 24. **§7.3 is the one home of
 how space is spent**; these are the values you type most:

@@ -4,8 +4,9 @@
    the gate stopped the page before any of it.
 
    The design is the launch's (SATIN_DESIGN_LANGUAGE.md §6.8), arrived at: the navy ground the splash stands on, and a
-   white sheet on it — a pop-up's corner and shadow (§6.1), at a reading width. One thing to do, so ONE navy act,
-   full width; the address it goes to is set apart above it as a pill a person can read aloud or type. Updating the
+   white sheet on it — a pop-up's corner and shadow (§6.1), at a reading width. One thing to do, so ONE navy act, as wide
+   as its words (§0.1, Acts: a link finishes nothing; owner, 26 Dec 2026: "a lot of button padding"); the address it goes
+   to is bold words above it, never a box, which read as a second button. Updating the
    bookmark, or setting the app up on a phone, is a real sequence, so it is numbered (§9 — structure is information). The Pay figures, when this browser
    has any, are the one thing to do FIRST, so they sit in the warning's tile between the address and the act, and take the navy
    act until a copy has been saved (`.mm-pay-first`). The closing date is the warning's ink under the title, with no box of its own. No gold: gold means now (§3.4), and nothing on this page is now. */
@@ -31,13 +32,10 @@ body.mirror-moved-page {
 }
 .mm-closes { margin: 12px 0 0; color: var(--orange-text); font-size: var(--type-large); font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; text-wrap: balance; }
 .mm-lead { margin: 6px 0 0; font-size: var(--type-body); line-height: 1.5; color: var(--text-dark); }
-.mm-address {
-  margin: 16px 0 0; padding: 12px 16px; border-radius: 14px; text-align: center;
-  background: color-mix(in oklab, var(--primary-blue) 6%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 16%, white);
-}
+.mm-address { margin: 4px 0 0; }
 .mm-address-text { color: var(--primary-blue); font-size: 20px; font-weight: 700; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .mm-go {
-  margin: 16px 0 0; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  margin: 14px 0 0; min-height: 44px; padding: 0 18px; align-self: flex-start; display: inline-flex; align-items: center; gap: 8px;
   border-radius: var(--radius-button); background: var(--primary-blue); color: white; text-decoration: none;
   font-size: var(--type-button); font-weight: 600; box-shadow: var(--shadow-1);
 }
@@ -71,7 +69,7 @@ body.mirror-moved-page {
 .mm-pay-text a { color: var(--primary-blue); font-weight: 600; }
 .mm-once { margin: 16px 0 0; font-size: var(--type-body); line-height: 1.5; color: var(--text-dark); }
 /* Figures still only here: saving them takes the navy act, and the way on steps back to the quiet one. */
-.mm-pay-first .mm-pay-go { display: flex; justify-content: center; min-height: 48px; border-radius: var(--radius-button); background: var(--primary-blue); color: white; font-size: var(--type-button); box-shadow: var(--shadow-1); }
+.mm-pay-first .mm-pay-go { min-height: 44px; padding: 0 18px; border-radius: var(--radius-button); background: var(--primary-blue); color: white; font-size: var(--type-button); box-shadow: var(--shadow-1); }
 .mm-pay-first .mm-go { background: white; color: var(--primary-blue); box-shadow: inset 0 0 0 1px var(--border-light); }
 
 @media (prefers-reduced-motion: no-preference) {
