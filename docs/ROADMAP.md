@@ -132,12 +132,31 @@ written down before telemetry starts, so they cannot be chosen after seeing the 
 
 When its boxes may drop the lines that say what changed: DECISIONS.md → "Pay's first-visit Settings, and the Railcard's corrections".
 
-### Track C5 — retire the surname default
-**Status:** Blocked · **Owner:** Gareth · **Plan and status of record:** `SECURITY_RELEASE_PLAN.md` → Track C and its row
+### Passwords — reset your own, and no more surname passwords (Tracks C6, C5 and C2)
+**Status:** Planned (owner, 26 Dec 2026) · **Owner:** Gareth · **Blocker:** a yes to step 1, the route for step 2, a way to send
+email for step 3 · **Design and status of record:** `SECURITY_RELEASE_PLAN.md` → Track C and its rows
 
-Irreversible. Its gate, why that gate depends on Track E (above), and the second route that is on the
-table and not adopted (C6, `SECURITY_RELEASE_PLAN.md` → "C5 — the open decision") are all in that row. Read it before assuming
-C5 is close.
+**Why:** a forgotten password waits for the admin, whose reset makes the surname work again, and a surname is easy to guess.
+
+1. **A one-time code (C6).** The admin issues it and the member sets their own password with it, so a reset no longer brings the
+   surname back. First, because the other two lean on it.
+2. **Retire the surname (C5).** Irreversible. Two routes, neither adopted: `SECURITY_RELEASE_PLAN.md` → "C5 — the open decision".
+3. **Reset it yourself by email (C2).** To a work email the member has proved is theirs; the app cannot send email today.
+
+**Success:** no surname signs anybody in, and somebody who forgets at 04:30 gets back in without waiting for the admin.
+
+### The old web address — turned off on 31 January 2027
+**Status:** Committed (owner, 23 Dec 2026) · **Owner:** Gareth · **Steps:** OPERATIONS_RARE.md → "The Pages mirror"
+
+The GitHub Pages mirror has been closed since 17 December: it only sends people on, and lets anybody with Pay figures there save
+them. Remind anyone who has some before it goes. Files and folders (below) waits for it.
+
+### Two security jobs only the owner can do
+**Status:** Blocked on the owner · **Owner:** Gareth · **Trigger:** none; at the owner's convenience
+
+- **Only `main` may deploy (A7).** Today a workflow on any branch could: RECOVERY_RUNBOOK.md → "Tightening it".
+- **Anonymous sign-in and client sign-up off**, in the Firebase console. Tidying, not a hole: nothing uses either and the rules
+  refuse both. KNOWN_LIMITATIONS.md → "The member claim".
 
 ---
 
@@ -212,15 +231,8 @@ Pay (HPP · back pay · Year to Date · pension · payslip line names), FIP (Car
 vs reservations), Railcards (the railcard's discount vs the ticket's validity vs what staff actually
 do) and Rangers & Rovers (valid at Marylebone vs valid elsewhere).
 
-**Subject 2 — a FIP coupon — has shipped** (25 Dec 2026). The FIP guide now opens with it: what one is, how you get
-one, where it works and where it does not, over a drawing of a coupon with its first box dated. The guide already had
-every fact; the missing thing was the "start here" step above them. All five guides were read as a newcomer in the
-same pass (`.claude/rules/guide-pages.md`).
-
-**Subject 3 — Admin and Settings — read as a newcomer** (owner, 26 Dec 2026). What both pages took for granted: that
-recording leave or an absence is not asking for it or reporting it (now each card's own line), what the base roster is, what AL
-and RDW stand for at the moment of choosing, what a Weekly roster tag means to somebody who did not make the change, and what
-account recovery is for.
+**Subjects 2 and 3 have shipped** (25 and 26 Dec 2026): a FIP coupon, with all five guides read as a newcomer
+(`.claude/rules/guide-pages.md`), then Admin and Settings (`.claude/rules/staff-copy.md`).
 
 **Next: the owner picks.** HPP and back pay teach in place, so only a colleague's report reopens them.
 
