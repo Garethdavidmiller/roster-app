@@ -448,7 +448,7 @@
         </div>
         <div class="card-collapsible-body" id="alSheetBody">
             <div class="card-body">
-                <p class="auth-desc">The app can’t read the clerks’ workbook itself. Upload it in a Claude session and ask for a <strong>leave file</strong>, then choose that file here to see, person by person, where the sheet and the app disagree, and why. The sheet is the authority: the Save adds leave the app is missing, and removes leave the sheet doesn’t have where the line under the day says so.</p>
+                <p class="auth-desc">The app can’t read the clerks’ workbook itself. Whoever looks after the app’s code makes a <strong>leave file</strong> from it. Choose that file here to see, person by person, where the sheet and the app disagree, and why. The clerks’ sheet has the last word: Save adds leave the app is missing, and removes leave the sheet doesn’t have where the line under the day says so.</p>
                 <div class="huddle-row">
                     <label for="alSheetFileInput" class="huddle-file-label">Choose leave file</label>
                     <input type="file" id="alSheetFileInput" accept=".json,application/json,text/plain,application/octet-stream" class="visually-hidden visually-hidden-file" aria-label="Choose leave file — the one made from the clerks’ workbook">
@@ -483,7 +483,7 @@
         </div>
         <div class="card-collapsible-body" id="lineMoveBody">
             <div class="card-body">
-                <p class="auth-desc">Leave stays on the dates it was booked for, but a new line has different rest days. This finds booked days that are now rest days, and rest days inside a holiday that are now shifts. <strong id="lineMoveWho"></strong></p>
+                <p class="auth-desc">A line is somebody’s row on the roster. Leave stays on the dates it was booked for, but a new line has different rest days. This finds booked days that are now rest days, and rest days inside a holiday that are now shifts. <strong id="lineMoveWho"></strong></p>
                 <button type="button" id="lineMoveCheckBtn" class="huddle-upload-btn">Check booked leave</button>
                 <div id="lineMoveFeedback" class="huddle-feedback" role="status" aria-live="polite"></div>
                 <div id="lineMoveResult" class="al-sheet-result" hidden></div>
@@ -499,7 +499,7 @@
         <div class="card-header card-header-toggle" id="resetRequestsToggleHeader">
             <div>
                 <h2 aria-level="3"><span aria-hidden="true">🙋</span> Password Reset Requests</h2>
-                <div class="sp-hintline"><span class="card-year-chip errorlog-count-chip" id="resetRequestsCountChip"></span><span class="hint">Staff who selected “Can’t get in?”. Requests aren’t verified, so <strong>confirm with them before resetting</strong></span></div>
+                <div class="sp-hintline"><span class="card-year-chip errorlog-count-chip" id="resetRequestsCountChip"></span><span class="hint">Staff who selected “Can’t get in?”. Anybody can, so <strong>speak to them before resetting</strong></span></div>
             </div>
             <div class="card-header-actions">
                 <button type="button" class="btn-card-tips" data-card="reset-requests" aria-label="Tips for Password Reset Requests">?</button>
@@ -537,7 +537,7 @@
         <div class="card-header card-header-toggle" id="authSetupToggleHeader">
             <div>
                 <h2 aria-level="3"><span aria-hidden="true">🔐</span> Staff Login Accounts</h2>
-                <div class="sp-hintline"><span class="card-year-chip ops-status-chip" id="authSetupStatusChip"></span><span class="hint">Create or update the accounts staff sign in with</span></div>
+                <div class="sp-hintline"><span class="card-year-chip ops-status-chip" id="authSetupStatusChip"></span><span class="hint">Run it when somebody joins or leaves, so the right people can sign in</span></div>
             </div>
             <div class="card-header-actions">
                 <button type="button" class="btn-card-tips" data-card="staff-login" aria-label="Tips for Staff Login Accounts">?</button>
@@ -547,7 +547,7 @@
         <div class="card-collapsible-body" id="authSetupBody">
             <div class="card-body">
                 <p class="auth-desc">
-                    Creates a sign-in account for every active staff member — run it when someone joins or leaves. It also resets two kinds of account to the surname default and signs them out: one with no permissions (registered outside the app) and a disabled one. Anyone it will reset is named below, so you can tell them.
+                    Gives everybody on the roster a login, with their surname as the first password. Logins that work are left alone. Two kinds are put back to the surname and signed out: one that is switched off, and one made outside the app. Anybody it will reset is named below, so you can tell them.
                 </p>
                 <!-- Filled by operations-account-setup.js from the read-only getAccountSetupGaps audit: who has no
                      login, whose claim is wrong, and which leaver still has one. Above the controls

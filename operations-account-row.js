@@ -67,7 +67,7 @@ export const say = (btn, text, name) => { btn.textContent = text; btn.setAttribu
 /** @param {Element} btn @param {string} nm @param {boolean} hasEmail */
 export const sayEmail = (btn, nm, hasEmail) => (hasEmail ? say(btn, 'Edit', `Edit email for ${nm}`) : say(btn, 'Set email', `Set email for ${nm}`));
 /** @param {Element} btn @param {string} nm */
-const sayReset = (btn, nm) => say(btn, 'Reset', `Reset ${nm}’s password to their surname default`);
+const sayReset = (btn, nm) => say(btn, 'Reset', `Reset ${nm}’s password to their surname`);
 /** @param {Element} btn @param {string} nm */
 const sayRemove = (btn, nm) => say(btn, 'Remove', `Remove email for ${nm}`);
 

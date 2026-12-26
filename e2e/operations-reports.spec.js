@@ -582,7 +582,7 @@ test('operations usage: a failed sign-in-stats call leaves the rest of the card 
     // The empty wrapper removes itself rather than leaving a stray divider rule — and the section now first
     // in the card gives up ITS divider, which would otherwise be a line above nothing.
     await expect(page.locator('.usage-signin')).toHaveCount(0);
-    await expect(page.locator('#usageContent h4').first()).toContainText('Member-devices in use');
+    await expect(page.locator('#usageContent h4').first()).toContainText('Devices in use');
     await expect(page.locator('#usageContent h4').first()).not.toHaveClass(/speed-subhead--rule/);
     // ASSERTED STRUCTURALLY, NOT ON THE LABEL (v20.08). This read `toContainText('accounts this
     // month')` and broke when that block was renamed — the string was never the subject. `.usage-stats`
@@ -645,7 +645,7 @@ test('operations usage: every section is a heading one rank under the card, at A
     await expect(card.locator('.usage-signin')).not.toHaveAttribute('aria-busy', 'true');
     const sections = await card.locator('h4').allTextContents();
     expect(sections.map(t => t.replace(/^\P{L}+/u, ''))).toEqual([
-        'People using the app', 'Member-devices in use', 'Page popularity — November 2026']);
+        'People using the app', 'Devices in use', 'Page popularity — November 2026']);
     await expect(card.locator('h5')).toHaveText([/Notifications on/, /Documents, guides & links — opens/]);
     await expect(card.locator('p.usage-section-label')).toHaveCount(0);
     const size = (/** @type {string} */ sel) => card.locator(sel).first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));

@@ -10,7 +10,7 @@
  * Call once per page where initErrorReporter() is called, once the Firebase Auth session is being established, so the
  * writes satisfy the analytics rule (`isKnownIdentity`).
  *
- * WHAT THE FIGURES MEAN. They are the card's "Member-devices in use": one person on two devices, or on an iPhone's
+ * WHAT THE FIGURES MEAN. They are the card's "Devices in use": one person on two devices, or on an iPhone's
  * Home Screen app and Safari, counts twice. It is the TREND, with a monthly history. The exact count of people is the
  * server's (`getSignInStats`), shown above it; neither replaces the other.
  *

@@ -31,7 +31,7 @@ test('the question asks about a lost phone with a box that names what ticking it
     assert.equal(q.title, 'Reset password?');
     assert.equal(q.confirmLabel, 'Reset password');
     assert.equal(q.danger, true);
-    assert.ok(q.message.includes(`Reset ${NAME}’s password to their surname default`));
+    assert.ok(q.message.includes(`Reset ${NAME}’s password to their surname and sign them out`));
     // What the server does (functions/auth-endpoints.js): the old password stops at once, and a notice goes unless ticked.
     assert.match(q.message, /current password stops working straight away/);
     assert.match(q.message, /Unless you tick the box below, a notice goes to their devices/);
