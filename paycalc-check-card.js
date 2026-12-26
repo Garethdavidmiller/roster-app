@@ -182,7 +182,7 @@ export function createPayslipCheck({ setOther, goTo }) {
    *   entry — for the end's words: a thing changed twice is one change, and one put back to how it began is none
    */
   function change({ told, write, undo, ask = ' Is this the same on yours now?', entry }) {
-    const { said, skip, slip, moved, carried, apart, changes, codeOk } = check, held = kept(), net = bankNow();
+    const { said, skip, slip, moved, carried, apart, changes, codeOk } = check, held = kept(), net = bankNow(), line = lineOf(asked())?.k ?? null;
     const was = structuredClone({ said, skip, slip, moved, carried, apart, changes, codeOk });
     write();
     if (entry) {
@@ -191,14 +191,14 @@ export function createPayslipCheck({ setOther, goTo }) {
     }
     settle();
     const at = bankNow(), note = `${told}.${Math.abs(at - net) < 0.005 ? ' It makes no difference to this payslip.' : ask}`;
-    Object.assign(check, { note, at, undo: () => { undo(); for (const k of Object.keys(KEPT_FIELD)) keep(k, held[k]); Object.assign(check, was); } });
+    Object.assign(check, { note, at, undo: () => { undo(); for (const k of Object.keys(KEPT_FIELD)) keep(k, held[k]); Object.assign(check, was, { open: line }); } });
     draw(NEXT); say(note);
   }
 
   /** @type {Record<string, (typed: number|null) => void>} */
   const ACTS = {
     restart() { for (const k of Object.keys(KEPT_FIELD)) keep(k, null); check = newCheck(); checks.set(/** @type {CheckPass} */ (pass).key, check); draft = ''; draw(NEXT); },
-    undo() { const back = check.undo; back?.(); Object.assign(check, { undo: null, note: '' }); settle(); draw(NEXT); say('Undone'); },
+    undo() { const back = check.undo; settle(); back?.(); Object.assign(check, { undo: null, note: '' }); draw(NEXT); say('Undone'); },   // back on the line that was changed
     next() { const k = asked(); check.skip[k] = true; if (check.extra) check.extra = null; settle(); draw(NEXT); },
     none() { draft = '0'; boxOf('payCheckIn').value = '0'; drawWhich(); /** @type {HTMLElement|null} */ (body?.querySelector('[data-do="mine"]'))?.focus({ preventScroll: true }); },
     theirs(v) {

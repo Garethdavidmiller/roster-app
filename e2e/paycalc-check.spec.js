@@ -314,6 +314,10 @@ test('paycalc: the same difference is never taken twice — after Start again, o
         await expect(now(page), 'and the line is answered').toHaveText('Ord Basic Pay @1.25');
         await expect(check(page)).not.toContainText('The line you added');
     }
+    // Two lines can share the box: once it is this line's, only what is left is moved.
+    await walkCheck(page, `restart DDD =${(Number(theirs) - 5).toFixed(2)} claim move`);
+    expect((await stored()).otherAdj).toBe(-55);
+    await walkCheck(page, 'undo');
     // Said to be for something else, the line's own difference is offered beside it.
     await walkCheck(page, `restart DDD =${theirs} apart move`);
     expect((await stored()).otherAdj).toBe(-100);
@@ -343,6 +347,7 @@ test('paycalc: a line kept against the payslip, then changed again: “Mine” s
     await walkCheck(page, 'mine');
     expect(await checkFigure(page, 'Credited to Bank')).not.toBe(at6);
     await walkCheck(page, 'undo');
+    await expect(now(page), 'back on the line that was changed').toHaveText('RDW 1.25');
     await page.locator('#payCheck [data-again="bank"]').click();
     expect(await checkFigure(page, 'Credited to Bank'), 'the 6h kept before is kept still').toBe(at6);
     await walkCheck(page, 'S');
