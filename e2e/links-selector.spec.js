@@ -985,6 +985,8 @@ test.describe('links selector', () => {
         await expect(page.locator('.cmp-table'), 'premise: the table is the view on screen').toBeVisible();
         await expect(page.locator('.cmp-table tbody:not(.cmp-totals) td', { hasText: 'Spare' })).toHaveCount(0);
         await expect(page.locator('#legend-spare')).toBeHidden();
+        await page.setViewportSize({ width: 768, height: 1024 });   // a narrow iPad: Team View's names take what its days leave, and this is its table
+        expect((await page.locator('.cmp-table thead .tv-name-col').boundingBox())?.width, 'the Day column took the two rosters\' room').toBeLessThan(150);
     });
 
     test('Year: no today ring on a day before the link starts; the Today key follows the year, not the month left behind', async ({ page }) => {

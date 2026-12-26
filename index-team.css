@@ -379,9 +379,10 @@
         /* …BUT THE WHOLE WEEK COMES FIRST. On an iPad held upright seven shifts and the longest name were wider than the card, and
            Saturday ran 54px off its side (Dec 2026). Each day but today, between its gold lines, gives up its side padding; on the
            two narrowest (744 and 768px) the names then take what the days leave, so only the longest end in "…". Only with names
-           in it: a week still loading has none, and its headings were squashed against the right edge. */
-        @media screen and (min-width: 740px) and (max-width: 833px) { .team-table td.tv-cell:not(.tv-today-col) { padding-inline: 1px; } }
-        @media screen and (min-width: 740px) and (max-width: 799px) { .team-table:has(tbody th) th.tv-name-col { width: 100%; max-width: 0; } }
+           in it (a week still loading has none, and its headings were squashed against the right edge), and only in Team View:
+           the Links Selector's With mine is this table too. */
+        @media screen and (min-width: 740px) and (max-width: 833px) { .team-view-container td.tv-cell:not(.tv-today-col) { padding-inline: 1px; } }
+        @media screen and (min-width: 740px) and (max-width: 799px) { .team-view-container .team-table:has(tbody th) th.tv-name-col { width: 100%; max-width: 0; } }
         /* The corner cell sticks both ways, above both bands (its `top` and `left` come from
            the two rules above, its white from Satin). */
         .team-table thead th.tv-name-col { text-align: left; z-index: 4; }
