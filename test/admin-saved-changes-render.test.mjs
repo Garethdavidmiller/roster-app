@@ -17,7 +17,7 @@ test('a card escapes every field it shows, and names its controls with the date 
     assert.match(html, /aria-label="Delete X &lt;i&gt;Y&lt;\/i&gt; day 2026-12-04"/);
     assert.match(html, /class="btn-edit" data-member="X &lt;i&gt;Y&lt;\/i&gt;" data-date="2026-12-04"/);
     assert.doesNotMatch(html, /source-pill/);
-    assert.match(savedChangeCardHtml({ id: '1', date: '2026-12-04', type: 'shift', memberName: 'X', source: 'roster_import' }, inWords), /PDF upload/);
+    assert.match(savedChangeCardHtml({ id: '1', date: '2026-12-04', type: 'shift', memberName: 'X', source: 'roster_import' }, inWords), /source-pill">Weekly roster</);
 });
 
 // Loading, and could not load with a Try again, are driven through the page's render in admin-saved-changes.test.mjs
@@ -31,7 +31,7 @@ test('not read is never "no changes": a read no server answered says it is offli
 
 test('nothing listed says so, and names the member asked about', () => {
     assert.match(emptyListHtml('A <b>'), /No recorded changes yet for A &lt;b&gt;/);
-    assert.match(emptyListHtml(''), /No recorded changes yet\. Any shifts/);
+    assert.match(emptyListHtml(''), /No recorded changes yet\. Leave, absences and shift changes show here/);
 });
 
 test('the count says when it is all staff and when a capped read hides older changes', () => {

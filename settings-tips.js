@@ -16,7 +16,7 @@ export const CARD_TIPS = {
         title: 'Password',
         sections: [
             { items: [
-                { icon: '🔑', html: 'Replace your <strong>surname default</strong> with a password only you know — anyone who knows your name can guess the default.' },
+                { icon: '🔑', html: 'Until you set your own, your password is <strong>your surname</strong>, which anyone who knows your name can guess. Choose one only you know.' },
                 { icon: '✏️', html: 'Enter your <strong>current</strong> password (your surname, unless you’ve set your own since your last reset), then a new one of <strong>at least 8 characters</strong> that isn’t your surname — even with numbers added.' },
                 { icon: '↩️', html: 'Forgotten it? Ask the admin — or, when you’re signed out, select <strong>“Can’t get in?”</strong> on the sign-in card, which asks them for you. They reset it to your surname, and you choose a new one as you sign in.' },
                 { icon: '🔒', html: 'Your password is never shown to anyone, not even the admin.' },
@@ -29,7 +29,7 @@ export const CARD_TIPS = {
             { items: [
                 // The field takes the part before the @ and shows the domain beside it (settings.html).
                 { icon: '✉️', html: 'Use your <strong>Chiltern work email</strong>. Type only the part before the @ — firstname.surname — and the rest is already shown beside the box.' },
-                { icon: '🔑', html: 'It is for <strong>account recovery</strong>. Self-service recovery isn’t available yet. For now, ask the admin if you forget your password — or, when you’re signed out, select <strong>“Can’t get in?”</strong> on the sign-in card, which asks them for you. They reset it to your surname, and you choose a new one as you sign in.' },
+                { icon: '🔑', html: 'It is for <strong>account recovery</strong>: getting back in if you forget your password. Self-service recovery isn’t available yet. For now, ask the admin if you forget your password — or, when you’re signed out, select <strong>“Can’t get in?”</strong> on the sign-in card, which asks them for you. They reset it to your surname, and you choose a new one as you sign in.' },
                 { icon: '🔒', html: 'Only you and the admins can see this email. It is not shown to your manager or to anyone else. It doesn’t change how you sign in.' },
             ]},
         ],
@@ -40,10 +40,10 @@ export const CARD_TIPS = {
             // Every kind the card lists (settings.html), and nothing else: a member turning notifications on agrees
             // to this list. tips-content.test.mjs holds the two lists to each other.
             { heading: 'What you’ll get', items: [
-                { icon: '📋', html: '<strong>Daily Huddle</strong> — when a new Huddle is uploaded, usually the evening before the day it covers.' },
+                { icon: '📋', html: '<strong>Daily Huddle</strong> — the day’s briefing, usually sent the evening before.' },
                 { icon: '📰', html: '<strong>Weekly Retail Circular</strong> — when a new one is posted.' },
                 { icon: '🗞️', html: '<strong>Marylebone Newsletter</strong> — when a new one is posted.' },
-                { icon: '💷', html: '<strong>Pay reminder</strong> — for CEA and CES colleagues: on the cut-off Saturday, six days before payday, to enter your hours.' },
+                { icon: '💷', html: '<strong>Pay reminder</strong> — for CEA and CES colleagues, to enter your hours. It comes on the <strong>pay cut-off</strong>: the last day your next payslip covers, six days before payday.' },
                 { icon: '🔑', html: '<strong>Password reset</strong> — only if the admin resets your password, so you know to sign in again.' },
                 // The admin's alone: tips-lightbox.js drops an `adminOnly` item for everyone else.
                 { icon: '🙋', adminOnly: true, html: '<strong>Reset requests</strong> — when a colleague asks for a password reset from the sign-in card.' },

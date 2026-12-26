@@ -20,7 +20,7 @@ describe('the words', () => {
         assert.deepEqual(GLOSSARY_GROUPS, ['Days on your calendar', 'Pay', 'Grades and rosters', 'Travel']);
         assert.deepEqual(GLOSSARY.map(g => g.term), ['Early, Late, Night', 'Turn', 'RD', 'RDW', 'Sunday', 'Overtime', 'AL', 'Absent', 'Spare',
             'Other', 'Swap', 'BH', 'Christmas leave', 'Lieu day', 'Pay cut-off', 'Basic pay', 'Taxable Pay', 'Year to Date', 'HPP', 'Back pay', 'London Allowance',
-            'Tax code', 'NI', 'Pension', 'Student loan', 'CEA', 'CES', 'Dispatcher', 'Bilingual contract', 'Week number', 'Link', 'Cover week', 'FIP']);
+            'Tax code', 'NI', 'Pension', 'Student loan', 'CEA', 'CES', 'Dispatcher', 'Bilingual contract', 'Base roster', 'Week number', 'Link', 'Cover week', 'FIP']);
         for (const g of GLOSSARY) assert.ok(GLOSSARY_GROUPS.includes(g.group), `${g.term}: a heading the panel draws`);
         // Each heading's words sit together, so the panel's order is the list's order.
         const seen = GLOSSARY.map(g => g.group).filter((h, i, all) => h !== all[i - 1]);
@@ -121,7 +121,7 @@ describe('mentionsGlossaryTerm — which panels end with the link', () => {
         ['CEA', ['For a CEA']],
         ['CES', ['or a CES']],
         ['Dispatcher', ['A Dispatcher’s days', 'the dispatchers']],
-        ['Bilingual contract', ['not the bilingual contract']],
+        ['Bilingual contract', ['not the bilingual contract']], ['Base roster', ['on your base roster', 'Base roster is']],
         ['Week number', ['your week number', 'You are on Week 6']],
         ['Link', ['Until the new link starts', 'today’s link beside the proposals', 'the link it would replace']],
         ['Cover week', ['a cover week falls']],

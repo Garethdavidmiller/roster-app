@@ -5,12 +5,8 @@
  *
  * ── WHY THIS EXISTS ────────────────────────────────────────────────────────────────────────────
  *
- * v23.75 changed what leave on a base-roster REST DAY means: the app stopped deciding silently and
- * started ASKING, per day, whether the member had swapped a working day onto it. Four staff-facing
- * surfaces went on saying the old thing — "rest days and Sundays are skipped automatically" — for
- * fifteen releases, and an external review found them by reading, because nothing in ~5,000 tests
- * could. The copy is not decoration on this card: it is the instruction a manager follows while
- * booking somebody's leave, and it was describing a rule the save no longer uses.
+ * When what leave on a REST DAY means changed, four surfaces taught the old rule for fifteen releases: nothing in
+ * ~5,000 tests could see it. The copy is the instruction somebody follows while booking leave.
  *
  * ── WHAT IT PINS, AND THE HALF THAT IS EASY TO GET WRONG ───────────────────────────────────────
  *
@@ -71,13 +67,19 @@ describe('Annual Leave copy states the rule the save follows', () => {
     test('and they say a rest day is SKIPPED, and where leave on one that counts is recorded — both audiences', () => {
         // Guard on the guard: both variants must be there, or a match could pass on one while the other still
         // taught the old rule.
-        const variants = tipItems('annual-leave').filter(i => i.adminOnly || i.staffOnly);
+        const variants = tipItems('annual-leave').filter(i => /date range/.test(i.html));
         assert.equal(variants.filter(i => i.adminOnly).length, 1, 'expected exactly one admin variant');
         assert.equal(variants.filter(i => i.staffOnly).length, 1, 'expected exactly one self-service variant');
         for (const line of variants.map(i => i.html)) {
             assert.match(line, /rest day<\/strong> in the range is skipped/i, `this variant does not say a rest day is skipped:\n  ${line.trim()}`);
             assert.match(line, /Change a Shift/, `this variant does not say where leave on a rest day is recorded:\n  ${line.trim()}`);
         }
+    });
+
+    test('RECORDING IS NOT ASKING: each audience reads that first, on both cards, and the hint says "once it’s agreed"', () => {
+        for (const who of ['adminOnly', 'staffOnly']) assert.match(tipItems('annual-leave').find(i => /** @type {any} */ (i)[who])?.html ?? '', /agree.*does not ask for it/i, who);
+        assert.match(tipItems('sick-days').find(i => i.staffOnly)?.html ?? '', /does <strong>not<\/strong> report it\. Tell your manager/);
+        for (const [src, said] of [[adminHtml, 'Record leave once it’s agreed'], [adminSrc, 'Tell your manager first, as usual']]) assert.ok(src.includes(said), said);
     });
 
     test('the PREVIEW tip says rest days are never in the count, and are named', () => {
@@ -223,7 +225,7 @@ describe('Saved Changes says what a deleted day shows afterwards', () => {
         const del = tipsText('saved-changes').split('\n').find(l => l.includes('(Delete)'));
         assert.ok(del, 'the Saved Changes delete tip is no longer in this block');
         assert.doesNotMatch(del, /originally said/, 'promises the original roster back, which an upload\'s entry overrides');
-        assert.match(del, /roster PDF upload/);
-        assert.match(del, /otherwise the usual pattern/);
+        assert.match(del, /<strong>Weekly roster<\/strong> entry if it has one/);
+        assert.match(del, /otherwise to the usual pattern/);
     });
 });

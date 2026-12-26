@@ -290,7 +290,7 @@ test('settings: an Other Staff login saves a work email on any domain, typed who
     await withOtherStaff(page, NAME);
     await seedMemberSession(page, NAME);
     await page.goto('/settings.html');
-    await expect(page.locator('#contactHint')).toHaveText('Save your work email for account recovery');
+    await expect(page.locator('#contactHint')).toHaveText('Save your work email for account recovery — getting back in if you forget your password');
     await expect(page.locator('#workEmailDomain'), 'no Chiltern domain beside their field').toHaveCount(0);
     // Nothing is saved, so the card has opened itself (a card that needs attention does).
     expect(await cardOpen(page, 'contactBody')).toBe(true);
@@ -1563,7 +1563,7 @@ for (const [grade, gets] of /** @type {const} */ ([['CEA', true], ['CES', true],
         expect(name, `premise: the roster has a current ${grade} member`).toBeTruthy();
         await settingsWithPush(page, /** @type {string} */ (name));
         await expect(page.locator('#notifToggleHeader .hint')).toHaveText(
-            gets ? 'This device only: new documents, and a pay reminder on cut-off days'
+            gets ? 'This device only: new documents, and a pay reminder before payday'
                 : 'This device only: new documents', { useInnerText: true });
         await expect(page.locator('#notifKindPay')).toBeVisible({ visible: gets });
         // The status line points at the list, which is the member's own — so it never names the pay reminder.

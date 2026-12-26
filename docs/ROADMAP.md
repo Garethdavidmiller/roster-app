@@ -210,16 +210,19 @@ and **learnability** separately (CLAUDE.md → *"Plain English that TEACHES"*); 
 numbers and this app needs both. Beyond the next subject below, the surfaces worth that read are
 Pay (HPP · back pay · Year to Date · pension · payslip line names), FIP (Card vs coupons vs operator
 vs reservations), Railcards (the railcard's discount vs the ticket's validity vs what staff actually
-do), Rangers & Rovers (valid at Marylebone vs valid elsewhere), Admin (base roster vs recorded change) and Settings
-(password, work email, install, notifications).
+do) and Rangers & Rovers (valid at Marylebone vs valid elsewhere).
 
 **Subject 2 — a FIP coupon — has shipped** (25 Dec 2026). The FIP guide now opens with it: what one is, how you get
 one, where it works and where it does not, over a drawing of a coupon with its first box dated. The guide already had
 every fact; the missing thing was the "start here" step above them. All five guides were read as a newcomer in the
 same pass (`.claude/rules/guide-pages.md`).
 
-**Next: the owner picks.** Not yet read this way: Admin (base roster vs recorded change) and Settings (password, work
-email, install, notifications). HPP and back pay teach in place, so only a colleague's report reopens them.
+**Subject 3 — Admin and Settings — read as a newcomer** (owner, 26 Dec 2026). What both pages took for granted: that
+recording leave or an absence is not asking for it or reporting it (now each card's own line), what the base roster is, what AL
+and RDW stand for at the moment of choosing, what a Weekly roster tag means to somebody who did not make the change, and what
+account recovery is for.
+
+**Next: the owner picks.** HPP and back pay teach in place, so only a colleague's report reopens them.
 
 ### Booked leave when a link changes (Balanced V6)
 **Status:** Conditional — built, and used once the moves are in the roster · **Owner:** Gareth · **Trigger:** the new link's start day and each colleague's starting line

@@ -2781,7 +2781,7 @@ test('satin pages: a folded Operations row says where it stands and what it is f
     await expect(warning).toContainText('confirm with them before resetting');
     await expect(page.locator('main > .sp-page-head .sp-door-line')).toHaveText('The admin’s tools.');
     await page.goto('/admin.html');
-    await expect(page.locator('main > .sp-page-head .sp-door-line')).toHaveText('Annual leave, absences and shift\u00a0changes.');
+    await expect(page.locator('main > .sp-page-head .sp-door-line')).toHaveText('Record leave, absences and shift\u00a0changes.');
     await expect(page.locator('#change-shift > .card-header .hint'), 'Change a Shift does not say the head\'s sentence again').toBeHidden();
 });
 

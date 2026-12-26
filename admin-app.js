@@ -691,8 +691,8 @@ export function init() {
         const sickHint = document.querySelector('#sickToggleHeader .hint');
         const savedHint = document.querySelector('#overridesToggleHeader .hint');
         // First person for self-service users. NO AL hint: admin.html's own is audience-neutral (al-copy-parity).
-        if (sickHint)  sickHint.textContent = 'Record your own absence days — for any reason';
-        if (savedHint) savedHint.textContent = 'Your saved changes — ✎ to edit, ✕ to delete';
+        if (sickHint)  sickHint.textContent = 'Tell your manager first, as usual — colleagues see the day, never the reason';
+        if (savedHint) savedHint.textContent = 'Days changed from your base roster — ✎ edit, ✕ delete';
 
         // Nothing auto-opens: an auto-open must never be a SECOND writer of a collapse state. DECISIONS.md → "Admin
         // task navigator".

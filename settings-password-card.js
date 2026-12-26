@@ -148,7 +148,7 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
                 nudge.hidden = migrated;
                 // Never "still": after an admin reset, the surname is the password AGAIN.
                 if (!migrated) nudge.textContent =
-                    'Your password is your surname — anyone who knows your name could guess it. Set one only you know below.';
+                    'Your password is your surname, which anyone who knows your name could guess. Enter it as your current password, then choose a new one.';
             }
             // THE FORM IS BEHIND A DOOR ONCE THERE IS NOTHING TO FIX (owner): three empty fields read as a form to
             // fill in rather than a setting already right. `_pwFormOpened` makes this ONE-WAY: a later refresh must
