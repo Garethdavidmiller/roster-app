@@ -61,17 +61,12 @@ before it releases anything, but a merge can skip what only the pull request's C
 **The owner's GitHub settings — none can be made from the repository.** Steps 2 and 3 were made on 10 November
 2026; step 1 is still open.
 
-1. **Require the checks on `main` — still open.** GitHub → the repo → Settings → Rules → Rulesets → New
-   branch ruleset. Target the default branch. Turn on **Require status checks to pass** and **Require
-   branches to be up to date before merging**, and add the checks from a recent pull request run:
-   `version`, `unit`, `nodeps`, `functions`, `rules`, `csp`, `signed-in` and every `smoke` entry (five:
-   `smoke (chromium, 1/3)` to `3/3`, and `smoke (mobile-chrome, 1/2)` and `2/2`). `signed-in` is one
-   check for both phone engines. Leave out `guard` (it decides whether the others run) and `visual` /
-   `visual-webkit` (report-only by design). Whether the iPhone's `webkit (mobile-safari…)` entries gate
-   merging is your call: the deploy runs a few Safari tests, not that lane (DECISIONS.md → "A few Safari
-   tests gate the release"). **Never add the desktop `webkit (webkit, n/5)`
-   checks**: they run only nightly on `main` (`webkit-nightly.yml`), never on a pull request, so a required
-   one would never report and would block every merge.
+1. **Require the checks on `main` — still open.** GitHub → the repo → Settings → Rules → Rulesets → **New
+   ruleset** → **New branch ruleset**. Name it anything, set **Enforcement status** to **Active**, and under Target
+   branches choose **Include default branch**. Turn on **Require status checks to pass**, and add ONE check:
+   **`everything passed`**. It waits for all the others (`e2e.yml`), so no other name is ever needed. Leave **Require
+   branches to be up to date before merging** OFF: two sessions at work would keep sending each other back to the
+   start, and the deploy tests what `main` really became.
 2. **Require approval for outside contributors — made 10 Nov 2026.** Settings → Actions → General →
    "Approval for running fork pull request workflows from contributors" → **Require approval for all
    external contributors**.
@@ -81,11 +76,9 @@ before it releases anything, but a merge can skip what only the pull request's C
 **What it means for a release.** The deploy's gate jobs are `check`, the five `smoke` shards, `csp`,
 `signed-in` (Android Chrome) and `safari` (the iPhone's engine); the slowest is a `smoke` shard, about 7
 minutes. When the pull request's own run passed the first four on the identical tree the same day, they stand aside and
-the deploy waits for `safari` alone (3m 57s on the first release to run it, v26.31 on 18 November 2026, whose
-whole deploy took 6m 29s). `safari` never stands aside. The deploy's `tested` job says which way it went. A
+the deploy waits for `safari` alone (about 4 minutes of 5). `safari` never stands aside. The deploy's `tested` job says which way it went. A
 docs- or tests-only push releases nothing; a failed gate leaves the previous release live, and the
-`deploy-failure` issue says so. Merging with the `webkit` jobs red and the rest green is designed behaviour, unless step 1
-above is ever made to require them.
+`deploy-failure` issue says so.
 
 **When a deploy fails.** It does not retry itself: staff stay on the previous release until somebody acts.
 
@@ -97,6 +90,20 @@ above is ever made to require them.
   re-run of an old run stops itself once a newer one exists.
 - **Decision:** the gate's `npm run check` stays single-shot. A retry would hide a flake and give an intermittent product
   bug a second chance to reach staff. Playwright retries once in CI and reports it as `flaky`.
+
+## The website notice (the master admin's phone only)
+
+Every half hour `watchSite` asks the app's own address for three pages and the scripts they start with. When they do not
+load, twice, half a minute apart, the master admin's phone says `🔧 App website — not loading`; again each six hours it
+lasts; and `🔧 App website — loading again` when it is back (owner, 26 December 2026). Installed phones open from their
+saved copy, so nobody else would notice.
+
+- **What to do when it comes:** open `https://myb-roster.web.app` in a private window. If it opens, wait for "loading
+  again". If not: RECOVERY_RUNBOOK.md → Quick reference, "Broken live site".
+- **What it cannot see:** a page that arrives and then sticks on its splash, or a refused sign-in. Those are
+  `live-health.yml`'s, on GitHub, about three times a day.
+- **Which page failed:** Cloud Logging, function `watchSite` — `[siteWatch] NOT LOADING:` names each. If no notice comes,
+  the same two checks as the Error Log's (OPERATIONS_REFERENCE.md). The rules: `functions/site-watch.js`.
 
 ## The Pages mirror — closed, and what it still serves
 

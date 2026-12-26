@@ -76,9 +76,10 @@ if (head !== local && !onlyBaselinesSince(head)) {
         + 'Check out the PR\'s commit first.');
 }
 
-// The run that COMPLETED for this commit (one of each PR's two runs is cancelled by design).
+// The PULL REQUEST'S own run. The push's stands aside for it, and so completes having drawn nothing (e2e.yml → "One run
+// per change").
 const runs = api(`repos/${REPO}/actions/runs?head_sha=${head}&per_page=50`).workflow_runs
-    .filter((/** @type {any} */ r) => r.name === 'Tests' && r.status === 'completed' && r.conclusion !== 'cancelled');
+    .filter((/** @type {any} */ r) => r.name === 'Tests' && r.event === 'pull_request' && r.status === 'completed' && r.conclusion !== 'cancelled');
 if (!runs.length) refuse(`No completed Tests run for ${head.slice(0, 8)} yet. Wait for CI to finish.`);
 const run = runs[0];
 const artifacts = api(`repos/${REPO}/actions/runs/${run.id}/artifacts?per_page=100`).artifacts;

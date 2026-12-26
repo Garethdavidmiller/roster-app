@@ -18,6 +18,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { stripJs, stripCss, stripHtml, servedSources } from '../scripts/strip-comments.mjs';
+import { workflow } from './lib/workflows.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const read = (/** @type {string} */ f) => readFileSync(`${ROOT}${f}`, 'utf8');
@@ -198,7 +199,7 @@ describe('what is tested is what is published', () => {
 
     test('every job that opens the app in a browser takes the comments out first', () => {
         /** @type {string[]} */ const seen = [], bare = [];
-        for (const f of readdirSync(`${ROOT}${WF}`).filter(n => n.endsWith('.yml'))) for (const { name, steps } of jobs(read(WF + f))) {
+        for (const f of readdirSync(`${ROOT}${WF}`).filter(n => n.endsWith('.yml'))) for (const { name, steps } of jobs(workflow(f))) {
             const first = steps.findIndex(s => SERVES.test(s));
             if (first < 0) continue;
             seen.push(`${f} ${name}`);

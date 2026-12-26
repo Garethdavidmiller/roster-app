@@ -44,6 +44,7 @@ const DEPLOY_SURFACE = [
     // v26.04 — the admin's Error Log notification, every fifteen minutes. SCHEDULED, so nothing calls it:
     // lost in a refactor, the admin would simply stop being told, which reads exactly like a quiet log.
     'sendErrorLogNotification',
+    'watchSite',   // v31.18 — does the website load? Scheduled too, and just as quiet when lost.
     'parseRosterPDF',
     'setupRosterAuth',
     'resetMemberPassword',
@@ -87,6 +88,7 @@ test('every exported endpoint is a defined function value, not undefined wiring'
 const STARTED_BY = {
     sendPayReminderNotification: { schedule: '0 8 * * *', timeZone: 'Europe/London' },
     sendErrorLogNotification:    { schedule: '*/15 * * * *', timeZone: 'Europe/London', maxInstances: 1 },
+    watchSite:                   { schedule: '7,37 * * * *', timeZone: 'Europe/London', maxInstances: 1 },
     onHuddleCreated:     { document: 'huddles/{date}' },
     onCircularCreated:   { document: 'circulars/{date}' },
     onNewsletterCreated: { document: 'newsletters/{date}' },
@@ -154,7 +156,7 @@ test('every handler that reaches setupWebPush declares the VAPID_PRIVATE_KEY sec
     // handler missing from what the scan found means the scan has gone blind to it, not that it stopped pushing.
     // A NEW pushing handler is found, and checked, without joining this list.
     for (const name of ['ingestHuddle', 'onHuddleCreated', 'onCircularCreated', 'onNewsletterCreated', 'sendPayReminderNotification',
-        'sendErrorLogNotification', 'resetMemberPassword', 'requestPasswordReset', 'redeemRecoveryCode']) {
+        'sendErrorLogNotification', 'watchSite', 'resetMemberPassword', 'requestPasswordReset', 'redeemRecoveryCode']) {
         assert.ok(pushers.includes(name), `the scan no longer finds ${name} reaching setupWebPush — it is checking less than it says: ${pushers}`);
     }
     for (const name of pushers) {

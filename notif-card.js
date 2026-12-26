@@ -43,11 +43,11 @@ import { initCardCollapse } from './overlay.js';
  *   (`sentPayReminder`, pay-audience.js, the server's own rule)
  * @param {boolean} [opts.adminNotices] whether THIS member is an admin, sent Reset requests (`enabledAdminUids`,
  *   functions/admin-recipients.js); listed to nobody else
- * @param {boolean} [opts.errorLogNotices] whether they are the master admin, the one sent the Error Log's
+ * @param {boolean} [opts.masterNotices] whether they are the master admin, the one sent the Error Log's and the website's
  * @param {Promise<boolean>} [opts.sessionReady] the page's `sessionReady` (session.js)
  * @returns {{ setOpen(open: boolean): void }} the card's collapse handle
  */
-export function initNotificationsCard({ onState, payReminders = false, adminNotices = false, errorLogNotices = false, sessionReady = Promise.resolve(false) } = {}) {
+export function initNotificationsCard({ onState, payReminders = false, adminNotices = false, masterNotices = false, sessionReady = Promise.resolve(false) } = {}) {
     const statusMsg  = /** @type {HTMLElement|null} */ (document.getElementById('notifStatusMsg'));
     const enableBtn  = /** @type {HTMLButtonElement|null} */ (document.getElementById('notifEnableBtn'));
     const disableBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('notifDisableBtn'));
@@ -58,7 +58,7 @@ export function initNotificationsCard({ onState, payReminders = false, adminNoti
         const el = document.getElementById(id);
         if (el) el.hidden = !payReminders;
     }
-    for (const [id, sent] of /** @type {const} */ ([['notifKindResetRequests', adminNotices], ['notifKindErrorLog', errorLogNotices]])) {
+    for (const [id, sent] of /** @type {const} */ ([['notifKindResetRequests', adminNotices], ['notifKindErrorLog', masterNotices], ['notifKindSiteWatch', masterNotices]])) {
         const el = document.getElementById(id);
         if (el) el.hidden = !sent;
     }

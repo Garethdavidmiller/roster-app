@@ -35,6 +35,8 @@ const NOTIFICATION_FEATURES = {
     // Admin-only — the Error Log is the admin's to read (error-log-notice.js). TTL: "N new" is still worth reading
     // tomorrow.
     errorLog:   { emoji: '🐛', tag: 'error-log', ttlSeconds: 24 * HOUR },
+    // Master admin only (site-watch.js), under the Operations page's own icon. TTL: until the next one would be sent.
+    siteWatch:  { emoji: '🔧', tag: 'site-watch', ttlSeconds: 6 * HOUR },
 };
 // A feature without a TTL, or sharing a tag, is refused as this module LOADS, so it fails every suite and the deploy,
 // never a send. The transport reads a payload's TTL by its tag.

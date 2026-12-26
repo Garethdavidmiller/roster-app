@@ -1279,6 +1279,7 @@ describe('push-copy — every notification the app sends fits the design languag
     const { PASSWORD_RESET_BODY, PASSWORD_CHANGED, buildPushPayload } = require('./functions/push-notices.js');
     const { buildResetRequestNotice } = require('./functions/reset-request-rules.js');
     const { noticeWords, summariseNewEntries, NOTICE_SCAN_LIMIT } = require('./functions/error-log-notice.js');
+    const { siteWatchWords } = require('./functions/site-watch.js');
     const snap = (/** @type {string} */ date) => ({ params: { date }, data: { data: () => ({ date }) } });
     const LONGEST_NAME = [...ROSTER.activeMembers].sort((a, b) => b.length - a.length)[0];
 
@@ -1321,6 +1322,9 @@ describe('push-copy — every notification the app sends fits the design languag
                 assert.deepEqual(words, { headline: 'Error Log — 1+ new', body: 'At least 1 new entry. Tap to open the Error Log.' }, 'a count of one takes the singular');
             }
             out.push({ kind: `error-log (${label})`, payload: buildPushPayload({ feature: 'errorLog', ...words, url: `${SITE}/operations.html#error-log` }) });
+        }
+        for (const back of [null, Date.UTC(2026, 11, 30, 23, 0)]) {
+            out.push({ kind: `site-watch (${back ? 'back' : 'stopped'})`, payload: buildPushPayload({ feature: 'siteWatch', ...siteWatchWords(Date.UTC(2026, 11, 26, 20, 0), back), url: `${SITE}/` }) });
         }
         return out;
     }

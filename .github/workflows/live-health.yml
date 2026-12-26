@@ -41,8 +41,9 @@ on:
     #
     # That is the REQUEST, not what happens. GitHub runs a schedule when it has capacity and drops
     # runs under load: from the evening of 2 Nov to the morning of 6 Nov 2026 this one ran ten
-    # times in three and a half days, at irregular times — about three a day, not six. Read "the
-    # next run" as hours, not four of them.
+    # times in three and a half days, at irregular times — about three a day, not six, and once
+    # nothing for twelve hours (20 to 26 Dec). So the half-hourly "does it load at all?" is Google's
+    # clock's (functions/site-watch.js), and this is the fuller look behind it.
     - cron: '41 */4 * * *'
   workflow_dispatch:
 

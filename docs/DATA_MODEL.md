@@ -240,7 +240,9 @@ Written by: `logClientError` (built in `analytics-client.js`, re-exported by `fi
 Also read by: the master admin's Error Log notification (`functions/error-log-notify.js`), every fifteen minutes — the entries after its line (`timestamp >`, ordered, at most 101), for COUNTS only; it never copies a name, page or message anywhere. Its record is **errorLogNotice**, below.
 Read/resolved by: `getClientErrors` / `resolveClientError` (same home), called from the Error Log card (`operations-errors.js`). `getClientErrors` queries unresolved and resolved separately (single-field equality, no composite index, so **no `orderBy`**: above 100 unresolved, the 100 shown are arbitrary, not the newest), and fetches one more than each cap (100, and 200 resolved) so `truncated` / `resolvedTruncated` put up a "showing the first 100" banner rather than hiding the rest silently — its JSDoc has the reasoning. The prune is a third read: records whose `resolvedAt` is past `CLIENT_ERROR_RETENTION_MS` (`client-errors.js`) — a single-field range, auto-indexed — at most 200 per Error Log open, deleted. The cut-off is the server's time as far as the client can prove it (the admin's ID token's issue time), never the device's clock; with no such time nothing is deleted.
 
-**errorLogNotice** (the master admin's Error Log notification record) — one document, `state`
+**errorLogNotice** (the records of the two notices the master admin alone is sent) — two documents
+
+`state`, the Error Log notification's:
 ```
 announcedThrough  the timestamp of the last Error Log entry a notice that REACHED a device covered —
                   that entry's own Timestamp, never one rebuilt from milliseconds (Firestore keeps
@@ -250,6 +252,12 @@ lastAttemptAt     when a notice was last attempted, sent or not — the hour bet
 **Server-only: `allow read, write: if false`**, the admin included. The only writer is the scheduled
 `sendErrorLogNotification` (`functions/error-log-notify.js`) via the Admin SDK: a client that could
 write it could move the line past entries nobody has been told about, or hold the hourly gap shut.
+
+`siteWatch`, the website notice's (`functions/site-watch.js`) — **there only while the website is not loading**:
+```
+downSince  when a check first found it not loading
+toldAt     when a notice last reached a device, or null; the next one is six hours after it
+```
 Holds no entry, name or message — two timestamps. The first check after a deploy creates it with the
 line at that moment, so the existing backlog is never announced. The rules: `functions/error-log-notice.js`.
 

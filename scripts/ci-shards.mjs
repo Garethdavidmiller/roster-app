@@ -24,7 +24,7 @@ export const SHARD_WEIGHTS = Object.freeze({
     'chromium':             [837, 785, 908],
     'mobile-chrome':        [1389, 1141],
     // playwright.webkit.mjs
-    'mobile-safari':        [318, 618, 419, 303, 400, 472],
+    'mobile-safari':        [364, 519, 535, 378, 417, 492],
     'webkit':               [429, 680, 357, 433, 631],
 });
 

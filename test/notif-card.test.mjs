@@ -363,14 +363,14 @@ describe('what the card lists', () => {
     });
     test('the admin-only kinds are listed to the admin alone, and the list still ends on a kind', async () => {
         await openCard();
-        assert.deepEqual([els.notifKindResetRequests.hidden, els.notifKindErrorLog.hidden], [true, true], 'listed to a member who is never sent them');
+        assert.deepEqual([els.notifKindResetRequests.hidden, els.notifKindErrorLog.hidden, els.notifKindSiteWatch.hidden], [true, true, true], 'listed to a member who is never sent them');
         kinds = drawPage();
         await openCard({ adminNotices: true });
-        assert.deepEqual([els.notifKindResetRequests.hidden, els.notifKindErrorLog.hidden], [false, true], 'another admin: the Error Log is the master admin’s');
+        assert.deepEqual([els.notifKindResetRequests.hidden, els.notifKindErrorLog.hidden, els.notifKindSiteWatch.hidden], [false, true, true], 'another admin: the last two are the master admin’s');
         kinds = drawPage();
-        await openCard({ adminNotices: true, errorLogNotices: true });
-        assert.deepEqual([els.notifKindResetRequests.hidden, els.notifKindErrorLog.hidden], [false, false]);
-        assert.deepEqual(kinds.filter(k => !k.hidden).map(k => k.textContent).slice(-3), ['Password reset ·', 'Reset requests ·', 'Error Log']);
+        await openCard({ adminNotices: true, masterNotices: true });
+        assert.deepEqual([els.notifKindResetRequests.hidden, els.notifKindErrorLog.hidden, els.notifKindSiteWatch.hidden], [false, false, false]);
+        assert.deepEqual(kinds.filter(k => !k.hidden).map(k => k.textContent).slice(-3), ['Reset requests ·', 'Error Log ·', 'App website']);
     });
     test('an iPhone in a browser: "Home Screen first", and the list is the installed app\'s', async () => {
         Object.assign(env, { supported: false, ios: true, standalone: false });

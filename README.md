@@ -183,7 +183,7 @@ Shift", "Absent", "Year to Date").
   `RELAYED` means the browser could not complete TLS to the open internet, so each request was fetched
   with curl and fulfilled into the page — real bytes, real headers, real parsing, but the API-key
   HTTP-referrer restriction and a live Firebase round trip are NOT covered. Do not read a relayed pass
-  as the whole check. It also runs on a schedule (`live-health.yml`, four-hourly on a GitHub runner)
+  as the whole check. It also runs on a schedule (`live-health.yml`, about three times a day on a GitHub runner)
   with `LIVE_REQUIRE_DIRECT=1`, so a run that would have to relay FAILS instead of passing weakly; a
   page still failing when the check looks again a minute later is reported on the `deploy-failure`
   issue thread, and one that has cleared by then is only noted on the run. The hourly
@@ -209,8 +209,8 @@ Shift", "Absent", "Year to Date").
   and three months on. Locally: `TEST_NOW=2027-01-02T10:00:00Z NODE_OPTIONS=--import=$PWD/scripts/shift-clock.mjs
   npm test` (the Node clock only; its header lists what it does not move).
 - **`npm run test:offline`** — `e2e/offline.spec.js` under `playwright.offline.mjs`: the service
-  worker's offline-first paths with the network cut. Not in `npm test` or any gate; it runs weekly,
-  non-blocking, in `offline.yml`.
+  worker's offline-first paths with the network cut. Not in `npm test`; `e2e.yml` runs it on every
+  change, and it must pass.
 - **`npm run ratchets:update`** — lowers the six size ratchets' figures to each test's own rule and
   never raises one; `-- --check` writes nothing and exits 1 if a figure is due.
 

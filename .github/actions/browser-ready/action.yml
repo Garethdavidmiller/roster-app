@@ -1,0 +1,108 @@
+name: Get a browser ready to test the app
+description: >
+  Node, the packages, the Playwright browsers with their system libraries, and the app's files as staff are served them.
+  The job checks the repository out first, then runs its tests.
+
+# ── ONE COPY OF THE SET-UP EVERY BROWSER JOB NEEDS (owner, 26 Dec 2026) ─────────────────────────
+#
+# It was written out in thirteen jobs of four workflows, so a change had to be made thirteen times.
+# workflow-hygiene.test.mjs reads each job WITH these steps in place of the call, so every rule it holds a
+# job to still sees them.
+#
+# WHAT STAYS OUTSIDE: warm-browser-cache.yml, which only fills the cache, and live-health.yml, which opens the
+# live site (no files of ours to prepare) and gives every step a time limit of its own.
+#
+# A composite action's step cannot carry `timeout-minutes`, so the CALLING step does. The one step that has
+# stalled, the system libraries, is bounded from inside (install-browser-deps says how), and fails by name there.
+
+inputs:
+  browsers:
+    description: 'chromium, webkit, or "chromium webkit": which engines this job starts.'
+    required: true
+  emulators:
+    description: "'true' for a job that runs the Firebase emulators: Java, and the functions' packages."
+    required: false
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    # CRASH DUMPS OFF THE DISK. WebKit processes crash two to six times in a shard, with the tests passing
+    # regardless, and the runner wrote a 6.6 GB dump for each, onto a disk with about 14 GB free ("ENOSPC").
+    # The crash is still RECORDED (`coredumpctl list`); its memory is not written.
+    - name: Record crashes, without writing their dumps
+      if: contains(inputs.browsers, 'webkit')
+      shell: bash
+      run: |
+        sudo mkdir -p /etc/systemd/coredump.conf.d
+        printf '[Coredump]\nStorage=none\nProcessSizeMax=0\n' | sudo tee /etc/systemd/coredump.conf.d/no-dumps.conf
+
+    - name: Install Node.js
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: '24'
+        cache: npm
+
+    # The Firestore emulator is a Java program: firebase-tools v16 requires Java 25 or later.
+    - name: Install Java 25 (Firebase emulators)
+      if: inputs.emulators == 'true'
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: 'temurin'
+        java-version: '25'
+
+    - name: Install dependencies
+      shell: bash
+      run: npm ci
+
+    # The Functions emulator loads the real functions, so their packages must be installed.
+    - name: Install function dependencies
+      if: inputs.emulators == 'true'
+      shell: bash
+      run: npm ci
+      working-directory: functions
+
+    # THE BROWSER IS CACHED; ITS SYSTEM LIBRARIES CANNOT BE. The download comes from the Actions cache, under
+    # the Playwright version and the engines' names: a job that starts both keeps an entry of its own, or saving
+    # its folder would put both browsers into the entry of one. A pull request's run reads only its own entries
+    # and main's, so warm-browser-cache.yml saves all three under main.
+    - name: Name the browser cache
+      id: names
+      shell: bash
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+      run: |
+        case "$BROWSERS" in
+          chromium|webkit|"chromium webkit") echo "key=${BROWSERS// /-}" >> "$GITHUB_OUTPUT" ;;
+          *) echo "::error::browser-ready: browsers must be chromium, webkit or \"chromium webkit\", not \"$BROWSERS\""; exit 1 ;;
+        esac
+    - name: Restore the Playwright browsers from the cache
+      id: pw-cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.names.outputs.key }}-${{ hashFiles('node_modules/@playwright/test/package.json') }}
+    - name: Download the Playwright browsers
+      if: steps.pw-cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+      run: npx playwright install $BROWSERS   # unquoted: "chromium webkit" is two names
+
+    # apt packages, installed on every run in bounded attempts, so a stalled mirror fails here by name rather than
+    # having the job cancelled as if somebody stopped it.
+    - name: Install Chromium's system libraries
+      if: contains(inputs.browsers, 'chromium')
+      uses: ./.github/actions/install-browser-deps
+      with:
+        browser: chromium
+    - name: Install WebKit's system libraries
+      if: contains(inputs.browsers, 'webkit')
+      uses: ./.github/actions/install-browser-deps
+      with:
+        browser: webkit
+
+    # The files as Hosting will publish them, so what is tested is what staff get (scripts/strip-comments.mjs).
+    - name: Take the comments out, as the release does
+      shell: bash
+      run: node scripts/strip-comments.mjs --write
