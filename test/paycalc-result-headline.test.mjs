@@ -28,8 +28,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { headlineLabels, renderResultHeadline, renderYtdLine, renderUnpricedPayslip, renderActualCheck } from '../paycalc-result-headline.js';
+import { headlineLabels, renderResultHeadline, renderYtdLine, renderUnpricedPayslip } from '../paycalc-result-headline.js';
 
 const PAYDAY = new Date(2026, 8, 25);          // Fri 25 Sep 2026
 const ACTUAL = { gross: 4200, tax: 700, ni: 300, sl: 0, net: 3200 };
@@ -314,66 +313,5 @@ describe('the Year to Date line under the figure', () => {
         globalThis.document = /** @type {any} */ ({ getElementById: () => null });
         assert.doesNotThrow(() => renderYtdLine({ payday: new Date(2026, 9, 23, 12) }));
         assert.doesNotThrow(() => renderYtdLine(null));
-    });
-});
-
-// ── "CHECK AGAINST YOUR PAYSLIP" NEVER TURNS UNREADABLE TEXT INTO £0 (pay audit B5, 16 Dec 2026) ──
-// The boxes are type="text", so "-", "." or "abc" can be in one. parseSmartFloat reads those as 0,
-// which drew a "Payslip £0.00" row whose difference was the whole estimate. Through the real
-// renderer, against fake boxes, reading the table it writes.
-describe('Check against your payslip — an unreadable box is not a £0 figure', () => {
-    /** @param {Record<string, string>} values the boxes' text, by id */
-    const checkDom = values => {
-        const wrap = { hidden: true }, verdict = { innerHTML: '' }, cmp = { innerHTML: '' };
-        globalThis.document = /** @type {any} */ ({
-            getElementById: (/** @type {string} */ id) => ({ checkActualWrap: wrap, actualVerdict: verdict, actualCompare: cmp })[id]
-                ?? (id in values ? { value: values[id] } : null),
-        });
-        return { cmp, verdict };
-    };
-    const ESTIMATE = { gross: 3000, pension: 150, tax: 400, ni: 200, net: 2250 };
-    const run = (o = {}) => renderActualCheck({ inHand: true, net: 2250, taxCode: '1257L', recognised: true, deducted: 150,
-        ytdFrom: '', estimate: ESTIMATE, ...o });
-
-    for (const junk of ['-', '.', 'abc']) {
-        test(`"${junk}" in the Income Tax box draws no Income Tax row`, () => {
-            const { cmp } = checkDom({ actualNetInput: '2250', actualGrossInput: '2850', actualPensionInput: '',
-                actualTaxInput: junk, actualNiInput: '' });
-            run();
-            assert.match(cmp.innerHTML, /Taxable Pay/, 'the readable figure still has its row');
-            assert.doesNotMatch(cmp.innerHTML, /Income Tax/, `"${junk}" became a figure`);
-            assert.doesNotMatch(cmp.innerHTML, /£0\.00/, 'a phantom £0 row');
-        });
-    }
-
-    test('a box holding only unreadable text is as good as blank — no table at all', () => {
-        const { cmp } = checkDom({ actualNetInput: '2250', actualGrossInput: 'abc', actualPensionInput: '-',
-            actualTaxInput: '.', actualNiInput: '' });
-        run();
-        assert.equal(cmp.innerHTML, '');
-    });
-
-    test('a close gap advises copying Year to Date figures only where calculate() says they can help the next estimate', () => {
-        const { verdict } = checkDom({ actualNetInput: '2240' });
-        run();
-        assert.match(verdict.innerHTML, /copying your Year to Date figures brings the next estimate closer/, 'the control');
-        run({ ytdHelpsNext: false });   // a week 1 code, NT, a flat rate, or the tax year's last payslip
-        assert.match(verdict.innerHTML, /^<div class="check-actual-line check-near">Close — (?!.*Year to Date)/);
-        // …and calculate() asks the one rule, of the payslip on screen, its tax year and the code it was priced on.
-        const pass = readFileSync(new URL('../paycalc-price-and-paint.js', import.meta.url), 'utf8');
-        const called = (/** @type {string} */ name) => new RegExp(`\\b${name}\\s+as\\s+([\\w$]+)`).exec(pass)?.[1] ?? name;   // under the name it is imported by
-        const asked = new RegExp(`\\b${called('renderActualCheck')}\\(\\s*\\{[^;]*\\bytdHelpsNext:\\s*${called('ytdHelpsNextPayslip')}\\(\\s*([\\w$]+)\\s*,\\s*([\\w$]+)\\s*,\\s*([\\w$]+)\\s*\\)`).exec(pass);
-        assert.ok(asked, 'calculate() asks the one rule');
-        const [, payslip, taxYear, code] = asked;
-        assert.match(pass, new RegExp(`\\bconst\\s+${payslip}\\s*=\\s*${called('periodByNum')}\\(`), 'of the payslip on screen');
-        assert.match(pass, new RegExp(`\\bconst\\s+${taxYear}\\s*=\\s*${called('taxYearForPeriod')}\\(\\s*${payslip}\\s*\\)`), 'in its own tax year');
-        assert.match(pass, new RegExp(`\\bcode:\\s*${code}\\b[^;]*=\\s*${called('pricePayslip')}\\(`), 'with the code it was priced on');
-    });
-
-    test('a typed £0 IS a figure (the positive control)', () => {
-        const { cmp } = checkDom({ actualNetInput: '2250', actualGrossInput: '', actualPensionInput: '0',
-            actualTaxInput: '', actualNiInput: '' });
-        run();
-        assert.match(cmp.innerHTML, /Pension contribution/);
     });
 });

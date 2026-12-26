@@ -101,21 +101,21 @@ export const variedPayslips = (from, to) => Object.fromEntries(Array.from({ leng
 
 /**
  * An INVENTED member — a main-line CEA unless `fields` say otherwise — at a fixed clock, their storage seeded ONCE
- * (later loads keep what the page wrote), no recorded shift change reaching the calendar's suggestions, and
- * `payday`'s payslip open and priced. `setup` marks the settings confirmed (no welcome); without it the first-visit
+ * (later loads keep what the page wrote), only the recorded shift changes in `docs` reaching the calendar's suggestions (none
+ * unless given), and `payday`'s payslip open and priced. `setup` marks the settings confirmed (no welcome); without it the first-visit
  * welcome shows. `size` left out keeps the project's viewport. Answers the member's key prefix.
  * @param {import('@playwright/test').Page} page
  * @param {{ name: string, clock: string, payday: string, size?: { width: number, height: number },
- *   setup?: boolean, seed?: Record<string, string>, fields?: Record<string, unknown> }} o
+ *   setup?: boolean, seed?: Record<string, string>, fields?: Record<string, unknown>, docs?: Record<string, unknown>[] }} o
  */
-export async function openInvented(page, { name, clock, payday, size, setup = true, seed = {}, fields = {} }) {
+export async function openInvented(page, { name, clock, payday, size, setup = true, seed = {}, fields = {}, docs = [] }) {
     const member = await withInventedMember(page, { name, currentWeek: 1, rosterType: 'main', role: 'CEA', ...fields });
     const pc = `myb_pc_${memberSlug(member)}_`;
     await page.clock.setFixedTime(new Date(clock));
     if (size) await page.setViewportSize(size);
     await seedSession(page, member);
     await page.addInitScript(PT_QUIET);
-    await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), docs: [] }; });
+    await page.addInitScript((d) => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), docs: d }; }, docs);
     const base = setup ? { setup: '1', setup_2025_26: '1', setup_2026_27: '1', code: '1257L' } : { code: '1257L' };
     const all = Object.fromEntries(Object.entries({ ...base, ...seed }).map(([k, v]) => [`${pc}${k}`, v]));
     await page.addInitScript((s) => {
@@ -127,6 +127,32 @@ export async function openInvented(page, { name, clock, payday, size, setup = tr
     await payPageReady(page);
     return pc;
 }
+
+/** Open the check's folded card, if it is shut. @param {import('@playwright/test').Page} page */
+export async function openCheck(page) {
+    const chevron = page.locator('#payCheckChevron');
+    if (await chevron.getAttribute('aria-expanded') !== 'true') await chevron.click();
+    await expect(page.locator('#payCheckBody')).toBeVisible();
+}
+
+/**
+ * Answer the payslip check as a member would, on the question in hand: `S` the same, `D` different, `=8.25` types in the
+ * box, and any other word presses the act of that name ("theirs", "mine", "none", "next", "codeyes"…) or the missing line
+ * ("+ot"). Letters may run together: "DDSS =7 mine".
+ * @param {import('@playwright/test').Page} page @param {string} taps
+ */
+export async function walkCheck(page, taps) {
+    await openCheck(page);
+    const press = (/** @type {string} */ sel) => page.locator(`#payCheck ${sel}`).first().click();
+    for (const word of taps.split(/\s+/).filter(Boolean)) {
+        if (/^[SD]+$/.test(word)) for (const a of word) await press(`.pck-line--now [data-say="${a === 'S' ? 'same' : 'diff'}"]`);
+        else if (word.startsWith('=')) await page.locator('#payCheckIn').fill(word.slice(1));
+        else if (word.startsWith('+')) await press(`[data-extra="${word.slice(1)}"]`);
+        else await press(`[data-do="${word}"]`);
+    }
+}
+/** The figure a line of the check shows. @param {import('@playwright/test').Page} page @param {string} name its payslip name */
+export const checkFigure = async (page, name) => poundsOf(await page.locator('#payCheck .pck-row', { has: page.getByText(name, { exact: true }) }).locator('.pck-amt').textContent());
 
 /**
  * THE MOMENT THE PAGE DECIDES ITS ONE-TIME NOTICE — observed, never hooked (test audit, 21 Dec 2026). "The notice did

@@ -42,13 +42,13 @@ const CASES = [
     // a first visit, so the welcome's list is on screen too. 2026/27's payslips are p50–p62; 18 Dec is p59.
     { id: 'typical', clock: '2026-12-19T09:00:00Z', payday: '2026-12-18', setup: false,
       seed: { p59: hours({ sunH: 7, sunM: 15, otH: 0, otM: 0 }) },
-      onScreen: ['#checkActualWrap', '#lumpsComing .coming-row', '#setupBanner', '#setupDefaults', '.period-pick-label'],
+      onScreen: ['#payCheck', '#lumpsComing .coming-row', '#setupBanner', '#setupDefaults', '.period-pick-label'],
       lines: [/Left empty: Overtime, Peer Training and Any other payslip adjustment\./] },
     // 15 Jan 2027 carries 2025/26's premium, a figure the member typed, ticked into the take-home (p60).
     { id: 'premium', clock: '2027-01-16T10:00:00Z', payday: '2027-01-15', setup: true,
       seed: { p60: hours({ sunH: 8, boxH: 8 }), hpp_mode_2025_26: JSON.stringify({ mode: 'exact', exact: '1700' }),
               hpp_est_2025_26: '1700.00', hpp_inc_2025_26: '1' },
-      onScreen: ['#checkActualWrap', '#hppActiveBanner', '.period-pick-label'],
+      onScreen: ['#payCheck', '#hppActiveBanner', '.period-pick-label'],
       lines: [/Holiday Pay Premium/, /Left empty: Bank Holiday Rostered, Bank Holiday Overtime, Peer Training and Any other payslip adjustment\./] },
     // 28 Aug 2026 carries 2026/27's back pay, worked out from five payslips of overtime, ticked in (p55). No "Coming up"
     // row: January's premium is five payslips on, and a row shows only on the two before its payslip (owner, 19 Dec 2026).
@@ -89,8 +89,8 @@ for (const c of CASES) {
         // What the screen controls say, read now, so each can be looked for on the paper.
         const screenWords = await page.evaluate(() => {
             const t = (/** @type {string} */ s) => [...document.querySelectorAll(s)].map(e => /** @type {HTMLElement} */ (e).innerText.trim()).filter(Boolean);
-            return [...t('#lumpsComing .coming-line'), ...t('#stickyLabel'), ...t('#checkActualWrap .field-eyebrow'),
-                ...t('#setupBanner .setup-confirm button'), ...t('.period-pick-label'), ...t('#fillYearBtn'), ...t('#actualMoreBtn')];
+            return [...t('#lumpsComing .coming-line'), ...t('#stickyLabel'), ...t('#payCheckToggle h2'),
+                ...t('#setupBanner .setup-confirm button'), ...t('.period-pick-label'), ...t('#fillYearBtn')];
         });
 
         // Printed with the cursor still in an hours box, which is how a member leaves the page: paper has no focus to show.
@@ -114,7 +114,7 @@ for (const c of CASES) {
                 e.getAnimations().forEach(a => a.finish());   // the switch of media fades the glow out; a printer waits for no fade
                 const s = getComputedStyle(e); return `${s.outlineStyle}, ${s.boxShadow}`; };
             return { pageWidth: document.documentElement.scrollWidth, wide, figures, buttons, focus: [document.activeElement?.id, box('satH')], unfocused: ['satH', box('satM')],
-                hidden: Object.fromEntries(['#stickyTotal', '#lumpsComing', '.coming-row', '#checkActualWrap', '#setupBanner',
+                hidden: Object.fromEntries(['#stickyTotal', '#lumpsComing', '.coming-row', '#payCheck', '#setupBanner',
                     '.period-controls', '.period-pick-label', '#fillYearBtn', '.btn-card-tips', '.collapse-chevron', '#rosterHintBar',
                     '.show-more-btn', '#payBreakBar', '#netYtdNudge', '.banner-optin', '.banner-link', '#hppCard', '#backPayCard',
                     '#payslipCard', '#payTransferCard'].map(s => [s, gone(s)])) };

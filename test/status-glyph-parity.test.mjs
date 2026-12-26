@@ -49,8 +49,8 @@
  *   · **The glyph lives in the DATA, not the template.** `operations-account-setup.js` builds `✅ Created (3): …`
  *     as a plain string and renders `lines.map(l => \`<p>${escapeHtml(l)}</p>\`)`. The template is
  *     clean; the glyph arrives at runtime.
- *   · **A pure builder returns markup with no assignment target.** `buildActualCheck`
- *     (paycalc-breakdown.js) returns a `<div>` that `calculate()` puts into `#actualVerdict`, which
+ *   · **A pure builder returns markup with no assignment target.** `checkHtml`
+ *     (paycalc-check-html.js) returns markup that paycalc-check-card.js puts into `#payCheckBody`, which
  *     is `aria-live`. There is nothing here to attribute the return value to, so that one is kept
  *     right by hand and says so in a comment beside it.
  */

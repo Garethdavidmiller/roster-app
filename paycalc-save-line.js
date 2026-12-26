@@ -67,7 +67,7 @@ export function saveStatusWords({ failure, saved, defaultPension, unsavedShown =
 function savedWords(d, defaultPension) {
   if (!d) return null;
   if (!isDataEmpty(d)) return '✓ Entries saved for this payslip';
-  if (hasSavedComparison(d)) return d.actualNet != null ? '✓ Take-home comparison saved' : '✓ Payslip comparison saved';
+  if (hasSavedComparison(d)) return '✓ Payslip check saved';
   if (d.pension != null && Math.abs(d.pension - defaultPension) > 0.005) return '✓ Pension saved for this payslip';
   return null;
 }

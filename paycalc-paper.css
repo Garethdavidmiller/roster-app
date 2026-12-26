@@ -44,7 +44,7 @@
       .bd-btn, .show-more-btn, .boxing-banner, .clear-btn, .save-retry, .stepper button, .btn-card-tips,
       #payslipCard, #hppCard, #backPayCard, #backPayCardToggle, #decimalConverterCard,
       #payTransferCard,
-      .field-hint, .net-hint, .net-ytd, .check-actual,
+      .field-hint, .net-hint, .net-ytd, .pay-check,
       .no-special-row .h-sub, .no-special-row:not(:has(input:checked)),
       #settingsBody .toggle-row:not(:has(input:checked)), .h-sub-how,
       .privacy-note-standalone, .guide-footer-link,

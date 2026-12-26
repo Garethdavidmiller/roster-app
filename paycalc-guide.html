@@ -55,6 +55,7 @@
     <button class="chip" type="button" data-target="pg-first-time-setup">Setup</button>
     <button class="chip" type="button" data-target="pg-entering-your-hours">Entering hours</button>
     <button class="chip" type="button" data-target="pg-understanding-the-result">The result</button>
+    <button class="chip" type="button" data-target="pg-check-your-payslip">Check your payslip</button>
     <button class="chip" type="button" data-target="pg-year-to-date-figures">Year to Date</button>
     <button class="chip" type="button" data-target="pg-pay-types">Pay types</button>
     <button class="chip" type="button" data-target="pg-holiday-pay-premium-hpp">Holiday Pay Premium</button>
@@ -83,7 +84,7 @@
             <h2 id="pg-what-it-does">What it does</h2>
             <p class="lede">Estimates your <strong>net take-home pay</strong> for any payslip — each covers four weeks. You enter the hours that earn extra; it takes off your pension, tax and National Insurance and shows the full breakdown.</p>
             <p>It’s an <em>estimate</em> — your payslip is the official figure that’s actually paid.</p>
-            <p>On a phone the page runs top to bottom: <strong>⚙️ Your Settings</strong>, the payslip you’re looking at, <strong>⏱️ Your Hours This Period</strong>, the result, then the cards you open now and then — <strong>📊 Year to Date Figures</strong>, <strong>🏖️ Holiday Pay Premium (HPP)</strong>, <strong>📈 Pay Rise Back Pay</strong>, <strong>🔢 Decimal Hours Converter</strong> and <strong>💾 Move Your Pay Data</strong>. Most cards show a <strong>?</strong> once they are open; it explains that card on the spot.</p>
+            <p>On a phone the page runs top to bottom: <strong>⚙️ Your Settings</strong>, the payslip you’re looking at, <strong>🧾 Check Your Payslip</strong> once that payslip can have arrived, <strong>⏱️ Your Hours This Period</strong>, the result, then the cards you open now and then — <strong>📊 Year to Date Figures</strong>, <strong>🏖️ Holiday Pay Premium (HPP)</strong>, <strong>📈 Pay Rise Back Pay</strong>, <strong>🔢 Decimal Hours Converter</strong> and <strong>💾 Move Your Pay Data</strong>. Most cards show a <strong>?</strong> once they are open; it explains that card on the spot.</p>
             <p>It is for <strong>CEAs and CESs</strong> &mdash; Customer Experience Ambassadors and Supervisors. It doesn’t cover <strong>Dispatcher</strong> pay yet: that will be added once Dispatcher rates are confirmed. Dispatchers and managers see a short note instead of a figure.</p>
             <div class="info"><strong>Private:</strong> everything is saved in the browser on your phone or computer, and the app never sends it to a server. The only other copies are any you make yourself with <strong>Move Your Pay Data</strong>.</div>
 
@@ -123,7 +124,7 @@
             <div class="info">Something one-off — a correction or an absence deduction? <strong>Unusual deductions or corrections</strong> at the foot of the card takes a single adjustment for this payslip only. It is treated like pay, so tax and National Insurance are worked out on it. That makes it the wrong place for an expense refund, which is not taxed — leave those out. With a student loan plan set, it also has a tick for a payslip with no student loan deducted.</div>
 
             <h2 id="pg-understanding-the-result">Understanding the result</h2>
-            <p>The result card leads with the big <strong>estimated take-home</strong> figure and a coloured bar splitting it into take-home, pension, tax, NI and any student loan. Under that bar come the green note for a lump this payslip carries, when it has one, and the box to check against your payslip (below); then these lines:</p>
+            <p>The result card leads with the big <strong>estimated take-home</strong> figure and a coloured bar splitting it into take-home, pension, tax, NI and any student loan. Under that bar come the green note for a lump this payslip carries, when it has one; then these lines:</p>
             <table>
                 <thead><tr><th>Line</th><th>What it means</th></tr></thead>
                 <tbody>
@@ -138,11 +139,18 @@
             </table>
             <p><strong>Coming up — not in this estimate.</strong> On the two payslips before the one that carries the Holiday Pay Premium or back pay, a row under these lines names the lump, the payslip it lands on and its figure, if there is one; tap it to open its card. It is never part of the figures above it, and it goes once that payday has passed.</p>
             <p><strong>Full pay breakdown</strong> opens the detail — basic pay line by line, London Allowance, and each extra at its own rate.</p>
-            <div class="info"><strong>Check against your payslip.</strong> From a payslip’s cut-off date — payslips arrive before payday — a box under the take-home figure and its bar lets you type the <strong>take-home printed on it</strong>. The app tells you how close the estimate is — an exact match, within a pound or two (normal payroll rounding), or further off, with what to check first: the tax code and pension the estimate used. A difference is information, never an error.</div>
-            <div class="info"><strong>Compare more payslip lines</strong> takes the payslip’s Taxable Pay, pension, Income Tax and National Insurance and sets each beside the estimate’s. A pension that matches to the penny drops off the list of things to check.</div>
             <div class="info">Small tags under the take-home figure show <strong>what fed this number</strong> — for example that Year to Date figures were used for the tax, that back pay or Holiday Pay Premium was added, or that hours came from your calendar. They only appear when there’s something to flag.</div>
             <p>As you scroll, a slim bar keeps <strong>the payslip and its take-home figure</strong> on screen, so you never lose the number you came for; tap it to go back to the result.</p>
             <p><strong>On paper.</strong> <strong>🖨️ Print pay estimate</strong> (in About: open the ☰ menu and tap the logo at its top) prints the payslip’s estimate on A4, or saves it as a PDF. Under its figures a <strong>Left empty</strong> line names the rows you left blank, so the paper says what the estimate leaves out.</p>
+
+            <h2 id="pg-check-your-payslip">Check Your Payslip</h2>
+            <p>When a payslip arrives, open <strong>🧾 Check Your Payslip</strong>, the folded card under the payslip’s dates. The app says what each line of yours should be, and you answer <strong>Same</strong> or <strong>Different</strong>.</p>
+            <ul class="guide-disc-list">
+                <li><strong>Start with Credited to Bank.</strong> If it’s the same, you’re done: your payslip matches.</li>
+                <li><strong>If it’s different,</strong> the app goes down the lines one at a time, in your payslip’s own words, until you find the one that differs. It says where to look and what each line is.</li>
+                <li><strong>Then you say which is right.</strong> If it’s the payslip, this page changes to match. If it’s your own hours, they stay, and the app writes a short note you can copy and send to your manager. Nothing leaves your phone unless you send it.</li>
+            </ul>
+            <div class="info"><strong>When it shows.</strong> From a payslip’s cut-off date, as payslips arrive before payday, until a week after payday. The page moves on to your next payslip at midday on payday, so the card shows there too: open it and it takes you back to the payslip you’re checking. Older payslips keep theirs.</div>
 
             <h2 id="pg-year-to-date-figures">Year to Date Figures</h2>
             <p>Tax adds up across the year, so a couple of figures let the estimate work out tax the way payroll does. Open <strong>📊 Year to Date Figures</strong> and copy two numbers from the <strong>Year to Date</strong> box at the bottom left of your latest payslip:</p>

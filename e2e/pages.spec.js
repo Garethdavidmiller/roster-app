@@ -8,6 +8,7 @@ import { test, expect, freshBrowser, withInventedMember } from './fixtures.js';
 import { seedSession, seedMember, seedMemberSession, seedCalendarMember, isTouchProject, scaleText, tooWide, clippedText, waitForPageSettled, panelAtRest,
     openRosterReview, stubUsageReads, stubPerfReads, clickInView, openCardTips } from './helpers.js';
 import { openAbout } from './calendar-helpers.js';
+import { walkCheck } from './paycalc-helpers.js';
 import { APP_PAGES as APP_PAGES_LIST, GUIDE_PAGES } from '../scripts/app-pages.mjs';
 import { RAIL_MIN_WIDTH } from '../page-shell.js';
 
@@ -1364,17 +1365,12 @@ test('no focusable field falls below 16px on a touch device @a11y', async ({ pag
             `${url} holds ${own.held} fields of its own and none had a box — the page was not laid out, so this proves nothing`).toBe(true);
         const bad = await page.evaluate(() => {
             // AND THE DISCLOSURES THAT ARE NOT CARDS (the iPhone audit, 7 Nov 2026). The Pay Calculator's
-            // "Unusual deductions or corrections" (`.hours-extra`) and its payslip check
-            // (`#checkActualWrap`, `#actualMoreWrap`) hold fields this sweep never measured, because a
-            // field with no box is skipped — and `#otherAdj` sat in one at 13.33px, zooming the page on
-            // every iPhone that focused it. Revealed HERE, in the same task as the measuring: calculate()
-            // re-hides the payslip check on every run, and an await between the two would give it the chance.
+            // "Unusual deductions or corrections" (`.hours-extra`) and its `<details>`
+            // hold fields this sweep never measured, because a field with no box is skipped — and `#otherAdj` sat in one at 13.33px, zooming the page on
+            // every iPhone that focused it.
+            // The payslip check's box is drawn only once a line differs: paycalc-check.spec.js measures it.
             document.querySelectorAll('details').forEach(el => { el.open = true; });
             document.querySelectorAll('.hours-extra').forEach(el => el.classList.add('open'));
-            for (const id of ['checkActualWrap', 'actualMoreWrap']) {
-                const wrap = document.getElementById(id);
-                if (wrap) wrap.hidden = false;
-            }
             const out = [];
             document.querySelectorAll('input, select, textarea').forEach(el => {
                 const t = /** @type {any} */ (el).type;
@@ -1414,18 +1410,14 @@ test('every focusable field wears the field ring when focused @a11y', async ({ p
         await page.goto(url);
         await waitForPageSettled(page);
         if (url === '/paycalc.html') {
-            // Pay's payslip check is on screen only for a payslip that can be in hand, and calculate()
-            // re-hides it on every run for one that cannot — focusing the fields above it runs one — so
-            // forcing it open (the 16px sweep can, measuring in one task) would hide it again mid-sweep.
-            // A PAID payslip instead, as a member checking one has, and the two disclosures that are not
-            // cards opened by their own buttons.
+            // A PAID payslip, whose check can be walked to a line that differs, for its box; and the disclosure that is not
+            // a card, opened by its own button.
             await page.locator('#periodSelect').selectOption({ index: 1 });
-            await expect(page.locator('#checkActualWrap')).toBeVisible();
-            for (const btn of ['#hoursShowMore', '#actualMoreBtn']) {
-                const b = page.locator(btn);
-                if (await b.getAttribute('aria-expanded') !== 'true') await clickInView(b);
-                await expect(b).toHaveAttribute('aria-expanded', 'true');
-            }
+            const more = page.locator('#hoursShowMore');
+            if (await more.getAttribute('aria-expanded') !== 'true') await clickInView(more);
+            await expect(more).toHaveAttribute('aria-expanded', 'true');
+            await walkCheck(page, 'DDD');
+            await expect(page.locator('#payCheckIn')).toBeVisible();
         }
         // Opened through each card's own control (Pay's are `.content-card`s with an arrow), so a body
         // that is hidden by more than its class is open too, and its fields can take focus.

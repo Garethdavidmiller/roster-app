@@ -167,8 +167,8 @@ export const HOURS_LABELS = Object.freeze({
 });
 
 /**
- * Does a saved payslip hold a figure typed for "Check against your payslip"? Separate from `isDataEmpty` (does it COUNT
- * towards the estimates): a take-home typed on a payslip with no hours is saved, and the receipt must say so. A figure
+ * Does a saved payslip hold what the payslip says ("Check Your Payslip")? Separate from `isDataEmpty` (does it COUNT
+ * towards the estimates): a take-home kept on a payslip with no hours is saved, and the receipt must say so. A figure
  * is a number, 0 included; blank is null.
  * @param {any} d @returns {boolean}
  */

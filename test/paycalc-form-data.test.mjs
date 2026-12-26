@@ -343,20 +343,6 @@ describe('payslip-actual lines — the phantom-£0 rule holds for every one of t
         assert.equal(isDataEmpty({ ...emptyPeriodData(), actualGross: 3808.87, actualNet: 2907.23 }), true,
             'actuals must not make a period look entered — the fill-year eligibility reads this');
     });
-
-    test('restoring saved actuals OPENS the disclosure; a period without them leaves it alone', () => {
-        const btn = { attrs: /** @type {Record<string, string>} */ ({}),
-            setAttribute(/** @type {string} */ k, /** @type {string} */ v) { this.attrs[k] = v; },
-            getAttribute(/** @type {string} */ k) { return this.attrs[k]; } };
-        const wrap = { hidden: true };
-        _els.actualMoreBtn = btn; _els.actualMoreWrap = wrap;
-        writeFormData({ ...emptyPeriodData(), actualGross: 3808.87 });
-        assert.equal(wrap.hidden, false, 'saved figures must not restore into a closed section');
-        assert.equal(btn.attrs['aria-expanded'], 'true');
-        wrap.hidden = true; btn.attrs['aria-expanded'] = 'false';
-        writeFormData(emptyPeriodData());
-        assert.equal(wrap.hidden, true, 'no actuals → the member\'s own open/closed choice stands');
-    });
 });
 
 // ── A SETTING CHANGE CARRIES ONLY ITS OWN FIELDS (whole-app review, Oct 2026) ──────────────────

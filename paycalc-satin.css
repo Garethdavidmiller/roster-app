@@ -45,8 +45,15 @@
        gold of "came from your calendar" with the boxes' own dashed edge, which says "not kept yet" (a dash cannot be a
        box-shadow, so this tile alone draws its edge as a border, 1px narrower padding each side to stay level). */
     .roster-row.roster-row--unsaved { --k: var(--accent-gold); margin: 6px 0 0; padding: 9px calc(19px + 1em) 9px 11px; border: 1px dashed color-mix(in oklab, var(--accent-gold) 30%, var(--gold-text)); border-radius: var(--radius-button); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: none; }
+    /* The row's tile says how it STANDS, so what it is OF is its emoji's: a tile in that rate's hue, as its Hours row (§3.4 rule 8). */
+    .roster-row-icon { display: grid; place-items: center; width: max(28px, 2em); aspect-ratio: 1; border-radius: var(--radius-sm); background: color-mix(in oklab, var(--rate) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--rate) 46%, white); }
+    .roster-row[data-cat="sat"] { --rate: var(--orange); }
+    .roster-row:is([data-cat="bh"], [data-cat="bhOt"]) { --rate: var(--al); }
+    .roster-row[data-cat="ot"] { --rate: var(--ot); }
+    .roster-row:is([data-cat="rdw"], [data-cat="sun"], [data-cat="box"]) { --rate: var(--rdw); }
     .roster-row-unsaved { color: var(--gold-text); font-weight: 600; }
     .roster-row:is(.roster-row--matched, .roster-row--differs, .roster-row--unsaved) + .roster-row:not(.roster-row--matched, .roster-row--differs, .roster-row--unsaved) { margin-top: 6px; }
+    @container (min-width: 32em) { .roster-row.roster-row { align-items: center; padding-block: 6px; } }   /* on one line, its words stand level with its tile */
     .roster-row:is(.roster-row--matched, .roster-row--differs, .roster-row--unsaved):hover { background: color-mix(in oklab, var(--k) 22%, white); }
     /* The → or ✓ stands 12px in from the row's right edge, out of the flow, so every row keeps 12px + the glyph (1em, the
        row's own size, so it grows with larger text) + 8px that its text never enters. */
@@ -136,7 +143,6 @@
     .bd-body.open { padding-bottom: 14px; }   /* its last box stood 2px off the next section's line */
     .bd-body.open .payslip-note { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 5%, white); color: var(--text-dark); }
     .bd-body.open #absenceCaveat { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
-    .check-actual { margin: 12px 0 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--border-light); background: none; }
     #stickyTotal .sticky-label { color: var(--on-navy-muted); font-weight: 600; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; text-wrap: balance; font-size: var(--type-small); flex: 1 1 0; min-width: auto; }
     .ytd-yearso { margin: 0; padding: 14px 16px; border: 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--border-light); }
     .yearso-head { color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 8px; row-gap: 6px; }
@@ -173,10 +179,7 @@
     .roster-day-chip.roster-day-chip--ot { --k: var(--ot); color: var(--ot-text); }
     .roster-day-chip.roster-day-chip--sat { --k: var(--orange); color: var(--orange-text); }
     .roster-day-chip.roster-day-chip--bh, .roster-day-chip.roster-day-chip--bhOt { --k: var(--al); color: var(--al-text); }
-    .check-actual-line.check-ok, .check-actual-line.check-near { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; color: var(--text-dark); font-size: var(--type-small); font-weight: 400; line-height: 1.4; }
-    .check-actual-line.check-ok { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
-    .check-actual-line.check-near { background: color-mix(in oklab, var(--orange) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 34%, white); }
-    .check-more-btn, .hpp-toggle-btn { display: flex; align-items: center; justify-content: center; gap: 6px; width: fit-content; max-width: 100%; min-height: 44px; margin: 12px 0 0; padding: 6px 16px; border: 0; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
+    .hpp-toggle-btn { display: flex; align-items: center; justify-content: center; gap: 6px; width: fit-content; max-width: 100%; min-height: 44px; margin: 12px 0 0; padding: 6px 16px; border: 0; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
     #bpBreakdownBtn { margin: 12px 0 0; }
     .content-card:has(.collapsible-body.open) .sp-hintline > .card-year-chip:not(.ytd-status-chip) { display: none; }
     .adj-sign-btn { position: relative; width: 36px; height: 36px; border: 0; border-radius: 50%; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; }
@@ -223,6 +226,9 @@
     /* Your Settings' tile: checked for this payslip's tax year, or still to check (paintSettingsForYear). */
     #settingsCard[data-checked="yes"] .card-header h2 > span[aria-hidden="true"] { --k: var(--green); --fill: 16%; --edge: 46%; }
     #settingsCard[data-checked="no"] .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); --fill: 16%; --edge: 46%; }
+    /* The payslip check's: to do on the days there is one to check, or to ask about; done once it matches (paycalc-check-html.js → headOf). */
+    #payCheck:is([data-state="todo"], [data-state="ask"]) .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); --fill: 16%; --edge: 46%; }
+    #payCheck[data-state="ok"] .card-header h2 > span[aria-hidden="true"] { --k: var(--green); --fill: 16%; --edge: 46%; }
     #payslipCard:has(.ytd-status-chip--live) .card-header h2 > span[aria-hidden="true"] { --k: var(--green); --fill: 16%; --edge: 46%; }
     #payslipCardBody > .field:has(.field-pair) { margin: 0; padding: 12px 12px 10px; border-radius: 14px 14px 0 0; background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 1px 1px 0 0 color-mix(in oklab, var(--primary-blue) 13%, white), inset -1px 0 0 0 color-mix(in oklab, var(--primary-blue) 13%, white); }
     #payslipCardBody > #ytdSrcField { margin: 0 0 12px; padding: 2px 12px 12px; border-radius: 0 0 14px 14px; background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 1px -1px 0 0 color-mix(in oklab, var(--primary-blue) 13%, white), inset -1px 0 0 0 color-mix(in oklab, var(--primary-blue) 13%, white); }
@@ -260,7 +266,7 @@
     /* A MOUSE GETS HOVER — the thing's own colour a shade deeper (SATIN_DESIGN_LANGUAGE.md §7.1): the quiet acts' 7% navy to 12%,
        the navy acts to the darker navy, a white row to the sunken ground. A chosen source row keeps its look. */
     @media (hover: hover) and (pointer: fine) {
-        :is(.show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .roster-days-toggle, .btn-action.btn-secondary, .fill-roster-btn--settled, .yearso-act, .stepper button, .adj-sign-btn:not(.negative)):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+        :is(.show-more-btn, .bd-btn, .hpp-toggle-btn, .roster-days-toggle, .btn-action.btn-secondary, .fill-roster-btn--settled, .yearso-act, .stepper button, .adj-sign-btn:not(.negative)):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         .adj-sign-btn.negative:hover { background: color-mix(in oklab, var(--error-red) 14%, white); }
         .fill-roster-btn:not(.fill-roster-btn--settled):hover:not(:disabled) { background: var(--primary-blue-dark); }
         #prevBtn:hover:not(:disabled), #nextBtn:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 14%, white); }
@@ -272,15 +278,15 @@
         .clear-btn.confirming:hover { background: color-mix(in oklab, var(--error-red) 14%, white); }
     }
     /* …and a press answers too (the base `:active`s lost the same way): the quiet acts a shade deeper again. */
-    body[data-app-page="paycalc"] :is(.show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .roster-days-toggle, .btn-action.btn-secondary, .yearso-act, .stepper button, .adj-sign-btn:not(.negative)):active:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 16%, white); }
+    body[data-app-page="paycalc"] :is(.show-more-btn, .bd-btn, .hpp-toggle-btn, .roster-days-toggle, .btn-action.btn-secondary, .yearso-act, .stepper button, .adj-sign-btn:not(.negative)):active:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 16%, white); }
     /* UNDER WINDOWS HIGH CONTRAST A FILLED BUTTON KEEPS ITS SHAPE: the theme paints fills as the page. System colours only
        (native-surface-parity 14). */
     @media (forced-colors: active) {
-        body[data-app-page="paycalc"] :is(.btn-action.btn-secondary, .btn-action, .fill-roster-btn, .show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .roster-days-toggle, .adj-sign-btn, .stepper button, .roster-row--matched, .roster-row--differs) { border: 2px solid ButtonText; }
+        body[data-app-page="paycalc"] :is(.btn-action.btn-secondary, .btn-action, .fill-roster-btn, .show-more-btn, .bd-btn, .hpp-toggle-btn, .roster-days-toggle, .adj-sign-btn, .stepper button, .roster-row--matched, .roster-row--differs, .pck-seg button) { border: 2px solid ButtonText; }
         #prevBtn, #nextBtn { border: 2px solid ButtonText; }
         #prevBtn:disabled, #nextBtn:disabled, body[data-app-page="paycalc"] .fill-roster-btn:disabled { border-color: GrayText; }
         /* EVERY TILE AND CHIP KEEPS ITS EDGE: the theme drops Satin's tint and its inset shadow, which are all they were drawn with. */
-        :is(.result-net, .hpp-result, #backPayTotal, .check-actual-line.check-ok, .check-actual-line.check-near, .card-year-chip:not(:empty), .ytd-status-chip:not(:empty), .ytd-upto-note:not(:empty), .setup-defaults, .prov-chip, .period-badge, .roster-state-badge, .bp-active-banner, .hpp-active-banner, .hpp-receipt, .hpp-mode-toggle, .bp-mode-toggle) { border: 1px solid CanvasText; }
+        :is(.result-net, .hpp-result, #backPayTotal, .pck-tile, .pck-weeks, .pck-note, .pck-line--now, .pck-mark, .card-year-chip:not(:empty), .ytd-status-chip:not(:empty), .ytd-upto-note:not(:empty), .setup-defaults, .prov-chip, .period-badge, .roster-state-badge, .roster-row-icon, .bp-active-banner, .hpp-active-banner, .hpp-receipt, .hpp-mode-toggle, .bp-mode-toggle) { border: 1px solid CanvasText; }
         :is(#hppCardBody, #hppNextBody) .hpp-result, #payslipCardBody > :is(.field:has(.field-pair), #ytdSrcField) { border: 1px solid CanvasText; }
         #payslipCardBody > #ytdSrcField { border-top: 0; }
         /* The calendar's figure KEPT (gold) looked like a typed one: a double edge, as the one not saved takes the dash. */

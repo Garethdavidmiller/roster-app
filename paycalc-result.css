@@ -190,3 +190,4 @@
     }
     .hours-extra { display: none; }
     .hours-extra.open { display: block; }
+    .hours-extra > .hours-row:last-child { margin-bottom: 0; }   /* the card's own foot is under it */

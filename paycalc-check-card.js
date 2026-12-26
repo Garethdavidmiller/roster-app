@@ -1,0 +1,323 @@
+// @ts-check
+/**
+ * paycalc-check-card.js — "Check Your Payslip" on the page: the taps, what each one writes, and the card's drawing. The
+ * rules are paycalc-check.js, the words paycalc-check-html.js.
+ *
+ *  - A FOLDED CARD NEAR THE TOP (owner, 26 Dec 2026), there only while there is a payslip to check. On the NEXT payslip it names the
+ *    last one for a week (payslipToCheck), and opening it goes there; that payslip never has a check of its own yet.
+ *  - IT WRITES THROUGH THE PAGE'S OWN BOXES, with the `input` a finger would give them: one save, one merge, one price.
+ *  - DIFFERENT SAVES NOTHING: looking never keeps the calendar's gold figures (paycalc.md invariant 11).
+ *  - A PASS REDRAWS ONLY WHAT CHANGED, and gives back the text half typed and the focus: the calendar's answer lands while
+ *    somebody is typing, and a button redrawn between a press and its release loses the tap.
+ *  - UNDO PUTS BACK the page's boxes and every answer, disputes included; what a change saved stays saved, as anything typed does.
+ *  - A box is never focused for a finger: the keyboard would cover the sentence that says what to type.
+ */
+
+import { parseAmountOrNull } from './number-utils.js';
+import { readTaxCode } from './paycalc-calc.js';
+import { fmt, minutesFieldText, HOURS_LABELS } from './paycalc-format.js';
+import { fmtHrsMins, plainTaxCode, shownTaxCode } from './paycalc-breakdown.js';
+import { hoursTextToHM } from './paycalc-inputs.js';
+import { setDisclosure } from './paycalc-disclosures.js';
+import { openCard, initCardCollapse, scrollMotion } from './card-collapse.js';
+import { speakAfterMount } from './status-text.js';
+import { checkView, newCheck, dropStale, asShown, hoursFields, calendarWeeks, lineOf, KEPT_FIELD } from './paycalc-check.js';
+import { checkHtml, headOf, TO_CHECK, lumpAdded, whichHtml, unreadHtml, noteText, minsOf, moveBy, EXTRA_LINE } from './paycalc-check-html.js';
+
+/** @typedef {import('./paycalc-check.js').CheckFigures} CheckFigures */
+/**
+ * What a pass hands the check.
+ * @typedef {{ key: string, inHand: boolean, day: string, due: boolean, last: { num: number, day: string }|null, payslip: string, figuresOn: (slip: Record<string, number>) => CheckFigures,
+ *   hasBh: boolean, hasBox: boolean, code: string, recognised: boolean, ytd: { copy: string, from: string, next: boolean },
+ *   lumps: { k: 'hpp'|'bp', amount: number|null }[], days: Parameters<typeof calendarWeeks>[0]|null }} CheckPass
+ *   key — the payslip's own; day — its payday, "18 Dec"; due — it is the one to check now; last — another is, and this page only names it; figuresOn — the payslip priced on this page's hours with these minutes in place of its own;
+ *   days — the calendar's days, null unless its recorded changes are in hand
+ */
+
+const byId = (/** @type {string} */ id) => document.getElementById(id);
+const boxOf = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (byId(id));
+
+/** Put a value in one of the page's boxes as typing would. @param {string} id @param {string} value */
+function type(id, value) {
+  const el = boxOf(id);
+  el.value = value;
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+/** Tick one of the page's boxes as a tap would. @param {string} id @param {boolean} [on] */
+function tick(id, on = true) {
+  boxOf(id).checked = on;
+  boxOf(id).dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+/** The cards an answer can open. @type {Record<string, () => void>} */
+const OPEN = {
+  settings: () => openCard('settingsCard', 'settingsBody', 'settingsToggle'),
+  loan:     () => openCard('settingsCard', 'settingsBody', 'settingsToggle'),
+  ytd:      () => openCard('payslipCard', 'payslipCardBody', 'payslipCardToggle', { focusId: 'ytdPay' }),
+  hpp:      () => openCard('hppCard', 'hppCardBody', 'hppCardToggle'),
+  bp:       () => openCard('backPayCard', 'backPayBody', 'backPayCardToggle'),
+  calendar: () => byId('rosterViewLink')?.click(),   // the payslip's own dates
+};
+
+/**
+ * @param {{ setOther: (v: number) => void, goTo: (num: number) => void }} deps
+ *   setOther — "Any other payslip adjustment" with its ± sign, saved as typing it would be; goTo — put another payslip on the page
+ * @returns {{ paint: (pass: CheckPass) => void, forget: () => void }}
+ */
+export function createPayslipCheck({ setOther, goTo }) {
+  const root = byId('payCheck'), body = byId('payCheckBody'), spoken = byId('payCheckSay'), chip = byId('payCheckChip'), hint = byId('payCheckHint');
+  if (!root || !body || !chip || !hint) return { paint() {}, forget() {} };
+  /** Each payslip's check, by its key. @type {Map<string, import('./paycalc-check.js').Check>} */
+  const checks = new Map();
+  /** @type {CheckPass|null} */ let pass = null;
+  let check = newCheck(), draft = '', left = false, drawn = '', drawnWhich = '';
+  /** What the last draw was of. @type {{ view: import('./paycalc-check.js').CheckView, facts: import('./paycalc-check-html.js').CheckFacts }|null} */
+  let last = null;
+
+  /** The kept answers, off their hidden boxes. @returns {Record<string, number|null>} */
+  const kept = () => Object.fromEntries(Object.entries(KEPT_FIELD).map(([k, f]) => [k, parseAmountOrNull(boxOf(`${f}Input`)?.value)]));
+  /** Keep (or forget) what the payslip says for one question. Nothing to change writes nothing. @param {string} k @param {number|null} v */
+  const keep = (k, v) => {
+    const id = `${(/** @type {Record<string, string>} */ (KEPT_FIELD))[k]}Input`, text = v === null ? '' : v.toFixed(2);
+    if (k in KEPT_FIELD && boxOf(id).value !== text) type(id, text);
+  };
+  const say = (/** @type {string} */ words) => { if (spoken) { spoken.textContent = ''; speakAfterMount(spoken, () => { spoken.textContent = words; }); } };
+  /** The line the box on screen is about. */
+  const asked = () => check.extra === 'else' && !last?.view.now ? 'else' : last?.view.now ?? '';
+  const rowNow = () => last?.view.rows.find(r => r.line.k === last?.view.now);
+  /** The member's own minutes for a line, whatever the payslip was said to show. @param {string} k */
+  const ownMins = k => Math.round((last?.facts.mine.hours[k] ?? 0) * 60);
+  /** Money in "Any other payslip adjustment" that no line is known to be. */
+  const spare = () => last?.view.rows.find(r => r.line.k === 'other')?.money ?? 0;
+
+  function view() {
+    const p = /** @type {CheckPass} */ (pass), mine = p.figuresOn({});
+    dropStale(check, { mine, net: p.figuresOn(check.slip).money.net });
+    const v = checkView({ figures: p.figuresOn(check.slip), check, kept: kept(), hasBh: p.hasBh, hasBox: p.hasBox });
+    /** @type {import('./paycalc-check-html.js').CheckFacts} */
+    const facts = { payslip: p.payslip, mine: asShown(mine, check.moved), code: { shown: plainTaxCode(p.code) ? shownTaxCode(p.code) : '', recognised: p.recognised }, ytd: p.ytd,
+      lumps: p.lumps, inScheme: !boxOf('pensionAmt').disabled, loanOff: boxOf('slSkipCheck').checked, weeks: cat => p.days && calendarWeeks(p.days, cat) };
+    return { view: v, facts };
+  }
+
+  /** The figure in the box, or null: hours as the payslip prints them ("8.25"), or "8:15"; a £ without its minus, which some lines print. */
+  function typedNow() {
+    const text = draft.trim(), hours = lineOf(asked())?.hours, hm = hours ? hoursTextToHM(text) : null;
+    return hm ? hm.h + hm.m / 60 : parseAmountOrNull(hours ? text : text.replace(/^[-−]\s*/, ''));
+  }
+
+  /** What can be done with the text in the box; once it is left, why it cannot be read. */
+  function drawWhich() {
+    const at = byId('payCheckWhich'), k = asked(), v = typedNow();
+    if (!at || !last) return;
+    const code = draft.toUpperCase().replace(/\s+/g, ''), unread = left && k !== 'tax' && v === null && draft.trim() !== '';
+    const html = unread ? unreadHtml(!!lineOf(k)?.hours) : whichHtml(k, v, code.replace(/[^A-Z0-9()/-]/g, ''), { row: rowNow(), readsCode: readTaxCode(code).recognised, mine: ownMins(k), spare: check.apart[k] ? 0 : spare() });
+    if (unread) boxOf('payCheckIn').setAttribute('aria-invalid', 'true'); else boxOf('payCheckIn').removeAttribute('aria-invalid');
+    // Against what was last drawn: the browser writes the element's own markup back differently, and every read would redraw.
+    if (html !== drawnWhich) at.innerHTML = drawnWhich = html;
+  }
+
+  const fold = initCardCollapse('payCheckToggle', 'payCheckFold', 'payCheckChevron', (/** @type {boolean} */ open) => {
+    if (!open) return;
+    if (pass?.last) goTo(pass.last.num);   // its own pass draws it
+    // All of the first question, clear of the take-home bar. The CARD is what scrolls: a scroll to anything in it moves the fold's own clip.
+    const bar = byId('stickyTotal')?.offsetHeight ?? 0;
+    if (root.getBoundingClientRect().bottom + body.scrollHeight > window.innerHeight - bar) root.scrollIntoView({ block: 'start', behavior: scrollMotion() });
+  });
+  /** The folded card's own line, and its tile's status. @param {string} day @param {ReturnType<typeof headOf>} head */
+  function drawHead(day, { state, hint: words }) {
+    if (!root || !chip || !hint) return;
+    root.dataset.state = state;
+    if (chip.textContent !== day) chip.textContent = day;
+    if (hint.textContent !== words) hint.textContent = words;
+  }
+
+  /** The question in hand, and what it asks now, clear of the take-home bar. */
+  const bringIn = () => body.querySelector('.pck-line--now, .pck-list ~ .pck-tile, .pck-tile')?.scrollIntoView({ block: 'nearest', behavior: scrollMotion() });
+  /** @type {ReturnType<typeof setTimeout>|undefined} */ let typed;
+
+  /** Draw the check, moving the focus to the first of `focus` it now has. @param {string[]} [focus] */
+  function draw(focus) {
+    if (!pass || !root || !body) return;
+    root.hidden = !pass.inHand && !pass.last;
+    if (!pass.inHand) {
+      if (pass.last) drawHead(pass.last.day, { state: 'todo', hint: TO_CHECK });
+      if (byId('payCheckFold')?.classList.contains('open')) fold.setOpen(false);
+      body.innerHTML = drawn = '';
+      last = null;
+      return;
+    }
+    last = view();
+    drawHead(pass.day, headOf(last.view, pass.due));
+    const html = checkHtml(last.view, last.facts, check);
+    if (html !== drawn) {
+      const typing = document.activeElement?.id === 'payCheckIn';
+      body.innerHTML = drawn = html; drawnWhich = '';
+      const box = /** @type {HTMLInputElement|null} */ (byId('payCheckIn'));
+      if (box) { box.value = draft; if (typing && !focus) box.focus({ preventScroll: true }); }
+    }
+    drawWhich();
+    if (!focus) return;
+    const finger = matchMedia('(pointer: coarse)').matches;
+    /** @type {HTMLElement|undefined} */ (focus.map(s => /** @type {HTMLElement|null} */ (body.querySelector(s))).find(el => el && !(finger && el.matches('input'))) ?? undefined)?.focus({ preventScroll: true });
+    bringIn();
+  }
+
+  /** Where the focus goes once an answer is in: the next question's first answer, the box to type in, or the end's words. */
+  const NEXT = ['.pck-line--now [data-say]', '.pck-tile[tabindex]', '.pck-list ~ .pck-tile button', '.pck-link'];
+  const HELP = ['#payCheckIn', '.pck-line--now [data-say="diff"]', '.pck-line--now > button.pck-row', '.pck-list ~ .pck-tile'], CODE = ['#payCheckIn', '.pck-help button', '.pck-line--now [data-say="diff"]'];
+  /** Forget what was half done on the line in hand. */
+  const settle = () => { draft = ''; check.open = null; check.extra = null; };
+  /** An answer to the line in hand, given for the figure it shows NOW: after a write, the new one. @param {string} k @param {'same'|'diff'} said */
+  const answer = (k, said) => {
+    const m = view().view, fig = k === 'bank' ? m.net : k === 'total' ? m.total : m.rows.find(r => r.line.k === k)?.money ?? asShown(/** @type {CheckPass} */ (pass).figuresOn(check.slip), check.moved).money[k];
+    check.said[k] = { said, fig };
+    if (said === 'same') { delete check.skip[k]; keep(k, Math.abs(fig)); } else keep(k, null);
+  };
+  const bankNow = () => /** @type {CheckPass} */ (pass).figuresOn(check.slip).money.net;
+  /**
+   * One change that may be the difference: made, and the bank asked again with what was done.
+   * @param {{ told: string, write: () => void, undo: () => void, ask?: string,
+   *   entry?: { name: string, from: string|number|boolean, to: string|number|boolean, now: (from: any) => string, cat?: string, mins?: number } }} c
+   *   entry — for the end's words: a thing changed twice is one change, and one put back to how it began is none
+   */
+  function change({ told, write, undo, ask = ' Is this the same on yours now?', entry }) {
+    const { said, skip, slip, moved, carried, apart, changes, codeOk } = check, held = kept(), net = bankNow(), line = lineOf(asked())?.k ?? null;
+    const was = structuredClone({ said, skip, slip, moved, carried, apart, changes, codeOk });
+    write();
+    if (entry) {
+      const { name, to, now, ...more } = entry, from = was.changes.find(c => c.name === name)?.from ?? entry.from;
+      check.changes = [...was.changes.filter(c => c.name !== name), ...(from === to ? [] : [{ ...more, name, from, now: now(from) }])];
+    }
+    settle();
+    const at = bankNow(), note = `${told}.${Math.abs(at - net) < 0.005 ? ' It makes no difference to this payslip.' : ask}`;
+    Object.assign(check, { note, at, undo: () => { undo(); for (const k of Object.keys(KEPT_FIELD)) keep(k, held[k]); Object.assign(check, was, { open: line }); } });
+    draw(NEXT); say(note);
+  }
+
+  /** @type {Record<string, (typed: number|null) => void>} */
+  const ACTS = {
+    restart() { for (const k of Object.keys(KEPT_FIELD)) keep(k, null); check = newCheck(); checks.set(/** @type {CheckPass} */ (pass).key, check); draft = ''; draw(NEXT); },
+    undo() { const back = check.undo; settle(); back?.(); Object.assign(check, { undo: null, note: '' }); draw(NEXT); say('Undone'); },   // back on the line that was changed
+    next() { const k = asked(); check.skip[k] = true; if (check.extra) check.extra = null; settle(); draw(NEXT); },
+    none() { draft = '0'; boxOf('payCheckIn').value = '0'; drawWhich(); /** @type {HTMLElement|null} */ (body?.querySelector('[data-do="mine"]'))?.focus({ preventScroll: true }); },
+    theirs(v) {
+      const k = asked(), mins = minsOf(v) ?? 0, { hId, mId } = hoursFields(k), was = [boxOf(hId).value, boxOf(mId).value], mine = ownMins(k);
+      const now = mins ? fmtHrsMins(mins / 60) : 'none', name = HOURS_LABELS[k];
+      change({ told: `${name} is now ${now}, not ${mine ? fmtHrsMins(mine / 60) : 'none'}`, entry: { name, from: mine, to: mins, now: () => `It’s now ${now}.`, cat: k, mins },
+        write() { delete check.slip[k]; boxOf(mId).value = mins % 60 ? minutesFieldText(mins % 60) : ''; type(hId, mins ? String(Math.floor(mins / 60)) : ''); answer(k, 'same'); },
+        undo() { boxOf(mId).value = was[1]; type(hId, was[0]); } });
+    },
+    mine(v) {
+      const k = asked(), mins = minsOf(v) ?? 0;
+      change({ told: `With ${mins ? fmtHrsMins(mins / 60) : 'no'} ${mins ? 'of ' : ''}${HOURS_LABELS[k]}, yours should say this`, ask: ' Does it?', undo() {},
+        write() { check.slip[k] = mins; answer(k, 'diff'); check.skip[k] = true; } });
+    },
+    agree() { const k = asked(); change({ told: `${HOURS_LABELS[k]} is the same on both`, undo() {}, write() { delete check.slip[k]; answer(k, 'same'); } }); },
+    count() { const k = asked(); answer(k, 'same'); settle(); draw(NEXT); },
+    move(v) {
+      const k = asked(), row = /** @type {import('./paycalc-check.js').CheckRow} */ (rowNow()), by = moveBy(row.money, v ?? 0), wasOther = inTheBox();
+      change({ told: `${row.line.name} is now ${fmt(row.money + by)}`, undo: () => setOther(wasOther),
+        write() { check.moved[k] = pennies((check.moved[k] ?? 0) + by); carry(wasOther + by); answer(k, 'same'); } });
+    },
+    claim(v) {
+      const k = asked();
+      check.moved[k] = pennies((check.moved[k] ?? 0) + spare()); check.carried = inTheBox();
+      const all = Math.abs((view().view.rows.find(r => r.line.k === k)?.money ?? 0) - (v ?? 0)) < 0.005;
+      answer(k, all ? 'same' : 'diff');
+      if (all) settle();
+      draw(all ? NEXT : HELP);
+    },
+    apart() { check.apart[asked()] = true; drawWhich(); /** @type {HTMLElement|null} */ (body?.querySelector('.pck-which button'))?.focus({ preventScroll: true }); },
+    plus(v) { addedLine(v ?? 0); },
+    minus(v) { addedLine(-(v ?? 0)); },
+    pension(v) {
+      const was = boxOf('pensionAmt').value, to = (v ?? 0).toFixed(2);
+      change({ told: `The pension is now ${fmt(v ?? 0)}`, entry: { name: 'The pension', from: was, to, now: () => `It’s now ${fmt(v ?? 0)}.` },
+        write() { type('pensionAmt', to); answer('pension', 'same'); }, undo: () => type('pensionAmt', was) });
+    },
+    codeyes() { check.codeOk = shownTaxCode(/** @type {CheckPass} */ (pass).code); draw(CODE); },
+    codeno() { check.codeOk = 'no'; draft = ''; draw(CODE); },
+    code() {
+      const was = boxOf('taxCode').value, code = shownTaxCode(draft.toUpperCase().replace(/\s+/g, ''));
+      check.codeOk = '';   // undone, the question is asked afresh
+      change({ told: `The tax code is now ${code}`, entry: { name: 'The tax code', from: was, to: code, now: () => `It’s now ${code}.` },
+        write() { type('taxCode', code); check.codeOk = code; }, undo: () => type('taxCode', was) });
+    },
+    noloan() { loan(false, 'The student loan is left out of this payslip'); setDisclosure('hoursShowMore', 'hoursExtra', true); },
+    withloan() { loan(true, 'The student loan is back in this payslip'); },
+    'add-hpp'() { addLump('hpp'); },
+    'add-bp'() { addLump('bp'); },
+    add(v) { extraLine(v ?? 0); },
+    take(v) { extraLine(-(v ?? 0)); },
+    copy() {
+      if (!last) return;
+      const btn = body?.querySelector('[data-do="copy"]'), told = (/** @type {string} */ w) => { if (btn) btn.textContent = w; say(w.replace(/^[✓✗] /, '')); };
+      // `navigator.clipboard` can be missing outright, which throws before any promise does.
+      if (!navigator.clipboard?.writeText) { told('✗ Couldn’t copy'); return; }
+      navigator.clipboard.writeText(noteText(last.view, last.facts, check)).then(() => told('✓ Copied'), () => told('✗ Couldn’t copy'));
+    },
+  };
+  const pennies = (/** @type {number} */ n) => Math.round(n * 100) / 100;
+  /** What "Any other payslip adjustment" holds, whatever lines it is for. */
+  const inTheBox = () => /** @type {CheckPass} */ (pass).figuresOn({}).money.other;
+  /** Put `v` in it, with what is moved onto other lines still in it. @param {number} v */
+  function carry(v) { check.carried = pennies(v); setOther(check.carried); }
+  /** Take the student loan on this payslip, or leave it out. @param {boolean} taken @param {string} told */
+  function loan(taken, told) {
+    change({ told, entry: { name: 'The student loan', from: !taken, to: taken, now: () => (taken ? 'It was taken after all.' : 'It wasn’t taken this time.') },
+      write: () => tick('slSkipCheck', !taken), undo: () => tick('slSkipCheck', taken) });
+  }
+  /** Add a lump to the estimate, as its green note's tick does. @param {'hpp'|'bp'} k */
+  function addLump(k) { change({ told: lumpAdded(k), write: () => tick(`${k}BannerTick`), undo: () => tick(`${k}BannerTick`, false) }); }
+  /** Put `by` more in the box for a line this page has no name for. @param {number} by @param {string} [told] */
+  function extraLine(by, told = `${fmt(Math.abs(by))} ${by > 0 ? 'added' : 'taken off'}`) {
+    const was = inTheBox(), to = pennies(was + by);
+    change({ told, entry: { name: EXTRA_LINE, from: was, to, now: from => `It’s ${fmt(Math.abs(to - from))} ${to > from ? 'more' : 'less'}.` },
+      write() { carry(to); answer('other', 'same'); }, undo: () => setOther(was) });
+  }
+  /** The line added before is `to` on the payslip: the box moves by the difference. @param {number} to */
+  function addedLine(to) {
+    const by = pennies(to - spare());
+    if (by) extraLine(by, `${lineOf('other')?.name} is now ${fmt(to)}`); else ACTS.count(null);
+  }
+
+  body.addEventListener('input', e => { if (/** @type {HTMLElement} */ (e.target).id === 'payCheckIn') { draft = boxOf('payCheckIn').value; left = false; drawWhich(); } });
+  body.addEventListener('change', e => {
+    if (/** @type {HTMLElement} */ (e.target).id !== 'payCheckIn') return;
+    left = true; drawWhich();
+    typed = setTimeout(bringIn, 300);   // the keyboard is down: what it covered. Never under a finger: a tap on an answer leaves the box first
+  });
+  body.addEventListener('click', e => {
+    clearTimeout(typed);
+    const b = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('button'));
+    if (!b || !pass) return;
+    const { say: said, k = '', open, again, extra, do: act = '' } = b.dataset;
+    if (said) {
+      answer(k, said === 'same' ? 'same' : 'diff');
+      if (said === 'same') settle(); else check.open = lineOf(k) ? k : null;
+      if (k === 'bank' && said === 'diff') Object.assign(check, { note: '', undo: null });
+      draw(said === 'diff' && lineOf(k) ? HELP : NEXT);
+      if (k === 'bank' && said === 'same') say((body.querySelector('.pck-tile h3')?.textContent ?? '').replace(/^✓ /, ''));
+    } else if (again) {
+      delete check.said[again]; keep(again, null); Object.assign(check, { note: '', undo: null }); settle(); draw(NEXT);
+    } else if (open) {
+      const was = last?.view.now === open;
+      settle(); check.open = was ? null : open; if (was) check.skip[open] = true;
+      draw([`[data-open="${open}"]`]);
+    } else if (extra) {
+      draft = ''; check.extra = extra; check.open = extra === 'else' ? null : extra;
+      draw(HELP);
+    } else if (act in OPEN) OPEN[act]();
+    else ACTS[act]?.(typedNow());
+  });
+  return {
+    /** Start this payslip's check afresh: its entries were cleared. */
+    forget() { if (pass) checks.delete(pass.key); check = newCheck(); draft = ''; if (pass) checks.set(pass.key, check); },
+    paint(p) {
+      if (p.key !== pass?.key) { check = checks.get(p.key) ?? newCheck(); checks.set(p.key, check); draft = ''; }
+      pass = p;
+      draw();
+    },
+  };
+}
