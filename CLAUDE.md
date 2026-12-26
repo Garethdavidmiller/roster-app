@@ -261,7 +261,7 @@ These bind more than one area. A decision that binds only one area is in that ar
 | **`🪑` is the absence emoji — do not change** | Absence covers sickness, childcare, bereavement, and other reasons. Using 🤒 implies illness — GDPR concern. The reason for absence is never stored. **Always ask Gareth before changing the absence icon.** |
 | `lsGet` / `lsSet` / `lsDel` / `lsKeys` from `ls.js` | iOS Safari private mode throws `SecurityError` on any `localStorage` access. **Never call `localStorage` directly** in `calendar-app.js`, `admin-app.js`, or `paycalc-app.js` — always use these wrappers. `lsKeys()` is for code that must enumerate storage. |
 | Per-member paycalc localStorage namespacing | On a shared device two staff must not read each other's pay data: **never a paycalc key without `pcPrefix()`/`SK`** — `.claude/rules/paycalc.md` invariant 3. |
-| Text clock boxes — `clock-input.js` | Three digits whose first is 3–9 take a leading `'0'` while typing (`"630"` → `"06:30"`); any other three wait for the box to be left. **What is left of a time is never re-read as a new one** (`"22:3"` stays). A screen shapes with `shapeClockBoxInPlace` and reads with `readClockBox`, never `settleClockBox` itself. The rules and their incidents: the module header. |
+| Text clock boxes — `clock-input.js` | **What is left of a time is never re-read as a new one** (`"22:3"` stays). A screen shapes with `shapeClockBoxInPlace` and reads with `readClockBox`, never `settleClockBox` itself. The rules and their incidents: the module header. |
 | **Calendar access: a named session only** | The staff PIN is RETIRED (owner, 23 Nov 2026): the Calendar opens only to a person signed in by name, and somebody with no roster gets an **Other Staff** login. **Anonymous grants nothing** — ask for a CLAIM, never a session. The invariants: `CALENDAR_DATA.md` 3/4/11/17 and `AUTH_AND_SESSIONS.md` 9/17/19; the releases: DECISIONS.md → "The staff PIN retired". |
 | `cors: ADMIN_FUNCTION_ORIGINS` on every endpoint the browser calls | The explicit origin allowlist in `functions/index.js` — defence-in-depth on top of each endpoint's own check. Add any new hosting domain to it with the API key allowlist (Project identity). `ingestHuddle` keeps `cors: false` (server-to-server). |
 | Canonical lightbox lifecycle | Every `.lb-overlay` lightbox is built with **`createLightbox` in `overlay.js`** — never a hand-written lifecycle (focus, scroll lock, Android Back, Escape, the Tab trap, the `transitionend` fallback). Close controls are `<button class="lb-close">`. **A one-time notice opens through `openNoticeIfClear(lightbox)`**, and **a link out of a lightbox goes through `followLinkOutOf(lightbox, click)`**. The three exceptions: `createLightbox`'s JSDoc. `.claude/rules/nav-drawer.md`. |
@@ -376,9 +376,14 @@ recovery"** · **"Marylebone Roster"** (MYB only as the station code) · "Daily 
 yet know the word: **Discover** → **Understand** in one sentence → **Act** → **Deep dive** on demand.
 Disclosure may hide the fourth, never the first. In full: **`.claude/rules/staff-copy.md`**.
 
+**A plain-English pass never loses a FACT or a RAILWAY WORD** (owner, 26 Dec 2026). Explain it where it stands
+(gateline, cut-off, in lieu, link, turn); never swap it for a general one, nor drop a detail. **Before such a
+pass merges, run `npm run wording:lost`**, listing every word it took off a page: put back each railway word and
+fact, tell the owner what went on purpose, and add a word nearly lost to `KEPT_WORDS` (`staff-wording-parity.test.mjs`).
+
 ## Huddle ingest
 
-Daily Huddle PDF/DOCX → Power Automate → `ingestHuddle` → Firebase Storage + Firestore `huddles` + a push notification: **see `UPLOADS_REFERENCE.md`**. **Every Web Push payload follows `.claude/rules/notifications.md`** — the feature's own emoji first, "Latest X" for documents, a calm tone, the monochrome badge, and the single `buildPushPayload` builder. Never hand-write a payload literal.
+Daily Huddle PDF/DOCX → Power Automate → `ingestHuddle` → Firebase Storage + Firestore `huddles` + a push notification: **see `UPLOADS_REFERENCE.md`**. **Every Web Push payload follows `.claude/rules/notifications.md`** and is built by `buildPushPayload`, never a hand-written literal.
 
 ## Weekly Roster Upload
 

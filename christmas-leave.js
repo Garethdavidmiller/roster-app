@@ -250,7 +250,7 @@ export const christmasDueLine = (dayName) => `Due at work on ${dayName}, so this
  * Change a Shift's; neutral, as the reader may be looking at a colleague. Every grade alike, a Dispatcher included.
  * @param {number|string} year  the Boxing Day's
  */
-export const boxingDayWorkedLine = (year) => 'Working Boxing Day when due at work earns one extra day of annual leave. It can be taken from 27 December. '
+export const boxingDayWorkedLine = (year) => 'Working Boxing Day when due at work earns one day of leave in lieu: an extra day of annual leave. It can be taken from 27 December. '
     + `If leave later in December ${year} goes over that year’s allowance, the extra day covers it; otherwise it is added to the ${allowanceForBoxingDay(year)} allowance.`;
 
 /**

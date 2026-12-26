@@ -124,7 +124,7 @@ export function initSickSection({
             const back     = absence.writing.filter((/** @type {string} */ d) => christmasDayName(d))
                 .map((/** @type {string} */ d) => `${christmasDayName(d)} goes back to ${isChristmasLeaveDay(memberObj, parseISODate(d)) ? 'Annual Leave' : 'a rest day'}`);
             const parts    = [...replaced.map(w => keepWholeHtml(w)), ...back, ...(rest > 0 ? [`${rest} rest day${rest > 1 ? 's' : ''} skipped`] : []),
-                ...(early > 0 ? [`${early} day${early > 1 ? 's' : ''} skipped before the start date`] : []),
+                ...(early > 0 ? [`${early} day${early > 1 ? 's' : ''} skipped before their start date`] : []),
                 ...(sundayNote ? [sundayNote] : []), ...(days.length ? [`${days.join(' and ')} skipped`] : []),
                 ...restDayHeldWords(kept, memberOvByDate),
                 ...(absence.lieuLost.length ? [lieuGoesWords(absence.lieuLost, 'absent')] : [])];

@@ -1343,7 +1343,7 @@ test('admin: leave over a worked Boxing Day names the day in lieu it takes back,
     await page.locator('#alRpGrid .rp-day[data-iso="2026-12-26"]').click();
 
     const preview = page.locator('#alPreview');
-    await expect(preview).toContainText('Boxing Day recorded as leave, so the extra day of leave earned by working it is taken back', { timeout: 8_000 });
+    await expect(preview).toContainText('Boxing Day recorded as leave, so the day of leave in lieu earned by working it is taken back', { timeout: 8_000 });
     await expect(preview, 'the worked Boxing Day is not "at no cost"').not.toContainText('recorded at no cost');
     await clickInView(page.locator('#alSaveBtn'));
     const bar = page.locator('#alConfirmBar');
@@ -1475,7 +1475,7 @@ test('admin: the Record Absence tips say a Sunday rostered as work is set as a r
     await page.waitForSelector('.day-row', { timeout: 10000 });
     await openCardTips(page, 'sick-days');
     const tips = page.locator('#tipsLbBody');
-    await expect(tips).toContainText('Rest days, Christmas Day and Boxing Day, and any day before the start date are skipped for you');
+    await expect(tips).toContainText('Rest days, Christmas Day and Boxing Day, and any day before the person joined (their start date) are skipped for you');
     await expect(tips).toContainText('A Sunday is never recorded as absence. Where the roster has a shift on a Sunday in the range, that Sunday is set as a rest day instead.');
     await expect(tips).toContainText('The preview names each of these days before you save.');
 });

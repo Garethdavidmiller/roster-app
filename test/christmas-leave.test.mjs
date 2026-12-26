@@ -732,6 +732,6 @@ describe('the day in lieu is earned exactly when the Calendar draws Boxing Day a
 });
 
 test('the line on a worked Boxing Day says what it earns, from when, and both places the day can go', () => {
-    assert.equal(boxingDayWorkedLine('2028'), 'Working Boxing Day when due at work earns one extra day of annual leave. It can be taken from 27 December. '
+    assert.equal(boxingDayWorkedLine('2028'), 'Working Boxing Day when due at work earns one day of leave in lieu: an extra day of annual leave. It can be taken from 27 December. '
         + 'If leave later in December 2028 goes over that year’s allowance, the extra day covers it; otherwise it is added to the 2029 allowance.');
 });

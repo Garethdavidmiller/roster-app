@@ -126,7 +126,7 @@ describe('the Absence card', () => {
         test('at the limit, the save stops at the bar, which names the day in lieu', () => {
             nextYear(/** @type {number} */ (entitlementFor(person, 2027, [worked])));
             // Null would be silence: the allowance falls below what is booked.
-            assert.match(String(ask(sickCfg())?.detail), /^Boxing Day recorded as absent, so the extra day of leave earned by working it is taken back · /);
+            assert.match(String(ask(sickCfg())?.detail), /^Boxing Day recorded as absent, so the day of leave in lieu earned by working it is taken back · /);
         });
 
         // Review, 1 Dec 2026: with the clerks' figures unchecked, a day in lieu taken back with room to spare passed
@@ -166,7 +166,7 @@ describe('the Absence card', () => {
             const ovByDate = new Map([['2026-12-26', worked]]);
             const html = cfg.renderReady({ member: person.name, dates: ['2026-12-26'], memberObj: person, memberOvByDate: ovByDate, rangeStr: '26 Dec',
                 projection: cfg.project({ member: person.name, dates: ['2026-12-26'], memberObj: person, ovByDate }) });
-            assert.match(html, /Boxing Day recorded as absent, so the extra day of leave earned by working it is taken back/);
+            assert.match(html, /Boxing Day recorded as absent, so the day of leave in lieu earned by working it is taken back/);
             assert.match(html, /Boxing Day goes back to Annual Leave/);
             // Not due in, the same overtime goes back to rest (owner, 24 Dec 2026).
             const off = /** @type {any} */ ({ name: 'Z. Invented', role: 'CEA', rosterType: 'fixed', currentWeek: 1 });

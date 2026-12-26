@@ -306,8 +306,8 @@ export function lieuGoesWords(dates, as = 'leave') {
     const names = dates.map(name);
     const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : (names[0] ?? '');
     return dates.length > 1
-        ? `${list} recorded as ${as}, so the extra days of leave earned by working them are taken back`
-        : `${list} recorded as ${as}, so the extra day of leave earned by working it is taken back`;
+        ? `${list} recorded as ${as}, so the days of leave in lieu earned by working them are taken back`
+        : `${list} recorded as ${as}, so the day of leave in lieu earned by working it is taken back`;
 }
 
 /**
