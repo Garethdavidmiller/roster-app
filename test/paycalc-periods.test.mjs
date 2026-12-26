@@ -52,7 +52,7 @@ const {
     hasBoxingDay, hasBankHoliday, updateBhRows,
     _setSelectPeriod, prevPeriod, nextPeriod, taxYearTabTarget, jumpToTaxYear, todaysVisiblePeriodNum,
     computeEarliestVisiblePNum, setEarliestVisiblePeriod, getEarliestVisiblePNum,
-    visiblePeriods, isTaxYearVisible, payslipsShownTo, ytdAutoSource, ytdSourceOffered, payslipMayBeInHand, payslipToCheck,
+    visiblePeriods, isTaxYearVisible, payslipsShownTo, ytdAutoSource, ytdSourceOffered, payslipMayBeInHand, payslipCanBeChecked, payslipToCheck,
     periodLinkMissNote, ytdUpdateFrom, ytdHelpsNextPayslip, ytdAnchorStatus, ytdSourceToStamp, appendPayslipOptions, ytdSourceAfterRetype,
     periodPaidInMonth, YTD_SRC_EARLY, buildBackPayPeriodSelect,
 } = await import('../paycalc-periods.js');
@@ -758,6 +758,17 @@ describe('Year to Date source — offered and auto-anchored only where the app c
         assert.equal(num(new Date(2026, 8, 25, 18)), sep25.num, 'the evening of payday, when the page has moved on');
         assert.equal(num(new Date(2026, 9, 2, 9)), sep25.num, 'a week after it');
         assert.equal(num(new Date(2026, 9, 3, 9)), null, 'the day after that');
+    });
+
+    test('a payslip from before somebody started is never theirs to check, though their joining tax year still shows it', () => {
+        const now = new Date(2026, 8, 20, 9);
+        setEarliestVisiblePeriod(/** @type {any} */ ({ name: 'N. Newexample', startDate: new Date(2026, 8, 22) }));   // after the 25 Sep payslip's cut-off
+        try {
+            assert.ok(visiblePeriods().some((/** @type {any} */ p) => p.num === sep25.num), 'premise: the page can show it');
+            assert.equal(payslipToCheck(now), null);
+            assert.equal(payslipCanBeChecked(sep25, now), false, 'nor when they page back to it');
+            assert.equal(payslipCanBeChecked(oct23, new Date(2026, 9, 18, 13)), true, 'their first is');
+        } finally { setEarliestVisiblePeriod(null); }
     });
 
     test('a payslip of ANOTHER tax year is never offered, however long ago it was paid', () => {

@@ -87,17 +87,18 @@ export function checkFigures({ parts, inputs, priced, peerDays, other }) {
  *  - `said`: each answer with the figure it was given for (rule 3). `skip`: a different line the member carried on past.
  *  - `slip`: the MINUTES the payslip shows where the member says their own are right (rule 5), by category.
  *  - `moved`: £ the payslip pays differently on a line with no box of its own, carried in "Any other payslip adjustment",
- *    which holds `carried` while it is so.
+ *    which holds `carried` while it is so. Not kept past a reload, so money already in that box is asked about before more is
+ *    moved, or the same difference is taken twice; `apart`: the lines it was said not to be for.
  *  - `open`: the line opened by hand. `extra`: a line the payslip has and the estimate does not. `codeOk`: the tax code the
  *    member says is right.
- *  - `changes`: what this check has changed on the page (`cat` and `mins`: an Hours row, and what it is now). `note` says the last one over the question it asks again, at the
+ *  - `changes`: what this check has changed on the page, one a thing, with what it was before the first (`from`; `cat` and `mins`: an Hours row, and what it is now). `note` says the last one over the question it asks again, at the
  *    take-home it was said of (`at`); `undo` puts it back.
  * @typedef {{ said: Record<string, { said: 'same'|'diff', fig: number }>, skip: Record<string, boolean>, slip: Record<string, number>,
- *   moved: Record<string, number>, carried: number, open: string|null, extra: string|null, codeOk: string,
- *   changes: { name: string, now: string, cat?: string, mins?: number }[], note: string, at: number, undo: (() => void)|null }} Check
+ *   moved: Record<string, number>, carried: number, apart: Record<string, boolean>, open: string|null, extra: string|null, codeOk: string,
+ *   changes: { name: string, from: string|number|boolean, now: string, cat?: string, mins?: number }[], note: string, at: number, undo: (() => void)|null }} Check
  */
 /** @returns {Check} */
-export const newCheck = () => ({ said: {}, skip: {}, slip: {}, moved: {}, carried: 0, open: null, extra: null, codeOk: '',
+export const newCheck = () => ({ said: {}, skip: {}, slip: {}, moved: {}, carried: 0, apart: {}, open: null, extra: null, codeOk: '',
   changes: [], note: '', at: 0, undo: null });
 
 /**

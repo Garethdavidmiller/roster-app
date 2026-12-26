@@ -410,6 +410,10 @@ export function payslipMayBeInHand(p, now = new Date()) {
   return p.cutoff <= now;
 }
 
+/** Can the member check `p`? In hand, and theirs: never one from before they started, which their joining tax year still shows.
+ *  @param {Period} p @param {Date} [now] */
+export function payslipCanBeChecked(p, now = new Date()) { return p.num >= _firstEmployed() && payslipMayBeInHand(p, now); }
+
 /** How long after its payday a payslip is still the one to check. */
 const CHECK_FOR_MS = 7 * 86_400_000;
 /**
@@ -418,7 +422,7 @@ const CHECK_FOR_MS = 7 * 86_400_000;
  * @param {Date} [now] @returns {Period|null}
  */
 export function payslipToCheck(now = new Date()) {
-  const p = visiblePeriods().filter((/** @type {Period} */ x) => payslipMayBeInHand(x, now)).pop();
+  const p = getPeriods().filter((/** @type {Period} */ x) => payslipCanBeChecked(x, now)).pop();
   return p && now.getTime() - p.payday.getTime() < CHECK_FOR_MS ? p : null;
 }
 

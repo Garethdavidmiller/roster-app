@@ -15,7 +15,7 @@ import { readTaxCode, loanThreshold } from './paycalc-calc.js';
 /** A tax code fit to quote on the page, or null: letters, digits, and the slash, dash and brackets a payslip prints
  *  round a week 1 / month 1 marker. None is markup; anything else is described, never written in.
  *  @param {unknown} code @returns {string|null} */
-const plainTaxCode = code => typeof code === 'string' && /^[A-Z0-9][A-Z0-9()/-]{0,19}$/.test(code) ? code : null;
+export const plainTaxCode = code => typeof code === 'string' && /^[A-Z0-9][A-Z0-9()/-]{0,19}$/.test(code) ? code : null;
 /** A code as a payslip prints it: the week 1 / month 1 marker a word of its own ("1257L M1").
  *  @param {string} code */
 export const shownTaxCode = code => {

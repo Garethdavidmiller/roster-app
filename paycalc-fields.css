@@ -240,8 +240,8 @@ button.pck-row { cursor: pointer; }
 .pck-help { margin: 12px 0 0; }
 .pay-check :is(.pck-help, .pck-tile, .pck-which) p { margin: 0 0 10px; font-size: var(--type-label); line-height: 1.4; }
 .pay-check .field-eyebrow { margin: 0 0 4px; }
-.pck-ask { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-.pay-check input#payCheckIn { width: 100%; min-height: 44px; padding: 8px 12px; border: var(--field-border); border-radius: var(--radius-field); background-color: white; color: var(--text-dark); font: 400 var(--type-medium) var(--font-sans); }
+.pck-ask { display: flex; gap: 8px; }
+.pay-check input#payCheckIn { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border: var(--field-border); border-radius: var(--radius-field); background-color: white; color: var(--text-dark); font: 400 var(--type-medium) var(--font-sans); }
 .pay-check input#payCheckIn:focus-visible { border-color: var(--primary-blue); outline: var(--focus-outline); outline-offset: 2px; box-shadow: var(--focus-ring); }
 .pay-check p.pck-hint { margin: 6px 0 0; color: var(--text-mid); font-size: var(--type-small); }
 .pck-which:not(:empty) { margin-top: 12px; }

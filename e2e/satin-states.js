@@ -145,6 +145,7 @@ export const STATES = {
     'pay-check': check(''),
     'pay-check-line': check('DDSSSS D =7'),
     'pay-check-basic': check('DDD =2400'),
+    'pay-check-claim': check('DDD =2596.85', { otherAdj: -50 }),
     'pay-check-ask': check('DDSSSS D none mine S'),
     'pay-check-end': check('DDSSSSSS', { otH: 0, otM: 0 }),
     'pay-check-tax': check('DS D codeyes'),

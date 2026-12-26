@@ -573,7 +573,8 @@ payslip should be and the member answers Same or Different. The rules are `payca
   the pay lines or the deductions are walked. An answer stands only for the figure it was given for.
 - **Which is right is the member's to say.** The payslip's hours change the Hours card; the member's own are kept, the payslip is priced on
   its hours, and the end writes a note to their manager with no £ in it. A £ line with no box (Basic Pay, London Allowance, one this page
-  has no name for) moves "Any other payslip adjustment".
+  has no name for) moves "Any other payslip adjustment". Which line that money is for is NOT saved, so after a reload or Start again the check
+  asks before moving more, or one difference would be taken twice.
 - **An hours line is one a week on the payslip**, dated the Saturday the week ended, so the calendar's days are listed that way where they
   add up to the hours on the page.
 - **The tax code goes before the Year to Date advice deliberately** (with a wrong code those figures make the next estimate WORSE: £23.20

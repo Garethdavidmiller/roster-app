@@ -37,7 +37,7 @@ function say(check, f, ...said) {
 const words = (/** @type {string} */ html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 /** @param {Partial<import('../paycalc-check-html.js').CheckFacts>} [o] @returns {import('../paycalc-check-html.js').CheckFacts} */
 const facts = (o = {}) => ({ payslip: '18 December', mine: figures(), code: { shown: '1257L', recognised: true }, ytd: { copy: '', from: '', next: false },
-    lumps: [], inScheme: true, weeks: () => [], ...o });
+    lumps: [], inScheme: true, loanOff: false, weeks: () => [], ...o });
 
 describe('the lines are the payslip’s, and they add up to it', () => {
     test('every pay line, the pension as a minus, makes Pay And Allowance Totals; that less the deductions is Credited to Bank', () => {
@@ -160,7 +160,7 @@ describe('the page changed by hand', () => {
     });
     test('words about a take-home that has moved on go with their undo', () => {
         const check = newCheck();
-        Object.assign(check, { note: 'Overtime is now 8h.', at: 2700, undo: () => {}, changes: [{ name: 'Overtime', now: 'It’s now 8h.' }] });
+        Object.assign(check, { note: 'Overtime is now 8h.', at: 2700, undo: () => {}, changes: [{ name: 'Overtime', from: 390, now: 'It’s now 8h.' }] });
         dropStale(check, { mine: figures(), net: 2700 });
         assert.ok(check.note && check.undo);
         dropStale(check, { mine: figures(), net: 2701 });
@@ -210,6 +210,17 @@ describe('what the check says', () => {
         assert.match(at({ code: { shown: 'OT', recognised: false } }), /The Tax Code in Your Settings, OT , isn’t one the calculator recognises/);
         assert.match(at({ code: { shown: '1190L', recognised: true } }, yes), /Is it 1190L/, 'another code is asked about again');
     });
+    test('a tax code that could not be quoted on the page is described, and the loan left out of this payslip is offered back', () => {
+        assert.match(words(walk(['diff', 'same', 'diff'], { code: { shown: '', recognised: false } })), /The Tax Code in Your Settings isn’t one the calculator recognises/);
+        const missing = (/** @type {boolean} */ loanOff) => words(walk(['diff', 'same', 'same', 'same'], { loanOff }, { extra: 'sl', open: 'sl' }));
+        assert.match(missing(true), /This page says no student loan was taken this time\. It was taken Puts it back/);
+        assert.match(missing(false), /Check your plan in Your Settings/);
+    });
+    test('the question in hand is no button: it has nothing to fold back to', () => {
+        const html = walk(['diff', 'diff']);
+        assert.doesNotMatch(html, /data-open="basic"/);
+        assert.match(html, /data-open="sat"/);
+    });
     test('the pay right and a deduction out is good news, said so; every deduction the same, it asks what else is taken off', () => {
         assert.match(words(walk(['diff', 'same', 'diff'], {}, { skip: { tax: true } })), /NI - A/);
         const check = Object.assign(newCheck(), { skip: { tax: true } }), f = figures();
@@ -230,7 +241,7 @@ describe('what the check says', () => {
     test('a lump the estimate leaves out is offered before the first question: added here, or worked out in its card', () => {
         assert.match(words(walk([], { lumps: [{ k: 'hpp', amount: 232.13 }] })), /should have your Holiday Pay Premium on it, and this estimate leaves it out\. Add it first, so the two can match\. Add £232\.13 Is this/);
         assert.match(words(walk([], { lumps: [{ k: 'hpp', amount: 232.13 }, { k: 'bp', amount: 90 }] })), /Holiday Pay Premium and pay rise back pay on it, and this estimate leaves them out\. Add them first, so the two can match\. Add £232\.13 ?Your Holiday Pay Premium Add £90\.00 ?Your pay rise back pay/);
-        assert.equal(lumpAdded('bp'), 'Your pay rise back pay is added. Is this the same on yours?');
+        assert.equal(lumpAdded('bp'), 'Your pay rise back pay is added');
         assert.match(words(walk([], { lumps: [{ k: 'hpp', amount: null }] })), /Add it first, so the two can match\. Open Holiday Pay Premium/);
     });
     test('the end names what the check changed: one with its figure, several together', () => {
@@ -241,7 +252,7 @@ describe('what the check says', () => {
     });
     test('where the payslip was right, the calendar is behind: said, with the way to it — never where it agrees or cannot say', () => {
         const at = (/** @type {number|null} */ mins) => words(walk(['same'], { weeks: () => (mins === null ? null : mins ? [{ week: new Date(), days: [], mins }] : []) },
-            { changes: [{ name: 'Overtime', now: 'It’s now 8h 15m.', cat: 'ot', mins: 495 }] }));
+            { changes: [{ name: 'Overtime', from: 390, now: 'It’s now 8h 15m.', cat: 'ot', mins: 495 }] }));
         for (const mins of [390, 0]) assert.match(at(mins), /Your calendar still has different hours for Overtime\. Put them right with Change a Shift, so the two agree\. Open your calendar/);
         for (const mins of [495, null]) assert.doesNotMatch(at(mins), /calendar/);
     });
@@ -254,7 +265,7 @@ describe('what the check says', () => {
 
 describe('whichHtml — what the typed figure can do', () => {
     const f = figures(), row = (/** @type {string} */ k) => /** @type {any} */ ({ line: LINES.find(l => l.k === k), money: f.money[k], hours: f.hours[k] ?? null });
-    const at = (/** @type {string} */ k, /** @type {number|null} */ v, text = '', readsCode = true) => words(whichHtml(k, v, text, { row: row(k), readsCode }));
+    const at = (/** @type {string} */ k, /** @type {number|null} */ v, text = '', readsCode = true, o = {}) => words(whichHtml(k, v, text, { row: row(k), readsCode, mine: Math.round((f.hours[k] ?? 0) * 60), spare: 0, ...o }));
     test('hours as the payslip prints them: which is right, as hours and minutes — and never a nudge to either', () => {
         assert.equal(at('ot', 8.25), 'Which is right? It could be either: something missed in your calendar or on this page, or a mistake on the payslip. Check the days you worked. Payslip: 8h 15m Changes this page Mine: 6h 30m We’ll help you ask');
         assert.match(at('ot', 0), /Payslip: none .* Mine: 6h/);
@@ -262,12 +273,29 @@ describe('whichHtml — what the typed figure can do', () => {
         assert.match(at('sun', 7.25), /the same/);
         for (const v of [null, -1, 200]) assert.equal(at('ot', v), '');
     });
-    test('a £ line: use the payslip’s, and what that does to the estimate; a minus stays a minus', () => {
+    test('a line already kept against the payslip, typed again: “Mine” is still the member’s own, never what the payslip was said to show', () => {
+        const again = (/** @type {number} */ v) => at('ot', v, '', true, { mine: 480 });   // 6h 30m said to be the payslip's; 8h their own
+        assert.match(again(7), /Payslip: 7h .* Mine: 8h/);
+        assert.match(again(8), /That’s the same as yours, so there’s nothing to ask about here\. Count it as the same/);
+        assert.match(again(6.5), /That’s what you said before\. Carry on/);
+    });
+    test('money already in the adjustment box is asked about before a line takes any more: the same difference is never taken twice', () => {
+        const at50 = (/** @type {number} */ v, spare = -50) => at('basic', v, '', true, { spare });
+        assert.equal(at50(f.money.basic - 50), 'This page already takes £50.00 off in “Any other payslip adjustment”. Is that for this line? Yes No, something else');
+        assert.match(at50(f.money.basic + 20, 20), /already adds £20\.00 in/);
+        assert.match(at50(f.money.basic), /the same as this page/, 'nothing to move, nothing to ask');
+        assert.match(at50(f.money.basic - 50, 0), /Use £[\d,.]+ Takes £50\.00 off/, 'said not to be for it');
+    });
+    test('the line added before: which way it goes is asked every time, as a wrong ± is what it gets wrong', () => {
+        assert.match(at('other', 50), /It’s extra pay Adds £50\.00 It’s a minus Takes £50\.00 off/);
+        assert.match(at('other', 0), /It’s not there Takes it out/);
+    });
+    test('a £ line: use the payslip’s, and what that does to the estimate', () => {
         assert.match(at('london', 276.10), /Use £276\.10 Takes £10\.00 off/);
         assert.match(at('basic', f.money.basic + 20), /Adds £20\.00 My hours are right So check your grade/);
         assert.match(at('pension', 155.2), /Use £155\.20 Changes the pension on this payslip/);
         assert.match(at('pension', 151.86), /the same/);
-        assert.deepEqual([moveBy(-35, 40), moveBy(-35, 30), moveBy(286.1, 276.1)], [-5, 5, -10]);
+        assert.deepEqual([moveBy(286.1, 276.1), moveBy(276.1, 286.1)], [-10, 10]);
     });
     test('a line with no name here: added, or taken off; a tax code only once it is one', () => {
         assert.match(at('else', 35), /It’s extra pay Adds £35\.00 It’s a minus Takes £35\.00 off/);

@@ -23,7 +23,7 @@ import { lsGet, lsGetChecked } from './ls.js';
 import { unreadNow } from './paycalc-store.js';
 import {
   currentPeriodNum, periodByNum, hasBoxingDay, hasBankHoliday, getPeriods,
-  isTaxYearVisible, payslipMayBeInHand, payslipToCheck, todaysVisiblePeriodNum, ytdUpdateFrom, ytdHelpsNextPayslip,
+  isTaxYearVisible, payslipMayBeInHand, payslipCanBeChecked, payslipToCheck, todaysVisiblePeriodNum, ytdUpdateFrom, ytdHelpsNextPayslip,
 } from './paycalc-periods.js';
 import {
   getEffectiveContr, getLoggedMember, getProRateFactor, periodDefaultPension, unpricedLineFor, settingsRead, periodRate,
@@ -93,7 +93,7 @@ function _checkFacts({ p, ty, ytdCopy, ytdFrom, usingCumulative, code, recognise
   /** @type {{ k: 'hpp'|'bp', amount: number|null }[]} */ const lumps = [];
   if (premiumMissing || (premium > 0 && !premiumIn)) lumps.push({ k: 'hpp', amount: premium > 0 ? premium : null });
   if (backPayHere && !backPayIn) lumps.push({ k: 'bp', amount: backPay });
-  return { key: formatISO(p.payday), inHand: payslipMayBeInHand(p), day: fdShort(p.payday), due: p.num === payslipToCheck()?.num, last: _lastToCheck(p), payslip: `${p.payday.getDate()} ${MONTH_NAMES[p.payday.getMonth()]}`,
+  return { key: formatISO(p.payday), inHand: payslipCanBeChecked(p), day: fdShort(p.payday), due: p.num === payslipToCheck()?.num, last: _lastToCheck(p), payslip: `${p.payday.getDate()} ${MONTH_NAMES[p.payday.getMonth()]}`,
     hasBh: hasBankHoliday(p), hasBox: hasBoxingDay(p), code, recognised, lumps,
     ytd: { copy: ytdCopy ? fdShort(ytdCopy.payday) : '', from: usingCumulative ? ytdFrom : '', next: ytdHelpsNextPayslip(p, ty, code) } };
 }

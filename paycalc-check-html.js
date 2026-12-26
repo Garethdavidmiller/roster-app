@@ -24,13 +24,13 @@ import { lineOf } from './paycalc-check.js';
  *   code: { shown: string, recognised: boolean },
  *   ytd: { copy: string, from: string, next: boolean },
  *   lumps: { k: 'hpp'|'bp', amount: number|null }[],
- *   inScheme: boolean,
+ *   inScheme: boolean, loanOff: boolean,
  *   weeks: (cat: string) => CalendarWeek[]|null,
  * }} CheckFacts
  *   payslip — its payday, "18 December"; mine — the estimate on this page's own hours; ytd — the payslip whose Year to Date
  *   figures would bring this estimate closer (`copy`), and the one those in use came from (`from`), '' for none; `next`:
  *   this payslip's own can bring the NEXT one closer; lumps — money
- *   this payslip should carry that the estimate leaves out (null: no figure yet); inScheme — a pension is being paid;
+ *   this payslip should carry that the estimate leaves out (null: no figure yet); inScheme — a pension is being paid; loanOff — "Student loan was not deducted on this payslip" is ticked;
  *   weeks — the calendar's days for an hours line, null where it cannot say
  */
 
@@ -123,7 +123,8 @@ function helpHtml(row, facts, check) {
   if (k === 'ni') return `<p>This estimate works out letter A. If yours has another letter, that’s why.</p>${acts(next)}`;
   if (k === 'sl') return row.money > 0
     ? pair(act('noloan', 'It’s not there', 'Leaves it out'), act('loan', 'It’s there', 'Check your plan'))
-    : `<p>Choose your plan in Your Settings, and this estimate will take it off too.</p>${acts(act('loan', 'Open Your Settings'), next)}`;
+    : facts.loanOff ? `<p>This page says no student loan was taken this time.</p>${acts(act('withloan', 'It was taken', 'Puts it back'), next)}`
+    : `<p>Check your plan in Your Settings, and this estimate will take it off too.</p>${acts(act('loan', 'Open Your Settings'), next)}`;
   return taxHtml(facts, check);
 }
 
@@ -133,7 +134,7 @@ const NEXT_TIME = 'Copy this payslip’s Year to Date figures, and your next est
 /** Tax: the code first, then how payroll works it out over the year. @param {CheckFacts} facts @param {Check} check */
 function taxHtml({ code, ytd }, check) {
   const where = 'It’s in the middle of your payslip, under Tax Details.';
-  if (!code.recognised) return `<p>The Tax Code in Your Settings, <strong>${code.shown}</strong>, isn’t one the calculator recognises, so this estimate uses the standard allowance. ${where}</p>${box('Tax Code on your payslip', { code: true })}`;
+  if (!code.recognised) return `<p>The Tax Code in Your Settings${code.shown && `, <strong>${code.shown}</strong>,`} isn’t one the calculator recognises, so this estimate uses the standard allowance. ${where}</p>${box('Tax Code on your payslip', { code: true })}`;
   if (check.codeOk === 'no') return `<p>${where}</p>${box('Tax Code on your payslip', { code: true })}`;
   if (check.codeOk !== code.shown) return `<p>Check the Tax Code first. ${where} Is it <strong>${code.shown}</strong>?</p>${acts(act('codeyes', `Yes, ${code.shown}`), act('codeno', 'No, different'))}`;
   const open = act('ytd', 'Open Year to Date Figures');
@@ -149,7 +150,9 @@ function lineHtml(r, facts, check) {
   const sub = extra ? 'Not on this estimate' : r.hours !== null ? `<span${line.hours ? ' class="pck-chip"' : ''}>${dec(r.hours)} hours${Number.isInteger(r.hours) ? '' : ` (${fmtHrsMins(r.hours)})`}</span>` : PLAIN[line.k] ? `<span class="pck-chip">${PLAIN[line.k]}</span>` : '';
   const shown = extra ? 'diff' : answer, weeks = (now && line.hours && facts.weeks(line.k)) || [], known = agrees(weeks, r.hours);
   const what = `<p class="pck-what">${WHAT[line.k]}${line.hours && !known ? ' Each week has a line of its own.' : ''}</p>${known ? weeksHtml(weeks, 'Each line is dated the Saturday its week ended') : ''}`;
-  return `${row(line.k, shown, now ? ' pck-line--now' : '')}<button type="button" class="pck-row" data-open="${line.k}" aria-expanded="${now}">${face(shown, line.name, sub, figure)}</button>`
+  const words = face(shown, line.name, sub, figure);
+  // The question in hand has nothing to fold back to, so it is no button: pressed, it could only open again.
+  return row(line.k, shown, now ? ' pck-line--now' : '') + (now && !shown ? `<div class="pck-row">${words}</div>` : `<button type="button" class="pck-row" data-open="${line.k}" aria-expanded="${now}">${words}</button>`)
     + (now ? `${what}${extra ? '' : seg(line.k, line.name, figure, answer)}${shown === 'diff' ? `<div class="pck-help">${helpHtml(r, facts, check)}</div>` : ''}` : '') + '</li>';
 }
 
@@ -160,7 +163,7 @@ const TAKEN = { tax: 'the tax', ni: 'the National Insurance', sl: 'the student l
 function endHtml(view, facts, check) {
   const chip = (/** @type {string} */ k, /** @type {string} */ words) => `<button type="button" class="btn-action btn-secondary btn-small" data-line="${k}" data-extra="${k}">${words}</button>`;
   const chips = `<div class="pck-chips">${view.absent.map(l => chip(l.k, l.name)).join('')}${chip('else', 'Something else')}</div>`;
-  if (view.half === 'pay') return `<div class="pck-tile"><h3 aria-level="4">Yours has a line that isn’t here</h3>`
+  if (view.half === 'pay') return `<div class="pck-tile" tabindex="-1"><h3 aria-level="4">Yours has a line that isn’t here</h3>`
     + (check.extra === 'else' ? box('How much is it? (£)') : `<p>Look for one that isn’t in the list above. An absence or a correction can have a line of its own. Which is it?</p>${chips}<p class="pck-hint">Can’t find one? Select any line above to check it again.</p>`) + '</div>';
   // The pay before tax matched, so whatever is left is in the deductions, and what they earned is right.
   const right = (/** @type {string} */ words, more = '') => `<div class="pck-tile pck-tile--ok" tabindex="-1"><h3 aria-level="4"><span aria-hidden="true">✓</span> Your pay is right</h3><p>${words}</p>${more}</div>`;
@@ -168,7 +171,7 @@ function endHtml(view, facts, check) {
   const { copy, next: helpsNext } = facts.ytd, taxOut = out.includes('tax');
   if (out.length) return right(`The only difference is ${listWords(out.map(k => TAKEN[k]))}.${taxOut && helpsNext && !copy ? ` ${NEXT_TIME}` : ''}`, taxOut && (copy || helpsNext) ? act('ytd', 'Open Year to Date Figures') : '');
   if (check.extra === 'else') return right('This estimate only takes off tax, National Insurance, your pension and student loans. Your payslip takes off something more, so your bank is that much less.');
-  return `<div class="pck-tile"><h3 aria-level="4">Yours takes off something that isn’t here</h3><p>Look for a deduction that isn’t in the list above. Which is it?</p>${chips}</div>`;
+  return `<div class="pck-tile" tabindex="-1"><h3 aria-level="4">Yours takes off something that isn’t here</h3><p>Look for a deduction that isn’t in the list above. Which is it?</p>${chips}</div>`;
 }
 
 /** The figures of the lines kept against the payslip. @param {CheckView} view @param {CheckFacts} facts @param {Check} check */
@@ -220,8 +223,8 @@ function lumpsHtml(/** @type {CheckFacts['lumps']} */ lumps) {
   return `<div class="pck-tile" data-line="hpp"><p>This payslip should have your <strong>${listWords(lumps.map(l => LUMP[l.k]))}</strong> on it, and this estimate leaves ${it} out. Add ${it} first, so the two can match.</p>`
     + `${acts(...lumps.map(l => (l.amount === null ? act('hpp', 'Open Holiday Pay Premium') : act(`add-${l.k}`, `Add ${fmt(l.amount)}`, lumps.length > 1 ? `Your ${LUMP[l.k]}` : ''))))}</div>`;
 }
-/** Said once a lump is added. @param {'hpp'|'bp'} k */
-export const lumpAdded = k => `Your ${LUMP[k]} is added. Is this the same on yours?`;
+/** What is said of a lump once it is added. @param {'hpp'|'bp'} k */
+export const lumpAdded = k => `Your ${LUMP[k]} is added`;
 
 /** The folded card's line while a payslip is still to be checked: its chip says which. */
 export const TO_CHECK = 'Got this payslip? See if it matches';
@@ -254,8 +257,8 @@ export function checkHtml(view, facts, check) {
     + `<ul class="pck-list">${view.rows.map(r => lineHtml(r, facts, check)).join('')}</ul>${view.now ? '' : endHtml(view, facts, check)}${again}`;
 }
 
-/** What a typed £ changes a line by: it is typed plain, so a line that is a minus stays one. @param {number} now @param {number} v */
-export const moveBy = (now, v) => Math.round(((now < 0 ? -v : v) - now) * 100) / 100;
+/** What a typed £ changes a line by. @param {number} now @param {number} v */
+export const moveBy = (now, v) => Math.round((v - now) * 100) / 100;
 /** Minutes typed as the payslip prints them ("8.25"), or null. @param {number|null} v decimal hours */
 export const minsOf = v => { const hm = v === null ? null : decimalToHM(v); return hm ? hm.h * 60 + hm.m : null; };
 
@@ -265,10 +268,12 @@ export const unreadHtml = hours => `<p class="val-warn show is-fault"><span aria
 /**
  * What can be done with the figure in the box, or '' while it does not read.
  * @param {string} k the line it is about ('else': one this page has no name for) @param {number|null} v  the figure typed, null for none
- * @param {string} text  the box's text, for the tax code @param {{ row: CheckRow|undefined, readsCode: boolean }} o
+ * @param {string} text  the box's text, for the tax code @param {{ row: CheckRow|undefined, readsCode: boolean, mine: number, spare: number }} o
+ *   mine — the member's OWN minutes for an hours line, which the row shows only until they keep them against the payslip;
+ *   spare — what "Any other payslip adjustment" holds that is not yet known to be for a line, nor said not to be for this one
  * @returns {string}
  */
-export function whichHtml(k, v, text, { row, readsCode }) {
+export function whichHtml(k, v, text, { row, readsCode, mine, spare }) {
   if (k === 'tax') {
     if (text.length < 2) return '';
     if (!readsCode) return text.length < 4 ? '' : '<p>That isn’t a tax code this page knows. Most look like 1257L.</p>';
@@ -278,15 +283,20 @@ export function whichHtml(k, v, text, { row, readsCode }) {
   if (k === 'else') return v > 0 ? pair(act('add', 'It’s extra pay', `Adds ${fmt(v)}`), act('take', 'It’s a minus', `Takes ${fmt(v)} off`)) : '';
   if (!row) return '';
   if (row.line.hours) {
-    const theirs = /** @type {number} */ (minsOf(v)), mine = Math.round((row.hours ?? 0) * 60);
+    const theirs = /** @type {number} */ (minsOf(v)), shown = Math.round((row.hours ?? 0) * 60);
     if (v >= 200) return '';
+    if (shown !== mine && theirs === mine) return `<p>That’s the same as yours, so there’s nothing to ask about here.</p>${acts(act('agree', 'Count it as the same'))}`;
+    if (shown !== mine && theirs === shown) return `<p>That’s what you said before.</p>${acts(next)}`;
     if (theirs === mine) return `<p>That’s the same as this page. If the money is different, it’s the rate: check your grade in Your Settings.</p>${acts(settings, next)}`;
     return `<p><strong>Which is right?</strong> It could be either: something missed in your calendar or on this page, or a mistake on the payslip. Check the days you worked.</p>${pair(act('theirs', `Payslip: ${said(theirs)}`, 'Changes this page'), act('mine', `Mine: ${said(mine)}`, 'We’ll help you ask'))}`;
   }
   if (k === 'pension') return Math.abs(v + row.money) < 0.005 ? `<p>That’s the same as this page.</p>${acts(act('count', 'Count it as the same'))}`
     : acts(act('pension', `Use ${fmt(v)}`, 'Changes the pension on this payslip'));
+  // Which way it goes is always asked: a figure is typed without its sign, and a wrong ± is what this line gets wrong.
+  if (k === 'other') return v > 0 ? pair(act('plus', 'It’s extra pay', `Adds ${fmt(v)}`), act('minus', 'It’s a minus', `Takes ${fmt(v)} off`)) : acts(act('plus', 'It’s not there', 'Takes it out'));
   const by = moveBy(row.money, v);
   if (Math.abs(by) < 0.005) return `<p>That’s the same as this page.</p>${acts(act('count', 'Count it as the same'))}`;
+  if (spare) return `<p>This page already ${spare < 0 ? `takes ${fmt(-spare)} off` : `adds ${fmt(spare)}`} in “Any other payslip adjustment”. Is that for this line?</p>${acts(act('claim', 'Yes'), act('apart', 'No, something else'))}`;
   const use = act('move', `Use ${fmt(v)}`, by < 0 ? `Takes ${fmt(-by)} off` : `Adds ${fmt(by)}`);
   return k === 'basic' ? pair(use, act('settings', 'My hours are right', 'So check your grade')) : acts(use);
 }

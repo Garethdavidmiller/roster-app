@@ -9,13 +9,14 @@
  *  - DIFFERENT SAVES NOTHING: looking never keeps the calendar's gold figures (paycalc.md invariant 11).
  *  - A PASS REDRAWS ONLY WHAT CHANGED, and gives back the text half typed and the focus: the calendar's answer lands while
  *    somebody is typing, and a button redrawn between a press and its release loses the tap.
+ *  - UNDO PUTS BACK the page's boxes and every answer, disputes included; what a change saved stays saved, as anything typed does.
  *  - A box is never focused for a finger: the keyboard would cover the sentence that says what to type.
  */
 
 import { parseAmountOrNull } from './number-utils.js';
 import { readTaxCode } from './paycalc-calc.js';
 import { fmt, minutesFieldText, HOURS_LABELS } from './paycalc-format.js';
-import { fmtHrsMins, shownTaxCode } from './paycalc-breakdown.js';
+import { fmtHrsMins, plainTaxCode, shownTaxCode } from './paycalc-breakdown.js';
 import { hoursTextToHM } from './paycalc-inputs.js';
 import { setDisclosure } from './paycalc-disclosures.js';
 import { openCard, initCardCollapse, scrollMotion } from './card-collapse.js';
@@ -84,14 +85,18 @@ export function createPayslipCheck({ setOther, goTo }) {
   /** The line the box on screen is about. */
   const asked = () => check.extra === 'else' && !last?.view.now ? 'else' : last?.view.now ?? '';
   const rowNow = () => last?.view.rows.find(r => r.line.k === last?.view.now);
+  /** The member's own minutes for a line, whatever the payslip was said to show. @param {string} k */
+  const ownMins = k => Math.round((last?.facts.mine.hours[k] ?? 0) * 60);
+  /** Money in "Any other payslip adjustment" that no line is known to be. */
+  const spare = () => last?.view.rows.find(r => r.line.k === 'other')?.money ?? 0;
 
   function view() {
     const p = /** @type {CheckPass} */ (pass), mine = p.figuresOn({});
     dropStale(check, { mine, net: p.figuresOn(check.slip).money.net });
     const v = checkView({ figures: p.figuresOn(check.slip), check, kept: kept(), hasBh: p.hasBh, hasBox: p.hasBox });
     /** @type {import('./paycalc-check-html.js').CheckFacts} */
-    const facts = { payslip: p.payslip, mine: asShown(mine, check.moved), code: { shown: shownTaxCode(p.code), recognised: p.recognised }, ytd: p.ytd,
-      lumps: p.lumps, inScheme: !boxOf('pensionAmt').disabled, weeks: cat => p.days && calendarWeeks(p.days, cat) };
+    const facts = { payslip: p.payslip, mine: asShown(mine, check.moved), code: { shown: plainTaxCode(p.code) ? shownTaxCode(p.code) : '', recognised: p.recognised }, ytd: p.ytd,
+      lumps: p.lumps, inScheme: !boxOf('pensionAmt').disabled, loanOff: boxOf('slSkipCheck').checked, weeks: cat => p.days && calendarWeeks(p.days, cat) };
     return { view: v, facts };
   }
 
@@ -106,7 +111,7 @@ export function createPayslipCheck({ setOther, goTo }) {
     const at = byId('payCheckWhich'), k = asked(), v = typedNow();
     if (!at || !last) return;
     const code = draft.toUpperCase().replace(/\s+/g, ''), unread = left && k !== 'tax' && v === null && draft.trim() !== '';
-    const html = unread ? unreadHtml(!!lineOf(k)?.hours) : whichHtml(k, v, code.replace(/[^A-Z0-9()/-]/g, ''), { row: rowNow(), readsCode: readTaxCode(code).recognised });
+    const html = unread ? unreadHtml(!!lineOf(k)?.hours) : whichHtml(k, v, code.replace(/[^A-Z0-9()/-]/g, ''), { row: rowNow(), readsCode: readTaxCode(code).recognised, mine: ownMins(k), spare: check.apart[k] ? 0 : spare() });
     if (unread) boxOf('payCheckIn').setAttribute('aria-invalid', 'true'); else boxOf('payCheckIn').removeAttribute('aria-invalid');
     // Against what was last drawn: the browser writes the element's own markup back differently, and every read would redraw.
     if (html !== drawnWhich) at.innerHTML = drawnWhich = html;
@@ -160,7 +165,7 @@ export function createPayslipCheck({ setOther, goTo }) {
 
   /** Where the focus goes once an answer is in: the next question's first answer, the box to type in, or the end's words. */
   const NEXT = ['.pck-line--now [data-say]', '.pck-tile[tabindex]', '.pck-list ~ .pck-tile button', '.pck-link'];
-  const HELP = ['#payCheckIn', '.pck-line--now [data-say="diff"]', '.pck-list ~ .pck-tile'], CODE = ['#payCheckIn', '.pck-help button'];
+  const HELP = ['#payCheckIn', '.pck-line--now [data-say="diff"]', '.pck-line--now > button.pck-row', '.pck-list ~ .pck-tile'], CODE = ['#payCheckIn', '.pck-help button', '.pck-line--now [data-say="diff"]'];
   /** Forget what was half done on the line in hand. */
   const settle = () => { draft = ''; check.open = null; check.extra = null; };
   /** An answer to the line in hand, given for the figure it shows NOW: after a write, the new one. @param {string} k @param {'same'|'diff'} said */
@@ -169,62 +174,78 @@ export function createPayslipCheck({ setOther, goTo }) {
     check.said[k] = { said, fig };
     if (said === 'same') { delete check.skip[k]; keep(k, Math.abs(fig)); } else keep(k, null);
   };
-  /** After a change that may be the difference: the bank is asked again, with what was done.
-   *  @param {string} note @param {import('./paycalc-check.js').Check['changes'][number]|null} change @param {() => void} undo */
-  const askAgain = (note, change, undo) => {
-    if (change) check.changes.push(change);
+  const bankNow = () => /** @type {CheckPass} */ (pass).figuresOn(check.slip).money.net;
+  /**
+   * One change that may be the difference: made, and the bank asked again with what was done.
+   * @param {{ told: string, write: () => void, undo: () => void, ask?: string,
+   *   entry?: { name: string, from: string|number|boolean, to: string|number|boolean, now: (from: any) => string, cat?: string, mins?: number } }} c
+   *   entry — for the end's words: a thing changed twice is one change, and one put back to how it began is none
+   */
+  function change({ told, write, undo, ask = ' Is this the same on yours now?', entry }) {
+    const { said, skip, slip, moved, carried, apart, changes, codeOk } = check, held = kept(), net = bankNow();
+    const was = structuredClone({ said, skip, slip, moved, carried, apart, changes, codeOk });
+    write();
+    if (entry) {
+      const { name, to, now, ...more } = entry, from = was.changes.find(c => c.name === name)?.from ?? entry.from;
+      check.changes = [...was.changes.filter(c => c.name !== name), ...(from === to ? [] : [{ ...more, name, from, now: now(from) }])];
+    }
     settle();
-    Object.assign(check, { note, at: /** @type {CheckPass} */ (pass).figuresOn(check.slip).money.net, undo: () => { if (change) check.changes.pop(); undo(); } });
+    const at = bankNow(), note = `${told}.${Math.abs(at - net) < 0.005 ? ' It makes no difference to this payslip.' : ask}`;
+    Object.assign(check, { note, at, undo: () => { undo(); for (const k of Object.keys(KEPT_FIELD)) keep(k, held[k]); Object.assign(check, was); } });
     draw(NEXT); say(note);
-  };
+  }
 
   /** @type {Record<string, (typed: number|null) => void>} */
   const ACTS = {
     restart() { for (const k of Object.keys(KEPT_FIELD)) keep(k, null); check = newCheck(); checks.set(/** @type {CheckPass} */ (pass).key, check); draft = ''; draw(NEXT); },
-    undo() { const back = check.undo; Object.assign(check, { undo: null, note: '' }); back?.(); settle(); draw(NEXT); say('Undone'); },
+    undo() { const back = check.undo; back?.(); Object.assign(check, { undo: null, note: '' }); settle(); draw(NEXT); say('Undone'); },
     next() { const k = asked(); check.skip[k] = true; if (check.extra) check.extra = null; settle(); draw(NEXT); },
     none() { draft = '0'; boxOf('payCheckIn').value = '0'; drawWhich(); /** @type {HTMLElement|null} */ (body?.querySelector('[data-do="mine"]'))?.focus({ preventScroll: true }); },
     theirs(v) {
-      const k = asked(), mins = minsOf(v) ?? 0, { hId, mId } = hoursFields(k), was = [boxOf(hId).value, boxOf(mId).value], mine = Math.round((rowNow()?.hours ?? 0) * 60);
-      delete check.slip[k];
-      boxOf(mId).value = mins % 60 ? minutesFieldText(mins % 60) : '';
-      type(hId, mins ? String(Math.floor(mins / 60)) : '');
-      answer(k, 'same');
+      const k = asked(), mins = minsOf(v) ?? 0, { hId, mId } = hoursFields(k), was = [boxOf(hId).value, boxOf(mId).value], mine = ownMins(k);
       const now = mins ? fmtHrsMins(mins / 60) : 'none', name = HOURS_LABELS[k];
-      askAgain(`${name} is now ${now}, not ${mine ? fmtHrsMins(mine / 60) : 'none'}. Is this the same on yours now?`, { name, now: `It’s now ${now}.`, cat: k, mins },
-        () => { boxOf(mId).value = was[1]; type(hId, was[0]); delete check.said[k]; });
+      change({ told: `${name} is now ${now}, not ${mine ? fmtHrsMins(mine / 60) : 'none'}`, entry: { name, from: mine, to: mins, now: () => `It’s now ${now}.`, cat: k, mins },
+        write() { delete check.slip[k]; boxOf(mId).value = mins % 60 ? minutesFieldText(mins % 60) : ''; type(hId, mins ? String(Math.floor(mins / 60)) : ''); answer(k, 'same'); },
+        undo() { boxOf(mId).value = was[1]; type(hId, was[0]); } });
     },
     mine(v) {
       const k = asked(), mins = minsOf(v) ?? 0;
-      check.slip[k] = mins; answer(k, 'diff'); check.skip[k] = true;
-      askAgain(`With ${mins ? fmtHrsMins(mins / 60) : 'no'} ${mins ? 'of ' : ''}${HOURS_LABELS[k]}, yours should say this. Does it?`, null, () => { delete check.slip[k]; delete check.said[k]; delete check.skip[k]; });
+      change({ told: `With ${mins ? fmtHrsMins(mins / 60) : 'no'} ${mins ? 'of ' : ''}${HOURS_LABELS[k]}, yours should say this`, ask: ' Does it?', undo() {},
+        write() { check.slip[k] = mins; answer(k, 'diff'); check.skip[k] = true; } });
     },
+    agree() { const k = asked(); change({ told: `${HOURS_LABELS[k]} is the same on both`, undo() {}, write() { delete check.slip[k]; answer(k, 'same'); } }); },
     count() { const k = asked(); answer(k, 'same'); settle(); draw(NEXT); },
     move(v) {
-      const k = asked(), row = /** @type {import('./paycalc-check.js').CheckRow} */ (rowNow()), by = moveBy(row.money, v ?? 0);
-      const wasOther = /** @type {CheckPass} */ (pass).figuresOn({}).money.other, wasMoved = check.moved[k];
-      if (k !== 'other') check.moved[k] = Math.round(((wasMoved ?? 0) + by) * 100) / 100;
-      carry(wasOther + by);
-      answer(k, 'same');
-      askAgain(`${row.line.name} is now ${fmt(row.money + by)}. Is this the same on yours now?`, null,
-        () => { if (wasMoved === undefined) delete check.moved[k]; else check.moved[k] = wasMoved; carry(wasOther); delete check.said[k]; });
+      const k = asked(), row = /** @type {import('./paycalc-check.js').CheckRow} */ (rowNow()), by = moveBy(row.money, v ?? 0), wasOther = inTheBox();
+      change({ told: `${row.line.name} is now ${fmt(row.money + by)}`, undo: () => setOther(wasOther),
+        write() { check.moved[k] = pennies((check.moved[k] ?? 0) + by); carry(wasOther + by); answer(k, 'same'); } });
     },
+    claim(v) {
+      const k = asked();
+      check.moved[k] = pennies((check.moved[k] ?? 0) + spare()); check.carried = inTheBox();
+      const all = Math.abs((view().view.rows.find(r => r.line.k === k)?.money ?? 0) - (v ?? 0)) < 0.005;
+      answer(k, all ? 'same' : 'diff');
+      if (all) settle();
+      draw(all ? NEXT : HELP);
+    },
+    apart() { check.apart[asked()] = true; drawWhich(); /** @type {HTMLElement|null} */ (body?.querySelector('.pck-which button'))?.focus({ preventScroll: true }); },
+    plus(v) { addedLine(v ?? 0); },
+    minus(v) { addedLine(-(v ?? 0)); },
     pension(v) {
-      const was = boxOf('pensionAmt').value;
-      type('pensionAmt', (v ?? 0).toFixed(2)); answer('pension', 'same');
-      askAgain(`The pension is now ${fmt(v ?? 0)}. Is this the same on yours now?`, { name: 'The pension', now: `It’s now ${fmt(v ?? 0)}.` }, () => { type('pensionAmt', was); delete check.said.pension; keep('pension', null); });
+      const was = boxOf('pensionAmt').value, to = (v ?? 0).toFixed(2);
+      change({ told: `The pension is now ${fmt(v ?? 0)}`, entry: { name: 'The pension', from: was, to, now: () => `It’s now ${fmt(v ?? 0)}.` },
+        write() { type('pensionAmt', to); answer('pension', 'same'); }, undo: () => type('pensionAmt', was) });
     },
     codeyes() { check.codeOk = shownTaxCode(/** @type {CheckPass} */ (pass).code); draw(CODE); },
     codeno() { check.codeOk = 'no'; draft = ''; draw(CODE); },
     code() {
       const was = boxOf('taxCode').value, code = shownTaxCode(draft.toUpperCase().replace(/\s+/g, ''));
-      type('taxCode', code); check.codeOk = code;
-      askAgain(`The tax code is now ${code}. Is this the same on yours now?`, { name: 'The tax code', now: `It’s now ${code}.` }, () => { type('taxCode', was); check.codeOk = ''; });
+      check.codeOk = '';   // undone, the question is asked afresh
+      change({ told: `The tax code is now ${code}`, entry: { name: 'The tax code', from: was, to: code, now: () => `It’s now ${code}.` },
+        write() { type('taxCode', code); check.codeOk = code; }, undo: () => type('taxCode', was) });
     },
-    noloan() {
-      tick('slSkipCheck'); setDisclosure('hoursShowMore', 'hoursExtra', true);
-      askAgain('The student loan is left out of this payslip. Is this the same on yours now?', { name: 'The student loan', now: 'It wasn’t taken this time.' }, () => tick('slSkipCheck', false));
-    },
+    noloan() { loan(false, 'The student loan is left out of this payslip'); setDisclosure('hoursShowMore', 'hoursExtra', true); },
+    withloan() { loan(true, 'The student loan is back in this payslip'); },
     'add-hpp'() { addLump('hpp'); },
     'add-bp'() { addLump('bp'); },
     add(v) { extraLine(v ?? 0); },
@@ -237,16 +258,28 @@ export function createPayslipCheck({ setOther, goTo }) {
       navigator.clipboard.writeText(noteText(last.view, last.facts, check)).then(() => told('✓ Copied'), () => told('✗ Couldn’t copy'));
     },
   };
+  const pennies = (/** @type {number} */ n) => Math.round(n * 100) / 100;
+  /** What "Any other payslip adjustment" holds, whatever lines it is for. */
+  const inTheBox = () => /** @type {CheckPass} */ (pass).figuresOn({}).money.other;
+  /** Put `v` in it, with what is moved onto other lines still in it. @param {number} v */
+  function carry(v) { check.carried = pennies(v); setOther(check.carried); }
+  /** Take the student loan on this payslip, or leave it out. @param {boolean} taken @param {string} told */
+  function loan(taken, told) {
+    change({ told, entry: { name: 'The student loan', from: !taken, to: taken, now: () => (taken ? 'It was taken after all.' : 'It wasn’t taken this time.') },
+      write: () => tick('slSkipCheck', !taken), undo: () => tick('slSkipCheck', taken) });
+  }
   /** Add a lump to the estimate, as its green note's tick does. @param {'hpp'|'bp'} k */
-  function addLump(k) { tick(`${k}BannerTick`); askAgain(lumpAdded(k), null, () => tick(`${k}BannerTick`, false)); }
-  /** Put `v` in "Any other payslip adjustment", with what is moved onto other lines still in it. @param {number} v */
-  function carry(v) { check.carried = Math.round(v * 100) / 100; setOther(check.carried); }
-  /** @param {number} by */
-  function extraLine(by) {
-    const was = /** @type {CheckPass} */ (pass).figuresOn({}).money.other;
-    carry(was + by); answer('other', 'same');
-    askAgain(`${fmt(Math.abs(by))} ${by > 0 ? 'added' : 'taken off'}. Is this the same on yours now?`,
-      { name: EXTRA_LINE, now: `It’s ${fmt(Math.abs(by))} ${by > 0 ? 'more' : 'less'}.` }, () => { carry(was); delete check.said.other; });
+  function addLump(k) { change({ told: lumpAdded(k), write: () => tick(`${k}BannerTick`), undo: () => tick(`${k}BannerTick`, false) }); }
+  /** Put `by` more in the box for a line this page has no name for. @param {number} by @param {string} [told] */
+  function extraLine(by, told = `${fmt(Math.abs(by))} ${by > 0 ? 'added' : 'taken off'}`) {
+    const was = inTheBox(), to = pennies(was + by);
+    change({ told, entry: { name: EXTRA_LINE, from: was, to, now: from => `It’s ${fmt(Math.abs(to - from))} ${to > from ? 'more' : 'less'}.` },
+      write() { carry(to); answer('other', 'same'); }, undo: () => setOther(was) });
+  }
+  /** The line added before is `to` on the payslip: the box moves by the difference. @param {number} to */
+  function addedLine(to) {
+    const by = pennies(to - spare());
+    if (by) extraLine(by, `${lineOf('other')?.name} is now ${fmt(to)}`); else ACTS.count(null);
   }
 
   body.addEventListener('input', e => { if (/** @type {HTMLElement} */ (e.target).id === 'payCheckIn') { draft = boxOf('payCheckIn').value; left = false; drawWhich(); } });
@@ -265,7 +298,7 @@ export function createPayslipCheck({ setOther, goTo }) {
       if (said === 'same') settle(); else check.open = lineOf(k) ? k : null;
       if (k === 'bank' && said === 'diff') Object.assign(check, { note: '', undo: null });
       draw(said === 'diff' && lineOf(k) ? HELP : NEXT);
-      if (k === 'bank' && said === 'same') say('Your payslip matches.');
+      if (k === 'bank' && said === 'same') say((body.querySelector('.pck-tile h3')?.textContent ?? '').replace(/^✓ /, ''));
     } else if (again) {
       delete check.said[again]; keep(again, null); Object.assign(check, { note: '', undo: null }); settle(); draw(NEXT);
     } else if (open) {

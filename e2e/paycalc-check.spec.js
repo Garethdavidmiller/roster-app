@@ -297,6 +297,86 @@ test('paycalc: Basic Pay off by an amount is shown as the payslip’s, in the on
     await expect(check(page)).not.toContainText('Start again');
 });
 
+// THE FRESH REVIEW OF 26 DEC 2026: each of these gave a wrong figure, or lost one, with every test above green.
+test('paycalc: the same difference is never taken twice — after Start again, or a reload, money already moved is asked about first', async ({ page }) => {
+    const { stored } = await open(page);
+    await walkCheck(page, 'DD');
+    const theirs = (await checkFigure(page, 'Basic Pay') - 50).toFixed(2);
+    await walkCheck(page, `D =${theirs} move`);
+    expect((await stored()).otherAdj).toBe(-50);
+    for (const again of [() => walkCheck(page, 'restart'), async () => { await page.reload(); await openCheck(page); }]) {
+        await again();
+        await walkCheck(page, `DDD =${theirs}`);
+        await expect(check(page)).toContainText('This page already takes £50.00 off in “Any other payslip adjustment”. Is that for this line?');
+        await walkCheck(page, 'claim');
+        expect((await stored()).otherAdj, 'nothing more is taken').toBe(-50);
+        expect((await checkFigure(page, 'Basic Pay')).toFixed(2)).toBe(theirs);
+        await expect(now(page), 'and the line is answered').toHaveText('Ord Basic Pay @1.25');
+        await expect(check(page)).not.toContainText('The line you added');
+    }
+    // Said to be for something else, the line's own difference is offered beside it.
+    await walkCheck(page, `restart DDD =${theirs} apart move`);
+    expect((await stored()).otherAdj).toBe(-100);
+});
+
+test('paycalc: the ± of a line added before can be put right', async ({ page }) => {
+    const { stored } = await open(page, { otherAdj: -50 });
+    await walkCheck(page, 'DDSSSSS');
+    await expect(now(page)).toHaveText('RDW Sun 1.5');
+    await walkCheck(page, 'S');
+    if (await now(page).textContent() !== 'The line you added') await page.locator('#payCheck [data-open="other"]').click();
+    await walkCheck(page, 'D =50 plus');
+    expect((await stored()).otherAdj, 'extra pay, not a minus').toBe(50);
+    await expect(check(page)).toContainText('The line you added is now £50.00. Is this the same on yours now?');
+    await walkCheck(page, 'undo');
+    expect((await stored()).otherAdj).toBe(-50);
+});
+
+test('paycalc: a line kept against the payslip, then changed again: “Mine” stays the member’s own, and Undo brings the earlier answer back', async ({ page }) => {
+    await open(page);
+    await walkCheck(page, 'DDSSSS D =6 mine');
+    const at6 = await checkFigure(page, 'Credited to Bank');
+    await walkCheck(page, 'DD');
+    await page.locator('#payCheck [data-open="rdw"]').click();
+    await walkCheck(page, '=7');
+    await expect(check(page).getByRole('button', { name: 'Mine: 8h' }), 'the page still holds 8h').toBeVisible();
+    await walkCheck(page, 'mine');
+    expect(await checkFigure(page, 'Credited to Bank')).not.toBe(at6);
+    await walkCheck(page, 'undo');
+    await page.locator('#payCheck [data-again="bank"]').click();
+    expect(await checkFigure(page, 'Credited to Bank'), 'the 6h kept before is kept still').toBe(at6);
+    await walkCheck(page, 'S');
+    await expect(check(page)).toContainText('You worked 8h, and your payslip shows 6h.');
+    await expect(page.locator('#payCheckSay'), 'what is spoken is what the screen says').toHaveText('Ask your manager about Rest Day Working');
+});
+
+test('paycalc: a line changed and changed back is no difference at the end; a change that moves nothing says so and asks nothing', async ({ page }) => {
+    await open(page);
+    await walkCheck(page, 'DDSSSS D =7 theirs DD');
+    await page.locator('#payCheck [data-open="rdw"]').click();
+    await walkCheck(page, 'D =8 theirs S');
+    await expect(check(page)).toContainText('There’s nothing else to check.');
+    await expect(check(page)).not.toContainText('difference');
+    await expect(check(page), 'the calendar says 8h too').not.toContainText('calendar');
+    await walkCheck(page, 'restart DS D codeno =1257LM1 code');
+    await expect(check(page)).toContainText('The tax code is now 1257L M1. It makes no difference to this payslip.');
+    await expect(now(page), 'so the tax is still in hand').toHaveText('Tax');
+});
+
+test('paycalc: picking a missing line keeps the focus in the check, for a finger too; and a tax code can write no markup into it', async ({ page }) => {
+    await open(page, { otH: 0, otM: 0 });
+    const inside = () => page.evaluate(() => !!document.activeElement?.closest('#payCheckBody'));
+    await walkCheck(page, 'DDSSSSSS');
+    for (const line of ['hpp', 'bp', 'else']) {
+        await walkCheck(page, `+${line}`);
+        expect(await inside(), `after “${line}”`).toBe(true);
+        if (line !== 'else') await walkCheck(page, 'next');
+    }
+    await walkCheck(page, 'restart DS D');
+    await page.locator('#taxCode').evaluate((e) => { /** @type {HTMLInputElement} */ (e).value = '<h1>TAP</h1>'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+    await expect(check(page).locator('h1')).toHaveCount(0);
+});
+
 test('paycalc: the tax asks for the code first, and changes it in Your Settings; the pension is this payslip’s; either card opens', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await open(page);
@@ -392,7 +472,7 @@ for (const size of [{ width: 375, height: 812 }, { width: 1366, height: 768 }]) 
         const was = poundsOf(await page.locator('#netDisplay').textContent());
         await walkCheck(page, 'add-hpp');
         await expect(page.locator('#hppBannerTick'), 'the green note’s own tick').toBeChecked();
-        await expect(check(page)).toContainText('Your Holiday Pay Premium is added. Is this the same on yours?');
+        await expect(check(page)).toContainText('Your Holiday Pay Premium is added. Is this the same on yours now?');
         expect(poundsOf(await page.locator('#netDisplay').textContent())).toBeGreaterThan(was);
         await walkCheck(page, 'undo');
         await expect(page.locator('#hppBannerTick')).not.toBeChecked();

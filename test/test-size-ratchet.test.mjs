@@ -35,7 +35,7 @@ import { TEST_SUITES, suiteFiles, suiteLines, suiteCapFor } from '../scripts/rat
 
 /** Each suite's cap, in lines (`countLines`, summed over `suiteFiles`). Lowered by `npm run ratchets:update`. */
 const CAPS = {
-    'test/': 169_080,   // ← 26 Dec 2026, raised from 169,031: which payslip there is to check, and when, from the page after it too (owner).
+    'test/': 169_120,   // ← 26 Dec 2026, raised from 169,031: which payslip there is to check, and when, from the page after it too (owner); and its fresh review's faults.
                         // ← 26 Dec 2026, raised from 168,800: the look at the website every half hour (owner), and GitHub's own scripts for one run per
                         //   change and one answer, each run on what GitHub can say (owner). The race detector's tests went.
                         // ← 26 Dec 2026, raised from 168,100: one-time codes (owner), the first public endpoint that changes a password: 44 of its lines broken on purpose;
@@ -54,8 +54,9 @@ const CAPS = {
                         //   password, an access tier, a push and a document link are handed; the leave file's validator and its
                         //   builder's refusals; the public member table's vocabulary; scans a comment, a string or an @media block
                         //   had switched off. Nothing here duplicates a test that already held its line (each was proved not to).
-    'e2e/':   68_900,   // ← 26 Dec 2026, raised from 68,750: a kind of day or pay shown in grey fails on every state of every page (satin-colour.js;
-                        //   owner: "it is a big issue"), which nothing measured; the payslip check's real taps, and where it is on a phone's first screen.
+    'e2e/':   68_990,   // ← 26 Dec 2026, raised from 68,750: a kind of day or pay shown in grey fails on every state of every page (satin-colour.js;
+                        //   owner: "it is a big issue"), which nothing measured; the payslip check's real taps, where it is on a phone's first screen, and the
+                        //   five wrong or lost figures its fresh review found.
                         // ← 26 Dec 2026, raised from 68,400: signing in with a one-time code (and once against the real server), Account status's rows that open, and no
                         //   button wider than its job on any state of any page (owner), which nothing measured before.
                         // ← 25 Dec 2026, raised from 68,100: every state of every page held to "no paper with nothing on it", at normal and
