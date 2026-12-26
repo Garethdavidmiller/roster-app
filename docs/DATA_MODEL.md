@@ -137,11 +137,11 @@ Read/written/deleted by: `getStaffContact` / `saveStaffContact` / `deleteStaffCo
 ```
 (doc id)     the member's name, exactly as teamMembers[n].name — not a stored field
 passwordSetAt  Firestore server timestamp — the LAST time the member set their own password (Settings → Password). Written by the client (owner only).
-resetAt        Firestore server timestamp — the last time this member's account was put back on their surname default: an admin reset (resetMemberPassword), or Set up accounts creating a new account, taking back an account registered outside the app or re-enabling a disabled one (setupRosterAuth). Written only by those Cloud Functions (Admin SDK, bypasses rules), and always BEFORE the password changes.
+resetAt        Firestore server timestamp — the last time this member's account was put back on their surname default: an admin reset (resetMemberPassword), or Set up accounts creating a new account, taking back an account registered outside the app or re-enabling a disabled one (setupRosterAuth) — or put on a password nobody knows, for a lost phone's one-time code (issueRecoveryCode). Written only by those Cloud Functions (Admin SDK, bypasses rules), and always BEFORE the password changes.
 ```
 "Migrated" (has set their own password) = `passwordSetAt` present AND `passwordSetAt >= resetAt` (a later admin reset re-flags the account as surname-default). No password material is ever stored — only these two timestamps, which drive the Operations **Account status** table and the Settings status chip/nudge.
 Read: owner or admin. Create/update (client): only the owner, only the `passwordSetAt` key, and it must equal `request.time` (so a client can only stamp "I just set my password now" on its own doc); an update never from a sign-in older than `resetAt`. No client may write `resetAt`. Delete: denied.
-Written/read by: `savePasswordSetAt` / `getPasswordStatus` (owner) in `firebase-client.js` — the stamp is called by `changeOwnPassword` (`own-password.js`) once the password itself has changed, from Settings' card and the forced change (`password-force.js`) alike; `getAllPasswordStatus` (admin, reads all) from `operations-accounts.js` (Account status card); and the `resetMemberPassword` and `setupRosterAuth` Cloud Functions (write `resetAt`).
+Written/read by: `savePasswordSetAt` / `getPasswordStatus` (owner) in `firebase-client.js` — the stamp is called by `changeOwnPassword` (`own-password.js`) once the password itself has changed, from Settings' card and the forced change (`password-force.js`) alike; `getAllPasswordStatus` (admin, reads all) from `operations-accounts.js` (Account status card); and the `resetMemberPassword`, `setupRosterAuth` and `issueRecoveryCode` Cloud Functions (write `resetAt`), and `redeemRecoveryCode` (writes `passwordSetAt`).
 
 **resetRequests** (`AUTH_AND_SESSIONS.md` → "The reset-request queue")
 ```
@@ -167,10 +167,22 @@ notifyClaimedAt Firestore server timestamp — this row's request is SENDING the
              the same transaction that reads every row's `notifiedAt`, so one request in a burst
              claims and the rest coalesce; deleted when the send ends, and ignored once older than
              `ADMIN_NOTIFY_CLAIM_MS`, so a sender that died cannot hold the queue.
+codeStopped  true — they did not ask: their one-time code had too many wrong tries. Removed when they do ask.
 ```
 Read and delete: the admin (`getResetRequests` / `clearResetRequest`, `firebase-client.js`). Create and update: no client,
-the admin included; the only writer is the `requestPasswordReset` function. Why, and the admin's push:
-`AUTH_AND_SESSIONS.md` → "The reset-request queue".
+the admin included; the writers are the `requestPasswordReset` function and, for `codeStopped`, `redeemRecoveryCode`. Giving or
+using a one-time code deletes the row. Why, and the admin's push: `AUTH_AND_SESSIONS.md` → "The reset-request queue".
+
+**recoveryCodes** (`AUTH_AND_SESSIONS.md` → "One-time codes") — one document per member given a code, by name
+```
+salt, hash     hex — the code's scrypt hash; both deleted when it is used
+expiresAt      when it stops working: 24 hours after it was given
+attempts       int — tries so far; at 5 it stops. lastAttemptAt: the last one
+issuedAt, issuedBy  when it was given, and the admin's sign-in address. A later `passwordStatus` stamp ends the code
+usedAt, use    when it was used, and the mark of the request that used it
+```
+**Server-only: `allow read, write: if false`**, the admin included. A new code replaces the document, so there is never more
+than one per member, and a finished one is left until then: it holds nothing that opens anything.
 
 **pushSubscriptions**
 ```

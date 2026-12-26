@@ -22,8 +22,7 @@
  *      12-hour time ("6:30 PM", "515pm", "6 p.m."), an exclamation mark ending a word of copy. Left alone by construction,
  *      never by a list: CODE'S `!` has a different neighbour on one side (`!x`, `a != b`, `red !important`, `[a-z!/]`),
  *      and a date straight after the regex escape `\b` is a script LOOKING FOR somebody else's words.
- *   4. RAILWAY WORDS STAY (owner, 26 Dec 2026). Each was once simplified away, or is matched to a payslip, a ticket or a
- *      conversation at work. Move a word with its sentence; never drop it (staff-copy.md).
+ *   4. RAILWAY WORDS STAY (owner, 26 Dec 2026): one once simplified away, or matched to a payslip or a ticket.
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';

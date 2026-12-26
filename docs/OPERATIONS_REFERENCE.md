@@ -161,7 +161,7 @@ surname and signs the member out everywhere. There is no self-service reset by e
 
 Design and accepted risks: `AUTH_AND_SESSIONS.md` → "The reset-request queue".
 
-1. **Member** taps "Can't get in?" under Sign in → `requestPasswordReset`, the only public unauthenticated endpoint.
+1. **Member** taps "Can't get in?" under Sign in → `requestPasswordReset`, a public endpoint.
 2. **Function** upserts `resetRequests/{memberName}` — `requestedAt`, `count`, `provisioned`, `disabled`. The name
    must be on the server-owned roster, and **no free text is ever stored**.
 3. **Admin push** — a recorded request (never a throttled repeat) sends `🙋 Reset requests — N waiting` to the

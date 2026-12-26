@@ -77,7 +77,7 @@ Plans describe how something was built. Once it is built the contract above outr
 
 | Plan | State | Why it stays where it is |
 |---|---|---|
-| `SECURITY_RELEASE_PLAN.md` | **Live** (C5 an open owner decision; C6 proposed; C2 and D deferred; F declined; Track E undecided) | The canonical track-status table, and ONLY the open work: what ships moves to `AUTH_AND_SESSIONS.md`. The admin reset is INTERIM — superseded in design by C6. **C5's second route is an OPEN owner decision** and must not be actioned as though it were settled. Absorbed `AUTH_PLAN.md`, `PASSWORD_DESIGN.md` and `CREDENTIAL_LIFECYCLE.md` (26 Nov 2026; the shipped design went to `AUTH_AND_SESSIONS.md`) |
+| `SECURITY_RELEASE_PLAN.md` | **Live** (C5 an open owner decision; C6's server half built; C2 and D deferred; F declined; Track E undecided) | The canonical track-status table, and ONLY the open work: what ships moves to `AUTH_AND_SESSIONS.md`. The admin reset is INTERIM — superseded in design by C6. **C5's second route is an OPEN owner decision** and must not be actioned as though it were settled. Absorbed `AUTH_PLAN.md`, `PASSWORD_DESIGN.md` and `CREDENTIAL_LIFECYCLE.md` (26 Nov 2026; the shipped design went to `AUTH_AND_SESSIONS.md`) |
 | `OTHER_DAYS.md` | Shipped | Code comments cite "OTHER_DAYS.md decision N" |
 | `LATENCY.md` | **CLOSED 19 Sep 2026 — one confirming read left** (the December App Speed card) | A stub: the verdict, and the headings code cites; the readings are in git, at the commit it names |
 | `BRASS_PLAN.md` | **Gated on owner answers** | The Part 2 payslip questions decide the design; nothing ships before them |

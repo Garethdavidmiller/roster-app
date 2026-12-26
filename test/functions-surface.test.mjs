@@ -48,6 +48,8 @@ const DEPLOY_SURFACE = [
     'setupRosterAuth',
     'resetMemberPassword',
     'requestPasswordReset',
+    'issueRecoveryCode',   // the admin gives a one-time code, and the member uses it
+    'redeemRecoveryCode',
     'getSignInStats',
     'getAccountSetupGaps',
     // NOT 'unlockCalendarViewer' — the retired staff PIN's exchange, deleted in the PIN's server release
@@ -91,6 +93,7 @@ const STARTED_BY = {
     ingestHuddle:   { memory: 512, concurrency: 1 },
     parseRosterPDF: { memory: 512, concurrency: 1 },
     requestPasswordReset: { maxInstances: 3 },
+    redeemRecoveryCode:   { maxInstances: 3 },
 };
 
 test('each function is started, and limited, as it was designed to be', () => {
@@ -151,7 +154,7 @@ test('every handler that reaches setupWebPush declares the VAPID_PRIVATE_KEY sec
     // handler missing from what the scan found means the scan has gone blind to it, not that it stopped pushing.
     // A NEW pushing handler is found, and checked, without joining this list.
     for (const name of ['ingestHuddle', 'onHuddleCreated', 'onCircularCreated', 'onNewsletterCreated', 'sendPayReminderNotification',
-        'sendErrorLogNotification', 'resetMemberPassword', 'requestPasswordReset']) {
+        'sendErrorLogNotification', 'resetMemberPassword', 'requestPasswordReset', 'redeemRecoveryCode']) {
         assert.ok(pushers.includes(name), `the scan no longer finds ${name} reaching setupWebPush — it is checking less than it says: ${pushers}`);
     }
     for (const name of pushers) {

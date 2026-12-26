@@ -113,8 +113,8 @@ const ENTRIES = [
     {
         id: 'reset-request-names-asker',
         file: 'functions/reset-request.js',
-        find: 'const { headline, body } = buildResetRequestNotice(member, pending);',
-        replace: "const { headline, body } = buildResetRequestNotice('A. Nother', pending);",
+        find: 'buildResetRequestNotice(member, pending, { codeStopped });',
+        replace: "buildResetRequestNotice('A. Nother', pending, { codeStopped });",
         breaks: 'the admin is told the wrong colleague is locked out, and resets the wrong account',
     },
     {
@@ -123,6 +123,41 @@ const ENTRIES = [
         find: "                uids,\n                '[reset-request]',",
         replace: "                [],\n                '[reset-request]',",
         breaks: 'the admin is never told a member is locked out and waiting for a reset',
+    },
+    {
+        id: 'code-compared',
+        file: 'functions/recovery-codes.js',
+        find: 'if (tried.tries > CODE_TRIES || !(await codeMatches(code, tried))) {',
+        replace: 'if (tried.tries > CODE_TRIES) {',
+        breaks: 'any ten letters set the password of anybody who has been given a code, from a public address',
+    },
+    {
+        id: 'code-try-counted',
+        file: 'functions/recovery-codes.js',
+        find: 'await mine.update({ attempts: FieldValue.increment(1), lastAttemptAt: FieldValue.serverTimestamp() });',
+        replace: '',
+        breaks: 'a one-time code can be guessed at without end',
+    },
+    {
+        id: 'code-spent-first',
+        file: 'functions/recovery-codes.js',
+        find: "if (!(await spendCode(member, tried.hash))) { await refuseCode(); return; }",
+        replace: '',
+        breaks: 'a one-time code works again and again, so whoever heard it can change the password after its owner has',
+    },
+    {
+        id: 'code-overtaken',
+        file: 'functions/recovery-code-rules.js',
+        find: 'return Number.isNaN(issued) || msOf(status?.resetAt) > issued || msOf(status?.passwordSetAt) > issued;',
+        replace: 'return Number.isNaN(issued);',
+        breaks: 'a code in a message on a stolen phone still opens the account after the admin has shut it',
+    },
+    {
+        id: 'code-lost-phone-shut-out',
+        file: 'functions/recovery-codes.js',
+        find: 'if (failed) { res.status(failed.status).json({ error: failed.error }); return; }',
+        replace: '',
+        breaks: 'the admin is given a code for a lost phone that can still open the account',
     },
     {
         id: 'error-log-to-admin',

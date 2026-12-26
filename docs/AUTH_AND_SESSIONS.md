@@ -52,6 +52,7 @@ retired one is struck through in place, never renumbered.
 | 24 | ~~**The staff PIN is kept only where the policy admits it: the Calendar, and Trains.**~~ Retired with the staff PIN (23 Nov 2026): every page that needs a sign-in asks for a named one. | — |
 | 25 | **An account carrying this app's claims is in the leaver sweep and the account check whatever its address.** What an account may do is its claims, and only the server sets those. | `functions/account-rules.js` (`computeOrphanLabels`) · `auth-endpoints.test.mjs` |
 | 26 | **A tier counts only at the account's own roster sign-in address** (owner, 21 Dec 2026). `admin` and `manager` are honoured on a `@myb-roster.local` address, and on the one their `member` claim derives to when it names somebody; an admin claim set by hand (RECOVERY_RUNBOOK.md → J) may name nobody. Rules ask `isAdmin()` / `isManager()`, never the claim. Storage asks the same, by copies of the same helpers that a test holds equal. | `firestore.rules` (`atRosterAddress`) · `storage.rules` · `functions/member-identity.js` (`holdsRole`) · `rules-claim-gate.test.mjs` · `member-identity.test.mjs` |
+| 27 | **A one-time code is counted before it is checked, spent before the password is written, and never kept.** Only its salted hash is stored, in a collection closed to every client, the admin included. A refusal never says whether the name has a live code. | `functions/recovery-codes.js` · `functions/recovery-code-rules.js` · `firestore.rules` (`recoveryCodes`) · `auth-endpoints.test.mjs` |
 
 ---
 
@@ -270,8 +271,8 @@ the surname password" (26 Nov 2026).
 
 ### The admin reset (break-glass)
 
-> **Interim — superseded in design by C6** (`SECURITY_RELEASE_PLAN.md` → C6), and live until C6 ships, because break-glass may
-> not have a gap. Its flaw: it makes the surname a valid credential again, at the moment the account is least attended.
+> **Being replaced by one-time codes** (below), and live until every screen uses them, because break-glass may not have a gap.
+> Its flaw: it makes the surname a valid credential again, at the moment the account is least attended.
 
 `resetMemberPassword` (`functions/auth-endpoints.js`):
 
@@ -281,7 +282,7 @@ the surname password" (26 Nov 2026).
   23).
 - **A password write that throws is REFUSED or UNKNOWN** (`passwordWriteRefused`, `functions/account-lifecycle.js`). Only a
   short allowlist of codes proves nothing changed: then the stamp is put back (`restoreResetAt`) and the answer is a 4xx.
-  Anything else may have landed, so the stamp stays and the answer is a 500 saying so, and that resetting again is safe.
+  Anything else may have landed, so the stamp stays and the answer is a 500 saying so, and that trying again is safe.
 - **Every reset signs every device out** and tells the member on their own devices, never naming the password — **except when
   the admin ticks "Their phone is lost or stolen"**: then nothing is sent, because it would land on that phone, and every push
   record the account owns is deleted. The password is still the surname afterwards, so Operations asks the admin to have them
@@ -296,10 +297,36 @@ the surname password" (26 Nov 2026).
   them out: the passwords are forward-fix only. The fallback is to reset a migrated member back to the surname; the reset is
   on the server so that it survives a hosting revert.
 
+### One-time codes
+
+`issueRecoveryCode` and `redeemRecoveryCode` (`functions/recovery-codes.js`; the rules, `functions/recovery-code-rules.js`). The
+admin gives a locked-out member a code and the member sets their OWN password with it, so nobody is put back on a surname and
+the admin never learns a working password. What the screens still need: `SECURITY_RELEASE_PLAN.md` → C6.
+
+- **The code** is ten characters from a CSPRNG (fifty bits), read aloud in groups, good for 24 hours and once. The admin sees it
+  once; the server keeps a salted scrypt hash, so it needs no secret of its own. A second code replaces the first, which is how
+  one is withdrawn. **It also ends when the password is set any other way after it was given** (`overtaken`): a reset, a lost
+  phone's shut-out or the member's own change. The old code may be in a message on the phone that was lost.
+- **Giving one changes nothing else**: the current password works until the code is used, because a request proves nothing about
+  who sent it. **The exception is a lost or stolen phone** (`lostDevice`): the account's password becomes one nobody knows,
+  stamped, signed out and its push records deleted, BEFORE the code exists.
+- **`redeemRecoveryCode` is public, and the only public endpoint that changes a password.** It is bounded by five tries a code
+  and `maxInstances: 3`. **There is no limit across everybody's codes**: five tries at fifty bits need none, and anybody could
+  use one up to keep every locked-out member out. A try is counted by an increment, not a transaction, whose retries were slow
+  enough to say which names had a live code.
+- **Accepted:** names are public, so anybody can stop a live code with five wrong tries, and go on doing it. They gain nothing
+  by it and the admin is told, but it becomes a way to keep somebody out once the old reset goes. And a reset that
+  lands in the instant between a code being spent and its password being written can be overwritten by it.
+- **A stopped code puts the member back in the reset queue**, marked `codeStopped`, and rings the admin's bell
+  (`reportStoppedCode`). A mistyped code or a password the app would refuse costs no try.
+- **It signs nobody in.** The member then signs in with their new password: the rules believe a `name` only on a password
+  sign-in (19). Other devices are signed out, and told it was changed with a code, in case it was not them.
+- **The switch is `RECOVERY_CODES_ENABLED`** in `functions/auth-endpoints.js`: `false` stops codes being given and used.
+
 ### Password migration status
 
 `passwordStatus/{memberName}` (its fields: `DATA_MODEL.md`). `resetAt` is written by the Admin SDK alone; `passwordSetAt` by
-the member's own client.
+the member's own client, and by the server when a one-time code is used.
 
 - **Migrated** ⇔ `passwordSetAt` present AND not older than `resetAt` (`isPasswordMigrated`, `auth-identity.js`, the one tested
   source); no document means not migrated.

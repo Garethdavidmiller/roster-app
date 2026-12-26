@@ -58,7 +58,7 @@ function passwordWriteRefused(err) {
 /**
  * What the admin is told when a reset's password write threw. "Nothing was changed" only when the write was
  * refused AND its stamp went back. A refusal is a 4xx, so Operations shows its reason; an unknown outcome is a
- * 500 saying resetting again is safe — the stamp is still there, and a second reset only repeats the first.
+ * 500 saying trying again is safe — the stamp is still there, and a second go only repeats the first.
  * @param {string} member
  * @param {any} err  what the password write threw
  * @param {{ restored: boolean }} outcome  whether the stamp was put back (only ever tried on a refusal)
@@ -66,7 +66,7 @@ function passwordWriteRefused(err) {
  */
 function unwrittenResetAnswer(member, err, { restored }) {
     if (!passwordWriteRefused(err)) {
-        return { status: 500, error: `It isn’t known whether ${member}’s password changed: Firebase did not confirm it. Resetting again is safe.` };
+        return { status: 500, error: `It isn’t known whether ${member}’s password changed: Firebase did not confirm it. Trying again is safe.` };
     }
     const missing = err.code === 'auth/user-not-found';
     const why = missing ? `There’s no sign-in account for ${member} yet. Run Set up accounts first.`
