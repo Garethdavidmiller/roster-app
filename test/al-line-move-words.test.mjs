@@ -43,11 +43,11 @@ test('a person: the holiday, the allowance either side, and the pills', () => {
 });
 
 test('the button says what it will do, and the receipts what was done', () => {
-    assert.equal(saveWords(move({ add: [{}, {}], back: ['a'] })), 'Add 2 days and give back 1 day for Z. Invented');
-    assert.equal(saveWords(move({ back: ['a', 'b'] })), 'Give back 2 days for Z. Invented');
+    assert.equal(saveWords(move({ add: [{}, {}], back: ['a'] })), 'Add 2 days and give back 1 day');
+    assert.equal(saveWords(move({ back: ['a', 'b'] })), 'Give back 2 days');
     assert.equal(saveWords(move()), 'Nothing to save');
-    assert.equal(saveWords(move({ add: [{}, {}], back: ['a'], leaving: ['b'] })), 'Add 2 days, give back 1 day and leave 1 day as it is for Z. Invented');
-    assert.equal(saveWords(move({ leaving: ['a', 'b'] })), 'Leave 2 days as they are for Z. Invented');
+    assert.equal(saveWords(move({ add: [{}, {}], back: ['a'], leaving: ['b'] })), 'Add 2 days, give back 1 day and leave 1 day as it is');
+    assert.equal(saveWords(move({ leaving: ['a', 'b'] })), 'Leave 2 days as they are');
     assert.equal(savedWords(NAME, record(['2027-02-10'], [], { left: ['x'] })), 'Saved for Z. Invented: 1 day added and 1 day left as it is.');
     assert.match(undoAsk(record([], [], { left: ['x'] })), /^No leave changes for Z\. Invented\. The card asks again about the day left as it is\.$/);
     assert.deepEqual(undoneWords({ undone: [], restored: [], kept: [] }, NAME, 2), ['Undone for Z. Invented: 2 days to look at again.']);

@@ -140,11 +140,13 @@
 
         .month-jump-selects {
             display: flex;
-            justify-content: center;
             margin-bottom: 18px;
         }
 
+        /* Two halves, over the buttons' two, at every width: at their own widths they stood narrower, centred over them. */
         .month-jump-selects select {
+            flex: 1 1 50%;
+            min-width: 0;
             padding: 8px 10px;
             font-family: inherit;
             cursor: pointer;
@@ -167,9 +169,6 @@
             outline-offset: 2px;
         }
 
-        #monthJumpMonth { min-width: 110px; }
-        #monthJumpYear  { min-width: 72px; }
-
         .month-jump-actions {
             display: flex;
             justify-content: center;
@@ -188,7 +187,7 @@
         @media screen and (max-width: 600px) {
             #monthJumpOverlay.lb-sheet #monthJumpCard { --sheet-pad-x: 20px; }
             #monthJumpOverlay.lb-sheet #monthJumpCard h2 { margin-top: 6px; }
-            #monthJumpOverlay.lb-sheet :is(.month-jump-selects select, .month-jump-actions button) { flex: 1 1 50%; min-width: 0; min-height: 44px; }
+            #monthJumpOverlay.lb-sheet .month-jump-actions button { flex: 1 1 50%; min-width: 0; min-height: 44px; }
         }
 
         /* Make month-year text look tappable */

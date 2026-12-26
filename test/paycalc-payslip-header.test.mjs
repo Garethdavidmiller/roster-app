@@ -106,10 +106,10 @@ describe('the Boxing Day row and banner, and the payslip the Settings figures ar
 });
 
 describe('the payslip between the arrows, as Satin writes it', () => {
-    test('the hours worked name their months short, May as it is', () => {
+    test('the hours worked name their months short, May as it is, and no date breaks', () => {
         const p = visiblePeriods().find(x => x.start.getMonth() !== x.cutoff.getMonth()) ?? visiblePeriods()[2];
         paint(p);
-        assert.match(els.pmRange.textContent, /^Hours worked \d+ [A-Z][a-z]{2}( \d{4})? – \d+ [A-Z][a-z]{2} \d{4}$/, els.pmRange.textContent);
+        assert.match(els.pmRange.textContent, /^Hours worked \d+\u00a0[A-Z][a-z]{2}(\u00a0\d{4})? – \d+\u00a0[A-Z][a-z]{2}\u00a0\d{4}$/, els.pmRange.textContent);
         assert.doesNotMatch(els.pmRange.textContent, /January|February|March|April|June|July|August|September|October|November|December/);
     });
     test('the face: no ●, no number, the month short; its spoken name adds the number the chip shows', () => {

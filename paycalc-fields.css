@@ -61,10 +61,10 @@
     /* No side padding: a text link on the card's content edge, not 4px in from it. */
     cursor: pointer; padding: 4px 0; color: var(--text-light);
   }
-  .pfx--adj { width: 90px; }
+  .pfx--adj { flex: 0 0 auto; width: calc(5.2em + 28px); font-size: var(--type-medium); }
   /* THE ADJUSTMENT BOX WEARS THE FIELD RECIPE: in an `.hours-row`, no field rule reached it, and iOS zoomed on
-     every focus (under 16px; e2e/pages.spec.js). 44px tall, beside the ±. At 16px the 90px box is tight: its £
-     sits 2px further in and the paddings are trimmed, so "999.99" fits. The ID out-ranks `.pfx input`. */
+     every focus (under 16px; e2e/pages.spec.js). 44px tall, beside the ±. Its width is in
+     the box's own text size, so it holds "12,345.67" whole: at 90px a four-figure amount lost its last digit. The ID out-ranks `.pfx input`. */
   .pfx--adj .pfx-sym { left: 10px; }
   #otherAdj {
     text-align: right; min-height: 44px; padding: 9px 6px 9px 22px;

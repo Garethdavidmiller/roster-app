@@ -231,7 +231,7 @@
   <main>
   <!-- THE PAGE'S HEAD (Satin): its tile, its name and what it is for, one line on a phone. The
        sign-in says more (paycalc-role-card.js → PAYCALC_SIGN_IN_ABOUT). -->
-  <div class="sp-door-head sp-page-head"><span class="sp-ptile" aria-hidden="true" data-page="pay">💷</span><h2 class="sp-door-title">Pay Calculator</h2><div class="sp-door-line">Take-home pay, worked out from your&nbsp;hours.</div></div>
+  <div class="sp-door-head sp-page-head"><span class="sp-ptile" aria-hidden="true" data-page="pay">💷</span><h2 class="sp-door-title">Pay Calculator</h2><div class="sp-door-line">Your take-home pay, from your&nbsp;hours.</div></div>
 
   <!-- A ROLE THIS CALCULATOR HAS NO CONFIRMED RATES FOR. With no grade stored the calculator falls back to CEA, so a
        Dispatcher or a manager would be handed a polished figure that is somebody else's. Shown INSTEAD of the
@@ -483,7 +483,7 @@
       <span class="visually-hidden" id="saveStatusLive" role="status" aria-live="polite"></span>
       <button type="button" class="clear-btn" id="clearBtn">Clear all entries</button>
     </div>
-    <a class="roster-view-link" id="rosterViewLink" href="./"><span class="rvl-arrow" aria-hidden="true">← </span>View these dates in your roster calendar</a>
+    <a class="roster-view-link" id="rosterViewLink" href="./"><span class="rvl-arrow" aria-hidden="true">← </span>View on your calendar</a>
   </div>
 
   <!-- CHECK YOUR PAYSLIP (paycalc-check-card.js draws it). Folded, on the first screen: used one day a month and wanted
@@ -515,7 +515,7 @@
         <!-- The promise is only made where it is kept (the iPhone audit, 7 Nov 2026): a browser that
              will not save gets the warning instead — `body.storage-blocked`, set from ls.js's
              `lsAvailable()` by paycalc-app.js, and swapped in paycalc.css. -->
-        <span class="hint"><span class="hours-contracted">Enter only hours paid at a different rate, or on top of your basic pay.</span> <span class="hours-save-ok">Saved as you type.</span><span class="hours-save-blocked"><span aria-hidden="true">⚠️</span> This browser isn’t letting the app save, so figures you enter here will be lost when you close the page.</span></span>
+        <span class="hint"><span class="hours-contracted">Only hours paid at a different rate, or on top of basic pay.</span> <span class="hours-save-ok">Saved as you type.</span><span class="hours-save-blocked"><span aria-hidden="true">⚠️</span> This browser isn’t letting the app save, so figures you enter here will be lost when you close the page.</span></span>
 
       </div>
       <button type="button" class="btn-card-tips" data-card="hours" aria-label="Help: Your Hours">?</button>
@@ -555,7 +555,7 @@
         <div class="h-info">
           <div class="h-title"><span aria-hidden="true">🗓️</span> Rostered Saturday</div>
           <span class="rate-badge badge-sat" id="badge-sat">1.25×</span>
-          <div class="h-sub">On your roster, or swapped for a weekday. A Saturday worked as extra goes in Rest Day Working. <span class="h-payslip">Shows as “Ord Basic Pay&nbsp;@1.25” on your payslip.</span></div>
+          <div class="h-sub">On your roster, or swapped for a weekday. An extra Saturday goes in Rest Day Working. <span class="h-payslip">Shows as “Ord Basic Pay&nbsp;@1.25” on your payslip.</span></div>
           <div class="val-warn" id="satWarn" role="alert"><span aria-hidden="true">⚠</span> You’ve entered more Saturday hours than your roster allows — check the total</div>
         </div>
         <div>

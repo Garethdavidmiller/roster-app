@@ -128,5 +128,5 @@ export function buildSaveReceipt({ toSave, removed, memberName, formatDate, desc
     const summary = (!changed && skipped.length)
         ? `Nothing to record for ${memberName}`
         : `${changed} ${changed === 1 ? 'change' : 'changes'} saved for ${memberName}`;
-    return { summary, lines: rows.map(r => r.text) };
+    return { summary, lines: rows.map(r => r.text.replace(/→ /g, '→\u00a0')) };   // the arrow stays with what it points to
 }

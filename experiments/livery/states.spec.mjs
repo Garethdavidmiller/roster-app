@@ -14,14 +14,15 @@ import { STATES, on, tap, calendar, admin, pay, selector, newlink } from '../../
 import { deadSpace } from '../../e2e/satin-space.js';
 import { legacyResidue } from '../../e2e/satin-residue.js';
 import { typeCensus } from '../../e2e/satin-type.js';
-import { loneSurvey, loneActs, repeatedTitles, stretchedActs, wrappedLabels } from '../../e2e/satin-lone.js';
+import { loneSurvey, loneActs, stretchedActs } from '../../e2e/satin-lone.js';
+import { wordFaults } from '../../e2e/satin-words.js';
 import { scaleText } from '../../e2e/helpers.js';
 import { anonymise } from './anonymise.mjs';
 import { colourShare } from './colour-share.mjs';
 import { colourCensus, colourTokens, summarise } from './colour-census.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-// REF=1 is the REFERENCE PHONE (SATIN_DESIGN_LANGUAGE.md §0.4 step 5): 412×915, the owner's width, and SATIN_TEXT=1.15 or 1.3
+// REF=1 is the REFERENCE PHONE (SATIN_DESIGN_LANGUAGE.md §0.4 step 5): 360×780, the owner's phone, and SATIN_TEXT=1.15 or 1.3
 // sets Android's "Large"/"Larger" text. Each state then also writes <state>.first.png (the first screen) and prints SPACE:
 // the page head's height, an act on a band of its own, and every line spent on a lone word (e2e/satin-lone.js).
 const REF = !!process.env.REF;
@@ -36,7 +37,7 @@ for (const [state, open] of Object.entries(STATES)) {
     if (only && !only.some(o => state.startsWith(o))) continue;
     test(`state ${state}`, async ({ page }) => {
         test.setTimeout(60_000);
-        await page.setViewportSize(DESK ? { width: 1366, height: 768 } : REF ? { width: 412, height: 915 } : { width: 375, height: 812 });
+        await page.setViewportSize(DESK ? { width: 1366, height: 768 } : REF ? { width: 360, height: 780 } : { width: 375, height: 812 });
         await open(page);
         await page.waitForTimeout(600);
         if (TEXT !== 1) { await scaleText(page, TEXT); await page.waitForTimeout(200); }
@@ -45,14 +46,12 @@ for (const [state, open] of Object.entries(STATES)) {
             await page.screenshot({ path: `${OUT}${state}.first.png` });
             const acts = await page.evaluate(loneActs);
             const stretched = await page.evaluate(stretchedActs);
-            const repeats = await page.evaluate(repeatedTitles);
-            const labels = await page.evaluate(wrappedLabels);
+            const words = await page.evaluate(wordFaults);
             console.log(`SPACE ${state} — head ${sp.head ? `${sp.head.height}px${sp.head.actOwnBand ? ', its act on a band of its own' : ''}` : 'none'}; `
                 + `${sp.lone.length} lone-word line(s)${sp.lone.map(l => `\n  lone ${l.el}: “…${l.text}”`).join('')}`
                 + acts.map(a => `\n  act alone on a band ${a.el} “${a.text}” (${a.width} of ${a.row}px)`).join('')
                 + stretched.found.map(a => `\n  act wider than its words ${a.el} “${a.text}” (${a.side}px spare each side of ${a.width})`).join('')
-                + repeats.map(r => `\n  sub-line repeats its title “${r.title}”: “${r.line}”`).join('')
-                + labels.map(l => `\n  label wraps beside one-line figures “${l.label}” (${l.lines} lines)`).join(''));
+                + words.found.map(f => `\n  ${f}`).join(''));
         }
         // From the top: a sticky bar scrolled away from its place leaves that place empty in a whole-page photo.
         await page.evaluate(() => scrollTo(0, 0));

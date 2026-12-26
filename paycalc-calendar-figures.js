@@ -117,6 +117,6 @@ export function fillReceiptWords({ written, cleared, kept = [], loaded, before, 
     + (loaded ? '' : ` from your usual pattern only — recorded shift changes couldn’t be loaded (check your connection)${stayed}`);
   const was = _pounds(before), now = _pounds(after);
   if (!was || !now) return did;
-  // Non-breaking inside the £ phrase, so a narrow line wraps before "Take-home".
-  return `${did} · Take\u2011home\u00a0${was === now ? `${now}, unchanged` : `${was}\u00a0→\u00a0${now}`}`;
+  // Non-breaking inside the £ phrase: a narrow line wraps before "Take-home", after a full stop (a " · " was left hanging).
+  return `${did}. Take\u2011home\u00a0${was === now ? `${now}, unchanged` : `${was}\u00a0→\u00a0${now}`}`;
 }

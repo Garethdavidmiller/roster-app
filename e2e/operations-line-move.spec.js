@@ -138,7 +138,7 @@ test('operations new line: leave over a swapped shift is asked about, and goes b
     await b.locator('.al-sheet-person-head').click();
     const save = b.locator('.line-move-save'), tick = b.getByRole('checkbox', { name: `${W.giveBack}: ${dayLabel(day)}` });
     await expect(tick).not.toBeChecked();
-    await expect(save, 'nothing is chosen for the admin: it says what it would leave').toHaveText(`Leave 1 day as it is for ${swapped.member.name}`);
+    await expect(save, 'nothing is chosen for the admin: it says what it would leave').toHaveText('Leave 1 day as it is');
     await tick.check();
     await expect(save).toHaveText(saveWords(swapped.move));
     await expect(b.locator('.al-sheet-figures')).toHaveText(allowanceWords(swapped.move));
@@ -161,7 +161,8 @@ test('operations new line: a day can be left as it is, is not asked about again,
     await a.locator('.al-sheet-person-head').click();
     for (const d of add) await expect(box(d), 'a holiday stays whole unless they say so').toBeChecked();
     await box(add[0]).uncheck();
-    await expect(save).toHaveText(`Add 1 day, give back 2 days and leave 1 day as it is for ${NAME}`);
+    await expect(save).toHaveText('Add 1 day, give back 2 days and leave 1 day as it is');
+    await expect(save).toHaveAccessibleName(`Add 1 day, give back 2 days and leave 1 day as it is for ${NAME}`);
     await expect(figures).not.toHaveText(allowanceWords(both.move));
     expect(await busy(page), 'an unticked day is unsaved').toEqual([true, true]);
     await save.click();
@@ -217,7 +218,7 @@ test('operations new line: a save refused because a day changed keeps what was u
     await expect(page.locator('#lineMoveFeedback')).toHaveText(changedWords(NAME, [day]));
     await a.locator('.al-sheet-person-head').click();
     await expect(box, 'still the day they mean to work').not.toBeChecked();
-    await expect(a.locator('.line-move-save')).toHaveText(`Add 1 day, give back 1 day and leave 1 day as it is for ${NAME}`);
+    await expect(a.locator('.line-move-save')).toHaveText('Add 1 day, give back 1 day and leave 1 day as it is');
     expect(await busy(page)).toEqual([true, true]);
 });
 
