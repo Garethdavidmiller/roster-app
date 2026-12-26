@@ -194,8 +194,8 @@ describe('saveStatusWords — what the status line says about a payslip', () => 
     });
 
     test('only payslip figures are named as the comparison they are', () => {
-        assert.equal(saveStatusWords({ failure: null, saved: saved({ actualNet: 0 }), defaultPension: DEF }).text, '✓ Take-home comparison saved');
-        assert.equal(saveStatusWords({ failure: null, saved: saved({ actualTax: 12 }), defaultPension: DEF }).text, '✓ Payslip comparison saved');
+        assert.equal(saveStatusWords({ failure: null, saved: saved({ actualNet: 0 }), defaultPension: DEF }).text, '✓ Payslip check saved');
+        assert.equal(saveStatusWords({ failure: null, saved: saved({ actualTax: 12 }), defaultPension: DEF }).text, '✓ Payslip check saved');
     });
 
     test('nothing stored, or an empty record, is "No entries saved"', () => {
@@ -223,7 +223,7 @@ describe('saveStatusWords — what the status line says about a payslip', () => 
             '✓ Pension saved for this payslip. 1 figure from your calendar is counted but not saved yet. Select Fill from calendar to save it, or type your own.',
             'a pension alone is not an entry: Fill from calendar is the button then, and what IS kept is still said');
         assert.match(saveStatusWords({ failure: null, saved: saved({ actualNet: 1750 }), defaultPension: DEF, unsavedShown: 2 }).text,
-            /^✓ Take-home comparison saved\. 2 figures from your calendar are counted but not saved/);
+            /^✓ Payslip check saved\. 2 figures from your calendar are counted but not saved/);
     });
 
     // Review of Release 6: a payslip nothing priced (a grade with no rates; £–) counted nothing, and a browser that will

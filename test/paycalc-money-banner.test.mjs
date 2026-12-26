@@ -354,9 +354,12 @@ describe('the CALLER passes the added sum, not the available one', () => {
         return keysAt(CODE, at[0]);
     };
 
-    /** The names `calculate()` gives what takeHomeInputs returns, by the key each came from. */
+    /** The names `calculate()` gives what takeHomeInputs returns, by the key each came from. It asks through ONE function of the
+     *  gross, which the payslip check asks again on the payslip's own hours. */
     const kept = () => {
-        const decl = /\bconst\s*(\{[^{}]*\})\s*=\s*takeHomeInputs\(/.exec(CODE);
+        const asks = /\bconst\s+([\w$]+)\s*=\s*\(\s*([\w$]+)\s*\)\s*=>\s*takeHomeInputs\(/.exec(CODE);
+        assert.ok(asks && handed('takeHomeInputs').gross === asks[2], 'takeHomeInputs is no longer asked through one function of the gross');
+        const decl = new RegExp(`\\bconst\\s*(\\{[^{}]*\\})\\s*=\\s*${asks[1]}\\(\\s*gross\\s*\\)`).exec(CODE);
         assert.ok(decl, 'calculate() no longer takes its inputs from takeHomeInputs — re-read this guard');
         return keysAt(decl[1], 0);
     };
@@ -413,8 +416,8 @@ describe('the CALLER passes the added sum, not the available one', () => {
             assert.equal(passed(asked[1]), handed('takeHomeInputs').p, 'the banners are handed a payslip other than the one priced');
         }
         // The payslip check's "premium missing" is asked of the premium ADDED, the record it came from, and that record's year.
-        const missing = /^[\w$]+\(\s*([\w$]+)\s*,\s*([\w$]+)\s*,\s*([\w$]+)\s*\)$/.exec(handed('renderActualCheck').premiumMissing ?? '');
-        assert.ok(missing, 'renderActualCheck is not told whether a premium is missing');
+        const missing = /^[\w$]+\(\s*([\w$]+)\s*,\s*([\w$]+)\s*,\s*([\w$]+)\s*\)$/.exec(handed('_checkFacts').premiumMissing ?? '');
+        assert.ok(missing, 'the payslip check is not told whether a premium is missing');
         assert.equal(missing[2], hppAdded);
         assert.equal(`${missing[3]}.included`, keysAt(handed('takeHomeInputs').premium, 0).included);
         assert.match(CODE, new RegExp(`(?<![\\w$.])${missing[1]}\\s*=\\s*${missing[3]}\\.ty\\b`));

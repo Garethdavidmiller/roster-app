@@ -132,7 +132,8 @@
 .calendar-day.early-shift, #dayDetailContent[data-kind="early"], .ddc-badge.badge-early, :is(.tv-cell, .tv-onwith-shift, .yr-day).tv-early,
     .legend-color.early, .tv-key-dot.tv-key-dot--early, .sel-total.sel-total--early, :is(.nl-d, .nl-swatch).nl-d--early,
     body.card-page .shift-badge.badge-early, .day-row:not(.active):not(.has-override):has(.col-base .badge-early), .rp-day[data-kind="early"],
-    .roster-change-diff:has(.roster-to-val .badge-early) { --k: var(--orange); --ink: var(--orange-text); }
+    .roster-change-diff:has(.roster-to-val .badge-early),
+    .pay-check [data-line="sat"] { --k: var(--orange); --ink: var(--orange-text); }
 .calendar-day.late-shift, #dayDetailContent[data-kind="late"], .ddc-badge.badge-late, :is(.tv-cell, .tv-onwith-shift, .yr-day).tv-late,
     .legend-color.late, .tv-key-dot.tv-key-dot--late, .sel-total.sel-total--late, :is(.nl-d, .nl-swatch).nl-d--late,
     body.card-page .shift-badge.badge-late, .day-row:not(.active):not(.has-override):has(.col-base .badge-late), .rp-day[data-kind="late"],
@@ -148,12 +149,14 @@
 .calendar-day.rdw-day, #dayDetailContent[data-kind="rdw"], .ddc-badge.badge-rdw, :is(.tv-cell, .tv-onwith-shift, .yr-day).tv-rdw, .legend-color.rdw,
     .tv-key-dot.tv-key-dot--rdw, .sel-total.sel-total--sunday, body.card-page .shift-badge.badge-rdw,
     .day-row:not(.active):not(.has-override):has(.col-base .badge-rdw), .rp-day[data-kind="rdw"], .roster-change-diff:has(.roster-to-val .badge-rdw),
-    .type-pill-btn.pill-rdw, .list-type-pill.lpill-rdw, :is(.day-row, .override-card)[data-type="rdw"], .roster-entry-pill[data-entry-type="rdw"] { --k: var(--rdw); --ink: var(--rdw-text); }
+    .type-pill-btn.pill-rdw, .list-type-pill.lpill-rdw, :is(.day-row, .override-card)[data-type="rdw"], .roster-entry-pill[data-entry-type="rdw"],
+    .pay-check :is([data-line="rdw"], [data-line="sun"], [data-line="box"]) { --k: var(--rdw); --ink: var(--rdw-text); }
 .calendar-day.al-day, #dayDetailContent[data-kind="al"], .ddc-badge.badge-al, :is(.tv-cell, .tv-onwith-shift, .yr-day).tv-al, .legend-color.al,
     .tv-key-dot.tv-key-dot--al, .sel-total.sel-total--christmasLeave, body.card-page .shift-badge.badge-al,
     .day-row:not(.active):not(.has-override):has(.col-base .badge-al), .rp-day[data-kind="al"], .roster-change-diff:has(.roster-to-val .badge-al),
     .type-pill-btn.pill-annual_leave, .list-type-pill.lpill-annual_leave, :is(.day-row, .override-card)[data-type="annual_leave"],
-    .roster-entry-pill[data-entry-type="annual_leave"] { --k: var(--al); --ink: var(--al-text); }
+    .roster-entry-pill[data-entry-type="annual_leave"],
+    .pay-check :is([data-line="bh"], [data-line="bhOt"]) { --k: var(--al); --ink: var(--al-text); }
 .calendar-day.sick-day, #dayDetailContent[data-kind="sick"], .ddc-badge.badge-sick, :is(.tv-cell, .tv-onwith-shift, .yr-day).tv-sick,
     .legend-color.sick, .tv-key-dot.tv-key-dot--absent, body.card-page .shift-badge.badge-sick,
     .day-row:not(.active):not(.has-override):has(.col-base .badge-sick), .rp-day[data-kind="sick"],
@@ -164,7 +167,8 @@
     .day-row:not(.active):not(.has-override):has(.col-base .badge-other), .rp-day[data-kind="other"],
     .roster-change-diff:has(.roster-to-val .badge-other), .type-pill-btn.pill-other, .list-type-pill.lpill-other,
     :is(.day-row, .override-card)[data-type="other"], .roster-entry-pill[data-entry-type="other"] { --k: var(--other); --ink: var(--other-text); }
-.type-pill-btn.pill-shift, .list-type-pill.lpill-shift, :is(.day-row, .override-card)[data-type="shift"], .roster-entry-pill[data-entry-type="shift"] { --k: var(--ot); --ink: var(--ot-text); }   /* a shift typed in Admin or the roster review: no kind until it is saved */
+.type-pill-btn.pill-shift, .list-type-pill.lpill-shift, :is(.day-row, .override-card)[data-type="shift"], .roster-entry-pill[data-entry-type="shift"],
+    .pay-check [data-line="ot"] { --k: var(--ot); --ink: var(--ot-text); }   /* a shift typed in Admin or the roster review: no kind until it is saved */
 .calendar-day.unknown-day, #dayDetailContent[data-kind="unknown"], .ddc-badge.badge-unknown, body.card-page .shift-badge.badge-unknown { --k: var(--text-light); --ink: var(--text-mid); }
 
 /* BADGE COLOURS ON PAPER. Without "Background graphics" the fill drops and the white word vanishes; only

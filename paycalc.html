@@ -135,7 +135,9 @@
   <link rel="modulepreload" href="./paycalc-calc.js">
   <link rel="modulepreload" href="./paycalc-calendar-figures.js">
   <link rel="modulepreload" href="./paycalc-card-inputs.js">
-  <link rel="modulepreload" href="./paycalc-check-evidence.js">
+  <link rel="modulepreload" href="./paycalc-check-card.js">
+  <link rel="modulepreload" href="./paycalc-check-html.js">
+  <link rel="modulepreload" href="./paycalc-check.js">
   <link rel="modulepreload" href="./paycalc-clear-confirm.js">
   <link rel="modulepreload" href="./paycalc-disclosures.js">
   <link rel="modulepreload" href="./paycalc-fill-year.js">
@@ -484,6 +486,27 @@
     <a class="roster-view-link" id="rosterViewLink" href="./"><span class="rvl-arrow" aria-hidden="true">← </span>View these dates in your roster calendar</a>
   </div>
 
+  <!-- CHECK YOUR PAYSLIP (paycalc-check-card.js draws it). Folded, on the first screen: used one day a month and wanted
+       at once that day (owner, 26 Dec 2026). When it shows: payslipMayBeInHand and payslipToCheck, paycalc-periods.js.
+       The hidden boxes hold what the payslip says, kept with its entries: null when blank, never £0. -->
+  <div class="content-card pay-check" id="payCheck" hidden>
+    <div class="card-header card-header-toggle" id="payCheckToggle">
+      <div>
+        <h2 aria-level="3"><span aria-hidden="true">🧾</span> Check Your Payslip</h2>
+        <div class="sp-hintline"><span class="card-year-chip" id="payCheckChip"></span><span class="hint" id="payCheckHint"></span></div>
+      </div>
+      <div class="card-header-actions">
+        <span class="collapse-chevron" id="payCheckChevron">▾</span>
+      </div>
+    </div>
+    <div class="card-body collapsible-body" id="payCheckFold">
+      <div id="payCheckBody"></div>
+      <span class="visually-hidden" id="payCheckSay" role="status" aria-live="polite"></span>
+      <input type="hidden" id="actualNetInput"><input type="hidden" id="actualGrossInput"><input type="hidden" id="actualPensionInput">
+      <input type="hidden" id="actualTaxInput"><input type="hidden" id="actualNiInput">
+    </div>
+  </div>
+
   <!-- HOURS THIS PERIOD -->
   <div class="content-card" id="hoursCard">
     <div class="card-header card-header--row">
@@ -779,8 +802,7 @@
     <div id="payBreakBar" aria-hidden="true"></div>
     <div id="payBreakLegend" aria-hidden="true"></div>
     <!-- The lump's green note — "add this to the estimate?" for back pay and the Holiday Pay Premium — sits with the
-         take-home figure it changes, ABOVE the payslip check (Release 7's review): a member checking a lump's payslip
-         reads why the figure may differ before the gap. The "Coming up" rows keep their own slot below the ledger. -->
+         take-home figure it changes; the payslip check offers the same tick. The "Coming up" rows keep their own slot below the ledger. -->
     <div class="bp-active-banner" id="bpActiveBanner" style="display:none">
       <span class="banner-text" id="bpBannerText"></span>
       <label class="banner-optin"><input type="checkbox" id="bpBannerTick"><span>Add this lump sum to this payslip’s take-home estimate</span></label>
@@ -792,48 +814,6 @@
       <label class="banner-optin"><input type="checkbox" id="hppBannerTick"><span>Add this to this payslip’s take-home estimate</span></label>
       <button type="button" class="banner-link" id="hppBannerViewLink">Open Holiday Pay Premium</button>
       <div class="bp-banner-note" id="hppBannerNote"></div>
-    </div>
-    <!-- CHECK AGAINST THE REAL PAYSLIP: the member types the take-home printed on it, and a calm verdict says how close
-         the estimate is. Shown from the payslip's CUT-OFF, because a payslip arrives before its payday
-         (payslipMayBeInHand). The figure autosaves in this payslip's data (actualNet). ITS PLACE, under the tile and
-         above the ledger, is set in the markup so the Tab order is the drawing order on every width. THE VERDICT IS
-         NOT A LIVE REGION: calculate() repaints it on every run, and it is SPOKEN from the off-screen
-         #actualVerdictSpoken on the check's own `change` (wireActualCheckSpeech). -->
-    <div class="check-actual" id="checkActualWrap" hidden>
-      <div class="field-eyebrow">Check against your payslip</div>
-      <div class="check-actual-row">
-        <div class="pfx">
-          <span class="pfx-sym">£</span>
-          <input type="text" id="actualNetInput" aria-label="Take-home pay printed on your payslip" placeholder="Take-home on the payslip" inputmode="decimal" autocomplete="off" enterkeyhint="done">
-        </div>
-      </div>
-      <div class="check-actual-verdict" id="actualVerdict"></div>
-      <span class="visually-hidden" id="actualVerdictSpoken" role="status" aria-live="polite"></span>
-      <!-- The other payslip lines, optional and behind a disclosure so the check stays one box. Labels are the result
-           card's own row names, not the payslip's (which prints the pension as "Smart RPS CR Scheme"), except the pay
-           line: that is the payslip's own Taxable Pay, after the pension, set against the summary's Taxable Pay row
-           (buildActualComparison). Each autosaves like actualNet, null when blank and never £0. The comparison table
-           shows only when a line beyond the take-home is entered. -->
-      <button type="button" class="check-more-btn" id="actualMoreBtn" aria-expanded="false" aria-controls="actualMoreWrap">
-        Compare more payslip lines <span class="bd-arrow disclosure-arrow" aria-hidden="true">▾</span>
-      </button>
-      <div class="check-more" id="actualMoreWrap" hidden>
-        <div class="check-more-grid">
-          <label class="check-more-field">Taxable Pay
-            <span class="pfx"><span class="pfx-sym">£</span><input type="text" id="actualGrossInput" inputmode="decimal" autocomplete="off" placeholder="Taxable Pay"></span>
-          </label>
-          <label class="check-more-field">Pension contribution
-            <span class="pfx"><span class="pfx-sym">£</span><input type="text" id="actualPensionInput" inputmode="decimal" autocomplete="off" placeholder="Pension"></span>
-          </label>
-          <label class="check-more-field">Income Tax
-            <span class="pfx"><span class="pfx-sym">£</span><input type="text" id="actualTaxInput" inputmode="decimal" autocomplete="off" placeholder="Tax"></span>
-          </label>
-          <label class="check-more-field">National Insurance
-            <span class="pfx"><span class="pfx-sym">£</span><input type="text" id="actualNiInput" inputmode="decimal" autocomplete="off" placeholder="NI"></span>
-          </label>
-        </div>
-        <div id="actualCompare"></div>
-      </div>
     </div>
     <div class="summary" id="summary"></div>
     <!-- "Coming up" (evolution plan, Release 4; call 6): in the green-note slot, on the two payslips BEFORE the one

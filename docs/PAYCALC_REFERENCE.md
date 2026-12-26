@@ -407,14 +407,14 @@ display: grid }`. `.app` only holds max-width.
 is **ONE grid row** holding two wrappers: `.pc-work` spans the two wide work columns (`grid-column: 1 / 3`, ~650px so forms wrap
 far less) and `.pc-side` is the **col-3 sidebar**. Putting ONLY the result in col 3 leaves the rest of that column a
 full-height navy void, and a sidebar that SPANS the left items' rows opens one mid-page.
-- **`.pc-work`** wraps `[setupBanner, gradePrompt, gradeNote, privacyNoteTop, settingsCard, period-controls, hoursCard]` — **the
+- **`.pc-work`** wraps `[setupBanner, gradePrompt, gradeNote, privacyNoteTop, settingsCard, period-controls, payCheck, hoursCard]` — **the
   notes are its first children**, so a hidden note takes no gap and a shown one is as wide as the cards beneath it. On desktop it
-  is a flex column ordered period band, Hours, then Settings — and the order is IN THE DOM there (`wireSettingsCard`,
+  is a flex column ordered period band, the payslip check, Hours, then Settings — and the order is IN THE DOM there (`wireSettingsCard`,
   paycalc-settings.js), because CSS `order` moves the paint and not the Tab order. The `order` rules stay, agreeing with the DOM,
   for the paint before that script runs.
 - **`.pc-side`** wraps `[result-card, ytdYearSoFar, payslipCard, hppCard, backPayCard, decimalConverterCard, payTransferCard]`.
   Below 1024px neither wrapper moves anything (`.pc-side` is `display: contents`, `.pc-work` a plain block), so on **mobile** the
-  cards stack in DOM order (the notes → Settings → period → Hours → Result → year-so-far → Year to Date → the four occasional
+  cards stack in DOM order (the notes → Settings → period → the payslip check → Hours → Result → year-so-far → Year to Date → the four occasional
   cards). At ≥1024px each becomes `display: flex; flex-direction: column; gap: 16px`.
 - **The result is NOT `position: sticky`**: the `#stickyTotal` bar keeps the take-home £ visible, and no sticky card shares a
   column.
@@ -559,18 +559,26 @@ corrupt periods surface a "may be too low" warning (no silent caps).
 hides the row) on a normal payslip. The back-pay/HPP *banners* remain the opt-in OFFER surfaces; a chip is the receipt once a
 figure is IN.
 
-**"Check against your payslip":** under the take-home tile and its share bar, a £ input (`#actualNetInput`) where the member types
-the take-home printed on the real payslip.
+**"Check Your Payslip"** (owner, 26 Dec 2026): a folded card between the payslip's dates and the hours, where the app says what each line of the
+payslip should be and the member answers Same or Different. The rules are `paycalc-check.js`'s header, the words
+`paycalc-check-html.js`, the taps and writes `paycalc-check-card.js`.
 - **It appears from the payslip's CUT-OFF**, not its payday — `payslipMayBeInHand` in `paycalc-periods.js`, the same rule the
   Year to Date picker uses, because a payslip arrives before it pays.
-- The pure `buildActualCheck(actual, estimated, used)` in `paycalc-breakdown.js` renders a calm verdict — exact match / within £2
-  / ≤£25 close / larger. NEVER red — a mismatch is information, not an error. Its doc comment holds the bands and these rules:
-  **a gap names THIS estimate's own settings first** (`used` — the code `computeTax` read and the pension deducted — never a guess
-  about the payslip), **the tax code goes before the Year to Date advice deliberately** (with a wrong code those figures make the
-  next estimate WORSE: £23.20 out without them, £207.60 with them), **a code the engine does not recognise is never quoted as
-  applied** (`recognised: false`), and where Year to Date figures are in use **a large gap also names the payslip they count
-  from** (`used.ytdFrom`).
-- **A pension the typed line proves right to the penny is dropped** (`paycalc-check-evidence.js`); the tax code is ALWAYS named.
-  The verdict is not a live region: `#actualVerdictSpoken` speaks it on `change`.
-- The figure persists in the period blob (`actualNet`). **"Entered" is `isDataEmpty` everywhere, "Entries saved" too** (owner,
+- **It is near the top, folded, because it is used one day a month and wanted at once that day** (owner). Under the take-home it was two
+  and a half screens down a phone. And the page moves on to the next payslip at MIDDAY ON PAYDAY (the grid's dates sit at noon), so from
+  then until a week after payday the next payslip's page shows the card for the last one (`payslipToCheck`), and opening it goes there; once
+  its take-home is kept, it is gone.
+- **A lump the estimate leaves out is offered before the first question**, by its green note's own tick: until it is in, the two cannot match.
+- **The bank, then the totals, then one half**: "Credited to Bank" the same ends it; different, "Pay And Allowance Totals" says whether
+  the pay lines or the deductions are walked. An answer stands only for the figure it was given for.
+- **Which is right is the member's to say.** The payslip's hours change the Hours card; the member's own are kept, the payslip is priced on
+  its hours, and the end writes a note to their manager with no £ in it. A £ line with no box (Basic Pay, London Allowance, one this page
+  has no name for) moves "Any other payslip adjustment".
+- **An hours line is one a week on the payslip**, dated the Saturday the week ended, so the calendar's days are listed that way where they
+  add up to the hours on the page.
+- **The tax code goes before the Year to Date advice deliberately** (with a wrong code those figures make the next estimate WORSE: £23.20
+  out without them, £207.60 with them), and a code the engine does not recognise is never quoted as applied.
+- **What the payslip says is kept in the five `actual*` fields**, answered or typed in the older box: £2 of room on the take-home and the tax
+  (payroll's rounding), a penny on the pension, which so drops out once proved right.
+- **"Entered" is `isDataEmpty` everywhere, "Entries saved" too** (owner,
   18 Dec 2026): it, or the payslip's own pension, alone is saved, not entered.

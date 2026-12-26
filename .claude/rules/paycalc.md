@@ -172,8 +172,9 @@ expense refund does not belong in it, and the row and the guide say so.
   passes without it: its figures fail the fit check there too.)
 - **The take-home asks for the latest Year to Date figures wherever copying them would change the
   estimate** (owner, 7 Nov 2026; `ytdUpdateFrom` says when it stays quiet).
-- **"Check against your payslip" is NEVER red** (`buildActualCheck`): a mismatch is information, and
-  a gap names this estimate's own settings first, the tax code before the Year to Date advice.
+- **"Check Your Payslip" says what each line should be; the member answers Same or Different** (owner, 26 Dec
+  2026; `paycalc-check.js`). Folded, near the top. NEVER red; tax code before
+  Year to Date advice; either could be wrong: never a nudge to delete hours.
 - **A new starter sees only the tax years from their joining year** (`computeEarliestVisiblePNum`);
   members with no `startDate` and `noProRate` secondment returns are excluded.
 - **Shared legacy data is never claimed silently** — the member is asked (keys: invariant 3).
@@ -219,7 +220,9 @@ exact payslip line name first and quote it.
 | Boxing Day | `Bank Holiday Overtime 3.0` | 3.0× |
 | Holiday Pay Premium (annual January lump) | `Holiday Pay Premium` | 7.69% (4/52) of variable pay |
 | Peer training | shows as **extra basic pay** (no distinct line) | basic |
-| The payslip comparison's pay row ("Compare more payslip lines") | `Taxable Pay` — this payslip's, after the pension, set against the summary's "Taxable Pay" row — the same figure | — |
+| Taxable pay, this payslip | `Pay And Allowance Totals` (middle), pension taken off. `Taxable Pay` is the YEAR's | — |
+| Take-home | `Credited to Bank` (bottom, in the middle) | — |
+| Income Tax · National Insurance · Student Loan | `Tax` · `NI - A` (the category letter) · `Student Loans` | — |
 
 **Year to Date:** always spell it out as "Year to Date" (never bare "YTD") and call the two figures
 exactly `Taxable Pay` / `Tax Paid` — NOT "Gross Pay" (the Year to Date figure is taxable pay,

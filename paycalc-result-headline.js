@@ -4,8 +4,7 @@
  *
  * Owns: the result card's headline label and figure, the summary rows when a confirmed payslip is on screen, the
  * breakdown button's label, the sticky bar's amount and names, the Year to Date line under the figure
- * (`renderYtdLine`), a payslip with no figure at all (`renderUnpricedPayslip`), and "Check against your payslip"
- * (`renderActualCheck`).
+ * (`renderYtdLine`) and a payslip with no figure at all (`renderUnpricedPayslip`).
  * Does NOT own: any calculation (paycalc-calc.js), the breakdown rows (paycalc-breakdown.js), or the sticky
  * bar's show/hide behaviour (paycalc-sticky-total.js).
  *
@@ -25,10 +24,7 @@
  */
 
 import { fmt, fdShort, lumpsIncluded } from './paycalc-format.js';
-import { setStatus, speakAfterMount } from './status-text.js';
-import { parseAmountOrNull } from './number-utils.js';
-import { buildActualCheck, buildActualComparison } from './paycalc-breakdown.js';
-import { checkEvidence } from './paycalc-check-evidence.js';
+import { setStatus } from './status-text.js';
 import { openCard } from './card-collapse.js';
 
 /**
@@ -162,64 +158,6 @@ export function renderUnpricedPayslip(line) {
     const el = document.getElementById(id);
     if (el) el.textContent = '£–';
   }
-}
-
-/**
- * "Check against your payslip": the member's own payslip figures set against this estimate. Shown from the payslip's
- * CUT-OFF (`inHand`; the caller asks `payslipMayBeInHand`, whose import chain reaches the SDK, so this module stays
- * loadable in Node). The verdict names THIS estimate's tax code and pension first (buildActualCheck) — the pension only
- * until the typed pension line proves it right to the penny (owner decision; paycalc-check-evidence.js). The other
- * lines are compared with the SAME figures the summary rows show, never guessing a cause; the payslip's pay figure is
- * its Taxable Pay, after the pension.
- * THE VERDICT IS REPAINTED ON EVERY RUN, SO IT IS NOT A LIVE REGION: it would re-announce on every keystroke. It is
- * spoken from `#actualVerdictSpoken` (`wireActualCheckSpeech`).
- * @param {{ inHand: boolean, net: number, taxCode: string, recognised: boolean, deducted: number, ytdFrom: string,
- *   estimate: { gross: number, pension: number, tax: number, ni: number, net: number }, premiumMissing?: boolean, ytdHelpsNext?: boolean }} o
- *   deducted — the pension the estimate actually took; ytdFrom — the payslip its Year to Date figures
- *   came from, '' when the cumulative method did not run; premiumMissing — this payslip's premium is not in the estimate;
- *   ytdHelpsNext — whether copying the Year to Date figures can help the next estimate (`ytdHelpsNextPayslip`)
- */
-export function renderActualCheck({ inHand, net, taxCode, recognised, deducted, ytdFrom, estimate, premiumMissing = false, ytdHelpsNext = true }) {
-  const wrap = document.getElementById('checkActualWrap');
-  if (!wrap) return;
-  wrap.hidden = !inHand;
-  /** A typed figure, or null for a blank box OR text that is not a number — never a phantom £0 row.
-   *  @param {string} id */
-  const typed = id => {
-    const el = /** @type {HTMLInputElement|null} */ (document.getElementById(id));
-    return el ? parseAmountOrNull(el.value) : null;
-  };
-  const actual = inHand ? Math.max(0, typed('actualNetInput') || 0) : 0;
-  const { pensionProven } = checkEvidence({ typedPension: typed('actualPensionInput'), estimatedPension: deducted });
-  const verdict = document.getElementById('actualVerdict');
-  if (verdict) verdict.innerHTML = buildActualCheck(actual, net, { taxCode, recognised, pension: deducted, ytdFrom, pensionProven, premiumMissing, ytdHelpsNext });
-  const cmp = document.getElementById('actualCompare');
-  if (cmp) {
-    cmp.innerHTML = inHand ? buildActualComparison({
-      actual: { gross: typed('actualGrossInput'), pension: typed('actualPensionInput'),
-                tax: typed('actualTaxInput'), ni: typed('actualNiInput'), net: actual > 0 ? actual : null },
-      estimate,
-    }) : '';
-  }
-}
-
-/** The check's boxes, whose `change` speaks the verdict. */
-const CHECK_INPUTS = ['actualNetInput', 'actualGrossInput', 'actualPensionInput', 'actualTaxInput', 'actualNiInput'];
-
-/**
- * Speak the verdict when the member COMMITS a figure in the check (`change`: leaving the box, or Enter), never per
- * keystroke. calculate() has already run on the box's `input`, so the verdict is current. The region is emptied first
- * and written a frame later (`speakAfterMount`), so the same verdict twice is still heard.
- */
-export function wireActualCheckSpeech() {
-  const spoken = document.getElementById('actualVerdictSpoken');
-  if (!spoken) return;
-  const say = () => {
-    const words = (document.getElementById('actualVerdict')?.textContent ?? '').trim();
-    spoken.textContent = '';
-    if (words) speakAfterMount(spoken, () => setStatus(spoken, words));
-  };
-  for (const id of CHECK_INPUTS) document.getElementById(id)?.addEventListener('change', say);
 }
 
 /**

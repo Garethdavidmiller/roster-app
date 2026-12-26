@@ -2,12 +2,17 @@
 // EVERY STATE OF EVERY PAGE: NO PAPER WITH NOTHING ON IT (owner, 25 Dec 2026), NO ACT WIDER THAN ITS JOB AND NOTHING CUT OFF (26 Dec
 // 2026). Every state in satin-states.js, on the reference phone (412×915, SATIN_DESIGN_LANGUAGE.md §0.4 step 5) at normal
 // and 1.3× text, and on a computer: fails on anything satin-space.js reports, and on satin-lone.js → `stretchedActs`.
+// …AND NO MEANING SHOWN IN GREY (owner, 26 Dec 2026; satin-colour.js), read once at the phone's size: the paint is one for all three.
 // The guide's rules were strict enough; what HELD them was narrower: eight screens at one size, and never a button.
 import { test, expect } from './fixtures.js';
 import { STATES } from './satin-states.js';
 import { deadSpace } from './satin-space.js';
 import { stretchedActs } from './satin-lone.js';
+import { greyMeanings } from './satin-colour.js';
+import { colourTokens } from '../experiments/livery/colour-census.mjs';
 import { atRest, isTouchProject, scaleText } from './helpers.js';
+
+const TOKENS = colourTokens();
 
 /** What the screen holds once two readings 250ms apart agree: a sheet still sliding is measured where it lands. @param {import('@playwright/test').Page} page */
 async function settled(page) {
@@ -42,6 +47,7 @@ for (const [state, open] of Object.entries(STATES)) {
             // "Nothing found" is only an answer where something was measured.
             expect(space.surveyed, `${state}, ${at}: premise: painted boxes were measured`).toBeGreaterThan(0);
             for (const f of space) found.push(`${at}: ${f.kind} ${f.box} — ${f.detail}`);
+            if (size === PHONE && text === 1) for (const f of await page.evaluate(greyMeanings, TOKENS)) found.push(`a meaning in grey: “${f.text}” (${f.el}) wears nothing of ${f.want}'s colour (SATIN §3.4 rule 8; the colour plan, §0)`);
             const wide = await page.evaluate(stretchedActs);
             acts += wide.surveyed;
             for (const f of wide.found) found.push(`${at}: stretched act ${f.el} “${f.text}” — ${f.side}px of nothing each side of its words, in ${f.width}px`);

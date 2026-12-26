@@ -43,13 +43,12 @@ beforeEach(() => {
         hoursShowMore: el({ '.show-more-arrow': Object.assign(el(), { textContent: '▾' }) }), hoursExtra: el(),
         hppToggleBtn: el({ '.hpp-toggle-arrow': Object.assign(el(), { textContent: '▾' }) }), hppNoteBody: el(), hppToggleBtnLabel: el(),
         bdBtn: el(), bdBody: el(), bpBreakdownBtn: el(), backPayRows: el(),
-        actualMoreBtn: el(), actualMoreWrap: el(),
         disclaimerExtra: el(), disclaimerToggle: el(), disclaimerToggleLabel: Object.assign(el(), { textContent: 'More' }),
     };
     /** @type {any} */ (globalThis).document = { getElementById: (/** @type {string} */ id) => els[id] ?? null };
 });
 
-const { setDisclosure, toggleHoursExtra, toggleHppNote, toggleBD, toggleBpBreakdown, toggleActualMore, toggleDisclaimer } = await import('../paycalc-disclosures.js');
+const { setDisclosure, toggleHoursExtra, toggleHppNote, toggleBD, toggleBpBreakdown, toggleDisclaimer } = await import('../paycalc-disclosures.js');
 
 describe('a panel and its button never disagree', () => {
     test('Hours "more options": open, then shut — panel and aria-expanded together, the arrow never written', () => {
@@ -98,15 +97,6 @@ describe('a panel and its button never disagree', () => {
         assert.equal(els.bpBreakdownBtn.attrs['aria-expanded'], 'false');
         assert.equal(els.backPayRows.style.maxHeight, '', 'cleared, so it animates shut');
         assert.equal(onResize, null, 'a closed panel is still measured');
-    });
-    test('the payslip check\'s extra lines: `hidden` and aria-expanded together', () => {
-        els.actualMoreBtn.setAttribute('aria-expanded', 'false');
-        toggleActualMore();
-        assert.equal(els.actualMoreWrap.hidden, false);
-        assert.equal(els.actualMoreBtn.attrs['aria-expanded'], 'true');
-        toggleActualMore();
-        assert.equal(els.actualMoreWrap.hidden, true);
-        assert.equal(els.actualMoreBtn.attrs['aria-expanded'], 'false');
     });
     test('a missing element is a no-op, never a throw', () => {
         els = {};

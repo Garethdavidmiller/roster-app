@@ -173,8 +173,8 @@ const BARE_TRAINING_DAY_MINS = 7 * 60;
 /** What a day's row says where its minutes are a default the member checks, never a record. @param {number} mins */
 const _defaultLabel = mins => `${mins / 60}h default — adjust to actual`;
 
-/** One day behind an answer. `type` is the category it counts towards.
- *  @typedef {{ date: Date, shift: string, type: string, source: 'base'|'override' }} RosterDay */
+/** One day behind an answer. `type` is the category it counts towards; `guessed`: its minutes are a default (DayPart).
+ *  @typedef {{ date: Date, shift: string, type: string, source: 'base'|'override', mins: number, guessed: boolean }} RosterDay */
 /**
  * The engine's answer for one payslip: each category's figure under its Hours box's own field ids (HM_PAIRS), how many
  * days make it, which came from a recorded change, which hold a DEFAULT the member checks (invariant 1), and the days
@@ -339,6 +339,6 @@ export function getRosterSuggestion(p, member) {
     // The 8h ESTIMATE from an untimed Other rest day, and the 7h DEFAULT for a bare Training day.
     defaulted8h: { rdw: guessed('rdw'), bhOt: guessed('bhOt') }, defaulted7h: { bh: guessed('bh') },
     memberName: member.name,
-    days: parts.map(({ date, shift, type, source }) => ({ date, shift, type, source })),
+    days: parts.map(({ date, shift, type, source, mins, guessed }) => ({ date, shift, type, source, mins, guessed })),
   }));
 }

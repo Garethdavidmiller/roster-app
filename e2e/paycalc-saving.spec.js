@@ -14,6 +14,7 @@
  */
 import { test, expect, appTab } from './fixtures.js';
 import { collectFatalErrors, seedSession } from './helpers.js';
+import { walkCheck } from './paycalc-helpers.js';
 
 const KEY = 'myb_pc_gmiller_p57';
 const URL = '/paycalc.html?payday=2026-10-23';
@@ -325,7 +326,7 @@ test('paycalc: a setting that saves after a refused one ends ITS warning, and ne
     expect((await stored(page)).satH, 'and storage still holds 3h').toBe(3);
 });
 
-test('paycalc: a take-home typed on a payslip with no hours is saved, and the receipt names it — £0 included', async ({ page }) => {
+test('paycalc: a payslip checked with no hours on it is saved, and the receipt names it', async ({ page }) => {
     await page.clock.install({ time: DAY });
     await openOctober(page, { satH: 3, satM: 0 });
     await page.clock.pauseAt(new Date(DAY.getTime() + 60_000));
@@ -334,14 +335,11 @@ test('paycalc: a take-home typed on a payslip with no hours is saved, and the re
     await page.clock.runFor(1000);
     await btn.click();
     await expect.poll(() => stored(page)).toBeNull();
-    for (const amount of ['1750', '0']) {
-        await page.locator('#actualNetInput').fill(amount);
-        await expect.poll(async () => (await stored(page))?.actualNet).toBe(Number(amount));
-        await expect(page.locator('#saveStatus'), 'saved, and named as the comparison it is').toHaveText('✓ Take-home comparison saved');
-    }
+    await walkCheck(page, 'S');
+    await expect.poll(async () => (await stored(page))?.actualNet).toBeGreaterThan(0);
+    await expect(page.locator('#saveStatus'), 'saved, and named as the check it is').toHaveText('✓ Payslip check saved');
     await page.reload();
-    await expect(page.locator('#actualNetInput')).toHaveValue('0');
-    await expect(page.locator('#saveStatus')).toHaveText(/^✓ Take-home comparison saved\b/);
+    await expect(page.locator('#saveStatus')).toHaveText(/^✓ Payslip check saved\b/);
 });
 
 test('paycalc: one tab saving as it always has — no question, saved as typed', async ({ page }) => {

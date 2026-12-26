@@ -8,59 +8,35 @@
  * payroll figure from being written beside one.
  */
 import { test, expect } from './fixtures.js';
-import { collectFatalErrors, seedSession, seedMember, clickInView, waitForReadsToLand } from './helpers.js';
-import { LONG_SERVING, LONG_SERVING_PC, poundsOf, openInvented } from './paycalc-helpers.js';
-import { HM_PAIRS } from '../paycalc-format.js';
+import { collectFatalErrors, seedSession, seedMember, waitForReadsToLand } from './helpers.js';
+import { LONG_SERVING, LONG_SERVING_PC, poundsOf, walkCheck } from './paycalc-helpers.js';
 
-/**
- * The calendar's hours are counted, so the figures read next are the ones the check is handed. It is NOT a wait for the page
- * to stop moving, as this once claimed: the chip already says so for the payslip before. `clickInView` waits for that.
- * @param {import('@playwright/test').Page} page
- */
-const hoursAreIn = (page) => expect(page.locator('#provChips'), 'the calendar’s hours are in').toContainText('Hours from calendar');
-
-// Estimate vs payslip (v22.07)
-// The builder and the round trip are unit-tested; a browser proves the WIRING — the disclosure,
-// the table appearing as figures are typed, and saved figures surviving a reload INTO AN OPEN
-// section (restored values hidden behind a closed disclosure was the designed-against failure).
-
-// The payslip in hand, and the two settings that explain most big gaps (v24.87)
-// A colleague held her 23 Oct 2026 payslip on the 22nd and found no box to check it in: it appeared
-// only from payday. And her £111.51 gap came from two settings — no pension, the default tax code —
-// which the old line never mentioned. The wording is unit-tested (paycalc-breakdown.test.mjs); THIS
-// pins the wiring: that the box keys off the payslip in hand, and that the line is handed the code
-// and pension the estimate really used, not the box contents or a default.
-test('paycalc: the payslip check is there while the payslip is in hand, and names this estimate\'s tax code and pension', async ({ page }) => {
+// THE PAYSLIP IN HAND (v24.87): a colleague held her 23 Oct 2026 payslip on the 22nd and found nothing to check it with — it
+// appeared only from payday. And her £111.51 gap came from the default tax code. The words are paycalc-check.test.mjs's; this
+// pins the wiring: that the check keys off the payslip in hand, and names the code the estimate really used, not the box's text.
+test('paycalc: the payslip check is there while the payslip is in hand, and names this estimate\'s tax code', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await page.clock.setFixedTime(new Date('2026-10-22T09:00:00Z'));   // cut off on the 17th, pays the 23rd
     await seedSession(page);
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); });
     await page.goto('/paycalc.html?payday=2026-10-23');
     await expect(page.locator('#pensionAmt')).toBeVisible();
-    await expect(page.locator('#checkActualWrap'), 'before payday, with the payslip in hand').toBeVisible();
-
-    const verdict = page.locator('#actualVerdict');
-    await page.locator('#taxCode').fill('1182L');
-    await page.locator('#actualNetInput').fill('1000');                 // far from any estimate: the big-gap line
-    await expect(verdict).toContainText('this estimate uses tax code 1182L and a pension of £151.86.');
-    // The pension the ESTIMATE took, read through the same path as the figure: a typed 0 is an opt-out.
-    await page.locator('#pensionAmt').fill('0');
-    await expect(verdict).toContainText('this estimate uses tax code 1182L and no pension.');
-    // And a blank Tax Code box is named as what the calculation made of it.
-    await page.locator('#taxCode').fill('');
-    await expect(verdict).toContainText('this estimate uses tax code 1257L and no pension.');
-    // A code the calculator cannot read is priced on the standard allowance, so it is never quoted as
-    // the code in use (v24.89) — "OT" with a letter O beside a payslip's 0T was the case found.
-    await page.locator('#taxCode').fill('OT');
-    await expect(verdict).toContainText("The tax code in Your Settings, OT, isn’t one the calculator recognises");
-    await expect(verdict).not.toContainText('this estimate uses tax code OT');
-
+    const check = page.locator('#payCheck');
+    await expect(check, 'before payday, with the payslip in hand').toBeVisible();
+    // A code the calculator cannot read is priced on the standard allowance, so it is never quoted as the code in use (v24.89);
+    // a blank box is named as what the calculation made of it.
+    // The totals stand while only the code changes, so after the first the bank alone is asked again.
+    for (const [typed, taps, says] of [['1182L', 'DS D', 'Is it 1182L?'], ['', 'D D', 'Is it 1257L?'], ['OT', 'D D', 'The Tax Code in Your Settings, OT, isn’t one the calculator recognises']]) {
+        await page.locator('#taxCode').fill(typed);
+        await walkCheck(page, taps);
+        await expect(check).toContainText(says);
+    }
     // The NEXT payslip has not been cut off yet, so it cannot be in anybody's hand.
     const next = await page.locator('#periodSelect option').evaluateAll(os =>
         os.find(o => /20 November 2026/.test(o.textContent ?? ''))?.getAttribute('value') ?? null);
     expect(next, 'the 20 Nov payslip is on the list').not.toBeNull();
     await page.locator('#periodSelect').selectOption(/** @type {string} */ (next));
-    await expect(page.locator('#checkActualWrap')).toBeHidden();
+    await expect(check).toBeHidden();
     expect(errors).toHaveLength(0);
 });
 
@@ -98,7 +74,7 @@ test('paycalc: an unrecognised tax code is named under Income Tax and the box, a
     expect(errors).toHaveLength(0);
 });
 
-test('paycalc: with Year to Date figures in use, a payslip gap names the payslip they count from (v24.89)', async ({ page }) => {
+test('paycalc: with Year to Date figures in use, a tax that differs names the payslip they count from (v24.89)', async ({ page }) => {
     /*
      * On 22 Oct a first entry is stamped with the 25 Sep payslip — the latest PAID one — while a
      * member may hold the 23 Oct payslip already. The card names its payslip; this is the line a
@@ -118,134 +94,17 @@ test('paycalc: with Year to Date figures in use, a payslip gap names the payslip
     });
     await page.goto('/paycalc.html?payday=2026-10-23');
     await expect(page.locator('#ytdStatusChip')).toHaveText('✓ in use');
-    await page.locator('#actualNetInput').fill('1000');                 // far from any estimate: the big-gap line
-    const verdict = page.locator('#actualVerdict');
-    await expect(verdict).toContainText('It also counts your Year to Date figures as copied from your 25 Sep payslip');
-    // The 23 Oct payslip chosen instead: the figures now sharpen the NEXT payslip, so this one's line
+    const check = page.locator('#payCheck');
+    await walkCheck(page, 'DS D codeyes');
+    await expect(check).toContainText('This estimate counts your Year to Date figures as copied from your 25 Sep payslip, so check they came from that one.');
+    // The 23 Oct payslip chosen instead: the figures now sharpen the NEXT payslip, so this one's tax moves and its check
     // stops naming them.
     await page.locator('#ytdSrcSelect').selectOption('57', { force: true });
     await expect(page.locator('#ytdStatusChip'), 'they point on to the next payslip (call 12)').toHaveText('→ your 20 Nov payslip');
-    await expect(verdict).toContainText('this estimate uses tax code');
-    await expect(verdict).not.toContainText('counts your Year to Date figures');
+    await walkCheck(page, 'D D');
+    await expect(check).toContainText('The code is right');
+    await expect(check).not.toContainText('as copied from');
     expect(errors).toHaveLength(0);
-});
-
-test('paycalc: the payslip comparison renders per typed line and survives a reload', async ({ page }) => {
-    const errors = collectFatalErrors(page);
-    await seedSession(page);
-    await page.goto('/paycalc.html');
-    await expect(page.locator('#periodSelect option').first()).toBeAttached();
-    // A PAID period — the check block renders once a payslip may be in hand (from its cut-off,
-    // v24.87), and P2's payday is long past.
-    await page.locator('#periodSelect').selectOption({ index: 1 });
-    await expect(page.locator('#checkActualWrap')).toBeVisible();
-    await hoursAreIn(page);
-
-    await clickInView(page.locator('#actualMoreBtn'));
-    await expect(page.locator('#actualMoreWrap')).toBeVisible();
-    await page.locator('#actualGrossInput').fill('3808.87');
-    await page.locator('#actualTaxInput').fill('540.20');
-    const table = page.locator('#actualCompare table.actual-cmp');
-    await expect(table).toBeVisible();
-    await expect(table).toContainText('Taxable Pay');
-    await expect(table).toContainText('Income Tax');
-    await expect(table).toContainText('£3,808.87');
-    // Only the typed lines render — an absent figure is not a £0 claim.
-    await expect(table).not.toContainText('National Insurance');
-
-    // Reload: the figures persisted into the period blob, and the section restored OPEN.
-    await page.reload();
-    await expect(page.locator('#periodSelect option').first()).toBeAttached();
-    await page.locator('#periodSelect').selectOption({ index: 1 });
-    await expect(page.locator('#actualMoreWrap')).toBeVisible();
-    await expect(page.locator('#actualGrossInput')).toHaveValue('3808.87');
-    await expect(page.locator('#actualCompare table.actual-cmp')).toBeVisible();
-
-    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
-});
-
-// LIKE WITH LIKE (whole-app check, 10 Nov 2026)
-// The payslip's pay figure is its Taxable Pay, AFTER the pension, and the comparison set it against
-// the estimate's Total pay, BEFORE it — so a perfect estimate showed the whole pension as a gap. The
-// figure typed here is the estimate's own "Taxable Pay" row, read off the summary, so the row must read as
-// a match. The two are the SAME figure and carry the SAME name (owner's call 5, 19 Dec 2026): the summary row
-// reads "Taxable Pay", never the old "Pay after pension deduction".
-test('paycalc: the comparison sets the payslip\'s Taxable Pay against the pay after the pension', async ({ page }) => {
-    const errors = collectFatalErrors(page);
-    await seedSession(page);
-    await page.goto('/paycalc.html');
-    await expect(page.locator('#periodSelect option').first()).toBeAttached();
-    await page.locator('#periodSelect').selectOption({ index: 1 });
-    await expect(page.locator('#checkActualWrap')).toBeVisible();
-    await hoursAreIn(page);
-
-    const afterPensionRow = page.locator('#summary .sum-row[data-row="sum-after-pension"]');
-    await expect(afterPensionRow.locator('.lbl')).toHaveText('Taxable Pay');
-    await expect(page.locator('#summary')).not.toContainText(/after pension deduction/i);
-    const afterPension = afterPensionRow.locator('.val');
-    await expect(afterPension).toBeVisible();
-    const figure = (await afterPension.textContent() ?? '').replace(/[£,]/g, '').trim();
-    expect(Number(figure)).toBeGreaterThan(0);
-
-    await clickInView(page.locator('#actualMoreBtn'));
-    await page.locator('#actualGrossInput').fill(figure);
-    const row = page.locator('#actualCompare table.actual-cmp tbody tr', { hasText: 'Taxable Pay' });
-    await expect(row).toBeVisible();
-    await expect(row.locator('td').last()).toHaveText('—');
-    await expect(row.locator('td').last()).toHaveClass(/cmp-same/);
-
-    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
-});
-
-// EVERY LINE IS MEASURED AGAINST THE ESTIMATE ON SCREEN (test audit, 22 Dec 2026)
-// calculate() hands the check the estimate's five figures (renderActualCheck's `net` and `estimate`), apart from the
-// summary rows it draws from the same locals. Every browser test typed a take-home "far from any estimate" (£1,000,
-// £2,800) and, of the lines, only Taxable Pay at its own figure — so handed a take-home £50 out, or National Insurance
-// where Income Tax belongs, the check compared a member's payslip with the wrong number and nothing failed (measured,
-// both). Here each line is typed AT the figure its summary row shows: the Estimate column must be that figure, the
-// difference nothing, and the verdict "Matches your payslip exactly". Then the take-home and the tax are typed a known
-// amount away, and the difference must be exactly it.
-test('paycalc: every line of the payslip comparison is set against the figure the estimate shows, to the penny', async ({ page }) => {
-    const errors = collectFatalErrors(page);
-    await openInvented(page, { name: 'C. Checkexample', clock: '2026-10-25T09:00:00Z', payday: '2026-09-25', size: { width: 1366, height: 768 } });
-    // Every hours box typed, so no figure of the calendar's arrives between a row being read and its figure being typed.
-    const typed = /** @type {Record<string, number>} */ ({ satH: 7, otH: 3, otM: 30 });
-    for (const { hId, mId } of HM_PAIRS) {
-        for (const id of [hId, mId]) if (await page.locator(`#${id}`).isVisible()) await page.locator(`#${id}`).fill(String(typed[id] ?? 0));
-    }
-    await expect(page.locator('input.roster-suggested'), 'no box is left in the calendar’s gold').toHaveCount(0);
-    await expect(page.locator('#checkActualWrap'), 'premise: a paid payslip can be checked').toBeVisible();
-
-    const LINES = [
-        ['actualGrossInput', 'sum-after-pension', 'Taxable Pay'], ['actualPensionInput', 'sum-pension', 'Pension contribution'],
-        ['actualTaxInput', 'sum-tax', 'Income Tax'], ['actualNiInput', 'sum-ni', 'National Insurance'], ['actualNetInput', 'sum-net', 'Take-home'],
-    ];
-    /** A summary row's figure as its digits, e.g. "2967.81". @param {string} key */
-    const shown = async (key) => (await page.locator(`#summary [data-row="${key}"] .val`).textContent() ?? '').replace(/[^0-9.]/g, '');
-    const cells = (/** @type {string} */ label) => page.locator('#actualCompare table.actual-cmp tbody tr', { hasText: label }).locator('td');
-    await clickInView(page.locator('#actualMoreBtn'));
-    /** @type {Record<string, string>} */ const figure = {};
-    for (const [input, key] of LINES) {
-        figure[key] = await shown(key);
-        expect(Number(figure[key]), `premise: the estimate shows a ${key} figure`).toBeGreaterThan(0);
-        await page.locator(`#${input}`).fill(figure[key]);
-    }
-    expect(new Set(Object.values(figure)).size, 'premise: five different figures, so no line can pass on another’s').toBe(5);
-    for (const [, key, label] of LINES) {
-        await expect(cells(label).last(), `${label}: typed at the estimate’s own figure, there is no difference`).toHaveText('—');
-        expect((await cells(label).first().textContent() ?? '').replace(/[^0-9.]/g, ''), `${label}: the Estimate column is the summary’s figure`).toBe(figure[key]);
-    }
-    // The verdict line is handed the take-home on its own (`net`), apart from the table's five: held to it too.
-    const verdict = page.locator('#actualVerdict');
-    await expect(verdict, 'typed at the take-home shown').toContainText('Matches your payslip exactly.');
-    // A known amount away, each way: the difference is exactly it — in the verdict and in the table.
-    await page.locator('#actualNetInput').fill((Number(figure['sum-net']) + 1.5).toFixed(2));
-    await expect(verdict).toContainText('Matches your payslip to within £1.50 — normal payroll rounding.');
-    await expect(cells('Take-home').last()).toHaveText('+£1.50');
-    await page.locator('#actualTaxInput').fill((Number(figure['sum-tax']) - 1).toFixed(2));
-    await expect(cells('Income Tax').last()).toHaveText('−£1.00');
-    await expect(cells('National Insurance').last(), 'and the lines beside it are untouched').toHaveText('—');
-    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
 // THE YEAR TO DATE FIGURES ARE ANCHORED TO THE PAYSLIP THEY CAME FROM (v17.98)

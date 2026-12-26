@@ -359,10 +359,10 @@ test('paycalc guide: the bulleted lists keep their bullets on paper', async ({ p
     // browser printing with background graphics off — the default — drops backgrounds unless
     // `print-color-adjust: exact` keeps them. "Entering Your Hours" and "Year to Date Figures" printed
     // as indented lines with no markers (seen in a PDF printed that way; page.pdf() cannot show it
-    // here, because it is called with backgrounds ON). Three lists since the guide's rewrite of 19 Dec
-    // 2026: the Holiday Pay Premium's three sources are a list of their own, the card's own three choices.
+    // here, because it is called with backgrounds ON). Four lists: the hours, Year to Date, the Holiday
+    // Pay Premium's three sources, and Check Your Payslip's three steps.
     await page.goto('/paycalc-guide.html');
-    await expect(page.locator('.guide-disc-list')).toHaveCount(3);
+    await expect(page.locator('.guide-disc-list')).toHaveCount(4);
     await page.emulateMedia({ media: 'print' });
     const dots = await page.locator('.guide-disc-list li').evaluateAll(lis => lis.map(li => {
         const cs = getComputedStyle(li, '::before');

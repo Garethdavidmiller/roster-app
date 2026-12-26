@@ -242,8 +242,7 @@ export function paintHoursWarning(hId, reads = hoursTextReads, words = HOURS_UNR
  * commit (paycalc-card-inputs.js), and the Pay rise % box (`pctVal`). paycalc-money-boxes.test.mjs holds this list to
  * paycalc.html.
  */
-export const MONEY_BOXES = Object.freeze(['pensionAmt', 'otherAdj', 'actualNetInput', 'actualGrossInput', 'actualPensionInput',
-  'actualTaxInput', 'actualNiInput', 'ytdPay', 'ytdTax', 'hppExactAmt', 'hppNextExactAmt', 'priorHppActualInput', 'hppBeforeIn',
+export const MONEY_BOXES = Object.freeze(['pensionAmt', 'otherAdj', 'ytdPay', 'ytdTax', 'hppExactAmt', 'hppNextExactAmt', 'priorHppActualInput', 'hppBeforeIn',
   'oldRate', 'newRateInput', 'oldLondon', 'newLondon', 'bpManualAmt']);
 
 /** What an unreadable money box says under it, in the hours boxes' style. */

@@ -30,6 +30,9 @@
 - [ ] `npm test` passes
 - [ ] New logic has a unit test, or the gap is noted in `KNOWN_LIMITATIONS.md`
 
+### Screens
+- [ ] The colour plan: each thing the screen repeats, what it means, its colour and where the app already draws it — and how often it is used and when, which decides where it goes (SATIN_DESIGN_LANGUAGE.md §0)
+
 ### Words staff read
 - [ ] A plain-English pass: `npm run wording:lost` read, and every railway word and fact it lists put back or named in the summary as dropped on purpose (CLAUDE.md → Staff-facing wording conventions)
 

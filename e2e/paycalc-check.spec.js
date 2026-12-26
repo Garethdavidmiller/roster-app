@@ -1,25 +1,37 @@
 // @ts-check
 /**
- * paycalc-check.spec.js — the Pay Calculator's payslip check and the take-home bar (evolution plan, Release 7).
+ * paycalc-check.spec.js — the Pay Calculator's payslip check and the take-home bar.
  *
- *  · THE CHECK'S PLACE: under the take-home tile and its share bar, above the ledger — moved once in the markup, so the
- *    Tab order is the drawing order on every width. On a computer the tile's top stays level with the payslip band beside
- *    it, with the check showing: nothing is added over the tile.
+ *  · THE CHECK'S PLACE: a folded card between the payslip's dates and the hours, in the markup, so the Tab order is the
+ *    drawing order on every width; on the next payslip for a week after payday; and on a computer the take-home tile's top
+ *    stays level with the payslip band beside it.
+ *  · THE CHECK ITSELF, through real taps (paycalc-check-card.js): its figures are the page's; what each answer writes, and what Different does not;
+ *    either could be right, so the payslip's hours change this page and the member's own are kept and asked about; every
+ *    change can be undone. The rules and the words are paycalc-check.test.mjs's.
  *  · THE BAR'S WORDS: "Estimated · 18 Dec payslip · £… ›", named by the same words, then what pressing it does.
- *  · OWNER'S CALL 3 through the page: a pension the typed payslip line proves right to the penny is not asked about; the
- *    tax code always is; the verdict is never red. The words are paycalc-breakdown.test.mjs's, the rule
- *    paycalc-check-evidence.test.mjs's; this pins the WIRING — the typed box and the estimate's own pension reach it.
- *  · A LUMP'S GREEN NOTE ("add this to the estimate?") sits with the take-home figure it changes, ABOVE the check: a
- *    member checking the premium's payslip reads why the figure may differ before the gap (the review of Release 7).
- *  · The verdict spoken only on `change` is e2e/screen-reader.spec.js's.
- * The clock is frozen on 19 Dec 2026, the day after the 18 Dec payslip paid, so that payslip is in hand.
+ * The clock is frozen on 19 Dec 2026, the day after the 18 Dec payslip paid, so that payslip (p59) is in hand. An invented
+ * member; Saturday, Sunday and Thursday 3 Dec's rest day worked come from the calendar, 6h 30m overtime is typed.
  */
 import { test, expect } from './fixtures.js';
-import { collectFatalErrors, scaleText, seedSession, isTouchProject } from './helpers.js';
-import { openInvented, variedPayslips, summaryPounds } from './paycalc-helpers.js';
+import { collectFatalErrors, seedSession, isTouchProject, pastDoubleTap } from './helpers.js';
+import { openInvented, variedPayslips, summaryPounds, savedHours, walkCheck, openCheck, checkFigure, poundsOf } from './paycalc-helpers.js';
 
-/** The 18 Dec 2026 payslip, in hand, its figure drawn — for a returning member, whose settings are confirmed, so the
- *  payslip band heads the work column (no setup banner, no first-visit note). @param {import('@playwright/test').Page} page */
+const ME = 'C. Checkexample';
+const RDW = { id: 'o1', memberName: ME, date: '2026-12-03', type: 'rdw', value: '07:00-15:00', source: 'manual' };
+/** The 18 Dec 2026 payslip, in hand. @param {import('@playwright/test').Page} page @param {Record<string, unknown>} [hours] @param {{ seed?: Record<string, string>, docs?: any[] }} [more]
+ *  @returns {Promise<{ stored: () => Promise<any>, net: () => Promise<number> }>} */
+async function open(page, hours = {}, { seed = {}, docs = [RDW] } = {}) {
+    const pc = await openInvented(page, { name: ME, clock: '2026-12-19T09:00:00Z', payday: '2026-12-18', docs,
+        seed: { p59: savedHours({ satH: 0, otH: 6, otM: 30, rdwH: 0, ...hours }), ...seed } });
+    await openCheck(page);
+    return { stored: () => page.evaluate(k => JSON.parse(localStorage.getItem(k) ?? 'null'), `${pc}p59`),
+        net: async () => poundsOf(await page.locator('#netDisplay').textContent()) };
+}
+const check = (/** @type {import('@playwright/test').Page} */ page) => page.locator('#payCheck');
+/** The question in hand, by the line it is about. @param {import('@playwright/test').Page} page */
+const now = page => page.locator('#payCheck .pck-line--now .pck-name');
+
+/** The same payslip for a returning member of the real roster, whose payslip band heads the work column. @param {import('@playwright/test').Page} page */
 async function openInHand(page) {
     await page.clock.setFixedTime(new Date('2026-12-19T09:00:00Z'));
     await seedSession(page);
@@ -30,77 +42,105 @@ async function openInHand(page) {
     });
     await page.goto('/paycalc.html?payday=2026-12-18');
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
-    await expect(page.locator('#checkActualWrap'), 'premise: the payslip is in hand, so the check shows').toBeVisible();
+    await expect(check(page), 'premise: the payslip is in hand, so the check shows').toBeVisible();
 }
 
-test('paycalc: the payslip check sits under the take-home tile and its share bar, above the ledger', async ({ page }) => {
+// WHERE IT IS (owner, 26 Dec 2026): a folded card on the first screen, wanted at once on the one day a month it is for.
+test('paycalc: the check is a folded card under the payslip’s dates — on a phone’s first screen, and so is its first question once opened', async ({ page }) => {
     const errors = collectFatalErrors(page);
+    await openInvented(page, { name: ME, clock: '2026-12-17T09:00:00Z', size: { width: 412, height: 915 }, docs: [RDW], seed: { p59: savedHours({ satH: 0, otH: 6, otM: 30, rdwH: 0 }) } });
+    await expect(page.locator('#payCheckChip')).toHaveText('18 Dec');
+    await expect(page.locator('#payCheckBody'), 'folded until it is asked for').toBeHidden();
+    const order = await page.evaluate(() => [...document.querySelectorAll('.pc-work > *')].map(el => el.id || el.className));
+    expect(order.slice(order.indexOf('period-controls')), 'the payslip’s dates, the check, then the hours').toEqual(['period-controls', 'payCheck', 'hoursCard']);
+    const clear = async (/** @type {string} */ sel) => page.evaluate(s => /** @type {Element} */ (document.getElementById('stickyTotal')).getBoundingClientRect().top - /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect().bottom, sel);
+    await expect(page.locator('#stickyTotal'), 'premise: the take-home bar is over the foot of the screen').toHaveClass(/visible/);
+    expect(await clear('#payCheck'), 'all of it above the take-home bar, with nothing scrolled').toBeGreaterThan(0);
+    await page.locator('#payCheckToggle h2').click();
+    await expect.poll(() => clear('#payCheck .pck-seg'), { message: 'both answers above the bar' }).toBeGreaterThan(0);
+    expect(errors).toHaveLength(0);
+});
+
+test('paycalc: on the smallest phone, opening the check brings its first question above the take-home bar', async ({ page }) => {
+    await openInvented(page, { name: ME, clock: '2026-12-17T09:00:00Z', size: { width: 320, height: 568 }, seed: { p59: savedHours({ otH: 6 }) } });
+    await page.locator('#payCheckChevron').click();
+    await expect.poll(() => page.evaluate(() => /** @type {Element} */ (document.getElementById('stickyTotal')).getBoundingClientRect().top - /** @type {Element} */ (document.querySelector('#payCheck .pck-seg')).getBoundingClientRect().bottom)).toBeGreaterThan(0);
+    expect(await page.locator('#payCheckFold').evaluate(e => e.scrollTop), 'the page moved, never the fold’s own clip').toBe(0);
+});
+
+// THE PAGE MOVES ON AT MIDDAY ON PAYDAY, the one day the check is for: until then it could not be found that afternoon.
+test('paycalc: from midday on payday the next payslip’s page offers the last one’s check for a week; opening it goes there; checked, it is gone', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const card = check(page), picker = page.locator('#periodSelect'), tile = () => page.locator('#payCheckToggle h2 > span').evaluate(e => getComputedStyle(e).backgroundColor);
+    const at = async (/** @type {string} */ clock) => { await page.clock.setFixedTime(new Date(clock)); await page.reload(); await expect(page.locator('#netDisplay')).toHaveText(/£\d/); };
+    await openInvented(page, { name: ME, clock: '2026-12-18T11:00:00Z', seed: { p59: savedHours({ otH: 6 }) } });
+    await page.goto('/paycalc.html');   // no payslip named: the page opens on its own
+    await expect(picker).toHaveValue('59');
+    await at('2026-12-18T15:00:00Z');
+    await expect(picker, 'premise: the page has moved on').toHaveValue('60');
+    await expect(card).toHaveAttribute('data-state', 'todo');
+    const todo = await tile();
+    await expect(page.locator('#payCheckChip')).toHaveText('18 Dec');
+    await at('2026-12-26T09:00:00Z');
+    await expect(card, 'a week on, it no longer asks').toBeHidden();
+    await at('2026-12-25T09:00:00Z');
+    await page.locator('#payCheckChevron').click();
+    await expect(picker).toHaveValue('59');
+    await expect(now(page)).toHaveText('Credited to Bank');
+    await expect(page.locator('#payCheckChevron')).toHaveAttribute('aria-expanded', 'true');
+    // Back on the next payslip it is folded again: that payslip has no check of its own to be open on.
+    await page.locator('#nextBtn').click();
+    await expect(page.locator('#payCheckChevron')).toHaveAttribute('aria-expanded', 'false');
+    await page.locator('#payCheckChevron').click();
+    await walkCheck(page, 'S');
+    await expect(card).toHaveAttribute('data-state', 'ok');
+    await expect(page.locator('#payCheckHint')).toHaveText('✓ It matches');
+    const matches = await tile();
+    await page.locator('#nextBtn').click();
+    await expect(card, 'checked: nothing left to offer').toBeHidden();
+    // An older payslip keeps its check, asking for nothing.
+    await page.locator('#prevBtn').click();
+    await page.locator('#prevBtn').click();
+    await expect(card).toBeVisible();
+    await expect(card).toHaveAttribute('data-state', '');
+    expect(new Set([todo, matches, await tile()]).size, 'three standings, three tiles: to do, it matches, nothing asked').toBe(3);
+    expect(errors).toHaveLength(0);
+});
+
+// THE BAR'S SHARES ARE THE LEDGER'S OWN FIGURES (gap-closing, 22 Dec 2026). calculate() hands them to the bar by name,
+// and with Tax and National Insurance swapped there the legend said each other's share with every test green.
+test('paycalc: the share bar under the take-home is the ledger’s own figures, part by part', async ({ page }) => {
     await openInHand(page);
-    // In the markup: the tile, the share bar and its legend, the green notes (hidden here), the check, then the ledger —
-    // one order for every width.
     const order = await page.evaluate(() => [...document.querySelectorAll('.result-card > *')].map(el => el.id || el.className));
-    expect(order.slice(0, 7), 'tile, share bar, its legend, the lumps\' green notes, the check, then the ledger').toEqual(
-        ['result-net', 'payBreakBar', 'payBreakLegend', 'bpActiveBanner', 'hppActiveBanner', 'checkActualWrap', 'summary']);
+    expect(order.slice(0, 6), 'tile, share bar, its legend, the lumps\' green notes, then the ledger').toEqual(
+        ['result-net', 'payBreakBar', 'payBreakLegend', 'bpActiveBanner', 'hppActiveBanner', 'summary']);
     expect(order.indexOf('bdBtn'), 'and the breakdown after the ledger').toBeGreaterThan(order.indexOf('summary'));
-    // THE BAR'S SHARES ARE THE LEDGER'S OWN FIGURES (gap-closing, 22 Dec 2026). calculate() hands them to the bar by name,
-    // and with Tax and National Insurance swapped there the legend said each other's share with every test green.
     const [total, pension, tax, ni, net] = await Promise.all(['sum-total', 'sum-pension', 'sum-tax', 'sum-ni', 'sum-net'].map(k => summaryPounds(page, k)));
     const share = (/** @type {number} */ v) => `${(v / total * 100).toFixed(0)}%`;
     expect(share(tax), 'premise: two shares a swap would show').not.toBe(share(ni));
     expect(await page.locator('#payBreakLegend .pbl-item').allTextContents(), 'each part of the bar is its ledger row over Total pay')
         .toEqual([`Pension ${share(pension)}`, `Tax ${share(tax)}`, `National Insurance ${share(ni)}`, `Take-home ${share(net)}`]);
-    // And drawn in that order: the check below the share bar's legend, the ledger's first row below the check.
-    const y = await page.evaluate(() => {
-        const top = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect().top;
-        const bottom = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect().bottom;
-        return { legend: bottom('#payBreakLegend'), check: top('#checkActualWrap'), checkEnd: bottom('#checkActualWrap'),
-                 ledger: top('#summary [data-row="sum-total"]') };
-    });
-    expect(y.check, 'the check under the share bar').toBeGreaterThanOrEqual(y.legend);
-    expect(y.ledger, 'the ledger under the check').toBeGreaterThanOrEqual(y.checkEnd);
-    // Tab goes the same way: the take-home box comes before the ledger's breakdown button.
-    expect(await page.evaluate(() => {
-        const box = /** @type {Element} */ (document.getElementById('actualNetInput'));
-        return !!(box.compareDocumentPosition(/** @type {Element} */ (document.getElementById('bdBtn'))) & Node.DOCUMENT_POSITION_FOLLOWING);
-    })).toBe(true);
-    expect(errors).toHaveLength(0);
 });
 
-// IT IS A FIELD LIKE THE OTHERS (design review, Dec 2026): it stood 38px tall where every field on the page is 44, and at
-// 1.3 times text its own prompt was cut, "Take-home on the p".
-for (const [width, k] of [[320, 1], [412, 1], [412, 1.3], [1366, 1]]) {
-    test(`paycalc: at ${width}px and ${k}× text the payslip check is as tall as the other fields and shows its whole prompt`, async ({ page }) => {
-        await page.setViewportSize({ width, height: 900 });
-        await openInHand(page);
-        if (k > 1) await scaleText(page, k);
-        const r = await page.locator('#actualNetInput').evaluate(el => {
-            const i = /** @type {HTMLInputElement} */ (el), c = getComputedStyle(i), cx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d'));
-            cx.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;
-            return { tall: i.getBoundingClientRect().height, like: /** @type {Element} */ (document.getElementById('satH')).getBoundingClientRect().height,
-                     room: i.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight), needs: cx.measureText(i.placeholder).width };
-        });
-        expect(r.tall).toBeGreaterThanOrEqual(44);
-        expect(Math.abs(r.tall - r.like), 'level with an hours box').toBeLessThanOrEqual(2);   // Safari draws the 1.5px edge whole
-        expect(r.room, 'room for the whole prompt').toBeGreaterThanOrEqual(r.needs);
-    });
-}
-
 for (const size of [{ width: 1366, height: 768 }, { width: 1440, height: 900 }]) {
-    test(`paycalc desktop ${size.width}: with the check showing, the take-home tile's top is level with the payslip band`, async ({ page }, info) => {
+    test(`paycalc desktop ${size.width}: the check sits under the payslip band beside the take-home, whose top stays level with the band`, async ({ page }, info) => {
         test.skip(isTouchProject(info), 'the computer grid');
         await page.setViewportSize(size);
         await openInHand(page);
         for (const note of ['#setupBanner', '#privacyNoteTop'])
             await expect(page.locator(note), 'premise: a returning member — the payslip band heads the work column').toBeHidden();
-        await page.locator('#actualNetInput').fill('2800');
-        await expect(page.locator('#actualVerdict')).not.toBeEmpty();
+        await walkCheck(page, 'DD');
         const m = await page.evaluate(() => {
-            const r = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect();
-            return { tile: r('.result-net').top, band: r('#tyTabs').top, side: r('.pc-side').left, work: r('.pc-work').right };
+            const r = (/** @type {string} */ s) => { const b = /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right }; };
+            return { tile: r('.result-net'), tabs: r('#tyTabs'), side: r('.pc-side'), work: r('.pc-work'), band: r('.period-controls'), check: r('#payCheck'), hours: r('#hoursCard'),
+                order: [...document.querySelectorAll('.pc-work > *')].map(el => el.id || el.className) };
         });
-        expect(m.side, 'premise: the result is in column 3, beside the work columns').toBeGreaterThanOrEqual(m.work);
+        expect(m.side.left, 'premise: the result is in column 3, beside the work columns').toBeGreaterThanOrEqual(m.work.right);
         // The band pads itself, so what the eye lines up is its first row, the tax-year tabs.
-        expect(Math.abs(m.tile - m.band), `the tile at ${m.tile}px, the payslip band's tabs at ${m.band}px`).toBeLessThanOrEqual(1);
+        expect(Math.abs(m.tile.top - m.tabs.top), `the tile at ${m.tile.top}px, the payslip band's tabs at ${m.tabs.top}px`).toBeLessThanOrEqual(1);
+        expect(m.check.top, 'under the payslip’s dates').toBeGreaterThanOrEqual(m.band.bottom - 1);
+        expect(m.hours.top, 'and above the hours').toBeGreaterThanOrEqual(m.check.bottom - 1);
+        expect(m.order.slice(m.order.indexOf('period-controls')), 'in the markup too, so in the Tab order').toEqual(['period-controls', 'payCheck', 'hoursCard', 'settingsCard']);
     });
 }
 
@@ -119,57 +159,245 @@ test('paycalc: the take-home bar reads "Estimated · 18 Dec payslip · £… ›
     expect((await bar.boundingBox())?.height ?? 0, 'at least 44px to tap').toBeGreaterThanOrEqual(44);
 });
 
-test('paycalc: a pension the typed payslip line proves right is not asked about; the tax code always is; never red (call 3)', async ({ page }) => {
-    await openInHand(page);
-    const verdict = page.locator('#actualVerdict');
-    const pension = /** @type {string} */ (await page.locator('#summary [data-row="sum-pension"] .val').textContent()).replace(/[^0-9.]/g, '');
-    expect(Number(pension), 'premise: this estimate takes a pension').toBeGreaterThan(0);
-    await page.locator('#actualNetInput').fill('1000');                     // far from any estimate: the big-gap line
-    await expect(verdict).toContainText(`Check two settings first: this estimate uses tax code 1257L and a pension of £${pension}.`);
-    await page.locator('#actualMoreBtn').click();
-    // The payslip's pension line, typed equal to the estimate's to the penny: proven, so only the code is named.
-    await page.locator('#actualPensionInput').fill(pension);
-    await expect(verdict).toContainText('Your pension matches your payslip, so check the tax code first: this estimate uses tax code 1257L.');
-    await expect(verdict).not.toContainText(`£${pension}`);
-    await expect(verdict).not.toContainText('Smart RPS CR Scheme');
-    // A penny out is not proof: the pension is named again.
-    await page.locator('#actualPensionInput').fill((Number(pension) - 0.01).toFixed(2));
-    await expect(verdict).toContainText(`Check two settings first: this estimate uses tax code 1257L and a pension of £${pension}.`);
-    // Never red — a calm line, whatever it says.
-    for (const typed of [pension, '']) {
-        await page.locator('#actualPensionInput').fill(typed);
-        const line = verdict.locator('.check-actual-line');
-        await expect(line).toHaveClass(/^check-actual-line check-near$/);
-        expect(await line.evaluate(el => { const c = getComputedStyle(el).color.match(/\d+/g)?.map(Number) ?? [0, 0, 0]; return c[0] > 150 && c[1] < 90 && c[2] < 90; }),
-            'the verdict is not drawn in red').toBe(false);
-    }
+// EVERY LINE IS THE PAGE'S OWN FIGURE. A colleague holds these against real money, so each is read off the ledger and the
+// breakdown beside it, five different figures, so no line can pass on another's.
+test('paycalc: every line of the check is the figure the page shows for it', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await open(page);
+    await page.locator('#bdBtn').click();
+    const bd = async (/** @type {string} */ key) => poundsOf((await page.locator(`#bdRows [data-row="${key}"] .b-val`).textContent()));
+    const want = { 'Credited to Bank': await summaryPounds(page, 'sum-net'), 'Pay And Allowance Totals': await summaryPounds(page, 'sum-after-pension') };
+    expect(await checkFigure(page, 'Credited to Bank')).toBe(want['Credited to Bank']);
+    await walkCheck(page, 'DD');
+    expect(await checkFigure(page, 'Pay And Allowance Totals')).toBe(want['Pay And Allowance Totals']);
+    for (const [name, key] of [['Basic Pay', 'bd-basic'], ['Ord Basic Pay @1.25', 'bd-sat'], ['London Allowance', 'bd-london'], ['Overtime 1.25', 'bd-ot'], ['RDW 1.25', 'bd-rdw'], ['RDW Sun 1.5', 'bd-sun']])
+        expect(await checkFigure(page, name), name).toBe(await bd(key));
+    expect(await checkFigure(page, 'Smart RPS CR Scheme')).toBe(await summaryPounds(page, 'sum-pension'));
+    await page.locator('#payCheck [data-again="total"]').click();
+    await walkCheck(page, 'S');
+    expect(await checkFigure(page, 'Tax')).toBe(await summaryPounds(page, 'sum-tax'));
+    expect(await checkFigure(page, 'NI - A')).toBe(await summaryPounds(page, 'sum-ni'));
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
-// A LUMP'S GREEN NOTE COMES BEFORE THE CHECK (the review of Release 7). An invented member with a year of saved payslips
-// (premium hours in each), on 12 Jan 2027: the 15 Jan payslip, which carries the 2025/26 premium, is past its cut-off and
-// in hand. Read at every width; on a computer the tile still heads column 3 level with the payslip band's tabs.
-for (const size of [{ width: 375, height: 812 }, { width: 1366, height: 768 }, { width: 1440, height: 900 }]) {
-    test(`paycalc ${size.width}: on a lump's payslip, its green note sits under the take-home tile, before the payslip check`, async ({ page }, info) => {
+test('paycalc: Same ends it and is kept with the payslip; Different saves nothing; Start again forgets it', async ({ page }) => {
+    const { stored, net } = await open(page);
+    const before = await stored(), figure = await net();
+    await walkCheck(page, 'DDSSS');
+    expect(await stored(), 'looking down the lines keeps nothing, the calendar’s gold figures included').toEqual(before);
+    await page.locator('#payCheck [data-again="bank"]').click();
+    await walkCheck(page, 'S');
+    await expect(check(page)).toContainText('Your payslip matches');
+    expect((await stored()).actualNet).toBe(figure);
+    await page.reload();
+    await expect(page.locator('#payCheckHint'), 'and it says so next time, still folded').toHaveText('✓ It matches');
+    await openCheck(page);
+    // The hours changed since: the payslip still says what it said, so this is now the one that differs.
+    await page.locator('#otH').fill('7');
+    await expect(check(page)).toContainText(`£${figure.toLocaleString('en-GB', { minimumFractionDigits: 2 })} on yours`);
+    await expect(now(page)).toHaveText('Pay And Allowance Totals');
+    await walkCheck(page, 'restart');
+    await expect(now(page)).toHaveText('Credited to Bank');
+    expect((await stored()).actualNet).toBeNull();
+});
+
+test('paycalc: a take-home typed before the check was built answers its first question', async ({ page }) => {
+    await open(page, { actualNet: 1000, actualPension: 151.86 });
+    await expect(check(page)).toContainText('£1,000.00 on yours');
+    await walkCheck(page, 'D');
+    await expect(page.locator('#payCheck .pck-line--same .pck-name'), 'and the pension typed with it is proved right').toHaveText(['Smart RPS CR Scheme']);
+});
+
+test('paycalc: the payslip was right — its hours go into this page, and can be undone; the calendar still says otherwise, and that is said', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const { stored, net } = await open(page);
+    const was = await net();
+    await walkCheck(page, 'DDSSSS D');
+    await expect(check(page)).toContainText('05/12Thu 3 Dec8.00');
+    await walkCheck(page, '=8.5');
+    await expect(check(page)).toContainText('It could be either: something missed in your calendar or on this page, or a mistake on the payslip.');
+    await walkCheck(page, 'theirs');
+    await expect(page.locator('#rdwH')).toHaveValue('8');
+    await expect(page.locator('#rdwM')).toHaveValue('30');
+    await expect(check(page)).toContainText('Rest Day Working is now 8h 30m, not 8h. Is this the same on yours now?');
+    expect(await net()).toBeGreaterThan(was);
+    expect(await checkFigure(page, 'Credited to Bank')).toBe(await net());
+    expect(await stored()).toMatchObject({ rdwH: 8, rdwM: 30 });
+    await walkCheck(page, 'undo');
+    await expect(page.locator('#rdwM')).toHaveValue('00');
+    expect(await net()).toBe(was);
+    await expect(now(page), 'back where they were').toHaveText('RDW 1.25');
+    await walkCheck(page, 'D =8.5 theirs S');
+    await expect(check(page)).toContainText('Rest Day Working was the difference. It’s now 8h 30m.');
+    await expect(check(page)).toContainText('Your calendar still has different hours for Rest Day Working. Put them right with Change a Shift, so the two agree.');
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+test('paycalc: the member was right — their hours stay, and the check writes the note to their manager, with no £ in it', async ({ page, context }, info) => {
+    if (info.project.name === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const { stored, net } = await open(page);
+    const was = await net();
+    await walkCheck(page, 'DDSSSS D none mine');
+    await expect(check(page)).toContainText('With no Rest Day Working, yours should say this. Does it?');
+    const theirs = await checkFigure(page, 'Credited to Bank');
+    expect(theirs, 'the payslip’s own figure: nothing for the day').toBeLessThan(was);
+    expect(await net(), 'and the estimate has not moved').toBe(was);
+    await expect(page.locator('#rdwH')).toHaveValue('8');
+    await walkCheck(page, 'S');
+    await expect(check(page)).toContainText(`You worked 8h, and your payslip shows none. That’s about £${(was - theirs).toFixed(2)} less in your bank, and it’s the only difference.`);
+    const note = (await page.locator('#payCheckNote').innerText()).replaceAll('\u00a0', ' ');
+    expect(note).toBe('Hello. I’ve checked my 18 December payslip: it shows nothing for RDW 1.25, and I worked 8h of Rest Day Working (Thu 3 Dec). Could you look into it, please?');
+    expect((await stored()).actualNet, 'what the payslip says is kept').toBe(theirs);
+    if (info.project.name !== 'chromium') return;
+    await walkCheck(page, 'copy');
+    await expect(check(page).getByRole('button', { name: '✓ Copied' })).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(note);
+    // Their own hours corrected by hand to what the payslip shows: nothing is left to ask about.
+    await page.locator('#rdwH').fill('0');
+    await expect(check(page)).not.toContainText('Ask your manager');
+});
+
+test('paycalc: a line that isn’t on this page: one it knows goes in its own Hours row; another goes in the adjustment, added or taken off', async ({ page }) => {
+    const { net, stored } = await open(page, { otH: 0, otM: 0 });
+    const was = await net();
+    await walkCheck(page, 'DDSSSSSS');
+    await expect(check(page)).toContainText('Yours has a line that isn’t here');
+    await walkCheck(page, '+ot =2.75 theirs');
+    await expect(page.locator('#otH')).toHaveValue('2');
+    await expect(page.locator('#otM')).toHaveValue('45');
+    await walkCheck(page, 'DD +else =35 take');
+    await expect(page.locator('#otherAdj')).toHaveValue('35.00');
+    await expect(page.locator('#adjSignBtn'), 'taken off').toHaveText('−');
+    await expect(page.locator('#hoursExtra'), 'never money moved in a closed fold').toHaveClass(/open/);
+    expect((await stored()).otherAdj).toBe(-35);
+    await walkCheck(page, 'undo');
+    await expect(page.locator('#otherAdj')).toHaveValue('');
+    await expect(page.locator('#adjSignBtn')).toHaveText('+');
+    await walkCheck(page, '+else =35 add S');
+    await expect(check(page)).toContainText('The differences were Overtime and the extra line. If you don’t know what the extra line is for, ask your manager.');
+    expect(await net()).toBeGreaterThan(was);
+});
+
+test('paycalc: Basic Pay off by an amount is shown as the payslip’s, in the one adjustment; cleared, nothing of the check is left', async ({ page }) => {
+    const { net, stored } = await open(page);
+    const basic = await (async () => { await walkCheck(page, 'DD'); return checkFigure(page, 'Basic Pay'); })();
+    await walkCheck(page, `D =${(basic - 100).toFixed(2)} move`);
+    expect((await stored()).otherAdj).toBe(-100);
+    expect(await checkFigure(page, 'Credited to Bank')).toBe(await net());
+    await walkCheck(page, 'DD');
+    expect(await checkFigure(page, 'Basic Pay'), 'as the payslip has it').toBe(Math.round((basic - 100) * 100) / 100);
+    await expect(check(page), 'never counted twice').not.toContainText('The line you added');
+    await page.locator('#payCheck [data-again="bank"]').click();
+    await walkCheck(page, 'S');
+    await expect(check(page)).toContainText('Basic Pay is £100.00 less on your payslip than this page works out. If you don’t know why, ask your manager.');
+    await page.locator('#clearBtn').click();
+    await pastDoubleTap(page);
+    await page.locator('#clearBtn').click();
+    await expect(now(page)).toHaveText('Credited to Bank');
+    await expect(check(page)).not.toContainText('Start again');
+});
+
+test('paycalc: the tax asks for the code first, and changes it in Your Settings; the pension is this payslip’s; either card opens', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await open(page);
+    await walkCheck(page, 'DS D');
+    await expect(check(page)).toContainText('Check the Tax Code first.');
+    await walkCheck(page, 'codeno =1190');
+    await expect(check(page)).toContainText('That isn’t a tax code this page knows. Most look like 1257L.');
+    await walkCheck(page, '=1190l code');
+    await expect(page.locator('#taxCode')).toHaveValue('1190L');
+    await expect(check(page)).toContainText('The tax code is now 1190L.');
+    await walkCheck(page, 'undo');
+    await expect(page.locator('#taxCode')).toHaveValue('1257L');
+    await walkCheck(page, 'codeyes');
+    await expect(check(page)).toContainText('Copy this payslip’s Year to Date figures, and your next estimate will be closer.');
+    await walkCheck(page, 'next S');
+    await expect(check(page)).toContainText('Your pay is right');
+    await walkCheck(page, 'ytd');
+    await expect(page.locator('#payslipCardBody')).toHaveClass(/open/);
+    await expect(page.locator('#ytdPay')).toBeFocused();
+    // The pension, copied with the payslip's own minus.
+    await page.locator('#payCheck [data-again="total"]').click();
+    await walkCheck(page, 'DSSSSSS D =−155.20 pension');
+    await expect(page.locator('#pensionAmt')).toHaveValue('155.20');
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+test('paycalc: a student loan the payslip did not take is left out of this payslip alone', async ({ page }) => {
+    await open(page, {}, { seed: { sl: 'plan2' } });
+    await walkCheck(page, 'DSSS');
+    await expect(now(page), 'premise: the estimate takes one').toHaveText('Student Loans');
+    await walkCheck(page, 'D noloan');
+    await expect(page.locator('#slSkipCheck')).toBeChecked();
+    await walkCheck(page, 'S');
+    await expect(check(page)).toContainText('The student loan was the difference. It wasn’t taken this time.');
+});
+
+test('paycalc: what is half typed survives the page being worked out again, and what cannot be read says why once it is left', async ({ page }) => {
+    await open(page);
+    await walkCheck(page, 'DDSSS D');
+    const box = page.locator('#payCheckIn');
+    await box.click();
+    await box.pressSequentially('8.');
+    await page.evaluate(() => { /** @type {HTMLElement} */ (document.getElementById('sunM')).dispatchEvent(new Event('input', { bubbles: true })); });   // the page worked out again
+    await expect(box).toHaveValue('8.');
+    await expect(box).toBeFocused();
+    await box.pressSequentially('25.1');
+    await expect(check(page), 'nothing flashes while it is typed').not.toContainText('Type the hours');
+    await box.blur();
+    await expect(check(page)).toContainText('Type the hours as your payslip prints them, for example 8.25');
+    await expect(box).toHaveAttribute('aria-invalid', 'true');
+    await box.fill('8:15');
+    await expect(check(page)).toContainText('Payslip: 8h 15m');
+    await expect(box).not.toHaveAttribute('aria-invalid', 'true');
+});
+
+test('paycalc: the check from the keyboard — each answer moves to the next question, and a line that differs to its box; a finger’s keyboard is never raised', async ({ page }, info) => {
+    await open(page);
+    const focused = () => page.evaluate(() => { const e = /** @type {HTMLElement} */ (document.activeElement); return e.id || `${e.dataset.say} ${e.dataset.k}`; });
+    await page.locator('#payCheck [data-say="diff"]').focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(focused).toBe('same total');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect.poll(focused).toBe('same basic');
+    await page.keyboard.press('Enter');
+    await expect.poll(focused).toBe('same sat');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect.poll(focused).toBe(isTouchProject(info) ? 'diff sat' : 'payCheckIn');
+});
+
+// A LUMP THE ESTIMATE LEAVES OUT: until it is in, the two can never match, so the check offers it first, by the green note's own
+// tick (the review of Release 7). On 12 Jan 2027 the 15 Jan payslip, which carries the 2025/26 premium, is in hand.
+for (const size of [{ width: 375, height: 812 }, { width: 1366, height: 768 }]) {
+    test(`paycalc ${size.width}: on a lump's payslip its green note sits under the take-home tile, and the check adds it before it asks`, async ({ page }, info) => {
         const errors = collectFatalErrors(page);
-        await openInvented(page, { name: 'C. Checkexample', clock: '2027-01-12T09:00:00Z', payday: '2027-01-15', size, seed: variedPayslips(37, 49) });
+        await openInvented(page, { name: ME, clock: '2027-01-12T09:00:00Z', payday: '2027-01-15', size, seed: variedPayslips(37, 49) });
         await expect(page.locator('#hppActiveBanner'), 'premise: the premium lands on this payslip').toBeVisible();
-        await expect(page.locator('#checkActualWrap'), 'premise: and the payslip is in hand').toBeVisible();
         const m = await page.evaluate(() => {
-            const el = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s));
-            const r = (/** @type {string} */ s) => el(s).getBoundingClientRect();
-            return { domBefore: !!(el('#hppActiveBanner').compareDocumentPosition(el('#checkActualWrap')) & Node.DOCUMENT_POSITION_FOLLOWING),
-                     legend: r('#payBreakLegend').bottom, banner: r('#hppActiveBanner'), check: r('#checkActualWrap').top,
-                     tile: r('.result-net').top, tabs: r('#tyTabs').top, side: r('.pc-side').left, work: r('.pc-work').right };
+            const r = (/** @type {string} */ s) => { const b = /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right }; };
+            return { legend: r('#payBreakLegend'), banner: r('#hppActiveBanner'), ledger: r('#summary'), tile: r('.result-net'), tabs: r('#tyTabs'), side: r('.pc-side'), work: r('.pc-work') };
         });
-        expect(m.domBefore, 'the green note before the check in the markup, so in the Tab order').toBe(true);
-        expect(m.banner.top, 'under the share bar').toBeGreaterThanOrEqual(m.legend);
-        expect(m.banner.bottom, 'and drawn above the check').toBeLessThanOrEqual(m.check);
+        expect(m.banner.top, 'under the share bar').toBeGreaterThanOrEqual(m.legend.bottom);
+        expect(m.banner.bottom, 'and above the ledger').toBeLessThanOrEqual(m.ledger.top);
         // On a computer the grid is ASSERTED, then the tile measured against it. (Until 21 Dec 2026 a broken grid — the
         // result not beside the work columns — skipped the measurement silently; the touch projects keep the phone's.)
         if (size.width >= 1024 && !isTouchProject(info)) {
-            expect(m.side, 'premise: the result is in column 3, beside the work columns').toBeGreaterThanOrEqual(m.work);
-            expect(Math.abs(m.tile - m.tabs), `the tile at ${m.tile}px, the tabs at ${m.tabs}px`).toBeLessThanOrEqual(1);
+            expect(m.side.left, 'premise: the result is in column 3, beside the work columns').toBeGreaterThanOrEqual(m.work.right);
+            expect(Math.abs(m.tile.top - m.tabs.top), `the tile at ${m.tile.top}px, the tabs at ${m.tabs.top}px`).toBeLessThanOrEqual(1);
         }
+        await openCheck(page);
+        await expect(check(page)).toContainText('This payslip should have your Holiday Pay Premium on it, and this estimate leaves it out. Add it first, so the two can match.');
+        const was = poundsOf(await page.locator('#netDisplay').textContent());
+        await walkCheck(page, 'add-hpp');
+        await expect(page.locator('#hppBannerTick'), 'the green note’s own tick').toBeChecked();
+        await expect(check(page)).toContainText('Your Holiday Pay Premium is added. Is this the same on yours?');
+        expect(poundsOf(await page.locator('#netDisplay').textContent())).toBeGreaterThan(was);
+        await walkCheck(page, 'undo');
+        await expect(page.locator('#hppBannerTick')).not.toBeChecked();
+        await walkCheck(page, 'add-hpp DD');
+        expect(await checkFigure(page, 'Holiday Pay Premium')).toBe(await summaryPounds(page, 'sum-hpp'));
         expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
     });
 }

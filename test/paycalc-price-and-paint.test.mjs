@@ -28,7 +28,7 @@ mock.module('../paycalc-roster-suggestions.js', {
 
 const BODY = /<body[^>]*>([\s\S]*)<\/body>/.exec(readFileSync(new URL('../paycalc.html', import.meta.url), 'utf8'))?.[1] ?? '';
 const { createCalculate } = await import('../paycalc-price-and-paint.js');
-const { SK, ytdSrcKey } = await import('../paycalc-migrations.js');
+const { SK, periodKey, ytdSrcKey } = await import('../paycalc-migrations.js');
 const { TAX_YEARS, firstPNumOf } = await import('../paycalc-calc.js');
 const { teamMembers } = await import('../roster-member-data.js');
 const { setUnread, unreadNow } = await import('../paycalc-store.js');
@@ -38,6 +38,8 @@ const TY26 = /** @type {any} */ (TAX_YEARS.find((/** @type {any} */ t) => t.labe
 /** @type {() => void} */ let restore;
 /** @type {string[]} */ let unread;
 /** @type {() => boolean} */ let calculate;
+/** What the last pass handed the payslip check. */ let check = /** @type {any} */ (null);
+const paintCheck = (/** @type {any} */ pass) => { check = pass; };
 const net = () => doc.getElementById('netDisplay')?.textContent ?? '';
 
 beforeEach(() => {
@@ -50,7 +52,8 @@ beforeEach(() => {
     _ls.set(SK.grade, 'cea');
     /** @type {HTMLElement} */ (doc.getElementById('periodSelect')).innerHTML = `<option value="${firstPNumOf(TY26) + 8}" selected>x</option>`;
     // The coordinator's answer to a read refused while pricing (paycalc-app.js → _becomeUnread): unread, then the pass again.
-    calculate = createCalculate({ adjNegative: () => false, ytdRead: () => true,
+    check = null;
+    calculate = createCalculate({ adjNegative: () => false, ytdRead: () => true, paintCheck,
         becomeUnread: (part) => { unread.push(part); setUnread(part); calculate(); } });
 });
 afterEach(() => { setUnread(null); restore(); });
@@ -79,7 +82,7 @@ describe('the pass prices what is on the form, for the payslip on screen and the
     test('every row, Peer Training and a deduction, on the payslip holding Christmas', () => {
         show(10); type(EVERY_ROW);
         /** @type {HTMLElement} */ (doc.getElementById('peerVal')).textContent = '2';
-        const minus = createCalculate({ adjNegative: () => true, ytdRead: () => true, becomeUnread: () => {} });
+        const minus = createCalculate({ adjNegative: () => true, ytdRead: () => true, becomeUnread: () => {}, paintCheck });
         assert.equal(minus(), true);
         // 128h basic + 5, 7, 3, 2 and 8h × 1.25 + 6h × 1.5 + 9h × 3 + 2 days × 2h = 199.25h × £21.49, + £286.10 − £25.
         assert.equal(grossShown(), '£4,542.98');
@@ -133,6 +136,54 @@ describe('the pass prices what is on the form, for the payslip on screen and the
             assert.equal(calculate(), true);
             assert.equal(grossShown(), '£1,647.35');   // 14 days of 28 (calcProRateFactor)
         } finally { teamMembers.pop(); _who = null; }
+    });
+});
+
+// THE PAYSLIP CHECK IS PRICED BY THIS PASS (paycalc-check.js): its figures are the page's own, on whichever hours it asks.
+describe('what the payslip check is handed', () => {
+    const type = (/** @type {Record<string, string>} */ boxes) => { for (const [id, v] of Object.entries(boxes)) /** @type {HTMLInputElement} */ (doc.getElementById(id)).value = v; };
+    test('its bank and its totals are the take-home and the Taxable Pay on the page; with the payslip’s hours in a line’s place, that line alone and what follows from it move', () => {
+        type({ satH: '7', satM: '30', otH: '6', otM: '30', rdwH: '8' });
+        assert.equal(calculate(), true);
+        const mine = check.figuresOn({}), slip = check.figuresOn({ rdw: 0 });
+        assert.equal(`£${mine.money.net.toLocaleString('en-GB', { minimumFractionDigits: 2 })}`, net());
+        assert.match(doc.querySelector('#summary [data-row="sum-after-pension"]')?.textContent ?? '', new RegExp(mine.money.total.toLocaleString('en-GB', { minimumFractionDigits: 2 })));
+        for (const [k, row] of [['tax', 'sum-tax'], ['ni', 'sum-ni'], ['pension', 'sum-pension']])
+            assert.ok(doc.querySelector(`#summary [data-row="${row}"]`)?.textContent?.includes(Math.abs(mine.money[k]).toFixed(2)), `${k} is the page’s own ${row}`);
+        assert.deepEqual([mine.hours.sat, mine.hours.ot, mine.hours.rdw, slip.hours.rdw], [7.5, 6.5, 8, 0]);
+        assert.equal(Math.round((mine.money.total - slip.money.total) * 100), Math.round(8 * 21.49 * 1.25 * 100));
+        for (const k of ['basic', 'sat', 'london', 'ot', 'pension']) assert.equal(slip.money[k], mine.money[k], k);
+        assert.ok(slip.money.net < mine.money.net && slip.money.tax < mine.money.tax);
+        assert.equal(net(), `£${mine.money.net.toLocaleString('en-GB', { minimumFractionDigits: 2 })}`, 'and asking moved nothing on the page');
+    });
+    test('the payslip by its payday, its code as priced, and the Year to Date figures it counts from', () => {
+        assert.equal(calculate(), true);
+        assert.match(check.payslip, /^\d{1,2} [A-Z][a-z]+$/);
+        assert.deepEqual([check.code, check.recognised, check.ytd.from, check.lumps], ['1257L', true, '', []]);
+        assert.match(check.key, /^\d{4}-\d\d-\d\d$/);
+        type({ taxCode: 'OT' }); calculate();
+        assert.deepEqual([check.code, check.recognised, check.ytd.copy], ['OT', false, ''], 'a wrong code is never sent to the Year to Date figures');
+    });
+    test('from midday on payday, the next payslip is handed the last one to check, until that one has been', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 18, 15) });
+        const show = (/** @type {number} */ num) => { /** @type {HTMLElement} */ (doc.getElementById('periodSelect')).innerHTML = `<option value="${num}" selected>x</option>`; };
+        show(60);
+        assert.equal(calculate(), true);
+        assert.deepEqual([check.inHand, check.due, check.last], [false, false, { num: 59, day: '18 Dec' }]);
+        show(59); calculate();
+        assert.deepEqual([check.inHand, check.due, check.last], [true, true, null], 'on its own page it is the one to check');
+        show(58); calculate();
+        assert.deepEqual([check.inHand, check.due, check.last], [true, false, null], 'an older one is neither');
+        show(61); calculate();
+        assert.equal(check.last, null, 'nor does a later one ask: only the payslip the page opens on');
+        _ls.set(periodKey(59), JSON.stringify({ actualNet: 2000 }));
+        show(60); calculate();
+        assert.equal(check.last, null, 'checked: nothing to offer');
+    });
+    test('no figure, no check: nothing is handed over while anything is unread', () => {
+        setUnread('entries');
+        assert.equal(calculate(), false);
+        assert.equal(check, null);
     });
 });
 

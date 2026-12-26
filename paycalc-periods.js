@@ -403,11 +403,23 @@ function _todayAt(/** @type {Date} */ now) {
 
 /**
  * Could the member be holding `p`'s payslip yet? From its CUT-OFF, not its payday. The ONE rule for the Year to Date
- * picker and the "Check against your payslip" box.
+ * picker and "Check Your Payslip".
  * @param {{ cutoff: Date }} p @param {Date} [now]
  */
 export function payslipMayBeInHand(p, now = new Date()) {
   return p.cutoff <= now;
+}
+
+/** How long after its payday a payslip is still the one to check. */
+const CHECK_FOR_MS = 7 * 86_400_000;
+/**
+ * The payslip to check NOW, or null: the latest that may be in hand, until a week after its payday. The page moves on to
+ * the next payslip at midday on payday, the very day this one is wanted, so the check is offered from there too.
+ * @param {Date} [now] @returns {Period|null}
+ */
+export function payslipToCheck(now = new Date()) {
+  const p = visiblePeriods().filter((/** @type {Period} */ x) => payslipMayBeInHand(x, now)).pop();
+  return p && now.getTime() - p.payday.getTime() < CHECK_FOR_MS ? p : null;
 }
 
 /**
@@ -709,7 +721,7 @@ function ytdMovesTax(taxCode) {
 
 /**
  * Whether copying the Year to Date figures off payslip `p` can bring the NEXT estimate closer (the payslip check's
- * advice, buildActualCheck): only while the tax year has a payslip after `p`, as a year's first never uses them.
+ * advice, paycalc-check-html.js): only while the tax year has a payslip after `p`, as a year's first never uses them.
  * @param {Period|null|undefined} p @param {{ last: number }} ty @param {string} taxCode @returns {boolean}
  */
 export function ytdHelpsNextPayslip(p, ty, taxCode) {

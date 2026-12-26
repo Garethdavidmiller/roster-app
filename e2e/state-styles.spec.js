@@ -44,8 +44,6 @@ const STATES = [
         want: 'border-top-left-radius: 0; border-top-style: solid; border-bottom-left-radius: var(--radius-panel)' },
     { what: 'New CEA Link: a refusal is the only card, with no sheet behind it', url: '/newlink.html', at: 'main',
         html: '<main class="app"><div class="role-card">x</div></main>', want: 'background-color: transparent; box-shadow: none; display: block' },
-    { what: 'Pay: a difference stays beside its minus sign', url: '/paycalc.html', at: 'td',
-        html: '<table class="actual-cmp"><tbody><tr><td>−£2,003.16</td></tr></tbody></table>', want: 'white-space: nowrap' },
     { what: 'Pay: a deduction with a long note keeps its figure on the first line', url: '/paycalc.html', at: '.sum-ded',
         html: '<div class="sum-row sum-ded"><span class="lbl">Income Tax</span><span class="val">£1</span></div>', want: 'align-items: baseline' },
     { what: 'a question’s buttons never break their words', url: '/admin.html', at: '.dialog-btn',

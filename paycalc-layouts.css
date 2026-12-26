@@ -41,7 +41,7 @@
       /* The period band heads the work stack, then Hours (Fill from calendar at its top is the obvious
          first action), then Settings. `order` moves paint, not Tab, so the DOM matches
          (wireSettingsCard, paycalc-settings.js); these hold the order for the paint before it runs. */
-      .period-controls { order: 1; }
+      .period-controls, #payCheck { order: 1; }   /* the check after the band, as in the markup */
       #hoursCard       { order: 2; }
       #settingsCard    { order: 3; }
 
