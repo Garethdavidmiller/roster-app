@@ -10,8 +10,7 @@ import { seedSession } from './helpers.js';
  * served to its reads.
  * @param {import('@playwright/test').Page} page @param {any[]} records @param {Record<string, any>} [more]
  */
-/** A day late in the year: a weekly roster's shift is asked about once its week is worked, and the fixture's days are in March. */
-export const LATE_IN_THE_YEAR = new Date('2026-12-02T12:00:00Z');
+export const LATE_IN_THE_YEAR = new Date('2026-12-02T12:00:00Z');   // past the fixture's March days: a weekly roster's shift is asked about once worked
 export async function openAlSheet(page, records, more = {}) {
     await page.addInitScript(([rows, extra]) => {
         const w = /** @type {any} */ (window);

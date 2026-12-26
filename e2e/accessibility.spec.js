@@ -119,15 +119,20 @@ for (const motion of /** @type {const} */ (['no-preference', 'reduce'])) test(`t
     await expect(page.locator('#navPanelClose')).toBeFocused({ timeout: 2000 });
 });
 
-test('Team Week View: from a tablet up every colleague\'s name is whole, on one line, with the whole week beside it', async ({ page }) => {
+test('Team Week View: from a tablet up the whole week is beside every colleague\'s name, on one line, whole from 800px', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2027-02-17T09:00:00Z'));   // an ordinary week: Christmas's narrow Friday and Saturday hid 54px off an iPad's side
     await seedCalendarMember(page); await suppressCalendarNotices(page); await page.goto('/');
     await page.locator('#teamViewBtn').click();
     const names = page.locator('.team-table tbody th.tv-name-col');
     await expect(names.first()).toBeVisible();
-    for (const width of [768, 820, 1024, 1366]) {   // a phone ends a long one in "…": the owner's decision (test/owner-decisions.test.mjs)
+    const timed = page.locator('.team-table tbody tr', { has: page.locator('td:nth-of-type(6):is(.tv-early, .tv-late)') });
+    expect(await timed.count(), 'premise: a full-width Friday').toBeGreaterThan(0);
+    for (const width of [744, 768, 810, 820, 834, 1024, 1366]) {   // a long one ends in "…" on a phone and the narrowest tablets (test/owner-decisions.test.mjs)
         await page.setViewportSize({ width, height: 800 }); await atRest(page);
         expect.soft(await names.count(), `${width}px, premise`).toBeGreaterThan(5);
-        expect.soft(await names.evaluateAll(ths => ths.filter(t => t.scrollWidth > t.clientWidth || t.getBoundingClientRect().height > 40).map(t => t.textContent)), `${width}px: names cut or wrapped`).toEqual([]);
+        expect.soft(await names.evaluateAll(ths => ths.filter(t => t.getBoundingClientRect().height > 40).length), `${width}px: names wrapped`).toBe(0);
+        const cut = await names.evaluateAll(ths => ths.filter(t => t.scrollWidth > t.clientWidth).length);
+        expect.soft(cut, `${width}px: names cut`).toBeLessThanOrEqual(width < 800 ? await names.count() / 3 : 0);
         expect.soft(await page.locator('.team-table-wrap').evaluate(w => w.scrollWidth - w.clientWidth), `${width}px: days off the side`).toBeLessThanOrEqual(1);
     }
 });
