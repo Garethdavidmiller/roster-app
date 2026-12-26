@@ -1315,7 +1315,8 @@ jobs:
   # owner's GitHub settings"), and this job waits for the rest; workflow-hygiene.test.mjs fails if one is left out.
   #
   # THREE THINGS IT MUST GET RIGHT, each a way for GitHub to let an untested change through:
-  #   · IT ALWAYS RUNS. GitHub reads a SKIPPED check as a pass, and a job whose `needs` failed is skipped.
+  #   · ON A PULL REQUEST IT ALWAYS RUNS. GitHub reads a SKIPPED check as a pass, and a job whose `needs` failed is
+  #     skipped. A push's is quiet once its run is stopped: nothing waits for it, and a red mark would read as a fault.
   #   · A SKIPPED JOB IS A PASS ONLY WHERE THE GUARD SAID SO: every job on a push that stood aside, the browser jobs on
   #     a pull request no page could look different for. Skipped for any other reason, it did not run.
   #   · THE NAME IS THE PULL REQUEST'S ALONE. A push that stands aside finishes in seconds on the same commit, and under
@@ -1324,7 +1325,7 @@ jobs:
   # (owner, 25 Dec 2026).
   everything-passed:
     needs: [guard, version, unit, nodeps, functions, smoke, webkit, webkit-changed, rules, csp, offline, signed-in]
-    if: ${{ always() }}
+    if: ${{ github.event_name == 'pull_request' && always() || !cancelled() }}
     name: ${{ github.event_name == 'pull_request' && 'everything passed' || 'branch checks finished' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

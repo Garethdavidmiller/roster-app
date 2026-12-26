@@ -644,8 +644,11 @@ process.stdout.write(jq({ workflow_runs: ${JSON.stringify(runs)} }));` });
             assert.ok(checks.length >= 11, checks.join(' '));
             assert.deepEqual(listed.sort(), ['guard', ...checks].sort(), 'a job missing here can fail and the merge still go through');
         });
-        test('it always runs, and only a pull request\'s run carries the name GitHub waits for', () => {
-            assert.match(block, /^ {4}if: \$\{\{ always\(\) \}\}$/m, 'GitHub reads a skipped check as a pass');
+        test('on a pull request it always runs, and only that run carries the name GitHub waits for', () => {
+            const runs = new Function('github', 'always', 'cancelled', `return ${/^ {4}if: \$\{\{ (.+) \}\}$/m.exec(block)?.[1]}`);
+            const after = (/** @type {string} */ event_name, /** @type {boolean} */ stopped) => runs({ event_name }, () => true, () => stopped);
+            assert.deepEqual([after('pull_request', false), after('pull_request', true)], [true, true], 'GitHub reads a skipped check as a pass');
+            assert.deepEqual([after('push', false), after('push', true)], [true, false], 'a push run the pull request stopped left a red mark on the commit (26 Dec 2026)');
             assert.match(block, /^ {4}name: \$\{\{ github\.event_name == 'pull_request' && 'everything passed' \|\| '(?!everything passed')[^']+' \}\}$/m,
                 'a push that stood aside finishes first, on the same commit: under one name its answer would stand for both');
         });

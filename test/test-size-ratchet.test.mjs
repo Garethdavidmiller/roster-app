@@ -35,7 +35,7 @@ import { TEST_SUITES, suiteFiles, suiteLines, suiteCapFor } from '../scripts/rat
 
 /** Each suite's cap, in lines (`countLines`, summed over `suiteFiles`). Lowered by `npm run ratchets:update`. */
 const CAPS = {
-    'test/': 169_030,   // ← 26 Dec 2026, raised from 168,800: the look at the website every half hour (owner), and GitHub's own scripts for one run per
+    'test/': 169_031,   // ← 26 Dec 2026, raised from 168,800: the look at the website every half hour (owner), and GitHub's own scripts for one run per
                         //   change and one answer, each run on what GitHub can say (owner). The race detector's tests went.
                         // ← 26 Dec 2026, raised from 168,100: one-time codes (owner), the first public endpoint that changes a password: 44 of its lines broken on purpose;
                         //   then what both screens say of one, and claim. The old reset's own tests go with it (SECURITY_RELEASE_PLAN.md → C6).
