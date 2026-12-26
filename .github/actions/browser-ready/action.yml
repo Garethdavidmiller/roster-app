@@ -5,7 +5,7 @@ description: >
 
 # ── ONE COPY OF THE SET-UP EVERY BROWSER JOB NEEDS (owner, 26 Dec 2026) ─────────────────────────
 #
-# It was written out in fourteen jobs of three workflows, so a change had to be made fourteen times.
+# It was written out in thirteen jobs of four workflows, so a change had to be made thirteen times.
 # workflow-hygiene.test.mjs reads each job WITH these steps in place of the call, so every rule it holds a
 # job to still sees them.
 #

@@ -27,7 +27,7 @@ nothing**: an installed app opens from its own saved copy even when the live sit
 | "The Huddle isn't there" | Operations → the Daily Huddle card | The Power Automate flow: `UPLOADS_REFERENCE.md` → "Huddle ingest — full detail", and its "Critical Power Automate gotchas" |
 | "I get no notifications" | Their **Settings → Notifications** card | On an iPhone the app must be installed on the Home Screen. Still on the old GitHub Pages address? It closed on 17 Dec 2026 — send them to myb-roster.web.app |
 | "My pay figure is wrong" | The Hours card on that payslip: is the badge **"⚠ Usual pattern only"**? Are rest-day hours in the **Rest Day Working** box? Is it the right payslip? | Re-fill from the calendar on a good connection. Then compare against their real payslip's lines |
-| "The app is blank / won't load" | The live check above | `RECOVERY_RUNBOOK.md` → playbook G (Hosting), or I (an outage) |
+| "The app is blank / won't load", or your phone says "App website — not loading" | The live check above | `RECOVERY_RUNBOOK.md` → playbook G (Hosting), or I (an outage) |
 | Something odd that nobody can explain | Operations → **Error Log** | Each entry names the page and what failed |
 
 *Full detail:* `RECOVERY_RUNBOOK.md` → "Incident playbooks" (A to J).
