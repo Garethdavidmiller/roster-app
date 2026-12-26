@@ -325,7 +325,7 @@ describe('wording:lost names the word a plain-English pass took off a page', () 
         assert.deepEqual(lost('x.js', "const a = 'On the <b>cut-off</b> Saturday, 6 days before payday';", '// Saturday\nconst a = `Before the cut-offs, ${n} days before payday`;'), ['on', 'saturday', '6']);
     });
     test('a page: v31.12 lost "cut-off"; a comment and a script are not words on the page', () => {
-        assert.deepEqual(lost('x.html', '<p>A pay reminder on <em>cut-off</em> days</p>', '<!-- cut-off days --><script>"on"</script><p>A pay reminder before payday</p>'), ['on', 'cut-off', 'day']);
+        assert.deepEqual(lost('x.html', '<p>A pay reminder on <em>cut-off</em> days</p>', '<!-- <b>cut-off</b> days --><script>"on"</script><p>A pay reminder before payday</p>'), ['on', 'cut-off', 'day']);
     });
     test('a word that moved, or changed only its plural, is not lost', () => {
         assert.deepEqual(lost('x.html', '<li>Two railway words</li>', '<li>A word here</li><li>two railways</li>'), []);
