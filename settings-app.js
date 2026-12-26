@@ -200,7 +200,7 @@ export function init() {
                 onState: (state, chip, tone) => reportSetting('notifications', state, chip, tone),
                 payReminders: sentPayReminder(teamMembers.find(m => m.name === currentUser) ?? null),
                 adminNotices: !!currentUser && navGatesFor(currentUser).isAdmin,
-                errorLogNotices: currentUser === CONFIG.MASTER_ADMIN,
+                masterNotices: currentUser === CONFIG.MASTER_ADMIN,
                 sessionReady,
             });
         });

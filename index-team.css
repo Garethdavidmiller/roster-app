@@ -299,8 +299,7 @@
                 max-height: 100dvh;
             }
             .team-view-container, .team-table-wrap { flex: 0 1 auto; min-height: 0; }
-            /* WITH "ON WITH" OPEN THE CARD IS AS LONG AS THE LIST AND THE WEEK TOGETHER, and the page scrolls: held to its room,
-               it cut the list at its last names and left the week no height. The week's ceiling is what the bars leave it. */
+            /* WITH "ON WITH" OPEN THE PAGE SCROLLS: held to its room, the card cut the list short and left the week no height. */
             body.team-view-active #calendarDisplay:has(.tv-onwith) { flex: none; max-height: none; }
             .tv-onwith ~ .team-table-wrap {
                 flex: none;

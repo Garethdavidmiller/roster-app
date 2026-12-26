@@ -50,8 +50,9 @@ updates:
       dev-tools:
         update-types: [minor, patch]
 
+  # The root covers .github/workflows/ alone; the actions pinned inside a shared set-up are in its own folder.
   - package-ecosystem: github-actions
-    directory: /
+    directories: ['/', '/.github/actions/*']
     schedule:
       interval: weekly
       day: monday

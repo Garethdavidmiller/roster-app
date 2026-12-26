@@ -41,7 +41,7 @@ jobs:
           - { project: webkit, shard: 5, shards: 5, weights: '429:680:357:433:631' }
           # END GENERATED shards
     # The test step carries the budget; this is the backstop against a hung runner (e2e.yml's webkit job).
-    timeout-minutes: 35
+    timeout-minutes: 50
     permissions:
       contents: read
     steps:
@@ -49,39 +49,11 @@ jobs:
         with:
           persist-credentials: false
 
-      # WebKit's crashes would write a 6.6 GB dump each (e2e.yml's webkit job says how that was found): recorded, not dumped.
-      - name: Record crashes, without writing their dumps
-        run: |
-          sudo mkdir -p /etc/systemd/coredump.conf.d
-          printf '[Coredump]\nStorage=none\nProcessSizeMax=0\n' | sudo tee /etc/systemd/coredump.conf.d/no-dumps.conf
-
-      - name: Install Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Get the browser ready
+        timeout-minutes: 20
+        uses: ./.github/actions/browser-ready
         with:
-          node-version: '24'
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Restore Playwright WebKit from the cache
-        id: pw-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-webkit-${{ hashFiles('node_modules/@playwright/test/package.json') }}
-      - name: Install Playwright WebKit
-        if: steps.pw-cache.outputs.cache-hit != 'true'
-        run: npx playwright install webkit
-      - name: Install WebKit's system libraries
-        timeout-minutes: 8
-        uses: ./.github/actions/install-browser-deps
-        with:
-          browser: webkit
-
-      # The files as Hosting will publish them, so what is tested is what staff get (scripts/strip-comments.mjs).
-      - name: Take the comments out, as the release does
-        run: node scripts/strip-comments.mjs --write
+          browsers: webkit
 
       - name: Run the smoke suite under WebKit (desktop)
         timeout-minutes: 25

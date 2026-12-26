@@ -50,8 +50,8 @@ name: Is production current?
 
 on:
   schedule:
-    # Hourly. Frequent enough that a stale production is measured in hours rather than the ten it
-    # took to notice by hand, cheap enough to be unremarkable (two curls).
+    # Hourly is the REQUEST. GitHub drops scheduled runs when it is busy, and this one really ran about four times a
+    # day over 20 to 26 Dec 2026. Still hours, rather than the ten it took to notice by hand, for two curls.
     - cron: '17 * * * *'
   workflow_dispatch:
 

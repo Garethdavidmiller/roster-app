@@ -5,6 +5,7 @@ paths:
   - "functions/push-guards.js"
   - "functions/reset-request-rules.js"
   - "functions/error-log-*.js"
+  - "functions/site-watch.js"
   - "functions/documents.js"
   - "functions/huddle-ingest.js"
   - "functions/pay-reminder.js"
@@ -36,7 +37,7 @@ and needs its own explicit rules, which every Web Push notification staff receiv
 are enforced by a single builder, `buildPushPayload` in `functions/push-notices.js`, which the senders
 import (`functions/documents.js`,
 `functions/pay-reminder.js`, `functions/auth-endpoints.js`,
-`functions/reset-request.js`, `functions/recovery-codes.js`, `functions/error-log-notify.js`); the
+`functions/reset-request.js`, `functions/recovery-codes.js`, `functions/error-log-notify.js`, `functions/site-watch.js`); the
 service worker renders the result.
 
 ## The core principle (what ties a notification to the app)
@@ -55,6 +56,7 @@ change, and reliably on Android and iOS (emoji render inline). The icon is alway
 | Password reset request | 🙋 | Operations "Password Reset Requests" card | `reset-request` | event |
 | Password was reset, or changed with a one-time code | 🔑 | Settings "Password" card | `password-reset` | event |
 | New Error Log entries (master admin only) | 🐛 | Operations "Needs attention" strip → Error Log | `error-log` | event |
+| The website stopped loading, or loads again (master admin only) | 🔧 | Operations nav pill | `site-watch` | event |
 
 A new notifying feature: the checklist at the end.
 
@@ -87,6 +89,8 @@ time-sensitive event. "Latest" does not apply; lead with the event and its urgen
 | Password was reset | `🔑 Password reset — set a new one` | `The admin reset your password. Sign in again, then choose your own.` |
 | Error Log | `🐛 Error Log — 3 new` | `1 error and 2 slow saves. Tap to open the Error Log.` |
 | Error Log, a flood | `🐛 Error Log — 100+ new` | `At least 100 new entries. Tap to open the Error Log.` — the count is the UNRESOLVED entries among the first 100, so it can be 1 ("At least 1 new entry"); all resolved sends nothing |
+| Website stopped | `🔧 App website — not loading` | `Pages not loading since Sat 14:30. Tap to open your phone’s saved copy.` |
+| Website back | `🔧 App website — loading again` | `Pages did not load from Sat 14:30 to Sat 16:00. Tap to open the app.` |
 
 ## Who receives it — broadcast or targeted
 
@@ -103,8 +107,11 @@ because of what it SAYS:
   message, because a push renders on a lock screen. Checked every fifteen minutes, sent at most once
   an hour (`sendErrorLogNotification`, documents.js); the rules are `functions/error-log-notice.js`,
   the sender and its record `functions/error-log-notify.js`.
-  Both admin-only notices — this one and the reset request — resolve the admin's accounts by one rule,
-  `enabledAdminUids` (`functions/admin-recipients.js`).
+- **The website notice goes to the master admin's devices only** (owner, 26 Dec 2026) — only they can put it right. Two
+  failed looks half a minute apart send one, another each six hours it lasts, and one more when it is back; no address,
+  page or file. `functions/site-watch.js`.
+  All three admin-only notices resolve the admin's accounts by one rule, `enabledAdminUids`
+  (`functions/admin-recipients.js`).
 - **`password-reset` goes to the member whose password was reset, on their own devices** — otherwise
   the one person it concerns is the only one not told, and finds out by failing to sign in (their
   credential became the surname default and their other devices were signed out). **Except for a
@@ -231,7 +238,7 @@ A push service holds a notice for a phone that is off, and web-push's default is
 enough for "Pay cut-off today" to arrive days late. Every send passes its feature's TTL —
 `ttlSeconds` on its row of `NOTIFICATION_FEATURES` (`functions/push-notices.js`), read by tag through
 `pushSendOptions` (`functions/push.js`): documents 36–72 h, pay 12 h, the reset queue 6 h,
-password-reset 7 days, the Error Log notice 24 h, an unknown tag one day — each value's reason is its
+password-reset 7 days, the Error Log notice 24 h, the website notice 6 h, an unknown tag one day — each value's reason is its
 comment there. **A row without one cannot load**: the module refuses it, so every suite and the deploy fail.
 
 ## Icon, badge, tag
@@ -275,6 +282,7 @@ round.
 - Error Log → `operations.html#error-log` (opens and scrolls to the Error Log card, through the same
   `DEEP_LINK_CARDS`). A tap while Operations is ALREADY open re-reads the log — `operations-errors.js`,
   from the hash the event carried, because the page strips the hash in the same event.
+- Website → the Calendar, no hash: no page is about it, and the phone's saved copy opens there.
 
 ## The builder (single source of truth)
 
