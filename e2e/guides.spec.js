@@ -895,10 +895,12 @@ test('guides: the Admin Guide\'s heading is navy words on the page, never a fill
         await page.setViewportSize({ width, height: 900 });
         await page.goto('/staff-guide.html');
         const m = await page.locator('#sg-marylebone-roster-admin-guide').evaluate(h => {
+            const at = (/** @type {number} */ i) => { const r = document.createRange(), t = /** @type {Text} */ (h.firstChild); r.setStart(t, i); r.setEnd(t, i + 1); return Math.round(r.getBoundingClientRect().top); };
+            const dash = /** @type {string} */ (h.textContent).indexOf('—');
             const banner = getComputedStyle(/** @type {HTMLElement} */ (h.closest('.guide-header')));
-            return { fill: banner.backgroundColor, picture: banner.backgroundImage, shadow: banner.boxShadow, ink: getComputedStyle(h).color, size: getComputedStyle(h).fontSize };
+            return { fill: banner.backgroundColor, picture: banner.backgroundImage, shadow: banner.boxShadow, ink: getComputedStyle(h).color, size: getComputedStyle(h).fontSize, dashEndsItsLine: at(dash) === at(dash - 2) };
         });
-        expect(m, `at ${width}px`).toEqual({ fill: 'rgba(0, 0, 0, 0)', picture: 'none', shadow: 'none', ink: 'rgb(0, 30, 60)', size: '21px' });
+        expect(m, `at ${width}px`).toEqual({ fill: 'rgba(0, 0, 0, 0)', picture: 'none', shadow: 'none', ink: 'rgb(0, 30, 60)', size: '21px', dashEndsItsLine: true });
     }
 });
 

@@ -821,7 +821,7 @@ test('paycalc: nothing a mouse or a keyboard reads says "tap"', async ({ page },
 
 // A PHONE NARROW FOR ITS TEXT (polish, 29 Nov 2026). At 320px, and at 412px with the page zoomed 1.3 times
 // (the owner's larger text), the payslip picker cut its year to "202…" and each hours row left its words
-// a ~115px column beside the boxes. Both now answer a container query in em (paycalc.css). Measured on
+// a ~115px column beside the boxes. The words now run under both, the boxes beside the name (design audit, 26 Dec 2026). Measured on
 // the WIDEST name the picker can show — in Satin, the longest payday as the face writes it — not the one on
 // screen; and a 375px phone at normal size keeps the side-by-side rows and the name at its full size.
 test('paycalc: a phone narrow for its text keeps the payslip\'s whole name, its Year to Date examples whole and each hours row its words the width', async ({ page }, info) => {
@@ -887,7 +887,7 @@ test('paycalc: a phone narrow for its text keeps the payslip\'s whole name, its 
         expect(m.ytdRoom, `${label}: "e.g. 18,000.00" fits its Year to Date box`).toBeGreaterThanOrEqual(0);
         expect(m.rows.length, `${label}: premise — hours rows on screen`).toBeGreaterThan(3);
         for (const r of m.rows) {
-            expect(r.stacked, `${label}: the boxes sit under the words`).toBe(true);
+            expect(r.stacked, `${label}: the boxes stay beside the name`).toBe(false);
             expect(r.share, `${label}: the words take the row’s width`).toBeGreaterThan(0.95);
         }
     }
