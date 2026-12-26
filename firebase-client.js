@@ -513,9 +513,11 @@ const _ownPassword = buildPasswordClient({ auth, reauthenticateWithCredential, E
 export const reauthenticateWithPassword = _ownPassword.reauthenticateWithPassword;
 export const changeOwnPassword          = _ownPassword.changeOwnPassword;
 
-// ---- Three account endpoints (account-calls.js) ----
+// ---- The account endpoints (account-calls.js) ----
 const _accountCalls = buildAccountCalls({ auth });
 export const resetMemberPassword  = _accountCalls.resetMemberPassword;
+export const issueRecoveryCode    = _accountCalls.issueRecoveryCode;
+export const redeemRecoveryCode   = _accountCalls.redeemRecoveryCode;
 export const getAccountSetupGaps  = _accountCalls.getAccountSetupGaps;
 export const requestPasswordReset = _accountCalls.requestPasswordReset;
 
@@ -557,7 +559,7 @@ export async function getSignInStats() {
 
 /**
  * One `resetRequests` record, as the server (requestPasswordReset) writes it; `memberName` is the document id.
- * @typedef {{memberName: string, requestedAt?: import('firebase/firestore').Timestamp, count?: number, provisioned?: boolean, disabled?: boolean}} ResetRequest
+ * @typedef {{memberName: string, requestedAt?: import('firebase/firestore').Timestamp, count?: number, provisioned?: boolean, disabled?: boolean, codeStopped?: boolean}} ResetRequest
  */
 
 /**

@@ -2,10 +2,10 @@
 /**
  * operations-accounts.js — the Account status and Password Reset Requests cards on operations.html.
  *
- * Owns: Account status — every sign-in member's work email (Set / Edit / Remove) and password posture, with the
- * break-glass Reset — and the reset-request queue behind the sign-in's "ask the admin to reset your password".
- * Does NOT own: what ONE row draws and remembers (operations-account-row.js), what a Reset asks and says
- * (operations-reset.js), Set up accounts and the sign-in audit (operations-account-setup.js), the Needs-attention
+ * Owns: Account status — every sign-in member's work email (Set / Edit / Remove) and password posture, with "Give a
+ * code" and the older Reset — and the reset-request queue behind the sign-in's "ask the admin to reset your password".
+ * Does NOT own: what ONE row draws and remembers (operations-account-row.js), what a code or a Reset asks and says
+ * (operations-code.js, operations-reset.js), Set up accounts and the sign-in audit (operations-account-setup.js), the Needs-attention
  * strip (operations-attention.js), or the cards' collapse and deep links (operations-app.js).
  *
  * Every read waits for `sessionReady` and goes through `withClaimRetry`: just after "Set up accounts" the token may
@@ -15,18 +15,19 @@
 import { CONFIG, signInMembers, getMembersForGrade } from './roster-data.js';
 import { escapeHtml } from './html-utils.js';
 import { contactEmailProblem, contactEmailProblemWords, workEmailFrom, emailMayBeAnyDomain } from './email-utils.js';
-import { getAllStaffContacts, saveStaffContact, deleteStaffContact, getAllPasswordStatus, resetMemberPassword,
+import { getAllStaffContacts, saveStaffContact, deleteStaffContact, getAllPasswordStatus, resetMemberPassword, issueRecoveryCode,
          getResetRequests, clearResetRequest, withClaimRetry } from './firebase-client.js';
 import { isPasswordMigrated } from './auth-identity.js';
 import { isUnknownOutcome, writeFailureLine } from './claim-retry.js';
 import { cardLoadError, relativeTime, keepPlace } from './operations-reports.js';
 import { enhanceSelect } from './select-sheet.js';
 import { resetQuestion, resetFailure, resetOutcome } from './operations-reset.js';
+import { codeQuestion, codeFailure, codeGiven, showCode } from './operations-code.js';
 import { twoTap, disarmConfirm } from './two-tap.js';
 import { sessionReady } from './session.js';
 import { confirmDialog, confirmWithOption, createLightbox } from './overlay.js';
 import { withSlowSaveNotice } from './slow-save.js';
-import { createRowLedger, buildAccountRow, paintReset, paintRemove, say, sayEmail } from './operations-account-row.js';
+import { createRowLedger, buildAccountRow, nextAct, paintCode, paintRemove, say, sayEmail, REMOVE_WORDS } from './operations-account-row.js';
 import { reportWork } from './unsaved-work.js';
 import { setStatus, markFault } from './status-text.js';
 
@@ -40,9 +41,10 @@ let _emailForms = 0;
  * `refresh` reads the password statuses again and redraws: Set up accounts can take an account back to the surname
  * default, and rows read once would go on saying "Own". It always reaches the card drawn now, and leaves an open
  * email form alone.
+ * @param {{ onCodeGiven?: () => void }} [deps] a code was given: the server has taken that member's request off the queue
  * @returns {Promise<{ refresh: () => Promise<void> }>}
  */
-export async function initAccountStatus() {
+export async function initAccountStatus({ onCodeGiven } = {}) {
     const handle = { refresh: () => refreshDrawnStatus() };
     const contentEl = document.getElementById('accountStatusContent');
     if (!contentEl) return handle;
@@ -143,7 +145,7 @@ export async function initAccountStatus() {
         // Moving a box takes the focus out of it.
         const typing = keep.contains(document.activeElement) ? /** @type {HTMLInputElement} */ (document.activeElement) : null;
         const at = typing && 'selectionStart' in typing ? [typing.selectionStart, typing.selectionEnd] : null;
-        row.querySelector('.acct-row-email')?.after(keep);
+        row.querySelector('.acct-row-acts')?.after(keep);
         const b = /** @type {HTMLButtonElement|null} */ (row.querySelector('.email-set-btn:not(.email-set-btn--remove)'));
         if (b) { say(b, 'Cancel', `Cancel editing the email for ${name}`); b.disabled = formState(keep) === 'saving'; }
         return () => {
@@ -164,21 +166,24 @@ export async function initAccountStatus() {
     // ── WHAT LEAVING WOULD LOSE (unsaved-work.js) ──
     // Every way off the page asks about these forms: an address refused, unconfirmed, still saving, or typed and
     // different from what is stored. Shown and parked alike; the worst is reported.
+    /** What a form holds that is not saved, or null for one opened and left as it was. @param {HTMLElement} f */
+    const formHolds = (f) => {
+        const state = formState(f);
+        if (state !== 'editing') return state;
+        const typed = /** @type {HTMLInputElement|null} */ (f.querySelector('.email-set-input'))?.value.trim() ?? '';
+        return typed !== (emailMap.get(f.dataset.member ?? '') ?? '') ? 'editing' : null;
+    };
     /** @type {import('./unsaved-work.js').WorkState[]} */
     const WORST_FIRST = ['unconfirmed', 'failed', 'saving', 'editing'];
     reportWork('a work email', () => {
         const forms = new Set([...(listEl?.querySelectorAll('.email-set-form') ?? []), ...parked.values()]);
-        const held = [...forms].map(f => {
-            const state = formState(/** @type {HTMLElement} */ (f));
-            if (state !== 'editing') return state;
-            const typed = /** @type {HTMLInputElement|null} */ (f.querySelector('.email-set-input'))?.value.trim() ?? '';
-            return typed !== (emailMap.get(/** @type {HTMLElement} */ (f).dataset.member ?? '') ?? '') ? 'editing' : null;
-        });
+        const held = [...forms].map(f => formHolds(/** @type {HTMLElement} */ (f)));
         return WORST_FIRST.find(w => held.includes(w)) ?? null;
     });
-    // A Reset's answer is on this card and nowhere else, so while one is out it is work an update's reload would
-    // lose.
-    reportWork('a password reset', () => (ledger.anyBusy() ? 'saving' : null));
+    // A code's or a Reset's answer is on this card and nowhere else, so while one is out it is work an update's reload
+    // would lose. (A code already SHOWN is safe: nothing reloads under an open pop-up — sw-register.js.)
+    reportWork('a one-time code', () => (ledger.anyBusy('code') ? 'saving' : null));
+    reportWork('a password reset', () => (ledger.anyBusy('reset') || ledger.anyBusy('remove') ? 'saving' : null));
     function sayParked() {
         if (!parkedEl) return;
         const names = [...parked.keys()];
@@ -188,7 +193,7 @@ export async function initAccountStatus() {
         // An unknown outcome never reads "wasn't saved": it may have been.
         const unknown = names.filter(n => stateOf(n) === 'unconfirmed');
         const open = names.filter(n => !failed.includes(n) && !unknown.includes(n));
-        // An answer to a Reset or Remove that landed with the member's row off the page.
+        // An answer to a code, Reset or Remove that landed with the member's row off the page.
         const waiting = ledger.unseen();
         parkedEl.hidden = !names.length && !waiting.length;
         parkedEl.textContent = [
@@ -247,7 +252,7 @@ export async function initAccountStatus() {
     /** @param {string} name */
     const emailBtnOf = (name) => /** @type {HTMLButtonElement|null|undefined} */ (rowOf(name)?.querySelector('.email-set-btn:not(.email-set-btn--remove)'));
     /** @param {string} name */
-    const resetBtnOf = (name) => /** @type {HTMLButtonElement|null|undefined} */ (rowOf(name)?.querySelector('.btn-acct-reset'));
+    const codeBtnOf = (name) => /** @type {HTMLButtonElement|null|undefined} */ (rowOf(name)?.querySelector('.btn-acct-code'));
 
     /**
      * Focus may follow a landed write only from the page, or from something the redraw removed — never out of a box
@@ -257,15 +262,34 @@ export async function initAccountStatus() {
     const focusWasHere = (was) => !was || was === document.body || !was.isConnected;
 
     /** @param {{ name: string }} m */
-    const buildRow = (m) => buildAccountRow(m, {
-        ownPassword: migrated(m.name), email: emailMap.get(m.name), ledger,
-        onReset: doReset, onEmail: toggleEmailForm, onRemove: removeEmail,
-    });
+    const buildRow = (m) => {
+        const row = buildAccountRow(m, {
+            ownPassword: migrated(m.name), email: emailMap.get(m.name), ledger,
+            onCode: giveCode, onEmail: toggleEmailForm, onRemove: removeEmail,
+        });
+        // CLOSING A ROW NEVER HIDES AN ADDRESS NOT YET SAVED: the row stays open and the box is where the keyboard goes.
+        // A form left as it was goes with the row.
+        row.querySelector('summary')?.addEventListener('click', e => {
+            const form = /** @type {HTMLElement|null} */ (row.querySelector('.email-set-form'));
+            if (!form) return;
+            if (formHolds(form)) { e.preventDefault(); /** @type {HTMLElement|null} */ (form.querySelector('.email-set-input'))?.focus(); return; }
+            form.remove();
+            const btn = emailBtnOf(m.name);
+            if (btn) sayEmailOf(btn, m.name);
+        });
+        return row;
+    };
+    /** Say something of a member in the ledger, and open their row to it. @param {string} name @param {import('./operations-account-row.js').Said} patch */
+    function tell(name, patch) {
+        ledger.setSaid(name, patch);
+        const fold = /** @type {HTMLDetailsElement|null|undefined} */ (rowOf(name)?.querySelector('.acct-fold'));
+        if (fold) fold.open = ledger.isOpen(name);
+    }
 
     // The inline email form, for both Set and Edit.
     function toggleEmailForm(
         /** @type {HTMLElement} */ row,
-        /** @type {HTMLElement} */ emailLine,
+        /** @type {HTMLElement} */ acts,
         /** @type {any} */ m,
         /** @type {HTMLButtonElement} */ setBtn,
     ) {
@@ -322,7 +346,7 @@ export async function initAccountStatus() {
         const sayError = (msg, at = null) => { setStatus(errorEl, msg && `⚠ ${msg}`); markFault([input], errorEl.id, at); };
 
         form.append(input, saveBtn, errorEl);
-        emailLine.after(form);
+        acts.after(form);
         input.select();
 
         saveBtn.addEventListener('click', async () => {
@@ -376,9 +400,9 @@ export async function initAccountStatus() {
 
     async function removeEmail(/** @type {any} */ m, /** @type {HTMLButtonElement} */ removeBtn) {
         // Two taps rather than a dialog, which keeps the inline row flow; a double tap is not a yes.
-        if (!twoTap(removeBtn, 'Remove?', 'Remove', `Remove? Select again to remove the email for ${m.name}`)) return;
-        // Disarmed as the delete starts, or leaving it would put "Remove" back over "Removing…".
-        disarmConfirm(removeBtn, 'Remove');
+        if (!twoTap(removeBtn, 'Remove?', REMOVE_WORDS, `Remove? Select again to remove the email for ${m.name}`)) return;
+        // Disarmed as the delete starts, or leaving it would put the old words back over "Removing…".
+        disarmConfirm(removeBtn, REMOVE_WORDS);
         // What the last removal said is superseded.
         ledger.setBusy(m.name, 'remove', true);
         ledger.setSaid(m.name, { removeError: undefined, removeUnknown: undefined });
@@ -397,7 +421,7 @@ export async function initAccountStatus() {
             // Never silent: KEPT in the ledger, so the row says it however often it is redrawn, or when the grade
             // filter shows it again.
             const row = rowOf(m.name);
-            ledger.setSaid(m.name, { unseen: !row, removeUnknown: isUnknownOutcome(e),
+            tell(m.name, { unseen: !row, removeUnknown: isUnknownOutcome(e),
                 removeError: writeFailureLine(e, { failed: 'Couldn’t remove', what: 'this removal', whereToCheck: 'this list' }) });
             if (row) paintRemove(row, m.name, ledger);
             sayParked();
@@ -405,43 +429,104 @@ export async function initAccountStatus() {
     }
 
     /**
-     * Tell the admin what became of a reset, AFTER it. One button, "OK": a "Cancel" would read as a way to undo it.
-     * Then focus goes back to the member's Reset, since the button that opened the dialog has usually been redrawn
-     * away.
+     * Put focus back on the member's button after a pop-up about them has closed, where the close dropped it: the button
+     * that opened it was disabled meanwhile, or has been redrawn away.
+     * @param {string} name
+     */
+    const focusCodeBtn = (name) => {
+        const at = document.activeElement;
+        if (!at || at === document.body || at.closest('.dialog-overlay:not(.visible)')) codeBtnOf(name)?.focus();
+    };
+
+    /**
+     * Tell the admin what became of a reset or a code, AFTER it. One button, "OK": a "Cancel" would read as a way to
+     * undo it.
      * @param {string} name @param {{ title?: string, message: string }} note
      */
     const report = (name, note) => confirmDialog({ ...note, confirmLabel: 'OK', cancelLabel: null })
-        .then(() => {
-            const at = document.activeElement;
-            if (!at || at === document.body || at.closest('.dialog-overlay:not(.visible)')) resetBtnOf(name)?.focus();
-        })
+        .then(() => focusCodeBtn(name))
         // Nobody awaits a report, so a failure here is logged, never left unhandled.
-        .catch((/** @type {{ message?: string }|null|undefined} */ err) => console.warn('[Operations] The reset report could not be shown or closed:', err?.message));
+        .catch((/** @type {{ message?: string }|null|undefined} */ err) => console.warn('[Operations] The report could not be shown or closed:', err?.message));
+
+    /** A member's code or reset is out: what the last one said is superseded. @param {'code'|'reset'} what @param {string} name @param {HTMLButtonElement} btn */
+    function started(what, name, btn) {
+        ledger.setBusy(name, what, true);
+        ledger.setSaid(name, { code: undefined, reset: undefined });
+        paintCode(codeBtnOf(name) ?? btn, name, ledger);
+    }
+
+    /** It failed: said in the ledger, on the row and in a pop-up. @param {'code'|'reset'} what @param {string} name @param {{ retry: boolean, note: { title: string, message: string } }} failure */
+    function failed(what, name, { retry, note }) {
+        ledger.setBusy(name, what, false);
+        const live = codeBtnOf(name);
+        tell(name, { [what]: retry ? 'retry' : undefined, unseen: retry && !live });
+        if (live) paintCode(live, name, ledger);
+        sayParked();
+        report(name, note);
+    }
+
+    /**
+     * It SUCCEEDED, and the receipt is KEPT for a row the filter hid. The status re-read is best-effort: if it fails,
+     * never show "Try again" (a redundant second go).
+     * @param {'code'|'reset'} what @param {string} name @param {HTMLButtonElement} btn
+     */
+    async function landed(what, name, btn) {
+        ledger.setBusy(name, what, false);
+        const live = codeBtnOf(name);
+        tell(name, { [what]: 'done', unseen: !live });
+        if (live) paintCode(live, name, ledger);
+        try {
+            const fresh = await withClaimRetry(getAllPasswordStatus);
+            statusMap = new Map(fresh.map(/** @param {any} s */ s => [s.memberName, s]));
+            // Focus that was on this button, or had fallen to the page from it, follows the row.
+            const follow = document.activeElement === btn || document.activeElement === document.body;
+            redrawMember(name);   // this row alone: another may hold a form being typed in
+            if (follow) codeBtnOf(name)?.focus();
+        } catch (e) {
+            console.warn(`[Operations] status refresh after a ${what} failed (the ${what} itself succeeded):`, e);
+        }
+        sayParked();
+    }
+
+    async function giveCode(/** @type {string} */ name, /** @type {HTMLButtonElement} */ btn) {
+        if (nextAct(name, ledger) === 'reset') return doReset(name, btn);   // "Try again" after a reset that failed
+        const { confirmed, option: lostDevice, other } = await confirmWithOption(codeQuestion(name));
+        if (other) return doReset(name, btn);
+        if (!confirmed) return;
+        started('code', name, btn);
+        /** @type {import('./account-calls.js').CodeAnswer} */ let result;
+        try {
+            result = await issueRecoveryCode(name, { lostDevice });
+        } catch (e) {
+            console.warn('[Operations] issueRecoveryCode failed:', e);
+            failed('code', name, codeFailure(name, e, { lostDevice }));
+            return;
+        }
+        if (typeof result?.code !== 'string' || !result.code) {
+            console.warn('[Operations] issueRecoveryCode answered without a code');   // never the answer itself
+            failed('code', name, codeFailure(name, null, { lostDevice }));
+            return;
+        }
+        // SHOWN FIRST: it is the only copy, and nothing after it may stand in its way.
+        showCode(result.code, codeGiven(name, result, { lostDevice })).then(() => focusCodeBtn(name));
+        onCodeGiven?.();
+        await landed('code', name, btn);
+    }
 
     async function doReset(/** @type {string} */ name, /** @type {HTMLButtonElement} */ btn) {
         // Every word about a reset is operations-reset.js's, beside the reasoning for what each may claim.
         const { confirmed, option: lostDevice } = await confirmWithOption(resetQuestion(name));
         if (!confirmed) return;
-        // What the last reset said is superseded.
-        ledger.setBusy(name, 'reset', true);
-        ledger.setSaid(name, { reset: undefined });
-        paintReset(resetBtnOf(name) ?? btn, name, ledger);
+        started('reset', name, btn);
         /** @type {any} */ let result;
         try {
             result = await resetMemberPassword(name, { lostDevice });
         } catch (e) {
             console.warn('[Operations] resetMemberPassword failed:', e);
-            ledger.setBusy(name, 'reset', false);
             // A timeout or a refusal offers no Retry: one may have landed, the other cannot change.
-            const { retry, note } = resetFailure(name, e);
-            const live = resetBtnOf(name);
-            ledger.setSaid(name, { reset: retry ? 'retry' : undefined, unseen: retry && !live });
-            if (live) paintReset(live, name, ledger);
-            sayParked();
-            report(name, note);
+            failed('reset', name, resetFailure(name, e));
             return;
         }
-        ledger.setBusy(name, 'reset', false);
         // Null when the row's own receipt says it all.
         const outcome = resetOutcome(name, result, { lostDevice });
         if (outcome) {
@@ -449,22 +534,7 @@ export async function initAccountStatus() {
                          { revoked: result?.revoked, notified: result?.notified, lostDevice: result?.lostDevice });
             report(name, outcome);   // the reset itself already succeeded
         }
-        // Reset SUCCEEDED, and the receipt is KEPT for a row the filter hid. The status re-read is best-effort: if it
-        // fails, never show "Retry" (a redundant second reset).
-        ledger.setSaid(name, { reset: 'done', unseen: !resetBtnOf(name) });
-        try {
-            const fresh = await withClaimRetry(getAllPasswordStatus);
-            statusMap = new Map(fresh.map(/** @param {any} s */ s => [s.memberName, s]));
-            // Focus that was on this button, or had fallen to the page from it, follows the row.
-            const follow = document.activeElement === btn || document.activeElement === document.body;
-            redrawMember(name);   // this row alone: another may hold a form being typed in
-            if (follow) resetBtnOf(name)?.focus();
-        } catch (e) {
-            console.warn('[Operations] status refresh after reset failed (reset itself succeeded):', e);
-            const live = resetBtnOf(name);
-            if (live) paintReset(live, name, ledger);
-        }
-        sayParked();
+        await landed('reset', name, btn);
     }
 
     try {
@@ -497,7 +567,7 @@ export async function initAccountStatus() {
         summaryEl = document.createElement('div');
         summaryEl.className = 'acct-summary';
         summaryEl.setAttribute('aria-live', 'polite');
-        content.appendChild(summaryEl);
+        filterRow.appendChild(summaryEl);   // beside the filter wherever the card holds both
 
         parkedEl = document.createElement('p');
         parkedEl.className = 'acct-parked-note note-box note-box--amber';
@@ -515,7 +585,7 @@ export async function initAccountStatus() {
             try {
                 const fresh = await withClaimRetry(getAllPasswordStatus);
                 statusMap = new Map(fresh.map(s => [s.memberName, s]));
-                // Not under an open email form, nor while a reset or removal is out. Ask the LEDGER, never "is
+                // Not under an open email form, nor while a code, reset or removal is out. Ask the LEDGER, never "is
                 // anything disabled": a Remove whose outcome is unknown stays disabled for good, and would stop every
                 // later redraw.
                 if (listEl.querySelector('.email-set-form') || ledger.anyBusy()) return;
@@ -529,7 +599,7 @@ export async function initAccountStatus() {
     } catch (e) {
         console.error('[AccountStatus] could not be loaded', e);   // or a fault in the drawing would read as the connection's, and leave no trace
         content.removeAttribute('aria-busy');   // finished, even on a failed load (a11y)
-        cardLoadError(content, 'Couldn’t load the account status — check your connection.', () => initAccountStatus());
+        cardLoadError(content, 'Couldn’t load the account status — check your connection.', () => initAccountStatus({ onCodeGiven }));
     }
     return handle;
 }
@@ -538,8 +608,8 @@ export async function initAccountStatus() {
 let refreshDrawnStatus = async () => {};
 
 /**
- * The reset-request queue: read-only plus a Clear; the reset itself is Account status's button. Written ONLY by
- * requestPasswordReset (firestore.rules), its names from the server's member list, never the request body. Given the
+ * The reset-request queue: read-only plus a Clear; the code or reset itself is Account status's button. Written ONLY by
+ * the server (firestore.rules), its names from the server's member list, never the request body. Given the
  * Needs-attention strip and its card's collapse handle, which it opens when there is something to action. Returns the
  * load, for a deep link and a return to the tab to call again.
  * @param {{ attention: { report(item: string, n: number): void, unchecked(item: string): void },
@@ -593,13 +663,16 @@ export function createResetRequests({ attention, card: resetRequestsCard }) {
                 const safeName = escapeHtml(r.memberName);
                 const when = r.requestedAt?.toDate?.() ? relativeTime(r.requestedAt.toDate()) : 'recently';
                 const again = (Number(r.count) || 1) > 1 ? ` · asked ${Number(r.count)} times` : '';
-                // No account, or a DISABLED one, which a reset refuses: the remedy is Set up accounts. The sign-in
+                // No account, or a DISABLED one, which a code and a reset refuse: the remedy is Set up accounts. The sign-in
                 // cannot tell the member, which would leak who is provisioned. An ABSENT `provisioned` means the
                 // lookup failed — unknown, so no guess.
                 const remedy = r.provisioned === false || r.disabled === true
                     ? `<span class="rr-remedy rr-remedy--setup">${r.disabled === true ? 'Account disabled' : 'No account yet'} — run Set up accounts</span>`
+                    // Five wrong tries stopped their code. A colleague's slip or somebody guessing: only asking tells.
+                    : r.codeStopped === true
+                        ? '<span class="rr-remedy">Their code was stopped after five wrong tries. Ask if that was them, then give another below in Account status</span>'
                     : r.provisioned === true
-                        ? '<span class="rr-remedy">Reset below in Account status</span>'
+                        ? '<span class="rr-remedy">Give a code below in Account status</span>'
                         : '<span class="rr-remedy">Check the account below</span>';
                 return `<div class="rr-row">
                     <div class="rr-main"><strong>${safeName}</strong><span class="rr-when">${escapeHtml(when)}${again}</span></div>

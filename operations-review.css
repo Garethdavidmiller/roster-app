@@ -133,8 +133,9 @@
 .roster-change-row:has(.roster-choice-btn--enter.is-chosen) .roster-unread-head .roster-remove-note { color: var(--success-text); }
 .roster-cancel-btn {
     display: block;
-    width: 100%;
-    padding: 11px;
+    width: fit-content;   /* a quiet act; under Save it is the foot's pair, and takes its width */
+    max-width: 100%;
+    padding: 11px 16px;
     cursor: pointer;
     margin-top: 10px;
     font-family: inherit;
@@ -148,6 +149,7 @@
     font-size: var(--type-button);
     font-weight: 600;
 }
+#rosterApplyBtn + .roster-cancel-btn { width: 100%; }
 /* `display: block` above out-ranks `[hidden]`: the Annual Leave sheet's Clear hides until a check shows. */
 .roster-cancel-btn[hidden] { display: none; }
 

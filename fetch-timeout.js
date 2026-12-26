@@ -19,6 +19,7 @@
  *   requestPasswordReset  30s server → 35s      parseRosterPDF     120s server → 130s *
  *   resetMemberPassword   60s server → 65s      setupRosterAuth    120s server → 130s
  *   getSignInStats        60s server → 65s      getAccountSetupGaps 60s server → 65s
+ *   issueRecoveryCode     60s server → 65s      redeemRecoveryCode  60s server → 65s
  *   getDocumentUrl        30s server →  8s †    rotateDocumentLinks 300s server → 310s
  *
  *   * the roster upload keeps its own timer to this rule (`PARSE_ABORT_MS`, operations-roster-upload.js).

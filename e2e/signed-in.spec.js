@@ -63,6 +63,8 @@
  *                         the signed-in account), so before 24 Nov 2026 every checked save took eight seconds and a
  *                         checked delete was refused as offline. Online, the records the save touches are asked FIRST
  *                         (`ownWritesSentFor`, 27 Nov 2026): the very first save and delete go straight through.
+ *  19. a one-time code  — given in Operations, typed on the sign-in card: the real endpoints agree with both screens
+ *                         on what a code is, the member's password is set, and the same code sets nothing twice (27).
  *
  * What journey 7 does NOT reach is the back/forward cache, a browser restoring the page exactly as
  * it was left. Playwright launches Chrome with that cache turned off, and WebKit reloaded here too
@@ -254,9 +256,8 @@ async function signInFirstTime(page, name) {
 }
 
 /**
- * Wait for the record that `name` chose their own password (`passwordStatus`) to reach the database.
- * It is a background write (firebase-client.js → changeOwnPassword): until it lands, the account still
- * reads as on the surname default, and the next sign-in is compelled to choose again.
+ * Wait for the record that `name` chose their own password (`passwordStatus`), a background write (firebase-client.js
+ * → changeOwnPassword): until it lands, the next sign-in is compelled to choose again.
  * @param {string} name
  */
 async function ownPasswordRecorded(name) {
@@ -286,6 +287,23 @@ async function signInWith(page, name, password) {
     await page.locator('#loginPassword').fill(password);
     await page.locator('#loginSubmit').click();
     await expect(page.locator('#loginOverlay')).toBeHidden();
+}
+
+/** The admin's own phone, on Operations → Account status, with "Give a code" asked for MEMBER. Signed in AGAIN after the forced
+ * change: the emulator's first token keeps an auth_time from before it, and checkRevoked refused that (measured, 13 Nov 2026).
+ * @param {import('@playwright/test').Browser} browser @param {import('@playwright/test').TestInfo} testInfo */
+async function openAccountStatus(browser, testInfo) {
+    const adminPhone = await anotherPhone(browser, testInfo), ops = adminPhone.page;
+    await ops.goto('/operations.html');
+    await signInFirstTime(ops, ADMIN);
+    await ownPasswordRecorded(ADMIN);
+    await signOutThroughDrawer(ops);   // Operations signs out to the Calendar's front door
+    await signInWith(ops, ADMIN, OWN_PASSWORD);
+    await ops.goto('/operations.html');
+    await ops.locator('#accountStatusToggleHeader').click();
+    await ops.locator(`.acct-row[data-member="${MEMBER}"] .acct-row-head`).click();
+    await ops.locator(`.acct-row[data-member="${MEMBER}"] .btn-acct-code`).click();
+    return { ops, adminPhone };
 }
 
 /**
@@ -647,24 +665,12 @@ test('an admin reset: the member\'s next load does not sign itself back in with 
     const before = await localSession(page);
     await page.goto('about:blank');
 
-    // The admin's own phone: Operations → Account status → Reset, through the real endpoint. The admin
-    // chose their own password on an earlier day, so signs in with it now. (Signing in for the first
-    // time here, the emulator's token after the forced change keeps the sign-in's auth_time while the
-    // change moves the account's revocation time, and the endpoint's checkRevoked refused the reset
-    // whenever the two fell in different seconds — measured, 13 Nov 2026; not known for production.)
-    const adminPhone = await anotherPhone(browser, testInfo);
-    const ops = adminPhone.page;
-    await ops.goto('/operations.html');
-    await signInFirstTime(ops, ADMIN);
-    await ownPasswordRecorded(ADMIN);
-    await signOutThroughDrawer(ops);   // Operations signs out to the Calendar's front door
-    await signInWith(ops, ADMIN, OWN_PASSWORD);
-    await ops.goto('/operations.html');
-    await ops.locator('#accountStatusToggleHeader').click();
+    const { ops, adminPhone } = await openAccountStatus(browser, testInfo);   // → Reset, through the real endpoint
     // The endpoint's own answer is what is read here, not the page's report of it: what Operations says
     // after a reset is its own spec's business (e2e/operations-accounts.spec.js).
     const answered = ops.waitForResponse((r) => r.url().endsWith('/resetMemberPassword') && r.request().method() === 'POST');
-    await ops.locator(`.acct-row[data-member="${MEMBER}"] .btn-acct-reset`).click();
+    await ops.locator('.lb-overlay.open .dialog-other').click();   // "Reset to their surname instead"
+    await expect(ops.locator('.lb-overlay.open .dialog-title')).toHaveText('Reset password?');
     await clickDialogConfirm(ops);   // "Reset password?" → Reset
     expect(await (await answered).json(), 'reset, stamped first, and the member\'s other sessions revoked')
         .toMatchObject({ ok: true, member: MEMBER, revoked: true });
@@ -808,11 +814,42 @@ test('a leaver\'s disabled account: their write page ends the session and asks f
     expect(await localSession(page)).toBeNull();
 });
 
+test('a one-time code: the admin gives it, the member sets a password with it and is in, and it works once', async ({ page, browser }, testInfo) => {
+    const { ops, adminPhone } = await openAccountStatus(browser, testInfo);
+    await clickDialogConfirm(ops);
+    const code = (await ops.locator('.give-code-value').innerText()).trim();
+    expect(code, 'premise: the server\'s own code, shown to be read aloud').toMatch(/^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{2}$/);
+    expectNothingLeftForGoogle(ops);
+    await adminPhone.context.close();
+
+    const useCode = async (/** @type {string} */ password) => {
+        await signInThroughOverlay(page, MEMBER, { submit: false });
+        await page.locator('#loginUseCode').click();
+        await page.locator('#loginCode').fill(code.toLowerCase().replace(/-/g, ' '));   // as somebody types it
+        await page.locator('#loginNewPw').fill(password);
+        await page.locator('#loginConfirmPw').fill(password);
+        await page.locator('#loginCodeSubmit').click();
+    };
+    await page.goto('/');
+    await useCode(OWN_PASSWORD);
+    await expect(liveGrid(page), 'in, and not asked to choose again').toBeVisible();
+    await expect(page.locator('#pwForceOverlay')).toBeHidden();
+    expect(await sdkHolds(page)).toBe(nameToEmail(MEMBER));
+    expect((await readCollection('passwordStatus')).find((d) => d._id === MEMBER)?.passwordSetAt, 'recorded as their own').toBeTruthy();
+
+    await signOutThroughDrawer(page);
+    await useCode('somebody else 9');
+    await expect(page.locator('#loginCodeError'), 'a spent code sets nothing').toContainText('That code didn’t work');
+    await page.goto('/');
+    await signInWith(page, MEMBER, OWN_PASSWORD);
+    await expect(liveGrid(page), 'the password it set is the one that works').toBeVisible();
+});
+
 test('can\'t get in: the request from the sign-in card reaches the server, the card says so, and the admin\'s queue holds it', async ({ page }) => {
     await page.goto('/');
     await signInThroughOverlay(page, MEMBER, { submit: false });   // named on the card, nothing tried
     await page.locator('#loginResetRequest').click();
-    await expect(page.locator('#loginResetStatus')).toHaveText('Request sent. Once the admin has reset it, sign in with your surname in lowercase and choose a new password. The admin may not see it until their next shift — you don’t need to ask again. If you need your shifts before then, ask your manager.');
+    await expect(page.locator('#loginResetStatus')).toContainText('Request sent. The admin will give you a code to use here');
     await expect(page.locator('#loginResetRequest'), 'nothing left to press').toBeHidden();
 
     const rows = await readCollection('resetRequests');

@@ -585,6 +585,7 @@ describe('admin endpoints are called with a FORCE-REFRESHED token', () => {
     // hour; forcing the refresh is the client half of `checkRevoked` on the server.
     const cases = [
         { name: 'resetMemberPassword', run: () => fc.resetMemberPassword(MEMBER), method: 'POST', url: /\/resetMemberPassword$/ },
+        { name: 'issueRecoveryCode', run: () => fc.issueRecoveryCode(MEMBER), method: 'POST', url: /\/issueRecoveryCode$/ },
         { name: 'getSignInStats', run: () => fc.getSignInStats(), method: 'GET', url: /\/getSignInStats$/ },
         { name: 'getAccountSetupGaps', run: () => fc.getAccountSetupGaps(), method: 'GET', url: /\/getAccountSetupGaps$/ },
     ];
@@ -599,8 +600,8 @@ describe('admin endpoints are called with a FORCE-REFRESHED token', () => {
             assert.equal(fetches[0].init.headers.Authorization, 'Bearer fresh-admin-token');
         });
         test(`${c.name}: signed out, nothing is sent`, async () => {
-            // A Reset's says it was never sent (operations-reset.js turns that into a reason, not a bare Retry).
-            await assert.rejects(c.run(), c.name === 'resetMemberPassword' ? /not sent/ : /Not signed in/);
+            // A write's says it was never sent (operations-reset.js and -code.js turn that into a reason, not a bare Retry).
+            await assert.rejects(c.run(), c.method === 'POST' ? /not sent/ : /Not signed in/);
             assert.equal(fetches.length, 0);
         });
         test(`${c.name}: a refusal from the server is an error, never a result`, async () => {
@@ -618,6 +619,13 @@ describe('admin endpoints are called with a FORCE-REFRESHED token', () => {
         assert.deepEqual(JSON.parse(fetches[0].init.body), { member: MEMBER });
     });
 
+    test('a code carries the member, and a lost phone only for `true` itself: anything else would shut the account out', async () => {
+        signIn();
+        await fc.issueRecoveryCode(MEMBER, { lostDevice: /** @type {any} */ ('yes') });
+        await fc.issueRecoveryCode(MEMBER, { lostDevice: true });
+        assert.deepEqual(fetches.map((f) => JSON.parse(f.init.body)), [{ member: MEMBER }, { member: MEMBER, lostDevice: true }]);
+    });
+
     test('the two reads carry no body at all', async () => {
         signIn();
         await fc.getSignInStats();
@@ -626,7 +634,7 @@ describe('admin endpoints are called with a FORCE-REFRESHED token', () => {
     });
 });
 
-// The three callers are account-calls.js's (Nov 2026, moved out at firebase-client.js's cap), built
+// The callers are account-calls.js's (Nov 2026, moved out at firebase-client.js's cap), built
 // once against THIS module's `auth`. Every test above drives them through the re-export; this pins
 // that the factory reads the handle it is given, at call time, rather than one of its own.
 describe('account-calls.js — built with the auth it is handed', () => {
@@ -635,13 +643,25 @@ describe('account-calls.js — built with the auth it is handed', () => {
         const calls = buildAccountCalls({ auth: { currentUser: null } });
         await assert.rejects(calls.getAccountSetupGaps(), /Not signed in/);
         // A Reset says it was never sent, as a failed renewal does (whole-app review, 24 Nov 2026), not a bare error.
-        await assert.rejects(calls.resetMemberPassword(MEMBER), (/** @type {any} */ e) => e.code === RESET_NOT_SENT && /not sent/.test(e.message));
+        for (const write of [calls.resetMemberPassword, calls.issueRecoveryCode]) {
+            await assert.rejects(write(MEMBER), (/** @type {any} */ e) => e.code === RESET_NOT_SENT && /not sent/.test(e.message));
+        }
         assert.equal(fetches.length, 0);
-        assert.deepEqual(Object.keys(calls).sort(), ['getAccountSetupGaps', 'requestPasswordReset', 'resetMemberPassword']);
+        assert.deepEqual(Object.keys(calls).sort(), ['getAccountSetupGaps', 'issueRecoveryCode', 'redeemRecoveryCode', 'requestPasswordReset', 'resetMemberPassword']);
     });
 });
 
-describe('the public reset request sends NO token', () => {
+describe('the public calls send NO token', () => {
+    test('a code is sent with the member and the new password, and nothing that says who is signed in', async () => {
+        signIn({ token: 'should-not-travel' });
+        await fc.redeemRecoveryCode(MEMBER, 'J7KM-42PX-QT', 'a good long one');
+        assert.match(fetches[0].url, /\/redeemRecoveryCode$/);
+        assert.equal(fetches[0].init.headers.Authorization, undefined);
+        assert.deepEqual(JSON.parse(fetches[0].init.body), { member: MEMBER, code: 'J7KM-42PX-QT', password: 'a good long one' });
+        fetchReply = () => new Response('{"error":"no","reason":"code"}', { status: 403 });
+        await assert.rejects(fc.redeemRecoveryCode(MEMBER, 'J7KM-42PX-QT', 'a good long one'), /"reason":"code"/, 'the card reads the reason off the refusal');
+    });
+
     test('even when a session exists, no Authorization header leaves the device', async () => {
         // The endpoint is unauthenticated by design; attaching a token would hand the one public
         // door a credential it never needed.

@@ -59,7 +59,8 @@ async function openOperations(page) {
             if (body && !body.classList.contains('open')) /** @type {HTMLElement|null} */ (c.querySelector('.card-header-toggle'))?.click();
         }
     });
-    await expect(page.locator('#accountStatusContent .btn-acct-reset').first()).toBeVisible();
+    await page.locator('#accountStatusContent .acct-row-head').first().click();   // a person's row, opened to its buttons
+    await expect(page.locator('#accountStatusContent .btn-acct-code').first()).toBeVisible();
     await expect(page.locator('#pageSpeedContent .speed-toggle-btn').first()).toBeVisible();
 }
 
@@ -78,7 +79,8 @@ test.describe('Operations drawing — a mouse gets hover (B3)', () => {
             '#huddleUploadCard .huddle-file-label',               // Choose file: white on the well → a breath of navy
             '#huddleUploadCard .date-trigger',                    // the date field on the well
             '#rosterTypeTrigger',                                 // the roster-type menu on the well
-            '#accountStatusContent .btn-acct-reset',              // the row's small quiet acts
+            '#accountStatusContent .acct-row:nth-child(2) .acct-row-head',   // a person's closed row
+            '#accountStatusContent .btn-acct-code',
             '#accountStatusContent .email-set-btn:not(.email-set-btn--remove)',
             '#resetRequestsContent .btn-rr-clear',                // white on the decision colour's list
             '.error-actions .btn-action',                         // Copy details / Resolve

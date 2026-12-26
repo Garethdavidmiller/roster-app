@@ -232,6 +232,7 @@ roster-app/
 ├── glossary.js ← the Glossary's roster words, and which `?` panels link to them
 ├── login-overlay.js ← the shared in-place sign-in, modal or inline
 ├── login-core.js ← the sign-in card's DOM-free rules
+├── login-code.js ← signing in with a ONE-TIME CODE on the sign-in card: the code the admin gave, and the member's own new password (`redeemRecoveryCode`; AUTH_AND_SESSIONS.md 27).
 ├── login-markup.js ← the sign-in card's markup alone
 ├── password-force.js ← the MANDATORY "set your own password" overlay. **It FAILS OPEN**
 ├── session.js ← the local session and re-establishing the Firebase one
@@ -360,6 +361,7 @@ roster-app/
 ├── roster-review-states.js ← each review cell's state and tick, and what a Save writes
 ├── roster-review-rows.js ← one review row's markup
 ├── operations-roster-upload.js ← the Weekly Roster card's coordinator
+├── operations-code.js ← what "Give a code" asks, every sentence about its answer, and the pop-up that shows the code.
 ├── roster-import-save.js ← what one roster Save writes, and its check before deleting
 ├── paycalc-app.js ← coordinator for paycalc.html
 ├── paycalc-boot.js ← bootstrap for paycalc.html
@@ -574,6 +576,7 @@ roster-app/
 │   ├── operations-attention.test.mjs ← claiming too little or too much
 │   ├── operations-doc-links.test.mjs ← what the card says and sends
 │   ├── operations-reset.test.mjs ← every sentence, held to the answer
+│   ├── one-time-code.test.mjs ← what both ends of a one-time code say, and claim
 │   ├── operations-status-chips.test.mjs ← only a date this load heard
 │   ├── guide-search.test.mjs ← the search rules: laundered doubt, an unfindable answer
 │   ├── guide-index-parity.test.mjs ← the generated search index is TRUE of the guides
@@ -918,6 +921,7 @@ roster-app/
 │   ├── calendar-helpers.js ← shared by the calendar specs
 │   ├── calendar-access.spec.js ← the access gate: no roster data in a locked DOM
 │   ├── auth.spec.js ← the sign-in overlay on every authenticated page
+│   ├── auth-code.spec.js ← signing in with a one-time code from the admin
 │   ├── paycalc-page.spec.js ← sign-in, the period picker, desktop workspace
 │   ├── paycalc-calendar-fill.spec.js ← figures from the calendar: gold, Fill, Replace
 │   ├── paycalc-entries.spec.js ← entered hours, settings, Clear all entries
@@ -1015,7 +1019,7 @@ roster-app/
 │   ├── click-once.js ← `clickInView`'s fallback never clicks twice
 │   ├── helpers.js ← shared helpers, the session seeders among them
 │   ├── satin-density.spec.js ← the space a screen spends on the 412px reference phone
-│   ├── satin-lone.js ← finds a line holding one lone word
+│   ├── satin-lone.js ← finds a line holding one lone word, and a button far wider than its words
 │   ├── satin-space.js ← finds paper with nothing on it
 │   ├── satin-states.js ← `STATES`: every state of every page (a section open, a pop-up, an answer, an error) in ONE list, one opener each
 │   ├── satin-residue.js ← finds what a Satin screen still draws the old way
@@ -1258,7 +1262,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `festive.js` — `FESTIVE_FROM` · `FESTIVE_UNTIL` · `londonDayKey` · `isFestive` · `markFestive`
 - `fetch-timeout.js` — `FETCH_TIMEOUT_CODE` · `FETCH_ABORTED_CODE` · `DEFAULT_FETCH_TIMEOUT_MS` · `fetchWithTimeout` · `fetchBytesWhileArriving` · `isFetchTimeout` · `serverError` · `serverAnswer` · `serverRefusal`
 - `fip-guide.js` — none
-- `firebase-client.js` — `db` · `collection` · `query` · `where` · `orderBy` · `limit` · `getDocs` · `getDocsFromCache` · `getDoc` · `onSnapshot` · `setDoc` · `deleteDoc` · `doc` · `serverTimestamp` · `writeBatch` · `runTransaction` · `COLLECTIONS` · `isSafeStorageUrl` · `resolveDocumentOpenUrl` · `auth` · `authBootstrap` · `authReady` · `currentUserAfterBoot` · `signInWithEmailAndPassword` · `signOut` · `onAuthStateChanged` · `withClaimRetry` · `writeWithClaimRetry` · `whenOwnWritesSent` · `whenOwnWritesSentFor` · `normaliseSurname` · `nameToEmail` · `uploadHuddle` · `uploadCircular` · `uploadNewsletter` · `getLatestCircular` · `getLatestNewsletter` · `getLatestHuddle` · `getHuddleFiledOn` · `subscribeToLatestHuddle` · `currentAuthUid` · `savePushSubscription` · `deletePushSubscription` · `getStaffContact` · `saveStaffContact` · `deleteStaffContact` · `getAllStaffContacts` · `getPasswordStatus` · `probeResetAtMs` · `savePasswordSetAt` · `getAllPasswordStatus` · `reauthenticateWithPassword` · `changeOwnPassword` · `resetMemberPassword` · `getAccountSetupGaps` · `requestPasswordReset` · `fetchSignedDocumentUrl` · `getSignInStats` · `getResetRequests` · `clearResetRequest` · `trustedNow` · `logClientError` · `getClientErrors` · `resolveClientError` · `recordPageView` · `recordActiveAccount` · `recordPerfSample` · `getPerfStats` · `getUsageStats`
+- `firebase-client.js` — `db` · `collection` · `query` · `where` · `orderBy` · `limit` · `getDocs` · `getDocsFromCache` · `getDoc` · `onSnapshot` · `setDoc` · `deleteDoc` · `doc` · `serverTimestamp` · `writeBatch` · `runTransaction` · `COLLECTIONS` · `isSafeStorageUrl` · `resolveDocumentOpenUrl` · `auth` · `authBootstrap` · `authReady` · `currentUserAfterBoot` · `signInWithEmailAndPassword` · `signOut` · `onAuthStateChanged` · `withClaimRetry` · `writeWithClaimRetry` · `whenOwnWritesSent` · `whenOwnWritesSentFor` · `normaliseSurname` · `nameToEmail` · `uploadHuddle` · `uploadCircular` · `uploadNewsletter` · `getLatestCircular` · `getLatestNewsletter` · `getLatestHuddle` · `getHuddleFiledOn` · `subscribeToLatestHuddle` · `currentAuthUid` · `savePushSubscription` · `deletePushSubscription` · `getStaffContact` · `saveStaffContact` · `deleteStaffContact` · `getAllStaffContacts` · `getPasswordStatus` · `probeResetAtMs` · `savePasswordSetAt` · `getAllPasswordStatus` · `reauthenticateWithPassword` · `changeOwnPassword` · `resetMemberPassword` · `issueRecoveryCode` · `redeemRecoveryCode` · `getAccountSetupGaps` · `requestPasswordReset` · `fetchSignedDocumentUrl` · `getSignInStats` · `getResetRequests` · `clearResetRequest` · `trustedNow` · `logClientError` · `getClientErrors` · `resolveClientError` · `recordPageView` · `recordActiveAccount` · `recordPerfSample` · `getPerfStats` · `getUsageStats`
 - `function-url.js` — `FUNCTIONS_BASE` · `functionUrl`
 - `glossary.js` — `GLOSSARY_GROUPS` · `GLOSSARY` · `glossaryLabel` · `GLOSSARY_TITLE` · `mentionsGlossaryTerm`
 - `guide-back.js` — none
@@ -1279,8 +1283,9 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `links-selector-core.js` — `FIRST_MONTH` · `LAST_MONTH` · `startDate` · `lineOn` · `dayOn` · `movedOn` · `mineName` · `rosterDayOn` · `isCoverLine` · `lineOptions` · `monthLines` · `shiftTypesInMonth` · `tableRows` · `shiftTypesInYear` · `countedDates` · `dayTotals` · `totalsWords` · `totalsRows` · `hasBlankDays` · `inRange` · `stepMonth` · `openingMonth` · `initialChoice` · `ignoredWords` · `VIEW_PARAM` · `MONTH_VIEW` · `YEAR_VIEW` · `MINE_VIEW` · `MONTH_PARAM` · `monthParam` · `parseMonthParam` · `choiceQuery` · `WEEK_WHY` · `preferenceAsk`
 - `links-selector-render.js` — `buildSelectorMonth` · `buildSelectorTable` · `buildSelectorYear`
 - `links-selector-tips.js` — `CARD_TIPS`
+- `login-code.js` — `codeProblem` · `codeRefusal` · `wireCodeMode`
 - `login-core.js` — `SIGN_IN_GIVE_UP_MS` · `runNamedSignIn` · `isAboutLinkAllowed` · `resetRequestFailureLine` · `holdPasswordMarker` · `releasePasswordMarker` · `SHARED_SCREEN` · `signInAboutFor`
-- `login-markup.js` — `RESET_BTN_LABEL` · `overlayHtml`
+- `login-markup.js` — `RESET_BTN_LABEL` · `HAVE_CODE_LABEL` · `overlayHtml`
 - `login-overlay.js` — `runNamedSignIn` · `isAboutLinkAllowed` · `resetRequestFailureLine` · `signInDeps` · `dismissLoginOverlay` · `initLoginOverlay`
 - `ls.js` — `lsGet` · `lsSet` · `lsDel` · `lsSetVerified` · `lsMove` · `lsDelVerified` · `lsGetChecked` · `lsSetBothVerified` · `lsAvailable` · `lsKeys` · `lsKeysChecked` · `requestPersistentStorage`
 - `mirror-gate.js` — none
@@ -1312,7 +1317,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `notif.js` — `notifOffByChoice` · `onPagesMirror` · `notifSupported` · `getNotifState` · `peekNotifState` · `enableNotifications` · `disableNotifications` · `releaseDevicePush`
 - `number-utils.js` — `parseSmartFloat` · `moneyTextReads` · `moneyTextComplete` · `parseSmartFloatOrNull` · `parseAmountOrNull`
 - `old-address.js` — `cameFromOldAddress` · `payFiguresArrived` · `answeredOldAddress` · `notePayCopySaved` · `payCopyBegun`
-- `operations-account-row.js` — `createRowLedger` · `say` · `sayEmail` · `paintReset` · `paintRemove` · `buildAccountRow`
+- `operations-account-row.js` — `createRowLedger` · `say` · `sayEmail` · `REMOVE_WORDS` · `nextAct` · `paintCode` · `paintRemove` · `buildAccountRow`
 - `operations-account-setup.js` — `initAuthSetup`
 - `operations-accounts.js` — `initAccountStatus` · `createResetRequests`
 - `operations-al-save.js` — `alSaveWorking` · `alSaveUnsaved` · `forgetReview` · `el` · `finishPendingLog` · `createReview`
@@ -1320,6 +1325,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `operations-app.js` — `init`
 - `operations-attention.js` — `ATTENTION_CATALOGUE` · `attentionBadge` · `buildAttentionItems` · `allClear` · `reportLoginAccounts` · `withdrawLoginAccounts` · `createAttentionStrip`
 - `operations-boot.js` — none
+- `operations-code.js` — `codeQuestion` · `codeFailure` · `codeGiven` · `showCode`
 - `operations-doc-links.js` — `ROTATE_LINKS_URL` · `docLinksRequestInFlight` · `requestLinkRotation` · `describePreview` · `describeResult` · `checkFailure` · `runFailure` · `initDocLinksCard`
 - `operations-doc-uploads.js` — `initDocumentUploadCards`
 - `operations-errors.js` — `initErrorLog` · `errorChipText` · `resolvedLine`

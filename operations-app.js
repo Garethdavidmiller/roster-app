@@ -232,7 +232,7 @@ export function init() {
 
     // Its collapse is wired ONCE above, not in the card: a retry re-runs the card, and initCardCollapse has no
     // idempotency guard (an even number of retries → a dead toggle).
-    const accountStatus = initAccountStatus();
+    const accountStatus = initAccountStatus({ onCodeGiven: () => { initResetRequests({ autoOpen: false }); } });
 
     const initResetRequests = createResetRequests({ attention, card: resetRequestsCard });
     initResetRequests();

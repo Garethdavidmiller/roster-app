@@ -19,18 +19,17 @@ change the table, then search this file for prose that restates it.**
 | **Member-claim binding** | ✅ Complete: a `name` is believed only on a password sign-in at the name's derived email, beside the server-only `member` claim (`isMember()` in `firestore.rules`, `memberNameFromClaims` on the server) | — | — | Every member rule and endpoint reads identity through `isMember()` / `memberName()`; never roll rules back past v24.23 |
 | **A5 — push subscriptions** | ✅ Complete | — | — | Per-owner create/update/delete enforced |
 | **A7 — deploy credential scope** | Code side done: the backup check reads its account from the `BACKUP_CHECK_SERVICE_ACCOUNT` repository variable, and alerts only on a definite "no backups" | **Owner, in GCP:** limit the WIF provider to `refs/heads/main`, then give the backup check a read-only account — the commands are `RECOVERY_RUNBOOK.md` → "Tightening it" | — | A token for `github-deploy@` cannot be minted from any ref but `main`, and the weekly backup check no longer runs as the deploy account |
-| **C — passwords** | Forced migration and the reset queue live | **C5** — retire the surname default | Track E (below): members who only read the roster never signed in, so the metric could not converge — a premise gone since the staff PIN was retired (23 Nov 2026); what that does to the gate is part of the open decision. **⚠️ A SECOND ROUTE is on the table and NOT adopted** — C6 (below) would let the remaining surname credentials be replaced server-side with unknown random ones, which answers the CREDENTIAL question without touching the READ question: "C5 — the open decision", below. Until the owner decides, this row stands as written | ≥90% migrated **and** a proven recovery route for the remainder |
+| **C — passwords** | Forced migration, the reset queue and one-time codes (C6) live | **C5** — retire the surname. **The owner has chosen the direction** (26 Dec 2026: “We will test the codes for two weeks and then retire surname passwords”), which is Route 2 in "C5 — retiring the surname", below. **Nothing is switched yet** | The two weeks, then the owner's yes to the switch itself with the figures in front of them | No surname signs anybody in, every account has a proven way back, and Set up accounts seeds a password nobody knows |
 | **C2 — email verification/reset** | Deferred | — | Needs an email relay that does not exist | Relay available and owner wants it. **A saved address is not a credential** — possession must be proven and recorded (`verifiedAt`) before it can recover an account; design under C2, below |
-| **C6 — one-time recovery/activation codes** | The server half: `issueRecoveryCode`, `redeemRecoveryCode` and the closed `recoveryCodes` (owner's yes, 26 Dec 2026) | The screens, in a release of their own once the server's deploy is confirmed; then the old reset goes | — | An admin gives a code in Operations, the member uses it on the sign-in card, and no route puts an account back on its surname except Set up accounts. C4′ (the admin reset) stays live until then — break-glass may not have a gap |
+| **C6 — one-time recovery/activation codes** | Both halves: the server (`issueRecoveryCode`, `redeemRecoveryCode`, the closed `recoveryCodes`) and the screens — Operations gives a code, the sign-in card takes it (owner's yes, 26 Dec 2026) | Two weeks' use by real people, from the day the screens shipped; then the old reset goes | — | No route puts an account back on its surname. C4′ (the admin reset) stays live, as the quieter choice under "Give a code", until then — break-glass may not have a gap |
 | **F — step-up for sensitive admin actions** | **Declined** (owner, 27 Nov 2026) | — | — | Not to be built: DECISIONS.md → "No password check before admin actions". If it is ever reopened, invariant 16 (AUTH_AND_SESSIONS.md) still says how |
 | **D — App Check** | Deferred, not started | **D1** — monitor mode | Owner decision | Legitimate traffic characterised over a real window before any enforcement |
 | **E — full-app auth** | E0 ✓ v19.00 · E1 ✓ v19.01 · **the READ closure is IN FORCE since 26 Aug 2026** — the Calendar asks for a named session (DECISIONS.md → "The staff PIN retired"), and the server refuses anything without a verified member (`isMember()`) or `admin`. RECOVERY_RUNBOOK → "Tightening a read rule" has the order | **E3** — INDIVIDUAL authentication as designed, if it is ever required. E2 was superseded, not built: an anonymous sign-in would have satisfied it | Owner decision, most likely forced externally by a Chiltern IT requirement that each person authenticates | Owner approval + rollback rehearsed + **E3 criteria pre-registered before telemetry starts** |
 | **E6 — document files** | Short-lived signed links live (`getDocumentUrl`); the stored permanent link kept as the fallback (owner, 7 Oct 2026); rotation built and RUN by the owner (27 Nov 2026), so links handed out before it no longer open | — | Owner — revisit the fallback on DECISIONS.md's trigger (a leaked link, or `getDocumentUrl` failures making the fallback usual) | ARCHITECTURE.md EXC-007 closes: no permanent link is handed out at all |
 
 **Three things that have been misread:** **E1 is client preparation, not protection** — the boundary moves at the READ
-RULE; **C5 is gated on a decision in a different track**, so it is further away than "≥90% migrated" suggests; and **that
-gate conflates two questions**, which C6 would separate — *may a guessable password sign somebody in?* is not *may the
-roster be read without individual identity?*. The first is answerable today; the second is Track E.
+RULE; **C5 is no longer gated on Track E**; and **that gate conflated two questions**, which C6 separated — *may a guessable
+password sign somebody in?* is not *may the roster be read without individual identity?*. The first is C5; the second is Track E.
 
 ---
 
@@ -40,8 +39,8 @@ How to ship any rule that needs a claim — migrate rather than cut over, the de
 cutovers at once — is `AUTH_AND_SESSIONS.md` → "Shipping a rule that needs a claim". For the remaining work:
 
 - **App Check enforcement (D2) must not overlap a rules cutover** — separate them by a stabilisation window.
-- **C5 is irreversible.** Do not retire the surname before the ≥90% metric, and do not build to either C5 route on the
-  strength of this file — the owner decides.
+- **C5 is irreversible.** The direction is chosen; the switch is not. Build and run it only on the owner's yes, given with
+  that day's figures.
 - **Keep Track A (the deploy identity, the Functions dependencies) out of an authorisation release.**
 - **Do not** bundle client preparation into the rules change it prepares for; it soaks on its own.
 - **Do not** ship E3 as if it were security — without the read rule the data is unchanged.
@@ -69,9 +68,9 @@ owner decides what is worth doing and when):
 
 | # | Change | Why there | Unblocks |
 |---|---|---|---|
-| 1 | **C6 — one-time recovery/activation codes** | The biggest remaining weakness: recovery makes the surname valid again | The C5 decision; activating a new starter with no seeded surname |
-| 2 | **Keep converting personal devices** | Everything needed exists; Operations' Account status states it as "N/M own password" per grade | Moves the migration figure toward whatever C5 needs |
-| 3 | **C5 — retire the surname entirely** | The milestone; two routes, an **open owner decision** | Removes a whole credential class |
+| 1 | **C6 — one-time recovery/activation codes** | The biggest remaining weakness: recovery makes the surname valid again | C5; activating a new starter with no seeded surname |
+| 2 | **Keep converting personal devices** | Everything needed exists; Operations' Account status states it as "N/M own password" per grade | The fewer surnames left, the fewer people C5 stops at the door |
+| 3 | **C5 — retire the surname entirely** | The milestone; the direction is chosen, the switch waits on the test | Removes a whole credential class |
 | 4 | **C2 — verified work-email recovery** | Needs a mail relay, and C6 first, so it is a SECOND route | The admin route becomes true break-glass |
 | 5 | **Passkeys** | Excellent fit; not planned | — |
 | — | **Entra / Microsoft SSO** | Only if Chiltern formally adopts the app (ROADMAP.md → the governance gate) | Supersedes most of this list |
@@ -80,35 +79,31 @@ owner decides what is worth doing and when):
 
 What the server does, and why, is `AUTH_AND_SESSIONS.md` → "One-time codes". What is left:
 
-- **The screens**: Operations gives a code where it now resets, keeping the lost-or-stolen box; the sign-in card takes a code and
-  a new password. Every place that tells somebody to sign in with their surname after a reset changes with them.
-- **Then remove `resetMemberPassword`**, in a release after the screens have been used for real: until then a revert of the
-  screens is the way back, and it needs the old endpoint there. **Settle first**: anybody can stop a live code with five wrong
+- **Remove `resetMemberPassword`**, in a release after the two weeks: until then a revert of the screens is the way back, and
+  it needs the old endpoint there. **Settle first**: anybody can stop a live code with five wrong
   tries, over and over, and the reset is what gets round that today.
-- **It is also the ACTIVATION path**: `setupRosterAuth` could create an account with an unknown random credential and the admin
-  give an activation code — which is what makes C5's second route possible. **Not adopted**: Set up accounts still uses the
-  surname (C5, below).
+- **It is also the ACTIVATION path** for a new starter, and works as one already: Set up accounts, then a code when they are
+  ready to use it (it lasts 24 hours). Until C5, Set up accounts still seeds the surname as well.
 
-### C5 — the open decision
+### C5 — retiring the surname
 
-⚠️ **This section describes two routes. Neither is adopted. The choice is the owner's, and the current plan (the C row) is
-unchanged until they make it.** The owner asked explicitly that the second not be adopted quietly;
-`auth-plan-parity.test.mjs` pins this marking here and in the C row.
+**The direction is the owner's, 26 Dec 2026**: “We will test the codes for two weeks and then retire surname passwords.” That is
+Route 2. **The switch is not made**: it needs their yes, with the figures, after the test (`auth-plan-parity.test.mjs`).
 
-- **Route 1 — the plan as it stands.** C5 waits on ≥90% migrated and on Track E, because a member who only ever opened the
-  roster with the staff PIN never met the forced overlay. **Since the PIN was retired that premise is gone**: every reader
-  signs in and meets the overlay, so the figure can converge. What that does to the gate is part of this decision.
-- **Route 2 — what C6 makes possible.** Every remaining surname password replaced server-side with an unknown random
-  credential; anybody who later wants in asks for an activation code — the ordinary new-starter flow. An account whose surname
-  is replaced cannot read the Calendar until it is activated.
-- **What they differ on**: the CREDENTIAL question (*may a guessable password sign somebody in?*) — Route 2 answers it today;
-  the READ question (*may the roster be read without individual identity?*) — Route 2 does not; that is Track E. The coupling
-  of C5 to E3 is real under Route 1 and dissolves under Route 2. **It does not make Track E unnecessary.**
-- **What Route 2 costs**: irreversible per account (rehearse on one first); a support burst — read `neverSignedIn` and the
-  Account status table **before** deciding; it can strand somebody silently, so it needs a notice campaign first and a code
-  issued before the credential changes for anybody actually using it.
-- **The question**: does C5 mean "no guessable credential exists" (Route 2, once C6 ships) or "every member authenticates
-  individually" (Route 1, gated on E3)?
+- **Route 2 — chosen.** Every remaining surname password is replaced on the server with an unknown random one, and Set up accounts
+  seeds the same for a new starter; whoever wants in asks for a code. It settles the CREDENTIAL question (*may a guessable
+  password sign somebody in?*). It leaves the READ question (*may the roster be read without individual identity?*) to Track E.
+- **Route 1 — set aside.** Waiting for ≥90% migrated and for E3.
+- **Settle before the switch:**
+  - Anybody can stop a live code with five wrong tries (C6). With no reset behind it, that keeps a person out.
+  - How an ADMIN gets back in with no surname to fall back on: the other admin can give them a code, so both must be able to
+    sign in on the day; failing that, only the Firebase console is left.
+  - The words: the welcome emails, the sign-in card's hint, the guides and the new-starter list all teach the surname.
+- **What it costs**: irreversible per account, so rehearse on one first; and whoever is still on a surname meets a shut door. Read
+  `neverSignedIn` and the Account status table **before** the yes, run a notice first, and give a code before the credential
+  changes for anybody actually using it.
+- **The order**: Set up accounts seeding a random password is a server release of its own, then the replacement of the surnames
+  left, then `resetMemberPassword` and the surname attempt (`credentialCandidatesFor`) go.
 
 ### C2 — an address is not a credential
 
@@ -279,8 +274,7 @@ experiment with no failure criterion can only conclude "proceed".
 
 | Decision | Blocks | Notes |
 |---|---|---|
-| **C5 — "no guessable credential" or "everyone authenticates individually"?** | C5 | "C5 — the open decision", above. Neither route is adopted |
-| Build C6 (recovery codes)? | C6, and Route 2 of C5 | — |
+| **C5 — make the switch?** | C5 | After the two weeks, with that day's figures: "C5 — retiring the surname", above |
 | **Which bar for Track E — casual, motivated outsider, or individual identity everywhere?** | E3 onward | The first two are answered. The third is E3/E4/E5 and their front-door cost; may be dictated by IT. **Never answer it with E1** |
 | The E3 thresholds | E3 | Above |
 | Is a sign-in wall on the home screen acceptable? Is grace mode an acceptable answer to offline? | E3, E4 | If grace mode is not, the alternative is longer sessions, not accepting the lockout |

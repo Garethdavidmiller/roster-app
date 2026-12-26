@@ -58,8 +58,9 @@ export function workAtRisk() {
  */
 export function signInUnderWay() {
     const card = document.getElementById('loginOverlay');
-    const typed = /** @type {HTMLInputElement|null|undefined} */ (card?.querySelector('#loginPassword'))?.value;
-    return !!typed || !!card?.querySelector('.login-back--busy')
+    const typed = ['#loginPassword', '#loginCode', '#loginNewPw', '#loginConfirmPw']
+        .some(box => !!/** @type {HTMLInputElement|null|undefined} */ (card?.querySelector(box))?.value);
+    return typed || !!card?.querySelector('.login-back--busy')
         || !!document.getElementById('pwForceOverlay')?.classList.contains('visible');
 }
 

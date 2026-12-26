@@ -147,13 +147,18 @@ Operations → Set up accounts does.
 them. How sign-in tries the two, and the migration stamps: AUTH_AND_SESSIONS.md → "The gated dual-attempt" and
 "Password migration status".
 
-**Admin break-glass — Operations → Account status → Reset** (`resetMemberPassword`) sets the password back to the
-surname and signs the member out everywhere. There is no self-service reset by email.
+**Somebody who cannot get in — Operations → Account status → their name → Give a code.** You see a one-time code once; read it
+to them in person or on the phone. On the sign-in card they choose their name, then **"I have a code from the admin"**, type it
+and set their own password. It works once, for 24 hours; a new code replaces the last. Their current password works until then,
+unless you tick **lost or stolen**, which shuts the account out at once. How it works: AUTH_AND_SESSIONS.md → "One-time codes".
+
+**The older way, "Reset to their surname instead"** under the same question (`resetMemberPassword`), sets the password back to
+the surname and signs the member out everywhere. There is no self-service reset by email. Of either way:
 
 - **A DISABLED account is refused**: its request row says "Account disabled — run Set up accounts", which re-enables
   it on the surname default.
-- **The member is told** on their own devices — `🔑 Password reset — set a new one`, never the password — unless the
-  phone is lost (step 5 below). If no notice reaches them, the reset still stands and Operations says so: **tell them
+- **The member is told** on their own devices, never the password or the code — of a reset at once, of a code when it is
+  used — unless the phone is lost (step 5 below). If no notice reaches them, the reset still stands and Operations says so: **tell them
   yourself**, because they have been signed out everywhere with no idea why.
 - **Signed out means signed out:** every device must then type a password (AUTH_AND_SESSIONS.md 23).
 
@@ -167,8 +172,8 @@ Design and accepted risks: `AUTH_AND_SESSIONS.md` → "The reset-request queue".
 3. **Admin push** — a recorded request (never a throttled repeat) sends `🙋 Reset requests — N waiting` to the
    **admin's devices only**, opening `operations.html#reset-requests`. A burst within five minutes rings once. The
    push is a courtesy; the row is the doorbell.
-4. **Admin** acts in Operations → Password Reset Requests (Reset, or **Set up accounts** where the row says *No
-   account yet* or *Account disabled*), then clears the row. **A request proves nothing about who sent it** — confirm
+4. **Admin** acts in Operations → Account status (Give a code, which clears the row; or **Set up accounts** where the row
+   says *No account yet* or *Account disabled*). *Their code was stopped* means five wrong tries: ask if that was them. **A request proves nothing about who sent it** — confirm
    with the member first.
 5. **The member is told, on their own devices** (above), opening `settings.html` at the Password card. In the
    response, read **`notified`** beside `revoked`: the password has already changed, so a push failure

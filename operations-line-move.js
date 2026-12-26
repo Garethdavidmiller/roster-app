@@ -251,7 +251,7 @@ export function initLineMoveCard() {
             body.append(ul);
         }
         for (const r of saved) {
-            const row = el('div', 'al-sheet-last'), b = /** @type {HTMLButtonElement} */ (el('button', 'roster-cancel-btn line-move-undo', W.undo));
+            const row = el('div', 'al-sheet-last'), b = /** @type {HTMLButtonElement} */ (el('button', 'btn-action btn-secondary btn-small line-move-undo', W.undo));
             b.type = 'button';
             b.setAttribute('aria-label', `${W.undo} for ${p.member.name}`);
             b.addEventListener('click', () => { void undo(r); });
