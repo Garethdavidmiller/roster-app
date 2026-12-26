@@ -364,7 +364,7 @@ BRASS sets the figure once, and every period agrees with the payslip.
 ### The payslip check — the phases after the first
 **Status:** Conditional · **Owner:** Gareth · **Trigger:** each phase names its own
 
-**Why:** colleagues find the company's payslip confusing: it is not written for somebody new to it. **Phase 1 is built** (v31.21,
+**Why:** colleagues find the company's payslip confusing: it is not written for somebody new to it. **Phase 1 is built** (v31.24,
 owner, 26 Dec 2026): the Pay Calculator says what each line of the payslip should be, and the member answers Same or Different down to
 the line that differs (`paycalc-check.js`).
 

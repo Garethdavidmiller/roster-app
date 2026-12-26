@@ -175,6 +175,7 @@ export const STATES = {
     'guide-rangers': async p => { await on(p); await p.goto('/rangers-guide.html'); await p.waitForTimeout(600); },
     'guide-paycalc': async p => { await on(p); await p.goto('/paycalc-guide.html'); await p.waitForTimeout(600); },
     'moved': async p => { await asMirrorGate(p); await p.goto('/moved.html'); await p.waitForTimeout(400); },
+    'moved-pay': async p => { await p.addInitScript(() => localStorage.setItem('myb_pc_test_hours', '{"x":1}')); await STATES['moved'](p); },
     'guide-railcard': async p => { await on(p); await p.goto('/railcard-guide.html?from=admin.html'); await p.waitForTimeout(600); },
     'guide-staff': async p => { await on(p); await p.goto('/staff-guide.html'); await p.waitForTimeout(600); },
     // ── The harder half: long names, large and negative figures, the other roles, a full import ──
