@@ -1,23 +1,19 @@
 /* Marylebone Roster — paycalc-hours.css, part 4 of the 9 files paycalc.css is served as:
    the hours rows and their boxes, the Settings fields, the Year to Date strip and "This tax year so far", the
-   payslip check, the setup banner, the browser-will-not-save state, the Holiday Pay Premium and back-pay cards'
+   setup banner, the browser-will-not-save state, the Holiday Pay Premium and back-pay cards'
    internals, Clear's confirming state and the About lightbox. (The refusal card is shared.css's `.role-card`.)
    paycalc.css's header names all 9 and says why their order is the cascade. */
 
     /* ── HOURS ROWS — each a tile in its rate's colour (paycalc-satin.css), as Admin's days are in their shift's ── */
-    .hours-row { justify-content: space-between; }
     @media print { .hours-row { gap: 12px; } }
     /* NARROW FOR ITS TEXT, A ROW PUTS ITS BOXES UNDER ITS WORDS (29 Nov 2026): at 320px, or 412px at 1.3x, the words were a
        ~115px column, Rest Day Working's fifteen lines tall. Under 21em of card (268px at 320; 360px measures 308 and keeps
        the side-by-side row), as a field sits under its label. In em: css-tokens.md → "Larger text: ask the box". */
     #hoursCard > .card-body { container: pc-hours / inline-size; }
     @container pc-hours (max-width: 21em) {
-      .hours-row { flex-wrap: wrap; }
       @media print { .hours-row { row-gap: 10px; } }
-      .hours-row > .h-info { flex-basis: 100%; }
     }
 
-    .h-info { flex: 1; min-width: 0; }
     .h-title {
       display: flex; align-items: center; gap: 6px; line-height: 1.3;
     }

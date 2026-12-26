@@ -14,7 +14,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession } from './helpers.js';
-import { STEADY_CES, poundsOf } from './paycalc-helpers.js';
+import { STEADY_CES, poundsOf, openInvented, savedPayslips } from './paycalc-helpers.js';
 import { memberSlug } from '../paycalc-migrations.js';
 
 const KEY = 'myb_pc_gmiller_p57';
@@ -749,4 +749,22 @@ test('paycalc: "Use CES rates" refused, with the Grade box put back and SAVED, s
     await expect(page.locator('#gradePromptActions'), 'the question stays').toBeVisible();
     await expect(page.locator('#gradeSelect')).toHaveValue('cea');
     expect(await held(page, [FM_GRADE])).toEqual(['cea']);
+});
+
+test('paycalc: a back-pay card that could not be read at the load prices nothing, and Try again reads it', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await page.addInitScript(() => {
+        const get = Storage.prototype.getItem;
+        Storage.prototype.getItem = function (k) {
+            if (/_bp_state_2026_27$/.test(k) && !(/** @type {any} */ (window).__readsAgain)) throw new DOMException('busy', 'UnknownError');
+            return get.call(this, k);
+        };
+    });
+    await openInvented(page, { name: 'B. Backexample', clock: '2026-08-24T09:00:00Z', payday: '2026-08-28', seed: savedPayslips(50, 54) }).catch(() => { /* no £ to wait for */ });
+    await expect(page.locator('#netDisplay')).toHaveText('£–');
+    await expect(page.locator('#saveRetryBtn')).toHaveText('Try again');
+    await page.evaluate(() => { /** @type {any} */ (window).__readsAgain = true; });
+    await page.locator('#saveRetryBtn').click();
+    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+    expect(errors).toHaveLength(0);
 });

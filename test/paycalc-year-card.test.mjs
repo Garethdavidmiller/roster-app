@@ -107,7 +107,7 @@ const { CONFIG, getPeriods } = await import('../paycalc-periods.js');
 const { periodsInTaxYear } = await import('../paycalc-hpp-schedule.js');
 const { periodKey, hppEstKey, hppIncKey } = await import('../paycalc-migrations.js');
 const { emptyPeriodData } = await import('../paycalc-form-data.js');
-const { initYearCard, renderYearCard } = await import('../paycalc-year-card.js');
+const { initYearCard, renderYearCard, runFillForYear } = await import('../paycalc-year-card.js');
 const { setUnread } = await import('../paycalc-store.js');
 
 /** The completed tax year — see the harness note. */
@@ -155,17 +155,25 @@ async function clickFill(/** @type {any} */ btn) {
 
 /** Everything the coordinator hook was handed. */
 /** @type {any[]} */ let _afterFillReceipts = [];
+/** Payslips holding figures that are on screen only. @type {number[]} */ let _onScreenOnly = [];
+/** The coordinator's other hooks, as the page wires them: the on-screen read asks the same calendar. */
+const page = {
+    wrote: () => { _events.push('wrote'); },
+    readCalendar: () => { _events.push(`fetch:${_periodSelectValue}`); return _fetch({ num: +_periodSelectValue }); },
+    unsaved: (/** @type {number} */ n) => _onScreenOnly.includes(n),
+};
 
 beforeEach(() => {
     _store.clear();
     _events = [];
-    _afterFillReceipts = [];
+    _afterFillReceipts = []; _onScreenOnly = [];
     _suggest = () => null;
     _fetch = async () => 'loaded';
     _session.name = 'G. Miller';
     _periodSelectValue = String(TY_PERIODS[0].num);
     _block = makeBlock();
     initYearCard({
+        ...page,
         afterFill: (/** @type {any} */ r) => {
             _events.push('afterFill');
             _afterFillReceipts.push(r);
@@ -361,6 +369,7 @@ describe('a control that never comes back', () => {
         _fetch = (/** @type {any} */ p) => (p.num === onScreen.num ? new Promise(() => {}) : Promise.resolve('loaded'));
         _block = makeBlock();
         initYearCard({
+            ...page,
             afterFill: (/** @type {any} */ r) => { _events.push('afterFill'); _afterFillReceipts.push(r); render(); },
             fetchTimeoutMs: 30,
         });
@@ -374,6 +383,21 @@ describe('a control that never comes back', () => {
         const at = _events.indexOf(`fetch:${onScreen.num}`);
         assert.ok(at >= 0 && _events.slice(at + 1).includes('reset'),
             'no answer in time: the late one is cancelled and the hint bar says base-only');
+    });
+
+    test('the premium card’s fill, pressed while this card’s runs, starts nothing: two would write over each other', async () => {
+        _suggest = () => ({ otH: 3, otM: 0 });
+        /** @type {(s: string) => void} */ let answer = () => {};
+        _fetch = () => new Promise(r => { answer = r; });
+        render();
+        const first = clickFill(fillButton());
+        await Promise.resolve();
+        const asked = _events.length, said = /** @type {any[]} */ ([]);
+        const second = runFillForYear({ ty: TY, onReceipt: l => said.push(l), onError: l => said.push(l) });
+        await settle();   // never awaited: running, it would wait on the calendar for ever
+        assert.deepEqual([_events.length, said], [asked, []]);
+        _fetch = async () => 'loaded'; answer('loaded');
+        await Promise.all([first, second]);
     });
 
     test('a second click while a fill is in flight is ignored', async () => {
@@ -481,6 +505,9 @@ describe('the post-fill order', () => {
         // different period's changes back — so the token is bumped (the reset) before restoring.
         assert.equal(_events[_events.indexOf(`fetch:${onScreen.num}`) - 1], 'reset',
             'outstanding fetches must be invalidated immediately before the on-screen restore');
+        // The form is reloaded BEFORE that read, which can take 15 seconds: a figure typed meanwhile was asked about as
+        // "another tab"'s, and lost whichever way it was answered (audit, 26 Dec 2026).
+        assert.deepEqual(_events.slice(_events.indexOf('wrote'), _events.indexOf('wrote') + 2), ['wrote', 'reset']);
         // MUTATION: deleting the `resetOverrides(...)` call in `_runFill` fails the line above.
         // MUTATION: moving the on-screen re-fetch below `_afterFill` fails the tail assertion.
         // MUTATION: moving `updateRosterHint()` above `_afterFill` fails it too.
@@ -510,6 +537,16 @@ describe('the post-fill order', () => {
         await clickFill(fillButton());
         assert.match(_block.innerHTML, /yearso-receipt/, 'the fill still reports itself');
         assert.ok(_events.includes('afterFill'));
+    });
+
+    test('a payslip whose figures are on screen only is left alone, and named', async () => {
+        _suggest = () => ({ otH: 3, otM: 0 });
+        _onScreenOnly = [TY_PERIODS[0].num];
+        render();
+        await clickFill(fillButton());
+        assert.equal(_store.get(periodKey(TY_PERIODS[0].num)), undefined, 'the calendar’s hours went over them');
+        assert.deepEqual(_afterFillReceipts[0].typed.map((/** @type {any} */ p) => p.num), _onScreenOnly);
+        assert.match(_block.innerHTML, /Left alone: .* — what you typed there isn’t saved yet\./);
     });
 
     test('nothing runs at all without a signed-in member', async () => {

@@ -8,8 +8,8 @@
  * payroll figure from being written beside one.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
-import { collectFatalErrors, seedSession, seedMember, clickInView, isTouchProject, scaleText } from './helpers.js';
-import { PAY_2026_27_DAY, openReturning, PT_QUIET, payPageReady, poundsOf } from './paycalc-helpers.js';
+import { collectFatalErrors, seedSession, seedMember, clickInView, isTouchProject, scaleText, pastDoubleTap } from './helpers.js';
+import { PAY_2026_27_DAY, openReturning, openInvented, PT_QUIET, payPageReady, poundsOf } from './paycalc-helpers.js';
 import { memberSlug } from '../paycalc-migrations.js';
 
 // THE GOLD HIGHLIGHT MEANS "FROM YOUR CALENDAR", AND NOTHING ELSE (whole-app review, Oct 2026)
@@ -265,7 +265,8 @@ test('paycalc: reload — a saved figure is not dashed; one the calendar has sin
     await expect(page.locator('#rdwH')).toHaveValue('16');
     await expect.poll(() => unsavedRows(page)).toEqual(['rdw']);
     await expect(page.locator('#rdwH')).toHaveClass(/roster-unsaved/);
-    await expect(page.locator('#rdwM'), 'only the box that differs from storage is dashed').not.toHaveClass(/roster-unsaved/);
+    await expect(page.locator('#rdwM'), 'its minutes too: half a figure is not one').toHaveClass(/roster-unsaved/);
+    await expect(page.locator('#sunH'), 'a row still as saved is not').not.toHaveClass(/roster-unsaved/);
     await expect(page.locator('#saveStatus')).toHaveText(
         '✓ Entries saved, except 1 figure from your calendar — select its row under “From your calendar” to save it');
     const row = page.locator('#rosterRows [data-cat="rdw"]');
@@ -1037,4 +1038,84 @@ test('paycalc: typing over every gold box and then emptying them all brings back
     for (const id of gold) await page.locator(`#${id}`).fill('');
     await expect(btn, 'every box emptied: nothing of theirs is left to replace').toHaveText('Fill from calendar');
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+// WHAT IS TYPED WHILE THE CALENDAR IS STILL ANSWERING (audit, 26 Dec 2026). The answer is held here, as a slow signal
+// holds it. Each of these lost a typed figure, or left the rest of the payslip without the calendar's.
+const LATE = { name: 'L. Lateexample', clock: '2026-11-07T09:00:00Z', payday: '2026-10-23',
+    docs: [{ id: 'a', memberName: 'L. Lateexample', date: '2026-10-07', type: 'rdw', value: '06:00-14:00', source: 'manual' }] };
+const holdCalendar = (/** @type {import('@playwright/test').Page} */ page, held = true) => page.evaluate(h => { /** @type {any} */ (window).__E2E.docsHeld = h; }, held);
+const savedOf = (/** @type {import('@playwright/test').Page} */ page, /** @type {string} */ key) => page.evaluate(k => JSON.parse(localStorage.getItem(k) ?? 'null'), key);
+/** The payslip opened afresh, its calendar not answering yet. @param {import('@playwright/test').Page} page */
+const openHeld = async page => {
+    const pc = await openInvented(page, LATE), net = await page.locator('#netDisplay').textContent();
+    await holdCalendar(page);
+    await page.locator('#prevBtn').click(); await page.locator('#nextBtn').click();
+    await expect(page.locator('#rdwH'), 'premise: nothing from the calendar yet').toHaveValue('');
+    return { pc, net };
+};
+
+test('paycalc: an hour typed before the calendar answers keeps its row, and the calendar still fills the others', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await openHeld(page);
+    await page.locator('#otH').fill('1');
+    await page.locator('#satH').fill('5'); await page.locator('#satH').fill('');   // typed, then emptied: theirs too
+    await holdCalendar(page, false);
+    await expect(page.locator('#rdwH'), 'the calendar’s rest day never arrived').toHaveValue('8');
+    await expect(page.locator('#rdwH')).toHaveClass(/roster-suggested/);
+    await expect(page.locator('#otH')).toHaveValue('1');
+    await expect(page.locator('#satH'), 'an emptied row was filled again').toHaveValue('');
+    expect(errors).toHaveLength(0);
+});
+
+test('paycalc: Fill from calendar on a slow signal writes over nothing typed since the tap', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const { pc } = await openHeld(page);
+    await page.locator('#fillFromRosterBtn').click();
+    await page.locator('#satH').fill('3'); await page.locator('#satM').fill('15');
+    await holdCalendar(page, false);
+    await expect(page.locator('#rdwH')).toHaveValue('8');
+    await expect.poll(async () => { const d = await savedOf(page, `${pc}p57`); return [d?.satH, d?.satM, d?.rdwH]; }).toEqual([3, 15, 8]);
+    await expect(page.locator('#satH')).toHaveValue('3');
+    expect(errors).toHaveLength(0);
+});
+
+test('paycalc: a figure typed as the year fill finishes is kept, with no question about another tab; another payslip opened then has its calendar', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const pc = await openInvented(page, LATE);
+    /** Hold the calendar from the moment the fill stores `key`. @param {string} key */
+    const holdAfter = key => page.evaluate((k) => {
+        const w = /** @type {any} */ (window), set = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (/** @type {string} */ a, /** @type {string} */ b) { set.call(this, a, b); if (a === k && !w.__held) { w.__held = true; w.__E2E.docsHeld = true; } };
+    }, key);
+    await holdAfter(`${pc}p57`);   // the payslip on screen, filled last
+    await page.locator('#fillYearBtn').click();
+    await expect(page.locator('#rdwH')).not.toHaveClass(/roster-unsaved/);
+    await page.locator('#satH').fill('3');
+    await expect(page.locator('.dialog-overlay.visible')).toHaveCount(0);
+    // …and moving on before the fill has ended: that payslip still gets its own calendar.
+    await page.locator('#nextBtn').click(); await page.locator('#nextBtn').click();
+    await holdCalendar(page, false);
+    await expect(page.locator('#ytdYearSoFar .yearso-receipt')).toContainText('Filled');
+    await expect(page.locator('#rosterStateBadge')).toHaveText(/Includes recorded changes/);
+    await expect(page.locator('input.roster-suggested').first(), 'the payslip opened meanwhile shows no calendar figures').toBeVisible();
+    await page.locator('#prevBtn').click(); await page.locator('#prevBtn').click();
+    await expect(page.locator('#satH')).toHaveValue('3');
+    expect((await savedOf(page, `${pc}p57`)).satH).toBe(3);
+    expect(errors).toHaveLength(0);
+});
+
+test('paycalc: Clear all entries while the calendar is still answering stays cleared', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const { pc } = await openHeld(page);
+    await page.locator('#otH').fill('2');
+    await page.locator('#clearBtn').click();
+    await expect(page.locator('#clearBtn')).toHaveText(/again/i);
+    await pastDoubleTap(page);
+    await page.locator('#clearBtn').click();
+    await expect.poll(() => savedOf(page, `${pc}p57`)).toBeNull();
+    await holdCalendar(page, false);
+    await expect(page.locator('#rosterStateBadge'), 'premise: the answer has landed').toHaveText(/Includes recorded changes/);
+    for (const id of ['satH', 'sunH', 'rdwH', 'otH']) await expect(page.locator(`#${id}`), id).toHaveValue('');
+    expect(errors).toHaveLength(0);
 });

@@ -23,6 +23,7 @@ const RDW = { date: new Date(2026, 11, 3, 12), type: 'rdw', mins: 480, guessed: 
 /** @type {() => void} */ let restore;
 /** @type {ReturnType<typeof createPayslipCheck>} */ let card;
 /** @type {number[]} */ let went;
+/** What "Any other payslip adjustment" holds. */ let other = 0;
 /** @param {Record<string, any>} [o] */
 const pass = (o = {}) => card.paint(/** @type {any} */ ({ key: '2026-12-18', inHand: true, day: '18 Dec', due: true, last: null, payslip: '18 December', hasBh: false, hasBox: false, code: '1257L', recognised: true,
     ytd: { copy: '', from: '', next: false }, lumps: [], days: null, figuresOn: () => ({ money: MONEY, hours: HOURS }), ...o }));
@@ -36,9 +37,32 @@ beforeEach(() => {
     Object.assign(win.HTMLElement.prototype, { scrollIntoView() {}, getClientRects: () => [{}], getBoundingClientRect: () => ({ top: 0, bottom: 0 }) });   // linkedom lays nothing out
     /** @type {any} */ (globalThis).window = win;
     went = [];
-    card = createPayslipCheck({ setOther: () => {}, goTo: num => { went.push(num); pass(); } });
+    other = 0;
+    card = createPayslipCheck({ setOther: v => { other = v; live(); }, goTo: num => { went.push(num); pass(); } });
 });
 afterEach(() => { delete (/** @type {any} */ (globalThis)).window; restore(); });
+
+/** A pass priced on the page's own boxes: £10 an hour for rest days and overtime, half of everything reaching the bank. */
+const live = () => pass({ figuresOn: (/** @type {Record<string, number>} */ slip) => {
+    const at = (/** @type {string} */ k) => (k in slip ? slip[k] / 60 : +(/** @type {any} */ (doc.getElementById(`${k}H`)).value || 0) + +(/** @type {any} */ (doc.getElementById(`${k}M`)).value || 0) / 60);
+    const hours = { ...HOURS, ot: at('ot'), rdw: at('rdw') }, code = /** @type {any} */ (doc.getElementById('taxCode')).value === '1257L' ? 0 : 30;
+    const money = { ...MONEY, ot: hours.ot * 10, rdw: hours.rdw * 10, other };
+    const total = 3000 + money.ot + money.rdw + other;
+    return { money: { ...money, total, net: total / 2 - code }, hours };
+} });
+/** The page, holding 8h of rest days and 2h of overtime, and re-priced by every box typed in. */
+const openPage = () => {
+    for (const [id, v] of [['rdwH', '8'], ['otH', '2'], ['taxCode', '1257L']]) /** @type {any} */ (doc.getElementById(id)).value = v;
+    doc.addEventListener('input', e => { if (!/** @type {any} */ (e.target).closest('#payCheck')) live(); });
+    live();
+};
+const onPage = (/** @type {string} */ id, /** @type {string} */ v) => { const box = /** @type {any} */ (doc.getElementById(id)); box.value = v; box.dispatchEvent(new win.Event('input', { bubbles: true })); };
+const DIFF = '[data-say="diff"]', SAME = '[data-say="same"]', now = (/** @type {string} */ s) => `.pck-line--now ${s}`;
+/** From the bank to a pay line, the ones before it the same. @param {string} line */
+const walkTo = line => { press(DIFF); if (el(now(DIFF))?.dataset.k === 'total') press(DIFF);
+    if (el(`[data-open="${line}"]`)) press(`[data-open="${line}"]`);
+    for (let i = 0; i < 12 && el('.pck-line--now') && el('.pck-line--now').dataset.line !== line; i++) press(now(SAME)); };
+const ending = () => el('.pck-tile').textContent.replace(/\s+/g, ' ');
 
 /** To the rest day worked, said to differ. */
 const toRdw = () => { press('[data-say="diff"]'); press('[data-say="diff"]'); for (let i = 0; i < 4; i++) press('.pck-line--now [data-say="same"]'); press('.pck-line--now [data-say="diff"]'); };
@@ -82,5 +106,69 @@ describe('a pass lands while somebody is using the check', () => {
         pass({ ...next, last: { num: 59, day: '18 Dec' } });
         assert.equal(el('#payCheckFold').classList.contains('open'), false, 'back on the next one, folded: open, it would show an empty card');
         assert.deepEqual(went, [59], 'and folding goes nowhere');
+    });
+});
+
+// A fresh read of v31.24 (26 Dec 2026): each ending named a change the page no longer held, or counted money twice.
+describe('the end says only what the check changed, and the page still holds', () => {
+    test('hours put back by hand were not the difference, and nobody is sent to alter their calendar', () => {
+        openPage(); walkTo('rdw'); press(now(DIFF)); type('5'); press('[data-do="theirs"]');
+        assert.equal(/** @type {any} */ (doc.getElementById('rdwH')).value, '5', 'premise: the page took the payslip’s');
+        press(now(DIFF));                     // the bank, still different
+        onPage('rdwH', '8');
+        press(now(SAME));
+        assert.match(ending(), /Your payslip matches ?There’s nothing else to check\./);
+        assert.doesNotMatch(ending(), /Rest Day Working|calendar/);
+    });
+    test('…while one still held is named, and undoing a second change keeps the first', () => {
+        openPage(); walkTo('rdw'); press(now(DIFF)); type('5'); press('[data-do="theirs"]');
+        walkTo('ot'); press(now(DIFF)); type('4'); press('[data-do="theirs"]');
+        press('[data-do="undo"]');
+        assert.equal(/** @type {any} */ (doc.getElementById('otH')).value, '2', 'premise: undone');
+        for (let i = 0; i < 4 && el(now(SAME))?.dataset.k !== 'bank'; i++) press('[data-again="bank"]');
+        press(now(SAME));
+        assert.match(ending(), /Rest Day Working was the difference\. It’s now 5h\./);
+    });
+    test('the extra line is said at its own money, not the money another line shares its box with; claimed for a line, it is gone', () => {
+        openPage(); walkTo('none'); press('[data-extra="else"]'); type('20'); press('[data-do="add"]');
+        assert.equal(other, 20, 'premise');
+        walkTo('london'); press(now(DIFF)); type('300'); press('[data-do="apart"]'); press('[data-do="move"]');
+        assert.equal(other, 33.9, 'premise: London’s £13.90 is in the same box');
+        walkTo('other'); press(now(DIFF)); type('25'); press('[data-do="plus"]');
+        assert.equal(other, 38.9);
+        press(now(SAME));
+        assert.match(ending(), /The extra line was the difference\. It’s £25\.00 more\./);
+        assert.match(ending(), /London Allowance is £13\.90 more/);
+        press('[data-do="restart"]'); other = 0; live();
+        walkTo('none'); press('[data-extra="else"]'); type('20'); press('[data-do="add"]');
+        walkTo('london'); press(now(DIFF)); type('306.10'); press('[data-do="claim"]');
+        for (let i = 0; i < 4 && el(now(SAME))?.dataset.k !== 'bank'; i++) press('[data-again="bank"]');
+        press(now(SAME));
+        assert.doesNotMatch(ending(), /extra line/);
+        assert.match(ending(), /London Allowance is £20\.00 more/);
+    });
+});
+
+describe('the box and the cards it opens', () => {
+    test('its hint is its own, not the folded card’s line: one id, twice, read the wrong one out', () => {
+        pass(); toRdw();
+        const id = el('#payCheckIn').getAttribute('aria-describedby');
+        assert.equal(doc.querySelectorAll(`#${id}`).length, 1);
+        assert.match(/** @type {any} */ (doc.getElementById(id)).textContent, /Add them together/);
+    });
+    test('a slipped decimal point is said at once, before the box is left', () => {
+        pass(); toRdw(); type('825');
+        assert.match(el('#payCheckWhich').textContent, /Type the hours as your payslip prints them, for example 8\.25/);
+        assert.equal(el('#payCheckIn').getAttribute('aria-invalid'), 'true');
+        type('8.25');
+        assert.ok(el('[data-do="theirs"]') && !el('#payCheckIn').hasAttribute('aria-invalid'));
+    });
+    test('every card it opens is one on the page, with the focus on a thing that is there', async () => {
+        const src = readFileSync(new URL('../paycalc-check-card.js', import.meta.url), 'utf8'), calls = [...src.matchAll(/openCard\('(\w+)', '(\w+)', '(\w+)'(?:, \{ focusId: '(\w+)' \})?\)/g)];
+        assert.equal(calls.length, 5);
+        for (const [all, card_, body, toggle, focus] of calls) {
+            for (const id of [card_, body, toggle]) assert.ok(doc.getElementById(id), id);
+            assert.ok(focus && doc.getElementById(focus.replace(/Trigger$/, '')), `${all}: the focus stays behind, and the next Tab jumps back`);
+        }
     });
 });

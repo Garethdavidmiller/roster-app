@@ -11,7 +11,7 @@
 import { currentPeriodNum, periodByNum, viewedPeriod } from './paycalc-periods.js';
 import { getLoggedMember, getEffectiveContr } from './paycalc-settings.js';
 import { getContr } from './paycalc-grade-setting.js';
-import { getRosterSuggestion, getOverridesFetchState, fetchOverridesForPeriod } from './paycalc-roster-suggestions.js';
+import { getRosterSuggestion, getOverridesFetchState, fetchOverridesForPeriod, resetOverrides } from './paycalc-roster-suggestions.js';
 import { escapeHtml } from './html-utils.js';
 import { formatWeekdayDate } from './date-format.js';
 import { lsGet } from './ls.js';
@@ -491,6 +491,9 @@ function _calendarOwns(elH, elM) {
   return filled.length > 0 && filled.every(el => el.classList.contains('roster-suggested'));
 }
 
+/** Every row's two boxes as they stand, to tell what was typed since. @returns {Record<string, string>} by category */
+const _rowTexts = () => Object.fromEntries(HM_PAIRS.map(({ cat, hId, mId }) => [cat, [hId, mId].map(id => /** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value ?? '').join('|')]));
+
 /** Is there anything in this category's hours or minutes box? @param {string} cat */
 function _hasEntry(cat) {
   const h = /** @type {HTMLInputElement} */ (document.getElementById(cat + 'H'))?.value.trim() ?? '';
@@ -530,8 +533,8 @@ function _suggestionOrNone(p, member) {
   return {
     satH: 0, satM: 0, sunH: 0, sunM: 0, bhH: 0, bhM: 0, bhOtH: 0, bhOtM: 0, otH: 0, otM: 0, rdwH: 0, rdwM: 0, boxH: 0, boxM: 0,
     satCount: 0, sunCount: 0, bhCount: 0, bhOtCount: 0, otCount: 0, rdwCount: 0, boxCount: 0,
-    satFromOv: false, sunFromOv: false, bhFromOv: false, bhOtFromOv: false, boxFromOv: false, rdwFromOv: false,
-    defaulted8h: {}, defaulted7h: {}, memberName: member?.name ?? '', days: [], none: true,
+    satFromOv: false, sunFromOv: false, bhFromOv: false, boxFromOv: false,
+    defaulted8h: {}, defaulted7h: {}, days: [], none: true,
   };
 }
 
@@ -567,9 +570,9 @@ export function fillCategoryFromRoster(cat, autosave) {
  * and back pay. Saving needs an explicit act: typing anything, or a Fill.
  * @param {Period} p - the payslip the fetch is for
  * @param {string} memberName
- * @param {{ calculate: () => void, touchedSinceFetch: () => boolean, loadWasCorrupt: () => boolean }} coordinator
- *   touchedSinceFetch — the member typed into or cleared an hours field while the fetch was in
- *   flight; loadWasCorrupt — the payslip's saved blob was unreadable (paycalc-app.js says why).
+ * @param {{ calculate: () => void, touchedSinceFetch: () => Iterable<string>, loadWasCorrupt: () => boolean }} coordinator
+ *   touchedSinceFetch — the rows the member typed in or cleared while the fetch was in flight: those stay as they are,
+ *   and the rest are filled, or the estimate would depend on who was faster; loadWasCorrupt — the payslip's saved blob was unreadable (paycalc-app.js says why).
  *   Both are read when the fetch ANSWERS, not when it starts.
  * @returns {Promise<void>}
  */
@@ -580,8 +583,6 @@ export function refreshFromCalendarInBackground(p, memberName, { calculate, touc
     // The member switched period meanwhile: nothing of the old one's lands here.
     if (currentPeriodNum() !== fetchedPNum) return;
     updateRosterHint(); // display-only refresh of the hint bar — always safe
-    // In-flight edits win, or a cleared auto-fill would be silently reinstated.
-    if (touchedSinceFetch()) return;
     // Never over a CORRUPT period's blob; "Fill from calendar", an explicit act, can replace it.
     if (loadWasCorrupt()) return;
     const refreshP = periodByNum(fetchedPNum);
@@ -592,7 +593,9 @@ export function refreshFromCalendarInBackground(p, memberName, { calculate, touc
     // clearZeros on the server's complete answer only, so a record that moved category is not counted twice. On any
     // other answer only blank rows are filled (`_rowsToKeep`).
     const complete = status === 'loaded';
-    if (s) { _applyRosterSuggestion(s, false, { clearZeros: complete, keep: complete ? null : _rowsToKeep(fetchedPNum) }); calculate(); updateRosterHint(); }   // the hint again AFTER the fill
+    // A row emptied meanwhile is left empty, or a cleared auto-fill would be silently reinstated.
+    const keep = new Set([...touchedSinceFetch(), ...(complete ? [] : _rowsToKeep(fetchedPNum))]);
+    if (s) { _applyRosterSuggestion(s, false, { clearZeros: complete, keep }); calculate(); updateRosterHint(); }   // the hint again AFTER the fill
   });
 }
 
@@ -612,7 +615,9 @@ export async function fillFromRoster(autosave) {
   // The tap is an explicit "give me the calendar", so try the recorded changes once more: a base-only fill misses
   // exactly those. A failure, or no answer in FETCH_TIMEOUT_MS (a silent connection would hold the button for ever),
   // falls through to base-only. Every state read here names THIS payslip: the last fetch may be another's.
+  /** The rows typed in, or emptied, while the calendar was asked: newer than the tap, so they stay. */ let since = /** @type {string[]} */ ([]);
   if (getOverridesFetchState(p) !== 'loaded' && member?.name) {
+    const at = _rowTexts();
     const btn = /** @type {HTMLButtonElement|null} */ (document.getElementById('fillFromRosterBtn'));
     _fillInFlight = true;
     if (btn) btn.disabled = true;
@@ -622,6 +627,11 @@ export async function fillFromRoster(autosave) {
     // THE PERIOD MAY HAVE CHANGED UNDER THE AWAIT. The fill writes into whatever form is on screen and saves under
     // currentPeriodNum(), so carrying on would write payslip A's calendar into B as B's hours.
     if (res === 'cancelled' || currentPeriodNum() !== pNum) { updateRosterHint(); return; }
+    // No answer in time fills the usual pattern: one landing later would call that "Includes recorded changes".
+    if (res === 'timeout') resetOverrides('base-only');
+    const now = _rowTexts();
+    since = HM_PAIRS.filter(({ cat, hId, mId }) => now[cat] !== at[cat]
+      && !_calendarOwns(/** @type {HTMLInputElement} */ (document.getElementById(hId)), /** @type {HTMLInputElement} */ (document.getElementById(mId)))).map(hm => hm.cat);
   }
   const s = _suggestionOrNone(p, member);
   if (!s) return;
@@ -632,7 +642,7 @@ export async function fillFromRoster(autosave) {
   // whose recorded changes failed to load, so the member's own figures stay, and the receipt says so.
   const complete = getOverridesFetchState(p) === 'loaded';
   const { written, cleared, kept } = _applyRosterSuggestion(s, true,
-    { clearZeros: complete, keep: complete ? null : _rowsToKeep(pNum, true) });
+    { clearZeros: complete, keep: since.length || !complete ? new Set([...since, ...(complete ? [] : _rowsToKeep(pNum, true))]) : null });
   autosave();
   // Row states first: the receipt below replaces the hint's words.
   updateRosterHint();

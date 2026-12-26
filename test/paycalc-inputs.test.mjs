@@ -5,7 +5,7 @@
 import { test, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { numVal, pctVal, intVal, hhmmDec, hmPair, clampMins, _decHintEl, decPreview, wireIosTap, decimalHoursText, commitFocusedField,
-    paintTaxCodeWarning, hoursTextToHM, hoursTextReads, paintHoursWarning, HOURS_UNREADABLE, minutesTextReads, MINUTES_UNREADABLE } from '../paycalc-inputs.js';
+    paintTaxCodeWarning, hoursTextToHM, hoursTextReads, paintHoursWarning, HOURS_UNREADABLE, minutesTextReads, MINUTES_UNREADABLE, tooManyHoursWords, setHtml } from '../paycalc-inputs.js';
 
 // ── Minimal fake DOM ───────────────────────────────────────────────────────────
 class FakeEl {
@@ -547,7 +547,7 @@ describe('an hours box whose text cannot be read', () => {
         querySelector(sel) { return this.children.find(c => c.className === sel.slice(1)) ?? null; }
     }
     /** @type {Record<string, any>} */ let rowNodes = {};
-    function hoursRow(/** @type {string} */ value, /** @type {string|null} */ describedBy = null) {
+    function hoursRow(/** @type {string} */ value, /** @type {string|null} */ describedBy = null, id = 'satH') {
         rowNodes = {};
         global.document = /** @type {any} */ ({
             getElementById: (/** @type {string} */ id) => rowNodes[id] ?? null,
@@ -557,9 +557,9 @@ describe('an hours box whose text cannot be read', () => {
         const row = new Node(); row.className = 'hours-row';
         const info = new Node(); info.className = 'h-info'; row.appendChild(info);
         const col = new Node(); row.appendChild(col);
-        const input = new Node('input'); input.id = 'satH'; input.value = value; col.appendChild(input);
+        const input = new Node('input'); input.id = id; input.value = value; col.appendChild(input);
         if (describedBy) input.setAttribute('aria-describedby', describedBy);
-        return { info, input, warn: () => rowNodes.satHUnreadable ?? null };
+        return { info, input, warn: () => rowNodes[`${id}Unreadable`] ?? null };
     }
     test('paintHoursWarning: built under the row, shown, spoken without its ⚠, and named by the box', () => {
         const r = hoursRow('7h30', 'satWarn');
@@ -575,6 +575,38 @@ describe('an hours box whose text cannot be read', () => {
         assert.equal(w.children[0].getAttribute('aria-hidden'), 'true');
         assert.equal(r.input.getAttribute('aria-describedby'), 'satWarn satHUnreadable', 'the cap warning the box already names is kept');
         assert.equal(r.input.getAttribute('aria-invalid'), 'true', 'the box itself is marked, which draws its red edge');
+    });
+    test('setHtml: the same markup leaves what is there alone; another, or a change made since, is written', () => {
+        let writes = 0, html = '';
+        const el = /** @type {any} */ ({ get innerHTML() { return html; }, set innerHTML(v) { html = v.replace("'", '"'); writes++; } });
+        setHtml(el, "<b x='1'>"); setHtml(el, "<b x='1'>");
+        assert.equal(writes, 1, 'judged on what was given, not on how the browser writes it back');
+        setHtml(el, '<i>'); assert.deepEqual([writes, html], [2, '<i>']);
+        html = '<i disabled>';   // a button locked where it stands
+        setHtml(el, '<i>'); assert.deepEqual([writes, html], [3, '<i>']);
+    });
+    // A phone's number pad has no colon: "730" for half past seven was 730 hours, £13,744, and "Entries saved" (audit, 26 Dec 2026).
+    test('more hours than four weeks can hold is said, as a caution: the figure stands', () => {
+        assert.equal(tooManyHoursWords('730', 730), '⚠ That’s 730 hours in four weeks. For 7 hrs 30 mins, use both boxes.');
+        assert.equal(tooManyHoursWords('100', 100), '⚠ That’s 100 hours in four weeks. For 1 hr, type 1.');
+        for (const [text, hours] of /** @type {[string, number][]} */ ([['999', 999], ['999999', 999999], ['2530', 2530], ['010', 100]])) assert.match(tooManyHoursWords(text, hours), /weeks\. Check it\.$/, text);
+        assert.equal(tooManyHoursWords('99', 99.99), '');
+        const r = hoursRow('730', null, 'rdwH');
+        paintHoursWarning('rdwH');
+        assert.equal(r.warn().textContent, tooManyHoursWords('730', 730));
+        assert.deepEqual([r.warn().classList.contains('show'), r.warn().classList.contains('is-fault'), r.input.getAttribute('aria-invalid')], [true, false, null], 'the figure is used, so the box is not at fault');
+        r.input.value = '7300';
+        paintHoursWarning('rdwH');
+        assert.match(r.warn().textContent, /7,300 hours in four weeks\. Check it\./, 'said again as the figure moves');
+        r.input.value = '7h';
+        paintHoursWarning('rdwH');
+        assert.deepEqual([r.warn().textContent, r.input.getAttribute('aria-invalid')], [HOURS_UNREADABLE, 'true']);
+        r.input.value = '7';
+        paintHoursWarning('rdwH');
+        assert.deepEqual([r.warn().classList.contains('show'), r.warn().textContent], [false, '']);
+        const sat = hoursRow('730');
+        paintHoursWarning('satH');
+        assert.equal(sat.warn(), null, 'Saturday has its own cap, and its own words');
     });
     test('the minutes box says it in the minutes’ own words', () => {
         const r = hoursRow('3O');

@@ -40,7 +40,8 @@ function autoDecimalHours(hId, mId, autosave) {
   if (!hm) {
     // A separator with nothing after it ("8.") was priced and stored as whole hours, so the box is tidied to say so.
     const whole = /^\s*(\d+)[.,:]\s*$/.exec(box.value);
-    if (whole) box.value = whole[1];
+    // Never as the page is hidden: somebody back from another app types on, and "7." and "5" would make 75.
+    if (whole && !document.hidden) box.value = whole[1];
     return;
   }
   /** @type {HTMLInputElement} */ (document.getElementById(hId)).value = String(hm.h);
@@ -91,14 +92,18 @@ function stepPeer(delta, autosave) {
  *  it. */
 export function takeDownSatWarn() { document.getElementById('satWarn')?.classList.remove('show'); }
 
+/** The rows an edit to one of the card's boxes makes the member's own: its row, or every row for "No special-rate hours".
+ *  @param {string} id @returns {string[]} HM_PAIRS `cat`s */
+export const rowsTouched = id => HM_PAIRS.filter(p => id === 'noSpecialCheck' || p.hId === id || p.mId === id).map(p => p.cat);
+
 /**
  * Wire the Hours card's pairs and the peer stepper.
- * @param {{ autosave: () => void, touched: () => void }} deps `touched` tells the coordinator a box was really typed
- *   in, so a calendar read still in flight leaves it alone
+ * @param {{ autosave: () => void, touched: (cats: string[]) => void }} deps `touched` names the rows really typed in, so a
+ *   calendar read still in flight leaves those alone and fills the rest
  */
 export function wireHoursInputs({ autosave, touched }) {
     // On 'input', so programmatic .value fills never trip it.
-    /** @type {HTMLElement|null} */ (document.getElementById('hoursCard'))?.addEventListener('input', touched);
+    /** @type {HTMLElement|null} */ (document.getElementById('hoursCard'))?.addEventListener('input', e => touched(rowsTouched(/** @type {HTMLElement} */ (e.target).id)));
 
     // Saturday: warned as typed, capped when either box is left (onHhMm says why).
     /** @type {HTMLElement} */ (document.getElementById('satH')).addEventListener('input', () => { onHhMm('satH','satM','satWarn', { cap: false }); autosave(); });
@@ -161,9 +166,10 @@ export function wirePayslipExtras({ autosave, adj }) {
       adj.negative = !adj.negative;
       const input = /** @type {HTMLInputElement} */ (document.getElementById('otherAdj'));
       const val   = parseSmartFloat(input.value);
-      // At zero the button marks intent only, so the next number typed shows as negative.
+      // At zero the button marks intent only, so the next number typed shows as negative: nothing is entered yet, and a
+      // save would keep the calendar's figures as if it were (paycalc.md invariant 11).
       if (val !== 0) input.value = Math.abs(val).toFixed(2);
       adj.paint();
-      autosave();
+      if (val !== 0) autosave();
     });
 }

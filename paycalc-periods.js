@@ -9,7 +9,7 @@
  */
 
 import {
-  P_YR, TAX_YEARS, getTaxYearForOffset, readTaxCode, periodInTaxYear, offsetOf, pNumAt, firstPNumOf, lastPNumOf,
+  TAX_YEARS, getTaxYearForOffset, readTaxCode, periodInTaxYear, offsetOf, pNumAt, firstPNumOf, lastPNumOf,
 } from './paycalc-calc.js';
 import { getBankHolidays } from './roster-data.js';
 import { periodsInTaxYear } from './paycalc-hpp-schedule.js';
@@ -28,7 +28,6 @@ import { MONTH_NAMES } from './date-format.js';
 export const CONFIG = {
   ANCHOR_DATE:    new Date(2026, 1, 13, 12, 0, 0), // internal num 48 payday: 13 Feb 2026 (printed "Period 48"), noon local — MUST be noon to preserve the calcProRateFactor half-day invariant
   PERIOD_DAYS:    28,
-  PERIODS_PER_YR: P_YR,
   FIRST_OFFSET:   -11,   // internal num 37 — first period of 2025/26 (~11 Apr 2025; printed "Period 4")
   LAST_OFFSET:    TAX_YEARS[TAX_YEARS.length - 1].last,   // today 27: internal num 75, the last of 2027/28 (payday 10 Mar 2028; printed "Period 52")
   TAX_YEARS,             // imported from paycalc-calc.js
@@ -343,9 +342,6 @@ export function periodPaidInMonth(periods, year, month, now = new Date()) {
 
 /**
  * Fill the period selector and select the payslip a link asked for, else today's.
- *
- * @returns {number} today's visible payslip as the page opened (the ● anchor); the page reads
- *   `todaysVisiblePeriodNum` live after this.
  */
 export function buildPeriodSelect() {
   const sel     = document.getElementById('periodSelect');
@@ -385,7 +381,6 @@ export function buildPeriodSelect() {
 
   _setSelectPeriod(sel, defPNum);
   buildBackPayPeriodSelect();
-  return _currentPNum;
 }
 
 // ── WHICH PAYSLIP A YEAR TO DATE PAIR CAME FROM ──

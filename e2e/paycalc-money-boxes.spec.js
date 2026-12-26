@@ -339,3 +339,21 @@ test('money boxes: back pay’s old hourly rate — the one box a CES 2025/26 aw
     await expect(page.locator('#backPayTotalAmt'), 'a whole rate works the lump out').toHaveText(/^£\d/);
     expect(errors).toHaveLength(0);
 });
+
+// Its two sisters, the premium off the payslip and back pay's, keep the last figure; this one lost it (audit, 26 Dec 2026).
+test('money boxes: a slip typed over your own premium figure keeps it, on the page and after a reload; only a blank clears it', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const pc = await openInvented(page, { name: 'M. Moneyexample', clock: '2027-01-20T09:00:00Z', payday: '2027-01-15', size: SIZE,
+        seed: { ...payslips(37, 59), hpp_mode_2025_26: JSON.stringify({ mode: 'exact', exact: '900' }) } });
+    const kept = () => page.evaluate(k => JSON.parse(localStorage.getItem(k) ?? '{}').exact, `${pc}hpp_mode_2025_26`);
+    await openCard(page, 'hppCardToggle', 'hppCardBody');
+    await expect(page.locator('#hppAmount')).toHaveText('£900.00');
+    await type(page, 'hppExactAmt', '9oo');
+    await saysWhy(page, 'hppExactAmt');
+    await expect(page.locator('#hppAmount')).toHaveText('£900.00');
+    expect(await kept()).toBe('900');
+    await type(page, 'hppExactAmt', '');
+    await expect(page.locator('#hppAmount')).toHaveText('Not estimated yet');
+    expect(await kept()).toBe('');
+    expect(errors).toHaveLength(0);
+});

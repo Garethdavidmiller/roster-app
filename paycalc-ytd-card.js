@@ -15,6 +15,7 @@ import { setStatus } from './status-text.js';
 import { paySet } from './paycalc-store.js';
 import { ytdSrcKey } from './paycalc-migrations.js';
 import { taxYearForPeriod } from './paycalc-calc.js';
+import { setHtml } from './paycalc-inputs.js';
 import {
   buildYtdSourceSelect, ytdSourceToStamp, ytdAnchorStatus, ytdSourceAfterRetype, _setSelectPeriod, viewedPeriod, YTD_SRC_EARLY,
 } from './paycalc-periods.js';
@@ -73,7 +74,7 @@ export function updateYtdNote(ty, p, src, inUse, taxCode, misfit = false, premiu
   const pay = parseSmartFloatOrNull((/** @type {HTMLInputElement|null} */ (document.getElementById('ytdPay')))?.value ?? '');
   const s = ytdAnchorStatus({ p, ty, src, hasFigures: ytdHasFigures(), inUse, taxCode, misfit, premiumSource, hasTaxablePay: (pay ?? 0) > 0 });
   note.classList.toggle('ytd-upto-note--live', s.noteLive);
-  note.innerHTML = s.note;   // '' is hidden by `.ytd-upto-note:empty`
+  setHtml(note, s.note);   // '' is hidden by `.ytd-upto-note:empty`
   const chip = document.getElementById('ytdStatusChip');
   if (chip) {
     chip.classList.toggle('ytd-status-chip--live', s.chipTone === 'good');
@@ -86,7 +87,7 @@ export function updateYtdNote(ty, p, src, inUse, taxCode, misfit = false, premiu
   if (part && line) {
     part.hidden = !s.premiumNote;
     line.classList.toggle('ytd-premium-note--used', s.premiumLive);
-    line.innerHTML = s.premiumNote;
+    setHtml(line, s.premiumNote);
   }
 }
 

@@ -17,6 +17,7 @@
  */
 
 import { HM_PAIRS } from './paycalc-format.js';
+import { shownPennies as pennies } from './paycalc-calc.js';
 
 /** @typedef {'pay'|'ded'} Half */
 /** @typedef {{ k: string, half: Half, name: string, hours?: true }} CheckLine  `hours`: its figure is an Hours row's */
@@ -57,8 +58,6 @@ const PENCE = 0.05;
  * Bank"), and `hours` for the lines that print them.
  * @typedef {{ money: Record<string, number>, hours: Record<string, number> }} CheckFigures
  */
-
-const pennies = (/** @type {number} */ n) => Math.round(n * 100) / 100;
 
 /**
  * The payslip's lines, from the page's own pricing. Peer Training prints as extra Basic Pay; the pension among the pay, a minus.
@@ -117,13 +116,14 @@ export function answerFor(k, fig, check, kept) {
 
 /**
  * Drop what no longer holds because the member changed the page by hand: a dispute the page now agrees with, money the
- * adjustment box no longer carries, and words about a take-home that has moved on.
+ * adjustment box no longer carries, and words about a take-home that has moved on: a change put back by hand was not
+ * "the difference", and saying so sent the member to alter their calendar.
  * @param {Check} check @param {{ mine: CheckFigures, net: number }} now  `net`: the figure the check shows
  */
 export function dropStale(check, { mine, net }) {
   for (const [cat, mins] of Object.entries(check.slip)) if (Math.round((mine.hours[cat] ?? 0) * 60) === mins) delete check.slip[cat];
   if (Math.abs(mine.money.other - check.carried) >= 0.005) check.moved = {};
-  if (check.note && Math.abs(net - check.at) >= 0.005) Object.assign(check, { note: '', undo: null, changes: [] });
+  if ((check.note || check.changes.length) && Math.abs(net - check.at) >= 0.005) Object.assign(check, { note: '', undo: null, changes: [] });
 }
 
 /** Money moved onto a line with no box of its own (`moved`) is shown there, not on "The line you added".
@@ -145,11 +145,12 @@ export function asShown(f, moved) {
 
 /**
  * Where the check stands: a function of the figures and the answers alone, so the page can be drawn again at any time.
- * @param {{ figures: CheckFigures, check: Check, kept: Record<string, number|null>, hasBh: boolean, hasBox: boolean }} a
+ * @param {{ figures: CheckFigures, check: Check, kept: Record<string, number|null>, hasBh: boolean, hasBox: boolean, hasHpp: boolean, hasBp: boolean }} a
+ *   hasHpp, hasBp — this is the payslip that carries the premium, or the pay rise's lump: their cards fill in that payslip's alone
  *   figures — on the payslip's own hours where the two disagree (`slip`), before `moved`
  * @returns {CheckView}
  */
-export function checkView({ figures, check, kept, hasBh, hasBox }) {
+export function checkView({ figures, check, kept, hasBh, hasBox, hasHpp, hasBp }) {
   const f = asShown(figures, check.moved);
   const { net, total } = f.money;
   const answers = { bank: answerFor('bank', net, check, kept), total: answerFor('total', total, check, kept) };
@@ -161,7 +162,8 @@ export function checkView({ figures, check, kept, hasBh, hasBox }) {
     answer: answerFor(line.k, f.money[line.k], check, kept), now: false }));
   const open = rows.find(r => r.line.k === check.open) ?? rows.find(r => r.answer === null || (r.answer === 'diff' && !check.skip[r.line.k]));
   if (open && step === 'lines') open.now = true;
-  const possible = (/** @type {CheckLine} */ l) => l.k !== 'other' && (l.k === 'box' ? hasBox : ['bh', 'bhOt'].includes(l.k) ? hasBh : true);
+  /** @type {Record<string, boolean>} */ const only = { other: false, box: hasBox, bh: hasBh, bhOt: hasBh, hpp: hasHpp, bp: hasBp };
+  const possible = (/** @type {CheckLine} */ l) => only[l.k] ?? true;
   return { step, half, net, total, keptNet: kept.bank, answers, rows, now: open && step === 'lines' ? open.line.k : null,
     absent: ofHalf.filter(l => !shows(l) && possible(l)), disputes: Object.keys(check.slip) };
 }

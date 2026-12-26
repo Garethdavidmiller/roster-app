@@ -19,7 +19,7 @@
 import { formatISO, MONTH_NAMES } from './date-format.js';
 import { parseAmountOrNull } from './number-utils.js';
 import { RATE_125, RATE_150, RATE_300, taxYearForPeriod, getThresholds, payslipGross, pricePayslip, takeHomeInputs } from './paycalc-calc.js';
-import { lsGet, lsGetChecked } from './ls.js';
+import { lsGetChecked } from './ls.js';
 import { unreadNow } from './paycalc-store.js';
 import {
   currentPeriodNum, periodByNum, hasBoxingDay, hasBankHoliday, getPeriods,
@@ -28,16 +28,16 @@ import {
 import {
   getEffectiveContr, getLoggedMember, getProRateFactor, periodDefaultPension, unpricedLineFor, settingsRead, periodRate,
 } from './paycalc-settings.js';
-import { asSignedInMember } from './paycalc-grade-setting.js';
+import { asSignedInMember, isPeriodPriced } from './paycalc-grade-setting.js';
 import { calcHPP } from './paycalc-hpp.js';
 import { readPayslipHpp } from './paycalc-hpp-reads.js';
 import { premiumSource, premiumStillToEstimate } from './paycalc-hpp-rough.js';
 import { hppPayslipForTaxYear } from './paycalc-hpp-schedule.js';
-import { viewedAwardTaxYear, bpState } from './paycalc-backpay.js';
-import { SK, periodKey, ytdSrcKey, readPayslipActuals, isActualsDev } from './paycalc-migrations.js';
+import { viewedAwardTaxYear, awardMayLandOn, bpState } from './paycalc-backpay.js';
+import { SK, readSavedPeriod, ytdSrcKey, readPayslipActuals, isActualsDev } from './paycalc-migrations.js';
 import { fdShort, fmt } from './paycalc-format.js';
 import { renderYearCard } from './paycalc-year-card.js';
-import { hhmmDec, paintTaxCodeWarning } from './paycalc-inputs.js';
+import { hhmmDec, paintTaxCodeWarning, setHtml } from './paycalc-inputs.js';
 import { readOtherAdj, syncNoSpecialTick } from './paycalc-form-data.js';
 import { buildSummaryRows, buildLoanLines, scottishStandIn, buildBreakdownRows, buildProvChips, buildBreakBar, notEnteredNames, notEnteredRow } from './paycalc-breakdown.js';
 import { renderResultHeadline, renderYtdLine, renderUnpricedPayslip } from './paycalc-result-headline.js';
@@ -75,10 +75,10 @@ const _premiumMissing = (ty, counted, held) => !!ty && isTaxYearVisible(ty) && c
  *  @param {import('./paycalc-periods.js').Period} p @returns {{ num: number, day: string }|null} */
 function _lastToCheck(p) {
   const due = payslipMayBeInHand(p) || p.num !== todaysVisiblePeriodNum() ? null : payslipToCheck();
-  if (!due) return null;
-  /** @type {{ actualNet?: number|null }|null} */ let saved = null;
-  try { saved = JSON.parse(lsGet(periodKey(due.num)) ?? 'null'); } catch { /* unreadable: still to check */ }
-  return saved?.actualNet == null ? { num: due.num, day: fdShort(due.payday) } : null;
+  if (!due || !isPeriodPriced(due)) return null;   // one worked in a role with no rates has no check to go to
+  // Its take-home kept is a match; its pay before tax alone, "Your pay is right". Unreadable: still to check.
+  const saved = readSavedPeriod(due.num).data;
+  return saved?.actualNet == null && saved?.actualGross == null ? { num: due.num, day: fdShort(due.payday) } : null;
 }
 
 /**
@@ -86,15 +86,15 @@ function _lastToCheck(p) {
  * carries that the estimate leaves out: the premium with no figure yet (null), or either lump waiting to be ticked in.
  * @param {{ p: import('./paycalc-periods.js').Period, ty: import('./paycalc-calc.js').TaxYear, ytdCopy: import('./paycalc-periods.js').Period|null, ytdFrom: string,
  *   usingCumulative: boolean, code: string,
- *   recognised: boolean, premiumMissing: boolean, premium: number, premiumIn: number, backPayHere: boolean, backPay: number,
+ *   recognised: boolean, premiumMissing: boolean, premiumTy: import('./paycalc-calc.js').TaxYear|null, premium: number, premiumIn: number, backPayHere: boolean, backPay: number,
  *   backPayIn: number }} o
  */
-function _checkFacts({ p, ty, ytdCopy, ytdFrom, usingCumulative, code, recognised, premiumMissing, premium, premiumIn, backPayHere, backPay, backPayIn }) {
+function _checkFacts({ p, ty, ytdCopy, ytdFrom, usingCumulative, code, recognised, premiumMissing, premiumTy, premium, premiumIn, backPayHere, backPay, backPayIn }) {
   /** @type {{ k: 'hpp'|'bp', amount: number|null }[]} */ const lumps = [];
   if (premiumMissing || (premium > 0 && !premiumIn)) lumps.push({ k: 'hpp', amount: premium > 0 ? premium : null });
   if (backPayHere && !backPayIn) lumps.push({ k: 'bp', amount: backPay });
   return { key: formatISO(p.payday), inHand: payslipCanBeChecked(p), day: fdShort(p.payday), due: p.num === payslipToCheck()?.num, last: _lastToCheck(p), payslip: `${p.payday.getDate()} ${MONTH_NAMES[p.payday.getMonth()]}`,
-    hasBh: hasBankHoliday(p), hasBox: hasBoxingDay(p), code, recognised, lumps,
+    hasBh: hasBankHoliday(p), hasBox: hasBoxingDay(p), hasHpp: !!premiumTy && isTaxYearVisible(premiumTy), hasBp: awardMayLandOn(p), code, recognised, lumps,
     ytd: { copy: ytdCopy ? fdShort(ytdCopy.payday) : '', from: usingCumulative ? ytdFrom : '', next: ytdHelpsNextPayslip(p, ty, code) } };
 }
 
@@ -185,7 +185,7 @@ function updateBreakBar(figures) {
   const b = bar && legend ? buildBreakBar(figures) : null;
   bar?.classList.toggle('pbb-visible', !!b);
   legend?.classList.toggle('pbb-visible', !!b);
-  if (b && bar && legend) { bar.innerHTML = b.bar; legend.innerHTML = b.legend; }
+  if (b && bar && legend) { setHtml(bar, b.bar); setHtml(legend, b.legend); }
 }
 
 /**
@@ -319,22 +319,22 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread, paintCheck
     const ytdFrom = _paidOn(_ytdSrc);
     const _chipsEl = document.getElementById('provChips');
     if (_chipsEl) {
-      _chipsEl.innerHTML = buildProvChips({
+      setHtml(_chipsEl, buildProvChips({
         usingCumulative,
         srcLabel: ytdFrom,
         bpAmount: _bpThisPeriod, hppAmount: _hppForPeriod,
         hoursFromCalendar: !!document.querySelector('#hoursCard .roster-suggested'),
-      });
+      }));
     }
 
-    /** @type {HTMLElement} */ (document.getElementById('summary')).innerHTML = buildSummaryRows({
+    setHtml(/** @type {HTMLElement} */ (document.getElementById('summary')), buildSummaryRows({
       _bpThisPeriod, _hppForPeriod, gross, grossWithBp, _bpIsEstimate: _bp.isEstimate, _hppIsEstimate: _hppRes.isEstimate,
       pension, sacGross, usingCumulative, tax, ni, slLines, net, taxRefund,
       taxCode: taxCodeUsed, taxCodeRecognised: taxCodeKnown, taxPayLimited, taxYtdMisfit, ytdFrom,
       // Gated on what computeTax DID, never on the boxes.
       ytdPayoffLine: ytdPayoff({ usingCumulative, refund: taxRefund, payLimited: taxPayLimited, tax, taxStandalone }),
       taxStandIn: scottishStandIn(taxCodeUsed, thresholds.scottishTax, _ty.label),
-    });
+    }));
 
     // The ledger, and under it — on paper only — the rows it omits because they hold nothing: a printed estimate must
     // still say what was left out.
@@ -376,7 +376,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread, paintCheck
 
     // The payslip check, priced by this pass's own two steps whichever hours it asks for.
     const _checked = _checkFacts({ p: _curP, ty: _ty, ytdCopy: _ytdCopy, ytdFrom, usingCumulative, code: taxCodeUsed, recognised: taxCodeKnown,
-      premiumMissing: _premiumMissing(_hppTy, _hppForPeriod, _hppRes), premium: _hppRes.amount, premiumIn: _hppForPeriod,
+      premiumMissing: _premiumMissing(_hppTy, _hppForPeriod, _hppRes), premiumTy: _hppTy, premium: _hppRes.amount, premiumIn: _hppForPeriod,
       backPayHere: _bpAvailableHere, backPay: _bp.amount, backPayIn: _bpThisPeriod });
     paintCheck({ ..._checked,
       figuresOn: (slip) => {

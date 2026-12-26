@@ -35,7 +35,9 @@ import { TEST_SUITES, suiteFiles, suiteLines, suiteCapFor } from '../scripts/rat
 
 /** Each suite's cap, in lines (`countLines`, summed over `suiteFiles`). Lowered by `npm run ratchets:update`. */
 const CAPS = {
-    'test/': 169_120,   // ← 26 Dec 2026, raised from 169,031: which payslip there is to check, and when, from the page after it too (owner); and its fresh review's faults.
+    'test/': 169_400,   // ← 26 Dec 2026, raised from 169,120: the Pay audit — a figure typed while the calendar, the year fill or a refused save had hold of it, each lost
+                        //   before; what the payslip check says at its end; 730 typed for half past seven.
+                        // ← 26 Dec 2026, raised from 169,031: which payslip there is to check, and when, from the page after it too (owner); and its fresh review's faults.
                         // ← 26 Dec 2026, raised from 168,800: the look at the website every half hour (owner), and GitHub's own scripts for one run per
                         //   change and one answer, each run on what GitHub can say (owner). The race detector's tests went.
                         // ← 26 Dec 2026, raised from 168,100: one-time codes (owner), the first public endpoint that changes a password: 44 of its lines broken on purpose;
@@ -54,7 +56,8 @@ const CAPS = {
                         //   password, an access tier, a push and a document link are handed; the leave file's validator and its
                         //   builder's refusals; the public member table's vocabulary; scans a comment, a string or an @media block
                         //   had switched off. Nothing here duplicates a test that already held its line (each was proved not to).
-    'e2e/':   68_990,   // ← 26 Dec 2026, raised from 68,750: a kind of day or pay shown in grey fails on every state of every page (satin-colour.js;
+    'e2e/':   69_360,   // ← 26 Dec 2026, raised from 68,990: the same audit in a browser, on held answers and refused storage: each fails on v31.24, or on a line its reviewer deleted unnoticed.
+                        // ← 26 Dec 2026, raised from 68,750: a kind of day or pay shown in grey fails on every state of every page (satin-colour.js;
                         //   owner: "it is a big issue"), which nothing measured; the payslip check's real taps, where it is on a phone's first screen, and the
                         //   five wrong or lost figures its fresh review found.
                         // ← 26 Dec 2026, raised from 68,400: signing in with a one-time code (and once against the real server), Account status's rows that open, and no

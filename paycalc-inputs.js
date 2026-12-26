@@ -16,6 +16,20 @@ import { notSavedWhileUnread } from './paycalc-unread.js';
 export const $ = id => document.getElementById(id);
 /** Write an element's text, where the page has it. @param {string} id @param {string} text */
 export const setText = (id, text) => { const el = $(id); if (el) el.textContent = text; };
+/** What each element was last given, and what the browser made of it. @type {WeakMap<Element, { html: string, became: string }>} */
+const _given = new WeakMap();
+/**
+ * Write an element's markup only where it would change it. Every price draws the page, and a box merely LEFT prices it:
+ * rebuilt between the press and the release of that very tap, Safari moved the page under the finger, and the card below
+ * never opened (26 Dec 2026). Anything else that has changed the element since is written over, as before.
+ * @param {Element} el @param {string} html
+ */
+export function setHtml(el, html) {
+    const last = _given.get(el);
+    if (last?.html === html && el.innerHTML === last.became) return;
+    el.innerHTML = html;
+    _given.set(el, { html, became: el.innerHTML });
+}
 /** Name a figure by its ROLE and year (`data-row`; paycalc-breakdown.js's header). @param {Element|null} el @param {string} key */
 export const markRow = (el, key) => { if (typeof el?.setAttribute === 'function') el.setAttribute('data-row', key); };
 /** A field a member types or picks in. @param {Element|null} el @returns {boolean} */
@@ -53,6 +67,21 @@ export function hoursTextReads(raw) {
 
 /** What an unreadable hours box says under it, in the Tax Code box's style. */
 export const HOURS_UNREADABLE = '⚠ Hours need a number like 7, 7.5 or 7:30';
+
+/** More hours than any row can hold in a payslip's four weeks: a clock time typed without its colon ("730"), or a decimal
+ *  point missed. Said, never refused. */
+export const TOO_MANY_HOURS = 100;
+/**
+ * What a row of too many hours says under it, or '' for a likely figure. A phone's number pad has no colon, so "730" is how
+ * half past seven gets typed: read as it stands, it is 730 hours and thousands of pounds. PURE.
+ * @param {string} raw the hours box's text @param {number} hours what the row comes to @returns {string}
+ */
+export function tooManyHoursWords(raw, hours) {
+  if (hours < TOO_MANY_HOURS) return '';
+  const clock = /^\s*(\d{1,2})([0-5]\d)\s*$/.exec(raw), h = clock ? +clock[1] : 0;
+  const meant = !clock || !h || h > 23 ? 'Check it.' : `For ${h} hr${h === 1 ? '' : 's'}${+clock[2] ? ` ${+clock[2]} mins, use both boxes` : `, type ${h}`}.`;
+  return `⚠ That’s ${Math.floor(hours).toLocaleString('en-GB')} hours in four weeks. ${meant}`;
+}
 
 /** The minutes box beside it, by the same rule: read whole or not at all, or "3O" is saved as 3 minutes. PURE.
  *  @param {string} raw @returns {boolean} */
@@ -202,7 +231,7 @@ function _paintFault(input, warn, show, fault = show) {
 }
 
 /**
- * An hours box's own warning while its text cannot be read, built like the Tax Code box's. Shown AS IT IS TYPED: no
+ * An hours box's own warning while its text cannot be read, or reads as too many (`tooManyHoursWords`), built like the Tax Code box's. Shown AS IT IS TYPED: no
  * figure passes through an unreadable shape on its way to a readable one.
  *
  * It shares the row's `.h-info` with Saturday's contracted-hours cap (`#satWarn`). The two are never up together: an
@@ -217,7 +246,10 @@ function _paintFault(input, warn, show, fault = show) {
 export function paintHoursWarning(hId, reads = hoursTextReads, words = HOURS_UNREADABLE) {
   const input = document.getElementById(hId);
   if (!input) return;
-  const show = !reads(/** @type {HTMLInputElement} */ (input).value);
+  const text = /** @type {HTMLInputElement} */ (input).value, fault = !reads(text);
+  // Saturday has its own cap and words; the minutes box is spoken for by its hours box.
+  const high = fault || reads !== hoursTextReads || hId === 'satH' ? '' : tooManyHoursWords(text, hhmmDec(hId, hId.replace(/H$/, 'M')));
+  const show = fault || !!high, say = fault ? words : high;
   const id = `${hId}Unreadable`;
   let warn = document.getElementById(id);
   if (!warn) {
@@ -230,10 +262,10 @@ export function paintHoursWarning(hId, reads = hoursTextReads, words = HOURS_UNR
     const named = (input.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
     input.setAttribute('aria-describedby', [...named, id].join(' '));
   }
-  if (show === warn.classList.contains('show')) return;
-  if (show) setStatus(warn, words);
+  if (show === warn.classList.contains('show') && (!show || warn.textContent === say)) return;
+  if (show) setStatus(warn, say);
   else warn.textContent = '';
-  _paintFault(input, warn, show);
+  _paintFault(input, warn, show, fault);
 }
 
 /**

@@ -36,7 +36,7 @@ import {
 } from './paycalc-periods.js';
 import { payCalculatorPrices } from './pay-audience.js';
 import {
-  getLoggedMember, getPensionDefault,
+  getLoggedMember, holdPageMember, getPensionDefault,
   applyPensionOptOutUI, periodDefaultPension,
   updateRateForPeriod, updateYtdForTaxYear, paintSettingsForYear,
   saveSettings, confirmSettings, loadSettings, settingsRead, wireSettingsCard, paintWelcomeFor,
@@ -157,6 +157,7 @@ export function init() {
         decide: (session) => {
             if (!session?.name) return { decision: 'login', reason: 'no local member — the calculator keys every figure by name' };
             const member = getLoggedMember();
+            holdPageMember(member);
             return payCalculatorPrices(member, { periods: payslipsShownTo(member) })
                 ? { decision: 'allow', reason: 'a role this calculator has rates for' }
                 : { decision: 'forbidden', reason: 'no confirmed rates for this role, or a name the roster does not hold' };
@@ -172,8 +173,8 @@ export function init() {
     onBackPayChange(() => calculate());
 
     const _adj = createAdjSign();   // the adjustment's intended sign, kept apart from its value
-    // An hours field was typed in after the override fetch began, so the late fetch must not overwrite it.
-    let _hoursTouchedSinceFetch = false;
+    /** The hours rows typed in, or cleared, since the override fetch began: a late answer leaves those alone. @type {Set<string>} */
+    const _touchedSinceFetch = new Set();
     /** The latest background read of the recorded changes (`_readRecordedChanges`). */
     let _calendarAsked = Promise.resolve();
     // The saved blob was CORRUPT: only typing (as the warning says) or "Fill from calendar" may replace it, so the
@@ -183,7 +184,7 @@ export function init() {
      *  £, and saves nothing. @param {import('./paycalc-periods.js').Period} p @param {string} name */
     const _readRecordedChanges = (p, name) => {
         _calendarAsked = refreshFromCalendarInBackground(p, name, {
-          calculate, touchedSinceFetch: () => _hoursTouchedSinceFetch, loadWasCorrupt: () => _periodLoadWasCorrupt });
+          calculate, touchedSinceFetch: () => _touchedSinceFetch, loadWasCorrupt: () => _periodLoadWasCorrupt });
     };
 
     function onPeriodChange() {
@@ -191,6 +192,7 @@ export function init() {
       const pNum    = +/** @type {HTMLSelectElement} */ (document.getElementById('periodSelect')).value;
       const p       = periodByNum(pNum);
       if (!p) return;
+      _keepUnsaved();   // before anything below repaints the form
 
       const ty = taxYearForPeriod(p);
       // How the page names this payslip. Today is read live: a page open past a payday moves with it.
@@ -237,12 +239,13 @@ export function init() {
       if (_rvl) _rvl.href = `./?date=${formatISO(p.start)}`;
 
       if (session2?.name) {
-        _hoursTouchedSinceFetch = false;
+        _touchedSinceFetch.clear();
         _readRecordedChanges(p, session2.name);
       }
 
       // Also applies the pension opt-out lock before pricing.
       loadPeriodData(p.num, _entries);
+      _bringBackUnsaved(p.num);
 
       // The back-pay card follows the viewed payslip's award year ALWAYS, open or not, so the banner and take-home
       // match the payslip on screen. A refused read makes the page unread, never "nothing saved".
@@ -265,8 +268,17 @@ export function init() {
     let _base = { raw: null };
     let _asking = false;   // a merge question is open: no save until it is answered
     /** Figures a page gone unread has on screen only, for Try again: a merge answer refused (`_answer`), or the form
-     *  under "Not saved" (`_becomeUnread`). @type {{ pNum: number, baseRaw: string|null, data: Record<string, any> }|null} */
+     *  under "Not saved" (`_becomeUnread`).
+     *  @typedef {{ pNum: number, baseRaw: string|null, data: Record<string, any>, gold: Set<string> }} HeldForm */
+    /** @type {HeldForm|null} */
     let _held = null;
+    /** Figures the device refused on a payslip since left, by its number: put back, and saved again, when it is next opened.
+     *  Until then nothing else holds them. @type {Map<number, HeldForm>} */
+    const _leftUnsaved = new Map();
+    /** The payslip whose figures the form holds. */
+    let _formPNum = 0;
+    /** The figures typed on `pNum` are on this page alone. @param {number} pNum */
+    const _onScreenOnly = (pNum) => _leftUnsaved.has(pNum) || (pNum === _formPNum && (_asking || !!_held || (_line.aboutForm && !unreadNow())));
     /** `onPeriodChange`'s Year to Date read. What could not be READ is the write gate's (`setUnread`), set only in
      *  this file: while it is set nothing is priced and every pay-data write is refused. */
     let _ytdRead = true;
@@ -275,7 +287,7 @@ export function init() {
     let _unsavedShown = 0, _priced = false;
     /** The "not saved" line, its Retry and its live region (rules: paycalc-save-line.js). */
     const _line = createSaveLine();
-    _payBusy = () => _asking || !!_held || (!!_line.text && !unreadNow()) 
+    _payBusy = () => _asking || !!_held || !!_leftUnsaved.size || (!!_line.text && !unreadNow()) 
         || [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-not-kept]'))].some(box => box.offsetParent);
     const NOT_SAVED = '⚠ Not saved — try again';
     const NOT_SAVED_ASK = '⚠ Not saved — this payslip was also changed in another tab';
@@ -328,19 +340,35 @@ export function init() {
     /** Commit a merge answer; held if the gate refused it because the page went unread.
      *  @param {number} pNum @param {string|null} baseRaw @param {Record<string, any>} data @param {string[]} fromDisk */
     function _answer(pNum, baseRaw, data, fromDisk) {
-      if (!_commit(pNum, data, fromDisk) && unreadNow()) _held = { pNum, baseRaw, data };
+      if (!_commit(pNum, data, fromDisk) && unreadNow()) _held = { pNum, baseRaw, data, gold: _goldFields() };
     }
     /** After a fresh load that READ: paint the held answer back and save it as an edit would.
-     *  @param {{ pNum: number, baseRaw: string|null, data: Record<string, any> }} held */
+     *  @param {HeldForm} held */
     function _reapplyHeld(held) {
       _base = { raw: held.baseRaw };   // the version the answer was merged against, so a later change still asks
       clearRosterSuggestedAll();       // writeFormData expects the gold highlights cleared first
       _adj.negative = writeFormData(held.data).adjNegative;
+      for (const id of held.gold) document.getElementById(id)?.classList.add('roster-suggested');
       const p = periodByNum(held.pNum);
       _paintDefaultPension(held.data.pension == null ? p : null);
       if (p) applyPensionOptOutUI(p);
       _adj.paint();
       autosave();
+    }
+
+    /** The payslip on screen is being left: keep what the device would not. */
+    function _keepUnsaved() {
+      if (_held) { _leftUnsaved.set(_held.pNum, _held); return; }
+      if (!_formPNum || unreadNow() || !_line.aboutForm) return;
+      const data = _readForm(_formPNum, _base.raw);
+      if (formChangedSince(_base, data, _goldFields())) _leftUnsaved.set(_formPNum, { pNum: _formPNum, baseRaw: _base.raw, data, gold: _goldFields() });
+    }
+    /** …and is opened again. @param {number} pNum */
+    function _bringBackUnsaved(pNum) {
+      const left = _leftUnsaved.get(pNum);
+      if (!left) return;
+      _leftUnsaved.delete(pNum);
+      if (unreadNow()) _held = left; else _reapplyHeld(left);
     }
 
     /** Save the form on screen into payslip `pNum`, merged with any other tab's save. @param {number} pNum */
@@ -352,7 +380,7 @@ export function init() {
       const diskRaw = disk.value;
       const plan = planPeriodSave({ base: _base, diskRaw, form: _readForm(pNum, diskRaw), suggested: _goldFields() });
       if (plan.kind === 'write') { _commit(pNum, plan.data, plan.fromDisk); return; }
-      // Storage that will not answer reads null too: no question then.
+      // Nothing there, in a browser that will not keep anything: not a clear, so no question.
       if (plan.kind === 'cleared' && !lsAvailable()) { _notSaved(pNum, NOT_SAVED, 'form', autosave); return; }
       _notSaved(pNum, NOT_SAVED_ASK);
       _asking = true;
@@ -364,8 +392,10 @@ export function init() {
         if (!again.ok) { _notSaved(pNum, NOT_SAVED, 'form', autosave); return; }   // cannot tell whether it changed
         if (again.value !== diskRaw) { autosave(); return; }   // changed again while asking: ask afresh
         if (plan.kind === 'conflict') {
-          _answer(pNum, diskRaw, keepMine ? plan.mine : plan.theirs,
-            keepMine ? plan.fromDisk : [...plan.fromDisk, ...plan.conflicts.map(c => c.unit.id)]);
+          // The form as it is NOW: leaving the box to answer can finish what was typed (Saturday's cap, "7.5").
+          const now = planPeriodSave({ base: _base, diskRaw, form: _readForm(pNum, diskRaw), suggested: _goldFields() });
+          if (keepMine && now.kind !== 'cleared' && now.kind !== 'unreadable') _answer(pNum, diskRaw, now.kind === 'conflict' ? now.mine : now.data, now.fromDisk);
+          else _answer(pNum, diskRaw, plan.theirs, [...plan.fromDisk, ...plan.conflicts.map(c => c.unit.id)]);
         } else if (keepMine) _answer(pNum, diskRaw, _readForm(pNum, again.value), []);
         else if (plan.kind === 'cleared') loadPeriodData(pNum);   // leave it cleared
         else return;                                              // unreadable, "Not now": the screen keeps its figures
@@ -471,19 +501,15 @@ export function init() {
 
     /** Try again: the settings, where unread, then the payslip, afresh. */
     function _loadAgain() {
-      const held = _held;   // the fresh load forgets it
       if (!settingsRead() && loadSettings()) for (const repaint of Object.values(_sheets)) repaint();
-      onPeriodChange();
-      if (!held || currentPeriodNum() !== held.pNum) return;
-      if (unreadNow()) _held = held;   // held for the next Try again
-      else _reapplyHeld(held);
+      onPeriodChange();   // which puts back anything held
     }
     /** A read refused while PRICING (the January premium, `readPayslipHpp`): the page goes unread, as at a load, with
      *  the figures typed under "Not saved" held for Try again.
      *  @param {import('./paycalc-unread.js').UnreadPart} part */
     function _becomeUnread(part) {
       const pNum = currentPeriodNum(), data = _readForm(pNum, _base.raw);
-      if (_line.aboutForm && !unreadNow() && formChangedSince(_base, data, _goldFields())) _held = { pNum, baseRaw: _base.raw, data };
+      if (_line.aboutForm && !unreadNow() && formChangedSince(_base, data, _goldFields())) _held = { pNum, baseRaw: _base.raw, data, gold: _goldFields() };
       setUnread(part); _periodLoadWasCorrupt = true;
       _line.fail(unreadLine(part), { retry: _loadAgain });
       paintUnread(part); updateSaveStatus(currentPeriodNum()); calculate();
@@ -500,7 +526,8 @@ export function init() {
       const _parsed = parseSavedPeriod(_raw);
       if (_parsed.data) d = _parsed.data;
       _base = { raw: _raw };
-      _held = null;   // a held answer is Try again's alone (`_loadAgain`)
+      _formPNum = pNum;
+      _held = null;   // `_keepUnsaved` has it
       _line.reset();
       const _unread = unreadPart({ entriesRead: _read.ok, ytdRead: _ytdRead, settingsRead: settingsRead() });
       setUnread(_unread);   // nothing writes to pay data until this is null
@@ -570,7 +597,7 @@ export function init() {
       _line.stored();
       payDel(snapKey(pNum));
       // BEFORE blanking: programmatic writes fire no 'input', so a fetch in flight would refill the cleared fields.
-      _hoursTouchedSinceFetch = true;
+      for (const { cat } of HM_PAIRS) _touchedSinceFetch.add(cat);
       clearRosterSuggestedAll(); _check.forget();
       writeFormData(emptyPeriodData()); takeDownSatWarn();
       _paintDefaultPension(periodByNum(pNum));   // writeFormData leaves a null pension blank
@@ -654,7 +681,7 @@ export function init() {
     /** @type {HTMLElement} */ (document.getElementById('rosterDaysToggle')).addEventListener('click', toggleRosterDays);
 
     // The Hours card's own boxes (paycalc-hours-inputs.js).
-    wireHoursInputs({ autosave, touched: () => { _hoursTouchedSinceFetch = true; } });
+    wireHoursInputs({ autosave, touched: (cats) => { for (const cat of cats) _touchedSinceFetch.add(cat); } });
     // What the payslip check keeps of the payslip persists with it (paycalc-check-card.js types into these).
     for (const field of Object.values(KEPT_FIELD)) document.getElementById(`${field}Input`)?.addEventListener('input', autosave);
 
@@ -776,10 +803,16 @@ export function init() {
     wireSettingsCard({ openCardNamedByHash });
     // Pay data is localStorage-only and evictable until asked otherwise (ls.js).
     requestPersistentStorage(pcPrefix());
-    // Reload the visible form ONLY if the fill wrote it.
     initYearCard({
-      afterFill: (r) => {
-        if ([...r.filled, ...r.checked].some((/** @type {any} */ p) => p.num === currentPeriodNum())) loadPeriodData(currentPeriodNum());
+      // Reload the visible form ONLY if the fill wrote it.
+      wrote: (r) => { if ([...r.filled, ...r.checked].some((/** @type {any} */ p) => p.num === currentPeriodNum())) loadPeriodData(currentPeriodNum()); },
+      readCalendar: () => {
+        const p = viewedPeriod(), name = getLoggedMember()?.name;
+        if (p && name) _readRecordedChanges(p, name);
+        return _calendarAsked;
+      },
+      unsaved: _onScreenOnly,
+      afterFill: () => {
         runCalcBackPay();   // filled hours inside the award window move the lump
         calculate();
       },

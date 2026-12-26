@@ -290,7 +290,7 @@
        role, so a member moved between CEA and CES kept the old rates silently. One line asks; the
        words and both answers are paycalc-grade-setting.js → renderGradePrompt. The first-run banner's
        panel, so the two things this page asks of a member look alike. Hidden in print with it. -->
-  <div class="setup-banner grade-prompt" id="gradePrompt" hidden>
+  <div class="setup-banner" id="gradePrompt" hidden>
     <p id="gradePromptText"></p>
     <div class="grade-prompt-actions" id="gradePromptActions">
       <button type="button" class="btn-action btn-primary" id="gradePromptUse"></button>
@@ -302,7 +302,7 @@
   <!-- THE ROSTER CHANGES THIS MEMBER'S GRADE. Each payslip is priced at the grade held on its days (paycalc-grade.js),
        so there is nothing to ask: this says so, once per change, on this device. Words and the answer:
        paycalc-grade-setting.js → renderGradeNote. Hidden in print with the prompt above. -->
-  <div class="setup-banner grade-prompt" id="gradeNote" hidden>
+  <div class="setup-banner" id="gradeNote" hidden>
     <p id="gradeNoteText"></p>
     <div class="grade-prompt-actions" id="gradeNoteActions">
       <button type="button" class="btn-action btn-primary" id="gradeNoteOk">OK</button>
@@ -371,7 +371,7 @@
       <div class="field">
         <label for="taxCode">Tax code</label>
         <input type="text" id="taxCode" value="1257L" placeholder="e.g. 1257L" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
-        <div class="field-hint">Copy it from the top of your latest payslip — most people are 1257L. If W1, M1 or X comes after it, type that too: it means each payslip is taxed on its own.</div>
+        <div class="field-hint">It’s in the middle of your latest payslip, under Tax Details — most people are 1257L. If W1, M1 or X comes after it, type that too: it means each payslip is taxed on its own.</div>
       </div>
 
       <div class="field">
@@ -515,7 +515,7 @@
         <!-- The promise is only made where it is kept (the iPhone audit, 7 Nov 2026): a browser that
              will not save gets the warning instead — `body.storage-blocked`, set from ls.js's
              `lsAvailable()` by paycalc-app.js, and swapped in paycalc.css. -->
-        <span class="hint"><span class="hours-contracted">Enter only hours paid at a different rate, or on top of your basic pay.</span> <span class="hours-save-ok">Saved as you type.</span><span class="hours-save-blocked"><span aria-hidden="true">⚠️</span> This browser isn’t letting the app save, so figures you enter here will be lost when you close the page.</span></span>
+        <span class="hint">Enter only hours paid at a different rate, or on top of your basic pay. <span class="hours-save-ok">Saved as you type.</span><span class="hours-save-blocked"><span aria-hidden="true">⚠️</span> This browser isn’t letting the app save, so figures you enter here will be lost when you close the page.</span></span>
 
       </div>
       <button type="button" class="btn-card-tips" data-card="hours" aria-label="Help: Your Hours">?</button>
@@ -821,7 +821,7 @@
          premium's own payslip with no figure yet, with no £), a group under the label "Coming up — not in this
          estimate" with a row for each lump, that opens the lump's card at its first part. Written by
          calculate() (paycalc-lumps-coming.js); empty, it takes no room. -->
-    <div class="lumps-coming" id="lumpsComing"></div>
+    <div id="lumpsComing"></div>
     <!-- Hidden by the CLASS, which is what paycalc-payslip-header.js toggles: an inline display:none as well would keep
          this warning hidden for good. -->
     <div id="resultRateNotice" class="payslip-note hidden">
@@ -837,7 +837,7 @@
       <!-- Hidden when no pension is taken (paycalc-price-and-paint.js), as the breakdown drops its Taxable Pay row then:
            "£0.00 … will be lower" is false for a member outside the scheme. -->
       <div class="payslip-note" id="payslipNote">
-        ℹ️ Your pension (£<span id="pensionRef">–</span> on this payslip) is taken off before tax, so the <strong>Taxable Pay</strong> on your payslip (your pay before tax) is lower than Total pay. This is normal.
+        ℹ️ Your pension (£<span id="pensionRef">–</span> on this payslip) is taken off before tax, so your payslip’s <strong>Pay And Allowance Totals</strong> (your pay before tax) is lower than Total pay. This is normal.
       </div>
       <div id="absenceCaveat" class="payslip-note">
         ⚠️ Less accurate on payslips with absence, back pay, or payroll corrections — those may not match your payslip line for line.
@@ -889,7 +889,7 @@
             </div>
           </div>
         </div>
-        <div class="field-hint">Both are in the <strong>Year to Date</strong> box at the bottom left of your payslip. They change the tax on the payslip <strong>after</strong> the one you copy them from, not on that one. Check the tax code in Your Settings is the one at the top of the same payslip: with the wrong code, these figures make the estimate less accurate, not more.</div>
+        <div class="field-hint">Both are in the <strong>Year to Date</strong> box at the bottom left of your payslip. They change the tax on the payslip <strong>after</strong> the one you copy them from, not on that one. Check the tax code in Your Settings is the one on the same payslip: with the wrong code, these figures make the estimate less accurate, not more.</div>
       </div>
 
       <!-- WHICH payslip the two totals were copied from, so the cumulative tax method is used only on the payslip right
@@ -950,7 +950,7 @@
       </div>
       <!-- The chosen source's act sits UNDER the list, never inside a radio's label (one control per target). -->
       <div class="hpp-act" id="hppHoursWrap" hidden>
-        <button type="button" class="btn-action btn-secondary hpp-fill-btn" id="hppFillBtn"><span aria-hidden="true">📅</span> <span class="fill-label" id="hppFillLabel">Fill from your calendar</span></button>
+        <button type="button" class="btn-action btn-secondary" id="hppFillBtn"><span aria-hidden="true">📅</span> <span class="fill-label" id="hppFillLabel">Fill from your calendar</span></button>
         <div class="field-hint">Fills what your calendar records: rostered Saturdays, Sundays, bank holidays, Boxing Day, Rest Day Working, and overtime where a shift change shows the longer hours. Add any other overtime yourself.</div>
       </div>
       <div class="yearso-receipt hpp-receipt" id="hppFillReceipt" role="status" tabindex="-1" hidden></div>
@@ -1028,7 +1028,7 @@
       </div>
       <!-- The chosen source's act sits UNDER the list, never inside a radio's label (one control per target). -->
       <div class="hpp-act" id="hppNextHoursWrap" hidden>
-        <button type="button" class="btn-action btn-secondary hpp-fill-btn" id="hppNextFillBtn"><span aria-hidden="true">📅</span> <span class="fill-label" id="hppNextFillLabel">Fill from your calendar</span></button>
+        <button type="button" class="btn-action btn-secondary" id="hppNextFillBtn"><span aria-hidden="true">📅</span> <span class="fill-label" id="hppNextFillLabel">Fill from your calendar</span></button>
         <div class="field-hint">Fills what your calendar records: rostered Saturdays, Sundays, bank holidays, Boxing Day, Rest Day Working, and overtime where a shift change shows the longer hours. Add any other overtime yourself.</div>
       </div>
       <div class="yearso-receipt hpp-receipt" id="hppNextFillReceipt" role="status" tabindex="-1" hidden></div>
@@ -1177,7 +1177,7 @@
           <input type="text" id="bpManualAmt" aria-describedby="bpManualHint" placeholder="e.g. 500.00" inputmode="decimal" autocomplete="off" enterkeyhint="done">
         </div>
         <div class="field-hint" id="bpManualHint">Add together every back-pay line on the payslip that carried it. It may be split across basic pay, overtime, RDW and London Allowance.</div>
-        <div class="hpp-ledger bp-ledger" id="bpLedger" hidden>
+        <div class="hpp-ledger" id="bpLedger" hidden>
           <div class="sum-row"><span class="lbl">Estimate</span><span class="val" id="bpLedgerEst">—</span></div>
           <div class="sum-row"><span class="lbl">Your payslip</span><span class="val" id="bpLedgerPayslip">—</span></div>
           <div class="sum-row hpp-ledger-diff"><span class="lbl">Difference</span><span class="val" id="bpLedgerDiff">—</span></div>

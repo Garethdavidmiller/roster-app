@@ -1142,7 +1142,7 @@ describe('with the Year to Date figures detached, only PAID payslips count (payc
 
     test('the payslip still being earned is not treated as covered', (t) => {
         // 10 Nov 2026: the 20 Nov payslip is still being earned. The stored '0' is the member choosing
-        // "— choose a payslip —"; the cap then falls to the last PAID payslip, not today's period.
+        // "Choose a payslip"; the cap then falls to the last PAID payslip, not today's period.
         const last = [...getPeriods()].reverse().find((/** @type {any} */ p) => p.payday <= new Date(2026, 10, 10, 10));
         let taxable = lump(TY26).total;
         for (const p of getPeriods()) if (p.num >= 48 + TY26.first && p.num <= last.num) taxable += plainPay(TY26, p);
@@ -1778,6 +1778,21 @@ describe('a premium figure storage would not read is never written over or delet
         assert.equal(premiumSource(TY25), 'hours', 'premise: read, it is refused for the payslips');
         _fail.add(inside);
         try { assert.equal(premiumSource(TY25), 'ytd'); } finally { _fail.clear(); }
+    });
+
+    // With no source chosen, what is on record picks it: refused, it read as "no pay held", and one filled payslip's hours
+    // were stored over the whole year's figure (audit, 26 Dec 2026).
+    for (const keyOf of [ytdPayKey, ytdSrcKey]) test(`a year on its rough figure keeps it while ${keyOf(TY25).replace(/^.*_ytd/, 'ytd')} will not read`, (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: NOV10 });
+        _viewPNum = 58;
+        _ls.set(ytdPayKey(TY25), '60000.00'); _ls.set(ytdSrcKey(TY25), '49'); saveHours(40, { otH: 10 });
+        assert.equal(premiumSource(TY25), 'ytd', 'premise: nobody chose, and the pay covers more than the hours');
+        calcHPP();
+        const right = _ls.get(hppEstKey(TY25));
+        _fail.add(keyOf(TY25));
+        calcHPP();
+        _fail.clear();
+        assert.equal(_ls.get(hppEstKey(TY25)), right);
     });
 
     // @guards premium-unread-figure-kept
