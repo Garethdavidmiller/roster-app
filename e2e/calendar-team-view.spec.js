@@ -1294,6 +1294,9 @@ test('team view: a week that could not be read fits a phone, and Try again is a 
     expect(geo.btnLeft, 'Try again is out of view').toBeGreaterThanOrEqual(geo.wrapLeft);
     expect(geo.btnRight, 'Try again is out of view').toBeLessThanOrEqual(geo.wrapRight);
     expect(geo.btnH, 'Team View\'s Try again is under 44px').toBeGreaterThanOrEqual(44);
+    await page.setViewportSize({ width: 768, height: 1024 });   // a narrow iPad: with no names on it, the names' column took the days' room
+    const days = await page.locator('.team-table thead th:not(.tv-name-col)').evaluateAll(ths => ths.map(t => t.getBoundingClientRect().width));
+    expect(Math.min(...days), 'the day headings of a week not read are squashed').toBeGreaterThan(50);
 });
 
 // Where Team View is swiped (a phone), every name — the reader's own included — casts the stuck column's shadow, so the

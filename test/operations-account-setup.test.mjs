@@ -330,7 +330,7 @@ describe('the gap Set up accounts cannot mend says so, with its own remedy', () 
         assert.match(gaps.textContent, /S\. Siexample \(the login belongs to somebody else\)/);
         assert.doesNotMatch(gaps.textContent, /wrong permissions/);
         assert.deepEqual(remedies(gaps), [
-            'S. Siexample and A. Haexample: the login at that address belongs to somebody else, so Set up accounts leaves it alone. Tell whoever looks after the app’s code.',
+            'S. Siexample and A. Haexample: the login at that address belongs to somebody else, so Set up accounts leaves it alone. Tell whoever looks after the app’s code to check it in the Firebase console.',
         ]);
         assert.deepEqual(reported, [{ setUp: 2, leavers: 0 }], 'still counted: each is a member who cannot sign in properly');
     });

@@ -202,7 +202,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
     const RESET_BY_SETUP = new Set(['unstamped', 'disabled']);
     /** REFUSED by Set up accounts, each with the server's own remedy (functions/auth-endpoints.js). */
     const REFUSED_BY_SETUP = /** @type {Record<string, (names: string) => string>} */ ({
-        'other-member':  (names) => `${names}: the login at that address belongs to somebody else, so Set up accounts leaves it alone. Tell whoever looks after the app’s code.`,
+        'other-member':  (names) => `${names}: the login at that address belongs to somebody else, so Set up accounts leaves it alone. Tell whoever looks after the app’s code to check it in the Firebase console.`,
     });
 
     /** @param {string[]} names */
