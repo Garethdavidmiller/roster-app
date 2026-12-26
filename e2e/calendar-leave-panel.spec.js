@@ -606,9 +606,9 @@ test('leave sheet: on a phone the "more below" fade spans the sheet', async ({ p
 // (The sheet's drag away, its short drag, the handle kept out of Tab and the accessibility tree, and Escape, Enter and
 // Space on the ✕ are picker-sheets.spec.js's, where the leave sheet is a row beside the day sheet and the pickers.)
 
-// The day sheet's thumb rule, on this sheet's two links: 44px, full width, one under the other — and on a colleague's
+// The day sheet's thumb rule, on this sheet's two acts: 44px, side by side and half the row each — and on a colleague's
 // calendar, where "Leave dates" is `hidden`, the sheet's `display` must not bring it back (page-visibility-parity).
-test('leave sheet: the links are 44px, full width and stacked, and a hidden one stays hidden', async ({ page }) => {
+test('leave sheet: the two acts are 44px, side by side across the row, and a hidden one stays hidden', async ({ page }) => {
     await openLeaveAt(page, PHONE);
     const g = await page.evaluate(() => {
         const box = (/** @type {Element} */ e) => e.getBoundingClientRect();
@@ -616,11 +616,9 @@ test('leave sheet: the links are 44px, full width and stacked, and a hidden one 
         return { row: [row.left, row.right], links: [...document.querySelectorAll('.al-lb-link')].map(e => { const r = box(e); return [r.left, r.right, r.height, r.top, r.bottom]; }) };
     });
     expect(g.links).toHaveLength(2);
-    for (const [l, r, h] of g.links) {
-        expect([l, r], 'a link is not full width').toEqual(g.row);
-        expect(h).toBeGreaterThanOrEqual(44);
-    }
-    expect(g.links[1][3], 'the two are not one under the other').toBeGreaterThanOrEqual(g.links[0][4]);
+    const [[l1, r1, h1, t1], [l2, r2, h2, t2]] = g.links;
+    expect([l1, r2], 'the pair does not fill the row').toEqual(g.row);
+    expect([h1 >= 44, h2 >= 44, t1 === t2, Math.abs((r1 - l1) - (r2 - l2)) < 1, l2 >= r1], '44px, one line, equal, never overlapping').toEqual([true, true, true, true, true]);
     await page.locator('#alLightboxClose').click();
     // A colleague chosen by SHAPE, as above (payroll-anonymity.test.mjs).
     const colleague = /** @type {string} */ (teamMembers.find(m => m.role === 'CEA' && !m.hidden && !m.managerOnly && m.name !== 'G. Miller')?.name);

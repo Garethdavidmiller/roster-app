@@ -49,7 +49,7 @@ import { sheetFiles } from '../scripts/app-pages.mjs';
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const read = (/** @type {string} */ f) => readFileSync(new URL(`./${f}`, REPO_ROOT_URL), 'utf8');
-const GUIDE = read('staff-guide.html');
+const GUIDE = read('staff-guide.html').replace(/<span class="keep-range">([^<]*)<\/span>/g, '$1');   // a held range reads as its words
 
 /** Visible text of an HTML fragment: tags dropped, the entities this guide uses decoded. */
 function text(/** @type {string} */ html) {
@@ -277,7 +277,7 @@ test('7. every control the Pay guide names is still drawn under that name', () =
     drawnAndNamed({
         'paycalc.html': ['Mine match — save them', 'Breakdown by payslip', 'Decimal Hours Converter', 'Move Your Pay Data',
             'Print pay estimate', 'Download backup', 'Show days', 'Unusual deductions or corrections', 'Which payslip?', 'Hours worked',
-            'View these dates in your roster calendar', 'Save settings', 'Check Your Payslip'],
+            'View on your calendar', 'Save settings', 'Check Your Payslip'],
         'paycalc-year-card.js': ['Fill these from your calendar'],
         'paycalc-check-html.js': ['Credited to Bank', 'Same', 'Different'],
     }, text(read('paycalc-guide.html').replace(/<!--[\s\S]*?-->/g, '')), 'Pay guide');

@@ -98,7 +98,7 @@ export function notifCardWords(d) {
         // On the Home Screen with no push: an iOS from before Web Push (16.4).
         return { report: 'n/a', chip: 'Not available', button: null, steps: null, kinds: 'hidden',
             status: d.ios && d.installed
-                ? 'Notifications need iOS 16.4 or later. Update in Settings → General → Software Update.'
+                ? 'Notifications need iOS 16.4 or later. Update in Settings →\u00a0General →\u00a0Software Update.'
                 : 'This browser can’t show notifications from the roster — try a recent Chrome, Edge or Firefox.' };
     }
 
@@ -134,18 +134,18 @@ function blockedSteps(d) {
     // An installed app's permission is under the name under its icon; Android's `short_name` is the same name.
     const app = d.appLabel ? `${d.appLabel} (the name under its icon)` : 'this app by the name under its icon';
     if (d.ios) {
-        return { text: `On iPhone or iPad: open Settings → Notifications, find ${app}, and turn on Allow Notifications.${COME_BACK}` };
+        return { text: `On iPhone or iPad: open Settings →\u00a0Notifications, find ${app}, and turn on Allow Notifications.${COME_BACK}` };
     }
     if (d.android) {
         // The INSTALLED app has no address bar. In a tab the icon is DESCRIBED, not named: newer Chromes draw two
         // sliders, older ones a padlock.
         return { text: d.installed
-            ? `On Android: open your phone’s Settings → Apps, find ${app}, and turn on Notifications.${COME_BACK}`
-            : `On Android: tap the icon at the left of the address bar (a padlock or two sliders) → Site settings → Notifications → Allow.${COME_BACK}` };
+            ? `On Android: open your phone’s Settings →\u00a0Apps, find ${app}, and turn on Notifications.${COME_BACK}`
+            : `On Android: tap the icon at the left of the address bar (a padlock or two sliders) →\u00a0Site settings →\u00a0Notifications →\u00a0Allow.${COME_BACK}` };
     }
     // The no-break space before the arrow keeps a line from starting "→".
     return { lead: 'In Chrome: click the icon at the left of the address bar (a padlock or two sliders) → ',
-        route: 'Site settings → Notifications → Allow',
+        route: 'Site settings →\u00a0Notifications →\u00a0Allow',
         tail: `. In another browser, look in its settings for this site’s notifications.${COME_BACK}` };
 }
 

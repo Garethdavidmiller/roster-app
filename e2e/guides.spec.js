@@ -888,35 +888,23 @@ test('fip: the finder is the app\'s field, the chips under it are the bar\'s, an
     await expect(page.locator('.two-up .card h3 > span[aria-hidden="true"]:first-child'), 'the emoji leads its title').toHaveCount(2);
 });
 
-// THE ADMIN GUIDE BANNER'S TITLE CAN BE READ (guides check, 16 Dec 2026). Satin's section-heading rule outranked the banner's
-// own and drew "Marylebone Roster — Admin Guide" navy on the navy gradient, 1:1, on every screen from v29.24. Nothing caught
-// it: axe leaves text on a gradient as "incomplete", and the banner's tests read only where it sits. So the title's colour
-// is measured here against BOTH ends of the gradient behind it, at a phone's width and a desktop's.
-test('guides: the Admin Guide banner\'s title reads on its navy banner', async ({ page }) => {
-    for (const width of [390, 1280]) {
+// THE SECOND PART OPENS UNDER ITS NAME, NOT A NAVY BAR (design audit, 26 Dec 2026): a filled bar as wide as the column, icon and all, looked
+// like a button and did nothing when pressed. Its title was once navy on that navy too, 1:1, unseen by axe.
+test('guides: the Admin Guide\'s heading is navy words on the page, never a filled bar', async ({ page }) => {
+    for (const width of [360, 1280]) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto('/staff-guide.html');
         const m = await page.locator('#sg-marylebone-roster-admin-guide').evaluate(h => {
-            const ctx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
-            /** @param {string} c */
-            const rgb = (c) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3); };
-            /** @param {number[]} v */
-            const lum = (v) => { const [r, g, b] = v.map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-            const banner = /** @type {HTMLElement} */ (h.closest('.guide-header'));
-            const stops = getComputedStyle(banner).backgroundImage.match(/(?:rgba?|oklab|oklch|color)\([^)]*\)/g) ?? [];
-            const ink = lum(rgb(getComputedStyle(h).color));
-            const ratios = stops.map(c => { const [hi, lo] = [ink, lum(rgb(c))].sort((a, b) => b - a); return (hi + 0.05) / (lo + 0.05); });
-            return { stops: stops.length, ratios, size: parseFloat(getComputedStyle(h).fontSize) };
+            const at = (/** @type {number} */ i) => { const r = document.createRange(), t = /** @type {Text} */ (h.firstChild); r.setStart(t, i); r.setEnd(t, i + 1); return Math.round(r.getBoundingClientRect().top); };
+            const dash = /** @type {string} */ (h.textContent).indexOf('—');
+            const banner = getComputedStyle(/** @type {HTMLElement} */ (h.closest('.guide-header')));
+            return { fill: banner.backgroundColor, picture: banner.backgroundImage, shadow: banner.boxShadow, ink: getComputedStyle(h).color, size: getComputedStyle(h).fontSize, dashEndsItsLine: at(dash) === at(dash - 2) };
         });
-        expect(m.stops, `premise at ${width}px: the banner is a gradient of two colours`).toBeGreaterThanOrEqual(2);
-        for (const r of m.ratios) {
-            expect(r, `at ${width}px the banner's title is ${r.toFixed(2)}:1 on its gradient`).toBeGreaterThanOrEqual(4.5);
-        }
-        expect(m.size, `at ${width}px the banner's title keeps its own size, not a section heading's`).toBe(width < 641 ? 15 : 17);
+        expect(m, `at ${width}px`).toEqual({ fill: 'rgba(0, 0, 0, 0)', picture: 'none', shadow: 'none', ink: 'rgb(0, 30, 60)', size: '21px', dashEndsItsLine: true });
     }
 });
 
-// A HEADING INSIDE A BANNER LANDS WITH ITS BANNER. The Staff Guide's "Admin Guide" divider is a navy banner with
+// A HEADING INSIDE A BANNER LANDS WITH ITS BANNER. The Staff Guide's "Admin Guide" divider is a banner with
 // its heading inside, and measured to the heading alone the banner's top edge and icon went under the chip bar.
 // Through the chip, and through a search result's deep link.
 test('guides: the Admin Guide banner lands whole below the chip bar', async ({ page }) => {
@@ -947,9 +935,8 @@ test('guides: the Admin Guide banner lands whole below the chip bar', async ({ p
     expect(viaLink.top, 'through a deep link: premise: the jump landed').toBeLessThan(viaLink.bar + LANDED_WITHIN);
 });
 
-// …AND THE BAR NAMES THE SECTION THE BANNER STARTS. Landed with its banner clear, the heading inside sits a
-// little below the line the bar reads, so the bar went on naming "Your account" with the Admin Guide's banner
-// right under it — after any jump, link or scroll that put it there. A section starts where its banner does.
+// …AND THE BAR NAMES THE SECTION THE BANNER STARTS: a section starts where its banner does. With the banner landed clear, the bar went
+// on naming "Your account" while the Admin Guide's heading, a little lower inside it, had not reached the line the bar reads.
 test('guides: with the Admin Guide banner under the bar, the bar names the Admin Guide', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 740 });
     await page.goto('/staff-guide.html');
@@ -964,13 +951,6 @@ test('guides: with the Admin Guide banner under the bar, the bar names the Admin
         window.scrollTo(0, banner.getBoundingClientRect().top + window.scrollY - (hdr.offsetHeight + bar.offsetHeight + 8));
     });
     await settleFrames(page);
-    const geo = await page.evaluate(() => {
-        const hdr = /** @type {HTMLElement} */ (document.querySelector('.page-header'));
-        const bar = /** @type {HTMLElement} */ (document.querySelector('.chip-bar'));
-        return { heading: /** @type {HTMLElement} */ (document.getElementById('sg-marylebone-roster-admin-guide')).getBoundingClientRect().top,
-            line: hdr.offsetHeight + bar.offsetHeight + 12 };
-    });
-    expect(geo.heading, 'premise: the heading itself has not reached the line the bar reads').toBeGreaterThan(geo.line);
     await expect(page.locator('.chip-bar .chip[data-target="sg-marylebone-roster-admin-guide"]'), 'not the section before it')
         .toHaveAttribute('aria-current', 'true');
 });

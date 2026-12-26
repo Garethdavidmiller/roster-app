@@ -144,7 +144,7 @@ describe('restoreViewedMonth', () => {
     });
 
     // A LINK THAT NAMES A DATE WINS, future months included (whole-app review, Oct 2026). The Pay
-    // Calculator's "View these dates in your roster calendar" and Admin's Calendar pill both pass
+    // Calculator's "View on your calendar" and Admin's Calendar pill both pass
     // ?date=, and nothing read it. Honoured once: the parameter comes off the address.
     test('?date= opens that month, a future one included, and is taken off the address', async () => {
         const replaced = /** @type {string[]} */ ([]);

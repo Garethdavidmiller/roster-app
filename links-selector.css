@@ -47,7 +47,7 @@
 .cmp-table thead th { vertical-align: middle; }
 @media print { .cmp-table thead th { white-space: normal; text-wrap: balance; line-height: 1.25; } }
 /* …and never past 31vw: at larger text it took the room "Balanced" needs, and cut its last letter. */
-.cmp-table th.tv-name-col { width: max(72px, min(6.6em, 31vw)); min-width: 0; max-width: none; }
+.cmp-table th.tv-name-col { width: max(72px, min(8.6em, 27vw)); min-width: 0; max-width: none; }
 .cmp-table .tv-cell { white-space: normal; padding: 5px 3px; }
 @media print { .cmp-table .tv-cell { line-height: 1.3; } }
 .cmp-time { white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -218,6 +218,9 @@ body.selector-year-active .selector-marker-key > :not(#selectorLegendToday) { di
     .sel-total > .sp-split { display: contents; }
     .sel-total .sp-n { grid-row: 1; grid-column: 2; color: var(--ink); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; font-size: var(--type-large); }
     .sel-total .sp-l { grid-row: 2; grid-column: 1 / -1; color: var(--text-mid); font-weight: 600; margin-top: 1px; line-height: 1.2; }
+    /* One left over (the Year's seven) is a row of its own, its words beside its figure: a lone tile left two thirds of a band empty. */
+    .sel-total:last-child:nth-child(3n + 1) { grid-column: 1 / -1; grid-template: auto / auto auto 1fr; }
+    .sel-total:last-child:nth-child(3n + 1) .sp-l { grid-row: 1; grid-column: 3; margin: 0; }
     .yr-open { position: relative; z-index: 1; padding: 0; margin: 0; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; }
     .yr-open::after { content: '›'; content: '›' / ''; color: var(--text-light); font-size: 17px; line-height: 1; }
     .yr-open::before { content: ''; position: absolute; inset: -8px -10px; }

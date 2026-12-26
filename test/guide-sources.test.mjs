@@ -1193,7 +1193,9 @@ test('rangers: absence from the page is never presented as invalidity', () => {
 // Every test below pins a claim that, if it regressed, would make a colleague refuse a valid discounted ticket or accept
 // an invalid one; two (the Network boundary, "16-17 is digital only") shipped and stood for months. They pin the meaning
 // a reader takes away, never the prose, which must stay free to improve.
-const RC_HTML = rendered('railcard-guide.html');   // comments gone: see `rendered`
+/** …and `.keep-range` gone, which only holds a range on one line: a test reads the range. */
+const unheld = (/** @type {string} */ html) => html.replace(/<span class="keep-range">([^<]*)<\/span>/g, '$1');
+const RC_HTML = unheld(rendered('railcard-guide.html'));   // comments gone: see `rendered`
 
 /** Visible text of a fragment: no comments, no tags, every entity the page uses read as its character — a banned
  *  phrase with a `&nbsp;` in it is still the phrase. @param {string} s */
@@ -1502,7 +1504,7 @@ test('railcard: Jobcentre Plus asserts no time rule its source does not publish'
 
 // THE RANGERS GUIDE STATES ITS RANGE THE SAME WAY (whole-app check, Dec 2026): changing its banner's
 // "August–December" to "July–December" passed, so the one test reads both pages.
-for (const [guide, html, file] of /** @type {const} */ ([['railcard', RC_HTML, 'railcard-guide.html'], ['rangers', RR_HTML, 'rangers-guide.html']])) {
+for (const [guide, file] of /** @type {const} */ ([['railcard', 'railcard-guide.html'], ['rangers', 'rangers-guide.html']])) {
     test(`${guide}: the banner's and footer's checked range is the register's`, () => {
         // "Sources checked July–November 2026" is split by <span class="keep-range">, so the checked-date
         // scanner never reads it. The first re-review of a July row made "July" an over-claim and nothing
@@ -1512,7 +1514,7 @@ for (const [guide, html, file] of /** @type {const} */ ([['railcard', RC_HTML, '
         const [first, last] = [reviewed[0], reviewed.at(-1)];
         assert.equal(first.slice(0, 4), last.slice(0, 4), `the ${guide} rows span ${first} to ${last} — the banner states one year; reword it and this test`);
         const range = `${MONTHS[Number(first.slice(5)) - 1]}–${MONTHS[Number(last.slice(5)) - 1]}`;
-        const said = [...html.matchAll(/<span class="keep-range">([^<]+)<\/span> (\d{4})/g)].map(m => `${m[1]} ${m[2]}`);
+        const said = [...rendered(file).matchAll(/<span class="keep-range">([^<]+)<\/span> (\d{4})/g)].map(m => `${m[1]} ${m[2]}`);
         assert.equal(said.length, 2, `premise: the banner and the footer each state a range (found ${said.length})`);
         for (const s of said) assert.equal(s, `${range} ${first.slice(0, 4)}`, `the page says "Sources checked ${s}"; the ${guide} rows were reviewed ${first} to ${last}`);
         // The head comment is the one thing here that IS a comment, so it is read from the file itself.

@@ -183,7 +183,7 @@ function wireDayPanel(el) {
     return function openDayDetail(cell) {
         const d = cell.dataset;
         if (!d.detailDay) return;   // a day before the start opens nothing
-        el('dayDetailDate').textContent = d.detailDay || '';
+        el('dayDetailDate').textContent = (d.detailDay || '').replace(/(\d) /, '$1\u00a0');
         const week = el('dayDetailWeek'); week.textContent = d.detailWeek || ''; week.hidden = !d.detailWeek;
         const who = el('dayDetailWho'); who.textContent = d.detailWho || ''; who.hidden = !d.detailWho;
         el('dayDetailLightbox').setAttribute('aria-label', d.detailWho ? `Day details, ${d.detailWho}` : 'Day details');

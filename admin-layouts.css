@@ -21,10 +21,7 @@
                 min-height: 44px;
             }
 
-            .col-pills .type-pill-btn {
-                padding: 8px 16px;
-                min-height: 44px;
-            }
+            .col-pills .type-pill-btn { min-height: 44px; }
 
             .btn-bulk-apply {
                 padding: 9px 16px;
@@ -42,16 +39,10 @@
                Without restoring it here, iOS renders the box noticeably short
                (29px tall vs 35px for other inputs) — Android tolerates this better
                due to looser Roboto font metrics. */
-            /* …AND THE PAIR SHARES ONE LINE AT 320px (polish, 29 Nov 2026). Two 105px boxes beside the
-               "Time" label need 258px, and a 320px phone's row gives 242 — so the finish dropped under the
-               start, its dash left dangling: "13:30 –" / "21:00". A wrapping flex line places items by
-               their BASIS, so the basis is what yields: half the row less ~4.5em for the label, the dash
-               and the gaps, never over 105px (so 375px and wider are unchanged), never under the 4.4em a
-               time needs — below that, at a phone's largest text, the pair still wraps rather than clip. */
+            /* THE PAIR SHARES ONE LINE, so the basis yields, never under the 4.4em a time needs; 90px leaves the hint room beside. */
             .col-time input.time-input {
-                flex: 0 1 min(105px, calc((100% - 4.5em) / 2));
-                width: 105px;
-                max-width: 105px;
+                flex: 0 1 min(max(90px, 4.8em), calc((100% - 1.5em) / 2));
+                max-width: none;
                 min-width: 4.4em;
                 padding: 7px 8px;
             }

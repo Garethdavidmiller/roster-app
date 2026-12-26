@@ -388,7 +388,7 @@ test('calendar: while December loads, the 25th\'s shimmer covers its own cell', 
 
 // THE MONTH HEADING ROW IS ONE LINE, AND THE MONTH NAME NEVER SPLITS (v22.86 → v22.87)
 // A LINK THAT NAMES A DATE OPENS ITS MONTH, a future one included (whole-app review, Oct 2026). The
-// Pay Calculator's "View these dates in your roster calendar" passed ?date= and nothing read it.
+// Pay Calculator's "View on your calendar" passed ?date= and nothing read it.
 test('calendar: ?date= opens the month it names, once', async ({ page }) => {
     await seedMember(page);
     await seedMemberSession(page);

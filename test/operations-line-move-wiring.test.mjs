@@ -178,7 +178,7 @@ test('an Undo of a day left that was never a day to add leaves nothing "unsaved"
     await check();
     await press('line-move-save', other);
     await press('line-move-undo', other);
-    assert.equal(person(other).querySelector('.line-move-save').textContent, `Leave 1 day as it is for ${other}`);
+    assert.equal(person(other).querySelector('.line-move-save').getAttribute('aria-label'), `Leave 1 day as it is for ${other}`);
     assert.equal(card.lineMoveUnsaved(), false);
 });
 

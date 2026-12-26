@@ -7,15 +7,9 @@
     /* ── HOURS ROWS — each a tile in its rate's colour (paycalc-satin.css), as Admin's days are in their shift's ── */
     .hours-row { justify-content: space-between; }
     @media print { .hours-row { gap: 12px; } }
-    /* NARROW FOR ITS TEXT, A ROW PUTS ITS BOXES UNDER ITS WORDS (29 Nov 2026): at 320px, or 412px at 1.3x, the words were a
-       ~115px column, Rest Day Working's fifteen lines tall. Under 21em of card (268px at 320; 360px measures 308 and keeps
-       the side-by-side row), as a field sits under its label. In em: css-tokens.md → "Larger text: ask the box". */
+    /* NARROW FOR ITS TEXT, A ROW PUTS ITS BOXES UNDER ITS NAME (paycalc-satin.css): only where the rate's chip, 7.8em, no longer
+       fits beside them. The boxes are in px, so the measure is both: at 1.3x text a 360px phone keeps them side by side. */
     #hoursCard > .card-body { container: pc-hours / inline-size; }
-    @container pc-hours (max-width: 21em) {
-      .hours-row { flex-wrap: wrap; }
-      @media print { .hours-row { row-gap: 10px; } }
-      .hours-row > .h-info { flex-basis: 100%; }
-    }
 
     .h-info { flex: 1; min-width: 0; }
     .h-title {
@@ -85,7 +79,7 @@
         border: 0;
         border-radius: 50%;
         position: relative;
-        background: color-mix(in oklab, var(--primary-blue) 7%, white);
+        background: white;   /* its card is tinted */
         color: var(--primary-blue);
         font-weight: 700;
         font-size: var(--type-button);

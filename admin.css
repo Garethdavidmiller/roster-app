@@ -84,7 +84,6 @@
     .day-row[data-type="correction"]:is(.active, .has-override) { background: transparent; }
     .day-row[data-type="correction"].has-override:not(.active, .today) { box-shadow: inset 0 0 0 1px var(--border-mid); }
     .day-row.active .col-pills, .day-row.selected .col-pills { border-top: 1px solid color-mix(in oklab, var(--k) 18%, white); padding-top: 8px; margin-top: 2px; }
-    .day-row.active .col-pills::before, .day-row.selected .col-pills::before, .day-row.active .col-time::before { color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; }
     body .day-row .col-base .shift-badge { --k: var(--border-mid); --ink: var(--text-mid); border-radius: 7px; padding: 5px 8px; border: 0; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); font-size: var(--type-small); font-weight: 600; }
     .day-row .col-base .shift-badge.badge-rest { background: white; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--text-mid); }
     .day-row .col-base .shift-badge:not(.badge-rest) { background: white; }
@@ -120,6 +119,10 @@
     @container bulkbar (max-width: 22.5em) {
         body .bulk-type-group .type-pill-btn { min-width: 48px; }
     }
+    /* A DAY'S SIX PILLS SHARE A LINE from a 360px phone up (wrapping cost 57px a day); the narrowest wrap three and three. */
+    @media (pointer: coarse) { body .col-pills .type-pill-btn { min-width: 44px; padding-inline: 8px; } }
+    @container weekrows (max-width: 24.6em) { body .col-pills { gap: 4px 3px; } body .col-pills .type-pill-btn { min-width: 40px; padding-inline: 6px; } }
+    @container weekrows (max-width: 20.3em) { body .col-pills .type-pill-btn { flex: 1 0 calc((100% - 8px) / 3); } }
     #overridesToggleHeader .card-year-chip::after { content: ' saved'; }
     .sp-sub #thisWeekBtn .week-today-word { line-height: 1.3; }
     .btn-bulk-select { position: relative; }

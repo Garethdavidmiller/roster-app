@@ -43,7 +43,6 @@
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
     --navy:      #001e3c;   /* = --primary-blue      */
     --navy-dark: #00152a;   /* = --primary-blue-dark */
-    --navy-mid:  #0a2d52;   /* the light end of the document guides' printed header (guide-doc.css) */
     --gold:      #f5c800;   /* = --accent-gold       */
     /* White over the navy header, = shared.css's tokens of the same names (guide-colour-parity.test.mjs). */
     --on-navy-raised:        rgba(255, 255, 255, 0.09);
@@ -516,10 +515,7 @@ input, textarea, select { caret-color: var(--navy); }
         .sp-gdoor .btn-pdf:hover { background: color-mix(in oklab, var(--navy) 12%, white); }
     }
     h2 { font-size: 18px; letter-spacing: -0.02em; line-height: 1.25; color: var(--navy); }
-    /* …but not the Staff Guide's second banner title, an h2 inside the navy `.guide-header`: its own size, and white words, or
-       the rule above draws them navy on navy. Paper is the print block's. */
-    .guide-header h2 { font-size: 17px; letter-spacing: -0.2px; line-height: 1.2; color: white; }
-    @media (max-width: 640px) { .guide-header h2 { font-size: 15px; } }
+    .guide-header h2 { font-size: 21px; }
     h2::before { display: none; }
     h2::after { display: none; }
     /* ONE SECTION BREAK, ON ALL FIVE GUIDES (owner, 25 Dec 2026: "a lot of white padding on guides"): 16px over the hairline and
@@ -587,7 +583,8 @@ input, textarea, select { caret-color: var(--navy); }
         /* …and the source banner's sunken box with them. */
         .source-banner { margin-left: max(16px, env(safe-area-inset-left), calc((100% - 728px) / 2)); margin-right: max(16px, env(safe-area-inset-right), calc((100% - 728px) / 2)); }
     }
-    .rc-lbl, .rc-layer-lbl, .gotcha-tag, .admins-only, .sb, thead th { font-size: 11px; }
+    .rc-lbl, .rc-layer-lbl, .admins-only, .sb, thead th { font-size: 11px; }
+    .gotcha-tag { font-size: var(--type-label); }
     /* A step's number is a quiet chip on every guide, as Settings' are: a solid circle is a control (Satin §4). The
        Railcard and Rangers check steps kept the navy circle on screen while the other three guides' steps had the chip
        (guides pass, 25 Dec 2026). Paper keeps the circle. Two classes, because each page's own
@@ -628,7 +625,6 @@ input, textarea, select { caret-color: var(--navy); }
     }
     .guide-header h2, .page-header :is(h1, .sp-gprint h1) { color: var(--navy) !important; }
     :is(.guide-header, .page-header) .sub { color: var(--mid) !important; opacity: 1 !important; }
-    .guide-header-icon { box-shadow: none !important; }
     h2::before { border-top-color: var(--navy) !important; }
     thead th {
         background: white !important; color: var(--navy) !important;

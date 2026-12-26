@@ -640,7 +640,7 @@ describe('the Huddle card asks before it replaces a Huddle already filed for the
         assert.equal(asked.length, 1);
         assert.equal(e.store.get('huddles/2026-11-10').uploadedBy, 'G. Miller', 'the admin’s file replaced it');
         assert.deepEqual(e.deleted, ['huddles/2026-11-10-flow.pdf'], 'and the replaced file went, as before');
-        assert.equal(els.feedback.textContent, 'Huddle uploaded for 10 November 2026 — staff can open it from ☰ → Daily Huddle');
+        assert.equal(els.feedback.textContent, 'Huddle uploaded for 10 November 2026 — staff can open it from ☰ →\u00a0Daily Huddle');
     });
 
     test('nothing filed for the date: no question', async (t) => {

@@ -77,7 +77,7 @@ test('a BLOCKED bell\'s tap is handed to the drawer it sits in: the visual close
     // visually, keeping its history entry, before the info panel reuses that entry), and so does the page —
     // on Settings the card that says how is on the page under the drawer, so the route is not the menu's.
     const { wireNavBell } = await import(R + 'nav-bell.js');
-    for (const [page, route] of [['admin', '☰ → Settings → Notifications'], ['settings', 'The Notifications card on this page']]) {
+    for (const [page, route] of [['admin', '☰ →\u00a0Settings →\u00a0Notifications'], ['settings', 'The Notifications card on this page']]) {
         const bell = el(); els.set('navNotifBell', bell); els.set('navNotifIcon', el());
         /** @type {any[]} */ const calls = [];
         const refresh = wireNavBell({ currentPage: page, _closePanelVisualOnly: () => calls.push('visual close'),

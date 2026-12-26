@@ -175,7 +175,8 @@
 /* Small acts (`.btn-small`), on one line of a phone. The act that gets somebody back in leads, navy; given, or with an email form open under it, it steps back, so
    the one navy act is the next step. */
 .acct-row-acts { display: flex; flex-wrap: wrap; gap: 14px 8px; padding: 4px 12px 12px; }
-.acct-fold:has(.email-set-form) .btn-acct-code:not(:disabled, .btn-acct-code--done) { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
+.acct-row-acts .btn-small, body.card-page .acct-row-acts button.btn-destroys.btn-destroys.btn-destroys:not(:disabled) { background: white; }   /* the open row is tinted */
+.acct-fold:has(.email-set-form) .btn-acct-code:not(:disabled, .btn-acct-code--done) { background: white; color: var(--primary-blue); }
 .btn-action.btn-acct-code--done:not(:disabled) { background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white); color: var(--success-text); }
 .acct-fold > .email-set-form { padding: 0 12px 12px; border-radius: 0; background: none; box-shadow: none; }   /* the open row is its box */
 .acct-fold > .email-set-error { display: block; box-sizing: border-box; padding: 0 12px 12px; }
@@ -248,6 +249,7 @@
 }
 .auth-gap-ok      { margin: 0; font-weight: 600; color: var(--success-text); font-size: var(--type-label); }
 .auth-gap-unknown { margin: 0; color: var(--text-dark); font-size: var(--type-label); }
+.auth-gaps .btn-action.btn-secondary { background: white; }   /* the box is tinted */
 /* Not a disabled state and not an error: the check did not run, which is neither of the answers
    above, so it gets its own neutral voice — and the page's way to ask again, `.card-retry-btn`. */
 .auth-orphans-label {
