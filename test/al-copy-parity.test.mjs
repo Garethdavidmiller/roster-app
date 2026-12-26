@@ -75,7 +75,7 @@ describe('Annual Leave copy states the rule the save follows', () => {
     test('RECORDING IS NOT ASKING: each audience reads that first, on both cards, and the hint says "once it’s agreed"', () => {
         for (const who of ['adminOnly', 'staffOnly']) assert.match(tipItems('annual-leave').find(i => /** @type {any} */ (i)[who])?.html ?? '', /agree.*does not ask for it/i, who);
         for (const who of ['adminOnly', 'staffOnly']) assert.match(tipItems('sick-days').find(i => /** @type {any} */ (i)[who])?.html ?? '', /does <strong>not<\/strong> report it.*unwell.*domestic.*emergency leave.*absence line.*hospital appointment.*manager/i, who);
-        for (const [src, said] of [[adminHtml, 'Record leave once it’s agreed'], [adminSrc, 'Tell the absence line or your manager first'], [guide, 'report it to the <strong>absence line</strong>; for a hospital appointment, ask your manager']]) assert.ok(src.includes(said), said);
+        for (const [src, said] of [[adminHtml, 'Record leave once it’s agreed'], [adminSrc, 'Tell the absence line or your manager first'], [guide, 'agree leave or a hospital appointment with your manager; if you&rsquo;re unwell, or need domestic or emergency leave, tell the <strong>absence line</strong>']]) assert.ok(src.includes(said), said);
     });
 
     test('the PREVIEW tip says rest days are never in the count, and are named', () => {
