@@ -631,7 +631,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     border-radius: 50%;
 }
 .dp-month { font-weight: 700; color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; }
-.dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 8px; }
+.dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
 .dp-dow { height: 28px; display: flex; align-items: center; justify-content: center; font-size: var(--type-badge); font-weight: 600; color: var(--text-light); }
 .dp-filler { min-height: 44px; cursor: default; pointer-events: none; }
 .dp-day {

@@ -341,7 +341,7 @@ A change is done when **all** of these hold, and not before:
    |---|---|---|
    | a form dialog | `form-dialog.spec.mjs`; `ops-reset-choice` | width `min(--modal-wide, 90%)`: 460 beside the rail, 351 on a 390px phone · 20/18/18 padding · title 18/700 · label 13/600 4px over its field · no ✕ · acts 14/600, 44px |
    | a question | `settings-confirm`, `pay-restore-confirm` | the same, with no fields |
-   | an information pop-up | `about-calendar`, `tips-admin`, `calendar-notice-std` | ✕ 14px in from the corner · title 18/700 |
+   | an information pop-up | `about-calendar`, `tips-admin`, `calendar-notice-std` | ✕ 14px in from the corner · title 18/700 · 20px inside, all round |
    | a sheet or picker | `calendar-month-jump`, `calendar-name-sheet`, `admin-week-picker` | 20px sides · handle · rows 48px |
    | a button, a row of a list | the `states.spec.mjs` states `hard-accounts`, `ops-line-move-saved`, `pay` | §0.1's Acts: width, height, words |
    | a section on a card page | the `states.spec.mjs` state of the closest page (`settings`, `pay`, `ops-all-open`) | §5 sizes, §7.3 gaps |
@@ -352,23 +352,26 @@ A change is done when **all** of these hold, and not before:
 5. **Check the space, not only the fit** (owner, 20 Dec 2026). A screen can fit everywhere and still be loose. On **the
    reference phone — 412×915, at 1×, 1.15× and 1.3× text** (`REF=1`; `scaleText` in `e2e/helpers.js`; it is the owner's
    phone) — photograph the first screen of every page you touched, **and every state you touched**: each card open, each tab
-   chosen, an answer on screen, a long name in it. Answer each of these with a number:
+   chosen, an answer on screen, a long name in it, **and each at its EMPTIEST**. Answer each of these with a number:
+   - **With the least it can hold, does the card end where its content ends?** The shortest tab, nothing recorded, a failed read.
+     Thirty names hide blank paper and eight show it: Team View stood 424px empty under CES, and every check had opened it on
+     CEA (owner, 26 Dec 2026). That state joins `STATES` beside the full one.
    - **The page head is one band**: its name, its one line, and its act beside the name wherever the width allows. An act
      there never moves the name: it is drawn 36px with a 44px reach, centred on the name's line.
    - **The first screen shows the page's answer**: write down how many of its rows, or how much of its first card, the first
      915px hold, and say why if a change lowers it.
    - **No row spends a line on a lone word**: re-word it, or hold the last words together (`\u00a0`). A row that wraps to
      three lines at 1.15× is asked whether it needs to.
-   - **Count what each band costs**: a band, a margin or a line that holds nothing a reader needs is cut, not balanced.
+   - **Count what each band costs**: what holds nothing a reader needs is cut, not balanced.
    - **No act is wider than its job** (§0.1, Acts), and **none stands alone on a band** with room for it beside its neighbour.
    - **A sub-line adds; it never repeats its title.** Where a screen reader needs the full form, it keeps it.
    - **A table's labels fit their column**: widen the label column or shorten the label before letting it wrap beside
      one-line figures.
 
-   Two scripts find these for you, and `states.spec.mjs` with `REF=1` prints both for every state: `e2e/satin-space.js`
-   (paper with NOTHING on it) and `e2e/satin-lone.js` (space spent on something that did not need it). `deadSpace` and
-   `stretchedActs` **fail the build** (§10); `loneSurvey`, `loneActs`, `repeatedTitles` and `wrappedLabels` are a survey. `e2e/satin-density.spec.js`
-   holds the budgets:
+   Two scripts help, printed for every state by `states.spec.mjs` with `REF=1`: `e2e/satin-space.js` (paper with NOTHING on it)
+   and `e2e/satin-lone.js` (space spent on what did not need it). `deadSpace` and `stretchedActs` **fail the build** (§10);
+   `loneSurvey`, `loneActs`, `repeatedTitles` and `wrappedLabels` are a survey. **Neither sees** space BESIDE a thing, or a state
+   nobody added to `STATES`: the photographs do. `e2e/satin-density.spec.js` holds the budgets:
 
    | Page, on the reference phone | Budget (a test) |
    |---|---|
@@ -430,7 +433,7 @@ Everything else follows from those five clauses:
 | *One light sheet under one navy frame* | cards floating on navy; a page that is a stack of separate boxes |
 | *A colour always means something* | colour for decoration; two meanings for one colour; one meaning in two colours |
 | *A shape always says what a thing is* | a round thing that is not a button; a pill that is not a state; a square button |
-| *No space is spent on nothing* | a band for one button beside room for it; an empty message line held open; a control drawn taller or wider than its job (§0.1, Acts); a gap left to "balance" a layout |
+| *No space is spent on nothing* | a card taller than what is in it; a band for one button beside room for it; an empty message line held open; a control drawn taller or wider than its job (§0.1, Acts); a gap left to "balance" a layout |
 | *One thing is the loudest* | an arrow as solid as Save; every section explaining itself before anyone asks; a page's name smaller than the month beside it |
 
 ## 2. The standards every screen is held to
@@ -828,9 +831,9 @@ them. A future occasion joins the same way: `/new-notice` → "Is it a notice at
   growing only if larger text wraps it (Team's grades, Pay's tax years, New CEA Link's proposals). An icon-over-word choice (the
   Selector's bar) keeps its height: it holds two lines by design, except on a short screen (§8).
 - **Every calendar starts on Sunday**, the date picker's included, because the roster's week does (`date-picker.js` → `monthCells`).
-- **The date picker's quick choices**: "This week" and "Next week" on a week jump, "Today" and "Yesterday" on a date field, the one
-  that is now with its gold dot (`date-picker.js` → `_renderQuick`). A field whose own rule picks its date opts out with
-  `data-dp-quick="none"`: the roster's week ending, whose default follows the Thursday release.
+- **The date picker's quick choices**: "This week" and "Next week" on a week jump, "Today" and "Yesterday" on a date field, but
+  "Today" and "Tomorrow" on the Huddle's, the plan for the day ahead; the one that is now has its gold dot (`date-picker.js` → `_renderQuick`). A
+  field whose own rule picks its date opts out with `data-dp-quick="none"`: the roster's week ending.
 
 ### 6.2 A card page is Admin's recipe
 
@@ -1141,6 +1144,10 @@ Held by `test/welcome-email-parity.test.mjs` → "every colour, size, corner and
 | Month cells | **70** at least, growing with their text |
 | A folded section, a card page | **about 78** on a phone with a two-line description, 62 with one line; at least 52 |
 
+**A card is as tall as what it holds**; it never fills the screen for the look of it. Where a long list scrolls inside, the UNPAINTED
+area round the card takes the room, and the card shrinks but never grows (`flex: 0 1 auto`; `index-team.css`, `#calendarDisplay`).
+One exception: a picker with a search box keeps its height while it filters, or the box would slide under the keyboard.
+
 **Never taller without a reason written beside the rule.** Measure each box you touch before and after, on the reference phone (§0.4
 step 5), and put both numbers in the PR. The month, its key and its bar fit an upright 667px phone; whatever a page is FOR is on its
 first screen.
@@ -1156,12 +1163,13 @@ first screen.
    `display: none`, and its words arrive in the same place, after the press that brings them.
 4. **A control's 44px is a reach, not a height** (§7.1). A picker that stands 44px tall beside words centres them in a box nobody sees,
    and the space shows as padding.
-5. **No band for one thing**: a button, a chip or one word alone on a band, with room beside its neighbour, moves up beside it.
+5. **No band for one thing**: a button, a chip or a word alone on a band moves up beside its neighbour, where there is room.
 6. **Space adds up — measure the sum, not the parts**: a margin, a padding and an empty slot, each within the lists, still make a 42px
    band under a button. **A bar that sticks carries its own padding, so its margins give that much up** (Admin's week, 23 Dec 2026).
-7. **Over 30px inside a section is a defect until it is explained**, and so is a box whose space above and below its content differ by
-   more than 6px, a small box padded past 18px, or a section break looser than the table's. `e2e/satin-space.js` measures all four from
-   the words themselves, so beside a hairline it allows the loosest figure below and 6px for the lines' leading: 24px over, 18 under.
+7. **Over 30px of nothing inside a card is a defect until it is explained** — between two things, over the first or under the LAST —
+   and so is a box whose space above and below its content differ by more than 6px, a small box padded past 18px, or a section break
+   looser than the table's. `e2e/satin-space.js` measures them all from the words themselves, so beside a hairline it allows the
+   loosest figure below and 6px for the lines' leading: 24px over, 18 under.
 
 | Between | Space |
 |---|---|
@@ -1171,7 +1179,7 @@ first screen.
 | a note box and the words around it | its own 10px padding on top of the gap above — which is the box, not a gap |
 
 What a dialog, a label or a card's inside takes is §0.1. Held by `e2e/satin-states.spec.js` → "no paper with nothing on it": every state in
-`STATES`, on the reference phone at 1× and 1.3× text and on a computer. The guides': `e2e/guides.spec.js` → "no paper with nothing on it".
+`STATES`, emptiest and fullest, on the reference phone at 1× and 1.3× text and on a computer. The guides': `e2e/guides.spec.js` → "no paper with nothing on it".
 
 ---
 
@@ -1328,7 +1336,7 @@ For a whole new screen. A new control on an existing screen needs only §0.
    holds nothing a reader needs.
 9. **Put nothing inside an element a script writes words into.** `textContent` deletes whatever is there: a section's datum chips are the hint's
    neighbours in one line element (`.sp-hintline`), never its children.
-10. **Add it to the checks**: its states to `STATES` (`e2e/satin-states.js`), its pop-ups to the pop-up test's loop, its head to the card pages'
+10. **Add it to the checks**: its states, emptiest and fullest, to `STATES` (`e2e/satin-states.js`), its pop-ups to the pop-up test's loop, its head to the card pages'
     tests, a budget to `e2e/satin-density.spec.js`. Then §0.4, whole.
 11. **Set it beside its neighbour.** Anything that differs is either in this guide as that page's own, or a fault.
 12. **Write** any new rule here in the same commit, with "(owner, date)" where it is the owner's.

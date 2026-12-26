@@ -97,7 +97,7 @@
         #dayDetailContent {
             display: flex;
             border-radius: var(--radius-panel);
-            padding: 30px var(--sheet-pad-x) 26px;
+            padding: 20px var(--sheet-pad-x);
             width: min(360px, 90vw);   /* 320 wrapped "Wednesday 9 / December 2026" and a shift's times as a dialog */
             /* CAPPED, SO A TALL PANEL SCROLLS INSIDE ITSELF: centred and uncapped, a busy day on a phone on its
                side ran off both ends, its ✕ out of reach. SIZE only (the note above). */
@@ -340,7 +340,7 @@
         #alLightboxContent {
             border-radius: var(--radius-panel);
             --sheet-pad-x: 20px;   /* its side padding, which the phone sheet's handle spans (above) */
-            padding: 32px var(--sheet-pad-x) 28px;
+            padding: 20px var(--sheet-pad-x);
             width: min(340px, 92vw);
             /* Capped for the same reason as the day panel's (#dayDetailContent): on a phone in
             landscape the leave panel is taller than the screen. No `transform` here either. */

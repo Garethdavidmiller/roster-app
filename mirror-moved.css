@@ -16,7 +16,7 @@ body.mirror-moved-page {
   font-family: var(--font-sans); -webkit-font-smoothing: antialiased;
 }
 .mm-card {
-  box-sizing: border-box; width: 100%; max-width: 30rem; padding: 32px 28px 24px; border-radius: var(--radius-panel);
+  box-sizing: border-box; width: 100%; max-width: 30rem; padding: 24px 28px; border-radius: var(--radius-panel);
   background: white; box-shadow: var(--shadow-3);
   display: flex; flex-direction: column; align-items: stretch;
 }

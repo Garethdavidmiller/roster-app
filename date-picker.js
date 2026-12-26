@@ -195,7 +195,8 @@ function _ensurePicker() {
      * THE QUICK CHOICES (owner decision): the day or week most people want, one tap away. A field whose own rule
      * decides its date opts out with `data-dp-quick="none"`: the roster's week ending, whose default follows the
      * Thursday release (roster-alignment.js), which "This week" would contradict. A choice past the field's `max` is
-     * disabled, never hidden, so the pair keeps its shape.
+     * disabled, never hidden, so the pair keeps its shape. TOMORROW, not yesterday, on a field that stops there, the
+     * Huddle's: it is the plan for the day ahead, sent the evening before (owner, 26 Dec 2026).
      */
     function _renderQuick() {
         const kind = !_input || _input.dataset.dpQuick === 'none' ? '' : (_week ? 'week' : 'day');
@@ -203,7 +204,8 @@ function _ensurePicker() {
         if (!kind) { quickEl.replaceChildren(); return; }
         const from = (/** @type {number} */ days) => { const d = new Date(); d.setDate(d.getDate() + days); return formatISO(d); };
         /** @type {Array<[string, string]>} */
-        const choices = kind === 'week' ? [['This week', from(0)], ['Next week', from(7)]] : [['Today', from(0)], ['Yesterday', from(-1)]];
+        const choices = kind === 'week' ? [['This week', from(0)], ['Next week', from(7)]]
+            : [['Today', from(0)], _max && !_outOfBounds(from(1)) ? ['Tomorrow', from(1)] : ['Yesterday', from(-1)]];
         quickEl.innerHTML = choices.map(([words, iso], i) =>
             `<button type="button" class="dp-quick-btn${i === 0 ? ' dp-quick-now' : ''}" data-iso="${iso}"${_outOfBounds(iso) ? ' disabled' : ''}>${words}</button>`).join('');
     }

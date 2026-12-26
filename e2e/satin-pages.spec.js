@@ -2926,16 +2926,17 @@ test('satin pages: the date picker — a chosen week is a white band, the quick 
     // The picker's close pops its Back entry with history.back(), which lands LATER. Leaving the page before it has
     // landed lets WebKit run that Back on the NEXT page and return to Admin mid-test (CI, 19 Dec 2026).
     await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null), 'the picker\'s Back entry is gone').toBeNull();
-    // A date field: Today and Yesterday; the roster's week ending, whose own rule picks its week, has none.
+    // A date field: Today and Yesterday; on the Huddle's, the plan for the day ahead, Today and Tomorrow (owner, 26 Dec 2026); the roster's week ending has none.
     await page.goto('/operations.html');
-    for (const [id, want] of /** @type {const} */ ([['huddleDate', ['Today', 'Yesterday']], ['rosterWeekEnding', null]])) {
+    for (const [id, want] of /** @type {const} */ ([['huddleDate', ['Today', 'Tomorrow']], ['circularDate', ['Today', 'Yesterday']], ['rosterWeekEnding', null]])) {
         await page.evaluate(i => import('./date-picker.js').then(m => m.openDatePicker(/** @type {HTMLInputElement} */ (document.getElementById(i)))), id);
         await expect(page.locator('#datePickerLightbox .dp-day').first()).toBeVisible();
         if (want) await expect(page.locator('#dpQuick .dp-quick-btn')).toHaveText(want);
         else await expect(page.locator('#dpQuick'), 'the roster\'s week ending offers no quick choice').toBeHidden();
-        await page.keyboard.press('Escape');
+        await (id === 'huddleDate' ? page.getByRole('button', { name: 'Tomorrow', exact: true }).click() : page.keyboard.press('Escape'));
         await expect(page.locator('#datePickerLightbox')).not.toHaveClass(/\bopen\b/);
         await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null)).toBeNull();
+        if (id === 'huddleDate') await expect(page.locator('#huddleDate'), 'Tomorrow picks the day after today').toHaveValue('2026-12-11');
     }
 });
 
