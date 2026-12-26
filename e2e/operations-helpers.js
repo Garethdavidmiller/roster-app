@@ -5,12 +5,13 @@
 import { expect } from './fixtures.js';
 import { seedSession } from './helpers.js';
 
+export const LATE_IN_THE_YEAR = new Date('2026-12-02T12:00:00Z');   // past the fixture's March days: a weekly roster's shift is asked about once worked
+
 /**
  * Operations, signed in as the admin, with the Annual Leave sheet card open and these override records
  * served to its reads.
  * @param {import('@playwright/test').Page} page @param {any[]} records @param {Record<string, any>} [more]
  */
-export const LATE_IN_THE_YEAR = new Date('2026-12-02T12:00:00Z');   // past the fixture's March days: a weekly roster's shift is asked about once worked
 export async function openAlSheet(page, records, more = {}) {
     await page.addInitScript(([rows, extra]) => {
         const w = /** @type {any} */ (window);
