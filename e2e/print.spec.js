@@ -1329,8 +1329,8 @@ test('satin paper: the fullest pay estimate is a ledger on two sheets — earnin
 
 // THE STAFF GUIDE IS TWO SHEETS: ONE STAFF, ONE ADMIN (polish round 2). It is two pages by design and printed as FOUR,
 // each guide overrunning its sheet into a mostly empty second one. The print rules in staff-guide.css take back the air
-// without changing a type size or removing a word. The margin is small (about 4px, v25.82), so adding a line will print
-// a third sheet and fail HERE — intended: a third sheet, or finding the space, should be a decision.
+// without changing a type size or removing a word. The margin is about 2px, so a line more prints a third sheet and fails HERE:
+// intended. CI's emoji are wider than most machines': after new words, check it holds at `@page` margins of 7mm 11mm too.
 test('satin paper: the Staff & Admin Guide still prints on two sheets, its banner navy on white @print', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
     await page.goto('/staff-guide.html');

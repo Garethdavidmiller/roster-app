@@ -2778,7 +2778,7 @@ test('satin pages: a folded Operations row says where it stands and what it is f
     await expect(warning, 'folded, it still warns').toBeVisible();
     await page.locator('#resetRequestsToggleHeader').click();
     await expect(warning, 'and opened').toBeVisible();
-    await expect(warning).toContainText('speak to them before resetting');
+    await expect(warning).toContainText('speak to them first');
     await expect(page.locator('main > .sp-page-head .sp-door-line')).toHaveText('The admin’s tools.');
     await page.goto('/admin.html');
     await expect(page.locator('main > .sp-page-head .sp-door-line')).toHaveText('Record leave, absences and shift\u00a0changes.');

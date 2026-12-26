@@ -62,8 +62,8 @@ export function loneSurvey() {
  * LONE ACT — a button standing on a band of its own inside a card, with nothing beside it, though it takes less than half
  * the row, where the band beside it has room for it (owner, 20 Dec 2026, the Trains station card: "Change station" alone under the line tags cost about 70px; the
  * page head's "Find a train" was the same fault one card up). A band holds a reader's words or the row's controls TOGETHER:
- * an act that fits beside its neighbour goes beside it. A FULL-WIDTH button (60% of the row or more) is a choice, not a gap,
- * and is not reported; nor is anything in a card's header (its helper keys) or in a dialog's foot.
+ * an act that fits beside its neighbour goes beside it. A button of 60% of the row or more is `stretchedActs`' question, not
+ * this one's; nor is anything in a card's header (its helper keys) or in a dialog's foot reported.
  * @param {Element} [root] where to look — the whole document by default
  * @returns {Array<{ el: string, text: string, width: number, row: number }>}
  */
@@ -110,6 +110,66 @@ export function loneActs(root = document.body) {
         if (roomBeside(above) || roomBeside(below)) out.push({ el: name(b), text: (/** @type {HTMLElement} */ (b).innerText || '').trim().slice(0, 40), width: Math.round(r.width), row: Math.round(row) });
     }
     return out;
+}
+
+/**
+ * STRETCHED ACT — a button drawn far wider than its words (owner, 26 Dec 2026: "Buttons have a lot of padding?"). BLOCKING, from
+ * satin-states.spec.js: 20 quiet ones were, and every tool here excused them. The rule is SATIN §0.1, Acts: full width is the
+ * foot's; an act on one thing in a list never has it. NOT reported: the main act, the one stacked under it, one sharing its row, a
+ * pop-up's, one of a set, a row that opens. `surveyed`: how many were measured, so a screen with none does not read as clean.
+ * @returns {{ found: Array<{ el: string, text: string, width: number, side: number }>, surveyed: number }}
+ */
+export function stretchedActs() {
+    const DOOR = '.lb-overlay, [role="dialog"], #loginCard, #pwForceContent, .role-card, .cal-lock-card';
+    const ROOM = 24;
+    const shown = (/** @type {Element} */ e) => !!e.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) && e.getBoundingClientRect().width > 0;
+    /** The main act's fill: dark enough for white words. @param {Element} e */
+    const filled = e => {
+        const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+        if (!c) return false;
+        c.fillStyle = getComputedStyle(e).backgroundColor;
+        c.fillRect(0, 0, 1, 1);
+        const [r, g, b, a] = c.getImageData(0, 0, 1, 1).data;
+        return a > 200 && 0.2126 * r + 0.7152 * g + 0.0722 * b < 110;
+    };
+    const buttons = [...document.querySelectorAll('button, a[href], [role="button"]')].filter(shown);
+    const main = buttons.filter(b => filled(b) || /** @type {HTMLButtonElement} */ (b).disabled);
+    /** @type {Array<{ el: string, text: string, width: number, side: number }>} */ const found = [];
+    let surveyed = 0;
+    for (const b of buttons) {
+        const r = b.getBoundingClientRect(), text = (/** @type {HTMLElement} */ (b).innerText ?? '').replace(/\s+/g, ' ').trim();
+        if (!text) continue;
+        /** @type {DOMRect[]} */ const words = [];
+        const walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+        for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+            if (!(t.textContent ?? '').trim() || !t.parentElement || t.parentElement.closest('.sr-only, .visually-hidden')) continue;
+            const range = document.createRange();
+            range.selectNodeContents(t);
+            words.push(...[...range.getClientRects()].filter(q => q.width > 1));
+        }
+        for (const m of b.querySelectorAll('.disclosure-arrow, svg, img')) if (shown(m)) words.push(m.getBoundingClientRect());
+        if (!words.length) continue;
+        surveyed++;
+        const left = Math.min(...words.map(q => q.left)) - r.left, right = r.right - Math.max(...words.map(q => q.right));
+        if (Math.min(left, right) <= ROOM || Math.abs(left - right) > 12) continue;
+        if (words.reduce((n, q) => n + q.width, 0) >= r.width - 2 * ROOM) continue;   // its words wrapped: one line of them would not fit, so it is no wider than they are
+        if (b.matches('[role="radio"], [role="tab"]') || b.hasAttribute('aria-pressed') && (b.parentElement?.querySelectorAll('[aria-pressed]').length ?? 0) > 1) continue;
+        const cs = getComputedStyle(b);
+        if (/^(transparent|rgba\(.*, 0\))$/.test(cs.backgroundColor) && cs.boxShadow === 'none' && !parseFloat(cs.borderTopWidth)) continue;   // words that act: no box, so no padding to see
+        // ONE THING IN A LIST has no foot: every act on it, navy too, is its words' width.
+        let listed = false;
+        for (let i = b.parentElement; i && !listed && !i.matches('.card, .content-card, .sp-sheet, main'); i = i.parentElement) {
+            const item = i;
+            listed = item.matches('li, details, [class*="-row"], [class*="-person"]') && [...(item.parentElement?.children ?? [])].some(o => o !== item && o.tagName === item.tagName && o.classList[0] === item.classList[0]);
+        }
+        if (!listed && (main.includes(b) || b.closest(DOOR))) continue;
+        const across = (/** @type {DOMRect} */ o) => Math.min(o.bottom, r.bottom) - Math.max(o.top, r.top) > Math.min(o.height, r.height) * 0.5;
+        const row = listed ? null : b.parentElement?.parentElement;   // its own row, never the column beside it on a computer
+        if (buttons.some(o => o !== b && row?.contains(o) && !b.contains(o) && !o.contains(b) && across(o.getBoundingClientRect()))) continue;
+        if (!listed && main.some(m => { const o = m.getBoundingClientRect(); return r.top >= o.bottom - 1 && r.top - o.bottom <= 16 && Math.abs(o.left - r.left) < 2 && Math.abs(o.width - r.width) < 2; })) continue;
+        found.push({ el: `${b.tagName.toLowerCase()}${b.id ? '#' + b.id : ''}${[...b.classList].slice(0, 2).map(c => '.' + c).join('')}`, text: text.slice(0, 40), width: Math.round(r.width), side: Math.round(Math.min(left, right)) });
+    }
+    return { found, surveyed };
 }
 
 /**

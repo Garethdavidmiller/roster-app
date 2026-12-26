@@ -1132,6 +1132,8 @@ test('settings: Cancel puts the settled password state back, and takes what was 
     await expect(page.locator('#pwCancelBtn'), 'nothing to cancel until Change password is pressed').toBeHidden();
     await page.locator('#pwChangeBtn').click();
     await expect(page.locator('#pwCancelBtn')).toBeVisible();
+    const [save, cancel] = await Promise.all(['#pwSaveBtn', '#pwCancelBtn'].map(b => page.locator(b).evaluate(e => Math.round(e.getBoundingClientRect().width))));
+    expect(cancel, 'a pair at the foot: Cancel is Save\'s width (SATIN §0.1, Acts)').toBe(save);
     await page.locator('#pwCurrent').fill('miller');
     await page.locator('#pwShowAll').check();
     await page.locator('#pwCancelBtn').click();

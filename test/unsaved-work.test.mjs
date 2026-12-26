@@ -65,6 +65,12 @@ test('a sign-in is under way while a password is typed, an attempt is out, or a 
         box.value = 'mil'; box.type = 'text';
         assert.equal(signInUnderWay(), true, 'typed, and shown in plain sight');
         box.value = '';
+        for (const id of ['loginCode', 'loginNewPw', 'loginConfirmPw']) {
+            const other = /** @type {HTMLInputElement} */ (document.getElementById(id));
+            other.value = 'x';
+            assert.equal(signInUnderWay(), true, `a one-time code's face, with something in ${id}`);
+            other.value = '';
+        }
         back.classList.add('login-back--busy');
         assert.equal(signInUnderWay(), true, 'an attempt on its way');
         back.classList.remove('login-back--busy');

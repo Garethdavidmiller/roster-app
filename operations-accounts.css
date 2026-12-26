@@ -2,10 +2,15 @@
    the account cards: the account status table with its work emails, account setup, the review section's show rule, the error log and password reset requests.
    operations.css's header names all 6 and says why their order is the cascade. */
 
-/* ---- Account status: the grade filter ---- */
+/* ---- Account status: the grade filter, and the counts beside it wherever the card holds both ---- */
 .email-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
     margin-bottom: 12px;
 }
+.email-filter-row > .fieldpick { flex: 1 1 14em; }
 .email-filter-select {
     font-size: var(--type-medium);
     /* A 44px field like the page's other menus (the roster type, the dates). */
@@ -30,17 +35,6 @@
     font-weight: 600;
     color: var(--success-text);
 }
-.email-set-btn {
-    font-family: inherit;
-    cursor: pointer;
-    white-space: nowrap;
-    flex-shrink: 0;
-    touch-action: manipulation;
-}
-.email-set-btn:active {
-    transform: scale(var(--press-scale));
-}
-
 /* Inline admin email entry form */
 .email-set-form {
     display: flex;
@@ -81,7 +75,7 @@
     font-size: var(--type-button);
     font-weight: 600;
 }
-/* A SAVE UNDER ITS FIELD MATCHES THE FIELD (css-tokens.md → "A button under a field matches the field"). The address
+/* A SAVE UNDER ITS FIELD MATCHES THE FIELD (css-tokens.md → "The act that FINISHES a form matches its fields"). The address
    keeps 200px, so on a narrow phone Save wraps beneath it. Asked of the form: under 280px (the field's 200, the
    gap and Save's own width, with room for larger text) the two cannot share a line, so Save takes the line's
    width. */
@@ -101,7 +95,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin-bottom: 12px;
 }
 .acct-stat {
     display: inline-flex;
@@ -121,45 +114,35 @@
     font-weight: 700;
     color: var(--primary-blue);
 }
+/* ONE WHITE LIST, A PERSON A ROW THAT OPENS (operations-account-row.js), as the page's own folded sections are one. Closed:
+   the name and the password pill, over the whole address. Open: a breath of navy, and what can be done about them. */
 .acct-status-list {
-    display: flex;
-    flex-direction: column;
-    container: acct-list / inline-size;   /* the row's shape asks the CARD's width (operations-reports.css) */
-    gap: 0;
+    container: acct-list / inline-size;   /* the row's shape asks the CARD's width */
+    overflow: clip;
+    border-radius: 14px;
+    background: white;
+    box-shadow: inset 0 0 0 1px var(--border-light);
 }
-/* One member, two lines: the name and the password pill, over the address with its Reset and Set or Edit and Remove
-   (each one's place is Satin's, operations-reports.css). Stacking keeps both readable at 375px. */
-.acct-row {
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-    background: none;
-    border: 0;
-    border-top: 1px solid var(--border-light);
-    border-radius: 0;
+.acct-row + .acct-row { border-top: 1px solid var(--border-light); }
+.acct-row-head {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) repeat(3, auto);
-    column-gap: 0;
-    row-gap: 6px;
+    grid-template: 'name pill mark' auto 'mail mail mark' auto / minmax(0, 1fr) auto 12px;
+    gap: 2px 10px;
     align-items: center;
-    padding: 9px 0;
+    min-height: 48px;
+    padding: 8px 12px;
+    box-sizing: border-box;
 }
-/* No hover on the row: it is not a control. Its buttons have their own. */
-.acct-row-head,
-.acct-row-email {
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    min-width: 0;
-    display: contents;
-}
+.acct-row-head::before { grid-area: mark; color: var(--text-mid); }
+.acct-row-head:focus-visible { outline: var(--focus-outline); outline-offset: -3px; border-radius: 14px; }
+.acct-fold[open] { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
 .acct-name {
-    flex: 1 1 auto;
+    grid-area: name;
     min-width: 0;
     /* Wraps rather than ellipsising: the longest roster name is 23 characters, and a
        second line costs less than an identity nobody can read in full on a phone. */
     overflow-wrap: anywhere;
-    font-size: var(--type-body);
+    font-size: var(--type-button);
     font-weight: 600;
     color: var(--text-dark);
 }
@@ -167,14 +150,10 @@
    default (the actionable state; draws the admin's eye). The text label carries the meaning, so
    colour is never the sole signal (WCAG 1.4.1). */
 .acct-pw {
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
+    grid-area: pill;
     white-space: nowrap;
     padding: 0 7px;
     line-height: var(--ops-pill-lh);
-    border: 0;
     border-radius: var(--radius-pill);
     font-size: var(--type-small);
     font-weight: 700;
@@ -182,27 +161,32 @@
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white);
     color: var(--success-text);
 }
+.acct-pw--warn { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
 /* The WHOLE address, always: it WRAPS rather than ellipsising. The card is read to check an address is right, and the
-   app has no tooltip to give back what an ellipsis cut. A line too narrow for it breaks it
-   anywhere, and the Edit and Remove buttons beside it stay where they are. */
+   app has no tooltip to give back what an ellipsis cut. */
 .acct-email {
-    flex: 1 1 auto;
+    grid-area: mail;
+    min-width: 0;
     overflow-wrap: anywhere;
-    font-size: var(--type-badge);
+    font-size: var(--type-small);
     color: var(--text-mid);
 }
-.acct-email--none { color: var(--text-light); font-style: normal; }
-.btn-acct-reset {
-    flex-shrink: 0;
-    font-family: inherit;
-    cursor: pointer;
-    white-space: nowrap;
-    touch-action: manipulation;
-}
-.btn-acct-reset:active:not(:disabled) { transform: scale(var(--press-scale)); }
-.btn-acct-reset:disabled { opacity: 0.6; cursor: not-allowed; }
-/* The inline email Set/Edit form sits full-width under the email line inside the row. */
-.acct-row .email-set-form { margin: 2px 0 0; }
+.acct-email--none { color: var(--text-light); }
+/* Small acts (`.btn-small`), on one line of a phone. The act that gets somebody back in leads, navy; given, or with an email form open under it, it steps back, so
+   the one navy act is the next step. */
+.acct-row-acts { display: flex; flex-wrap: wrap; gap: 14px 8px; padding: 4px 12px 12px; }
+.acct-fold:has(.email-set-form) .btn-acct-code:not(:disabled, .btn-acct-code--done) { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
+.btn-action.btn-acct-code--done:not(:disabled) { background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white); color: var(--success-text); }
+.acct-fold > .email-set-form { padding: 0 12px 12px; border-radius: 0; background: none; box-shadow: none; }   /* the open row is its box */
+.acct-fold > .email-set-error { display: block; box-sizing: border-box; padding: 0 12px 12px; }
+/* A WIDE CARD: the address beside the name, each at one x down the list, once a work email has a whole line there (34 characters). */
+@container acct-list (min-width: 40em) { .acct-row-head { grid-template: 'name mail pill mark' auto / 14em minmax(0, 1fr) auto 12px; min-height: 44px; } }
+/* THE CODE ITSELF, in the pop-up that shows it once (operations-code.js): the figure that is the point, in the information box, big enough
+   to read down a phone, with when it runs out under it. */
+.give-code { display: grid; justify-items: center; gap: 2px; padding: 14px 12px 12px; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); text-align: center; }
+.give-code-value { font-size: var(--type-xl); font-weight: 700; letter-spacing: 1px; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--primary-blue); user-select: all; }
+.give-code-until { font-size: var(--type-small); color: var(--text-mid); }
+.give-code-warning { margin: 0; }
 /* The page's colour, orange: the About badge and every chosen control all
    read it (shared.css :root → "Page identity"). Declared once, here.
    Navy text on the bright orange, and --orange-text where it is read on a pale tint — bright

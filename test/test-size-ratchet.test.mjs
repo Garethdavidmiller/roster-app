@@ -35,7 +35,9 @@ import { TEST_SUITES, suiteFiles, suiteLines, suiteCapFor } from '../scripts/rat
 
 /** Each suite's cap, in lines (`countLines`, summed over `suiteFiles`). Lowered by `npm run ratchets:update`. */
 const CAPS = {
-    'test/': 168_510,   // ← 26 Dec 2026, raised by 40: the railway words a plain-English pass must keep (owner). Before it, from 168,100: one-time codes (owner), the first public endpoint that changes a password: 44 of its lines broken on purpose.
+    'test/': 168_800,   // ← 26 Dec 2026, raised from 168,100: one-time codes (owner), the first public endpoint that changes a password: 44 of its lines broken on purpose;
+                        //   then what both screens say of one, and claim. The old reset's own tests go with it (SECURITY_RELEASE_PLAN.md → C6).
+                        // ← 26 Dec 2026, 40 more: the railway words a plain-English pass must keep (owner).
                         // ← 26 Dec 2026, raised from 168,000: the new CEA link's table held to the chosen design, and a move onto each of its lines.
                         // ← 25 Dec 2026, raised from 167,000: about 100 faults found by reading v31.04, each fixed with the test that was missing
                         //   (a PDF's entry under a hand change, an upload's receipt, a repeated event, the browser stand-in held to the rules).
@@ -49,7 +51,9 @@ const CAPS = {
                         //   password, an access tier, a push and a document link are handed; the leave file's validator and its
                         //   builder's refusals; the public member table's vocabulary; scans a comment, a string or an @media block
                         //   had switched off. Nothing here duplicates a test that already held its line (each was proved not to).
-    'e2e/':   68_400,   // ← 25 Dec 2026, raised from 68,100: every state of every page held to "no paper with nothing on it", at normal and
+    'e2e/':   68_750,   // ← 26 Dec 2026, raised from 68,400: signing in with a one-time code (and once against the real server), Account status's rows that open, and no
+                        //   button wider than its job on any state of any page (owner), which nothing measured before.
+                        // ← 25 Dec 2026, raised from 68,100: every state of every page held to "no paper with nothing on it", at normal and
                         //   larger text (owner; the list of states moved in from experiments/), and v31.10's menu and Calendar look, which met it here.
                         // ← 25 Dec 2026: the same recovery on six pages, and the next person's own month (owner).
                         // ← 22 Dec 2026, the same audit: the Pay Calculator's money read off the page, the

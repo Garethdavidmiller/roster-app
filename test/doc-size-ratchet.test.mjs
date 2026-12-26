@@ -72,7 +72,8 @@ const CAPS = {
     '.claude/rules/guide-pages.md':          61_000,   // guides check 16 Dec 2026: new rules (2× text, forced colours, the back route, Railcard/Rangers/FIP owner's calls)
     '.claude/rules/nav-drawer.md':           12_000,
     '.claude/rules/notifications.md':        22_000,
-    '.claude/rules/operations.md':            6_400,   // 23 Dec 2026: 6,350 -> 6,400, a day can be left as it is. The Booked leave on a new line card's row
+    '.claude/rules/operations.md':            6_500,   // 26 Dec 2026: 6,400 -> 6,500, a person's row that opens, and the code shown once.
+                                                        // 23 Dec 2026: 6,350 -> 6,400, a day can be left as it is. The Booked leave on a new line card's row
     '.claude/rules/paycalc.md':              26_000,
     '.claude/rules/pwa.md':                   9_200,   // ← 21 Dec 2026: the retired-address redirect, a decision of the worker's own
     '.claude/rules/roster-data.md':          11_000,
@@ -84,7 +85,7 @@ const CAPS = {
     '.claude/skills/new-notice/SKILL.md':     8_000,   // 21 Dec 2026: each notice's @removeAfter tag replaces remembering the monthly cleanup (new content)
     '.claude/skills/new-starter/SKILL.md':   15_000,
     'README.md':                             19_600,   // 24 Dec 2026: RAISED 18,300 -> 19,600, how to read a red WebKit job and the rules lane's Java, moved from KNOWN_LIMITATIONS (which fell 15,000). 12 Dec 2026: "a stand-in must behave like what it stands in for" in "The test lanes"
-    'design/satin/SATIN_DESIGN_LANGUAGE.md': 121_600,   // 25 Dec 2026: the menu's one edge and one column; the week's card, nobody chosen, and the key's order. 23 Dec 2026: §3.5, how to add colour, with each page's measured share (owner's ask); 117,500 before it
+    'design/satin/SATIN_DESIGN_LANGUAGE.md': 124_400,   // 26 Dec 2026: RAISED 121,600 -> 124,400, §0.1's table of acts (which button, how wide), the owner's ask after quiet buttons were found stretched in twenty places. 25 Dec 2026: the menu's one edge and one column; the week's card, nobody chosen, and the key's order. 23 Dec 2026: §3.5, how to add colour, with each page's measured share (owner's ask); 117,500 before it
     'docs/A11Y_BASELINE.md':                 10_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
     'docs/AL_WORKBOOK.md':                  51_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
     'docs/ARCHITECTURE.md':                  18_000,   // 24 Dec 2026: lowered, the deleted documents' list is docs/archive/README.md's alone.
@@ -107,7 +108,8 @@ const CAPS = {
     'docs/links-26/RULES.md':                  12_000,
     'docs/links-bilingual/README.md':          9_500,   // 23 Dec 2026: takes its RULES.md (4,000 + 6,000)
     'docs/MAINTENANCE_CALENDAR.md':          17_300,   // 23 Dec 2026: RAISED 17,000 -> 17,300, four new dated jobs (Satin Part 3, Pages off, Link Designer's back end, the import's model). 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
-    'docs/OPERATIONS_REFERENCE.md':          27_500,   // 24 Dec 2026: trimmed to what a reader needs today, in the layout of the same day's split.
+    'docs/OPERATIONS_REFERENCE.md':          28_000,   // 26 Dec 2026: 27,500 -> 28,000, giving a one-time code, beside the older reset until that goes.
+                                                        // 24 Dec 2026: trimmed to what a reader needs today, in the layout of the same day's split.
     'docs/OTHER_DAYS.md':                    11_000,
     'docs/OWNER_GUIDE.md':                    7_000,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/PAYCALC_BACKPAY.md':               16_600,   // 29 Nov 2026: split out of PAYCALC_REFERENCE.md, so the next award has room. 19 Dec 2026: the card's four parts and its one accrual (Release 2 of the evolution plan)

@@ -113,6 +113,7 @@ describe('fetchWithTimeout', () => {
         const read = (/** @type {string} */ f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
         const server = readdirSync(new URL('../functions/', import.meta.url)).filter(f => f.endsWith('.js')).map(f => read(`functions/${f}`)).join('\n');
         for (const [name, file] of [['requestPasswordReset', 'account-calls.js'], ['resetMemberPassword', 'account-calls.js'],
+            ['issueRecoveryCode', 'account-calls.js'], ['redeemRecoveryCode', 'account-calls.js'],
             ['getAccountSetupGaps', 'account-calls.js'], ['getSignInStats', 'firebase-client.js'],
             ['setupRosterAuth', 'operations-account-setup.js'], ['rotateDocumentLinks', 'operations-doc-links.js']]) {
             const src = read(file);

@@ -614,8 +614,9 @@ that cross-page borrowing, and is deliberately **not** a general "every class ex
 (its header says why). The other direction — a rule no page of its own emits any more — is
 `unused-css.test.mjs`, whose allowlist holds the few kept on purpose, each with its reason.
 
-**A button under a field matches the field** — full width, as the login overlay and the mobile layout
-already do. A button capped narrower than the field above it leaves every card ending with a gutter.
+**The act that FINISHES a form matches its fields** — full width, as on the login overlay. Every other button is as wide as
+its words, `.btn-small` on a list's row: SATIN_DESIGN_LANGUAGE.md §0.1, **Acts** (26 Dec 2026: this line named no act, and
+quiet grey bars crossed twenty places).
 
 ## Notes, group labels and error words — one recipe each
 

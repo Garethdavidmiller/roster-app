@@ -1327,6 +1327,7 @@ test('every control on every page and guide is set in Inter, not the browser\'s 
         for (const id of ['accountStatusBody', 'usageBody', 'pageSpeedBody']) document.getElementById(id)?.classList.add('open');
         for (const id of ['usageToggleHeader', 'pageSpeedToggleHeader']) document.getElementById(id)?.click();
     });
+    await page.locator('.acct-row-head').first().click();
     await page.locator('.acct-row .email-set-btn').first().click();
     await expect(page.locator('.email-set-input')).toBeVisible();
     await expect(page.locator('.speed-toggle-btn').first(), 'premise: a month toggle is drawn').toBeAttached();
@@ -1562,8 +1563,8 @@ test('no control has a tap target under 24px @a11y', async ({ page }, info) => {
         await expect.poll(() => page.evaluate(() => document.querySelectorAll('[aria-busy="true"]').length),
             { message: `${url} still says it is loading`, timeout: 15_000 }).toBe(0);
         // No wait after opening: `.open` is `display: block`, nothing animates (the 16px sweep above).
-        await page.evaluate(() => document.querySelectorAll('.card-collapsible-body')
-            .forEach(el => el.classList.add('open')));
+        await page.evaluate(() => { document.querySelectorAll('.card-collapsible-body').forEach(el => el.classList.add('open'));
+            document.querySelectorAll('details').forEach(el => { el.open = true; }); });   // Operations' account rows hold their acts in one
         const own = await ownElements(page, 'button, select, summary, [role=button], input[type=checkbox], input[type=radio]');
         expect(own.held === 0 || own.withBox > 0,
             `${url} holds ${own.held} controls of its own and none had a box — the page was not laid out, so this proves nothing`).toBe(true);

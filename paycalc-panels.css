@@ -283,10 +283,10 @@
   .roster-card-note { margin: 0 0 8px; color: var(--text-mid); font-size: var(--type-small); }
   .roster-card-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   /* A primary-button family member — the obvious first action on the page. "Replace with calendar values" fits
-     one line from 360px and takes two, balanced, at 320px (e2e/paycalc-layout.spec.js). FULL WIDTH, as
-     `.btn-action` is: sized to its words it ended short of the card's edge, and jumped as its label changed. */
+     one line from 360px and takes two, balanced, at 320px (e2e/paycalc-layout.spec.js). Navy, it fills the row "Show
+     days" leaves; settled, it is its words' width. */
   .fill-roster-btn {
-      width: 100%;
+      flex: 1 1 auto;
       box-sizing: border-box;
       padding: 10px 16px;
       font-family: inherit;
@@ -304,7 +304,7 @@
       box-shadow: none;
   }
   /* Every row already carries its ✓: the act is done, so its button is quiet, and the boxes below lead. */
-  .fill-roster-btn--settled { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
+  .fill-roster-btn--settled { flex: 0 1 auto; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
   .fill-roster-btn:active:not(:disabled) { transform: scale(var(--press-scale)); }
   /* Nothing fillable: the button says so and refuses — an enabled no-op reads as a broken control. */
   .fill-roster-btn:disabled { opacity: 0.45; cursor: default; }
@@ -317,7 +317,7 @@
     cursor: default; border-color: var(--border-light);
   }
   @media print { input:not([type="checkbox"]):not([type="radio"]):disabled, .pfx input:not([type="checkbox"]):not([type="radio"]):disabled { background: var(--bg-faint); } }
-  .roster-days-toggle { font-family: inherit; cursor: pointer; touch-action: manipulation; text-underline-offset: 2px; justify-content: center; gap: 6px; width: 100%; padding: 0 12px; border: 0; border-radius: var(--radius-button); background: white; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
+  .roster-days-toggle { font-family: inherit; cursor: pointer; touch-action: manipulation; text-underline-offset: 2px; justify-content: center; gap: 6px; padding: 0 16px; border: 0; border-radius: var(--radius-button); background: white; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
   .roster-day-list { border-top: 1px solid var(--border-light); margin-top: 8px; padding-top: 8px; }
   /* A day: its date (≥6em, whole), times, and chip at the right. NOTHING IS CUT (polish pass 2's review: the chip ran
      15px past the box at 1× on 320px, 192px at 2× on 375px): what does not fit wraps. Under 20em (320px, or a phone at

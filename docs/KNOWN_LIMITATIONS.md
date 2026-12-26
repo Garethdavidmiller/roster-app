@@ -369,8 +369,8 @@ the upload proceeds, the review asks the admin to check the PDF's week, and only
 ## Security
 
 > **Forward plan:** `SECURITY_RELEASE_PLAN.md` — the work still open and the ordering that keeps a fix from causing an outage.
-> **Still deferred:** App Check (Track D, below) · password retirement (Track C5, gated on ≥90% migrated **and** Track E —
-> `MAINTENANCE_CALENDAR.md` → Trigger points).
+> **Still deferred:** App Check (Track D, below) · password retirement (Track C5, after the two weeks' test of one-time codes —
+> `SECURITY_RELEASE_PLAN.md`).
 
 ### The document FILES are protected by a bearer URL, not by auth
 
@@ -505,7 +505,8 @@ record the account owns, and the rules refuse a push record from a sign-in older
 `resetAt` (`signedInSinceLastReset`). **The gap:** a reset puts the password back to the surname
 default, which the sign-in card's hint names, so for a member who had their own password the finder
 gains a door until the member signs in elsewhere and chooses a new one (the outcome asks the admin to
-arrange exactly that). Closing it fully needs a "sign out everywhere, keep the password" endpoint —
+arrange exactly that). **A one-time code closes it** (Operations → Give a code, the same box ticked): the password becomes one nobody knows. It is open
+only where the older Reset is chosen. The other way was a "sign out everywhere, keep the password" endpoint —
 **declined (owner, 13 Nov 2026)**: DECISIONS.md → "No 'sign out everywhere, keep the password' action".
 
 ### A deliberate burst of reset requests can still show who asked recently — bounded, still open

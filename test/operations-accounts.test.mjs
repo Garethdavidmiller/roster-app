@@ -12,6 +12,7 @@
  *    keeps the answer, every drawing of the row says it, and the note under the counts names whose is waiting.
  *  - WHAT IS STILL OUT IS DRAWN AS OUT (a slow-save audit, 14 Dec 2026): a redraw mid-reset draws "Resetting…", never
  *    a Reset ready for a second press; and the page's re-read does not redraw under a reset still on its way.
+ *  - A CODE IS SHOWN ONCE and kept nowhere: it goes to the pop-up, never the row or the console.
  *  - THE RESET-REQUEST QUEUE: a reload asked for mid-load is queued with the strongest open it stood in for, each
  *    request's remedy is chosen from what the server knows of the account, and a queue that could not be read says
  *    "couldn't check" to the strip rather than nothing.
@@ -20,7 +21,7 @@
  * own, enough for the selectors the cards ask. The member is picked by position from `signInMembers()`, never written
  * down (public-data-classification.test.mjs).
  */
-import { test, describe, mock, beforeEach } from 'node:test';
+import { test, describe, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 // ── A DOM, just enough ──────────────────────────────────────────────────────────────────────────
@@ -97,8 +98,13 @@ function deferred() {
 /** @type {any} */ let statuses = [];
 let statusReads = 0;
 /** What the next reset / removal / save does: a deferred to settle, or null to answer at once. @type {any} */
-let resetNext = null, removeNext = null, saveNext = null;
+let resetNext = null, removeNext = null, saveNext = null, codeNext = null;
 /** @type {any[]} */ let dialogs = [];
+/** The questions asked, and the pop-ups that showed a code. @type {any[]} */ let asked = [], shown = [];
+/** How the admin answers "Give X a one-time code?". Here, by default, with its second choice: the older Reset. */
+const TO_RESET = Object.freeze({ confirmed: false, option: false, other: true }), GIVE = Object.freeze({ confirmed: true, option: false });
+/** @type {any} */ let codeAnswer = TO_RESET;
+const CODE = Object.freeze({ ok: true, code: 'J7KM-42PX-QT', expiresAt: '2026-12-28T09:05:00.000Z' });
 /** What each write was GIVEN, in order: [call, ...args] — whose row a press writes for is the point. @type {any[][]} */
 let written = [];
 /** @type {any} */ let requestsNext = [];
@@ -112,14 +118,16 @@ mock.module('../firebase-client.js', { namedExports: {
     deleteStaffContact: (/** @type {any[]} */ ...a) => { written.push(['remove', ...a]); return removeNext ? removeNext.promise : Promise.resolve(); },
     resetMemberPassword: (/** @type {any[]} */ ...a) => { written.push(['reset', ...a]);
         return resetNext ? resetNext.promise : Promise.resolve({ revoked: true, notified: true }); },
+    issueRecoveryCode: (/** @type {any[]} */ ...a) => { written.push(['code', ...a]); return codeNext ? codeNext.promise : Promise.resolve({ ...CODE }); },
     getResetRequests: async () => { requestReads += 1; const r = typeof requestsNext === 'function' ? requestsNext() : requestsNext; if (r instanceof Error) throw r; return r; },
     clearResetRequest: async () => {},
 } });
 mock.module('../select-sheet.js', { namedExports: { enhanceSelect: () => {} } });
 mock.module('../overlay.js', { namedExports: {
     confirmDialog: async (/** @type {any} */ o) => { dialogs.push(o); return true; },
-    confirmWithOption: async () => ({ confirmed: true, option: false }),
-    createLightbox: () => ({}),
+    // The code's question carries `other` (the older Reset); the Reset's own question does not.
+    confirmWithOption: async (/** @type {any} */ o) => { asked.push(o); return o.other ? codeAnswer : { confirmed: true, option: false }; },
+    createLightbox: (/** @type {any} */ o) => ({ open: () => { shown.push(o); } }),
 } });
 mock.module('../session.js', { namedExports: { sessionReady: Promise.resolve() } });
 mock.module('../two-tap.js', { namedExports: { twoTap: () => true, disarmConfirm: () => {} } });
@@ -142,7 +150,7 @@ mock.module('../operations-reports.js', { namedExports: {
 const { signInMembers, getMembersForGrade, CONFIG } = await import('../roster-data.js');
 const { workHeld } = await import('../unsaved-work.js');
 const { initAccountStatus, createResetRequests } = await import('../operations-accounts.js');
-const { createRowLedger, buildAccountRow, paintReset } = await import('../operations-account-row.js');
+const { createRowLedger, buildAccountRow, paintCode } = await import('../operations-account-row.js');
 const await_unsaved = await import('../unsaved-work.js');
 
 const WHO = signInMembers()[0].name;
@@ -169,8 +177,8 @@ beforeEach(() => {
     contacts = [{ memberName: WHO, workEmail: EMAIL }];
     statuses = [];
     statusReads = 0;
-    resetNext = null; removeNext = null; saveNext = null;
-    dialogs = [];
+    resetNext = null; removeNext = null; saveNext = null; codeNext = null;
+    dialogs = []; asked = []; shown = []; codeAnswer = TO_RESET;
     written = [];
     assert.ok(OTHER_GRADE, 'premise: some grade does not list the member');
 });
@@ -179,9 +187,9 @@ describe('an answer that lands while the grade filter hides the member is said w
     test('a Reset whose connection dropped: "Try again" on their row, and the note names them meanwhile', async () => {
         await initAccountStatus();
         resetNext = deferred();
-        const pressed = rowOf().querySelector('.btn-acct-reset').fire('click');
+        const pressed = rowOf().querySelector('.btn-acct-code').fire('click');
         await drain();
-        assert.equal(rowOf().querySelector('.btn-acct-reset').textContent, 'Resetting…', 'premise: the reset is out');
+        assert.equal(rowOf().querySelector('.btn-acct-code').textContent, 'Resetting…', 'premise: the reset is out');
         await chooseGrade(OTHER_GRADE);
         assert.equal(rowOf(), null, 'premise: the filter hides them');
         resetNext.reject(new TypeError('Failed to fetch'));
@@ -190,7 +198,7 @@ describe('an answer that lands while the grade filter hides the member is said w
         assert.match(note().textContent, new RegExp(`The answer for ${WHO.replace('.', '\\.')} is waiting on their row\\. Choose All grades to see it\\.`));
         assert.equal(dialogs.at(-1)?.title, 'Couldn’t confirm the reset', 'the dialog said it may have gone through');
         await chooseGrade('');
-        const btn = rowOf().querySelector('.btn-acct-reset');
+        const btn = rowOf().querySelector('.btn-acct-code');
         assert.equal(btn.textContent, 'Try again', 'the row was drawn plain, as if nothing had been pressed');
         assert.equal(btn.disabled, false);
         assert.match(btn.getAttribute('aria-label'), /^Try again: reset /);
@@ -200,24 +208,24 @@ describe('an answer that lands while the grade filter hides the member is said w
     test('a Reset that landed: "Reset ✓" on their row when it is back', async () => {
         await initAccountStatus();
         resetNext = deferred();
-        const pressed = rowOf().querySelector('.btn-acct-reset').fire('click');
+        const pressed = rowOf().querySelector('.btn-acct-code').fire('click');
         await drain();
         await chooseGrade(OTHER_GRADE);
         resetNext.resolve({ revoked: true, notified: true });
         await pressed; await drain();
         assert.match(note().textContent, /is waiting on their row/);
         await chooseGrade('');
-        assert.equal(rowOf().querySelector('.btn-acct-reset').textContent, 'Reset ✓');
+        assert.equal(rowOf().querySelector('.btn-acct-code').textContent, 'Reset ✓');
         assert.deepEqual(written, [['reset', WHO, { lostDevice: false }]], 'the reset was sent for somebody else, or asked for a lost phone');
         // …and it stays through a later redraw, until the button is next pressed.
         await chooseGrade('');
-        assert.equal(rowOf().querySelector('.btn-acct-reset').textContent, 'Reset ✓');
+        assert.equal(rowOf().querySelector('.btn-acct-code').textContent, 'Reset ✓');
         // What the server could not do is traced in the console, which the next person at a shared PC can open: no name.
         /** @type {any[]} */ const traced = [], warn = console.warn;
         console.warn = (...a) => { traced.push(a); };
         resetNext = deferred();
         resetNext.resolve({ revoked: true, notified: false });
-        await rowOf().querySelector('.btn-acct-reset').fire('click').finally(() => { console.warn = warn; });
+        await rowOf().querySelector('.btn-acct-code').fire('click').finally(() => { console.warn = warn; });
         assert.equal(traced.length, 1);
         assert.equal(JSON.stringify(traced).includes(WHO), false);
     });
@@ -262,21 +270,21 @@ describe('an answer that lands while the grade filter hides the member is said w
     test('a Reset pressed again takes away what the last one said', async () => {
         await initAccountStatus();
         resetNext = deferred();
-        let pressed = rowOf().querySelector('.btn-acct-reset').fire('click');
+        let pressed = rowOf().querySelector('.btn-acct-code').fire('click');
         await drain();
         resetNext.reject(new TypeError('Failed to fetch'));
         await pressed; await drain();
-        assert.equal(rowOf().querySelector('.btn-acct-reset').textContent, 'Try again');
+        assert.equal(rowOf().querySelector('.btn-acct-code').textContent, 'Try again');
         resetNext = deferred();
-        pressed = rowOf().querySelector('.btn-acct-reset').fire('click');
+        pressed = rowOf().querySelector('.btn-acct-code').fire('click');
         await drain();
-        assert.equal(rowOf().querySelector('.btn-acct-reset').textContent, 'Resetting…');
+        assert.equal(rowOf().querySelector('.btn-acct-code').textContent, 'Resetting…');
         await chooseGrade('');
-        assert.equal(rowOf().querySelector('.btn-acct-reset').textContent, 'Resetting…', 'a redraw mid-reset drew a Reset ready to press');
-        assert.equal(rowOf().querySelector('.btn-acct-reset').disabled, true);
+        assert.equal(rowOf().querySelector('.btn-acct-code').textContent, 'Resetting…', 'a redraw mid-reset drew a Reset ready to press');
+        assert.equal(rowOf().querySelector('.btn-acct-code').disabled, true);
         resetNext.resolve({ revoked: true, notified: true });
         await pressed; await drain();
-        assert.equal(rowOf().querySelector('.btn-acct-reset').textContent, 'Reset ✓');
+        assert.equal(rowOf().querySelector('.btn-acct-code').textContent, 'Reset ✓');
     });
 });
 
@@ -285,7 +293,7 @@ describe('the page\'s re-read waits for what is still out', () => {
         statuses = OWN;
         const card = await initAccountStatus();
         resetNext = deferred();
-        const pressed = rowOf().querySelector('.btn-acct-reset').fire('click');
+        const pressed = rowOf().querySelector('.btn-acct-code').fire('click');
         await drain();
         const before = rowOf();
         statuses = RESET;
@@ -295,7 +303,7 @@ describe('the page\'s re-read waits for what is still out', () => {
         assert.match(rowOf().querySelector('.acct-pw').textContent, /Own/);
         resetNext.resolve({ revoked: true, notified: true });
         await pressed; await drain();
-        assert.equal(rowOf().querySelector('.acct-pw').textContent, 'Default');
+        assert.equal(rowOf().querySelector('.acct-pw').textContent, 'Default password');
         assert.ok(!workHeld().some(w => w.name === 'a password reset'), 'answered, it holds nothing');
         _place.length = 0;
         await card.refresh();
@@ -313,7 +321,7 @@ describe('the page\'s re-read waits for what is still out', () => {
         assert.equal(rowOf().querySelector('.email-set-btn--remove').disabled, true, 'premise: the Remove stays off');
         statuses = RESET;
         await card.refresh();
-        assert.equal(rowOf().querySelector('.acct-pw').textContent, 'Default', 'a disabled button was read as "something is out", for good');
+        assert.equal(rowOf().querySelector('.acct-pw').textContent, 'Default password', 'a disabled button was read as "something is out", for good');
         assert.equal(rowOf().querySelector('.email-set-btn--remove').disabled, true, 'and the redraw kept it off, with its line');
         assert.equal(rowOf().querySelectorAll('.email-set-error').length, 1);
     });
@@ -341,7 +349,7 @@ describe('the page\'s re-read waits for what is still out', () => {
 // `initAccountStatus` returns `refresh`, which the page calls through `onRun` (operations-account-setup.js) and on a
 // return to the tab.
 describe('Account status is read again on demand, so a reset member stops reading "Own"', () => {
-    const chip = () => rowOf().querySelector('.acct-pw').textContent;
+    const chip = () => rowOf().querySelector('.acct-pw').textContent.replace(/ password$/, '');
 
     test('refresh reads the statuses again and redraws the row; one that cannot read keeps the rows and throws nothing', async () => {
         statuses = OWN;
@@ -517,10 +525,105 @@ describe('what leaving the page would lose — the card reports its own forms', 
     });
 });
 
+// GIVE A CODE (owner, 26 Dec 2026), through the row's own button. The code is the only copy there is: it goes to the pop-up
+// and nowhere else, and each answer lands on the member it was asked for.
+describe('Give a code', () => {
+    beforeEach(() => { codeAnswer = GIVE; globalThis.document.body = /** @type {any} */ (el('body')); });
+    afterEach(() => { globalThis.document.body = /** @type {any} */ (null); });
+    const btn = () => rowOf().querySelector('.btn-acct-code');
+    const press = () => btn().fire('click');
+    const wellOf = (/** @type {any} */ box) => box.content.querySelector('.give-code-value');
+
+    test('it is asked for the member on the row, shown once, and said on the row; the page checks its other card again', async () => {
+        let told = 0;
+        statuses = OWN;
+        await initAccountStatus({ onCodeGiven: () => { told += 1; } });
+        assert.equal(btn().textContent, 'Give a code');
+        codeNext = deferred();
+        const pressed = press();
+        await drain();
+        assert.equal(btn().textContent, 'Making a code…');
+        assert.equal(btn().disabled, true, 'a second press would replace the code being read out');
+        assert.ok(workHeld().some(w => w.name === 'a one-time code' && w.state === 'saving'), 'an update\'s reload would throw the code away');
+        codeNext.resolve({ ...CODE });
+        await pressed; await drain();
+        assert.match(asked[0].title, new RegExp(`Give ${WHO.replace('.', '\\.')} a one-time code\\?`));
+        assert.deepEqual(written, [['code', WHO, { lostDevice: false }]]);
+        assert.equal(shown.length, 1);
+        assert.equal(wellOf(shown[0]).textContent, CODE.code);
+        assert.equal(btn().textContent, 'Code given ✓');
+        assert.equal(told, 1, 'the code clears the member\'s request, so the queue is read again');
+        assert.equal(dialogs.length, 0, 'the pop-up says it all');
+        assert.ok(!workHeld().some(w => w.name === 'a one-time code'));
+        assert.equal(root.textContent.includes(CODE.code), false, 'the code was written into the page');
+    });
+
+    test('the lost-phone box reaches the server; Cancel sends nothing', async () => {
+        await initAccountStatus();
+        codeAnswer = { confirmed: false, option: false };
+        await press(); await drain();
+        assert.deepEqual(written, []);
+        assert.equal(btn().textContent, 'Give a code');
+        codeAnswer = { confirmed: true, option: true };
+        await press(); await drain();
+        assert.deepEqual(written, [['code', WHO, { lostDevice: true }]]);
+    });
+
+    test('a failure is told in words, and Try again gives a CODE; after a failed Reset it goes back to the Reset', async () => {
+        /** @type {any[]} */ const traced = [], warn = console.warn;
+        console.warn = (...a) => { traced.push(a); };
+        try {
+            await initAccountStatus();
+            codeNext = deferred(); codeNext.reject(new TypeError('Failed to fetch'));
+            await press(); await drain();
+            assert.equal(btn().textContent, 'Try again');
+            assert.match(btn().getAttribute('aria-label'), /give .* a code/);
+            assert.equal(dialogs.at(-1).title, 'Couldn’t get the code');
+            // An answer with no code in it shows no empty pop-up.
+            codeNext = deferred(); codeNext.resolve({ ok: true });
+            await press(); await drain();
+            assert.equal(shown.length, 0);
+            assert.equal(btn().textContent, 'Try again');
+            codeAnswer = TO_RESET;
+            resetNext = deferred(); resetNext.reject(new TypeError('Failed to fetch'));
+            await press(); await drain();
+            assert.match(btn().getAttribute('aria-label'), /^Try again: reset /);
+            asked = []; resetNext = null;
+            await press(); await drain();
+            assert.equal(asked.length, 1);
+            assert.equal(asked[0].title, 'Reset password?', 'Try again asked about a code nobody had chosen');
+            assert.equal(btn().textContent, 'Reset ✓');
+        } finally { console.warn = warn; }
+        assert.equal(JSON.stringify(traced).includes(WHO), false, 'no name in the console of a shared PC');
+    });
+
+    test('an answer that lands while the filter hides them is shown at once, and said on their row when it is back', async () => {
+        await initAccountStatus();
+        codeNext = deferred();
+        const pressed = press();
+        await drain();
+        await chooseGrade(OTHER_GRADE);
+        codeNext.resolve({ ...CODE });
+        await pressed; await drain();
+        assert.equal(shown.length, 1, 'the only copy of the code was lost with the row');
+        assert.match(note().textContent, /is waiting on their row/);
+        await chooseGrade('');
+        assert.equal(btn().textContent, 'Code given ✓');
+    });
+
+    test('a status re-read that fails leaves the row saying the code was given', async () => {
+        await initAccountStatus();
+        statuses = new Error('offline');
+        const warn = console.warn; console.warn = () => {};
+        try { await press(); await drain(); } finally { console.warn = warn; }
+        assert.equal(btn().textContent, 'Code given ✓', '"Try again" here would replace a code just read out');
+    });
+});
+
 describe('one row, drawn from the ledger alone (operations-account-row.js)', () => {
     /** @param {ReturnType<typeof createRowLedger>} ledger @param {string|undefined} email */
     const draw = (ledger, email = EMAIL) => buildAccountRow({ name: 'A. Test' }, {
-        ownPassword: false, email, ledger, onReset: () => {}, onEmail: () => {}, onRemove: () => {},
+        ownPassword: false, email, ledger, onCode: () => {}, onEmail: () => {}, onRemove: () => {},
     });
 
     test('busy draws busy; the last answer draws until it is superseded; a name always leads with the words', () => {
@@ -528,8 +631,8 @@ describe('one row, drawn from the ledger alone (operations-account-row.js)', () 
         ledger.setBusy('A. Test', 'reset', true);
         ledger.setBusy('A. Test', 'remove', true);
         let row = draw(ledger);
-        assert.equal(row.querySelector('.btn-acct-reset').textContent, 'Resetting…');
-        assert.equal(row.querySelector('.btn-acct-reset').disabled, true);
+        assert.equal(row.querySelector('.btn-acct-code').textContent, 'Resetting…');
+        assert.equal(row.querySelector('.btn-acct-code').disabled, true);
         assert.equal(row.querySelector('.email-set-btn--remove').textContent, 'Removing…');
         ledger.setBusy('A. Test', 'reset', false);
         ledger.setBusy('A. Test', 'remove', false);
@@ -538,22 +641,35 @@ describe('one row, drawn from the ledger alone (operations-account-row.js)', () 
         assert.deepEqual(ledger.unseen(), ['A. Test']);
         row = draw(ledger);
         assert.deepEqual(ledger.unseen(), [], 'drawing it is seeing it');
-        assert.equal(row.querySelector('.btn-acct-reset').textContent, 'Reset ✓');
+        assert.equal(row.querySelector('.btn-acct-code').textContent, 'Reset ✓');
         assert.equal(row.querySelector('.email-set-btn--remove').disabled, true);
         assert.equal(row.querySelector('.email-set-error').textContent, 'Couldn’t remove — x');
-        assert.equal(row.querySelector('.btn-acct-reset').getAttribute('aria-label'), 'Reset done for A. Test — select to reset their password again');
+        assert.equal(row.querySelector('.btn-acct-code').getAttribute('aria-label'), 'Reset done for A. Test — select to give them a code');
         ledger.setSaid('A. Test', { reset: undefined, removeError: undefined, removeUnknown: undefined });
         row = draw(ledger);
-        assert.equal(row.querySelector('.btn-acct-reset').textContent, 'Reset');
+        assert.equal(row.querySelector('.btn-acct-code').textContent, 'Give a code');
         assert.equal(row.querySelectorAll('.email-set-error').length, 0);
         assert.equal(row.querySelector('.email-set-btn--remove').disabled, false);
     });
 
-    test('paintReset puts the ledger on a button already drawn', () => {
+    test('a row holding something under way, or an answer, is open; the admin\'s own closing stands until the next one', () => {
+        const ledger = createRowLedger();
+        assert.equal(ledger.isOpen('A. Test'), false);
+        ledger.setBusy('A. Test', 'code', true);
+        assert.equal(ledger.isOpen('A. Test'), true);
+        ledger.setOpen('A. Test', false);
+        ledger.setBusy('A. Test', 'code', false);
+        assert.equal(ledger.isOpen('A. Test'), false);
+        ledger.setSaid('A. Test', { code: 'done' });
+        assert.equal(ledger.isOpen('A. Test'), true, 'an answer in a closed row is said to nobody');
+        assert.equal(/** @type {any} */ (draw(ledger).querySelector('.acct-fold')).open, true);
+    });
+
+    test('paintCode puts the ledger on a button already drawn', () => {
         const ledger = createRowLedger();
         const btn = /** @type {any} */ (el('button'));
         ledger.setSaid('A. Test', { reset: 'retry' });
-        paintReset(btn, 'A. Test', ledger);
+        paintCode(btn, 'A. Test', ledger);
         assert.equal(btn.textContent, 'Try again');
         assert.equal(btn.getAttribute('aria-label'), 'Try again: reset A. Test’s password');
     });
@@ -587,7 +703,7 @@ describe('the reset-request queue', () => {
         const remedyOf = (/** @type {string} */ name) => html.slice(html.indexOf(name)).match(/class="rr-remedy[^"]*">([^<]*)</)?.[1];
         assert.equal(remedyOf('A. None'), 'No account yet — run Set up accounts');
         assert.equal(remedyOf('B. Off'), 'Account disabled — run Set up accounts', 'a disabled account, which a reset refuses');
-        assert.equal(remedyOf('C. Ready'), 'Reset below in Account status');
+        assert.equal(remedyOf('C. Ready'), 'Give a code below in Account status');
         assert.equal(remedyOf('D. Unknown'), 'Check the account below', 'an absent `provisioned` is unknown: no guess');
         assert.deepEqual(reported, [['resets', 4]]);
         assert.equal(chip.textContent, '4');

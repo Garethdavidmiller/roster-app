@@ -491,7 +491,8 @@ async function opsEveryCardOpen(page) {
             if (body && !body.classList.contains('open')) /** @type {HTMLElement|null} */ (c.querySelector('.card-header-toggle'))?.click();
         }
     });
-    await expect(page.locator('#accountStatusContent .btn-acct-reset').first()).toBeVisible();
+    await page.locator('#accountStatusContent .acct-row-head').first().click();   // a person's row, opened to its buttons
+    await expect(page.locator('#accountStatusContent .btn-acct-code').first()).toBeVisible();
     await expect(page.locator('#pageSpeedContent .speed-seg').first()).toBeVisible();
     await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
 }
@@ -503,7 +504,7 @@ test.describe('Windows High Contrast — Operations', () => {
         await stillPage(page);
         const faults = [];
         for (const sel of ['#huddleUploadBtn', '#huddleUploadCard .huddle-file-label', '#huddleUploadCard .date-trigger', '#rosterTypeTrigger', '#docLinksCheckBtn',
-            '#authSetupBtn', '#accountStatusContent .btn-acct-reset', '#accountStatusContent .email-set-btn', '#resetRequestsContent .btn-rr-clear',
+            '#authSetupBtn', '#accountStatusContent .btn-acct-code', '#accountStatusContent .email-set-btn', '#accountStatusContent .acct-status-list', '#resetRequestsContent .btn-rr-clear',
             '.error-actions .btn-action', '#pageSpeedContent .speed-toggle-btn:not(.speed-toggle-btn--on)']) {
             const loc = page.locator(sel).first();
             await expect(loc, `premise: "${sel}" is on screen`).toBeVisible();
@@ -816,6 +817,15 @@ test.describe('Windows High Contrast — the card pages keep their buttons', () 
         await expectBurger(page);
         await openCards(page);
         await expectEdges(page, ['#workEmailSaveBtn', 'a.btn-action.btn-secondary']);
+    });
+
+    test('the sign-in card: Sign in, and with a code Set password and sign in', async ({ page }) => {
+        await page.goto('/settings.html');
+        await expect(page.locator('#loginSubmit')).toBeVisible();
+        await expectForced(page);
+        await expectEdges(page, ['#loginSubmit']);
+        await page.locator('#loginUseCode').click();
+        await expectEdges(page, ['#loginCodeSubmit']);
     });
 
     test('the Calendar\'s name picker, and the Links Selector\'s line picker, start and way to New CEA Link', async ({ page }) => {

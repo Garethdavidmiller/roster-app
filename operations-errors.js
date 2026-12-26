@@ -155,7 +155,7 @@ function rowDetails(g) {
 
 /** @param {string} className @param {string} text */
 function actionButton(className, text) {
-    const btn = make('button', `btn-action btn-secondary ${className}`, text);
+    const btn = make('button', `btn-action btn-secondary btn-small ${className}`, text);
     btn.type = 'button';
     return btn;
 }

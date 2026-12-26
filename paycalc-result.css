@@ -187,7 +187,6 @@
         font-family: inherit;
         transition: border-color var(--dur-med), color var(--dur-med);
         margin: 12px 0 0;
-        width: 100%;
     }
     .hours-extra { display: none; }
     .hours-extra.open { display: block; }

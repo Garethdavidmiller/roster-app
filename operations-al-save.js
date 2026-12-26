@@ -398,7 +398,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             const last = judged?.undoable;
             if (!last || !me || !changedDays(last) || 'undoneAt' in last) return;
             const row = el('div', 'al-sheet-last');
-            const undo = /** @type {HTMLButtonElement} */ (el('button', 'roster-cancel-btn al-sheet-undo', SAVE_WORDS.undo));
+            const undo = /** @type {HTMLButtonElement} */ (el('button', 'btn-action btn-secondary btn-small al-sheet-undo', SAVE_WORDS.undo));
             undo.type = 'button';
             // A click has nobody else to hand a rejection to. A code only, as everywhere in this card.
             undo.addEventListener('click', () => {

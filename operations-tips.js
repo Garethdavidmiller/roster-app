@@ -160,10 +160,11 @@ export const CARD_TIPS = {
     'reset-requests': {
         title: 'Password Reset Requests',   // no emoji: no other Operations panel's title wears one
         sections: [{ items: [
-            { icon: '🔑', html: 'Staff who select <strong>“Can’t get in? Ask the admin to reset your password”</strong> on the sign-in card appear here. Nothing is reset automatically — <strong>you</strong> do it, from Account status below.' },
-            { icon: '⚠️', html: '<strong>Speak to the person before you reset.</strong> The sign-in card can’t prove who is asking, so anybody could send a request in someone else’s name. A reset makes their surname the password again and signs them out on every device.' },
-            { icon: '🆕', html: 'A row saying <strong>“No account yet”</strong> means there is no account for them yet, so there is nothing to reset. Run <strong>Set up accounts</strong> instead.' },
-            { icon: '🚫', html: 'A row saying <strong>“Account disabled”</strong> means the account is switched off, so a reset would not let them in. Run <strong>Set up accounts</strong> instead: it switches the account back on with their surname as the password, and signs them out.' },
+            { icon: '🔑', html: 'Staff who select <strong>“Can’t get in? Ask the admin to reset your password”</strong> on the sign-in card appear here. Nothing happens by itself: <strong>you</strong> give them a <strong>one-time code</strong>, from Account status below.' },
+            { icon: '⚠️', html: '<strong>Speak to the person before you give a code.</strong> The sign-in card can’t prove who is asking, so anybody could send a request in someone else’s name, and whoever has the code can sign in as them.' },
+            { icon: '🛑', html: 'A row that says <strong>their code was stopped</strong> means five wrong codes were typed for them, so that code no longer works. It may have been a slip, or somebody else trying. Speak to them, then give another.' },
+            { icon: '🆕', html: 'A row saying <strong>“No account yet”</strong> means there is no account for them yet, so a code has nothing to open. Run <strong>Set up accounts</strong> instead.' },
+            { icon: '🚫', html: 'A row saying <strong>“Account disabled”</strong> means the account is switched off, so a code would not let them in. Run <strong>Set up accounts</strong> instead: it switches the account back on with their surname as the password, and signs them out.' },
             { icon: '🧹', html: '<strong>Clear</strong> removes the row once you have dealt with it. If they ask again it comes back, with the count showing how many times.' },
         ]}],
     },
@@ -173,19 +174,21 @@ export const CARD_TIPS = {
             { heading: 'What it shows', items: [
                 { icon: '📧', html: 'Each person’s <strong>work email</strong> — the address if they’ve added one, or “No work email” if not. It is for <strong>account recovery</strong>. Self-service recovery isn’t available yet, so nothing uses it today.' },
                 { icon: '🔑', html: 'Their <strong>password</strong> — either <strong>✓ Own</strong> (they’ve set their own in ☰ → Settings → Password) or <strong>Default</strong> (still the first one, their surname, which anybody could guess).' },
+                { icon: '👆', html: 'Select a <strong>name</strong> to open that person’s buttons. Select it again to close them.' },
                 { icon: '🔒', html: 'Each person can only see their <strong>own</strong> email; as admin you see everyone’s. Use the <strong>grade filter</strong> to track each grade.' },
             ]},
             { heading: 'Work email', items: [
                 // Settings is open to ANY named user (`auth-policy.js`: `requireNamed`, no role), Management
                 // included.
                 { icon: '⚙️', html: 'Anyone who can sign in can add their own email in ☰ → <strong>Settings → Work Email</strong> — the Management grade included. That is the easiest way to get them registered.' },
-                { icon: '📝', html: 'You can do it on anyone’s behalf here — <strong>Set email</strong> or <strong>Edit</strong> to enter one, and a separate <strong>Remove</strong> button to clear it. Useful if somebody is having trouble doing it themselves.' },
+                { icon: '📝', html: 'You can do it on anyone’s behalf here — <strong>Set email</strong> or <strong>Edit email</strong> to enter one, and a separate <strong>Remove email</strong> button to clear it. Useful if somebody is having trouble doing it themselves.' },
             ]},
-            { heading: 'Resetting a password', items: [
-                // Reset is offered to EVERYONE, and the new password is compelled, not optional.
-                { icon: '↩️', html: '<strong>Reset</strong> is offered next to <strong>everyone</strong>. Use it if someone has forgotten their password — it goes back to their <strong>surname</strong> and they’re signed out on every device. Resetting somebody whose password is already their surname is harmless, and still signs them out.' },
-                { icon: '🔒', html: 'They sign in with their surname again, and the app then <strong>asks them to choose a new password</strong> before they can carry on.' },
-                { icon: '📵', html: 'If their phone is <strong>lost or stolen</strong>, tick the box in the Reset dialog. No reset notice is sent — it would show on that phone — and their notifications stop on every device, so <strong>tell them yourself</strong>.' },
+            { heading: 'When somebody can’t get in', items: [
+                { icon: '🎟️', html: '<strong>Give a code</strong> makes a <strong>one-time code</strong>: ten letters and numbers that let that one person choose a new password. Read it to them in person or on the phone. On the sign-in card they choose their name, then <strong>“I have a code from the admin”</strong>.' },
+                { icon: '⏳', html: 'A code works <strong>once</strong> and lasts <strong>24 hours</strong>, so give it when they are ready to use it. You see it only once. If it goes astray, give another: only the newest one works. Their current password carries on working until they use the code.' },
+                { icon: '🛑', html: 'After <strong>five wrong tries</strong> a code stops, and their name appears under Password Reset Requests. Speak to them, then give another.' },
+                { icon: '📵', html: 'If their phone is <strong>lost or stolen</strong>, tick the box when you give the code. Their old password stops at once, they are signed out everywhere, and their notifications stop on every device. Their row reads <strong>Default</strong> until they choose a new password. Tell them the code yourself, never on the lost phone.' },
+                { icon: '↩️', html: '<strong>Reset to their surname instead</strong>, under the same question, is the older way: the password goes back to their <strong>surname</strong>, which is easy to guess, they are signed out on every device, and the app asks them to choose a new one as they sign in. Use it only if a code can’t be used.' },
             ]},
         ],
     },

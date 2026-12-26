@@ -279,6 +279,23 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     transition: transform var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard);
 }
 .dialog-btn:active { transform: scale(var(--press-scale)); }
+/* A question's quieter second choice (`confirmWithOption`'s `other`): words alone under the buttons, 44px to the thumb. Its
+   negative margins take back the panel's gap and half its foot, so the words sit close to the buttons, not adrift. */
+.dialog-other {
+    align-self: center;
+    min-height: 44px;
+    margin: -4px 0 -10px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--radius-button);
+    background: none;
+    color: var(--primary-blue);
+    font-family: inherit;
+    font-size: var(--type-label);
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+}
 /* ── THE `-confirm`/`-cancel` MODIFIERS ARE ALSO AN IDENTITY, NOT ONLY A COLOUR ─────────────────
    `confirmDialog`/`promptDialog` BUILD their dialog and remove it on close, so at any moment at
    most one `.dialog-btn-confirm` exists — which is what lets a caller (and every e2e spec) mean

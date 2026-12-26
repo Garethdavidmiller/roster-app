@@ -626,6 +626,19 @@ describe('confirmDialog — a dismissal, a button, and a second tap during the f
         });
     }
 
+    test('a second choice confirms nothing: it says it was the one pressed, never the box, and a dismissal never says it', async () => {
+        const asked = await openWithOption({ other: { label: 'Reset to their surname instead' } });
+        const other = find(asked.overlay, 'dialog-other');
+        assert.equal(other.textContent, 'Reset to their surname instead');
+        asked.box.checked = true;
+        other.fire('click');
+        assert.deepEqual(await asked.result(), { confirmed: false, option: false, other: true });
+        const left = await openWithOption({ other: { label: 'x' } });
+        left.escape();
+        assert.deepEqual(await left.result(), { confirmed: false, option: false });
+        assert.equal(find((await openWithOption()).overlay, 'dialog-other'), null, 'a question with none has no spare button');
+    });
+
     test('the box is named by its label, described by its hint, ticked by its whole row, and takes the first focus', async () => {
         const d = await openWithOption();
         assert.equal(d.row.tagName, 'LABEL', 'a row that is not the box\'s <label> is not its touch target');

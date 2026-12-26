@@ -283,6 +283,8 @@ let _dialogSeq = 0;
  * @param {number} [o.maxLength]           - input maxlength (prompt)
  * @param {{ label: string, hint?: string }} [o.option] - one unticked box under the message (`confirmWithOption`)
  * @param {(input: HTMLInputElement|null, box: HTMLInputElement|null) => any} o.resultOnConfirm
+ * @param {{ label: string }} [o.other]     - a quiet second choice under the buttons (`confirmWithOption`)
+ * @param {unknown} [o.resultOnOther]       - for that choice
  * @param {any}     o.resultOnCancel       - for the Cancel button
  * @param {any}     o.resultOnDismiss      - for a dismissal: the backdrop, Escape, Android Back
  * @returns {Promise<any>}
@@ -380,6 +382,16 @@ function _openDialog(o) {
         if (o.cancelLabel !== null) actions.appendChild(cancelBtn);
         actions.appendChild(confirmBtn);
         content.appendChild(actions);
+        // The second choice, LAST in reading order and quieter than both: the question is still the one above it.
+        /** @type {HTMLButtonElement|null} */
+        let otherBtn = null;
+        if (o.other) {
+            otherBtn = document.createElement('button');
+            otherBtn.type = 'button';
+            otherBtn.className = 'dialog-other';
+            otherBtn.textContent = o.other.label;
+            content.appendChild(otherBtn);
+        }
 
         overlay.appendChild(content);
         document.body.appendChild(overlay);
@@ -425,6 +437,7 @@ function _openDialog(o) {
         const confirmAndClose = () => answer(() => o.resultOnConfirm(input, box));
         confirmBtn.addEventListener('click', confirmAndClose);
         cancelBtn.addEventListener('click', () => answer(() => o.resultOnCancel));
+        otherBtn?.addEventListener('click', () => answer(() => o.resultOnOther));
         // Enter submits, as in native prompt().
         input?.addEventListener('keydown', e => {
             if (e.key === 'Enter') { e.preventDefault(); confirmAndClose(); }
@@ -468,6 +481,9 @@ export function confirmDialog({ message, title, confirmLabel = 'OK', cancelLabel
  *
  * `option` is the box as it stood when confirm was pressed, and FALSE on Cancel or a dismissal whatever it showed: a
  * caller can never act on a choice nobody confirmed. Focus opens on the box, where Enter does nothing.
+ *
+ * `other` is a second, quieter way to do the same job, under the buttons (Operations → "Reset to their surname
+ * instead"). It confirms nothing: it resolves `{ confirmed: false, other: true }`, and the caller asks ITS question.
  * @param {object} opts
  * @param {string}  opts.message
  * @param {string} [opts.title]
@@ -475,14 +491,16 @@ export function confirmDialog({ message, title, confirmLabel = 'OK', cancelLabel
  * @param {string} [opts.cancelLabel='Cancel']
  * @param {boolean} [opts.danger=false]
  * @param {{ label: string, hint?: string }} opts.option - the box's label, and one line on what ticking it changes
- * @returns {Promise<{ confirmed: boolean, option: boolean }>}
+ * @param {{ label: string }} [opts.other]
+ * @returns {Promise<{ confirmed: boolean, option: boolean, other?: boolean }>}
  */
-export function confirmWithOption({ message, title, confirmLabel = 'OK', cancelLabel = 'Cancel', danger = false, option }) {
+export function confirmWithOption({ message, title, confirmLabel = 'OK', cancelLabel = 'Cancel', danger = false, option, other }) {
     const declined = { confirmed: false, option: false };
     return _openDialog({
-        message, title, confirmLabel, cancelLabel, danger, option,
+        message, title, confirmLabel, cancelLabel, danger, option, other,
         withInput: false,
         resultOnConfirm: (_input, box) => ({ confirmed: true, option: !!box?.checked }),
+        resultOnOther: { ...declined, other: true },
         resultOnCancel: declined,
         resultOnDismiss: declined,
     });

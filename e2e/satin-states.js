@@ -113,6 +113,7 @@ export const STATES = {
     'settings-all-open': async p => { await settings(p); for (const id of await p.locator('.card[id]').evaluateAll(cs => cs.map(c => c.id))) await openCard(p, id); await p.waitForTimeout(500); },
     'settings-password-error': async p => { await settings(p); await openCard(p, 'passwordCard'); await p.waitForTimeout(400); await p.locator('#pwCurrent').fill('Exampleold1'); await p.locator('#pwNew').fill('Trainspotter9'); await p.locator('#pwConfirm').fill('Trainspotter8'); await p.locator('#pwSaveBtn').click({ timeout: 2000 }).catch(() => {}); await p.waitForTimeout(400); },
     'settings-signin': async p => { await on(p); await p.goto('/settings.html'); await p.locator('#loginCard').waitFor(); },
+    'settings-signin-code': async p => { await on(p); await p.goto('/settings.html'); await tap(p, '#loginUseCode'); await p.locator('#loginCode').waitFor(); },
     // ── Pay ──
     'pay': pay,
     'pay-first': async p => { await p.clock.setFixedTime(new Date('2026-11-07T09:00:00Z')); await seedMemberSession(p, ME); await p.addInitScript(() => { for (const k of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown']) localStorage.setItem(k, '1'); }); await p.goto('/paycalc.html'); await p.waitForTimeout(1800); },
@@ -155,5 +156,6 @@ export const STATES = {
     'hard-pay-large': async p => { await openInvented(p, { name: LONG, clock: '2026-11-07T09:00:00Z', payday: '2026-11-20', seed: savedPayslips(50, 58, big) }); await tap(p, '#bdBtn'); },
     'hard-al-sheet': alSheet,
     'hard-accounts': async p => { await p.addInitScript(n => { const w = /** @type {any} */ (window); w.__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [{ id: n, memberName: n, workEmail: 'wilhelmina.featherstonehaugh-marchbanks@chilternrailways.co.uk' }], passwordStatus: [], resetRequests: [] } }; }, ADMIN);
-        await seedSession(p, ADMIN); await on(p); await p.goto('/operations.html'); await tap(p, '#accountStatusChevron'); await p.locator('.acct-row').first().waitFor(); },
+        await seedSession(p, ADMIN); await on(p); await p.goto('/operations.html'); await tap(p, '#accountStatusChevron'); await tap(p, `[data-member="${ADMIN}"] .acct-row-head`);   // one person with an email, open…
+        await tap(p, '.acct-row-head'); await tap(p, '.acct-row .email-set-btn'); },   // …and one without, being given one
 };
