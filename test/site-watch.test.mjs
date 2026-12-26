@@ -104,10 +104,10 @@ describe('every way a page stops loading is found', () => {
     const html = (/** @type {string} */ body) => new Response(body, { headers: { 'content-type': 'text/html' } });
     for (const [what, path, answer] of /** @type {[string, string, () => any][]} */ ([
         ['a page that is not there', '/paycalc.html', down],
-        ['a server fault', '/', () => new Response('', { status: 503 })],
+        ['a server fault, its page whole', '/', () => new Response(file('/').body, { status: 503, headers: { 'content-type': 'text/html' } })],
         ['no answer in time', '/', () => new DOMException('The operation was aborted due to timeout', 'TimeoutError')],
         ['no connection', '/admin.html', () => new TypeError('fetch failed')],
-        ['some other page, answered 200', '/', () => html('<h1>Site not found</h1><script type="module" src="./x.js"></script>')],
+        ['some other page, answered 200', '/', () => html('<h1>Site not found</h1><script type="module" src="./calendar-app.js"></script>')],
         ['an app page that starts no script', '/', () => html('<button id="navMenuBtn">')],
         ['a script that is not there', '/calendar-app.js', down],
         ['a page sent in place of a script', '/calendar-app.js', () => html('<h1>hello</h1>')],

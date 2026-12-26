@@ -87,18 +87,18 @@ jobs:
           # while still passing `workflow-hygiene`. gcloud can count its own rows.
           set +e
           SCHED=$(gcloud firestore backups schedules list --database="$DB" --project="$PROJECT" \
-                    --format='value(name.basename(),retention)' 2>/tmp/sched.err)
+                    --format='value(name.basename(),retention)' 2>"$RUNNER_TEMP/sched.err")
           SCHED_RC=$?
           set -e
 
           if [ $SCHED_RC -ne 0 ]; then
             SCHED_STATE=unknown
-            if grep -qiE 'permission|denied|forbidden|not authoriz|PERMISSION_DENIED' /tmp/sched.err; then
+            if grep -qiE 'permission|denied|forbidden|not authoriz|PERMISSION_DENIED' "$RUNNER_TEMP/sched.err"; then
               SCHED_TEXT="**Could not check** — \`$ACCOUNT\` lacks permission to list backup schedules. That is NOT the same as \"there are none\". Grant it \`datastore.backupSchedules.list\` (the predefined \`roles/datastore.backupSchedulesViewer\`) — not \`roles/datastore.viewer\`, which also reads every document."
             else
               SCHED_TEXT="**Could not check** — the command failed for a reason other than permissions; see the run log."
             fi
-            sed -e 's/^/    /' /tmp/sched.err >> "$GITHUB_STEP_SUMMARY" || true
+            sed -e 's/^/    /' "$RUNNER_TEMP/sched.err" >> "$GITHUB_STEP_SUMMARY" || true
           else
             COUNT=$(printf '%s\n' "$SCHED" | grep -c . || true)
             if [ "${COUNT:-0}" -gt 0 ]; then
@@ -114,13 +114,13 @@ jobs:
           # ── 2 · Point-in-Time Recovery ──────────────────────────────────────────────────────
           set +e
           PITR=$(gcloud firestore databases describe --database="$DB" --project="$PROJECT" \
-                   --format='value(pointInTimeRecoveryEnablement)' 2>/tmp/pitr.err)
+                   --format='value(pointInTimeRecoveryEnablement)' 2>"$RUNNER_TEMP/pitr.err")
           PITR_RC=$?
           set -e
           if [ $PITR_RC -ne 0 ]; then
             PITR_STATE=unknown
             PITR_TEXT="**Could not check PITR** — see the run log. Reading it needs \`datastore.databases.getMetadata\`."
-            sed -e 's/^/    /' /tmp/pitr.err >> "$GITHUB_STEP_SUMMARY" || true
+            sed -e 's/^/    /' "$RUNNER_TEMP/pitr.err" >> "$GITHUB_STEP_SUMMARY" || true
           elif [ "$PITR" = "POINT_IN_TIME_RECOVERY_ENABLED" ]; then
             PITR_STATE=present
             PITR_TEXT="**Point-in-Time Recovery is ON.**"
