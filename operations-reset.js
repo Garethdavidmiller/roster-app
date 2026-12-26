@@ -60,7 +60,7 @@ export const LOST_PHONE = Object.freeze({
 export function resetQuestion(name) {
     return {
         title: 'Reset password?',
-        message: `Reset ${name}’s password to their surname default and sign them out on every device? Their current password stops working straight away. Unless you tick the box below, a notice goes to their devices, and when they sign in with their surname the app asks them to choose a new password.`,
+        message: `Reset ${name}’s password to their surname and sign them out on every device? Their current password stops working straight away. Unless you tick the box below, a notice goes to their devices, and when they sign in with their surname the app asks them to choose a new password.`,
         confirmLabel: 'Reset password',
         danger: true,
         option: LOST_PHONE,

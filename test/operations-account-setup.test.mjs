@@ -327,10 +327,10 @@ describe('the gap Set up accounts cannot mend says so, with its own remedy', () 
         const { gaps, reported } = await wire({ setUp: [
             { name: 'S. Siexample', why: 'other-member' }, { name: 'A. Haexample', why: 'other-member' },
         ], leavers: [] });
-        assert.match(gaps.textContent, /S\. Siexample \(account claimed for another member\)/);
+        assert.match(gaps.textContent, /S\. Siexample \(the login belongs to somebody else\)/);
         assert.doesNotMatch(gaps.textContent, /wrong permissions/);
         assert.deepEqual(remedies(gaps), [
-            'S. Siexample and A. Haexample: the account at that address is claimed for another member, so Set up accounts will not adopt it. Check it in the Firebase console.',
+            'S. Siexample and A. Haexample: the login at that address belongs to somebody else, so Set up accounts leaves it alone. Tell whoever looks after the app’s code to check it in the Firebase console.',
         ]);
         assert.deepEqual(reported, [{ setUp: 2, leavers: 0 }], 'still counted: each is a member who cannot sign in properly');
     });
@@ -339,7 +339,7 @@ describe('the gap Set up accounts cannot mend says so, with its own remedy', () 
         const { gaps } = await wire({ setUp: [{ name: 'B. Toexample', why: 'no-account' }, { name: 'S. Siexample', why: 'other-member' }], leavers: [] });
         const r = remedies(gaps);
         assert.equal(r[0], 'Select Set up accounts below.');
-        assert.match(r[1], /^S\. Siexample: the account at that address is claimed for another member/);
+        assert.match(r[1], /^S\. Siexample: the login at that address belongs to somebody else/);
     });
 });
 

@@ -111,7 +111,7 @@ const PUBLIC_NESTED_SHAPES = /** @type {const} */ ({
 });
 
 const GRADES = new Set(['CEA', 'CES', 'Dispatcher', 'Management', 'Other Staff']);
-const PATTERNS = new Set(['main', 'bilingual', 'fixed', 'ces', 'dispatcher']);
+const PATTERNS = new Set(['main', 'cea2027', 'bilingual', 'fixed', 'ces', 'dispatcher']);
 /** "A. Surname": an initial, a full stop, a space, then letters, hyphens and apostrophes — no digit, no space, no bracket. */
 const PUBLIC_NAME = /^[A-Z]\. [A-Z][A-Za-z’'-]*[a-z]$/;
 const isFlag = (/** @type {unknown} */ v) => typeof v === 'boolean';
@@ -246,12 +246,14 @@ describe('roster-data.js is world-readable, so what it carries is a decision', (
  */
 const PUBLIC_CONFIG_KEYS = /** @type {const} */ ({
     MAIN_ROSTER_WEEKS:                'The length of a rota cycle. On the printed roster.',
+    CEA2027_ROSTER_WEEKS:             'The length of a rota cycle. On the new link’s printed sheets.',
     BILINGUAL_ROSTER_WEEKS:           'The length of a rota cycle. On the printed roster.',
     CES_ROSTER_WEEKS:                 'The length of a rota cycle. On the printed roster.',
     DISPATCHER_ROSTER_WEEKS:          'The length of a rota cycle. On the printed roster.',
     PAYDAY_INTERVAL_DAYS:             'Paydays fall every four weeks: the company calendar, nobody’s pay.',
     FIRST_PAYDAY:                     'A company payday date. Carries no figure.',
     MAIN_ROSTER_REFERENCE_DATE:       'The date a rota cycle is counted from.',
+    CEA2027_ROSTER_REFERENCE_DATE:    'The date a rota cycle is counted from. Already on the New CEA Link page.',
     BILINGUAL_ROSTER_REFERENCE_DATE:  'The date a rota cycle is counted from.',
     CES_ROSTER_REFERENCE_DATE:        'The date a rota cycle is counted from.',
     DISPATCHER_ROSTER_REFERENCE_DATE: 'The date a rota cycle is counted from.',
@@ -295,6 +297,7 @@ const PUBLIC_DATA_EXPORTS = /** @type {const} */ ({
     CONFIG:           'Classified key by key in PUBLIC_CONFIG_KEYS.',
     teamMembers:      'Classified field by field in PUBLIC_MEMBER_FIELDS.',
     weeklyRoster:     'A shift pattern. Public by the owner’s decision (AUTH_AND_SESSIONS.md → "Public by decision").',
+    cea2027Roster:    'A shift pattern, already public on the New CEA Link page and its sheets.',
     bilingualRoster:  'A shift pattern. Public by the owner’s decision (AUTH_AND_SESSIONS.md → "Public by decision").',
     cesRoster:        'A shift pattern. Public by the owner’s decision (AUTH_AND_SESSIONS.md → "Public by decision").',
     dispatcherRoster: 'A shift pattern. Public by the owner’s decision (AUTH_AND_SESSIONS.md → "Public by decision").',

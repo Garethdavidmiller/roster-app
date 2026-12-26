@@ -15,6 +15,7 @@ import { readFileSync } from 'node:fs';
 import { teamMembers, getBaseShift, isOtherStaff } from '../roster-data.js';
 import { START_DAY as REAL_START } from '../newlink-config.js?real';
 import { withExampleStart } from '../test-fixtures/new-link-start.mjs';
+import { inventedRow } from '../test-fixtures/invented-members.mjs';
 import { PROPOSALS, proposalDisplayName } from '../newlink-proposals.js';
 import { DAYS, ROTATING_LINES } from '../newlink-proposals.js';
 import { formatISO } from '../date-format.js';
@@ -318,10 +319,11 @@ test('"Your roster today" is the member\'s base roster by the Calendar\'s own ru
         const date = new Date(y, mo, d);
         const day = rosterDayOn(m, date);
         assert.equal(day.blank, false, 'a roster has every day');
-        const xmas = isChristmasLeaveDay(m, date);
+        const today = { ...m, rosterChanges: m.rosterChanges?.filter((/** @type {any} */ c) => c.from < startDate()) };   // the next test
+        const xmas = isChristmasLeaveDay(today, date);
         if (xmas) christmasSeen++;
         assert.equal(day.christmasLeave, xmas);
-        assert.equal(day.shift, xmas ? 'AL' : getBaseShift(m, date), `${m.name} ${date.toDateString()}: the Calendar's base day`);
+        assert.equal(day.shift, xmas ? 'AL' : getBaseShift(today, date), `${m.name} ${date.toDateString()}: the Calendar's base day`);
     }
     assert.ok(christmasSeen > 0, 'premise: some member is due at work on a Christmas date, so the leave rule was exercised');
     // Nothing recorded can reach it: the module reads no Firestore and no override.
@@ -334,7 +336,7 @@ test('"Your roster today" is the member\'s base roster by the Calendar\'s own ru
 // The moves onto the new link go into the roster weeks before it starts; read as they stand, "Your roster today" would
 // have become the new link, compared with itself.
 test('With mine: "your roster today" stays today\'s link once the move onto the new one is in the roster', () => {
-    const m = /** @type {any} */ (teamMembers.find(x => !x.hidden && x.rosterType === 'main' && !x.rosterChanges));
+    const m = /** @type {any} */ (inventedRow());
     const other = 'bilingual';
     const start = startDate(), before = new Date(start.getFullYear(), start.getMonth(), start.getDate() - 7);
     const moved = { ...m, rosterChanges: [{ from: start, rosterType: other, currentWeek: 1 }] };

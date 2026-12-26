@@ -4,8 +4,8 @@
 //
 // A PATTERN HAS NO START DATE. getBaseShift reads these tables for every date, past and future, so editing a week in
 // place — or a cycle's length or reference Sunday in CONFIG — redraws every day already worked and re-judges the leave
-// recorded on them, with nothing to say so. A NEW base roster (the CEA link due in January 2027) is a NEW table: its
-// own export here, its own length and reference Sunday in CONFIG, its own roster type in roster-data.js, and each
+// recorded on them, with nothing to say so. A NEW base roster (the CEA link from January 2027, `cea2027Roster`) is a NEW
+// table: its own export here, its own length and reference Sunday in CONFIG, its own roster type in roster-data.js, and each
 // member moved onto it by a dated `rosterChanges` entry (docs/NEW_LINK_START.md → "When the new link starts").
 // Edit a week in place only to correct a cell that was always wrong; roster-data.test.mjs pins every week.
 
@@ -31,6 +31,39 @@ export const weeklyRoster = {
     18: { sun: '13:00-21:00', mon: '15:15-23:55', tue: 'RD',          wed: 'RD',          thu: '06:20-14:20', fri: '06:20-14:20', sat: '06:20-14:50' },
     19: { sun: 'RD',          mon: 'RD',          tue: '06:20-13:45', wed: '06:20-13:45', thu: '06:20-13:45', fri: '06:20-13:45', sat: '12:00-20:00' },
     20: { sun: '08:30-16:30', mon: '06:20-14:20', tue: 'RD',          wed: 'RD',          thu: '08:00-16:30', fri: '13:30-22:00', sat: '14:30-22:00' },
+};
+
+// CEA — the link from January 2027, 26 weeks: Balanced V6, the design colleagues chose (DECISIONS.md → "The new CEA link").
+// Copied cell for cell from newlink-proposals.js; newlink-config.test.mjs holds the two together. NOBODY IS ON IT UNTIL A
+// `rosterChanges` ENTRY MOVES THEM (docs/NEW_LINK_START.md): until then it is waiting here and draws nothing.
+// Weeks 1, 6, 11, 16 and 21 are the cover weeks.
+export const cea2027Roster = {
+    1:  { sun: 'SPARE',       mon: 'SPARE',       tue: 'SPARE',       wed: 'SPARE',       thu: 'SPARE',       fri: 'SPARE',       sat: 'SPARE'       },
+    2:  { sun: 'RD',          mon: '15:45-23:55', tue: 'RD',          wed: '15:45-23:55', thu: '15:45-23:55', fri: 'RD',          sat: 'RD'          },
+    3:  { sun: 'RD',          mon: 'RD',          tue: '06:20-14:20', wed: 'RD',          thu: '07:30-16:00', fri: '07:30-16:00', sat: '08:00-16:30' },
+    4:  { sun: '07:15-15:45', mon: '07:30-16:00', tue: 'RD',          wed: '06:20-14:20', thu: '06:20-14:20', fri: 'RD',          sat: 'RD'          },
+    5:  { sun: 'RD',          mon: 'RD',          tue: '15:45-23:55', wed: '15:45-23:55', thu: 'RD',          fri: '14:00-22:30', sat: '14:30-22:30' },
+    6:  { sun: 'SPARE',       mon: 'SPARE',       tue: 'SPARE',       wed: 'SPARE',       thu: 'SPARE',       fri: 'SPARE',       sat: 'SPARE'       },
+    7:  { sun: '15:15-23:25', mon: '15:45-23:55', tue: '15:45-23:55', wed: '15:45-23:55', thu: '15:45-23:55', fri: 'RD',          sat: 'RD'          },
+    8:  { sun: 'RD',          mon: '12:00-20:30', tue: '12:00-20:30', wed: '12:00-20:30', thu: 'RD',          fri: 'RD',          sat: '06:20-15:00' },
+    9:  { sun: '07:15-15:45', mon: '06:20-13:35', tue: 'RD',          wed: '06:20-13:45', thu: '06:20-14:20', fri: '06:20-13:35', sat: '06:20-14:50' },
+    10: { sun: 'RD',          mon: 'RD',          tue: '13:30-22:00', wed: '14:00-22:30', thu: '14:00-22:30', fri: '15:45-23:55', sat: '15:00-23:55' },
+    11: { sun: 'SPARE',       mon: 'SPARE',       tue: 'SPARE',       wed: 'SPARE',       thu: 'SPARE',       fri: 'SPARE',       sat: 'SPARE'       },
+    12: { sun: 'RD',          mon: '06:20-14:20', tue: '07:30-16:00', wed: '07:30-16:00', thu: '07:30-16:00', fri: '06:20-14:20', sat: 'RD'          },
+    13: { sun: 'RD',          mon: '07:30-16:00', tue: '07:30-16:00', wed: '07:30-16:00', thu: 'RD',          fri: 'RD',          sat: '06:20-14:50' },
+    14: { sun: '07:15-15:45', mon: '06:20-13:45', tue: 'RD',          wed: 'RD',          thu: '12:00-20:30', fri: '14:00-22:30', sat: '14:30-22:30' },
+    15: { sun: '14:30-22:30', mon: '13:30-22:00', tue: 'RD',          wed: '13:30-22:00', thu: '13:30-22:00', fri: '13:30-22:00', sat: '15:00-23:55' },
+    16: { sun: 'SPARE',       mon: 'SPARE',       tue: 'SPARE',       wed: 'SPARE',       thu: 'SPARE',       fri: 'SPARE',       sat: 'SPARE'       },
+    17: { sun: '15:15-23:25', mon: '15:45-23:55', tue: '15:45-23:55', wed: 'RD',          thu: '15:45-23:55', fri: '15:45-23:55', sat: 'RD'          },
+    18: { sun: 'RD',          mon: '14:00-22:30', tue: '14:00-22:30', wed: 'RD',          thu: 'RD',          fri: '06:20-13:45', sat: '06:20-14:50' },
+    19: { sun: 'RD',          mon: 'RD',          tue: '13:30-22:00', wed: '13:30-22:00', thu: '13:30-22:00', fri: '13:30-22:00', sat: '14:00-22:30' },
+    20: { sun: 'RD',          mon: 'RD',          tue: '06:20-13:35', wed: '07:30-16:00', thu: '07:30-16:00', fri: '07:30-16:00', sat: '06:20-14:50' },
+    21: { sun: 'SPARE',       mon: 'SPARE',       tue: 'SPARE',       wed: 'SPARE',       thu: 'SPARE',       fri: 'SPARE',       sat: 'SPARE'       },
+    22: { sun: '07:15-15:45', mon: '07:30-16:00', tue: '07:30-16:00', wed: 'RD',          thu: 'RD',          fri: '07:30-16:00', sat: '08:00-16:30' },
+    23: { sun: '09:00-18:00', mon: 'RD',          tue: '06:20-13:45', wed: '06:20-14:20', thu: '06:20-13:35', fri: '06:20-14:20', sat: 'RD'          },
+    24: { sun: 'RD',          mon: '06:20-14:20', tue: '06:20-14:20', wed: '06:20-13:35', thu: '06:20-13:45', fri: 'RD',          sat: 'RD'          },
+    25: { sun: '14:30-22:30', mon: '13:30-22:00', tue: '14:00-22:30', wed: 'RD',          thu: 'RD',          fri: '12:00-20:30', sat: '14:00-22:30' },
+    26: { sun: '15:15-23:25', mon: '14:00-22:30', tue: 'RD',          wed: '14:00-22:30', thu: '14:00-22:30', fri: '15:45-23:55', sat: '15:15-23:55' },
 };
 
 // CEA — bilingual, 8 weeks.

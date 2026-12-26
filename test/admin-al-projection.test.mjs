@@ -20,7 +20,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { teamMembers, getBaseShift, getPatternShift, isWorkedShift, getBankHolidays, isBankHoliday } from '../roster-data.js';
+import { teamMembers, getBaseShift, getPatternShift, isWorkedShift, getBankHolidays, isBankHoliday, CONFIG } from '../roster-data.js';
+import { inventedAtWorkOn } from '../test-fixtures/invented-members.mjs';
 import { formatISO } from '../date-format.js';
 import { projectAlBooking, projectAlOverage, bookingOverage, overridesAfterSave, lieuGoesWords, rangeSundayCorrections, projectAbsenceRange, yearShiftWords, alsoNote, sundayShiftWords,
     rangeSkippedDays } from '../admin-al-projection.js';
@@ -432,8 +433,7 @@ describe('the day in lieu reaches the over-entitlement warning (v25.37)', () => 
     // warning reads the allowance through `entitlementFor`, and this is the test that would notice it
     // reading the contract figure instead.
     const BOXING = new Date(2026, 11, 26);
-    const cea = teamMembers.find(m => m.role === 'CEA' && !m.hidden && !m.startDate && !m.proRatedAL
-        && m.bilingualContract !== true && !['RD', 'OFF', 'SPARE'].includes(getPatternShift(m, BOXING)));
+    const cea = inventedAtWorkOn({ getPatternShift, isWorkedShift, CONFIG }, BOXING);
     /** Working days the member's pattern has in `year`, from March. @param {number} year @param {number} n */
     const workdays = (year, n) => {
         /** @type {string[]} */ const out = [];
@@ -543,9 +543,7 @@ describe('the preview names every day in lieu a booking takes back', () => {
     });
 
     test('a CEA\'s ordinary bank holiday earns nothing in lieu, so nothing is named', () => {
-        const cea = teamMembers.find(m => m.role === 'CEA' && !m.hidden && !m.startDate && !m.rosterChanges
-            && isWorkedShift(getBaseShift(m, at(bh))));
-        assert.ok(cea, 'a CEA rostered on that bank holiday');
+        const cea = inventedAtWorkOn({ getPatternShift, isWorkedShift, CONFIG }, at(bh));
         assert.deepEqual(projectAlBooking({ member: cea, dates: [bh], ovByDate: new Map() }).lieuLost, []);
     });
 
@@ -564,9 +562,7 @@ describe('the preview names every day in lieu a booking takes back', () => {
 // FALLING allowance can raise the bar. People here are INVENTED names on real patterns.
 describe('projectAbsenceRange — an absence over work that earned a day in lieu', () => {
     const BOXING = new Date(2026, 11, 26);
-    const pattern = teamMembers.find(m => m.role === 'CEA' && !m.hidden && !m.startDate && !m.proRatedAL && !m.rosterChanges
-        && m.bilingualContract !== true && !['RD', 'OFF', 'SPARE'].includes(getPatternShift(m, BOXING)));
-    const person = { ...pattern, name: 'Z. Invented' };
+    const person = inventedAtWorkOn({ getPatternShift, isWorkedShift, CONFIG }, BOXING, { name: 'Z. Invented' });
     /** Working days the pattern has in `year`, from March, skipping bank holidays. @param {number} year @param {number} n */
     const workdays = (year, n) => {
         /** @type {string[]} */ const out = [];
@@ -582,7 +578,6 @@ describe('projectAbsenceRange — an absence over work that earned a day in lieu
         memberName: person.name, overrides, ovByDate: new Map(overrides.map(o => [o.date, o])), dates });
 
     test('the fixture: a 32-day CEA pattern due at work on Boxing Day 2026, and 33 working days in 2027', () => {
-        assert.ok(pattern, 'needs a plain CEA due at work on Boxing Day 2026');
         assert.equal(entitlementFor(person, 2027, [worked]), 33, '32, and the worked Boxing Day\'s day in lieu');
     });
 

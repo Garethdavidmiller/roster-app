@@ -100,9 +100,9 @@ admin's beta, then open to the same audience since v27.28 (`PAGE_POLICIES.select
 
 - **The Links Selector's start day**, set with the link's (`START_DAY`, provisionally 17 January 2027). **No permanent
   way to the Selector from the Calendar's own screen** (owner, 28 Nov 2026).
-- **Putting it on the roster** — the start day, who starts on which week, then the 26-week rotation in
-  `roster-cycle-data.js` and each normal-contract CEA's `rosterChanges` — live before the first roster upload for the
-  week the link starts (NEW_LINK_START.md → "When the new link starts").
+- **Moving everyone onto it** — the start day and who starts on which week, then each normal-contract CEA's
+  `rosterChanges` — live before the first roster upload for the week the link starts. The 26 weeks are in the app already, as the
+  roster type `cea2027`, with nobody on it (NEW_LINK_START.md → "When the new link starts").
 - **The run cap's weight** — a shorter longest run against fewer full weekends off, a question for the
   room, and for the next link.
 - Smaller, with no trigger yet: nobody has said whether other grades cover the 05:55

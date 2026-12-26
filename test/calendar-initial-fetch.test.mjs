@@ -298,6 +298,7 @@ describe('the boot read asks for exactly the three months it claims', () => {
     test('a RETRY reads the same window', async (t) => {
         const { today, range } = BOOT_WINDOWS[1];
         t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: today });
+        setDisplayMonth(11); setDisplayYear(2026);   // on screen: that window's own month, not the real clock's (it failed from 1 Feb 2027)
         /** @type {string[][]} */ const reads = [];
         _fetchImpl = (/** @type {string} */ from, /** @type {string} */ to) => { reads.push([from, to]); return Promise.reject(new Error('offline')); };
         initInitialFetch({ isTeamViewMode: () => false, draw: () => {} });

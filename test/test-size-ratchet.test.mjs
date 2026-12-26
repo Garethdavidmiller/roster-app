@@ -35,7 +35,8 @@ import { TEST_SUITES, suiteFiles, suiteLines, suiteCapFor } from '../scripts/rat
 
 /** Each suite's cap, in lines (`countLines`, summed over `suiteFiles`). Lowered by `npm run ratchets:update`. */
 const CAPS = {
-    'test/': 168_000,   // ← 25 Dec 2026, raised from 167,000: about 100 faults found by reading v31.04, each fixed with the test that was missing
+    'test/': 168_100,   // ← 26 Dec 2026, raised from 168,000: the new CEA link's table held to the chosen design, and a move onto each of its lines.
+                        // ← 25 Dec 2026, raised from 167,000: about 100 faults found by reading v31.04, each fixed with the test that was missing
                         //   (a PDF's entry under a hand change, an upload's receipt, a repeated event, the browser stand-in held to the rules).
                         // ← 25 Dec 2026: the recovery of a page whose script never ran, the wrong grade's sheet, and every
                         //   kind of day an absence can sit on (owner): new rules, each broken on purpose first.
