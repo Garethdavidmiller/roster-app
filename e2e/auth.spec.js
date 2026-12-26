@@ -1104,7 +1104,7 @@ test('a focused sign-in field, and the picker\'s search box, wear the field ring
     await page.locator('#loginGradeTrigger').waitFor();
     await page.locator('#loginGrade').selectOption('CEA');
     await page.locator('#loginNameTrigger').click();
-    const search = page.locator('.picker-search-input');
+    const search = page.locator('.picker-sheet .picker-search-input');
     await expect(search, 'premise: the CEA list is long enough to offer a filter').toBeVisible();
     // Re-focused on every look (sign-in check, 11 Nov 2026): a lightbox moves focus into itself one frame
     // after it opens (overlay.js), and on a loaded WebKit runner that landed AFTER this focus once,

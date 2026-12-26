@@ -1,10 +1,9 @@
 // @ts-check
-// EVERY STATE OF EVERY PAGE: NO PAPER WITH NOTHING ON IT (owner, 25 Dec 2026: "Does the design guide require tightening on
-// white space?"). Its rules were strict enough; what HELD them was narrower than the rule: the blocking check read eight
-// screens at 375px and normal text, and the survey that reads every state only printed. Seven gaps stood where nothing
-// looked: a card's foot under a shut fold, a pop-up's title over its first section, a card opening on nothing. This walks
-// the survey's own list (satin-states.js) on the reference phone (412×915, SATIN_DESIGN_LANGUAGE.md §0.4 step 5) at
-// normal text and at Android's largest, 1.3×, and fails on anything satin-space.js reports.
+// EVERY STATE OF EVERY PAGE: NO PAPER WITH NOTHING ON IT (owner, 25 Dec 2026). The guide's rules were strict enough; what
+// HELD them was narrower: the blocking check read eight screens at 375px and normal text, and seven gaps stood where
+// nothing looked (a card's foot under a shut fold, a pop-up's title over its first section, a card opening on nothing).
+// This walks the survey's own list (satin-states.js) on the reference phone (412×915, SATIN_DESIGN_LANGUAGE.md §0.4
+// step 5) at normal text and at Android's largest, 1.3×, and fails on anything satin-space.js reports.
 import { test, expect } from './fixtures.js';
 import { STATES } from './satin-states.js';
 import { deadSpace } from './satin-space.js';

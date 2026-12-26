@@ -356,8 +356,8 @@ test('nav drawer: every pill label starts on the same x, including the current p
     }, null, { timeout: 5000, polling: 'raf' });
 
     const xs = await page.evaluate(() => [...document.querySelectorAll('.nav-panel-pill')].map(p => {
-        // The label's text, wherever the pill keeps it: Satin puts the emoji on a tile and the words in a span beside it
-        // (page-shell.js `dressMenu`), so the first text outside the tile, not the pill's own first child.
+        // The label's text, wherever the pill keeps it: the emoji is on a tile and the words in a span beside it
+        // (nav-panel-markup.js), so the first text outside the tile, not the pill's own first child.
         const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT,
             { acceptNode: n => (n.textContent.trim() && !n.parentElement.closest('.sp-ico') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP) });
         const tn = walker.nextNode();

@@ -414,9 +414,9 @@ test('drawer: the body fades at the fold only while there is more below it', asy
     await page.keyboard.press('Escape');
     await expect(page.locator('#navPanel')).not.toHaveClass(/\bopen\b/);
 
-    // A window where the body fits only with Reference folded: the fold alone moves the answer. 1,100px since the six
-    // Travel links (measured, 21 Dec 2026: the body's content ~874px folded, ~1,339 open, under ~130px of head and footer).
-    await page.setViewportSize({ width: W, height: 1100 });
+    // A window where the body fits only with Reference folded: the fold alone moves the answer (measured, 25 Dec 2026: the
+    // body's content ~610px folded, ~970 open, under 120px of head and footer).
+    await page.setViewportSize({ width: W, height: 880 });
     await openMenu(page);
     const toggle = page.locator('#navGuidesToggle');
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -498,8 +498,8 @@ for (const [width, height] of [[1280, 593], [1366, 650]]) {
 test('a long panel keeps its ✕ in reach as it scrolls, and pinning it moves nothing at rest', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     await seedMember(page, 'G. Miller');
-    // Short enough that About scrolls inside itself: it fits 560px, so 420 (measured, 15 Dec 2026).
-    await page.setViewportSize({ width: 375, height: 420 });
+    // Short enough that About scrolls inside itself: it fits 560px and nearly 420, so 360 (measured, 25 Dec 2026).
+    await page.setViewportSize({ width: 375, height: 360 });
     await page.goto('/');
     await waitForPageSettled(page);
     await page.locator('.title-icon').first().click();
@@ -669,7 +669,8 @@ test('drawer: the guide search box looks the same on every card page while it is
         await expect(input, `${p.file}: the drawer's search box`).toBeVisible();
         await input.click();
         await input.pressSequentially('rail');
-        const look = await input.evaluate(el => {
+        const look = await input.evaluate(async el => {
+            await Promise.all(el.getAnimations().map(a => a.finished));   // its fill eases in as it takes focus
             const c = getComputedStyle(el);
             return { text: c.color, fill: c.backgroundColor, ring: `${c.outlineColor} ${c.outlineStyle}` };
         });
@@ -1399,7 +1400,7 @@ test('no focusable field falls below 16px on a touch device @a11y', async ({ pag
 // correctly leaves the glow to a wider one — so the focused field's COMPUTED shadow is read, on every
 // page, with every card opened as a reader opens it.
 // One field is left out by name, the drawer's guide search: RING_EXEMPT says why.
-const RING_EXEMPT = { '.nav-gs-input': 'shut, it cannot take focus; open, it wears the gold outline drawn for the navy drawer, not the light-surface glow' };
+const RING_EXEMPT = { '#navGuideSearchInput': 'the drawer is shut, so it cannot take focus; it is the pickers\' search box, whose ring e2e/auth.spec.js reads' };
 test('every focusable field wears the field ring when focused @a11y', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a keyboard');
     test.setTimeout(120_000);

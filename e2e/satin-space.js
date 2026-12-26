@@ -23,13 +23,12 @@
  *     is the loosest of those and 6px for the leading of the words either side (body text at 1.3× stands 5px of it).
  *     And, where the caller names the section headings (`sections`), the same break on the page's own GROUND, between
  *     boxes, where the measures above never look: more than 36px from the last thing drawn to a title's words, or more
- *     than 16 from its hairline. The guides stood 50px of blank page at every heading and this found nothing (owner,
- *     25 Dec 2026: "There seems to be a lot of white padding on guides now").
+ *     than 16 from its hairline (the guides stood 50px of blank page at every heading, unseen: owner, 25 Dec 2026).
  *
- * What it does not count: a control (button, field) — its height is its 44px reach, not padding; a grid's cell (a
- * Calendar day, a table cell), whose words sit at its top by design; anything off the screen's width; a box with nothing
- * drawn in it at all (a track, a swatch, a skeleton). It does not ask a pop-up's sheet, or one of a row of boxes side by
- * side, for balanced padding (their empty bands are still found). What a SIBLING draws over a box counts as drawn in it.
+ * Not counted: a control (button, field), whose height is its 44px reach; a grid's cell (a Calendar day, a table cell),
+ * whose words sit at its top by design; anything off the screen's width; a box with nothing drawn in it (a track, a
+ * swatch). A pop-up's sheet, and one of a row of boxes side by side, are not asked for balanced padding (their empty
+ * bands are still found). What a SIBLING draws over a box counts as drawn in it.
  */
 
 /**
@@ -39,25 +38,21 @@
  *   the page's section headings, whose breaks are then measured too.
  * @returns {Promise<Array<{ box: string, kind: 'unbalanced'|'padded'|'empty band'|'section break', detail: string, above: number, below: number }> & { surveyed: number, breaks: number }>}
  *   the faults found — and, on the list itself, `surveyed`: how many painted boxes had their content MEASURED, and
- *   `breaks`: how many section breaks. An empty list from a screen with no box on it (not drawn yet, or a `root` that is
- *   not there) reads the same as a clean one (test audit, 22 Dec 2026), so a caller that expects none says how many it
- *   expects to have been measured.
+ *   `breaks`: how many section breaks. An empty list from a screen with no box on it (not drawn yet, or a `root` that
+ *   is not there) reads as a clean one (test audit, 22 Dec 2026), so a caller expecting none says how many were measured.
  */
 export async function deadSpace(page, opts = {}) {
     const { found, surveyed, breaks } = await page.evaluate(({ root, sections }) => {
         const vw = innerWidth;
-        /** @param {Element} el */
-        const shown = el => {
-            // The browser's own answer first, where it has one: it knows a closed <details> hides its contents, which
-            // still report boxes to getClientRects.
+        const shown = (/** @type {Element} */ el) => {
+            // The browser's own answer first: it knows a closed <details> hides its contents, which still report boxes.
             if (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
             const cs = getComputedStyle(el);
             if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
             const r = el.getBoundingClientRect();
             return r.width > 0 && r.height > 0;
         };
-        /** @param {Element} el */
-        const name = el => {
+        const name = (/** @type {Element} */ el) => {
             if (el.id) return '#' + el.id;
             const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/).filter(c => !/^sp-chip-up$/.test(c)).slice(0, 2).join('.') : '';
             const parent = el.parentElement && el.parentElement.id ? `#${el.parentElement.id} > ` : '';

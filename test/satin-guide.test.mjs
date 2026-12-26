@@ -7,9 +7,7 @@
  * them to five deleted files and to a table of measuring switches whose every host read a deleted stylesheet, and nothing
  * failed. So each KIND of name it uses is checked against the repository: links, files, colour and size tokens, classes and
  * ids, functions, and the tests it says hold a rule. The other direction too: a comment that cites "Satin §6.12" is a dead
- * end the day that section is renumbered.
- *
- * It cannot check that a rule is TRUE — that is what the tests the guide names are for.
+ * end the day that section is renumbered. It cannot check that a rule is TRUE: the tests the guide names are for that.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

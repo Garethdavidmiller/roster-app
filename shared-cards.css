@@ -394,7 +394,7 @@ label.field-eyebrow { display: block; }
     .picker-sheet .lb-close::before { inset: -4px -4px -13px; }
     .picker-head b, .dp-title, .tips-lb-title, #monthJumpCard > h2, .travel-lb-title, .dialog-title, .notice-lb-content:not(.notice-lb-content--season) .lightbox-app-name, #navNoticesContent > .nav-info-title, #navInfoContent .nav-info-title { color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; text-align: left; text-wrap: balance; }
     .picker-head span, .notice-date:not(.notice-lb-content--season *), .lightbox-version, .nav-notices-intro { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-align: left; text-wrap: wrap; }
-    .nav-notices-empty, #navInfoContent .nav-info-body { text-wrap: wrap; }
+    .nav-notices-empty, .nav-info-body { text-wrap: wrap; }
     .sp-ptile { --k: var(--border-mid); width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-title); flex: none; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     .sp-ptile[data-page="calendar"] { --k: var(--accent-gold); }
     .sp-ptile[data-page="pay"] { --k: var(--green); }
@@ -407,8 +407,12 @@ label.field-eyebrow { display: block; }
     .notice-cta, .dialog-btn, #monthJumpConfirm, #monthJumpCancel { min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--radius-button); box-shadow: none; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-size: var(--type-body); font-weight: 600; letter-spacing: 0; }
     .notice-cta, .dialog-btn-confirm, #monthJumpConfirm { background: var(--primary-blue); color: white; }
     .dialog-btn-cancel, #monthJumpCancel { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
-    .picker-search::before { content: ''; position: absolute; left: 26px; top: calc((100% - 14px) / 2 - 7px); width: 11px; height: 11px; pointer-events: none; border: 2.2px solid var(--text-mid); border-radius: 50%; }
-    .picker-search::after { content: ''; position: absolute; left: 37px; top: calc((100% - 14px) / 2 + 5px); width: 6px; height: 2.2px; pointer-events: none; background: var(--text-mid); border-radius: 2px; transform: rotate(45deg); transform-origin: left center; }
+    /* The lens in a search box: a picker's, and the menu's (`.nav-gs-box`, which has no padding of its own round the field). */
+    .picker-search { --lens-x: 26px; --lens-y: calc((100% - 14px) / 2); }
+    .nav-gs-box { --lens-x: 14px; --lens-y: calc(50% - 1px); }
+    .picker-search::before, .nav-gs-box::before { content: ''; position: absolute; left: var(--lens-x); top: calc(var(--lens-y) - 7px); width: 11px; height: 11px; pointer-events: none; border: 2.2px solid var(--text-mid); border-radius: 50%; }
+    .picker-search::after, .nav-gs-box::after { content: ''; position: absolute; left: calc(var(--lens-x) + 11px); top: calc(var(--lens-y) + 5px); width: 6px; height: 2.2px; pointer-events: none; background: var(--text-mid); border-radius: 2px; transform: rotate(45deg); transform-origin: left center; }
+    @media (forced-colors: active) { .picker-search::after, .nav-gs-box::after { forced-color-adjust: none; background: CanvasText; } }   /* its fill dropped, the lens lost its handle */
     .picker-search-input:focus-visible { outline: var(--focus-outline); outline-offset: 1px; border-color: var(--primary-blue); background-color: white; box-shadow: var(--focus-ring); }
     .picker-group-label { display: flex; align-items: baseline; gap: 6px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; padding: 12px 12px 4px; }
     .picker-group-label[data-count]::after { content: attr(data-count); padding: 0 6px; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-badge); line-height: 1.6; }
@@ -488,14 +492,14 @@ label.field-eyebrow { display: block; }
     .lightbox-tip-key { border: 0; border-radius: 7px; padding: 1px 7px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-badge); font-weight: 700; }
     #iconLightboxContent > .lightbox-badge { align-self: flex-start; }   /* the column stretches its rows: a pill stretched reads as a bar */
     #iconLightboxContent > .lightbox-print-wrap { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border-light); display: grid; gap: 2px; }
-    .lightbox-print-btn, #iconLightboxContent > .lightbox-bug-link { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 12px 4px 4px; margin: 0; border: 0; border-radius: 10px; width: 100%; box-sizing: border-box; background: none; box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-align: left; text-decoration: none; }
+    .lightbox-print-btn, #iconLightboxContent > .lightbox-bug-link { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 8px; margin: 0 -8px; border: 0; border-radius: 10px; width: calc(100% + 16px); box-sizing: border-box; background: none; box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-align: left; text-decoration: none; }
     .lightbox-print-btn > span[aria-hidden="true"], #iconLightboxContent > .lightbox-bug-link > span[aria-hidden="true"] { flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium); background: color-mix(in oklab, var(--primary-blue) 7%, white); }
     #iconLightboxContent > .lightbox-bug-link { margin-top: 2px; }
-    #iconLightboxContent > .lightbox-print-wrap ~ .lightbox-bug-link:first-of-type, #iconLightboxContent > .lightbox-badge + .lightbox-bug-link { margin-top: 10px; }
-    #navNoticesContent > .nav-info-title { display: flex; align-items: center; gap: 12px; padding-inline: 0 48px; margin-bottom: 10px; }
+    #iconLightboxContent > .lightbox-badge + .lightbox-bug-link { margin-top: 10px; }
+    #navNoticesContent > .nav-info-title, #navInfoContent > .nav-info-title { display: flex; align-items: center; gap: 12px; padding-inline: 0 48px; margin-bottom: 2px; }
     #navNoticesContent, #navInfoContent { width: min(var(--modal-standard), var(--modal-cap)); }
-    .nav-notices-intro { margin: 0 0 10px; line-height: 1.4; }
-    .nav-notices-empty { color: var(--text-mid); font-size: var(--type-label); text-align: left; padding: 4px 0 0; }
+    .nav-notices-intro { margin: 0 0 2px; line-height: 1.4; }
+    .nav-notices-empty { color: var(--text-mid); font-size: var(--type-label); text-align: left; line-height: 1.4; }
     .notices-item-section { color: var(--text-mid); font-size: var(--type-small); font-weight: 700; letter-spacing: 0; text-transform: none; }
     .notices-item-section--pay { color: var(--success-text); }
     .notices-item-section--links { color: var(--purple); }
@@ -518,16 +522,17 @@ label.field-eyebrow { display: block; }
     .notice-photo-open:not(.notice-lb-content--season *) { border-radius: 10px; overflow: hidden; }
     body:is(.card-page, .roster-page) button.btn-destroys.btn-destroys.btn-destroys:not(:disabled) { background: color-mix(in oklab, var(--error-red) 7%, white); color: var(--error-text); }   /* a quiet act that destroys, beside the navy act: the error's colour, never plain grey. Named three times to outrank each page's own quiet button */
     .dialog-lb-content .dialog-btn-confirm.danger { background: var(--error-red); color: white; }
-    #iconLightboxContent > .lightbox-print-wrap:has(> .lightbox-print-hint:not([hidden])) { grid-template-columns: 48px minmax(0, 1fr); grid-template-rows: 38px auto; gap: 0; }
-    #iconLightboxContent > .lightbox-print-wrap:has(> .lightbox-print-hint:not([hidden])) > .lightbox-print-btn { grid-column: 1 / -1; grid-row: 1 / span 2; align-self: stretch; height: auto; align-items: flex-start; line-height: 32px; padding-top: 6px; padding-bottom: 0; }
+    #iconLightboxContent > .lightbox-print-wrap:has(> .lightbox-print-hint:not([hidden])) { grid-template-columns: 44px minmax(0, 1fr); grid-template-rows: 26px auto; gap: 0; }
+    #iconLightboxContent > .lightbox-print-wrap:has(> .lightbox-print-hint:not([hidden])) > .lightbox-print-btn { grid-column: 1 / -1; grid-row: 1 / span 2; align-self: stretch; height: auto; align-items: flex-start; line-height: 1.25; padding-block: 6px; }
     #iconLightboxContent > * { flex-shrink: 0; }   /* taller than a phone at larger text, it scrolls: its lines are never squeezed into each other */
-    /* At larger text the name takes a second line, and its row grows with it: the button's own row 1 IS the wrap's, so the
-       hint in row 2 stays under it. */
+    /* The name and its hint are a pair beside the tile, as a menu row's are. At larger text the name takes a second line, and its
+       row grows with it: the button's own row 1 IS the wrap's, so the hint in row 2 stays under it. */
     @supports (grid-template-rows: subgrid) {
-        #iconLightboxContent > .lightbox-print-wrap:has(> .lightbox-print-hint:not([hidden])) { grid-template-rows: minmax(38px, auto) auto; }
+        #iconLightboxContent > .lightbox-print-wrap:has(> .lightbox-print-hint:not([hidden])) { grid-template-rows: auto auto; }
         #iconLightboxContent > .lightbox-print-wrap:has(> .lightbox-print-hint:not([hidden])) > .lightbox-print-btn { display: grid; grid-template: subgrid / 32px minmax(0, 1fr); row-gap: 0; align-items: start; justify-items: start; }
+        #iconLightboxContent > .lightbox-print-wrap:has(> .lightbox-print-hint:not([hidden])) > .lightbox-print-btn > span[aria-hidden="true"] { grid-row: 1 / span 2; align-self: center; }
     }
-    #iconLightboxContent > .lightbox-print-wrap > .lightbox-print-hint { grid-column: 2; grid-row: 2; padding: 0 12px 8px 0; margin: 0; line-height: 1.4; pointer-events: none; }
+    #iconLightboxContent > .lightbox-print-wrap > .lightbox-print-hint { grid-column: 2; grid-row: 2; padding: 1px 0 6px; margin: 0; line-height: 1.4; pointer-events: none; }
     .notice-photo-expand:not(.notice-lb-content--season *) { width: 32px; height: 32px; border-radius: 10px; color: white; border: 0; background: color-mix(in srgb, var(--primary-blue) 72%, transparent); }
     #loginOverlay:not(.login-overlay--inline), #pwForceOverlay:not(.login-overlay--inline) { top: calc(max(3px, env(safe-area-inset-top)) + 56px); background: var(--primary-blue); padding: 0 max(3px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left)); align-items: flex-start; justify-content: stretch; overflow-y: auto; }
     #loginOverlay.login-overlay--inline { padding: 0; }
@@ -664,37 +669,9 @@ label.field-eyebrow { display: block; }
     .sp-door-lead { margin: 14px 0 20px; color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; text-wrap: pretty; }
     @media (forced-colors: active) {
         .notice-cta, .dialog-btn, .btn-action, #monthJumpConfirm, #monthJumpCancel { border: 2px solid ButtonText; }
+        .btn-card-tips { border: 1px solid ButtonText; }   /* the ?: its fill dropped, it was a bare mark */
         .dialog-input, body .month-jump-selects select { border: 1px solid CanvasText; }
     }
-    /* ── THE MENU: the drawer, and the rail beside the page on a computer ── */
-    .nav-panel-head { padding: max(15px, env(safe-area-inset-top)) 16px 11px; border-bottom: 1px solid var(--border-light); }
-    .nav-panel-pill .sp-ico { flex: none; width: 36px; height: 36px; display: grid; place-items: center; font-size: var(--type-large); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
-    .nav-panel-pill--calendar { --k: var(--accent-gold); }
-    .nav-panel-pill--admin { --k: var(--primary-blue); }
-    .nav-panel-pill--pay { --k: var(--green); }
-    .nav-panel-pill--operations { --k: var(--orange); }
-    .nav-panel-pill--newlink { --k: var(--al); }
-    .nav-panel-pill--selector { --k: var(--blue-sky); }
-    .nav-panel-pill--settings { --k: var(--indigo); }
-    .nav-panel-pill--current::before { content: 'You are here'; font-size: var(--type-badge); font-weight: 600; color: var(--gold-text); position: static; transform: none; order: 1; flex: none; margin-left: -4px; opacity: 1; line-height: 1.2; }
-    .nav-panel-pill.nav-panel-pill--current { padding-right: 12px; }
-    @media (min-width: 1200px) { .nav-panel-pill.nav-panel-pill--current { padding-right: 6px; } }   /* the rail: at 8px "Links Selector" takes two lines */
-    .nav-panel-pill--current > span:not(.sp-ico) { flex: 1; min-width: 0; }
-    .nav-panel-section { border-top: 1px solid var(--border-light); padding-top: 10px; margin-top: 0; }
-    .nav-panel-section-heading, .nav-panel-guides-heading { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; text-transform: none; }
-    .nav-panel-link > span:first-child { flex: none; width: 32px; height: 32px; display: grid; place-items: center; font-size: var(--type-medium); background: var(--nav-raised); }
-    .nav-gs-input { background-color: var(--field-bg); border: var(--field-border); color: var(--text-dark); border-radius: var(--radius-field); }
-    .nav-gs-input::placeholder { color: var(--text-light); }
-    .nav-doc-date { color: var(--text-mid); font-weight: 600; font-size: var(--type-small); margin-top: 1px; }
-    .nav-panel-pill .sp-ico, .nav-panel-link > span:first-child { border-radius: 10px; }
-    .nav-panel-close, .nav-panel-bell { width: 36px; height: 36px; min-width: 0; min-height: 0; position: relative; }
-    .nav-panel-close::before, .nav-panel-bell::before { content: ''; position: absolute; inset: -4px; }
-    .nav-gs-input:focus-visible { outline: var(--focus-outline); outline-offset: 1px; border-color: var(--primary-blue); box-shadow: var(--focus-ring); background-color: white; }
-    .nav-gs-flag--draft { color: var(--text-mid); }
-    .nav-gs-result { min-height: 44px; align-items: center; }
-    .nav-gs-result > span:first-child { background: color-mix(in oklab, var(--primary-blue) 7%, white); }
-    .nav-gs-result .nav-link-title { color: var(--primary-blue); font-weight: 600; }
-    .nav-gs-result .nav-link-sub { color: var(--text-mid); }
     /* ── THE CARD PAGES' RECIPE: the masthead, the page head, the cards and their controls ── */
     body.card-page { background: var(--primary-blue); padding: max(3px, env(safe-area-inset-top)) max(3px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left)); }
     .app-icon { width: 34px; height: 34px; border: 0; box-sizing: content-box; padding: 5px; border-radius: 15px; box-shadow: none; outline: 1px solid var(--on-navy-hairline); outline-offset: -5px; filter: drop-shadow(0 2px 4px color-mix(in srgb, black 35%, transparent)); margin: -5px 0; }
@@ -864,20 +841,19 @@ label.field-eyebrow { display: block; }
        pages and the Latest documents put Reference under the rail's fold at 593-650px tall, so the guides gave no sign of
        being there (and under it to 800px). For a mouse alone: a 32px row is a comfortable target there, and a touch tablet on its side is over 1200px too. */
     @media (min-width: 1200px) and (max-height: 799px) and (pointer: fine) {
+        body.sp-rail .nav-panel { --nav-col: max(44px, 1.57em + 12px); --nav-tile: 28px; --nav-row-tile: 28px; }
         body.sp-rail .nav-panel-head { padding-top: 10px; padding-bottom: 8px; }
-        body.sp-rail .nav-panel-pill { min-height: 32px; padding-block: 2px; }
-        body.sp-rail .nav-panel-pill .sp-ico, body.sp-rail .nav-panel-link > span:first-child { width: 28px; height: 28px; border-radius: var(--radius-sm); font-size: var(--type-medium); }
-        body.sp-rail .nav-panel-link { padding-block: 2px; }
+        body.sp-rail :is(.nav-panel-pill, .nav-panel-link) { min-height: 32px; padding-block: 2px; }
+        body.sp-rail .nav-panel-pill > .sp-ico, body.sp-rail .nav-panel-link > span:first-child { border-radius: var(--radius-sm); font-size: var(--type-medium); }
         body.sp-rail .nav-panel-body { gap: 8px; }
         body.sp-rail .nav-panel-section { padding-top: 6px; }
     }
     /* …and at 640px and under (a 1280×720 screen less the browser's own bars), one step further. */
     @media (min-width: 1200px) and (max-height: 639px) and (pointer: fine) {
+        body.sp-rail .nav-panel { --nav-tile: 26px; --nav-row-tile: 26px; }
         body.sp-rail .nav-panel-head { padding-top: 8px; padding-bottom: 6px; }
-        body.sp-rail .nav-panel-pill { min-height: 30px; padding-block: 1px; }
-        body.sp-rail .nav-panel-pill .sp-ico, body.sp-rail .nav-panel-link > span:first-child { width: 26px; height: 26px; }
+        body.sp-rail :is(.nav-panel-pill, .nav-panel-link) { min-height: 28px; padding-block: 1px; }
         body.sp-rail .nav-panel-body { gap: 6px; }
-        body.sp-rail .nav-panel-link { padding-block: 1px; }
         body.sp-rail .nav-panel-section { padding-top: 4px; }
     }
     @media (min-width: 600px) and (min-height: 900px), (min-width: 1024px) {
@@ -891,6 +867,12 @@ label.field-eyebrow { display: block; }
         /* …WITHIN ITS COLUMN: through the 16:10, the 84px floor asks every day for 134px across, wider than a column under
            about 1400px, and the days run over the gaps and each other (e2e/calendar-access.spec.js → "the grid lands where the skeleton drew it"). */
         #calendarDisplay .calendar-day:not(.other-month), #calendarSnapshot .calendar-day:not(.other-month) { display: flex; flex-direction: column; justify-content: center; }
+        /* …AND NEVER SHORTER THAN ITS WORDS: at 1.3× text and up a day of fixed shape cut its finish time (25 Dec 2026). The floor
+           moves to the words (`--day-room`: the floor less its edges and the words' top margin), so the day itself can ask for
+           what they take. At the normal size every day is the size it was. */
+        #calendarDisplay, #calendarSnapshot { --day-room: 72px; }
+        body.roster-page.roster-page.roster-page :is(#calendarDisplay, #calendarSnapshot) .calendar-day:has(> .sf-body) { min-height: auto; }   /* its words': a shaped box takes them unless it scrolls, hence `overflow: clip` (index-loading.css) */
+        :is(#calendarDisplay, #calendarSnapshot) .sf-body { min-height: var(--day-room); justify-content: center; }
         #calendarDisplay .sf-body, #calendarSnapshot .sf-body { margin-top: 10px; padding-bottom: 0; }
         body.roster-page.roster-page #calendarDisplay .sf-start, body.roster-page.roster-page #calendarDisplay .sf-end, body.roster-page.roster-page #calendarSnapshot .sf-start, body.roster-page.roster-page #calendarSnapshot .sf-end { font-size: var(--type-medium); line-height: 1.2; }
         body.roster-page.roster-page #calendarDisplay .sf-body:has(> .sf-word:only-child)::after, body.roster-page #calendarSnapshot .sf-body:has(> .sf-word:only-child)::after { font-size: var(--type-medium); line-height: 1.2; }
@@ -934,15 +916,15 @@ label.field-eyebrow { display: block; }
     }
     @media (min-width: 1024px) and (max-height: 799px) {
         body.roster-page.roster-page #calendarDisplay .calendar-day, body.roster-page.roster-page #calendarDisplay .cp-d, body.roster-page.roster-page #calendarSnapshot .calendar-day { aspect-ratio: 2 / 1; min-height: 64px; }
-        #calendarDisplay .sf-body, #calendarSnapshot .sf-body { margin-top: 4px; }
+        #calendarDisplay .sf-body, #calendarSnapshot .sf-body { margin-top: 4px; --day-room: 58px; }
     }
     /* A six-week month under the masthead (an iPad Air on its side, 1180 × 820): at 16:10 the dock covered its last days and key. */
     @media (min-width: 1024px) and (max-width: 1199px) and (min-height: 800px) and (max-height: 899px) {
-        body.roster-page.roster-page #calendarDisplay .calendar-grid:has(> :nth-child(43)) .calendar-day, body.roster-page.roster-page #calendarDisplay .cp-ghost:has(> :nth-child(49)) .cp-d, body.roster-page.roster-page #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .calendar-day { aspect-ratio: 2 / 1; min-height: 64px; }
+        body.roster-page.roster-page #calendarDisplay .calendar-grid:has(> :nth-child(43)) .calendar-day, body.roster-page.roster-page #calendarDisplay .cp-ghost:has(> :nth-child(49)) .cp-d, body.roster-page.roster-page #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .calendar-day { aspect-ratio: 2 / 1; min-height: 64px; --day-room: 52px; }
     }
     @media (min-width: 1024px) and (max-height: 719px) {
         body.roster-page.roster-page #calendarDisplay .calendar-grid:has(> :nth-child(43)) .calendar-day, body.roster-page.roster-page #calendarDisplay .cp-ghost:has(> :nth-child(49)) .cp-d, body.roster-page.roster-page #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .calendar-day { aspect-ratio: auto; min-height: 56px; }   /* a height, not a shape: at 9:4 a 1366px laptop's wider days pushed the key under the dock */
-        #calendarDisplay .calendar-grid:has(> :nth-child(43)) .sf-body, #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .sf-body { margin-top: 0; }
+        #calendarDisplay .calendar-grid:has(> :nth-child(43)) .sf-body, #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .sf-body { margin-top: 0; --day-room: 54px; }
         body.roster-page.roster-page #calendarDisplay .calendar-grid:has(> :nth-child(43)) .sf-start, body.roster-page.roster-page #calendarDisplay .calendar-grid:has(> :nth-child(43)) .sf-end, body.roster-page.roster-page #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .sf-start, body.roster-page.roster-page #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .sf-end { font-size: var(--type-body); line-height: 1.1; }
         body.roster-page.roster-page #calendarDisplay .calendar-grid:has(> :nth-child(43)) .sf-body:has(> .sf-word:only-child)::after, body.roster-page.roster-page #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .sf-body:has(> .sf-word:only-child)::after { font-size: var(--type-body); line-height: 1.1; }
     }
@@ -950,8 +932,6 @@ label.field-eyebrow { display: block; }
         body.sp-rail:has(> #navPanel) { --sub-page-max-width: 1320px; }
     }
     @media (hover: hover) and (pointer: fine) {
-        .nav-panel .nav-panel-pill:not([aria-current="page"]):hover, .nav-panel .nav-panel-link:not([aria-current="page"]):hover { background: var(--nav-raised); }
-        .nav-panel-brand:hover .nav-panel-title { text-decoration: underline; text-underline-offset: 3px; }
         .sp-bar:not(.sp-selbar--inpage) button:hover { background: var(--on-navy-raised); color: white; }
         /* Today answers the pointer as every day does — its edge darkens and it gains a shadow — and keeps its gold ring, the
            glow beneath it deepening (owner, 16 Dec 2026; e2e/calendar-desktop.spec.js → CAL9). */
@@ -967,7 +947,6 @@ label.field-eyebrow { display: block; }
         body:is(.card-page, .roster-page) :is(.btn-card-tips, .dialog-btn-cancel, .btn-action.btn-secondary, #monthJumpCancel):hover:not(:disabled), :is(.picker-sheet, .dp-content, .notice-lb-content:not(.notice-lb-content--season), .photo-viewer-content, #tipsLightboxContent, #iconLightboxContent, #navNoticesContent, #navInfoContent, #travelSheetContent, #docViewerContent, #huddleViewerHeader, #dayDetailContent, #alLightboxContent) .lb-close:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         .dialog-btn-confirm.danger:hover:not(:disabled) { background: var(--error-banner); }
         .tips-lb-glossary:hover, #iconLightboxContent :is(.lightbox-print-btn, .lightbox-bug-link):hover { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
-        .nav-panel-close:hover { background: var(--nav-raised-strong); }
         /* A fold's arrow deepens with its heading, which is what the click works, and the name pickers in their sunken pill.
            `background-color`: Admin's chevron is an image. */
         .collapse-chevron:hover, body:is(.card-page, .roster-page) .card-header-toggle:hover .collapse-chevron { background: color-mix(in oklab, var(--primary-blue) 12%, white); }

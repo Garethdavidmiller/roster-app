@@ -26,9 +26,8 @@
  * like taste and are not:
  *   · **The current page's pill is drawn inert (`aria-current`), NOT omitted**, so the drawer is a map of the app.
  *   · **Settings is a PILL, not a pinned link.** It is a page; as a row it forced a zone of its own.
- *   · **Pills are one per row, full width — that is ARITHMETIC.** The drawer is 260px, so a 2-col grid gives 110px
- *     while "📅 Calendar" needs 135 and "⚙️ Settings" 118. Content-width flex cannot pair Calendar with anything either
- *     (135 + the smallest, 86, exceeds the 220px budget).
+ *   · **Pills are one per row, full width — that is ARITHMETIC.** The drawer has 256px for them, so two to a row
+ *     leaves 124px each, and a tile with "Links Selector" beside it needs 151.
  *   · **Reference is EXPANDED by default** (owner): a collapsed section is one you have to know is there, and the
  *     guides are what a reader does not know to look for. Signed-in, that costs 194px of drawer scroll at 360×640 and
  *     NOTHING at 390×844. To collapse it again, flip `aria-expanded` and re-add `hidden` on the list, and change

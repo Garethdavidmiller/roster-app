@@ -101,7 +101,7 @@ test('satin pages: the menu\'s "You are here" never covers the page\'s name — 
     await row.locator('span:not(.sp-ico)').evaluate(n => { n.textContent = 'New CEA Link and its proposals'; });
     const { nameRight, wordsLeft, rowRight } = await row.evaluate(r => {
         const name = /** @type {HTMLElement} */ (r.querySelector('span:not(.sp-ico)'));
-        const words = getComputedStyle(r, '::before');
+        const words = getComputedStyle(r, '::after');
         const rr = r.getBoundingClientRect();
         return { nameRight: name.getBoundingClientRect().right, wordsLeft: rr.right - parseFloat(getComputedStyle(r).paddingRight) - parseFloat(words.width), rowRight: rr.right };
     });
@@ -584,26 +584,6 @@ test('satin pages: signed out, the sign-in card\'s first field takes the focus o
     await expect.poll(() => page.evaluate(() => document.activeElement?.id || ''), { message: 'focus is on the grade picker' }).toBe('loginGradeTrigger');
 });
 
-test('satin pages: a Team week that could not be read fits a phone, its message and Try again in view', async ({ page }, info) => {
-    onPhone(info);
-    await page.setViewportSize({ width: 375, height: 812 });
-    await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
-    await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {}; w.__E2E.failGetDocs = true; });
-    await seedCalendarMember(page);
-    await suppressCalendarNotices(page);
-    await page.goto('/');
-    await page.locator('#teamViewBtn').click();
-    await expect(page.locator('#tvRetry')).toBeVisible();
-    const geo = await page.evaluate(() => {
-        const wrap = /** @type {HTMLElement} */ (document.querySelector('.team-table-wrap'));
-        const range = document.createRange(); range.selectNodeContents(/** @type {Node} */ (document.querySelector('.tv-pending')));
-        const w = wrap.getBoundingClientRect();
-        return { over: wrap.scrollWidth - wrap.clientWidth, left: Math.min(...[...range.getClientRects()].map(r => r.left)) - w.left };
-    });
-    expect(geo.over, 'the one-line heads held the table wider than the phone').toBeLessThanOrEqual(0);
-    expect(geo.left, 'the message starts off the left edge ("ldn\'t check this week")').toBeGreaterThanOrEqual(0);
-});
-
 test('satin pages: a guide\'s header keeps the app\'s name on a 320px phone under 1.5× text', async ({ page }, info) => {
     onPhone(info);
     await page.setViewportSize({ width: 320, height: 800 });
@@ -854,7 +834,7 @@ test('satin pages: a guide wears it, and its back link and PDF button keep their
     onPhone(info);
     await page.goto('/railcard-guide.html?from=admin.html');
     await expect(page.locator('.sp-gdoor h1')).toHaveText('Railcard Guide');
-    await expect(page.locator('.sp-gdoor .sp-gq')).toHaveText('Which railcard gives what discount');
+    await expect(page.locator('.sp-gdoor .sp-gq')).toHaveText('The discount each card gives');
     // guide-back.js ran after the move: the arrow names, and goes to, the page it came from.
     await expect(page.locator('.page-header .btn-back')).toHaveAttribute('aria-label', 'Back to Admin');
     await expect(page.locator('.sp-gdoor #savePdfBtn')).toHaveAttribute('aria-label', 'PDF — save or print this guide');

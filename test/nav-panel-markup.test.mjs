@@ -64,8 +64,9 @@ test('everything goes into the page body, the overlay and the drawer first and t
 
 test('every page a member may open is a pill in menu order, and the page they are on is an inert "you are here" pill', () => {
     injectNavPanel('paycalc', 'Q. Examplar', signOut, ALL_GATES);
-    const pills = $$('.nav-panel-pills > *');
-    assert.deepEqual(pills.map(p => p.textContent), NAV_PAGES.map(p => p.label));
+    const pills = $$('.nav-panel-pills > li > *');
+    assert.deepEqual(pills.map(p => [...p.children].map(c => c.textContent).join(' ')), NAV_PAGES.map(p => p.label));
+    assert.ok(pills.every(p => p.children[0].getAttribute('aria-hidden') === 'true'), 'a screen reader spells out the emoji before the page\'s name');
     const here = pills[NAV_PAGES.findIndex(p => p.id === 'paycalc')];
     assert.equal(here.tagName, 'SPAN', 'the current page was drawn as a link to itself');
     assert.equal(here.getAttribute('aria-current'), 'page');
@@ -110,10 +111,10 @@ test('Latest: the Huddle is a link to its viewer, the Circular and the Newslette
     assert.equal(n.tagName, 'BUTTON');
     assert.equal(n.getAttribute('data-info-title'), newsletter.label);
     for (const [el, kind] of [[h, 'huddle'], [c, 'circular'], [n, 'newsletter']]) {
-        const date = el.querySelector('.nav-doc-date');
+        const date = el.querySelector('.nav-link-sub');
         assert.equal(date?.getAttribute('data-doc-date'), kind, `${kind}: the date line is not marked for the drawer to refresh`);
         assert.equal(date?.textContent, `date-of-${kind}`);
-        assert.ok(el.querySelector('.nav-doc-text').textContent.startsWith(kind === 'huddle' ? huddle.label : kind === 'circular' ? circular.label : newsletter.label));
+        assert.equal(el.querySelector('.nav-link-title').textContent, { huddle, circular, newsletter }[kind].label);
     }
     assert.deepEqual(dated, ['huddle', 'circular', 'newsletter']);
 });

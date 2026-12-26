@@ -47,8 +47,8 @@ const CAPS = {
                         //   password, an access tier, a push and a document link are handed; the leave file's validator and its
                         //   builder's refusals; the public member table's vocabulary; scans a comment, a string or an @media block
                         //   had switched off. Nothing here duplicates a test that already held its line (each was proved not to).
-    'e2e/':   68_200,   // ← 25 Dec 2026, raised from 68,100: every state of every page held to "no paper with nothing on it", at normal and
-                        //   larger text (owner). The list of states moved in from experiments/ (160 lines); one test walks it.
+    'e2e/':   68_400,   // ← 25 Dec 2026, raised from 68,100: every state of every page held to "no paper with nothing on it", at normal and
+                        //   larger text (owner; the list of states moved in from experiments/), and v31.10's menu and Calendar look, which met it here.
                         // ← 25 Dec 2026: the same recovery on six pages, and the next person's own month (owner).
                         // ← 22 Dec 2026, the same audit: the Pay Calculator's money read off the page, the
                         //   Calendar's and Admin's gaps, the guides' landings with scripts refused, tap reach, and helpers that

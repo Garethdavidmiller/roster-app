@@ -128,24 +128,12 @@ function chipsBesideTitlesOnResize() {
 }
 
 function dressShared() {
-    dressMenu();
     dressAboutName();
     dressPickers();
     dressViewers();
     dressDoorHeads();
     markFoldedRows();
     chipsBesideTitles();   // last: it measures the titles
-}
-
-/** The menu: each page's emoji on its own tile. */
-function dressMenu() {
-    for (const p of document.querySelectorAll('.nav-panel-pill')) {
-        if (p.querySelector('.sp-ico')) continue;
-        const t = (p.textContent ?? '').trim();
-        const i = t.indexOf(' ');
-        if (i < 1) continue;
-        p.replaceChildren(hide(el('span', 'sp-ico', t.slice(0, i))), el('span', '', t.slice(i + 1)));
-    }
 }
 
 /** About's name in two weights. */

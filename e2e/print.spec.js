@@ -857,8 +857,8 @@ test('a month or a week that couldn’t be read prints why, without its Try agai
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => { (/** @type {any} */ (window).__E2E ??= {}).failGetDocs = true; });
     await page.goto('/');
-    for (const [words, retry] of [['.calendar-pending--failed', '.calendar-pending-retry'], ['.tv-empty', '.tv-retry']]) {
-        if (retry === '.tv-retry') await page.locator('#teamViewBtn').click();
+    for (const [words, retry] of [['.calendar-pending--failed', '.calendar-pending-retry'], ['.tv-pending', '#tvRetry']]) {
+        if (retry === '#tvRetry') await page.locator('#teamViewBtn').click();
         await expect(page.locator(retry), 'premise: it offers one on screen').toBeVisible();
         await page.emulateMedia({ media: 'print' });
         await expect(page.locator(retry)).toBeHidden();

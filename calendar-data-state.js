@@ -29,6 +29,20 @@
 /** How `cached` is labelled once its check has failed: the month, the leave panel and the document viewers alike. */
 export const SAVED_COPY_WORDS = 'Saved copy — couldn’t check for changes';
 
+/**
+ * What the card says in place of a month, or a week, whose shifts may not be shown yet (CALENDAR_DATA.md 1): one card, in one
+ * voice. NEVER "YOUR": it stands over a colleague's roster as often as the reader's own. And a failure says WHY they are held back.
+ * @param {string} display `decideDisplay`'s answer @param {'month'|'week'} what
+ * @returns {string} the words' HTML, every one of them this file's own
+ */
+export function withheldWords(display, what) {
+    const [emoji, heading, body] = display === 'unavailable'
+        ? ['⚠️', `Couldn’t check this ${what}`, `Annual leave, absences and shift changes couldn’t be loaded, so this ${what} isn’t shown: `
+            + 'without them it could show the wrong shifts. If it keeps happening, check the signal, or tell the admin.']
+        : ['⏳', `Checking this ${what}`, 'Loading annual leave, absences and shift changes.'];
+    return `<div class="calendar-pending-emoji" aria-hidden="true">${emoji}</div><h2>${heading}</h2><p>${body}</p>`;
+}
+
 /** A month's key wherever one is kept: what is known of it, its claims, the stored copy. @param {number} year
  *  @param {number} month 0-indexed @returns {string} 'YYYY-MM' */
 export function monthKey(year, month) { return `${year}-${String(month + 1).padStart(2, '0')}`; }
