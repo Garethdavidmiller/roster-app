@@ -1039,15 +1039,15 @@ describe('the Fill button names what a tap would do to the member\'s own figures
     });
 
     // One loud act a card, and only while it has something to do (design review, 24 Dec 2026).
-    test('the button is quiet once every row carries its ✓, and loud while one differs or is not saved', () => {
-        const quiet = () => /--settled/.test(_els.fillFromRosterBtn.className);
+    test('the button is gone once every row carries its ✓ (a tap would change nothing), and back while one differs or is not saved', () => {
+        const quiet = () => _els.fillFromRosterBtn.hidden === true;
         card(); gold();
         _suggestion = () => ({ days: [], satH: 16, satM: 50, satCount: 2 });
         updateRosterHint();
         assert.equal(quiet(), false, 'figures suggested and not saved: filling them is still the act');
         _store.set(periodKey(Number(A)), JSON.stringify({ satH: 16, satM: 50 }));
         updateRosterHint();
-        assert.equal(quiet(), true, 'everything matches, and the button is still the loudest thing on the card');
+        assert.equal(quiet(), true, 'everything matches, and a button that does nothing is still offered');
         _els.satH.value = '12';
         updateRosterHint();
         assert.equal(quiet(), false, 'a figure that differs has something to replace');

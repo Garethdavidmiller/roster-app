@@ -92,7 +92,8 @@ do nothing never wear a button's box.
 |---|---|---|---|---|
 | **Finishes** a form, a card, an upload | `.btn-action.btn-primary` (Admin's `.btn-save`) | 44px, navy | **full**, at the foot of what it finishes | `--type-button` 15px / 600 |
 | The quiet second, **right under it** ("Cancel", "Upload a different file") | `.btn-action.btn-secondary` | 44px | full too: they are a pair | 15px / 600 |
-| **Any other act on a page** ("Try again", "Show days ▾"), and **every link, navy too**: it finishes nothing | `.btn-action.btn-secondary` | 44px | **its words'** | 15px / 600; one that opens more, 14px |
+| **Any other act on a page** ("Try again"), and **every link, navy too**: it finishes nothing | `.btn-action.btn-secondary` | 44px | **its words'** | 15px / 600 |
+| **Only opens more** of its own card ("Show days ▾") | the page's own (`paycalc-satin.css`) | 30px, reaching 44 | **its words'** | 13px / 600 |
 | On **one thing in a list** — a person, a fault, a day | add **`.btn-small`** | 30px, reaching 44 | **its words'**, navy too, on one line beside its neighbours | `--type-label` 13px / 600 |
 | **A pop-up's** | `.dialog-btn` | 44px | the pop-up's: side by side, or stacked at one width (§6.1). The sign-in card's stack too, at a page's 15px | `--type-body` **14px** / 600 |
 | One of several **answers** | the segment (§6.1) | 30–34px, reaching 44 | its share of the track | 13px / 600 |
@@ -351,8 +352,8 @@ A change is done when **all** of these hold, and not before:
    it closes), a validation error showing, a dropdown expanded, long words at Android's larger text (`SATIN_TEXT=1.3` with
    `states.spec.mjs`), a 320px phone, and the computer layout.
 5. **Check the space, not only the fit** (owner, 20 Dec 2026). A screen can fit everywhere and still be loose. On **the
-   reference phone — 412×915, at 1×, 1.15× and 1.3× text** (`REF=1`; `scaleText` in `e2e/helpers.js`; it is the owner's
-   phone) — photograph the first screen of every page you touched, **and every state you touched**: each card open, each tab
+   reference phone — 360×780, at 1×, 1.15× and 1.3× text** (`REF=1`; `scaleText` in `e2e/helpers.js`; the owner's, read off their
+   screenshots) — photograph the first screen of every page you touched, **and every state you touched**: each card open, each tab
    chosen, an answer on screen, a long name in it, **and each at its EMPTIEST and FULLEST**. Answer each with a number:
    - **With the least it can hold, does the card end where its content ends?** The shortest tab, nothing recorded, a failed read.
      Team View stood 424px empty under CES's eight names (owner, 26 Dec 2026).
@@ -360,19 +361,19 @@ A change is done when **all** of these hold, and not before:
    - **The page head is one band**: its name, its one line, and its act beside the name wherever the width allows. An act
      there never moves the name: it is drawn 36px with a 44px reach, centred on the name's line.
    - **The first screen shows the page's answer**: write down how many of its rows, or how much of its first card, the first
-     915px hold, and say why if a change lowers it.
-   - **No row spends a line on a lone word**: re-word it, or hold the last words together (`\u00a0`). A row that wraps to
-     three lines at 1.15× is asked whether it needs to.
-   - **Count what each band costs**: what holds nothing a reader needs is cut, not balanced.
+     780px hold, and say why if a change lowers it.
+   - **No row spends a line on a lone word**: re-word it, or hold the last words together (`\u00a0`).
    - **No act is wider than its job** (§0.1, Acts), and **none stands alone on a band** with room for it beside its neighbour.
    - **A sub-line adds; it never repeats its title.** Where a screen reader needs the full form, it keeps it.
-   - **A table's labels fit their column**: widen the label column or shorten the label before letting it wrap beside
-     one-line figures.
+   - **Nothing is left hanging, cut or grey on grey**: a time range or an arrow split across two lines, a box too narrow for its figure, a
+     quiet act the colour of its tinted paper (it takes white), a "show more" over 36px (`e2e/satin-words.js`).
+   - **An act that would change nothing is not there** (Pay's "Replace with calendar values").
+   - **A table's labels fit their column**: none wraps beside one-line figures.
 
-   Two scripts help, printed for every state by `states.spec.mjs` with `REF=1`: `e2e/satin-space.js` (paper with NOTHING on it)
-   and `e2e/satin-lone.js` (space spent on what did not need it). `deadSpace` and `stretchedActs` **fail the build** (§10);
-   `loneSurvey`, `loneActs`, `repeatedTitles` and `wrappedLabels` are a survey. **Neither sees** space BESIDE a thing, or a state
-   nobody added to `STATES`: the photographs do. `e2e/satin-density.spec.js` holds the budgets:
+   Three scripts help: `e2e/satin-space.js` (paper with NOTHING on it), `e2e/satin-lone.js` (space spent on what did not need it) and
+   `e2e/satin-words.js`. `deadSpace`, `stretchedActs` and `wordFaults` **fail the build** (§10);
+   `loneSurvey` and `loneActs` are a survey. **None sees** space BESIDE a thing, or a state nobody added to `STATES`: the
+   photographs do. `e2e/satin-density.spec.js` holds the budgets:
 
    | Page, on the reference phone | Budget (a test) |
    |---|---|
@@ -1181,7 +1182,7 @@ first screen.
 | a note box and the words around it | its own 10px padding on top of the gap above — which is the box, not a gap |
 
 What a dialog, a label or a card's inside takes is §0.1. Held by `e2e/satin-states.spec.js` → "no paper with nothing on it": every state in
-`STATES`, on the reference phone at 1× and 1.3× text and on a computer. The guides': `e2e/guides.spec.js` → "no paper with nothing on it".
+`STATES`, at three sizes (§10). The guides': `e2e/guides.spec.js` → "no paper with nothing on it".
 
 ---
 
@@ -1203,7 +1204,7 @@ What a dialog, a label or a card's inside takes is §0.1. Held by `e2e/satin-sta
 - **A bar of words and buttons wraps when it runs out of room** (Admin's Unsaved bar: the words keep an `8em` floor, so at the normal size it
   is one line, and at large text the buttons drop beneath the words).
 - **Which screen answers which question**: 375 × 667 whether it FITS (the design width, the shortest phone), 320px the narrowest, and
-  **412 × 915 what it SPENDS** (§0.4 step 5); ×1.3 text on each, and **2× text**, Android's largest, through `a11y.spec.mjs`.
+  **360 × 780 what it SPENDS** (§0.4 step 5); ×1.3 text on each, and **2× text**, Android's largest, through `a11y.spec.mjs`.
 
 ### Larger screens
 
@@ -1241,13 +1242,10 @@ kinds of day, then the marks (today and the corner's emoji), which on a phone ta
 - **An empty column is a layout fault, not a margin** (owner, 10 Dec 2026): put what is stacked beside it, never widen something to fill it. New CEA
   Link's key is a row across the card; Settings is two equal columns, Your data under Your account (`settings-app.js` →
   `yourDataUnderAccount`).
-- **What follows the page lines up with the page, not the window.** Beside the rail, Pay's total bar takes the sheet's width and centre; anything
-  fixed to the window's foot does the same.
-- **A short screen slims the floating bar** (owner, 20 Dec 2026). Wider than tall and under 560px high — a laptop at 150%, a phone on its side — each
-  button is its tile BESIDE its word on one 44px line: 70 → 52px. An upright phone never matches. Held by `e2e/satin-pages.spec.js` → "a short
-  screen slims the floating bar".
-- **Zoom is a narrower window.** A 1280 × 650 laptop at 125% is 1024 × 520 to the page, at 150% 853 × 433, at 200% 640 × 325. Every band is a width, so
-  check them at the zoomed sizes too.
+- **What is fixed to the window's foot lines up with the page, not the window** (Pay's total bar, beside the rail).
+- **A short screen slims the floating bar** (owner, 20 Dec 2026): wider than tall and under 560px high — a laptop at 150%, a phone on its side — each
+  button is its tile BESIDE its word on one 44px line, 70 → 52px (`e2e/satin-pages.spec.js`).
+- **Zoom is a narrower window.** A 1280 × 650 laptop is 1024 × 520 to the page at 125%, 853 × 433 at 150%, 640 × 325 at 200%: check those too.
 
 **Windows draws the app's emoji in Noto Color Emoji** (`html.sp-win`, `emojiOnWindows` in `windows-emoji.js`; owner, 10 Dec 2026), because Windows' own
 set looks nothing like a phone's:
@@ -1282,7 +1280,7 @@ The staff copy rules are `.claude/rules/staff-copy.md`. What a DESIGN change add
 | Test | Holds |
 |---|---|
 | `e2e/satin-pages.spec.js`, `e2e/satin-calendar.spec.js` | the design on the real app. The ones to know: "the type audit" (sizes, weights), "every card page opens the same way", "one look" (one pill, one ?, no box sitting on a line), "no paper with nothing on it", "the colour register", "every focus ring stands out from its surface", "every pop-up on the Calendar and Pay", "nothing on a Satin page is still drawn today's way" (the residue reader) |
-| `e2e/satin-states.spec.js` | "no paper with nothing on it" (§7.3), no act wider than its job (§0.1), nothing cut short, on **every state of every page**: the reference phone at 1× and 1.3× text, and a computer |
+| `e2e/satin-states.spec.js` | "no paper with nothing on it" (§7.3), no act wider than its job (§0.1), nothing cut short, split or grey on grey (`e2e/satin-words.js`), on **every state of every page**: the reference phone, a larger one at 1.3× text, and a computer |
 | `e2e/satin-density.spec.js` | the page heads' height budgets (§0.4 step 5) |
 | `e2e/iphone-audit.spec.js` | every page at three iPhone widths, some on their side: no sideways scroll, no words cut without an ellipsis, no target under 24px, no field under 16px, no sheet or its close off the screen |
 | `test/satin-guide.test.mjs` | this guide: every file, token, class, test and section it names exists |

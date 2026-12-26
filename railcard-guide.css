@@ -169,7 +169,7 @@ body {
    longest word, and the box's `overflow: hidden` then CUT that word ("authoritativ…"). */
 .rc-layer {
     display: grid;
-    grid-template-columns: 7.3em minmax(0, 1fr);
+    grid-template-columns: 5.6em minmax(0, 1fr);   /* "Marylebone", at the labels' size */
     gap: 8px;
     padding: 6px 9px;
     line-height: 1.4;
@@ -185,7 +185,7 @@ body {
    at 320px from about 1.15× text, and at 360–390px from 1.32–1.46×. 360px at 1.3× (16.26em) keeps its two
    columns, where e2e/guides.spec.js reads each row's label against its value. */
 @container (max-width: 16em) {
-    .rc-layer { grid-template-columns: minmax(0, 1fr); gap: 1px; }
+    .rc-layer, .rc-words .rc-layer { grid-template-columns: minmax(0, 1fr); gap: 1px; }
 }
 .rc-layer-lbl {
     font-weight: 700;
@@ -195,7 +195,7 @@ body {
 @media print { .rc-layer-lbl { font-size: 10px; } }
 /* Alone on the page (Start here), its white is the box's own, so the ring shows; its words line up with the cards above. */
 .rc-words { margin-top: 0; background: var(--white); }
-.rc-words .rc-layer { background: none; padding-inline: 12px; }
+.rc-words .rc-layer { background: none; padding-inline: 12px; grid-template-columns: 7.3em minmax(0, 1fr); }   /* "Super Off-Peak" */
 .rc-layer-lbl.official { color: var(--navy); }
 .rc-layer-lbl.local    { color: var(--amber); }
 .rc-layer-lbl.check    { color: var(--red); }
@@ -209,8 +209,8 @@ body {
 }
 .gotcha {
     display: flex;
-    flex-wrap: wrap;   /* the words drop under the tag when they cannot keep 14em beside it (see .gotcha-text) */
-    gap: 9px;
+    flex-wrap: wrap;   /* the words drop under the tag when they cannot keep 24em beside it (see .gotcha-text) */
+    gap: 2px 9px;
     padding: 11px 13px;
     border-bottom: 1px solid var(--border);
     line-height: 1.5;
@@ -219,23 +219,16 @@ body {
 .gotcha:last-child { border-bottom: none; }
 .gotcha-tag {
     font-weight: 700;
-    padding: 2px 6px;
-    border-radius: 99px;
-    background: var(--navy);
-    color: white;
+    color: var(--navy);   /* words, not a navy pill: it names the row and does nothing, and a filled pill is a button */
     white-space: nowrap;
     flex-shrink: 0;
-    height: fit-content;
-    margin-top: 1px;
-    min-width: 100px;   /* the longest tag's width, so every row's words start together */
-    text-align: center;
+    min-width: 8.8em;   /* the longest tag's width, so every row's words start together */
 }
 @media print { .gotcha-tag { font-size: 10px; } }
-/* THE WORDS STACK UNDER THE TAG WHEN THEY CANNOT KEEP 14em BESIDE IT: under Android's largest text the tag column
-   (100px, never wrapping) leaves them narrower than their longest word, which `.gotchas { overflow: hidden }` cuts. In em,
-   so one threshold answers for width and text size together, as `.rc-layer` asks its box; at the ordinary
-   size on a 320px phone the words keep their place beside the tag. `overflow-wrap` is the backstop. */
-.gotcha-text { flex: 1 1 14em; min-width: 0; overflow-wrap: anywhere; }
+/* THE WORDS STACK UNDER THE TAG WHEN THEY CANNOT KEEP 24em BESIDE IT, so on every phone: beside it, one short label stood
+   over a column of nothing as tall as its paragraph. In em, so one threshold answers for width and text size together, as
+   `.rc-layer` asks its box. `overflow-wrap` is the backstop. */
+.gotcha-text { flex: 1 1 24em; min-width: 0; overflow-wrap: anywhere; }
 .gotcha-text strong { color: var(--navy); }
 
 /* ── Checklist ───────────────────────────── */

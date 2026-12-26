@@ -1018,9 +1018,10 @@ roster-app/
 │   ├── touch-projects.js ← `TOUCH_PROJECTS`; imports nothing
 │   ├── click-once.js ← `clickInView`'s fallback never clicks twice
 │   ├── helpers.js ← shared helpers, the session seeders among them
-│   ├── satin-density.spec.js ← the space a screen spends on the 412px reference phone
+│   ├── satin-density.spec.js ← the space a screen spends on the reference phone
 │   ├── satin-lone.js ← finds a line holding one lone word, and a button far wider than its words
 │   ├── satin-space.js ← finds paper with nothing on it
+│   ├── satin-words.js ← finds a split time range, a hanging arrow, a cut field, a grey-on-grey act
 │   ├── satin-states.js ← `STATES`: every state of every page (a section open, a pop-up, an answer, an error) in ONE list, one opener each
 │   ├── satin-residue.js ← finds what a Satin screen still draws the old way
 │   ├── satin-type.js ← the type census of a page

@@ -43,8 +43,8 @@ export const admin = async (/** @type {Page} */ p, docs = true) => {
     await seedMemberSession(p, ME); await on(p); await p.goto('/admin.html'); await p.locator('.day-row').first().waitFor(); await p.waitForTimeout(500);
 };
 const settings = async (/** @type {Page} */ p) => { await seedMemberSession(p, ME); await on(p); await p.goto('/settings.html'); await p.locator('.sp-page-head, #contactCard').first().waitFor(); };   // the head is Satin's; #contactCard both
-export const pay = async (/** @type {Page} */ p) => {
-    await p.clock.setFixedTime(new Date('2026-11-07T09:00:00Z')); await seedMemberSession(p, ME); await on(p); await p.goto('/paycalc.html'); await p.waitForTimeout(1800);
+export const pay = async (/** @type {Page} */ p, now = '2026-11-07T09:00:00Z') => {
+    await p.clock.setFixedTime(new Date(now)); await seedMemberSession(p, ME); await on(p); await p.goto('/paycalc.html'); await p.waitForTimeout(1800);
     const b = p.locator('#fillFromRosterBtn'); if (await b.isVisible().catch(() => false)) { await b.click(); await p.waitForTimeout(600); }
 };
 export const selector = async (/** @type {Page} */ p) => { await p.clock.setFixedTime(new Date('2026-11-27T09:00:00Z')); await seedSession(p, ADMIN); await on(p); await p.goto('/links-selector.html?proposal=LC-26-T10&line=7'); await p.locator('.month-year').waitFor(); };
@@ -169,6 +169,10 @@ export const STATES = {
     'hard-manager-long-week': async p => { const n = await withInventedMember(p, { name: 'M. Maexample', role: 'Management', hidden: true, managerOnly: true }); await withManagers(p, [n]);
         await p.clock.setFixedTime(new Date(2026, 11, 9, 9, 0)); await seedMemberSession(p, n); await on(p); await p.goto('/admin.html'); await p.locator('.day-row').first().waitFor(); await p.waitForTimeout(500);
         for (const [d, t] of [['2026-12-08', 'other'], ['2026-12-09', 'annual_leave'], ['2026-12-10', 'shift'], ['2026-12-11', 'sick']]) await typed(p, d, t); },
+    // Boxing Day and two bank holidays, the days open: the longest names on the list (owner's screenshot, 26 Dec 2026).
+    'pay-days-holidays': async p => { await p.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { docs: [['2026-12-22', 'rdw', '11:30-23:30'], ['2026-12-26', 'rdw', '14:45-22:00'],
+        ['2026-12-28', 'shift', '12:00-21:30'], ['2027-01-01', 'shift', '11:00-19:30']].map(([date, type, value]) => ({ id: date, memberName: 'G. Miller', date, type, value, note: '' })) }); });
+        await pay(p, '2026-12-26T20:40:00Z'); await tap(p, '#rosterDaysToggle'); },
     'hard-pay-large': async p => { await openInvented(p, { name: LONG, clock: '2026-11-07T09:00:00Z', payday: '2026-11-20', seed: savedPayslips(50, 58, big) }); await tap(p, '#bdBtn'); },
     'hard-al-sheet': alSheet,
     'hard-accounts': async p => { await p.addInitScript(n => { const w = /** @type {any} */ (window); w.__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [{ id: n, memberName: n, workEmail: 'wilhelmina.featherstonehaugh-marchbanks@chilternrailways.co.uk' }], passwordStatus: [], resetRequests: [] } }; }, ADMIN);

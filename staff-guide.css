@@ -6,7 +6,7 @@
 /* Two pages. On screen the door (`.sp-gdoor`, the guide's title block) carries the guide's title, so
    the FIRST in-document banner (staff page) is hidden; the second (admin)
    banner stays as an on-screen divider. Both still print. */
-@media screen { .page:first-of-type .guide-header { display: none; } }
+@media screen { .page:first-of-type :is(.guide-header, .guide-footer) { display: none; } }   /* the page's own head, and the last foot, say it on screen */
 
 /* Shift Types table — keep the emoji + type name on one line (the TYPE column is
    narrow, so "🪑 Absent" / "🏷️ Other" were wrapping the word onto a second row). */
@@ -67,6 +67,9 @@
 @media print { .badge-item { border: 1px solid var(--border); } }
 .badge-item .sb { flex-shrink: 0; }
 .badge-desc { color: var(--mid); line-height: 1.3; }
+/* On a phone a paired badge stands OVER its words: beside it they had 60px, five lines for "Away from work, any reason". The last
+   one has the row to itself, so its words stay beside it. */
+@media screen and (max-width: 479px) { .badge-item:not(:last-child) { flex-direction: column; align-items: flex-start; gap: 4px; } }
 @media print { .badge-desc { font-size: 11px; } }
 
 /* ── Marker chips ────────────────────────────────────── */

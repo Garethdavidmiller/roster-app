@@ -229,6 +229,7 @@ export function initLineMoveCard() {
             const now = moveOf(p);
             figures.textContent = allowanceWords(now);
             button.textContent = saveWords(now);
+            button.setAttribute('aria-label', `${button.textContent} for ${p.member.name}`);
             button.disabled = !now.add.length && !now.back.length && !now.leaving.length;
             _ticks = people.some(x => x.ticked.size > 0 || x.skipped.size > 0);
         };
@@ -261,7 +262,11 @@ export function initLineMoveCard() {
         }
         if (toAnswer(p, move) || move.marked.length) body.append(button);   // a day that can still be ticked can be saved
         sync();
-        return block;
+        if (body.childElementCount) return block;   // else a row of words, never a fold that opens onto nothing
+        const row = el('div', 'al-sheet-person'), said = el('div', 'al-sheet-person-head al-sheet-person-head--plain');
+        said.append(...head.childNodes);
+        row.append(said);
+        return row;
     }
 
     /** @param {Node[]} boxes */

@@ -35,7 +35,7 @@ export default defineConfig({
         trace: 'off',
     },
     // A phone, at the width the owner reads on, photographed at twice the pixels so the words are sharp.
-    projects: [{ name: 'phone', use: { ...devices['Pixel 5'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 } }],
+    projects: [{ name: 'phone', use: { ...devices['Pixel 5'], viewport: { width: 360, height: 780 }, deviceScaleFactor: 2 } }],
     webServer: DEV.webServer,
     globalSetup: DEV.globalSetup,   // a reused server must prove it serves this checkout (e2e/server-identity.mjs)
 });

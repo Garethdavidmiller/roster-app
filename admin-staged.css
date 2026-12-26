@@ -11,7 +11,7 @@
             z-index: var(--z-unsaved);
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 8px;
             background: var(--primary-blue);
             border-top: 2px solid var(--on-navy-raised-strong);
             padding: 10px max(16px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
@@ -31,10 +31,10 @@
         html:has(#alConfirmBar.visible) { scroll-padding-bottom: calc(max(var(--staged-bar-h), var(--al-confirm-h)) + 12px); }
         body:has(#alConfirmBar.visible) { padding-bottom: calc(max(var(--staged-bar-h), var(--al-confirm-h)) + 12px); }
         body:has(#alConfirmBar.visible) #saveToast { bottom: calc(max(var(--staged-bar-h), var(--al-confirm-h)) + 12px); }
-        /* It WRAPS: "Unsaved: 2 days, 1 to remove" is wider than a phone leaves it beside the buttons. Its longest word is its
-           floor, so with large text the buttons wrap their own words too, and `--staged-bar-h` follows the taller bar. */
+        /* It WRAPS beside the buttons: 6em, not the 8em that sent it to a band of its own on every 360px phone. With large text the
+           buttons wrap their own words too, and `--staged-bar-h` follows the taller bar. */
         .staged-bar-label {
-            flex: 1 1 8em;
+            flex: 1 1 6em;
             min-width: 0;
             font-size: var(--type-label);
             font-weight: 600;
@@ -49,7 +49,7 @@
             color: white;
             border: 0;
             border-radius: var(--radius-button);
-            padding: 7px 14px;
+            padding: 7px 12px;
             font-size: var(--type-button);
             font-weight: 600;
             cursor: pointer;
@@ -61,7 +61,7 @@
             color: var(--primary-blue);
             border: 0;
             border-radius: var(--radius-button);
-            padding: 7px 14px;
+            padding: 7px 12px;
             font-size: var(--type-button);
             font-weight: 700;
             cursor: pointer;

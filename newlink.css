@@ -115,6 +115,8 @@ body { font-size: var(--type-body); color: var(--text-dark); }
 /* From the TOP, not the centre: a label that wraps ("Swap for overtime" at 1024px) would raise its emoji above its
    neighbours'. */
 .nl-tile { flex-direction: column; justify-content: flex-start; min-height: 64px; padding: 8px 6px; gap: 2px; }
+/* On a phone the picture stands BESIDE its words, one 44px line a tile: above them, seven tiles took four 80px bands. */
+@media (max-width: 599px) { .nl-tile { flex-direction: row; min-height: 44px; padding: 4px 8px; gap: 8px; text-align: left; } .nl-tile--all { justify-content: center; } }
 .nl-tile:active, .nl-tab:active { transform: scale(var(--press-scale)); }
 
 /* The six one-line answers, before anything is chosen: each with its tile's emoji, so the list and the tiles above it
@@ -479,6 +481,7 @@ body { font-size: var(--type-body); color: var(--text-dark); }
     .nl-tile[data-persona="lates"] .nl-tile-icon { --k: var(--blue-sky); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     .nl-tile[data-persona="sundays"] .nl-tile-icon, .nl-tile[data-persona="swap"] .nl-tile-icon { --k: var(--rdw); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     .nl-tile[data-persona="leave"] .nl-tile-icon { --k: var(--al); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    @media (max-width: 599px) { .nl-tile-icon { width: 32px; height: 32px; margin: 0; flex: none; } }
     .nl-tile-label { font-size: var(--type-label); line-height: 1.25; }
     .nl-tile[aria-pressed="true"], .nl-tab[aria-pressed="true"] { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: 0 1px 2px color-mix(in srgb, var(--primary-blue) 16%, transparent), 0 0 0 1px var(--border-light); }
     /* At (0,2,0), under the shared ring a High Contrast theme draws on a CHOSEN control with focus (shared-base.css), which
@@ -586,7 +589,7 @@ body[data-app-page="newlink"] .nl-count--cover { background: color-mix(in oklab,
 .nl-fig td { padding: 8px 4px; border-bottom: 1px solid var(--border-light); color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; line-height: 1.3; text-align: center; }
 .nl-fig td.nl-today { color: var(--text-mid); font-weight: 400; }
 .nl-fig tbody tr:last-child > * { border-bottom: 0; }
-.nl-fig thead th:first-child { width: 44%; }
+.nl-fig thead th:first-child { width: 50%; }
 .nl-part { margin: 20px 0 8px; color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700; letter-spacing: -0.01em; }
 @media print { .nl-part:first-child { margin-top: 2px; } }
 #nlOtherPack > .nl-sub { margin: 14px 0 6px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }

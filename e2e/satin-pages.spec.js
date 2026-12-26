@@ -1819,13 +1819,13 @@ test('satin pages: Pay — each rate a tile in its chip\'s colour, its words the
             expect(r.sub.y, `${at}: the description is under the boxes`).toBeGreaterThanOrEqual(r.ctl.bottom - 1);
             if (width === 375) expect(r.ctl.x, `${at}: the boxes beside the name`).toBeGreaterThan(r.title.x + 40);
         }
-        // At 320px the narrow rows put their boxes under the name, as today's do (paycalc-hours.css).
         if (width === 320) for (const r of m.rows) expect(r.ctl.y, `320px, ${r.name}: the boxes under the name`).toBeGreaterThanOrEqual(r.title.bottom - 1);
         const first = m.rows[0].row;
         expect(Math.abs(m.result.x - first.x), `${width}px: the results start at the cards' edge (${m.result.x} against ${first.x})`).toBeLessThanOrEqual(1);
         expect(Math.abs(m.result.right - first.right), `${width}px: and end at it`).toBeLessThanOrEqual(1);
         expect(m.resultShadow, `${width}px: no box drawn round the results`).toBe('none');
         expect(await fill(page.locator('.result-card')), `${width}px: no paper under the results`).toBe('none');
+        if (width === 375) { await page.setViewportSize({ width: 360, height: 780 }); await scaleText(page, 1.3); for (const r of (await read()).rows) expect(r.ctl.x, `360px at 1.3x text, ${r.name}: the boxes still beside the name`).toBeGreaterThan(r.title.x + 40); }
     }
 });
 
@@ -3655,6 +3655,8 @@ test('satin pages: a named pop-up opens on its tile, a pill is never stretched, 
     await expect(tile, 'App Notices led with a bare emoji, its sister pop-ups with a tile').toBeVisible();
     expect(Math.round((await tile.boundingBox())?.width ?? 0)).toBe(40);
     await show('iconLightbox');
+    await page.locator('#lightboxUpdateStatus').evaluate(e => { e.className = 'lightbox-status up-to-date'; e.textContent = '✓ Up to date'; });
+    expect(await page.locator('#iconLightbox').evaluate(l => ['.lightbox-status', '.lightbox-badge'].map(c => Math.round(l.querySelector(c)?.getBoundingClientRect().top ?? 0))).then(([a, b]) => Math.abs(a - b)), '"Up to date" and the page\'s badge share a line').toBeLessThanOrEqual(2);
     const badge = await page.locator('#iconLightbox .lightbox-badge').boundingBox(), panel = await page.locator('#iconLightboxContent').boundingBox();
     expect(badge?.width ?? 0, 'About\'s page badge was drawn as a bar the width of the panel').toBeLessThan((panel?.width ?? 0) / 2);
     // A notice with no button under it: its last line stood 6px off the panel's edge.

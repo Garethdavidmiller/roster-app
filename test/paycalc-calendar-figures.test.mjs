@@ -61,12 +61,12 @@ describe('fillReceiptWords — what the fill did, the take-home read either side
     test('the take-home before and after, as the result card shows them', () => {
         assert.equal(fillReceiptWords({ written: ['Rostered Saturday', 'Sunday Working'], cleared: [], loaded: true,
             before: '£2,812.40', after: '£3,003.16' }),
-        '✓ Filled Rostered Saturday + Sunday Working · Take\u2011home\u00a0£2,812.40\u00a0→\u00a0£3,003.16');
+        '✓ Filled Rostered Saturday + Sunday Working. Take\u2011home\u00a0£2,812.40\u00a0→\u00a0£3,003.16');
     });
 
     test('a fill of figures already counted says the £ did not move, rather than nothing', () => {
         assert.equal(fillReceiptWords({ written: ['Sunday Working'], cleared: [], loaded: true, before: '£3,003.16', after: '£3,003.16' }),
-            '✓ Filled Sunday Working · Take\u2011home\u00a0£3,003.16, unchanged');
+            '✓ Filled Sunday Working. Take\u2011home\u00a0£3,003.16, unchanged');
     });
 
     test('no figure on the card either side: the receipt names what was filled and claims no £', () => {
@@ -77,7 +77,7 @@ describe('fillReceiptWords — what the fill did, the take-home read either side
 
     test('a clear, many rows, and nothing to fill keep their words', () => {
         assert.equal(fillReceiptWords({ written: [], cleared: ['Bank Holiday Rostered'], loaded: true, before: '£1.00', after: '£0.50' }),
-            '✓ Cleared Bank Holiday Rostered — your calendar shows none · Take\u2011home\u00a0£1.00\u00a0→\u00a0£0.50');
+            '✓ Cleared Bank Holiday Rostered — your calendar shows none. Take\u2011home\u00a0£1.00\u00a0→\u00a0£0.50');
         assert.equal(fillReceiptWords({ written: ['a', 'b', 'c'], cleared: [], loaded: true, before: null, after: null }), '✓ Filled a + b + c', 'three are still named');
         assert.match(fillReceiptWords({ written: ['a', 'b', 'c', 'd'], cleared: [], loaded: true, before: null, after: null }), /^✓ Filled 4 categories$/);
         assert.equal(fillReceiptWords({ written: [], cleared: [], loaded: true, before: '£1.00', after: '£1.00' }),
@@ -87,6 +87,6 @@ describe('fillReceiptWords — what the fill did, the take-home read either side
         assert.equal(fillReceiptWords({ written: [], cleared: [], kept: ['Rostered Saturday'], loaded: false, before: null, after: null }),
             'Nothing was changed: your recorded shift changes couldn’t be loaded, so what you had for Rostered Saturday was kept. Check your connection, then try again.');
         assert.equal(fillReceiptWords({ written: ['Sunday Working'], cleared: [], loaded: false, before: '£1.00', after: '£2.00' }),
-            '✓ Filled Sunday Working from your usual pattern only — recorded shift changes couldn’t be loaded (check your connection) · Take\u2011home\u00a0£1.00\u00a0→\u00a0£2.00');
+            '✓ Filled Sunday Working from your usual pattern only — recorded shift changes couldn’t be loaded (check your connection). Take\u2011home\u00a0£1.00\u00a0→\u00a0£2.00');
     });
 });

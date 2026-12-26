@@ -187,6 +187,6 @@ test('the receipt says a day\'s before → after where the preview had one, and 
         removed: [], memberName: 'G. Miller', formatDate: fmt, describe: describeEntry,
         changes: new Map([['2026-12-01', '06:20–14:20 → 14:30–22:30']]),
     });
-    assert.equal(r.lines[0], `${fmt('2026-12-01')} — 06:20–14:20 → 14:30–22:30`);
+    assert.equal(r.lines[0], `${fmt('2026-12-01')} — 06:20–14:20 →\u00a014:30–22:30`, 'the arrow never ends a line');
     assert.equal(r.lines[1], `${fmt('2026-12-02')} — ${describeEntry({ type: 'annual_leave', value: 'AL' })}`);
 });

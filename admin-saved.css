@@ -139,7 +139,7 @@
             position: relative;
             display: grid;
             place-items: center;
-            background: color-mix(in oklab, var(--primary-blue) 7%, white);
+            background: white;
             color: var(--primary-blue);
             font-size: var(--type-body);
             justify-content: center;

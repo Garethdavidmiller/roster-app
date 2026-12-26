@@ -330,7 +330,7 @@ label.field-eyebrow { display: block; }
 }
 /* THE ✕ AND THE TITLE STAY WHILE THE TIPS SCROLL, as `.picker-top` does: a long panel scrolled them away. */
 .tips-lb-top { position: sticky; z-index: 1; display: flow-root; margin: -20px -18px 0; padding: 20px 18px 6px; top: -20px; }
-.tips-lb-item { padding: 6px 0; display: flex; gap: 12px; align-items: flex-start; color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; margin-bottom: 10px; }
+.tips-lb-item { padding: 6px 0; display: flex; gap: 12px; align-items: flex-start; color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; margin-bottom: 4px; }
 .tips-lb-item > span:last-child { text-wrap: var(--wrap-prose); }   /* out of the global p rule's reach: lines ended on one word */
 .tips-lb-icon {
     justify-content: center;
@@ -479,7 +479,7 @@ label.field-eyebrow { display: block; }
     #iconLightboxContent > .lightbox-app-name { margin: max(0px, calc((42px - 1.2 * var(--type-large) - 1.2 * var(--type-label)) / 2)) 0 0 56px; line-height: 1.2; color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; text-align: left; }
     #iconLightboxContent > .lightbox-app-name .sp-w2 { color: var(--text-mid); font-weight: 600; }
     #iconLightboxContent > .lightbox-version { margin: 0 0 max(0px, calc((42px - 1.2 * var(--type-large) - 1.2 * var(--type-label)) / 2)) 56px; line-height: 1.2; }
-    #iconLightboxContent > .lightbox-status { margin-top: 10px; padding: 8px 12px; border-radius: 10px; font-size: var(--type-label); font-weight: 600; text-align: left; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); }
+    #iconLightboxContent > .lightbox-status { margin-top: 10px; padding: 3px 10px; border-radius: var(--radius-pill); font-size: var(--type-label); font-weight: 600; text-align: left; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); }
     /* The three states of `UPDATE_STATUS` (about-lightbox.js), each its own colour: a check that failed must not look like a pass. */
     #iconLightboxContent > .lightbox-status.up-to-date { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
     #iconLightboxContent > .lightbox-status.needs-update { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); color: var(--primary-blue); }
@@ -490,7 +490,10 @@ label.field-eyebrow { display: block; }
     .lightbox-tip { color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; justify-content: space-between; text-align: left; padding: 2px 0; }
     .lightbox-tip strong { color: var(--primary-blue); }
     .lightbox-tip-key { border: 0; border-radius: 7px; padding: 1px 7px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-badge); font-weight: 700; }
-    #iconLightboxContent > .lightbox-badge { align-self: flex-start; }   /* the column stretches its rows: a pill stretched reads as a bar */
+    /* "Up to date" and the page's badge SHARE A LINE, one shape: every other row takes the panel's width, so each pill keeps its own. */
+    #iconLightboxContent { flex-flow: row wrap; column-gap: 8px; }
+    #iconLightboxContent > :not(.lb-close, .lightbox-status, .lightbox-badge) { flex: 1 1 100%; }
+    #iconLightboxContent > .lightbox-badge { padding: 3px 10px; font-size: var(--type-label); font-weight: 600; }
     #iconLightboxContent > .lightbox-print-wrap { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border-light); display: grid; gap: 2px; }
     .lightbox-print-btn, #iconLightboxContent > .lightbox-bug-link { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 8px; margin: 0 -8px; border: 0; border-radius: 10px; width: calc(100% + 16px); box-sizing: border-box; background: none; box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-align: left; text-decoration: none; }
     .lightbox-print-btn > span[aria-hidden="true"], #iconLightboxContent > .lightbox-bug-link > span[aria-hidden="true"] { flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium); background: color-mix(in oklab, var(--primary-blue) 7%, white); }

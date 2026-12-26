@@ -277,7 +277,7 @@ test('7. every control the Pay guide names is still drawn under that name', () =
     drawnAndNamed({
         'paycalc.html': ['Mine match — save them', 'Compare more payslip lines', 'Breakdown by payslip', 'Decimal Hours Converter', 'Move Your Pay Data',
             'Print pay estimate', 'Download backup', 'Show days', 'Unusual deductions or corrections', 'Which payslip?', 'Hours worked',
-            'View these dates in your roster calendar', 'Save settings'],
+            'View on your calendar', 'Save settings'],
         'paycalc-year-card.js': ['Fill these from your calendar'],
     }, text(read('paycalc-guide.html').replace(/<!--[\s\S]*?-->/g, '')), 'Pay guide');
 });

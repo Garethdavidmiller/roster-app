@@ -155,7 +155,7 @@ const RGB_BASELINE = /** @type {Record<string, number>} */ ({
     // `--shadow-card` token now, a definition (exemption 1).
     // 16 Dec 2026: guide-shell.css 2 → 1, the dead pre-Satin chip hover's shadow (guides check). staff-guide.css went
     // 5 → 4 at 2.11, the Calendar buttons' shadow, which the bar does not draw.
-    'guide-doc.css': 2, 'guide-shell.css': 1 });
+    'guide-doc.css': 1, 'guide-shell.css': 1 });
 
 /** Blank out comments, keeping every byte and newline so offsets and line numbers still hold. */
 const blankComments = (/** @type {string} */ src) =>

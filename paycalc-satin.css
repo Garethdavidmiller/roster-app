@@ -52,7 +52,7 @@
        row's own size, so it grows with larger text) + 8px that its text never enters. */
     .roster-row > .roster-cat-arrow, .roster-row > .roster-cat-match { right: 12px; }
     .sec-hd { margin: 16px 0 8px; padding: 0; border: 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: normal; }
-    .hours-row { --k: var(--border-mid); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 4px; align-items: center; margin: 0 0 8px; padding: 12px 14px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--k) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 34%, white); }
+    .hours-row { --k: var(--border-mid); display: grid; grid-template: auto 1fr / minmax(0, 1fr) auto; column-gap: 12px; row-gap: 4px; align-items: center; margin: 0 0 8px; padding: 12px 14px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--k) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 34%, white); }
     .hours-row:has(.badge-sat) { --k: var(--orange); }
     .hours-row:has(:is(.badge-sun, .badge-rdw, .badge-box)) { --k: var(--rdw); }
     .hours-row:has(.badge-ot) { --k: var(--ot); }
@@ -60,11 +60,11 @@
     .hours-row:has(.badge-peer) { --k: var(--other); }
     .hours-row > .h-info { display: contents; }
     .hours-row .h-title { grid-column: 1; grid-row: 1; }
-    .hours-row .rate-badge { grid-column: 1; grid-row: 2; justify-self: start; margin: 0; }
+    .hours-row .rate-badge { grid-column: 1; grid-row: 2; place-self: start; margin: 0; }   /* straight under its title, whatever the boxes beside them stand */
     .hours-row > :not(.h-info) { grid-column: 2; grid-row: 1 / 3; }
     .hours-row .h-sub { grid-column: 1 / -1; grid-row: 3; margin-top: 4px; }
     .hours-row .val-warn { grid-column: 1 / -1; grid-row: 4; }
-    @container pc-hours (max-width: 21em) {
+    @container pc-hours (max-width: calc(7.8em + 165px)) {
         .hours-row > :not(.h-info) { grid-column: 1 / -1; grid-row: 3; justify-self: start; }
         .hours-row .h-sub { grid-row: 4; }
         .hours-row .val-warn { grid-row: 5; }
@@ -91,7 +91,10 @@
     .stepper { align-items: center; gap: 8px; border: 0; background: none; box-shadow: none; overflow: visible; }
     .stepper button::before { content: ''; position: absolute; inset: -4px; }
     .stepper-val { min-width: 2ch; border: 0; background: none; color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; text-align: center; }
-    .show-more-btn, .bd-btn { display: flex; align-items: center; justify-content: center; gap: 6px; width: fit-content; max-width: 100%; min-height: 44px; padding: 6px 16px; border: 0; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
+    /* AN ACT THAT ONLY OPENS MORE OF ITS CARD: 30px drawn, 44 to touch (owner, 26 Dec 2026: "Is show days quite padded?"; SATIN §0.1, Acts). */
+    :is(.show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .roster-days-toggle) { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; width: fit-content; max-width: 100%; min-height: 30px; padding: 4px 10px 4px 12px; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; text-decoration: none; }
+    :is(.show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .roster-days-toggle)::before { content: ''; position: absolute; inset: -7px -3px; }
+    .roster-days-toggle { background: white; }   /* its card is tinted */
     .val-warn { background: none; border: 0; padding: 4px 0 0; color: var(--orange-text); font-size: var(--type-small); font-weight: 600; }
     .val-warn.is-fault { color: var(--error-text); }   /* the box could not be used; the rest only ask for a check */
     .result-card { margin: 0; padding: 0; border: 0; border-radius: 0; overflow: visible; background: none; box-shadow: none; color: var(--text-dark); }
@@ -167,7 +170,6 @@
         max-width: 100%;
         text-wrap: balance;
     }
-    #rosterDaysToggle { min-height: 44px; padding-block: 0; display: inline-flex; align-items: center; }
     /* A day chip wears its pay line's colour, as the rate badge beside it does (owner, 3 December 2026). */
     .roster-day-chip.roster-day-chip--sun, .roster-day-chip.roster-day-chip--rdw, .roster-day-chip.roster-day-chip--box { --k: var(--rdw); color: var(--rdw-text); }
     .roster-day-chip.roster-day-chip--ot { --k: var(--ot); color: var(--ot-text); }
@@ -176,7 +178,7 @@
     .check-actual-line.check-ok, .check-actual-line.check-near { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; color: var(--text-dark); font-size: var(--type-small); font-weight: 400; line-height: 1.4; }
     .check-actual-line.check-ok { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); }
     .check-actual-line.check-near { background: color-mix(in oklab, var(--orange) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 34%, white); }
-    .check-more-btn, .hpp-toggle-btn { display: flex; align-items: center; justify-content: center; gap: 6px; width: fit-content; max-width: 100%; min-height: 44px; margin: 12px 0 0; padding: 6px 16px; border: 0; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
+    .check-more-btn, .hpp-toggle-btn { margin: 14px 0 0; }
     #bpBreakdownBtn { margin: 12px 0 0; }
     .content-card:has(.collapsible-body.open) .sp-hintline > .card-year-chip:not(.ytd-status-chip) { display: none; }
     .adj-sign-btn { position: relative; width: 36px; height: 36px; border: 0; border-radius: 50%; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; }
@@ -260,9 +262,9 @@
     /* A MOUSE GETS HOVER — the thing's own colour a shade deeper (SATIN_DESIGN_LANGUAGE.md §7.1): the quiet acts' 7% navy to 12%,
        the navy acts to the darker navy, a white row to the sunken ground. A chosen source row keeps its look. */
     @media (hover: hover) and (pointer: fine) {
-        :is(.show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .roster-days-toggle, .btn-action.btn-secondary, .fill-roster-btn--settled, .yearso-act, .stepper button, .adj-sign-btn:not(.negative)):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+        :is(.show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .roster-days-toggle, .btn-action.btn-secondary, .yearso-act, .stepper button, .adj-sign-btn:not(.negative)):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         .adj-sign-btn.negative:hover { background: color-mix(in oklab, var(--error-red) 14%, white); }
-        .fill-roster-btn:not(.fill-roster-btn--settled):hover:not(:disabled) { background: var(--primary-blue-dark); }
+        .fill-roster-btn:hover:not(:disabled) { background: var(--primary-blue-dark); }
         #prevBtn:hover:not(:disabled), #nextBtn:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 14%, white); }
         :is(.hpp-mode-opt, .bp-mode-opt):not(:has(input:checked)):not(:has(input:disabled)):hover { background: var(--surface-sunken); }
         :is(.guide-footer-link a, .roster-view-link):hover { background: var(--surface-sunken); }

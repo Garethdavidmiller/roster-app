@@ -539,6 +539,12 @@ export function init() {
         unsavedShown: _unsavedShown, counted: _priced, canSave: _unsavedShown === 0 || lsAvailable() });   // the probe WRITES
       setStatus(el, text);
       el.className = `save-status ${cls}`;
+      // Nothing saved and no calendar figure on screen: nothing to clear, so no red act beside the words that say so.
+      const clear = document.getElementById('clearBtn');
+      if (!clear) return;
+      const held = document.activeElement === clear;
+      clear.hidden = !_line.text && !raw && _unsavedShown === 0;
+      if (held && clear.hidden) el.focus({ preventScroll: true });
     }
 
     // The two-tap "Clear all entries" (rules: paycalc-clear-confirm.js).

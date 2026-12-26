@@ -54,10 +54,11 @@
         transition: flex-grow var(--dur-slower) var(--ease-standard);
         border-radius: 0;
     }
-    #payBreakLegend { display: none; gap: 8px 12px; flex-wrap: wrap; margin: 8px 0 2px; color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; }
-    #payBreakLegend.pbb-visible { display: flex; }
-    .pbl-item { display: flex; align-items: center; gap: 3px; }
-    .pbl-dot  { width: 7px; height: 7px; flex-shrink: 0; border-radius: 3px; }
+    /* A LINE OF WORDS, so `balance` shares the parts between its lines: a wrapping flex row left "Take-home" alone on every phone. */
+    #payBreakLegend { display: none; margin: 6px -12px 0 0; line-height: 1.7; text-wrap: balance; color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; }
+    #payBreakLegend.pbb-visible { display: block; }
+    .pbl-item { display: inline-block; margin-right: 12px; }
+    .pbl-dot  { display: inline-block; width: 7px; height: 7px; margin-right: 3px; vertical-align: 0.05em; border-radius: 3px; }
 
     /* `gap` is load-bearing, not spacing taste: `space-between` puts the figure hard against the label
        the moment the label fills the row — reported from a phone as "Back pay lump sum (pay award —
@@ -189,4 +190,4 @@
         margin: 12px 0 0;
     }
     .hours-extra { display: none; }
-    .hours-extra.open { display: block; }
+    .hours-extra.open { display: block; margin-top: 8px; }
