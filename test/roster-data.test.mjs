@@ -1497,6 +1497,23 @@ test('22 Nov 2026: M. Campbell takes the main CEA line K. Jedlinski leaves, betw
     }
 });
 
+test('10 Jan 2027: S. Fayombo takes the bilingual line below T. Gherbi, and every day before it is as it was', () => {
+    const m = byName('S. Fayombo'), len = CONFIG.BILINGUAL_ROSTER_WEEKS;
+    const asItWas = { ...m, rosterChanges: undefined };
+    for (let d = new Date(2026, 11, 14); d <= new Date(2027, 0, 9); d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+        assert.equal(getBaseShift(m, d), getBaseShift(asItWas, d), `unmoved, ${d.toDateString()}`);
+    }
+    const { rosterChanges: _later, ...gherbi } = byName('T. Gherbi');   // a later move is another line's
+    const moved = { ...m, rosterChanges: m.rosterChanges.slice(0, 1) };
+    for (let w = 0; w < len * 2; w++) {
+        const d = new Date(2027, 0, 10 + 7 * w);
+        assert.equal(getWeekNumberForDate(d, moved), getWeekNumberForDate(d, gherbi) % len + 1, `one row after T. Gherbi, ${d.toDateString()}`);
+    }
+    // The first week, off the row itself: a wrong anchor moves every day of it.
+    assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(i => getBaseShift(m, new Date(2027, 0, 10 + i))),
+        ['07:55-15:55', '15:00-23:30', '15:00-23:30', 'RD', '08:00-17:00', '07:00-16:00', '08:30-17:00']);
+});
+
 // The leave each one keeps across that change. Selected by SHAPE, not by name — a leave test the Pages
 // mirror serves must not set a real name beside an allowance (payroll-anonymity.test.mjs) — and each
 // shape is asserted to exist, so a roster edit that removes it fails here rather than passing on nothing.

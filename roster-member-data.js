@@ -103,7 +103,8 @@ export const teamMembers = [
     { name: 'T. Nsuala',               currentWeek: 20, rosterType: 'main',       role: 'CEA' },
     { name: 'D. Irvine',               currentWeek: 3,  rosterType: 'bilingual',  role: 'CEA', bilingualContract: true },
     { name: 'T. Gherbi',               currentWeek: 6,  rosterType: 'bilingual',  role: 'CEA', bilingualContract: true },
-    { name: 'S. Fayombo',              currentWeek: 1,  rosterType: 'bilingual',  role: 'CEA', startDate: new Date(2026, 11, 21), proRatedAL: { 2026: 0 } },
+    { name: 'S. Fayombo',              currentWeek: 1,  rosterType: 'bilingual',  role: 'CEA', startDate: new Date(2026, 11, 21), proRatedAL: { 2026: 0 },
+      rosterChanges: [{ from: new Date(2027, 0, 10), rosterType: 'bilingual', currentWeek: 7 }] }, // REFERENCE-ANCHORED: T. Gherbi's 6, plus one
     { name: 'C. Reen',                 currentWeek: 1,  rosterType: 'fixed',      role: 'CEA' },
     // K. Jedlinski's row is with the CES, below.
 
