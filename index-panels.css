@@ -178,7 +178,8 @@
            through under the day's card. */
         /* The words left, the old shift right; where the caption would have to break to keep it there, it goes underneath. */
         .day-detail-change { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--rule); font-weight: 400; }
-        .ddc-words { flex: 1 1 max-content; display: grid; }
+        .ddc-words { flex: 1 1 auto; min-width: 0; }
+        .ddc-words > * { display: block; }   /* not a grid: Safari kept its line whole when it had to shrink, past the card at the largest text */
         .ddc-pair { display: flex; }
         .day-detail-change[hidden] { display: none !important; }
         /* "AS ROSTERED" — the change block's other state, the quietest line: it CONFIRMS. `display: flex`
