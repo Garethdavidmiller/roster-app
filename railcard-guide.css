@@ -2,23 +2,23 @@
 
 :root {
     /* The palette is guide-shell.css's, one set for every guide. This page's own: */
-    --navy-tag-bg: #e2e7f0;  /* light-navy fill: the Chiltern-sourced pill, the follows-the-ticket cutoff */
+    --navy-tag-bg: #e2e7f0;  /* paper's light-navy fill: the Chiltern-sourced pill, the follows-the-ticket cutoff */
 }
 
 /* Shell chrome (* reset, .page-header, .btn-back, .btn-pdf, print)
    lives in guide-shell.css. Page-specific styles only below. */
 body {
     font-family: var(--font-sans);   /* Inter — shared @font-face in guide-shell.css (v18.79) */
-    font-size: 14px;
-    line-height: 1.5;
+    font-size: var(--type-body);
     color: var(--text);
 }
+@media print { body { line-height: 1.5; } }   /* the screen's 1.4 is guide-shell.css's */
 
 /* Jump-to chip bar (.chip-bar / .chip) is defined in guide-shell.css. */
 
 /* ── Content wrapper ─────────────────────── */
 .content {
-    max-width: 760px;
+    max-width: var(--guide-col);
     margin: 0 auto;
     padding: 14px max(16px, env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
@@ -37,11 +37,11 @@ body {
 .weekend-note {
     padding: 8px 11px;
     color: var(--text);
-    line-height: 1.45;
     margin-bottom: 14px;
 }
-@media print { .weekend-note { background: var(--green-bg); border-left: 3px solid var(--green); border-radius: 8px; font-size: 12px; } }
-.weekend-note strong { color: var(--green); }
+@media print { .weekend-note { line-height: 1.45; background: var(--green-bg); border-left: 3px solid var(--green); border-radius: 8px; font-size: 12px; } }
+.weekend-note > strong:first-child { color: var(--green); }   /* the lead-in; seven green phrases in one note led nowhere */
+@media print { .weekend-note strong { color: var(--green); } }
 
 /* ── Section heading ─────────────────────── */
 /* Its look is guide-shell.css's — one heading on all five guides, and on screen the space over it. The space under it is
@@ -72,7 +72,7 @@ body {
     gap: 6px;
 }
 .rc-name {
-    font-size: 15px;
+    font-size: var(--type-name);
     font-weight: 700;
     color: var(--navy);
     letter-spacing: -0.01em;
@@ -84,28 +84,27 @@ body {
     color: var(--mid);
     flex-shrink: 0;
     max-width: 100%;
-    background: var(--navy-bg);
     border-radius: 1em;
 }
-@media print { .rc-cost { font-size: 10.5px; font-weight: 600; padding: 2px 9px; } }
+@media print { .rc-cost { background: var(--navy-bg); font-size: 10.5px; font-weight: 600; padding: 2px 9px; } }
 .rc-who {
-    font-size: 12px;
+    font-size: var(--type-small);
     color: var(--mid);
-    line-height: 1.45;
     margin-top: 2px;
 }
+@media print { .rc-who { line-height: 1.45; } }
 .rc-facts {
     margin-top: 8px;
     display: flex;
     flex-direction: column;
     gap: 4px;
 }
-.rc-row { display: flex; gap: 8px; line-height: 1.4; }
-@media print { .rc-row { font-size: 12px; } }
+.rc-row { display: flex; gap: 8px; }
+@media print { .rc-row { font-size: 12px; line-height: 1.4; } }
 .rc-lbl {
     flex-shrink: 0;
     /* In em, so the label column grows with larger text as the Rangers guide's does (`.rr-row`). */
-    width: 4.2em;
+    min-width: 4.2em;   /* never narrower than its word: a phone's larger text does not always grow the em */
     font-weight: 700;
     color: var(--light);
     padding-top: 2px;
@@ -115,18 +114,17 @@ body {
 .rc-val.green { color: var(--green); font-weight: 600; }
 
 /* ── When row — cutoff token ─────────────── */
-.rc-cutoff { font-weight: 700; line-height: 1.3; display: block; }
-@media print { .rc-cutoff { font-size: 12px; } }
-.rc-cutoff strong { font-size: 13px; }
+.rc-cutoff { font-weight: 700; display: block; }
+@media print { .rc-cutoff { font-size: 12px; line-height: 1.3; } }
+.rc-cutoff strong { font-size: var(--type-label); }
 .rc-cutoff.amber { color: var(--amber); }
 .rc-cutoff.red   { color: var(--red); }
 .rc-sub {
     display: block;
     color: var(--light);
     margin-top: 1px;
-    line-height: 1.3;
 }
-@media print { .rc-sub { font-size: 11px; } }
+@media print { .rc-sub { font-size: 11px; line-height: 1.3; } }
 
 /* scroll-margin-top set precisely by JS; CSS value is a fallback */
 .rc, .section { scroll-margin-top: 110px; }
@@ -136,9 +134,8 @@ body {
     color: var(--text);
     padding: 7px 10px;
     margin-top: 8px;
-    line-height: 1.45;
 }
-@media print { .rc-chiltern { background: var(--amber-bg); border-left: 3px solid var(--amber); font-size: 11.5px; border-radius: 8px; } }
+@media print { .rc-chiltern { line-height: 1.45; background: var(--amber-bg); border-left: 3px solid var(--amber); font-size: 11.5px; border-radius: 8px; } }
 /* A long compound ("spouse/civil/recognised", "Smartcard/Oyster") may break rather than run past a 320px phone
    under the largest text; at any ordinary size nothing breaks mid-word. */
 .rc-chiltern, .photo-table { overflow-wrap: anywhere; }
@@ -171,11 +168,10 @@ body {
     grid-template-columns: 5.6em minmax(0, 1fr);   /* "Marylebone", at the labels' size */
     gap: 8px;
     padding: 6px 9px;
-    line-height: 1.4;
     background: var(--white);
     border-bottom: 1px solid var(--border);
 }
-@media print { .rc-layer { font-size: 11.5px; } }
+@media print { .rc-layer { font-size: 11.5px; line-height: 1.4; } }
 .rc-layer > * { min-width: 0; overflow-wrap: anywhere; }
 .rc-layer:last-child { border-bottom: none; }
 /* A NARROW BOX STACKS ITS LABEL ABOVE ITS VALUE, or under larger text the sentence beside it runs a word to a line. Asked of the BOX, in em (css-tokens.md → "Larger text: ask the box"): an em
@@ -211,9 +207,8 @@ body {
     gap: 2px 9px;
     padding: 11px 13px;
     border-bottom: 1px solid var(--border);
-    line-height: 1.5;
 }
-@media print { .gotcha { font-size: 12px; } }
+@media print { .gotcha { font-size: 12px; line-height: 1.5; } }
 .gotcha:last-child { border-bottom: none; }
 .gotcha-tag {
     font-weight: 700;
@@ -242,9 +237,8 @@ div.check {
     gap: 9px;
     padding: 10px 13px;
     border-bottom: 1px solid var(--border);
-    line-height: 1.45;
 }
-@media print { .check-item { font-size: 12px; } }
+@media print { .check-item { font-size: 12px; line-height: 1.45; } }
 .check-item:last-child { border-bottom: none; }
 .check-num {
     width: 18px; height: 18px; min-width: 18px;
@@ -252,16 +246,15 @@ div.check {
     color: white;
     border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
-    font-size: 11px;
+    font-size: var(--type-badge);
     font-weight: 700;
     margin-top: 1px;
 }
 .check-note {
-    font-size: 12px;
-    line-height: 1.5;
+    font-size: var(--type-small);
     margin-bottom: 6px;
 }
-@media print { .check-note { color: var(--mid); } }
+@media print { .check-note { color: var(--mid); line-height: 1.5; } }
 
 /* ── Photo-check table ───────────────────── */
 .photo-table {
@@ -274,9 +267,9 @@ div.check {
     padding: 6px 9px;
     border-bottom: 1px solid var(--border);
     gap: 8px;
-    line-height: 1.35;
     align-items: center;
 }
+@media print { .pt-row { line-height: 1.35; } }
 .pt-row:last-child { border-bottom: none; }
 .pt-card { color: var(--mid); }
 .pt-photo { font-weight: 600; }
@@ -293,8 +286,7 @@ div.check {
    a 98% white page has no edge of its own. Paper keeps its own look. */
 @media screen { :is(.gotchas, div.check, .digital) { border-radius: 14px; box-shadow: inset 0 0 0 1px var(--border); } }
 @media (forced-colors: active) { :is(.gotchas, div.check, .digital) { border: 1px solid CanvasText; } }
-.digital p { line-height: 1.5; }
-@media print { .digital p { font-size: 12px; color: var(--mid); } }
+@media print { .digital p { line-height: 1.5; font-size: 12px; color: var(--mid); } }
 .digital p + p { margin-top: 6px; }
 .digital strong { color: var(--text); }
 
@@ -305,15 +297,14 @@ div.check {
     padding-top: 12px;
     border-top: 1px solid var(--border);
     color: var(--light);
-    line-height: 1.5;
 }
-@media print { .foot { font-size: 11px; margin-top: 22px; } }
+@media print { .foot { line-height: 1.5; font-size: 11px; margin-top: 22px; } }
 .foot strong { color: var(--mid); }
 
 /* Links, the footer's `.guide-back-link` among them: guide-shell.css. */
 
 /* ── A reading measure from 1024px ───────────────────────────────────────────────────────────────
-   The 760px column held this page's 12–13px notes at 120–140 characters a line. The app's own rule
+   The column held this page's 12–13px notes at 120–140 characters a line. The app's own rule
    for prose on a desktop (css-tokens.md → "Reading measure") is a ~64–72ch cap from 1024px, and the
    guides keep it too: a paragraph or a note stops at 64ch. Boxed callouts and the card rows keep the
    column — a box is bounded and short, a row is data. The footer's words take the measure from its
@@ -361,47 +352,30 @@ div.check {
     max-width: 100%;
 }
 @media print { .pill { padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; background: transparent !important; border: 0.5pt solid #333; color: #000 !important; } }
-/* Its colour and edge are Satin's on screen (guide-shell.css: `--green`, which Satin sets to its own text
-   green, and no border) and the print block's on paper; only the tint is this rule's. */
-.pill-checked { background: color-mix(in srgb, var(--green) 10%, white); }
-/* Chiltern-sourced rather than national. Navy, not amber: amber on this page already means
-   "morning restriction", and a source badge must not read as a time rule. */
-.pill-local {
-    background: var(--navy-tag-bg);
-    color: var(--navy);
-}
+/* `.pill-checked` and `.pill-local` (Chiltern-sourced rather than national) are grey on screen, guide-shell.css's one recipe for
+   how well we checked it: amber on this page means "morning restriction" and green "any time". The block above is paper's. */
 
 /* ── The quick check: grouped by KIND of rule, not by card ────────────────────────────────────
    Each group is a tinted block in the colour of its rule type (left-striped on paper), so the four kinds are
    distinguishable at a glance — but every one also carries its symbol AND its words, because a
    printed copy may be monochrome and because colour alone has never been how this app carries
-   meaning.
-
-   Every size here is multiplied by `--qc-scale` (1 unless the desktop step below sets it), so the
-   intro, the head, the card list and the note grow TOGETHER and keep their order and proportions by
-   construction — a size changed above moves the desktop with it. */
-.qc-intro { margin-bottom: 10px; font-size: calc(var(--type-body) * var(--qc-scale, 1)); color: var(--text); }
-@media print { .qc-intro { font-size: calc(13px * var(--qc-scale, 1)); color: var(--mid); } }
+   meaning. */
+.qc-intro { margin-bottom: 10px; font-size: var(--type-body); color: var(--text); }
+@media print { .qc-intro { font-size: 13px; color: var(--mid); } }
 .qc-intro p { margin: 0; }
 .qc-group {
-    padding: calc(10px * var(--qc-scale, 1)) calc(12px * var(--qc-scale, 1));
-    margin-bottom: calc(8px * var(--qc-scale, 1));
+    padding: 10px 12px;
+    margin-bottom: 8px;
 }
 @media print { .qc-group { background: var(--white); border-radius: 12px; border: 0.5pt solid #999; border-left: 2.5pt solid #333; break-inside: avoid; } }
-.qc-head { font-weight: 700; color: var(--text); display: flex; align-items: baseline; gap: calc(7px * var(--qc-scale, 1)); font-size: calc(var(--type-body) * var(--qc-scale, 1)); }
-@media print { .qc-head { font-size: calc(13.5px * var(--qc-scale, 1)); } }
-.qc-tok { font-weight: 700; font-size: calc(15px * var(--qc-scale, 1)); line-height: 1; }
-.qc-cards { font-size: calc(13px * var(--qc-scale, 1)); color: var(--text); margin: calc(4px * var(--qc-scale, 1)) 0 calc(3px * var(--qc-scale, 1)); }
-.qc-note { line-height: 1.45; font-size: calc(var(--type-label) * var(--qc-scale, 1)); }
-@media print { .qc-note { font-size: calc(12.5px * var(--qc-scale, 1)); color: var(--mid); } }
-/* LARGER TEXT ON A DESKTOP, NOT A NARROWER CARD (owner, Nov 2026). From the guides' desktop line the
-   column gives each card ~700px, and the note's 64ch measure stopped well short of the card's edge. A
-   narrower card was the other option and was declined. 1.28 enlarges the note, and its 64ch —
-   which grows with the type — spans the card; the measure itself is unchanged, so a line holds as
-   many characters as before. Screen only: a phone and paper keep the sizes above. */
-@media screen and (min-width: 1024px) {
-    .qc-intro, .qc-group { --qc-scale: 1.28; }
-}
+.qc-head { font-weight: 700; color: var(--text); display: flex; align-items: baseline; gap: 7px; font-size: var(--type-body); }
+@media print { .qc-head { font-size: 13.5px; } }
+.qc-tok { font-weight: 700; font-size: var(--type-name); line-height: 1; }
+.qc-cards { font-size: var(--type-label); color: var(--text); margin: 4px 0 3px; }
+.qc-note { font-size: var(--type-label); }
+@media print { .qc-note { font-size: 12.5px; line-height: 1.45; color: var(--mid); } }
+/* A computer reads the quick check at the reading size: at the label size its 64ch lines stopped 17% short of the card. */
+@media screen and (min-width: 1024px) { .qc-cards, .qc-note { font-size: var(--type-body); } }
 
 .qc-none  .qc-tok, .qc-none  .qc-head { color: var(--green); }
 .qc-min   .qc-tok, .qc-min   .qc-head { color: var(--amber); }
@@ -419,7 +393,7 @@ div.check {
 }
 @media print { .myb-panel { border-radius: 12px; background: transparent; border: 0.5pt solid #333; break-inside: avoid; } }
 .myb-panel-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; }
-.myb-panel-title { font-weight: 700; font-size: 14px; color: var(--navy); }
+.myb-panel-title { font-weight: 700; font-size: var(--type-body); color: var(--navy); }
 .myb-dir { display: flex; flex-direction: column; gap: 6px; }
 .myb-row {
     display: grid;
@@ -432,15 +406,15 @@ div.check {
 }
 .myb-way { font-weight: 700; color: var(--text); }
 @media print { .myb-way { font-size: 12.5px; } }
-.myb-way-sub { display: block; font-weight: 400; color: var(--light); line-height: 1.35; margin-top: 1px; }
-@media print { .myb-way-sub { font-size: 11.5px; } }
+.myb-way-sub { display: block; font-weight: 400; color: var(--light); margin-top: 1px; }
+@media print { .myb-way-sub { font-size: 11.5px; line-height: 1.35; } }
 .myb-rule { font-weight: 600; }
 @media print { .myb-rule { font-size: 12.5px; } }
 .myb-rule--late { color: var(--red); }
 .myb-rule--mid  { color: var(--amber); }
 .myb-rule--ok   { color: var(--green); }
-.myb-foot { color: var(--mid); line-height: 1.45; margin-top: 9px; }
-@media print { .myb-foot { font-size: 12px; } }
+.myb-foot { color: var(--mid); margin-top: 9px; }
+@media print { .myb-foot { font-size: 12px; line-height: 1.45; } }
 .myb-foot--warn { color: var(--text); }
 
 /* Narrow phones: the two columns stop being readable well before they overflow. */
@@ -454,10 +428,8 @@ div.check {
 .key--ticket .key-item { display: block; }
 
 /* ── "Follows the ticket" cutoff — navy, because it is not a time at all ─────────────────────── */
-/* As wide as its words, and hung by its padding so they stay in line with the note under them: a
-   full-width square band reads as selected text. */
-.rc-cutoff.fare { background: var(--navy-tag-bg); color: var(--navy);
-                  width: fit-content; padding: 1px 6px; margin-left: -6px; border-radius: 4px; }
+.rc-cutoff.fare { color: var(--navy); }   /* words, as the other cards' time rules are; paper keeps the band it was composed with */
+@media print { .rc-cutoff.fare { background: var(--navy-tag-bg); width: fit-content; padding: 1px 6px; margin-left: -6px; border-radius: 4px; } }
 
 /* ── Callout variants inside a card ──────────────────────────────────────────────────────────
    A CORRECTION is red because it records something this guide previously got wrong and a staff
@@ -466,8 +438,7 @@ div.check {
    either: "we could not find out" is not a finding. */
 .rc-correction .ct-label { color: var(--red); }
 /* `.rc-transition` marks a rule that is CHANGING on a named date. No card wears it today; it is kept for the next
-   railcard condition announced ahead of its start date. */
-.rc-transition { background: var(--amber-bg); border-left: 3px solid var(--amber); }
+   railcard condition announced ahead of its start date: it is a `.rc-chiltern` note, so its look is that one's. */
 .rc-unsourced .ct-label { color: var(--mid); }
 
 /* ── Photo/identity block ────────────────────────────────────────────────────────────────────── */
@@ -475,7 +446,7 @@ div.check {
     background: var(--white);
     padding: 11px 12px;
     margin: 12px 0;
-    font-size: 13px;
+    font-size: var(--type-label);
     font-weight: 700;
     color: var(--text);
 }
@@ -490,9 +461,9 @@ div.check {
     padding: 10px 12px;
 }
 @media print { .split-half { border-radius: 12px; } }
-.split-head { font-weight: 700; font-size: 13px; color: var(--navy); margin-bottom: 4px; }
-.split-half p { line-height: 1.45; margin: 0; }
-@media print { .split-half p { font-size: 12.5px; color: var(--mid); } }
+.split-head { font-weight: 700; font-size: var(--type-label); color: var(--navy); margin-bottom: 4px; }
+.split-half p { margin: 0; }
+@media print { .split-half p { line-height: 1.45; font-size: 12.5px; color: var(--mid); } }
 @media (min-width: 640px) { .split { grid-template-columns: 1fr 1fr; } }
 
 /* On the page, not in a card, it needs a card of its own, as every other gotcha sits in one. */
@@ -512,7 +483,7 @@ div.check {
 /* ── ON SCREEN, THE GUIDES' THREE TEXT SIZES ──────────────────────────────────────────────────────
    guide-shell.css → "THE GUIDES' THREE TEXT SIZES". Rows, notes, keys, the photo table and the panels take the label size; the lines under a value,
    the cost and the foot the small size; the quick check's introduction is reading text, and its
-   heading the body size, both still scaled by `--qc-scale`. Labels, tags, pills and card names keep
+   heading the body size. Labels, tags, pills and card names keep
    their own. Screen only — the print blocks keep the composed sheet. */
 @media screen {
     .key, .key--ticket, .weekend-note, .rc-row, .rc-cutoff, .rc-chiltern, .rc-layer, .gotcha,

@@ -600,8 +600,8 @@ test('fip: a tag that says the same thing wears the same colour on every card', 
 test('fip: the Czech supplement box says what is Czech about it, and claims no "only country"', () => {
     const html = readFileSync(new URL('./fip-guide.html', REPO_ROOT_URL), 'utf8').replace(/<!--[\s\S]*?-->/g, ' ');
     const cz = (html.match(/<details id="country-cz"[\s\S]*?<\/details>/) || [''])[0];
-    const box = cz.match(/<div class="box box-red[^"]*">\s*<strong>([\s\S]*?)<\/strong>/);
-    assert.ok(box, 'the Czech card no longer opens a red box with a heading — re-anchor this test');
+    const box = cz.match(/<div class="box box-yellow[^"]*">\s*<strong>([\s\S]*?)<\/strong>/);
+    assert.ok(box, 'the Czech card no longer opens an amber box (it works, with a supplement) with a heading — re-anchor this test');
     const heading = box[1].replace(/<[^>]+>/g, '');
     assert.match(heading, /leisure coupon/i, `the Czech box heading no longer says whose coupon pays: "${heading}"`);
     assert.match(heading, /duty coupon does not/i, `the Czech box heading no longer says the duty coupon does not pay: "${heading}"`);
