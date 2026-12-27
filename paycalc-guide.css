@@ -39,7 +39,7 @@
     background: var(--rate-fill, var(--card));
     box-shadow: inset 0 0 0 1px var(--rate-edge, var(--border));
     color: var(--rate-ink, var(--navy));
-    font-size: 11px;   /* the floor: nothing under 11px (SATIN_DESIGN_LANGUAGE.md §5) */
+    font-size: var(--type-badge);   /* the floor: nothing under 11px (SATIN_DESIGN_LANGUAGE.md §5) */
     font-weight: 700;
     line-height: 1.5;
     white-space: nowrap;
@@ -51,8 +51,8 @@
 .pay-rate--rdw  { --rate-fill: #fceaed; --rate-ink: #880e4f; --rate-edge: #f0acba; }   /* .badge-rdw: raspberry */
 .pay-rate--box  { --rate-fill: #fceaed; --rate-ink: #880e4f; --rate-edge: #f0acba; }   /* .badge-box: RDW's raspberry */
 .pay-rate--peer { --rate-fill: #eaefe7; --rate-ink: #265800; --rate-edge: #acc0a3; }   /* .badge-peer: Other days' green */
-.pay-desc  { color: var(--mid); display: block; line-height: 1.4; margin-top: 1px; font-size: var(--type-label); }
-@media print { .pay-desc { font-size: 10.5px; } }
+.pay-desc  { color: var(--mid); display: block; margin-top: 1px; font-size: var(--type-label); }
+@media print { .pay-desc { font-size: 10.5px; line-height: 1.4; } }
 .pay-slip  { color: var(--light); display: block; margin-top: 2px; }
 @media print {
     .pay-slip { font-size: 10px; }
@@ -64,14 +64,13 @@
 .guide-disc-list li {
     position: relative;
     padding-left: 16px;
-    line-height: 1.55;
     margin-bottom: 3px;
     font-size: var(--type-body);
     color: var(--text);
 }
-@media print { .guide-disc-list li { color: var(--mid); font-size: 10px; margin-bottom: 1px; } }
+@media print { .guide-disc-list li { line-height: 1.55; color: var(--mid); font-size: 10px; margin-bottom: 1px; } }
 .guide-disc-list li::before {
-    content: ""; position: absolute; left: 3px; top: 8px;   /* navy: gold is only "now" (SATIN_DESIGN_LANGUAGE.md §3); edged, for a theme that drops fills */
+    content: ""; position: absolute; left: 3px; top: calc(0.7em - 2.5px);   /* centred on its first line; navy: gold is only "now" (SATIN_DESIGN_LANGUAGE.md §3); edged, for a theme that drops fills */
     box-sizing: border-box; width: 5px; height: 5px; border-radius: 50%; border: 2px solid var(--navy); background: var(--navy);
 }
 .guide-disc-list li strong { color: var(--text); }
@@ -81,11 +80,14 @@
        other had room for. Flowing, each sheet is read down its left side and then its right, and the footer follows on: across
        both columns, it took a sheet of its own. */
     .cols { display: block; }
-    .cols p { line-height: 1.5; }   /* 1.55 on screen, 1.5 in the boxes already */
+    .cols p { line-height: 1.5; }   /* the boxes' own */
+    /* The halves are split for the screen; these two hold every printed line where it stood before the split moved (27 Dec 2026). */
+    .cols > div + div > h2:first-child { margin-top: 11px; }
+    .cols #pg-pay-types { margin-top: 0; }
     .guide-header { column-span: all; }
     .guide-footer { text-align: left; break-inside: avoid; }
     .page { columns: 2; column-gap: 18px; padding: 0 1px 0 0; }   /* the sheet's own margin is enough, and the width saves a sheet; the 1px is fip-guide.css's `.content` */
-    .guide-disc-list li::before { top: 6px; }   /* centred on the 10px print line, as 8px is on the 14px screen line */
+    .guide-disc-list li::before { top: 6px; }   /* centred on the 10px print line */
 }
 
 /* ── ON SCREEN, THE GUIDES' THREE TEXT SIZES ──────────────────────────────────────────────────────

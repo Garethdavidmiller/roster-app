@@ -1383,8 +1383,11 @@ test('satin pages: the colour register — a guide\'s orange is a warning, and i
     for (const url of ['/staff-guide.html', '/paycalc-guide.html']) {
         await page.goto(url);
         const plain = page.locator('.info:not(.warn)').first(), warn = page.locator('.info.warn').first();
-        expect(within(await hueOf(page, await fill(warn)), ORANGE), `${url}: a warning is orange`).toBe(true);
-        expect(within(await hueOf(page, await fill(plain)), ORANGE), `${url}: advice is not`).toBe(false);
+        // By its first words, which are orange in a list of notes too; one on its own is an orange box besides.
+        const lead = (/** @type {import('@playwright/test').Locator} */ l) => l.locator('strong').first().evaluate(e => getComputedStyle(e).color);
+        expect(within(await hueOf(page, await lead(warn)), ORANGE), `${url}: a warning is orange`).toBe(true);
+        expect(within(await hueOf(page, await lead(plain)), ORANGE), `${url}: advice is not`).toBe(false);
+        for (const alone of await page.locator(':not(.note-group) > .info.warn').all()) expect(within(await hueOf(page, await fill(alone)), ORANGE), `${url}: a warning on its own is an orange box`).toBe(true);
         await page.emulateMedia({ media: 'print' });
         const paper = (/** @type {import('@playwright/test').Locator} */ l) => l.evaluate(e => getComputedStyle(e).borderLeftColor);
         expect(within(await hueOf(page, await paper(warn)), ORANGE), `${url}: and on paper`).toBe(true);
@@ -2012,17 +2015,20 @@ test('satin pages: every card page opens the same way — its name in one place,
 // way, "meet in the middle"). Operations' words ran at 1.3, the other pages' at 1.45-1.6, a page head's line at 1.2 — so
 // one page read tight and the rest loose. Wherever words run to a second line on a card page, they run at 1.4. A control
 // (a button, a link, a label) draws its own, and one line shows no spacing at all, so neither is measured.
-test('satin pages: one reading rhythm — every card page\'s words that run to a second line run at 1.4', async ({ page }, info) => {
+test('satin pages: one reading rhythm — every card page\'s and guide\'s words that run to a second line run at 1.4', async ({ page }, info) => {
     onPhone(info);
     await seedSession(page, ADMIN);
     await page.addInitScript(() => { localStorage.setItem('myb_notif_prompt_done', '1'); });
     await stubUsageReads(page);   // Usage and App Speed draw their notes only over figures
-    for (const url of ['/operations.html', '/settings.html', '/admin.html', '/newlink.html', '/paycalc.html']) {
+    // The guides joined on 27 Dec 2026: left out, the Railcard guide had only 27% of its words at 1.4, and the Rangers 22%.
+    for (const url of ['/operations.html', '/settings.html', '/admin.html', '/newlink.html', '/paycalc.html', ...GUIDE_PAGES.map(g => `/${g.file}`)]) {
+        const guide = url.includes('guide');
         await page.goto(url);
         await drawn(page);
+        if (guide) await page.evaluate(() => { for (const d of document.querySelectorAll('details')) d.open = true; });   // every country's card
         await page.evaluate(() => { for (const c of document.querySelectorAll('.collapse-chevron:not(.open)')) if (c.checkVisibility()) /** @type {HTMLElement} */ (c).click(); });
         await steady(page);   // its words in, where 800ms guessed
-        const { off, read } = await page.evaluate(() => {
+        const { off, read } = await page.evaluate((skip) => {   // in a guide a link is one of a sentence's words, and a heading that wraps draws its own
             const out = new Set(); const seen = new Set(); let read = 0;
             const w = document.createTreeWalker(document.querySelector('main') || document.body, NodeFilter.SHOW_TEXT);
             while (w.nextNode()) {
@@ -2030,9 +2036,12 @@ test('satin pages: one reading rhythm — every card page\'s words that run to a
                 let el = t.parentElement; while (el && getComputedStyle(el).display.startsWith('inline')) el = el.parentElement;
                 if (!el || seen.has(el)) continue; seen.add(el);
                 if (el.closest('button, a, label, select, input, [role="button"], [hidden], nav, header, .lb-overlay')) continue;
-                if (el.querySelector('button, a, label, input, select')) continue;   // a row that holds a control: its words are the control's
+                if (el.querySelector(skip.holds) || (skip.is && el.matches(skip.is))) continue;   // a row that holds a control: its words are the control's
                 const b = el.getBoundingClientRect(); if (!b.width || !el.checkVisibility()) continue;
-                const cs = getComputedStyle(el); const fs = parseFloat(cs.fontSize); const lh = cs.lineHeight === 'normal' ? fs * 1.2 : parseFloat(cs.lineHeight);
+                const cs = getComputedStyle(el);
+                // The size of the WORDS: most of a block's text in a smaller span still stands on the block's own, taller lines.
+                const own = /** @type {Element} */ (t.parentElement); const fs = parseFloat(getComputedStyle((own.textContent ?? '').length * 2 > (el.textContent ?? '').length ? own : el).fontSize);
+                const lh = cs.lineHeight === 'normal' ? parseFloat(cs.fontSize) * 1.2 : parseFloat(cs.lineHeight);
                 // Lines the words actually take — not the box's height, which an input's frame or a row's padding adds to.
                 const r = document.createRange(); r.selectNodeContents(t);
                 if (new Set([...r.getClientRects()].filter(q => q.height).map(q => Math.round(q.top))).size < 2) continue;
@@ -2040,13 +2049,13 @@ test('satin pages: one reading rhythm — every card page\'s words that run to a
                 const ratio = lh / fs; if (ratio < 1.38 || ratio > 1.42) out.add(`${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}.${String(el.className).trim().split(/\s+/)[0]} at ${ratio.toFixed(2)} "${t.textContent.trim().slice(0, 30)}"`);
             }
             return { off: [...out], read };
-        });
+        }, guide ? { holds: 'button, label, input, select', is: 'h1, h2, h3, h4, [role="heading"]' } : { holds: 'button, a, label, input, select', is: '' });
         // WHAT IT READS (test audit, 22 Dec 2026). With no words on a second line, `off` is empty and the page passes
         // unread — and since a section folds to one row (Satin 1.1) Operations opened with none: the page this test was
         // written for was the one page it did not measure. So every section is opened first; opened, Usage's and App
         // Speed's notes stood at 1.45, a verdict's words at 1.35 and Admin's "No recorded changes yet" at 1.5.
         expect(read, `${url}: premise: words on a second line were measured`).toBeGreaterThan(0);
-        expect(off, `${url}: words that run to a second line at another spacing`).toEqual([]);
+        expect.soft(off, `${url}: words that run to a second line at another spacing`).toEqual([]);
     }
 });
 

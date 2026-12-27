@@ -65,7 +65,7 @@
 }
 @media print { .badge-item { border: 1px solid var(--border); } }
 .badge-item .sb { flex-shrink: 0; }
-.badge-desc { color: var(--mid); line-height: 1.3; }
+.badge-desc { color: var(--mid); }
 /* On a phone a paired badge stands OVER its words: beside it they had 60px, five lines for "Away from work, any reason". The last
    one has the row to itself, so its words stay beside it. */
 @media screen and (max-width: 479px) { .badge-item:not(:last-child) { flex-direction: column; align-items: flex-start; gap: 4px; } }
@@ -137,7 +137,7 @@
     gap: 8px;
     background: var(--navy);
     color: var(--on-navy-muted);
-    font-size: 12px;
+    font-size: var(--type-small);
     font-weight: 600;
     padding: 4px 12px 4px 4px;
     border-radius: 10px;
@@ -156,7 +156,7 @@
 .feature-label--al    { --k: oklch(52.0% 0.098 182.5deg); }                        /* = --al */
 .feature-label--admin { --k: var(--navy); }
 .feature-label--pay   { --k: oklch(48.5% 0.145 144.2deg); }                        /* = --green */
-.feature-desc { color: var(--mid); line-height: 1.45; }
+.feature-desc { color: var(--mid); }
 @media print { .feature-desc { font-size: 11px; display: inline; } }
 .feature-desc strong { color: var(--text); }
 
@@ -167,7 +167,7 @@
 .install-card { padding: 10px 11px; background: var(--card); }
 @media print { .install-card { border: 1px solid var(--border); } }
 .install-os   { font-weight: 700; color: var(--navy); margin-bottom: 4px; font-size: var(--type-small); }
-.install-steps { color: var(--mid); line-height: 1.6; }
+.install-steps { color: var(--mid); }
 /* On paper the phone's name runs into its steps, so the iPhone's longer first step adds no line: the sheet has none to spare. */
 @media print { .install-os, .install-steps { display: inline; font-size: 11px; } .install-os { margin-right: 4px; } }
 

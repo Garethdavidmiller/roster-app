@@ -87,6 +87,9 @@
     --type-body:  14px;   /* reading — paragraphs, lists and steps */
     --type-label: 13px;   /* dense — boxes and callouts, card rows, tables, keys */
     --type-small: 12px;   /* sources, sub-lines, dates and footers */
+    --type-name:  15px;   /* a card's or a country's name */
+    --type-badge: 11px;   /* a row's label, a tag: the floor */
+    --guide-col:  760px;  /* the page's column: the header, the door, the chips, the banner and the text share its edges */
     --guide-top:  20px;   /* from the bottom of the header and chips to a guide's first line, on every guide */
 }
 
@@ -99,6 +102,13 @@
    leaving the reader's own font-size preference working. With `width=device-width` Chrome should not
    autosize anyway, so this is the belt to that braces rather than a live fix. */
 html { color-scheme: only light; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* ON A COMPUTER EVERY WORD IS ONE STEP LARGER, as on the app's pages (shared.css, the `body.sp-rail` step): a monitor is
+   read from twice a phone's distance. One step for all of it: enlarging two boxes alone (owner, Nov 2026) left the rest of
+   the page at 13px beside 18px words, so the owner replaced it (27 Dec 2026). Screen only: paper keeps its sizes. */
+@media screen and (min-width: 1024px) {
+    :root { --type-body: 16px; --type-label: 15px; --type-small: 14px; --type-name: 16px; --type-badge: 13px; }
+}
 
 @supports (hanging-punctuation: first) { :root { --wrap-prose: wrap; } }
 
@@ -225,8 +235,8 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
     padding: 12px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
     background: var(--info-bg);
     color: var(--navy);
-    font-size: 14px;
-    line-height: 1.45;
+    font-size: var(--type-body);
+    line-height: 1.4;
     border-bottom: 1px solid rgba(0, 30, 60, 0.12);
 }
 .print-unavailable-open {
@@ -253,21 +263,22 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
    outside <main> so it cannot be scrolled past before the first card, and so it prints. Amber, not
    red: nothing on the page is WRONG, and a red banner would teach staff to disregard the page rather
    than to check it. Each page keeps only its print treatment.
-   Each side takes its own safe-area inset. 728 = the 760px column less its 16px sides, so the words
+   Each side takes its own safe-area inset. Its words are the column less its 16px sides wide, so they
    start where the chips and the text do. Its paragraphs keep the reset's zero block margins — never
    `margin: 0`, which would undo the centring. On screen Satin draws it as a sunken box, which from
    800px stops at the column's edges as the door and the cards do (the end of this sheet). */
 @media print { .source-banner { background: var(--amber-bg); border-bottom: 2px solid var(--amber); padding: 12px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left)); } }
-.source-banner > * { max-width: 728px; margin-left: auto; margin-right: auto; }
-.draft-title { font-weight: 700; margin-bottom: 4px; color: var(--sg-orange-text); font-size: 14px; letter-spacing: 0; }
+.source-banner > * { max-width: calc(var(--guide-col) - 32px); margin-left: auto; margin-right: auto; }
+.draft-title { font-weight: 700; margin-bottom: 4px; color: var(--sg-orange-text); font-size: var(--type-body); letter-spacing: 0; }
 @media print { .draft-title { color: var(--amber); font-size: 13px; letter-spacing: 0.2px; } }
 .source-banner p { color: var(--text); }
 @media print { .source-banner p { font-size: 13px; } }
 /* A month range ("August–November") is one unit: an en dash is a break opportunity, and a phone or the footer's
    measure broke it after the dash, leaving "August–" at a line's end (5 Dec 2026). The range only; its year may
-   still take the next line, as a month and its year do elsewhere only by `&nbsp;`. One too long for the whole line
-   ("November–December 2026" on a 320px phone at double text) breaks, rather than running off the page. */
-.keep-range { display: inline-block; max-width: 100%; }
+   still take the next line, as a month and its year do elsewhere only by `&nbsp;`. WORDS, not an inline block: a line may
+   break after a block, and it put "16–25" at one line's end and its comma at the start of the next. */
+.keep-range { white-space: nowrap; }
+@media print { .keep-range { display: inline-block; white-space: normal; max-width: 100%; } }
 
 /* ── Footer back link (shared) ─────────────────────────────────────────────────────────────────
    The last thing on the railcard, rangers and FIP guides: "← Back to calendar", pointing at `./`
@@ -281,7 +292,7 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
     width: fit-content;
     min-height: 44px;
     margin: 6px auto 0;
-    font-size: 13px;
+    font-size: var(--type-label);
     font-weight: 600;
     color: var(--navy);
     text-decoration: underline;
@@ -334,24 +345,20 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
     .chip-bar { position: static; }
 }
 /* The chips start where the text starts. The bar is full-bleed and the content
-   column is not: every chip-bar guide centres a 760px column with 16px of inner padding, so at 1280
+   column is not: every guide centres its column (`--guide-col`) with 16px of inner padding, so at 1280
    the first chip sat at x=12 and the first line of text at x=276 — the quick-nav read as belonging
    to the window edge rather than to the page it navigates. From 800px the bar's inline padding is
-   the column's own left edge, `(bar width − 760) / 2 + 16`, which is where `.content`/`main` put
-   their text; below it, the page's own 16px. The 760/16 pair is
-   restated from the four column rules (`railcard-guide.css`, `fip-guide.css`, `rangers-guide.css`,
-   and guide-doc.css's `.page`) — change it there and it changes here. */
+   the column's own left edge, which is where `.content`/`main`/`.page` put their text; below it, the page's own 16px. */
 @media (min-width: 800px) {
     .chip-bar {
-        padding-left:  max(16px, env(safe-area-inset-left),  calc((100% - 760px) / 2 + 16px));
-        padding-right: max(16px, env(safe-area-inset-right), calc((100% - 760px) / 2 + 16px));
+        padding-left:  max(16px, env(safe-area-inset-left),  calc((100% - var(--guide-col)) / 2 + 16px));
+        padding-right: max(16px, env(safe-area-inset-right), calc((100% - var(--guide-col)) / 2 + 16px));
     }
     /* …and so does the header above it, so the ‹ reads as the page's and not the browser's. The navy band stays full-bleed; only its contents move in, to the same column edge as the chips
-       and the text. Phones are untouched (`max()` keeps 16px). The two document guides' `.page`
-       (guide-doc.css) is the same 760/16 column. */
+       and the text. Phones are untouched (`max()` keeps 16px). */
     .page-header {
-        padding-left:  max(16px, env(safe-area-inset-left),  calc((100% - 760px) / 2 + 16px));
-        padding-right: max(16px, env(safe-area-inset-right), calc((100% - 760px) / 2 + 16px));
+        padding-left:  max(16px, env(safe-area-inset-left),  calc((100% - var(--guide-col)) / 2 + 16px));
+        padding-right: max(16px, env(safe-area-inset-right), calc((100% - var(--guide-col)) / 2 + 16px));
     }
 }
 /* A bar too long for its window WRAPS instead of scrolling, from 641px. The Staff Guide's 11
@@ -396,7 +403,7 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
     background: var(--sg-sunken);
     box-shadow: inset 0 0 0 1px var(--sg-hair);
     color: var(--sg-mid);
-    font-size: 13px;
+    font-size: var(--type-label);
     font-weight: 600;
 }
 .chip:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
@@ -480,7 +487,7 @@ input, textarea, select { caret-color: var(--navy); }
    never a size, a margin or a padding: the Staff & Admin Guide prints on exactly two sheets (e2e/print.spec.js). */
 @media screen {
     /* ── the guides' screen ── */
-    body { --sg-surface: oklch(98% 0.004 250deg); --sg-sunken: oklch(96.3% 0.006 250deg); --sg-hair: oklch(93.1% 0 0); --sg-rest-edge: oklch(84.5% 0 0); --sg-orange: oklch(77.0% 0.1741 64.1deg); --sg-orange-text: oklch(44.0% 0.1741 64.1deg); --sg-green: oklch(48.5% 0.145 144.2deg); --sg-green-text: oklch(42.5% 0.1159 144.3deg); --sg-red: oklch(56.8% 0.2002 26.4deg); --sg-mid: oklch(45.0% 0 0); --sg-ink: oklch(32.1% 0 0); --sg-light: oklch(50.0% 0 0); --bg: var(--sg-surface); --rule: var(--sg-hair); --border: var(--sg-hair); --text: var(--sg-ink); --mid: var(--sg-mid); --light: var(--sg-light); --amber: var(--sg-orange-text); --amber-bg: color-mix(in oklab, var(--sg-orange) 10%, white); --amber-bdr: color-mix(in oklab, var(--sg-orange) 40%, white); --green: var(--sg-green-text); --green-bg: color-mix(in oklab, var(--sg-green) 9%, white); --green-bdr: color-mix(in oklab, var(--sg-green) 34%, white); --red: color-mix(in oklch, var(--sg-red) 82%, black); --red-bg: color-mix(in oklch, var(--sg-red) 10%, white); --red-bdr: color-mix(in oklab, var(--sg-red) 40%, white); --info-bg: color-mix(in oklab, var(--navy) 5%, white); --navy-bg: color-mix(in oklab, var(--navy) 5%, white); --tip-strong: var(--navy); --yellow-bdr: color-mix(in oklab, var(--sg-orange) 40%, white); --blue-bdr: color-mix(in oklab, var(--navy) 18%, white); --warn-text: var(--sg-orange-text); background: var(--sg-surface); --sg-grey: oklch(70% 0 0); }
+    body { --sg-surface: oklch(98% 0.004 250deg); --sg-sunken: oklch(96.3% 0.006 250deg); --sg-hair: oklch(93.1% 0 0); --sg-rest-edge: oklch(84.5% 0 0); --sg-orange: oklch(77.0% 0.1741 64.1deg); --sg-orange-text: oklch(44.0% 0.1741 64.1deg); --sg-green: oklch(48.5% 0.145 144.2deg); --sg-green-text: oklch(42.5% 0.1159 144.3deg); --sg-red: oklch(56.8% 0.2002 26.4deg); --sg-mid: oklch(45.0% 0 0); --sg-ink: oklch(32.1% 0 0); --sg-light: oklch(50.0% 0 0); --bg: var(--sg-surface); --rule: var(--sg-hair); --border: var(--sg-hair); --text: var(--sg-ink); --mid: var(--sg-mid); --light: var(--sg-light); --amber: var(--sg-orange-text); --amber-bg: color-mix(in oklab, var(--sg-orange) 10%, white); --amber-bdr: color-mix(in oklab, var(--sg-orange) 40%, white); --green: var(--sg-green-text); --green-bg: color-mix(in oklab, var(--sg-green) 9%, white); --green-bdr: color-mix(in oklab, var(--sg-green) 34%, white); --red: color-mix(in oklch, var(--sg-red) 82%, black); --red-bg: color-mix(in oklch, var(--sg-red) 10%, white); --red-bdr: color-mix(in oklab, var(--sg-red) 40%, white); --info-bg: color-mix(in oklab, var(--navy) 5%, white); --navy-bg: color-mix(in oklab, var(--navy) 5%, white); --yellow-bdr: color-mix(in oklab, var(--sg-orange) 40%, white); --blue-bdr: color-mix(in oklab, var(--navy) 18%, white); --warn-text: var(--sg-orange-text); background: var(--sg-surface); --sg-grey: oklch(70% 0 0); line-height: 1.4;   /* Satin's one reading rhythm (§5); each page's paper keeps its own */ }
     .page-header { gap: 12px; min-height: 56px; padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: 8px; }
     .page-header::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 24px; pointer-events: none; background: radial-gradient(circle at 100% 100%, transparent 23.5px, var(--navy) 24px) left top / 24px 24px no-repeat, radial-gradient(circle at 0 100%, transparent 23.5px, var(--navy) 24px) right top / 24px 24px no-repeat; }
     .sp-gbrand { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
@@ -498,16 +505,17 @@ input, textarea, select { caret-color: var(--navy); }
     .sp-gdoor { display: grid; grid-template-columns: 40px minmax(0, 1fr) 36px; column-gap: 12px; align-items: center; padding: 14px max(16px, env(safe-area-inset-right)) 6px max(16px, env(safe-area-inset-left)); background: var(--sg-surface); }
     .sp-gtile { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; background: color-mix(in oklab, var(--navy) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 22%, white); }
     .sp-gdoor h1 { color: var(--navy); font-size: 18px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; margin: 0; text-wrap: balance; }
-    .sp-gq { color: var(--sg-mid); font-size: 13px; font-weight: 600; line-height: 1.4; margin: 2px 0 0; }
+    .sp-gq { color: var(--sg-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4; margin: 2px 0 0; }
     .sp-gdoor .btn-pdf { width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; position: relative; background: color-mix(in oklab, var(--navy) 7%, white); color: var(--navy); font-size: 17px; font-weight: 700; box-shadow: none; }
     .sp-gdoor .btn-pdf::before { content: ''; position: absolute; inset: -4px; }
     .source-banner { margin: 14px max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); padding: 12px 14px; border: 0; border-radius: 14px; background: var(--sg-sunken); box-shadow: inset 0 0 0 1px var(--sg-hair); }
     .source-banner:has(> .draft-title:not(.draft-title--ok)) { background: color-mix(in oklab, var(--sg-orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--sg-orange) 46%, white); }   /* sources that disagree are a warning */
-    .source-banner p { font-size: 13px; line-height: 1.4; }
-    .draft-title--ok { color: var(--sg-green-text); }   /* "✓ Sources checked" is good news: orange is a warning (the FIP guide's "Sources disagree") */
+    .source-banner p { font-size: var(--type-label); }
+    .draft-title--ok { color: var(--navy); }   /* how well we checked, so not green, as the pills below; orange is the FIP guide's "Sources disagree" */
     .chip-bar { background: var(--sg-surface); border-bottom: 1px solid var(--sg-hair); padding-top: 12px; padding-bottom: 10px; gap: 6px; }
     .chip[aria-current], .chip:active { background: color-mix(in oklab, var(--navy) 9%, white); box-shadow: inset 0 0 0 1.5px var(--navy); color: var(--navy); }
     .chip[aria-current] { font-weight: 700; }
+    @media (min-width: 1024px) { .chip { font-size: var(--type-small); } }   /* 14px: at 15 the FIP guide's eight need a second row */
     /* A press answers, as on the app's pages (shared-cards.css → A PRESS ANSWERS): the tap flash is off here too. */
     :where(button, a[href], summary):not(:disabled):active { opacity: 0.72; }
     /* A MOUSE GETS A HOVER ON THE CHIPS AND THE ⤓: the recipe of the FIP guide's finder chips (below) and of its Print
@@ -532,18 +540,30 @@ input, textarea, select { caret-color: var(--navy); }
     .rc, .qc-none, .rr-green { --t: var(--sg-green); }
     .rc.amber, .qc-min, .rr-amber { --t: var(--sg-orange); }
     .rc.red, .qc-fixed, .rr-no-item { --t: var(--sg-red); }
-    .rc.rc-navy, .qc-fare { --t: var(--navy); }
+    .rc.rc-navy, .qc-fare { --t: var(--navy); background: color-mix(in oklab, var(--t) 4%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 13%, white); }   /* no time rule of its own: Satin's neutral box, quieter than a card with one */
     .gotcha--wide { background: white; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
-    .box, .weekend-note, .rc-chiltern, .quick, .rr-chiltern, .gotcha:has(> .gotcha-title), .info, .rc-correction, .rc-unsourced, .fip-unresolved { --t: var(--navy); border: 0; border-radius: 10px; background: color-mix(in oklab, var(--t) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 26%, white); }
-    .box-yellow, .rc-chiltern, .rr-chiltern, .gotcha:has(> .gotcha-title), .info.warn { --t: var(--sg-orange); background: color-mix(in oklab, var(--t) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 40%, white); }
-    .box-red, .rr-chiltern.rr-unresolved, .rc-correction, .fip-unresolved { --t: var(--sg-red); background: color-mix(in oklch, var(--t) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 36%, white); }
+    /* A BOX ON THE PAGE. Plain advice is Satin's information box, a breath of navy; orange and red are kept for what they mean. */
+    .box, .info, .weekend-note, .gotcha:has(> .gotcha-title), .fip-unresolved { --t: var(--navy); border: 0; border-radius: 10px; background: color-mix(in oklab, var(--t) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 13%, white); }
+    .box-yellow, .gotcha:has(> .gotcha-title), .info.warn { --t: var(--sg-orange); background: color-mix(in oklab, var(--t) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 40%, white); }
+    .box-red, .fip-unresolved { --t: var(--sg-red); background: color-mix(in oklch, var(--t) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 36%, white); }
     .weekend-note { --t: var(--sg-green); background: color-mix(in oklab, var(--t) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 34%, white); }
+    /* A box's lead-in takes the box's colour. Not the Railcard guide's `.amber` cards: there amber words mean a morning rule. */
+    :is(.box-yellow, .info.warn) > strong:first-child { color: var(--sg-orange-text); }
+    .box-red > strong:first-child { color: var(--red); }
+    .box-blue > strong:first-child { color: var(--navy); }
+    /* SEVERAL NOTES IN A ROW ARE ONE LIST: five tinted boxes down a phone read as five alarms. The run is one white card, a
+       hairline between its notes, each led by its coloured title. Paper keeps the boxes. */
+    .note-group { margin-block: 10px; background: white; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
+    .note-group > :is(*, .info.warn) { margin: 0; background: none; border-radius: 0; box-shadow: none; }   /* `.info.warn` for its weight: a warning in the run keeps its orange words */
+    .note-group > * + * { border-top: 1px solid var(--sg-hair); }
+    /* INSIDE A TINTED CARD NOTHING IS TINTED AGAIN (Satin §3.5): the card's tint is its time rule, and a note in an orange box
+       of its own on it read as a second one. So a note, and what we checked, are WHITE there; the note keeps its colour in its
+       edge and its first words. e2e/guides.spec.js → "no colour inside a colour". */
+    .rc-chiltern, .rr-chiltern, .rc-correction, .rc-unsourced { --t: var(--sg-orange); border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 40%, white); }
+    .rr-chiltern.rr-unresolved, .rc-correction { --t: var(--sg-red); }
     .rc-unsourced { --t: var(--sg-grey); }
-    /* A yellow box's lead-in takes the box's orange. Not the Railcard guide's `.amber` cards: there amber words mean a
-       morning rule. */
-    .box-yellow > strong:first-child { color: var(--sg-orange-text); }
     .tag, .tl-tag { border-radius: 7px; font-weight: 700; }
-    .tl-tag { font-size: 11px; }
+    .tl-tag { font-size: var(--type-badge); }
     .rc-cost { font-size: var(--type-small); font-weight: 700; line-height: max(18px, 1.25em); padding: 0 7px; }
     /* A 1em corner, not 999px, and a line height that grows with the words, not 16px: one line is the
        same 18px pill, a badge wrapped under large text a rounded rectangle and not a bubble, as rangers-guide.css argues. */
@@ -552,8 +572,9 @@ input, textarea, select { caret-color: var(--navy); }
     .install-card, .nav-tip, .photo-note, .photo-table, .split-half, .rc-layers { border: 0; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
     .badge-item, .marker { border: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
     .myb-panel { border: 0; border-radius: 14px; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 13%, white); }
-    .pill-local, .pill-checked { border: 0; }
-    .pill-checked { color: var(--green); }
+    /* HOW WELL WE CHECKED IT is grey, and green is left for a ticket or a time that is fine. White on a tint, as a note is. */
+    .pill-local, .pill-checked, .rc-cost { border: 0; background: var(--sg-sunken); color: var(--sg-mid); }
+    :is(.rc, .rr-card, .rr-no-item, .myb-panel, .gotcha) :is(.pill-local, .pill-checked, .rc-cost, .pill-conflict, .pill-draft) { background: white; }
     /* `overflow-wrap: anywhere`: an address in a code chip (`garethdavidmiller.github.io`, `@chilternrailways.co.uk`) is one
        unbreakable word, which runs past a 360px phone under Android's largest text. */
     code { border: 0; border-radius: 6px; background: var(--sg-sunken); overflow-wrap: anywhere; }
@@ -582,11 +603,11 @@ input, textarea, select { caret-color: var(--navy); }
     }
     /* From 800px, where the header's ‹ takes the column's edge. */
     @media screen and (min-width: 800px) {
-        .sp-gdoor { padding-left: max(16px, env(safe-area-inset-left), calc((100% - 728px) / 2)); padding-right: max(16px, env(safe-area-inset-right), calc((100% - 728px) / 2)); }
+        .sp-gdoor { padding-left: max(16px, env(safe-area-inset-left), calc((100% - var(--guide-col)) / 2 + 16px)); padding-right: max(16px, env(safe-area-inset-right), calc((100% - var(--guide-col)) / 2 + 16px)); }
         /* …and the source banner's sunken box with them. */
-        .source-banner { margin-left: max(16px, env(safe-area-inset-left), calc((100% - 728px) / 2)); margin-right: max(16px, env(safe-area-inset-right), calc((100% - 728px) / 2)); }
+        .source-banner { margin-left: max(16px, env(safe-area-inset-left), calc((100% - var(--guide-col)) / 2 + 16px)); margin-right: max(16px, env(safe-area-inset-right), calc((100% - var(--guide-col)) / 2 + 16px)); }
     }
-    .rc-lbl, .rc-layer-lbl, .admins-only, .sb, thead th { font-size: 11px; }
+    .rc-lbl, .rc-layer-lbl, .admins-only, .sb, thead th { font-size: var(--type-badge); }
     .gotcha-tag { font-size: var(--type-label); }
     /* A step's number is a quiet chip on every guide, as Settings' are: a solid circle is a control (Satin §4). The
        Railcard and Rangers check steps kept the navy circle on screen while the other three guides' steps had the chip
@@ -656,7 +677,10 @@ input, textarea, select { caret-color: var(--navy); }
     :is(.chip, .sp-gdoor .btn-pdf, .btn-back, .cf-popular a, .country-jump a, .btn-print-country) {
         border: 1px solid ButtonText;
     }
-    :is(.card, .rc, .qc-group, .rr-card, .rr-no-item, .gotcha--wide, .box, .weekend-note, .rc-chiltern, .quick, .rr-chiltern, .gotcha:has(> .gotcha-title), .info, .rc-correction, .rc-unsourced, .fip-unresolved, .install-card, .nav-grid:not(.nav-rows) > .nav-tip, .photo-note, .photo-table, .split-half, .rc-layers, .badge-item, .marker, .myb-panel, .cf-nomatch, .pay-item, .source-banner, .pill, .tag, .tl-tag, .sb, .admins-only, .check-steps, .rr-notes, .coupon-peek, .cp-box) {
+    :is(.card, .rc, .qc-group, .rr-card, .rr-no-item, .gotcha--wide, .box, .weekend-note, .rc-chiltern, .rr-chiltern, .gotcha:has(> .gotcha-title), .info, .note-group, .rc-correction, .rc-unsourced, .fip-unresolved, .install-card, .nav-grid:not(.nav-rows) > .nav-tip, .photo-note, .photo-table, .split-half, .rc-layers, .badge-item, .marker, .myb-panel, .cf-nomatch, .pay-item, .source-banner, .pill, .myb-status, .ch-status, .rr-status-grid, .tag, .tl-tag, .sb, .admins-only, .check-steps, .rr-notes:not(h2.section + *), .coupon-peek, .cp-box) {
         border: 1px solid CanvasText;
     }
+    /* A run of notes is one list here too: the frame round it, and a line between two. */
+    .note-group.note-group > :is(*, .info.warn) { border-width: 1px 0 0; }
+    .note-group.note-group > :is(*, .info.warn):first-child { border-width: 0; }
 }
