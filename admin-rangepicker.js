@@ -8,6 +8,7 @@
 
 import { CONFIG, DAY_NAMES, MONTH_NAMES, SWIPE_THRESHOLD, SWIPE_VELOCITY } from './roster-data.js';
 import { formatWeekdayDate, formatISO, parseISODate } from './date-format.js';
+import { noteOpened } from './overlay-tap.js';
 
 /**
  * ISO dates from fromVal to toVal inclusive; null if to < from, [] if either is empty. The caller limits the length.
@@ -391,7 +392,7 @@ export function buildRangePicker(prefix, opts = {}) {
         const iso = /** @type {HTMLElement} */ (cell).dataset.iso ?? '';
         if (!fromISO || toISO)  { fromISO = iso; toISO = ''; }
         else if (iso < fromISO) { fromISO = iso; toISO = ''; }
-        else                    { toISO   = iso; }
+        else                    { toISO   = iso; noteOpened(); }   // a double tap on the last day began a new range (overlay-tap.js)
         hoverISO = '';
         focusISO = iso;   // the Tab stop follows the last day picked
         commit();

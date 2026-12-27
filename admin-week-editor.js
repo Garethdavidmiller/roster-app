@@ -36,6 +36,7 @@ import { initTimeInputs } from './admin-time-inputs.js';
 import { previewChanges, gridPreviewHtml, stagedCountWords, nowShows } from './admin-day-change.js';
 import { scrollMotion } from './card-collapse.js';
 import { STILL_SAVING_LINE } from './slow-save.js';
+import { noteOpened } from './overlay-tap.js';
 
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 /** @typedef {Parameters<typeof prefillRow>[1]} OverrideRow  a saved change, as the store keeps it */
@@ -304,6 +305,8 @@ function wireRow(row, { existing, baseShift }) {
         // new ones did nothing at all.
         startEl.select();
     };
+    // A DOUBLE TAP IS ONE GESTURE (overlay-tap.js): a pill or a tick is its own opposite, so the second half took the day off again.
+    row.addEventListener('click', e => { if (/** @type {Element} */ (e.target).closest('[aria-pressed], input[type="checkbox"]')) noteOpened(); });
     pills.forEach(pill => pill.addEventListener('click', () => {
         const type = pill.dataset.type ?? '', turnsOn = !pill.classList.contains('active');
         edited(() => pick(pill, type));

@@ -469,7 +469,11 @@ test('admin: a tap outside the offer, Escape or Back answers nothing — the kep
     await reloadPastLeaveSite(page);
     const offer = page.locator('.dialog-overlay.visible');
     for (const [how, dismiss] of /** @type {Array<[string, () => Promise<unknown>]>} */ ([
-        ['a tap on the backdrop', () => offer.click({ position: { x: 4, y: 4 } })],
+        // …once it takes taps: it opened by itself, so it is deaf for half a second (overlay-tap.js, `arriving`).
+        ['a tap on the backdrop', async () => {
+            await expect(page.locator('body')).not.toHaveClass(/overlay-arriving/);
+            await offer.click({ position: { x: 4, y: 4 } });
+        }],
         ['Escape', () => page.keyboard.press('Escape')],
         // Back only once the question owns its history entry: it is added a frame after the words show (later
         // still on a WebKit shard), and a Back before it left the page instead — a pass only on a retry in CI.

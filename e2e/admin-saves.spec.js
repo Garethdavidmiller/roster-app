@@ -1403,3 +1403,34 @@ test('admin: a member is told of their own days', async ({ page }) => {
         await expect(page.locator(`#${p}Preview`)).toContainText('2 days skipped before your start date');
     }
 });
+
+// A DOUBLE TAP IS ONE GESTURE (27 Dec 2026): each of these turns into its own opposite, or moves, so the second half undid it.
+test('admin: a double tap stages the day once, and a second tap later still takes it off', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-08-27T09:00:00Z'));
+    const name = await withInventedMember(page, { currentWeek: 1 });
+    await seedMemberSession(page, 'G. Miller');
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    await page.locator('#fieldMember').selectOption(name);
+    const day = page.locator('.week-panel .day-row[data-date="2026-08-26"]'), pill = day.locator('.type-pill-btn[data-type="sick"]');
+    await day.locator('.day-cb').dblclick();
+    await expect(day.locator('.day-cb')).toBeChecked();
+    await expect(page.locator('.week-panel .day-cb:checked'), 'the day beside it moved under the second tap').toHaveCount(1);
+    await pill.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));   // clear of the staged bar, which takes the second tap
+    await pill.dblclick();
+    await expect(pill).toHaveAttribute('aria-pressed', 'true');
+    await pastDoubleTap(page);
+    await pill.click();
+    await expect(pill).toHaveAttribute('aria-pressed', 'false');
+    await unfoldBulkBar(page);
+    const many = page.locator('#bulkTypePills .type-pill-btn').first();
+    await many.dblclick();
+    await expect(many).toHaveAttribute('aria-pressed', 'true');
+    await clickInView(page.locator('#overridesToggleHeader'));
+    await page.locator('#showAllOverridesBtn').dblclick();
+    await expect(page.locator('#showAllOverridesBtn')).toHaveText('This person only');
+    await clickInView(page.locator('#sickToggleHeader'));
+    await page.locator('#sickRangePicker [data-iso="2026-08-26"]').click();
+    await page.locator('#sickRangePicker [data-iso="2026-08-28"]').dblclick();
+    expect(await page.evaluate(() => ['sickFrom', 'sickTo'].map(id => /** @type {HTMLInputElement} */ (document.getElementById(id)).value))).toEqual(['2026-08-26', '2026-08-28']);
+});

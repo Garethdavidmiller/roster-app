@@ -36,6 +36,7 @@ import { withClearedDays } from './admin-own-write.js';
 // Shared with the Recorded-dates lists.
 import { twoTap, disarmConfirm, focusStillWith } from './two-tap.js';
 import { holdFeedback, fadeFeedback } from './feedback-line.js';
+import { noteOpened } from './overlay-tap.js';
 
 const BULK_DELETE_CHUNK = 200;   // per transaction, under Firestore's 500
 
@@ -426,6 +427,7 @@ function _initOverridesTable() {
 
     document.getElementById('showAllOverridesBtn')?.addEventListener('click', () => {
         if (!_mayViewAll()) return;  // defence-in-depth: self-service can't view all staff
+        noteOpened();   // it now does the opposite: a double tap is one answer (overlay-tap.js)
         // Flip the state the button SHOWS, never the flag alone: a failed or unfinished all-staff read leaves the
         // flag on under an "All staff" label, and the manager's first tap would do nothing.
         const showingAll = _tableShowAllOverrides && coversAllStaff();

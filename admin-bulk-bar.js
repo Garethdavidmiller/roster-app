@@ -23,6 +23,7 @@ import { bulkApplyWaitingFor, bulkAppliedLine } from './admin-bulk-apply.js';
 import { _activateRow, _deactivateRow } from './admin-week-row-state.js';
 import { setStatus } from './status-text.js';
 import { isClockTime } from './clock-input.js';
+import { noteOpened } from './overlay-tap.js';
 
 let _bulkActiveType = '';
 
@@ -148,7 +149,8 @@ export function initBulkBar(deps) {
             if (!pill || !bulkTypePills.contains(pill)) return;
             const type    = pill.dataset.type ?? '';
             const already = pill.classList.contains('active');
-            resetBulkPills();   // a second press of the same pill stops here
+            resetBulkPills();   // a second press of the same pill stops here…
+            noteOpened();       // …which the second half of a double tap is not (overlay-tap.js)
             if (already) return;
             pill.classList.add('active');
             pill.setAttribute('aria-pressed', 'true');

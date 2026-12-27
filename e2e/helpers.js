@@ -494,7 +494,8 @@ export async function clickDialogConfirm(page, selector = '.dialog-btn-confirm',
     await page.waitForFunction((sel) => {
         const all = [...document.querySelectorAll(sel)];
         const el = all.find(e => e.closest('.lb-overlay.open, .dialog-overlay.open')) ?? all[0];
-        if (!el) return false;
+        // One that opened by itself is deaf for half a second, and a forced click would be thrown away (overlay-tap.js).
+        if (!el || document.body.classList.contains('overlay-arriving')) return false;
         const now = el.getBoundingClientRect();
         const prev = /** @type {any} */ (window).__dlgBox;
         /** @type {any} */ (window).__dlgBox = { x: now.x, y: now.y };
