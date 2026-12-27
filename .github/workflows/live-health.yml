@@ -13,8 +13,8 @@ name: Is the live site up?
 # matches main, by downloading `roster-data.js` — a question a stuck splash, a broken module graph
 # or a 404 on `admin.html` all answer "yes, current" to, because that one file still downloads
 # fine. The two workflows are deliberately separate: that one is two curls and can run every hour;
-# this one is a real browser opening every page e2e/live.spec.js lists, and every four hours is
-# plenty for a check whose purpose is to notice an outage in hours rather than in the ten it took by hand.
+# this one is a real browser opening every page e2e/live.spec.js lists, and a few times
+# a day is plenty for a check whose purpose is to notice an outage in hours rather than in the ten it took by hand.
 #
 # ── WHY IT DEMANDS A DIRECT CONNECTION ──────────────────────────────────────────────────────────
 #

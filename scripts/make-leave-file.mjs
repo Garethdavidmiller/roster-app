@@ -57,7 +57,7 @@
  *   · Everything is ordered by code unit, never by locale, so the seal does not depend on the session.
  *   · A misspelt name in the grid is still that person's leave (owner, 14 Nov 2026), recorded as not
  *     counted by the sheet, so the file says what the sheet's own total missed (§8 defect 9).
- *   · NEVER KEY ANYTHING BY NAME ALONE (§8 defect 6): rows are kept by row number, and a person with
+ *   · NEVER KEY ANYTHING BY NAME ALONE (§8): rows are kept by row number, and a person with
  *     two rows has both listed, with which was used and why. A stale row is settled by rule only when
  *     it loses nothing: every column-E date on it must also be on the row that is used, which must be
  *     in the member's own grade block. Otherwise which row is theirs is asked.

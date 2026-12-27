@@ -512,7 +512,7 @@ roster-app/
 ├── icon-v2-*.png ← the app icon in six sizes, and icon-v2-badge.png; the old icon-*.png stay served, never redrawn
 ├── images/notices/ ← photos in the notices, sourced in `CREDITS.md`. A changed photo takes a NEW file name
 ├── fonts/
-│   ├── inter-latin.woff2 ← self-hosted Inter, the app's only text face
+│   ├── inter-latin.woff2 ← self-hosted Inter, the app's only text face; its licence is OFL-inter.txt
 │   └── noto-emoji/ ← Noto Color Emoji, used only on Windows
 ├── CLAUDE.md · docs/OPERATIONS_REFERENCE.md · docs/KNOWN_LIMITATIONS.md · docs/ROADMAP.md ← the four VERSION-STAMPED docs
 ├── README.md ← the FRONT DOOR: commands and test lanes

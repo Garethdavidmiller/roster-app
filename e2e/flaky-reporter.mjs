@@ -5,8 +5,7 @@
  * In CI each browser test may run twice (`retries: 1`, playwright.config.mjs), and one that fails and
  * then passes leaves the run GREEN. The list reporter prints "1 flaky" at the foot of a long log and
  * nothing else does, so a test can fail half its runs for weeks unnoticed: the Trains "a redraw that
- * changes nothing writes nothing" test did, until it was fixed on 29 Nov 2026. The config's own note on
- * the retry says the trade it accepts is that "nobody is forced to look".
+ * changes nothing writes nothing" test did, until it was fixed on 29 Nov 2026.
  *
  * WHAT IT DOES, in GitHub Actions only (locally there is no retry, so nothing is ever flaky):
  *   · names each test whose outcome was `flaky` as a GitHub warning, beside the file and line;

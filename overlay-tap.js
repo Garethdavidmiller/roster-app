@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * overlay-tap.js — What a tap means around something that opens: which taps close a lightbox (`closeOnBackdropTap`),
- * and which were never aimed at it at all. overlay.js RE-EXPORTS what others need, so import from there.
+ * and which were never aimed at it at all. overlay.js RE-EXPORTS it: import from there, or from here in a module a test loads with no page.
  *
  * TWO KINDS OF TAP LAND ON A THING NOBODY AIMED AT, and both used to act on it:
  *
