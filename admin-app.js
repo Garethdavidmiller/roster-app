@@ -877,7 +877,7 @@ export function init() {
     // An update reload waits for unsaved changes and for writes still on their way; both are asked again at that
     // moment. A save READS before it writes, so its own lock is asked as well as the writes.
     const _sending = () => isSaveInFlight() || writesInFlight() > 0;
-    const _busy = () => hasUnsavedChanges() || _sending();
+    const _busy = () => hasUnsavedChanges() || isSaveInFlight() || writesInFlight() > 0;
     registerServiceWorker({ beforeReload: () => reloadWhenNotBusy(_busy), isBusy: _busy });   // a notification tap asks too
 
     function wireNavPanel() {

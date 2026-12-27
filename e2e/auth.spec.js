@@ -1492,6 +1492,11 @@ test.describe('an Other Staff login — the Calendar and Settings, under their o
         await expect(page.locator('.first-run-prompt h2')).toHaveText('Choose whose roster to see');
         await expect(page.locator('.calendar-grid')).toHaveCount(0);
         await expect(page.locator('#teamMemberSelect')).toHaveValue('');
+        const asks = await page.title();   // Team View puts its week in the browser's tab, and the prompt has no month
+        await page.locator('#teamViewBtn').click();
+        await expect(page).toHaveTitle(/^Team week /);
+        await page.locator('#teamViewBtn').click();
+        await expect(page).toHaveTitle(asks);
         await page.locator('#alBtn').click();
         await expect(page.locator('#alLightboxContent')).toContainText('Choose a name first to see that person’s leave.');
         await page.keyboard.press('Escape');

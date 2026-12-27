@@ -166,10 +166,10 @@ function initLeavePanel(isTeamView) {
   // from Admin lands on the Calendar. Followed plainly, Admin stacks on that entry and one Back does nothing.
   document.getElementById('alLightboxContent')?.addEventListener('click', (e) => { followLinkOutOf(alLb, e); });
 
-  /** @param {number} step */
+  /** Each arrow has its own end: opened years before a joiner's first, › still walks on. @param {number} step */
   function stepALYear(step) {
     const next = alYear + step;
-    if (next < firstLeaveYear(isFirstRun() ? null : getCurrentMember()) || next > CONFIG.MAX_YEAR) return;
+    if (step < 0 ? next < firstLeaveYear(isFirstRun() ? null : getCurrentMember()) : next > CONFIG.MAX_YEAR) return;
     alYear = next;
     loadALStats();
   }

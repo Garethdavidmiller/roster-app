@@ -316,6 +316,19 @@ describe('a year with no allowance says why, and ‹ stops at the member\'s firs
         assert.equal(byId('alLbError').textContent, `No allowance for ${THIS_YEAR - 1}: that is before their start date.`);
     });
 
+    test('opened two years before the start date, › still walks forward to the year they joined', async () => {
+        shown = JOINER;
+        displayYear = THIS_YEAR - 2;
+        openLeavePanel();
+        await answer();
+        for (const year of [THIS_YEAR - 1, THIS_YEAR]) {
+            assert.equal(byId('alLbNextYear').getAttribute('aria-disabled'), 'false', 'premise: › looks usable');
+            fire('alLbNextYear', 'click');
+            await answer();
+            assert.equal(byId('alLbYear').textContent, String(year));
+        }
+    });
+
     test('a year in a grade the app keeps no leave figures for says so', async () => {
         shown = { name: 'M. Sample', role: 'Management', rosterType: 'fixed', currentWeek: 1 };
         session = { name: 'M. Sample' };

@@ -961,6 +961,66 @@ describe('a waiting tap opens on the server\'s answer, not on the cache\'s', () 
         assert.match(shown(), SAVED);
     });
 
+    describe('an app put away since the server answered, its listener frozen, is a cold start', () => {
+        const putAway = () => { for (const away of [true, false]) { document.hidden = away; (docListeners.visibilitychange || []).forEach(fn => fn()); } };
+        const answered = async (/** @type {boolean} */ hiddenLoad = false) => {   // hidden: loaded behind the lock screen
+            resolveOpen = (a) => ({ url: a.stored });
+            document.hidden = hiddenLoad;
+            await startViewer({ docAccess: makeGate(true) });
+            await settle();
+            listeners[0].onData(huddle('YESTERDAY'), false);
+        };
+
+        test('the tap waits for the server, asked afresh, and Open opens the Huddle the notification was for', async (t) => {
+            t.mock.timers.enable({ apis: ['setTimeout'] });
+            setOnline(true);
+            for (const hiddenLoad of [false, true]) {
+                listeners = []; setupDOM();
+                await answered(hiddenLoad);
+                if (hiddenLoad) { document.hidden = false; (docListeners.visibilitychange || []).forEach(fn => fn()); } else putAway();
+                tapHuddle();
+                await settle();
+                assert.doesNotMatch(body.innerHTML, /ready/, `yesterday's Huddle was offered as the latest (loaded hidden: ${hiddenLoad})`);
+                assert.deepEqual(listeners.map(l => l.detached), [true, false], 'the frozen listener is replaced');
+                listeners[1].onData(huddle('YESTERDAY'), true);
+                await settle();
+                assert.doesNotMatch(body.innerHTML, /ready/, 'the cache answers first, as on a cold start');
+                listeners[1].onData(huddle('TODAY'), false);
+                await settle();
+                assert.match(pressOpen(), /TODAY\.pdf$/);
+            }
+        });
+
+        test('no answer: the copy held is shown at the deadline, labelled — and offline at once', async (t) => {
+            t.mock.timers.enable({ apis: ['setTimeout'] });
+            for (const online of [true, false]) {
+                listeners = []; setupDOM();
+                setOnline(online);
+                await answered();
+                putAway();
+                tapHuddle();
+                await settle();
+                if (online) { assert.doesNotMatch(body.innerHTML, /ready/); t.mock.timers.tick(8000); await settle(); }
+                assert.ok(body.innerHTML.includes(READY), `never shown (online: ${online})`);
+                assert.match(shown(), SAVED);
+            }
+        });
+
+        test('in sight since, or answered since, the tap opens at once', async (t) => {
+            t.mock.timers.enable({ apis: ['setTimeout'] });
+            setOnline(true);
+            for (const away of [false, true]) {
+                listeners = []; setupDOM();
+                await answered();
+                if (away) { putAway(); listeners[0].onData(huddle('YESTERDAY'), false); }
+                tapHuddle();
+                await settle();
+                assert.ok(body.innerHTML.includes(READY));
+                assert.equal(listeners.length, 1);
+            }
+        });
+    });
+
     test('the documents client asks the SDK for metadata changes, so the server merely agreeing is an answer', async () => {
         const { buildDocumentClient } = await import('../documents-client.js');
         /** @type {any[]} */ let args = [];
