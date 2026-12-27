@@ -128,6 +128,7 @@ do nothing never wear a button's box.
 | One of several **answers** | the segment (§6.1) | 30–34px, reaching 44 | its share of the track | 13px / 600 |
 | **A question with two answers**, neither chosen yet (Same / Different; which is right?) | two equal white acts, 8px apart, on the question's breath of navy; the one given takes the navy edge. An answer that does something says what on a 12px line under it (Pay's `.pck-seg`, `.pck-pair`). Equal and wide because they are tapped line after line; asked once, in passing ("Is it 1257L?"), each is as wide as its words | 40px, reaching 44; 44 with the line | half each; one above the other at large text | 15px / 600 |
 | **Words** in a line that act ("Clear all entries") | the page's own | a 30px box, reaching 44 (§7.1) | its words' | its line's |
+| **Several links or acts together**, none of them finishing anything (who to call, where to book, which form) | never a button each: a white card of rows, §0.2's list of other websites. Six in the FIP guide stood as four buttons and two loose links, six widths and six gaps (owner's picture, 27 Dec 2026) | 48px rows | the card's | 15px / 600 over 12px |
 | **A link in a sentence** | a plain `<a>`; `.card-explainer` and Tips draw it | navy 600, underlined, no box and no 44px: it is read before it is tapped, and its line is its height | its words' | its line's |
 
 A bar across a card is as loud as Save, mostly empty: `stretchedActs` (`e2e/satin-lone.js`) fails on 24px of nothing each side of an act no row here

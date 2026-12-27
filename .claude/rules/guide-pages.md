@@ -531,7 +531,8 @@ behind an emoji".
 
 **A box's colour is its answer, and a tag above it takes the same one** (27 Dec 2026; `fip-guide.css` → the boxes). **Red**:
 no, FIP does not work here, or what you lose cannot be got back. **Amber**: it works, but only if you do something first or
-pay something extra. **Navy**: worth knowing. **Green**, a tag only: yes, at no extra cost. Its title is in the box's colour.
+pay something extra. **Navy**: worth knowing. **Green**, a tag only: yes, at no extra cost. Its title is in the box's colour. **Its last section is two lists of links, never buttons**
+(owner's picture, 27 Dec 2026).
 
 **It opens with the coupon, and the coupon is DRAWN** (the education pass's "a FIP coupon", 25 Dec 2026). "What you
 get" is two cards of labelled rows (What it is / How you get one / Where it works / Where it does not), the coupon

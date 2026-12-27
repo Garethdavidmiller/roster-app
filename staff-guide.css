@@ -65,7 +65,7 @@
 }
 @media print { .badge-item { border: 1px solid var(--border); } }
 .badge-item .sb { flex-shrink: 0; }
-.badge-desc { color: var(--mid); }
+.badge-desc { min-width: 0; color: var(--mid); }
 /* On a phone a paired badge stands OVER its words: beside it they had 60px, five lines for "Away from work, any reason". The last
    one has the row to itself, so its words stay beside it. */
 @media screen and (max-width: 479px) { .badge-item:not(:last-child) { flex-direction: column; align-items: flex-start; gap: 4px; } }
@@ -146,7 +146,7 @@
 }
 .feature-ico {
     display: grid; place-items: center;
-    width: max(26px, 1.3em); height: max(26px, 1.3em);
+    width: max(26px, 1.3em); min-width: fit-content; height: max(26px, 1.3em);
     border-radius: 8px;
     color: var(--navy);
     font-size: 14px; line-height: 1;

@@ -408,7 +408,7 @@ test.describe('Windows High Contrast — a guide keeps its edges', () => {
     for (const [guide, url, sels] of /** @type {Array<[string, string, string[]]>} */ ([
         ['Rangers', '/rangers-guide.html', ['.key', '.check-steps', '#rr-reported']],
         ['Railcard', '/railcard-guide.html', ['.gotchas', 'div.check', '.digital']],
-        ['FIP', '/fip-guide.html', ['#country-ro', '.note-group']],
+        ['FIP', '/fip-guide.html', ['#country-ro', '.note-group', '.act-list']],
         ['Staff', '/staff-guide.html', ['.note-group']],
         ['Pay Calculator', '/paycalc-guide.html', ['.note-group']],
     ])) test(`the ${guide} guide's white boxes that are not cards: a hairline on screen, an edge under a theme`, async ({ page }) => {
@@ -417,6 +417,7 @@ test.describe('Windows High Contrast — a guide keeps its edges', () => {
         for (const sel of sels) {
             const box = page.locator(sel).first();
             expect(await box.evaluate(el => getComputedStyle(el).boxShadow), `${sel}: no hairline`).toContain('inset');
+            expect(await box.evaluate(el => getComputedStyle(el).backgroundColor), `${sel}: not white`).toBe('rgb(255, 255, 255)');
             // …and nothing inside paints over it.
             expect(await box.evaluate(el => getComputedStyle(/** @type {Element} */ (el.firstElementChild)).backgroundColor), `${sel}: what is in it covers the hairline`).toBe('rgba(0, 0, 0, 0)');
         }
