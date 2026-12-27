@@ -163,7 +163,7 @@ export function buildXlsx(spec, damage = {}) {
         parts.push([`xl/worksheets/sheet${i + 1}.xml`,
             `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="${NS_MAIN}" xmlns:r="${NS_REL}"><sheetData>${sheetData}</sheetData></worksheet>`]);
 
-        // This sheet's own comments, numbered from the END so they never share a sheet's number.
+        // This sheet's own comments, numbered from the END, so a reader that pairs them with sheets by number goes wrong.
         /** @type {string[]} */ const rels = [];
         const threads = Object.entries(s.threaded ?? {});
         if (threads.length) {

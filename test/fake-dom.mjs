@@ -22,7 +22,7 @@
 import assert, { AssertionError } from 'node:assert/strict';
 import { parseHTML } from '../test-fixtures/vendor/linkedom-0.18.15.mjs';   // vendored: runs with nothing installed
 
-// ── FOUR BROWSER BEHAVIOURS LINKEDOM LEAVES OUT, which a form's code relies on ───────────────────────────────────
+// ── FIVE BROWSER BEHAVIOURS LINKEDOM LEAVES OUT, which a form's code relies on ───────────────────────────────────
 // Filled in once, on linkedom's own prototypes, so every document this file draws has them:
 //   1. a `<select>`'s value can be SET (choosing the first option with that value, or none), and READ as a browser
 //      reads it: the first option when none is marked, '' once set to a value it lacks — linkedom has a getter only,

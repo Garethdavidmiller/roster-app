@@ -44,6 +44,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { blockCommentsOutsideStrings } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -120,11 +121,8 @@ const NAMES_WITHOUT_TESTING = new Set([SELF, 'any-ratchet.test.mjs']);
 /** COMMENTS ARE NOT COVERAGE (v24.28 review). The corpus used to be the raw text, so a test whose
  *  header merely MENTIONED a module — "see also calendar-keyboard.js", a cross-reference, a history
  *  note — counted as naming it, and the sweep went quiet for exactly the module it exists to find.
- *  Only code counts now. The same strip storage-key-parity.test.mjs uses (a test file cannot be
- *  imported without running its suite, so it is copied rather than shared). */
-function stripComments(/** @type {string} */ src) {
-    return src.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:])\/\/[^\n]*/g, '$1 ');
-}
+ *  Only code counts now. */
+const stripComments = (/** @type {string} */ src) => blockCommentsOutsideStrings(src).replace(/(^|[^:])\/\/[^\n]*/g, '$1 ');
 
 /** The corpus and the module list are read once and shared by the tests below (the hygiene audit's C3,
  *  20 Dec 2026: each test re-read and re-stripped every test file and spec, about a second apiece). */

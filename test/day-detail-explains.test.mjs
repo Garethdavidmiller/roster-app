@@ -141,8 +141,7 @@ describe('every shift a CELL can wear, the panel says in full words', () => {
     // The sentinels come out of `shiftBadgeParts`' own branches, so a shift kind added there fails
     // here rather than quietly acquiring a badge with no words behind it.
     const SENTINELS = [...new Set(
-        [...DATA.slice(DATA.indexOf('export function shiftBadgeParts'))
-            .slice(0, 1200)
+        [...DATA.slice(DATA.indexOf('export function shiftBadgeParts')).split('\n}\n')[0]
             .matchAll(/\b\w+ === '([A-Z]+)'/g)].map(m => m[1]),
     )];
 

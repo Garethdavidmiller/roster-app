@@ -12,7 +12,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { notifCardWords, homeScreenLabel, punctuateKinds, STILL_ASKING_LINE, ENABLE_FAILED_LINE } from '../notif-card-core.js';
+import { notifCardWords, homeScreenLabel, punctuateKinds, STILL_ASKING_LINE, ENABLE_FAILED_LINE, DISABLE_FAILED_LINE } from '../notif-card-core.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -80,10 +80,11 @@ describe('each state says what it is, and the status lines point at the member\'
         assert.equal(lapsed.status, 'Notifications were on but have stopped. Select “Turn on notifications” to start them again.');
         assert.deepEqual([lapsed.chip, lapsed.button], ['Off', 'enable']);
     });
-    test('the two lines the card adds after a tap: the browser still asking, and a turn-on that failed', () => {
+    test('the lines the card adds after a tap: the browser still asking, a turn-on that failed, and a turn-off', () => {
         // Imported by the card and by its test, so each was only ever compared with itself (test audit, 22 Dec 2026).
         assert.equal(STILL_ASKING_LINE, 'Your browser is still asking whether to allow notifications. Choose Allow in its prompt to turn them on.');
         assert.equal(ENABLE_FAILED_LINE, 'Couldn’t turn notifications on. Check your connection and try again — if it keeps failing, contact the admin.');
+        assert.equal(DISABLE_FAILED_LINE, 'Couldn’t turn notifications off, so they are still on. Check your connection and try again — if it keeps failing, contact the admin.');
     });
     test('blocked: no button, the summary told it is blocked, and the line leads into the steps', () => {
         const w = notifCardWords(device({ state: 'denied' }));

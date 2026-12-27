@@ -431,16 +431,18 @@ describe('whenHistorySettled — the popstate echo, not a timer', () => {
         assert.equal(ran, 1);
     });
 
-    test('an outstanding echo → waits for it, then runs exactly once', async () => {
+    test('an outstanding echo → waits for it, then runs exactly once, whatever the one before it did', async (t) => {
         const { _pushOverlayState, _clearOverlayHistory, whenHistorySettled } = await freshOverlay();
+        const said = t.mock.method(console, 'error', () => {});
         silentBack();
         _pushOverlayState(() => {});
         _clearOverlayHistory();                 // history.back() issued, echo NOT yet arrived
         let ran = 0;
+        whenHistorySettled(() => { throw new Error('one caller\'s fault'); });
         whenHistorySettled(() => { ran++; });
         assert.equal(ran, 0, 'the echo is outstanding — a dialog opened now would be popped');
         pressBack();                            // the echo lands
-        assert.equal(ran, 1, 'and the waiter runs on it');
+        assert.deepEqual([ran, said.mock.callCount()], [1, 1], 'and both waiters run on it');
         pressBack();                            // a later, unrelated pop
         assert.equal(ran, 1, 'once');
     });
@@ -1093,9 +1095,9 @@ describe('followLinkOutOf — the link\'s page takes the lightbox\'s history ent
     test('a lightbox closed by then (Back during its fade, the card still tappable) has no entry left: the link is followed as a push', async () => {
         const { mod, lb, overlay } = await openOne();
         pressBack();                                          // Back closed it; the browser took its entry
-        mod.followLinkOutOf(lb, /** @type {any} */ (click('./settings.html')));
+        mod.followLinkOutOf(lb, /** @type {any} */ (click('./?again=1')));   // this page's address with a query is another page
         assert.deepEqual(went.replaced, [], 'replacing would overwrite the PAGE\'s own entry, losing it from Back');
-        assert.deepEqual(went.assigned, ['https://example.test/settings.html']);
+        assert.deepEqual(went.assigned, ['https://example.test/?again=1']);
         overlay.fade();
     });
 

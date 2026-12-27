@@ -810,7 +810,7 @@ describe('opening the latest Circular stays inside its 8-second budget', () => {
         const { $ } = mountLive();
         /** @type {string[]} */ const opened = [];
         /** @type {any} */ (global.window).open = () => ({ opener: null, close() {}, location: { set href(/** @type {string} */ v) { opened.push(String(v)); } } });
-        latestCircular = async () => ({ storageUrl: STORED, fileType: 'pdf', storagePath: 'circulars/x.pdf' });
+        latestCircular = async () => ({ date: '2026-12-25', storageUrl: STORED, fileType: 'pdf', storagePath: 'circulars/x.pdf' });
         signedDocumentUrl = () => new Promise(r => setTimeout(() => r(null), 30_000));   // a token refresh stuck on a weak signal
         /** @type {any} */ ($('navMenuBtn')).fire('click');
         const link = liveEl(['nav-panel-link', 'nav-panel-link--circular']);
@@ -825,6 +825,7 @@ describe('opening the latest Circular stays inside its 8-second budget', () => {
         // Counted once, as the Circular, against the SIGNED-IN name (the open counters' admin exclusion reads it —
         // usage-reporter.js), and only now that the document has genuinely opened.
         assert.deepEqual(opens, [['circular', 'A. Test']], 'the open is counted once, against the session');
+        assert.equal(store.get('myb_circular_latest'), '2026-12-25', 'and the menu says which issue it was');
     });
 
     // AN UPLOADED DOCUMENT WHOSE LINK THE APP REFUSES IS NOT "NONE UPLOADED" (whole-app check, 17 Nov 2026).
@@ -1065,8 +1066,8 @@ describe('a refusal from the server asks for a sign-in, and never for a PIN, on 
     for (const pathname of ['/', '/index.html', '/settings.html']) {   // the Calendar, by both names, and a page that is not it
         test(`on ${pathname}`, async () => {
             const { $ } = mountLive();
-            /** @type {any} */ (global.window).location = { pathname };
-            /** @type {any} */ (global.window).open = () => ({ opener: null, close() {}, location: {} });
+            let closed = 0;
+            Object.assign(global.window, { location: { pathname }, open: () => ({ opener: null, close() { closed++; }, location: {} }) });
             latestCircular = async () => { throw Object.assign(new Error('refused'), { code: 'permission-denied' }); };
             /** @type {any} */ ($('navMenuBtn')).fire('click');
             const link = liveEl(['nav-panel-link', 'nav-panel-link--circular']);
@@ -1077,6 +1078,7 @@ describe('a refusal from the server asks for a sign-in, and never for a PIN, on 
             assert.match(said, /may have ended/, 'premise: an access refusal');
             assert.match(said, /Sign in again/);
             assert.doesNotMatch(said, /PIN|on the Calendar/, 'the drawer sent its reader to the retired staff PIN');
+            assert.equal(closed, 1, 'a blank tab was left over the words that say why');
         });
     }
 });
@@ -1122,16 +1124,17 @@ describe('nav-latest-doc.js — a late answer acts only while the drawer is the 
     });
 
     // Where no tab opens, showing the document means taking THIS page away, and the answer can be eight seconds behind the tap.
-    test('with no tab, a reader who has closed the menu and gone on keeps the page they are on', async () => {
+    // Where one does, closing a menu already closed takes back the entry, and the page's hold, of whatever was opened since.
+    test('a reader who has closed the menu and gone on keeps the page they are on, and what they opened there', async () => {
         const { createLatestDocOpener } = await import('../nav-latest-doc.js');
-        for (const stays of [true, false]) {
+        for (const [stays, tab] of [[true, false], [false, false], [false, true]]) {
             /** @type {string[]} */ const went = [];
-            let open = true;
-            global.window = /** @type {any} */ ({ open: () => null });
+            let open = true, closes = 0;
+            global.window = /** @type {any} */ ({ open: () => (tab ? { opener: null, close() {}, location: {} } : null) });
             const handoff = { setAttribute() {}, href: '', click() { went.push(this.href); } };
             const opener = createLatestDocOpener({
                 panel: /** @type {any} */ ({ isConnected: true, querySelector: () => handoff }), isPanelOpen: () => open,
-                closePanel() {}, _closePanelVisualOnly() {}, _openInfo() {},
+                closePanel() { closes++; }, _closePanelVisualOnly() {}, _openInfo() {},
                 canReadDocuments: () => true, authReady: Promise.resolve(), _usageId: null,
             });
             const row = liveEl(['nav-panel-link']);
@@ -1139,6 +1142,7 @@ describe('nav-latest-doc.js — a late answer acts only while the drawer is the 
             open = stays;
             for (let i = 0; i < 20; i++) await Promise.resolve();
             assert.deepEqual(went, stays ? ['./#circular'] : [], stays ? 'the document the reader is waiting for' : 'the page was taken from under them');
+            assert.equal(closes, 0);
             assert.equal(row.classList.contains('nav-panel-link--loading'), false);
         }
     });
@@ -1533,6 +1537,7 @@ describe('nav-latest-doc.js — a Huddle read in the app', () => {
     test('a Huddle that must be read in the app still opens there when another row was tapped since, wherever each row has its own tab', async () => {
         const { createLatestDocOpener } = await import('../nav-latest-doc.js');
         for (const tab of [true, false]) {
+            store.delete(HUDDLE_FORM_KEY);
             /** @type {string[]} */ const went = [];
             global.window = /** @type {any} */ ({ open: () => (tab ? { opener: null, close() { went.push('tab closed'); }, location: { href: '' } } : null) });
             const handoff = { setAttribute() {}, href: '', click() { went.push(this.href); } };
@@ -1545,6 +1550,7 @@ describe('nav-latest-doc.js — a Huddle read in the app', () => {
             opener(liveEl(['nav-panel-link']), () => new Promise(() => {}), 'circular');
             for (let i = 0; i < 20; i++) await Promise.resolve();
             assert.deepEqual(went, tab ? ['tab closed', './#huddle'] : [], tab ? 'the Huddle\'s tab closed and nothing opened' : 'the page is the later tap\'s');
+            assert.equal(store.get(HUDDLE_FORM_KEY), 'page', 'the next tap would open a tab for it again');
         }
     });
 });

@@ -43,8 +43,8 @@ export const blockCommentsOut = (src, blank = () => '') => (IS_PAGE.test(src) ? 
 // block comment goes, and a line comment, a string, a template (with one more inside its `${}`) or a regular expression is
 // stepped over whole, whatever it holds. Counting the quotes before it on its line, as this once did, took the apostrophe
 // of `// don't route 'https://a/**'` for a string's end, and lost the code after it.
-// `blockCommentsOut` above was not simply switched over: fourteen served modules have such a line, and each scan would
-// need looking at. FOR A SCAN OF THE BROWSER SPECS, THE SCRIPTS OR eslint.config.js, USE THIS ONE: those are the files with globs.
+// No served module holds such a string, so `blockCommentsOut` above keeps the bare pattern. FOR A SCAN OF THE BROWSER SPECS,
+// THE SCRIPTS OR eslint.config.js, USE THIS ONE: those are the files with globs.
 const COMMENT = String.raw`\/\*[\s\S]*?\*\/`, SINGLE = String.raw`'(?:[^'\\\n]|\\[\s\S])*'`, DOUBLE = String.raw`"(?:[^"\\\n]|\\[\s\S])*"`;
 const INSIDE = '`(?:[^`\\\\]|\\\\[\\s\\S])*`';   // a template inside another's `${}`
 const HOLE = String.raw`\$\{(?:${COMMENT}|${SINGLE}|${DOUBLE}|${INSIDE}|\{[^{}]*\}|[^{}])*?\}`;

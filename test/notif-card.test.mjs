@@ -32,7 +32,7 @@ const env = {
     /** when set, enableNotifications waits on this before answering @type {Promise<void>|null} */ enableHold: null,
     /** what the card asked to be told, should the browser's question go unanswered @type {(() => void)|undefined} */ stillAsking: undefined,
     /** how a turn-on that does not work ends: answering 'off-lapsed', as the real one does, or throwing @type {null|'answers'|'throws'} */ enableFails: null,
-    /** the browser refuses a turn-off: still on */ disableFails: false,
+    /** the browser refuses a turn-off, by the same two ways: still on @type {null|'answers'|'throws'} */ disableFails: null,
     /** each peek waits on the next of these before it answers — with the state as it was when the peek STARTED @type {Promise<void>[]} */ peekHolds: [],
 };
 const announce = (/** @type {string} */ state) => { globalThis.document.dispatchEvent(new CustomEvent('myb:notif-changed', { detail: { state } })); return state; };
@@ -54,7 +54,7 @@ mock.module('../notif.js', { namedExports: {
         env.state = 'on'; env.offByChoice = false;
         return announce('on');
     },
-    disableNotifications: async () => { env.disables++; if (env.disableFails) return announce('on'); env.state = 'off-default'; env.offByChoice = true; return announce('off-default'); },
+    disableNotifications: async () => { env.disables++; if (env.disableFails === 'throws') throw new Error('no service worker'); if (env.disableFails) return announce('on'); env.state = 'off-default'; env.offByChoice = true; return announce('off-default'); },
 } });
 /** How often the card said "a new control is under the finger" (overlay-tap.js). */
 let turned = 0;
@@ -106,7 +106,7 @@ const shown = (/** @type {any} */ b) => b.hidden === false;
 /** @type {any[]} */ let kinds;
 beforeEach(() => {
     Object.assign(env, { supported: true, ios: false, standalone: false, offByChoice: false, state: 'off-default',
-        peeks: 0, gets: 0, enables: 0, subscribes: 0, disables: 0, enableHold: null, stillAsking: undefined, enableFails: null, disableFails: false, peekHolds: [] });
+        peeks: 0, gets: 0, enables: 0, subscribes: 0, disables: 0, enableHold: null, stillAsking: undefined, enableFails: null, disableFails: null, peekHolds: [] });
     kinds = drawPage();
 });
 
@@ -150,8 +150,8 @@ describe('Enable and Disable, through the real card — and it hears myb:notif-c
             assert.deepEqual(lastReport(), ['action', 'Off', undefined]);
         });
     }
-    test('a turn-off that fails says they are still on, and gives the button back', async () => {
-        env.state = 'on'; env.disableFails = true;
+    for (const how of /** @type {const} */ (['answers', 'throws'])) test(`a turn-off that fails (${how}) says they are still on, and gives the button back`, async () => {
+        env.state = 'on'; env.disableFails = how;
         await openCard();
         await els.notifDisableBtn.click();
         await settle();
@@ -174,7 +174,7 @@ describe('Enable and Disable, through the real card — and it hears myb:notif-c
         land();
         await settle();
         assert.equal(turned, 1);
-        env.disableFails = true;
+        env.disableFails = 'answers';
         await els.notifDisableBtn.click();
         await settle();
         assert.equal(turned, 2);
@@ -316,9 +316,15 @@ describe('a permission question that never settles does not hold the button', ()
         assert.equal(els.notifEnableBtn.textContent, 'Turn on notifications');
         assert.equal(els.notifEnableBtn.disabled, false);
         assert.equal(els.notifStatusMsg.textContent, STILL_ASKING_LINE);
+        // The answer can land while the card is still reading its state again to say so.
+        /** @type {() => void} */ let read = () => {};
+        env.peekHolds = [new Promise(r => { read = () => r(); })];
+        env.stillAsking?.();
         release();
         await click;
+        read();
         await settle();
+        assert.notEqual(els.notifStatusMsg.textContent, STILL_ASKING_LINE, 'answered, and still said to be asking');
         assert.deepEqual(lastReport(), ['ok', '✓ On', undefined]);
     });
 });

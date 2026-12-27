@@ -7,11 +7,10 @@
  */
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
-/** @type {Map<string, string>} */ const store = new Map();
+const { store } = installMemoryStorage();
 /** @type {any} */ const g = globalThis;
-g.localStorage = { getItem: (/** @type {string} */ k) => store.get(k) ?? null, setItem: (/** @type {string} */ k, /** @type {string} */ v) => { store.set(k, String(v)); },
-    removeItem: (/** @type {string} */ k) => { store.delete(k); }, key: (/** @type {number} */ i) => [...store.keys()][i] ?? null, get length() { return store.size; } };
 const at = (/** @type {string} */ href) => {
     const url = new URL(href);
     g.window = { location: { href, hostname: url.hostname }, localStorage: g.localStorage,

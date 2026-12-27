@@ -616,7 +616,7 @@ const MODULES = readdirSync(new URL('.', REPO_ROOT_URL)).filter(f => /\.(m?js)$/
  *  Calendar rules, though it is a fill as `--error-red` is. */
 const CSS_RED_TEXT = /(?<![\w-])color\s*:\s*var\(\s*--error-(?:red|banner)\s*\)/g;
 /** `el.style.color = 'var(--error-red)'`, and the same through setProperty. */
-const JS_RED_TEXT = /\.color\s*=\s*['"`]var\(--error-red\)|setProperty\(\s*['"]color['"]\s*,\s*['"]var\(--error-red\)/g;
+const JS_RED_TEXT = /(?:\.color\s*=\s*|setProperty\(\s*['"]color['"]\s*,\s*)['"`]var\(--error-(?:red|banner)\)/g;
 
 /** @param {string} src @param {RegExp} re @returns {number[]} the 1-based line of each match */
 const linesOf = (src, re) => [...src.matchAll(re)].map(m => src.slice(0, m.index).split('\n').length);
@@ -636,7 +636,7 @@ test('the error-text guard can see: it finds the spelling it refuses, and leaves
     assert.equal(linesOf('.a{color:var( --error-red )!important}', CSS_RED_TEXT).length, 1);
     assert.equal(linesOf('.a { color: var(--error-banner); }', CSS_RED_TEXT).length, 1);
     assert.equal(linesOf('.a { border-color: var(--error-red); background-color: var(--error-red); }', CSS_RED_TEXT).length, 0);
-    assert.equal(linesOf("p.style.color = 'var(--error-red)';", JS_RED_TEXT).length, 1);
+    assert.equal(linesOf("p.style.color = 'var(--error-red)';\np.style.setProperty('color', 'var(--error-banner)');", JS_RED_TEXT).length, 2);
     assert.ok(ALL_CSS.includes('shared.css') && ALL_CSS.includes('admin.css'), 'the sheet list found the app');
     assert.ok(MODULES.includes('operations-reports.js'), 'the module list found the app');
 });

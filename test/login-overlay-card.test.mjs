@@ -759,13 +759,17 @@ describe('a one-time code whose outcome is not known', () => {
         redeemImpl = lost;
         await card.redeem(1);
         redeemImpl = notThatCode;
+        card.next.value = card.confirm.value = `${PW}, or another`;
         await card.redeem(2);
+        assert.equal(signIns.length, 0, 'only the password that may have been set is worth trying');
+        card.next.value = card.confirm.value = PW;
+        await card.redeem(3);
         assert.match(card.codeError.textContent, /That code didn’t work/);
         assert.equal(card.code.getAttribute('aria-invalid'), 'true');
         assert.equal(card.resetStatus.textContent, '', 'no new password was set');
         assert.equal(card.password.value, '');
         assert.equal(card.error.classList.contains('visible'), false, 'nor were they told a password they never typed there was wrong');
-        await card.redeem(3);
+        await card.redeem(4);
         assert.equal(signIns.length, 1, 'settled: it is not tried again');
     });
 

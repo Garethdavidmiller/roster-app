@@ -92,7 +92,7 @@ describe('a box filled key by key, and settled only when it is left', () => {
         assert.equal(finaliseClockInput('1:30'), '01:30', 'a keyboard that types the colon');
         assert.equal(finaliseClockInput(type('199')), '19:9', 'no time either way: left as typed');
         // And never for what is LEFT of a time (`edited`), with or without its colon: 22:30 less its 0 is not 02:23.
-        for (const left of ['223', '22:3']) assert.equal(finaliseClockInput(left, { edited: true }), '22:3', left);
+        for (const [left, shown] of [['223', '22:3'], ['22:3', '22:3'], ['730', '73:0']]) assert.equal(finaliseClockInput(left, { edited: true }), shown, left);
         assert.equal(finaliseClockInput('223'), '02:23', 'CONTROL: the same digits typed fresh are a dropped zero');
     });
 });

@@ -18,7 +18,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { APP_PAGES, appStylesheetFiles } from '../scripts/app-pages.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -29,6 +29,8 @@ const read = (f) => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8');
 /** shared.css and every app page's stylesheet, every file of each, so the tokens are in scope — from
  *  scripts/app-pages.mjs (v25.21: a hand-written seven missed overtime, trains and newlink). */
 const APP_CSS = appStylesheetFiles();
+/** …and every other, the guides' above all: they name no token of shared.css, and the second contract is theirs too. */
+const ALL_CSS = [...APP_CSS, ...readdirSync(REPO_ROOT_URL).filter(f => f.endsWith('.css') && !APP_CSS.includes(f))];
 
 /** shared.css defines the tokens; matching the literal there is the definition, not a use. */
 const TOKEN_DEFS = /--focus-(ring|outline|outline-gold|outline-light): [^;]+;/g;
@@ -89,6 +91,8 @@ const NO_INDICATOR_EXEMPT = [
     // Settings' work email from 381px: the ROW is the field (its "@chilternrailways.co.uk" inside it), so the row wears
     // the outline and the ring (`.contact-email-row:has(.contact-email-input:focus-visible)`, settings.css), as above.
     '.contact-email-row .contact-email-input:focus-visible',
+    // The FIP guide's country search: its edge and ring, and in a forced-colours theme its outline again (asserted below).
+    '.cf-input:focus-visible',
 ];
 
 /** A selector list split at its top-level commas — not the ones inside `:not(…)` or `[…]`. */
@@ -146,7 +150,7 @@ function focusSuppressions(css) {
     return { rules, offenders, exemptUsed };
 }
 
-/** Each app stylesheet's scan, run once and shared by the two tests below (the hygiene audit's C3,
+/** Each stylesheet's scan, run once and shared by the two tests below (the hygiene audit's C3,
  *  20 Dec 2026: each ran the whole scan itself, about 0.8s apiece). @type {Map<string, ReturnType<typeof focusSuppressions>>} */
 const SCANS = new Map();
 const scanOf = (/** @type {string} */ file) => {
@@ -156,7 +160,7 @@ const scanOf = (/** @type {string} */ file) => {
 
 test('a focus rule keeps its outline: a shadow in its place is nothing in Windows High Contrast', () => {
     const offenders = [];
-    for (const file of APP_CSS) {
+    for (const file of ALL_CSS) {
         for (const o of scanOf(file).offenders) offenders.push(`${file}:${o}`);
     }
     assert.deepEqual(offenders, [],
@@ -170,12 +174,13 @@ test('a focus rule keeps its outline: a shadow in its place is nothing in Window
 test('the scan finds the focus rules, every exemption is in use, and each removal is seen', () => {
     let rules = 0;
     const used = new Set();
-    for (const file of APP_CSS) {
+    for (const file of ALL_CSS) {
         const r = scanOf(file);
         rules += r.rules;
         r.exemptUsed.forEach(s => used.add(s));
     }
-    assert.ok(rules >= 90, `only ${rules} :focus rules found across ${APP_CSS.length} stylesheets — the scan is wrong`);
+    assert.ok(rules >= 90 && ALL_CSS.includes('guide-shell.css'), `only ${rules} :focus rules found across ${ALL_CSS.length} stylesheets — the scan is wrong`);
+    assert.match(read('fip-guide.css'), /@media \(forced-colors: active\) \{ \.cf-input:focus-visible \{ outline: 2px solid Highlight/);
     assert.deepEqual(NO_INDICATOR_EXEMPT.filter(s => !used.has(s)), [],
         'an exemption that names no rule any more would excuse the next rule written with that selector — drop it');
 

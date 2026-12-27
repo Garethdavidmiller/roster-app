@@ -198,7 +198,7 @@ test('a turn-on that ends "off-lapsed" opens the info panel with the card\'s fai
 test('on the Pages mirror an OFF bell opens the info panel with its mirror line and never calls enable', async () => {
     const { wireNavBell } = await import(R + 'nav-bell.js');
     const { MIRROR_OFF_LINE } = await import(R + 'notif-card-core.js');
-    assert.match(MIRROR_OFF_LINE, /Turn notifications on at myb-roster\.web\.app instead\.$/, 'the line names the main address');
+    assert.equal(MIRROR_OFF_LINE, 'This is the app’s older address, which has closed. Turn notifications on at myb-roster.web.app instead.');
     mirror = true;
     try {
         for (const before of ['off-default', 'off-lapsed']) {
@@ -319,7 +319,11 @@ test('a question the browser never has answered gives the bell back, and says wh
         E.res('off-lapsed'); await first; await second;
         assert.equal(bell.disabled, false);
         assert.deepEqual(said.slice(1), [ENABLE_FAILED_LINE], 'two taps on one question: its failure is said once');
-    } finally { enable = async () => 'on'; }
+        const yes = defer(), older = defer(); enable = (/** @type {any} */ o) => { stillAsking = o.stillAsking; return yes.p; }; peek = () => older.p;
+        const third = bell.on.click(); stillAsking(); await settle();
+        yes.res('on'); await third; older.res('off-default'); await settle();
+        assert.equal(bell.dataset.notifState, 'on', 'a read begun while the browser was asking was painted over its answer');
+    } finally { enable = async () => 'on'; peek = async () => 'off-default'; }
 });
 
 test('a tap on a bell still checking does nothing: no toggle either way', async () => {
