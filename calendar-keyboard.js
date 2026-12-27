@@ -10,7 +10,6 @@
  */
 
 import { isSwipeCooldown } from './calendar-swipe.js';
-import { paydayForCutoff } from './roster-data.js';
 
 /** The month's arrows, found once and KEPT: a redraw takes the real buttons out of the page until
  *  calendar-month-head.js puts them back, and a key pressed in between would find nothing. A click on a detached button
@@ -83,10 +82,9 @@ export function initCalendarTooltip() {
 /**
  * Initialise keyboard navigation for calendar day cells (roving tabindex).
  *
- * @param {{ navigateToPaycalc: (paydayStr: string) => boolean, openDayDetail: ((cell: HTMLElement) => void)|null }} deps
- *   `navigateToPaycalc` RETURNS whether it went, and the Enter case acts on the answer.
+ * @param {{ openDayDetail: ((cell: HTMLElement) => void)|null }} deps
  */
-export function initCalendarKeyboard({ navigateToPaycalc, openDayDetail }) {
+export function initCalendarKeyboard({ openDayDetail }) {
   document.addEventListener('keydown', e => {
     const focused = /** @type {HTMLElement|null} */ (document.activeElement);
     if (!focused?.classList.contains('calendar-day') || focused.classList.contains('other-month')) return;
@@ -123,13 +121,8 @@ export function initCalendarKeyboard({ navigateToPaycalc, openDayDetail }) {
       case ' ':
         if (!live) return;
         e.preventDefault();
-        // A REFUSED jump falls through to the day panel: `navigateToPaycalc` declines on a colleague's calendar, and
-        // returning here would make Enter a dead key on those days.
-        if (focused.dataset.paydayIso && navigateToPaycalc(focused.dataset.paydayIso)) return;
-        if (focused.dataset.cutoffIso) {
-          const payday = paydayForCutoff(focused.dataset.cutoffIso);
-          if (payday && navigateToPaycalc(payday)) return;
-        }
+        // EVERY DAY'S PANEL, a payday's and a cut-off's too, as a tap opens it (owner, 27 Dec 2026): a jump to Pay from here
+        // left that day's panel, and what it alone offers, out of a keyboard's reach.
         openDayDetail?.(/** @type {HTMLElement} */ (focused));
         return;
       default: return;

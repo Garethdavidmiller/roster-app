@@ -6,7 +6,7 @@
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/calendar-keyboard.test.mjs   (part of test:unit)
  *
  * The module needs a `document` and nothing else, so a hand-built one is enough: cells are objects
- * with the four members the handler touches, and the two sibling imports are mocked (calendar-swipe
+ * with the four members the handler touches, and its one sibling import is mocked (calendar-swipe
  * pulls the whole renderer graph). What is asserted is the observable contract — which cell holds
  * tabindex 0 and focus afterwards, and which month button was clicked — not how it got there.
  */
@@ -15,10 +15,6 @@ import assert from 'node:assert/strict';
 
 let cooldown = false;
 mock.module('../calendar-swipe.js', { namedExports: { isSwipeCooldown: () => cooldown } });
-const _realRosterData = await import('../roster-data.js?real');   // spread first: only what is named is replaced
-/** Which payday each cut-off feeds, as a test sets it; none by default. @type {Record<string, string>} */
-let paydayOf = {};
-mock.module('../roster-data.js', { namedExports: { ..._realRosterData, paydayForCutoff: (/** @type {string} */ iso) => paydayOf[iso] ?? null } });
 
 /** A calendar cell with exactly what the handler reads and writes. `stored`: a cell of the member's
  *  stored roster painted in the lock slot before access is decided — not inside #calendarDisplay. */
@@ -83,12 +79,7 @@ initCalendarShortcuts({
     print: () => acted.push('print'),
 });
 const shortcutKeydown = keydown;
-/** Every payslip the grid asked the Pay Calculator for, and whether the page takes the jump (it declines on a
- *  colleague's calendar). @type {string[]} */
-const jumps = [];
-let jumpTaken = false;
-initCalendarKeyboard({ navigateToPaycalc: (/** @type {string} */ payday) => { jumps.push(payday); return jumpTaken; },
-    openDayDetail: c => opened.push(c) });
+initCalendarKeyboard({ openDayDetail: c => opened.push(c) });
 
 /** Press `key`, with any modifiers held, and report whether the default was prevented.
  *  @param {string} key @param {{ ctrlKey?: boolean, altKey?: boolean, metaKey?: boolean }} [held] */
@@ -102,7 +93,6 @@ beforeEach(() => {
     cooldown = false;
     clicked = [];
     opened.length = 0;
-    jumps.length = 0; jumpTaken = false; paydayOf = {};
     cells = Array.from({ length: 30 }, (_, i) => cell(i));
     cells[10].tabindex = '0';
     doc.activeElement = cells[10];
@@ -199,29 +189,14 @@ describe('the handler only answers for a focused day of THIS month', () => {
         });
     }
 
-    // A cut-off is not a payday: its jump goes to the payday it FEEDS.
-    test('Enter on your own payday opens the Pay Calculator on that payslip, and on a cut-off on the payday it feeds', () => {
-        jumpTaken = true;
-        cells[10].dataset.paydayIso = '2026-11-20';
-        press('Enter');
-        assert.deepEqual(jumps, ['2026-11-20']);
-        assert.deepEqual(opened, [], 'the day panel opened under a jump that was taken');
-        jumps.length = 0; delete cells[10].dataset.paydayIso;
-        cells[10].dataset.cutoffIso = '2026-11-14'; paydayOf = { '2026-11-14': '2026-11-20' };
-        press('Enter');
-        assert.deepEqual(jumps, ['2026-11-20'], 'a cut-off opened the calculator on its own date, which is no payslip');
-        assert.deepEqual(opened, []);
-    });
-
-    test('a jump the page declines (a colleague\'s calendar) falls through to the day panel, on a payday and on a cut-off', () => {
-        cells[10].dataset.paydayIso = '2026-11-20';
-        press('Enter');
-        cells[11].dataset.cutoffIso = '2026-11-14'; paydayOf = { '2026-11-14': '2026-11-20' };
-        doc.activeElement = cells[11];
-        press('Enter');
-        assert.deepEqual(jumps, ['2026-11-20', '2026-11-20'], 'premise: both were asked for');
-        assert.deepEqual(opened, [cells[10], cells[11]], 'Enter was a dead key on a colleague\'s pay day');
-    });
+    // The owner's decision (27 Dec 2026): Enter once jumped to Pay from these, and a keyboard could not reach what their panel offers.
+    for (const kind of ['paydayIso', 'cutoffIso']) {
+        test(`Enter on a ${kind === 'paydayIso' ? 'payday' : 'cut-off'} opens that day's panel, as on any other day: ask Gareth before it jumps anywhere`, () => {
+            cells[10].dataset[kind] = '2026-11-20';
+            assert.equal(press('Enter'), true);
+            assert.deepEqual(opened, [cells[10]]);
+        });
+    }
 
     // A BROWSER CHORD IS THE BROWSER'S: Alt+← is Back, Ctrl+PageDown the next tab, Ctrl+Enter a form's submit.
     for (const [key, held] of /** @type {const} */ ([['ArrowLeft', { altKey: true }], ['PageDown', { ctrlKey: true }],

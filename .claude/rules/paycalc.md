@@ -169,7 +169,7 @@ expense refund does not belong in it, and the row and the guide say so.
 - **The take-home asks for the latest Year to Date figures wherever copying them would change the
   estimate** (owner, 7 Nov 2026; `ytdUpdateFrom` says when it stays quiet).
 - **"Check Your Payslip" says what each line should be; the member answers Same or Different** (owner, 26 Dec
-  2026; `paycalc-check.js`). Folded, near the top. NEVER red; tax code before
+  2026; `paycalc-check.js`). Folded, near the top. A difference is NEVER red (a typing slip is); tax code before
   Year to Date advice; either could be wrong: never a nudge to delete hours.
 - **A new starter sees only the tax years from their joining year** (`computeEarliestVisiblePNum`);
   members with no `startDate` and `noProRate` secondment returns are excluded.

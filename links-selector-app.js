@@ -530,7 +530,7 @@ function runSelector(member, tips) {
         // Through the print guard: in a home-screen app on iPhone or iPad `window.print()` does nothing.
         print: () => printOrExplain({ print: () => { stampPrint(); window.print(); }, explain: () => explainNoPrint(confirmDialog) }),
     });
-    initCalendarKeyboard({ navigateToPaycalc: () => false, openDayDetail });
+    initCalendarKeyboard({ openDayDetail });
     // THE CALENDAR'S MONTH PICKER (owner decision), handed this page's month and its two years.
     initMonthJump({
         renderCalendar: render, announceMonthChange: announce,

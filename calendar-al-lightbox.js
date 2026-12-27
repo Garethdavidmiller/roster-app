@@ -98,7 +98,7 @@ function _markerChip(m) {
 
 /**
  * Initialise the Annual Leave lightbox and the day-detail lightbox. The two share nothing but the loss of access.
- * @param {{ navigateToPaycalc?: (paydayIso: string) => boolean, isTeamView?: () => boolean,
+ * @param {{ navigateToPaycalc?: (paydayIso: string) => void, isTeamView?: () => boolean,
  *           openWhoIsOn?: (who: { name: string, iso: string }) => void, openPeriod?: (paydayIso: string) => void, warmPeriod?: () => void }} [deps]
  *   navigateToPaycalc — the "Pay estimate" button on pay-marked days.
  *   openPeriod — "Your period in numbers", on the same days: that payslip's hours and days (calendar-period-sheet.js);
@@ -515,7 +515,7 @@ function initLeavePanel(isTeamView) {
 /**
  * THE DAY PANEL (`#dayDetailLightbox`), opened on every pointer type: the hover tooltip only previews it, and touch
  * has no hover.
- * @param {{ navigateToPaycalc?: (paydayIso: string) => boolean, openWhoIsOn?: (who: { name: string, iso: string }) => void,
+ * @param {{ navigateToPaycalc?: (paydayIso: string) => void, openWhoIsOn?: (who: { name: string, iso: string }) => void,
  *   openPeriod?: (paydayIso: string) => void, warmPeriod?: () => void }} deps
  * @returns {{ open: (cell: HTMLElement) => void, close: () => void }}
  */
