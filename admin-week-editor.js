@@ -43,7 +43,10 @@ import { scrollMotion } from './card-collapse.js';
 export const NOT_ON_ROSTER_LINE = 'Your account is no longer on the roster — please contact the admin.';
 
 let _canPickMember = false;   // admin or manager
+/** Whose day it is, to the reader: their colleague's, or their own. */
+const whose = () => (_canPickMember ? 'their' : 'your');
 /** @type {() => void} */              let _markChanged  = () => {};
+/** @type {() => void} */              let _clearRefusal = () => {};
 /** @type {(m: string) => Map<string, any>} */ let buildMemberDateMap = () => new Map();
 
 /** Delegated listeners are attached once per page life. */
@@ -54,19 +57,21 @@ let _wired = false;
  * @param {object} deps
  * @param {boolean} deps.canPickMember  admin or manager
  * @param {() => void} deps.markChanged
+ * @param {() => void} [deps.clearRefusal] take down the line that said why a save was refused
  * @param {(m: string) => Map<string, any>} deps.memberDateMap
  * @returns {void}
  */
 export function initWeekEditor(deps) {
     _canPickMember    = deps.canPickMember;
     _markChanged      = deps.markChanged;
+    _clearRefusal     = deps.clearRefusal ?? (() => {});
     buildMemberDateMap = deps.memberDateMap;
     // DEPS EVERY TIME; WIRING ONCE: `initOverrides` can run twice (the in-place login), and a second attach
     // double-fires every click, so one tap both arms AND runs Delete.
     if (_wired) return;
     _wired = true;
     // The bar reads the live deps above through these.
-    initBulkBar({ memberDateMap: m => buildMemberDateMap(m), markChanged: () => _markChanged(), recount: updateSaveBtn });
+    initBulkBar({ memberDateMap: m => buildMemberDateMap(m), markChanged: () => _markChanged(), recount: updateSaveBtn, whose });
     initTimeInputs();
 }
 
@@ -203,7 +208,7 @@ function rowNotesHtml(day) {
         // TWO DAYS THAT TAKE NO CHANGE, refused at the pills with the reason in the row (backstop: checkDayRules):
         // before the start date, and an Other day or Spare turn on 25 or 26 December (owner decision).
         isBeforeMemberStart(member, date)
-            ? note('start-note', `Before the start date (${formatDisplay(formatISO(/** @type {Date} */ (member.startDate)))}) — the Calendar doesn’t show changes here, so none can be recorded`)
+            ? note('start-note', `Before ${whose()} start date (${formatDisplay(formatISO(/** @type {Date} */ (member.startDate)))}) — the Calendar doesn’t show changes here, so none can be recorded`)
             : note('christmas-note', xmasDay && !sunday ? `${xmasDay} can’t be an Other day — training, meetings and the rest — or a Spare turn` : ''),
     ].join('\n                ');
 }
@@ -227,7 +232,7 @@ function otherChoicesHtml({ baseShift, baseIsRest, xmasDue, xmasDay }, their) {
 function rowHtml(day, isToday, badgeHTML) {
     const { date, dateISO, existing, baseShown, baseIsRest, xmasDue, xmasDay } = day;
     // A member booking for themselves reads "your", a manager "their".
-    const [their, they] = _canPickMember ? ['their', 'they'] : ['your', 'you'];
+    const their = whose(), they = _canPickMember ? 'they' : 'you';
     const name = DAY_NAMES[date.getDay()], number = date.getDate(), month = MONTH_ABB[date.getMonth()];
     // Links the time inputs to their error message (aria-describedby).
     const timeErrId = `timeErr-${dateISO}`;
@@ -273,25 +278,42 @@ function wireRow(row, { existing, baseShift }) {
     const checkbox = /** @type {HTMLInputElement|null} */ (row.querySelector('.day-cb'));
     const pills    = /** @type {NodeListOf<HTMLButtonElement>} */ (row.querySelectorAll('.type-pill-btn'));
     const [startEl, endEl] = ['.day-start', '.day-end'].map(q => /** @type {HTMLInputElement} */ (row.querySelector(q)));
+    /** A REFUSED DAY, CHANGED SINCE, IS NOT REFUSED: its red goes, and with the last red day the sentence that said why.
+     *  Left up, "Can’t save…" stood beside "You’re about to change 1 day". Save asks it all again. */
+    const answered = () => {
+        if (!row.classList.contains('row-error')) return;
+        row.classList.remove('row-error');
+        if (!row.parentElement?.querySelector('.day-row.row-error')) _clearRefusal();
+    };
     /** The row is no longer an untouched prefill; `also`, what follows the edit. @param {() => void} [also] */
-    const edited = (also) => { row.classList.remove('prefilled-existing'); also?.(); _markChanged(); updateSaveBtn(); };
+    const edited = (also) => { row.classList.remove('prefilled-existing'); answered(); also?.(); _markChanged(); updateSaveBtn(); };
 
     /** @param {HTMLButtonElement} pill @param {string} type */
     const pick = (pill, type) => {
         // The rest-day hint and warning follow the row from _activateRow / _deactivateRow, on every path.
         if (pill.classList.contains('active')) {
             _deactivateRow(row, checkbox, pills, startEl, endEl);
-            // Focus stays on the pill, unless it was on only to remove a record the day no longer takes and is off
-            // again.
-            if (pill.disabled) checkbox?.focus(); else pill.focus();
+            // Focus goes to the day's own tick: the row has closed over its pills, and a hidden one takes no focus.
+            checkbox?.focus();
             return;
         }
         _activateRow(row, checkbox, pills, startEl, endEl, type);
         if (TYPES[type]?.fixed) return;
         // Shift and RDW pre-fill the base shift's times, unless something is already entered.
-        if ((type === 'shift' || type === 'rdw') && !startEl.value && !endEl.value && baseShift.includes('-')) [startEl.value, endEl.value] = baseShift.split('-');
-        // Other: no focus on the time input, whose keyboard covers the flavour controls.
-        if (!TYPES[type]?.timesOptional) startEl.focus();
+        if ((type === 'shift' || type === 'rdw') && !startEl.value && !endEl.value && baseShift.includes('-')) {
+            [startEl.value, endEl.value] = baseShift.split('-');
+            row.dataset.timesFromBase = '1';
+        }
+        // Other: no focus on the time input, whose keyboard covers the flavour controls. Times nobody typed do not follow
+        // onto it: a Meeting would be saved at the shift's hours (OTHER_DAYS.md: no time shows unless one is entered).
+        if (TYPES[type]?.timesOptional) {
+            if (row.dataset.timesFromBase) { startEl.value = endEl.value = ''; delete row.dataset.timesFromBase; }
+            return;
+        }
+        startEl.focus();
+        // SELECTED, as Tab leaves a box: the pre-filled time is the usual hours, and a full box takes no digit, so typing the
+        // new ones did nothing at all.
+        startEl.select();
     };
     pills.forEach(pill => pill.addEventListener('click', () => {
         const type = pill.dataset.type ?? '', turnsOn = !pill.classList.contains('active');
@@ -313,7 +335,7 @@ function wireRow(row, { existing, baseShift }) {
     });
 
     // 'input' as well: the auto-format sets .value per keystroke, so WebKit never fires 'change' on leaving.
-    for (const box of [startEl, endEl]) for (const ev of ['input', 'change']) box?.addEventListener(ev, () => edited());
+    for (const box of [startEl, endEl]) for (const ev of ['input', 'change']) box?.addEventListener(ev, () => { delete row.dataset.timesFromBase; edited(); });
 
     // The rest-day warning's ONE answer, a toggle: pressed accepts, pressed again takes it back. There is no "no": an
     // unaccepted warning is the day not saved (owner decision).
@@ -321,7 +343,7 @@ function wireRow(row, { existing, baseShift }) {
         const accepted = row.dataset.alSwap !== 'yes';
         if (accepted) row.dataset.alSwap = 'yes'; else delete row.dataset.alSwap;
         btn.setAttribute('aria-pressed', String(accepted));
-        _markChanged(); updateSaveBtn();
+        answered(); _markChanged(); updateSaveBtn();
     }));
 
     // Other's sub-controls mark the grid changed like any edit.
@@ -381,7 +403,7 @@ export function buildWeekGridInto(container, dateStr) {
 
         // What this day cannot take is off at its pills, with the reason: the Sunday rule's layer 1, 25 and 26
         // December, before the start date. Other offers Spare alone on an ordinary Sunday.
-        restrictDayPills(row, { dateISO, member });
+        restrictDayPills(row, { dateISO, member, whose: whose() });
         // Marked as an untouched prefill, so Save stays off until it is edited.
         if (existing) prefillRow(row, existing);
         wireRow(row, day);
@@ -408,7 +430,7 @@ export function renderWeekGrid() {
     updateWeekNavLabel(dateStr);
 
     const loading = !!memberName && !!dateStr && !hasOverrideAuthorityFor(memberName) && !loadFailedFor(memberName);
-    const instead = loading ? '<div class="week-empty" role="status">Loading this person’s saved changes…</div>'
+    const instead = loading ? `<div class="week-empty" role="status">Loading ${_canPickMember ? 'this person’s' : 'your'} saved changes…</div>`
         : _noWeekHtml(memberName, dateStr);
     _weekDrawn = !instead;
     if (weekGrid) {
@@ -440,8 +462,8 @@ function _noWeekHtml(memberName, dateStr) {
     // AN UNREAD MEMBER IS NOT A MEMBER WITH NO CHANGES (header), and a read that failed is not one still waiting. The
     // retry is here as well as in Saved Changes: this is the card being read. `loadOverrides` re-renders on arrival.
     if (!hasOverrideAuthorityFor(memberName)) return `<div class="week-empty" role="alert">${loadFailedFor(memberName) === 'offline'
-        ? 'You’re offline — this person’s saved changes can’t be checked until you reconnect.'
-        : 'Couldn’t load this person’s saved changes.'}<br>${retryButtonHtml('id="retryWeekLink"')}</div>`;
+        ? `You’re offline — ${_canPickMember ? 'this person’s' : 'your'} saved changes can’t be checked until you reconnect.`
+        : `Couldn’t load ${_canPickMember ? 'this person’s' : 'your'} saved changes.`}<br>${retryButtonHtml('id="retryWeekLink"')}</div>`;
     // A name the roster no longer has (unreachable from the select today): said, never an empty card.
     return teamMembers.some(m => m.name === memberName) ? '' : `<div class="week-empty">${_canPickMember
         ? 'This person isn’t on the roster any more. Choose another name above.' : NOT_ON_ROSTER_LINE}</div>`;
@@ -465,10 +487,14 @@ let _weekHeld = false;
 export function setSaveInFlight(on, { grid = false, sending = null } = {}) {
     _saveInFlight = !!on;
     _weekHeld = _saveInFlight && grid;
-    _sending = _saveInFlight ? sending : null;
+    if (_saveInFlight) { _sending = sending; _outcomeUnknown = false; } else if (!_outcomeUnknown) _sending = null;
     _syncInert();
     updateSaveBtn();
 }
+/** The save stopped with its OUTCOME UNKNOWN (signed out mid-save): what it sent may still land, so a draft kept now must
+ *  say so, or the next load offers the member their own saved change back as a colleague's. Until the next save. */
+export function keepSending() { _outcomeUnknown = true; }
+let _outcomeUnknown = false;
 /** Neither the week nor its many-days panel can be used while the week's own save sends, nor the panel with no week. */
 function _syncInert() {
     const weekGrid = document.getElementById('weekGrid'), bulkBar = document.getElementById('bulkBar');
@@ -521,6 +547,10 @@ export function updateSaveBtn() {
     saveBtn.disabled = total === 0 || _saveInFlight;
     // The unsaved banner's "Discard and continue" too: a landing save would reset the NEW view's rows.
     for (const id of ['stagedSaveBtn', 'stagedDiscardBtn', 'unsavedDiscardBtn']) { const b = /** @type {HTMLButtonElement|null} */ (document.getElementById(id)); if (b) b.disabled = _saveInFlight; }
+    // …and the banner says what happens next in place of its question, which has no answer to give until the save is back.
+    const wait = document.getElementById('unsavedBannerWait'), question = document.getElementById('unsavedBannerMsg');
+    if (wait) wait.hidden = !_saveInFlight;
+    if (question) question.hidden = _saveInFlight;
 
     // The save's own plan, asked ONCE, so the bar and the preview count from one answer.
     const memberName = /** @type {HTMLSelectElement|null} */ (document.getElementById('fieldMember'))?.value ?? '';
@@ -536,5 +566,5 @@ export function updateSaveBtn() {
     // this says why a tap on it does nothing.
     const hint = document.getElementById('saveBtnHint');
     if (hint) hint.textContent = _weekHeld ? 'You can change this week again once the save has finished.'
-        : previewShown ? '' : 'Tick a day and choose its type, then save';
+        : previewShown || !_weekDrawn ? '' : 'Tick a day and choose its type, then save';   // no days, nothing to tick
 }

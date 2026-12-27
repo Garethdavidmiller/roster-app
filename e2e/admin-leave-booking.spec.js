@@ -122,6 +122,48 @@ test('admin: a January leave day can be moved to last year\'s allowance, and bac
 
 });
 
+// ONE WRITE AT A TIME (Admin audit, 27 Dec 2026): a move between years and a booking, each checked while the other was still
+// sending, together took a year past its allowance with nothing asked. The booking is held; the move waits its turn.
+test('admin: a January day is not moved while a booking is still saving', async ({ page }) => {
+    const REC = { memberName: 'Q. Example', date: '2027-01-05', type: 'annual_leave', value: 'AL', note: '', source: 'manual' };
+    await serveInventedMember(page, YEAR_MEMBER);
+    await page.clock.setFixedTime(new Date('2026-11-03T09:00:00Z'));
+    await seedSession(page, 'G. Miller');
+    await page.addInitScript((rec) => {
+        const w = /** @type {any} */ (window);
+        w.__E2E = { ...w.__E2E, leaveYearChoice: true, authUser: true, holdCommits: true, docs: [{ id: 'm_2027-01-05_Q.%20Example', ...rec }] };
+    }, REC);
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    await page.locator('#fieldMember').selectOption(YEAR_MEMBER.name);
+    await page.locator('#alToggleHeader').click();
+    const last = page.locator('.leaveyear-opt[data-date="2027-01-05"][data-year="2026"]');
+    await expect(last).toBeVisible();
+    await page.evaluate(() => {
+        for (const [id, v] of [['alFrom', '2026-11-10'], ['alTo', '2026-11-10']]) {
+            const el = /** @type {HTMLInputElement} */ (document.getElementById(id)); el.value = v; el.dispatchEvent(new Event('change'));
+        }
+    });
+    await page.locator('#alSaveBtn').click();
+    await expect(page.locator('#alSaveBtn')).toHaveText('Saving…');
+    await last.click();
+    await expect(page.locator('#alLeaveYearFeedback')).toContainText('Another change is still saving — try again when it has finished.');
+    await expect(last).toHaveAttribute('aria-pressed', 'false');
+    // …and the other way round: the booking lands, the move is sent and held, and a second booking waits for it.
+    await page.evaluate(() => /** @type {any} */ (window).__E2E.releaseCommits());
+    await expect(page.locator('#alFeedback')).toContainText('Recorded 1 day');
+    await last.click();
+    await page.evaluate(() => {
+        for (const [id, v] of [['alFrom', '2026-11-11'], ['alTo', '2026-11-11']]) {
+            const el = /** @type {HTMLInputElement} */ (document.getElementById(id)); el.value = v; el.dispatchEvent(new Event('change'));
+        }
+    });
+    await page.locator('#alSaveBtn').click();
+    await expect(page.locator('#alFeedback')).toContainText('Another change is still saving — try again when it has finished.');
+    await page.evaluate(() => /** @type {any} */ (window).__E2E.releaseCommits());
+    await expect(last).toHaveAttribute('aria-pressed', 'true');
+});
+
 // January 2026 joined the choice at v26.18 (owner, 15 Nov 2026): its days can come out of 2025's
 // allowance until the panel lets January 2026 go, at the end of 2026. The years are unit-tested in
 // leave-year.test.mjs; this drives the real panel and save for the new January, so a copy of the
@@ -1476,6 +1518,6 @@ test('admin: the Record Absence tips say a Sunday rostered as work is set as a r
     await openCardTips(page, 'sick-days');
     const tips = page.locator('#tipsLbBody');
     await expect(tips).toContainText('Rest days, Christmas Day and Boxing Day, and any day before the person joined (their start date) are skipped for you');
-    await expect(tips).toContainText('A Sunday is never recorded as absence. Where the roster has a shift on a Sunday in the range, that Sunday is set as a rest day instead.');
-    await expect(tips).toContainText('The preview names each of these days before you save.');
+    await expect(tips).toContainText('A Sunday is never recorded as absence. Where the base roster has a shift on a Sunday in the range, that Sunday is set as a rest day instead.');
+    await expect(tips).toContainText('Before you save, the preview counts the days it skips and names any that need a look.');
 });

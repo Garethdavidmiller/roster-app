@@ -25,7 +25,7 @@ import { planAlDelete } from './admin-al-week-save.js';
 import { figuresTrust } from './admin-al-projection.js';
 import { TYPES } from './admin-shift-types.js';
 import { DELETE_ANYWAY } from './admin-confirm-bar.js';
-import { savedChangeCardHtml, unreadListHtml, emptyListHtml, listCountText, monthLabel } from './admin-saved-changes-render.js';
+import { savedChangeCardHtml, unreadListHtml, emptyListHtml, nobodyChosenHtml, listCountText, monthLabel } from './admin-saved-changes-render.js';
 import { getAllOverrides, landWrite, isTruncated, coversAllStaff, OVERRIDES_QUERY_CAP, loadOverrides, withManualDuplicates,
          asShown, deleteIfUnchanged, deleteChunks, staleDeleteVerdict, DELETE_REFUSED, deleteFailureLine, hasOverrideAuthorityFor, loadFailedFor,
          allowanceFiguresState, allowanceFiguresHeld } from './admin-override-store.js';
@@ -181,8 +181,13 @@ export function renderTable() {
     const drawNoRows = (/** @type {string} */ html) => { if (tableBody) tableBody.innerHTML = html; _updateBulkDeleteVisibility(ticked.size > 0); };
     // The header's invariant: `coversAllStaff()` is the LIST's question; `hasOverrideAuthorityFor` every WRITE's.
     const showAll      = _tableShowAllOverrides && coversAllStaff();
-    // One member on screen is named once, at the top. Keyed on the FILTER: with nobody selected the rows are
-    // everyone's.
+    // NOBODY CHOSEN IS NOT "NO CHANGES": a manager's page opens so (applyPermissions, admin-app.js).
+    if (!showAll && !selectedMember) {
+        say('listCount', ''); say('overridesCountChip', '');
+        drawNoRows(nobodyChosenHtml(_mayViewAll()));
+        return;
+    }
+    // One member on screen is named once, at the top.
     const memberFilter = showAll ? '' : (selectedMember || '');
     if (memberFilter) tableBody?.classList.add('oc-single-member'); else tableBody?.classList.remove('oc-single-member');
     // One row a day: a PDF entry under a hand change is not in force, and comes back to the list when that change goes.

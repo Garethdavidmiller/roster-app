@@ -29,19 +29,21 @@ import { isSunday } from './date-format.js';
  * @param {string[]} tickedDates the ticked rows' dates, YYYY-MM-DD
  * @param {string} type the bulk type chosen, '' when none is
  * @param {(date: string) => LeftAlone} [leftAlone] why Apply leaves a day alone, beyond the Sunday rule
+ * @param {{ whose?: 'their'|'your', timesWanted?: string }} [told] whose start date it is to the reader; what the bar's two
+ *   time boxes still need
  * @returns {string} '' when Apply can act; otherwise what is still missing
  */
-export function bulkApplyWaitingFor(tickedDates, type, leftAlone = () => '') {
+export function bulkApplyWaitingFor(tickedDates, type, leftAlone = () => '', { whose = 'their', timesWanted = '' } = {}) {
     const n = tickedDates.length;
     if (!n) return type ? 'Tick the days to apply it to' : 'Tick at least one day and choose a type';
     if (!type) return `Choose a type for the ticked day${n > 1 ? 's' : ''}`;
     const sunday = (/** @type {string} */ d) => isForbiddenOnSunday(type) && isSunday(d);
     if (tickedDates.every(sunday)) return 'Sunday isn’t a contracted day — tick a working day';
     const why = tickedDates.filter(d => !sunday(d)).map(leftAlone);
-    if (!why.every(Boolean)) return '';
+    if (!why.every(Boolean)) return timesWanted;
     if (why.every(w => w === 'rest' || w === 'setRest')) return 'An absence isn’t recorded on a rest day — tick a working day';
     if (why.every(w => w === 'christmas')) return 'An absence isn’t recorded on Christmas Day or Boxing Day — tick a working day';
-    if (why.every(w => w === 'start')) return 'Nothing is recorded before the start date — tick a later day';
+    if (why.every(w => w === 'start')) return `Nothing is recorded before ${whose} start date — tick a later day`;
     return 'None of the ticked days can take it — tick a working day';
 }
 
@@ -50,9 +52,10 @@ export function bulkApplyWaitingFor(tickedDates, type, leftAlone = () => '') {
  * @param {number} applied  how many days took the type
  * @param {Array<{ date: string, why: 'sunday' | 'rest' | 'setRest' | 'christmas' | 'start' }>} skipped
  * @param {(iso: string) => string} fmt
+ * @param {'their'|'your'} [whose] whose start date it is to the reader
  * @returns {string}
  */
-export function bulkAppliedLine(applied, skipped, fmt) {
+export function bulkAppliedLine(applied, skipped, fmt, whose = 'their') {
     const did = `${applied} day${applied !== 1 ? 's' : ''} set below, not saved yet.`;
     if (!skipped.length) return did;
     const of = (/** @type {string} */ w) => skipped.filter(s => s.why === w).map(s => fmt(s.date));
@@ -62,6 +65,6 @@ export function bulkAppliedLine(applied, skipped, fmt) {
     if (rest.length) parts.push(`${list(rest)} skipped: ${rest.length > 1 ? 'rest days' : 'a rest day'} on the base roster, so nothing is recorded`);
     if (setRest.length) parts.push(`${list(setRest)} skipped: set as ${setRest.length > 1 ? 'rest days' : 'a rest day'} by a saved change, so nothing is recorded`);
     if (xmas.length) parts.push(`${list(xmas)} skipped: the station is closed, so nothing is recorded`);
-    if (start.length) parts.push(`${list(start)} skipped: before the start date, so nothing is recorded`);
+    if (start.length) parts.push(`${list(start)} skipped: before ${whose} start date, so nothing is recorded`);
     return `${did}\n${parts.join('.\n')}.`;   // a line each: together they ran to five
 }

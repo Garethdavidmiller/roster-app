@@ -782,6 +782,22 @@ describe('leaving by a drawer or About-panel link (askBeforeLeavingByDrawer)', (
         assert.deepEqual(log, ['confirm', 'follow:./staff-guide.html?from=admin.html'], 'Leave: the link itself is followed — once, and its own click is not asked about again');
     });
 
+    // A save already sent is not stopped by leaving, so "your changes will be lost" was untrue of it (Admin audit, 27 Dec
+    // 2026): somebody who left to be rid of a change could find it saved.
+    test('while a save is still sending, the question says it may land — by a link and by a page\'s own control', async () => {
+        const fresh = await import('../page-session.js?mid-save');
+        fresh.askBeforeLeavingByDrawer(() => true);
+        confirmAnswer = false; inFlight = 1;
+        tapOn({ href: './' });
+        await answered();
+        const asked = { title: 'Leave now?', message: 'A change is still saving, and may be saved even if you leave. Anything you haven’t saved will be lost.',
+            confirmLabel: 'Leave now', cancelLabel: 'Keep editing', danger: true };
+        assert.deepEqual({ ...lastAsked }, asked);
+        lastAsked = null;
+        await fresh.leaveAfterAsking(() => true, () => log.push('go'));
+        assert.deepEqual({ ...lastAsked }, asked);
+    });
+
     test('the drawer\'s links still ask', async () => {
         const fresh = await import('../page-session.js?drawer-link');
         fresh.askBeforeLeavingByDrawer(() => true);

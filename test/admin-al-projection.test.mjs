@@ -23,7 +23,7 @@ import assert from 'node:assert/strict';
 import { teamMembers, getBaseShift, getPatternShift, isWorkedShift, getBankHolidays, isBankHoliday, CONFIG } from '../roster-data.js';
 import { inventedAtWorkOn } from '../test-fixtures/invented-members.mjs';
 import { formatISO } from '../date-format.js';
-import { projectAlBooking, projectAlOverage, bookingOverage, overridesAfterSave, lieuGoesWords, rangeSundayCorrections, projectAbsenceRange, yearShiftWords, alsoNote, sundayShiftWords,
+import { projectAlBooking, projectAlOverage, bookingOverage, overridesAfterSave, lieuGoesWords, rangeSundayCorrections, rangeWorkedSundays, workedSundayWords, projectAbsenceRange, yearShiftWords, alsoNote, sundayShiftWords,
     rangeSkippedDays } from '../admin-al-projection.js';
 import { consumesEntitlement, countedAlDates, entitlementFor, allowanceYearsReached } from '../al-entitlement.js';
 import { isRestShift } from '../override-utils.js';
@@ -697,6 +697,28 @@ describe('projectAlBooking — an omitted override map means "nothing in play"',
 
 // THE SUNDAY RULE BOTH RANGE CARDS WRITE BY (admin.md → "Sunday RD corrections"), stated once so the
 // preview and the receipt can name the days the save changes (whole-app check, 10 Nov 2026).
+// The Sundays a range leaves worked, which both cards name (Admin audit, 27 Dec 2026). Three kinds are somebody else's to
+// name: Christmas Day and Boxing Day, a day before the start date, and a Sunday whose record is a rest day.
+describe('rangeWorkedSundays — the Sundays a range leaves worked, and no other day', () => {
+    const m = /** @type {any} */ ({ name: 'Q. Example', role: 'CEA', rosterType: 'fixed', currentWeek: 1, startDate: new Date(2026, 9, 5) });
+    const RDW = { type: 'rdw', value: '09:00-17:00' };
+    for (const [name, date, held, named] of /** @type {Array<[string, string, any, boolean]>} */ ([
+        ['a Sunday with Rest Day Working', '2026-10-11', RDW, true], ['with a Spare turn', '2026-10-11', { type: 'spare_shift', value: 'SPARE' }, true],
+        ['a Sunday with nothing on it', '2026-10-11', undefined, false], ['one set as rest', '2026-10-11', { type: 'correction', value: 'RD' }, false],
+        ['a Saturday', '2026-10-10', RDW, false], ['Boxing Day, a Sunday in 2027', '2027-12-26', RDW, false],
+        ['a Sunday before the start date', '2026-10-04', RDW, false],
+    ])) {
+        test(name, () => assert.deepEqual(rangeWorkedSundays({ dates: [date], memberObj: m, ovByDate: new Map(held ? [[date, held]] : []) }), named ? [date] : []));
+    }
+    test('two of a kind are one sentence, and each kind its own', () => {
+        const by = new Map([['2026-10-11', RDW], ['2026-10-18', RDW], ['2026-10-25', { type: 'spare_shift', value: 'SPARE' }]]);
+        assert.deepEqual(workedSundayWords([...by.keys()], by), [
+            'Sun 11 Oct and Sun 18 Oct still show Rest Day Working: change them in Change a Shift if they won’t be worked',
+            'Sun 25 Oct still shows a Spare turn: change it in Change a Shift if it won’t be worked']);
+        assert.deepEqual(workedSundayWords([], by), []);
+    });
+});
+
 describe('rangeSundayCorrections — the worked Sundays a range booking sets as rest days', () => {
     /** A member and a Sunday their BASE roster works, and one it rests — found, never written down. */
     const sundays = (() => {

@@ -28,9 +28,10 @@ import { isSunday, parseISODate } from './date-format.js';
 /**
  * Turn off what `row`'s day cannot take, and say why on each control turned off.
  * @param {HTMLElement} row a `.day-row` as `buildWeekGridInto` draws it
- * @param {{ dateISO: string, member: import('./roster-data.js').TeamMember }} day the row's date and member
+ * @param {{ dateISO: string, member: import('./roster-data.js').TeamMember, whose?: 'their'|'your' }} day the row's date
+ *   and member, and whose they are to the reader
  */
-export function restrictDayPills(row, { dateISO, member }) {
+export function restrictDayPills(row, { dateISO, member, whose = 'their' }) {
     const sunday = isSunday(dateISO);
     const beforeStart = isBeforeMemberStart(member, parseISODate(dateISO));
     const christmas = christmasDayName(dateISO);
@@ -48,7 +49,7 @@ export function restrictDayPills(row, { dateISO, member }) {
     if (beforeStart) {
         row.querySelectorAll('.type-pill-btn').forEach(p => {
             const t = /** @type {HTMLElement} */ (p).dataset.type ?? '';
-            off(p, `${pillName(t)} — unavailable before the start date`);
+            off(p, `${pillName(t)} — unavailable before ${whose} start date`);
         });
         return;
     }

@@ -297,14 +297,15 @@ export function sameWeek(a, b) {
 /**
  * The staged changes that may not be saved on their day at all (header). Same shape as `checkShiftRules`.
  * @param {{ toSave: Array<{ date: string, type: string }>, member: any, formatDate: (iso: string) => string,
- *   ovByDate: Map<string, any> }} args  `ovByDate` the member's saved records by date
+ *   ovByDate: Map<string, any>, whose?: 'their'|'your' }} args  `ovByDate` the member's saved records by date; `whose` they are to the
+ *   reader
  * @returns {{ errors: string[], failedDates: string[] }}
  */
-export function checkDayRules({ toSave, member, formatDate, ovByDate }) {
+export function checkDayRules({ toSave, member, formatDate, ovByDate, whose = 'their' }) {
     /** @type {string[]} */ const errors = [];
     /** @type {string[]} */ const failedDates = [];
     for (const { date, type } of toSave) {
-        const why = member && isBeforeMemberStart(member, parseISODate(date)) ? 'before the start date, so a change here would never show on the Calendar'
+        const why = member && isBeforeMemberStart(member, parseISODate(date)) ? `before ${whose} start date, so a change here would never show on the Calendar`
             : type === 'other' && christmasDayName(date) ? `an Other day can’t be recorded on ${christmasDayName(date)}`
             : type === 'spare_shift' && christmasDayName(date) ? `a Spare turn cannot be recorded on ${christmasDayName(date)}`
             // The station is closed, and for a member due at work the Calendar shows the day as leave never counted

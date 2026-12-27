@@ -52,6 +52,11 @@ export const newlink = async (/** @type {Page} */ p) => { await seedMemberSessio
 
 /** Tick a day and give it a type. @type {(p: Page, date: string, type: string) => Promise<void>} */
 const typed = async (p, date, type) => { await p.locator(`#day-cb-${date}`).check({ force: true }); await p.waitForTimeout(200); await p.locator(`.day-row[data-date="${date}"] .pill-${type}`).click(); await p.waitForTimeout(450); };
+/** Admin as a manager, who has no line of their own to open on: nobody is chosen (27 Dec 2026). */
+const asManager = async (/** @type {Page} */ p) => {
+    const n = await withInventedMember(p, { name: 'M. Maexample', role: 'Management', hidden: true, managerOnly: true }); await withManagers(p, [n]);
+    await p.clock.setFixedTime(new Date(2026, 11, 9, 9, 0)); await seedMemberSession(p, n); await on(p); await p.goto('/admin.html'); await p.locator('#overrideTableBody', { hasText: 'Choose a name' }).waitFor({ state: 'attached' }); await p.waitForTimeout(500);
+};
 /** "Booked leave on a new line", checked, every fold open: invented people (line-move-fixture.js). */
 const lineMove = async (/** @type {Page} */ p) => {
     const fx = lineMoveFixture();
@@ -184,8 +189,8 @@ export const STATES = {
     'hard-team-long-name': async p => { const n = await withInventedMember(p, { name: LONG }); await seedCalendarMember(p, n); await suppressCalendarNotices(p); await on(p); await p.goto('/'); await tap(p, '#teamViewBtn'); await p.waitForSelector('.team-table'); },
     'hard-other-staff': async p => { await withOtherStaff(p, 'Q. Example'); await seedMemberSession(p, 'Q. Example'); await p.addInitScript(() => localStorage.removeItem('myb_roster_selected_member')); await suppressCalendarNotices(p); await on(p); await p.goto('/'); await p.locator('.first-run-prompt').waitFor(); },
     'hard-member-admin': async p => { const n = await withInventedMember(p, { name: LONG }); await p.clock.setFixedTime(new Date(2026, 11, 9, 9, 0)); await seedMemberSession(p, n); await on(p); await p.goto('/admin.html'); await p.locator('.day-row').first().waitFor(); await p.waitForTimeout(500); },
-    'hard-manager-long-week': async p => { const n = await withInventedMember(p, { name: 'M. Maexample', role: 'Management', hidden: true, managerOnly: true }); await withManagers(p, [n]);
-        await p.clock.setFixedTime(new Date(2026, 11, 9, 9, 0)); await seedMemberSession(p, n); await on(p); await p.goto('/admin.html'); await p.locator('.day-row').first().waitFor(); await p.waitForTimeout(500);
+    'admin-nobody-chosen': asManager,
+    'hard-manager-long-week': async p => { await asManager(p); await p.locator('#fieldMember').selectOption('G. Miller'); await p.locator('.day-row').first().waitFor(); await p.waitForTimeout(500);
         for (const [d, t] of [['2026-12-08', 'other'], ['2026-12-09', 'annual_leave'], ['2026-12-10', 'shift'], ['2026-12-11', 'sick']]) await typed(p, d, t); },
     // Boxing Day and two bank holidays, the days open: the longest names on the list (owner's screenshot, 26 Dec 2026).
     'pay-days-holidays': async p => { await p.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { docs: [['2026-12-22', 'rdw', '11:30-23:30'], ['2026-12-26', 'rdw', '14:45-22:00'],

@@ -70,7 +70,7 @@ function dayCell(iso, { from, to, hover, today, stop, kinds }) {
  *   `onViewYearChange` fires when the DISPLAYED month crosses into another year (`notifyView`). `dayKinds` names each
  *     shown day's KIND ('early', 'rest', 'al'… — `dayKindOn`), asked once per month drawn, carried as `data-kind` for
  *     the design to colour. An unnamed day, or a throw, leaves none.
- * @returns {{ reset: (o?: { keepView?: boolean }) => void, refresh: () => void }}
+ * @returns {{ reset: () => void, refresh: () => void }}
  *   `reset` clears after a save; `refresh` redraws the month in view when what `dayKinds` answers has changed
  */
 export function buildRangePicker(prefix, opts = {}) {
@@ -444,17 +444,10 @@ export function buildRangePicker(prefix, opts = {}) {
     updateChips();
 
     return {
-        /**
-         * Clear the range. `keepView` leaves the month on screen, as a save wants: moving back to today would switch
-         * the banner's year under "✓ Recorded" (owner decision).
-         * @param {{ keepView?: boolean }} [o]
-         */
-        reset({ keepView = false } = {}) {
+        /** Clear the range, the month left on screen: moving back to today would switch the banner's year under
+         *  "✓ Recorded" (owner decision). */
+        reset() {
             fromISO = toISO = hoverISO = focusISO = '';
-            if (!keepView) {
-                yr = new Date().getFullYear();
-                mo = new Date().getMonth();
-            }
             fromInput.value = toInput.value = '';
             toInput.dispatchEvent(new Event('change'));
             render();

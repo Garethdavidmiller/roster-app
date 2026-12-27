@@ -203,7 +203,7 @@ const ownRows = (/** @type {() => any[]} */ rows) => (/** @type {string} */ name
 
 describe('the Christmas row — every year already on screen, and a stored record deletable', () => {
     const XMAS = { '2026': ['2026-12-25', '2026-12-26'], '2027': ['2027-12-25'] };
-    const setup = (/** @type {any[]} */ entries, /** @type {string|null} */ pinYear = null, preferred = '2026', read = true) => {
+    const setup = (/** @type {any[]} */ entries, /** @type {string|null} */ pinYear = null, preferred = '2026', read = true, landed = /** @type {string[]} */ ([])) => {
         const els = { box: new El('div'), body: new El('div'), fb: new El('div') };
         /** @type {any[]} */ const deleted = [];
         const bp = createBookedPeriods({
@@ -217,6 +217,7 @@ describe('the Christmas row — every year already on screen, and a stored recor
             onDelete: (/** @type {any[]} */ ...args) => { deleted.push(args.slice(0, 4).concat(args[6])); },
         });
         if (pinYear) bp.pin('box', pinYear);
+        if (landed.length) bp.showBooked('box', landed);
         bp.render({ type: 'annual_leave', memberName: 'X', boxId: 'box', bodyId: 'body', feedbackId: 'fb',
             consumes: (/** @type {any} */ _m, /** @type {string} */ d) => !/-12-2[56]$/.test(d), countFn: (/** @type {number} */ n) => `${n} days`,
             countClass: 'al-period-count', preferredYear: preferred,
@@ -241,6 +242,16 @@ describe('the Christmas row — every year already on screen, and a stored recor
         assert.equal(r.active, '2027');
         assert.equal(r.xmasRows.length, 1, 'Christmas 2027 is on record, as the Calendar shows it');
         assert.match(r.xmasRows[0].textContent, /2027-12-25/);
+    });
+
+    // Tap 2026, then record leave in January 2027: the banner and the receipt said 2027 and the list stayed on 2026, the new
+    // days nowhere in it (Admin audit, 27 Dec 2026).
+    it('a year chosen before a booking gives way to one the booking is in, and stands while the booking is in it', () => {
+        const rows = [al('2026-03-02'), al('2027-01-05')];
+        assert.equal(setup(rows, '2026', '2027').active, '2026', 'premise: the chip holds the list');
+        assert.equal(setup(rows, '2026', '2027', true, ['2027-01-05']).active, '2027');
+        assert.equal(setup(rows, '2026', '2027', true, ['2026-12-31', '2027-01-02']).active, '2026', 'some of it is in the year chosen');
+        assert.equal(setup(rows, null, '2027', true, ['2027-01-05']).active, '2027');
     });
 
     it('a linked year holding only Christmas opens on it, instead of falling back', () => {
@@ -458,6 +469,16 @@ describe('periodDelete — what a row\'s ✕ deletes, and the line that says so'
         assert.equal(ask(both, '2026-12-26', '2026-12-26', 1).said, '✓ Deleted the leave recorded on Boxing Day for Q. Example');
         // CONTROL: an ordinary row keeps its count.
         assert.equal(ask(['2026-12-21'].map(rec), '2026-12-21', '2026-12-21', 1).said, '✓ Deleted 1 day of Annual Leave for Q. Example');
+    });
+
+    // An ABSENCE over a worked Boxing Day is one of the days its row lists and counts, and only leave has a Christmas row to
+    // delete it from: the ✕ left Boxing Day behind and said all seven had gone (Admin audit, 27 Dec 2026).
+    it('an absence\'s ✕ takes every day its row lists, Boxing Day too', () => {
+        const days = ['2026-12-24', '2026-12-26', '2026-12-28'];
+        const overrides = days.map(d => ({ ...rec(d), type: 'sick', value: 'SICK' }));
+        const r = periodDelete({ overrides, type: 'sick', memberName: Q.name, start: days[0], end: days[2], isRestGap: d => isRestGap(d, Q), listedCount: 3 });
+        assert.deepEqual([...r.ids].sort(), days.map(d => `q${d}`));
+        assert.equal(r.said, '✓ Deleted 3 absence days for Q. Example');
     });
 
     it('the line names the uncounted days a row takes with the ones it listed', () => {

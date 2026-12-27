@@ -317,10 +317,10 @@ describe('the Save button counts the same rows _hasStagedEdits does', () => {
         assert.equal(byId.get('stagedCount').textContent, '1 day (nothing to record, 1 waiting for “Use a leave day”)');
     });
 
-    test('with nothing staged the bar is hidden and the hint tells the admin what to do', () => {
+    test('with nothing staged the bar is hidden, and with no days on screen nobody is told to tick one', () => {
         saveEnabledFor([row(), row()]);
         assert.equal(byId.get('stagedBar').hidden, true);
-        assert.match(byId.get('saveBtnHint').textContent, /^Tick a day and choose its type, then save$/);
+        assert.equal(byId.get('saveBtnHint').textContent, '');
     });
 });
 
@@ -361,6 +361,15 @@ describe('a member whose saved changes have not arrived', () => {
         const g = renderFor('Nobody On The Roster');
         assert.match(g.innerHTML, /<div class="week-empty">This person isn’t on the roster any more\. Choose another name above\.<\/div>/);
         assert.equal(byId.get('bulkBar').style.display, 'none');
+    });
+
+    test('the hint says to tick a day once there are days to tick, and not over a week still loading', () => {
+        for (const [read, words] of [[true, 'Tick a day and choose its type, then save'], [false, '']]) {
+            _authority = read; _failed = false;
+            for (const id of ['stagedBar', 'stagedCount', 'gridPreview', 'saveBtnHint']) put(id);
+            renderFor(MEMBER);
+            assert.equal(byId.get('saveBtnHint').textContent, words);
+        }
     });
 
     test('draws a LOADING state, never seven blank base-roster days', () => {
@@ -651,7 +660,7 @@ describe('the "Base roster" column says what the day WAS', () => {
 // THE ROW'S OWN STATE — every path that turns a row on or off (review A6, A18, A9)
 
 const { _activateRow, _deactivateRow } = await import('../admin-week-row-state.js');
-const { setSaveInFlight, sendingDays } = await import('../admin-week-editor.js');
+const { setSaveInFlight, sendingDays, keepSending } = await import('../admin-week-editor.js');
 
 /** A row as the bulk path meets it: the row-state module is handed the row alone, and finds its controls itself. */
 function liveRow(state) {
@@ -753,6 +762,18 @@ test('what the week\'s own save sends is held while it is in flight, and only th
     setSaveInFlight(true);   // a range booking: the same lock, and no week rows of its own
     assert.equal(sendingDays(), null);
     setSaveInFlight(false);
+});
+
+// Signed out mid-save, the save may still land; the draft kept next must go on saying what was sent, or the member's own
+// saved change is offered back to them as somebody else's (Admin audit, 27 Dec 2026).
+test('a save whose outcome is unknown goes on being what was sent, until the next save', () => {
+    const sending = /** @type {any} */ ([{ member: 'Q. Example', date: '2026-10-05', type: 'shift', value: '07:00-15:00' }]);
+    setSaveInFlight(true, { grid: true, sending });
+    keepSending();
+    setSaveInFlight(false); setSaveInFlight(false);   // the write's own `finally`, then the press's
+    assert.deepEqual(sendingDays(), sending);
+    setSaveInFlight(true); setSaveInFlight(false);
+    assert.equal(sendingDays(), null, 'the next save starts clean');
 });
 
 // A WEEK'S STAGED ROWS AS A KEPT DRAFT (iPhone audit, Nov 2026)

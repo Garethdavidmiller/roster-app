@@ -68,11 +68,10 @@ export function initTimeInputs() {
         // A complete time moves on: start → end. A REAL time, not five characters: "24:00" fills the box too, and
         // moving on would leave an impossible time behind.
         if (isClockTime(timeInput.value)) {
-            if (timeInput.classList.contains('day-start')) {
-                /** @type {HTMLElement|null} */ (timeInput.closest('.day-row')?.querySelector('.day-end'))?.focus();
-            } else if (timeInput.id === 'bulkStart') {
-                /** @type {HTMLElement|null} */ (document.getElementById('bulkEnd'))?.focus();
-            }
+            const end = /** @type {HTMLInputElement|null} */ (timeInput.classList.contains('day-start')
+                ? timeInput.closest('.day-row')?.querySelector('.day-end') : timeInput.id === 'bulkStart' ? document.getElementById('bulkEnd') : null);
+            end?.focus();
+            end?.select?.();   // as Tab would: a full box takes no digit, so the usual end time could not be typed over
         }
     }, true);
 

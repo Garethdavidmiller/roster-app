@@ -41,6 +41,8 @@
  * KEYBOARD WITH IT"). A range card, or a delete, moves focus itself after its own work.
  */
 
+import { STILL_SAVING_LINE } from './slow-save.js';
+
 const SAVE_ANYWAY = 'Save anyway';
 /** The button on a question about removing records. */
 export const DELETE_ANYWAY = 'Delete anyway';
@@ -132,7 +134,7 @@ export function createConfirmBar(deps) {
         if (saveAnywayBtn.disabled) return;
         // ONE WRITE AT A TIME, from this button too.
         const week = owner === 'week';
-        if (week && deps.isSaveInFlight()) return deps.onBusy('Another change is still saving — try again when it has finished.');
+        if (week && deps.isSaveInFlight()) return deps.onBusy(STILL_SAVING_LINE);
         saveAnywayBtn.disabled = true;
         // Before the bar goes, never left on this hidden button (header).
         const asker = opener;
