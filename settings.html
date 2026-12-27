@@ -108,6 +108,7 @@
   <link rel="modulepreload" href="./overlay-fade.js">
   <link rel="modulepreload" href="./overlay-focus.js">
   <link rel="modulepreload" href="./overlay-history.js">
+  <link rel="modulepreload" href="./overlay-tap.js">
   <link rel="modulepreload" href="./overlay.js">
   <link rel="modulepreload" href="./override-utils.js">
   <link rel="modulepreload" href="./own-password.js">
@@ -140,6 +141,7 @@
   <link rel="modulepreload" href="./settings-email-card.js">
   <link rel="modulepreload" href="./settings-install-card.js">
   <link rel="modulepreload" href="./settings-password-card.js">
+  <link rel="modulepreload" href="./settings-pay-data-card.js">
   <link rel="modulepreload" href="./settings-status.js">
   <link rel="modulepreload" href="./settings-tips.js">
   <link rel="modulepreload" href="./sheet-drag.js">
@@ -244,7 +246,7 @@
                            inputmode="email"
                            autocomplete="email" autocapitalize="off" autocorrect="off"
                            spellcheck="false" placeholder="firstname.surname"
-                           enterkeyhint="done">
+                           aria-describedby="workEmailDomain" enterkeyhint="done">
                     <span class="contact-email-domain" id="workEmailDomain"></span>
                 </div>
                 <button type="button" class="btn-action btn-primary" id="workEmailSaveBtn">Save email</button>
@@ -303,7 +305,7 @@
 
                     <!-- ONE control for all three fields, and it says so: Current is where a mistyped password most often comes from. -->
                     <label class="pw-show-row">
-                        <input type="checkbox" id="pwShowAll">
+                        <input type="checkbox" id="pwShowAll" autocomplete="off">
                         <span>Show passwords</span>
                     </label>
                     </div>
@@ -331,7 +333,7 @@
                 <!-- ONE WORDING FOR WHAT YOU GET, naming the documents (owner): this card, the Calendar's strip and the Staff Guide. The pay
                      reminder is named only to a member it is sent to, CEA and CES (notif-card.js), and says WHEN it comes: 08:00 on a pay
                      cut-off day (functions/pay-reminder.js). -->
-                <div class="sp-hintline"><span class="card-year-chip" id="notifStatusChip"></span><span class="hint">This device only: new documents<span id="notifHintPay" hidden>, and a pay reminder on pay cut-off day</span></span></div>
+                <div class="sp-hintline"><span class="card-year-chip" id="notifStatusChip"></span><span class="hint">This device only: new documents<span id="notifHintPay" hidden>, and a pay reminder on pay <span class="keep-whole">cut-off</span> day</span></span></div>
             </div>
             <div class="card-header-actions">
                 <button type="button" class="btn-card-tips" data-card="notifications" aria-label="Tips for notifications">?</button>
@@ -375,8 +377,8 @@
             <!-- THE PROMISE COVERS WHAT IS SAVED IN THE INSTALLED APP: on an iPhone the figures already saved stay in the browser, because a
                  Home Screen app keeps its own storage. The iPhone steps say so, and carry the figures across first. -->
             <!-- It names both places, as a computer has no home screen. The iPhone line shows only there (settings-install-card.js). -->
-            <p class="install-note" id="installNote">Installing gives the roster its own icon, on your home screen or desktop.<span id="installNoteIos" hidden> On an iPhone it is also the only way to get notifications.</span> Pay figures
-                you save once it is installed are far less likely to be cleared to free up space.</p>
+            <p class="install-note" id="installNote">Installing gives the roster its own icon, on your home screen or desktop.<span id="installNoteIos" hidden> On an iPhone it is also the only way to get notifications.</span><span id="installNotePay"> Pay figures
+                you save once it is installed are far less likely to be cleared to free up space.</span></p>
             <button type="button" class="btn-action btn-secondary" id="installBtn">Install the roster</button>
             <!-- WebKit fires no install event, so on an iPhone the app says what to tap instead; hidden everywhere else. -->
             <!-- BROWSER-NEUTRAL: every iPhone browser offers Add to Home Screen, each with Share in its own place. Name the CONTROL, never

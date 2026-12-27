@@ -258,7 +258,7 @@ test('Page Down from 31 January lands on 28 February, the shorter month\'s last 
     });
 });
 
-test('reset after a save keeps the month on screen; a plain reset goes back to today\'s', async () => {
+test('reset after a save keeps the month on screen', async () => {
     await withPicker(({ grid, picker }) => {
         const label = fakeDoc.getElementById('alRpLabel');
         const today = label.textContent;
@@ -267,10 +267,9 @@ test('reset after a save keeps the month on screen; a plain reset goes back to t
         const away = label.textContent;
         assert.notEqual(away, today, 'premise: the picker moved month');
         grid.children.filter(c => c.dataset.iso)[3].click();
-        picker.reset({ keepView: true });
-        assert.equal(label.textContent, away);
         picker.reset();
-        assert.equal(label.textContent, today);
+        assert.equal(label.textContent, away);
+        assert.equal(fakeDoc.getElementById('alFrom').value, '', 'and the range goes');
     });
 });
 

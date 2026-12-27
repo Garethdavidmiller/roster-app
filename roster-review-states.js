@@ -471,6 +471,13 @@ export function heldByHand(s) {
 }
 
 /**
+ * "Rest day — leave it" over an EARLIER UPLOAD'S entry takes that entry off: the roster now says this is not a working
+ * day. A hand-made one stays. The same answer on a GUARDED row and in an unreadable one's entry control, so one rule.
+ * @param {CellState} s @returns {boolean}
+ */
+export const restClearsUpload = (s) => s.chosen === 'free' && !!s.savedId && !heldByHand(s);
+
+/**
  * What saving a GUARDED row writes. "Swapped" records the roster's absence, REPLACING what the day holds; "rest day"
  * writes nothing, but REMOVES a previous import there, because the PDF now says this is not a working day. A HAND-MADE
  * record is never removed by it. Unanswered writes nothing at all.
@@ -483,8 +490,8 @@ export function guardedWrites(s, memberName, date) {
     if (s.chosen === 'swapped') return [{ memberName, date, value: s.parsedShift, baseShift: s.baseShift, swapped: true,
         replaceId: s.savedId ?? undefined,
         replacedFrom: replacedFromState(s) }];
-    if (s.savedId && s.chosen === 'free' && !heldByHand(s)) {
-        return [{ memberName, date, value: null, baseShift: s.baseShift, replaceId: s.savedId, deleteOnly: true }];
+    if (restClearsUpload(s)) {
+        return [{ memberName, date, value: null, baseShift: s.baseShift, replaceId: s.savedId ?? undefined, deleteOnly: true }];
     }
     return [];
 }
@@ -551,6 +558,7 @@ export function collectRosterWrites(cellStates) {
             // `swapped`: an absence on a base rest day, answered "Swapped" in the entry control.
             toWrite.push({ memberName, date, value: answer.display, baseShift: state.baseShift, replaceId: state.savedId, swapped: !!answer.swapped, replacedFrom: replacedFromState(state) });
         }
+        if (state.state === 'UNREADABLE' && restClearsUpload(state)) toWrite.push(...clear());
         toWrite.push(...guardedWrites(state, memberName, date));
         if (state.state === 'CONFLICT' && state.chosen === 'pdf') {
             const value = state.displayShift ?? state.parsedShift;
@@ -572,7 +580,7 @@ export function collectRosterWrites(cellStates) {
  * @param {(st: CellState) => boolean} [answeredWithNothing]
  * @returns {{ blocked: boolean, updates: number, clears: number, conflictsTotal: number,
  *             conflictsSwitched: number, unreadable: number, heldBack: number, christmasHeld: number,
- *             anySuspect: boolean }}
+ *             ticked: number, anySuspect: boolean }}
  */
 export function reviewOutcome(cellStates, answeredWithNothing = () => false) {
     const all = [...cellStates.values()];
@@ -593,6 +601,7 @@ export function reviewOutcome(cellStates, answeredWithNothing = () => false) {
         // Withheld for its own reason (owner decision), counted once: a drifted row is never in both.
         christmasHeld: all.filter(st => st.christmas && !st.drift
             && (st.state === 'DIFF' || st.state === 'REMOVE_IMPORT') && st.chosen === false).length,
+        ticked: all.filter(st => (st.state === 'DIFF' || st.state === 'REMOVE_IMPORT') && st.chosen !== false).length,
         anySuspect: all.some(st => st.drift),
     };
 }
@@ -625,10 +634,10 @@ export function outcomeHtml(o) {
             `day${o.christmasHeld !== 1 ? 's' : ''} not selected — the ${CHRISTMAS_DECIDES}`));
     }
     if (!lines.length) return '';
-    const hint = (o.updates > 0 || o.clears > 0)
-        ? `<p class="ro-hint">Ticked rows will save — select a ✓ to skip that row.${
-            o.anySuspect ? ' Rows flagged as possibly a day out start unticked; tick only what you have checked against the PDF.' : ''}</p>`
-        : '';
+    // An answer can be all there is to save, and then there is no ✓ to point at.
+    const hints = [o.ticked > 0 ? 'Ticked rows will save — select a ✓ to skip that row.' : '',
+        o.anySuspect && (o.updates > 0 || o.clears > 0) ? 'Rows flagged as possibly a day out start unticked; tick only what you have checked against the PDF.' : ''].filter(Boolean);
+    const hint = hints.length ? `<p class="ro-hint">${hints.join(' ')}</p>` : '';
     // One rank under the card's own heading, which is level 3 (axe heading-order).
     return `<h4 class="ro-h">When you save</h4>${lines.join('')}${hint}`;
 }

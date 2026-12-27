@@ -3,35 +3,31 @@
  * settings-app.js — Coordinator for settings.html.
  *
  * Owns: the page's start-up (through page-start.js) and its cards, each reporting its state to settings-status.js.
- * The `?` panels' content is settings-tips.js; the Work Email, Password and Install cards are settings-email-card.js,
- * settings-password-card.js and settings-install-card.js; the Pay Calculator Data card is wired here.
+ * The `?` panels' content is settings-tips.js; each card is its own settings-*-card.js, and Notifications notif-card.js.
  */
 
 import { teamMembers, CONFIG } from './roster-data.js';
 import { emailMayBeAnyDomain } from './email-utils.js';
-import { payCalculatorPrices, sentPayReminder } from './pay-audience.js';
+import { sentPayReminder } from './pay-audience.js';
 import { initNavPanel } from './nav-panel.js';
 import { initNotificationsCard } from './notif-card.js';
 import { getSession, sessionReady, reconcileExpiredIdentity } from './session.js';
 import { navGatesFor } from './auth-policy.js';
 import { startPage } from './page-start.js';
 import { initCardCollapse, confirmDialog } from './overlay.js';
+import { goToCard } from './card-collapse.js';
 import { refusePrintKey } from './print-notice.js';
 import { summarise, shouldOpen } from './settings-status.js';
 import { CARD_TIPS, cardTipsFor } from './settings-tips.js';
 import { initEmailCard } from './settings-email-card.js';
-import { initPasswordCard, passwordSaving, passwordTyped } from './settings-password-card.js';
+import { initPasswordCard, passwordTyped } from './settings-password-card.js';
 import { captureInstallOffer, initDeviceCard } from './settings-install-card.js';
+import { initPayDataCard, seesPayData } from './settings-pay-data-card.js';
 import { setStatus } from './status-text.js';
 import { workAtRisk, workHeld } from './unsaved-work.js';
-import { signOutAndLeave, askBeforeSignOut } from './page-session.js';
+import { signOutAndLeave, askBeforeSignOut, askBeforeLeavingByLink, leaveAfterAsking, warnOnUnload } from './page-session.js';
 import { watch } from './page-shell.js';
 import { writesInFlight } from './slow-save.js';
-import { inventoryOf, inventorySummary, keysWithFigures } from './paycalc-inventory.js';
-import { selectBackupKeys } from './paycalc-transfer.js';
-import { pcPrefix, setPaycalcNamespace } from './paycalc-migrations.js';
-import { payslipsShownTo } from './paycalc-periods.js';
-import { lsGet, lsKeys } from './ls.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { initTipsLightbox } from './tips-lightbox.js';
 import { registerServiceWorker, reloadWhenNotBusy } from './sw-register.js';
@@ -59,6 +55,13 @@ export function init() {
     const _states = {};
     /** @type {Record<string, { setOpen(open: boolean): void }>} */
     const _cardHandles = {};
+    /** Each card's own read, to ask again. @type {Record<string, (() => void)|undefined>} */
+    const _readAgain = {};
+    // A READ THAT FAILED IS ASKED AGAIN when its answer can have changed: the signal is back, or the reader is. Left alone,
+    // "Couldn’t check" stood until Settings was reopened. (Notifications re-read themselves: notif-card.js.)
+    const readFailedAgain = () => { for (const [id, read] of Object.entries(_readAgain)) if (_states[id] === 'error') read?.(); };
+    window.addEventListener('online', readFailedAgain);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') readFailedAgain(); });
     /** Chip element id per card. @type {Record<string, string>} */
     const _CHIP_IDS = {
         'work-email':    'contactStatusChip',
@@ -113,7 +116,12 @@ export function init() {
         s.items.forEach((t, i) => {   // each to-do is a link to the card that fixes it
             const a = items.appendChild(document.createElement('li')).appendChild(document.createElement('a'));
             a.href = `#${s.cards[i]}`; a.textContent = t;
-            a.onclick = () => _cardHandles[s.ids[i]]?.setOpen(true);   // open first, so the jump lands on it open
+            a.onclick = (e) => {
+                // Opened first, so the move lands on it open. No `#card` in the address: each to-do put a dead step in Back.
+                e.preventDefault();
+                _cardHandles[s.ids[i]]?.setOpen(true);
+                goToCard(document.getElementById(s.cards[i]));
+            };
         });
     }
 
@@ -143,20 +151,23 @@ export function init() {
             onLogoClick: () => openAboutLightbox?.(),
             onSignOut:   () => signOutAndLeave({ to: './' }),
             // A SAVE ON ITS WAY IS ASKED ABOUT FIRST: `writesInFlight` counts the email's write and the password's
-            // change, and `passwordSaving()` covers the password's re-authentication, before anything is written. It
+            // change, and the password's re-authentication, before anything is written, is reported as work. It
             // asks "without saving?" only until the change is sent: after that "still saving" is the whole truth of
             // what was SENT. A work email typed and not sent is asked about too (owner), beside another save on its
             // way as well. A half-typed password is not: there is nothing in it to keep.
-            beforeSignOut: askBeforeSignOut(() => (writesInFlight() > 0
-                ? workHeld().some(w => w.state === 'editing') : passwordSaving() || workAtRisk())),
+            beforeSignOut: askBeforeSignOut(() => (writesInFlight() > 0 ? workHeld().some(w => w.state === 'editing') : workAtRisk())),
         });
     }
 
     // Wired BEFORE the sign-in decision, so nothing a card does can stop them. Holds a release's reload, and a
     // notification tap, while a save is on its way (as above) or something typed is not saved, a half-typed password
     // included.
-    const _busy = () => writesInFlight() > 0 || passwordSaving() || passwordTyped() || workAtRisk();
+    const _busy = () => writesInFlight() > 0 || passwordTyped() || workAtRisk();
     registerServiceWorker({ beforeReload: () => reloadWhenNotBusy(_busy), isBusy: _busy });
+    // EVERY OTHER WAY OFF THE PAGE ASKS WHAT SIGN OUT ASKS: a menu pill, a link and the header's logo took a typed work
+    // email with them, without a word.
+    warnOnUnload(workAtRisk);
+    askBeforeLeavingByLink(workAtRisk);
     // The ? buttons are static markup, signed in or not. The Notifications panel's admin-only kinds are asked at each
     // open, by the gate that lists them on the card.
     initTipsLightbox(CARD_TIPS, { getIsAdmin: () => !!currentUser && navGatesFor(currentUser).isAdmin });
@@ -176,8 +187,10 @@ export function init() {
         // On the in-place path the module loaded signed out, so re-read the just-saved session.
         currentSession  = getSession();
         currentUser     = currentSession?.name ?? null;
-        // An Other Staff login's Work Email panel says any domain will do (settings-tips.js).
-        if (emailMayBeAnyDomain(currentUser)) initTipsLightbox(cardTipsFor({ anyDomainEmail: true }), { getIsAdmin: () => !!currentUser && navGatesFor(currentUser).isAdmin });
+        // An Other Staff login's Work Email panel says any domain will do, and the Install one says nothing of pay to
+        // somebody the Pay Calculator does not price (settings-tips.js).
+        const tips = cardTipsFor({ anyDomainEmail: emailMayBeAnyDomain(currentUser), payFigures: seesPayData(currentUser) });
+        if (tips !== CARD_TIPS) initTipsLightbox(tips, { getIsAdmin: () => !!currentUser && navGatesFor(currentUser).isAdmin });
         // The drawer holds Sign out, so it comes BEFORE the cards, whatever a card does.
         wireNavPanel();
         initApp();
@@ -189,9 +202,9 @@ export function init() {
         // EACH CARD IS WIRED ON ITS OWN: one that threw would stop every card after it, and leave the summary, which
         // waits for all of them, on "Checking…" for good. A card that cannot be set up says so on its own chip.
 
-        wireCard('work-email', () => initEmailCard({ member: currentUser, reportSetting, cardHandles: _cardHandles }));
+        wireCard('work-email', () => { _readAgain['work-email'] = initEmailCard({ member: currentUser, reportSetting, cardHandles: _cardHandles }); });
 
-        wireCard('password', () => initPasswordCard({ member: currentUser, reportSetting, cardHandles: _cardHandles }));
+        wireCard('password', () => { _readAgain['password'] = initPasswordCard({ member: currentUser, reportSetting, cardHandles: _cardHandles }); });
 
         // It names the pay reminder only to those it is SENT to (`sentPayReminder`, the server's rule) and the
         // admin-only kinds to the admin.
@@ -207,19 +220,13 @@ export function init() {
         // Read BEFORE the Install card, whose first step on an iPhone copies the figures across when this device
         // holds some; this card's inventory is the one count of them.
         let holdsPayFigures = false;
-        wireCard('pay-data', () => {
-            const me = teamMembers.find(m => m.name === currentUser) ?? null, shown = payCalculatorPrices(me, { periods: payslipsShownTo(me) });
-            document.getElementById('payDataCard')?.toggleAttribute('hidden', !shown);   // the Pay page's own rule; its label follows (shared-cards.css, `.group-label:has(+ .card[hidden])`)
-            if (!shown) return reportSetting('pay-data', 'n/a');
-            _cardHandles['pay-data'] = initCardCollapse('payDataToggleHeader', 'payDataBody', 'payDataChevron');
-            holdsPayFigures = initPayDataCard();
-        });
+        wireCard('pay-data', () => { holdsPayFigures = initPayDataCard({ member: currentUser, reportSetting, cardHandles: _cardHandles }); });
 
         // An offer or, on an iPhone in a browser, the prerequisite for notifications: the one case that is a to-do,
         // and opens itself. Either way it reports at once.
         wireCard('install', () => {
             _cardHandles['install'] = initCardCollapse('deviceToggleHeader', 'deviceBody', 'deviceChevron');
-            initDeviceCard((state, chip) => reportSetting('install', state, chip), installOffer, holdsPayFigures);
+            initDeviceCard((state, chip) => reportSetting('install', state, chip), installOffer, { shown: seesPayData(currentUser), held: holdsPayFigures });
         });
 
         wireCard(null, initIconLightbox);
@@ -242,36 +249,6 @@ export function init() {
         }
     }
 
-    // ── Pay Calculator Data — what this device is actually holding ──
-    // "Saved in this browser only" is a warning about nothing until it says how much. `paycalc-inventory.js` answers
-    // it here as it does for the backup card, so the two cannot disagree.
-    //
-    // It reports `n/a`: there is no wrong amount of pay data, so this card can never be a to-do or delay "all set".
-    /** @returns {boolean} whether this browser holds ANY of this member's pay calculator figures */
-    function initPayDataCard() {
-        const line = document.getElementById('payDataInventory');
-        try {
-            // The keys are namespaced per member, and Settings never opens the pay calculator, where the namespace is
-            // normally set. `lsKeys` returns an empty list on iOS's private-mode SecurityError.
-            setPaycalcNamespace(currentUser || undefined);
-            // `selectBackupKeys` is the ONE selector: this member's prefix, minus the device-level flags, which would
-            // be counted as pay data. EVERY kind it holds counts: pension history, settings or back pay alone would
-            // otherwise read "None saved" and hide the Install card's copy-your-figures step from a member with
-            // figures to lose.
-            const sum = inventorySummary(inventoryOf(keysWithFigures(selectBackupKeys(lsKeys(), pcPrefix()), pcPrefix(), lsGet), pcPrefix()));
-            if (line) line.textContent = sum.any
-                ? `${sum.line} — saved in this browser on this device`
-                : 'No pay calculator history saved in this browser yet';
-            reportSetting('pay-data', 'n/a', sum.chip);
-            return sum.any;
-        } catch (err) {
-            console.warn('[payData] Inventory failed:', err);
-            if (line) line.textContent = '';
-            reportSetting('pay-data', 'n/a');
-            return false;
-        }
-    }
-
     // ── About panel ──
     // Shared: about-lightbox.js.
     function initIconLightbox() {
@@ -281,7 +258,7 @@ export function init() {
         });
         if (about) openAboutLightbox = about.open;
 
-        wireHeaderLogo();   // the header logo goes back to the calendar
+        wireHeaderLogo(() => leaveAfterAsking(workAtRisk, () => { window.location.href = './'; }));   // asks first, as the drawer does
         // The drawer's info panel is owned entirely by nav-panel.js. Do not re-wire it here: a duplicate handler
         // leaves the nav panel's state flags out of sync.
     }

@@ -17,7 +17,7 @@
 
 import { escapeHtml as esc } from './html-utils.js';
 import { entryControlHtml, unreadNote, unreadableTag } from './roster-entry-control.js';
-import { CHRISTMAS_NOTE, guardCopy, guardedWriteValue, heldByHand, swapQuestionApplies } from './roster-review-states.js';
+import { CHRISTMAS_NOTE, guardCopy, guardedWriteValue, restClearsUpload, heldByHand, swapQuestionApplies } from './roster-review-states.js';
 
 /**
  * What a row is drawn from. `key` is `member|date`; `s` that cell's state; `dayName` / `dateStr` how the day is named
@@ -80,6 +80,17 @@ function tickedRow(a, { tickLabel, from, to, note, act }) {
             ${act}` };
 }
 
+/**
+ * WHAT THE SHEET PRINTED, WHERE THE ROW SHOWS THE REST DAY THE GUARDS READ IT AS (`normaliseCellValue`): leave or an
+ * absence on a day not worked. A bare "Rest" cannot be found on the paper, and "this roster shows the normal day" was
+ * untrue. '' when the row shows what was printed.
+ * @param {RowArgs['s']} s
+ */
+function printedNote({ guarded, parsedShift, displayShift }) {
+    if ((guarded !== 'rest-day' && guarded !== 'sunday') || !displayShift || displayShift === parsedShift) return '';
+    return `The roster says ${parsedShift === 'SICK' ? 'Absent' : 'AL'}. ${guarded === 'sunday' ? 'Sundays aren’t contracted' : 'It’s a rest day on the base roster'}, so it counts as rest`;
+}
+
 /** @param {RowArgs} a */
 function diffRow(a) {
     const { s, date, shiftDisplay } = a;
@@ -90,7 +101,7 @@ function diffRow(a) {
         tickLabel: 'Save this change',
         from: replacesUpload ? heldNow(a) : shiftDisplay(s.baseShift, date),
         to: shiftDisplay(s.displayShift ?? s.parsedShift, date),
-        note: s.christmas ? CHRISTMAS_NOTE : replacesUpload ? 'Replaces an earlier upload’s entry' : '',
+        note: s.christmas ? CHRISTMAS_NOTE : [replacesUpload ? 'Replaces an earlier upload’s entry' : '', printedNote(s)].filter(Boolean).join('. '),
         act: '<span class="roster-act act-update">Update</span>',
     });
 }
@@ -102,7 +113,7 @@ function removeImportRow(a) {
         tickLabel: 'Remove the earlier upload’s entry',
         from: heldNow(a),
         to: a.shiftDisplay(a.s.baseShift, a.date),
-        note: a.s.christmas ? CHRISTMAS_NOTE : 'Earlier upload’s entry — this roster shows the normal day',
+        note: a.s.christmas ? CHRISTMAS_NOTE : printedNote(a.s) ? `Earlier upload’s entry. ${printedNote(a.s)}` : 'Earlier upload’s entry — this roster shows the normal day',
         act: '<span class="roster-act act-clear">Back to normal</span>',
     });
 }
@@ -123,7 +134,7 @@ function unreadableParts(a, enterIdle) {
                     <span class="roster-cb-lab">Saved</span>
                     <span class="roster-cv-manual">${heldNow(a)}</span>
                 </div>` : '',
-        enterBtn: `<button type="button" class="roster-choice-btn roster-choice-btn--enter ${entered ? 'is-chosen' : ''}${s.draft?.open ? ' is-open' : ''}" data-key="${esc(key)}" data-opt="enter" data-idle="${enterIdle}" data-done="Entered — change it" aria-pressed="${entered}">${entered && s.entered ? 'Entered — change it' : enterIdle}</button>`,
+        enterBtn: `<button type="button" class="roster-choice-btn roster-choice-btn--enter ${entered ? 'is-chosen' : ''}${s.draft?.open ? ' is-open' : ''}" data-key="${esc(key)}" data-opt="enter" data-idle="${enterIdle}" data-done="Entered — change it" aria-pressed="${entered}" aria-expanded="${!!s.draft?.open}">${entered && s.entered ? 'Entered — change it' : enterIdle}</button>`,
         control: s.draft?.open ? entryControlHtml(key, s, date) : '',
     };
 }
@@ -201,6 +212,7 @@ function conflictRow(a) {
                     <span class="roster-cb-lab">New roster</span>
                     <span class="roster-cv-pdf${usesPDF ? '' : ' cv-dim'}">${shiftDisplay(s.displayShift ?? s.parsedShift, date)}</span>
                 </div>
+                ${printedNote(s) && `<span class="roster-remove-note">${printedNote(s)}</span>`}
                 <div class="roster-pick" role="group" aria-label="Resolve conflict">
                     ${pick('manual', !usesPDF, 'Keep saved')}
                     ${pick('pdf', usesPDF, 'Use new roster')}
@@ -226,7 +238,7 @@ export function guardedRowHtml({ key, s, dayName, dateStr, badgeHtml, esc, heldD
     // WHAT IS SAVED NOW, AND WHAT THE ANSWER DOES TO IT, are both shown: "Rest day — leave it" DELETES an old import
     // (guardedWrites → deleteOnly), and leaving the row unanswered keeps it.
     const held = s.savedId && s.savedValue != null ? String(s.savedValue) : null;
-    const clearing = !recording && !!held && s.chosen === 'free' && !heldByHand(s);
+    const clearing = !recording && restClearsUpload(s);
     const btn = (/** @type {string} */ v, /** @type {boolean} */ on, /** @type {string} */ label) =>
         `<button type="button" class="roster-choice-btn${on ? ' is-chosen' : ''}" data-key="${esc(key)}" data-swap="${v}" aria-pressed="${on}">${label}</button>`;
     return `

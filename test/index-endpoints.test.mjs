@@ -735,7 +735,7 @@ describe('parseRosterPDF — a sheet printed for another week is refused before 
         const { out } = await send(withHeading('12/09/2026'));
         assert.equal(out.code, 409, JSON.stringify(out.body).slice(0, 300));
         assert.equal(out.body.error, 'This roster is for the week ending Saturday 12 September 2026, but you chose the week ending '
-            + 'Saturday 5 September 2026. Choose the week this roster is for and upload it again.');
+            + 'Saturday 5 September 2026. Choose the week this roster is for, then select Read roster again.');
         assert.equal(out.body.sheetWeekEnding, '2026-09-12');
         assert.equal(out.body.parsed, undefined, 'nothing reaches the review');
         assert.equal(modelCalls().length, 0, 'the model was asked to read a week the admin did not choose');

@@ -316,7 +316,7 @@ test('operations document links: a run that left a file, or whose answer is lost
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.authUser = false; });
     await replace.click();
     await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
-    await expect(result).toHaveText('Couldn’t replace the links: the request was never sent, so nothing was changed. Check your connection and try again.');
+    await expect(result).toHaveText('Couldn’t replace the links, so nothing was changed: your admin sign-in couldn’t be confirmed on this device. Sign out, sign back in, then try again.');
     await expect(result).toHaveClass(/huddle-feedback--err/);
     expect(sent, 'nothing left the page').toEqual([{ rotate: false }, { rotate: true }, { rotate: true }, { rotate: true }]);
 });

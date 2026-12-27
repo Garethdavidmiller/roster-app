@@ -37,12 +37,14 @@ import { asksReload } from './status-text.js';
  *           askOverAllowance: (o: { msg: string, sub: string, batch: { toSave: any[], toDelete: any[], skipped: any, kept: any },
  *                                    recheck: () => ({ headline: string, detail: string }|null) }) => void,
  *           mayOverride: () => boolean,
- *           askOverride: (o: { msg: string, sub: string, resume: () => Promise<void>, onCancel: () => void }) => void }} deps
+ *           askOverride: (o: { msg: string, sub: string, resume: () => Promise<void>, onCancel: () => void }) => void,
+ *           whose?: () => 'their'|'your' }} deps
  *   `askOverAllowance`: the over-allowance bar's `show` (admin-confirm-bar.js), which holds the batch while it asks
- *   `mayOverride`: is this the master admin, asked at each press; `askOverride`: the same bar, for a rule they may override
+ *   `mayOverride`: is this the master admin, asked at each press; `askOverride`: the same bar, for a rule they may override; `whose`: whose
+ *   start date it is to the reader
  * @returns {() => Promise<void>}
  */
-export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeedback, askOverAllowance, mayOverride, askOverride }) {
+export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeedback, askOverAllowance, mayOverride, askOverride, whose = () => 'their' }) {
     /** @param {string[]} read the rule sentences the master admin has read and overridden @returns {Promise<void>} */
     const save = async (read) => {
         try {
@@ -70,7 +72,7 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
         // Before the start date; an Other day, a Spare turn or an absence on Christmas Day or Boxing Day
         // (admin-shift-rules.js). Here, because an absence there turns on the saved records.
         const dayRules = checkDayRules({ toSave, member: teamMembers.find(m => m.name === memberName), formatDate: formatDisplay,
-            ovByDate: buildMemberDateMap(memberName) });
+            ovByDate: buildMemberDateMap(memberName), whose: whose() });
         dayRules.failedDates.forEach(d => weekGrid.querySelector(`.day-row[data-date="${d}"]`)?.classList.add('row-error'));
         if (dayRules.errors.length)           return showError("Can’t save — " + dayRules.errors.join(' · '));
 

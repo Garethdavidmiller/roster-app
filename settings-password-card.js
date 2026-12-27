@@ -13,21 +13,16 @@ import { isPasswordMigrated, validateNewPassword, newPasswordProblemField, passw
 import { sessionReady } from './session.js';
 import { initCardCollapse } from './overlay.js';
 import { setStatus, markFault } from './status-text.js';
-import { trackBackgroundWrite } from './claim-retry.js';
 import { runPasswordSave } from './own-password.js';
+import { reportWork } from './unsaved-work.js';
+import { trackBackgroundWrite, isAccessFailure, failureAdvice } from './claim-retry.js';
 
 /**
- * True from a password save's first write until its outcome is known: a release's reload must never land between the
- * re-auth and the update.
+ * True from a password save's first step until its outcome is known: a release's reload must never land between the
+ * re-auth and the update. Reported to the page (unsaved-work.js), because the re-authentication writes nothing, so
+ * `writesInFlight` (slow-save.js) cannot see it.
  */
 let _passwordSaving = false;
-
-/**
- * Is a password save on its way? The re-authentication writes nothing, so `writesInFlight` (slow-save.js) cannot see
- * it: the page's reload hold and its sign-out question read this as well.
- * @returns {boolean}
- */
-export function passwordSaving() { return _passwordSaving; }
 
 /** Is anything typed in the card's three boxes? An update's reload would take it without a word. @returns {boolean} */
 export const passwordTyped = () => ['pwCurrent', 'pwNew', 'pwConfirm']
@@ -42,6 +37,7 @@ export const passwordTyped = () => ['pwCurrent', 'pwNew', 'pwConfirm']
  *   every path, a missing form included, must report, or the summary waits on "Checking…" for good
  * @param {Record<string, { setOpen(open: boolean): void }>} deps.cardHandles the page's collapse handles; this card
  *   adds its own, so a report can open it
+ * @returns {(() => void)|undefined} read the status again, for a page whose first read failed
  */
 export function initPasswordCard({ member, reportSetting, cardHandles }) {
     const curEl   = /** @type {HTMLInputElement|null} */ (document.getElementById('pwCurrent'));
@@ -53,6 +49,7 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
     // A missing form must not silence the summary.
     if (!curEl || !newEl || !confEl || !saveBtn || !feedback) { reportSetting('password', 'error', 'Couldn’t check'); return; }
     cardHandles['password'] = initCardCollapse('passwordToggleHeader', 'passwordBody', 'passwordChevron');
+    reportWork('your new password', () => (_passwordSaving ? 'saving' : null));
 
     // ONE reveal control for all THREE fields (owner): a labelled checkbox states which of its two positions it is
     // in, and reaches Current as well, where a mistyped password most often comes from.
@@ -72,6 +69,7 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
     let _pwFormOpened = false;
     changeBtn?.addEventListener('click', () => {
         _pwFormOpened = true;
+        setFeedback('');   // the last change's "✓", which would stand under three empty boxes
         if (settled) settled.hidden = true;
         if (form)    form.hidden    = false;
         if (cancelBtn) cancelBtn.hidden = false;
@@ -136,6 +134,8 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
     // about it, and nothing on this page un-sets a password.
     let _statusRead = 0;
     let _writeConfirmed = false;
+    let _readSays = '';   // the line a failed read put up; a save's own words are never replaced by a read's
+    const sayRead = (/** @type {string} */ msg) => { if (feedback.textContent === _readSays) setFeedback(_readSays = msg, msg ? 'err' : ''); };
     async function refreshStatus(optimisticMigrated = false) {
         // Nothing was learnt, and the summary must be told so rather than wait for ever.
         if (!member) { reportSetting('password', 'error', 'Couldn’t check'); return; }
@@ -166,12 +166,14 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
             await sessionReady;
             const st = await withClaimRetry(() => getPasswordStatus(member));   // a stale token, refreshed once
             if (mine !== _statusRead) return;   // a newer read was asked for: its answer is the one
+            sayRead('');
             paint(isPasswordMigrated(st) || _writeConfirmed);
-        } catch {
-            if (mine !== _statusRead) return;
-            // Leave the chip and nudge as they are, but the SUMMARY must hear about it, or "✓ You’re all set" could
-            // appear over a password status nobody actually read.
-            if (!_writeConfirmed) reportSetting('password', 'error', 'Couldn’t check');
+        } catch (err) {
+            if (mine !== _statusRead || _writeConfirmed) return;
+            // Leave the nudge as it is, but the SUMMARY must hear about it, or "✓ You’re all set" could appear over a
+            // password status nobody actually read. The card opens on it, so it says why.
+            sayRead(`Couldn’t check whether you have set your own password — ${isAccessFailure(err) ? failureAdvice(err) : 'check your connection.'}`);
+            reportSetting('password', 'error', 'Couldn’t check');
         }
     }
     refreshStatus();
@@ -200,8 +202,11 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
         // Re-mask, or the NEXT password typed here, possibly by someone else on a shared device, appears in the
         // clear.
         setRevealed(false);
-        // A first save folds the form away with focus in it, or already dropped to the page by the disabled Save.
+        // The form folds away on EVERY save, with focus in it, or already dropped to the page by the disabled Save. Left
+        // open after a second change, it was three empty boxes whose Cancel took the "✓" away.
         const follow = !!form?.contains(document.activeElement) || document.activeElement === document.body;
+        _pwFormOpened = false;
+        if (cancelBtn) cancelBtn.hidden = true;
         refreshStatus(true);   // optimistic: show migrated immediately
         if (follow && form?.hidden) changeBtn?.focus();
     };
@@ -288,4 +293,5 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
             if (refocus && (here === startFocus || here === saveBtn || here === document.body || !here)) refocus.focus();
         }
     });
+    return () => { void refreshStatus(); };
 }

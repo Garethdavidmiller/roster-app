@@ -17,6 +17,8 @@
 }
 /* On paper the card stands on the sheet: a printed ground is ink behind dark words. */
 @media print { #loginOverlay, #pwForceOverlay { padding: 20px; } }
+/* Nothing on paper only a finger could use: printed, the submit was a pill cut round its own words. */
+@media print { :is(#loginSubmit, #loginCodeSubmit, #pwfSave, .login-pw-toggle, .login-reset-request, #loginUseCode, .login-back) { display: none !important; } }
 #loginOverlay.visible, #pwForceOverlay.visible { display: flex; }
 
 /* The SAME card mounted INLINE — the Calendar's front door mounts the shared login card in its lock slot

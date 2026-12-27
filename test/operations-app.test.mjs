@@ -45,7 +45,7 @@ mock.module('../operations-roster-upload.js', { namedExports: { initRosterUpload
 mock.module('../function-url.js', { namedExports: { functionUrl: (/** @type {string} */ n) => n } });
 mock.module('../huddle.js', { namedExports: { initHuddleUpload: record('initHuddleUpload') } });
 mock.module('../operations-doc-uploads.js', { namedExports: { initDocumentUploadCards: record('initDocumentUploadCards') } });
-mock.module('../operations-doc-links.js', { namedExports: { initDocLinksCard: noop, docLinksRequestInFlight: () => state.docLinks } });
+mock.module('../operations-doc-links.js', { namedExports: { initDocLinksCard: record('initDocLinksCard'), docLinksRequestInFlight: () => state.docLinks } });
 mock.module('../operations-al-sheet.js', { namedExports: {
     initAlSheetCard: noop, alSheetBusy: () => state.alBusy || state.al, alSheetUnsaved: () => state.al } });
 mock.module('../operations-line-move.js', { namedExports: {
@@ -64,7 +64,7 @@ mock.module('../page-session.js', { namedExports: {
     askBeforeSignOut: (/** @type {() => boolean} */ isDirty) => { record('askBeforeSignOut')(isDirty); return noop; },
     leaveAfterAsking: record('leaveAfterAsking'),
     warnOnUnload: record('warnOnUnload'),
-    askBeforeLeavingByDrawer: record('askBeforeLeavingByDrawer'),
+    askBeforeLeavingByLink: record('askBeforeLeavingByLink'),
 } });
 // What the page ASKS to start as is the access decision, so it is kept — and the answer is the test's to give.
 mock.module('../page-start.js', { namedExports: { startPage: (/** @type {any} */ o) => { record('startPage')(o); return state.admitted; } } });
@@ -83,10 +83,11 @@ mock.module('../operations-status-chips.js', { namedExports: { initStatusChips: 
 
 /** @type {Record<string, Function[]>} */
 const docListeners = {};
-const anyEl = () => ({ classList: { add: noop }, prepend: noop, scrollIntoView: noop });
+const anyEl = () => ({ classList: { add: noop }, prepend: noop, scrollIntoView: noop, querySelector: () => null });
+/** The card contents asked for by id, since the last clear. @type {string[]} */ const askedFor = [];
 /** @type {any} */ (globalThis).document = {
     body: anyEl(), visibilityState: 'visible',
-    getElementById: anyEl, querySelector: () => null,
+    getElementById: (/** @type {string} */ id) => { askedFor.push(id); return anyEl(); }, querySelector: () => null,
     addEventListener: (/** @type {string} */ type, /** @type {Function} */ fn) => { (docListeners[type] ||= []).push(fn); },
 };
 /** @type {any} */ (globalThis).window = { addEventListener: noop, matchMedia: () => ({ matches: false }), location: { replace: record('locationReplace') } };
@@ -120,7 +121,7 @@ test('workAtRisk answers for a card that reports its own work — the email edit
 
 // Each seam is handed `workAtRisk` itself, so this also pins that the leave sheet and the roster card report into it.
 test('every way off the page is handed the one question — sign-out, the logo, a drawer link, the unload', () => {
-    for (const seam of ['askBeforeSignOut', 'warnOnUnload', 'askBeforeLeavingByDrawer', 'leaveAfterAsking']) {
+    for (const seam of ['askBeforeSignOut', 'warnOnUnload', 'askBeforeLeavingByLink', 'leaveAfterAsking']) {
         if (seam === 'leaveAfterAsking') {
             const [[go]] = /** @type {any} */ (seen.wireHeaderLogo);
             go();   // a tap on the header logo
@@ -133,6 +134,10 @@ test('every way off the page is handed the one question — sign-out, the logo, 
         assert.equal(isDirty(), true, `${seam} does not ask about the leave sheet`);
         clear(); state.move = true;
         assert.equal(isDirty(), true, `${seam} does not ask about a ticked day on the new-line card`);
+        clear(); state.upload = true;
+        assert.equal(isDirty(), true, `${seam} leaves with a document half sent`);
+        clear(); state.docLinks = true;
+        assert.equal(isDirty(), true, `${seam} leaves a Document links run whose report is only on this page`);
         clear();
         assert.equal(isDirty(), false, `${seam} asks with nothing to lose`);
     }
@@ -171,8 +176,11 @@ test('back to the tab: the Error Log is read again with its first read\'s option
     const before = seen.initErrorLog.length;
     const refreshes = seen.chipsRefresh?.length ?? 0;
     assert.deepEqual(seen.loadResetRequests, [[]], 'premise: the load asked for the queue once, and may open its card');
+    askedFor.length = 0;
     for (const fn of docListeners.visibilitychange) fn();
     await Promise.resolve();
+    // The cards read once, each asked whether it is standing on a failure (`retryIfFailed`, operations-reports.test.mjs).
+    assert.deepEqual(askedFor, ['accountStatusContent', 'usageContent', 'pageSpeedContent']);
     assert.deepEqual(seen.loadResetRequests.slice(1), [[{ autoOpen: false }]], 'the return re-opened a card the admin had closed, or never re-read the queue');
     assert.equal(seen.authSetupRefresh?.length, 1, 'the sign-in audit was not asked again');
     assert.equal(seen.accountStatusRefresh?.length, 1, 'Account status was not read again');

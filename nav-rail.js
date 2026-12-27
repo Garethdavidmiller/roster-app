@@ -25,6 +25,14 @@ let rail = false;
 export function isNavRail() { return rail; }
 
 /**
+ * Is the menu what the reader is looking at: open, or a RAIL with nothing over it? A rail never "opens". Asked by a
+ * tap's late answer (a document, the bell) before it says anything over the page.
+ * @param {() => boolean} isPanelOpen
+ * @returns {boolean}
+ */
+export const menuStands = (isPanelOpen) => isPanelOpen() || (rail && !document.querySelector('.lb-overlay.open'));
+
+/**
  * Stand the drawer as a rail, or return it to a drawer. Safe before the drawer exists: the next one built asks.
  * @param {boolean} on
  * @param {Document} [doc]

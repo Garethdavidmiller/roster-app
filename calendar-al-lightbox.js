@@ -563,8 +563,8 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
     // says nothing changed. The colour, the emoji and the spoken sentence still say the kind.
     const body = timed ? shift : word;
     const el = document.createElement('span');
-    // `ddc-badge` and NOT `shift-badge`: index.css retunes `.shift-badge` for CALENDAR CELLS at six breakpoints, which
-    // would break the pill here. The COLOUR classes are colour-only (shared.css), so the panel takes those.
+    // `ddc-badge` and NOT `shift-badge`: that is a CALENDAR CELL's, sized for paper and hidden on screen (index-loading.css),
+    // which would take the pill away here. The COLOUR classes are colour-only (shared.css), so the panel takes those.
     el.className = `ddc-badge ${cls}`;
     const ic = document.createElement('span');
     ic.setAttribute('aria-hidden', 'true');
@@ -582,13 +582,18 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
   let _focusedCell = null;
   /** The day the panel is about, ringed while a phone sheet is up (`.dd-open-day`). @type {HTMLElement|null} */
   let _openCell = null;
-  /** Re-rings the open day when a read redraws the grid behind the sheet. @type {MutationObserver|null} */
-  let _ringWatch = null;
-  function keepRingOnRebuiltDay() {
-    _ringWatch?.disconnect();
+  /** Follows the open day when a read redraws the grid behind the sheet. @type {MutationObserver|null} */
+  let _dayWatch = null;
+  /**
+   * A READ THAT LANDS BEHIND THE OPEN PANEL IS THE DAY'S NEWS: the new cell takes the ring, and the panel says what
+   * that cell says. It kept the words it opened with, so a shift just changed still read as the old one, "✓ As rostered"
+   * (audit, 27 Dec 2026).
+   */
+  function followRebuiltDay() {
+    _dayWatch?.disconnect();
     const grid = document.getElementById('calendarDisplay');
     if (!grid || typeof MutationObserver !== 'function') return;
-    _ringWatch = new MutationObserver(() => {
+    _dayWatch = new MutationObserver(() => {
       if (!_openCell || _openCell.isConnected) return;
       const day = _openCell.dataset?.detailDay;
       const next = /** @type {HTMLElement[]} */ ([...grid.querySelectorAll('.calendar-day:not(.other-month)')])
@@ -596,12 +601,16 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
       if (!next) return;
       _openCell = next;
       next.classList.add('dd-open-day');
+      const held = /** @type {HTMLElement|null} */ (document.activeElement);
+      sayTheDay(next);
+      // A button the new answer takes away cannot keep the focus: it would fall out of the panel to the page.
+      if (held?.closest('[hidden]') && dayPanel?.contains(held)) document.getElementById('dayDetailClose')?.focus({ preventScroll: true });
     });
-    _ringWatch.observe(grid, { childList: true, subtree: true });
+    _dayWatch.observe(grid, { childList: true, subtree: true });
   }
   function refocusRebuiltDay() {
-    _ringWatch?.disconnect();
-    _ringWatch = null;
+    _dayWatch?.disconnect();
+    _dayWatch = null;
     _openCell?.classList?.remove('dd-open-day');
     _openCell = null;
     const was = _focusedCell;
@@ -630,6 +639,18 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
   function openDayDetail(cell) {
     if (!detailLb) return;
     _focusedCell = document.activeElement === cell ? cell : null;
+    sayTheDay(cell);
+    // Measured before the open (calendar-day-sheet.js).
+    liftDayAboveSheet(cell, /** @type {HTMLElement} */ (dayLb), dayPanel);
+    _openCell?.classList?.remove('dd-open-day');
+    _openCell = cell;
+    cell.classList?.add('dd-open-day');
+    followRebuiltDay();
+    detailLb.open();
+  }
+
+  /** Everything the panel says of a day, read off its cell. @param {HTMLElement} cell */
+  function sayTheDay(cell) {
     const d = cell.dataset;
     sayWhichDay(d);
     sayWhatItIs(d);
@@ -639,14 +660,7 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
     const cutoffPayday = d.cutoffIso ? paydayForCutoff(d.cutoffIso) : null;
     line(cutoffEl, d.cutoffIso ? cutoffLine(cutoffPayday) : '');
     offerActions(d, d.paydayIso || cutoffPayday);
-    // Measured before the open (calendar-day-sheet.js).
-    liftDayAboveSheet(cell, /** @type {HTMLElement} */ (dayLb), dayPanel);
-    _openCell?.classList?.remove('dd-open-day');
-    _openCell = cell;
-    cell.classList?.add('dd-open-day');
-    keepRingOnRebuiltDay();
     dressSheet(cell);
-    detailLb.open();
   }
 
   /** Whose day, which day, and its roster week. @param {DOMStringMap} d */

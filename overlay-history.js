@@ -7,7 +7,9 @@
  * Opening any overlay pushes a shallow history entry and registers its close handler on a LIFO stack, so NESTED
  * overlays each have their own entry and Back closes only the topmost. (A single slot let the second overlay clobber
  * the first's registration, leaving the lower one open with no entry.) Closing via a button pops that overlay's entry
- * with history.back(); the popstate echo is absorbed so its handler is not re-invoked.
+ * with history.back(); the popstate echo is absorbed so its handler is not re-invoked. CLOSE ONE THING AT A TIME: two
+ * closes in one tick are two steps back asked for at once, which Safari's engine may answer with one popstate. Wait for
+ * the first (`whenHistorySettled`, or the promise `close()` returns).
  *
  * ONE STACK PER PAGE: the module-level state below is the page's single record of what is open. `followLinkOutOf` lives
  * here because it must read and pop that PRIVATE stack. No imports: a leaf, so nothing importing overlay.js can make a
@@ -24,6 +26,12 @@ let _suppressPops = 0;
 // too, where the browser already consumed the entry: it must be a no-op, or it would history.back() a SECOND overlay.
 let _handlingPop = false;
 
+/** THE ONE WAY an overlay or the drawer puts its entry in: a new one, or the one a reload left (below). @param {object} state  its mark */
+export function pushEntry(state) {
+    if (_leftover && _onOverlayEntry()) { _leftover = false; history.replaceState(state, ''); return; }
+    history.pushState(state, '');
+}
+
 /**
  * Push a shallow history entry so Android Back closes the overlay, and register its close handler. Idempotent per
  * handler: open() twice with no close between stacks no duplicate entry.
@@ -31,7 +39,7 @@ let _handlingPop = false;
  */
 export function _pushOverlayState(closeHandler) {
     if (_backHandlers.includes(closeHandler)) return;
-    history.pushState({ mybOverlay: true }, '');
+    pushEntry({ mybOverlay: true });
     _backHandlers.push(closeHandler);
 }
 
@@ -103,6 +111,26 @@ export function whenHistorySettled(fn) {
     if (_suppressPops === 0) { fn(); return; }
     _settleWaiters.push(fn);
     if (!_settleFallback) _settleFallback = setTimeout(_drainSettleWaiters, 500);
+}
+
+// ── A RELOAD WITH SOMETHING OPEN LEAVES ITS STEP BEHIND ──
+// The page comes back closed, standing on the entry the menu or the lightbox had pushed, and the reader's first Back did
+// nothing. The app reloads itself for an update while the phone is put away, menu open or not. So whatever opens first
+// TAKES THAT ENTRY OVER (`pushEntry`), and a page with nothing open steps off it once it has loaded. NEVER WHILE IT
+// LOADS: the browser answers `history.back()` only afterwards, and by then a notice has pushed an entry of its own, so
+// closing the notice stepped back once more and left the app.
+/** Is the page standing on an overlay's entry, or the drawer's (nav-panel.js)? A tapped `#link` stands on its own. */
+const _onOverlayEntry = () => !!(globalThis.history?.state?.mybOverlay || globalThis.history?.state?.mybNavPanel);
+let _leftover = _onOverlayEntry();
+function _stepOffLeftover() {
+    if (!_leftover || !_onOverlayEntry()) return;
+    _leftover = false;
+    _suppressPops++;
+    history.back();
+}
+if (_leftover) {
+    const later = () => setTimeout(_stepOffLeftover, 0);   // after the page's own `load` listeners
+    if (document.readyState === 'complete') later(); else window.addEventListener('load', later, { once: true });
 }
 
 window.addEventListener('popstate', () => {

@@ -160,7 +160,7 @@ export function geometryCopy(geometry) {
         const checked = Number(geometry?.checked) || 0;
         const total   = Number(geometry?.total) || 0;
         return `${lead}<strong>The PDF layout check read ${checked} of ${total} staff rows.</strong> `
-            + 'The rest were not checked against the PDF\u2019s own table — compare those against the roster before saving.';
+            + 'It can\u2019t say which it missed, so compare every change below with the PDF before saving.';
     }
     return `${lead}<strong>The extra PDF layout check couldn\u2019t run for this file.</strong> `
         + 'The days below were read by one method only, so compare the changes against the original roster before saving.';
@@ -170,15 +170,18 @@ export function geometryCopy(geometry) {
  * Per-member warning for a row that starts unticked, as HTML; `escapedName` is already escaped by the caller. Beside
  * the verdict, so a third kind of drift cannot silently wear the wording of the first two.
  * @param {Drift} drift @param {string} escapedName
+ * @param {boolean} [fromGrid]  the PDF's own table placed every day, so no column was skipped and a second read would
+ *   say the same: the sheet, or a real change of pattern, is what is left to check
  */
-export function driftCopy(drift, escapedName) {
+export function driftCopy(drift, escapedName, fromGrid = false) {
     const lead = '<span aria-hidden="true">⚠️</span> <strong>These days may be one day out — nothing here is selected.</strong> ';
-    const tail = ' Check each day against the PDF and tick only what you have confirmed, or read the roster again.';
+    const tail = ` Check each day against the PDF and tick only what you have confirmed${fromGrid ? '' : ', or read the roster again'}.`;
     if (drift === 'geometry') {
         return `${lead}A day was read for ${escapedName} where the PDF’s own table has an empty cell, which usually means the row was read a column out.${tail}`;
     }
     // 'left' = each parsed value belongs to the NEXT day, so the usual pattern appears a day EARLIER than it should.
-    return `${lead}${escapedName}’s week lines up better with their usual pattern shifted a day ${drift === 'left' ? 'earlier' : 'later'}, which usually means a column was skipped when the roster was read.${tail}`;
+    return `${lead}${escapedName}’s week lines up better with their usual pattern shifted a day ${drift === 'left' ? 'earlier' : 'later'}, ${fromGrid
+        ? 'though each day was read from the PDF’s own table, so it may be a real change.' : 'which usually means a column was skipped when the roster was read.'}${tail}`;
 }
 
 /**
@@ -187,11 +190,14 @@ export function driftCopy(drift, escapedName) {
  * and the PDF's own grid is a different sentence again. A confident wrong cause sends the admin looking in the wrong
  * place.
  * @param {{ direction: 'left'|'right'|null, suspects: string[], geometryRefused?: string[], byMember?: Map<string, Drift> }} alignment @param {string} who
+ * @param {boolean} [fromGrid] as `driftCopy`'s
  */
-export function stopCopy(alignment, who) {
+export function stopCopy(alignment, who, fromGrid = false) {
     const n = alignment.suspects.length;
     const lead = '<span aria-hidden="true">⛔</span> <strong>This read looks one day out and has not been saved.</strong>';
-    const close = ' <strong>Nothing has been selected for saving.</strong> Read the roster again; if it happens twice, check the PDF against this week by hand.';
+    const close = ` <strong>Nothing has been selected for saving.</strong> ${fromGrid
+        ? 'Each day was read from the PDF’s own table, so reading it again will say the same. Check the PDF against this week by hand, and that it is the right week’s.'
+        : 'Read the roster again; if it happens twice, check the PDF against this week by hand.'}`;
     const refused = new Set(alignment.geometryRefused || []);
     // ONLY ROWS THAT LINE UP SHIFTED ARE CALLED SHIFTED: one drifting row and two the grid refused must not read "3
     // staff line up with their usual pattern shifted a day earlier".
@@ -206,6 +212,6 @@ export function stopCopy(alignment, who) {
     const s = shifted.length, g = n - s, both = shifted.filter(name => refused.has(name)).length;
     const more = g ? `, and on ${g} more ${g === 1 ? 'row' : 'rows'} a day was read where the PDF’s own table has an empty cell` : '';
     const also = both ? ` On ${both} of the shifted rows the PDF’s own table also shows an empty cell where a day was read.` : '';
-    return `${lead} ${s} ${s === 1 ? 'person’s week lines up' : 'staff line up'} with their usual pattern shifted a day ${alignment.direction === 'left' ? 'earlier' : 'later'}${more} — ${who}.${also} That is ${likely} — not everyone changing their week at once.${close}`;
+    return `${lead} ${s} ${s === 1 ? 'person’s week lines up' : 'staff line up'} with their usual pattern shifted a day ${alignment.direction === 'left' ? 'earlier' : 'later'}${more} — ${who}.${also}${fromGrid ? '' : ` That is ${likely} — not everyone changing their week at once.`}${close}`;
 }
 

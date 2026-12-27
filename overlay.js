@@ -6,6 +6,7 @@
  *   · overlay-history.js      — the Android Back stack, `whenHistorySettled`, `followLinkOutOf`
  *   · overlay-focus.js        — the Tab trap and the guard for focus moves no key reports
  *   · overlay-panel-scroll.js — a scrolling panel's "more below" fade and its pinned ✕
+ *   · overlay-tap.js          — which taps close a lightbox, and which were never aimed at it
  *   · overlay-fade.js         — an overlay's fade out (`dismissOverlay` finishes through it; not re-exported)
  *   · card-collapse.js        — the collapsible card and the deep link that opens one by name
  * The dialogs stay here: they are createLightbox's clients, and moved out they would form a cycle
@@ -19,8 +20,10 @@ import { _pushOverlayState, _isTopOverlay, _clearOverlayHistory, whenHistorySett
 import { trapFocus, _guardFocus, _highestOpenLayer, _zOf } from './overlay-focus.js';
 import { watchScrollFade, pinCloseButton } from './overlay-panel-scroll.js';
 import { fadeOutOverlay } from './overlay-fade.js';
-export { _pushOverlayState, _isTopOverlay, _clearOverlayHistory, registerPopInterceptor, suppressNextPop, whenHistorySettled, followLinkOutOf } from './overlay-history.js';
+import { noteOpened, noticeArriving, closeOnBackdropTap } from './overlay-tap.js';
+export { pushEntry, _pushOverlayState, _isTopOverlay, _clearOverlayHistory, registerPopInterceptor, suppressNextPop, whenHistorySettled, followLinkOutOf } from './overlay-history.js';
 export { trapFocus } from './overlay-focus.js';
+export { closeOnBackdropTap, noteOpened } from './overlay-tap.js';
 export { watchScrollFade, pinCloseButton } from './overlay-panel-scroll.js';
 
 /** The phone-sheet breakpoint (shared-overlays.css → BOTTOM SHEETS ON A PHONE). @type {string} */
@@ -46,6 +49,7 @@ let _lbDepth = 0;
 
 /** Lock body scroll for an open overlay. Nesting-safe. */
 export function lockBodyScroll() {
+    noteOpened();   // everything that opens over the page comes through here: a double tap is one gesture (overlay-tap.js)
     if (_lbDepth++ > 0) return;
     _lbScrollY = window.scrollY;
     // THE PAGE DOES NOT JUMP SIDEWAYS: where a scrollbar takes room NOW (the Windows station PC), fixing the body took
@@ -79,6 +83,7 @@ export function unlockBodyScroll() {
 export function openNoticeIfClear(lightbox) {
     if (document.body.classList.contains('lb-open')) return false;
     lightbox.open();
+    noticeArriving();   // a tap already on its way was not meant for it
     return true;
 }
 
@@ -100,23 +105,6 @@ export function dismissOverlay(el, { onKey, focusReturn, afterClose, backHandler
     focusReturn?.focus();
     // The finisher is handed back, so a re-open DURING the fade completes this close first rather than being dropped.
     return fadeOutOverlay(el, () => { unlockBodyScroll(); afterClose?.(); });
-}
-
-/**
- * Close on a tap on the BACKDROP: a press and a release on the overlay itself. A mouse drag from inside the card to the
- * backdrop (selecting a prompt's text) arrives as a `click` on the overlay and must not close it. A click with no press
- * seen (one made in code) still counts.
- * @param {Element} overlay
- * @param {() => void} close
- */
-export function closeOnBackdropTap(overlay, close) {
-    /** @type {EventTarget|null} */ let pressedOn = null;
-    overlay.addEventListener('pointerdown', e => { pressedOn = e.target; });
-    overlay.addEventListener('click', e => {
-        const from = pressedOn;
-        pressedOn = null;
-        if (e.target === overlay && (from === null || from === overlay)) close();
-    });
 }
 
 /** Input types that raise no keyboard; any other input, and a textarea, is typed into. */

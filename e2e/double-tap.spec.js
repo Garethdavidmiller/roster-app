@@ -1,0 +1,126 @@
+/**
+ * double-tap.spec.js — somebody who double-taps everything, and a tap already on its way when a notice arrives
+ * (overlay-tap.js; menu audit, 27 Dec 2026). The rules themselves: test/overlay-tap.test.mjs. Here, in a real browser:
+ * that every way of opening something over the page is heard, and that a pause, a key and a real second tap still work.
+ */
+import { test, expect } from './fixtures.js';
+import { seedCalendarMember, seedSession, clearNoticeFlags, isTouchProject } from './helpers.js';
+import { drawerAsDialog, openMenu } from './admin-helpers.js';
+
+/** Two taps on the middle of a control, as fast as a hand makes them: a finger's on a phone, a mouse's double click on a
+ *  computer (which the browser counts as one: two clicks sent one by one are not). */
+async function doubleTap(page, locator, gap = 120) {
+    await locator.scrollIntoViewIfNeeded();
+    const b = await locator.boundingBox();
+    const x = b.x + b.width / 2, y = b.y + b.height / 2;
+    if (!isTouchProject(test.info())) { await page.mouse.click(x, y, { clickCount: 2, delay: gap / 2 }); return; }
+    await page.touchscreen.tap(x, y);
+    await page.waitForTimeout(gap);
+    await page.touchscreen.tap(x, y);
+}
+const calendar = async (page) => {
+    await seedCalendarMember(page);
+    await page.goto('/');
+    await expect(page.locator('.calendar-day:not(.other-month)').first()).toBeVisible();
+};
+
+test('a double tap on ☰ opens the menu, and on a menu row what the row opens — never what lands under the finger', async ({ page }) => {
+    await drawerAsDialog(page);
+    await calendar(page);
+    await doubleTap(page, page.locator('#navMenuBtn'));
+    await expect(page.locator('#navPanel')).toHaveClass(/open/);
+    await page.waitForTimeout(500);   // where About opened: once the menu's own step back had landed
+    await expect(page.locator('#navPanel'), 'the second tap closed the menu or opened About').toHaveClass(/open/);
+    await doubleTap(page, page.locator('.nav-panel-link--notices'));
+    await expect(page.locator('#navNoticesLightbox')).toHaveClass(/open/);
+    await page.waitForTimeout(500);
+    await expect(page.locator('#navNoticesLightbox'), 'App Notices opened and shut').toHaveClass(/open/);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#navNoticesLightbox')).toBeHidden();
+});
+
+test('a double tap on 🚆 opens the Travel sheet and no website; a tap on a site, once it is read, still opens it', async ({ page, context }) => {
+    /** @type {string[]} */ const tabs = [];
+    context.on('page', p => tabs.push(p.url()));
+    await context.route(/^https:\/\/(www\.nationalrail\.co\.uk|www\.realtimetrains\.co\.uk|www\.opentraintimes\.com|tfl\.gov\.uk)\//,
+        route => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>stand-in</title>' }));
+    await calendar(page);
+    await doubleTap(page, page.locator('#travelBtn'));
+    await expect(page.locator('#travelSheet')).toHaveClass(/open/);
+    await page.waitForTimeout(500);
+    await expect(page.locator('#travelSheet'), 'the sheet opened and shut').toHaveClass(/open/);
+    expect(tabs, 'a website nobody chose').toEqual([]);
+    await page.locator('#travelSheet a.travel-link').first().click();
+    await expect.poll(() => tabs.length).toBe(1);
+});
+
+test('two quick taps on ▶ are two months, and a key works at once in what it opened', async ({ page }) => {
+    await calendar(page);
+    // The month drawn, as its (hidden) heading says it.
+    const month = async () => new Date(`1 ${await page.locator('#calendarDisplay h2').first().textContent()} 12:00`).getMonth();
+    const start = await month();
+    await doubleTap(page, page.locator('#nextMonth'), 60);
+    await expect.poll(month, 'one of the two taps was lost').toBe((start + 2) % 12);
+    await page.locator('#travelBtn').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#travelSheet')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#travelSheet')).toBeHidden();
+});
+
+test('a tap already on its way when a notice arrives neither closes it nor presses it; half a second later both work', async ({ page }) => {
+    await seedCalendarMember(page);
+    await clearNoticeFlags(page);
+    // A notice, held as one opened this instant: the class is taken off by the page itself.
+    await page.goto('/');
+    const notice = page.locator('.lb-overlay.visible').filter({ has: page.locator('.notice-lb-content') });
+    await page.waitForFunction(() => {
+        const n = document.querySelector('.lb-overlay.visible .notice-lb-content');
+        if (!n) return false;
+        // THE FIRST FRAME IT IS SEEN: two taps made here, where a hand could not have aimed.
+        const card = n.getBoundingClientRect(), overlay = n.closest('.lb-overlay');
+        const at = (x, y) => document.elementFromPoint(x, y)?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: x, clientY: y }));
+        const close = n.querySelector('.lb-close').getBoundingClientRect();
+        at(4, 4); at(close.x + close.width / 2, close.y + close.height / 2);
+        window.__held = { arriving: document.body.classList.contains('notice-arriving'), card: card.width, still: overlay.classList.contains('visible') };
+        return true;
+    }, null, { polling: 'raf', timeout: 15_000 });
+    expect(await page.evaluate(() => /** @type {any} */ (window).__held)).toMatchObject({ arriving: true, still: true });
+    await page.waitForTimeout(600);
+    await expect(notice, 'closed by a tap aimed at the page').toHaveClass(/open/);
+    await notice.locator('.lb-close').click();
+    await expect(notice).toHaveCount(0);
+});
+
+test('a page reloaded with the menu or a sheet open leaves no step that Back spends on nothing', async ({ page }) => {
+    await drawerAsDialog(page);
+    await page.goto('/staff-guide.html');   // the page before, which one Back should reach
+    await calendar(page);
+    for (const open of [() => openMenu(page), () => page.locator('#travelBtn').click()]) {
+        await open();
+        await expect.poll(() => page.evaluate(() => !!(history.state?.mybNavPanel || history.state?.mybOverlay))).toBe(true);
+        await page.reload();
+        await expect(page.locator('.calendar-day:not(.other-month)').first()).toBeVisible();
+        await expect.poll(() => page.evaluate(() => history.state?.mybNavPanel ?? history.state?.mybOverlay ?? null), 'left standing on the closed thing\'s step').toBeNull();
+    }
+    await page.goBack();
+    await expect(page).toHaveURL(/staff-guide/);
+});
+
+// The step was taken as the page loaded, and a notice opening meanwhile was the entry it popped: closing the notice left the
+// app altogether (v31.31's checks caught it on Pay).
+test('a notice that opens as such a page comes back closes onto the page, not out of it', async ({ page }) => {
+    await drawerAsDialog(page);
+    await seedSession(page, 'G. Miller');
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_rate', '20.74'); localStorage.removeItem('myb_pc_ns_migrated'); });   // the ownership question, asked as the page starts
+    await page.goto('/paycalc.html');
+    const asks = page.locator('#dataOwnerLightbox');
+    await expect(asks).toHaveClass(/visible/);
+    await page.reload();   // with it open
+    await expect(asks).toHaveClass(/visible/);
+    await asks.locator('.lb-close').click();
+    await expect(asks).not.toHaveClass(/visible/);
+    await expect(page).toHaveURL(/paycalc/);
+    await page.goBack();
+    await expect(page, 'one Back leaves the page').not.toHaveURL(/paycalc/);
+});

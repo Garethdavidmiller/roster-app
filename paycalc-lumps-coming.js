@@ -142,7 +142,7 @@ export function comingRowsHtml(rows) {
 
 /**
  * The Year to Date line's opening on a payslip that carries a lump (owner decision): it names the lump and says why the
- * figures matter most here. WHEN the line shows is paycalc-periods.js → ytdUpdateFrom's. '' on any other payslip.
+ * figures matter most here. WHEN the line shows is paycalc-ytd-source.js → ytdUpdateFrom's. '' on any other payslip.
  * @param {{ hpp: boolean, bp: boolean }} here  each lump's green note is showing on this payslip
  * @returns {string} plain text, ending in a space when not empty
  */

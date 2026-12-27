@@ -20,7 +20,7 @@
 import { sessionReady } from './session.js';
 import { withClaimRetry, getPerfStats } from './firebase-client.js';
 import {
-    SPEED_GROUPS, perfVerdict, summarisePerfBy, PERF_DIMENSIONS, summariseEarlyRoster, earlyRosterShareLabel,
+    SPEED_GROUPS, withPct, perfVerdict, summarisePerfBy, PERF_DIMENSIONS, summariseEarlyRoster, earlyRosterShareLabel,
     summariseUpdateOpens, CLEAN_TIMINGS_FROM, perfRecordFullness,
     compactPct, THIN_SAMPLE, summariseLeftBeforeReady, summariseDocOpens,
 } from './perf-stats.js';
@@ -290,9 +290,7 @@ const combinedRow = (rows, label) => {
     const quick = rows.reduce((n, r) => n + r.quick, 0);
     const ok    = rows.reduce((n, r) => n + r.ok, 0);
     const slow  = rows.reduce((n, r) => n + r.slow, 0);
-    const total = quick + ok + slow;
-    const pct = (/** @type {number} */ n) => total ? Math.round((n / total) * 100) : 0;
-    return { label, quick, ok, slow, total, pctQuick: pct(quick), pctOk: pct(ok), pctSlow: pct(slow) };
+    return { label, ...withPct({ quick, ok, slow }) };
 };
 
 /**
@@ -369,7 +367,8 @@ const leftLine = (samples, windowLabel) => {
     }
     const n = (/** @type {number} */ x) => x.toLocaleString('en-GB');
     const meta = l.top ? metaFor(PAGE_META, l.top.page) : null;
-    const where = l.top && l.left > 1 ? ` Most on ${meta ? meta.label : 'one page'} (${n(l.top.total)}).` : '';
+    // "Most" is more than half: the busiest of several with a share each is not most of them.
+    const where = l.top && l.left > 1 && l.top.total * 2 > l.left ? ` Most on ${meta ? meta.label : 'one page'} (${n(l.top.total)}).` : '';
     const slow = l.slow ? ` ${l.slow === l.left ? (l.left === 1 ? 'It' : 'All of them') : n(l.slow)} had waited over 3s.` : '';
     const strong = document.createElement('strong');
     strong.textContent = `${n(l.left)} ${l.left === 1 ? 'open was' : 'opens were'} left before ${l.left === 1 ? 'it was' : 'they were'} usable`;

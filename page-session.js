@@ -6,7 +6,7 @@
  *
  * `warnOnUnload(isDirty)` — the browser's "Leave site?" for unsaved work; stands down once a leave or sign-out has
  * been ANSWERED.
- * `askBeforeLeavingByDrawer(isDirty)` — the same question IN the page before a drawer or About link leaves (phones
+ * `askBeforeLeavingByLink(isDirty)` — the same question IN the page before a drawer or About link leaves (phones
  * never show the browser's). `leaveAfterAsking` asks it for one control; `LEAVE_ANSWERED` says another surface asked.
  * `keepDraftWhenHidden(isDirty, slot)` — for exits nothing can ask about: a copy kept on hide and offered next load
  * (unsaved-draft.js).
@@ -68,6 +68,18 @@ export const LEAVE_QUESTION = Object.freeze({
 });
 
 /**
+ * …and while a save is still SENDING, which leaving does not stop: somebody who left to be rid of a change would find it
+ * saved. (Sign-out has its own, `askBeforeSignOut`: that can lose the save.)
+ */
+export const LEAVE_MID_SAVE_QUESTION = Object.freeze({
+    ...LEAVE_QUESTION,
+    title: 'Leave now?',
+    message: 'A change is still saving, and may be saved even if you leave. Anything you haven’t saved will be lost.',
+    confirmLabel: 'Leave now',
+});
+const leaveQuestion = () => (writesInFlight() > 0 ? LEAVE_MID_SAVE_QUESTION : LEAVE_QUESTION);
+
+/**
  * What a move WITHIN a page asks when it would throw unsaved work away (Admin: another week, member or date). The
  * member stays and only the changes go, so it names what is lost; the safe answer keeps the leave question's word and
  * place.
@@ -88,11 +100,11 @@ export function warnOnUnload(isDirty) {
     });
 }
 
-/** Where the app draws links that leave the page: the drawer, and every page's About panel. */
-const LEAVING_ZONES = ['.nav-panel', '#iconLightbox'];
+/** Where the app draws links that leave the page: the drawer, every page's About panel, and the page itself. */
+const LEAVING_ZONES = ['.nav-panel', '#iconLightbox', 'main'];
 
 /**
- * Does following this link take the member off the page? Not a fragment, not mail, and not a `_blank` link.
+ * Does following this link take the member off the page? Not a fragment, not mail, not a download, and not a `_blank` link.
  * @param {HTMLAnchorElement} link
  * @returns {boolean}
  */
@@ -101,7 +113,7 @@ function leavesPage(link) {
     // The drawer's Daily Huddle row, when the latest Huddle is a FILE: it opens in a new tab, so no work is lost. If
     // it proves to be read in the app after all, the hand-over goes through a link that IS asked about.
     if (link.classList.contains('nav-panel-link--huddle') && huddleOpensAsFile()) return false;
-    return !!href && !href.startsWith('#') && !/^mailto:/i.test(href) && link.target !== '_blank';
+    return !!href && !href.startsWith('#') && !/^mailto:/i.test(href) && !link.download && link.target !== '_blank';
 }
 
 /**
@@ -116,12 +128,12 @@ function opensElsewhere(e) {
 }
 
 /**
- * Ask before a DRAWER or ABOUT-PANEL LINK leaves the page with unsaved work. Capture phase on `document`, so it runs
+ * Ask before a LINK in the drawer, the About panel or the page leaves it with unsaved work. Capture phase on `document`, so it runs
  * before the link's own listeners; on "Leave" it clicks the link again with itself stood aside, so whatever the page
  * hangs on that link still runs.
  * @param {() => boolean} isDirty
  */
-export function askBeforeLeavingByDrawer(isDirty) {
+export function askBeforeLeavingByLink(isDirty) {
     let passing = false;
     document.addEventListener('click', (e) => {
         if (passing || !isDirty() || opensElsewhere(e)) return;
@@ -129,7 +141,7 @@ export function askBeforeLeavingByDrawer(isDirty) {
         if (!link || !LEAVING_ZONES.some(zone => link.closest(zone)) || !leavesPage(link)) return;
         e.preventDefault();
         e.stopPropagation();
-        confirmDialog({ ...LEAVE_QUESTION })
+        confirmDialog({ ...leaveQuestion() })
             .then((ok) => {
                 if (!ok) return;
                 _leaving = true;
@@ -145,7 +157,7 @@ export function askBeforeLeavingByDrawer(isDirty) {
  * @returns {Promise<void>}
  */
 export async function leaveAfterAsking(isDirty, go) {
-    if (isDirty() && !(await confirmDialog({ ...LEAVE_QUESTION }))) return;
+    if (isDirty() && !(await confirmDialog({ ...leaveQuestion() }))) return;
     leaveNow(go);
 }
 

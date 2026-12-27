@@ -649,8 +649,26 @@ describe('4 · the screen says something untrue', () => {
         await store.loadOverrides({ everyone: false, member: '' });
         assert.equal(reads().length, 0, 'pretending to have loaded would grant authority over nobody read');
         assert.equal(store.hasOverrideAuthorityFor(''), false);
-        assert.equal(calls.table, 0);
+        assert.equal(calls.table, 1, 'the list is left on "Loading…" for ever, rather than saying nobody is chosen');
         await store.whenOverridesReady();          // resolves, so a write gate cannot hang
+    });
+
+    // Pick B, go back to A, and B's read fails: A's loaded list was replaced by "Couldn't load saved changes" (Admin
+    // audit, 27 Dec 2026).
+    test('a read that fails says so in the list only for the person on screen, or for everybody', async () => {
+        for (const [on, opts, says] of /** @type {Array<[string, any, boolean]>} */ ([
+            ['A. One', { everyone: false, member: 'B. Two' }, false], ['B. Two', { everyone: false, member: 'B. Two' }, true],
+            ['A. One', { everyone: true, member: '' }, true],
+        ])) {
+            const { store } = await freshStore();
+            el('fieldMember').value = on;
+            el('overrideTableBody').innerHTML = 'their list'; el('listCount').textContent = '4 saved changes';
+            _handler = async () => { throw new Error('down'); };
+            await store.loadOverrides(opts);
+            assert.equal(/Couldn’t load/.test(el('overrideTableBody').innerHTML), says, `on ${on}: the list`);
+            assert.equal(el('listCount').textContent === 'Error', says, `on ${on}: the count`);
+            if (opts.member) assert.equal(store.loadFailedFor(opts.member), 'error', 'the failure itself is kept, for when they are chosen');
+        }
     });
 
     test('the selected member is read from the page when the caller names nobody', async () => {

@@ -70,6 +70,7 @@ function recordedCore(n, m, held, free, capFreed, lieu = []) {
  * @param {Function} deps.setALPickerYear records the year the range picker is DISPLAYING
  * @param {Function} deps.updateALBookedBox
  * @param {() => void} deps.refreshLeaveViews redraws every view of the member's leave and absence
+ * @param {(written: string[]) => void} [deps.showBooked] lets go of a year chosen in the recorded list that would hide them
  * @param {() => (string|null)} deps.getCurrentUser a getter, not a value, so `changedBy` is right after an in-place
  *   sign-in
  * @param {(q: any) => void} deps.showALConfirm the over-allowance bar (admin-range-booking.js, `cfg.showALConfirm`)
@@ -83,7 +84,7 @@ export function initALSection({
     alMember,
     syncMemberDisplay,
     populateMemberDropdown, lastMember,
-    updateALBanner, updateALBookedBox, refreshLeaveViews, setALPickerYear,
+    updateALBanner, updateALBookedBox, refreshLeaveViews, showBooked, setALPickerYear,
     getCurrentUser, showALConfirm, hideALConfirm, showInChangeAShift, showSuccess, allowance,
 }) {
     /**
@@ -103,9 +104,9 @@ export function initALSection({
      * NAMED, not only counted (owner decision). `projection` is always given, its lists empty when no member is
      * resolved.
      * @param {{ member: string, dates: string[], memberObj: any, memberOvByDate: Map<string, any>|null,
-     *   rangeStr: string, projection?: any, sundays?: string[], sundayNote?: string }} ctx
+     *   rangeStr: string, projection?: any, sundays?: string[], sundayNotes?: string[] }} ctx
      */
-    function renderReady({ member, dates, memberObj, memberOvByDate, rangeStr, projection, sundays = [], sundayNote = '' }) {
+    function renderReady({ member, dates, memberObj, memberOvByDate, rangeStr, projection, sundays = [], sundayNotes = [] }) {
         // Still Spare, not since assigned by a roster upload (admin-al-spare-note.js).
         const spareDays = spareDaysOf(memberObj, dates, memberOvByDate);
         // The Spare week AS ROSTERED, which is what the cap counts (owner decision).
@@ -145,7 +146,7 @@ export function initALSection({
         if (bare.length > 0)   parts.push(`${bare.length} rest day${bare.length > 1 ? 's' : ''} not counted, nothing recorded: ${named(bare)}`);
         if (kept.length > 0)   parts.push(`${kept.length} rest day${kept.length > 1 ? 's' : ''} not counted, the leave already recorded there stays: ${named(kept)}`);
         if (beforeStart > 0)   parts.push(`${beforeStart} day${beforeStart > 1 ? 's' : ''} skipped before their start date`);
-        if (sundayNote)        parts.push(sundayNote);
+        parts.push(...sundayNotes);
         if (projection.christmas.length > 0) {
             const names = [.../** @type {Set<string>} */ (new Set(projection.christmas.map(christmasDayName)))];
             parts.push(`${names.join(' and ')}, never counted`);
@@ -191,7 +192,7 @@ export function initALSection({
         onViewYearChange: (/** @type {number} */ y) => { setALPickerYear(y); updateALBanner(); updateALBookedBox(); },
         // EVERY view, the Absence card's preview included: a list typed here would leave one drawn over the days
         // booked.
-        afterSave: () => refreshLeaveViews(),
+        afterSave: (written) => { showBooked?.(written); refreshLeaveViews(); },
         allowance, overageFor, showALConfirm,
     });
 

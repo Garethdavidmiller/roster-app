@@ -15,6 +15,17 @@
 export const scrollMotion = () => (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 
 /**
+ * Take the reader to an answer that landed off their screen: the eye, the keyboard and a screen reader. BOTH moves,
+ * because Safari's `focus()` does not scroll to a box that is only focusable from code.
+ * @param {HTMLElement} el
+ */
+export function goToAnswer(el) {
+    el.tabIndex = -1;
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: 'center', behavior: scrollMotion() });
+}
+
+/**
  * Wire up a collapsible card header: a click toggles .open on the body and (optionally) the chevron, with
  * keyboard (Enter/Space) and ARIA support. A no-op if the header or body is not found.
  * @param {string} headerId
@@ -134,6 +145,16 @@ export function markFoldedRows(root = document) {
  * quiet window worth having, so the watch ended just before the growth it exists for.
  */
 const DEEP_LINK_WATCH_MS = 4000;
+
+/**
+ * Take the reader to a card somebody else has opened (a to-do, a notification's link): into view, with the keyboard and
+ * a screen reader on its own open-and-close button.
+ * @param {HTMLElement|null} card
+ */
+export function goToCard(card) {
+    card?.scrollIntoView({ block: 'start', behavior: scrollMotion() });
+    /** @type {HTMLElement|null|undefined} */ (card?.querySelector('[aria-expanded]'))?.focus({ preventScroll: true });
+}
 
 /**
  * Open a collapsed card and bring it into view. Through its header's own click, so `initCardCollapse` keeps ARIA and

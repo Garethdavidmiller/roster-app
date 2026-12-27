@@ -118,6 +118,7 @@
   <link rel="modulepreload" href="./overlay-fade.js">
   <link rel="modulepreload" href="./overlay-focus.js">
   <link rel="modulepreload" href="./overlay-history.js">
+  <link rel="modulepreload" href="./overlay-tap.js">
   <link rel="modulepreload" href="./overlay.js">
   <link rel="modulepreload" href="./override-utils.js">
   <link rel="modulepreload" href="./own-password.js">
@@ -128,6 +129,7 @@
   <link rel="modulepreload" href="./pay-audience.js">
   <link rel="modulepreload" href="./paycalc-app.js">
   <link rel="modulepreload" href="./paycalc-backpay-accrual.js">
+  <link rel="modulepreload" href="./paycalc-backpay-draw.js">
   <link rel="modulepreload" href="./paycalc-backpay-ledger.js">
   <link rel="modulepreload" href="./paycalc-backpay-state.js">
   <link rel="modulepreload" href="./paycalc-backpay.js">
@@ -162,6 +164,8 @@
   <link rel="modulepreload" href="./paycalc-money-banner.js">
   <link rel="modulepreload" href="./paycalc-notice.js">
   <link rel="modulepreload" href="./paycalc-payslip-header.js">
+  <link rel="modulepreload" href="./paycalc-payslip-saving.js">
+  <link rel="modulepreload" href="./paycalc-pension-setting.js">
   <link rel="modulepreload" href="./paycalc-pension.js">
   <link rel="modulepreload" href="./paycalc-period-merge.js">
   <link rel="modulepreload" href="./paycalc-periods.js">
@@ -170,6 +174,7 @@
   <link rel="modulepreload" href="./paycalc-result-headline.js">
   <link rel="modulepreload" href="./paycalc-role-card.js">
   <link rel="modulepreload" href="./paycalc-roster-hint.js">
+  <link rel="modulepreload" href="./paycalc-roster-rows.js">
   <link rel="modulepreload" href="./paycalc-roster-suggestions.js">
   <link rel="modulepreload" href="./paycalc-save-line.js">
   <link rel="modulepreload" href="./paycalc-settings-inputs.js">
@@ -185,6 +190,7 @@
   <link rel="modulepreload" href="./paycalc-ytd-card.js">
   <link rel="modulepreload" href="./paycalc-ytd-in-place.js">
   <link rel="modulepreload" href="./paycalc-ytd-payoff.js">
+  <link rel="modulepreload" href="./paycalc-ytd-source.js">
   <link rel="modulepreload" href="./perf-reporter.js">
   <link rel="modulepreload" href="./perf-stats.js">
   <link rel="modulepreload" href="./print-guard.js">
@@ -332,7 +338,7 @@
       <div class="settings-notice hidden" id="settingsNewYearNotice"></div>
 
       <div class="field">
-        <label for="gradeSelect">Grade</label>
+        <label for="gradeSelect" id="gradeLabel">Grade</label>
         <select id="gradeSelect">
           <option value="roster">From the roster</option>
           <option value="cea">CEA</option>
@@ -350,7 +356,7 @@
         <div class="field hidden" id="gradeFromField">
           <label for="gradeFrom">Use this grade from which payslip?</label>
           <select id="gradeFrom"></select>
-          <div class="field-hint">Earlier payslips follow the roster. To go back to the roster for every payslip, choose <strong>From the roster</strong> above.</div>
+          <div class="field-hint"><span id="gradeFromEarlier">Earlier payslips follow the roster.</span> To go back to the roster for every payslip, choose <strong>From the roster</strong> above.</div>
         </div>
       </div>
 
@@ -385,7 +391,7 @@
         <!-- What it is and where it is on the payslip, nothing more. That it is saved per payslip is in the card's header
              hint and the ? panel, and the label says which payslip is being edited. -->
         <div class="field-hint">Your payslip calls this &ldquo;Smart RPS CR Scheme&rdquo; — the <strong>Railways Pension Scheme</strong>.</div>
-        <!-- On a payslip worked as a CES only (applyPensionOptOutUI, paycalc-settings.js): the figure is
+        <!-- On a payslip worked as a CES only (applyPensionOptOutUI, paycalc-pension-setting.js): the figure is
              the CEA one, because no CES payslip's pension line is on record (VAL-PAY-007). -->
         <div class="field-hint" id="pensionCesNote" hidden>The app hasn&rsquo;t seen a CES payslip&rsquo;s pension yet, so this starts at the CEA figure. If the &ldquo;Smart RPS CR Scheme&rdquo; line on your payslip is different, type that here &mdash; it&rsquo;s kept for this payslip.</div>
         <div id="pensionWarn" class="val-warn" role="alert"><span aria-hidden="true">⚠</span> The pension is more than this payslip’s total pay — check the amount</div>
@@ -794,7 +800,7 @@
       <div class="prov-chips" id="provChips"></div>
       <!-- The Year to Date pointer (owner, 7 Nov 2026). calculate() shows it only where the latest
            figures would change THIS estimate, and writes it on every run; the rule is
-           `ytdUpdateFrom` in paycalc-periods.js. On a payslip that carries a lump it first names the lump and
+           `ytdUpdateFrom` in paycalc-ytd-source.js. On a payslip that carries a lump it first names the lump and
            says why (call 7, paycalc-lumps-coming.js → ytdNudgeLump); when it shows is unchanged. -->
       <p class="net-ytd" id="netYtdNudge" hidden><span id="netYtdNudgeLump"></span>For a closer tax figure, copy the Year&nbsp;to&nbsp;Date figures from your <span id="netYtdNudgeDate"></span> payslip. <button type="button" class="net-ytd-btn" id="netYtdNudgeBtn">Add them</button></p>
       <div class="net-hint" id="netHint">Your estimate updates automatically as you enter your hours</div>

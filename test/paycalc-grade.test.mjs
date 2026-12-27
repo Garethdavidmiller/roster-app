@@ -20,6 +20,7 @@ import assert from 'node:assert/strict';
 import {
     FROM_ROSTER, gradeDays, byDays, settingFromLegacy, windowGrade, gradeSplitLine,
     rosterStretches, rosterGradeLine, gradeChangeNote, payslipPriced, unpricedPayslipLine,
+    chosenGrade, chooseAnotherGrade, otherGradeLine, printedGrade, gradeFromText, parseGradeFrom, earlierGradeLine,
 } from '../paycalc-grade.js';
 import { AWARD_RATES, GRADES } from '../paycalc-calc.js';
 import { teamMembers, gradeForRole } from '../roster-data.js';
@@ -143,6 +144,68 @@ describe('a grade chosen by hand covers whole payslips, from the one it names', 
         assert.deepEqual(gradeDays(null, BEFORE, ROSTER), []);
         assert.deepEqual(gradeDays(steadyRow, { payday: BEFORE.payday }, ROSTER), []);
         assert.deepEqual(gradeDays(steadyRow, null, ROSTER), []);
+    });
+});
+
+describe('a second grade chosen by hand, and the ones before it', () => {
+    const twice = { grade: 'cea', from: 58, before: [{ grade: 'ces', from: 55 }] };
+    test('each payslip is the latest choice that had started; before the first, nobody\'s', () => {
+        assert.deepEqual([54, 55, 57, 58, 99].map(n => chosenGrade(twice, n)), [null, 'ces', 'ces', 'cea', 'cea']);
+        assert.equal(chosenGrade({ grade: 'cea', from: 50, before: [{ grade: 'ces', from: 55 }] }, 56), 'cea', 'moved back past it, the later choice covers both');
+        assert.equal(chosenGrade({ grade: 'roster', from: 0 }, 58), null);
+        assert.equal(chosenGrade({ grade: 'constructor', from: 0 }, 58), null);
+    });
+    // THE ONE BEFORE IS KEPT EVEN WHERE IT IS COVERED (review, 27 Dec 2026): dropped, a slip on an older payslip, or the guide's
+    // own order (pick the grade, then its payslip), lost the acting-up payslips for good.
+    test('another pick keeps the one before it, even one it covers, and undoes a slip', () => {
+        const ces = { grade: 'ces', from: 55 };
+        assert.deepEqual(chooseAnotherGrade(ces, 'cea', 58), twice);
+        for (const n of [55, 54]) {   // on its own first payslip, and on an older one
+            const covered = chooseAnotherGrade(ces, 'cea', n);
+            assert.deepEqual([54, 55, 58].map(x => chosenGrade(covered, x)), [n === 54 ? 'cea' : null, 'cea', 'cea'], 'as asked: CEA from there on');
+            assert.deepEqual({ ...covered, from: 58 }, twice, `picked on ${n}, then its start moved on`);
+            assert.deepEqual(chooseAnotherGrade(covered, 'ces', n), ces, `picked on ${n} by mistake`);
+        }
+        assert.deepEqual(chooseAnotherGrade(twice, 'ces', 58), ces, 'back to the first, from its own start');
+        assert.deepEqual(chooseAnotherGrade(twice, 'ces', 61), { grade: 'ces', from: 61, before: [{ grade: 'ces', from: 55 }, { grade: 'cea', from: 58 }] });
+        // An acting-up payslip "put right" while its box said CEA, then put back.
+        assert.deepEqual(chooseAnotherGrade(chooseAnotherGrade(twice, 'ces', 56), 'cea', 56), twice);
+    });
+    test('however often a grade is picked, only choices that can still price a payslip are kept', () => {
+        /** @type {any} */ let s = { grade: 'ces', from: 55 };
+        for (let i = 0; i < 200; i++) s = chooseAnotherGrade(s, i % 2 ? 'ces' : 'cea', 58 - (i % 5));
+        assert.ok(s.before.length <= 5, `${s.before.length} kept`);
+        for (const [i, c] of s.before.entries()) assert.ok(s.before.slice(i + 1).every((/** @type {any} */ x) => x.from > c.from), 'one a later choice covers for good');
+    });
+    test('printed, a payslip names its own grade, or both with their days, or none it has no rate for', () => {
+        assert.equal(printedGrade([{ grade: 'ces', days: 28 }]), 'CES');
+        assert.equal(printedGrade([{ grade: 'cea', days: 7 }, { grade: 'ces', days: 21 }]), 'CEA for 7 days, then CES for 21');
+        assert.equal(printedGrade([{ grade: 'cea', days: 1 }, { grade: 'ces', days: 27 }]), 'CEA for 1 day, then CES for 27');
+        assert.equal(printedGrade([{ grade: 'ces', days: 7 }, { grade: null, days: 21 }]), '–');
+        assert.equal(printedGrade([]), '–');
+    });
+    test('a payslip the box\'s grade does not price says what does', () => {
+        const say = (/** @type {any} */ setting, /** @type {number} */ num, parts = [{ grade: chosenGrade(setting, num) ?? 'cea', days: 28 }]) =>
+            otherGradeLine({ setting, parts, payday: n => `the ${n} payslip` });
+        assert.equal(say(twice, 56), 'This payslip is worked out as CES. The CEA in the Grade box starts from the 58 payslip.');
+        assert.equal(say({ grade: 'ces', from: 55 }, 54), 'This payslip is worked out as CEA. The CES in the Grade box starts from the 55 payslip.', 'the roster\'s, before the first');
+        for (const [setting, num] of /** @type {const} */ ([[twice, 58], [twice, 60], [twice, 54], [{ grade: 'roster', from: 0 }, 54]])) assert.equal(say(setting, num), '', `${num}: the box says it, or the roster does`);
+        assert.equal(say(twice, 54, [{ grade: 'cea', days: 7 }, { grade: 'ces', days: 21 }]), '', 'the split line says it');
+    });
+    test('it is stored in the one key, whose number an older version still reads', () => {
+        for (const s of [{ grade: 'cea', from: 58 }, twice, { grade: 'ces', from: 61, before: [{ grade: 'ces', from: 55 }, { grade: 'cea', from: 58 }] }]) {
+            assert.deepEqual({ grade: s.grade, ...parseGradeFrom(gradeFromText(s)) }, s);
+            assert.equal(parseInt(gradeFromText(s), 10), s.from);
+        }
+        assert.equal(gradeFromText(twice), '58|ces@55');
+        assert.deepEqual(parseGradeFrom('58|boss@55|ces@x|ces@50|'), { from: 58, before: [{ grade: 'ces', from: 50 }] }, 'what is not a grade and a payslip is left out');
+        assert.deepEqual(parseGradeFrom(null), { from: 0 });
+    });
+    test('the line under the box names each payslip a kept grade starts from, and none it no longer covers', () => {
+        const on = (/** @type {number} */ n) => `the ${n} payslip`;
+        assert.equal(earlierGradeLine({ grade: 'cea', from: 58 }, on), 'Earlier payslips follow the roster.');
+        assert.equal(earlierGradeLine(twice, on), 'Earlier payslips keep the grade you chose for them: CES from the 55 payslip. Before that, they follow the roster.');
+        assert.equal(earlierGradeLine({ ...twice, from: 50 }, on), 'Earlier payslips follow the roster.');
     });
 });
 

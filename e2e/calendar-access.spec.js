@@ -1262,7 +1262,9 @@ test('no connection keeps the member\'s stored copy under the card; a refusal th
     await expect(page.locator('#calendarNoConnection')).toBeVisible({ timeout: 20_000 });
     const snap = page.locator('#calendarSnapshot');
     await expect(snap, 'the no-connection card threw the stored copy away').toBeVisible();
-    await expect(snap.locator('.calendar-snapshot-note')).toHaveText('Checking for changes…');
+    // Under a card headed "No connection", "Checking for changes…" was untrue for a whole journey, and the copy's ‹ › looked live.
+    await expect(snap.locator('.calendar-snapshot-note')).toHaveText('Saved copy — couldn’t check for changes');
+    for (const slot of ['prev', 'next']) await expect(snap.locator(`.sp-ghost[data-slot="${slot}"]`)).toBeHidden();
     // UNDER the card: read after it, and drawn below it.
     const order = await page.evaluate(() => {
         const card = /** @type {Element} */ (document.getElementById('calendarNoConnection'));

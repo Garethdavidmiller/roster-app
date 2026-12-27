@@ -394,18 +394,22 @@ function monthWeeks(member, firstDay, lastDay) {
     return { first: getWeekNumberForDate(firstDay, member), last: getWeekNumberForDate(lastDay, member), prefix: changes ? '' : weekPrefix, cycleLength };
 }
 
-/** The label of the member's own stored copy (`monthOnScreen`). */
-function snapshotNote() {
+/**
+ * The label of the member's own stored copy (`monthOnScreen`), and of a month from this device's cache while the first
+ * check is still out: on screen the sync chip speaks for that one, on PAPER nothing did (CALENDAR_DATA.md 18).
+ * @param {boolean} [paperOnly]
+ */
+function checkingNote(paperOnly = false) {
     const note = document.createElement('p');
-    note.className = 'calendar-snapshot-note';
-    note.setAttribute('role', 'status');
+    note.className = `calendar-snapshot-note${paperOnly ? ' calendar-snapshot-note--paper' : ''}`;
+    if (!paperOnly) note.setAttribute('role', 'status');
     note.textContent = 'Checking for changes…';
     return note;
 }
 
 /**
  * A MONTH ANSWERED FROM THIS DEVICE'S CACHE IS LABELLED, with a retry (calendar-data-state.js). Where the first
- * load's sync chip is on screen it speaks alone (index.css).
+ * load's sync chip is on screen it speaks alone (index-loading.css).
  * @param {(() => void)|undefined} onRetry
  */
 function staleNote(onRetry) {
@@ -624,9 +628,9 @@ export function buildCalendarContainer(month, year, opts = {}) {
     // (calendar-initial-fetch.js), so withholding it would take the retry away exactly when it is needed.
     const { display, snapshot } = monthOnScreen(member, year, month, opts.snapshot);
     calendarContainer.dataset.overrideState = snapshot ? 'snapshot' : display;
-    if (snapshot) calendarContainer.appendChild(snapshotNote());
-    // Not while the first check is still running: nothing has failed.
-    else if (display === 'stale' && !checking) calendarContainer.appendChild(staleNote(retry));
+    if (snapshot) calendarContainer.appendChild(checkingNote());
+    // Not "couldn't check" while the first check is still running: nothing has failed.
+    else if (display === 'stale') calendarContainer.appendChild(checking ? checkingNote(true) : staleNote(retry));
     if (display === 'loading' || display === 'unavailable') {
         calendarContainer.appendChild(buildGridPlaceholder(display, retry, month, year));
         return calendarContainer;

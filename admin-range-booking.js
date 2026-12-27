@@ -3,8 +3,7 @@
 // Absence): range picker → live preview → a checked save via recordRangeOverrides. admin-al.js and admin-sick.js are
 // thin wrappers that pass their differences in as config.
 //
-// Owns: element lookup by prefix, the preview's guard chain (no member / no dates / bad range), rest-day counting via
-// isWorkingDate, and the whole save → feedback → refresh flow, with each kind of failure worded.
+// Owns: element lookup by prefix, the preview's guard chain (no member / no dates / bad range), and the whole save → feedback → refresh flow, with each kind of failure worded.
 // …and when a booking stops at the over-allowance bar (`stopsAtTheBar`), the same for both cards.
 // Does NOT own: the AL entitlement maths, the Spare note or which rest days are skipped — admin-al.js injects them
 // (overageFor / renderReady / project). NEITHER CARD ASKS ABOUT A REST DAY (owner decision):
@@ -18,19 +17,21 @@
 
 import { teamMembers } from './roster-data.js';
 import { dayKindOn } from './christmas-leave.js';
-import { recordRangeOverrides, formatDisplay, buildMemberDateMap, isWorkingDate, isSaveInFlight, setSaveInFlight,
+import { recordRangeOverrides, formatDisplay, buildMemberDateMap, isSaveInFlight, setSaveInFlight,
          hasOverrideAuthorityFor, getAllOverrides } from './admin-overrides.js';
 import { loadFailedFor, DELETE_REFUSED } from './admin-override-store.js';
 import { unreadLine } from './admin-override-coverage.js';
 import { keepWholeHtml, receiptListNode, tuckStops } from './admin-period-dates.js';
 import { buildRangePicker, getDateRange } from './admin-rangepicker.js';
 import { buildSaveReceipt } from './admin-save-receipt.js';
-import { rangeSundayCorrections, yearShiftWords, sundayShiftWords, bookingTally, replacedWords } from './admin-al-projection.js';
+import { rangeSundayCorrections, rangeWorkedSundays, yearShiftWords, sundayShiftWords, workedSundayWords, workedSundayLine, bookingTally,
+         replacedWords } from './admin-al-projection.js';
 import { holdFeedback, fadeFeedback } from './feedback-line.js';
 import { clearedDaysLine, withClearedDays } from './admin-own-write.js';
 import { setStatus, offerReload } from './status-text.js';
 import { unconfirmedWriteLine, saveFailureMessage, signedOutLine, SIGNED_OUT_CODE } from './claim-retry.js';
 import { scrollMotion } from './card-collapse.js';
+import { STILL_SAVING_LINE } from './slow-save.js';
 
 /** What a failed save says, by what went wrong. @param {unknown} err @returns {string} */
 function rangeFailureLine(err) {
@@ -107,10 +108,9 @@ function writtenLines(receipt, planned, { sundayCount, cleared = [] }) {
  * @param {string} cfg.logLabel console.error prefix.
  * @param {(dates: string[]) => (string|null)} cfg.validateRange Range-length rule → error message or null.
  * @param {(ctx: { member: string, dates: string[], memberObj: any, memberOvByDate: Map<string, any>|null,
- *   rangeStr: string, workDays: number, restCount: number, projection?: any, sundays?: string[],
- *   sundayNote?: string }) => string} cfg.renderReady
- *   Ready-state innerHTML. `sundays` are those this save will set as rest days: counted in `restCount`, but not
- *   skipped. `sundayNote` says so in words, or is ''.
+ *   rangeStr: string, projection: any, sundays: string[], sundayNotes: string[] }) => string} cfg.renderReady
+ *   Ready-state innerHTML. `sundays` are the ones with a shift on them, which are not rest days: those this save will set
+ *   as rest, and those it leaves worked. `sundayNotes` says so in words, for each kind there is.
  * @param {(recorded: number, member: string, alreadyBooked: number, free: number, capFreed: number, shift?: string,
  *   lieu?: string[]) => string} cfg.successFeedback Inline ✓ text. `recorded` is the days charged plus
  *   `alreadyBooked` (written days that already held leave); `free` the days written at no cost.
@@ -122,11 +122,11 @@ function writtenLines(receipt, planned, { sundayCount, cleared = [] }) {
  * @param {Function} [cfg.beforePreview] Before updatePreview on a date change (AL: hideALConfirm).
  * @param {Function} [cfg.afterDateChange] After updatePreview on a date change.
  * @param {(year:number)=>void} [cfg.onViewYearChange] The YEAR, when the picker's month crosses into a new one.
- * @param {Function} [cfg.afterSave] After a successful save.
+ * @param {(written: string[]) => void} [cfg.afterSave] After a successful save, with the days it wrote.
  * @param {(ctx: { member: string, dates: string[], memberObj: any, ovByDate: Map<string, any>|null })
- *   => any} [cfg.project]
+ *   => any} cfg.project
  *   WHAT THIS SAVE WILL DO, given the stored state. Handed to `renderReady` as `projection`; its `writing`
- *   decides whether Save has anything to record. Omitted, the rest-day count decides.
+ *   decides whether Save has anything to record.
  * @param {(ctx: { projection: any, memberObj: any, ovByDate: Map<string, any>|null, sundays: string[] })
  *   => { skipped: string[], keptLeave: string[] }} [cfg.skippedDays]
  *   The days this save leaves alone that its preview names, and which already hold leave, so the receipt names the
@@ -193,21 +193,17 @@ export function createRangeBookingSection(cfg) {
      * @param {string} member @param {string[]} dates
      */
     function _plan(member, dates) {
-        // isWorkingDate is the one rule that matches what the booking writes.
         const memberObj = teamMembers.find(m => m.name === member);
         /** @type {Map<string, any>|null} */
         const ovByDate = memberObj ? buildMemberDateMap(memberObj.name) : null;
-        let restCount = 0;
-        if (memberObj && ovByDate) dates.forEach(d => { if (!isWorkingDate(memberObj, d, ovByDate)) restCount++; });
-        const workDays = dates.length - restCount;
-        const projection = cfg.project ? cfg.project({ member, dates, memberObj, ovByDate }) : null;
-        // A rest day holding an absence passes `isWorkingDate` but is skipped, so the projection's answer wins.
-        const toWrite = projection ? projection.writing.length : workDays;
+        const projection = cfg.project({ member, dates, memberObj, ovByDate });
+        const toWrite = projection.writing.length;
         // Only ever alongside a day of the booking.
         const sundays = toWrite > 0 ? rangeSundayCorrections({ dates, memberObj, ovByDate }) : [];
+        const workedSundays = rangeWorkedSundays({ dates, memberObj, ovByDate });
         // For Change a Shift to show once saved: a range can start on a rest day the week before.
-        const firstWritten = projection?.writing?.[0] ?? dates.find(d => !!memberObj && !!ovByDate && isWorkingDate(memberObj, d, ovByDate)) ?? dates[0];
-        return { memberObj, ovByDate, restCount, workDays, projection, toWrite, sundays, firstWritten };
+        const firstWritten = projection.writing[0] ?? dates[0];
+        return { memberObj, ovByDate, projection, toWrite, sundays, workedSundays, firstWritten };
     }
 
     function updatePreview() {
@@ -230,12 +226,11 @@ export function createRangeBookingSection(cfg) {
         const rangeStr = keepWholeHtml(dates.length === 1 ? fromDisp : `${fromDisp} – ${toDisp}`);
 
         const p = _plan(member, dates);
-        const n = p.sundays.length;
         previewEl.className = cfg.previewClass + ' ready';
         previewEl.innerHTML = tuckStops(cfg.renderReady({
             member, dates, memberObj: p.memberObj, memberOvByDate: p.ovByDate, rangeStr,
-            workDays: p.workDays, restCount: p.restCount, projection: p.projection, sundays: p.sundays,
-            sundayNote: sundayShiftWords(n),
+            projection: p.projection, sundays: [...p.sundays, ...p.workedSundays],
+            sundayNotes: [sundayShiftWords(p.sundays.length), ...workedSundayWords(p.workedSundays, p.ovByDate).map(w => keepWholeHtml(w))].filter(Boolean),
         }));
 
         // `saving` first: this also runs on a date change and a redraw, so while a held save waits it would re-arm
@@ -245,8 +240,8 @@ export function createRangeBookingSection(cfg) {
 
     /**
      * The days this save changes or leaves alone that its headline does not say, as receipt lines: what it replaced
-     * (`replacedWords`), the rest days skipped (.claude/rules/admin.md → "AL on a rest day"), named differently where leave already stands, the worked
-     * Sundays set as rest days, and a card's own (`cfg.leftAloneLines`).
+     * (`replacedWords`), the rest days skipped (.claude/rules/admin.md → "AL on a rest day"), named differently where leave already stands, the
+     * Sundays set as rest days or left worked, and a card's own (`cfg.leftAloneLines`).
      *
      * From the SAME plan the click checked, and built BEFORE the write: "already holding leave" is a fact about the
      * record the save found. The Sundays are confirmed against the writer's count afterwards.
@@ -255,7 +250,7 @@ export function createRangeBookingSection(cfg) {
      */
     function _receipt(member, plan) {
         // The same list the card's preview names.
-        const named = cfg.skippedDays?.({ projection: plan.projection, memberObj: plan.memberObj, ovByDate: plan.ovByDate, sundays: plan.sundays });
+        const named = cfg.skippedDays?.({ projection: plan.projection, memberObj: plan.memberObj, ovByDate: plan.ovByDate, sundays: [...plan.sundays, ...plan.workedSundays] });
         const skipped = named?.skipped ?? plan.projection?.answeredFree ?? [];
         const keptLeave = named?.keptLeave ?? skipped.filter(/** @param {string} d */ d => plan.ovByDate?.get(d)?.type === 'annual_leave');
         // The week grid's own wording, from its own builder.
@@ -263,7 +258,8 @@ export function createRangeBookingSection(cfg) {
             formatDate: formatDisplay, describe: () => 'Sunday, set as a rest day', ...args }).lines;
         return {
             leftAlone: [...replacedWords({ writing: plan.projection?.writing ?? [], ovByDate: plan.ovByDate, type: cfg.overrideType }),
-                ...(skipped.length ? lines({ skipped, keptLeave, fromRange: true }) : []), ...(cfg.leftAloneLines?.(plan.projection, plan.ovByDate) ?? [])],
+                ...(skipped.length ? lines({ skipped, keptLeave, fromRange: true }) : []), ...(cfg.leftAloneLines?.(plan.projection, plan.ovByDate) ?? []),
+                ...plan.workedSundays.map(d => workedSundayLine(d, plan.ovByDate?.get(d)))],
             sundays: plan.sundays.length ? lines({ toSave: plan.sundays.map(date => ({ date, type: 'correction', value: 'RD' })) }) : [],
         };
     }
@@ -387,8 +383,8 @@ export function createRangeBookingSection(cfg) {
         const stillHere = _stillOn(member, dates);
         // The range clears; the MONTH stays (owner decision): back to today would cross a year after a next-year
         // booking and switch the banner to this year's figures beside "✓ Recorded".
-        if (stillHere) picker.reset({ keepView: true });
-        cfg.afterSave?.();
+        if (stillHere) picker.reset();
+        cfg.afterSave?.(plan.projection.writing);
         if (stillHere) cfg.showInChangeAShift?.(member, plan.firstWritten);
     }
 
@@ -434,7 +430,7 @@ export function createRangeBookingSection(cfg) {
         // ONE WRITE AT A TIME ON THIS PAGE: this card and Change a Shift each replace a day's record, and run
         // together would leave two for the day.
         if (isSaveInFlight()) {
-            _say('error', '⚠ Another change is still saving — try again when it has finished.');
+            _say('error', `⚠ ${STILL_SAVING_LINE}`);
             return;
         }
         _say('');

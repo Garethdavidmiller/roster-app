@@ -41,7 +41,7 @@ import { releaseDevicePush } from './notif.js';
 import { getLatestCircular, getLatestNewsletter, getLatestHuddle } from './firebase-client.js';
 import { newsletterInMenu, DOC_DATES_CHANGED } from './newsletter-recency.js';
 import { docDateLabel, huddleOpensAsFile } from './doc-dates.js';
-import { lockBodyScroll, unlockBodyScroll, suppressNextPop, registerPopInterceptor, whenHistorySettled, watchScrollFade } from './overlay.js';
+import { lockBodyScroll, unlockBodyScroll, pushEntry, suppressNextPop, registerPopInterceptor, whenHistorySettled, watchScrollFade } from './overlay.js';
 import { recordOpen } from './usage-reporter.js';
 import { injectNavPanel } from './nav-panel-markup.js';
 import { createDrawerLightboxes, FOCUS_DELAY_MS } from './nav-drawer-lightboxes.js';
@@ -81,7 +81,7 @@ let _entryHref = '';
 function _pushDrawerEntry() {
     _navEntry = Date.now() + Math.random();
     _entryHref = _hereHref();
-    history.pushState({ mybNavPanel: _navEntry }, '');
+    pushEntry({ mybNavPanel: _navEntry });
     _historyPushed = true;
 }
 
@@ -201,6 +201,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
     if (isNavRail()) setNavRail(true);   // a rebuilt drawer is written closed
 
     function openPanel() {
+        if (_panelOpen) return;   // ONCE: two taps on a busy page locked the scroll twice, and one close left it locked
         _panelOpen = true;
         panel.removeAttribute('aria-hidden');
         overlay.removeAttribute('aria-hidden');
@@ -292,7 +293,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
      * Calendar asked to open it.
      *
      * That leave goes through a LINK in the drawer, clicked here, never a bare `location.replace`: the unsaved-work
-     * question (`askBeforeLeavingByDrawer`, page-session.js) hears only a link's click. The panel's own click handler
+     * question (`askBeforeLeavingByLink`, page-session.js) hears only a link's click. The panel's own click handler
      * then leaves (`.nav-panel-read-again`).
      * @param {string} id  the record's id — one `noticeReadsAgain` names
      */
@@ -447,7 +448,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
 
     wireGuideFold();
 
-    const _refreshBell = wireNavBell({ currentPage, _closePanelVisualOnly, _openInfo });
+    const _refreshBell = wireNavBell({ currentPage, isPanelOpen: () => _panelOpen, _closePanelVisualOnly, _openInfo });
 
     /** THE ROWS THAT CHANGE WITH THE PAGE OPEN — the bell, the Newsletter's row and each document's date. Refreshed on
      *  opening, when a date or notifications change, when the page comes back into view, AND once as it is built: on a

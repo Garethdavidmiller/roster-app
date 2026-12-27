@@ -23,8 +23,8 @@ import { twoTap, disarmConfirm, focusStillWith } from './two-tap.js';
 
 /**
  * What a row's ✕ deletes, and the line that says so.
- * · The records are `computePeriodDeleteIds`', less leave STORED ON CHRISTMAS DAY OR BOXING DAY unless this is the
- *   Christmas row, which has its own ✕.
+ * · The records are `computePeriodDeleteIds`', less LEAVE stored on Christmas Day or Boxing Day unless this is the
+ *   Christmas row, which has its own ✕. An absence has no such row: its days there are the row's own, listed and counted.
  * · The older copies they outrank go too (`withOutrankedManualCopies`), or a copy resurfaces as the day's value.
  * · The line counts the days the row LISTED, and names what else went: uncounted days of the same type (free leave on
  *   a rest day), older copies' days, and a Sunday whose rest-day correction went, so its shift is back.
@@ -39,7 +39,7 @@ export function periodDelete({ overrides, type, memberName, start, end, isRestGa
     const byId = new Map(overrides.map(o => [o.id, o]));
     const own = computePeriodDeleteIds(overrides, { type, memberName, start, end, isRestGap }).filter(id => {
         const o = byId.get(id);
-        return christmasRow || !(o?.type === type && isChristmasClosureDate(o.date));
+        return christmasRow || !(type === 'annual_leave' && o?.type === type && isChristmasClosureDate(o.date));
     });
     const ids = [...withOutrankedManualCopies(overrides, own)];
     /** The records behind some ids, each day once, in date order. @param {string[]} list @param {(o: any) => boolean} which */
@@ -456,5 +456,12 @@ export function createBookedPeriods(given) {
      *  `pickBookedYear` ignores a year with no bookings. @param {string} boxId @param {string} year */
     function pin(boxId, year) { pinned[boxId] = year; }
 
-    return { render, resetPinned, pin };
+    /** A booking has landed: a year chosen before it must not go on hiding it, beside a banner and a receipt that name the
+     *  new days. Kept while any of them is in it. @param {string} boxId @param {string[]} dates the days written */
+    function showBooked(boxId, dates) {
+        const year = pinned[boxId];
+        if (year && dates.length && !dates.some(d => d.startsWith(year))) delete pinned[boxId];
+    }
+
+    return { render, resetPinned, pin, showBooked };
 }

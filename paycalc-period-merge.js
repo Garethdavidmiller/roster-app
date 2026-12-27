@@ -5,7 +5,7 @@
  * Owns: the three-way merge of one payslip's saved entries (`planPeriodSave`) — the version this form was
  * opened from (the BASE), what storage holds NOW (the DISK) and what the form says (the FORM) — and the
  * question put to the member when the merge cannot decide (`periodSaveQuestion`).
- * Does NOT own: reading or writing storage, the dialog, WHEN a save runs (paycalc-app.js's autosave), or how a
+ * Does NOT own: reading or writing storage, the dialog, WHEN a save runs (paycalc-payslip-saving.js), or how a
  * field is read from the form (paycalc-form-data.js). Pure.
  * Edit here for: a new saved field's merge unit and plain-English name (`PERIOD_UNITS`).
  *

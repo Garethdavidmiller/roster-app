@@ -35,7 +35,7 @@ export function isClaimRetryable(err, retryCode, hasUser) {
  */
 export function isAccessFailure(err) {
     const code = err && (/** @type {Caught} */ (err).code || /** @type {Caught} */ (err).message);
-    return code === 'permission-denied' || code === 'calendar-access-required'
+    return code === 'permission-denied' || code === 'calendar-access-required' || code === 'storage/unauthorized' || code === 'storage/unauthenticated'
         || (typeof code === 'string' && code.includes('permission-denied'));
 }
 

@@ -297,7 +297,7 @@
 }
 .roster-tick.off { color: transparent; border-color: var(--border-mid); background: white; }
 
-/* Per-row action tag: Update · Back to normal · Your choice · Not saved */
+/* Per-row action tag: Update · Back to normal · Your choice · Couldn’t read · Not recorded … */
 .roster-act { flex: 0 0 auto; white-space: nowrap; padding: 0 7px; line-height: var(--ops-pill-lh); border: 0; border-radius: var(--radius-pill); font-size: var(--type-small); font-weight: 700; }
 .act-choice { background: var(--al-confirm-bg); color: var(--conflict-strong); align-self: flex-start; }
 

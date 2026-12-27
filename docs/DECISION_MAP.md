@@ -65,7 +65,7 @@ row to the code. “Its header” is the comment at the top of the owner's file,
 | Which rate was this payslip paid at? | `paycalc-settings.js` → `periodRate` | `paycalc-price-and-paint.js`, `paycalc-year-summary.js`, `paycalc-hpp-rough.js` | `paycalc-grade-wiring`, `paycalc-settings` | `.claude/rules/paycalc.md` 1, 13, 17 |
 | What is a year's Holiday Pay Premium? | `paycalc-hpp.js` → `hppFigureFor`, `keepYearFigure` | the premium card, the January payslip and the year so far, through its own file | `paycalc-hpp` | `.claude/rules/paycalc.md` 4 |
 | Which payslips does a pay award cover, and which one pays it? | `paycalc-backpay-accrual.js` → `awardWindow`, `paidInPeriodNum` | `paycalc-backpay.js`, `paycalc-hpp-rough.js` | `paycalc-backpay` | `PAYCALC_BACKPAY.md` |
-| What is stored when two tabs have one payslip open? | `paycalc-period-merge.js` → `planPeriodSave` | `paycalc-app.js` | `paycalc-period-merge` | its header |
+| What is stored when two tabs have one payslip open? | `paycalc-period-merge.js` → `planPeriodSave` | `paycalc-payslip-saving.js` | `paycalc-period-merge` | its header |
 | Does the calculator price this person at all? | `pay-audience.js` → `payCalculatorPrices` | `paycalc-app.js`, `settings-app.js`, `calendar-notices.js` | `pay-audience` | its header |
 
 ## Who may do what

@@ -5,7 +5,7 @@
  *
  * Owns: whether a pay-data write may happen now (`setUnread`, `unreadNow`), the writes themselves (ls.js's own helpers,
  * same arguments), and reporting a refusal.
- * Does NOT own: deciding what is unread (paycalc-app.js), what the page SAYS about it (paycalc-unread.js), the keys
+ * Does NOT own: deciding what is unread (paycalc-payslip-saving.js), what the page SAYS about it (paycalc-unread.js), the keys
  * (paycalc-migrations.js), or any read (ls.js).
  *
  * WHY: "nothing writes until a read has worked" (paycalc-unread.js rule 4) kept in every writer is broken by the next
@@ -36,7 +36,7 @@ let _unread = /** @type {import('./paycalc-unread.js').UnreadPart|null} */ (null
 const _reported = new Set();
 
 /**
- * Say what of the page is unread, or null once every read has worked. The coordinator's alone (paycalc-app.js).
+ * Say what of the page is unread, or null once every read has worked. Called by paycalc-payslip-saving.js alone.
  * @param {import('./paycalc-unread.js').UnreadPart|null} part
  */
 export function setUnread(part) {

@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-*Last updated: December 2026 — v31.20 · Updated every 0.10 version*
+*Last updated: December 2026 — v31.30 · Updated every 0.10 version*
 
 # Claude Code Instructions — MYB Roster App
 
@@ -11,7 +11,7 @@
 | GitHub repository | `Garethdavidmiller/roster-app` |
 | Firebase project ID | `myb-roster` |
 | Firebase project region | `europe-west2` (London) |
-| Documentation milestone | `31.20` — the 0.10 checkpoint these docs were last reviewed at, **NOT the current version** (`APP_VERSION`, `roster-data.js`). A bump crossing a 0.10 line fails until every stamped doc (`DOC_STAMPS`, `scripts/doc-stamps.mjs`) is reviewed and re-stamped. |
+| Documentation milestone | `31.30` — the 0.10 checkpoint these docs were last reviewed at, **NOT the current version** (`APP_VERSION`, `roster-data.js`). A bump crossing a 0.10 line fails until every stamped doc (`DOC_STAMPS`, `scripts/doc-stamps.mjs`) is reviewed and re-stamped. |
 | Staff-facing URL | `https://myb-roster.web.app`, deployed on every push to `main` — canonical, the **install target and the only address that takes notifications** (the mirror unsubscribes itself: `.claude/rules/notifications.md`). The GitHub Pages mirror `https://garethdavidmiller.github.io/roster-app/` (**note the `/roster-app/` path**) **closed after 17 December 2026, and goes off after the 31st**: every device there is sent to `moved.html` (`mirror-gate.js`), but Pages still publishes every committed file (the Pay Calculator's `?keep=pay` way through) with **no redirects and no HTTP headers** — which is why every page carries a `<meta>` CSP. ARCHITECTURE.md EXC-006. |
 | Cloud Function URLs | Base `https://europe-west2-myb-roster.cloudfunctions.net/` + the endpoint name. Each endpoint's header holds its rules: |
 | | `ingestHuddle` (Power Automate, server to server, bearer `HUDDLE_SECRET`) · `parseRosterPDF` (`.claude/rules/roster-import.md`) · `setupRosterAuth` (accounts and claim tiers from `functions/roster-members.json`) · `rotateDocumentLinks` (admin, EXC-007) · `getSignInStats` (admin READ, integers only, no identity) · `getAccountSetupGaps` (admin READ; it returns NAMES, so it stays apart from `getSignInStats`) |
@@ -365,7 +365,7 @@ Decisions already taken, so not re-argued: **`DECISIONS.md`**.
 ### Staff-facing wording conventions
 
 Every user-visible word follows **`.claude/rules/staff-copy.md`** (the rules and their reasons; it loads with the
-pages' words). At a glance: app/account → **"the admin"**, work → **"your manager"** · **"Change a Shift"** ·
+pages' words). At a glance: app/account → **"the admin"**, work → **"your manager"**, pay → **"Resources or your manager"** · **"Change a Shift"** ·
 **"Absent"** · **"Year to Date"**, **"Taxable Pay"**, **"Tax Paid"** · **"Fill from calendar"** · **"account
 recovery"** · **"Marylebone Roster"** (MYB only as the station code) · "Daily Huddle", "Weekly Retail Circular",
 "Marylebone Newsletter" · calm, no exclamation marks.

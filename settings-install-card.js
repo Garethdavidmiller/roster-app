@@ -36,10 +36,11 @@ export function captureInstallOffer() {
  * Android the offer is Chromium's `beforeinstallprompt` (never on WebKit, never inside an installed PWA), single-use,
  * so the card goes when it is spent or on `appinstalled`. On an iPhone the card states the taps and, since the Home
  * Screen app keeps storage of its own, what does NOT come with the install: the sign-in, and the pay figures.
+ * @param {(state: import('./settings-status.js').CardState, chip?: string) => void} report
+ * @param {{ event: any, onChange: null | (() => void) }} offer
+ * @param {{ shown: boolean, held: boolean }} payFigures whether this member has the Pay Calculator, and figures in it here
  */
-export function initDeviceCard(/** @type {(state: import('./settings-status.js').CardState, chip?: string) => void} */ report,
-                               /** @type {{ event: any, onChange: null | (() => void) }} */ offer,
-                               /** @type {boolean} */ holdsPayFigures) {
+export function initDeviceCard(report, offer, payFigures) {
     const row   = document.getElementById('deviceCard');
     const btn   = /** @type {HTMLElement|null} */ (document.getElementById('installBtn'));
     const steps = /** @type {HTMLElement|null} */ (document.getElementById('installSteps'));
@@ -61,9 +62,19 @@ export function initDeviceCard(/** @type {(state: import('./settings-status.js')
         steps.hidden = false;        // say what to tap instead
         // …starting with the figures, where there are any: the Home Screen app keeps its own storage.
         const payStep = document.getElementById('installStepPay');
-        if (payStep) payStep.hidden = !holdsPayFigures;
+        if (payStep) payStep.hidden = !payFigures.held;
         row.hidden   = false;
     }
+
+    const payLine = document.getElementById('installNotePay');   // nothing about pay to somebody it does not price
+    if (payLine) payLine.hidden = !payFigures.shown;
+
+    /** The card has nothing left to offer: it goes, and the keyboard's place in it goes to the card above. */
+    const leave = () => {
+        const here = row.contains(document.activeElement);
+        row.hidden = true;
+        if (here) document.getElementById('notifChevron')?.focus();
+    };
 
     /** @type {any} */
     let deferred = null;
@@ -76,12 +87,12 @@ export function initDeviceCard(/** @type {(state: import('./settings-status.js')
     };
     offer.onChange = adopt;
     adopt();
-    window.addEventListener('appinstalled', () => { deferred = null; row.hidden = true; });
+    window.addEventListener('appinstalled', () => { deferred = null; leave(); });
     btn.addEventListener('click', () => {
-        if (!deferred) { row.hidden = true; return; }
         const p = deferred;
         deferred = null;             // a spent prompt cannot be shown again
-        row.hidden = true;
+        leave();
+        if (!p) return;
         // A throw or a rejection (Chromium's prompt() returns a promise), which uncaught would reach the error log as
         // an app fault.
         try { Promise.resolve(p.prompt()).catch(() => {}); } catch { /* the browser withdrew it */ }

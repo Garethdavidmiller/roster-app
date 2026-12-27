@@ -75,8 +75,70 @@ let _seq = 0;
  *  (fresh module-level stack + popstate registration). */
 async function freshOverlay() {
     pushCount = 0; backCount = 0; popstateHandler = null;
+    document.body.classList.remove('notice-arriving');   // an earlier test's notice, still within its half second
     return import('../overlay.js?history-test=' + (_seq++));
 }
+
+// A reload with the menu or a lightbox open comes back closed, standing on the entry that had pushed: the next Back did
+// nothing (menu audit, 27 Dec 2026). The app reloads itself for an update while the phone is put away.
+// It steps off only once LOADED, for a browser answers `history.back()` no sooner; what opens before then takes the entry
+// over. Stepping at once let a notice push over the step on its way, and closing the notice left the app (v31.31's CI).
+describe('a page that starts on an entry left by a reload', () => {
+    const w = /** @type {any} */ (globalThis), h = /** @type {any} */ (history), wasAdd = w.window.addEventListener;
+    /** @type {(() => void)|null} */ let load = null;
+    /** @type {object[]} */ let took = [];
+    beforeEach(() => {
+        load = null; took = [];
+        w.document.readyState = 'loading';
+        w.window.addEventListener = (/** @type {string} */ type, /** @type {any} */ fn) => { if (type === 'load') load = fn; else wasAdd(type, fn); };
+        h.replaceState = (/** @type {object} */ s) => { took.push(s); h.state = s; };
+    });
+    afterEach(() => { h.state = undefined; delete h.replaceState; delete w.document.readyState; w.window.addEventListener = wasAdd; });
+    const loaded = () => { load?.(); return new Promise(r => setTimeout(r, 1)); };
+
+    for (const [left, state, steps] of /** @type {Array<[string, any, number]>} */ ([
+        ['a lightbox', { mybOverlay: true }, 1], ['the menu', { mybNavPanel: 1234.5 }, 1],
+        ['nothing', null, 0], ['a guide\'s own mark', { mybGuideLanding: true }, 0],
+    ])) {
+        test(`${left}: ${steps} step${steps === 1 ? '' : 's'} once loaded, and never before`, async () => {
+            h.state = state;
+            const { _pushOverlayState } = await freshOverlay();
+            assert.equal(backCount, 0, 'a step asked for mid-load lands after whatever opens next');
+            await loaded();
+            assert.equal(backCount, steps);
+            h.state = null;   // where the step landed
+            const calls = /** @type {string[]} */ ([]);
+            _pushOverlayState(() => calls.push('A'));
+            assert.equal(pushCount, 1, 'an entry of its own');
+            pressBack();
+            assert.deepEqual(calls, ['A'], 'the next Back is a Back again');
+        });
+    }
+
+    test('what opens before the load takes the entry over: none is added, none stepped off, and its close takes it away', async () => {
+        h.state = { mybNavPanel: 1234.5 };
+        const { _pushOverlayState, _clearOverlayHistory, pushEntry } = await freshOverlay();
+        const close = () => {};
+        _pushOverlayState(close);
+        assert.deepEqual([pushCount, took], [0, [{ mybOverlay: true }]]);
+        pushEntry({ mybNavPanel: 5 });
+        assert.equal(pushCount, 1, 'one entry can be taken over once');
+        await loaded();
+        assert.equal(backCount, 0, 'the entry is somebody\'s now');
+        _clearOverlayHistory(close);
+        assert.equal(backCount, 1);
+    });
+
+    test('a tapped #link, which stands on an entry of its own, is neither taken over nor stepped off', async () => {
+        h.state = { mybOverlay: true };
+        const { _pushOverlayState } = await freshOverlay();
+        h.state = null;   // the tap's entry, above the one left behind
+        await loaded();
+        assert.equal(backCount, 0);
+        _pushOverlayState(() => {});
+        assert.deepEqual([pushCount, took], [1, []]);
+    });
+});
 
 describe('overlay history stack — _pushOverlayState / _clearOverlayHistory / popstate', () => {
     test('single overlay: hardware Back invokes its handler, no history.back()', async () => {

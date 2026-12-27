@@ -23,8 +23,9 @@ import { lsGetChecked } from './ls.js';
 import { unreadNow } from './paycalc-store.js';
 import {
   currentPeriodNum, periodByNum, hasBoxingDay, hasBankHoliday, getPeriods,
-  isTaxYearVisible, payslipMayBeInHand, payslipCanBeChecked, payslipToCheck, todaysVisiblePeriodNum, ytdUpdateFrom, ytdHelpsNextPayslip,
+  isTaxYearVisible, payslipMayBeInHand, payslipCanBeChecked, payslipToCheck, todaysVisiblePeriodNum,
 } from './paycalc-periods.js';
+import { ytdUpdateFrom, ytdHelpsNextPayslip } from './paycalc-ytd-source.js';
 import {
   getEffectiveContr, getLoggedMember, getProRateFactor, periodDefaultPension, unpricedLineFor, settingsRead, periodRate,
 } from './paycalc-settings.js';
@@ -189,6 +190,80 @@ function updateBreakBar(figures) {
 }
 
 /**
+ * Draw a priced payslip: the warnings, the £, the summary, the bar and the ledger. Paints; prices and reads nothing.
+ * @param {{ p: import('./paycalc-periods.js').Period, ty: import('./paycalc-calc.js').TaxYear, thresholds: ReturnType<typeof getThresholds>, rate: number,
+ *   parts: ReturnType<typeof payslipGross>, peer: number, otherAdj: number, bp: ReturnType<typeof bpState>, hpp: ReturnType<typeof readPayslipHpp>,
+ *   bpThisPeriod: number, hppForPeriod: number, grossWithBp: number, pension: number, priced: ReturnType<typeof pricePayslip>, ytdSrc: number, ytdFrom: string,
+ *   loans: { plan: string, planLabel: string, pgLoan: boolean, slSkip: boolean, slPaidOff: boolean, paidOffDay: string } }} pass
+ * @param {{ ledger: string|null }} drawn  the ledger as last written, so an unchanged one is not parsed again
+ */
+function _paintEstimate({ p, ty, thresholds, rate, parts, peer, otherAdj, bp, hpp, bpThisPeriod, hppForPeriod, grossWithBp, pension, priced, ytdSrc, ytdFrom, loans }, drawn) {
+  const r125 = rate * RATE_125, r150 = rate * RATE_150, r300 = rate * RATE_300;
+  const { plan, planLabel, pgLoan, slSkip, slPaidOff, paidOffDay } = loans;
+  const { london: LONDON, satHrs, bhHrs, bhOtHrs, oHrs, rHrs, sHrs, bHrs,
+          gross, satCapped, bhCapped, nonBhNorm,
+          gBasicNorm, gBasicSat, gBankHol, gBhOt, gOvertime,
+          gRdw, gSunday, gBoxing, gPeer } = parts;
+  const {
+    sacGross, ni, slUnder, slPost, sl, net,
+    tax, usingCumulative, refund: taxRefund, code: taxCodeUsed, recognised: taxCodeKnown,
+    payLimited: taxPayLimited, ytdMisfit: taxYtdMisfit, taxStandalone,
+  } = priced;
+  paintTaxCodeWarning({ code: taxCodeUsed, recognised: taxCodeKnown });   // a code priced on 1257L says so
+  // "In use" is what computeTax did; "For the premium" the year's SAVED premium source, never the boxes.
+  updateYtdNote(ty, p, ytdSrc, usingCumulative, taxCodeUsed, !!taxYtdMisfit, premiumSource(ty));
+
+  const slLines = buildLoanLines({
+    sacGross, plan, planLabel, pgLoan, slUnder, slPost, slSkip,
+    slPaidOff, paidOffDay, sl: thresholds.sl, tyLabel: ty.label,
+  });
+
+  updateBreakBar({ gross: grossWithBp, pension, tax, ni, sl, net });
+
+  /** @type {HTMLElement} */ (document.getElementById('netDisplay')).textContent = fmt(net);
+  /** @type {HTMLElement} */ (document.getElementById('pensionRef')).textContent = pension.toFixed(2);
+  // No pension, no note: Taxable Pay then equals Total pay.
+  /** @type {HTMLElement} */ (document.getElementById('payslipNote')).hidden = !(pension > 0);
+
+  const _chipsEl = document.getElementById('provChips');
+  if (_chipsEl) {
+    setHtml(_chipsEl, buildProvChips({
+      usingCumulative,
+      srcLabel: ytdFrom,
+      bpAmount: bpThisPeriod, hppAmount: hppForPeriod,
+      hoursFromCalendar: !!document.querySelector('#hoursCard .roster-suggested'),
+    }));
+  }
+
+  setHtml(/** @type {HTMLElement} */ (document.getElementById('summary')), buildSummaryRows({
+    _bpThisPeriod: bpThisPeriod, _hppForPeriod: hppForPeriod, gross, grossWithBp, _bpIsEstimate: bp.isEstimate, _hppIsEstimate: hpp.isEstimate,
+    pension, sacGross, usingCumulative, tax, ni, slLines, net, taxRefund,
+    taxCode: taxCodeUsed, taxCodeRecognised: taxCodeKnown, taxPayLimited, taxYtdMisfit, ytdFrom,
+    // Gated on what computeTax DID, never on the boxes.
+    ytdPayoffLine: ytdPayoff({ usingCumulative, refund: taxRefund, payLimited: taxPayLimited, tax, taxStandalone }),
+    taxStandIn: scottishStandIn(taxCodeUsed, thresholds.scottishTax, ty.label),
+  }));
+
+  // The ledger, and under it — on paper only — the rows it omits because they hold nothing: a printed estimate must
+  // still say what was left out.
+  const bd = buildBreakdownRows({
+    nonBhNorm, rate, gBasicNorm, satCapped, r125, gBasicSat, bhCapped, gBankHol,
+    bhOtHrs, gBhOt, oHrs, gOvertime, rHrs, gRdw, sHrs, r150, gSunday, bHrs, r300, gBoxing,
+    peer, gPeer, LONDON, otherAdj, slSkip, slPaidOff, plan, pgLoan, usingCumulative,
+    _bpThisPeriod: bpThisPeriod, _bpIsEstimate: bp.isEstimate, _hppForPeriod: hppForPeriod, _hppIsEstimate: hpp.isEstimate,
+    paidOffDay, ytdFrom,
+    gross, grossWithBp,   // the Total pay the summary shows, for the ledger's penny note
+  }) + notEnteredRow(notEnteredNames({ satHrs, sHrs, bhHrs, bhOtHrs, oHrs, rHrs, bHrs, peer, otherAdj,
+    hasBh: hasBankHoliday(p), hasBox: hasBoxingDay(p),
+    noSpecial: /** @type {HTMLInputElement} */ (document.getElementById('noSpecialCheck')).checked }));
+  if (bd !== drawn.ledger) {
+    // #bdRows, not #bdBody: the notes in the panel are static siblings and must survive the rebuild.
+    /** @type {HTMLElement} */ (document.getElementById('bdRows')).innerHTML = bd;
+    drawn.ledger = bd;
+  }
+}
+
+/**
  * The pass, closed over what only the coordinator holds.
  * @param {{ adjNegative: () => boolean, ytdRead: () => boolean,
  *   becomeUnread: (part: import('./paycalc-unread.js').UnreadPart) => void,
@@ -202,13 +277,13 @@ function updateBreakBar(figures) {
 export function createCalculate({ adjNegative, ytdRead, becomeUnread, paintCheck }) {
   // The last breakdown render, so an identical string skips innerHTML's parse. The summary is not cached: a confirmed
   // payslip's figures write it too (paycalc-result-headline.js).
-  /** @type {string | null} */
-  let _lastBdBodyHtml = null;
+  /** @type {{ ledger: string|null }} */
+  const _drawn = { ledger: null };
   // The "Coming up" rows. Emptied at the START of every run and painted at its END (`priceAndPaint`), so every early
   // return paints an empty slot and a row never outlives its payslip.
   let _coming = '';
   // Whether this run PRICED the payslip: true only at its end, so every early return reads as no estimate. The save
-  // line asks it (paycalc-app.js): figures nothing priced were not "counted".
+  // line asks it (paycalc-payslip-saving.js): figures nothing priced were not "counted".
   let _priced = false;
 
   function calculate() {
@@ -233,9 +308,6 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread, paintCheck
     if (_rate == null || _unreadNote) { updateBadges(_rate == null ? null : Math.max(0, _rate)); calcHPP({ hold: !!_unread, ytdRead: ytdRead() }); renderYtdLine(null); updateYtdNote(_ty, _curP, 0, false, ''); return; }
     const rate = Math.max(0, _rate);
     updateBadges(rate);
-    const r125 = rate * RATE_125;
-    const r150 = rate * RATE_150;
-    const r300 = rate * RATE_300;
     const peer = +(/** @type {HTMLElement} */ (document.getElementById('peerVal'))).textContent;
 
     const otherAdj = readOtherAdj(adjNegative());   // to the penny, as a save stores it
@@ -247,10 +319,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread, paintCheck
       hours, hasBankHoliday, hasBoxingDay, getProRateFactor, getEffectiveContr,
     });
     const parts = grossOn(hhmmDec);
-    const { london: LONDON, satHrs, bhHrs, bhOtHrs, oHrs, rHrs, sHrs, bHrs,
-            gross, satCapped, bhCapped, nonBhNorm,
-            gBasicNorm, gBasicSat, gBankHol, gBhOt, gOvertime,
-            gRdw, gSunday, gBoxing, gPeer } = parts;
+    const { satHrs, bhHrs, bhOtHrs, oHrs, rHrs, sHrs, bHrs, gross } = parts;
 
     // Whether the back-pay lump JOINS is takeHomeInputs' rule.
     const _bp = bpState();
@@ -294,65 +363,11 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread, paintCheck
     } = inputsOn(gross);
     document.getElementById('pensionWarn')?.classList.toggle('show', pension > grossWithBp && pension > 0);
     // PRICED by the one pipeline the year so far also uses. Nothing below re-prices.
-    const {
-      sacGross, ni, slUnder, slPost, sl, net,
-      tax, usingCumulative, refund: taxRefund, code: taxCodeUsed, recognised: taxCodeKnown,
-      payLimited: taxPayLimited, ytdMisfit: taxYtdMisfit, taxStandalone,
-    } = pricePayslip(pricing);
-    paintTaxCodeWarning({ code: taxCodeUsed, recognised: taxCodeKnown });   // a code priced on 1257L says so
-    // "In use" is what computeTax did; "For the premium" the year's SAVED premium source, never the boxes.
-    updateYtdNote(_ty, _curP, _ytdSrc, usingCumulative, taxCodeUsed, !!taxYtdMisfit, premiumSource(_ty));
-
-    const paidOffDay = _paidOn(slPaidOff ? _slPaidOffFromP : 0);
-    const slLines = buildLoanLines({
-      sacGross, plan, planLabel, pgLoan, slUnder, slPost, slSkip,
-      slPaidOff, paidOffDay, sl: thresholds.sl, tyLabel: _ty.label,
-    });
-
-    updateBreakBar({ gross: grossWithBp, pension, tax, ni, sl, net });
-
-    /** @type {HTMLElement} */ (document.getElementById('netDisplay')).textContent = fmt(net);
-    /** @type {HTMLElement} */ (document.getElementById('pensionRef')).textContent = pension.toFixed(2);
-    // No pension, no note: Taxable Pay then equals Total pay.
-    /** @type {HTMLElement} */ (document.getElementById('payslipNote')).hidden = !(pension > 0);
-
-    const ytdFrom = _paidOn(_ytdSrc);
-    const _chipsEl = document.getElementById('provChips');
-    if (_chipsEl) {
-      setHtml(_chipsEl, buildProvChips({
-        usingCumulative,
-        srcLabel: ytdFrom,
-        bpAmount: _bpThisPeriod, hppAmount: _hppForPeriod,
-        hoursFromCalendar: !!document.querySelector('#hoursCard .roster-suggested'),
-      }));
-    }
-
-    setHtml(/** @type {HTMLElement} */ (document.getElementById('summary')), buildSummaryRows({
-      _bpThisPeriod, _hppForPeriod, gross, grossWithBp, _bpIsEstimate: _bp.isEstimate, _hppIsEstimate: _hppRes.isEstimate,
-      pension, sacGross, usingCumulative, tax, ni, slLines, net, taxRefund,
-      taxCode: taxCodeUsed, taxCodeRecognised: taxCodeKnown, taxPayLimited, taxYtdMisfit, ytdFrom,
-      // Gated on what computeTax DID, never on the boxes.
-      ytdPayoffLine: ytdPayoff({ usingCumulative, refund: taxRefund, payLimited: taxPayLimited, tax, taxStandalone }),
-      taxStandIn: scottishStandIn(taxCodeUsed, thresholds.scottishTax, _ty.label),
-    }));
-
-    // The ledger, and under it — on paper only — the rows it omits because they hold nothing: a printed estimate must
-    // still say what was left out.
-    const bd = buildBreakdownRows({
-      nonBhNorm, rate, gBasicNorm, satCapped, r125, gBasicSat, bhCapped, gBankHol,
-      bhOtHrs, gBhOt, oHrs, gOvertime, rHrs, gRdw, sHrs, r150, gSunday, bHrs, r300, gBoxing,
-      peer, gPeer, LONDON, otherAdj, slSkip, slPaidOff, plan, pgLoan, usingCumulative,
-      _bpThisPeriod, _bpIsEstimate: _bp.isEstimate, _hppForPeriod, _hppIsEstimate: _hppRes.isEstimate,
-      paidOffDay, ytdFrom,
-      gross, grossWithBp,   // the Total pay the summary shows, for the ledger's penny note
-    }) + notEnteredRow(notEnteredNames({ satHrs, sHrs, bhHrs, bhOtHrs, oHrs, rHrs, bHrs, peer, otherAdj,
-      hasBh: hasBankHoliday(_curP), hasBox: hasBoxingDay(_curP),
-      noSpecial: /** @type {HTMLInputElement} */ (document.getElementById('noSpecialCheck')).checked }));
-    if (bd !== _lastBdBodyHtml) {
-      // #bdRows, not #bdBody: the notes in the panel are static siblings and must survive the rebuild.
-      /** @type {HTMLElement} */ (document.getElementById('bdRows')).innerHTML = bd;
-      _lastBdBodyHtml = bd;
-    }
+    const _pay = pricePayslip(pricing);
+    const { net, usingCumulative, code: taxCodeUsed, recognised: taxCodeKnown, ytdMisfit: taxYtdMisfit } = _pay;
+    const paidOffDay = _paidOn(slPaidOff ? _slPaidOffFromP : 0), ytdFrom = _paidOn(_ytdSrc);
+    _paintEstimate({ p: _curP, ty: _ty, thresholds, rate, parts, peer, otherAdj, bp: _bp, hpp: _hppRes, bpThisPeriod: _bpThisPeriod, hppForPeriod: _hppForPeriod,
+      loans: { plan, planLabel, pgLoan, slSkip, slPaidOff, paidOffDay }, grossWithBp, pension, priced: _pay, ytdSrc: _ytdSrc, ytdFrom }, _drawn);
 
     // Every target is written on BOTH paths (a confirmed figure or this estimate), or one branch's number sits under
     // the other's label. `actual` is resolved HERE: the gate is about identity, which belongs with the session.
@@ -397,7 +412,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread, paintCheck
     _priced = true;
   }
 
-/** The pass, then one paint of the "Coming up" slot, whichever way it ended. @returns {boolean} `_priced` */
+  /** The pass, then one paint of the "Coming up" slot, whichever way it ended. @returns {boolean} `_priced` */
   function priceAndPaint() {
     asSignedInMember(calculate);
     paintComing(_coming);

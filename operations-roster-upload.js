@@ -29,6 +29,7 @@ import { reviewRow } from './roster-review-rows.js';
 import { formatDisplay } from './admin-period-dates.js';
 import { offerReload } from './status-text.js';
 import { confirmDialog } from './overlay.js';
+import { goToAnswer, scrollMotion } from './card-collapse.js';
 import { SIGNED_OUT_CODE, UNCONFIRMED_CODE, UNCONFIRMED_LINE, signedOutLine } from './claim-retry.js';
 import { driftCopy, stopCopy, geometryCopy, defaultWeekEnding, memberOnReview } from './roster-alignment.js';
 import { saveRosterWrites, refuseIfUploadedSince, IMPORT_CHANGED_CODE, refusalLine } from './roster-import-save.js';
@@ -214,6 +215,15 @@ export async function fetchOverridesForWeek(dates) {
     }
 }
 
+/** A Save's receipt. @param {number} applied @param {number} dups older copies removed @param {number} refused zero-length times */
+const doneLine = (applied, dups, refused) => `Done — ${applied} change${applied !== 1 ? 's' : ''} applied to the roster.`
+    + (dups ? ` ${dups} earlier entr${dups === 1 ? 'y' : 'ies'} for the same day${dups === 1 ? '' : 's'} also removed.` : '')
+    + (refused ? ` ${refused} with a start time equal to its finish ${refused === 1 ? 'was' : 'were'} not written.` : '');
+
+/** Did the PDF's own table place every day (functions/index.js, `gridRead`)? Then a second read would say the same.
+ *  @param {{ crossCheck?: string }|null} parsed */
+const placedByTable = (parsed) => parsed?.crossCheck === 'not-applicable';
+
 /**
  * Wire up the Roster Upload card in operations.html.
  * @param {object}   opts
@@ -362,6 +372,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         // Lock the form, so a change mid-parse cannot mismatch the request, which captured the originals above.
         parseFeedback.textContent = '';
         parseFeedback.className   = 'huddle-feedback';
+        const fromReview = reviewSection.classList.contains('visible');   // the button pressed may be screens below this one
         reviewSection.classList.remove('visible');
         // The last Save's receipt goes with the review, or it reads as this read's outcome.
         applyFeedback.textContent = '';
@@ -385,6 +396,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             // A moving indicator: a 15–130s wait with only static text reads as "stuck", and reloading throws away
             // the whole parse. Removed in the finally; CSS drops the motion under reduced-motion.
             parseFeedback.className   = 'huddle-feedback huddle-feedback--working';
+            if (fromReview) goToAnswer(parseFeedback);
 
             const idToken = await getIdToken();
             // No Firebase user even after the restore: the whole PDF would go under "Bearer undefined", to be refused.
@@ -423,8 +435,6 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 clearTimeout(abortTimer);
             }
             _parsedFile   = file;
-            parseFeedback.textContent = '';
-
             parseFeedback.textContent = 'Checking the changes already saved…';
             const existingOverrides = await fetchOverridesForWeek(_parsedResult.dates);
             _shown = new Map(existingOverrides.map((/** @type {{ id: string }} */ o) => [o.id, o]));
@@ -453,6 +463,8 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 parseFeedback.textContent = `Couldn’t read the roster: ${userMsg}`;
                 parseFeedback.className   = 'huddle-feedback huddle-feedback--err';
             }
+            // A read takes a minute or two, so the admin may be anywhere on the page: only where they waited.
+            if (document.activeElement === parseFeedback || document.activeElement === document.body) goToAnswer(parseFeedback);
         } finally {
             document.removeEventListener('visibilitychange', noteLeft);
             // The spinner must never outlive the attempt, on any path.
@@ -466,11 +478,11 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         }
     });
 
-    // ── "Upload a different file" or, on a refused read, "Read the roster again" ──
+    // ── "Upload a different file" or, on a refused read another try might mend, "Read the roster again" ──
     cancelBtn.addEventListener('click', async () => {
         if (!(await reviewMayGo())) return;
         // On a refused read the button DOES what its label says, rather than clearing the chosen PDF.
-        const again = [...(_cellStates?.values() ?? [])].some(st => st.rosterBlocked) && !!fileInput.files?.length;
+        const again = [...(_cellStates?.values() ?? [])].some(st => st.rosterBlocked) && !placedByTable(_parsedResult) && !!fileInput.files?.length;
         reviewSection.classList.remove('visible');
         _parsedResult = null;
         _cellStates   = null;
@@ -480,6 +492,9 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         fileInput.value           = '';
         fileNameEl.classList.remove('visible');
         parseBtn.disabled         = true;
+        // The review closed from under them, and the picker it asks for is above it.
+        fileInput.focus({ preventScroll: true });
+        fileInput.parentElement?.scrollIntoView({ block: 'center', behavior: scrollMotion() });
     });
 
     // ── Save changes ──
@@ -507,18 +522,18 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
 
             // The older copies a written row took with it are SAID, never silent. A refused row removed none.
             const dups = toWrite.reduce((n, w) => n + (w.deleteOnly || !(typeof w.value === 'string' && isZeroLengthRange(w.value)) ? (w.alsoDelete?.length ?? 0) : 0), 0);
-            applyFeedback.textContent = `Done — ${applied} change${applied !== 1 ? 's' : ''} applied to the roster.`
-                + (dups ? ` ${dups} earlier entr${dups === 1 ? 'y' : 'ies'} for the same day${dups === 1 ? '' : 's'} also removed.` : '')
-                + (refused ? ` ${refused} with a start time equal to its finish ${refused === 1 ? 'was' : 'were'} not written.` : '');
+            applyFeedback.textContent = doneLine(applied, dups, refused);
             applyFeedback.className   = 'huddle-feedback huddle-feedback--ok';
 
             // So it cannot be applied twice.
             reviewSection.classList.remove('visible');
             _parsedResult = null;
             _cellStates   = null;
-            fileInput.value = '';
-            fileNameEl.classList.remove('visible');
-            parseBtn.disabled = true;
+            // The next grade's file, if the admin has already chosen it, stays.
+            if (fileInput.files?.[0] === _parsedFile) {
+                fileInput.value = '';
+                fileNameEl.classList.remove('visible');
+            }
 
         } catch (err) {
             console.error('[RosterUpload] Apply failed:', err);
@@ -585,7 +600,10 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             // The review stays, so its button gets its count back.
             lockForSave(false);
             refreshShownOutcome();
-        } finally { lockForSave(false); }
+        } finally {
+            lockForSave(false);
+            goToAnswer(applyFeedback);   // every outcome is said there, and the review above it has closed or been redrawn
+        }
     });
 
 
@@ -636,7 +654,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 applyBtn.hidden = true;
                 applyBtn.disabled = true;
                 cancelBtn?.classList.add('roster-cancel-btn--primary');
-                if (cancelBtn) cancelBtn.textContent = 'Read the roster again';
+                if (cancelBtn) cancelBtn.textContent = placedByTable(parsedResult) ? 'Upload a different file' : 'Read the roster again';
                 outcomeEl.hidden = true;
                 outcomeEl.innerHTML = '';
                 return;
@@ -690,7 +708,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         if (parsedResult.crossCheck && parsedResult.crossCheck !== 'complete' && parsedResult.crossCheck !== 'not-applicable') {
             warn(parsedResult.crossCheck === 'unavailable'
                 ? 'These days couldn’t be double-checked automatically — compare each one with the PDF before saving, or read the roster again.'
-                : 'Some days couldn’t be double-checked automatically — compare those days with the PDF before saving.');
+                : 'Some days couldn’t be double-checked automatically, and the app can’t say which — compare every day below with the PDF before saving.');
         }
         // ── Missing-member note ──
         // Every member of this roster type the server found no row for: a dropped row is invisible in the list below.
@@ -709,6 +727,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         // Several same-direction drifts are a parser failure (roster-alignment.js). The verdict is the one the states
         // were decided with (`alignmentOf`), never a second assessment.
         const alignment = alignmentOf(cellStates);
+        const fromGrid = placedByTable(parsedResult);
         if (alignment.blocked) {
             const stop = document.createElement('div');
             stop.className = 'roster-alignment-stop';
@@ -718,7 +737,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             const more  = alignment.suspects.length - 4;
             const who   = more > 0 ? `${shown} and ${more} more` : shown;
             // Words live beside the verdict (roster-alignment.js): a geometry refusal has no direction.
-            stop.innerHTML = stopCopy(alignment, who);
+            stop.innerHTML = stopCopy(alignment, who, fromGrid);
             changeList.appendChild(stop);
         }
 
@@ -752,7 +771,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 <div class="roster-person-header">
                     <span class="roster-person-name">${esc(entry.memberName)}</span>
                     ${pendingCount ? `<span class="roster-change-badge">${pendingCount}</span>` : ''}
-                    ${canWrite ? `<button type="button" class="roster-skip-all-btn" data-member="${esc(entry.memberName)}" aria-pressed="false">Skip all</button>` : ''}
+                    ${canWrite ? `<button type="button" class="roster-skip-all-btn" data-member="${esc(entry.memberName)}" aria-pressed="false" aria-label="Skip all for ${esc(entry.memberName)}">Skip all</button>` : ''}
                 </div>`;
 
             // Day-drift: the one check that does NOT come from the model (roster-alignment.js). Its rows start
@@ -763,7 +782,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 const warn = document.createElement('div');
                 warn.className = 'roster-shift-warning';
                 warn.setAttribute('role', 'alert');
-                warn.innerHTML = driftCopy(drift, esc(entry.memberName));
+                warn.innerHTML = driftCopy(drift, esc(entry.memberName), fromGrid);
                 section.appendChild(warn);
             }
 
@@ -775,6 +794,9 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 const drawn = reviewRow({ key, s, date, ...dayLabel(date), shiftDisplay, savedShiftDisplay });
                 row.className   = drawn.className;
                 row.dataset.key = key;
+                // Every control in a row says only what it does ("Save this change"): the row says whose day it is.
+                row.setAttribute('role', 'group');
+                row.setAttribute('aria-label', `${entry.memberName}, ${dayLabel(date).dayName} ${dayLabel(date).dateStr}`);
                 row.innerHTML   = drawn.html;
                 section.appendChild(row);
             }
@@ -827,6 +849,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 const nowSkipped = !sec.classList.contains('section-skipped');
                 sec.classList.toggle('section-skipped', nowSkipped);
                 skipAllBtn.textContent = nowSkipped ? 'Restore' : 'Skip all';
+                skipAllBtn.setAttribute('aria-label', `${skipAllBtn.textContent}${nowSkipped ? '' : ' for'} ${memberName}`);
                 skipAllBtn.setAttribute('aria-pressed', String(nowSkipped));
                 sec.querySelectorAll('.roster-change-row').forEach(/** @param {Element} rowEl */ rowEl => {
                     const rowHtml = /** @type {HTMLElement} */ (rowEl);

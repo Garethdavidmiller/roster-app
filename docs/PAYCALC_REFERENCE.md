@@ -38,7 +38,7 @@ Both grades: **140 contracted hours per period**.
 
 Every step from £154.77 on is confirmed against real CEA payslips. No CES payslip history is on record, so a CES payslip
 starts at the CEA figure: a stand-in, kept because no figure would be further out, and SAID beside the pension box on every
-payslip worked as a CES, which asks for the payslip's own (VAL-PAY-007; `applyPensionOptOutUI`, `paycalc-settings.js`).
+payslip worked as a CES, which asks for the payslip's own (VAL-PAY-007; `applyPensionOptOutUI`, `paycalc-pension-setting.js`).
 
 **2026/27 is the 3.6% RMT award, payslip-confirmed** (VAL-PAY-002). **A pay award moves the PENSION too** — the contribution
 is a proportion of pensionable pay — **and the step can begin INSIDE the payslip before the award payslip.** The 31 Jul 2026
@@ -166,28 +166,30 @@ card naming the gap instead of the calculator (invariant 13 — by the role AT T
 the CES payslips; for each payslip with a day under the new role the result card says why and names the nearest payslip it can
 estimate (`unpricedLineFor`), the year so far leaves it out and says so, the premium estimate skips it, the rough Year to Date
 premium refuses a figure covering it, and back pay refuses an award whose months were all under it (`awardGrade` → null). A
-grade chosen by hand does not price such a day either. The Calendar's install notice asks the same function over TODAY alone, its premium notice over the premium's year, and
+grade chosen by hand does not price such a day either. The Calendar's install notice asks the same function over TODAY, its premium notice over the premium's year,
 Settings' Pay Calculator Data card over the page's own payslips (`payslipsShownTo`, paycalc-periods.js). **The page policy
 decides first**: an Other Staff login, which `PAGE_POLICIES.paycalc` refuses, is never priced — even with an earlier priced
-grade in `roleHistory`. **Do not invent Dispatcher values.** **A session name the roster does not hold refuses the same way**: a
-leaver or a renamed member keeps a valid local session, and pricing them would fall back to CEA rates in the bare shared
-`myb_pc_` namespace.
+grade in `roleHistory`. **Do not invent Dispatcher values.** **A session name the roster does not hold refuses too**: a
+leaver or a renamed member keeps a valid local session, and would be priced as a CEA in the shared `myb_pc_` namespace.
 
 **Each payslip is priced at the grade held on its days** (owner, 13 Nov 2026; invariant 17). The Grade setting is **From the
 roster** by default (`gradeDays` → `rolesInRange`), and a payslip across a promotion is priced by days — paid 18 Dec 2026, 7
-days as a CEA and 21 as a CES is (7 × £21.49 + 21 × £22.60) / 28 = £22.3225 an hour, which `#rateStepNote` explains in one
-line. Why by days, why premium hours are an estimate on the same weighting, and the setting's shape: the header of
+days as a CEA and 21 as a CES is (7 × £21.49 + 21 × £22.60) / 28 = £22.3225 an hour, which `#rateStepNote` explains.
+Why by days, why premium hours are an estimate on the same weighting, and the setting's shape: the header of
 `paycalc-grade.js`. VALIDATION_REGISTER.md holds the check against the real 18 Dec payslip.
 - **A grade chosen by hand** (CEA or CES, for acting up or a roster row not yet corrected) covers WHOLE payslips from the one
-  `#gradeFrom` names (`SK.gradeFrom`); earlier ones follow the roster. A FIRST choice starts from the payslip on screen, as the
-  pension tick's date does (`saveGradeSetting`).
+  `#gradeFrom` names (`SK.gradeFrom`). Each choice starts from the payslip on screen, as the pension tick's date does
+  (`saveGradeSetting`), and keeps the payslips up to the next (`chosenGrade`; owner, 27 Dec 2026); before the first, the
+  roster decides. A new choice covers the one before, never erases it (`chooseAnotherGrade`); a payslip the box's own grade
+  does not price says what does (`otherGradeLine`). **From the roster** drops them all.
 - **A roster grade that differs from a CHOSEN one is ASKED about, never applied** (owner, 10 Nov 2026): one line at the top
   (`gradeToOffer` / `renderGradePrompt`), for the payslip on screen when asked (`askedPayslip`), quiet while the chosen grade is
-  any grade held on its days. "Keep" is remembered in `SK.gradeKept`; "Use" sets the Grade box to **From the roster** through
-  its own change handler, so everything a grade touches re-prices (`gradeToOffer`'s doc comment says when nothing is asked).
+  any grade held on its days. "Keep" is remembered in `SK.gradeKept`; "Use" sets the Grade box and announces it,
+  so everything re-prices: to **From the roster**, or, back from acting up, to that grade from this payslip on
+  (`settingForUse`). `gradeToOffer` says when nothing is asked.
 - **A device's grade saved before grades had dates is converted ONCE** (`settingFromLegacy`, in `loadSettings`): one the roster
-  itself gives the member hands over to the roster, dates and all; one they KEPT over the roster's, or one the roster never
-  gives them, stays theirs from the first payslip they can see. Until then it reads as covering every payslip.
+  itself gives the member hands over to the roster, dates and all; one they KEPT over it, or one it never gives them,
+  stays theirs from the first payslip they can see.
 - **Settings says what the roster says** (`#gradeRosterLine`: "The roster lists you as CEA until 21 November 2026, then CES from
   22 November 2026."), and **a change of grade on the roster is said once** (`#gradeNote`, `SK.gradeNote` keyed by the change's
   first day).
@@ -238,7 +240,7 @@ Binds this page and the Calendar's 💷 / ✂️ markers.
 | `isPayday(date)` / `isCutoffDate(date)` | `roster-data.js` |
 | 💷 / ✂️ calendar markers | `calendar-renderer.js` — `.payday` / `.cutoff` CSS classes |
 | `getRosterSuggestion(p, member)` | `paycalc-roster-suggestions.js` — counts Sat/Sun/BH/Boxing Day/RDW and both overtime rows, and **never infers an ambiguous category** (swap shifts, rest-day weekday overrides) — a permanent policy, invariant 11, with its Saturday and bank holiday exceptions |
-| `getEffectiveContr(p)` | `paycalc-settings.js` — contracted hours, pro-rated if member has `startDate` in the period |
+| `getEffectiveContr(p)` | `paycalc-grade-setting.js` — contracted hours, pro-rated if member has `startDate` in the period |
 | Reference guide | `paycalc-guide.html` |
 
 ## Payroll rules — the detail
@@ -268,7 +270,7 @@ This is how each works.
 - **Scottish flat-rate codes:** `SD0`→intermediate 21% (`bands[2]`), `SD1`→higher 42% (`bands[3]`), `SD2`→advanced 45%
   (`bands[4]`), `SD3`→top 48% (`bands[5]`). rUK has no D2/D3.
 - **A week 1 / month 1 code is read however a payslip prints it.** `readTaxCode` is the ONE reader of a tax code — `computeTax`
-  prices with it and the Year to Date rules in `paycalc-periods.js` ask it — and it takes HMRC's W1, M1 or X and a payslip's Wk1,
+  prices with it and the Year to Date rules in `paycalc-ytd-source.js` ask it — and it takes HMRC's W1, M1 or X and a payslip's Wk1,
   Mth1, "Week 1/Month 1", a slash or brackets. "NC" is not HMRC's marker and is not guessed at: it stays unrecognised. The Tax
   Code box's hint asks for the marker and says what it means.
 - **Year to Date figures must FIT the code, or they are not used** (owner, 15 and 21 Nov 2026; invariant 18). `computeTax`
@@ -509,7 +511,7 @@ month, opens the payslip being earned (the ● one).
 
 **Year to Date figures are ANCHORED to their source payslip (owner request).** The card records which payslip the two totals were
 copied from (`ytdSrcKey(ty)`, a correctable "From which payslip?" select). The stamp, the re-type move and the picker are four
-functions in `paycalc-periods.js` whose doc comments carry the reasoning — `ytdAutoSource` (first entry: the latest PAID
+functions in `paycalc-ytd-source.js` whose doc comments carry the reasoning — `ytdAutoSource` (first entry: the latest PAID
 payslip), `ytdSourceToStamp` (legacy figures), `ytdSourceAfterRetype` (figures typed in again over an older source move to the
 payslip the take-home line names — never when typed into empty boxes, nor over a payslip picked in the select on this visit) and
 `ytdSourceOffered` (from the current payslip's cut-off the picker offers it too, because payslips are issued before payday).
@@ -517,16 +519,15 @@ payslip the take-home line names — never when typed into empty boxes, nor over
   would be stamped one payslip LATE on the first open after payday.
 - **Figures entered while no payslip of the member's in that year can be in hand are recorded as `YTD_SRC_EARLY`, never as
   nothing**, or the first load after the year's first cut-off files last year's March totals against April's payslip. A load never
-  re-stamps the marker; typing figures in again is a first entry (`refreshYtdSrc`'s `typed`). Pinned by `e2e/paycalc-ytd.spec.js`
-  → "typed before the year's first payslip is in hand".
+  re-stamps the marker; typing figures in again is a first entry (`refreshYtdSrc`'s `typed`).
 - **The cumulative PAYE method engages ONLY on the payslip immediately after the source** (`takeHomeInputs`, `paycalc-calc.js` —
   rule 5, `p.num === ytdSrc + 1`); any other payslip uses the standard, non-cumulative method. The test that pins it:
   `.claude/rules/paycalc.md` → Design decisions.
 - **`#ytdUptoNote` and `#ytdStatusChip`** (the header chip, readable while the card is collapsed: green "✓ in use" or "✓ for the
   premium", orange "not in use", plain "→ your 15 Jan payslip" on the source payslip, hidden with nothing to report) are written
   together by `updateYtdNote` (`paycalc-ytd-card.js`) from `ytdAnchorStatus`, whose doc comment says when each is empty and why —
-  "in use" is what `computeTax` DID, never what the boxes hold. The source select's placeholder is "Choose a payslip"; the
-  two £ inputs carry example figures ("e.g. 18,000.00", "e.g. 2,500.00"), never the zero-like "0.00".
+  "in use" is what `computeTax` DID, never what the boxes hold. The two £
+  inputs carry example figures, never the zero-like "0.00".
 - **The January-HPP pointer is PERIOD-GATED:** `calculate()` unhides `#ytdJanHppHint` ("This is the January payslip your Holiday
   Pay Premium lands on — enter the confirmed figure…") ONLY while the viewed payslip is the January one that carries HPP (the
   `_hppTy` match that gates the take-home add), and only where the HPP card's box can take the figure: the member was employed in
@@ -537,7 +538,7 @@ payslip the take-home line names — never when typed into empty boxes, nor over
 
 **The take-home asks for the latest figures, because they change on every payslip (owner, 7 Nov 2026).** `#netYtdNudge` under the
 take-home £ says *"For a closer tax figure, copy the Year to Date figures from your ⟨date⟩ payslip. Add them"* wherever copying
-them would change the estimate on screen. The rule is `ytdUpdateFrom` (paycalc-periods.js), **whose doc comment lists when it
+them would change the estimate on screen. The rule is `ytdUpdateFrom` (paycalc-ytd-source.js), **whose doc comment lists when it
 stays quiet, and why**; `renderYtdLine` writes it on every `calculate()` run, and `wireYtdLine`'s button opens the card at
 `#ytdPay`. Its code reading is `readTaxCode`, cross-checked against `computeTax` over every code in `paycalc-periods.test.mjs`. It
 is also quiet beside a confirmed payslip on the developer's device, which is no estimate. The card's hint asks for the tax code
@@ -559,8 +560,7 @@ normal payslip. The back-pay and premium *banners* are the opt-in OFFER; a chip 
 **"Check Your Payslip"** (owner, 26 Dec 2026): a folded card between the payslip's dates and the hours, where the app says what each line of the
 payslip should be and the member answers Same or Different. The rules are `paycalc-check.js`'s header, the words
 `paycalc-check-html.js`, the taps and writes `paycalc-check-card.js`.
-- **It appears from the payslip's CUT-OFF**, not its payday (`payslipMayBeInHand`, the Year to Date picker's rule too), because a payslip
-  arrives before it pays.
+- **It appears from the payslip's CUT-OFF**, not its payday (`payslipMayBeInHand`, the Year to Date picker's rule too).
 - **Near the top, folded: it is used one day a month and wanted at once that day** (owner). From midday on payday, when the page moves on,
   until a week after it, the next payslip's page shows the card for the last one (`payslipToCheck`), and opening it goes there; once its
   take-home is kept, it is gone.
@@ -568,11 +568,11 @@ payslip should be and the member answers Same or Different. The rules are `payca
 - **The bank, then the totals, then one half**: "Credited to Bank" the same ends it; different, "Pay And Allowance Totals" says whether
   the pay lines or the deductions are walked. An answer stands only for the figure it was given for.
 - **Which is right is the member's to say.** The payslip's hours change the Hours card; the member's own are kept, the payslip is priced on
-  its hours, and the end writes a note to their manager with no £ in it. A £ line with no box (Basic Pay, London Allowance, one this page
+  its hours, and the end writes a note with no £ in it. A £ line with no box (Basic Pay, London Allowance, one this page
   has no name for) moves "Any other payslip adjustment". Which line that is for is NOT saved, so after a reload the check asks before moving
   more, or one difference would be taken twice.
 - **An hours line is one a week on the payslip**, dated its Saturday, so the calendar's days are listed that way where they add up.
-- **What the pay half found is always in the ending**: hours kept against the payslip end on "Ask your manager about…" with the note, even
+- **What the pay half found is always in the ending**: hours kept against the payslip end on "Ask Resources or your manager about…" with the note, even
   where the tax differs too, and a line still out by more than pence says "Your pay before tax matches", never "right".
 - **A few pence out is rounding, and the page says so**: a payslip rounds each week's line on its own. `PENCE` (5p) is the room.
 - **The tax code goes before the Year to Date advice deliberately** (with a wrong code those figures make the next estimate WORSE: £23.20

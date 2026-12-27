@@ -49,26 +49,29 @@ function withheldRow(display, people) {
         + `<div class="cp-card">${withheldWords(display, 'week')}${failed ? '<button type="button" class="calendar-pending-retry" id="tvRetry">Try again</button>' : ''}</div></div></td></tr>`;
 }
 
+/** The longest a press holds a redraw off. */
+const PRESS_MAX_MS = 1500;
+
 /**
- * Bring today's column to the edge of the names. @param {HTMLElement} tableWrap the week's box
+ * Bring a day's column to the edge of the names. @param {HTMLElement} tableWrap the week's box @param {number} index 0-6
  * @returns {boolean} false when the table has no such column
  */
-function scrollToToday(tableWrap) {
-    const todayTh = tableWrap.querySelector('th.tv-today-col');
+function scrollToDay(tableWrap, index) {
+    const dayTh = tableWrap.querySelectorAll('th.tv-day-header')[index];
     const nameTh  = tableWrap.querySelector('th.tv-name-col');
-    if (!todayTh || !nameTh) return false;
+    if (!dayTh || !nameTh) return false;
     const wrapLeft  = tableWrap.getBoundingClientRect().left;
-    const cellLeft  = todayTh.getBoundingClientRect().left;
+    const cellLeft  = dayTh.getBoundingClientRect().left;
     const nameWidth = nameTh.getBoundingClientRect().width;
     // Late in the week this leaves a sliver of the previous day beside the sticky names. Not snapped to a column
-    // start: that pushes today itself off-screen.
+    // start: that pushes the day itself off-screen.
     tableWrap.scrollLeft = cellLeft - wrapLeft - nameWidth;
-    // A table drawn with GAPS between its cells keeps that gap beside the names, so today's gold edge is never
+    // A table drawn with GAPS between its cells keeps that gap beside the names, so its gold edge is never
     // under them (owner decision). Measured once the names have stuck.
     const cs = getComputedStyle(/** @type {Element} */ (tableWrap.querySelector('table') ?? tableWrap));
     const gap = cs.borderCollapse === 'separate' ? parseFloat(cs.borderSpacing) || 0 : 0;
     if (gap > 0) {
-        const under = nameTh.getBoundingClientRect().right + gap - todayTh.getBoundingClientRect().left;
+        const under = nameTh.getBoundingClientRect().right + gap - dayTh.getBoundingClientRect().left;
         if (under > 0) tableWrap.scrollLeft -= under;
     }
     return true;
@@ -97,6 +100,7 @@ function scrollToToday(tableWrap) {
  * @param {Function} deps._clearOverlayHistory removes it when closing via the button
  * @returns {{ toggleTeamView: any, isTeamViewMode: any, restoreTeamView: any, jumpToCurrentWeek: any, refreshFromCache: any, refetchShownWeek: () => void,
  *   showWhoIsOn: (who: { name: string, iso: string }) => void,
+ *   isPressed: () => boolean,
  *   followDate: (change: { was: Date, now: Date, away: boolean }) => void, isOffThisWeek: () => boolean, weekShown: () => (Date|null),
  *   isGridShown: () => boolean }}
  */
@@ -125,11 +129,21 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
      */
     let currentTeamWeekStart = getSunday(openOn ?? new Date());
 
+    /**
+     * When a finger or button went down on the week, 0 once it is up. A redraw between the two takes the control away
+     * before its click, and the tap did nothing (audit, 27 Dec 2026). Capped (`PRESS_MAX_MS`), for a release off the grid.
+     */
+    let _pressedAt = 0;
+    const grid = document.getElementById('calendarDisplay');
+    grid?.addEventListener('pointerdown', () => { if (teamViewMode) _pressedAt = Date.now(); });
+    // A moment after, because a touch's click arrives after its pointerup.
+    for (const up of ['pointerup', 'pointercancel']) grid?.addEventListener(up, () => setTimeout(() => { _pressedAt = 0; }, 80));
+
     /** `followDate` moved the week and nothing has drawn it yet. */
     let _weekMoved = false;
 
-    /** A week is drawn and its scroll to today (a frame later) has not run yet. */
-    let _toToday = false;
+    /** A week is drawn and its scroll to its day (a frame later) has not run yet. */
+    let _toDay = false;
 
     /**
      * The "On with" card: whose shift, on which date (ISO). Null: the plain week grid.
@@ -213,8 +227,8 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
      *   @param {{ skipFetch?: boolean, keepPlace?: boolean }} opts
      */
     function placeHeld(wrap, { skipFetch = false, keepPlace = false }) {
-        const waiting = _toToday;
-        _toToday = false;
+        const waiting = _toDay;
+        _toDay = false;
         if (!wrap || waiting || !(skipFetch || keepPlace)) return null;
         return { left: wrap.scrollLeft, top: keepPlace ? wrap.scrollTop : 0 };
     }
@@ -261,6 +275,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
                                              monthKey: /** @type {any} */ (monthKey), today: new Date() });
         // Whether the date is still offered is the CARD's own question: one that drew nothing is dropped here.
         if (!onWithCard.html) _onWith = null;
+        const onWith = _onWith;
 
         // Read before the innerHTML wipe. Week navigation deliberately resets the scroll to today.
         const place = placeHeld(calendarDisplay.querySelector('.team-table-wrap'), opts);
@@ -289,6 +304,8 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
             `<button class="grade-tab${g === grade ? ' active' : ''}" role="tab" id="gradeTab-${g}" aria-selected="${g === grade}" tabindex="${g === grade ? '0' : '-1'}" aria-controls="gradeTabPanel" data-grade="${g}">${g}</button>`
         ).join('');
 
+        // The browser's tab, and the file name "Save as PDF" offers: it kept the last month's.
+        document.title = `Team week ${weekLabel} — Marylebone Roster`;
         calendarDisplay.innerHTML = `
             <div class="team-view-container">
                 <div class="tv-print-header">Team Week View · ${grade} · ${weekLabel}</div>
@@ -337,7 +354,8 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         calendarDisplay.querySelector('#tvPrevWeek')?.addEventListener('click', () => stepWeek(-7, '#tvPrevWeek'));
         calendarDisplay.querySelector('#tvNextWeek')?.addEventListener('click', () => stepWeek(7, '#tvNextWeek'));
         wireWeekJump(calendarDisplay);
-        settlePlace(calendarDisplay, place, todayIndex >= 0);
+        // "Who's on with me" asked of a later day this week opened its card over a grid scrolled to today.
+        settlePlace(calendarDisplay, place, onWith ? weekDates.findIndex(d => formatISO(d) === onWith.iso) : todayIndex);
 
         // Focus goes to the week's label, the button being gone.
         calendarDisplay.querySelector('#tvOnWithHide')?.addEventListener('click', () => {
@@ -360,14 +378,20 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
 
     /**
      * Click or arrow key switches grade without a new fetch (← → cycle, Home and End go to the ends: the ARIA tabs
-     * pattern); the new tab takes focus. @param {HTMLElement} display
+     * pattern); the new tab takes focus, or it would fall to the page, where → moves the week. @param {HTMLElement} display
      */
     function wireGradeTabs(display) {
+        const choose = (/** @type {Element} */ tab) => {
+            const grade = /** @type {HTMLElement} */ (tab).dataset.grade ?? '';
+            _gradeChosen = true;
+            renderTeamView(grade, { skipFetch: true });
+            /** @type {HTMLElement|null} */ (display.querySelector(`.grade-tab[data-grade="${grade}"]`))?.focus({ preventScroll: true });
+        };
         const gradeTabList = display.querySelector('.grade-tabs');
         if (!gradeTabList) return;
         gradeTabList.addEventListener('click', e => {
             const tab = /** @type {Element} */ (e.target).closest('.grade-tab');
-            if (tab) { _gradeChosen = true; renderTeamView(/** @type {HTMLElement} */ (tab).dataset.grade ?? '', { skipFetch: true }); }
+            if (tab) choose(tab);
         });
         gradeTabList.addEventListener('keydown', e => {
             const ke = /** @type {KeyboardEvent} */ (e);
@@ -378,10 +402,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
             if (idx === -1) return;
             const to = ke.key === 'Home' ? 0 : ke.key === 'End' ? tabs.length - 1
                 : (idx + (ke.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
-            const next = /** @type {HTMLElement} */ (tabs[to]);
-            _gradeChosen = true;
-            renderTeamView(next.dataset.grade ?? '', { skipFetch: true });
-            /** @type {HTMLElement} */ (display.querySelector(`.grade-tab[data-grade="${next.dataset.grade ?? ''}"]`))?.focus();
+            choose(tabs[to]);
         });
     }
 
@@ -452,9 +473,9 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
      * end. So `appLeft` is the place the app last put it, re-read after each of its moves and after a clamp. The
      * clamp is recognised here because a ResizeObserver did not see it in time (measured, Chromium).
      * @param {HTMLElement} display @param {{ left: number, top: number }|null} place `placeHeld`'s
-     * @param {boolean} holdsToday
+     * @param {number} dayIndex  the day of the week to open on, or -1
      */
-    function settlePlace(display, place, holdsToday) {
+    function settlePlace(display, place, dayIndex) {
         const tableWrap = /** @type {HTMLElement|null} */ (display.querySelector('.team-table-wrap'));
         const scrollHint = /** @type {HTMLElement|null} */ (display.querySelector('.tv-scroll-hint'));
         let appLeft = tableWrap ? tableWrap.scrollLeft : 0;
@@ -479,12 +500,12 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
             tableWrap.scrollTop = place.top;
             tableWrap.scrollLeft = place.left;
             appLeft = tableWrap.scrollLeft;          // read back: the box clamps and rounds what it is given
-        } else if (holdsToday && tableWrap) {
-            _toToday = true;
+        } else if (dayIndex >= 0 && tableWrap) {
+            _toDay = true;
             requestAnimationFrame(() => {
                 if (!tableWrap.isConnected) return;   // redrawn since: that draw's own frame does this
-                _toToday = false;
-                if (scrollToToday(tableWrap)) appLeft = tableWrap.scrollLeft;
+                _toDay = false;
+                if (scrollToDay(tableWrap, dayIndex)) appLeft = tableWrap.scrollLeft;
             });
         }
     }
@@ -650,6 +671,8 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
     return {
         toggleTeamView,
         isTeamViewMode:  () => teamViewMode,
+        /** Is a press on the week still in hand? For the redraw scheduler. */
+        isPressed: () => _pressedAt > 0 && Date.now() - _pressedAt < PRESS_MAX_MS,
         restoreTeamView,
         jumpToCurrentWeek,
         refreshFromCache,

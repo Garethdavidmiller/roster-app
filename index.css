@@ -423,6 +423,7 @@
 
         @media print { .day-number { text-align: center; width: 100%; display: block !important; visibility: visible !important; margin: 0 !important; padding: 0 !important; } }
 
+        /* PAPER'S CELL: on screen index-loading.css draws the day another way and hides this badge, the time and the markers. */
         .shift-badge {   /* the shared badge (shared-header.css), as wide as its cell */
             justify-content: center;
             gap: 4px;

@@ -76,7 +76,7 @@
         }
         /* Both are disabled while a save is held: live-looking buttons that do nothing read as the freeze the
            "waiting for signal" line exists to explain. */
-        .staged-save-btn:disabled, .staged-discard-btn:disabled { opacity: 0.55; cursor: default; }
+        .staged-save-btn:disabled, .staged-discard-btn:disabled, .unsaved-discard-btn:disabled { opacity: 0.55; cursor: default; }
         /* Both gold: the ring sits 2px out, on the NAVY bar. */
         .staged-discard-btn:focus-visible, .staged-save-btn:focus-visible { outline: var(--focus-outline-gold); outline-offset: 2px; }
 
@@ -90,7 +90,7 @@
         }
 
         /* ---- "All staff" toggle button in the overrides list toolbar ----
-           It says what pressing it DOES ("All staff" ↔ "This member only", admin-saved-changes.js)
+           It says what pressing it DOES ("All staff" ↔ "This person only", admin-saved-changes.js)
            rather than lighting up, so it has no chosen fill. */
         .btn-show-all-overrides {
             min-height: 32px;

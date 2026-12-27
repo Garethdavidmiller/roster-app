@@ -18,6 +18,8 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 const R = new URL('./', REPO_ROOT_URL).href;
 const defer = () => { let res; const p = new Promise(r => { res = r; }); return { p, res }; };
 let peek = async () => 'off-default'; let enable = async () => 'on'; let disable = async () => 'off-default'; let mirror = false;
+/** Is the drawer the bell sits in open? The tests that close it mid-wait say so here. */
+let isPanelOpen = () => true;
 /** Who the boot restore answers with: an account, or null for a session whose account has gone. Each call is recorded with its wait. */
 let bootUser = async (/** @type {number|undefined} */ _wait) => /** @type {any} */ ({ uid: 'u' });
 mock.module(R + 'firebase-client.js', { namedExports: {
@@ -25,7 +27,7 @@ mock.module(R + 'firebase-client.js', { namedExports: {
     resolveDocumentOpenUrl: () => null, fetchSignedDocumentUrl: async () => null, currentUserAfterBoot: (/** @type {number|undefined} */ wait) => bootUser(wait) } });
 mock.module(R + 'notif.js', { namedExports: { notifSupported: () => true, peekNotifState: () => peek(),
     enableNotifications: (/** @type {any} */ o) => enable(o), disableNotifications: () => disable(), releaseDevicePush: async () => {}, onPagesMirror: () => mirror } });
-mock.module(R + 'overlay.js', { namedExports: { lockBodyScroll() {}, unlockBodyScroll() {}, suppressNextPop() {}, pinCloseButton() {},
+mock.module(R + 'overlay.js', { namedExports: { lockBodyScroll() {}, unlockBodyScroll() {}, pushEntry() {}, suppressNextPop() {}, pinCloseButton() {},
     registerPopInterceptor() {}, whenHistorySettled: (fn) => fn(), watchScrollFade: () => () => {}, closeOnBackdropTap() {} } });
 installMemoryStorage();   // the real ls.js, over empty memory storage
 mock.module(R + 'usage-reporter.js', { namedExports: { recordUsage() {}, recordOpen() {} } });
@@ -61,6 +63,23 @@ test('a drawer-open refresh that answers after the tap paints nothing over the t
     assert.equal(bell.getAttribute('aria-pressed'), 'true');
 });
 
+// THE BELL TURNS INTO ITS OPPOSITE UNDER THE FINGER: the second half of a double tap on 🔔 turned them straight back on (27 Dec
+// 2026). overlay-tap.js takes no second half once something new is under it, so the bell says when it has turned.
+test('once a tap is answered, the second half of a double tap is not a tap of its own', async () => {
+    const { isSameGesture } = await import(R + 'overlay-tap.js');
+    const { burger, bell, close } = drawer;
+    close.on.click(); peek = async () => 'on';
+    burger.on.click(); await tick(); await tick();
+    const click = (/** @type {number} */ detail) => isSameGesture({ detail, timeStamp: 0, clientX: 0, clientY: 0 });
+    assert.equal(click(1), false, 'premise: the first is a tap');
+    const D = defer(); disable = () => D.p;
+    const tap = bell.on.click();
+    assert.equal(click(2), false, 'premise: nothing has turned while it works');
+    D.res('off-default'); await tap;
+    assert.equal(click(2), true);
+    disable = async () => 'off-default';
+});
+
 test('the toggle says its state once; checking and blocked are not on/off', async () => {
     const { burger, bell, close } = drawer;
     for (const [state, pressed, label] of [['on', 'true', 'Notifications'], ['off-default', 'false', 'Notifications'],
@@ -80,7 +99,7 @@ test('a BLOCKED bell\'s tap is handed to the drawer it sits in: the visual close
     for (const [page, route] of [['admin', '☰ →\u00a0Settings →\u00a0Notifications'], ['settings', 'The Notifications card on this page']]) {
         const bell = el(); els.set('navNotifBell', bell); els.set('navNotifIcon', el());
         /** @type {any[]} */ const calls = [];
-        const refresh = wireNavBell({ currentPage: page, _closePanelVisualOnly: () => calls.push('visual close'),
+        const refresh = wireNavBell({ currentPage: page, isPanelOpen: () => isPanelOpen(), _closePanelVisualOnly: () => calls.push('visual close'),
             _openInfo: (/** @type {any} */ t, /** @type {any} */ body) => calls.push([t, body]) });
         peek = async () => 'denied';
         await refresh();
@@ -101,7 +120,7 @@ test('a tap names its direction while in flight, from the state before it', asyn
     const { wireNavBell } = await import(R + 'nav-bell.js');
     for (const [before, label] of [['off-default', 'Notifications — turning on…'], ['off-lapsed', 'Notifications — turning on…'], ['on', 'Notifications — turning off…']]) {
         const bell = el(); els.set('navNotifBell', bell); els.set('navNotifIcon', el());
-        const refresh = wireNavBell({ currentPage: 'admin', _closePanelVisualOnly() {}, _openInfo() {} });
+        const refresh = wireNavBell({ currentPage: 'admin', isPanelOpen: () => isPanelOpen(), _closePanelVisualOnly() {}, _openInfo() {} });
         peek = async () => before;
         await refresh();
         const E = defer(); enable = () => E.p;
@@ -119,7 +138,7 @@ test('a turn-OFF the browser refused says so, in its own words, and the bell sta
     for (const [answer, opens] of [['on', true], ['off-default', false]]) {
         const bell = el(); els.set('navNotifBell', bell); els.set('navNotifIcon', el());
         /** @type {any[]} */ const calls = [];
-        const refresh = wireNavBell({ currentPage: 'admin', _closePanelVisualOnly() {},
+        const refresh = wireNavBell({ currentPage: 'admin', isPanelOpen: () => isPanelOpen(), _closePanelVisualOnly() {},
             _openInfo: (/** @type {any} */ t, /** @type {any} */ body) => calls.push([t?.dataset?.infoTitle, body]) });
         peek = async () => 'on';
         await refresh();
@@ -137,7 +156,7 @@ test('a turn-on that ends "off-lapsed" opens the info panel with the card\'s fai
     for (const [answer, opens] of [['off-lapsed', true], ['on', false], ['off-default', false], ['denied', false]]) {
         const bell = el(); els.set('navNotifBell', bell); els.set('navNotifIcon', el());
         /** @type {any[]} */ const calls = [];
-        const refresh = wireNavBell({ currentPage: 'admin', _closePanelVisualOnly: () => calls.push('visual close'),
+        const refresh = wireNavBell({ currentPage: 'admin', isPanelOpen: () => isPanelOpen(), _closePanelVisualOnly: () => calls.push('visual close'),
             _openInfo: (/** @type {any} */ t, /** @type {any} */ body) => calls.push([t, body]) });
         peek = async () => 'off-default';
         await refresh();
@@ -151,16 +170,16 @@ test('a turn-on that ends "off-lapsed" opens the info panel with the card\'s fai
     }
     // The drawer closed during a slow toggle: the panel would reuse a history entry the drawer has given up.
     const bell = el(); els.set('navNotifBell', bell); els.set('navNotifIcon', el());
-    /** @type {any} */ (bell).closest = (/** @type {string} */ sel) => (sel === '[aria-hidden="true"]' ? {} : null);
+    isPanelOpen = () => false;
     /** @type {any[]} */ const calls = [];
-    const refresh = wireNavBell({ currentPage: 'admin', _closePanelVisualOnly: () => calls.push('visual close'),
+    const refresh = wireNavBell({ currentPage: 'admin', isPanelOpen: () => isPanelOpen(), _closePanelVisualOnly: () => calls.push('visual close'),
         _openInfo: () => calls.push('panel') });
     peek = async () => 'off-default';
     await refresh();
     enable = async () => 'off-lapsed';
     await bell.on.click();
     assert.deepEqual(calls, [], 'no panel over a drawer that has closed');
-    enable = async () => 'on';
+    enable = async () => 'on'; isPanelOpen = () => true;
 });
 
 // ── AN OFF BELL ON THE PAGES MIRROR EXPLAINS; AN ON ONE STILL TURNS OFF (owner, 26 Nov 2026) ──────────────────
@@ -178,7 +197,7 @@ test('on the Pages mirror an OFF bell opens the info panel with its mirror line 
         for (const before of ['off-default', 'off-lapsed']) {
             const bell = el(); els.set('navNotifBell', bell); els.set('navNotifIcon', el());
             /** @type {any[]} */ const calls = [];
-            const refresh = wireNavBell({ currentPage: 'admin', _closePanelVisualOnly: () => calls.push('visual close'),
+            const refresh = wireNavBell({ currentPage: 'admin', isPanelOpen: () => isPanelOpen(), _closePanelVisualOnly: () => calls.push('visual close'),
                 _openInfo: (/** @type {any} */ t, /** @type {any} */ body) => calls.push([t, body]) });
             peek = async () => before;
             await refresh();
@@ -202,7 +221,7 @@ test('on the Pages mirror an ON bell still turns notifications off', async () =>
     try {
         const bell = el(); els.set('navNotifBell', bell); els.set('navNotifIcon', el());
         /** @type {any[]} */ const calls = [];
-        const refresh = wireNavBell({ currentPage: 'admin', _closePanelVisualOnly: () => calls.push('visual close'),
+        const refresh = wireNavBell({ currentPage: 'admin', isPanelOpen: () => isPanelOpen(), _closePanelVisualOnly: () => calls.push('visual close'),
             _openInfo: () => calls.push('panel') });
         peek = async () => 'on';
         await refresh();
@@ -231,13 +250,9 @@ test('a drawer closed during the import of the panel\'s words: no panel, on the 
             // straight after the tap's first, synchronous part — inside the import's wait. On a failed turn-on the drawer
             // is asked about once the toggle answers (open: that ask is the old guard), and closed by the next ask.
             let hidden = false, asks = 0;
-            /** @type {any} */ (bell).closest = (/** @type {string} */ sel) => {
-                if (sel !== '[aria-hidden="true"]') return null;
-                asks += 1;
-                return hidden || (path === 'off-lapsed' && asks > 1) ? {} : null;
-            };
+            isPanelOpen = () => { asks += 1; return !(hidden || (path === 'off-lapsed' && asks > 1)); };
             /** @type {any[]} */ const calls = [];
-            const refresh = wireNavBell({ currentPage: 'admin', _closePanelVisualOnly: () => calls.push('visual close'),
+            const refresh = wireNavBell({ currentPage: 'admin', isPanelOpen: () => isPanelOpen(), _closePanelVisualOnly: () => calls.push('visual close'),
                 _openInfo: () => calls.push('panel') });
             peek = async () => 'off-default';
             await refresh();
@@ -248,7 +263,7 @@ test('a drawer closed during the import of the panel\'s words: no panel, on the 
             if (path === 'off-lapsed') assert.equal(asks, 2, 'premise: asked before the import and again after it');
             assert.deepEqual(calls, [], `${path}: a panel opened over a drawer that had closed`);
             assert.equal(bell.disabled, false, `${path}: the bell is left usable`);
-        } finally { mirror = false; enable = async () => 'on'; }
+        } finally { mirror = false; enable = async () => 'on'; isPanelOpen = () => true; }
     }
 });
 
@@ -260,7 +275,7 @@ test('a drawer closed during the import of the panel\'s words: no panel, on the 
 test('a second tap while a toggle is in flight asks for nothing more, and the bell is disabled until it answers', async () => {
     const { wireNavBell } = await import(R + 'nav-bell.js');
     const bell = el(); els.set('navNotifBell', bell); els.set('navNotifIcon', el());
-    const refresh = wireNavBell({ currentPage: 'admin', _closePanelVisualOnly() {}, _openInfo() {} });
+    const refresh = wireNavBell({ currentPage: 'admin', isPanelOpen: () => isPanelOpen(), _closePanelVisualOnly() {}, _openInfo() {} });
     peek = async () => 'off-default';
     await refresh();
     const E = defer(); let enables = 0; enable = () => { enables++; return E.p; };
@@ -282,7 +297,7 @@ test('a question the browser never has answered gives the bell back, and says wh
     const { STILL_ASKING_LINE, ENABLE_FAILED_LINE } = await import(R + 'notif-card-core.js');
     const bell = el(); els.set('navNotifBell', bell); els.set('navNotifIcon', el());
     /** @type {any[]} */ const said = [];
-    const refresh = wireNavBell({ currentPage: 'admin', _closePanelVisualOnly() {}, _openInfo: (/** @type {any} */ _t, /** @type {any} */ body) => said.push(body) });
+    const refresh = wireNavBell({ currentPage: 'admin', isPanelOpen: () => isPanelOpen(), _closePanelVisualOnly() {}, _openInfo: (/** @type {any} */ _t, /** @type {any} */ body) => said.push(body) });
     peek = async () => 'off-default';
     await refresh();
     const settle = async () => { for (let i = 0; i < 6; i++) await tick(); };
@@ -303,7 +318,7 @@ test('a question the browser never has answered gives the bell back, and says wh
 test('a tap on a bell still checking does nothing: no toggle either way', async () => {
     const { wireNavBell } = await import(R + 'nav-bell.js');
     const bell = el(); els.set('navNotifBell', bell); els.set('navNotifIcon', el());
-    wireNavBell({ currentPage: 'admin', _closePanelVisualOnly() {}, _openInfo() {} });
+    wireNavBell({ currentPage: 'admin', isPanelOpen: () => isPanelOpen(), _closePanelVisualOnly() {}, _openInfo() {} });
     bell.dataset.notifState = 'loading';          // as nav-panel-markup.js draws it, before the first read answers
     let asked = 0; enable = async () => { asked++; return 'on'; }; disable = async () => { asked++; return 'off-default'; };
     try {
@@ -316,7 +331,7 @@ test('a tap on a bell still checking does nothing: no toggle either way', async 
 test('no account behind the session: the bell is hidden and unread, and comes back when the restore lands', async () => {
     const { wireNavBell } = await import(R + 'nav-bell.js');
     const bell = el(); els.set('navNotifBell', bell); els.set('navNotifIcon', el());
-    const refresh = wireNavBell({ currentPage: 'admin', _closePanelVisualOnly() {}, _openInfo() {} });
+    const refresh = wireNavBell({ currentPage: 'admin', isPanelOpen: () => isPanelOpen(), _closePanelVisualOnly() {}, _openInfo() {} });
     let peeks = 0; peek = async () => { peeks++; return 'on'; };
     const late = defer();
     /** @type {Array<number|undefined>} */ const waits = [];
@@ -341,7 +356,7 @@ test('on the Pages mirror a second tap while the panel\'s words are being fetche
     try {
         const bell = el(); els.set('navNotifBell', bell); els.set('navNotifIcon', el());
         /** @type {any[]} */ const calls = [];
-        const refresh = wireNavBell({ currentPage: 'admin', _closePanelVisualOnly: () => calls.push('visual close'),
+        const refresh = wireNavBell({ currentPage: 'admin', isPanelOpen: () => isPanelOpen(), _closePanelVisualOnly: () => calls.push('visual close'),
             _openInfo: () => calls.push('panel') });
         peek = async () => 'off-default';
         await refresh();
@@ -351,4 +366,45 @@ test('on the Pages mirror a second tap while the panel\'s words are being fetche
         await bell.on.click();
         assert.equal(calls.length, 4, 'and the bell is not left busy: the next tap explains again');
     } finally { mirror = false; }
+});
+
+// ── THE KEYBOARD'S PLACE, AND A MENU THAT STANDS BESIDE THE PAGE (menu audit, 27 Dec 2026) ─────────────────────
+// Disabling the bell while it asks dropped the keyboard's place to the page behind the menu, so the next Tab started from
+// the top. And on a computer the menu never "opens" or closes, so the bell took it as open for ever, and could say its
+// piece over App Notices, opened while it waited.
+test('the bell takes the keyboard back when its answer is in, unless the reader has moved on or the menu has closed', async () => {
+    const { wireNavBell } = await import(R + 'nav-bell.js');
+    for (const [now, wants] of /** @type {Array<[string, boolean]>} */ ([['nowhere', true], ['nowhere, and it never had it (Safari gives a tapped button none)', false], ['another control', false], ['nowhere, the menu closed', false]])) {
+        const bell = el(), other = el(); els.set('navNotifBell', bell); els.set('navNotifIcon', el());
+        const refresh = wireNavBell({ currentPage: 'admin', isPanelOpen: () => isPanelOpen(), _closePanelVisualOnly() {}, _openInfo() {} });
+        peek = async () => 'off-default'; await refresh();
+        const E = defer(); enable = () => E.p;
+        try {
+            if (now.includes('never')) /** @type {any} */ (document).activeElement = document.body; else bell.focus();
+            const tap = bell.on.click();
+            /** @type {any} */ (document).activeElement = now === 'another control' ? other : document.body;   // a disabled control loses it
+            if (now.endsWith('closed')) isPanelOpen = () => false;
+            E.res('on'); await tap;
+            assert.equal(document.activeElement === bell, wants, now);
+        } finally { enable = async () => 'on'; isPanelOpen = () => true; }
+    }
+});
+
+test('beside the page as a rail, the bell explains itself while nothing is over it, and never over what is', async () => {
+    const { wireNavBell } = await import(R + 'nav-bell.js');
+    const { setNavRail } = await import(R + 'nav-rail.js');
+    const nothingOver = document.querySelector;
+    isPanelOpen = () => false; setNavRail(true);
+    try {
+        for (const over of [false, true]) {
+            const bell = el(); els.set('navNotifBell', bell); els.set('navNotifIcon', el());
+            /** @type {any[]} */ const calls = [];
+            const refresh = wireNavBell({ currentPage: 'admin', isPanelOpen: () => isPanelOpen(), _closePanelVisualOnly() {}, _openInfo: () => calls.push('panel') });
+            peek = async () => 'off-default'; await refresh();
+            enable = async () => 'off-lapsed';
+            /** @type {any} */ (document).querySelector = (/** @type {string} */ sel) => (over && sel === '.lb-overlay.open' ? {} : null);
+            await bell.on.click();
+            assert.deepEqual(calls, over ? [] : ['panel'], over ? 'said over App Notices' : 'a computer\'s bell says nothing');
+        }
+    } finally { document.querySelector = nothingOver; setNavRail(false); isPanelOpen = () => true; enable = async () => 'on'; }
 });

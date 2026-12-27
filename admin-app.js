@@ -14,14 +14,14 @@ import { CONFIG, teamMembers, linkableDate } from './roster-data.js';
 import { formatISO } from './date-format.js';
 import { isRestGap } from './admin-period-dates.js';
 import { auth, writeWithClaimRetry } from './firebase-client.js';
-import { askBeforeSignOut, askBeforeLeavingByDrawer, signOutAndLeave, warnOnUnload, keepDraftWhenHidden, onReturnToPage, leaveAfterAsking, DISCARD_QUESTION } from './page-session.js';
+import { askBeforeSignOut, askBeforeLeavingByLink, signOutAndLeave, warnOnUnload, keepDraftWhenHidden, onReturnToPage, leaveAfterAsking, DISCARD_QUESTION } from './page-session.js';
 import { startPage } from './page-start.js';
 import { createDraftSlot, weekRestoredLine } from './unsaved-draft.js';
 import { getSession, clearSession, sessionReady, reconcileExpiredIdentity } from './session.js';
 import { navGatesFor } from './auth-policy.js';
 import { deleteIfUnchanged, landWrite, allowanceFiguresState, allowanceFiguresHeld, whenAllowanceFigures, onAllowanceFiguresSettled } from './admin-override-store.js';
 import { allowanceSheetLine } from './al-allowance-state.js';
-import { PILL_TYPES, getAllOverrides, buildMemberDateMap, initOverrides, loadOverrides, renderWeekGrid, updateWeekNavLabel, renderTable, executeSave, formatDisplay, resetBulkPills, updateSaveBtn, resetTableMemberFilter, _hasStagedEdits, isSaveInFlight, hasOverrideAuthorityFor, ensureMemberLoaded, sendingDays } from './admin-overrides.js';
+import { PILL_TYPES, getAllOverrides, buildMemberDateMap, initOverrides, loadOverrides, renderWeekGrid, updateWeekNavLabel, renderTable, executeSave, formatDisplay, resetBulkPills, updateSaveBtn, resetTableMemberFilter, _hasStagedEdits, isSaveInFlight, setSaveInFlight, hasOverrideAuthorityFor, ensureMemberLoaded, sendingDays } from './admin-overrides.js';
 import { readWeekDraft, applyWeekDraft, unsavedWeekDraft, keptWeekDraft } from './admin-week-row-state.js';
 import { typePillHtml } from './admin-shift-types.js';
 import { syncWeekAfterOwnWrite } from './admin-own-write.js';
@@ -56,7 +56,7 @@ import { markPageReady } from './perf-reporter.js';
 import { createFeedback } from './admin-feedback.js';
 import { initAdminWeekSwipe } from './admin-week-swipe.js';
 import { resolveDeepLink, createDeepLinkLanding } from './admin-deep-link.js';
-import { withSlowSaveNotice, writesInFlight } from './slow-save.js';
+import { withSlowSaveNotice, writesInFlight, STILL_SAVING_LINE } from './slow-save.js';
 import { initWeekHead } from './admin-week-head.js';
 import { showLeaveNotice } from './admin-notice.js';
 import { scrollMotion } from './card-collapse.js';
@@ -234,7 +234,7 @@ export function init() {
 
     // A drawer link asks in the page, since a phone never shows the browser's own prompt.
     warnOnUnload(hasUnsavedChanges);
-    askBeforeLeavingByDrawer(hasUnsavedChanges);
+    askBeforeLeavingByLink(hasUnsavedChanges);
 
     // The move waiting on the banner's answer.
     /** @type {Function|null} */
@@ -244,6 +244,8 @@ export function init() {
     let _bannerReturnFocus = null;
     /** The ONE reader of the banner's open state (the bar's Escape asks it too). */
     const bannerOpen = () => document.getElementById('unsavedBanner')?.style.display === 'flex';
+    /** Close the banner and make the move it was asked about: Discard's answer, and a save's that landed under it. */
+    let _moveOn = () => {};
 
     (function initUnsavedBanner() {
         const banner      = document.getElementById('unsavedBanner');
@@ -258,7 +260,7 @@ export function init() {
         discardBtn.textContent = DISCARD_QUESTION.confirmLabel;
         keepBtn.textContent = DISCARD_QUESTION.cancelLabel;
 
-        discardBtn.addEventListener('click', () => {
+        _moveOn = () => {
             banner.style.display = 'none';
             // Focus goes back to the control that asked, unless the new view took it.
             const asker = /** @type {HTMLElement|null} */ (_bannerReturnFocus);
@@ -272,7 +274,8 @@ export function init() {
             hideALConfirm('week');
             if (_pendingNavigate) { const fn = _pendingNavigate; _pendingNavigate = null; Promise.resolve(fn()).finally(refocus); }
             else refocus();
-        });
+        };
+        discardBtn.addEventListener('click', () => _moveOn());
         keepBtn.addEventListener('click', () => {
             banner.style.display = 'none';
             _pendingNavigate = null;
@@ -378,7 +381,13 @@ export function init() {
     const _leaveYearPanel = initLeaveYearPanel({
         getMember: () => teamMembers.find(m => m.name === alMember.value) ?? null,
         hasAuthority: hasOverrideAuthorityFor, getOverrides: getAllOverrides,
-        save: (args) => setLeaveYear({ ...args, changedBy: currentUser ?? '' }),
+        // ONE WRITE AT A TIME ON THIS PAGE, as the range cards and the week grid: a move and a booking, each checked while the
+        // other was still sending, together took a year past its allowance with nothing asked.
+        save: async (args) => {
+            if (isSaveInFlight()) throw Object.assign(new Error('another save is out'), { line: STILL_SAVING_LINE });
+            setSaveInFlight(true);
+            try { return await setLeaveYear({ ...args, changedBy: currentUser ?? '' }); } finally { setSaveInFlight(false); }
+        },
         onSaved: () => refreshLeaveViews(),
         // A move into the earlier year uses the clerks' figures, never the code's (admin-leave-year.js).
         allowance,
@@ -402,7 +411,8 @@ export function init() {
         // Only the master admin: never a manager, nor another admin (owner decision). Read at the press: an in-place
         // sign-in sets who it is late.
         mayOverride: () => currentIsAdmin && currentUser === CONFIG.MASTER_ADMIN,
-        askOverride: (o) => _confirmBar.show({ ...o, owner: 'week', yes: 'Override and save' }) }));
+        askOverride: (o) => _confirmBar.show({ ...o, owner: 'week', yes: 'Override and save' }),
+        whose: () => (currentIsAdmin || currentIsManager ? 'their' : 'your') }));
 
     // The staged bar duplicates Save and Discard at the foot, so nobody scrolls up.
     document.getElementById('stagedSaveBtn')?.addEventListener('click', () => saveBtn.click());
@@ -590,7 +600,7 @@ export function init() {
         alMember,
         syncMemberDisplay,
         populateMemberDropdown, lastMember,
-        updateALBanner, updateALBookedBox, refreshLeaveViews,
+        updateALBanner, updateALBookedBox, refreshLeaveViews, showBooked: (days) => _bookedPeriods.showBooked('alBookedBox', days),
         // ONLY the AL picker: the Absence card has no per-year figure.
         setALPickerYear: (/** @type {number} */ y) => { alPickerViewYear = y; },
         getCurrentUser: () => currentUser, showALConfirm: askAs('al'), hideALConfirm: () => hideALConfirm('al'), showInChangeAShift,
@@ -600,7 +610,8 @@ export function init() {
     _refreshSickPreview = initSickSection({
         sickMember,
         syncSickMemberDisplay, populateMemberDropdown, lastMember,
-        updateSickBookedBox, refreshLeaveViews, getCurrentUser: () => currentUser, showInChangeAShift,
+        updateSickBookedBox, refreshLeaveViews, showBooked: (days) => _bookedPeriods.showBooked('sickBookedBox', days),
+        getCurrentUser: () => currentUser, showInChangeAShift,
         showSuccess: rangeSuccess,
         // An absence can take back a day in lieu, so this card asks too.
         showALConfirm: askAs('sick'),
@@ -657,8 +668,10 @@ export function init() {
     function applyPermissions() {
         if (currentIsAdmin || currentIsManager) {
             // Nobody saved to come back to (a sign-in clears the last person's pick — session.js → `saveSession`): open
-            // on themselves, never on the first name in the list or the one the last person left here.
-            if (!lsGet(SELECTED_MEMBER)) _setSelectValue(fieldMember, currentUser ?? undefined);
+            // on themselves, never on the first name in the list or the one the last person left here. A MANAGER HAS NO
+            // LINE OF THEIR OWN TO OPEN ON, so nobody is chosen: the first name in the list, ready to edit, is how a change
+            // lands on the wrong person. The other two cards follow (`initAuthorised`).
+            if (!lsGet(SELECTED_MEMBER) && !_setSelectValue(fieldMember, currentUser ?? undefined)) _setSelectValue(fieldMember, '');
             return;
         }
 
@@ -761,7 +774,7 @@ export function init() {
         applyPermissions();
         // A RESTORED member never fires the change handler. AFTER applyPermissions, which sets `alMember.disabled`,
         // or the LEAVER branch would show a colleague's name under "no longer on the roster".
-        if (fieldMember.value && !alMember.disabled) {
+        if (!alMember.disabled) {
             _setSelectValue(alMember, fieldMember.value);
             _setSelectValue(sickMember, fieldMember.value);
             syncMemberDisplay();
@@ -790,9 +803,12 @@ export function init() {
             onAfterSave: () => {   // does NOT touch userMadeChanges: loads call this too
                 // The previews too: a range already picked was drawn while this member's records were loading.
                 refreshLeaveViews();
-                if (!hasUnsavedChanges()) _draft.forget();   // saved: the kept copy is not work any more
+                if (hasUnsavedChanges()) return;
+                _draft.forget();   // saved: the kept copy is not work any more
+                // A move asked for while it was saving: there is nothing left to lose, so there is no question left.
+                if (bannerOpen()) _moveOn();
             },
-            markChanged,
+            markChanged, clearRefusal: hideFeedback,
             onEditRow: handleEdit,
             // a Saved Changes delete that lowers an allowance asks first
             showALConfirm: askAs('saved'),

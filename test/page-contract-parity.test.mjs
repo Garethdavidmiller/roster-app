@@ -1093,8 +1093,8 @@ test('a page that warns on unload also asks before a drawer or About-panel link 
     for (const p of APP_PAGE_ENTRIES) {
         const code = codeOf(p.coordinator);
         if (!/\bwarnOnUnload\(/.test(code)) continue;
-        assert.match(code, /\baskBeforeLeavingByDrawer\(/,
-            `${p.coordinator} warns on unload but lets the drawer's and the About panel's links leave without asking — call askBeforeLeavingByDrawer with the same isDirty`);
+        assert.match(code, /\baskBeforeLeavingByLink\(/,
+            `${p.coordinator} warns on unload but lets the drawer's and the About panel's links leave without asking — call askBeforeLeavingByLink with the same isDirty`);
     }
 });
 

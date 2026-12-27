@@ -106,6 +106,7 @@ function popularityRows(stats, which, pageIds = STAFF_PAGE_IDS) {
  * @param {() => void} retryFn the card's own init function
  */
 function cardLoadError(content, message, retryFn) {
+    const hadFocus = content.contains(document.activeElement);   // on the last failure's Try again
     content.innerHTML = '';
     const p = document.createElement('p');
     p.className = 'auth-desc card-load-error';
@@ -124,6 +125,12 @@ function cardLoadError(content, message, retryFn) {
         retryFn();
     });
     content.append(p, btn);
+    if (hadFocus) btn.focus({ preventScroll: true });
+}
+
+/** Ask again for a card showing `cardLoadError`; one that loaded, or is asking now, is left alone. @param {string} contentId */
+function retryIfFailed(contentId) {
+    /** @type {HTMLButtonElement|null|undefined} */ (document.getElementById(contentId)?.querySelector('.card-load-error + .card-retry-btn:not(:disabled)'))?.click();
 }
 
 /**
@@ -205,4 +212,4 @@ function keepPlace(list) {
     };
 }
 
-export { keepPlace, PRIVACY_FOOTER, PAGE_META, OPEN_META, metaFor, reportHeading, STAFF_PAGE_IDS, popularityRows, cardLoadError, monthToggle, monthLabel, relativeTime };
+export { keepPlace, PRIVACY_FOOTER, PAGE_META, OPEN_META, metaFor, reportHeading, STAFF_PAGE_IDS, popularityRows, cardLoadError, retryIfFailed, monthToggle, monthLabel, relativeTime };

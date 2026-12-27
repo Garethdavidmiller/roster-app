@@ -42,20 +42,21 @@ const read = (/** @type {string} */ f) => readFileSync(new URL(`./${f}`, REPO_RO
  * @param {{ stage?: 'shell'|'workspace'|'surface' }} [opts]
  */
 function page({ stage = 'workspace' } = {}) {
-    const world = { gesture: false, team: false, picked: 'A', saved: 'A' };
+    const world = { gesture: false, team: false, pressed: false, picked: 'A', saved: 'A' };
     /** @type {string[]} */ const log = [];
     /** @type {{ at: number, fn: () => void, ms: number }[]} */ let timers = [];
     let now = 0;
     const redraw = createRedrawScheduler({
         gestureLive: () => world.gesture,
         teamViewOn: () => world.team,
+        teamPressed: () => world.pressed,
         drawCalendar: () => {
             // Rules 1 and 3, checked on EVERY draw this file makes.
             assert.equal(world.gesture, false, 'the Calendar was drawn while a gesture was live');
             assert.equal(world.team, false, 'the Calendar was drawn into Team View');
             log.push(`calendar:${world.saved}`);
         },
-        drawTeam: () => { log.push('team'); },
+        drawTeam: () => { assert.equal(world.pressed, false, 'Team View was redrawn under a press'); log.push('team'); },
         saveName: () => { world.saved = world.picked; log.push(`save:${world.saved}`); },
         nameApplied: () => { log.push('applied'); },
         setTimer: (fn, ms) => { timers.push({ at: now + ms, fn, ms }); },
@@ -389,6 +390,27 @@ describe('rule 2 — one wait, and what is owed is settled together', () => {
 });
 
 describe('rule 3 — the surface is asked when the work runs', () => {
+    test('a read landing while Team View is pressed waits for the press, and is drawn once', () => {
+        const p = page();
+        Object.assign(p.world, { team: true, pressed: true });
+        assert.equal(p.redraw.repaint('month-read'), 'held');
+        p.redraw.repaint('month-read');
+        p.tick(600);
+        assert.deepEqual(p.log, [], 'the control under the finger was redrawn away before its click');
+        p.world.pressed = false;
+        p.tick(GESTURE_POLL_MS);
+        assert.deepEqual(p.log, ['team']);
+        assert.equal(p.pending(), 0);
+    });
+    test('…and is dropped if the reader has left Team View by then: leaving drew the Calendar', () => {
+        const p = page();
+        Object.assign(p.world, { team: true, pressed: true });
+        p.redraw.repaint('month-read');
+        Object.assign(p.world, { team: false, pressed: false });
+        p.tick(GESTURE_POLL_MS);
+        assert.deepEqual(p.log, []);
+    });
+
     test('in Team View a background repaint redraws the WEEK, at once, and holds nothing', () => {
         const p = page();
         p.world.team = true;

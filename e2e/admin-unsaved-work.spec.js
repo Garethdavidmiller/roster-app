@@ -555,6 +555,22 @@ test('admin: a save landing while the page is hidden forgets the kept copy, on a
     expect(await page.evaluate((k) => localStorage.getItem(k), ADMIN_DRAFT), 'saved: forgotten as it lands, not at a later hide').toBeNull();
 });
 
+// SIGNED OUT MID-SAVE, THE COPY KEPT STILL SAYS WHAT WAS SENT (Admin audit, 27 Dec 2026): the save may land yet, and a copy
+// that had forgotten it offered the member their own saved change back, then said the day "has changed since".
+test('admin: a copy kept after a sign-out mid-save remembers what was already sent', async ({ page }) => {
+    await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), holdCommits: true }; });
+    await openAdminOnDecember(page);
+    await page.locator('.day-row[data-date="2026-12-08"] .day-cb').click();
+    await page.locator('.day-row[data-date="2026-12-08"] .type-pill-btn[data-type="annual_leave"]').click();
+    await page.locator('#saveBtn').click();
+    await expect(page.locator('#saveBtn')).toContainText('Saving');
+    await page.evaluate(() => /** @type {any} */ (window).__E2E.revokeAuth());
+    await expect(page.locator('#formFeedback')).toContainText('signed out before this change was confirmed', { timeout: 5000 });
+    await setVisibility(page, 'hidden');
+    const kept = await page.evaluate((k) => localStorage.getItem(k), ADMIN_DRAFT);
+    expect(JSON.parse(String(kept)).data.sending, 'what the save had sent is not in the copy').toMatchObject([{ date: '2026-12-08' }]);
+});
+
 // …AND WHILE A READ THAT WAS ALREADY RUNNING FINISHES, THE WEEK READS AS SAVED. A save waits for a read in
 // flight at commit (All staff, a Retry, the return refresh) before it redraws, and in that wait the rows
 // were switched off and nothing recounted: the day just saved showed nothing, a saved day lost its type,

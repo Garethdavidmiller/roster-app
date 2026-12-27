@@ -6,7 +6,7 @@
 //   Anything under docs/ or newlink-pack/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '31.29';
+const APP_VERSION = '31.34';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: assets, notification icons and URLs resolve against
@@ -324,6 +324,7 @@ const APP_FILES = [
     'overlay-focus.js',
     'overlay-history.js',
     'overlay-panel-scroll.js',
+    'overlay-tap.js',
     'overlay.js',
     'override-compare.js',
     'override-id.js',
@@ -337,6 +338,7 @@ const APP_FILES = [
     'pay-audience.js',
     'paycalc-app.js',
     'paycalc-backpay-accrual.js',
+    'paycalc-backpay-draw.js',
     'paycalc-backpay-ledger.js',
     'paycalc-backpay-state.js',
     'paycalc-backpay.js',
@@ -372,6 +374,8 @@ const APP_FILES = [
     'paycalc-money-banner.js',
     'paycalc-notice.js',
     'paycalc-payslip-header.js',
+    'paycalc-payslip-saving.js',
+    'paycalc-pension-setting.js',
     'paycalc-pension.js',
     'paycalc-period-merge.js',
     'paycalc-periods.js',
@@ -380,6 +384,7 @@ const APP_FILES = [
     'paycalc-result-headline.js',
     'paycalc-role-card.js',
     'paycalc-roster-hint.js',
+    'paycalc-roster-rows.js',
     'paycalc-roster-suggestions.js',
     'paycalc-save-line.js',
     'paycalc-settings-inputs.js',
@@ -395,6 +400,7 @@ const APP_FILES = [
     'paycalc-ytd-card.js',
     'paycalc-ytd-in-place.js',
     'paycalc-ytd-payoff.js',
+    'paycalc-ytd-source.js',
     'pdf-viewer-core.js',
     'pdf-viewer.js',
     'perf-reporter.js',
@@ -420,6 +426,7 @@ const APP_FILES = [
     'settings-email-card.js',
     'settings-install-card.js',
     'settings-password-card.js',
+    'settings-pay-data-card.js',
     'settings-status.js',
     'settings-tips.js',
     'sheet-drag.js',

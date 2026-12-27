@@ -95,13 +95,16 @@ const ANY_DOMAIN_EMAIL_TIP = { icon: '✉️', html: 'Type your <strong>whole wo
 
 /**
  * The tips for this reader: an Other Staff login's Work Email panel has the any-domain line in place of the Chiltern
- * one.
- * @param {{ anyDomainEmail: boolean }} reader
- * @returns {typeof CARD_TIPS}
+ * one, and the Install panel has no pay line for somebody with no Pay Calculator.
+ * @param {{ anyDomainEmail: boolean, payFigures: boolean }} reader
+ * @returns {typeof CARD_TIPS} CARD_TIPS itself where nothing differs
  */
-export function cardTipsFor({ anyDomainEmail }) {
-    if (!anyDomainEmail) return CARD_TIPS;
-    const email = CARD_TIPS['work-email'];
-    return { ...CARD_TIPS, 'work-email': { ...email, sections: email.sections.map((sec, i) => (i === 0
-        ? { ...sec, items: sec.items.map(it => (it.icon === '✉️' ? ANY_DOMAIN_EMAIL_TIP : it)) } : sec)) } };
+export function cardTipsFor({ anyDomainEmail, payFigures }) {
+    if (!anyDomainEmail && payFigures) return CARD_TIPS;
+    /** @template {{ items: Array<{ icon: string, html: string }> }} S @param {{ title: string, sections: S[] }} panel @param {(items: S['items']) => S['items']} change */
+    const firstSection = (panel, change) => ({ ...panel, sections: panel.sections.map((sec, i) => (i === 0 ? { ...sec, items: change(sec.items) } : sec)) });
+    const tips = { ...CARD_TIPS };
+    if (anyDomainEmail) tips['work-email'] = firstSection(CARD_TIPS['work-email'], items => items.map(it => (it.icon === '✉️' ? ANY_DOMAIN_EMAIL_TIP : it)));
+    if (!payFigures) tips['install'] = firstSection(CARD_TIPS['install'], items => items.filter(it => it.icon !== '💾'));
+    return tips;
 }

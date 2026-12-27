@@ -350,7 +350,7 @@ describe('Save refuses a day before the member\'s start date', () => {
         figures.release('loaded'); figState = 'loaded';
         const { save, errors, marked } = build(['2026-12-01', '2026-12-02']);
         await save();
-        assert.deepEqual(errors, ['Can’t save — 2026-12-01: before the start date, so a change here would never show on the Calendar']);
+        assert.deepEqual(errors, ['Can’t save — 2026-12-01: before their start date, so a change here would never show on the Calendar']);
         assert.deepEqual(marked(), ['2026-12-01'], 'the refused row is the one marked');
         assert.equal(committed.length, 0);
         collected = collected.slice(1);

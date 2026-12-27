@@ -246,7 +246,7 @@ describe('checkDayRules — before the start date, and an Other day on Christmas
         const { errors, failedDates } = checkDayRules({ member: starter, formatDate: fmt, ovByDate: new Map(), toSave: [
             { date: '2026-06-02', type: 'correction' }, { date: '2026-06-03', type: 'shift' }, { date: '2026-06-04', type: 'annual_leave' }] });
         assert.deepEqual(failedDates, ['2026-06-02']);
-        assert.deepEqual(errors, ['2026-06-02: before the start date, so a change here would never show on the Calendar']);
+        assert.deepEqual(errors, ['2026-06-02: before their start date, so a change here would never show on the Calendar']);
     });
 
     test('an Other day on Christmas Day or Boxing Day is refused, in any year; work there, and Christmas Eve, are not (owner, 21 Nov 2026)', () => {

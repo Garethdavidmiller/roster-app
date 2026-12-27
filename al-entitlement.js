@@ -140,8 +140,7 @@ export function allowanceYearsReached(member, dates, pictures) {
  * `entitlementFor` with and without it, so there is no second copy of the earning rule.
  * A TOTAL across every year the day can reach (`allowanceYearsReached`): December leave can move the day between
  * years without lowering anything, and a chain cut short could hide a fall.
- * `written` defaults to leave; an absence takes it back the same way. Here, not in admin-al-projection.js, because
- * al-swapped-days.js needs it and that module imports al-swapped-days.js.
+ * `written` defaults to leave; an absence takes it back the same way.
  * @param {TeamMember} member @param {string} date @param {Map<string, any>|null|undefined} ovByDate
  * @param {{type: string, value: string}} [written]
  * @returns {boolean}

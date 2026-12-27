@@ -128,6 +128,8 @@ function helpHtml(row, facts, check) {
   return taxHtml(facts, check);
 }
 
+/** Who puts a payslip right (owner, 27 Dec 2026). */
+const WHO = 'Resources or your manager';
 /** What copying this payslip's own figures is for. */
 const NEXT_TIME = 'Copy this payslip’s Year to Date figures, and your next estimate will be closer.';
 
@@ -199,10 +201,10 @@ export function noteText(view, facts, check) {
 export const EXTRA_LINE = 'The extra line';
 /** What this check changed, said once it matches. @param {Check['changes']} changes */
 const changedWords = changes => (changes.length === 1 ? `${changes[0].name} was the difference. ${changes[0].now}` : changes.length ? `The differences were ${listWords(changes.map(c => c.name.replace(/^The /, 'the ')))}.` : '')
-  + (changes.some(c => c.name === EXTRA_LINE) ? ' If you don’t know what the extra line is for, ask your manager.' : '');
+  + (changes.some(c => c.name === EXTRA_LINE) ? ` If you don’t know what the extra line is for, ask ${WHO}.` : '');
 
 /** What is still out on a line with no box of its own. Pence are rounding: nothing to ask about. @param {Check} check @returns {string[]} */
-const stillOut = check => Object.entries(check.moved).filter(([, by]) => Math.abs(by) > PENCE + 1e-9).map(([k, by]) => `${lineOf(k)?.name} is ${fmt(Math.abs(by))} ${by < 0 ? 'less' : 'more'} on your payslip than this page works out. If you don’t know why, ask your manager.`);
+const stillOut = check => Object.entries(check.moved).filter(([, by]) => Math.abs(by) > PENCE + 1e-9).map(([k, by]) => `${lineOf(k)?.name} is ${fmt(Math.abs(by))} ${by < 0 ? 'less' : 'more'} on your payslip than this page works out. If you don’t know why, ask ${WHO}.`);
 /** The pay before tax the same, nothing in dispute: right, unless a line of it is still out. @param {Check} check */
 const payHead = check => (stillOut(check).length ? 'Your pay before tax matches' : 'Your pay is right');
 /** A good end. @param {string} head @param {string} words @param {string} [more] */
@@ -225,7 +227,7 @@ function doneHtml(view, facts, check) {
 function askHtml(view, facts, check, more = '') {
   const list = disputed(view, facts, check), off = stillOut(check), gap = facts.mine.money.net - view.net, only = list.length === 1 && !off.length && !more;
   const each = list.map(d => `You worked <strong>${said(d.mine)}</strong>${list.length > 1 ? ` of ${d.name}` : ''}, and your payslip shows <strong>${said(d.theirs)}</strong>.`);
-  return `<div class="pck-tile pck-tile--ask" tabindex="-1"><h3 aria-level="4">Ask your manager about ${listWords(list.map(d => d.name))}</h3><p>${each.join(' ')} That’s about <strong>${fmt(Math.abs(gap))} ${gap > 0 ? 'less' : 'more'}</strong> in your bank${only ? ', and it’s the only difference' : ''}.</p>${off.map(o => `<p>${o}</p>`).join('')}`
+  return `<div class="pck-tile pck-tile--ask" tabindex="-1"><h3 aria-level="4">Ask ${WHO} about ${listWords(list.map(d => d.name))}</h3><p>${each.join(' ')} That’s about <strong>${fmt(Math.abs(gap))} ${gap > 0 ? 'less' : 'more'}</strong> in your bank${only ? ', and it’s the only difference' : ''}.</p>${off.map(o => `<p>${o}</p>`).join('')}`
     + `<p class="pck-note" id="payCheckNote">${noteText(view, facts, check).replace(/(\d)(h|) (?=\d+m|[A-Z][a-z]{2}\b)/g, '$1$2\u00a0')}</p>${act('copy', 'Copy this note')}${more}</div>`;
 }
 
@@ -250,7 +252,7 @@ export const TO_CHECK = 'Got this payslip? See if it matches';
  */
 export function headOf(view, check, due) {
   const ended = view.step === 'done' || (view.step === 'lines' && view.half === 'ded' && !view.now && (check.extra === 'else' || view.rows.some(r => r.answer === 'diff')));
-  if (ended && view.disputes.length) return { state: 'ask', hint: `Ask your manager about ${listWords(view.disputes.map(cat => HOURS_LABELS[cat]))}` };
+  if (ended && view.disputes.length) return { state: 'ask', hint: `Ask ${WHO} about ${listWords(view.disputes.map(cat => HOURS_LABELS[cat]))}` };
   if (ended) return { state: 'ok', hint: `✓ ${view.step === 'done' ? 'It matches' : payHead(check)}` };
   return { state: due ? 'todo' : '', hint: TO_CHECK };
 }

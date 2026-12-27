@@ -168,6 +168,7 @@
     <link rel="modulepreload" href="./overlay-fade.js">
     <link rel="modulepreload" href="./overlay-focus.js">
     <link rel="modulepreload" href="./overlay-history.js">
+    <link rel="modulepreload" href="./overlay-tap.js">
     <link rel="modulepreload" href="./overlay.js">
     <link rel="modulepreload" href="./override-compare.js">
     <link rel="modulepreload" href="./override-id.js">
@@ -212,6 +213,8 @@
 <!-- Its words are page-session.js's DISCARD_QUESTION, written in again by admin-app.js so the two cannot differ. -->
 <div id="unsavedBanner" role="alertdialog" aria-label="Discard your unsaved changes?" style="display:none">
     <span id="unsavedBannerMsg">Discard your unsaved changes? They will be lost if you move on now.</span>
+    <!-- In the question's place while a save is sending: Discard is off, and when it lands the move is made (admin-app.js, `_moveOn`). -->
+    <span id="unsavedBannerWait" hidden>Still saving. You’ll move on as soon as it’s done.</span>
     <div class="unsaved-banner-btns">
         <button type="button" class="unsaved-discard-btn" id="unsavedDiscardBtn">Discard changes</button>
         <button type="button" class="unsaved-keep-btn"    id="unsavedKeepBtn">Keep editing</button>

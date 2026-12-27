@@ -38,7 +38,7 @@ const read = f => readFileSync(new URL(`./${f}`, REPO_ROOT_URL), 'utf8');
 // `#calendarDisplay` and assigns the whole week's table to its `innerHTML`. Everything else is
 // chrome that guards on a missing element, so a document answering `null` to every other id lets
 // the render run untouched.
-const _display = { innerHTML: '', setAttribute() {}, querySelector: () => null, contains: () => false };
+const _display = { innerHTML: '', setAttribute() {}, addEventListener() {}, querySelector: () => null, contains: () => false };
 installMemoryStorage();
 globalThis.document = {
     getElementById: id => (id === 'calendarDisplay' ? _display : null),

@@ -1279,6 +1279,36 @@ describe('resetMemberPassword does the whole job when it does proceed', () => {
         assert.equal(out.body.notified, false, 'and the outsider\'s devices are not sent the reset notice');
     });
 
+    // A code answered the member's request and took it off the queue; a Reset, the same answer the older way, left it there,
+    // so the admin was asked for ever about somebody already let in.
+    describe('their request has been answered, so it leaves the queue', () => {
+        const waiting = () => ({ resetRequests: { [MEMBER]: { memberName: MEMBER, count: 1 }, 'Q. Other': { memberName: 'Q. Other', count: 1 } } });
+        test('by a reset, a lost phone\'s included — and nobody else\'s goes', async () => {
+            for (const body of [{ member: MEMBER }, { member: MEMBER, lostDevice: true }]) {
+                const { eps, db } = build({ seed: waiting() });
+                assert.equal((await call(eps.resetMemberPassword, asAdmin(body))).code, 200);
+                assert.deepEqual(Object.keys(db._dump('resetRequests')), ['Q. Other']);
+            }
+        });
+        test('not by a reset that was refused, nor for an account taken back, which waits on Set up accounts', async () => {
+            const off = build({ seed: waiting(), stampFail: 'firestore down' });
+            assert.equal((await call(off.eps.resetMemberPassword, asAdmin({ member: MEMBER }))).code, 503);
+            assert.ok(off.db._dump('resetRequests')[MEMBER]);
+            const taken = build({ seed: waiting(), existingUsers: [{ uid: uidFor(MEMBER), email: emailFor(MEMBER), displayName: 'anything', disabled: false, providerData: [{ providerId: 'password' }] }] });
+            assert.equal((await call(taken.eps.resetMemberPassword, asAdmin({ member: MEMBER }))).body.takenBack, true, 'fixture check');
+            assert.ok(taken.db._dump('resetRequests')[MEMBER], 'they still cannot use the app, and the queue says what is next');
+        });
+        test('one that cannot be cleared does not turn a done reset into a failed one', async (t) => {
+            t.mock.method(console, 'error', () => {});
+            const { eps, db } = build({ seed: waiting() });
+            const collection = db.collection.bind(db);
+            db.collection = (name) => (name === 'resetRequests' ? { doc: () => ({ delete: async () => { throw new Error('unavailable'); } }) } : collection(name));
+            const out = await call(eps.resetMemberPassword, asAdmin({ member: MEMBER }));
+            assert.equal(out.code, 200);
+            assert.equal(out.body.revoked, true);
+        });
+    });
+
     test('a reset signs the other devices out whatever the body says — revoke:false is retired', async () => {
         // It existed for the Phase-2 migration nudge, which the forced overlay replaced; nothing
         // sends it (Operations passes true), and a reset that left the lost phone signed in would

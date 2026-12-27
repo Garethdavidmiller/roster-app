@@ -22,6 +22,7 @@ import { TYPES } from './admin-shift-types.js';
 import { bulkApplyWaitingFor, bulkAppliedLine } from './admin-bulk-apply.js';
 import { _activateRow, _deactivateRow } from './admin-week-row-state.js';
 import { setStatus } from './status-text.js';
+import { isClockTime } from './clock-input.js';
 
 let _bulkActiveType = '';
 
@@ -30,6 +31,7 @@ let _deps = {
     /** @type {(m: string) => Map<string, any>} */ memberDateMap: () => new Map(),
     /** @type {() => void} */ markChanged: () => {},
     /** @type {() => void} */ recount: () => {},
+    /** Whose day it is to the reader. @type {undefined|(() => 'their'|'your')} */ whose: undefined,
 };
 
 /** What a press of Apply did or refused, said BESIDE the bar: at the card's foot it would sit under the Unsaved bar.
@@ -43,12 +45,21 @@ export function updateBulkSelCount() {
     _bulkSay('');   // whatever a press refused, the bar has changed since
     const ticked = [...(document.getElementById('weekGrid')?.querySelectorAll('.day-cb:checked') ?? [])]
         .map(cb => /** @type {HTMLElement|null} */ (cb.closest('.day-row'))?.dataset.date ?? ''), n = ticked.length;
-    const why = bulkApplyWaitingFor(ticked, _bulkActiveType, _leftAloneBy(_bulkActiveType));
+    const why = bulkApplyWaitingFor(ticked, _bulkActiveType, _leftAloneBy(_bulkActiveType), { whose: _deps.whose?.(), timesWanted: _timesWanted() });
     const count = document.getElementById('bulkSelCount'), hint = document.getElementById('bulkApplyHint');
     const apply = /** @type {HTMLButtonElement|null} */ (document.getElementById('bulkApplyBtn'));
     if (count) count.textContent = n > 0 ? `${n} day${n > 1 ? 's' : ''} selected` : '';
     if (apply) apply.disabled = !!why;
     if (hint && hint.textContent !== why) hint.textContent = why;
+}
+
+/** What the two time boxes still need, or ''. HALF A TIME, OR NONE THERE IS (25:00), IS NOT APPLIED: it went onto every
+ *  ticked day, and Save then refused each in turn. Both blank is a choice: each day's own times are typed below. */
+function _timesWanted() {
+    if (!TYPES[_bulkActiveType] || TYPES[_bulkActiveType].fixed) return '';
+    const [start, end] = ['bulkStart', 'bulkEnd'].map(id => /** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value ?? '');
+    return (!start && !end) || (isClockTime(start) && isClockTime(end)) ? ''
+        : 'Finish both times (00:00 to 23:59), or leave both blank and fill in each day below';
 }
 
 /** Apply has just done its work: it steps back, so Save changes is the one navy act left. The next change to the bar or
@@ -261,7 +272,7 @@ export function initBulkBar(deps) {
         if (applied === 0)  { _bulkSay(bulkApplyWaitingFor(ticked, _bulkActiveType, leftAlone) || 'Nothing applied.'); return; }
         _deps.markChanged();
         _deps.recount();
-        _bulkSay(bulkAppliedLine(applied, skipped, formatDisplay), 'note');   // beside the bar, never the save's toast
+        _bulkSay(bulkAppliedLine(applied, skipped, formatDisplay, _deps.whose?.()), 'note');   // beside the bar, never the save's toast
         _restApply();
     });
 }
