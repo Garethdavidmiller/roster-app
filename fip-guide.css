@@ -415,30 +415,14 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
 .rule-list li.no::before  { content: '✗'; color: var(--red-text); }
 
 /* ── Where to book, order and apply ──────── */
-/* THE TRAVEL SHEET'S ROWS (shared-nav.css), as this page loads no app stylesheet: a white card of rows, each a tile, what it is and
-   one quiet line, with the ↗ at the row's end where it leaves the app. It was two navy buttons, two grey ones and two loose links,
-   six widths and six gaps (owner's picture, 27 Dec 2026). The tile is the door's. Side by side where each list keeps a phone's width. */
-.act-list { list-style: none; }
+/* Two of the guides' lists of links (guide-shell.css → "A LIST OF LINKS"), side by side where each keeps a phone's width. It was two
+   navy buttons, two grey ones and two loose links, six widths and six gaps (owner's picture, 27 Dec 2026). */
 @media screen {
     .act-pair { display: grid; gap: 12px 10px; }
     .act-pair > div { min-width: 0; }
     .act-pair .sub-label { margin-bottom: 6px; }
-    .act-list { padding: 1px; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--sg-hair); overflow: clip; }
-    .act-row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 7px 12px 7px 11px; color: var(--navy); text-decoration: none; touch-action: manipulation; }
-    .act-list > li + li > .act-row::before { content: ''; position: absolute; left: 12px; right: 12px; top: 0; border-top: 1px solid var(--sg-hair); pointer-events: none; }
-    .act-tile { flex: none; width: max(32px, 1.3em); height: max(32px, 1.3em); display: grid; place-items: center; min-width: fit-content; border-radius: 10px; font-size: 16px; background: color-mix(in oklab, var(--navy) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 22%, white); }
-    .act-text { display: grid; min-width: 0; gap: 1px; overflow-wrap: anywhere; }
-    .act-name { font-size: var(--type-name); font-weight: 600; line-height: 1.25; }
-    .act-note { color: var(--sg-mid); font-size: var(--type-small); font-weight: 400; line-height: 1.3; }
-    .act-out { margin-left: auto; font-size: var(--type-name); font-weight: 600; line-height: 1; }
-    .act-row:focus-visible { outline: 2px solid var(--navy); outline-offset: -2px; border-radius: 14px; }
-    @media (hover: hover) and (pointer: fine) {
-        .act-row:hover { background: var(--sg-sunken); }
-        .act-row:hover::before, .act-list > li:has(> .act-row:hover) + li > .act-row::before { opacity: 0; }
-    }
 }
 @media screen and (min-width: 641px) { .act-pair { grid-template-columns: 1fr 1fr; } }
-@media (forced-colors: active) { .act-list { border: 1px solid CanvasText; } }
 
 /* ── Utility ─────────────────────────────── */
 /* "Not part of FIP" countries (e.g. Sweden, Finland) are de-emphasised via a muted name colour +
@@ -596,6 +580,7 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
 
     /* THE CONTACTS PRINT AS LINES OF TEXT, no tile, no card: a link is no use on a sheet, but what it holds is. The call prints its
        number, the booking site its address and its wait, and the two RST forms their addresses, which take the line. */
+    .act-list { list-style: none; }
     .act-screen, .act-out, .act-row[href*="raildeliverygroup.com"] .act-note { display: none; }
     .act-row { display: block; margin: 0 0 4px; color: var(--navy); font-size: 13px; font-weight: 700; text-decoration: none; break-inside: avoid; }
     .act-note { text-transform: lowercase; }   /* on paper it runs on after the name */

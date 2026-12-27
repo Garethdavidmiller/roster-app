@@ -2580,40 +2580,90 @@ test('fip: a focused country row shows its whole ring, inside the card that clip
     expect(seen, `the ring (${m.colour}) on the row (${m.ground}) is ${seen.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
 });
 
-// WHERE TO BOOK, ORDER AND APPLY IS TWO LISTS, NOT A PILE OF BUTTONS (owner's picture, 27 Dec 2026): two navy buttons, two grey
-// ones and two loose links stood at six widths with six gaps. Now every row fills its card and starts at one place, the two
-// lists stand side by side where there is room, and an ↗ means it leaves the app, so the call has none.
-test('fip: booking and applying are two lists of rows, one width and one left edge, side by side on a computer', async ({ page }) => {
-    for (const [width, k] of [[360, 1], [360, 1.3], [320, 2], [768, 1], [1280, 1]]) {
-        await page.setViewportSize({ width, height: 780 });
-        await page.goto('/fip-guide.html');
-        await page.evaluate(() => document.fonts.ready);
-        if (k !== 1) await scaleText(page, k);
-        const lists = await page.locator('.act-list').evaluateAll(ls => ls.map(l => {
-            const box = l.getBoundingClientRect(), name = document.getElementById(l.getAttribute('aria-labelledby') ?? '');
-            return { top: Math.round(box.top), left: Math.round(box.left), right: Math.round(box.right), named: name?.textContent ?? '',
-                rows: [...l.querySelectorAll('a')].map(a => {
-                    const r = a.getBoundingClientRect(), t = /** @type {Element} */ (a.querySelector('.act-name')).getBoundingClientRect(), tile = /** @type {Element} */ (a.querySelector('.act-tile'));
-                    return { inset: Math.round(r.left - box.left), width: Math.round(r.width - box.width), height: r.height, words: Math.round(t.left - box.left),
-                        tile: tile.scrollWidth <= tile.clientWidth, leaves: a.target === '_blank', arrow: !!a.querySelector('.act-out') };
-                }) };
-        }));
-        const at = `${width}px, ${k}× text`;
-        expect(lists.map(l => l.rows.length), `${at}: premise: three rows each`).toEqual([3, 3]);
-        for (const l of lists) {
-            expect(l.named, `${at}: a list says what it is`).not.toBe('');
-            expect(new Set(l.rows.map(r => `${r.inset}/${r.width}`)).size, `${at}: every row fills its card`).toBe(1);
-            expect(l.rows[0].inset, `${at}: …from edge to edge`).toBeLessThanOrEqual(1);
-            if (k === 1) expect(new Set(l.rows.map(r => r.words)).size, `${at}: the names start at one place`).toBe(1);
-            for (const r of l.rows) {
-                expect(r.height, `${at}: a finger's height`).toBeGreaterThanOrEqual(44);
-                expect(r.arrow, `${at}: an ↗ on what leaves the app, and on nothing else`).toBe(r.leaves);
-                expect(r.tile, `${at}: an icon stays in its tile`).toBe(true);
+// A GUIDE'S LINKS ARE A LIST, NOT A PILE OF BUTTONS (owner's picture, 27 Dec 2026: "Have you done that for all the guides?"): FIP's
+// two navy buttons, two grey ones and two loose links stood at six widths with six gaps, and the Staff Guide's Travel websites were
+// six underlined lines. Every row fills its card and starts at one place, FIP's two lists stand side by side where there is room,
+// and an ↗ means it leaves the app, so the call has none.
+for (const [guide, rows] of /** @type {[string, number[]][]} */ ([['fip', [3, 3]], ['staff', [6]]])) {
+    test(`${guide}: its links are lists of rows, one width and one left edge`, async ({ page }) => {
+        for (const [width, k] of [[360, 1], [360, 1.3], [320, 2], [768, 1], [1280, 1]]) {
+            await page.setViewportSize({ width, height: 780 });
+            await page.goto(`/${guide}-guide.html`);
+            await page.evaluate(() => document.fonts.ready);
+            if (k !== 1) await scaleText(page, k);
+            const lists = await page.locator('.act-list').evaluateAll(ls => ls.map(l => {
+                const box = l.getBoundingClientRect(), name = document.getElementById(l.getAttribute('aria-labelledby') ?? '');
+                const next = l.nextElementSibling?.getBoundingClientRect();
+                return { top: Math.round(box.top), left: Math.round(box.left), right: Math.round(box.right), named: name?.textContent ?? '', below: next ? Math.round(next.top - box.bottom) : 99,
+                    rows: [...l.querySelectorAll('a')].map(a => {
+                        const r = a.getBoundingClientRect(), t = /** @type {Element} */ (a.querySelector('.act-name')).getBoundingClientRect(), tile = /** @type {Element} */ (a.querySelector('.act-tile'));
+                        return { inset: Math.round(r.left - box.left), width: Math.round(r.width - box.width), height: r.height, words: Math.round(t.left - box.left),
+                            tile: tile.scrollWidth <= tile.clientWidth, leaves: a.target === '_blank', arrow: !!a.querySelector('.act-out') };
+                    }) };
+            }));
+            const at = `${width}px, ${k}× text`;
+            expect(lists.map(l => l.rows.length), `${at}: premise: the lists it should have`).toEqual(rows);
+            for (const l of lists) {
+                expect(l.named, `${at}: a list says what it is`).not.toBe('');
+                expect(l.below, `${at}: the words after it keep clear of the card`).toBeGreaterThanOrEqual(8);
+                expect(new Set(l.rows.map(r => `${r.inset}/${r.width}`)).size, `${at}: every row fills its card`).toBe(1);
+                expect(l.rows[0].inset, `${at}: …from edge to edge`).toBeLessThanOrEqual(1);
+                if (k === 1) expect(new Set(l.rows.map(r => r.words)).size, `${at}: the names start at one place`).toBe(1);
+                for (const r of l.rows) {
+                    expect(r.height, `${at}: a finger's height`).toBeGreaterThanOrEqual(44);
+                    expect(r.arrow, `${at}: an ↗ on what leaves the app, and on nothing else`).toBe(r.leaves);
+                    expect(r.tile, `${at}: an icon stays in its tile`).toBe(true);
+                }
             }
+            if (lists.length > 1 && width > 640) expect(lists[1].top, `${at}: side by side`).toBe(lists[0].top);
+            else if (lists.length > 1) expect(lists[1].left, `${at}: one under the other`).toBe(lists[0].left);
+            expect(Math.max(...lists.map(l => l.right)), `${at}: nothing past the screen`).toBeLessThanOrEqual(width);
         }
-        if (width > 640) expect(lists[1].top, `${at}: side by side`).toBe(lists[0].top);
-        else expect(lists[1].left, `${at}: one under the other`).toBe(lists[0].left);
-        expect(Math.max(...lists.map(l => l.right)), `${at}: nothing past the screen`).toBeLessThanOrEqual(width);
+    });
+}
+
+// THE v31.55 RULES NOTHING ELSE HELD (each was broken on purpose, 27 Dec 2026, and no test noticed).
+test('guides: on a computer the two reading guides use the wider column, and a source banner lines up with its page', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    for (const [guide, wide] of /** @type {[string, number][]} */ ([['staff', 868], ['paycalc', 868], ['railcard', 760], ['rangers', 760], ['fip', 760]])) {
+        await page.goto(`/${guide}-guide.html`);
+        const seen = await page.evaluate(() => {
+            const page = /** @type {Element} */ ([...document.querySelectorAll('main, .page, .content')].find(e => getComputedStyle(e).maxWidth !== 'none')).getBoundingClientRect();
+            const inner = [...document.querySelectorAll('.source-banner > *')].filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.left - page.left), Math.round(page.right - r.right)]; });
+            return { width: Math.round(page.width), inner };
+        });
+        expect(seen.width, `${guide}: the page's column`).toBe(wide);
+        for (const [l, r] of seen.inner) expect(Math.min(l, r), `${guide}: the banner's words stay inside the page's column`).toBeGreaterThanOrEqual(0);
+    }
+});
+
+test('guides: how well a fact was checked is grey, a red box is titled in red, and the sources in navy', async ({ page }) => {
+    const ink = (/** @type {string} */ sel) => page.locator(sel).evaluateAll(els => [...new Set(els.filter(e => e.getClientRects().length).map(e => {
+        const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); if (!c) return 'none';
+        const rgb = (/** @type {string} */ v) => { c.clearRect(0, 0, 1, 1); c.fillStyle = v; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data]; };
+        const [r, g, b] = rgb(getComputedStyle(e).color);
+        return Math.max(r, g, b) - Math.min(r, g, b) < 24 ? 'grey' : r > g + 60 && r > b + 60 ? 'red' : b > r && b > g ? 'navy' : g > r && g > b ? 'green' : `${r},${g},${b}`;
+    }))]);
+    await page.goto('/railcard-guide.html');
+    expect(await ink('.pill-local, .pill-checked, .rc-cost'), 'how it was checked, and what it costs, are not an answer: green is a ticket that is fine').toEqual(['grey']);
+    await page.goto('/rangers-guide.html');
+    expect(await ink('.draft-title--ok'), 'the sources are something to know, not a yes').toEqual(['navy']);
+    await page.goto('/fip-guide.html');
+    expect(await ink('.box-red > strong:first-child'), 'a "no" is titled in its own red').toEqual(['red']);
+});
+
+// A RANGE IS READ AS ONE THING ("04:30–10:00", "16–25"): a browser may break a line after the dash, so `.keep-range` holds it.
+test('guides: a held range stays on one line on a phone, at normal and larger text', async ({ page }) => {
+    for (const guide of ['railcard', 'rangers']) {
+        for (const k of [1, 1.3]) {
+            await page.setViewportSize({ width: 360, height: 780 });
+            await page.goto(`/${guide}-guide.html`);
+            await page.evaluate(() => document.fonts.ready);
+            if (k !== 1) await scaleText(page, k);
+            const held = await page.locator('.keep-range').evaluateAll(els => els.filter(e => e.getClientRects().length).map(e => ({ text: e.textContent, lines: new Set([...e.getClientRects()].map(r => Math.round(r.top))).size })));
+            expect(held.length, `${guide}: premise: it holds some`).toBeGreaterThan(5);
+            expect(held.filter(h => h.lines > 1), `${guide}, ${k}× text: split across lines`).toEqual([]);
+        }
     }
 });
 

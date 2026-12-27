@@ -409,7 +409,7 @@ test.describe('Windows High Contrast — a guide keeps its edges', () => {
         ['Rangers', '/rangers-guide.html', ['.key', '.check-steps', '#rr-reported']],
         ['Railcard', '/railcard-guide.html', ['.gotchas', 'div.check', '.digital']],
         ['FIP', '/fip-guide.html', ['#country-ro', '.note-group', '.act-list']],
-        ['Staff', '/staff-guide.html', ['.note-group']],
+        ['Staff', '/staff-guide.html', ['.note-group', '.act-list']],
         ['Pay Calculator', '/paycalc-guide.html', ['.note-group']],
     ])) test(`the ${guide} guide's white boxes that are not cards: a hairline on screen, an edge under a theme`, async ({ page }) => {
         await seedSession(page);

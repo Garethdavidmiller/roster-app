@@ -153,7 +153,8 @@
     background: color-mix(in oklab, var(--k) 16%, white);
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
 }
-.feature-label--travel { --k: oklch(48.0% 0.175 272.0deg); }                       /* = --indigo */
+.feature-label--travel, .act-list { --k: oklch(48.0% 0.175 272.0deg); }            /* = --indigo: the Travel button, and its websites as the Travel sheet draws them */
+.act-list { --k-fill: 16%; --k-edge: 46%; }
 .feature-label--al    { --k: oklch(52.0% 0.098 182.5deg); }                        /* = --al */
 .feature-label--admin { --k: var(--navy); }
 .feature-label--pay   { --k: oklch(48.5% 0.145 144.2deg); }                        /* = --green */
@@ -234,7 +235,7 @@
 @media screen {
     .feature-desc, .badge-desc, .nav-tip, .install-steps, .marker { font-size: var(--type-label); }
     /* A paragraph after a grid keeps clear of it. Screen only: the printed sheets have no room to spare. */
-    .nav-grid + p, .markers + p, .install-grid + p { margin-top: 8px; }
+    .nav-grid + p, .act-list + p, .markers + p, .install-grid + p { margin-top: 8px; }
     /* A LIST OF SENTENCES IS A LIST, NOT A STACK OF BOXES (owner, 25 Dec 2026: "a lot of white padding on guides"). Paired on
        the reference phone, the menu's Travel tile ran to ten lines of about 140px; one white box a row then stood ten boxes
        down the page for ten sentences. So on screen each is a line of reading text led by its emoji, on the page's ground,
