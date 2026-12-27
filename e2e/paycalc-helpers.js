@@ -159,8 +159,8 @@ export async function walkCheck(page, taps) {
         else await press(`[data-do="${word}"]`);
     }
 }
-/** The figure a line of the check shows. @param {import('@playwright/test').Page} page @param {string} name its payslip name */
-export const checkFigure = async (page, name) => poundsOf(await page.locator('#payCheck .pck-row', { has: page.getByText(name, { exact: true }) }).locator('.pck-amt').textContent());
+/** The figure a line of the check shows. @param {import('@playwright/test').Page} page @param {string} name its payslip name @param {number} [nth] which, where two lines share it (the second "Basic Pay" is Saturdays) */
+export const checkFigure = async (page, name, nth = 0) => poundsOf(await page.locator('#payCheck .pck-row', { has: page.getByText(name, { exact: true }) }).nth(nth).locator('.pck-amt').textContent());
 
 /**
  * THE MOMENT THE PAGE DECIDES ITS ONE-TIME NOTICE — observed, never hooked (test audit, 21 Dec 2026). "The notice did

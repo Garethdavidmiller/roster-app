@@ -400,7 +400,7 @@ test('paycalc: the take-home £ is the pay engine\'s figure for the payslip on s
     // The premises the comparison rests on, checked rather than trusted.
     const s = await read();
     expect(poundsOf(s.net), 'premise: a figure was rendered').toBeGreaterThan(0);
-    expect(Number(s.rate), 'the hourly rate on screen is the 2026/27 settled rate').toBe(rate);
+    expect(Number(s.rate), 'the hourly rate on screen is the 2026/27 settled rate, as a payslip prints it').toBe(Number(rate.toFixed(2)));
     expect(s.pension === '' || Number(s.pension) === pension, `the pension on screen (${s.pension}) is this payslip’s default`).toBe(true);
     expect([s.loan, s.pg, s.ytd], 'premise: no student loan and no Year to Date figures').toEqual(['none', false, '']);
     expect(s.adj === '' || Number(s.adj) === 0, 'premise: no other adjustment').toBe(true);

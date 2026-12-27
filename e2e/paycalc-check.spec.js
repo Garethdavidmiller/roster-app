@@ -30,6 +30,8 @@ async function open(page, hours = {}, { seed = {}, docs = [RDW] } = {}) {
 const check = (/** @type {import('@playwright/test').Page} */ page) => page.locator('#payCheck');
 /** The question in hand, by the line it is about. @param {import('@playwright/test').Page} page */
 const now = page => page.locator('#payCheck .pck-line--now .pck-name');
+/** …and that it is the Saturdays': with an Hours column their line is a second "Basic Pay". @param {import('@playwright/test').Page} page */
+const onSaturdays = page => page.locator('#payCheck .pck-line--now[data-line="sat"]');
 
 /** The same payslip for a returning member of the real roster, whose payslip band heads the work column. @param {import('@playwright/test').Page} page */
 async function openInHand(page) {
@@ -184,8 +186,9 @@ test('paycalc: every line of the check is the figure the page shows for it', asy
     expect(await checkFigure(page, 'Credited to Bank')).toBe(want['Credited to Bank']);
     await walkCheck(page, 'DD');
     expect(await checkFigure(page, 'Pay And Allowance Totals')).toBe(want['Pay And Allowance Totals']);
-    for (const [name, key] of [['Basic Pay', 'bd-basic'], ['Ord Basic Pay @1.25', 'bd-sat'], ['London Allowance', 'bd-london'], ['Overtime 1.25', 'bd-ot'], ['RDW 1.25', 'bd-rdw'], ['RDW Sun 1.5', 'bd-sun']])
+    for (const [name, key] of [['Basic Pay', 'bd-basic'], ['London Allowance', 'bd-london'], ['Overtime 1.25', 'bd-ot'], ['RDW 1.25', 'bd-rdw'], ['RDW Sun 1.5', 'bd-sun']])
         expect(await checkFigure(page, name), name).toBe(await bd(key));
+    expect(await checkFigure(page, 'Basic Pay', 1), 'the second Basic Pay line, the Saturdays').toBe(await bd('bd-sat'));
     expect(await checkFigure(page, 'Smart RPS CR Scheme')).toBe(await summaryPounds(page, 'sum-pension'));
     await page.locator('#payCheck [data-again="total"]').click();
     await walkCheck(page, 'S');
@@ -201,7 +204,8 @@ test('paycalc: Peer Training is in the check’s Basic Pay, hours and money, and
     await walkCheck(page, 'DD');
     expect(await checkFigure(page, 'Basic Pay')).toBeCloseTo(await bd('bd-basic') + await bd('bd-peer'), 2);
     await expect(check(page).locator('.pck-line--now .pck-sub').first(), '131.5 contracted hours beside the Saturday, and 4 for the training').toHaveText(/^135\.50 hours/);
-    for (const [name, key] of [['Ord Basic Pay @1.25', 'bd-sat'], ['RDW Sun 1.5', 'bd-sun']]) expect(await checkFigure(page, name), name).toBe(await bd(key));
+    expect(await checkFigure(page, 'Basic Pay', 1), 'the Saturday').toBe(await bd('bd-sat'));
+    expect(await checkFigure(page, 'RDW Sun 1.5')).toBe(await bd('bd-sun'));
 });
 
 test('paycalc: with the calendar’s changes not in hand, an hours line lists no days to look for', async ({ page }) => {
@@ -209,9 +213,12 @@ test('paycalc: with the calendar’s changes not in hand, an hours line lists no
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsHeld = true; });
     await page.locator('#prevBtn').click(); await page.locator('#nextBtn').click();
     await walkCheck(page, 'DDS');
-    await expect(now(page)).toHaveText('Ord Basic Pay @1.25');
-    await expect(check(page)).toContainText('Each week has a line of its own.');
+    await expect(onSaturdays(page)).toBeVisible();
     await expect(check(page).locator('.pck-weeks'), 'the usual pattern’s Saturdays, as if they were on record').toHaveCount(0);
+    await walkCheck(page, 'SS');
+    await expect(now(page)).toHaveText('Overtime 1.25');
+    await expect(check(page)).toContainText('Each week has a line of its own.');
+    await expect(check(page).locator('.pck-weeks')).toHaveCount(0);
 });
 
 test('paycalc: Same ends it and is kept with the payslip; Different saves nothing; Start again forgets it', async ({ page }) => {
@@ -229,7 +236,7 @@ test('paycalc: Same ends it and is kept with the payslip; Different saves nothin
     // The hours changed since: the payslip still says what it said, so this is now the one that differs.
     await page.locator('#otH').fill('7');
     await expect(check(page)).toContainText(`£${figure.toLocaleString('en-GB', { minimumFractionDigits: 2 })} on yours`);
-    await expect(now(page)).toHaveText('Pay And Allowance Totals');
+    await expect(check(page), 'the next question: which payslip theirs is').toContainText('Does yours have an Hours column?');
     await walkCheck(page, 'restart');
     await expect(now(page)).toHaveText('Credited to Bank');
     expect((await stored()).actualNet).toBeNull();
@@ -347,6 +354,38 @@ test('paycalc: hours kept against the payslip are still asked about when the tax
     await expect(page.locator('#payCheckNote')).toContainText('Could you look into it, please?');
 });
 
+// THE OTHER PAYSLIP (owner, 27 Dec 2026: "two slightly different formats"). It prints no hours, so the £ typed off it must come back as the
+// page's own hours, and every line it is asked about must be called what that payslip calls it.
+test('paycalc: a payslip with no Hours column is asked about in its own words, and the £ typed off it are turned into hours', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const { net, stored } = await open(page);
+    await walkCheck(page, 'D plain');
+    await expect(now(page)).toHaveText('Payments');
+    expect(await checkFigure(page, 'NET PAY')).toBe(await net());
+    expect(await checkFigure(page, 'Payments')).toBe(await summaryPounds(page, 'sum-after-pension'));
+    await walkCheck(page, 'DS');
+    await expect(now(page)).toHaveText('Ord Basic Pay @1.25');
+    await walkCheck(page, 'S');
+    while (await now(page).textContent() !== 'RDW 1.25') await walkCheck(page, 'S');
+    await expect(check(page)).not.toContainText(/Credited to Bank|Pay And Allowance|Hours on your payslip/);
+    // Half the pay for the day is half the hours: 8h on this page, 4h on the payslip.
+    const day = await checkFigure(page, 'RDW 1.25');
+    await walkCheck(page, `D =${(day / 2).toFixed(2)}`);
+    await expect(check(page)).toContainText('RDW 1.25 on your payslip (£)');
+    await expect(check(page).getByRole('button', { name: /^Payslip: 4h\b/ })).toBeVisible();
+    await expect(check(page).getByRole('button', { name: /^Mine: 8h\b/ })).toBeVisible();
+    await walkCheck(page, 'theirs');
+    await expect(page.locator('#rdwH')).toHaveValue('4');
+    expect(await stored()).toMatchObject({ rdwH: 4 });
+    expect(await checkFigure(page, 'NET PAY')).toBe(await net());
+    // The wrong answer given: the way back keeps what was answered, and says the other's names.
+    await walkCheck(page, 'D hours');
+    await expect(check(page)).toContainText('Credited to Bank');
+    await expect(check(page)).not.toContainText('NET PAY');
+    await expect(now(page), 'the pay before tax has moved with the hours, so it is asked again').toHaveText('Pay And Allowance Totals');
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
 test('paycalc: Basic Pay off by an amount is shown as the payslip’s, in the one adjustment; cleared, the check starts again', async ({ page }) => {
     const { net, stored } = await open(page);
     const basic = await (async () => { await walkCheck(page, 'DD'); return checkFigure(page, 'Basic Pay'); })();
@@ -393,7 +432,7 @@ test('paycalc: the same difference is never taken twice — after Start again, o
         await walkCheck(page, 'claim');
         expect((await stored()).otherAdj, 'nothing more is taken').toBe(-50);
         expect((await checkFigure(page, 'Basic Pay')).toFixed(2)).toBe(theirs);
-        await expect(now(page), 'and the line is answered').toHaveText('Ord Basic Pay @1.25');
+        await expect(onSaturdays(page), 'and the line is answered').toBeVisible();
         await expect(check(page)).not.toContainText('The line you added');
     }
     // Two lines can share the box: once it is this line's, only what is left is moved.
@@ -521,8 +560,10 @@ test('paycalc: what is half typed survives the page being worked out again, and 
 
 test('paycalc: the check from the keyboard — each answer moves to the next question, and a line that differs to its box; a finger’s keyboard is never raised', async ({ page }, info) => {
     await open(page);
-    const focused = () => page.evaluate(() => { const e = /** @type {HTMLElement} */ (document.activeElement); return e.id || `${e.dataset.say} ${e.dataset.k}`; });
+    const focused = () => page.evaluate(() => { const e = /** @type {HTMLElement} */ (document.activeElement); return e.id || e.dataset.do || `${e.dataset.say} ${e.dataset.k}`; });
     await page.locator('#payCheck [data-say="diff"]').focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(focused, 'which payslip theirs is').toBe('hours');
     await page.keyboard.press('Enter');
     await expect.poll(focused).toBe('same total');
     await page.keyboard.press('Tab');
