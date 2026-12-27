@@ -165,7 +165,7 @@ test('Next moves to the next box, and a password set with no sign-in after it ke
     await page.keyboard.press('Enter');
     await expect(page.locator('#loginConfirmPw')).toBeFocused();
     expect(sent, 'nothing sent by Next').toEqual([]);
-    await page.locator('#loginCodeSubmit').click();
+    await page.keyboard.press('Enter');   // Go: the box hidden with the keyboard in it keeps it until the page next draws
     await expect(page.locator('#loginResetStatus')).toHaveText('Your new password is set, so use it from now on.', { timeout: 15_000 });
     await expect(page.locator('#loginSubmit')).toBeFocused();
 });
