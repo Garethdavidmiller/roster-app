@@ -1,6 +1,6 @@
 # Marylebone Roster — Product Roadmap
 
-*Last updated: December 2026 — v31.30 · Updated every 0.10 version*
+*Last updated: December 2026 — v31.40 · Updated every 0.10 version*
 
 **What should we build next, why, and what has to be true before we do it?** That is the only
 question this file answers. Open decisions stay here, in `NOW`: "you need to decide X" is roadmap.
@@ -362,11 +362,11 @@ BRASS sets the figure once, and every period agrees with the payslip.
 
 **Why:** colleagues find the company's payslip confusing: it is not written for somebody new to it. **Phase 1 is built** (v31.24,
 owner, 26 Dec 2026): the Pay Calculator says what each line of the payslip should be, and the member answers Same or Different down to
-the line that differs (`paycalc-check.js`).
+the line that differs (`paycalc-check.js`), in the words of whichever of the two payslips is theirs (owner, 27 Dec 2026).
 
 | Phase | What it adds | Waits for |
 |---|---|---|
-| **2 — the lines nobody here has seen** | a CES payslip's, annual leave, absence, a pay rise's back pay, a Postgraduate Loan. Each is "a line that isn't here" until then, never a guessed name | a sample of each, read for its line NAMES only. The owner is bringing the first (27 Dec 2026) |
+| **2 — the lines nobody here has seen** | a CES payslip's, annual leave, a Postgraduate Loan. Each is "a line that isn't here" until then, never a guessed name. Seen on 27 Dec 2026: both payslips a CEA can download, with an absence's lines and back pay's (`.claude/rules/paycalc.md` → Payslip line names) | a sample of each, read for its line NAMES only |
 | **3 — a line that was wrong is remembered** | "Ask Resources or your manager about Rest Day Working" stays with that payslip, and the next one is asked whether it was put right. Today those answers last until the page is left | a month of use: do people come back to it? |
 | **4 — "What's this line?"** | start from the payslip: pick any line on it and read what it is, why it is there and which box it goes in | phase 2's names |
 | **5 — the payslip reads itself** | the member opens their payslip PDF in the app, which answers the lines it can read and asks only about the rest. Colleagues can get theirs as a PDF on their phone (owner, 26 Dec 2026), and the app already opens PDFs | phase 2, and the owner's yes to what it means for privacy: read on the phone, nothing sent, nothing kept but the five figures it keeps now |
