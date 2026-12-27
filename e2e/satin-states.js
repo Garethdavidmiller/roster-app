@@ -179,6 +179,10 @@ export const STATES = {
     'pay-check-end': check('DDSSSSSS', { otH: 0, otM: 0 }),
     'pay-check-tax': check('DS D codeyes'),
     'pay-check-match': check('S'),
+    'pay-replace-question': async p => {
+        await pay(p); await openCard(p, 'payTransferCard'); await tap(p, '#ptPasteFold summary');
+        await p.locator('#ptPaste').fill(JSON.stringify({ format: 'myb-paycalc-backup', version: 1, member: ME, slug: ME.toLowerCase().replace(/[^a-z]/g, ''), data: { [`myb_pc_${ME.toLowerCase().replace(/[^a-z]/g, '')}_p20`]: '{"satH":1,"satM":0}' } }));
+        await tap(p, '#ptPasteGo'); await p.locator('.dialog-overlay.visible').waitFor(); },
     'pay-signin': async p => { await on(p); await p.goto('/paycalc.html'); await p.locator('#loginCard').waitFor(); },
     // ── The Links Selector ──
     'selector-month': selector,

@@ -84,7 +84,7 @@ body.lb-open #stickyTotal { display: none !important; }
    never faded. The occasion cards (a gradient for a ground), the drawer's body, a question's words and Admin's side column wear it.
    Never over a FOCUS RING: a mask clips all outside the border box, and the App Notices list is a Tab stop. */
 .notice-lb-content--season.has-more,
-.nav-panel-body.has-more, .col-side.has-more, .dialog-words.has-more, .nav-notices-list.has-more:not(:focus-visible) {
+.nav-panel-body.has-more, .col-side.has-more, :is(.dialog-words, .dialog-message).has-more, .nav-notices-list.has-more:not(:focus-visible) {
     -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
             mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
 }
@@ -277,11 +277,12 @@ body.lb-open #stickyTotal { display: none !important; }
     justify-content: flex-end;
     gap: 8px;
     margin-top: 16px;
-    /* A label never breaks ("Leave without saving" did, on two lines): the row wraps instead — side by side where they
-       fit, stacked full width where they do not, the confirming button last in reading order and first on screen. */
+    /* A label never breaks beside another ("Leave without saving" did, on two lines): the row wraps instead — side by side
+       where they fit, stacked full width where they do not, the confirming button last in reading order and first on screen.
+       `fit-content` stops at the row's width, where a label still too long, in larger text, takes a second line. */
     flex-wrap: wrap-reverse;
 }
-.dialog-actions .dialog-btn { white-space: nowrap; }
+.dialog-actions .dialog-btn { min-width: fit-content; padding-block: 8px; }
 .dialog-btn {
     font-family: inherit;
     cursor: pointer;

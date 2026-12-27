@@ -388,7 +388,7 @@ function _openDialog(o) {
         // paints one above the highest layer showing, if one outranks it. (Not yet `.visible`, this is not counted.)
         const beneath = _highestOpenLayer();
         if (beneath > _zOf(overlay)) overlay.style.zIndex = String(beneath + 1);
-        const stopFade = watchScrollFade(words === content ? null : words);
+        const stopFade = watchScrollFade(o.option ? words : p);
 
         let settled = false;
         // Until a button is pressed the dialog is being DISMISSED, which reads as Cancel unless the caller must tell

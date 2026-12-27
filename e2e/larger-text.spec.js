@@ -94,7 +94,7 @@ const windowFaults = (box) => {
         const words = n.textContent?.trim(), on = n.parentElement;
         if (!words || !on?.checkVisibility() || on.closest('option') || getComputedStyle(on).pointerEvents === 'none') continue;   // About's line under Print is part of its row
         const range = document.createRange(); range.selectNodeContents(n);
-        const foot = on.closest('.dialog-words')?.getBoundingClientRect().bottom ?? Infinity;   // these scroll above their buttons
+        const foot = (on.closest('.dialog-words') ?? on.closest('.dialog-message'))?.getBoundingClientRect().bottom ?? Infinity;   // these scroll above their buttons
         const lines = [...range.getClientRects()].filter(r => r.top < foot);
         const under = buttons.find(b => !b.contains(n) && (x => lines.some(r => Math.min(r.right, x.right) - Math.max(r.left, x.left) > 5 && Math.min(r.bottom, x.bottom, foot) - Math.max(r.top, x.top) > 4))(b.getBoundingClientRect()));
         if (under) out.push(`"${words}" runs under ${under.getAttribute('aria-label') ?? under.textContent}`);
@@ -102,6 +102,8 @@ const windowFaults = (box) => {
     }
     for (const e of shown('*')) if (/auto|scroll/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 1) out.push(`${e.id || e.className} slides sideways`);
     for (const b of shown('.dialog-other')) if (b.scrollHeight > b.clientHeight + 1 || b.getBoundingClientRect().bottom > box.getBoundingClientRect().bottom) out.push(`"${b.textContent}" is cut by the card`);
+    for (const b of shown('.dialog-btn')) if (b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().left < box.getBoundingClientRect().left + 8) out.push(`"${b.textContent}" is wider than the card`);
+    for (const e of shown('.dialog-words, .dialog-message')) if (/auto/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 2 && !e.classList.contains('has-more')) out.push(`${e.className} is cut with nothing to say there is more`);
     for (const b of shown('.dp-nav-btn')) if (b.clientWidth < b.clientHeight - 1) out.push(`${b.getAttribute('aria-label')} is squashed`);
     for (const s of /** @type {HTMLSelectElement[]} */ (shown('select'))) {
         const cs = getComputedStyle(s), pen = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d'));
@@ -115,7 +117,7 @@ const RECORD = [{ id: 'greatCentralNotice', title: 'The Great Central Railway', 
 for (const [what, state, root] of [['About', 'calendar-about', '#iconLightbox'], ['App Notices', 'menu-notices', '#navNoticesLightbox'],
     ['the week chooser', 'admin-week-picker', '#datePickerLightbox'], ['the month chooser', 'calendar-month-sheet', '#monthJumpOverlay'],
     ['Travel', 'calendar-travel', '#travelSheet'], ['a ? panel', 'admin-tips', '#tipsLightbox'], ['signing in with a code', 'settings-signin-code', '#loginOverlay'],
-    ['a question with a tick box', 'ops-code-question', '.dialog-lb-content']]) {   // the menu at 2×: nav-drawer-look.spec.js
+    ['a question with a tick box', 'ops-code-question', '.dialog-lb-content'], ['a question with a long list', 'pay-replace-question', '.dialog-lb-content']]) {   // the menu at 2×: nav-drawer-look.spec.js
     test(`larger text: ${what}, whole and clear of its buttons`, async ({ page }) => {
         await page.clock.setFixedTime(new Date(2026, 8, 20, 9, 0));   // inside the record's six months
         await page.addInitScript(r => localStorage.setItem('myb_app_notices', JSON.stringify(r)), RECORD);
