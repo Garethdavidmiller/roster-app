@@ -2,8 +2,8 @@
 
 *Not version-stamped; not a runtime asset.*
 
-Needed once: when the new link starts (January 2027, the day not yet set). Its date is a row in `MAINTENANCE_CALENDAR.md`; retire this
-file with the page.
+Needed once: when the new link starts (January 2027, the day not yet agreed; the code holds Sunday 17 January as a stand-in). Its
+date is a row in `MAINTENANCE_CALENDAR.md`; retire this file with the page.
 
 ---
 
@@ -80,8 +80,8 @@ colleague onto each of the 26 lines: no day before the move changes, and every d
    Resources' agreement to the extra days first.
 
 **Rehearsed on 26 Dec 2026** on a private copy, every normal-contract CEA on an invented line. The app needed no change. Tests that
-had borrowed a colleague who had never moved now use an invented one (`inventedAtWorkOn`, `line-move-fixture.js`), and the quick
-tests passed on 17 January, 15 February, 7 April and 27 December 2027 as well.
+had borrowed a colleague who had never moved now use an invented one (`inventedAtWorkOn`, `test-fixtures/invented-members.mjs`),
+and the quick tests passed on 17 January, 15 February, 7 April and 27 December 2027 as well.
 
 ## Booked leave on a new line
 

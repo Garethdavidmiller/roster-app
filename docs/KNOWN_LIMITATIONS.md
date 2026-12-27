@@ -1,5 +1,3 @@
-
-
 # KNOWN_LIMITATIONS.md — what the app cannot do today, and why
 
 *Last updated: December 2026 — v31.30 · Updated every 0.10 version*
@@ -392,9 +390,8 @@ The deployed exception and what closes it are `ARCHITECTURE.md` → EXC-007. Whi
 ### Real payslip figures stay in git HISTORY (owner decision, recorded not accepted)
 
 The pay-maths fixture — thirteen of one colleague's real payslips — is the gitignored
-`test-fixtures/payslip-actuals.local.js` (`sw-asset-check.test.mjs` guards the ignore rule), so nothing serves it. **It is still
-in every commit up to v23.71, and in the SERVED `roster-data.js` before v14.68**: anyone who clones the public repository can read
-it.
+`test-fixtures/payslip-actuals.local.js` (`sw-asset-check.test.mjs` guards the ignore rule), so nothing serves it. **The history of
+this public repository still holds it**, from before it was kept out.
 
 - **Decision:** scrubbing declined on cost (owner) — a `filter-repo` rewrite changes every SHA on `main`, breaks clones and every
   commit link in these documents, and cannot recall bytes already served.
@@ -433,9 +430,9 @@ keeps the method, with worked examples reading *"a member"*, plus a name-spellin
 
 ### A row comment that said too much about a colleague remains in git HISTORY
 
-Until 10 November 2026 a comment over one row of the world-readable member table said more about that colleague than their roster
-move. No file carries it now; **git history keeps it, and so does one commit's SUBJECT line** — rewriting either is the owner's
-call. The guards read only the member table (`roster-data.test.mjs`, `public-data-classification.test.mjs`);
+A comment in the world-readable member table once said more about a colleague than their roster move. No file carries it now;
+**git history keeps it**, and rewriting that is the owner's call. The guards read only the member table
+(`roster-data.test.mjs`, `public-data-classification.test.mjs`);
 `payroll-anonymity.test.mjs` matches a name and a payroll term on ONE line (leave figures within three).
 
 ### Admin/manager password is surname-derived (F-SEC-1) — the owner chose leave-as-is
@@ -467,7 +464,9 @@ no second clock, only compared with the member's last reset (`sessionPredatesRes
   Accounts → tick "Disable accounts for anyone no longer on the roster (leavers)" → Set up accounts: the ID token stops refreshing (≤1
   hour), every read and write to the server fails, and Admin blocks a name that is no longer on the roster. **That is true only online.**
   With no connection Firebase restores the stored user unchecked, so a disabled leaver's phone can still show the roster it had already
-  saved (measured on SDK 12.16.0, August 2026). Sign-out, a disabled account, revoked credentials and the `CLAIM_EPOCH` sweep all revoke at once, so the timer's length is a UX choice, not a security one.
+  saved (measured on SDK 12.16.0, August 2026). None of this waits for the timer: signing out ends the session on that
+  device at once, and disabling an account or resetting its password ends it on every device within the hour. So the timer's
+  length is a UX choice, not a security one.
 
 **One interaction to expect on iOS.** `decideAccess` grants `named` only when a live local session is backed by a **restored Firebase
 identity** (`calendar-access-core.js`). A device holding the session without the identity shows the member sign-in card ("This device
@@ -627,7 +626,7 @@ files), in the highest-outage-risk file.
 ### Desktop Safari, and most of the iPhone suite, do not gate a release
 
 The deploy waits for every page opening and the signed-in journeys on the iPhone's engine, and no more of Safari (DECISIONS.md → "A
-few Safari tests gate the release"). The rest of the iPhone suite runs on branches. Desktop Safari runs in full only nightly (a
+few Safari tests gate the release"). The rest of the iPhone suite runs on the pull request. Desktop Safari runs in full only nightly (a
 branch runs there just the browser tests it changed, `webkit-changed`), so a fault only a Mac shows is usually found the next morning. And
 Playwright's Linux WebKit reports every safe-area inset as zero, so the Dynamic Island is a check on a real phone
 (`PHONE_RELEASE_CHECKLIST.md`).

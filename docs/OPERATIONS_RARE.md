@@ -1,5 +1,3 @@
-
-
 # Operations — needed now and then, or once
 
 *Not version-stamped; not a runtime asset.*
@@ -31,11 +29,11 @@ working at once. Staff notice nothing. Last run by the owner on 27 Nov 2026.
 | N documents' links no longer open their files | each names a key its file no longer carries (saved after a run took it away). Staff still open the document through the 15-minute link; only the fallback is broken | press Replace |
 | N documents whose links no longer opened their files now have working links | the run mended them | nothing |
 | N files from the last day aren't used by the app, so their links were left working | an upload may still be saving the document that names them | Check again tomorrow, and Replace if it is offered |
-| N files are left as they are, old links and all | a stored link this cannot read may open them | the unreadable links need looking at in a session; the card cannot fix them |
+| N files keep their old links | a stored link this cannot read may open them | the unreadable links need looking at in a session; the card cannot fix them |
 | N files couldn't be checked, so it isn't known yet whether there is anything to replace | the check could not read those files' keys | Check again in a minute |
 | It isn't known whether it finished | the answer was lost | press Replace again — safe |
 | Couldn't read the documents, so nothing was changed | the records or the file listing could not be read | try again in a minute |
-| Couldn't replace the links: the request was never sent | the page could not get the admin's sign-in token | check the connection, then press Replace again |
+| Couldn't replace the links, so nothing was changed: the request was never sent | the page could not get the admin's sign-in token | check the connection, then press Replace again |
 | Couldn't check the links: the server answered 404 | `rotateDocumentLinks` is not deployed | check the latest "Deploy Firebase Functions" run, then Check again |
 
 **Why pressing it twice is safe:** `functions/doc-link-rotation.js`. **Logs:** one counts-only line per run in the
@@ -58,8 +56,7 @@ lockfile diff is patch or minor releases only, run `npm run test:functions`, bum
 **`main` requires no checks before a merge** (`ARCHITECTURE.md` → EXC-008): each deploy runs its own gate
 before it releases anything, but a merge can skip what only the pull request's CI checks.
 
-**The owner's GitHub settings — none can be made from the repository.** Steps 2 and 3 were made on 10 November
-2026; step 1 is still open.
+**The owner's GitHub settings — none can be made from the repository:**
 
 1. **Require the checks on `main` — still open.** GitHub → the repo → Settings → Rules → Rulesets → **New
    ruleset** → **New branch ruleset**. Name it anything, set **Enforcement status** to **Active**, and under Target
@@ -84,8 +81,8 @@ docs- or tests-only push releases nothing; a failed gate leaves the previous rel
 
 - **Who notices:** the `deploy-failure` issue (`.github/actions/report-deploy-failure`), setup failures and timeouts
   included (`workflow-hygiene.test.mjs`). An outage that takes down `checkout` or that action takes the report with it.
-- **If a unit test failed that had passed on the pull request, pull the log promptly** — the one chance to name it
-  (it happened once, in August 2026, and the test was never named) — then run the workflow on `main` (Actions → Run workflow).
+- **If a unit test failed that had passed on the pull request, pull the log promptly** — the one chance to name it — then
+  run the workflow on `main` (Actions → Run workflow).
 - **Run it by hand too when a documentation-only commit** (`paths-ignore`) would otherwise leave production stale: a
   re-run of an old run stops itself once a newer one exists.
 - **Decision:** the gate's `npm run check` stays single-shot. A retry would hide a flake and give an intermittent product
@@ -129,16 +126,17 @@ released, proves the live mirror serves that version, and reports a failure on t
 down if Pages is switched back to building from the branch, which is what the root `.nojekyll` is for. By hand: Actions
 → "Deploy GitHub Pages mirror" → Run workflow, from `main`.
 
-**Turning Pages off — on 1 January 2027.** The address closes on Thursday 31 December 2026 (owner, 26 Dec 2026; it had been
-31 January), and `moved.html` says so. In one change, in this order:
+**Turning Pages off — on 1 January 2027.** The address closes on Thursday 31 December 2026 (owner, 26 Dec 2026), and
+`moved.html` says so. In one change, in this order:
 
 1. **Turn off Pages** (Settings → Pages) and delete `.github/workflows/deploy-mirror.yml` and `.nojekyll` in the same
    change (the workflow fails, by design, when it cannot read the Pages setting).
 2. **Remove the address** from the API-key referrer allowlist (`garethdavidmiller.github.io/*`) and from
    `ADMIN_FUNCTION_ORIGINS` (`functions/index.js`). The CSP does not name it. **Leave `myb-roster.firebaseapp.com` in
    the CSP**: the New CEA Link PDFs are read from there.
-3. **Delete who came in that way**: `old-address.js` and its callers, `OLD_PAY_SAVED`, and the install notice's words
-   for somebody who did (`old`, `install-notice.js`).
+3. **Delete what only the mirror used**: `mirror-gate.js` and its tag on every page and guide, `moved.html`,
+   `mirror-moved.css`, `mirror-move-words.js`, `retireMirrorPush` (`service-worker.js`); and who came in that way —
+   `old-address.js` and its callers, `OLD_PAY_SAVED`, and the install notice's words for them (`old`, `install-notice.js`).
 4. **Take the old address out of the checks that read it**, or they report an outage: `production-currency.yml` (every
    hour), `e2e/live.spec.js` (which `live-health.yml` runs) and the warning at the end of `deploy-hosting.yml`'s live check.
 

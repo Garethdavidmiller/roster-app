@@ -92,9 +92,8 @@ entirely on Chiltern IT registering the application, which is this gate. Recorde
 the link follows, and today's link carries on until then; 8 Nov 2026: the day is not yet known). It is for everyone on the
 normal CEA contract; those on a CEA bilingual contract keep their own links (owner, 8 Nov 2026). It is 26 weeks with five cover weeks
 (`docs/links-26/RULES.md`), and the vote chose **Balanced V6**. The New CEA Link page (`newlink.html`) is the guide to it since
-22 Dec 2026, to everyone on the normal CEA contract and the managers. The **Links Selector** (`links-selector.html`, v27.18) draws the new link as
-the Calendar's months from a chosen start line — the
-admin's beta, then open to the same audience since v27.28 (`PAGE_POLICIES.selector`, `auth-policy.js`).
+22 Dec 2026, to everyone on the normal CEA contract and the managers. The **Links Selector** (`links-selector.html`) draws the
+new link as the Calendar's months from a chosen start line, for the same audience (`PAGE_POLICIES.selector`, `auth-policy.js`).
 
 **What remains is decisions, not code:**
 
@@ -223,10 +222,7 @@ is the collapsed/header copy teaching · is every acronym expanded on first mean
 screen say what / why / what next · can the task be finished without opening a guide, and if a guide
 is opened, can somebody with zero prior knowledge build the mental model there. Score **usability**
 and **learnability** separately (CLAUDE.md → *"Plain English that TEACHES"*); they are different
-numbers and this app needs both. Beyond the next subject below, the surfaces worth that read are
-Pay (HPP · back pay · Year to Date · pension · payslip line names), FIP (Card vs coupons vs operator
-vs reservations), Railcards (the railcard's discount vs the ticket's validity vs what staff actually
-do) and Rangers & Rovers (valid at Marylebone vs valid elsewhere).
+numbers and this app needs both.
 
 **Subjects 2 to 4 have shipped** (25 and 26 Dec 2026): a FIP coupon, with all five guides read as a newcomer
 (`.claude/rules/guide-pages.md`), then Admin and Settings (`.claude/rules/staff-copy.md`), then the Railcard Guide.
