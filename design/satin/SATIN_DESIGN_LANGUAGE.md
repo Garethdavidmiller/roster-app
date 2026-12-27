@@ -198,7 +198,7 @@ round a field. A surface you recolour takes its ring with it (§6).
 | On or off, one of a few | a tick box, radios | a plain `<input type="checkbox">` or `radio` — `shared-base.css` draws it. In a dialog, `.dialog-option`. **There is no switch** | `confirmWithOption` |
 | A box for pasted text | long text nobody types | `<textarea rows="3">` in the field's look, 16px, its name above it | `#ptPaste` (Pay) |
 | A search | find one in a long list | the field with a magnifier inside, 44px, no clear button; the sheet keeps its height while it filters | the name picker (`.picker-search`, `shared-overlays.css`) |
-| **A row that opens something** | go to a page, a card, a file | the whole row is the control, 44px or more, ending in a quiet **›**; **↗** where it leaves the app; ▾ where it unfolds in place | Settings' to-do rows, the Travel sheet |
+| **A row that opens something** | go to a page, a card, a file | the whole row is the control, 44px or more, ending in a quiet **›**; **↗** where it leaves the app; ▾ where it unfolds in place. **A pop-up whose acts only LEAD somewhere is one white list of these rows** under its card, never a stack of navy buttons: navy finishes a thing, and these finish nothing | Settings' to-do rows, the Travel sheet, the day and leave panels' `.day-detail-actions`, `.al-lb-actions` ([`index-panels.css`](../../index-panels.css)) |
 | A one-line choice (tabs) | two to four answers | the **compact segment** (§6.1) — no shared class yet: copy Pay's `.ty-tabs` and `.ty-tab` (`paycalc-panels.css`, `paycalc-satin.css`) | Pay `#tyTabs`, New CEA Link `#nlWeeksTabs` |
 | A pill | a state or datum beside a title | `.card-year-chip` | `#contactStatusChip` |
 | A folded section's status | where it stands | `.card-year-chip.ops-status-chip`, words from [`operations-status-chips.js`](../../operations-status-chips.js) | Operations |
@@ -708,7 +708,7 @@ included, and is never repeated in the corner. The day sheet lists every marker.
 | **7px** | a chip in a list (Team's cells, a base shift, Saved Changes' kind, "Who's on with me" shifts); a segment inside a 10px track |
 | **10px** | a tile (a month cell, a day row, a page tile, a saved change, a list row, a segment) |
 | **12px** | a button, a field (`--radius-button` / `--radius-field`), a segmented track |
-| **14px** | a card (the year card, the bulk card, the day sheet's shift tile) |
+| **14px** | a card (the year card, the bulk card, the day sheet's shift tile, a list of rows) |
 | **24px** | a sheet (`--radius-panel`) — every sheet, the page's sheet, the bars |
 | `--radius-pill` | a pill |
 | 6px · 4px | the app's own tick box · the key's tiny swatch |
@@ -731,7 +731,7 @@ included, and is never repeated in the corner. The day sheet lists every marker.
 | **40px** | a card page's head (§6.2), a guide's head, a pop-up's head (§6.1; About's is 44) |
 | **36px** | a menu row's tile, an Error Log row's |
 | **34px** | the app's icon on the navy masthead |
-| **32px** | a row's icon in a list — the menu's Latest rows, Tips' lessons, About's links, a pack file, a navy action's tile (the leave sheet's Record leave, Leave dates), New CEA Link's row to the Links Selector |
+| **32px** | a row's icon in a list — the menu's Latest rows, Tips' lessons, About's links, a pack file, the day and leave panels' ways on (Leave dates), New CEA Link's row to the Links Selector |
 | **28px** | a section's tile, on a page whose sections show a status (§3.4 rule 7); a menu row on a short laptop |
 | **26px · 24px** | a report's heading inside a card (Usage, App Speed) · a small figure's emoji inside a row |
 
@@ -797,7 +797,7 @@ reason; `e2e/satin-pages.spec.js` → "the type audit" reads what every card pag
 | **Marked**: ticked, yours, or open while you work | **a breath of navy on the row** | raised paper, which is an answer |
 | **Becoming something** (a day being changed, a range being chosen) | **the Tile of what it will become, with a 2px edge** — leave's teal, absence's grey — and its box ticked (§3.4 rule 3) | gold "ready to save" |
 | **Yours, not yet kept** (Pay only: a figure from your calendar, counted in the estimate, not saved) | the figure's **gold tint with a dashed gold edge**, and the save line counts it (owner, 19 Dec 2026) | a grey dash (that is "cannot be chosen"); a warning colour (nothing is wrong) |
-| **Changed** (saved, differs from roster) | its kind's Tile and the navy **"Changed"** / "Saved" tag; the old value struck through | a box of its own colour |
+| **Changed** (saved, differs from roster) | its kind's Tile and the navy **"Changed"** / "Saved" tag; the old value struck through. The day panel has no tag: its words beside the struck shift say it | a box of its own colour |
 | **Cannot be chosen**: an ANSWER this day or grade does not have | **dashed grey outline, struck word, no fill** | faded (a fade fails contrast) |
 | **Error**: something the reader did was refused or failed | the error's **tint + edge** on the thing at fault, its words in error ink with ⚠ | a red box inside a box |
 | **Warning** | ⚠ and the orange ink in a quiet line; in a question sheet, an **orange warning tile** | a yellow banner |
@@ -861,7 +861,7 @@ It lives in the shared Satin block, and a pop-up has no rules of its own: that i
 | **A list to choose from** | 48px rows under inset hairlines; the group label carries a **count pill** ("CEA 25"); the one you have is **a white card with a navy edge at 3:1, its name bold, its navy ✓**; the search is the app's field with a magnifier. Names stay plain: no coloured initials (§12) |
 | **A month to choose from** | headed like the month: the title between the 36px quiet arrow circles; today the navy disc with gold digits; the chosen week a white band with a navy edge across its row, a chosen day ringed in a 2px navy line — a line, never a navy fill; today inside the chosen week keeps its gold ring |
 | **Acts** | 44px, 12px corners, **14px / 600** — a size under a page's 15: navy for the act, a quiet navy tint for "Cancel"/"Not now", red for a destroying act; full width, stacked, in a notice |
-| **Sides** | §0.1's: a sheet 20px, a centred pop-up 18. On a computer a pop-up takes a set width: `--modal-standard` (400) or `--modal-wide` (460). By decision: the day sheet 360, the leave panel 340, the Daily Huddle 760, a photo up to 960 |
+| **Sides** | §0.1's: a sheet 20px, a centred pop-up 18. On a computer a pop-up takes a set width: `--modal-standard` (400) or `--modal-wide` (460). Its own width: the day and leave sheets (the standard, never under 360), the Daily Huddle 760, a photo up to 960 |
 | **"More below"** | the fade reaches the panel's edge (with an 18px foot it is moved down by 18px) |
 | **Its height** | what it holds, each time: a sheet whose choice brings a shorter answer gets shorter, and its tabs move with it. Holding the tallest leaves bare paper. On a short laptop (1280 × 650) its title and its acts are both on screen (§8) |
 | **Waiting, empty, unread** | the head and any tabs stay; only the body changes (§6.14). Rows that are coming keep their height |

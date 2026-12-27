@@ -514,38 +514,36 @@
     #dayDetailContent { --k: var(--border-mid); --ink: var(--text-mid); --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); --sheet-pad-x: 20px; flex-flow: row wrap; align-items: stretch; align-content: flex-start; gap: 8px; text-align: left; background: var(--surface); border: 0; color: var(--text-dark); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); }
     .day-detail-now, .day-detail-who, .day-detail-week { width: auto; max-width: none; margin: 0; padding: 0; background: none; border-radius: 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; line-height: 1.4; }
     .dds-words { grid-area: words; color: var(--ink); font-size: var(--type-body); font-weight: 600; }
-    .day-detail-shift:not(:has(.dds-time:not([hidden]))) .dds-words { grid-row: 1 / span 2; font-weight: 700; font-size: var(--type-title); }
-    .day-detail-shift:not(:has(.dds-time:not([hidden]))) .dds-glyph { grid-row: 1 / span 2; }   /* level with the one line of words */
+    .day-detail-shift:not(:has(.dds-time:not([hidden]))) .dds-words { font-weight: 700; font-size: var(--type-title); }
+    .day-detail-shift:not(:has(.dds-time:not([hidden]))) :is(.dds-glyph, .dds-words, .day-detail-asrostered) { grid-row: 1; }   /* level with the one line of words */
     #dayDetailContent[data-kind="rest"] .day-detail-shift { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); }
     #dayDetailContent[data-today] .day-detail-shift { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white), 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold); margin-block: 5px 3px; }   /* the ring's own width kept clear of the words */
     .ddm-chip { background: var(--surface-sunken); outline: 0; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-weight: 700; line-height: max(22px, 1.6em); padding-block: 0; }
     .day-detail-now { color: var(--gold-text); font-weight: 700; }   /* gold is now, as the card's ring says */
-    .day-detail-actions .sp-tile, .day-detail-team-btn > span[aria-hidden="true"]:first-child { display: grid; place-items: center; flex: none; background: color-mix(in oklab, var(--t) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 46%, white); width: 32px; height: 32px; font-size: var(--type-medium); border-radius: 10px; }
-    .day-detail-actions > *:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+    :is(.day-detail-actions, .al-lb-actions) .sp-tile { display: grid; place-items: center; flex: none; width: max(32px, 1.6em); height: max(32px, 1.6em); border-radius: 10px; background: color-mix(in oklab, var(--t) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 46%, white); font-size: var(--type-medium); }
+    :is(.day-detail-actions, .al-lb-actions) > *:focus-visible { outline: var(--focus-outline); outline-offset: -2px; border-radius: 14px; }
     .calendar-day.dd-open-day { outline: var(--focus-outline); outline-offset: 2px; }
     .day-detail-asrostered, .day-detail-leaveyear, .day-detail-markers { justify-content: flex-start; text-align: left; }
-    .ddc-eyebrow { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
+    .ddc-eyebrow { color: var(--text-dark); font-size: var(--type-small); font-weight: 600; letter-spacing: -0.01em; }   /* beside a shift's times with 10px to spare: some machines draw text 2% wider */
     .ddc-badge.badge-unknown { border: 0; }
     .ddc-badge.badge-rest { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); --ink: var(--text-mid); }
     /* Struck where it was CHANGED, and lightly: what it was still has to be read. What a day "would have been" is not struck. */
     #dayDetailContent[data-changed] .ddc-badge > span:not([aria-hidden]) { text-decoration: line-through 1.5px color-mix(in srgb, currentColor 55%, transparent); }
-    #dayDetailContent[data-changed] .dds-words::after { content: 'Changed'; content: 'Changed' / ''; margin-left: 8px; padding: 1px 7px; border-radius: var(--radius-pill); vertical-align: 1px; background: var(--primary-blue); color: white; font-size: var(--type-badge); font-weight: 600; }
     #dayDetailContent > * { flex: 1 1 100%; }
-    #dayDetailContent > .day-detail-asrostered:not([hidden]), #dayDetailContent > .day-detail-asrostered:not([hidden]) ~ .day-detail-markers { flex: 0 1 auto; margin: 0; width: auto; }
-    #dayDetailContent > .day-detail-asrostered:not([hidden]) { margin-right: 6px; }
     #dayDetailContent > #dayDetailClose, #dayDetailContent > #dayDetailGrab { flex: none; }
     /* The sheet's "more below" fade (shared-overlays.css) is a flex item of this wrapping row too, so it takes the row's
        width as its siblings do: without it the fade is drawn 0px wide. */
     #dayDetailContent.has-more::after { flex: 1 1 100%; }
-    /* THE DAY PANEL'S TIME STAYS ON ITS CARD (drawing audit D7): "09:00-17:00" cannot break (no break between a hyphen
-       and a digit) and ran past the sheet at 320px under 2× text. Where the card is narrow for it (the time is 7.0 card
-       ems across, 8.4 under 360px) it takes the card's own size, so it still grows with the text. `!important` against
-       the inline sizes a scaled page states (e2e `scaleText`); relative, so it keeps the scale. */
+    /* THE CARD ASKS ITS OWN WIDTH, in em, so it answers larger text and a narrow phone alike. In card ems (21px): "As
+       rostered" beside its words needs 10, the times beside the glyph 8.6, and the times at their own size 7.2. Below each
+       it takes a line of its own, and last the card's own size. `!important` against the inline sizes a scaled page states
+       (e2e `scaleText`); relative, so it keeps the scale. */
+    @container dd-shift (max-width: 10em) { #dayDetailContent > .day-detail-shift > .day-detail-asrostered { grid-area: 3 / 1 / auto / -1; } }
+    @container dd-shift (max-width: 8.6em) { .day-detail-shift > .dds-glyph { grid-row: 1; } .day-detail-shift > .dds-time { grid-area: 2 / 1 / auto / -1; } }
     @container dd-shift (max-width: 7.2em) { .dds-time { font-size: 1em !important; } }
-    @media (max-width: 359px) { @container dd-shift (max-width: 8.6em) { .dds-time { font-size: 1em !important; } } }
+    @container dd-cutoff (max-width: 19em) { .day-detail-cutoff dl > div { flex-direction: column; } }
     :is(#dayDetailClose, #alLightboxClose)::before { content: ''; position: absolute; inset: -4px -4px -9px; }
     :is(#dayDetailClose, #alLightboxClose):focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-    .day-detail-actions > .day-detail-pay-btn, .day-detail-actions > .day-detail-period-btn, .day-detail-actions > .day-detail-leave-btn, .day-detail-actions > .day-detail-absence-btn, .day-detail-actions > .day-detail-team-btn { flex: 1 1 100%; }
     /* ── THE LEAVE SHEET ── */
     #alLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
     .al-lb-icon { align-self: center; margin: 0; width: 40px; height: 40px; display: grid; place-items: center; font-size: var(--type-title); background: color-mix(in oklab, var(--al) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 46%, white); border-radius: 10px; }
@@ -557,14 +555,16 @@
     #alLbRemaining.empty { color: var(--error-text); }
     .al-lb-stats.is-pending .al-lb-val, .al-lb-stats.is-pending #alLbRemaining { color: var(--text-light); }
     /* Two by two where four across will not fit (index-panels.css → .al-lb-stats), the second pair under a hairline. */
-    @container al-stats (max-width: 15em) {
+    @container al-stats (max-width: 15.5em) {
         .al-lb-stat { flex: 1 1 40%; }
         .al-lb-stat:nth-child(3) { border-left: 0; }
         .al-lb-stat:nth-child(n+3) { margin-top: 6px; border-top: 1px solid color-mix(in oklab, var(--al) 26%, white); }
     }
-    .al-lb-carry { color: var(--text-mid); text-align: left; margin: 2px 0 0; font-size: var(--type-small); line-height: 1.4; max-width: none; text-wrap: pretty; }
+    .al-lb-notes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 12px; padding: 8px 0 10px; border-top: 1px solid color-mix(in oklab, var(--al) 26%, white); color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; text-wrap: pretty; }
+    .al-lb-notes:not(:has(> :not([hidden]))) { display: none; }
+    .al-lb-notes > * { margin: 0; }
+    .al-lb-carry { flex: 1 1 100%; }
     .al-lb-actions > .al-lb-link.sp-admin { --t: var(--border-mid); }
-    .al-lb-actions .sp-tile { display: grid; place-items: center; flex: none; background: color-mix(in oklab, var(--t) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 46%, white); width: 32px; height: 32px; border-radius: 10px; font-size: var(--type-medium); }
     #alLightboxContent > .al-lb-icon { grid-column: 1; grid-row: 2 / span 2; }
     #alLightboxContent > .al-lb-title { grid-column: 2; grid-row: 2; }
     #alLightboxContent > .al-lb-who { grid-column: 2; grid-row: 3; margin-top: -4px; }
@@ -624,7 +624,7 @@
     /* A MOUSE GETS HOVER on the Calendar's own controls: its colour a shade deeper (SATIN_DESIGN_LANGUAGE.md §7.1). A day, the
        month's arrows, the bar and every pop-up's shared parts are shared-cards.css's. Held by e2e/hover.spec.js. */
     @media (hover: hover) and (pointer: fine) {
-        :is(.calendar-pending-retry, .huddle-open-btn, .doc-open-btn, .al-lb-actions > .al-lb-link):hover:not(:disabled) { background: var(--primary-blue-dark); }
+        :is(.calendar-pending-retry, .huddle-open-btn, .doc-open-btn):hover:not(:disabled) { background: var(--primary-blue-dark); }
         .tv-onwith-hide:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         .calendar-header > .sync-chip.sync-chip-error:hover { background: color-mix(in oklab, var(--error-red) 14%, white); }
     }
@@ -638,8 +638,7 @@
 
 /* WINDOWS HIGH CONTRAST — the Calendar's own (drawing audit D3). The theme paints every fill `Canvas` and drops every
    shadow, and Satin drew these with nothing else: today's gold ring (now a Highlight outline, except where focus rings
-   it; also its key and Team View's column), the sheets' edge, the shift card's and the day panel's buttons' edges (a
-   button read as words), and the filler days, which took every real day's border (theirs opts out, transparent, its date GrayText). Theme colours only
+   it; also its key and Team View's column), the sheets' edge, the shift card's and the white lists' under it, and the filler days, which took every real day's border (theirs opts out, transparent, its date GrayText). Theme colours only
    (native-surface-parity contract 14); e2e/forced-colors.spec.js → "Windows High Contrast — the Calendar". */
 @media (forced-colors: active) {
     .calendar-day.today:not(:focus-visible) { outline: 3px solid Highlight; outline-offset: 1px; }
@@ -647,9 +646,8 @@
     .team-table thead .tv-today-col { border: 2px solid Highlight; }
     .team-table tbody td.tv-today-col::before, .team-table tbody td.tv-today-col::after { forced-color-adjust: none; background: Highlight; }
     #dayDetailContent, #alLightboxContent, #monthJumpCard, #periodSheetContent { border: 1px solid CanvasText; }
-    :is(.calendar-pending-retry, .tv-week-nav, .calendar-header button#prevMonth, .calendar-header button#nextMonth, .al-lb-yearbtn, .al-lb-actions > .al-lb-link, .sp-sub .fieldpick) { border: 1px solid ButtonText; }
-    .day-detail-shift { border: 1px solid CanvasText; }
-    .day-detail-pay-btn, .day-detail-period-btn, .day-detail-leave-btn, .day-detail-absence-btn, .day-detail-team-btn { border: 1px solid ButtonText; }
+    :is(.calendar-pending-retry, .tv-week-nav, .calendar-header button#prevMonth, .calendar-header button#nextMonth, .al-lb-yearbtn, .sp-sub .fieldpick) { border: 1px solid ButtonText; }
+    :is(.day-detail-shift, .day-detail-cutoff, .day-detail-actions, .al-lb-actions) { border: 1px solid CanvasText; }
     .calendar-day.other-month { forced-color-adjust: none; border-color: transparent; }
     .calendar-day.other-month .day-number { color: GrayText; }
 }

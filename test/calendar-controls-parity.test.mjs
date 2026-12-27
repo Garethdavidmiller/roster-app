@@ -185,31 +185,34 @@ test('9. Team View\'s arrows are the month view\'s arrows', () => {
 });
 
 // "A TAB is a button" (css-tokens.md → Corners), and the owner's decision (10 Nov 2026) for the two the
-// review found as pills: Team View's grade tabs and the leave panel's two links. At about 30px tall a
-// pill reads as a tag; every other tab in the app, and the month view's controls, wear the 12px button.
-test('13. the leave panel\'s two links wear the button corner, and Team View\'s grade tabs the step inside it', () => {
+// review found as pills: Team View's grade tabs and the leave panel's two links (rows of a list since: test 15). At
+// about 30px tall a pill reads as a tag; every other tab in the app, and the month view's controls, wear the 12px button.
+test('13. Team View\'s grade tabs wear the step inside the button corner', () => {
     const corner = (/** @type {string} */ sel) => NESTED.filter(r => r.selector.split(',').map(s => s.trim()).includes(sel))
         .map(r => declared(r.body, 'border-radius')).filter(Boolean).pop();
     assert.equal(corner('.grade-tabs'), 'var(--radius-button)', 'the track is a control, so it has a control\'s corner');
     assert.equal(corner('.grade-tab'), '10px', 'a tab sits inside the track, so its corner is the track\'s less the gap — never a pill');
-    assert.equal(corner('.al-lb-link'), 'var(--radius-button)', 'the leave panel\'s links are its two actions');
 });
 
 // "The buttons aren't consistent" (owner, 30 Nov 2026): "Leave dates" was a solid teal button on the day panel
-// and a white outline on the leave panel, one tap apart. The leave panel's two links now wear the day panel's
-// leave button, declaration for declaration — what an action looks like is said once, and both say it.
-test('15. the leave panel\'s links wear the day panel\'s leave button', () => {
+// and a white outline on the leave panel, one tap apart. Both panels' actions are now rows of the same white list: the
+// list, the row and the tile are each said once, for both, so neither can drift.
+test('15. the leave panel\'s actions and the day panel\'s are one list, one row and one tile', () => {
     const decl = (/** @type {string} */ sel, /** @type {string} */ prop) => NESTED
-        .filter(r => r.selector.split(',').map(s => s.trim()).includes(sel))
+        .filter(r => !r.at.some(a => /print|forced-colors/.test(a)) && r.selector.split(/,(?![^(]*\))/).map(s => s.trim()).includes(sel))
         .map(r => declared(r.body, prop)).filter(Boolean).pop();
-    // Read where both are drawn, their Satin rules (index-loading.css). The day panel's button takes its fill through --ddb.
-    const day = '.day-detail-leave-btn', leave = '.al-lb-actions > .al-lb-link';
-    assert.equal(decl(day, '--ddb'), 'var(--primary-blue)', 'premise: the day panel\'s leave button is navy');
-    assert.equal(decl(leave, 'background'), decl(day, '--ddb'), 'the same fill');
-    for (const prop of ['--t', 'color', 'font-weight', 'font-size', 'min-height', 'padding', 'gap', 'justify-content']) {
-        assert.ok(decl(day, prop), `premise: the day panel's button states its ${prop}`);
-        assert.equal(decl(leave, prop), decl(day, prop), prop);
-    }
+    const same = (/** @type {string} */ day, /** @type {string} */ leave, /** @type {string[]} */ props) => {
+        for (const prop of props) {
+            assert.ok(decl(day, prop), `premise: ${day} states its ${prop}`);
+            assert.equal(decl(leave, prop), decl(day, prop), `${leave}: ${prop}`);
+        }
+    };
+    same('.day-detail-actions', '.al-lb-actions', ['background', 'box-shadow', 'padding', 'border-radius', 'overflow']);
+    same('.day-detail-actions > *', '.al-lb-actions > .al-lb-link', ['background', 'color', 'font-weight', 'font-size', 'min-height', 'padding', 'gap']);
+    same('.day-detail-leave-btn', '.al-lb-link', ['--t']);
+    assert.ok(decl(':is(.day-detail-actions, .al-lb-actions) .sp-tile', 'width'), 'one tile for both');
+    const own = NESTED.filter(r => /\.(?:al-lb-actions|day-detail-actions)\b/.test(r.selector) && /sp-tile/.test(r.selector));
+    assert.equal(own.length, 1, 'and neither restates it');
 });
 
 // The overlay bands are `--z-*` tokens in shared.css. A literal there is a guess about everybody else's

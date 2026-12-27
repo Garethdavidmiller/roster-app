@@ -98,7 +98,7 @@
             display: flex;
             border-radius: var(--radius-panel);
             padding: 20px var(--sheet-pad-x);
-            width: min(360px, 90vw);   /* 320 wrapped "Wednesday 9 / December 2026" and a shift's times as a dialog */
+            width: min(max(360px, var(--modal-standard)), 90vw);   /* the leave panel's too: 320 wrapped the date, and 360 a changed day at a computer's text sizes */
             /* CAPPED, SO A TALL PANEL SCROLLS INSIDE ITSELF: centred and uncapped, a busy day on a phone on its
                side ran off both ends, its ✕ out of reach. SIZE only (the note above). */
             max-height: var(--modal-max-h);
@@ -111,7 +111,7 @@
             letter-spacing: -0.02em;
             line-height: 1.2;
             text-align: left;
-            padding-inline: 0;
+            padding: 0 44px 0 0;   /* clear of the ✕, which ends above the line under it */
             font-size: var(--type-large);
             text-wrap: balance;
             order: 0;
@@ -123,46 +123,38 @@
             align-items: center;
             flex-direction: row;
             flex-wrap: wrap;
-            gap: 2px 0;
+            gap: 2px 10px;
             justify-content: flex-start;
-            padding-right: 44px;
         }
         /* Each part carries the dot BEFORE it, and the line is clipped by a dot's width on the left: so the first has none,
            and nor does one that wraps, which on a narrow phone left a dot hanging at the end of the line above. */
-        .day-detail-meta { --dot: 17px; display: flex; flex-wrap: wrap; width: calc(100% + var(--dot)); margin-left: calc(-1 * var(--dot)); clip-path: inset(0 0 0 var(--dot)); }
+        .day-detail-meta { --dot: 17px; display: flex; flex-wrap: wrap; margin-left: calc(-1 * var(--dot)); clip-path: inset(0 0 0 var(--dot)); }
         .day-detail-meta > *::before { content: '·'; content: '·' / ''; display: inline-block; width: var(--dot); text-align: center; color: var(--border-mid); }
         .day-detail-who { overflow-wrap: anywhere; }
-        /* THE SHIFT: its words, and its times under them, with its kind's glyph (the cell's, from `shiftBadgeParts`) at the
-           words' right. */
+        /* THE DAY'S CARD, in its kind's colour, and everything about the day is in it: the glyph (the cell's, from
+           `shiftBadgeParts`), the words and the times beside it, "As rostered" at their right; under them what the kind means,
+           and, under a hairline of the same colour, what the roster said before. */
         .day-detail-shift {
-            font-size: 21px;
-            font-weight: 700;
-            line-height: 1.3;
-            position: relative;
+            --rule: color-mix(in oklab, var(--k) 30%, white);
             width: 100%;
             box-sizing: border-box;
             display: grid;
-            grid-template-columns: 1fr auto;
-            grid-template-areas: "words glyph" "time time";
+            grid-template-columns: auto minmax(0, 1fr) auto;
+            grid-template-areas: "glyph words state" "glyph time time";
             align-items: center;
+            gap: 0 10px;
+            padding: 10px 12px 12px;
             text-align: left;
             border-radius: 14px;
             background: color-mix(in oklab, var(--k) 16%, white);
             box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
             color: var(--primary-blue);
-            letter-spacing: 0;
-            margin-top: 2px;
-            padding: 10px 14px 12px;
-            gap: 2px 8px;
+            font-size: 21px;
+            font-weight: 700;
+            line-height: 1.3;
             container: dd-shift / inline-size;
         }
-        .dds-glyph {
-            line-height: 1;
-            vertical-align: -2px;
-            grid-area: glyph;
-            margin: 0;
-            font-size: var(--type-title);
-        }
+        .dds-glyph { grid-area: glyph; font-size: 26px; line-height: 1; }
         .dds-glyph[hidden] { display: none !important; }
         /* Atomic — see the note in index.html. `inline-block` as well as `nowrap` because a bare
            inline span's contents can still be broken at the hyphen. */
@@ -172,61 +164,46 @@
            the shift's group, above the hairline, at the week caption's quiet weight and contrast. */
         .day-detail-leaveyear {
             width: 100%;
-            font-size: var(--type-small);
-            font-weight: 600;
+            grid-column: 1 / -1;
+            margin-top: 6px;
+            color: var(--text-dark);
+            font-size: var(--type-label);
+            font-weight: 400;
+            line-height: 1.4;
             text-wrap: var(--wrap-prose);   /* never `balance`: it stops every line early, and left a quarter of the panel white */
-            color: var(--text-mid);
         }
         .day-detail-leaveyear[hidden] { display: none !important; }
         #dayDetailChristmas, #selectorCoverLine { text-align: left; }   /* sentences read left (owner, 29 Nov 2026), in line with the rows about them */
-        /* At 320px "☀️ Early shift 07:00-16:00" measured 4px over the content; one step down the scale
-           keeps the commonest line on one line. */
-        @media (max-width: 359px) {
-            .day-detail-shift { font-size: 17.5px; }
-        }
         /* THE CHANGE: what the roster gave, as the grid's own badge (its emoji and word kept, WCAG 1.4.1), struck
            through under the day's card. */
-        .day-detail-change,
-        .day-detail-asrostered,
-        .day-detail-markers { width: 100%; border-top: 0; padding-top: 0; }
-        .day-detail-change { display: flex; padding-top: 2px; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+        /* The words left, the old shift right; where the caption would have to break to keep it there, it goes underneath. */
+        .day-detail-change { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--rule); font-weight: 400; }
+        .ddc-words { flex: 1 1 auto; min-width: 0; }
+        .ddc-words > * { display: block; }   /* not a grid: Safari kept its line whole when it had to shrink, past the card at the largest text */
+        .ddc-pair { display: flex; }
         .day-detail-change[hidden] { display: none !important; }
         /* "AS ROSTERED" — the change block's other state, the quietest line: it CONFIRMS. `display: flex`
            out-specifies `hidden`, so the reset below is load-bearing. */
-        .day-detail-asrostered {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            font-size: var(--type-small);
-            color: var(--text-mid);
-            font-weight: 600;
-        }
+        .day-detail-asrostered { grid-area: state; display: flex; align-items: center; gap: 5px; color: var(--text-dark); font-size: var(--type-small); font-weight: 600; white-space: nowrap; }
         .day-detail-asrostered[hidden] { display: none !important; }
         .ddr-tick { font-size: var(--type-label); line-height: 1; color: var(--success-text); }
-        .ddc-pair {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: flex-start;
-            gap: 8px;
-        }
         /* The panel's own pill: the shared COLOUR class and nothing else from the cell (`.shift-badge` is
            retuned for cells and drew a full-width block). */
         .ddc-badge {
             display: inline-flex;
             align-items: center;
-            gap: 5px;
+            gap: 4px;
             white-space: nowrap;
             --k: var(--border-mid);
             outline: 0;
             text-transform: none;
-            letter-spacing: 0;
+            letter-spacing: -0.02em;   /* as the times above it */
             font-weight: 600;
             font-variant-numeric: tabular-nums;
             background: color-mix(in oklab, var(--k) 16%, white);
             box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
             color: var(--ink);
-            padding: 3px 9px;
+            padding: 3px 7px;
             font-size: var(--type-small);
             border-radius: 7px;
         }
@@ -259,55 +236,57 @@
            whole point of the chip, and at matched sizes the emoji disappeared into the word. */
         .ddm-icon { font-size: var(--type-label); line-height: 1; }
         /* THE PAY CUT-OFF (owner, 27 Dec 2026): its mark and name as a heading, never a chip, then a row for each side of it, edge
-           to edge. At larger text a date with no room beside its words goes under them. */
-        .day-detail-cutoff { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
+           to edge. At larger text both dates go under their words (index-loading.css, the panels' container rules). */
+        .day-detail-cutoff { container: dd-cutoff / inline-size; box-sizing: border-box; padding: 10px 13px 5px; box-shadow: inset 0 0 0 1px var(--border-light); border-radius: 14px; background: white; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
+        .day-detail-cutoff:has(+ .day-detail-actions > :not([hidden])) { margin-bottom: -9px; border-radius: 14px 14px 0 0; }   /* one card with the list: a single line between them */
+        .day-detail-cutoff:not([hidden]) + .day-detail-actions { border-radius: 0 0 14px 14px; }
         .ddk-name { margin: 0; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
         .day-detail-cutoff dl { margin: 0; }
-        .day-detail-cutoff dl > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; padding: 6px 0; }
-        .day-detail-cutoff dl > div + div { border-top: 1px solid var(--border-light); padding-bottom: 2px; }
-        .day-detail-cutoff dt { flex: 1 1 9em; }
+        .day-detail-cutoff dl > div { display: flex; align-items: baseline; gap: 0 12px; padding: 5px 0; }
+        .day-detail-cutoff dl > div + div { border-top: 1px solid var(--border-light); }
+        .day-detail-cutoff dt { flex: 1; }
         .day-detail-cutoff dd { margin: 0; color: var(--primary-blue); font-weight: 600; white-space: nowrap; }
         #dayDetailClose, #alLightboxClose { --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue); border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); font-size: var(--type-body); width: 36px; height: 36px; min-width: 0; min-height: 0; z-index: 2; }
-        /* THE PANEL'S ACTIONS — Leave dates, Absence dates, Pay estimate, Your period in numbers, Who’s on with me: one recipe, one under another
-           (index-loading.css). */
-        .day-detail-actions {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            align-items: center;
-            gap: 8px;
-            margin-top: 2px;
+        /* THE WAYS ON — Leave dates, Absence dates, Pay estimate, Your period in numbers, Who’s on with me, and the leave
+           panel's two: ONE WHITE LIST of rows, each a tile, a name and a ›, as the Travel sheet's are. */
+        .day-detail-actions, .al-lb-actions {
+            width: 100%;
+            border-radius: 14px;
+            background: white;
+            box-shadow: inset 0 0 0 1px var(--border-light);
+            padding: 1px;   /* the rows stand inside the edge, so a pressed one never covers it */
+            box-sizing: border-box;
+            overflow: clip;
         }
+        .al-lb-actions { margin-top: 0; }
+        .al-lb-link { --t: var(--al); }
         /* AN EMPTY ROW DRAWS NO MARGIN (most days have no action); `:has()` asks the children directly. */
         .day-detail-actions:not(:has(> :not([hidden]))) { display: none; }
 
-        .day-detail-pay-btn,
-        .day-detail-period-btn,
-        .day-detail-leave-btn,
-        .day-detail-absence-btn,
-        .day-detail-team-btn {
-            display: inline-flex;
+        .day-detail-actions > *, .al-lb-actions > .al-lb-link {
+            position: relative;
+            display: flex;
             align-items: center;
-            /* SOLID: a translucent wash read as UNAVAILABLE, which an action must never look like. */
-            background: var(--ddb);
+            gap: 12px;
+            box-sizing: border-box;
+            width: 100%;
+            min-height: 48px;
+            padding: 7px 12px 7px 11px;
             border: none;
-            text-decoration: none;
-            text-align: left;   /* beside its tile on a second line too */
+            background: none;
+            color: var(--primary-blue);
             font-family: inherit;
+            font-size: var(--type-button);
+            font-weight: 600;
+            text-align: left;
+            text-decoration: none;
             cursor: pointer;
             touch-action: manipulation;
-            transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
-            --ddb: var(--primary-blue);
-            --ddb-hover: var(--primary-blue-dark);
-            justify-content: flex-start;
-            gap: 10px;
-            padding: 0 12px 0 6px;
-            color: white;
-            font-size: var(--type-body);
-            font-weight: 600;
-            border-radius: var(--radius-button);
-            min-height: 44px;
+            transition: background var(--dur-fast) var(--ease-standard);
         }
+        :is(.day-detail-actions, .al-lb-actions) > *::after { content: '›'; content: '›' / ''; margin-left: auto; font-size: var(--type-title); line-height: 1; }
+        :is(.day-detail-actions, .al-lb-actions) > :not([hidden]) ~ :not([hidden])::before { content: ''; position: absolute; inset: 0 12px auto; border-top: 1px solid var(--border-light); pointer-events: none; }
+        #dayDetailTeamLabel { min-width: 0; overflow-wrap: anywhere; }
         .day-detail-pay-btn { --t: var(--green); }
         .day-detail-period-btn { --t: var(--accent-gold); }
         .day-detail-leave-btn { --t: var(--al); }
@@ -320,20 +299,9 @@
         .day-detail-leave-btn[hidden],
         .day-detail-absence-btn[hidden],
         .day-detail-team-btn[hidden] { display: none !important; }
-        .day-detail-pay-btn:active,
-        .day-detail-period-btn:active,
-        .day-detail-leave-btn:active,
-        .day-detail-absence-btn:active,
-        .day-detail-team-btn:active {
-            transform: scale(var(--press-scale));
-            background: var(--ddb-hover);
-        }
+        :is(.day-detail-actions, .al-lb-actions) > *:active { background: color-mix(in oklab, var(--primary-blue) 6%, white); }
         @media (hover: hover) and (pointer: fine) {
-            .day-detail-pay-btn:hover,
-            .day-detail-period-btn:hover,
-            .day-detail-leave-btn:hover,
-            .day-detail-absence-btn:hover,
-            .day-detail-team-btn:hover { background: var(--ddb-hover); }
+            :is(.day-detail-actions, .al-lb-actions) > *:hover { background: var(--surface-sunken); }
         }
 
         /* ---- YOUR PERIOD IN NUMBERS (calendar-period-sheet.js) ---- its shell, ✕ and edge are the shared pop-up lists'
@@ -410,7 +378,7 @@
             border-radius: var(--radius-panel);
             --sheet-pad-x: 20px;   /* its side padding, which the phone sheet's handle spans (above) */
             padding: 20px var(--sheet-pad-x);
-            width: min(340px, 92vw);
+            width: min(max(360px, var(--modal-standard)), 90vw);
             /* Capped for the same reason as the day panel's (#dayDetailContent): on a phone in
             landscape the leave panel is taller than the screen. No `transform` here either. */
             max-height: var(--modal-max-h);
@@ -449,16 +417,14 @@
             font-size: var(--type-label);
             font-weight: 600;
         }
+        /* THE YEAR'S LEAVE, ONE CARD: the year, its four figures, and what they leave out under a hairline. */
+        .al-lb-card { background: color-mix(in oklab, var(--al) 10%, white); border: 1px solid color-mix(in oklab, var(--al) 34%, white); border-radius: 14px; }
         .al-lb-year   { min-width: 4.5ch; color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; text-align: center; }
         /* The year flips with ‹ ›. An end is `aria-disabled` (calendar-al-lightbox.js), so a focused arrow keeps its
            focus; never `visibility: hidden`, which drops it to <body>. */
-        .al-lb-yearnav { display: flex; align-items: center; gap: 4px; margin: 6px 0 -8px; padding: 8px 10px 0; justify-content: space-between; background: color-mix(in oklab, var(--al) 10%, white); border: 1px solid color-mix(in oklab, var(--al) 34%, white); border-bottom: 0; border-radius: 14px 14px 0 0; }
+        .al-lb-yearnav { display: flex; align-items: center; gap: 4px; padding: 8px 10px 0; justify-content: space-between; }
         .al-lb-yearbtn { border: none; border-radius: 50%; font: inherit; cursor: pointer; transition: color var(--dur-med), background var(--dur-med); background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-weight: 600; position: relative; width: 36px; height: 36px; font-size: var(--type-title); line-height: 1; display: grid; place-items: center; padding: 0; }
         .al-lb-yearbtn[aria-disabled="true"] { cursor: default; opacity: 1; background: none; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-light); }
-        /* Two routes into Admin, side by side while each half holds its words, else stacked; on a colleague's calendar the second is hidden. */
-        .al-lb-actions { display: flex; justify-content: center; width: 100%; margin-top: 4px; gap: 8px; flex-wrap: wrap; }
-        .al-lb-actions > .al-lb-link { text-align: center; white-space: nowrap; --t: var(--al); flex: 1 1 calc(6.5em + 56px); max-width: none; min-height: 44px; justify-content: flex-start; gap: 10px; padding: 0 12px 0 6px; background: var(--primary-blue); color: white; font-size: var(--type-body); font-weight: 600; }
-
         /* FOUR ACROSS WHERE THEY FIT, TWO BY TWO WHERE THEY DO NOT, AND NEVER CUT (owner, 16 Dec 2026; the Calendar
            drawing audit's D1). The row is a size container: where it is narrow FOR ITS TEXT — a container query in em
            (css-tokens.md → "Larger text: ask the box, in em"), set below the 18.2em a 320px phone measures at the
@@ -473,12 +439,8 @@
             width: 100%;
             overflow: hidden;
             margin: 0;
-            padding: 4px 4px 10px;
+            padding: 4px 0 10px;
             gap: 0;
-            background: color-mix(in oklab, var(--al) 10%, white);
-            border: 1px solid color-mix(in oklab, var(--al) 34%, white);
-            border-top: 0;
-            border-radius: 0 0 14px 14px;
         }
         .al-lb-stat {
             display: flex;
@@ -490,7 +452,7 @@
             wider than the card under larger text, and the card clipped the last ("Allowance" at 320px from 1.3×,
             the whole figure at 2×). The two-by-two and the wrap above are what keep it whole. */
             min-width: min-content;
-            padding: 8px 4px 2px;
+            padding: 8px 3px 2px;
             gap: 2px;
         }
         /* ONE COLOURED FIGURE: the inputs are white and only Remaining — the answer — carries the
@@ -509,30 +471,12 @@
         @media (max-width: 359px) {
             #alLightboxContent { --sheet-pad-x: 14px; }
         }
-        /* THE DAY PANEL'S ACTIONS' LOOK, EXACTLY (owner: "the buttons aren't consistent"): "Leave dates" is on both
-           panels, one tap apart. */
-        .al-lb-link {
-            display: inline-flex;
-            align-items: center;
-            border: none;
-            text-decoration: none;
-            border-radius: var(--radius-button);
-            cursor: pointer;
-            touch-action: manipulation;
-            transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
-        }
-        .al-lb-link:active { transform: scale(var(--press-scale)); }
-        /* `display: inline-flex` (and the sheet's `flex`) out-specify `hidden` — on a colleague's panel the second link is hidden. */
+        /* The row's `display: flex` out-specifies `hidden` — on a colleague's panel the second link is hidden. */
         .al-lb-link[hidden] { display: none !important; }
-        .al-lb-error {
-            margin-top: 8px;
-            font-size: var(--type-small);
-            color: var(--text-mid);
-            text-align: left;
-        }
+        .al-lb-error { flex: 1 1 11em; color: var(--text-mid); }
         .al-lb-error[data-tone="check"] { color: var(--orange-text); }
         .al-lb-error[data-tone="error"] { color: var(--error-text); }
-        #alLbRetry { margin-top: 8px; }
+        #alLbRetry { width: auto; background: white; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 26%, white); }   /* its words' width, and on a tint a quiet act is white */
         .al-lb-carry[hidden] { display: none !important; }
 
 /* THE OCCASION CARDS — the notices with a look of their own (owner, 5 Dec 2026: "traditional seasonal, classy, mature, in

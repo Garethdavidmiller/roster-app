@@ -186,7 +186,7 @@ would change meaning, not tidy it.
 
 | Token | Value | Use |
 |-------|-------|-----|
-| `--radius-button` | 12px | every action button; a TAB is a button (`.ty-tab`, Team View's `.grade-tab`; a Satin segment is 10px); a SHOW-MORE is a button (Pay's `.show-more-btn`); the leave panel's two links (`.al-lb-link`) |
+| `--radius-button` | 12px | every action button; a TAB is a button (`.ty-tab`, Team View's `.grade-tab`; a Satin segment is 10px); a SHOW-MORE is a button (Pay's `.show-more-btn`) |
 | `--radius-field` | `= --radius-button` | every text field, select and picker trigger that sits on a card |
 | `--radius-xs` | 6px | the smallest things: a day bar's cell, a skeleton's block, a line of text that is a button |
 | `--field-border` | `1.5px solid var(--border-control)` | the field's edge: 3:1 on any ground it stands on (WCAG 1.4.11) |
@@ -278,8 +278,8 @@ their own sizes; a new card/field/button reuses these. **`css-scale-parity.test.
 `--type-badge` was minted *because* 11px was the most-repeated off-scale size — a repeated off-scale
 value earns its OWN token, never an existing one. Genuinely off-scale sizes (9px, 22px …) remain
 legal and unguarded.
-**Never a half step** (v28.26): 11.5px reads as 12 and is not it, so it takes the token. Only the
-day panel's measured 17.5px stays; `css-scale-parity.test.mjs` refuses any other.
+**Never a half step** (v28.26): 11.5px reads as 12 and is not it, so it takes the token
+(`css-scale-parity.test.mjs`).
 
 **The scale deliberately ENDS at `--type-xl` — do not add a display step** (decided after measuring).
 Every size above 24px is a hero figure sized to its own container (the month heading, the take-home
@@ -300,7 +300,7 @@ a token.
   and brackets. `tabular-nums` stays per rule, by column.
 - **Which title takes which step is Satin §5's table**: the Calendar's month `--type-title`; a card page's name, a
   pop-up's title and the masthead's name `--type-large` (the masthead's 16px under 360px). The day panel's shift
-  line is 21px (17.5px under 360px). **Measured and left:** card titles (above) and the overlay title role (a notice
+  line is 21px. **Measured and left:** card titles (above) and the overlay title role (a notice
   title wrapped at 20px).
 
 ## Self-hosted Inter typeface

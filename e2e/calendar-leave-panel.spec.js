@@ -342,6 +342,9 @@ test('calendar: the leave panel says a saved balance is being checked, and drops
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsHeld = false; });
     await expect(page.locator('#alLbTaken'), 'the server\'s answer replaces the copy').toHaveText('0');
     await expect(page.locator('#alLbError')).toBeHidden();
+    await page.locator('#alLbPrevYear').click();
+    await expect(page.locator('#alLbYear')).toHaveText('2025');
+    await expect(page.locator('.al-lb-notes'), 'a year with nothing to add draws no empty foot on its card').toBeHidden();
 });
 
 // …AND A BALANCE IS THE READER'S OWN, AND GOES WITH THEM (16 Nov 2026). The panel used to keep one key per
@@ -436,8 +439,8 @@ test('calendar: the leave panel\'s › keeps the keyboard focus when it reaches 
     await expect(year, 'the last year\'s › still stepped').toHaveText('2030');
 });
 
-// The panel is white and its links navy, so the ring is the navy one, set 2px off the link onto the white.
-test('calendar: the leave panel\'s two links take the navy focus ring, off the link on the white panel', async ({ page }) => {
+// The two are rows of a white list, which clips at its corners: so the navy ring is drawn inside the row, never cut by it.
+test('calendar: the leave panel\'s two links take the navy focus ring, inside their row', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.clock.setFixedTime(new Date('2026-10-02T09:00:00Z'));
     await seedMemberSession(page, 'G. Miller');
@@ -468,7 +471,7 @@ test('calendar: the leave panel\'s two links take the navy focus ring, off the l
                 return { style: cs.outlineStyle, width: cs.outlineWidth, colour: cs.outlineColor, offset: cs.outlineOffset };
             }, name);
         }
-        expect(ring, `"${name}"`).toEqual({ style: 'solid', width: '2px', colour: navy, offset: '2px' });
+        expect(ring, `"${name}"`).toEqual({ style: 'solid', width: '2px', colour: navy, offset: '-2px' });
     }
 });
 
@@ -577,7 +580,7 @@ for (const size of [{ width: 1280, height: 800 }, { width: 768, height: 1024 }])
         });
         expect(Math.abs(g.cx - g.vw / 2), 'not centred across').toBeLessThanOrEqual(1);
         expect(Math.abs(g.cy - g.vh / 2), 'not centred down').toBeLessThanOrEqual(1);
-        expect(g.w).toBe(340);
+        expect(g.w, 'as wide as the day panel').toBe(size.width >= 1200 ? 400 : 360);
         expect([g.foot, g.edge, g.pad], 'in Satin (2.11) no edge line').toEqual(['24px', '0px', '20px']);
         await expect(page.locator('#alLightbox'), 'the centred panel dims the page, with no blur (Satin, 2.11)').toHaveCSS('backdrop-filter', 'none');
         await expect(page.locator('#alLightboxGrab')).toBeHidden();
@@ -602,20 +605,22 @@ test('leave sheet: on a phone the "more below" fade spans the sheet', async ({ p
 // (The sheet's drag away, its short drag, the handle kept out of Tab and the accessibility tree, and Escape, Enter and
 // Space on the ✕ are picker-sheets.spec.js's, where the leave sheet is a row beside the day sheet and the pickers.)
 
-// The day sheet's thumb rule, on this sheet's two acts: 44px, side by side and half the row each — and on a colleague's
-// calendar, where "Leave dates" is `hidden`, the sheet's `display` must not bring it back (page-visibility-parity).
-test('leave sheet: the two acts are 44px, side by side across the row, and a hidden one stays hidden', async ({ page }) => {
+// The day sheet's thumb rule, on this sheet's two acts: rows of one white list, 44px or more — and on a colleague's
+// calendar, where "Leave dates" is `hidden`, the row's `display` must not bring it back (page-visibility-parity).
+test('leave sheet: the two acts are full-width rows of one list, 44px or more, and a hidden one stays hidden', async ({ page }) => {
     const colleague = await withInventedMember(page);
     await openLeaveAt(page, PHONE);
     const g = await page.evaluate(() => {
         const box = (/** @type {Element} */ e) => e.getBoundingClientRect();
         const row = box(/** @type {Element} */ (document.querySelector('.al-lb-actions')));
-        return { row: [row.left, row.right], links: [...document.querySelectorAll('.al-lb-link')].map(e => { const r = box(e); return [r.left, r.right, r.height, r.top, r.bottom]; }) };
+        const card = box(/** @type {Element} */ (document.querySelector('.al-lb-card')));
+        return { row: [row.left + 1, row.right - 1], list: [row.left, row.right], card: [card.left, card.right], links: [...document.querySelectorAll('.al-lb-link')].map(e => { const r = box(e); return [r.left, r.right, r.height, r.top, r.bottom]; }) };
     });
     expect(g.links).toHaveLength(2);
-    const [[l1, r1, h1, t1], [l2, r2, h2, t2]] = g.links;
-    expect([l1, r2], 'the pair does not fill the row').toEqual(g.row);
-    expect([h1 >= 44, h2 >= 44, t1 === t2, Math.abs((r1 - l1) - (r2 - l2)) < 1, l2 >= r1], '44px, one line, equal, never overlapping').toEqual([true, true, true, true, true]);
+    const [[l1, r1, h1, , b1], [l2, r2, h2, t2]] = g.links;
+    expect(g.list, 'the list is as wide as the year\'s card over it').toEqual(g.card);
+    expect([[l1, r1], [l2, r2]], 'a row does not fill the list').toEqual([g.row, g.row]);
+    expect([h1 >= 44, h2 >= 44, t2 >= b1], '44px or more, one under the other').toEqual([true, true, true]);
     await page.locator('#alLightboxClose').click();
     await page.evaluate((name) => {
         const sel = /** @type {HTMLSelectElement} */ (document.getElementById('teamMemberSelect'));

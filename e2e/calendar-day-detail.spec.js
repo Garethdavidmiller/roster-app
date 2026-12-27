@@ -603,9 +603,7 @@ test('day detail: an annual-leave day offers the leave dates, and no other day d
     const alYear = await page.locator('.calendar-day:not(.other-month)').nth(alIdx).getAttribute('data-detail-year');
     expect(alYear).toMatch(/^\d{4}$/);
     await expect(leave).toHaveAttribute('href', `admin.html?alYear=${alYear}#alBookedBox`);
-    // THE ROW IS A ROW (v22.98). Stacked, the pair was the tallest group on the panel; the label
-    // shortening is what let them share a line, so a reverted label silently reverts the layout.
-    await expect(page.locator('#dayDetailActions')).toHaveCSS('display', 'flex');
+    await expect(page.locator('#dayDetailActions'), 'premise: the list is drawn round it').not.toHaveCSS('display', 'none');
     await page.locator('#dayDetailClose').click();
 
     // Every other day: absent, and absent MEANS hidden — `display: inline-flex` out-specifies the
@@ -613,9 +611,7 @@ test('day detail: an annual-leave day offers the leave dates, and no other day d
     await page.locator('.calendar-day:not(.other-month)').nth(otherIdx).click();
     await expect(leave).toBeHidden();
     await expect(leave).toHaveCSS('display', 'none');
-    // AND THE ROW GOES WITH THEM. A container that outlives its children draws 12px of margin
-    // under a panel with no actions — on the COMMON day, to serve the one-a-year pair. Nothing on
-    // screen says "there is an empty box here", which is why it is asserted rather than eyeballed.
+    // AND THE LIST GOES WITH THEM: one that outlived its rows would draw an empty white box under the day, on the COMMON day.
     await expect(page.locator('#dayDetailActions')).toHaveCSS('display', 'none');
 });
 
@@ -716,7 +712,7 @@ test('day detail: a COLLEAGUE’s day offers neither personal action', async ({ 
     // personal, and names the colleague whose shift it asks about (27 Nov 2026).
     await expect(page.locator('#dayDetailActions > :not([hidden]):not(#dayDetailTeamBtn)')).toHaveCount(0);
     const worked = await page.locator('.calendar-day:not(.other-month)').nth(payIdx).getAttribute('data-detail-worked-times');
-    await expect(page.locator('#dayDetailActions')).toHaveCSS('display', worked ? 'flex' : 'none');
+    await expect(page.locator('#dayDetailActions')).toBeVisible({ visible: !!worked });
 });
 
 // ─── "ABSENCE DATES" — THE LEAVE BUTTON'S TWIN (owner, 19 Dec 2026) ─────────────────────────────
@@ -1152,7 +1148,7 @@ for (const size of [{ width: 1280, height: 800 }, { width: 768, height: 1024 }])
         });
         expect(Math.abs(g.cx - g.vw / 2), 'not centred across').toBeLessThanOrEqual(1);
         expect(Math.abs(g.cy - g.vh / 2), 'not centred down').toBeLessThanOrEqual(1);
-        expect(g.w, 'the centred panel is 360px, so a long date and a shift’s times sit on one line').toBe(360);
+        expect(g.w, 'the standard pop-up’s width, never under 360px: a long date and a changed day’s lines each sit on one').toBe(size.width >= 1200 ? 400 : 360);
         // IN SATIN (2.11) the panel has no edge line, and the page behind is dimmed, not blurred, as under the sheet.
         expect([g.foot, g.edge]).toEqual(['24px', '0px']);
         await expect(page.locator('#dayDetailLightbox'), 'the centred panel dims the page, with no blur').toHaveCSS('backdrop-filter', 'none');
@@ -1163,9 +1159,10 @@ for (const size of [{ width: 1280, height: 800 }, { width: 768, height: 1024 }])
 // (The sheet's drag away, its short drag snapping back, the handle kept out of Tab and the accessibility tree, and its
 // keys are picker-sheets.spec.js's, where the day sheet is a row beside every other sheet that shares sheet-drag.js.)
 
-// A THUMB'S ACTIONS (owner's mock-up, 29 Nov 2026): on the sheet every action is 44px tall and full width, one
-// under another, so one action and two look alike — side by side, "Who’s on with me" broke onto a second line.
-test('day detail: on the sheet the actions are 44px, full width and stacked, two as one', async ({ page }) => {
+// A THUMB'S ACTIONS (owner's mock-up, 29 Nov 2026): on the sheet every action is 44px tall or more and full width, one
+// under another, so one action and two look alike — side by side, "Who’s on with me" broke onto a second line. They are
+// the rows of one white list (Satin §4), so "full width" is the list's, inside its edge.
+test('day detail: on the sheet the actions are rows of one list, 44px or more, full width and stacked', async ({ page }) => {
     await page.addInitScript(() => {
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         // 25 September 2026 is a payday, and worked: Pay estimate and Who’s on with me both.
@@ -1182,10 +1179,11 @@ test('day detail: on the sheet the actions are 44px, full width and stacked, two
     await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))));
     const g = await page.evaluate(() => {
         const box = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect();
-        const row = box('.day-detail-actions'), pay = box('#dayDetailPayBtn'), team = box('#dayDetailTeamBtn');
-        return { row: [row.left, row.right], pay: [pay.left, pay.right, pay.height, pay.bottom], team: [team.left, team.right, team.height, team.top],
+        const row = box('.day-detail-actions'), pay = box('#dayDetailPayBtn'), team = box('#dayDetailTeamBtn'), panel = box('#dayDetailShift');
+        return { row: [row.left + 1, row.right - 1], list: [row.left, row.right], card: [panel.left, panel.right], pay: [pay.left, pay.right, pay.height, pay.bottom], team: [team.left, team.right, team.height, team.top],
             lines: /** @type {Element} */ (document.querySelector('#dayDetailTeamLabel')).getClientRects().length };
     });
+    expect(g.list, 'the list is as wide as the day\'s card over it').toEqual(g.card);
     expect([g.pay[0], g.pay[1]], 'Pay estimate is not full width').toEqual(g.row);
     expect([g.team[0], g.team[1]], 'Who’s on with me is not full width').toEqual(g.row);
     expect(g.pay[2]).toBeGreaterThanOrEqual(44);
@@ -1294,10 +1292,10 @@ test('day detail: at 2× text a marker\'s chip is as tall as its words', async (
     expect(big.line, `${big.size}px words on a ${big.line}px line`).toBeGreaterThanOrEqual(big.size * 1.2);
 });
 
-// THE CUT-OFF IS TWO ROWS ACROSS THE PANEL (owner, 27 Dec 2026: "Seems to leave white space on the right"). It was a sentence
+// THE CUT-OFF IS TWO ROWS ACROSS ITS CARD (owner, 27 Dec 2026: "Seems to leave white space on the right"). It was a sentence
 // under a chip of the same name, on `balance`, which stopped every line three quarters of the way over.
 for (const [width, k] of [[360, 1], [360, 1.3], [320, 2]]) {
-    test(`day detail: a pay cut-off is two rows from edge to edge, at ${width}px and ${k}× text`, async ({ page }) => {
+    test(`day detail: a pay cut-off is two rows from side to side, at ${width}px and ${k}× text`, async ({ page }) => {
         await page.setViewportSize({ width, height: 780 });
         await page.clock.setFixedTime(new Date('2026-12-27T12:00:00Z'));
         await page.goto('/');
@@ -1309,17 +1307,41 @@ for (const [width, k] of [[360, 1], [360, 1.3], [320, 2]]) {
         if (k !== 1) await scaleText(page, k);
         const g = await rows.evaluate(el => {
             const words = (/** @type {Element} */ x) => { const r = document.createRange(); r.selectNodeContents(x); return r.getBoundingClientRect(); };
-            const box = el.getBoundingClientRect();
+            const box = /** @type {Element} */ (el.querySelector('dl')).getBoundingClientRect();
             return [...el.querySelectorAll('dl > div')].map(row => {
                 const [w, d] = [...row.children].map(words);
                 return { left: w.left - box.left, right: box.right - d.right, beside: d.top < w.bottom - 2, overlap: d.top < w.bottom - 2 && d.left < w.right, over: d.right - box.right };
             });
         });
         for (const r of g) {
-            expect(r.left, 'the words start at the panel\'s edge').toBeLessThanOrEqual(1);
-            expect(r.over, 'a date runs past the panel').toBeLessThanOrEqual(1);
-            expect(r.overlap, 'a date is drawn over its words').toBe(false);
-            if (k < 2) expect([r.beside, r.right <= 1], 'the date ends at the panel\'s other edge, beside its words').toEqual([true, true]);
+            expect(r.left, 'the words start at the card\'s side').toBeLessThanOrEqual(1);
+            expect([r.over <= 1, r.overlap], 'a date runs past the card, or over its words').toEqual([true, false]);
+            expect(r.beside, 'both dates beside their words, or, at larger text, both under them').toBe(k === 1);
+            if (r.beside) expect(r.right, 'the date ends at the card\'s other side').toBeLessThanOrEqual(1);
+        }
+    });
+}
+
+// ALL THAT IS SAID OF A DAY IS IN ITS CARD, each part whole (the cards' redesign, 27 Dec 2026): at larger text "✓ As rostered"
+// takes a line under the words, and the old shift one under its caption, never a squeeze.
+for (const [width, k] of [[360, 1], [1366, 1], [360, 1.3], [320, 2]]) {
+    test(`day detail: the day's card holds every part of it, whole, at ${width}px and ${k}× text`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 780 });
+        await page.clock.setFixedTime(new Date('2026-12-09T09:00:00Z'));
+        await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { docs: [{ id: 'x', memberName: 'G. Miller', date: '2026-12-10', type: 'rdw', value: '07:00-15:00', note: '', changedBy: 'G. Miller' }] }; });
+        for (const [iso, part] of [['2026-12-08', '.day-detail-asrostered'], ['2026-12-10', '.ddc-pair']]) {
+            await page.goto('/');
+            await page.locator(`.calendar-day:not(.other-month)[data-detail-iso="${iso}"]`).click();
+            await expect(page.locator(`#dayDetailShift ${part}`)).toBeVisible();
+            if (k !== 1) await scaleText(page, k);
+            expect(await page.locator('#dayDetailShift').evaluate(card => {
+                const box = card.getBoundingClientRect(), said = [...card.querySelectorAll('.dds-glyph, .dds-words, .dds-time, .day-detail-asrostered, .day-detail-leaveyear, .ddc-eyebrow, .ddc-by, .ddc-pair')]
+                    .filter(e => e.getClientRects().length).map(e => { const r = document.createRange(); r.selectNodeContents(e); return { e: e.className, r: (e.matches('.dds-glyph') ? e : r).getBoundingClientRect(), lines: new Set([...r.getClientRects()].map(l => Math.round(l.top / 9))).size }; });
+                return { out: said.filter(s => s.r.left < box.left || s.r.right > box.right || s.r.bottom > box.bottom).map(s => s.e),
+                    over: said.flatMap((a, i) => said.slice(i + 1).filter(b => a.r.left < b.r.right - 1 && b.r.left < a.r.right - 1 && a.r.top < b.r.bottom - 5 && b.r.top < a.r.bottom - 5).map(b => `${a.e} and ${b.e}`)),
+                    broken: said.filter(s => /words|eyebrow/.test(s.e) && s.lines > 1 && innerWidth > 320).map(s => s.e) };
+            }), `${iso}: past the card, over another part, or broken over two lines`).toEqual({ out: [], over: [], broken: [] });
+            if (k === 1 && part === '.ddc-pair') expect(await page.locator('.ddc-pair').evaluate(e => { const r = document.createRange(); r.selectNodeContents(/** @type {Node} */ (document.querySelector('.ddc-eyebrow'))); return e.getBoundingClientRect().left - r.getBoundingClientRect().right; }), 'the old shift stands beside its words, with room for GitHub\'s machine, whose text is 2% wider').toBeGreaterThanOrEqual(process.env.CI ? 0 : 14);
         }
     });
 }
