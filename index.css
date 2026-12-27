@@ -156,7 +156,7 @@
         }
         /* THE SELECT MUST FOLLOW THE GROUP, or it overflows both arrows. `align-self: stretch`, NOT `max-width:
            100%` (a percentage against a shrink-to-fit parent resolves as `none` — calendar-controls-parity 3). One
-           width whoever it shows: select-sheet.js sizes the trigger to the widest option (owner; e2e). */
+           width whoever it shows, but in Satin, where the pill fits its name (index-loading.css). */
         .controls .control-group--stacked select,
         .controls .control-group--stacked .fieldpick { align-self: stretch; }
 

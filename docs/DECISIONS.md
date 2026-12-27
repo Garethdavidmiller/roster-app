@@ -74,9 +74,9 @@ make them look lighter rather than hiding anything.
   **Trigger:** KNOWN_LIMITATIONS.md → "Worth watching on a live Dispatch import".
 - **The leave panel labels a balance it has not checked yet** (default, 10 Nov 2026): "Saved copy — checking for
   changes…" (`CALENDAR_DATA.md` 18); no age limit, no date.
-- **A card title's emoji gets a tile only where its section shows a status, and a chosen control wears the page's colour**
-  (owner, 3 Nov and 9 Dec 2026) · **Trigger:** a case for colour the side-by-side screenshots do not already answer. The
-  rules: `design/satin/SATIN_DESIGN_LANGUAGE.md` §3.4 rule 7 and §12, and `.claude/rules/css-tokens.md` → "Whatever you
+- **A card title's emoji gets a tile only where its section shows a status, and a chosen control is raised paper** (owner, 3 Nov,
+  8 and 9 Dec 2026; the page's colour outside Satin) · **Trigger:** a case for colour the side-by-side screenshots do
+  not already answer. The rules: `SATIN_DESIGN_LANGUAGE.md` §3.4 rule 7, §6 and §12, and `css-tokens.md` → "Whatever you
   have chosen wears the page's colour" (`page-identity-parity.test.mjs`).
 - **The App Speed card answers live questions only** (owner, 25 Oct 2026) · **Trigger:** a new latency question needing a
   reading the card no longer takes — rebuild that instrument, its writes and its card block in one release. Write-only
