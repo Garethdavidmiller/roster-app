@@ -15,12 +15,12 @@ import { onCalendarAccess, hasCalendarAccess } from './calendar-access-state.js'
 import { getAccessType } from './calendar-access.js';
 import { personalActionsAllowed } from './calendar-access-core.js';
 import { getSession } from './session.js';
-import { formatISO, parseISODate } from './date-format.js';
+import { formatISO, parseISODate, DAY_NAMES, MONTH_NAMES } from './date-format.js';
 import { getCurrentMember, isFirstRun } from './calendar-member.js';
 import { getDisplayYear } from './calendar-state.js';
 import { SAVED_COPY_WORDS } from './calendar-data-state.js';
 import { db, collection, query, where, getDocs, COLLECTIONS } from './firebase-client.js';
-import { paydayForCutoff, shiftBadgeParts, CONFIG } from './roster-data.js';
+import { paydayForCutoff, getPaydaysAndCutoffs, shiftBadgeParts, CONFIG } from './roster-data.js';
 import { countedAlDates, alPosition, entitlementNote, balanceFace, boxingDayLieuYear, boxingDayLieuIn } from './al-entitlement.js';
 import { christmasLeaveDates, christmasLeaveLine, christmasDueLine, boxingDayWorkedLine, boxingDayForAllowance, CHRISTMAS_LEAVE_FROM_YEAR } from './christmas-leave.js';
 import { carryLine } from './leave-year.js';
@@ -57,15 +57,17 @@ function christmasDayLine(d) {
   return worked ? boxingDayWorkedLine(worked) : '';
 }
 
-/**
- * WHAT A PAY CUT-OFF IS: nothing else on the Calendar says. Neutral, because the panel shows a colleague's day too.
- * @param {string|null} payday
- */
-function cutoffLine(payday) {
-  const when = payday
-    ? parseISODate(payday).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
-    : 'the coming payday';
-  return `Pay cut-off: shifts up to and including this day are paid on ${when}. Shifts after it are paid on the payday after that.`;
+/** The payday after `iso`, looked up, never counted: a bank holiday can move one. @param {string} iso */
+function paydayAfter(iso) {
+  const year = Number(iso.slice(0, 4));
+  return [year, year + 1].flatMap(y => getPaydaysAndCutoffs(y).paydays.map(formatISO)).find(p => p > iso) ?? '';
+}
+
+/** "Paid Fri 18 December". @param {string} iso */
+function paidOn(iso) {
+  if (!iso) return '';
+  const d = parseISODate(iso);
+  return `Paid ${DAY_NAMES[d.getDay()]} ${d.getDate()} ${MONTH_NAMES[d.getMonth()]}`;
 }
 
 /**
@@ -655,7 +657,7 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn, openPeriod, warmPeriod }
     drawMarkers(d);
     // A cut-off day resolves to its own payday.
     const cutoffPayday = d.cutoffIso ? paydayForCutoff(d.cutoffIso) : null;
-    line(cutoffEl, d.cutoffIso ? cutoffLine(cutoffPayday) : '');
+    sayCutoff(cutoffPayday);
     offerActions(d, d.paydayIso || cutoffPayday);
     dressSheet(cell);
   }
@@ -718,10 +720,19 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn, openPeriod, warmPeriod }
   function drawMarkers(d) {
     /** @type {{icon?:string,label?:string}[]} */ let markers;
     try { markers = d.detailMarkers ? JSON.parse(d.detailMarkers) : []; } catch { markers = []; }
-    const chips = sayToday(nowEl, markers);
+    // The cut-off's own rows name it (`sayCutoff`), so it is not said twice.
+    const chips = sayToday(nowEl, markers).filter(m => !(d.cutoffIso && m.label === 'Pay cut-off'));
     if (markers.length) extrasEl.replaceChildren(...chips.map(_markerChip));
     else extrasEl.textContent = d.detailExtras || '';
     extrasEl.hidden = markers.length ? !chips.length : !d.detailExtras;
+  }
+
+  /** Which payday the shifts on each side of a cut-off are paid on. @param {string|null} payday  the cut-off's own */
+  function sayCutoff(payday) {
+    if (cutoffEl) cutoffEl.hidden = !payday;
+    if (!payday) return;
+    line(document.getElementById('dayDetailCutoffPaid'), paidOn(payday));
+    line(document.getElementById('dayDetailCutoffNext'), paidOn(paydayAfter(payday)));
   }
 
   /**

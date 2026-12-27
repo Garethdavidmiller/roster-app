@@ -174,11 +174,11 @@
             width: 100%;
             font-size: var(--type-small);
             font-weight: 600;
-            text-wrap: balance;   /* the Spare note's last line was "the day." alone */
+            text-wrap: var(--wrap-prose);   /* never `balance`: it stops every line early, and left a quarter of the panel white */
             color: var(--text-mid);
         }
         .day-detail-leaveyear[hidden] { display: none !important; }
-        #dayDetailChristmas, #selectorCoverLine { text-align: left; text-wrap: var(--wrap-prose); }   /* sentences read left (owner, 29 Nov 2026), in line with the rows about them */
+        #dayDetailChristmas, #selectorCoverLine { text-align: left; }   /* sentences read left (owner, 29 Nov 2026), in line with the rows about them */
         /* At 320px "☀️ Early shift 07:00-16:00" measured 4px over the content; one step down the scale
            keeps the commonest line on one line. */
         @media (max-width: 359px) {
@@ -258,6 +258,15 @@
         /* The icon sits a shade larger than its label so the chip reads icon-first — that is the
            whole point of the chip, and at matched sizes the emoji disappeared into the word. */
         .ddm-icon { font-size: var(--type-label); line-height: 1; }
+        /* THE PAY CUT-OFF (owner, 27 Dec 2026): its mark and name as a heading, never a chip, then a row for each side of it, edge
+           to edge. At larger text a date with no room beside its words goes under them. */
+        .day-detail-cutoff { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
+        .ddk-name { margin: 0; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
+        .day-detail-cutoff dl { margin: 0; }
+        .day-detail-cutoff dl > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; padding: 6px 0; }
+        .day-detail-cutoff dl > div + div { border-top: 1px solid var(--border-light); padding-bottom: 2px; }
+        .day-detail-cutoff dt { flex: 1 1 9em; }
+        .day-detail-cutoff dd { margin: 0; color: var(--primary-blue); font-weight: 600; white-space: nowrap; }
         #dayDetailClose, #alLightboxClose { --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue); border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); font-size: var(--type-body); width: 36px; height: 36px; min-width: 0; min-height: 0; z-index: 2; }
         /* THE PANEL'S ACTIONS — Leave dates, Absence dates, Pay estimate, Your period in numbers, Who’s on with me: one recipe, one under another
            (index-loading.css). */

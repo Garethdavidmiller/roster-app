@@ -508,7 +508,7 @@ body.lb-open #stickyTotal { display: none !important; }
 .picker-sheet-overlay--search .picker-sheet { margin-top: max(12px, env(safe-area-inset-top)); scroll-padding-top: 9em; }
 
 .picker-sheet {
-    scroll-padding-top: 5em;   /* a row reached by the keyboard clears the heading that stays */
+    scroll-padding-top: 5.5em;   /* a row reached by the keyboard clears the heading that stays */
     --sheet-pad-x: 8px;
     padding: var(--sheet-pad-x);
     width: min(var(--modal-wide), var(--modal-cap));

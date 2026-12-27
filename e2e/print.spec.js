@@ -1406,7 +1406,7 @@ test('satin paper: the fullest pay estimate is a ledger on two sheets — earnin
 // THE STAFF GUIDE IS TWO SHEETS: ONE STAFF, ONE ADMIN (polish round 2). It is two pages by design and printed as FOUR,
 // each guide overrunning its sheet into a mostly empty second one. The print rules in staff-guide.css take back the air
 // without changing a type size or removing a word. The margin is about 2px, so a line more prints a third sheet and fails HERE:
-// intended. CI's emoji are wider than most machines': after new words, check it holds at `@page` margins of 7mm 11mm too.
+// intended. CI's emoji are wider than most machines', so anywhere else it must hold with 2mm less each side as well.
 test('satin paper: the Staff & Admin Guide still prints on two sheets, its banner navy on white @print', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
     await page.goto('/staff-guide.html');
@@ -1414,6 +1414,9 @@ test('satin paper: the Staff & Admin Guide still prints on two sheets, its banne
     expect(banner, 'white paper, not a navy block').toBe('rgb(255, 255, 255)');
     await page.evaluate(() => document.fonts.ready);
     expect(sheetCount(await page.pdf({ preferCSSPageSize: true, printBackground: true })), 'one sheet for the Staff Guide, one for the Admin Guide').toBe(2);
+    if (process.env.CI) return;
+    await page.evaluate(() => { for (const s of document.styleSheets) for (const r of s.cssRules) if (r instanceof CSSPageRule) /** @type {CSSStyleDeclaration} */ (r.style).margin = '7mm 11mm'; });
+    expect(sheetCount(await page.pdf({ preferCSSPageSize: true, printBackground: true })), 'too tight for the emoji on CI: shorten the new words').toBe(2);
 });
 
 // ══ THE REST OF THE PAPER (owner, 11 Dec 2026: "design the rest of the printouts … in Satin") ═══════════════════════════

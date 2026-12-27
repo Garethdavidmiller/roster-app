@@ -782,7 +782,8 @@ reason; `e2e/satin-pages.spec.js` → "the type audit" reads what every card pag
   `e2e/satin-pages.spec.js` → "one reading rhythm".
 - **A page's quiet line wraps plainly, never `balance` or `pretty`**: `balance` breaks the first line early and leaves a white band
   on the right, and Safari's `pretty` moves more than one word down. A `&nbsp;` between its last two words keeps a last word from
-  standing alone. Titles may balance: they are one or two words.
+  standing alone. Titles may balance: they are one or two words. **A pop-up's sentence never balances either** (`--wrap-prose`), and **two
+  dates in one sentence are two rows**, words left, dates right (owner, 27 Dec 2026: the day panel's cut-off, `.day-detail-cutoff`).
 
 ---
 

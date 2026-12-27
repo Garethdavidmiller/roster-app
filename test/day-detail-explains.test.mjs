@@ -246,6 +246,8 @@ describe('the panel has somewhere to put each explanation', () => {
         ['dayDetailShiftGlyph',  "the shift's own kind glyph"],
         ['dayDetailShiftWords',  'the shift in full words'],
         ['dayDetailExtras',      'the day-marker chips'],
+        ['dayDetailCutoffPaid',  'the payday a cut-off\'s shifts are paid on'],
+        ['dayDetailCutoffNext',  'the payday the shifts after it are paid on'],
         ['dayDetailWeek',        'the roster week'],
         ['dayDetailWho',         'whose day it is'],
         ['dayDetailAsRostered',  'the unchanged-day confirmation'],
@@ -262,9 +264,14 @@ describe('the panel has somewhere to put each explanation', () => {
 
     test('the class each of them needs is defined in index.css', () => {
         for (const cls of ['day-detail-head', 'day-detail-week', 'day-detail-who', 'day-detail-asrostered',
-                           'ddr-tick', 'ddm-chip', 'day-detail-leave-btn', 'day-detail-absence-btn', 'day-detail-team-btn', 'day-detail-actions']) {
+                           'ddr-tick', 'ddm-chip', 'day-detail-cutoff', 'ddk-name', 'day-detail-leave-btn', 'day-detail-absence-btn', 'day-detail-team-btn', 'day-detail-actions']) {
             assert.ok(CSS.includes(`.${cls}`), `.${cls} is used by the panel and not defined`);
         }
+    });
+
+    test('its sentences are never balanced: that stops every line early and leaves the right of the panel white', () => {
+        const rule = /\.day-detail-leaveyear \{([^}]*)\}/.exec(CSS)?.[1] ?? '';
+        assert.match(rule, /text-wrap: var\(--wrap-prose\)/);
     });
 
     // THE ROW MUST DISAPPEAR WITH ITS CHILDREN (v22.98). The behaviour is asserted in
