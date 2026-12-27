@@ -386,6 +386,9 @@ describe('an absence answered "Swapped", then "Rest day — leave it"', () => {
         s.draft = { type: 'rdw', from: '', to: '', open: true };
         commitEntry(s);
         assert.equal(s.chosen, null, 'half typed, and Save would still clear the day');
+        s.draft = { type: 'rdw', from: '06:20', to: '14:20', open: true };
+        commitEntry(s);
+        assert.deepEqual(writes(s), [[TUE, 'RDW|06:20-14:20', false]], 'the finished shift, and not the clearing it replaced');
     });
 });
 

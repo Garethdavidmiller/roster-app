@@ -13,7 +13,7 @@ import { openCardTips, seedSession, seedMember, seedMemberSession, seedCalendarM
 import { GUIDE_PAGES } from '../scripts/app-pages.mjs';
 import { openAbout } from './calendar-helpers.js';
 import { drawerAsDialog } from './admin-helpers.js';
-import { alSheetFixture } from './al-sheet-fixture.js';
+import { alSheetFixture, AL_SHEET_PEOPLE } from './al-sheet-fixture.js';
 import { SAVE_WORDS } from '../al-leave-words.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { CALENDAR_NOTICES } from '../calendar-notice-list.js';
@@ -533,6 +533,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     // what the Save writes, so the fresh check after it draws them.
     test('operations — the annual leave sheet, checked and saved (admin, signed in)', async ({ page }) => {
         const fx = await alSheetFixture();
+        await withRosterRows(page, AL_SHEET_PEOPLE);
         await page.addInitScript((rows) => {
             const w = /** @type {any} */ (window);
             w.__E2E = { ...(w.__E2E || {}), authUser: true, docs: [], docsByQuery: { overrides: rows }, writesLand: true };

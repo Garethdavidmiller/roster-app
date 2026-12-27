@@ -211,9 +211,8 @@ describe('the returned count means ACCEPTED, because a caller writes it down', (
     });
 });
 
-// BOTH senders, every status code. The cleanup rule is written out twice in `push.js` — once per
-// sender. Deleting is correct for exactly two statuses and catastrophic for the rest, so each sender
-// is driven through all four.
+// BOTH senders, every status code. Deleting is correct for exactly two statuses and catastrophic for the
+// rest, so each sender is driven through all four.
 const SENDERS = [
     { name: 'sendTargetedPush', run: (mod) => mod.sendTargetedPush(PAYLOAD, ['uid_admin'], '[t]') },
     { name: 'fanOutPush',       run: (mod) => mod.fanOutPush(PAYLOAD, '[f]') },
@@ -280,7 +279,7 @@ describe('sendTargetedPush cleans its uid list before it queries — both halves
 
     test('a junk entry never becomes a query', async () => {
         // `undefined` is not a valid Firestore query constraint — the admin SDK throws on it, which
-        // would reject the whole `Promise.all` and lose the real recipient beside it. An empty
+        // would log a failure beside every real recipient. An empty
         // string and a null are merely wasted round trips. None of them may reach the collection.
         const { mod, sent, queries } = build([sub('phone', 'uid_admin')]);
         const accepted = await mod.sendTargetedPush(

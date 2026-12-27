@@ -95,6 +95,7 @@ test('admin: AL across a rest day in a range skips it unasked, names it, and wri
 
     await clickInView(page.locator('#alSaveBtn'));
     await expect(page.locator('#alFeedback')).toContainText('rest day — no leave needed, nothing to record', { timeout: 10000 });
+    await expect(page.locator('#overridesMonthFilter'), 'Saved Changes follows the booking to its month').toHaveValue(p.work.slice(0, 7));
     expect(await leaveWritten(page, p.rest), 'nothing is written on the rest day').toHaveLength(0);
     expect(await leaveWritten(page, p.work), 'the working day is booked').toMatchObject([leaveFor(p.who, p.work)]);
 });

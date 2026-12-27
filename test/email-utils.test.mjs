@@ -7,6 +7,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { teamMembers, isOtherStaff, CONFIG } from '../roster-data.js';
+import { inventedRow, serveInventedRows } from '../test-fixtures/invented-members.mjs';
 import { isChilternWorkEmail, workEmailLocalPart, workEmailFrom, emailMayBeAnyDomain, contactEmailProblem, CONTACT_EMAIL_MAX } from '../email-utils.js';
 
 describe('isChilternWorkEmail', () => {
@@ -45,9 +46,12 @@ describe('isChilternWorkEmail', () => {
 // AN OTHER STAFF LOGIN'S EMAIL MAY BE ON ANY DOMAIN (owner, 12 Dec 2026) — and only theirs. The record's name decides,
 // never who is typing, so the admin saving on their behalf gets the same answer (Operations → Account status).
 describe('emailMayBeAnyDomain / contactEmailProblem', () => {
-    const OTHER = teamMembers.find(isOtherStaff)?.name;
-    const ROSTERED = teamMembers.find(m => !isOtherStaff(m) && !m.hidden)?.name;
-    test('the fixture has both kinds of member', () => { assert.ok(OTHER); assert.ok(ROSTERED); });
+    // INVENTED, one of each kind: found on the live table, these went red the day the one Other Staff login left.
+    const OTHER = 'Q. Otherexample', ROSTERED = 'Q. Example';
+    serveInventedRows(teamMembers, [inventedRow({ name: OTHER, role: 'Other Staff', otherStaff: true }), inventedRow({ name: ROSTERED })]);
+    test('the fixture has both kinds of member', () => {
+        assert.deepEqual([OTHER, ROSTERED].map(n => isOtherStaff(teamMembers.find(m => m.name === n))), [true, false]);
+    });
     test('only an Other Staff row may hold another domain', () => {
         assert.equal(emailMayBeAnyDomain(OTHER), true);
         assert.equal(emailMayBeAnyDomain(ROSTERED), false);
@@ -102,10 +106,10 @@ describe('workEmailLocalPart / workEmailFrom', () => {
             assert.equal(workEmailLocalPart('x@sub.chilternrailways.co.uk'),  'x@sub.chilternrailways.co.uk');
         });
         test('an address whose @ was deleted is left as it is, for the validator to refuse', () => {
-            // edit-sequence tests, 25 Nov 2026: completing it gave a.haredchilternrailways.co.uk@chilternrailways.co.uk
-            assert.equal(workEmailFrom('a.haredchilternrailways.co.uk'), 'a.haredchilternrailways.co.uk');
-            assert.equal(workEmailFrom('A.Hared ChilternRailways.CO.UK'), 'A.Hared ChilternRailways.CO.UK');
-            assert.equal(workEmailFrom('a.hared'), 'a.hared@chilternrailways.co.uk', 'a local part is still completed');
+            // edit-sequence tests, 25 Nov 2026: completing it gave a.haexamplechilternrailways.co.uk@chilternrailways.co.uk
+            assert.equal(workEmailFrom('a.haexamplechilternrailways.co.uk'), 'a.haexamplechilternrailways.co.uk');
+            assert.equal(workEmailFrom('A.Haexample ChilternRailways.CO.UK'), 'A.Haexample ChilternRailways.CO.UK');
+            assert.equal(workEmailFrom('a.haexample'), 'a.haexample@chilternrailways.co.uk', 'a local part is still completed');
         });
         test('an empty field saves nothing rather than a bare domain', () => {
             assert.equal(workEmailFrom(''),     '');
@@ -131,10 +135,10 @@ describe('workEmailLocalPart / workEmailFrom', () => {
 
     describe('the round trip', () => {
         test('full → local → full is the same address, and local → full → local the same local part', () => {
-            for (const e of ['g.miller@chilternrailways.co.uk', 's.silva@chilternrailways.co.uk']) {
+            for (const e of ['g.miller@chilternrailways.co.uk', 's.siexample@chilternrailways.co.uk']) {
                 assert.equal(workEmailFrom(workEmailLocalPart(e)), e, 'full → local → full is the same address');
             }
-            for (const l of ['g.miller', 'm.robson', "o'brien.x"]) {
+            for (const l of ['g.miller', 'm.roexample', "o'brien.x"]) {
                 assert.equal(workEmailLocalPart(workEmailFrom(l)), l, 'local → full → local is the same local part');
             }
         });

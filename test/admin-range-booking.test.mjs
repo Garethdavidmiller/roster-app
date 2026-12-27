@@ -185,10 +185,15 @@ mock.module('../admin-rangepicker.js', {
 });
 
 const { createRangeBookingSection } = await import('../admin-range-booking.js');
-const { teamMembers } = await import('../roster-data.js');
+const { teamMembers, CONFIG } = await import('../roster-data.js');
+const { inventedRow, serveInventedRows } = await import('../test-fixtures/invented-members.mjs');
 
-/** A real, visible member — looked up rather than hardcoded, so a roster edit moves the case. */
-const MEMBER = /** @type {any} */ (teamMembers.find(m => !m.hidden && !m.managerOnly)).name;
+/** INVENTED members on the real roster for the whole file, one on each week of the main line, and one who joins in October
+ *  2026: a failing assertion prints the receipt, which names the member beside their leave or absence. */
+const LINE = Array.from({ length: CONFIG.MAIN_ROSTER_WEEKS }, (_, i) => inventedRow({ name: `Q. Example ${i + 1}`, currentWeek: i + 1 }));
+const JOINER = inventedRow({ name: 'J. Oinerexample', startDate: new Date(2026, 9, 5) });
+serveInventedRows(teamMembers, [...LINE, JOINER]);
+const MEMBER = LINE[0].name;
 
 /** The member `<select>` the factory is handed. Not looked up by id — it is injected. */
 function memberSelect(/** @type {string} */ value) {
@@ -889,7 +894,7 @@ describe('H. the Sunday a range sets as a rest day is named in the preview and t
     beforeEach(() => { _realWorkingDate = true; });   // the cards' own rest-day count, Sundays included
     /** A Saturday and Monday worked either side of a worked Sunday, found from the roster. */
     const weekend = (() => {
-        for (const m of teamMembers.filter(x => !x.hidden && !x.managerOnly)) {
+        for (const m of LINE) {
             for (let i = 0; i < 365; i++) {
                 const sun = new Date(2026, 9, 4 + i);
                 if (sun.getDay() !== 0) continue;
@@ -1019,7 +1024,7 @@ describe('L. days that already hold leave are counted apart from the new ones', 
     beforeEach(() => { _realWorkingDate = true; });
     /** A member and five days in a row that they work, none a Sunday — found from the roster. */
     const run = (() => {
-        for (const m of teamMembers.filter(x => !x.hidden && !x.managerOnly && !x.startDate)) {
+        for (const m of LINE) {
             /** @type {string[]} */ const days = [];
             for (let i = 0; i < 25 && days.length < 5; i++) {
                 const d = new Date(2027, 2, 1 + i);   // March 2027, before Easter: no bank holiday in reach
@@ -1096,12 +1101,22 @@ describe('M. the Absence card names a day before the start date and the Christma
         for (const fn of el('sickTo')._on.change ?? []) fn();
         return el('sickPreview').innerHTML;
     };
-    const joiner = teamMembers.find(m => !m.hidden && !m.managerOnly && m.startDate instanceof Date);
+    const joiner = JOINER;
 
     test('Christmas Day and Boxing Day are named, never counted as rest days', () => {
         const html = preview(MEMBER, '2026-12-25', '2026-12-26');
         assert.match(html, /Also: Christmas Day and Boxing Day skipped/);
         assert.doesNotMatch(html, /rest day/);
+    });
+
+    test('a week of absence counts its working days, says how many rest days it skips, and names both ends of the range', () => {
+        const days = Array.from({ length: 6 }, (_, i) => iso10(new Date(2026, 9, 12 + i)));   // Mon 12 to Sat 17 October
+        const who = /** @type {any} */ (LINE.find(m => days.filter(d => !works(m, d)).length > 1));
+        const off = days.filter(d => !works(who, d)).length;
+        const html = preview(who.name, days[0], days[5]);
+        assert.match(html, new RegExp(`<strong>${6 - off} absence days</strong>`));
+        assert.match(html, new RegExp(`Also: ${off} rest days skipped`));
+        assert.match(html.replace(/<[^>]*>/g, ''), new RegExp(`${days[0]} – ${days[5]}`));
     });
 
     test('days before the start date are named as that, never as rest days', () => {
@@ -1138,7 +1153,7 @@ describe('M. the Absence card names a day before the start date and the Christma
 // the next ORDINARY Save went past the allowance question unasked — a booking over the allowance, never asked about.
 // The REAL cards and the real allowance rules; the writer is the mock. The member is INVENTED (below).
 const { entitlementFor } = await import('../al-entitlement.js');
-const { isBankHoliday, getPatternShift, CONFIG } = await import('../roster-data.js');
+const { isBankHoliday, getPatternShift } = await import('../roster-data.js');
 /** An invented main-line CEA, on the first week of the line that `fits` — never a colleague, because a failing
  *  assertion prints the receipt, and the receipt names the member beside their leave or absence.
  *  @param {(m: any) => boolean} [fits] */
@@ -1326,10 +1341,10 @@ describe('O. the Absence card names a rest day it leaves as it is, and records n
     const QX = inventedCea(m => pairOf(m) !== null);
     const found = { m: QX, ...pairOf(QX) };
     onRosterForEachTest(QX);
-    /** The real card for `found.m`, with the rest day holding Rest Day Working, and `from`–`to` on screen. */
-    const card = (/** @type {string} */ from, /** @type {string} */ to) => {
+    /** The real card for `found.m`, with the rest day holding Rest Day Working (or `over`), and `from`–`to` on screen. */
+    const card = (/** @type {string} */ from, /** @type {string} */ to, over = { type: 'rdw', value: '07:00-15:00' }) => {
         const { m, rest } = /** @type {any} */ (found);
-        const rdw = { id: 'o-rdw', memberName: m.name, date: rest, type: 'rdw', value: '07:00-15:00', source: 'manual' };
+        const rdw = { id: 'o-rdw', memberName: m.name, date: rest, source: 'manual', ...over };
         _ovMap = new Map([[rest, rdw]]); _allOv = [rdw];
         for (const id of ['sickFrom', 'sickTo', 'sickPreview', 'sickSaveBtn', 'sickFeedback']) el(id);
         initSickSection(/** @type {any} */ ({ sickMember: memberSelect(m.name), syncSickMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
@@ -1348,6 +1363,15 @@ describe('O. the Absence card names a rest day it leaves as it is, and records n
         assert.match(html, /<strong>1 absence day<\/strong>/);
         assert.ok(html.includes(`${fmtPeriodDate(rest)} left as it is: Rest Day Working on a rest day, where an absence would not show`), html);
         assert.doesNotMatch(html, /rest days? (skipped|not counted)/, 'not a bare rest day: something is recorded there');
+    });
+
+    test('LEAVE on the rest day is called leave, in the preview and the receipt, with the pill that removes it', async () => {
+        const { work, rest } = /** @type {any} */ (found);
+        const html = card(work, rest, { type: 'annual_leave', value: 'AL' });
+        assert.ok(html.includes(`${fmtPeriodDate(rest)} left as it is: leave on a rest day, where an absence would not show`), html);
+        _record = async () => ({ workingCount: 1, sundayCount: 0 });
+        for (const fn of el('sickSaveBtn')._on.click ?? []) await fn({});
+        assert.match(el('sickFeedback').textContent, /rest day; the leave recorded here was left as it is.*\(to remove it, select AL on the day in Change a Shift\)/);
     });
 
     test('a range of only that day records nothing, so Save is off', () => {
@@ -1506,9 +1530,9 @@ describe('Q. leave over a worked Boxing Day: the receipt gives the preview’s c
     onRosterForEachTest(QB);
 
     /** Book `from`–`to` on the real card over the Boxing Day RDW; the preview's HTML and the receipt's text. */
-    async function book(/** @type {string} */ from, /** @type {string} */ to, /** @type {number} */ written) {
+    async function book(/** @type {string} */ from, /** @type {string} */ to, /** @type {number} */ written, /** @type {any[]} */ also = []) {
         const rdw = { id: 'q-box', memberName: QB.name, date: BOX, type: 'rdw', value: '06:00-14:00', source: 'manual', createdAt: { seconds: 1_790_000_000 } };
-        _allOv = [rdw]; _ovMap = new Map([[BOX, rdw]]);
+        _allOv = [rdw, ...also]; _ovMap = new Map(_allOv.map(o => [o.date, o]));
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
         initALSection(/** @type {any} */ ({ alMember: memberSelect(QB.name), syncMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
@@ -1528,6 +1552,12 @@ describe('Q. leave over a worked Boxing Day: the receipt gives the preview’s c
         assert.match(preview, /day of leave in lieu earned by working it is taken back/, 'premise: the preview says the day in lieu goes');
         assert.doesNotMatch(said, /Recorded 0 days/, said);
         assert.ok(said.includes(`No days of Annual Leave charged for ${QB.name} — Boxing Day recorded as leave, so the day of leave in lieu earned by working it is taken back`), said);
+    });
+
+    test('Boxing Day with a Monday already booked: nothing new is charged, and the receipt says the Monday was already booked', async () => {
+        const held = { id: 'q-mon', memberName: QB.name, date: MON, type: 'annual_leave', value: 'AL', source: 'manual', createdAt: { seconds: 1_790_000_000 } };
+        const { said } = await book(BOX, MON, 2, [held]);
+        assert.ok(said.includes(`No new days of Annual Leave charged for ${QB.name} (1 already booked) — Boxing Day recorded as leave`), said);
     });
 
     test('Boxing Day and the Monday: "Recorded 1 day", as the preview says, the Boxing Day named apart — never "Recorded 2 days"', async () => {
@@ -1866,7 +1896,7 @@ describe('U. the picker, the wait and the remembered member', () => {
     test('a range with nothing to book sets no Sunday as a rest day — a correction is written only beside a booking', () => {
         // Teeth (G8): dropping `toWrite > 0 ?` names a worked Sunday the writer will never touch.
         const pick = () => {
-            for (const m of teamMembers.filter(x => !x.hidden && !x.managerOnly)) {
+            for (const m of LINE) {
                 for (let i = 0; i < 365; i++) {
                     const sun = new Date(2026, 9, 4 + i);
                     if (sun.getDay() === 0 && works(m, iso10(sun))) {
@@ -1943,7 +1973,9 @@ describe('V. the real cards, when the range or the month on show changes', () =>
 // W. WHAT ELSE A BOOKING DOES AND SAYS (24 Dec 2026). Each of these could go with this file green.
 describe('W. a range that is refused, a save that lands late, and a staged change it cleared', () => {
     test('a range the card refuses says why, and cannot be saved', () => {
-        const { section } = wire({ cfg: { validateRange: () => 'Maximum range is 1 year.' } });
+        const { section } = wire({ cfg: { validateRange: (/** @type {string[]} */ dates) => (dates.length > 366 ? 'Maximum range is 1 year.' : null) } });
+        setRange(section, '2026-10-05', '2026-10-06');
+        assert.equal(el('alSaveBtn').disabled, false, 'premise: a range it takes can be saved');
         setRange(section, '2026-10-05', '2027-12-05');
         assert.deepEqual([el('alPreview').className, el('alPreview').textContent, el('alSaveBtn').disabled],
             ['al-preview error', 'Maximum range is 1 year.', true]);

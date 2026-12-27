@@ -3,7 +3,7 @@
 // satin-states.spec.js holds each to "no paper with nothing on it"; experiments/livery photographs them (states.spec.mjs,
 // sizes.spec.mjs). A new page state joins here (SATIN_DESIGN_LANGUAGE.md §0.4).
 import { withRosterRows, withInventedMember, withManagers, withOtherStaff } from './fixtures.js';
-import { alSheetFixture } from './al-sheet-fixture.js';
+import { alSheetFixture, AL_SHEET_PEOPLE } from './al-sheet-fixture.js';
 import { openInvented, savedPayslips, savedHours, walkCheck } from './paycalc-helpers.js';
 import { lineMoveFixture, MOVE_TODAY } from './line-move-fixture.js';
 import { CONFIG } from '../roster-data.js';
@@ -69,6 +69,7 @@ const lineMove = async (/** @type {Page} */ p) => {
 /** The leave sheet checked against the app, every person's fold open: invented people (al-sheet-fixture.js). */
 const alSheet = async (/** @type {Page} */ p) => {
     const fx = await alSheetFixture();
+    await withRosterRows(p, AL_SHEET_PEOPLE);
     await p.addInitScript(rows => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), authUser: true, docs: [], writesLand: true, docsByQuery: { overrides: rows } }; }, fx.records);
     await p.route(/getAccountSetupGaps|getSignInStats/, r => r.abort('failed'));
     await seedSession(p, ADMIN); await on(p); await p.goto('/operations.html'); await tap(p, '#alSheetChevron');

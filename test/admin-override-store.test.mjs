@@ -140,6 +140,7 @@ async function freshStore() {
 }
 
 beforeEach(() => {
+    _allowanceHandler = async () => [];
     _els = {};
     fs.reset();
     _handler = async () => [];

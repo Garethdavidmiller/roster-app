@@ -31,7 +31,7 @@ mock.module('../admin-al-week-save.js', {
 });
 
 const { createPeriodDelete } = await import('../admin-period-delete.js');
-const { DELETE_REFUSED } = await import('../admin-override-store.js');
+const { DELETE_REFUSED, CHANGED_ELSEWHERE_LINE } = await import('../admin-override-store.js');
 
 const WHO = 'Q. Tester';
 const leave = (/** @type {string} */ date) => ({ id: `${WHO}|${date}`, memberName: WHO, date, type: 'annual_leave', value: 'AL', source: 'manual' });
@@ -40,7 +40,7 @@ const leave = (/** @type {string} */ date) => ({ id: `${WHO}|${date}`, memberNam
 function fakeEl() {
     /** @type {any[]} */ let kids = [];
     let own = '';
-    const doc = { createElement: () => ({ textContent: '', setAttribute() {} }), createTextNode: (/** @type {string} */ t) => ({ textContent: t }) };
+    const doc = { createElement: () => ({ textContent: '', setAttribute() {}, addEventListener() {} }), createTextNode: (/** @type {string} */ t) => ({ textContent: t }) };
     return /** @type {any} */ ({
         className: '', disabled: false, ownerDocument: doc, focused: 0, scrolled: 0,
         get textContent() { return own + kids.map(k => k.textContent).join(''); },
@@ -155,6 +155,7 @@ describe('a period delete', () => {
         await del('annual_leave', WHO, '2026-11-02', '2026-11-03', fb, btn, 2, { resume: () => {} });
         assert.deepEqual(commits, []);
         assert.match(fb.textContent, /signed out — please sign in again/);
+        assert.equal(fb.className, 'feedback error', 'without its class the line is hidden');
         assert.equal(btn.disabled, false);
     });
 
@@ -169,10 +170,10 @@ describe('a period delete', () => {
         assert.deepEqual(order, ['commit'], 'nothing is redrawn as deleted');
         assert.deepEqual([fb.scrolled, toasts], [1, []], 'the line can be a screen above the row, and there is no toast: it is brought into view');
 
-        commit = async () => { throw Object.assign(new Error('x'), { code: DELETE_REFUSED, line: 'Someone else has changed Mon 2 Nov since your list loaded, so nothing was deleted.' }); };
+        commit = async () => { throw Object.assign(new Error('x'), { code: DELETE_REFUSED, line: CHANGED_ELSEWHERE_LINE }); };
         const fb2 = fakeEl();
         await del('annual_leave', WHO, '2026-11-02', '2026-11-03', fb2, btn, 2, { resume: () => {} });
-        assert.equal(fb2.textContent, '⚠ Someone else has changed Mon 2 Nov since your list loaded, so nothing was deleted.');
+        assert.equal(fb2.textContent, `⚠ ${CHANGED_ELSEWHERE_LINE}Reload the page`, 'with the button an installed app has no other way to press');
         assert.equal(btn.disabled, false);
     });
 

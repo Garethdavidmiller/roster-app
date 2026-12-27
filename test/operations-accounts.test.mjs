@@ -18,11 +18,13 @@
  *    "couldn't check" to the strip rather than nothing.
  *
  * Faked only at the edges: Firebase, the dialogs, the session and the two-tap timer. The DOM is a small fake of its
- * own, enough for the selectors the cards ask. The member is picked by position from `signInMembers()`, never written
- * down (public-data-classification.test.mjs).
+ * own, enough for the selectors the cards ask. The people are invented and served onto the roster
+ * (test-fixtures/invented-members.mjs), so no failure here prints a colleague's name beside a reset nobody asked for.
  */
 import { test, describe, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { domFrom, installDom } from './fake-dom.mjs';
+import { inventedRow, serveInventedRows } from '../test-fixtures/invented-members.mjs';
 
 // ── A DOM, just enough ──────────────────────────────────────────────────────────────────────────
 /** Does one simple selector (`tag.a.b`, `:disabled`, `:not(.c)`, `:not([data-x])`) match? @param {any} el @param {string} sel */
@@ -139,7 +141,7 @@ mock.module('../operations-reports.js', { namedExports: {
     // The real one's message and "Try again" (operations-reports.test.mjs holds its focus rules).
     cardLoadError: (/** @type {any} */ content, /** @type {string} */ msg, /** @type {() => void} */ retry) => {
         content.textContent = msg;
-        const btn = el('button'); btn.className = 'card-retry-btn'; btn.addEventListener('click', retry);
+        const btn = document.createElement('button'); btn.className = 'card-retry-btn'; btn.addEventListener('click', retry);
         content.append(btn);
     },
     relativeTime: () => '5 minutes ago',
@@ -147,15 +149,17 @@ mock.module('../operations-reports.js', { namedExports: {
     keepPlace: (/** @type {any} */ list) => { const rows = list.children.length; return () => { _place.push([rows, list.children.length]); }; },
 } });
 
-const { signInMembers, getMembersForGrade, CONFIG } = await import('../roster-data.js');
-const { workHeld } = await import('../unsaved-work.js');
+// Three invented colleagues, on the roster before the cards read it: two CEAs and a CES.
+const { teamMembers } = await import('../roster-data.js');
+/** Whose row the tests press, somebody of the same grade, and somebody the CES filter lists and WHO's grade does not. */
+const WHO = 'A. Haexample', SAME_GRADE = 'B. Toexample', NEXT = 'S. Siexample';
+const OTHER_GRADE = 'CES';
+serveInventedRows(teamMembers, [inventedRow({ name: WHO }), inventedRow({ name: SAME_GRADE, currentWeek: 2 }),
+    inventedRow({ name: NEXT, role: 'CES', rosterType: 'ces' })]);
+const { workHeld, _resetUnsavedWorkForTest } = await import('../unsaved-work.js');
 const { initAccountStatus, createResetRequests } = await import('../operations-accounts.js');
 const { createRowLedger, buildAccountRow, paintCode } = await import('../operations-account-row.js');
-const await_unsaved = await import('../unsaved-work.js');
 
-const WHO = signInMembers()[0].name;
-/** A grade whose filter does not list WHO. */
-const OTHER_GRADE = CONFIG.GRADE_ORDER.find((/** @type {string} */ g) => !getMembersForGrade(g).some(m => m.name === WHO));
 const EMAIL = 'someone@chilternrailways.co.uk';
 const stamp = (/** @type {number} */ ms) => ({ toMillis: () => ms });
 /** WHO on their own password; then reset to the surname default (Set up accounts, or a Reset, stamps `resetAt`). */
@@ -432,8 +436,6 @@ describe('Account status is read again on demand, so a reset member stops readin
 // form away, address and failure, so back on All grades nothing said it had not saved. Only Cancel, Escape or a save that
 // lands closes a form whose save failed; anything else leaves it, shown or parked.
 describe('an email form whose save failed', () => {
-    /** Someone the other grade lists, whose editor the admin opens next. */
-    const NEXT = () => signInMembers().find(m => m.name !== WHO && getMembersForGrade(OTHER_GRADE).some(g => g.name === m.name))?.name;
     const refuse = () => saveNext.reject(Object.assign(new Error('offline'), { code: 'unavailable' }));
     /** Open WHO's form, type, and press Save, leaving the save out. */
     async function saveOut() {
@@ -449,8 +451,6 @@ describe('an email form whose save failed', () => {
 
     test('the review\'s steps: hidden by the filter, failed while hidden, then another editor opened — it is still there on All grades', async () => {
         await initAccountStatus();
-        const next = NEXT();
-        assert.ok(next, 'premise: the other grade lists somebody to open next');
         const { form, pressed } = await saveOut();
         await chooseGrade(OTHER_GRADE);
         assert.equal(rowOf(), null, 'premise: the filter hides them');
@@ -458,8 +458,8 @@ describe('an email form whose save failed', () => {
         assert.equal(form.dataset.state, 'failed');
         assert.equal(note().hidden, false);
         assert.equal(note().textContent, `The email address for ${WHO} wasn’t saved. Choose All grades to review it.`);
-        await rowOf(next).querySelector('.email-set-btn').fire('click');           // another colleague's editor
-        assert.ok(rowOf(next).querySelector('.email-set-form'), 'premise: the other editor opened');
+        await rowOf(NEXT).querySelector('.email-set-btn').fire('click');           // another colleague's editor
+        assert.ok(rowOf(NEXT).querySelector('.email-set-form'), 'premise: the other editor opened');
         assert.equal(note().textContent, `The email address for ${WHO} wasn’t saved. Choose All grades to review it.`, 'the note went with the form');
         await chooseGrade('');
         const back = rowOf().querySelector('.email-set-form');
@@ -473,7 +473,7 @@ describe('an email form whose save failed', () => {
         await initAccountStatus();
         const { form, pressed } = await saveOut();
         refuse(); await pressed; await drain();
-        const other = signInMembers().find(m => m.name !== WHO)?.name;
+        const other = SAME_GRADE;
         await rowOf(other).querySelector('.email-set-btn').fire('click');
         assert.ok(form.isConnected, 'opening another form closed it');
         assert.equal(rowOf().querySelector('.email-set-btn').textContent, 'Cancel');
@@ -484,7 +484,7 @@ describe('an email form whose save failed', () => {
 
     test('an address half typed is not thrown away because another colleague\'s form was opened; one left as it was goes', async () => {
         await initAccountStatus();
-        const other = signInMembers().find(m => m.name !== WHO && !getMembersForGrade(OTHER_GRADE).some(g => g.name === m.name))?.name;
+        const other = SAME_GRADE;
         const open = (/** @type {any} */ who) => rowOf(who).querySelector('.email-set-btn').fire('click');
         await open(WHO);
         await open(other);
@@ -495,7 +495,7 @@ describe('an email form whose save failed', () => {
         assert.ok(rowOf().querySelector('.email-set-form'));
         // …nor where the grade filter hides it.
         await chooseGrade(OTHER_GRADE);
-        await open(NEXT());
+        await open(NEXT);
         await chooseGrade('');
         assert.equal(rowOf(other).querySelector('.email-set-form')?.querySelector('input').value, 'half.typed@chilternrailways.co.uk');
     });
@@ -515,7 +515,7 @@ describe('an email form whose save failed', () => {
         assert.ok(back, 'the form whose outcome is unknown was thrown away');
         assert.match(back.querySelector('.email-set-error').textContent, /^⚠ You were signed out before this save was confirmed/);
         assert.equal(back.querySelector('.email-set-save').disabled, true, 'a second save of an unknown one would be refused');
-        await rowOf(signInMembers().find(m => m.name !== WHO)?.name).querySelector('.email-set-btn').fire('click');
+        await rowOf(SAME_GRADE).querySelector('.email-set-btn').fire('click');
         assert.ok(back.isConnected, 'opening another editor closed it');
     });
 
@@ -535,7 +535,6 @@ describe('an email form whose save failed', () => {
 // was kept by hand and this card was never on it: a refused address survived another editor opening, then the drawer's
 // Calendar link lost it without a word. The card now reports its forms, and the page's one question asks.
 describe('what leaving the page would lose — the card reports its own forms', () => {
-    const { workHeld, _resetUnsavedWorkForTest } = await_unsaved;
     const mine = () => workHeld().find(w => w.name === 'a work email')?.state ?? null;
     test('nothing open; a form opened and left as it was; typed into; saving; refused; cancelled', async () => {
         _resetUnsavedWorkForTest();

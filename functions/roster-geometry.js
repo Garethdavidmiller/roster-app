@@ -592,7 +592,8 @@ function applyGeometryWitness(safeEntries, geometry, dates, choices = {}) {
             // what it holds.
             const printed = String(/** @type {any} */ (row).cells?.[i] ?? '').trim();
             const cell = printed && printsNothing(printed) ? `holds only "${printed}"` : 'is empty';
-            console.warn(`[parseRosterPDF] ${entry.memberName} ${d}: "${v}" was read for ${DAY_LABELS[i]}, but the PDF's ${DAY_LABELS[i]} cell on that row is EMPTY — refused (the row is probably a day out)`);
+            // Never the value, here as in `holdToCells`: it can be an absence.
+            console.warn(`[parseRosterPDF] ${entry.memberName} ${d}: something was read for ${DAY_LABELS[i]}, but the PDF's ${DAY_LABELS[i]} cell on that row is EMPTY — refused (the row is probably a day out)`);
             entry.shifts[d] = `UNKNOWN|${reviewLabel(v)} was read here, but this cell ${cell} on the PDF — the row may be a day out`;
             refusedDates.push(d);
         }

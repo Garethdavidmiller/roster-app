@@ -986,9 +986,9 @@ test('a browser restart: a member\'s sign-in survives it', async ({ browser }, t
     await restarted.context.close();
 });
 test('the leave sheet: a Save adds a confirmed person\'s missing leave through the real rules, records itself, and its Undo takes it back', async ({ page }) => {
-    // The leave file names two members taken from the roster by rule (al-sheet-fixture.js); the app
-    // already holds three of its days, seeded past the rules as a manager made them earlier.
-    const fx = await alSheetFixture();
+    // This lane serves no invented rows (signed-in-fixtures.js), so the leave file names two members taken from the
+    // roster by rule; the app already holds three of its days, seeded past the rules as a manager made them earlier.
+    const fx = await alSheetFixture({ people: teamMembers.filter(m => m.role === 'CEA' && m.rosterType === 'main' && !m.startDate && !m.hidden) });
     for (const r of fx.records) {
         await seedDocument(`overrides/${manualOverrideId(r.memberName, r.date)}`, { memberName: r.memberName, date: r.date,
             type: r.type, value: r.value, note: '', source: 'manual', changedBy: MANAGER });

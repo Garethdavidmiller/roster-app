@@ -5,7 +5,7 @@
  * What more than one admin-*.spec.js file needs is in admin-helpers.js; the tests that span pages, and
  * the shared drawer, dialogs and sheets, are in pages.spec.js.
  */
-import { test, expect, withInventedMember, withManagers } from './fixtures.js';
+import { test, expect, withInventedMember, withManagers, withSecondAdmin } from './fixtures.js';
 import { seedSession, chooseType, clickInView, seedMemberSession, waitForReadsToLand, pastDoubleTap } from './helpers.js';
 import { isRestShift } from '../override-utils.js';
 import { manualOverrideId } from '../override-id.js';
@@ -1263,8 +1263,8 @@ test('admin: a member who is neither admin nor manager is locked to their own na
 
 test('admin: ✏️ on a hidden member\'s Saved Changes row refuses, and the week stays on the member it was on', async ({ page }) => {
     const leaver = await withInventedMember(page, { name: 'L. Eaverexample', hidden: true });
-    // The last admin on the list: only the master admin can put somebody back, so anybody else is sent to them.
-    const by = CONFIG.ADMIN_NAMES[CONFIG.ADMIN_NAMES.length - 1];
+    // An invented second admin: only the master admin can put somebody back, so anybody else is sent to them.
+    const by = await withSecondAdmin(page);
     await page.clock.setFixedTime(new Date('2026-08-27T09:00:00Z'));
     await seedMemberSession(page, by);
     await page.addInitScript((name) => {
@@ -1282,7 +1282,7 @@ test('admin: ✏️ on a hidden member\'s Saved Changes row refuses, and the wee
     await clickInView(page.locator(`.btn-edit[data-member="${leaver}"]`).first());
     await expect(page.locator('#unsavedBanner'), 'asked to discard for a move that cannot happen').toBeHidden();
     await expect(page.locator('#formFeedback')).toContainText(`${leaver} isn’t on the roster any more`);
-    await expect(page.locator('#formFeedback')).toContainText(by === CONFIG.MASTER_ADMIN ? 'or put them back on the roster first' : `or ask ${CONFIG.MASTER_ADMIN} to put them back on the roster`);
+    await expect(page.locator('#formFeedback')).toContainText(`or ask ${CONFIG.MASTER_ADMIN} to put them back on the roster`);
     await expect(page.locator('#fieldMember'), 'the ✏️ went on to edit whoever was selected').toHaveValue('G. Miller');
     await page.locator('#nextWeekBtn').click();
     await expect(page.locator('#unsavedBanner'), 'the staged day is still guarded').toBeVisible();

@@ -24,6 +24,7 @@ import { bookedYears, pickBookedYear, splitAtYearEnd, createBookedPeriods, perio
 import { TWO_TAP_MIN_MS } from '../two-tap.js';
 import { isRestGap } from '../admin-period-dates.js';
 import { alPosition } from '../al-entitlement.js';
+import { inventedRow } from '../test-fixtures/invented-members.mjs';
 
 // The delete control's "Delete?" disarms itself after 5 s on a REAL timer, and nothing here waits
 // for it — so it held the process open after the last test, 5.1 s of wall for ~100 ms of tests
@@ -393,7 +394,8 @@ describe('the ✕, through the real pipeline, leaves nothing of the booking behi
         const pd = await import('../admin-period-dates.js');
         const { consumesEntitlement } = await import('../al-entitlement.js');
         /** @type {any} */ let found = null;
-        for (const m of rd.teamMembers.filter(x => !x.hidden)) {
+        for (let currentWeek = 1; currentWeek <= rd.CONFIG.MAIN_ROSTER_WEEKS; currentWeek++) {
+            const m = inventedRow({ currentWeek });
             for (let i = 0; i < 120 && !found; i++) {
                 const d = new Date(2026, 10, 2 + i);
                 if (d.getDay() !== 1) continue;

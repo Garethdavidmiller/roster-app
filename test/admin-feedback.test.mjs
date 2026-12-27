@@ -7,6 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createFeedback } from '../admin-feedback.js';
+import { asksReload } from '../status-text.js';
 
 /** A fake element: enough of one for setStatus, receiptListNode and the toast. @returns {any} */
 function el(/** @type {any} */ doc, tag = 'div') {
@@ -18,7 +19,7 @@ function el(/** @type {any} */ doc, tag = 'div') {
         set textContent(t) { node._text = t === '' ? undefined : t; kids.length = 0; },
         appendChild(/** @type {any} */ k) { kids.push(k); return k; },
         setAttribute() {},
-        scrollIntoView() { node.scrolled++; },
+        scrollIntoView() { node.scrolled++; }, addEventListener() {},
         classList: { add: (/** @type {string} */ c) => classes.add(c), remove: (/** @type {string} */ c) => classes.delete(c),
             contains: (/** @type {string} */ c) => classes.has(c) },
     };
@@ -50,6 +51,14 @@ test('a success fades after 7 seconds and clearing it takes the week card\'s que
     t.mock.timers.tick(1);
     assert.equal(line.className, 'feedback');
     assert.equal(hides(), 1);
+});
+
+test('an error is brought into view, and one that asks for a reload carries the button that does it', () => {
+    const { fb, line } = page();
+    fb.showError('Couldn’t save.');
+    assert.deepEqual([line.className, line.textContent, line.scrolled], ['feedback error', '⚠ Couldn’t save.', 1]);
+    fb.showError(asksReload('This day has changed. Reload the page.'));
+    assert.deepEqual(line.children.filter((/** @type {any} */ k) => k.tagName === 'button').map((/** @type {any} */ k) => k.textContent), ['Reload the page']);
 });
 
 test('a save that had nothing to write is said without the tick or the green, which mean something was saved', (t) => {

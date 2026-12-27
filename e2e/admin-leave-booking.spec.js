@@ -84,7 +84,7 @@ test('admin: the AL banner counts leave that is already on record', async ({ pag
 // right year, and that the figures the panel and the banner read move together. The member is invented, on week 3
 // of the main line, whose dates these were chosen against; the save is made by the signed-in admin (`changedBy`).
 const YEAR_MEMBER = inventedCea(3);
-test('admin: a January leave day can be moved to last year\'s allowance, and back', async ({ page }) => {
+test('admin: a January leave day can be moved to last year\'s allowance', async ({ page }) => {
     const DAY = '2027-01-05';                        // a worked Tuesday on this line
     const REC = { memberName: 'Q. Example', date: DAY, type: 'annual_leave', value: 'AL', note: '', source: 'manual' };
     await serveInventedMember(page, YEAR_MEMBER);

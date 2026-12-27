@@ -993,7 +993,7 @@ roster-app/
 │   ├── hover.spec.js ← a mouse's hover, page by page
 │   ├── press.spec.js ← a press answers, on every control
 │   ├── hover-faults.js ← how a hover is read as painted
-│   ├── al-sheet-fixture.js ← a sealed leave file built at test time; members chosen BY RULE, never by name
+│   ├── al-sheet-fixture.js ← a sealed leave file built at test time, on invented people served onto the page’s roster
 │   ├── line-move-fixture.js ← three invented colleagues moving to a new line
 │   ├── settings.spec.js ← Settings
 │   ├── guides.spec.js ← the guide pages

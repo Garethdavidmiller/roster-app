@@ -9,13 +9,15 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { withInventedOnRoster } from '../test-fixtures/invented-members.mjs';
 
 const ROOT = new URL('../', import.meta.url);
 const require = createRequire(ROOT);
 const fnDir = new URL('./functions/', ROOT).pathname;
 const resolve = (/** @type {string} */ id) => require.resolve(id, { paths: [fnDir] });
 const watchPath = require.resolve('./functions/site-watch.js');
-const ROSTER = require('./functions/roster-members.json');
+/** The server roster, with a second admin on it whoever the real list holds: they are the one who must NOT be told. */
+const ROSTER = withInventedOnRoster(require('./functions/roster-members.json'), { admin: ['C. Exampleton'] });
 const { nameToEmail } = require('./functions/auth-identity.js');
 
 const SITE = 'https://myb-roster.web.app';

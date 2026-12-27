@@ -1604,7 +1604,8 @@ test('admin: an absence picked on Christmas Day is refused at Save, and nothing 
 // ways in, for somebody due in on Boxing Day and somebody not: the absence is saved, and the receipt says what the day goes back to.
 for (const due of [true, false]) test(`admin: an absence over a worked Boxing Day is saved, and the day goes back to ${due ? 'leave' : 'rest'}`, async ({ page }) => {
     let week = 0;
-    for (let w = 1; !week; w++) if (isChristmasLeaveDay(inventedCea(w), new Date(2026, 11, 26, 12)) === due) week = w;
+    for (let w = 1; w <= CONFIG.MAIN_ROSTER_WEEKS && !week; w++) if (isChristmasLeaveDay(inventedCea(w), new Date(2026, 11, 26, 12)) === due) week = w;
+    expect(week, 'premise: a week of the main line fits').toBeGreaterThan(0);
     const who = inventedCea(week);
     await serveInventedMember(page, who);
     await page.addInitScript(name => {
@@ -1629,7 +1630,8 @@ for (const due of [true, false]) test(`admin: an absence over a worked Boxing Da
 // with them dropped from that call the page said "0 changes saved for …" over a day it had deliberately left.
 test('admin: a save of only Christmas leave writes nothing and names the day, never "0 changes saved"', async ({ page }) => {
     let week = 0;
-    for (let w = 1; !week; w++) if (isChristmasLeaveDay(inventedCea(w), new Date(2026, 11, 25, 12))) week = w;
+    for (let w = 1; w <= CONFIG.MAIN_ROSTER_WEEKS && !week; w++) if (isChristmasLeaveDay(inventedCea(w), new Date(2026, 11, 25, 12))) week = w;
+    expect(week, 'premise: a week of the main line fits').toBeGreaterThan(0);
     const who = inventedCea(week);
     await serveInventedMember(page, who);
     await adminOnWeek(page, who.name, '2026-12-21');
@@ -1715,7 +1717,7 @@ test('admin: too little rest and 17 days in a row — the admin is asked, Cancel
     await yes.click();
     await expect(page.locator('#formFeedback')).toContainText('1 change saved for G. Miller');
     await expect(bar).not.toHaveClass(/visible/);
-    expect(await writes()).toBeGreaterThan(0);
+    expect(await writes()).toBe(1);
 });
 // ANOTHER ADMIN IS REFUSED TOO (owner, 24 Dec 2026: "I remain master admin"): theirs is every member's week, and not this.
 for (const [name, seat] of /** @type {const} */ ([['a colleague', withInventedMember], ['another admin', withSecondAdmin]])) test(`admin: ${name} is refused the same save, offered no override, and told who can`, async ({ page }) => {
@@ -1759,7 +1761,7 @@ for (const [what, admin, end] of /** @type {const} */ ([['the owner is asked and
     expect(await writes(), 'nothing until it is overridden').toBe(0);
     await page.locator('#alConfirmSaveBtn').click();
     await expect(said).toContainText('1 change saved for G. Miller');
-    expect(await writes()).toBeGreaterThan(0);
+    expect(await writes()).toBe(1);
 });
 
 // THE LINE BESIDE SAVE COUNTS THE TIME AS SHAPED (drawing audit, 16 Dec 2026). The row counted the line from its own

@@ -268,9 +268,9 @@ test('settings: the work email field holds the local part, not the whole address
 
     // And a complete address arriving by paste or autofill is stripped back, rather than
     // rendering the domain twice again.
-    await page.locator('#workEmailInput').fill('s.silva@chilternrailways.co.uk');
+    await page.locator('#workEmailInput').fill('s.siexample@chilternrailways.co.uk');
     await page.locator('#workEmailInput').blur();
-    await expect(page.locator('#workEmailInput')).toHaveValue('s.silva');
+    await expect(page.locator('#workEmailInput')).toHaveValue('s.siexample');
 
     // A FOREIGN domain is left visible so the save can refuse it — stripping it would save a
     // Chiltern address the member never gave.

@@ -1,9 +1,11 @@
 /**
  * operations-roster.spec.js — Operations: the weekly roster upload — the read, the review, and its Save.
  */
-import { test, expect, withInventedMember } from './fixtures.js';
+import { test, expect, withInventedMember, withRosterRows } from './fixtures.js';
 import { seedSession, openRosterReview, ROSTER_REVIEW_DATES, ROSTER_REVIEW_PARSE, wearsQuietTint } from './helpers.js';
-import { teamMembers, getBaseShift } from '../roster-data.js';
+import { inventedRow } from '../test-fixtures/invented-members.mjs';
+import { teamMembers, getBaseShift, CONFIG } from '../roster-data.js';
+import { detectShiftedRow } from '../roster-alignment.js';
 
 /** Every record a Save wrote, as [member, date, type, value], in date order: a right value on the wrong person, day or
  *  type is the failure this page exists to stop, so all four are read together.
@@ -11,6 +13,10 @@ import { teamMembers, getBaseShift } from '../roster-data.js';
 const recordsWritten = page => page.evaluate(() => (/** @type {any} */ (window).__E2E?.batchWrites || [])
     .map((/** @type {any} */ w) => [w.memberName, w.date, w.type, w.value]).sort((/** @type {string[]} */ a, /** @type {string[]} */ b) => (a[1] < b[1] ? -1 : 1)));
 const ME = 'G. Miller';
+
+/** One invented CEA in each week of the main line: a test that needs somebody of some pattern beside G. Miller finds them
+ *  here and serves the line (`withRosterRows(page, LINE)`), so no failure prints a real name beside a day they never had. */
+const LINE = Array.from({ length: CONFIG.MAIN_ROSTER_WEEKS }, (_, i) => inventedRow({ name: `${String.fromCharCode(65 + i)}. Example`, currentWeek: i + 1 }));
 
 // ── The week the roster form offers first (owner, 10 Nov 2026; import-client-3) ─────────────────
 // The rule is unit-tested (operations-roster-upload.test.mjs → defaultWeekEnding). This is the wiring: on
@@ -81,13 +87,13 @@ test('operations: a not-chosen conflict value is struck through, badge or time',
         .toContain('line-through');
 });
 
-test('operations: every row type recedes when it is set aside', async ({ page }) => {
+test('operations: a ticked, a conflict and an unreadable row all recede alike when set aside', async ({ page }) => {
     await withInventedMember(page, { name: 'L. Spexample' });   // invented colleagues the review reads off the roster
     await withInventedMember(page, { name: 'A. Haexample', currentWeek: 2 });
     await page.setViewportSize({ width: 390, height: 900 });
     await seedSession(page, 'G. Miller');
-    // A refused read un-ticks everything, so all five row types are set aside at once — DIFF,
-    // CONFLICT (the seeded manual override) and UNREADABLE all present in one capture.
+    // A refused read un-ticks everything, so the three row shapes with a tint of their own — DIFF, CONFLICT (the seeded
+    // manual override) and UNREADABLE — are set aside in one capture.
     await openRosterReview(page, {
         weekEnding: '2026-08-08', rosterType: 'cea', dates: ROSTER_REVIEW_DATES,
         geometryRefused: ['G. Miller', 'L. Spexample', 'A. Haexample'],
@@ -181,11 +187,9 @@ test('operations: a roster save still sending keeps its button, whatever is touc
     await expect(page.locator('#rosterChangeList')).toHaveJSProperty('inert', false);
 });
 
-// Whole-app review, Oct 2026: a pre-v24.48 duplicate manual record outranks an import, so "Use new
-// roster" — which deleted only the record the review showed — left the copy to resurface over it.
 // The receipt stands under a review that has just closed, so the page was left screens away from it. Safari's engine moves
 // the keyboard without the page, which is why the eye is asked for here and not only the focus.
-test('operations: a roster Save\'s answer, and a new read\'s progress, come to the reader', async ({ page }) => {
+test('operations: a roster Save\'s answer comes to the reader', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 700 });
     await seedSession(page, 'G. Miller');
     await openRosterReview(page);
@@ -196,6 +200,8 @@ test('operations: a roster Save\'s answer, and a new read\'s progress, come to t
     await expect(receipt).toBeInViewport();
 });
 
+// Whole-app review, Oct 2026: a pre-v24.48 duplicate manual record outranks an import, so "Use new
+// roster" — which deleted only the record the review showed — left the copy to resurface over it.
 test('operations: "Use new roster" also clears an older manual copy of the day', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await seedSession(page, 'G. Miller');
@@ -291,9 +297,9 @@ test('operations: a refused roster Save keeps every answer but the changed day\'
 test('operations: a refused roster Save keeps a skipped person skipped, and Restore still restores', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     const MON = '2026-08-03';
-    // A second current member who works that Monday: their week as the base roster has it, but Monday changed.
-    const other = /** @type {any} */ (teamMembers.find((/** @type {any} */ m) => !m.hidden && !m.managerOnly && m.rosterType === 'main'
-        && m.name !== 'G. Miller' && /^\d/.test(getBaseShift(m, new Date(MON + 'T12:00:00')))));
+    // Somebody else who works that Monday: their week as the base roster has it, but Monday changed.
+    await withRosterRows(page, LINE);
+    const other = /** @type {any} */ (LINE.find(m => /^\d/.test(getBaseShift(m, new Date(MON + 'T12:00:00')))));
     const shifts = Object.fromEntries(ROSTER_REVIEW_DATES.map(d => [d, getBaseShift(other, new Date(d + 'T12:00:00'))]));
     shifts[MON] = shifts[MON] === '13:00-21:00' ? '06:00-14:00' : '13:00-21:00';
     await seedSession(page, 'G. Miller');
@@ -687,21 +693,18 @@ test('operations: the review table Skip button is not the success colour', async
 // records every `set()` payload (`window.__E2E.batchWrites`), so this asserts on what was actually
 // written rather than on a summary line claiming a count: asserting the counter alone has no teeth.
 test('operations: a roster read that looks a day out is refused, and writes nothing', async ({ page }) => {
-    // The fixture is built from the REAL detector against the REAL roster, not hard-coded names that
-    // go stale the next time somebody joins: `roster-alignment.js` imports no Firebase, so it loads in
-    // Node, where `operations-roster-upload.js` cannot (it reaches the gstatic SDK).
-    const { teamMembers, getBaseShift } = await import('../roster-data.js');
-    const { detectShiftedRow } = await import('../roster-alignment.js');
-    const DATES = ['2026-08-02', '2026-08-03', '2026-08-04', '2026-08-05', '2026-08-06', '2026-08-07', '2026-08-08'];
+    // The fixture is built from the REAL detector against the REAL line, on invented colleagues: `roster-alignment.js`
+    // imports no Firebase, so it loads in Node, where `operations-roster-upload.js` cannot (it reaches the gstatic SDK).
+    await withRosterRows(page, LINE);
+    const DATES = ROSTER_REVIEW_DATES;
     const rowFor = (/** @type {any} */ m, /** @type {number} */ off) => Object.fromEntries(DATES.map(d => {
         const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + off);
         return [d, getBaseShift(m, x)];
     }));
     // Members the detector can actually SEE drifting — it is deliberately conservative, and a
     // member whose pattern looks the same on adjacent days stays silent by design.
-    const drifted = teamMembers
-        .filter(/** @param {any} m */ m => !m.hidden && !m.managerOnly && m.rosterType === 'main'
-            && detectShiftedRow(m, rowFor(m, 1), DATES) === 'left')
+    const drifted = LINE
+        .filter(m => detectShiftedRow(m, rowFor(m, 1), DATES) === 'left')
         .slice(0, 3)
         .map(/** @param {any} m */ m => ({ memberName: m.name, shifts: rowFor(m, 1) }));
     expect(drifted.length, 'fixture needs three detectably-drifted members').toBe(3);
@@ -773,9 +776,10 @@ test('operations: a roster read that looks a day out is refused, and writes noth
 // roster again" — and it only cleared the form, the chosen PDF with it, so nothing was read until the
 // admin found the same file again. It now reads it again.
 test('operations: "Read the roster again" on a refused read reads the same PDF again', async ({ page }) => {
-    const DATES = ['2026-08-02', '2026-08-03', '2026-08-04', '2026-08-05', '2026-08-06', '2026-08-07', '2026-08-08'];
+    await withRosterRows(page, LINE);
+    const DATES = ROSTER_REVIEW_DATES;
     const honest = (/** @type {any} */ m) => Object.fromEntries(DATES.map(d => [d, getBaseShift(m, new Date(d + 'T12:00:00'))]));
-    const three = teamMembers.filter(m => !m.hidden && !m.managerOnly && m.rosterType === 'main').slice(0, 3);
+    const three = LINE.slice(0, 3);
     await seedSession(page, 'G. Miller');
     await openRosterReview(page, {
         weekEnding: '2026-08-08', rosterType: 'cea', dates: DATES, crossCheck: 'complete', missingMembers: [], choices: {},
@@ -1040,19 +1044,19 @@ test('operations: re-uploading a roster leaves an already-recorded swapped absen
 // "Not recorded" tag ("IOT RECORDED"), "New roster" wrapped onto two lines, and people with nothing
 // to approve wore a "0" badge and a Skip all. Each was invisible at the size the tests ran at.
 
-/** A second member for the review, taken from the roster rather than named: a CEA whose base week
- *  has a worked weekday and a Monday-to-Saturday rest day. `base` is that week, so a parse built
- *  from it matches everywhere except the days a test changes, and only those are drawn. */
-function secondReviewMember() {
+/** A second person for the review, invented and served: a CEA whose base week has a worked weekday and a
+ *  Monday-to-Saturday rest day. `base` is that week, so a parse built from it matches everywhere except the days a test
+ *  changes, and only those are drawn. Call before page.goto(). @param {import('@playwright/test').Page} page */
+async function secondReviewMember(page) {
+    await withRosterRows(page, LINE);
     const at = (/** @type {string} */ iso) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
-    for (const m of teamMembers) {
-        if (m.hidden || m.managerOnly || m.role !== 'CEA' || m.name === 'G. Miller') continue;
+    for (const m of LINE) {
         const base = Object.fromEntries(ROSTER_REVIEW_DATES.map(iso => [iso, getBaseShift(m, at(iso))]));
         const rest = ROSTER_REVIEW_DATES.slice(1).find(iso => base[iso] === 'RD');
         const worked = ROSTER_REVIEW_DATES.slice(1).find(iso => /^\d\d:\d\d-\d\d:\d\d$/.test(base[iso]));
         if (rest && worked) return { name: m.name, base, rest, worked };
     }
-    throw new Error('no CEA has a worked weekday and a weekday rest day in the fixture week');
+    throw new Error('no week of the main line has a worked weekday and a weekday rest day in the fixture week');
 }
 
 test('operations: no review row draws one thing over another, or clips a label, at large text (v24.90) @layout', async ({ page }) => {
@@ -1098,7 +1102,7 @@ test('operations: no review row draws one thing over another, or clips a label, 
 });
 
 test('operations: a person whose every row is a notice wears no count and no Skip all (v24.90)', async ({ page }) => {
-    const other = secondReviewMember();
+    const other = await secondReviewMember(page);
     await seedSession(page, 'G. Miller');
     await openRosterReview(page, { ...ROSTER_REVIEW_PARSE, parsed: [ROSTER_REVIEW_PARSE.parsed[0],
         { memberName: other.name, shifts: { ...other.base, [ROSTER_REVIEW_DATES[0]]: 'SICK' } }] });   // a Sunday absence
@@ -1116,7 +1120,7 @@ test('operations: a person whose every row is a notice wears no count and no Ski
 // section was still written by Save. The v21.94 bug, on the row type added after it. Driven to the
 // write, because the counter and the collector are separate passes.
 test('operations: Skip all takes back a "Swapped — record it" answer, so Save writes nothing for that person (v24.90)', async ({ page }) => {
-    const other = secondReviewMember();
+    const other = await secondReviewMember(page);
     await seedSession(page, 'G. Miller');
     await openRosterReview(page, { ...ROSTER_REVIEW_PARSE, choices: {}, parsed: [ROSTER_REVIEW_PARSE.parsed[0],
         { memberName: other.name, shifts: { ...other.base, [other.worked]: '05:00-13:00', [other.rest]: 'SICK' } }] });
@@ -1144,7 +1148,7 @@ test('operations: Skip all takes back a "Swapped — record it" answer, so Save 
 // the answer could be taken back only by finding the row again. The button now follows what Save
 // could WRITE; the count badge still follows the pending rows, so this person wears no "0" (v24.96).
 test('operations: a person whose only row asks the swap question gets a Skip all, and no count (v24.96)', async ({ page }) => {
-    const other = secondReviewMember();
+    const other = await secondReviewMember(page);
     await seedSession(page, 'G. Miller');
     await openRosterReview(page, { ...ROSTER_REVIEW_PARSE, choices: {}, parsed: [ROSTER_REVIEW_PARSE.parsed[0],
         { memberName: other.name, shifts: { ...other.base, [other.rest]: 'SICK' } }] });

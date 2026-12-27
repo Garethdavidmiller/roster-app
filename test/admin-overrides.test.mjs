@@ -1022,7 +1022,7 @@ describe('recordRangeOverrides — stale-claim retry', () => {
         // Mon 15 Jun 2026 — G. Miller Week 1 is SPARE (worked), so one AL override is written.
         const result = await recordRangeOverrides({
             type: 'annual_leave', value: 'AL',
-            memberName: 'G. Miller', dates: ['2026-06-15'], changedBy: 'S. Stewart',
+            memberName: 'G. Miller', dates: ['2026-06-15'], changedBy: 'M. Mgrexample',
         });
 
         assert.deepEqual(refreshCalls, [true], 'getIdToken(true) called exactly once, forced');
@@ -1043,7 +1043,7 @@ describe('recordRangeOverrides — stale-claim retry', () => {
         await assert.rejects(
             () => recordRangeOverrides({
                 type: 'annual_leave', value: 'AL',
-                memberName: 'G. Miller', dates: ['2026-06-15'], changedBy: 'S. Stewart',
+                memberName: 'G. Miller', dates: ['2026-06-15'], changedBy: 'M. Mgrexample',
             }),
             /** @param {any} err */ err => err?.code === 'permission-denied',
         );
@@ -1066,7 +1066,7 @@ describe('recordRangeOverrides — stale-claim retry', () => {
         await assert.rejects(
             () => recordRangeOverrides({
                 type: 'annual_leave', value: 'AL',
-                memberName: 'G. Miller', dates: ['2026-06-15'], changedBy: 'S. Stewart',
+                memberName: 'G. Miller', dates: ['2026-06-15'], changedBy: 'M. Mgrexample',
             }),
             /** @param {any} err */ err => err?.code === 'permission-denied' && !/network/.test(err?.message ?? ''),
         );

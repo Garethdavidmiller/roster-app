@@ -21,6 +21,7 @@ import { test, describe, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fakeFirestore } from './lib/fake-firestore.mjs';
+import { inventedRow, serveInventedRows } from '../test-fixtures/invented-members.mjs';
 
 // Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -56,11 +57,17 @@ const { fetchOverridesForWeek, shiftDisplay, savedShiftDisplay, PARSE_ABORT_MS, 
         statusFailureLine } = await import('../operations-roster-upload.js');
 const { saveRosterWrites } = await import('../roster-import-save.js');
 const { shiftValueToOverrideType, isZeroLengthRange } = await import('../roster-cell-rules.js');
-const { teamMembers, getBaseShift } = await import('../roster-data.js');
+const { teamMembers, getBaseShift, CONFIG } = await import('../roster-data.js');
 const { isBeforeMemberStart } = await import('../override-utils.js');
 const { computeCellStates, guardedWrites, replacedFromState, collectRosterWrites, carryReviewAnswers, heldByHand } = await import('../roster-review-states.js');
 // roster-alignment.js is Firebase-free, so this import needs none of the mocking above.
 const { detectShiftedRow, assessRosterAlignment, ALIGNMENT_BLOCK_THRESHOLD, driftCopy, stopCopy, geometryCopy } = await import('../roster-alignment.js');
+
+/** Invented colleagues on the review: one in each week of the main line, and a leaver. A test that needs somebody of some
+ *  shape finds them here, so no failure prints a real name beside leave or an absence they never had. */
+const INVENTED = [...Array.from({ length: CONFIG.MAIN_ROSTER_WEEKS }, (_, i) => inventedRow({ name: `${String.fromCharCode(65 + i)}. Example`, currentWeek: i + 1 })),
+    inventedRow({ name: 'Z. Example', hidden: true })];
+serveInventedRows(teamMembers, INVENTED);
 
 // 2026-06-21 is a Sunday; 2026-06-15 is a Monday.
 const SUN = '2026-06-21';
@@ -82,14 +89,14 @@ describe('shiftValueToOverrideType — existing vocabulary (regression)', () => 
 });
 
 describe('shiftValueToOverrideType — training (OTHER_DAYS.md)', () => {
-    test('every training grammar form → training', () => {
+    test('every training grammar form → other', () => {
         for (const v of ['TRG', 'IND', 'ASSESS', 'MEET', 'TRG RDW', 'IND RDW', 'ASSESS RDW', 'MEET RDW',
                          'TRG 08:00-16:00', 'TRG RDW 08:00-16:00']) {
             assert.equal(shiftValueToOverrideType(v, MON), 'other', v);
         }
     });
 
-    test('Sunday training → correction (layer 4 of the Sunday block — never written as training)', () => {
+    test('Sunday training → correction (layer 4 of the Sunday block — never written as an Other day)', () => {
         for (const v of ['TRG', 'TRG RDW', 'IND', 'ASSESS']) {
             assert.equal(shiftValueToOverrideType(v, SUN), 'correction', v);
         }
@@ -640,7 +647,7 @@ describe('fetchOverridesForWeek — fail-closed conflict read (v16.25 regression
 // Uses a real main-roster member and reads the actual base shift at setup, so the expectations
 // track the real getBaseShift source rather than a brittle mock.
 describe('computeCellStates — review state machine', () => {
-    const member = teamMembers.find(/** @param {any} m */ m => !m.hidden && !m.managerOnly && m.rosterType === 'main');
+    const member = INVENTED.find(/** @param {any} m */ m => !m.hidden && !m.managerOnly && m.rosterType === 'main');
     const mname  = member.name;
     const WD     = '2026-06-15';   // a Monday (non-Sunday)
     const base   = getBaseShift(member, new Date(WD + 'T12:00:00'));
@@ -727,7 +734,7 @@ describe('computeCellStates — review state machine', () => {
     // so a leaver still printed on the sheet can come back. Without the filter their week became
     // pre-ticked rows, saved with everybody else's.
     test('a leaver on the sheet gets no review row, and Save writes nothing for them', () => {
-        const leaver = teamMembers.find(/** @param {any} m */ m => m.hidden && !m.managerOnly);
+        const leaver = INVENTED.find(/** @param {any} m */ m => m.hidden && !m.managerOnly);
         assert.ok(leaver, 'needs a leaver on the roster');
         const lBase = getBaseShift(leaver, new Date(WD + 'T12:00:00'));
         const lDiffer = (lBase === 'RD' || lBase === 'OFF') ? '07:00-15:00' : 'RD';   // a change, were they current
@@ -775,25 +782,23 @@ describe('computeCellStates — review state machine', () => {
     // the admin is told. ANNUAL LEAVE is no longer guarded (owner, 30 Nov 2026): the roster's leave on a
     // base rest day is leave, and counts.
     describe('a value the guards refuse to record is GUARDED, not MATCH', () => {
-        const restMember = teamMembers.find(/** @param {any} m */ m =>
+        const restMember = INVENTED.find(/** @param {any} m */ m =>
             !m.hidden && !m.managerOnly && getBaseShift(m, new Date(WD + 'T12:00:00')) === 'RD');
         /** @param {string} v */
         const onRestDay = (v) => computeCellStates(
             { parsed: [{ memberName: restMember.name, shifts: { [WD]: v } }], dates: [WD] }, [],
         ).get(`${restMember.name}|${WD}`);
 
-        for (const v of ['SICK']) {
-            test(`${v} on a base rest day → GUARDED, reason 'rest-day', writes nothing`, () => {
-                assert.ok(restMember, 'no member has a base rest day on the fixed test date');
-                const c = onRestDay(v);
-                assert.equal(c.state, 'GUARDED',
-                    `${v} over a base rest day came back as ${c.state}. MATCH means "PDF agrees with `
-                    + 'the base roster"; here the app OVERRODE the PDF, and a MATCH row is never drawn, '
-                    + 'so the day would vanish from the review.');
-                assert.equal(c.guarded, 'rest-day');
-                assert.equal(c.chosen, null, 'a GUARDED row must never carry a write');
-            });
-        }
+        test('SICK on a base rest day → GUARDED, reason \'rest-day\', writes nothing', () => {
+            assert.ok(restMember, 'no member has a base rest day on the fixed test date');
+            const c = onRestDay('SICK');
+            assert.equal(c.state, 'GUARDED',
+                `SICK over a base rest day came back as ${c.state}. MATCH means "PDF agrees with `
+                + 'the base roster"; here the app OVERRODE the PDF, and a MATCH row is never drawn, '
+                + 'so the day would vanish from the review.');
+            assert.equal(c.guarded, 'rest-day');
+            assert.equal(c.chosen, null, 'a GUARDED row must never carry a write');
+        });
 
         // OWNER, 30 Nov 2026: "If an original roster upload has an annual leave on a rest day then that should
         // be treated as annual leave." Not GUARDED, not asked: a pre-ticked DIFF that writes the leave.
@@ -832,13 +837,11 @@ describe('computeCellStates — review state machine', () => {
 
         test('the swap answer: only "swapped" writes, and it writes the ROSTER\'s value', async () => {
             const { guardedWriteValue } = await import('../roster-review-states.js');
-            for (const v of ['SICK']) {
-                const c = onRestDay(v);
-                assert.equal(guardedWriteValue(c), null, 'unanswered writes nothing — asked, never defaulted');
-                assert.equal(guardedWriteValue({ ...c, chosen: 'free' }), null, '"rest day" writes nothing');
-                assert.equal(guardedWriteValue({ ...c, chosen: 'swapped' }), v);
-                assert.equal(guardedWriteValue({ ...c, chosen: 'swapped', guarded: 'sunday' }), null);
-            }
+            const c = onRestDay('SICK');
+            assert.equal(guardedWriteValue(c), null, 'unanswered writes nothing — asked, never defaulted');
+            assert.equal(guardedWriteValue({ ...c, chosen: 'free' }), null, '"rest day" writes nothing');
+            assert.equal(guardedWriteValue({ ...c, chosen: 'swapped' }), 'SICK');
+            assert.equal(guardedWriteValue({ ...c, chosen: 'swapped', guarded: 'sunday' }), null);
         });
 
         test('the row offers both answers, and says "Will record" only once answered swapped', async () => {
@@ -926,7 +929,7 @@ describe('computeCellStates — review state machine', () => {
 
         test('a stale import under a SUNDAY value still REMOVE_IMPORTs — a Sunday can never hold leave', () => {
             const SUN = '2026-06-14';
-            const sundayRest = teamMembers.find(/** @param {any} m */ m =>
+            const sundayRest = INVENTED.find(/** @param {any} m */ m =>
                 !m.hidden && !m.managerOnly && getBaseShift(m, new Date(SUN + 'T12:00:00')) === 'RD');
             assert.ok(sundayRest, 'fixture: somebody rests that Sunday');
             const c = computeCellStates(
@@ -1137,7 +1140,7 @@ describe('computeCellStates — review state machine', () => {
     describe('a weekday RDW at the base shift\'s own hours is a change, not a match', () => {
         const MONDAY = '2026-11-16';
         const at = new Date(MONDAY + 'T12:00:00');
-        const who = teamMembers.find(/** @param {any} x */ x => !x.hidden && !x.managerOnly && !x.startDate
+        const who = INVENTED.find(/** @param {any} x */ x => !x.hidden && !x.managerOnly && !x.startDate
             && /^\d{2}:\d{2}-\d{2}:\d{2}$/.test(getBaseShift(x, at)));
         const base = getBaseShift(who, at);
         const st = (/** @type {string} */ value, /** @type {any[]} */ existing = []) => computeCellStates(
@@ -1161,7 +1164,7 @@ describe('computeCellStates — review state machine', () => {
             // Sunday work is rest-day working whatever it is marked, so a marked Sunday at the base
             // Sunday's hours changes nothing (the save promotes a Sunday time to rdw anyway).
             const SUNDAY = '2026-11-15';
-            const sun = teamMembers.find(/** @param {any} x */ x => !x.hidden && !x.managerOnly && !x.startDate
+            const sun = INVENTED.find(/** @param {any} x */ x => !x.hidden && !x.managerOnly && !x.startDate
                 && /^\d{2}:\d{2}-\d{2}:\d{2}$/.test(getBaseShift(x, new Date(SUNDAY + 'T12:00:00'))));
             assert.ok(sun, 'a member rostered on the fixture Sunday');
             const sunBase = getBaseShift(sun, new Date(SUNDAY + 'T12:00:00'));
@@ -1266,7 +1269,7 @@ describe('collectRosterWrites — what one Save writes', () => {
 
     test('through the real state machine: a fresh change, a previous import, an import back to base, two saved records', () => {
         const at = new Date(D + 'T12:00:00');
-        const m = teamMembers.find(/** @param {any} x */ x => !x.hidden && !x.managerOnly && !x.startDate
+        const m = INVENTED.find(/** @param {any} x */ x => !x.hidden && !x.managerOnly && !x.startDate
             && /^\d{2}:\d{2}-\d{2}:\d{2}$/.test(getBaseShift(x, at)));
         assert.ok(m, 'a member rostered to work the fixture day');
         const base = getBaseShift(m, at);
@@ -1304,7 +1307,7 @@ describe('an unreadable cell on a base rest day', async () => {
     const rs = await import('../roster-review-states.js');
     const WEEK = ['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20', '2026-11-21'];
     /** @type {any} */ let who = null; let day = '';
-    for (const x of teamMembers) {
+    for (const x of INVENTED) {
         if (x.hidden || x.managerOnly || x.startDate) continue;
         const d = WEEK.find(w => getBaseShift(x, new Date(w + 'T12:00:00')) === 'RD');
         if (d) { who = x; day = d; break; }
@@ -1319,12 +1322,10 @@ describe('an unreadable cell on a base rest day', async () => {
         assert.ok(who, 'a member resting on a weekday of the fixture week');
         // An absence only: leave on a base rest day is leave (owner, 30 Nov 2026), so it is offered as a pick.
         assert.notEqual(read(['AL', '06:00-14:00']).get(key()).options, null, 'leave is a reading to pick');
-        for (const absence of ['SICK']) {
-            const s = read([absence, '06:00-14:00']).get(key());
-            assert.equal(s.state, 'UNREADABLE');
-            assert.equal(s.options, null, `${absence}: never a "Rest" button`);
-            assert.match(s.parsedShift, /06:00-14:00/, 'the readings stay on the row');
-        }
+        const s = read(['SICK', '06:00-14:00']).get(key());
+        assert.equal(s.state, 'UNREADABLE');
+        assert.equal(s.options, null, 'never a "Rest" button');
+        assert.match(s.parsedShift, /06:00-14:00/, 'the readings stay on the row');
     });
 
     test('…and entering that absence asks the swapped-day question, as everywhere else', () => {
@@ -1384,7 +1385,7 @@ describe('a row whose Monday to Saturday were all unread', () => {
     const SUNDAY = '2026-11-15';
     const DATES = ['2026-11-15', '2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20', '2026-11-21'];
     const LABELS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    const who = teamMembers.find(/** @param {any} x */ x => !x.hidden && !x.managerOnly && !x.startDate
+    const who = INVENTED.find(/** @param {any} x */ x => !x.hidden && !x.managerOnly && !x.startDate
         && /^\d{2}:\d{2}-\d{2}:\d{2}$/.test(getBaseShift(x, new Date(SUNDAY + 'T12:00:00'))));
     const blankWeek = (/** @type {string} */ sunday) => Object.fromEntries(DATES.map((d, i) =>
         [d, i === 0 ? sunday : `UNKNOWN|no ${LABELS[i]} cell was read — check the PDF`]));
@@ -1442,7 +1443,7 @@ describe('a row whose Monday to Saturday were all unread', () => {
     });
 
     test('a partly read row whose Sunday rest takes NO work away stays an answer', () => {
-        const rester = teamMembers.find(/** @param {any} x */ x => !x.hidden && !x.managerOnly && !x.startDate
+        const rester = INVENTED.find(/** @param {any} x */ x => !x.hidden && !x.managerOnly && !x.startDate
             && ['RD', 'OFF'].includes(getBaseShift(x, new Date(SUNDAY + 'T12:00:00'))));
         assert.ok(rester, 'premise: a member who rests on the fixture Sunday');
         const shifts = { ...blankWeek('RD'), [DATES[6]]: '08:00-16:00' };
@@ -1543,7 +1544,7 @@ describe('reviewOutcome — what the summary and the Save button say', () => {
 // correction that turned a worked day into rest. Through the real state machine, the three cases.
 describe('computeCellStates — a timed meeting on a Sunday is Sunday work, never rest', () => {
     const SUNDAY = '2026-11-15';
-    const sundayOf = (/** @type {boolean} */ worked) => teamMembers.find(/** @param {any} m */ m => !m.hidden && !m.managerOnly
+    const sundayOf = (/** @type {boolean} */ worked) => INVENTED.find(/** @param {any} m */ m => !m.hidden && !m.managerOnly
         && !m.startDate && ((g => g !== 'RD' && g !== 'OFF')(getBaseShift(m, new Date(SUNDAY + 'T12:00:00'))) === worked));
     const stateFor = (/** @type {any} */ m, /** @type {any[]} */ existing = []) => computeCellStates(
         { parsed: [{ memberName: m.name, shifts: { [SUNDAY]: 'MEET 10:00-14:00' } }], dates: [SUNDAY] }, existing,
@@ -1580,7 +1581,7 @@ describe('computeCellStates — a timed meeting on a Sunday is Sunday work, neve
 // said the row was held. It is now, whatever the base, a saved record or an earlier import says.
 describe('computeCellStates — a bare training or meeting day on a Sunday is never written', () => {
     const SUNDAY = '2026-11-15';
-    const sundayOf = (/** @type {boolean} */ worked) => teamMembers.find(/** @param {any} m */ m => !m.hidden && !m.managerOnly
+    const sundayOf = (/** @type {boolean} */ worked) => INVENTED.find(/** @param {any} m */ m => !m.hidden && !m.managerOnly
         && !m.startDate && ((g => g !== 'RD' && g !== 'OFF')(getBaseShift(m, new Date(SUNDAY + 'T12:00:00'))) === worked));
     const stateFor = (/** @type {any} */ m, /** @type {string} */ value, /** @type {any[]} */ existing = []) => computeCellStates(
         { parsed: [{ memberName: m.name, shifts: { [SUNDAY]: value } }], dates: [SUNDAY] }, existing,
@@ -1641,7 +1642,7 @@ describe('computeCellStates — a bare training or meeting day on a Sunday is ne
 // ── TWO READINGS OF ONE SUNDAY CELL (7 Nov 2026 review) ─────────────────────────────────────────
 describe('computeCellStates — two readings of a Sunday cell', () => {
     const SUNDAY = '2026-11-15';
-    const m = teamMembers.find(/** @param {any} x */ x => !x.hidden && !x.managerOnly && !x.startDate
+    const m = INVENTED.find(/** @param {any} x */ x => !x.hidden && !x.managerOnly && !x.startDate
         && !['RD', 'OFF'].includes(getBaseShift(x, new Date(SUNDAY + 'T12:00:00'))));
     const run = (/** @type {string[]} */ cand) => computeCellStates({
         parsed:  [{ memberName: m.name, shifts: { [SUNDAY]: 'UNKNOWN|one or the other? (PDF unclear)' } }],
@@ -1681,7 +1682,7 @@ describe('computeCellStates — two readings of a Sunday cell', () => {
 //   ASKING WHEN NOTHING CHANGED is the v16.19 defect and is not free either — but it is a row on
 //     screen, with "Saved: AL" beside it, that an admin can answer. So both directions are pinned.
 describe('an absence already on record must not swallow a worked shift', () => {
-    const member = teamMembers.find(/** @param {any} m */ m => !m.hidden && !m.managerOnly && m.rosterType === 'main');
+    const member = INVENTED.find(/** @param {any} m */ m => !m.hidden && !m.managerOnly && m.rosterType === 'main');
     const mname  = member.name;
 
     /**
@@ -2273,7 +2274,7 @@ describe('a row the PDF\'s own grid refused fails closed the same way', () => {
     // toward the three, so two real refusals blocked the whole read under a banner naming somebody the
     // admin could not see — and there is no "save anyway". Same test as a drifted row: on the review.
     test('a hidden member\'s refused row is not counted either — they have no row on the review', () => {
-        const leaver = teamMembers.find(/** @param {any} m */ m => m.hidden && !m.managerOnly);
+        const leaver = INVENTED.find(/** @param {any} m */ m => m.hidden && !m.managerOnly);
         assert.ok(leaver, 'needs a leaver on the roster');
         const real = [MEMBER, others[0]];
         const parsed = [...real, leaver].map(m => ({ memberName: m.name, shifts: honest(m) }));
@@ -2574,7 +2575,7 @@ describe('a shifted read fails closed', () => {
 /** A member, and a Mon–Sat date on which their base roster is a rest day. */
 function restDayFixture() {
     for (const iso of ['2026-06-16', '2026-06-17', '2026-06-18', '2026-06-19', '2026-06-20', '2026-06-15']) {
-        const m = teamMembers.find(/** @param {any} x */ x => !x.hidden && !x.managerOnly
+        const m = INVENTED.find(/** @param {any} x */ x => !x.hidden && !x.managerOnly
             && getBaseShift(x, new Date(iso + 'T12:00:00')) === 'RD');
         if (m) return { name: m.name, date: iso };
     }
@@ -2594,33 +2595,30 @@ describe('an absence ENTERED on a base rest day asks the swap question (D1); lea
         assert.doesNotMatch(entryControlHtml(`X|${date}`, s, date), /swapped working day|data-entry-swap/, 'no question on screen');
     });
 
-    for (const type of ['sick']) {
-        test(`${type}: unanswered writes nothing and says so; "Swapped" writes the entry, marked as a swap`, async () => {
-            const { commitEntry, entryControlHtml, entryClick, entryLeftAsRest } = await import('../roster-entry-control.js');
-            const { date } = restDayFixture();
-            const s = { draft: { type, from: '', to: '', open: true }, baseShift: 'RD', date };
-            commitEntry(s);
-            assert.equal(s.entered, null, 'unanswered: nothing is entered — it used to be a silent Rest Day');
-            assert.notEqual(s.chosen, 'entered');
-            const html = entryControlHtml(`X|${date}`, s, date);
-            assert.match(html, /Was it a swapped working day\?/, 'the question is on screen');
-            assert.match(html, /data-entry-swap="yes"/);
-            assert.match(html, /data-entry-swap="no"/);
-            assert.match(html, /nothing is saved for this day until you do/, 'the hint never says "will be saved" over it');
-            assert.doesNotMatch(html, /this day will be saved<\/p>/);
+    test('sick: unanswered writes nothing and says so; "Swapped" writes the entry, marked as a swap', async () => {
+        const { commitEntry, entryControlHtml, entryClick, entryLeftAsRest } = await import('../roster-entry-control.js');
+        const { date } = restDayFixture();
+        const s = { draft: { type: 'sick', from: '', to: '', open: true }, baseShift: 'RD', date };
+        commitEntry(s);
+        assert.equal(s.entered, null, 'unanswered: nothing is entered — it used to be a silent Rest Day');
+        assert.notEqual(s.chosen, 'entered');
+        const html = entryControlHtml(`X|${date}`, s, date);
+        assert.match(html, /Was it a swapped working day\?/, 'the question is on screen');
+        assert.match(html, /data-entry-swap="yes"/);
+        assert.match(html, /data-entry-swap="no"/);
+        assert.match(html, /nothing is saved for this day until you do/, 'the hint never says "will be saved" over it');
+        assert.doesNotMatch(html, /this day will be saved<\/p>/);
 
-            entryClick({ dataset: { entrySwap: 'yes' } }, s);
-            const want = 'SICK';
-            assert.equal(s.chosen, 'entered');
-            assert.deepEqual({ value: s.entered.value, display: s.entered.display, swapped: s.entered.swapped },
-                { value: want, display: want, swapped: true }, 'the admin\'s own value, marked as covering a swapped-in day');
-            assert.match(entryControlHtml(`X|${date}`, s, date), /saved, as a swapped working day/);
+        entryClick({ dataset: { entrySwap: 'yes' } }, s);
+        assert.equal(s.chosen, 'entered');
+        assert.deepEqual({ value: s.entered.value, display: s.entered.display, swapped: s.entered.swapped },
+            { value: 'SICK', display: 'SICK', swapped: true }, 'the admin\'s own value, marked as covering a swapped-in day');
+        assert.match(entryControlHtml(`X|${date}`, s, date), /saved, as a swapped working day/);
 
-            entryClick({ dataset: { entrySwap: 'no' } }, s);
-            assert.equal(s.entered, null, '"Rest day — leave it" writes nothing');
-            assert.equal(entryLeftAsRest(s), true, 'and the row can say it was answered, not unread');
-        });
-    }
+        entryClick({ dataset: { entrySwap: 'no' } }, s);
+        assert.equal(s.entered, null, '"Rest day — leave it" writes nothing');
+        assert.equal(entryLeftAsRest(s), true, 'and the row can say it was answered, not unread');
+    });
 
     // The line under the boxes is PLAIN text, escaped only where it becomes markup: written as text
     // (paintUnreadableRow), an escaped copy would show its entities (whole-app review, 24 Nov 2026).
@@ -2888,7 +2886,7 @@ describe('a Christmas-week import (week ending Sat 26 Dec 2026)', async () => {
     const at = (/** @type {string} */ d) => new Date(d + 'T12:00:00');
     const TIME = /^\d{2}:\d{2}-\d{2}:\d{2}$/;
     // FOUND, not named: due at work on both days by pattern, and on an ordinary day of the week too.
-    const m = teamMembers.find(/** @param {any} x */ x => !x.hidden && !x.managerOnly && !x.startDate
+    const m = INVENTED.find(/** @param {any} x */ x => !x.hidden && !x.managerOnly && !x.startDate
         && [XMAS, BOXING, '2026-12-22'].every(d => TIME.test(getPatternShift(x, at(d)))));
     const shiftsWith = (/** @type {Record<string,string>} */ over) => ({
         ...Object.fromEntries(DATES.map(d => [d, getBaseShift(m, at(d))])), ...over });
@@ -3077,7 +3075,7 @@ describe('a Christmas-week import (week ending Sat 26 Dec 2026)', async () => {
     });
 
     test('other days and other years keep the question — the rule is the two days, from 2026', () => {
-        const rest = teamMembers.find(/** @param {any} x */ x => !x.hidden && !x.managerOnly && !x.startDate
+        const rest = INVENTED.find(/** @param {any} x */ x => !x.hidden && !x.managerOnly && !x.startDate
             && getBaseShift(x, at('2026-12-24')) === 'RD');
         assert.ok(rest, 'a member resting on Christmas Eve');
         const eve = computeCellStates({ parsed: [{ memberName: rest.name, shifts: { '2026-12-24': 'SICK' } }], dates: ['2026-12-24'] }, [])
@@ -3158,7 +3156,7 @@ describe('defaultWeekEnding — the week ending the upload form offers first', a
 // only the changed day. These hold `carryReviewAnswers` to real `computeCellStates` rows, and the
 // first one follows the answer through to what the second Save WRITES.
 describe('carryReviewAnswers — a refused Save keeps every answer but the changed day\'s', () => {
-    const member = teamMembers.find(/** @param {any} m */ m => !m.hidden && !m.managerOnly && m.rosterType === 'main');
+    const member = INVENTED.find(/** @param {any} m */ m => !m.hidden && !m.managerOnly && m.rosterType === 'main');
     const mname = member.name;
     const [MO, TU, WE] = ['2026-06-15', '2026-06-16', '2026-06-17'];
     /** A value that differs from the member's base shift on `date`. @param {string} date */
@@ -3369,114 +3367,15 @@ describe('a person\'s section and its rows', () => {
     });
 });
 
-// ── A read once sent holds its week (5 Dec 2026) ────────────────────────────────────────────────
-// v28.19 asks for the default week again on every press of Read roster, so a page left open across
-// Thursday offers the new one. A RETRY is not a new upload: it sends the same file, so it must send the
-// same week, or a read sent at 23:55 on a Wednesday and retried at 00:05 went with the FOLLOWING week —
-// refused (409) for a PDF with a text layer, and written seven days late for a scanned one. Driven
-// through the real card with a small fake DOM; the request's own `X-Week-Ending` is what is asserted.
-describe('the Weekly Roster card: a retry sends the week the first read was sent with', () => {
-    /** A stand-in element: value, state, and listeners that `fire` runs and awaits. */
-    function fakeEl() {
-        /** @type {Record<string, Function[]>} */ const on = {};
-        const classes = new Set();
-        const node = /** @type {any} */ ({
-            value: '', disabled: false, textContent: '', inert: false, files: /** @type {any[]} */ ([]),
-            style: {}, dataset: {}, innerHTML: '',
-            get className() { return [...classes].join(' '); },
-            set className(v) { classes.clear(); String(v).split(/\s+/).filter(Boolean).forEach(c => classes.add(c)); },
-            classList: { add: (/** @type {string[]} */ ...c) => c.forEach(x => classes.add(x)),
-                remove: (/** @type {string[]} */ ...c) => c.forEach(x => classes.delete(x)),
-                contains: (/** @type {string} */ c) => classes.has(c), toggle: () => {} },
-            addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { (on[t] ??= []).push(fn); },
-            removeEventListener: () => {},
-            querySelector: () => null, querySelectorAll: () => [], append: () => {}, appendChild: () => {},
-            replaceChildren: () => {}, setAttribute: () => {}, removeAttribute: () => {},
-            dispatchEvent: (/** @type {{ type: string }} */ ev) => { for (const fn of on[ev.type] ?? []) fn(ev); return true; },
-            fire: async (/** @type {string} */ t) => { for (const fn of on[t] ?? []) await fn({ type: t }); },
-            click: () => node.fire('click'),
-        });
-        return node;
-    }
-
-    const IDS = ['rosterUploadCard', 'rosterType', 'rosterWeekEnding', 'rosterFileInput', 'rosterFileName',
-        'rosterParseBtn', 'rosterParseFeedback', 'rosterReviewSection', 'rosterOutcome', 'rosterReviewLabel',
-        'rosterChangeList', 'rosterApplyBtn', 'rosterCancelBtn', 'rosterApplyFeedback'];
-    /** @type {Record<string, any>} */ let els;
-    /** @type {string[]} */ let sentWeeks;
-    /** @type {Record<string, any>} */ const saved = {};
-    let now = 0;
-    const realNow = Date.now;
-
-    beforeEach(async () => {
-        els = Object.fromEntries(IDS.map(id => [id, fakeEl()]));
-        els.rosterType.value = 'main';
-        sentWeeks = [];
-        for (const k of ['document', 'FileReader', 'fetch']) saved[k] = /** @type {any} */ (globalThis)[k];
-        Object.assign(globalThis, {
-            document: { getElementById: (/** @type {string} */ id) => els[id] ?? null, visibilityState: 'visible',
-                addEventListener: () => {}, removeEventListener: () => {}, createElement: () => fakeEl(), body: fakeEl() },
-            FileReader: class { /** @type {any} */ result = null; onload = () => {}; onerror = () => {};
-                readAsDataURL() { this.result = 'data:application/pdf;base64,AAAA'; queueMicrotask(() => this.onload()); } },
-            // The server refuses each read, as a breaker or a dropped connection would leave it: a retry follows.
-            fetch: async (/** @type {string} */ _url, /** @type {{ headers: Record<string, string> }} */ init) => {
-                sentWeeks.push(init.headers['X-Week-Ending']);
-                return { ok: false, status: 503, json: async () => ({ error: 'The roster reader is busy. Try again.' }) };
-            },
-        });
-        Date.now = () => now;
-        const { initRosterUpload } = await import('../operations-roster-upload.js');
-        now = Date.parse('2026-11-11T23:55:00Z');                  // Wednesday 23:55 in London (GMT)
-        initRosterUpload({ currentUser: 'A. Test', parseUrl: 'https://example.invalid/parse', getIdToken: async () => 't' });
-        els.rosterFileInput.files = [{ name: 'roster.pdf', size: 1000 }];
-        await els.rosterFileInput.fire('change');
-    });
-    afterEach(() => {
-        Date.now = realNow;
-        for (const [k, v] of Object.entries(saved)) /** @type {any} */ (globalThis)[k] = v;
-    });
-
-    test('Read roster pressed again after midnight into Thursday sends the same week', async () => {
-        assert.equal(els.rosterWeekEnding.value, '2026-11-14', 'premise: on a Wednesday the form offers the week in progress');
-        await els.rosterParseBtn.click();
-        now = Date.parse('2026-11-12T00:05:00Z');               // Thursday 00:05: the default is now the 21st
-        await els.rosterParseBtn.click();
-        assert.deepEqual(sentWeeks, ['2026-11-14', '2026-11-14'], 'the retry moved the week the file was read for');
-        assert.equal(els.rosterWeekEnding.value, '2026-11-14', 'the form shows the week that was sent');
-    });
-
-    test('so does the picker opening between the two presses', async () => {
-        await els.rosterParseBtn.click();
-        now = Date.parse('2026-11-12T00:05:00Z');
-        els.rosterWeekEnding.dispatchEvent({ type: 'date-picker-opening' });
-        assert.equal(els.rosterWeekEnding.value, '2026-11-14');
-    });
-
-    test('another file asks the week again, so a page left open across Thursday still moves on', async () => {
-        await els.rosterParseBtn.click();
-        now = Date.parse('2026-11-12T10:00:00Z');
-        els.rosterFileInput.files = [{ name: 'next-week.pdf', size: 1000 }];
-        await els.rosterFileInput.fire('change');
-        await els.rosterParseBtn.click();
-        assert.deepEqual(sentWeeks, ['2026-11-14', '2026-11-21']);
-    });
-
-    test('and an untouched form with nothing sent follows the day, as v28.19 made it', async () => {
-        now = Date.parse('2026-11-12T00:05:00Z');
-        await els.rosterParseBtn.click();
-        assert.deepEqual(sentWeeks, ['2026-11-21']);
-    });
-});
-
 // ── THE OPERATIONS AUDIT, ROSTER SLICE (16 Dec 2026) ─────────────────────────────────────────────
 // Each block holds one finding of the line-by-line audit: B = a bug, O = the owner's call taken, D = debt
-// whose fix is a rule a test can hold. Real roster patterns, names never printed.
+// whose fix is a rule a test can hold. Real roster patterns, on invented colleagues.
 const rs16 = await import('../roster-review-states.js');
 const ec16 = await import('../roster-entry-control.js');
 const cr16 = await import('../roster-cell-rules.js');
 const WEEK16 = ['2026-06-14', '2026-06-15', '2026-06-16', '2026-06-17', '2026-06-18', '2026-06-19', '2026-06-20'];
 /** A main-roster member with no start date, who works the Tuesday of WEEK16. */
-const worker16 = teamMembers.find((/** @type {any} */ x) => !x.hidden && !x.managerOnly && !x.startDate && x.rosterType === 'main'
+const worker16 = INVENTED.find((/** @type {any} */ x) => !x.hidden && !x.managerOnly && !x.startDate && x.rosterType === 'main'
     && /^\d{2}:\d{2}-\d{2}:\d{2}$/.test(getBaseShift(x, new Date('2026-06-16T12:00:00'))));
 const base16 = (/** @type {string} */ d) => getBaseShift(worker16, new Date(d + 'T12:00:00'));
 const asBase16 = () => Object.fromEntries(WEEK16.map(d => [d, base16(d)]));
@@ -3824,153 +3723,12 @@ describe('the small shared readings (D2, D3, D7)', () => {
         const { memberOnReview } = await import('../roster-alignment.js');
         assert.equal(memberOnReview(worker16.name), worker16);
         assert.equal(memberOnReview('Nobody At All'), undefined);
-        const hidden = teamMembers.find((/** @type {any} */ x) => x.hidden);
+        const hidden = INVENTED.find((/** @type {any} */ x) => x.hidden);
         assert.ok(hidden, 'needs a hidden member on the roster, or "not hidden" is not asked');
         assert.equal(memberOnReview(hidden.name), undefined);
     });
     test('the drift warning uses the typographic apostrophe the sentences around it use', () => {
         assert.match(driftCopy('left', 'A. Name'), /A\. Name’s week lines up/);
         assert.doesNotMatch(driftCopy('right', 'A. Name'), /'/);
-    });
-});
-
-// ── THE CARD, DRIVEN: what leaving would lose, a failed Save's words, and a stale receipt ────────────
-// `rosterUploadWork` is what operations-app.js reports for the card (unsaved-work.js), asked before sign-out, the
-// logo, the drawer and an unload,
-// so it is tested through the real card — a read in flight, a review drawn, a Save that fails — with a fake
-// DOM just large enough for the review to draw. Firestore is this file's pretend one (`fs.onCommit` is its commit).
-describe('the Weekly Roster card: rosterUploadWork, a failed Save (B6), and a stale receipt (B7)', () => {
-    /** A stand-in element, rich enough for `renderReviewTable`. */
-    function el() {
-        /** @type {Record<string, Function[]>} */ const on = {};
-        const classes = new Set();
-        const node = /** @type {any} */ ({
-            value: '', disabled: false, hidden: false, textContent: '', inert: false, files: /** @type {any[]} */ ([]),
-            style: {}, dataset: {}, innerHTML: '', tabIndex: 0, children: /** @type {any[]} */ ([]), parentNode: null,
-            get className() { return [...classes].join(' '); },
-            set className(v) { classes.clear(); String(v).split(/\s+/).filter(Boolean).forEach(c => classes.add(c)); },
-            classList: { add: (/** @type {string[]} */ ...c) => c.forEach(x => classes.add(x)),
-                remove: (/** @type {string[]} */ ...c) => c.forEach(x => classes.delete(x)),
-                contains: (/** @type {string} */ c) => classes.has(c),
-                toggle: (/** @type {string} */ c, /** @type {boolean|undefined} */ f) => { const want = f ?? !classes.has(c); if (want) classes.add(c); else classes.delete(c); return want; } },
-            addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { (on[t] ??= []).push(fn); },
-            removeEventListener: () => {},
-            querySelector: () => null, querySelectorAll: () => [], append: () => {},
-            appendChild: (/** @type {any} */ c) => { node.children.push(c); c.parentNode = node; return c; },
-            insertAdjacentHTML: (/** @type {string} */ _w, /** @type {string} */ h) => { node.innerHTML += h; },
-            cloneNode: () => { const c = el(); c.innerHTML = node.innerHTML; c.children = [...node.children]; return c; },
-            replaceChild: (/** @type {any} */ n) => { n.parentNode = node; },
-            replaceChildren: () => {}, setAttribute: () => {}, removeAttribute: () => {}, focus: () => {}, scrollIntoView: () => {},
-            dispatchEvent: (/** @type {{ type: string }} */ ev) => { for (const fn of on[ev.type] ?? []) fn(ev); return true; },
-            fire: async (/** @type {string} */ t) => { for (const fn of on[t] ?? []) await fn({ type: t }); },
-            click: () => node.fire('click'),
-        });
-        return node;
-    }
-    const IDS = ['rosterUploadCard', 'rosterType', 'rosterWeekEnding', 'rosterFileInput', 'rosterFileName',
-        'rosterParseBtn', 'rosterParseFeedback', 'rosterReviewSection', 'rosterOutcome', 'rosterReviewLabel',
-        'rosterChangeList', 'rosterApplyBtn', 'rosterCancelBtn', 'rosterApplyFeedback'];
-    /** One ticked change: the worker's Tuesday read as a rest day. */
-    const PARSE = () => ({ weekEnding: WEEK16[6], dates: WEEK16, geometry: { status: 'complete' },
-        parsed: [{ memberName: worker16.name, shifts: { ...asBase16(), [TUE16]: 'RD' } }] });
-    /** @type {Record<string, any>} */ let els;
-    /** @type {Record<string, any>} */ const saved = {};
-    /** @type {(r: any) => void} */ let release = () => {};
-    let card = /** @type {any} */ (null);
-
-    beforeEach(async () => {
-        els = Object.fromEntries(IDS.map(id => [id, el()]));
-        els.rosterChangeList.parentNode = el();
-        els.rosterType.value = 'main';
-        els.rosterWeekEnding.value = WEEK16[6];
-        fs.reset();
-        for (const k of ['document', 'FileReader', 'fetch', 'CSS']) saved[k] = /** @type {any} */ (globalThis)[k];
-        Object.assign(globalThis, {
-            document: { getElementById: (/** @type {string} */ id) => els[id] ?? null, visibilityState: 'visible',
-                addEventListener: () => {}, removeEventListener: () => {}, createElement: () => el(), body: el() },
-            FileReader: class { /** @type {any} */ result = null; onload = () => {}; onerror = () => {};
-                readAsDataURL() { this.result = 'data:application/pdf;base64,AAAA'; queueMicrotask(() => this.onload()); } },
-            // Held until the test releases it, so "a read in flight" is a state the test can look at.
-            fetch: () => new Promise(r => { release = r; }),
-            CSS: { escape: String },
-        });
-        card = await import('../operations-roster-upload.js');
-        card.initRosterUpload({ currentUser: 'A. Test', parseUrl: 'https://example.invalid/parse', getIdToken: async () => 't' });
-        els.rosterFileInput.files = [{ name: 'roster.pdf', size: 1000 }];
-        await els.rosterFileInput.fire('change');
-    });
-    afterEach(() => { for (const [k, v] of Object.entries(saved)) /** @type {any} */ (globalThis)[k] = v; fs.onCommit = null; });
-
-    /** Press Read roster, let the server answer with `body`, and wait for the review. */
-    async function read(body = PARSE(), ok = true) {
-        const pressed = els.rosterParseBtn.click();
-        for (let i = 0; i < 20 && release.length === 0; i++) await new Promise(r => setTimeout(r, 0));
-        await new Promise(r => setTimeout(r, 0));
-        const during = card.rosterUploadWork();
-        release({ ok, status: ok ? 200 : 503, json: async () => (ok ? body : { error: 'The roster reader is busy. Try again.' }) });
-        await pressed;
-        return during;
-    }
-
-    // The state, not a yes/no (unsaved-work.js): a review on screen is work not yet sent, never "saving" — the
-    // first question worded by state would have told the admin an unsent review was saving (operations-2 audit).
-    test('saving while the PDF is read; nothing when the read fails; editing while a review holds a change; nothing once cancelled', async () => {
-        assert.equal(card.rosterUploadWork(), null, 'nothing begun');
-        assert.equal(await read(PARSE(), false), 'saving', 'a read in flight is work leaving would lose');
-        assert.equal(card.rosterUploadWork(), null, 'a failed read left nothing');
-        assert.equal(await read(), 'saving');
-        assert.ok(els.rosterReviewSection.classList.contains('visible'), 'premise: the review is drawn');
-        assert.equal(card.rosterUploadWork(), 'editing', 'a drawn review with a ticked change, unsaved and unsent');
-        await els.rosterCancelBtn.click();
-        assert.equal(card.rosterUploadWork(), null, 'cancelled: nothing left to lose');
-    });
-
-    test('a later read that fails hides the earlier review, and leaves nothing to lose', async () => {
-        await read();
-        assert.equal(card.rosterUploadWork(), 'editing', 'premise');
-        await read(PARSE(), false);
-        assert.ok(!els.rosterReviewSection.classList.contains('visible'));
-        assert.equal(card.rosterUploadWork(), null, 'the hidden review’s states were still counted as work');
-    });
-
-    test('saving while a Save is sending, and nothing once it has landed', async () => {
-        await read();
-        let during = null;
-        fs.onCommit = () => { during = card.rosterUploadWork(); };
-        await els.rosterApplyBtn.click();
-        assert.equal(during, 'saving', 'a Save in flight');
-        assert.match(els.rosterApplyFeedback.textContent, /^Done — 1 change applied/);
-        assert.equal(card.rosterUploadWork(), null);
-    });
-
-    test('a Save that fails with Firestore’s own words shows the plain sentence, and the button gets its count back', async () => {
-        await read();
-        assert.equal(els.rosterApplyBtn.textContent, 'Save 1 change', 'premise');
-        fs.onCommit = () => { throw Object.assign(new Error('Transaction too big. Decrease transaction size.'), { code: 'invalid-argument' }); };
-        await els.rosterApplyBtn.click();
-        assert.equal(els.rosterApplyFeedback.textContent,
-            'Couldn’t save — something unexpected went wrong. Read the roster again to see what was saved, then try again.');
-        assert.doesNotMatch(els.rosterApplyFeedback.textContent, /Transaction too big/);
-        assert.equal(els.rosterApplyBtn.textContent, 'Save 1 change', 'the count was lost until another press');
-        assert.equal(els.rosterApplyBtn.disabled, false);
-    });
-
-    test('the one error this import words itself — saves not yet sent — keeps its words', async () => {
-        const { UNSENT_SAVES_DETAIL } = await import('../roster-import-save.js');
-        await read();
-        fs.onCommit = () => { throw Object.assign(new Error(UNSENT_SAVES_DETAIL), { code: 'unavailable', unsent: true }); };
-        await els.rosterApplyBtn.click();
-        assert.equal(els.rosterApplyFeedback.textContent, `Couldn’t save — ${UNSENT_SAVES_DETAIL}`);
-    });
-
-    test('B7: Read roster clears the last Save’s receipt, so a failed read is not shown beside "Done"', async () => {
-        await read();
-        await els.rosterApplyBtn.click();
-        assert.match(els.rosterApplyFeedback.textContent, /^Done/, 'premise');
-        els.rosterFileInput.files = [{ name: 'roster.pdf', size: 1000 }];
-        await els.rosterFileInput.fire('change');
-        await read(PARSE(), false);
-        assert.match(els.rosterParseFeedback.textContent, /^Couldn’t read the roster/);
-        assert.equal(els.rosterApplyFeedback.textContent, '', 'the old receipt outlived a failed read');
     });
 });

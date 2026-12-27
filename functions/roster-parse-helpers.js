@@ -583,11 +583,11 @@ function applyColumnScanCrossCheck(safeEntries, columnScan, columnHeaders, dates
             // to be working), a false one is visible and correctable, and an absence code is not hallucinated on a
             // blank cell. Not on Sunday. The SICK moves with the row if applySundayScanCorrections shifts it.
             if (d !== dates[0] && isRestAgainstAbsence(rowV, colV)) {
-                console.warn(`[parseRosterPDF] ${entry.memberName} ${d}: row/column read disagreed Rest↔Absent — recorded as Absent (an absence code was read on one pass; never silently drop an absence)`);
+                console.warn(`[parseRosterPDF] ${entry.memberName} ${d}: row and column reads disagreed — settled by rule, not asked`);   // never the values: beside a name and a date, an absence is its own reason
                 entry.shifts[d] = 'SICK';
                 continue;
             }
-            console.warn(`[parseRosterPDF] ${entry.memberName} ${d}: row read "${rowV}" ≠ column scan "${colV}" — flagged for review`);
+            console.warn(`[parseRosterPDF] ${entry.memberName} ${d}: row and column reads disagreed — flagged for review`);
             entry.shifts[d] = `UNKNOWN|${reviewLabel(rowV)} or ${reviewLabel(colV)}? (PDF unclear)`;
             // Both readings as VALUES, for the review's pick: row read first, column scan second.
             stats.choices[`${entry.memberName}|${d}`] = [rowV, colV];

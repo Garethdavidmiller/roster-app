@@ -84,7 +84,7 @@ test('every exported endpoint is a defined function value, not undefined wiring'
 // ── WHAT STARTS EACH FUNCTION, AND HOW MANY RUN AT ONCE (audit, 24 Dec 2026) ────────────────────
 // The handler tests call `.run()`, so none of them sees these options: a schedule set to once a year, or a document
 // path with a letter missing, left every lane green while colleagues got no reminder and no Huddle notification.
-// `maxInstances: 1` stops two Error Log checks overlapping;
+// `maxInstances: 1` stops two Error Log checks overlapping.
 const STARTED_BY = {
     sendPayReminderNotification: { schedule: '0 8 * * *', timeZone: 'Europe/London' },
     sendErrorLogNotification:    { schedule: '*/15 * * * *', timeZone: 'Europe/London', maxInstances: 1 },

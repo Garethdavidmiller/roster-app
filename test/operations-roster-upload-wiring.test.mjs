@@ -21,7 +21,8 @@
  *
  * The page is the card's own markup, cut from operations.html, in test/fake-dom.mjs's real parser — never a
  * hand-built selector fake (fake-dom-ratchet.test.mjs). Names on the review must be on the roster
- * (`memberOnReview`), so members are found by the SHAPE of their base week and never printed.
+ * (`memberOnReview`), so invented colleagues are served onto it, one in each week of the main line, and each part is
+ * found among them by the SHAPE of a base week: no failure here prints a real name beside an absence nobody had.
  *
  * Run with: node --experimental-test-module-mocks scripts/run-tests.mjs test/operations-roster-upload-wiring.test.mjs
  */
@@ -31,6 +32,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { domFrom, installDom } from './fake-dom.mjs';
 import { fakeFirestore, matching } from './lib/fake-firestore.mjs';
+import { inventedRow, serveInventedRows } from '../test-fixtures/invented-members.mjs';
 
 // ── The pretend Firestore (test/lib/fake-firestore.mjs): it RECORDS everything it is given ─────────────────────────
 /** Every record saved, in this week or any other: the read below hands back only what it was asked for. */
@@ -52,9 +54,9 @@ let mayGo = true;
 mock.module('../overlay.js', { namedExports: { confirmDialog: async (/** @type {any} */ q) => { confirms.push(q); return mayGo; } } });
 
 const card = await import('../operations-roster-upload.js');
-const { teamMembers, getBaseShift } = await import('../roster-data.js');
+const { teamMembers, getBaseShift, CONFIG } = await import('../roster-data.js');
 const { formatDisplay } = await import('../admin-period-dates.js');
-const { IMPORT_CHANGED_CODE } = await import('../roster-import-save.js');
+const { IMPORT_CHANGED_CODE, UNSENT_SAVES_DETAIL } = await import('../roster-import-save.js');
 const { detectShiftedRow } = await import('../roster-alignment.js');
 const { SIGNED_OUT_CODE, UNCONFIRMED_CODE, UNCONFIRMED_LINE } = await import('../claim-retry.js');
 
@@ -63,7 +65,8 @@ const { SIGNED_OUT_CODE, UNCONFIRMED_CODE, UNCONFIRMED_LINE } = await import('..
 const WEEK = ['2026-06-14', '2026-06-15', '2026-06-16', '2026-06-17', '2026-06-18', '2026-06-19', '2026-06-20'];
 const [SUN, MON, TUE, WED, THU, FRI, SAT] = WEEK;
 const TIME = /^\d{2}:\d{2}-\d{2}:\d{2}$/;
-const onReview = teamMembers.filter((/** @type {any} */ m) => !m.hidden && !m.managerOnly && !m.startDate && m.rosterType === 'main');
+const onReview = Array.from({ length: CONFIG.MAIN_ROSTER_WEEKS }, (_, i) => inventedRow({ name: `${String.fromCharCode(65 + i)}. Example`, currentWeek: i + 1 }));
+serveInventedRows(teamMembers, onReview);
 /** @param {any} m */
 const baseWeek = m => Object.fromEntries(WEEK.map(d => [d, getBaseShift(m, new Date(`${d}T12:00:00`))]));
 /** @param {(b: Record<string,string>) => boolean} pred @param {any[]} [not] */
@@ -863,6 +866,13 @@ describe('a Save the server refused or never confirmed', () => {
         assert.equal($('#rosterApplyBtn').disabled, true);
     });
 
+    test('…and another grade’s sheet uploaded meanwhile is nobody on this review, so the Save goes', async () => {
+        await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
+        weekRecords = [manual('another-sheet', B, TUE, { source: 'roster_import', value: NEW_TIME })];
+        await tap($('#rosterApplyBtn'));
+        assert.deepEqual(sets().map(r => [r.memberName, r.date]), [[A.name, TUE]], 'refused over somebody this sheet does not hold');
+    });
+
     test('…and with no answer to that check, a Save that only adds still goes', async () => {
         await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
         fs.failReads({ error: new Error('no answer') });
@@ -1075,5 +1085,105 @@ describe('the card while a read is in flight', () => {
     test('an Other day’s RDW and times are shown on its row', async () => {
         await read(parseOf([row(R, { [R_REST]: 'TRG RDW 10:00-14:00' })]));
         assert.match(rowOf(R, R_REST).querySelector('.roster-to-val').textContent, /RDW 10:00-14:00/);
+    });
+});
+
+// ── 11. THE WEEK A RETRY SENDS, what leaving would lose, and what a failed read or Save leaves on the card ──────────
+// v28.19 asks for the default week again on every press of Read roster, so a page left open across Thursday offers the new
+// one. A RETRY is not a new upload: it sends the same file, so it must send the same week, or a read sent at 23:55 on a
+// Wednesday and retried at 00:05 goes with the FOLLOWING week — refused (409) for a PDF with a text layer, and written
+// seven days late for a scanned one.
+describe('a retry sends the week the first read was sent with', () => {
+    const week = () => $('#rosterWeekEnding').value;
+    const weeksSent = () => sent.map(x => x.headers['X-Week-Ending']);
+    const press = () => tap($('#rosterParseBtn'));
+    let now = 0;
+    /** @type {any} */ let clock;
+    beforeEach(async () => {
+        // A card started on Wednesday 11 November at 23:55, London, with no week picked, and a server that refuses each read.
+        now = Date.parse('2026-11-11T23:55:00Z');
+        clock = mock.method(Date, 'now', () => now);
+        restoreDom();
+        ({ document: doc } = domFrom(CARD));
+        restoreDom = installDom(doc);
+        card.initRosterUpload({ currentUser: 'Test Admin', parseUrl: 'https://example.invalid/parseRosterPDF', getIdToken: async () => token });
+        answer = () => ({ ok: false, status: 503, json: async () => ({ error: 'The roster reader is busy. Try again.' }) });
+        await choose({ name: 'roster.pdf', size: 1000 });
+    });
+    afterEach(() => clock.mock.restore());
+
+    test('Read roster pressed again after midnight into Thursday sends the same week', async () => {
+        assert.equal(week(), '2026-11-14', 'premise: on a Wednesday the form offers the week in progress');
+        await press();
+        now = Date.parse('2026-11-12T00:05:00Z');               // Thursday 00:05: the default is now the 21st
+        await press();
+        assert.deepEqual(weeksSent(), ['2026-11-14', '2026-11-14'], 'the retry moved the week the file was read for');
+        assert.equal(week(), '2026-11-14', 'the form shows the week that was sent');
+    });
+
+    test('so does the picker opening between the two presses', async () => {
+        await press();
+        now = Date.parse('2026-11-12T00:05:00Z');
+        $('#rosterWeekEnding').dispatchEvent(new (/** @type {any} */ (globalThis).Event)('date-picker-opening'));
+        assert.equal(week(), '2026-11-14');
+    });
+
+    test('another file asks the week again, so a page left open across Thursday still moves on', async () => {
+        await press();
+        now = Date.parse('2026-11-12T10:00:00Z');
+        await choose({ name: 'next-week.pdf', size: 1000 });
+        await press();
+        assert.deepEqual(weeksSent(), ['2026-11-14', '2026-11-21']);
+    });
+
+    test('and an untouched form with nothing sent follows the day', async () => {
+        now = Date.parse('2026-11-12T00:05:00Z');
+        await press();
+        assert.deepEqual(weeksSent(), ['2026-11-21']);
+    });
+});
+
+describe('what the card holds, and what a failed read or Save leaves on it', () => {
+    const change = () => parseOf([row(A, { [TUE]: NEW_TIME })]);
+    const refuse = () => { answer = () => ({ ok: false, status: 503, json: async () => ({ error: 'The roster reader is busy. Try again.' }) }); };
+
+    test('nothing begun, nothing lost; a review with a change is; cancelled, or hidden by a read that failed, it is not', async () => {
+        assert.equal(card.rosterUploadWork(), null, 'nothing begun');
+        await read(change());
+        assert.equal(card.rosterUploadWork(), 'editing', 'a drawn review with a ticked change, unsaved and unsent');
+        await tap($('#rosterCancelBtn'));
+        assert.equal(card.rosterUploadWork(), null, 'cancelled: nothing left to lose');
+        await read(change());
+        refuse();
+        await tap($('#rosterParseBtn'));
+        assert.ok(!$('#rosterReviewSection').classList.contains('visible'));
+        assert.equal(card.rosterUploadWork(), null, 'the hidden review’s states were still counted as work');
+    });
+
+    test('a Save that fails with Firestore’s own words shows the plain sentence, and the button gets its count back', async () => {
+        await read(change());
+        fs.onCommit = () => { throw Object.assign(new Error('Transaction too big. Decrease transaction size.'), { code: 'invalid-argument' }); };
+        await tap($('#rosterApplyBtn'));
+        assert.equal($('#rosterApplyFeedback').textContent,
+            'Couldn’t save — something unexpected went wrong. Read the roster again to see what was saved, then try again.');
+        assert.deepEqual([$('#rosterApplyBtn').textContent, $('#rosterApplyBtn').disabled], ['Save 1 change', false]);
+    });
+
+    test('the one error this import words itself — saves not yet sent — keeps its words', async () => {
+        await read(change());
+        fs.onCommit = () => { throw Object.assign(new Error(UNSENT_SAVES_DETAIL), { code: 'unavailable', unsent: true }); };
+        await tap($('#rosterApplyBtn'));
+        assert.equal($('#rosterApplyFeedback').textContent, `Couldn’t save — ${UNSENT_SAVES_DETAIL}`);
+    });
+
+    test('Read roster clears the last Save’s receipt, so a failed read is not shown beside "Done"', async () => {
+        await read(change());
+        await tap($('#rosterApplyBtn'));
+        assert.match($('#rosterApplyFeedback').textContent, /^Done/, 'premise');
+        refuse();
+        await choose({ name: 'week-25.pdf', size: 2048 });
+        await tap($('#rosterParseBtn'));
+        assert.match($('#rosterParseFeedback').textContent, /^Couldn’t read the roster/);
+        assert.equal($('#rosterApplyFeedback').textContent, '', 'the old receipt outlived a failed read');
     });
 });

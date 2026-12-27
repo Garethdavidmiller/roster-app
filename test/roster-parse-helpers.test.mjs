@@ -1416,7 +1416,7 @@ describe('parseStrictIsoDate', () => {
 });
 
 // ── setupRosterAuth pure decision helpers (B4) ────────────────────────────────
-// The onRequest handler uses the Firebase Admin SDK and can't run in the sandbox; these are the
+// The handler itself is auth-endpoints.test.mjs's; these are the
 // pure decision functions it delegates to, so the B4 logic is covered here.
 
 describe('parseSetupActionFlags', () => {
@@ -1494,16 +1494,16 @@ describe('parseSetupActionFlags', () => {
 
 describe('resolveRosterAuthConfig', () => {
     const GOOD = {
-        activeMembers: ['G. Miller', 'A. Staff', 'S. Siexample', 'S. Stewart'],
-        roles: { admin: ['G. Miller'], manager: ['S. Stewart'] },
+        activeMembers: ['G. Miller', 'A. Staff', 'S. Siexample', 'M. Mgrexample'],
+        roles: { admin: ['G. Miller'], manager: ['M. Mgrexample'] },
     };
     test('valid config returns the lists + a deduped processMembers union', () => {
         const r = resolveRosterAuthConfig(GOOD);
         assert.equal(r.error, undefined);
         assert.deepEqual(r.admin, ['G. Miller']);
-        assert.deepEqual(r.manager, ['S. Stewart']);
+        assert.deepEqual(r.manager, ['M. Mgrexample']);
         // processMembers = union(active, admin, manager), deduped, no duplicates.
-        assert.deepEqual([...r.processMembers].sort(), ['A. Staff', 'G. Miller', 'S. Siexample', 'S. Stewart']);
+        assert.deepEqual([...r.processMembers].sort(), ['A. Staff', 'G. Miller', 'M. Mgrexample', 'S. Siexample']);
     });
     test('a role-holder MISSING from activeMembers is still unioned in (lockout guard)', () => {
         const r = resolveRosterAuthConfig({
@@ -1520,10 +1520,10 @@ describe('resolveRosterAuthConfig', () => {
         // whole station's on-behalf writes depend on goes with the account.
         const r = resolveRosterAuthConfig({
             activeMembers: ['A. Staff'],
-            roles: { admin: ['G. Miller'], manager: ['S. Stewart'] },
+            roles: { admin: ['G. Miller'], manager: ['M. Mgrexample'] },
         });
         assert.equal(r.error, undefined);
-        assert.ok(r.processMembers.includes('S. Stewart'), 'manager unioned in even if absent from activeMembers');
+        assert.ok(r.processMembers.includes('M. Mgrexample'), 'manager unioned in even if absent from activeMembers');
     });
     test('empty activeMembers → error (fail closed)', () => {
         assert.equal(resolveRosterAuthConfig({ activeMembers: [], roles: { admin: ['G. Miller'] } }).error, 'missing-active-members');
@@ -1548,7 +1548,7 @@ describe('claimsForTier', () => {
         for (const [name, tierSets, want, why] of /** @type {[string, any, object, string][]} */ ([
             ['A. Staff', sets([], []), { name: 'A. Staff', member: 'A. Staff' }, 'plain member → { name, member } only'],
             ['G. Miller', sets(['G. Miller'], []), { name: 'G. Miller', member: 'G. Miller', admin: true }, 'admin → { name, member, admin }'],
-            ['S. Stewart', sets([], ['S. Stewart']), { name: 'S. Stewart', member: 'S. Stewart', manager: true }, 'manager → { name, member, manager }'],
+            ['M. Mgrexample', sets([], ['M. Mgrexample']), { name: 'M. Mgrexample', member: 'M. Mgrexample', manager: true }, 'manager → { name, member, manager }'],
         ])) assert.deepEqual(claimsForTier(name, tierSets), want, why);
     });
     test('admin OUTRANKS manager — a member in both gets admin only, never manager', () => {
@@ -1557,8 +1557,8 @@ describe('claimsForTier', () => {
         assert.equal(c.manager, undefined);
     });
     test('`member` is the roster name itself, so one person\'s claim is never read as another\'s', () => {
-        for (const n of ['A. Staff', 'G. Miller', 'S. Stewart']) {
-            assert.equal(claimsForTier(n, sets(['G. Miller'], ['S. Stewart'])).member, n);
+        for (const n of ['A. Staff', 'G. Miller', 'M. Mgrexample']) {
+            assert.equal(claimsForTier(n, sets(['G. Miller'], ['M. Mgrexample'])).member, n);
         }
     });
 });
@@ -1841,7 +1841,7 @@ describe('applyColumnScanCrossCheck', () => {
 
     // ── Rest ↔ Absence resolution (OD/HA reliability) ─────────────────────────────
     test('a Mon–Thu OD block the row read as RD but the column scan read as absence → recorded as Absent', () => {
-        // The exact screenshot scenario: a long-term-sick "OD" block that the parsed row missed
+        // The case it was written for: an "OD" block, weeks long, that the parsed row missed
         // (read blank→RD) but the column scan caught (OD→SICK). Each such cell must record the
         // absence, not drop it as UNREADABLE.
         const row  = ['RD', 'RD', 'RD', 'RD', 'RD', '09:00-17:00', 'RD'];
@@ -2704,4 +2704,18 @@ describe('summariseAccountGaps', () => {
             assert.deepEqual(gaps.leavers, ['B. Khexample']);
         });
     });
+});
+
+// roster-import.md: "The log counts cells and never quotes one: beside a name and a date, an absence's code is its reason."
+test('two reads that disagree are logged by member and day, never by what either read', (t) => {
+    /** @type {string[]} */ const said = [];
+    t.mock.method(console, 'warn', (/** @type {any[]} */ ...a) => { said.push(a.join(' ')); });
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], dates = buildWeekDates('2026-09-05');
+    const week = (/** @type {string} */ mon, /** @type {string} */ tue) => ['RD', mon, tue, 'RD', 'RD', 'RD', 'RD'];
+    const entries = [{ memberName: 'Q. Example', shifts: Object.fromEntries(week('RD', '06:00-14:00').map((v, i) => [dates[i], v])) }];
+    applyColumnScanCrossCheck(entries, Object.fromEntries(week('OD', 'SC').map((v, i) => [days[i], { 'Q. Example': v }])), days, dates);
+    assert.equal(entries[0].shifts[dates[1]], 'SICK', 'premise: the dropped absence is recorded');
+    assert.match(entries[0].shifts[dates[2]], /^UNKNOWN\|/, 'premise: the other day is asked');
+    assert.equal(said.length, 2, said.join('\n'));
+    for (const line of said) assert.doesNotMatch(line, /SICK|absen|\bOD\b|\bSC\b|\d\d:\d\d/i, line);
 });
