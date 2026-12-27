@@ -303,8 +303,8 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 /* ── THE `-confirm`/`-cancel` MODIFIERS ARE ALSO AN IDENTITY, NOT ONLY A COLOUR ─────────────────
    `confirmDialog`/`promptDialog` BUILD their dialog and remove it on close, so at any moment at
    most one `.dialog-btn-confirm` exists — which is what lets a caller (and every e2e spec) mean
-   "the affirmative of the dialog that is open" by it. Static markup wearing the same class breaks
-   that permanently (the selector then resolves to a button inside a CLOSED lightbox). */
+   "the affirmative of the dialog that is open" by it. A page with a static form wearing the same class
+   must say `.dialog-overlay .dialog-btn-confirm` in its specs (Satin §0.3 A), or they find a CLOSED one's button. */
 
 /* ============================================================
    ABOUT LIGHTBOX (#iconLightbox) — every app page; about-lightbox.js.
@@ -406,7 +406,6 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
    `text-decoration: inherit` is load-bearing: a decoration does not PROPAGATE into an atomic inline. */
 .login-reset-clause { display: inline-block; text-decoration: inherit; }
 .login-reset-request[hidden] { display: none; }
-.login-reset-request:disabled { opacity: 0.6; cursor: default; }
 /* Two credential failures in a row: the member is not mistyping, they are locked out. The link does
    not MOVE or change wording — only its weight — because a control that relocates at the moment of
    frustration is harder to use, not easier. Colour only would be too weak at this size on white. */

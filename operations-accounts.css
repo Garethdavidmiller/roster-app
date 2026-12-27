@@ -80,7 +80,6 @@
    gap and Save's own width, with room for larger text) the two cannot share a line, so Save takes the line's
    width. */
 @container email-set (width < 280px) { .email-set-save { flex: 1 1 100%; } }
-.email-set-save:disabled { opacity: 0.6; cursor: not-allowed; }
 .email-set-save:active:not(:disabled) { transform: scale(var(--press-scale)); }
 .email-set-error {
     width: 100%;
@@ -317,9 +316,9 @@
 /* Resolve-all toolbar above the error list — one action to clear a post-release spike. */
 .error-log-toolbar { margin: 2px 0 12px; }
 .error-log-toolbar .email-set-error { display: block; margin-top: 6px; }   /* under the button, never wrapped round it */
-/* A reporting card that could not load says so in the error's words colour (operations-reports.js → cardLoadError):
-   a class, not an inline style, so the colour is the stylesheet's and the CSP's `style-src` never meets it. */
-.card-load-error { color: var(--error-text); }
+/* A card the page could not read says so in quiet grey, on every page: it is not a verdict on anybody (Satin §6.14;
+   operations-reports.js → cardLoadError). A class, not an inline style: the CSP's `style-src` never meets it. */
+.card-load-error { color: var(--text-mid); }
 
 /* ── Password Reset Requests ─────────────────────────────────────────────
    Deliberately reuses the Error Log row vocabulary (same type sizes, same faint timestamp) so the
@@ -359,4 +358,3 @@
     flex: 0 0 auto;
     margin-left: auto;
 }
-.btn-rr-clear:disabled { opacity: 0.5; cursor: default; }

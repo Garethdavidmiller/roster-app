@@ -85,7 +85,8 @@ const CAPS = {
     '.claude/skills/new-notice/SKILL.md':     8_000,   // 21 Dec 2026: each notice's @removeAfter tag replaces remembering the monthly cleanup (new content)
     '.claude/skills/new-starter/SKILL.md':   15_000,
     'README.md':                             19_600,   // 24 Dec 2026: RAISED 18,300 -> 19,600, how to read a red WebKit job and the rules lane's Java, moved from KNOWN_LIMITATIONS (which fell 15,000). 12 Dec 2026: "a stand-in must behave like what it stands in for" in "The test lanes"
-    'design/satin/SATIN_DESIGN_LANGUAGE.md': 129_100,   // 26 Dec 2026: RAISED 125,400 -> 129,100, the colour plan that now opens §0, how often a thing is used deciding where it goes, and a question with two answers (owner: "it is a big issue"). Before it, the same day: RAISED 121,600 -> 125,400, §0.1's table of acts (which button, how wide), then a card as tall as what it holds, checked at its emptiest: both the owner's asks. 25 Dec 2026: the menu's one edge and one column; the week's card, nobody chosen, and the key's order. 23 Dec 2026: §3.5, how to add colour, with each page's measured share (owner's ask); 117,500 before it
+    'design/satin/PAGES.md':                 17_400,   // 27 Dec 2026: NEW, what only one page has, split out of the design guide
+    'design/satin/SATIN_DESIGN_LANGUAGE.md': 123_600,   // 27 Dec 2026: LOWERED from 129,100: one page's own parts moved to PAGES.md, and waiting, empty and failed states, movement, tables and bars, the layers and a small change are new
     'docs/A11Y_BASELINE.md':                 10_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
     'docs/AL_WORKBOOK.md':                  51_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
     'docs/ARCHITECTURE.md':                  18_000,   // 24 Dec 2026: lowered, the deleted documents' list is docs/archive/README.md's alone.

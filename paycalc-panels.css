@@ -310,7 +310,6 @@
   }
   .fill-roster-btn:active:not(:disabled) { transform: scale(var(--press-scale)); }
   /* Nothing fillable: the button says so and refuses — an enabled no-op reads as a broken control. */
-  .fill-roster-btn:disabled { opacity: 0.45; cursor: default; }
 
   /* ── A DISABLED FIELD MUST LOOK DISABLED: the HPP "confirmed amount" box (`disabled` until the January
      payslip exists) takes the read-only rate's faint fill and muted ink — ONE look for "you cannot edit this".

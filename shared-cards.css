@@ -772,8 +772,10 @@ label.field-eyebrow { display: block; }
     /* An act on ONE THING IN A LIST: 30px drawn, 44 to touch. */
     .btn-action.btn-small { position: relative; flex: 0 0 auto; width: auto; min-height: 30px; margin: 0; padding: 0 10px; border-radius: 10px; font-size: var(--type-label); line-height: max(30px, 1.3em); }
     .btn-action.btn-small::before { content: ''; position: absolute; inset: -7px -3px; }
-    /* One disabled face for every card page's act: Settings had none, so "Still saving…" stood there in full navy. */
-    body.card-page .btn-action:is(.btn-primary, .btn-secondary):disabled { opacity: 1; background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); cursor: default; }
+    /* ONE FACE FOR AN ACT THAT CANNOT BE USED YET, wherever it stands on paper (§6.14): never a fade, which took white on navy
+       to 4.4:1 while "Signing in…" was the one thing to read. */
+    body.card-page :is(.btn-action:is(.btn-primary, .btn-secondary), .email-set-save, .btn-rr-clear, .fill-roster-btn):disabled,
+    :is(#loginSubmit, #loginCodeSubmit, #pwfSave, #calLockSubmit, #loginOverlay .login-reset-request):disabled { opacity: 1; background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); cursor: default; }
     body.card-page .shift-badge.badge-unknown { border: 0; }
     /* ── A COMPUTER: the rail, and the page beside it ── */
     @media (min-width: 600px) {

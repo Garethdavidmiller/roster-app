@@ -36,7 +36,7 @@ changed once.
 | **Guide pages** | `.claude/rules/guide-pages.md` | The guides' shell, design principles, factual standards |
 | **Firestore collections** | `docs/DATA_MODEL.md` | What every collection holds and what its fields mean. Access is summarised there and OWNED by `firestore.rules` |
 | **CSS tokens & surfaces** | `.claude/rules/css-tokens.md` | Colour, type, spacing, focus, overlays |
-| **How a screen looks** | `design/satin/SATIN_DESIGN_LANGUAGE.md` | The design: read §0 before any UI change |
+| **How a screen looks** | `design/satin/SATIN_DESIGN_LANGUAGE.md` | The design: read §0 before any UI change. What only one page has: `design/satin/PAGES.md` |
 | **Words staff read** | `.claude/rules/staff-copy.md` | The wording rules and their reasons |
 | **Operations page** | `.claude/rules/operations.md` | The page's own area decisions |
 | **Notifications** | `.claude/rules/notifications.md` | Push payload grammar and the single builder |

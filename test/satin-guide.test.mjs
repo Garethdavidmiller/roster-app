@@ -3,7 +3,7 @@
 /**
  * satin-guide.test.mjs — the design guide names only things that exist, and the code cites only sections it has.
  *
- * `design/satin/SATIN_DESIGN_LANGUAGE.md` is read by whoever builds the next screen, and believed. By 21 Dec 2026 it sent
+ * `design/satin/SATIN_DESIGN_LANGUAGE.md`, and `PAGES.md` beside it (what only one page has), are read by whoever builds the next screen, and believed. By 21 Dec 2026 it sent
  * them to five deleted files and to a table of measuring switches whose every host read a deleted stylesheet, and nothing
  * failed. So each KIND of name it uses is checked against the repository: links, files, colour and size tokens, classes and
  * ids, functions, and the tests it says hold a rule. The other direction too: a comment that cites "Satin §6.12" is a dead
@@ -17,11 +17,11 @@ import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const GUIDE = 'design/satin/SATIN_DESIGN_LANGUAGE.md';
+const GUIDE = 'design/satin/SATIN_DESIGN_LANGUAGE.md', PAGES = 'design/satin/PAGES.md';
 const read = (/** @type {string} */ f) => readFileSync(join(ROOT, f), 'utf8');
-const guide = read(GUIDE);
-/** The guide without its code samples: they hold made-up ids and shell flags. */
-const prose = guide.replace(/^ *```[\s\S]*?^ *```/gm, '');
+const guide = read(GUIDE), pages = read(PAGES);
+/** Both files without their code samples: those hold made-up ids and shell flags. */
+const prose = `${guide}\n${pages}`.replace(/^ *```[\s\S]*?^ *```/gm, '');
 
 const tracked = repoFiles(ROOT);
 const names = new Set(tracked.map(f => basename(f)));
@@ -116,10 +116,10 @@ test('§7.3 quotes the limits beside a hairline that the white-space tool enforc
 });
 
 test('every section cited exists — inside the guide, and from the code that cites it', () => {
-    const dead = deadReferences(guide).map(d => `${GUIDE}: ${d}`);
+    const dead = [[GUIDE, guide], [PAGES, pages]].flatMap(([f, text]) => deadReferences(text).map(d => `${f}: ${d}`));
     let cited = 0;
     for (const f of tracked) {
-        if (f === GUIDE || f.includes('archive/') || !/\.(js|mjs|css|html|md)$/.test(f) || f === 'test/satin-guide.test.mjs') continue;
+        if (f === GUIDE || f === PAGES || f.includes('archive/') || !/\.(js|mjs|css|html|md)$/.test(f) || f === 'test/satin-guide.test.mjs') continue;
         for (const line of read(f).split('\n')) {
             // In a stylesheet every § is this guide's; elsewhere, one that follows its name on the line.
             const at = /\.css$/.test(f) ? 0 : line.search(/SATIN_DESIGN_LANGUAGE|\bSatin §/);
@@ -130,4 +130,12 @@ test('every section cited exists — inside the guide, and from the code that ci
     }
     assert.ok(cited > 40, `only ${cited} citations found`);
     assert.deepEqual(dead, [], 'a cited section is not in the guide');
+});
+
+test('the two files point at each other: a page’s own part is where its section says it went', () => {
+    const parts = new Set([...pages.matchAll(/^## (.+)$/gm)].map(m => m[1]));
+    const sent = [...guide.matchAll(/\[PAGES\.md\]\(PAGES\.md\) → "([^"]+)"/g)].map(m => m[1]);
+    assert.ok(sent.length >= 4, `only ${sent.length} sections point at PAGES.md`);
+    assert.deepEqual(sent.filter(s => !parts.has(s)), [], 'a section points at a part PAGES.md does not have');
+    assert.ok(pages.includes('](SATIN_DESIGN_LANGUAGE.md)'), 'PAGES.md does not say where the rest is');
 });
