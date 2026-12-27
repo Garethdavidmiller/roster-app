@@ -128,7 +128,7 @@ describe('hours the member keeps against the payslip', () => {
         const f = facts({ weeks: cat => (cat === 'rdw' ? [{ week: new Date(2026, 11, 5, 12), days: [day], mins: 480 }] : []) });
         check.said.bank = { said: 'same', fig: slip.money.net };
         const v = view(slip, check), html = words(checkHtml(v, f, check)), less = (figures().money.net - slip.money.net).toFixed(2);
-        assert.match(html, new RegExp(`Ask your manager about Rest Day Working You worked 8h , and your payslip shows none \\. That’s about £${less} less in your bank, and it’s the only difference\\.`));
+        assert.match(html, new RegExp(`Ask Resources or your manager about Rest Day Working You worked 8h , and your payslip shows none \\. That’s about £${less} less in your bank, and it’s the only difference\\.`));
         assert.equal(noteText(v, f, check), 'Hello. I’ve checked my 18 December payslip: it shows nothing for RDW 1.25, and I worked 8h of Rest Day Working (Thu 3 Dec). Could you look into it, please?');
         assert.doesNotMatch(noteText(v, facts(), check), /\(/, 'no dates where the calendar has none');
         assert.doesNotMatch(noteText(v, facts({ weeks: () => [{ week: day, days: [day], mins: 300 }] }), check), /\(/, 'nor where its hours are not the hours claimed');
@@ -137,7 +137,7 @@ describe('hours the member keeps against the payslip', () => {
         const check = newCheck(), slip = figures({ rdw: 0, ot: 5 });
         Object.assign(check.slip, { rdw: 0, ot: 300 }); check.said.bank = { said: 'same', fig: slip.money.net };
         const html = words(checkHtml(view(slip, check), facts(), check));
-        assert.match(html, /Ask your manager about Rest Day Working and Overtime/);
+        assert.match(html, /Ask Resources or your manager about Rest Day Working and Overtime/);
         assert.doesNotMatch(html, /only difference/);
         assert.match(html, /it shows nothing for RDW 1\.25, and I worked 8h of Rest Day Working; it shows 5\.00 hours for Overtime 1\.25, and I worked 6h 30m of Overtime/);
     });
@@ -244,7 +244,7 @@ describe('what the check says', () => {
         assert.deepEqual(at(['same'], false), { state: 'ok', hint: '✓ It matches' });
         const check = newCheck(), slip = figures({ rdw: 0 });
         check.slip.rdw = 0; check.said.bank = { said: 'same', fig: slip.money.net };
-        assert.deepEqual(headOf(view(slip, check), check, true), { state: 'ask', hint: 'Ask your manager about Rest Day Working' });
+        assert.deepEqual(headOf(view(slip, check), check, true), { state: 'ask', hint: 'Ask Resources or your manager about Rest Day Working' });
     });
     test('…and every pay line the same is an end too, whatever the deductions say', () => {
         const f = figures(), check = Object.assign(newCheck(), { skip: { tax: true } });
@@ -275,7 +275,7 @@ describe('what the check says', () => {
     test('a line the payslip pays differently, and nobody chose, is one to ask about', () => {
         const check = Object.assign(newCheck(), { moved: { basic: -100 }, carried: -100 }), f = figures({ other: -100 });
         check.said.bank = { said: 'same', fig: f.money.net };
-        assert.match(words(checkHtml(view(f, check), facts({ mine: asShown(f, check.moved) }), check)), /Basic Pay is £100\.00 less on your payslip than this page works out\. If you don’t know why, ask your manager\./);
+        assert.match(words(checkHtml(view(f, check), facts({ mine: asShown(f, check.moved) }), check)), /Basic Pay is £100\.00 less on your payslip than this page works out\. If you don’t know why, ask Resources or your manager\./);
     });
 });
 

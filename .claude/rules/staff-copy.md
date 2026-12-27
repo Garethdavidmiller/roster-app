@@ -85,13 +85,13 @@ helpdesk at 22:00. The app is the source. See ROADMAP.md → "Plain-English educ
 Applies to **all user-visible copy** (cards, hints, tips, lightboxes, error banners, notifications) — not to code identifiers, data values, or comments.
 
 **"the admin" vs "your manager" — who a staff member is told to contact:**
-- **App / account matters → "the admin".** Anything about the app itself or a staff member's account: password reset, who can read a saved work email, a technical failure (roster won't display, a Huddle link is broken, data won't load).
-- **Work / operational matters → "your manager".** Anything about the roster as work: annual leave, shift changes, general rota queries.
-- In doubt, ask: *"is this a broken-app problem or a work problem?"*
+- **App / account matters → "the admin".** Anything about the app itself or a staff member's account: password reset, who can read a work email, a failure (roster won't display, a Huddle link is broken, data won't load).
+- **Work / operational matters → "your manager".** Anything about the roster as work: annual leave, shift changes, general rota queries. **A wrong payslip → "Resources or your manager"** (27 Dec 2026).
+- In doubt: *"is this a broken-app problem or a work problem?"*
 - **Recording is not asking.** The app records leave already agreed and an absence already reported; it does neither. Say so where
   it is met: "once it’s agreed", "Tell the absence line or your manager first". Being unwell, domestic and emergency leave go to the
   absence line; a hospital appointment is granted by a manager (owner, 26 Dec 2026).
-- Note on data access: only the **owner of it and the admins** (two since v31.00) can read a `staffContact` work email (Firestore rules) — a manager cannot — so "only you and the admins can see this email" is the correct phrasing.
+- Only the **owner of it and the admins** (two since v31.00) can read a `staffContact` work email (Firestore rules) — a manager cannot — so "only you and the admins can see this email" is right.
 
 **KEEP THE RAILWAY WORD, AND EXPLAIN IT BESIDE IT; NEVER DROP A FACT TO SHORTEN** (owner, 26 Dec 2026). The rule and its
 command, `npm run wording:lost`, are CLAUDE.md's ("A plain-English pass"). A reworded line can also keep its words and

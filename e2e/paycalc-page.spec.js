@@ -594,7 +594,7 @@ test('paycalc: the line under a picker\'s title counts payslips only, and says w
     await sheet.locator('.lb-close').click();
     await page.locator('#settingsChevron').click();
     await page.locator('#gradeSelectTrigger').click();
-    await expect(line).toHaveText('Leave it on “From the roster” unless your grade there is wrong.');
+    await expect(line).toHaveText('Leave it on “From the roster” unless you’re acting up, or your grade there is wrong.');
 });
 
 // A JOINER'S FIRST PAYSLIP PAYS THEIR SHARE OF IT, ON THE PAGE
