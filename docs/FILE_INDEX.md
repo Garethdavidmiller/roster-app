@@ -1399,7 +1399,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-check-card.js` — `createPayslipCheck`
 - `paycalc-check-html.js` — `askName` · `askLine` · `noteText` · `EXTRA_LINE` · `lumpAdded` · `TO_CHECK` · `headOf` · `headOfLast` · `checkHtml` · `moveBy` · `minsOf` · `unreadHtml` · `missingWhich` · `whichHtml`
 - `paycalc-check-names.js` — `nameOf` · `fullNameOf` · `PLACE` · `codePlace` · `isWeekly` · `whatOf`
-- `paycalc-check.js` — `LINES` · `lineOf` · `KEPT_FIELD` · `ASK_FIELD` · `askText` · `readAsk` · `toAsk` · `PENCE` · `checkFigures` · `newCheck` · `checkFrom` · `answerFor` · `minsOn` · `dropStale` · `asShown` · `checkView` · `calendarWeeks` · `hoursFields` · `hoursAsSlip`
+- `paycalc-check.js` — `LINES` · `lineOf` · `KEPT_FIELD` · `MATCH_FIELD` · `matchText` · `readMatch` · `ASK_FIELD` · `askText` · `readAsk` · `toAsk` · `PENCE` · `checkFigures` · `newCheck` · `checkFrom` · `answerFor` · `minsOn` · `dropStale` · `asShown` · `checkView` · `calendarWeeks` · `hoursFields` · `hoursAsSlip`
 - `paycalc-clear-confirm.js` — `createClearConfirm`
 - `paycalc-disclosures.js` — `setDisclosure` · `toggleHoursExtra` · `toggleHppNote` · `toggleBD` · `toggleBpBreakdown` · `toggleDisclaimer`
 - `paycalc-fill-year.js` — `FETCH_TIMEOUT_MS` · `answerWithin` · `fillablePeriods` · `fillYearFromCalendar` · `fillYearReceipt`

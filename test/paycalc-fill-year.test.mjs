@@ -321,7 +321,7 @@ describe('rule 5 — a fill preserves every field the calendar does not own', ()
     const actualsOnly = () => ({
         ...emptyPeriodData(),
         actualGross: 3800.44, actualNet: 2900.12, actualTax: 512.30, actualNi: 205.10,
-        actualPension: 151.86, pension: 123.45, askAbout: 'hours rdw:0',
+        actualPension: 151.86, pension: 123.45, askAbout: 'hours rdw:0', matched: 'bank:2900.12',
     });
 
     test('a period with payslip figures and no hours is still FILLABLE', () => {
@@ -344,7 +344,7 @@ describe('rule 5 — a fill preserves every field the calendar does not own', ()
         assert.equal(d.satH, 8, 'the calendar-owned field is written');
         for (const [k, v] of Object.entries({
             actualGross: 3800.44, actualNet: 2900.12, actualTax: 512.30,
-            actualNi: 205.10, actualPension: 151.86, pension: 123.45, askAbout: 'hours rdw:0',
+            actualNi: 205.10, actualPension: 151.86, pension: 123.45, askAbout: 'hours rdw:0', matched: 'bank:2900.12',
         })) {
             assert.equal(d[k], v, `${k} is the member’s own figure and must survive the fill`);
         }

@@ -1,6 +1,6 @@
 # KNOWN_LIMITATIONS.md — what the app cannot do today, and why
 
-*Last updated: December 2026 — v31.40 · Updated every 0.10 version*
+*Last updated: December 2026 — v31.50 · Updated every 0.10 version*
 
 These are known, not oversights. Read before filing a bug or suggesting a fix.
 

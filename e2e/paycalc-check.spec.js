@@ -229,22 +229,65 @@ test('paycalc: Same ends it and is kept with the payslip; Different saves nothin
     await page.locator('#payCheck [data-again="bank"]').click();
     await walkCheck(page, 'S');
     await expect(check(page)).toContainText('Your payslip matches');
-    expect((await stored()).actualNet).toBe(figure);
+    // Same is near enough, so what is kept is this page's figure and never the payslip's (an outside review of v31.37).
+    const kept = await stored();
+    expect([kept.matched, kept.actualNet]).toEqual([`bank:${figure.toFixed(2)}`, null]);
     await page.reload();
     await expect(page.locator('#payCheckHint'), 'and it says so next time, still folded').toHaveText('✓ It matches');
     await openCheck(page);
     // The hours changed since: the payslip still says what it said, so this is now the one that differs.
     await page.locator('#otH').fill('7');
-    await expect(check(page)).toContainText(`£${figure.toLocaleString('en-GB', { minimumFractionDigits: 2 })} on yours`);
+    await expect(check(page)).toContainText(`It matched at £${figure.toLocaleString('en-GB', { minimumFractionDigits: 2 })}`);
     await expect(check(page), 'the next question: which payslip theirs is').toContainText('Does yours have an Hours column?');
     await walkCheck(page, 'restart');
     await expect(now(page)).toHaveText('Credited to Bank');
-    expect((await stored()).actualNet).toBeNull();
+    expect((await stored()).matched).toBeNull();
+});
+
+// The review of v31.37: a match was kept as if it were the payslip's own amount, and read back later as "on yours".
+test('paycalc: an amount typed off the payslip is kept exactly; a match only as a match, asked again once this page has moved a little', async ({ page }) => {
+    const { stored, net } = await open(page);
+    await walkCheck(page, 'DDSSSSSS');
+    await expect(now(page)).toHaveText('Smart RPS CR Scheme');
+    await walkCheck(page, 'D =150.02 pension S');
+    const figure = await net(), saved = await stored();
+    expect([saved.actualPension, saved.pension, saved.matched], 'the pension is theirs to the penny; the bank matched').toEqual([150.02, 150.02, `bank:${figure.toFixed(2)}`]);
+    await page.reload();
+    await openCheck(page);
+    // About three pounds more: the payslip could still be that figure, so neither answer is made for them.
+    await page.locator('#otM').fill('40');
+    await expect(now(page), 'asked again').toHaveText('Credited to Bank');
+    const by = await net() - figure;
+    expect(by > 2 && by < 4, `premise: ${by} is between the room and twice it`).toBe(true);
+    await page.locator('#otH').fill('9');
+    await expect(check(page)).toContainText(`It matched at £${figure.toLocaleString('en-GB', { minimumFractionDigits: 2 })}`);
+    const after = await stored();
+    expect([after.actualPension, after.actualNet]).toEqual([150.02, null]);
+});
+
+// …and an Undo from before a hand edit put back what the edit had replaced: 1190L to 1190T moves no figure, so nothing noticed.
+test('paycalc: Undo stands until the box it would put back is changed by hand, whatever the take-home says', async ({ page }) => {
+    const { net } = await open(page, {}, { ytd: false });
+    const code = page.locator('#taxCode'), undo = page.locator('#payCheck [data-do="undo"]');
+    await walkCheck(page, 'SD D codeno =1190L code');
+    await expect(code).toHaveValue('1190L');
+    await walkCheck(page, 'undo');
+    await expect(code, 'untouched since, it is put back').toHaveValue('1257L');
+    await walkCheck(page, 'D codeno =1190L code');
+    await expect(undo).toBeVisible();
+    const figure = await net();
+    await page.locator('#settingsToggle .collapse-chevron').click();
+    await code.fill('1190T');
+    await expect(undo).toHaveCount(0);
+    await expect(check(page), 'nor does it go on saying what the code is').not.toContainText('1190L');
+    expect(await net(), 'premise: not a penny of the take-home moved').toBe(figure);
+    await code.blur();
+    await expect(code).toHaveValue('1190T');
 });
 
 test('paycalc: a take-home typed before the check was built answers its first question', async ({ page }) => {
     await open(page, { actualNet: 1000, actualPension: 151.86 });
-    await expect(check(page)).toContainText('£1,000.00 on yours');
+    await expect(check(page), 'said for what it is: until v31.50 this field held “Same” as well').toContainText('£1,000.00 when you last checked');
     await walkCheck(page, 'D');
     await expect(page.locator('#payCheck .pck-line--same .pck-name'), 'and the pension typed with it is proved right').toHaveText(['Smart RPS CR Scheme']);
 });
@@ -288,7 +331,7 @@ test('paycalc: the member was right — their hours stay, and the check writes t
     await expect(check(page)).toContainText(`You worked 8h, and your payslip shows none. That’s about £${(was - theirs).toFixed(2)} less in your bank, and it’s the only difference.`);
     const note = (await page.locator('#payCheckNote').innerText()).replaceAll('\u00a0', ' ');
     expect(note).toBe('Hello. I’ve checked my 18 December payslip: it shows nothing for RDW 1.25, and I worked 8h of Rest Day Working (Thu 3 Dec). Could you look into it, please?');
-    expect((await stored()).actualNet, 'what the payslip says is kept').toBe(theirs);
+    expect((await stored()).matched, 'what it matched at is kept').toBe(`bank:${theirs.toFixed(2)}`);
     if (info.project.name !== 'chromium') return;
     await walkCheck(page, 'copy');
     await expect(check(page).getByRole('button', { name: '✓ Copied' })).toBeVisible();
@@ -389,7 +432,7 @@ test('paycalc: with no Year to Date figures the pay before tax is asked first, a
     await expect(check(page).locator('.pck-tile--ok')).toContainText('Your pay before tax matches');
     await expect(page.locator('#payCheckHint')).toHaveText('✓ Your pay before tax matches');
     await expect(now(page)).toHaveText('Credited to Bank');
-    expect((await stored()).actualGross).not.toBeNull();
+    expect((await stored()).matched).toMatch(/^total:\d+\.\d\d$/);
     await page.reload();
     await expect(page.locator('#payCheckHint'), 'and it is kept').toHaveText('✓ Your pay before tax matches');
     await openCheck(page);
@@ -407,7 +450,7 @@ test('paycalc: hours missing from both are added here and asked about; the note 
     await walkCheck(page, 'S');
     await expect(check(page).locator('.pck-had .pck-chip')).toHaveText(['Rostered Saturday 16h 50m', 'Sunday Working 17h 25m', 'Overtime 6h 30m', 'Rest Day Working 8h']);
     await expect(check(page)).not.toContainText('nothing else');
-    const was = await net(), matched = (await stored()).actualNet;
+    const was = await net(), { matched } = await stored();
     await walkCheck(page, 'more !rdw');
     await expect(check(page)).toContainText('This page has 8h');
     await walkCheck(page, '=8');
@@ -422,7 +465,7 @@ test('paycalc: hours missing from both are added here and asked about; the note 
     await expect(page.locator('#payCheckNote')).toHaveText(note);
     await expect(check(page)).toContainText('Your calendar still has different hours for Rest Day Working.');
     const saved = await stored();
-    expect([saved.askAbout, saved.actualNet, saved.rdwH], 'the note as hours, with no £; the payslip’s own bank still matches').toEqual(['rdw:480', matched, 16]);
+    expect([saved.askAbout, saved.matched, saved.rdwH], 'the note as hours, with no £; the payslip’s own bank still matches').toEqual(['rdw:480', matched, 16]);
     await page.reload();
     await openCheck(page);
     await expect(page.locator('#payCheckNote')).toHaveText(note);

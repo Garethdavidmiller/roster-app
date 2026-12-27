@@ -62,8 +62,8 @@ for (const path of PAGES) {
         // Every page must ALSO carry the <meta> CSP — the mechanism that gives the header-less GitHub
         // Pages mirror the same policy. Its content matching the header is enforced statically by
         // csp-meta-parity.test.mjs; here we prove it's actually present on the served page.
-        const metaCsp = await page.locator('meta[http-equiv="Content-Security-Policy"]').count();
-        expect(metaCsp, `${path} must carry a <meta> CSP for GitHub Pages parity`).toBeGreaterThan(0);
+        // Waited for, not read once: a page that sends itself on as it starts is still between documents.
+        await expect(page.locator('meta[http-equiv="Content-Security-Policy"]'), `${path} must carry a <meta> CSP for GitHub Pages parity`).not.toHaveCount(0);
 
         // Give the ES-module graph + the runtime Firebase SDK import/connect time to attempt their
         // loads under the live policy. A CSP refusal fires synchronously when the load is attempted;

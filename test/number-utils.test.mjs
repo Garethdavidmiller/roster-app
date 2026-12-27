@@ -140,6 +140,18 @@ describe('a money box reads its whole text, or nothing', () => {
             assert.equal(parseSmartFloatOrNull(`${quote}20.74${quote}`), 20.74);
         }
     });
+    // An outside review of v31.37 (27 Dec 2026): a stray one was dropped wherever it sat, so £151.86 typed "151’86" was £15,186.
+    test('a quote between two digits is read only where it groups the thousands', () => {
+        for (const quote of ['\u2018', '\u2019', '\u201c', '\u201d', "'", '"', '\u2019\u2019']) {
+            for (const bad of [`151${quote}86`, `1${quote}5`, `-151${quote}86`, `12${quote}34${quote}56`]) {
+                assert.equal(parseSmartFloatOrNull(bad), null, bad);
+                assert.equal(moneyTextComplete(bad), false, `${bad}: said once the box is left`);
+            }
+            for (const [good, n] of Object.entries({ [`1${quote}234.56`]: 1234.56, [`1${quote}234${quote}567`]: 1234567, [`-21${quote}758,94`]: -21758.94 })) {
+                assert.equal(parseSmartFloatOrNull(good), n, good);
+            }
+        }
+    });
     // A THOUSANDS GROUP IS LED BY ONE TO THREE DIGITS. Four digits before a comma and three after is a decimal comma
     // ("1234,567"); read as a thousands separator it was 1,234,567 — a thousand times the figure typed.
     test('four digits before a comma make it the decimal point, however many follow', () => {

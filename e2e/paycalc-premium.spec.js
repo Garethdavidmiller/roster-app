@@ -159,6 +159,26 @@ test('premium: the confirm made from a 2025/26 payslip in January 2027 is 2025/2
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
+// The review of v31.37: a mark dropped into the middle of an amount read as £38,820, and was confirmed as the premium.
+test('premium: a stray apostrophe in the amount is said once the box is left, and the figure on record stands', async ({ page }) => {
+    const pc = await open(page, CEA, '2027-01-20T09:00:00Z', payslips(37, 49), '2026-03-13');
+    const box = page.locator('#priorHppActualInput');
+    await box.fill('388.20');
+    await box.press('Tab');
+    await expect(page.locator('#hppLedgerPayslip')).toHaveText('£388.20');
+    for (const bad of ['388’20', "388'20", '388”20']) {
+        await box.fill(bad);
+        await box.press('Tab');
+        await expect(box, bad).toHaveAttribute('aria-invalid', 'true');
+        await expect(page.locator('#hppLedgerPayslip'), bad).toHaveText('£388.20');
+        expect(await keys(page, pc, '^hpp_actual_'), bad).toEqual({ hpp_actual_2025_26: '388.20' });
+    }
+    await box.fill("1'388.20");   // the thousands, as some keyboards and countries write them
+    await box.press('Tab');
+    await expect(page.locator('#hppLedgerPayslip')).toHaveText('£1,388.20');
+    await expect(box).not.toHaveAttribute('aria-invalid', 'true');
+});
+
 // AN INCOMPLETE FIGURE BESIDE A COMPLETE ONE (review of Release 1). A 2025/26 payslip that cannot be read makes the
 // year's figure partial; the complete one on record is what the January payslip adds. The partial is SAID — in a
 // sunken tile, never the green headline — with the complete figure named as the one January adds, or used.
