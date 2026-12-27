@@ -11,7 +11,7 @@
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession } from './helpers.js';
 import { AWARD_RATES, HPP_FRACTION, RATE_125 } from '../paycalc-calc.js';
-import { PT_QUIET, poundsOf, engineTakeHome, summaryPounds, penniesApart } from './paycalc-helpers.js';
+import { PT_QUIET, poundsOf, engineTakeHome, summaryPounds, penniesApart, openInvented, savedPayslips } from './paycalc-helpers.js';
 
 /** Show the payslip whose option reads `paid` (e.g. "15 January 2027"), the way a member picks one. */
 async function showPayslip(/** @type {import('@playwright/test').Page} */ page, /** @type {string} */ paid) {
@@ -212,4 +212,16 @@ test.describe('a backup saved after midnight in summer', () => {
         expect(download.suggestedFilename()).toBe('myb-pay-backup-gmiller-2026-07-15.json');
         expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
     });
+});
+
+// Leaving a box prices the page. The result and "This tax year so far" were rebuilt though nothing had changed, and Safari
+// moved the page between the press and the release: the card pressed never opened (26 Dec 2026).
+test('paycalc: a card pressed straight out of the Tax Code box opens', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await openInvented(page, { name: 'C. Cardexample', clock: '2027-01-20T09:00:00Z', payday: '2027-01-15', seed: savedPayslips(37, 59) });
+    await page.locator('#settingsToggle .collapse-chevron').click();
+    await page.locator('#taxCode').fill('1100L');
+    await page.locator('#payslipCardChevron').click();
+    await expect(page.locator('#payslipCardChevron')).toHaveAttribute('aria-expanded', 'true');
+    expect(errors).toHaveLength(0);
 });

@@ -11,7 +11,7 @@
  */
 
 import { moneyTextComplete } from './number-utils.js';
-import { $, setText, markRow, markMoneyKept } from './paycalc-inputs.js';
+import { $, setText, setHtml, markRow, markMoneyKept } from './paycalc-inputs.js';
 import { premiumView, premiumNoteHtml } from './paycalc-hpp-view.js';
 /** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
 /** @typedef {import('./paycalc-periods.js').Period} Period */
@@ -62,7 +62,7 @@ const _shownAs = /** @type {Record<string, string>} */ ({});
 export function setHppFillReceipt(tyLabel, lines) { _receipts.set(tyLabel, { lines, id: ++_receiptSerial }); }
 
 /** @param {string} id @param {string} html */
-const _html = (id, html) => { const el = $(id); if (el) el.innerHTML = html; };
+const _html = (id, html) => { const el = $(id); if (el) setHtml(el, html); };
 /** @param {string} id @param {boolean} hidden */
 const _hide = (id, hidden) => { const el = $(id); if (el) el.hidden = hidden; };
 /** A box's warning line, written only when it changes: never re-announced. @param {string} id @param {string} text */

@@ -15,7 +15,7 @@ import {
 import { getPeriods, currentPeriodNum, periodByNum, todaysPeriodNum, payslipPeriodNum, _setSelectPeriod, buildBackPayPeriodSelect, payslipMayBeInHand } from './paycalc-periods.js';
 import { paidInPeriodNum, _awardBackdateDate, accrueAwardWindow, awardWindow } from './paycalc-backpay-accrual.js';
 import { renderBpLedger, ledgerEstimate, bpTaxLineHtml } from './paycalc-backpay-ledger.js';
-import { awardGrade, getEffectiveContr, getProRateFactor, isPeriodPriced, settledRate } from './paycalc-settings.js';
+import { awardGrade, awardGradeSpan, getEffectiveContr, getProRateFactor, isPeriodPriced, settledRate } from './paycalc-settings.js';
 import { asSignedInMember } from './paycalc-grade-setting.js';
 import { lsGet, lsGetChecked } from './ls.js';
 import { paySetVerified, payDel } from './paycalc-store.js';
@@ -23,7 +23,7 @@ import { bpKey, readSavedPeriod } from './paycalc-migrations.js';
 import { _decodeHours } from './paycalc-hpp-reads.js';
 import { fdShort, fdLong, fdList, fmt, unpricedLeftOut } from './paycalc-format.js';
 import { skippedAdvice } from './paycalc-unread.js';
-import { numVal, pctVal } from './paycalc-inputs.js';
+import { numVal, pctVal, setHtml } from './paycalc-inputs.js';
 import { readBpFields, bpFieldWrites, resolveAuthoritativeRates, allRatesOnRecord, resolvePaidInPeriod, blobFitsGrade, newerSaveAction } from './paycalc-backpay-state.js';
 
 import { setStatus } from './status-text.js';
@@ -116,15 +116,22 @@ function _year(label) {
  *  - `grade`: the grade the rate boxes were filled under. A box with no figure on record keeps its contents, so a grade
  *    change must blank it, or one grade's figure is priced against another's (blobFitsGrade).
  *  - `manualKept`: the payslip's figure the box was last left with, or filled with from the saved card (`_manualText`).
+ *  - `manualHeld`: that way was chosen, and is stepped back from only while the paid-in payslip isn't in hand (`_offerManual`).
  *  - `autoNewRate`, `autoNewLondon`: what "Pay rise %" last put in the New boxes, so it may refresh its own figure and
  *    never one the member has corrected.
- * @typedef {{ label: string|null, grade: string|null, manualKept: string, autoNewRate: string, autoNewLondon: string }} BpBoxes
+ * @typedef {{ label: string|null, grade: string|null, manualKept: string, manualHeld: boolean, autoNewRate: string, autoNewLondon: string }} BpBoxes
  */
 /** @param {string|null} label @returns {BpBoxes} */
-const _emptyBoxes = label => ({ label, grade: null, manualKept: '', autoNewRate: '', autoNewLondon: '' });
+const _emptyBoxes = label => ({ label, grade: null, manualKept: '', manualHeld: false, autoNewRate: '', autoNewLondon: '' });
 let _boxes = _emptyBoxes(null);
 /** The boxes are about to be filled for award year `label`: nothing noted of another year's is kept. @param {string} label */
 function _showYear(label) { if (_boxes.label !== label) _boxes = _emptyBoxes(label); }
+
+/** Can this payslip carry the pay rise's lump? The one it was paid on; any, until that is decided. @param {Period} p */
+export function awardMayLandOn(p) {
+  const from = awardFromForYear(viewedAwardTaxYear().label);
+  return !from || paidInPeriodNum(getPeriods(), from) === p.num;
+}
 
 /** Append the reset warning while `label`'s state is the one that was reset. Called on EVERY calcBackPay exit.
  *  @param {HTMLElement} noticeEl @param {string|undefined} label */
@@ -221,18 +228,7 @@ export function prefillBackPay() {
     const offered = PENDING_AWARD_PCT[ty.label];
     if (pctEl && !pctEl.value && offered != null) pctEl.value = String(offered);
   }
-  const _fromDate = awardFromForYear(ty.label);
-  // Default the "paid in" period: a SETTLED award's own payslip; a pending one TODAY'S, matching the accrual cap. The
-  // same ladder as restoreBpState, so the two load paths cannot put the lump on different payslips.
-  if (paidSel && !paidSel.value) {
-    const _target = resolvePaidInPeriod({
-      awardDecided: !!_fromDate,
-      derivedPNum:  _fromDate ? paidInPeriodNum(getPeriods(), _fromDate) : null,
-      savedPNum:    null,
-      fallbackPNum: todaysPeriodNum(),
-    });
-    if (_target) _setSelectPeriod(paidSel, _target);
-  }
+  if (paidSel) _landIfBlank(paidSel, ty);
   _boxes.grade = _grade;
   return calcBackPay();
 }
@@ -283,7 +279,9 @@ function _trackMemberEdits() {
     y.corrupt = false;   // they are re-checking
     if (e.type !== 'change') return;
     _boxes.manualKept = _manualText();
-    if (/** @type {Element|null} */ (e.target)?.id === 'backPayPeriod') y.paidInChosen = true;
+    const on = /** @type {HTMLInputElement|null} */ (e.target);
+    if (on?.id === 'backPayPeriod') y.paidInChosen = true;
+    if (on?.name === 'bpMode') _boxes.manualHeld = false;
   };
   card.addEventListener('input', mark, true);
   card.addEventListener('change', mark, true);
@@ -367,17 +365,7 @@ export function restoreBpState() {
   if (s.paidIn) y.paidInChosen = true;
   // A decided award hides the selector, so a missing or invalid saved paid-in falls back to the award payslip; at 0
   // the lump would drop to £0 with no way to fix it.
-  if (paidSel && !(/** @type {HTMLSelectElement} */ (paidSel)).value) {
-    const _from = awardFromForYear(awardTy.label);
-    // A decided award whose payday is beyond the period list falls through to today's period, never 0.
-    const _tgt = resolvePaidInPeriod({
-      awardDecided:  !!_from,
-      derivedPNum:   _from ? paidInPeriodNum(getPeriods(), _from) : null,
-      savedPNum:     null,
-      fallbackPNum:  todaysPeriodNum(),
-    });
-    if (_tgt) _setSelectPeriod(paidSel, _tgt);
-  }
+  if (paidSel) _landIfBlank(/** @type {HTMLSelectElement} */ (paidSel), awardTy);
   const incTick = /** @type {HTMLInputElement|null} */ (document.getElementById('bpIncludeTick'));
   if (incTick) incTick.checked = s.inc === '1';
   applyBpMode(s.mode || _defaultBpMode(awardTy));
@@ -516,8 +504,16 @@ const _display = (id, display) => { const el = document.getElementById(id); if (
  * @param {HTMLSelectElement} sel @param {Date} from
  */
 function _landOnItsPayslip(sel, from) {
-  const target = resolvePaidInPeriod({ awardDecided: true, derivedPNum: paidInPeriodNum(getPeriods(), from), savedPNum: null, fallbackPNum: null });
+  const target = paidInPeriodNum(getPeriods(), from);
   if (target && +sel.value !== target) _setSelectPeriod(sel, target);
+}
+/** A paid-in list naming no payslip: the dated award's own, else today's, matching the accrual cap. One rule for both ways
+ *  the card loads, or they put the lump on different payslips. @param {HTMLSelectElement} sel @param {import('./paycalc-calc.js').TaxYear} ty */
+function _landIfBlank(sel, ty) {
+  if (sel.value) return;
+  const from = awardFromForYear(ty.label);
+  const target = resolvePaidInPeriod({ derivedPNum: from ? paidInPeriodNum(getPeriods(), from) : null, fallbackPNum: todaysPeriodNum() });
+  if (target) _setSelectPeriod(sel, target);
 }
 /**
  * "Where should this figure come from?" and the chosen way's boxes — or none of them, for a year the card refuses: a
@@ -536,10 +532,10 @@ const _offerPaidIn = pass => _display('backPayPeriodWrap', pass.from ? 'none' : 
 /** The story strip, written on EVERY exit so it is never stale. @param {BpPass} pass @param {BpCardState} state */
 function _tellStory({ ty, from, paidIn }, state) {
   const el = document.getElementById('bpAwardScope');
-  if (el) el.innerHTML = bpStoryHtml({
+  if (el) setHtml(el, bpStoryHtml({
     label: ty.label, fromDate: from, payday: paidIn?.payday || null,
     pNum: paidIn ? payslipPeriodNum(paidIn) : 0, state, inHand: !!paidIn && payslipMayBeInHand(paidIn),
-  });
+  }));
 }
 /** Part 4 with no typed figure: no rows, and a hint naming the payslip. @param {BpPass} pass */
 const _noLedger = ({ paidIn }) => renderBpLedger({ estimate: null, payslip: null, payday: paidIn?.payday ?? null });
@@ -597,7 +593,8 @@ function _typedRates() {
 
 /**
  * "Enter the amount from your payslip" is disabled until the paid-in payslip may be in the member's HAND, from its
- * CUT-OFF. A restored manual selection for a payslip not yet in hand falls back to compute.
+ * CUT-OFF. A manual selection for a payslip not yet in hand falls back to compute, and returns when one that is in hand is
+ * picked: the wrong payslip picked and put right must not leave the member's own figure out of the take-home.
  * @param {Period|null} paidIn
  */
 function _offerManual(paidIn) {
@@ -610,7 +607,8 @@ function _offerManual(paidIn) {
   // The reason is SAID in the row, not a tooltip (hover-only is wrong on a phone).
   const why = row && document.getElementById('bpModeManualWhy');
   if (why) why.hidden = inHand;
-  if (!inHand && _bpMode() === 'manual') applyBpMode('compute');
+  if (!inHand && _bpMode() === 'manual') { applyBpMode('compute'); _boxes.manualHeld = true; }
+  else if (inHand && _boxes.manualHeld) { applyBpMode('manual'); _boxes.manualHeld = false; }
 }
 
 /**
@@ -651,9 +649,10 @@ function _typedLump(pass, est) {
 
 /**
  * COMPUTE MODE, with a usable pair of rates: the lump the award window adds up to, or why it is nothing.
- * @param {BpPass} pass @param {BpEstimate} est @param {BpRates} rates @param {boolean} allLocked @returns {BpResult}
+ * @param {BpPass} pass @param {BpEstimate} est @param {BpRates} rates @param {boolean} allLocked
+ * @param {string} oneGrade  the grade every payslip was priced at though it changed among them, or '' @returns {BpResult}
  */
-function _workedOutLump(pass, est, rates, allLocked) {
+function _workedOutLump(pass, est, rates, allLocked, oneGrade) {
   const noticeEl = _card('backPayNotice'), rowsEl = _card('backPayRows');
   // A member who started after the whole window is told THAT, never "your … payslip" or "yet": nothing is coming.
   /** @type {'computed'|'joined-after'|'empty-window'} */
@@ -668,7 +667,8 @@ function _workedOutLump(pass, est, rates, allLocked) {
       const many = est.missing.length > 1;
       noticeEl.innerHTML += `<span class="bp-notice-sep">No hours are saved for ${fdList(est.missing)} — ${many ? 'those payslips count' : 'that payslip counts'} the rise on your basic pay and London Allowance only. If you worked any overtime, rest days or weekends on ${many ? 'them' : 'it'}, fill ${many ? 'them' : 'it'} in on the calculator: you’re owed the rise on those hours too.</span>`;
     }
-    rowsEl.innerHTML = est.rows.map(_rowHtml).join('');
+    if (oneGrade) noticeEl.innerHTML += `<span class="bp-notice-sep">Your grade changed during these months. This works them all out at ${oneGrade.toUpperCase()} rates, so your lump sum may be a little different.</span>`;
+    setHtml(rowsEl, est.rows.map(_rowHtml).join(''));
     _display('bpBreakdownBtn', 'flex');
     // An open panel's inline max-height is re-fitted to the fresh rows.
     if (rowsEl.classList.contains('open')) rowsEl.style.maxHeight = `${rowsEl.scrollHeight}px`;
@@ -710,7 +710,7 @@ function _calcBackPay() {
 
   const ty    = viewedAwardTaxYear();
   const from  = awardFromForYear(ty.label);
-  const grade = awardGrade(ty);
+  const { grade, mixed } = awardGradeSpan(ty);
   const sel   = /** @type {HTMLSelectElement|null} */ (document.getElementById('backPayPeriod'));
   if (sel && from) _landOnItsPayslip(sel, from);
   const pNum  = sel ? +sel.value : 0;
@@ -743,7 +743,7 @@ function _calcBackPay() {
 
   const est = _estimate(pass, rates);
   if (manual) return _typedLump(pass, est);
-  if (est) return _workedOutLump(pass, est, rates, allLocked);
+  if (est) return _workedOutLump(pass, est, rates, allLocked, mixed ? grade : '');
   // No usable hourly-rate pair: the London arrears alone must not pose as the lump (invariant 1). The story says what to
   // do; the notice says only why no figure shows.
   const londonAlone = 'the London Allowance part alone would leave out most of your lump sum';

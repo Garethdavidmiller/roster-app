@@ -86,8 +86,8 @@ below are in the comments of `prefillBackPay`, `restoreBpState` and `calcBackPay
   said by the story and the notice ('rate-order'), and an inverted LONDON pair beside a good rate pair
   shows `#bpOrderWarn` (the lump is then priced without its London part) — never both for one fact; the paid-in notice is past-tense once that payslip may be in hand (its cut-off).
 - **Tax-year chip:** the back-pay, HPP AND Year to Date card headers each carry a `.card-year-chip`
-  (`#bpYearChip` / `#hppYearChip` / `#ytdYearChip`), set by `paintPayslipHeader` (`paycalc-payslip-header.js`) from the viewed period's
-  tax year, in the COMPACT form ("26/27"); the tax-year TABS keep the full "2026/27". **The longest
+  (`#bpYearChip` / `#ytdYearChip`, set by `paintPayslipHeader`, `paycalc-payslip-header.js`, from the viewed period's
+  tax year; `#hppYearChip` by `paycalc-hpp-card.js`, from the year the card leads with), in the COMPACT form ("26/27"); the tax-year TABS keep the full "2026/27". **The longest
   title ("🏖️ Holiday Pay Premium (HPP)") fits one line at 375px with 2px to spare** — measure at 375px
   before widening the chip, the header gap or the title (`shared-cards.css`, beside `.card-header h2`;
   css-tokens.md → card-header system).

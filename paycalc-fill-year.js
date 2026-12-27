@@ -4,7 +4,7 @@
  * and the rules that make a bulk write safe against pay data.
  *
  * It runs the SAME conservative engine (getRosterSuggestion) across every period listed under "Not entered yet", and no
- * others. Seven rules, each the difference between a convenience and a data-loss bug; 5, 6 and 7 are argued where they
+ * others. Eight rules, each the difference between a convenience and a data-loss bug; 5 to 8 are argued where they
  * bite, in the loop below:
  *
  *  1. NEVER A PERIOD WITH ENTERED DATA. Eligibility is the EXACT test the "Not entered yet" list uses (priced + paid +
@@ -16,7 +16,7 @@
  *     fetch fails is SKIPPED and named.
  *  4. FILLS ARE MARKED: every written period also gets the roster snapshot, so it opens gold like the single fill.
  *  5. Keep what the calendar does not own. 6. A receipt counts only a verified write. 7. Re-ask eligibility after the
- *     await.
+ *     await. 8. Never under figures typed but not yet stored.
  *
  * A QUIET PAYSLIP IS AN ANSWER. On the calendar's COMPLETE answer a payslip with no special-rate day is written CHECKED
  * (`noSpecialHours`, which counts as entered), or it would stay "Not entered yet" for good. Same rules as a fill, with
@@ -79,26 +79,31 @@ export function fillablePeriods({ periods, now, proRateFactor, priced, readSaved
  *     readSaved: (pNum: number) => {data: any, error?: any},
  *     fetchOverrides: (p: any, memberName: string) => Promise<string>,
  *     timeoutMs?: number,
+ *     unsaved?: (pNum: number) => boolean,
  *     suggest: (p: any, member: any) => import('./paycalc-roster-suggestions.js').RosterSuggestion|null,
  *     write: (pNum: number, data: Record<string, any>, snap: Record<string, any>) => boolean,
  *   } }} arg
- * @returns {Promise<{ filled: any[], unreached: any[], checked: any[], corrupt: any[], unsaved: any[] }>}
+ * @returns {Promise<{ filled: any[], unreached: any[], checked: any[], corrupt: any[], unsaved: any[], typed: any[] }>}
  *   filled — written AND verified; unreached — skipped (rule 3); checked — the calendar's none, written AND verified;
- *   corrupt — skipped unreadable (rule 2); unsaved — the write did not persist (rule 6).
+ *   corrupt — skipped unreadable (rule 2); unsaved — the write did not persist (rule 6); typed — skipped (rule 8).
  */
 export async function fillYearFromCalendar({ periods, member, now, deps }) {
     const { fillable, corrupt } = fillablePeriods({ periods, now, proRateFactor: deps.proRateFactor, priced: deps.priced,
         readSaved: deps.readSaved });
-    const filled = [], unreached = [], checked = [], unsaved = [];
+    const filled = [], unreached = [], checked = [], unsaved = [], typed = [];
     const timeoutMs = deps.timeoutMs ?? FETCH_TIMEOUT_MS;
     for (const p of fillable) {
         let state = 'base-only';
-        try { state = await answerWithin(deps.fetchOverrides(p, member?.name), timeoutMs); } catch { /* skip below */ }
+        // 'cancelled': the member opened another payslip, which forgets every answer. Nothing failed, so it is asked again.
+        try { for (let n = 0; n < 4 && (n === 0 || state === 'cancelled'); n++) state = await answerWithin(deps.fetchOverrides(p, member?.name), timeoutMs); } catch { /* skip below */ }
         // Rule 3: only 'loaded' is the server's answer. 'cached' (the device answering offline), 'base-only' and
         // 'timeout' are all unreached.
         if (state !== 'loaded') { unreached.push(p); continue; }
         // RULE 7 — RE-ASK ELIGIBILITY AFTER THE AWAIT. The member can type into a payslip while the fill waits, and the
         // write below would replace that with the calendar's guess.
+        // RULE 8 — THE STORED PAYSLIP IS NOT ALL THERE IS. Figures the device refused, or behind an open question, are on
+        // the form alone: storage reads empty, and a fill would replace them.
+        if (deps.unsaved?.(p.num)) { typed.push(p); continue; }
         const fresh = deps.readSaved(p.num);
         if (fresh?.error) { corrupt.push(p); continue; }
         if (fresh?.data && !isDataEmpty(fresh.data)) continue;         // now entered: theirs, not ours
@@ -124,13 +129,13 @@ export async function fillYearFromCalendar({ periods, member, now, deps }) {
         else if (s) filled.push(p);
         else checked.push(p);
     }
-    return { filled, unreached, checked, corrupt, unsaved };
+    return { filled, unreached, checked, corrupt, unsaved, typed };
 }
 
 /**
  * The receipt, in words, naming each payslip: a count cannot answer "which ones?" or "why not that one?".
- * @param {{ filled: any[], unreached: any[], checked: any[], corrupt: any[], unsaved?: any[], held?: any[] }} r
- *   held — not saved because the payslip on screen went unread meanwhile (paycalc-store.js)
+ * @param {{ filled: any[], unreached: any[], checked: any[], corrupt: any[], unsaved?: any[], held?: any[], typed?: any[] }} r
+ *   typed — left alone: what was typed there is not saved yet; held — not saved because the payslip on screen went unread meanwhile (paycalc-store.js)
  * @param {(d: Date) => string} fd  short date formatter
  * @returns {string[]} lines
  */
@@ -161,6 +166,7 @@ export function fillYearReceipt(r, fd) {
         lines.push(`Not saved: ${list(r.held)} — the payslip on screen couldn’t be loaded, so nothing was written. `
             + 'Select Try again, then fill these again.');
     }
+    if (r.typed?.length) lines.push(`Left alone: ${list(r.typed)} — what you typed there isn’t saved yet.`);
     if (r.corrupt.length) lines.push(`${r.corrupt.length} saved payslip${r.corrupt.length === 1 ? '' : 's'} couldn’t be read and ${r.corrupt.length === 1 ? 'was' : 'were'} left untouched.`);
     if (!lines.length) lines.push('Every paid payslip already has entries — nothing to fill.');
     return lines;

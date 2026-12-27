@@ -14,7 +14,7 @@
  */
 import { test, expect, appTab } from './fixtures.js';
 import { collectFatalErrors, seedSession } from './helpers.js';
-import { walkCheck } from './paycalc-helpers.js';
+import { walkCheck, openInvented, savedHours } from './paycalc-helpers.js';
 
 const KEY = 'myb_pc_gmiller_p57';
 const URL = '/paycalc.html?payday=2026-10-23';
@@ -928,5 +928,68 @@ test('paycalc: a payslip in the award window cleared in another tab re-prices th
     await b.evaluate((k) => localStorage.removeItem(k), `myb_pc_gmiller_p${pNum}`);
     await expect(page.locator('#otH'), 'premise: this tab follows the clear').toHaveValue('');
     await expect(total, 'the lump went on counting the cleared overtime').toHaveText(before ?? '');
+    expect(errors).toHaveLength(0);
+});
+
+// FIGURES THE DEVICE WOULD NOT KEEP ARE ON THIS PAGE ALONE (audit, 26 Dec 2026). A reload and a notification tap both
+// waited for them; the arrows did not, and the year fill, which reads storage, wrote the calendar's over them.
+test('paycalc: figures under "Not saved" come back when their payslip does, and the year fill leaves them alone', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const pc = await openInvented(page, { name: 'K. Keptexample', clock: '2026-11-07T09:00:00Z', payday: '2026-10-23' });
+    await page.evaluate((k) => {
+        const w = /** @type {any} */ (window), set = Storage.prototype.setItem;
+        w.__refuse = true;
+        Storage.prototype.setItem = function (/** @type {string} */ a, /** @type {string} */ b) { if (w.__refuse && a === k) throw new DOMException('full', 'QuotaExceededError'); set.call(this, a, b); };
+    }, `${pc}p57`);
+    const status = page.locator('#saveStatus'), saturday = page.locator('#satH');
+    await page.locator('#rdwH').fill('5');
+    await expect(status).toHaveText('⚠ Not saved — try again');
+    const gold = (await saturday.getAttribute('class'))?.includes('roster-suggested'), net = await page.locator('#netDisplay').textContent();
+    await page.locator('#prevBtn').click();
+    await expect(page.locator('#rdwH')).not.toHaveValue('5');
+    await page.locator('#nextBtn').click();
+    await expect(page.locator('#rdwH')).toHaveValue('5');
+    await expect(page.locator('#netDisplay')).toHaveText(/** @type {string} */ (net));
+    await expect(status).toHaveText('⚠ Not saved — try again');
+    expect(gold, 'premise: the calendar’s Saturday was gold').toBe(true);
+    await expect(saturday, 'a calendar figure came back as if typed').toHaveClass(/roster-suggested/);
+    // Storage works again, and the year is filled before anything is retried.
+    await page.evaluate(() => { /** @type {any} */ (window).__refuse = false; });
+    await page.locator('#fillYearBtn').click();
+    await expect(page.locator('#ytdYearSoFar .yearso-receipt')).toContainText('Left alone: 23 Oct');
+    await expect(page.locator('#rdwH')).toHaveValue('5');
+    await page.locator('#saveRetryBtn').click();
+    await expect.poll(() => page.evaluate(k => JSON.parse(localStorage.getItem(k) ?? 'null')?.rdwH, `${pc}p57`)).toBe(5);
+    expect(errors).toHaveLength(0);
+});
+
+// A session can run out with the page open. Nobody signed in then read as a full-time CEA, priced AND saved.
+test('paycalc: a sign-in that runs out with the page open still prices the person it was opened for', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await openInvented(page, { name: 'S. Sessionexample', clock: '2026-11-07T09:00:00Z', payday: '2026-11-20', fields: { role: 'CES' }, seed: { p58: savedHours() } });
+    const net = page.locator('#netDisplay'), before = /** @type {string} */ (await net.textContent());
+    await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('myb_admin_session') ?? '{}'); localStorage.setItem('myb_admin_session', JSON.stringify({ ...s, expiry: Date.now() - 1000 })); });
+    await page.locator('#satH').fill('9');
+    await expect(net).not.toHaveText(before);
+    await page.locator('#satH').fill('8');
+    await expect(net, 'priced as somebody else').toHaveText(before);
+    expect(errors).toHaveLength(0);
+});
+
+test('paycalc: the other tab saving again while the question is open is asked about afresh, never written over', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const pc = await openInvented(page, { name: 'A. Againexample', clock: '2026-11-07T09:00:00Z', payday: '2026-10-23', seed: { p57: savedHours() } });
+    /** Another tab, unheard here. @param {number} h */
+    const elsewhere = h => page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) ?? '{}'), satH: +v })), [`${pc}p57`, String(h)]);
+    const dialog = page.locator('.dialog-overlay.visible'), saved = () => page.evaluate(k => JSON.parse(localStorage.getItem(k) ?? '{}').satH, `${pc}p57`);
+    await elsewhere(4);
+    await page.locator('#satH').fill('6');
+    await expect(dialog).toContainText('Rostered Saturday: 4 hrs in the other tab, 6 hrs on this screen');
+    await elsewhere(5);
+    await dialog.locator('.dialog-btn-confirm').click();
+    await expect(dialog).toContainText('Rostered Saturday: 5 hrs in the other tab, 6 hrs on this screen');
+    expect(await saved(), 'the newer figure was written over unasked').toBe(5);
+    await dialog.locator('.dialog-btn-confirm').click();
+    await expect.poll(saved).toBe(6);
     expect(errors).toHaveLength(0);
 });

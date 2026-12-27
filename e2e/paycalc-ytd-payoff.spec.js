@@ -76,11 +76,18 @@ test('Year to Date (C4): on a lump’s payslip the line says how much less, and 
     await expect(line(page).locator('strong'), 'the size in words, never a minus').toHaveText(/^£[\d,.]+\u00a0less$/);
     await expect(page.locator('#summary [data-row="sum-tax"]'), 'the line says in full what the tag said').not.toContainText('adjusted from payslip');
 
-    // THIS PAYSLIP ALONE, ON THE PAGE: a month 1 code prices the payslip on its own (computeTax's standard path), so
-    // the Income Tax row then IS the figure the line called "worked out from this payslip alone" — and the line goes.
+    // A month 1 code does not use the figures either, and takes HMRC's own tax-free pay for a first payslip: 40p less here.
     await page.locator('#settingsToggle .collapse-chevron').click();
     await page.locator('#taxCode').fill('1257L M1');
     await expect(line(page), 'a week 1 / month 1 code does not use the figures').toHaveCount(0);
+    await expect.poll(async () => poundsOf(await taxRow(page).textContent())).toBe(Math.round((alone - 0.4) * 100) / 100);
+    // THIS PAYSLIP ALONE, ON THE PAGE: with no figures to use, the Income Tax row IS the figure the line called "worked out
+    // from this payslip alone" — and the line goes.
+    await page.locator('#taxCode').fill('1257L');
+    await expect(line(page)).toHaveCount(1);
+    if (!await page.locator('#ytdPay').isVisible()) await page.locator('#payslipCardToggle .collapse-chevron').click();
+    await page.locator('#ytdPay').fill('');
+    await expect(line(page)).toHaveCount(0);
     await expect.poll(async () => poundsOf(await taxRow(page).textContent()), 'the "not" figure is this payslip alone').toBe(alone);
     expect(errors).toHaveLength(0);
 });

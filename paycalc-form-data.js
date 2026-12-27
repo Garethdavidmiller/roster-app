@@ -15,7 +15,7 @@ import { parseAmountOrNull } from './number-utils.js';
 import { minutesFieldText, moneyFieldText, HM_PAIRS } from './paycalc-format.js';
 import { isSavedPeriodShape } from './paycalc-inventory.js';
 
-// isDataEmpty, which reads this schema's fields, is in paycalc-format.js (no imports, so it loads in Node).
+// isDataEmpty, which reads this schema's fields, is in paycalc-format.js (no page or Firebase behind it, so it loads in Node).
 
 /**
  * The saved-period schema: what localStorage holds for one pay period.

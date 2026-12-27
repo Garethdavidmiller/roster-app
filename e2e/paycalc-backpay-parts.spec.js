@@ -16,7 +16,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors } from './helpers.js';
-import { poundsOf, engineTakeHome, summaryPounds, penniesApart, openInvented, variedPayslips } from './paycalc-helpers.js';
+import { poundsOf, engineTakeHome, summaryPounds, penniesApart, openInvented, openCheck, variedPayslips } from './paycalc-helpers.js';
 
 const CEA = { name: 'B. Backpayexample', currentWeek: 1, rosterType: 'main', role: 'CEA' };
 
@@ -153,4 +153,50 @@ test('back pay (C11): a payslip with no hours is named on the card, and only the
     await expect(page.locator('#bpLedgerDiff')).toHaveText(/ more$/);
     await expect(page.locator('#bpLedgerHint')).toHaveText(/^Your payslip’s back pay is £[\d,.]+ more than the estimate\. 1 payslip has no hours saved, so the estimate counts only the rise on its basic pay and London Allowance, and may be low\.$/);
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+// The roster's own changes of grade never fall inside an award's months; one chosen by hand can (audit, 26 Dec 2026).
+test('back pay: a grade chosen by hand part-way through the award’s months is said, as every payslip is priced at the later one', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await open(page, { ...WINDOW, grade: 'ces', grade_from: '53' });
+    await expect(page.locator('#backPayNotice')).toContainText('Your grade changed during these months. This works them all out at CES rates, so your lump sum may be a little different.');
+    await page.locator('#gradeSelect').evaluate(s => { /** @type {HTMLSelectElement} */ (s).value = 'roster'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+    await expect(page.locator('#backPayNotice')).not.toContainText('Your grade changed');
+    expect(errors).toHaveLength(0);
+});
+
+test('back pay: the payslip check offers the lump before its first question, until it is added', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await open(page, WINDOW);
+    await openCheck(page);
+    const add = page.locator('#payCheck [data-do="add-bp"]');
+    await expect(page.locator('#payCheck')).toContainText('This payslip should have your pay rise back pay on it');
+    await add.click();
+    await expect(add).toHaveCount(0);
+    await expect(page.locator('#bpBannerTick')).toBeChecked();
+    expect(errors).toHaveLength(0);
+});
+
+// Owner, 16 Dec 2026: the hedge had only its words tested, never that the page asks for them.
+test('back pay: a year whose award has no date is "Estimated … could land", on the green note and in the take-home', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await openInvented(page, { name: CEA.name, fields: CEA, clock: '2027-09-10T09:00:00Z', payday: '2027-08-27', seed: { ...variedPayslips(63, 69), setup_2027_28: '1' } });
+    await page.locator('#backPayCardToggle .collapse-chevron').click();
+    for (const [id, v] of [['oldRate', '21.49'], ['newRateInput', '22.20'], ['oldLondon', '286.10'], ['newLondon', '296']]) await page.locator(`#${id}`).fill(v);
+    await page.locator('#backPayPeriod').evaluate(s => { /** @type {HTMLSelectElement} */ (s).value = '68'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+    await expect(page.locator('#bpBannerText')).toHaveText(/^ℹ️ Estimated back pay lump sum of £[\d,.]+ could land on this payslip/);
+    await page.locator('#bpBannerTick').check();
+    await expect(page.locator('#bpBannerText')).toHaveText(/Includes estimated back pay lump sum of £/);
+    await expect(page.locator('#summary .sum-bp')).toContainText(/estimate/i);
+    await expect(page.locator('#netLabel')).toContainText(/estimated/i);
+    // The wrong payslip picked, then put right, leaves the member's own figure where it was.
+    await page.locator('#bpModeManual').check();
+    await page.locator('#bpManualAmt').fill('333.33');
+    const pick = (/** @type {string} */ n) => page.locator('#backPayPeriod').evaluate((s, v) => { /** @type {HTMLSelectElement} */ (s).value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }, n);
+    await pick('72');
+    await expect(page.locator('#bpModeManual'), 'a payslip nobody can have').toBeDisabled();
+    await pick('68');
+    await expect(page.locator('#bpModeManual')).toBeChecked();
+    await expect(page.locator('#backPayTotalAmt')).toHaveText('£333.33');
+    expect(errors).toHaveLength(0);
 });

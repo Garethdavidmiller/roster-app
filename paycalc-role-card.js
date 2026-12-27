@@ -57,7 +57,7 @@ export function unsupportedRoleCopy(role) {
             why: 'If someone in your team asks how their pay is worked out, this is where they can check it.',
         };
     }
-    // An "Other Staff" login: its drawer has no Pay pill, so only an old link or a typed address reaches this card.
+    // An "Other Staff" login: its drawer has no Pay pill, but the Calendar's 💷 Pay button leads here (calendar.md).
     if (role === 'Other Staff') {
         return {
             title: 'The Pay Calculator is for CEAs and CESs',

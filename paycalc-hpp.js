@@ -18,7 +18,7 @@ import { CONFIG, getPeriods, currentPeriodNum, viewedPeriod, isTaxYearVisible } 
 import { lsGetChecked } from './ls.js';
 import { paySet, paySetVerified, payDel } from './paycalc-store.js';
 import { hppEstKey, hppActualKey, hppModeKey } from './paycalc-migrations.js';
-import { parseSmartFloat } from './number-utils.js';
+import { parseSmartFloat, moneyTextComplete } from './number-utils.js';
 import { hppLeadTaxYear } from './paycalc-hpp-schedule.js';
 import { resolveHppForPeriod, readHppState, _hoursEstimate, estimateToStore } from './paycalc-hpp-reads.js';
 import { ytdRoughHpp, premiumSource, premiumStillToEstimate } from './paycalc-hpp-rough.js';
@@ -135,12 +135,18 @@ export function applyHppMode(mode = '', block = 'lead') {
   if (exactWrap) exactWrap.hidden = m !== 'exact';
 }
 
+/** The own figure each block's box was last LEFT holding, and its year: KEPT WHILE THE BOX CANNOT BE READ, as the payslip's
+ *  back pay is (owner, 24 Dec 2026), or "9oo" typed over 900 deletes it. Never per keystroke, or it would keep the "9". */
+const _exactLeft = { lead: { on: '', text: '' }, next: { on: '', text: '' } };
+
 /** Persist a block's mode + typed figure for ITS tax year (one JSON blob, `hppModeKey`). @param {TaxYear|null} ty @param {HppBlock} [block]
  *  @returns {boolean} false when the device did not keep it */
 export function saveHppState(ty, block = 'lead') {
   if (!ty) return true;
   const exactEl = /** @type {HTMLInputElement|null} */ (document.getElementById(HPP_BLOCKS[block].exactInput));
-  return paySetVerified(hppModeKey(ty), JSON.stringify({ mode: _blockMode(block), exact: exactEl ? exactEl.value : '' }));
+  const text = exactEl?.value ?? '', left = _exactLeft[block];
+  const exact = moneyTextComplete(text) ? text : left.on === ty.label ? left.text : '';
+  return paySetVerified(hppModeKey(ty), JSON.stringify({ mode: _blockMode(block), exact }));
 }
 
 /** Fill a block from its tax year's saved choice (unreadable → 'hours'). `readHppState` is total, because this runs
@@ -150,7 +156,10 @@ export function restoreHppState(ty, block = 'lead') {
   if (!ty) return;
   const s = readHppState(ty);
   const exactEl = /** @type {HTMLInputElement|null} */ (document.getElementById(HPP_BLOCKS[block].exactInput));
-  if (exactEl) showTypedFigure(exactEl, s.exact, ty.label);
+  if (exactEl) {
+    showTypedFigure(exactEl, s.exact, ty.label);
+    if (document.activeElement !== exactEl) _exactLeft[block] = { on: ty.label, text: s.exact };
+  }
   const src = premiumSource(ty, s);
   applyHppMode(src === 'unknown' ? 'hours' : src, block);
 }

@@ -80,8 +80,8 @@ describe('the classifier knows every key the app builds', () => {
 
     test('every key the app builds is judged: the member’s, or only the app’s own', () => {
         const own = [...builtKeyTails().keys()].map(concrete).filter(tail => isAppsOwn(tail, '{}x')).sort();
-        assert.deepEqual([...new Set(own)], ['grade_from', 'grade_kept', 'grade_note', 'hpp_est_2026_27', 'setup', 'setup_2026_27',
-            'setup_years_migrated', 'snap_16', 'ytd_src_2026_27'], 'a new key: would losing it lose something a member entered?');
+        assert.deepEqual([...new Set(own)], ['grade_kept', 'grade_note', 'hpp_est_2026_27', 'setup', 'setup_2026_27',
+            'setup_years_migrated', 'snap_16'], 'a new key: would losing it lose something a member entered?');
     });
 
     test('every per-tax-year key builder yields a readable tax year', () => {

@@ -161,6 +161,7 @@ describe('getRosterSuggestion — overrides via _setOverridesForTest', () => {
     assert.equal(s.rdwCount, 0, 'a swapped Saturday must not be priced as Rest Day Working');
     assert.equal(s.otCount, 0);
     assert.equal(s.days.find(d => d.type === 'sat')?.source, 'override');
+    assert.equal(s.days.find(d => d.type === 'sat')?.guessed, false, 'a record with its times');
   });
 
   test('Sunday override → sun bucket', () => {
@@ -752,6 +753,7 @@ describe('getRosterSuggestion — a bare Training day from the pattern on a bank
       assertFields(s, { bhH: 7, bhM: 0, bhCount: 1 });
       assert.deepEqual(s.defaulted7h, { bh: true });
       assert.equal(s.days.find(d => d.type === 'bh')?.shift, '7h default — adjust to actual');
+      assert.equal(s.days.find(d => d.type === 'bh')?.guessed, true, 'the payslip check would send them to look for it (paycalc-check.js → calendarWeeks)');
     } finally {
       _removeBhDateForTest(2026, BH);
     }

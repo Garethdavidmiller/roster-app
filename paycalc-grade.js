@@ -45,7 +45,9 @@ export function gradeDays(member, p, setting) {
   let roster = null;
   if (member && dated) {
     roster = [];
-    for (const { role, days } of rolesInRange(member, p.start, p.cutoff)) {
+    // Somebody who joined during it is weighed from their first day: the days before are paid at no grade.
+    const joined = member.noProRate ? undefined : member.startDate, first = joined && joined > p.start && joined <= p.cutoff ? joined : p.start;
+    for (const { role, days } of rolesInRange(member, first, p.cutoff)) {
       const grade = gradeForRole(role);
       const tail = roster[roster.length - 1];
       if (tail && tail.grade === grade) tail.days += days;   // two roles with no rates are one unpriced stretch

@@ -60,7 +60,8 @@ export function typeCensus() {
             if ([...x.childNodes].some(n => n.nodeType === 3 && (n.textContent ?? "").trim())) return r.top + parseFloat(c.paddingTop) + parseFloat(c.borderTopWidth);
             return null;
         };
-        const body = [...card.querySelectorAll('*')].filter(x => !head.contains(x) && x !== head && x.checkVisibility()
+        // Seen, not only laid out: Pay's Boxing Day line waits folded at opacity 0, and its words were read as the first.
+        const body = [...card.querySelectorAll('*')].filter(x => !head.contains(x) && x !== head && x.checkVisibility({ opacityProperty: true })
             && !x.closest('.sr-only, .visually-hidden') && x.getBoundingClientRect().height > 0
             && seenTop(x) !== null && /** @type {number} */ (seenTop(x)) >= headBottom - 1);
         if (!body.length) continue;

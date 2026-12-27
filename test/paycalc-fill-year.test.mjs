@@ -49,6 +49,27 @@ function makeDeps(saved = {}, { overrideState = 'loaded', suggestions = {} } = {
     };
 }
 
+describe('rule 8, and a payslip changed while the fill runs', () => {
+    test('typed while the fill waited, and not yet stored: storage reads empty, so it is left alone and named', async () => {
+        const { deps, writes } = makeDeps({}, { suggestions: { 1: { satH: 4 }, 2: { satH: 4 }, 3: { satH: 4 } } });
+        let typed = false;
+        deps.fetchOverrides = async (/** @type {any} */ p) => { if (p.num === 2) typed = true; return 'loaded'; };
+        const r = await fillYearFromCalendar({ periods: PERIODS, member: { name: 'G. Miller' }, now: NOW, deps: { ...deps, unsaved: n => typed && n === 2 } });
+        assert.deepEqual([writes.map(w => w.pNum), r.typed.map(p => p.num)], [[1, 3], [2]]);
+        assert.match(fillYearReceipt(r, d => String(d.getDate())).join(' '), /Left alone: 8 — what you typed there isn’t saved yet\./);
+    });
+    test('opening another payslip cancels the read in hand: it is asked again, never named as unreached; a calendar that keeps cancelling is', async () => {
+        const { deps, writes } = makeDeps({}, { suggestions: { 1: { satH: 4 } } });
+        const answers = ['cancelled', 'loaded'];
+        deps.fetchOverrides = async () => answers.shift() ?? 'loaded';
+        const r = await fillYearFromCalendar({ periods: PERIODS.slice(0, 1), member: { name: 'G. Miller' }, now: NOW, deps });
+        assert.deepEqual([writes.map(w => w.pNum), r.unreached.length], [[1], 0]);
+        const never = makeDeps({}, { overrideState: 'cancelled' });
+        const n = await fillYearFromCalendar({ periods: PERIODS.slice(0, 1), member: { name: 'G. Miller' }, now: NOW, deps: never.deps });
+        assert.deepEqual([never.fetched.length, n.unreached.map(p => p.num), never.writes.length], [4, [1], 0]);
+    });
+});
+
 describe('rule 1 — never a period with entered data', () => {
     test('an entered period is untouchable; the empty ones around it fill', async () => {
         const { deps, writes } = makeDeps(

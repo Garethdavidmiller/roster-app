@@ -3,7 +3,7 @@
  * paycalc-disclosures.js — the Pay page's button-and-panel disclosures: ONE open/close core.
  *
  * Not the collapsible CARDS (overlay.js → initCardCollapse), or when a disclosure opens itself (paycalc-app.js). The
- * disclaimer and the payslip check's extra lines are not built on the core; each keeps its own few lines.
+ * disclaimer is not built on the core; it keeps its own few lines.
  *
  * One rule: the button's `aria-expanded` follows the panel, on the click AND on a programmatic open. The arrow is never
  * written: `.disclosure-arrow` is turned BY `aria-expanded`, so what is drawn cannot disagree with what is said.

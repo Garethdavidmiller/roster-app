@@ -11,6 +11,7 @@ import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession, seedMember } from './helpers.js';
 import { getPensionForPeriod } from '../paycalc-calc.js';
 import { periodByNum } from '../paycalc-periods.js';
+import { openInvented } from './paycalc-helpers.js';
 
 // ── NOT IN THE PENSION SCHEME (v21.64) ───────────────────────────────────────────────────────────
 // The reported defect was invisible on the payslip the member was looking at. She typed £0, it held,
@@ -321,4 +322,26 @@ test('paycalc: a device holding the old opt-out flag has its earlier years given
     const oldest = /** @type {any} */ (periodByNum(Number(values[0])));
     await expect(page.locator('#pensionAmt')).toHaveValue(getPensionForPeriod('cea', oldest.payday).toFixed(2));
     expect(errors, 'Uncaught JS exceptions migrating the pension flag').toHaveLength(0);
+});
+
+test('paycalc: "Not in the pension scheme" ticked on a payslip before a rejoin goes back, and says what was recorded and where to undo it', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const pc = await openInvented(page, { name: 'P. Pensionexample', clock: '2026-11-07T09:00:00Z', payday: '2026-10-23',
+        seed: { pension_timeline: JSON.stringify([{ from: 40, out: true }, { from: 57, out: false }]) } });
+    const tick = page.locator('#pensionOptOutCheck'), stored = () => page.evaluate(k => localStorage.getItem(k), `${pc}pension_timeline`);
+    await page.locator('#prevBtn').click();
+    await page.locator('#settingsChevron').click();
+    await expect(tick, 'premise: in the scheme now').not.toBeChecked();
+    const was = await stored(), said = page.locator('#settingsSaveFeedback');
+    await tick.click();
+    await expect(said).toContainText('Not changed — you came back into the pension scheme from your 23 Oct payslip');
+    await expect(tick, 'ticked, over a pension still taken from 23 Oct').not.toBeChecked();
+    expect(await stored()).toBe(was);
+    // Before the spell began it does record something: as far as the rejoin, and no further.
+    await page.locator('#periodSelect').evaluate(s => { /** @type {HTMLSelectElement} */ (s).value = '39'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+    await tick.click();
+    await expect(said).toContainText('Saved up to your 23 Oct payslip only — you came back into the pension scheme from it');
+    await expect(tick).not.toBeChecked();
+    expect(JSON.parse(/** @type {string} */ (await stored()))).toEqual([{ from: 39, out: true }, { from: 57, out: false }]);
+    expect(errors).toHaveLength(0);
 });

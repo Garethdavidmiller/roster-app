@@ -218,6 +218,8 @@ export function initTransferCard() {
      */
     function makeBackup(button, nothing) {
         const member = memberName();
+        // A copy naming nobody can never be restored, by anybody.
+        if (!member) return { unreadable: `The app can’t tell whose pay data this is. ${nothing} Sign in again, then select ${button}.` };
         const got = collectBackupEntries({ listKeys: lsKeysChecked, read: lsGetChecked, prefix: pcPrefix() });
         if (!got.ok) return { unreadable: unreadableBackupLine(got, pcPrefix(), button, nothing) };
         const entries = got.entries;
@@ -430,6 +432,9 @@ export function initTransferCard() {
 
     /** Every card reads its figures at load, so the page reloads, back onto this card, where the receipt is. */
     function reloadOntoReceipt() {
+        // The old figures are still on screen: a key pressed now would save every old setting over the restored ones.
+        const main = document.querySelector('main');
+        if (main) main.inert = true;
         history.replaceState(history.state, '', '#payTransferCard');
         setTimeout(() => window.location.reload(), 800);
     }

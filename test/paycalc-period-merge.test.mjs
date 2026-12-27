@@ -32,6 +32,15 @@ describe('one tab — the ordinary save is unchanged', () => {
 });
 
 describe('two tabs — the three-way merge', () => {
+    test('hours in one tab beside “No special-rate hours” ticked in the other: the hours stand, whichever is kept', () => {
+        const was = period(), ticked = period({ noSpecialHours: true });
+        const plan = /** @type {any} */ (planPeriodSave({ base: base(was), diskRaw: raw(ticked), form: period({ otH: 4 }) }));
+        assert.deepEqual([plan.kind, plan.data.otH, plan.data.noSpecialHours], ['write', 4, false]);
+        const back = /** @type {any} */ (planPeriodSave({ base: base(was), diskRaw: raw(period({ otH: 4, peer: 1 })), form: period({ noSpecialHours: true, peer: 2 }) }));
+        assert.deepEqual([back.kind, back.mine.noSpecialHours, back.theirs.noSpecialHours], ['conflict', false, false]);
+        assert.equal(/** @type {any} */ (planPeriodSave({ base: base(was), diskRaw: raw(ticked), form: period({ slSkip: true }) })).data.noSpecialHours, true, 'no hours: the tick is kept');
+    });
+
     test('different rows: this tab\'s Sunday and the other tab\'s Saturday both survive (the reported case)', () => {
         const was = period({ satH: 8 });
         const disk = { ...was, satH: 3 };                 // tab A saved Saturday 8h → 3h

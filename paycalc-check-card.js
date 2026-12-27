@@ -14,10 +14,10 @@
  */
 
 import { parseAmountOrNull } from './number-utils.js';
-import { readTaxCode } from './paycalc-calc.js';
+import { readTaxCode, shownPennies as pennies } from './paycalc-calc.js';
 import { fmt, minutesFieldText, HOURS_LABELS } from './paycalc-format.js';
 import { fmtHrsMins, plainTaxCode, shownTaxCode } from './paycalc-breakdown.js';
-import { hoursTextToHM } from './paycalc-inputs.js';
+import { hoursTextToHM, TOO_MANY_HOURS } from './paycalc-inputs.js';
 import { setDisclosure } from './paycalc-disclosures.js';
 import { openCard, initCardCollapse, scrollMotion } from './card-collapse.js';
 import { speakAfterMount } from './status-text.js';
@@ -28,7 +28,7 @@ import { checkHtml, headOf, TO_CHECK, lumpAdded, whichHtml, unreadHtml, noteText
 /**
  * What a pass hands the check.
  * @typedef {{ key: string, inHand: boolean, day: string, due: boolean, last: { num: number, day: string }|null, payslip: string, figuresOn: (slip: Record<string, number>) => CheckFigures,
- *   hasBh: boolean, hasBox: boolean, code: string, recognised: boolean, ytd: { copy: string, from: string, next: boolean },
+ *   hasBh: boolean, hasBox: boolean, hasHpp: boolean, hasBp: boolean, code: string, recognised: boolean, ytd: { copy: string, from: string, next: boolean },
  *   lumps: { k: 'hpp'|'bp', amount: number|null }[], days: Parameters<typeof calendarWeeks>[0]|null }} CheckPass
  *   key — the payslip's own; day — its payday, "18 Dec"; due — it is the one to check now; last — another is, and this page only names it; figuresOn — the payslip priced on this page's hours with these minutes in place of its own;
  *   days — the calendar's days, null unless its recorded changes are in hand
@@ -49,13 +49,13 @@ function tick(id, on = true) {
   boxOf(id).dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-/** The cards an answer can open. @type {Record<string, () => void>} */
+/** The cards an answer can open, with the focus on what it is about: left behind, the next Tab jumps back here. @type {Record<string, () => void>} */
 const OPEN = {
-  settings: () => openCard('settingsCard', 'settingsBody', 'settingsToggle'),
-  loan:     () => openCard('settingsCard', 'settingsBody', 'settingsToggle'),
+  settings: () => openCard('settingsCard', 'settingsBody', 'settingsToggle', { focusId: 'gradeSelectTrigger' }),
+  loan:     () => openCard('settingsCard', 'settingsBody', 'settingsToggle', { focusId: 'studentLoanTrigger' }),
   ytd:      () => openCard('payslipCard', 'payslipCardBody', 'payslipCardToggle', { focusId: 'ytdPay' }),
-  hpp:      () => openCard('hppCard', 'hppCardBody', 'hppCardToggle'),
-  bp:       () => openCard('backPayCard', 'backPayBody', 'backPayCardToggle'),
+  hpp:      () => openCard('hppCard', 'hppCardBody', 'hppCardToggle', { focusId: 'hppWhen' }),
+  bp:       () => openCard('backPayCard', 'backPayBody', 'backPayCardToggle', { focusId: 'bpAwardScope' }),
   calendar: () => byId('rosterViewLink')?.click(),   // the payslip's own dates
 };
 
@@ -93,7 +93,7 @@ export function createPayslipCheck({ setOther, goTo }) {
   function view() {
     const p = /** @type {CheckPass} */ (pass), mine = p.figuresOn({});
     dropStale(check, { mine, net: p.figuresOn(check.slip).money.net });
-    const v = checkView({ figures: p.figuresOn(check.slip), check, kept: kept(), hasBh: p.hasBh, hasBox: p.hasBox });
+    const v = checkView({ figures: p.figuresOn(check.slip), check, kept: kept(), hasBh: p.hasBh, hasBox: p.hasBox, hasHpp: p.hasHpp, hasBp: p.hasBp });
     /** @type {import('./paycalc-check-html.js').CheckFacts} */
     const facts = { payslip: p.payslip, mine: asShown(mine, check.moved), code: { shown: plainTaxCode(p.code) ? shownTaxCode(p.code) : '', recognised: p.recognised }, ytd: p.ytd,
       lumps: p.lumps, inScheme: !boxOf('pensionAmt').disabled, loanOff: boxOf('slSkipCheck').checked, weeks: cat => p.days && calendarWeeks(p.days, cat) };
@@ -110,8 +110,10 @@ export function createPayslipCheck({ setOther, goTo }) {
   function drawWhich() {
     const at = byId('payCheckWhich'), k = asked(), v = typedNow();
     if (!at || !last) return;
-    const code = draft.toUpperCase().replace(/\s+/g, ''), unread = left && k !== 'tax' && v === null && draft.trim() !== '';
-    const html = unread ? unreadHtml(!!lineOf(k)?.hours) : whichHtml(k, v, code.replace(/[^A-Z0-9()/-]/g, ''), { row: rowNow(), readsCode: readTaxCode(code).recognised, mine: ownMins(k), spare: check.apart[k] ? 0 : spare() });
+    const code = draft.toUpperCase().replace(/\s+/g, ''), hours = !!lineOf(k)?.hours;
+    // A slipped decimal point ("1683" for 16.83) reads as a number nobody works in four weeks: said at once.
+    const unread = k !== 'tax' && draft.trim() !== '' && (v === null ? left : hours && v >= TOO_MANY_HOURS);
+    const html = unread ? unreadHtml(hours) : whichHtml(k, v, code.replace(/[^A-Z0-9()/-]/g, ''), { row: rowNow(), readsCode: readTaxCode(code).recognised, mine: ownMins(k), spare: check.apart[k] ? 0 : spare() });
     if (unread) boxOf('payCheckIn').setAttribute('aria-invalid', 'true'); else boxOf('payCheckIn').removeAttribute('aria-invalid');
     // Against what was last drawn: the browser writes the element's own markup back differently, and every read would redraw.
     if (html !== drawnWhich) at.innerHTML = drawnWhich = html;
@@ -148,7 +150,7 @@ export function createPayslipCheck({ setOther, goTo }) {
       return;
     }
     last = view();
-    drawHead(pass.day, headOf(last.view, pass.due));
+    drawHead(pass.day, headOf(last.view, check, pass.due));
     const html = checkHtml(last.view, last.facts, check);
     if (html !== drawn) {
       const typing = document.activeElement?.id === 'payCheckIn';
@@ -182,13 +184,13 @@ export function createPayslipCheck({ setOther, goTo }) {
    *   entry — for the end's words: a thing changed twice is one change, and one put back to how it began is none
    */
   function change({ told, write, undo, ask = ' Is this the same on yours now?', entry }) {
-    const { said, skip, slip, moved, carried, apart, changes, codeOk } = check, held = kept(), net = bankNow(), line = lineOf(asked())?.k ?? null;
-    const was = structuredClone({ said, skip, slip, moved, carried, apart, changes, codeOk });
+    const { said, skip, slip, moved, carried, apart, changes, codeOk, at: before } = check, held = kept(), net = bankNow(), line = lineOf(asked())?.k ?? null;
+    const was = structuredClone({ said, skip, slip, moved, carried, apart, changes, codeOk, at: before });
     write();
     if (entry) {
       const { name, to, now, ...more } = entry, from = was.changes.find(c => c.name === name)?.from ?? entry.from;
       check.changes = [...was.changes.filter(c => c.name !== name), ...(from === to ? [] : [{ ...more, name, from, now: now(from) }])];
-    }
+    } else check.changes = was.changes;   // the take-home moving is this change, not the page's
     settle();
     const at = bankNow(), note = `${told}.${Math.abs(at - net) < 0.005 ? ' It makes no difference to this payslip.' : ask}`;
     Object.assign(check, { note, at, undo: () => { undo(); for (const k of Object.keys(KEPT_FIELD)) keep(k, held[k]); Object.assign(check, was, { open: line }); } });
@@ -223,6 +225,7 @@ export function createPayslipCheck({ setOther, goTo }) {
     claim(v) {
       const k = asked();
       check.moved[k] = pennies((check.moved[k] ?? 0) + spare()); check.carried = inTheBox();
+      check.changes = check.changes.filter(c => c.name !== EXTRA_LINE);   // it was this line all along
       const all = Math.abs((view().view.rows.find(r => r.line.k === k)?.money ?? 0) - (v ?? 0)) < 0.005;
       answer(k, all ? 'same' : 'diff');
       if (all) settle();
@@ -258,7 +261,6 @@ export function createPayslipCheck({ setOther, goTo }) {
       navigator.clipboard.writeText(noteText(last.view, last.facts, check)).then(() => told('✓ Copied'), () => told('✗ Couldn’t copy'));
     },
   };
-  const pennies = (/** @type {number} */ n) => Math.round(n * 100) / 100;
   /** What "Any other payslip adjustment" holds, whatever lines it is for. */
   const inTheBox = () => /** @type {CheckPass} */ (pass).figuresOn({}).money.other;
   /** Put `v` in it, with what is moved onto other lines still in it. @param {number} v */
@@ -272,9 +274,10 @@ export function createPayslipCheck({ setOther, goTo }) {
   function addLump(k) { change({ told: lumpAdded(k), write: () => tick(`${k}BannerTick`), undo: () => tick(`${k}BannerTick`, false) }); }
   /** Put `by` more in the box for a line this page has no name for. @param {number} by @param {string} [told] */
   function extraLine(by, told = `${fmt(Math.abs(by))} ${by > 0 ? 'added' : 'taken off'}`) {
-    const was = inTheBox(), to = pennies(was + by);
-    change({ told, entry: { name: EXTRA_LINE, from: was, to, now: from => `It’s ${fmt(Math.abs(to - from))} ${to > from ? 'more' : 'less'}.` },
-      write() { carry(to); answer('other', 'same'); }, undo: () => setOther(was) });
+    // The box can hold money for other lines too (`moved`), so the end's words count only this one's.
+    const was = inTheBox(), from = spare(), to = pennies(from + by);
+    change({ told, entry: { name: EXTRA_LINE, from, to, now: began => `It’s ${fmt(Math.abs(to - began))} ${to > began ? 'more' : 'less'}.` },
+      write() { carry(was + by); answer('other', 'same'); }, undo: () => setOther(was) });
   }
   /** The line added before is `to` on the payslip: the box moves by the difference. @param {number} to */
   function addedLine(to) {

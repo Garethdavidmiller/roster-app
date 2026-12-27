@@ -49,7 +49,7 @@ const _els = {};
 };
 
 const { SK, periodKey, hppEstKey, ytdSrcKey, ytdPayKey } = await import('../paycalc-migrations.js');
-const { periodRate, settledRate, settledRateFor, awardGrade, getEffectiveContr,
+const { periodRate, settledRate, settledRateFor, awardGrade, awardGradeSpan, getEffectiveContr,
     isPeriodPriced, unpricedLineFor, settingsSummary } = await import('../paycalc-settings.js');
 const { getContr, gradeDaysFor } = await import('../paycalc-grade-setting.js');
 const { GRADES, AWARD_RATES, TAX_YEARS, awardRatesFor, awardFromForYear, getRateForPeriod, isPreAwardPeriod, taxYearForPeriod,
@@ -462,6 +462,19 @@ describe('back pay is priced at the grade of the months the award covers', () =>
         }
     });
 
+    test('an award not dated yet stops at today’s payslip: a promotion still to come is not its grade', (t) => {
+        const TY2728 = /** @type {any} */ (TAX_YEARS.find(x => x.label === '2027/28'));
+        assert.equal(awardFromForYear('2027/28'), null, 'premise: no date on record. Dated, use the next year');
+        _members.push({ name: 'Test Ahead', role: 'CES', roleHistory: [{ role: 'CEA', until: new Date(2027, 8, 5) }] });
+        try {
+            t.mock.timers.enable({ apis: ['Date'], now: new Date(2027, 5, 15, 10) });
+            who.signInAs('Test Ahead');
+            assert.deepEqual(awardGradeSpan(TY2728), { grade: 'cea', mixed: false });
+        } finally {
+            _members.pop();
+        }
+    });
+
     test('a member on one grade is priced at it', (t) => {
         t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 13, 10) });
         who.signInAs(STEADY_CES);
@@ -470,15 +483,13 @@ describe('back pay is priced at the grade of the months the award covers', () =>
         assert.equal(awardGrade(TY2627), 'cea');
     });
 
-    test('a window that spans a change is priced at the later grade, and says so in the log', (t) => {
+    test('a window that spans a change is priced at the later grade, and says so', (t) => {
         t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 13, 10) });
-        const warn = t.mock.method(console, 'warn', () => {});
         _members.push({ name: 'Test Mid-Window', role: 'CES', roleHistory: [{ role: 'CEA', until: new Date(2026, 5, 6) }] });
         try {
             who.signInAs('Test Mid-Window');
+            assert.deepEqual(awardGradeSpan(TY2627), { grade: 'ces', mixed: true });
             assert.equal(awardGrade(TY2627), 'ces');
-            assert.equal(warn.mock.callCount(), 1);
-            assert.match(String(warn.mock.calls[0].arguments[0]), /2026\/27 award window spans a change of grade/);
         } finally {
             _members.pop();
         }
