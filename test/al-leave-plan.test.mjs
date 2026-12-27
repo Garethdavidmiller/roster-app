@@ -847,7 +847,7 @@ describe('what the logs already written say about a new file', () => {
         ({ year: YEAR, digest, source: { sha256: 'd'.repeat(64), clerksLastSaved: saved, lastSavedByClerk: true } });
 
     test('a copy saved before the newest one logged is older; the same copy, or a newer one, is not', () => {
-        const logs = [log({ clerksLastSaved: '2026-11-06T10:00:00Z' }), log({ clerksLastSaved: '2026-10-01T09:00:00Z' })];
+        const logs = ['2026-10-01T09:00:00Z', '2026-11-06T10:00:00Z', '2026-10-20T09:00:00Z'].map(s => log({ clerksLastSaved: s }));   // the server's order is not by date
         assert.equal(judgeUploads({ logs, file: file('2026-11-01T08:00:00Z') }).older, true);
         assert.equal(judgeUploads({ logs, file: file('2026-11-06T10:00:00Z') }).older, false, 'the same copy again finishes a Save');
         assert.equal(judgeUploads({ logs, file: file('2026-11-12T08:00:00Z') }).older, false);
@@ -856,8 +856,7 @@ describe('what the logs already written say about a new file', () => {
     });
 
     test('only this year’s logs say which copy is newer; last year’s still protect the January they ran into', () => {
-        // Last year's sheet ran into the first days of this January (al-leave-log.js header), so a day
-        // its Save brought into line and the app has lost since must not come back from this year's.
+        // Last year's sheet ran into this January: a day it brought into line and the app has since lost must not come back.
         const other = log({ year: YEAR - 1, clerksLastSaved: '2027-01-30T10:00:00Z', inLine: [`A. Example|${YEAR}-01-05`] });
         const j = judgeUploads({ logs: [other, log({ fileDigest: 'sha256:' + 'c'.repeat(64) })], file: file('2026-11-06T10:00:00Z') });
         assert.equal(j.older, false, 'a later save time on last year’s log does not make this year’s copy older');
@@ -904,9 +903,8 @@ describe('what the logs already written say about a new file', () => {
         assert.deepEqual([...j.protectedKeys].sort(), ['A. Example|2026-03-02', 'B. Example|2026-04-01']);
     });
 
-    // A SAVE WHERE ONLY SWAPS LANDED IS LOGGED WITH NOTHING ADDED, AND IT HID THE UNDO (review of v26.22).
-    // The Undo on offer is the latest Save that ADDED leave; a later log that added none is passed over,
-    // and nothing further back is. The undone days leave every log written before the undo.
+    // A SAVE WHERE ONLY SWAPS LANDED ADDS NOTHING, AND IT HID THE UNDO: the one on offer is the latest Save that ADDED
+    // leave, a later log that added none is passed over, and the undone days leave every log written before the undo.
     describe('the Undo on offer, and a later Save that added nothing', () => {
         const A = log({ id: 'A', savedAt: { seconds: 100 }, inLine: ['A. Example|2026-03-02', 'A. Example|2026-03-03'], added: ['A. Example|2026-03-03'] });
         const B = log({ id: 'B', savedAt: { seconds: 200 }, inLine: ['A. Example|2026-03-02', 'A. Example|2026-03-03'], added: [] });
@@ -953,10 +951,9 @@ describe('what the logs already written say about a new file', () => {
         });
     });
 
-    // A SAVE LOGGED LATE TOOK THE UNDO AWAY FROM A LATER SAVE (audit, 16 Dec 2026). Save A lands but its read
-    // after fails, so its log is written by the next check, stamped then; Save B, made in between, is logged
-    // at once. Ordered by `savedAt` alone, A read as the latest: its Undo was offered instead of B's, and once
-    // A was undone B's was never offered. Every comparison of a log's time now goes by when its Save BEGAN.
+    // A SAVE LOGGED LATE TOOK THE UNDO AWAY FROM A LATER SAVE (audit, 16 Dec 2026). Save A lands but its read after fails, so
+    // the next check writes its log, stamped then; Save B, made in between, is logged at once. By `savedAt` alone A read as the
+    // latest, and B's Undo was never offered. Every comparison of a log's time now goes by when its Save BEGAN.
     describe('a Save whose log was written late, by a later check', () => {
         const at = (/** @type {number} */ seconds) => ({ seconds });
         const A = log({ id: 'A', startedAt: at(1000), savedAt: at(1300), inLine: ['X. Example|2026-03-03'], added: ['X. Example|2026-03-03'] });

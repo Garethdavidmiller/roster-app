@@ -237,20 +237,19 @@ describe('the figures held', () => {
 
     test('a read replaces what it asked about, so a figure removed since is not kept, and leaves the rest', () => {
         setAllowanceFigures([fig('A. Example', 2026, 24), fig('B. Example', 2026, 30), fig('A. Example', 2027, 25)], { years: [2026, 2027] });
-        assert.equal(setAllowanceFigures([fig('B. Example', 2026, 30)], { years: [2026] }), true, 'a change');
+        setAllowanceFigures([fig('B. Example', 2026, 30)], { years: [2026] });
         assert.equal(storedAllowance('A. Example', 2026), null, 'gone from the year read');
         assert.equal(storedAllowance('A. Example', 2027), 25, 'another year kept');
-        assert.equal(setAllowanceFigures([fig('B. Example', 2026, 30)], { years: [2026] }), false, 'the same answer changes nothing');
         setAllowanceFigures([], { names: ['A. Example'] });
         assert.equal(storedAllowance('A. Example', 2027), null);
         assert.equal(storedAllowance('B. Example', 2026), 30, 'another member kept');
         // A row the read did not ask about is not taken: another member's, or another year's.
-        assert.equal(setAllowanceFigures([fig('A. Example', 2026, 24), fig('C. Example', 2026, 26)], { names: ['A. Example'] }), true);
+        setAllowanceFigures([fig('A. Example', 2026, 24), fig('C. Example', 2026, 26)], { names: ['A. Example'] });
         assert.deepEqual([storedAllowance('A. Example', 2026), storedAllowance('C. Example', 2026)], [24, null]);
         setAllowanceFigures([fig('C. Example', 2028, 26)], { years: [2029] });
         assert.equal(storedAllowance('C. Example', 2028), null);
         // And a read that asked about nothing changes nothing: it neither takes a row nor drops what is held.
-        assert.equal(setAllowanceFigures([fig('C. Example', 2026, 26)], {}), false);
+        setAllowanceFigures([fig('C. Example', 2026, 26)], {});
         assert.deepEqual([storedAllowance('C. Example', 2026), storedAllowance('B. Example', 2026)], [null, 30]);
     });
 

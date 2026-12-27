@@ -169,13 +169,13 @@ describe('whoIsOnWith', () => {
         assert.deepEqual(morning.together, []);
         assert.deepEqual(morning.timesUnknown, [], 'not working TODAY, so not "also working"');
         assert.deepEqual(morning.mayOverlap, ['night-untimed']);
-        const overnight = whoIsOnWith('21:00-05:00', [{ key: 'tomorrow-untimed', next: null, worksNext: true }]);
+        const overnight = whoIsOnWith('21:00-05:00', [{ key: 'tomorrow-untimed', next: null, worksNext: true }, { key: 'resting', next: null, worksNext: false }, { key: 'later', next: '09:00-17:00', worksNext: true }]);
         assert.deepEqual(overnight.mayOverlap, ['tomorrow-untimed']);
     });
 
     test('rule 8 needs a reach: an afternoon is past any duty begun yesterday, and a day shift never meets tomorrow', () => {
         // A working day is never planned past 12 hours, so a duty begun yesterday is over by noon.
-        assert.deepEqual(whoIsOnWith('14:00-22:00', [{ key: 'N', worksPrev: true, worksNext: true }]).mayOverlap, []);
+        for (const mine of ['14:00-22:00', '16:00-00:00']) assert.deepEqual(whoIsOnWith(mine, [{ key: 'N', worksPrev: true, worksNext: true }]).mayOverlap, [], mine);
         assert.deepEqual(whoIsOnWith('11:59-20:00', [{ key: 'N', worksPrev: true }]).mayOverlap, ['N'], 'just before noon');
         assert.deepEqual(whoIsOnWith('12:00-20:00', [{ key: 'N', worksPrev: true }]).mayOverlap, [], 'from noon');
         // Known overlap or known unknown hours today wins: never in two groups.

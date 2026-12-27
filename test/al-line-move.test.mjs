@@ -73,10 +73,11 @@ test('leave marked as a swapped working day comes back when the new line rests t
 });
 
 test('leave the old line never charged and the new one does is NAMED with the allowance either side, and nothing is changed', () => {
-    const { m, mon } = find((a, b) => a[2] === '-' && b[2] === 'W');
-    const wed = add(mon, 2), move = run(m, [leave(wed)]);
+    const { m, o, mon } = find((a, b) => a[2] === '-' && b[2] === 'W');
+    const wed = add(mon, 2), both = days(add(mon, -21), 60).filter(d => works(o, d) && works(m, d));
+    const move = run(m, [leave('2026-12-01'), leave(both[0]), leave(wed), leave(both.at(-1))]);   // a holiday either side: the day is still named once
     assert.deepEqual([move.costs, move.holidays.map(h => h.costs), move.add, move.back, move.marked, move.left], [[wed], [[wed]], [], [], [], []]);
-    assert.equal(move.years[0].after - move.years[0].before, -1);
+    assert.deepEqual(move.years.map(y => [y.year, y.after - y.before]), [[2027, -1]]);
     // A day this card added is on the old line's rest day too: it was named when it was added, and what it costs has been said.
     const after = lineMoveFor({ member: m, change: m.rosterChanges[0], records: [leave(wed)], todayStr: TODAY, added: new Set([wed]) });
     assert.deepEqual([after.costs, after.years[0].after - after.years[0].before], [[], 0]);
@@ -334,6 +335,8 @@ test('two moves close together: the first is put right up to the day the second 
         assert.deepEqual([first.add.map(a => a.date), first.back, first.beside], [before(alone.add.map(a => a.date)), before(alone.back), before(alone.beside)], `${was}→${now}`);
         const second = lineMoveFor({ member: m, change: then, records, todayStr: day });
         assert.ok([...second.add.map(a => a.date), ...second.back, ...second.beside].every(d => d >= NEXT), 'and no day is in both');
+        const asBooked = { ...only, rosterChanges: [then] };   // without the first move, and with the second
+        for (const y of first.years) assert.equal(y.before, alPosition({ overrides: records, member: asBooked, year: y.year, todayStr: day }).remaining, `${was}→${now}`);
         if (first.add.length || first.back.length) changed++;
         // Leave after the second one starts is the second's to count: it never moves the first one's figures.
         const later = lineMoveFor({ member: m, change, until: NEXT, records: records.filter(r => r.date >= NEXT), todayStr: day }).years[0];
