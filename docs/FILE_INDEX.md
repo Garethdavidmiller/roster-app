@@ -255,7 +255,7 @@ roster-app/
 ├── usage-stats.js ← the Usage card's maths
 ├── perf-reporter.js ← the anonymous latency recorder
 ├── perf-stats.js ← the App Speed card's maths
-├── calendar-team-view.js ← Team Week View; it reads the shared month fetch, never its own
+├── calendar-team-view.js ← Team Week View, on the shared month fetch
 ├── calendar-team-week.js ← which week it opens on, its dates and label
 ├── calendar-team-chrome.js ← what changes around the grid as Team View opens or closes
 ├── calendar-team-onwith.js ← Team View's "On with" card
@@ -1268,7 +1268,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-team-chrome.js` — `applyTeamViewChrome`
 - `calendar-team-onwith.js` — `dayOf` · `cardDate` · `isPastDay` · `ONWITH_WEEKS_AHEAD` · `lastOfferedDay` · `onWithOffered` · `colleaguesOf` · `rolesInOrder` · `noOverlapWords` · `buildOnWithCard`
 - `calendar-team-view.js` — `initTeamView`
-- `calendar-team-week.js` — `getSunday` · `weekStartForMonth` · `weekAfterDateChange` · `getTeamWeekDates` · `formatTeamWeekLabel`
+- `calendar-team-week.js` — `getSunday` · `weekStartForMonth` · `weekAfterDateChange` · `getTeamWeekDates` · `teamWeekLabelPieces` · `formatTeamWeekLabel`
 - `calendar-tips.js` — `CARD_TIPS`
 - `card-collapse.js` — `scrollMotion` · `goToAnswer` · `initCardCollapse` · `markFoldedRows` · `goToCard` · `openCard` · `openCardNamedByHash`
 - `christmas-leave.js` — `CHRISTMAS_LEAVE_FROM_YEAR` · `isChristmasLeaveDay` · `isChristmasDueByPattern` · `isChristmasClosureDate` · `isUncountedChristmasLeave` · `isChristmasWorkRecord` · `allowanceForBoxingDay` · `boxingDayForAllowance` · `allowanceYearsOf` · `boxingDayLieuDays` · `dayShown` · `resolveDayShift` · `dayKindOn` · `christmasLeaveDates` · `christmasLeaveByYear` · `christmasDueLine` · `boxingDayWorkedLine` · `christmasLeaveLine`

@@ -62,12 +62,15 @@
 
 
         /* LEFT-ALIGNED, like the "Tick days" chips above them and the per-row pills (`.col-pills`): the card has one edge. */
-        .bulk-type-group { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-start; }
+        .bulk-type-group { display: flex; gap: 12px 4px; flex-wrap: wrap; justify-content: flex-start; }
 
-        /* Type pills — outline when idle, filled when active. Their heights are a pointer's: 34px
-           for a mouse (the `pointer: fine` rule and `.col-pills`), 44px on touch (admin-layouts.css's
-           coarse-pointer block, the touch-target rule). */
+        /* Type pills — outline when idle, filled when active. 34px tall for a mouse and a thumb alike, in a day's row and in
+           the bulk bar: wider than tall is what makes a short word (AL, RDW) a pill. A thumb's 44px is REACH, not height
+           (admin-layouts.css's touch block), so two lines of them stand 12px apart. */
         .type-pill-btn {
+            position: relative;
+            min-height: 34px;
+            padding: 5px 15px;
             font-size: var(--type-badge);
             cursor: pointer;
             white-space: nowrap;

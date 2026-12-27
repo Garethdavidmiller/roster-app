@@ -274,7 +274,7 @@ test('14. the month heading\'s mark is the app\'s chevron, and no generated cont
     };
     const month = size('index-viewers.css', '.month-year');
     assert.deepEqual(month, { mark: '0.7em', gap: '5px', ink: '0.6' }, 'premise: the month’s mark was read');
-    assert.deepEqual(size('index-team.css', '.team-week-text'), month, 'Team View’s week');
+    assert.deepEqual(size('index-team.css', '.team-week-text > span:last-child'), month, 'Team View’s week');
     assert.deepEqual(size('admin.css', '.week-nav-label'), month, 'Admin’s week');
     const glyphs = NESTED.filter(r => /content\s*:[^;]*[▾▼▿⌄⏷]/.test(r.body)).map(r => r.selector);
     assert.deepEqual(glyphs, [], 'a picker mark drawn as a character takes whatever font the device has');

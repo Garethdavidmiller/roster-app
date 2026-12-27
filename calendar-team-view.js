@@ -16,7 +16,7 @@ import { formatISO, parseISODate } from './date-format.js';
 import { escapeHtml } from './html-utils.js';
 import { shiftWords, CHRISTMAS_LEAVE_WORDS } from './shift-words.js';
 import { buildOnWithCard, dayOf } from './calendar-team-onwith.js';
-import { getSunday, weekStartForMonth, weekAfterDateChange, getTeamWeekDates, formatTeamWeekLabel } from './calendar-team-week.js';
+import { getSunday, weekStartForMonth, weekAfterDateChange, getTeamWeekDates, teamWeekLabelPieces, formatTeamWeekLabel } from './calendar-team-week.js';
 import { applyTeamViewChrome } from './calendar-team-chrome.js';
 import { lsGet, lsSet } from './ls.js';
 import { TEAM_VIEW } from './storage-keys.js';
@@ -268,6 +268,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
 
         const weekDates  = getTeamWeekDates(currentTeamWeekStart);
         const weekLabel  = formatTeamWeekLabel(currentTeamWeekStart);
+        const labelHtml  = teamWeekLabelPieces(currentTeamWeekStart).map(p => `<span>${p.trimEnd()}</span>${p.endsWith(' ') ? ' ' : ''}`).join('');
         // The card belongs to ONE date: a week that no longer holds it is the plain grid, and coming back does not
         // bring it.
         if (_onWith && getSunday(dayOf(_onWith.iso)).getTime() !== currentTeamWeekStart.getTime()) _onWith = null;
@@ -320,7 +321,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
                 <div class="team-week-row">
                     <button class="tv-week-nav" id="tvPrevWeek" aria-label="Previous week">‹</button>
                     <div class="team-week-center">
-                        <button type="button" class="team-week-text" id="tvWeekJump" aria-label="Jump to a week — currently ${weekLabel}">${weekLabel}</button>
+                        <button type="button" class="team-week-text" id="tvWeekJump" aria-label="Jump to a week — currently ${weekLabel}">${labelHtml}</button>
                         <input type="date" id="tvWeekDate" class="fieldpick-native" tabindex="-1" aria-hidden="true">
                         ${nowLine()}
                     </div>
