@@ -367,9 +367,10 @@ function personBlock(p, file, review) {
     block.append(summary);
 
     const body = el('div', 'al-sheet-person-body');
-    for (const note of personNotes(p, year)) body.append(el('p', 'al-sheet-explain', note));
+    const checkOnly = !review || !!review.refusal;
+    for (const note of personNotes(p, year, { checkOnly })) body.append(el('p', 'al-sheet-explain', note));
     // An allowance the Save can set, or why it won't (`allowanceSet`).
-    if (p.allowanceSet) body.append(el('p', 'al-sheet-explain al-sheet-allowance', allowanceSetWords(p.allowanceSet, { checkOnly: !review || !!review.refusal })));
+    if (p.allowanceSet) body.append(el('p', 'al-sheet-explain al-sheet-allowance', allowanceSetWords(p.allowanceSet, { checkOnly })));
     const differing = p.days.filter(d => NEEDS_A_LOOK.includes(d.state));
     const rest = p.days.filter(d => !NEEDS_A_LOOK.includes(d.state));
     if (differing.length) body.append(dayList(differing, year, review ? (d, li) => review.day(p, d, li) : null,
