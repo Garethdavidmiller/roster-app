@@ -206,7 +206,7 @@ for (const p of PICKERS) {
             await openAt(page, p, DESK);
             const g = await page.locator(p.panel).evaluate(el => {
                 const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
-                return { cx: (r.left + r.right) / 2, vw: innerWidth, w: r.width, foot: cs.borderBottomLeftRadius,
+                return { cx: (r.left + r.right) / 2, vw: document.documentElement.getBoundingClientRect().width, w: r.width, foot: cs.borderBottomLeftRadius,
                     sheet: cs.getPropertyValue('--lb-sheet').trim(), veil: getComputedStyle(/** @type {Element} */ (el.parentElement)).backdropFilter };
             });
             expect(Math.abs(g.cx - g.vw / 2), 'not centred across').toBeLessThanOrEqual(1);
@@ -451,7 +451,7 @@ test('picker sheet: by keyboard alone ↓ opens a list, arrows, Home and End mov
     expect(await press('ArrowDown'), 'the last row is the last').toEqual({ row: of - 1, of, clear: true });
     expect(await press('Home')).toEqual({ row: 0, of, clear: true });
     await page.keyboard.type('mill');
-    await expect(page.locator('.picker-search-input'), 'the first letter was lost, or did not reach the box').toHaveValue('mill');
+    await expect(page.locator('.picker-sheet .picker-search-input'), 'the first letter was lost, or did not reach the box').toHaveValue('mill');
     await press('ArrowDown');
     const name = (await page.locator('.picker-opt:focus').textContent())?.replace('✓', '').trim() ?? '';
     expect(name).toMatch(/mill/i);

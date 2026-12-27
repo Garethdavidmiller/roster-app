@@ -84,8 +84,7 @@
            placed earlier loses, and silently. */
         @media (min-width: 1024px) {
             #stagedBar, #unsavedBanner {
-                padding-left:  max(20px, calc((100vw - var(--content-max-width)) / 2 + 20px));
-                padding-right: max(20px, calc((100vw - var(--content-max-width)) / 2 + 20px));
+                padding-inline: max(20px, calc((100% - var(--content-max-width)) / 2 + 20px));   /* 100%, never 100vw: that counts the scroll bar */
             }
         }
 
