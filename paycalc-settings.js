@@ -13,11 +13,11 @@
 import { GRADES, taxYearForPeriod, calcProRateFactor, getPensionForPeriod, getRateForPeriod, isPreAwardPeriod, awardRatesFor, awardFromForYear, lastPNumOf } from './paycalc-calc.js';
 import { CONFIG, getPeriods, currentPeriodNum, periodByNum, viewedPeriod, todaysPeriodNum, taxYearBegun, visiblePeriods, appendPayslipOptions, offerRecordedPayslip } from './paycalc-periods.js';
 import { SK, periodKey, ytdPayKey, ytdTaxKey, pcPrefix, markNotLegacy, setupYearsKey, readSavedPeriod, parseSavedPeriod, taxYearSlug } from './paycalc-migrations.js';
-import { byDays, chosenGrade, gradeSplitLine, windowGrade } from './paycalc-grade.js';
+import { byDays, chosenGrade, gradeSplitLine, otherGradeLine, windowGrade } from './paycalc-grade.js';
 import { awardWindow } from './paycalc-backpay-accrual.js';
 import {
   getGradeSetting, gradeDaysFor, getContr, getLoggedMember, holdPageMember,
-  saveGradeSetting, loadGradeSetting, isPeriodPriced, unpricedLineFor, gradeSettingRead,
+  saveGradeSetting, loadGradeSetting, isPeriodPriced, unpricedLineFor, gradeSettingRead, payslipWords,
 } from './paycalc-grade-setting.js';
 import { lsGet, lsSet, lsSetVerified, lsSetBothVerified, lsGetChecked } from './ls.js';
 import { paySetVerified, unreadNow } from './paycalc-store.js';
@@ -380,7 +380,8 @@ export function updateRateForPeriod(ty, p) {
           ? `There’s no pay rise on record for ${ty.label} yet, so this uses the rate you’re on now. It updates automatically once a rise reaches your payslip.`
           : '';
     const split = gradeSplitLine({ parts, rateOf: g => getRateForPeriod(p, g, ty.label, settledRate(g, ty)), start: p.start, today: new Date() });
-    note.textContent = rate == null ? unpricedLineFor(p) : [step, split].filter(Boolean).join(' ');
+    const other = otherGradeLine({ setting: getGradeSetting(), parts, payday: payslipWords });
+    note.textContent = rate == null ? unpricedLineFor(p) : [step, split, other].filter(Boolean).join(' ');
     note.hidden = !note.textContent;
   }
 }

@@ -42,17 +42,22 @@ export function chosenGrade(setting, num) {
   return choices.reverse().find(c => Object.hasOwn(GRADES, c.grade) && num >= (c.from || 0))?.grade ?? null;
 }
 
+/** The choices, oldest first, that still price a payslip: one that starts on or after a later-made choice's start prices none.
+ * @param {GradeChoice[]} choices @returns {GradeChoice[]} */
+const inForce = choices => choices.filter((c, i) => choices.slice(i + 1).every(later => later.from > c.from));
+
 /**
- * The setting once a member with a grade chosen by hand picks another, from payslip `from`. Whatever was chosen for that
- * payslip or later gives way; a pick that only goes back to the grade before it carries that one on, as if the slip
- * between had not been made.
+ * The setting once a member with a grade chosen by hand picks another, from payslip `from`.
+ *
+ * THE ONE BEFORE IT IS KEPT, even where the new one covers it: with the grade picked first and its start set next (the
+ * guide's own order), dropping it gave the acting-up payslips to the roster (review, 27 Dec 2026). Going back to the first
+ * grade on the payslip the second was picked on is a slip put right, and leaves no trace.
  * @param {GradeSetting} setting  a grade chosen by hand @param {string} grade @param {number} from @returns {GradeSetting}
  */
-export function chooseAnotherGrade(setting, grade, from) {
-  const before = [...(setting.before ?? []), { grade: setting.grade, from: setting.from }].filter(c => c.from < from);
-  const last = before[before.length - 1];
-  const now = last?.grade === grade ? /** @type {GradeChoice} */ (before.pop()) : { grade, from };
-  return before.length ? { ...now, before } : now;
+export function chooseAnotherGrade({ before = [], ...now }, grade, from) {
+  const first = before[before.length - 1], older = before.slice(0, -1);
+  if (first?.grade === grade && now.from === from) return older.length ? { ...first, before: older } : first;
+  return { grade, from, before: inForce([...before, now]) };
 }
 
 /**
@@ -80,9 +85,20 @@ export function parseGradeFrom(text) {
  * @param {GradeSetting} setting @param {(num: number) => string} payday  a payslip's date, in words @returns {string}
  */
 export function earlierGradeLine({ from, before = [] }, payday) {
-  const kept = before.filter((c, i) => c.from < Math.min(from, ...before.slice(i + 1).map(x => x.from)));
+  const kept = inForce([...before, { grade: '', from }]).slice(0, -1);
   if (!kept.length) return 'Earlier payslips follow the roster.';
   return `Earlier payslips keep the grade you chose for them: ${listWords(kept.map(c => `${c.grade.toUpperCase()} from ${payday(c.from)}`))}. Before that, they follow the roster.`;
+}
+
+/**
+ * Under the rate, on a payslip the Grade box's own grade does not price: what does. The box shows the LATEST choice, so on an
+ * acting-up payslip it read "CEA" over a CES rate, and putting that "right" made every later payslip a CES. '' elsewhere.
+ * @param {{ setting: GradeSetting, parts: GradePart[], payday: (num: number) => string }} o @returns {string}
+ */
+export function otherGradeLine({ setting, parts, payday }) {
+  const here = parts.length === 1 ? parts[0].grade : null;
+  if (setting.grade === FROM_ROSTER || !here || here === setting.grade) return '';
+  return `This payslip is worked out as ${here.toUpperCase()}. The ${setting.grade.toUpperCase()} in the Grade box starts from ${payday(setting.from)}.`;
 }
 
 /**

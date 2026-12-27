@@ -166,12 +166,11 @@ card naming the gap instead of the calculator (invariant 13 — by the role AT T
 the CES payslips; for each payslip with a day under the new role the result card says why and names the nearest payslip it can
 estimate (`unpricedLineFor`), the year so far leaves it out and says so, the premium estimate skips it, the rough Year to Date
 premium refuses a figure covering it, and back pay refuses an award whose months were all under it (`awardGrade` → null). A
-grade chosen by hand does not price such a day either. The Calendar's install notice asks the same function over TODAY alone, its premium notice over the premium's year, and
+grade chosen by hand does not price such a day either. The Calendar's install notice asks the same function over TODAY, its premium notice over the premium's year,
 Settings' Pay Calculator Data card over the page's own payslips (`payslipsShownTo`, paycalc-periods.js). **The page policy
 decides first**: an Other Staff login, which `PAGE_POLICIES.paycalc` refuses, is never priced — even with an earlier priced
 grade in `roleHistory`. **Do not invent Dispatcher values.** **A session name the roster does not hold refuses the same way**: a
-leaver or a renamed member keeps a valid local session, and pricing them would fall back to CEA rates in the bare shared
-`myb_pc_` namespace.
+leaver or a renamed member keeps a valid local session, and would be priced as a CEA in the shared `myb_pc_` namespace.
 
 **Each payslip is priced at the grade held on its days** (owner, 13 Nov 2026; invariant 17). The Grade setting is **From the
 roster** by default (`gradeDays` → `rolesInRange`), and a payslip across a promotion is priced by days — paid 18 Dec 2026, 7
@@ -181,14 +180,16 @@ line. Why by days, why premium hours are an estimate on the same weighting, and 
 - **A grade chosen by hand** (CEA or CES, for acting up or a roster row not yet corrected) covers WHOLE payslips from the one
   `#gradeFrom` names (`SK.gradeFrom`). Each choice starts from the payslip on screen, as the pension tick's date does
   (`saveGradeSetting`), and keeps the payslips up to the next (`chosenGrade`; owner, 27 Dec 2026); before the first, the
-  roster decides. **From the roster** drops them all.
+  roster decides. A new choice covers the one before, never erases it (`chooseAnotherGrade`); a payslip the box's own grade
+  does not price says what does (`otherGradeLine`). **From the roster** drops them all.
 - **A roster grade that differs from a CHOSEN one is ASKED about, never applied** (owner, 10 Nov 2026): one line at the top
   (`gradeToOffer` / `renderGradePrompt`), for the payslip on screen when asked (`askedPayslip`), quiet while the chosen grade is
-  any grade held on its days. "Keep" is remembered in `SK.gradeKept`; "Use" sets the Grade box to **From the roster** through
-  its own change handler, so everything a grade touches re-prices (`gradeToOffer`'s doc comment says when nothing is asked).
+  any grade held on its days. "Keep" is remembered in `SK.gradeKept`; "Use" sets the Grade box and announces it,
+  so everything re-prices: to **From the roster**, or, back from acting up, to that grade from this payslip on
+  (`settingForUse`). `gradeToOffer` says when nothing is asked.
 - **A device's grade saved before grades had dates is converted ONCE** (`settingFromLegacy`, in `loadSettings`): one the roster
-  itself gives the member hands over to the roster, dates and all; one they KEPT over the roster's, or one the roster never
-  gives them, stays theirs from the first payslip they can see. Until then it reads as covering every payslip.
+  itself gives the member hands over to the roster, dates and all; one they KEPT over it, or one it never gives them,
+  stays theirs from the first payslip they can see.
 - **Settings says what the roster says** (`#gradeRosterLine`: "The roster lists you as CEA until 21 November 2026, then CES from
   22 November 2026."), and **a change of grade on the roster is said once** (`#gradeNote`, `SK.gradeNote` keyed by the change's
   first day).

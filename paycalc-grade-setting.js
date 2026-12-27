@@ -237,8 +237,30 @@ function renderGradePrompt(mayShow = false) {
 /** Did the last `saveGradeSetting` keep the grade? Set false before a save is asked for, so one that never ran reads as
  *  not kept. */
 let _gradeKept = false;
-/** The setting to put back when a "Use" was not kept, while that put-back's save runs, else null. */
-let _restoring = /** @type {import('./paycalc-grade.js').GradeSetting|null} */ (null);
+/** The setting the save now running must write WHOLE, its dates included: what a "Use" chose, or what to put back when
+ *  one was not kept. Null for a grade picked in the box. */
+let _exact = /** @type {import('./paycalc-grade.js').GradeSetting|null} */ (null);
+
+/** "the 18 December 2026 payslip". @param {number} num @returns {string} */
+export function payslipWords(num) {
+  const p = periodByNum(num);
+  return p ? `the ${formatDayMonthYear(p.payday)} payslip` : 'an earlier payslip';
+}
+
+/**
+ * What "Use" chooses: the roster, whose dated grades then price every payslip. But somebody back from acting up has payslips
+ * BEFORE this one at a grade the roster knows nothing of, and it re-priced them (review, 27 Dec 2026): there it is a second
+ * choice, from this payslip. Not for a choice covering every payslip they can see, nor across a change the roster has dated.
+ * @param {import('./paycalc-grade.js').GradeSetting} setting @param {number} num @param {string} offer
+ * @returns {import('./paycalc-grade.js').GradeSetting}
+ */
+function settingForUse(setting, num, offer) {
+  const roster = { grade: FROM_ROSTER, from: 0 }, m = getLoggedMember();
+  const start = Math.min(...[...(setting.before ?? []), setting].map(c => c.from)), since = periodByNum(start), now = periodByNum(num);
+  if (!m || !since || !now || start <= (visiblePeriods()[0]?.num ?? 0) || start >= num) return roster;
+  const grades = new Set(rolesInRange(m, since.start, now.cutoff).map(r => gradeForRole(r.role)));
+  return grades.size > 1 ? roster : chooseAnotherGrade(setting, offer, num);
+}
 
 /**
  * The member's answer. "Use" sets the Grade box and ANNOUNCES the change, so the page's own handler re-prices
@@ -251,7 +273,7 @@ let _restoring = /** @type {import('./paycalc-grade.js').GradeSetting|null} */ (
  *
  * THE PUT-BACK RESTORES THE WHOLE SETTING, the grade AND the payslip it starts from. A "Use" can be half kept, and a
  * put-back taken for a first choice would re-date the member's grade from the payslip on screen (invariant 17). So the
- * setting is captured before anything is dispatched and written back exactly (`_restoring`).
+ * setting is captured before anything is dispatched and written back exactly (`_exact`).
  * @param {HTMLElement} box @param {'use'|'keep'} answer
  */
 function answerGradePrompt(box, answer) {
@@ -261,29 +283,32 @@ function answerGradePrompt(box, answer) {
   const done = document.getElementById('gradePromptDone');
   if (!offer || !done) { box.hidden = true; return; }
   box.dataset.answered = '1';   // first: the save repaints the prompt, which an answer stops
+  let earlier = '';
   if (answer === 'use') {
     const sel = /** @type {HTMLSelectElement|null} */ (document.getElementById('gradeSelect'));
-    // Back to the roster's dated grades, not one grade on every payslip.
     if (sel) {
       const before = sel.value;
       const prior = { ...getGradeSetting() };   // read BEFORE the first save moves it
+      const use = settingForUse(prior, num, offer);
       _gradeKept = false;
-      sel.value = FROM_ROSTER;
-      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      sel.value = use.grade;
+      _exact = use;
+      try { sel.dispatchEvent(new Event('change', { bubbles: true })); } finally { _exact = null; }
+      if (use.grade !== FROM_ROSTER) earlier = `, from ${payslipWords(num)}. The ones before it keep the grade you chose: if that was wrong too, choose “From the roster” in Your Settings`;
       if (!_gradeKept) {
         // Read the refusal BEFORE restoring: a restore that saves clears the Settings card's line.
         const refused = document.getElementById('settingsSaveFeedback')?.textContent?.trim()
           || '⚠ Not saved — your grade was not changed. Try again.';
         delete box.dataset.answered;
         sel.value = before;
-        _restoring = prior.grade === before ? prior : null;
-        try { sel.dispatchEvent(new Event('change', { bubbles: true })); } finally { _restoring = null; }
+        _exact = prior.grade === before ? prior : null;
+        try { sel.dispatchEvent(new Event('change', { bubbles: true })); } finally { _exact = null; }
         setStatus(done, refused);
         done.hidden = false;
         return;
       }
     }
-    setStatus(done, `✓ Now using ${offer.toUpperCase()} rates.`);
+    setStatus(done, `✓ Now using ${offer.toUpperCase()} rates${earlier}.`);
   } else {
     lsSet(SK.gradeKept, offer);
     setStatus(done, `✓ Keeping ${String(chosen).toUpperCase()} rates. You can change your grade in Your Settings.`);
@@ -363,9 +388,9 @@ function renderGradeNote(mayShow = true) {
  * clamped to the first on the list, which would re-date the grade (owner decision). A grade with no date yet names the
  * first on the list. Otherwise it names the payslip on screen, or before the selector exists the one being earned
  * today; a page LOAD builds it that way, so a first choice rebuilds it (`saveGradeSetting`).
- * @param {import('./paycalc-grade.js').GradeSetting} setting
+ * @param {import('./paycalc-grade.js').GradeSetting} setting @param {number} [start]  where a first choice starts
  */
-function buildGradeFromSelect(setting) {
+function buildGradeFromSelect(setting, start) {
   const sel = /** @type {HTMLSelectElement|null} */ (document.getElementById('gradeFrom'));
   if (!sel) return;
   const vis = visiblePeriods();
@@ -374,7 +399,7 @@ function buildGradeFromSelect(setting) {
   const chosen = setting.grade !== FROM_ROSTER && !!GRADES[setting.grade];
   const recorded = chosen ? (setting.from || vis[0]?.num || null) : null;
   offerRecordedPayslip(sel, recorded);
-  sel.value = String(recorded ?? (currentPeriodNum() || todaysPeriodNum()));
+  sel.value = String(recorded ?? (start || currentPeriodNum() || todaysPeriodNum()));
   gradeFromShown();
   renderEarlierGrades(setting);
 }
@@ -383,10 +408,7 @@ function buildGradeFromSelect(setting) {
 function renderEarlierGrades(setting) {
   const el = document.getElementById('gradeFromEarlier');
   if (!el) return;
-  el.textContent = earlierGradeLine(setting, num => {
-    const p = periodByNum(num);
-    return p ? `the ${formatDayMonthYear(p.payday)} payslip` : 'an earlier payslip';
-  });
+  el.textContent = earlierGradeLine(setting, payslipWords);
 }
 
 /** The "from which payslip?" field shows only while the Grade box holds a grade chosen by hand. */
@@ -411,6 +433,17 @@ function saveAnotherGrade(stored, grade, from) {
   return ok;
 }
 
+/** A grade the device did not keep, and the payslip it was picked on. It stays in the box, so the next edit saves it again,
+ *  perhaps on another payslip, and that one would have become its start. @type {{ grade: string, num: number }|null} */
+let _notKept = null;
+/** Where a grade picked in the box starts. @param {string} grade @param {number} pNum  the payslip on screen */
+const startFor = (grade, pNum) => (_notKept?.grade === grade && _notKept.num) || pNum || todaysPeriodNum();
+/** Remember how a save of the grade ended. @param {boolean} ok @param {string} grade @param {number} start */
+function noteGradeSave(ok, grade, start) {
+  _gradeKept = ok;   // the grade alone, not the settings saved beside it
+  _notKept = ok || _exact || !GRADES[grade] ? null : { grade, num: start };
+}
+
 /**
  * Save the setting from the Grade box and its "from which payslip?". Called FIRST by saveSettings, because every helper
  * after it that prices a payslip must read the NEW setting. A chosen grade covers every payslip from the one #gradeFrom
@@ -429,16 +462,17 @@ function saveAnotherGrade(stored, grade, from) {
 export function saveGradeSetting(pNum) {
   const saved = /** @type {HTMLSelectElement} */ (document.getElementById('gradeSelect')).value;
   let ok = true;
-  // A put-back restores the member's own date; only a FIRST choice starts on screen.
-  const restore = _restoring?.grade === saved ? _restoring : null;
+  const start = startFor(saved, pNum);
+  // A "Use", or its put-back, brings its own dates; only a grade picked in the box starts on screen.
+  const restore = _exact?.grade === saved ? _exact : null;
   // CHECKED wherever it decides the date: null only when storage refused it.
   const stored = restore || !GRADES[saved] ? null : (_gradeCache ?? readGradeSetting());
   const held = chosenGrade(stored, Infinity);
   if (GRADES[saved] && !restore && !stored) ok = false;   // never re-dated
-  else if (stored && held && held !== saved) ok = saveAnotherGrade(stored, saved, pNum || todaysPeriodNum());
+  else if (stored && held && held !== saved) ok = saveAnotherGrade(stored, saved, start);
   else if (saved === FROM_ROSTER || GRADES[saved]) {
     if (restore) buildGradeFromSelect(restore);
-    else if (stored && stored.grade === FROM_ROSTER) buildGradeFromSelect(stored);
+    else if (stored && stored.grade === FROM_ROSTER) buildGradeFromSelect(stored, start);
     ok = paySetVerified(SK.grade, saved) && ok;
     const picked = pickedFrom();
     if (saved === FROM_ROSTER) ok = payDelVerified(SK.gradeFrom) && ok;
@@ -451,10 +485,10 @@ export function saveGradeSetting(pNum) {
     else {   // CHECKED: a refused read is not "no date"
       const fromRead = lsGetChecked(SK.gradeFrom);
       if (!fromRead.ok) ok = false;
-      else if (fromRead.value == null) ok = paySetVerified(SK.gradeFrom, String(pNum || todaysPeriodNum())) && ok;
+      else if (fromRead.value == null) ok = paySetVerified(SK.gradeFrom, String(start)) && ok;
     }
   }
-  _gradeKept = ok;   // the grade alone, not the settings saved beside it
+  noteGradeSave(ok, saved, start);
   invalidateGrade();
   gradeFromShown();
   renderGradePrompt();
@@ -475,6 +509,7 @@ export function saveGradeSetting(pNum) {
  */
 export function loadGradeSetting({ mayAsk = true } = {}) {
   invalidateGrade();
+  _notKept = null;   // the box is painted from storage again
   // CHECKED: a refused read of the date would take a dated grade for an undated one and convert it, re-dating the
   // member's choice. False makes loadSettings withhold the estimate until Try again.
   const reads = [SK.grade, SK.gradeFrom, SK.gradeKept].map(k => lsGetChecked(k));

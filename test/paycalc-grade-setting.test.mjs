@@ -363,6 +363,31 @@ describe('saving the setting from the Grade box', () => {
         assert.equal(page.gradeFromEarlier.textContent, 'Earlier payslips follow the roster.');
     });
 
+    // THE GUIDE'S OWN ORDER, on the acting-up payslips (review, 27 Dec 2026): pick the usual grade, then the payslip it starts from.
+    test('picked with the first acting-up payslip on screen, then its payslip chosen: the ones between keep CES', (t) => {
+        load(STEADY_CEA, { grade: 'ces', gradeFrom: '55' }, t, NOV_13);
+        page.periodSelect = { value: '55' };
+        page.gradeSelect.value = 'cea';
+        G.saveGradeSetting(55);
+        page.gradeFrom.value = '58';
+        G.saveGradeSetting(55);
+        assert.deepEqual([54, 55, 57, 58].map(gradeOf), ['cea', 'ces', 'ces', 'cea']);
+    });
+    test('a grade the device refused starts from the payslip it was picked on, whichever is on screen when it is kept', (t) => {
+        for (const [who, stored, picked] of /** @type {const} */ ([[STEADY_CEA, { grade: 'ces', gradeFrom: '55' }, 'cea'], [STEADY_CEA, {}, 'ces']])) {
+            load(who, stored, t, NOV_13);
+            page.periodSelect = { value: '58' };
+            page.gradeSelect.value = picked;
+            _setNot.add(SK.grade); _setNot.add(SK.gradeFrom);
+            assert.equal(G.saveGradeSetting(58), false);
+            _setNot.clear();
+            page.periodSelect = { value: '50' };      // an older payslip, and any edit in Settings
+            assert.equal(G.saveGradeSetting(50), true);
+            assert.deepEqual([G.getGradeSetting().grade, G.getGradeSetting().from], [picked, 58]);
+            t.mock.timers.reset();
+        }
+    });
+
     test('a second grade not kept leaves the first exactly as it was', (t) => {
         load(STEADY_CEA, { grade: 'ces', gradeFrom: '55' }, t, NOV_13);
         page.periodSelect = { value: '58' };
@@ -448,7 +473,7 @@ describe('saving the setting from the Grade box', () => {
 // handler standing in as saveSettings → saveGradeSetting.
 describe('the grade prompt\'s "Use", not kept', () => {
     test('puts back the grade AND the payslip it started from — never the payslip on screen', (t) => {
-        load(STEADY_CES, { grade: 'cea', gradeFrom: '50' }, t, NOV_13);
+        load(PROMOTED, { grade: 'cea', gradeFrom: '50' }, t, new Date(2026, 11, 20, 10));   // the roster has its date, so "Use" is the roster
         assert.equal(page.gradePrompt.hidden, false, 'premise: the question is asked');
         page.periodSelect = { value: '58' };       // another payslip on screen
         page.gradeSelect.addEventListener('change', () => G.saveGradeSetting(58));
@@ -459,6 +484,65 @@ describe('the grade prompt\'s "Use", not kept', () => {
         assert.equal(_ls.get(SK.gradeFrom), '50', 're-dated from the payslip on screen');
         assert.deepEqual(G.getGradeSetting(), { grade: 'cea', from: 50 });
         assert.equal(page.gradeFrom.value, '50', 'and the box beneath the grade says so');
+        assert.match(page.gradePromptDone.textContent, /^⚠ Not saved/);
+    });
+});
+
+// ── "USE", BACK FROM ACTING UP ──────────────────────────────────────────────────────────────────────────────
+// It handed EVERY payslip to the roster, which knows nothing of the acting up, so those payslips lost their grade
+// from the most prominent button on the page (review, 27 Dec 2026).
+describe('the grade prompt\'s "Use", over payslips priced by hand', () => {
+    const press = (/** @type {string} */ name, /** @type {Record<string, string>} */ stored, /** @type {any} */ t, /** @type {Date} */ today = new Date(2026, 11, 20, 10)) => {
+        load(name, stored, t, today);
+        assert.equal(page.gradePrompt.hidden, false, 'premise: the question is asked');
+        const asked = P.todaysPeriodNum();
+        page.gradeSelect.addEventListener('change', () => G.saveGradeSetting(asked));
+        page.gradePromptUse.click();
+        return asked;
+    };
+    test('starts from the payslip asked about, and says the ones before keep theirs', (t) => {
+        const asked = press(STEADY_CEA, { grade: 'ces', gradeFrom: '55' }, t);
+        assert.deepEqual(G.getGradeSetting(), { grade: 'cea', from: asked, before: [{ grade: 'ces', from: 55 }] });
+        assert.equal(page.gradeSelect.value, 'cea');
+        assert.match(page.gradePromptDone.textContent, /^✓ Now using CEA rates, from the \d+ \w+ \d{4} payslip\. The ones before it keep the grade you chose: if that was wrong too, choose “From the roster” in Your Settings\.$/);
+    });
+    for (const [why, name, stored] of /** @type {const} */ ([
+        ['a choice that covers every payslip they can see', STEADY_CEA, { grade: 'ces', gradeFrom: '0' }],
+        ['a change the roster has its own date for', PROMOTED, { grade: 'cea', gradeFrom: '55' }],
+    ])) test(`CONTROL: ${why} goes back to the roster whole`, (t) => {
+        press(name, stored, t);
+        assert.deepEqual(G.getGradeSetting(), { grade: 'roster', from: 0 });
+        assert.match(page.gradePromptDone.textContent, /^✓ Now using CE[AS] rates\.$/);
+    });
+    test('…from the first payslip on the list too, as a grade saved before grades had dates is', (t) => {
+        load(STEADY_CEA, {}, t, new Date(2026, 11, 20, 10));
+        const first = P.visiblePeriods()[0].num;
+        t.mock.timers.reset();
+        press(STEADY_CEA, { grade: 'ces', gradeFrom: String(first) }, t);
+        assert.deepEqual(G.getGradeSetting(), { grade: 'roster', from: 0 });
+    });
+    test('an older payslip turned to before the answer does not become its start', (t) => {
+        load(STEADY_CEA, { grade: 'ces', gradeFrom: '55' }, t, new Date(2026, 11, 20, 10));
+        const asked = P.todaysPeriodNum();
+        page.periodSelect = { value: '56' };
+        page.gradeSelect.addEventListener('change', () => G.saveGradeSetting(56));
+        page.gradePromptUse.click();
+        assert.equal(G.getGradeSetting().from, asked);
+    });
+    test('CONTROL: asked on the very payslip it starts from, nothing before it is at stake', (t) => {
+        const today = new Date(2026, 11, 20, 10);
+        load(STEADY_CEA, {}, t, today);
+        const n = P.todaysPeriodNum();
+        t.mock.timers.reset();
+        press(STEADY_CEA, { grade: 'ces', gradeFrom: String(n) }, t, today);
+        assert.deepEqual(G.getGradeSetting(), { grade: 'roster', from: 0 });
+    });
+    test('not kept, the whole setting is put back', (t) => {
+        load(STEADY_CEA, { grade: 'ces', gradeFrom: '55' }, t, new Date(2026, 11, 20, 10));
+        page.gradeSelect.addEventListener('change', () => G.saveGradeSetting(P.todaysPeriodNum()));
+        _setNot.add(SK.gradeFrom);                 // the grade lands, its date does not
+        page.gradePromptUse.click();
+        assert.deepEqual([_ls.get(SK.grade), _ls.get(SK.gradeFrom)], ['ces', '55']);
         assert.match(page.gradePromptDone.textContent, /^⚠ Not saved/);
     });
 });

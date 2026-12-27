@@ -20,7 +20,7 @@ import assert from 'node:assert/strict';
 import {
     FROM_ROSTER, gradeDays, byDays, settingFromLegacy, windowGrade, gradeSplitLine,
     rosterStretches, rosterGradeLine, gradeChangeNote, payslipPriced, unpricedPayslipLine,
-    chosenGrade, chooseAnotherGrade, gradeFromText, parseGradeFrom, earlierGradeLine,
+    chosenGrade, chooseAnotherGrade, otherGradeLine, gradeFromText, parseGradeFrom, earlierGradeLine,
 } from '../paycalc-grade.js';
 import { AWARD_RATES, GRADES } from '../paycalc-calc.js';
 import { teamMembers, gradeForRole } from '../roster-data.js';
@@ -155,12 +155,35 @@ describe('a second grade chosen by hand, and the ones before it', () => {
         assert.equal(chosenGrade({ grade: 'roster', from: 0 }, 58), null);
         assert.equal(chosenGrade({ grade: 'constructor', from: 0 }, 58), null);
     });
-    test('another pick keeps what came before it, drops what it covers, and undoes a slip', () => {
-        assert.deepEqual(chooseAnotherGrade({ grade: 'ces', from: 55 }, 'cea', 58), twice);
-        assert.deepEqual(chooseAnotherGrade({ grade: 'ces', from: 58 }, 'cea', 58), { grade: 'cea', from: 58 }, 'the same payslip: changed their mind');
-        assert.deepEqual(chooseAnotherGrade({ grade: 'ces', from: 58 }, 'cea', 55), { grade: 'cea', from: 55 }, 'an older payslip on screen');
-        assert.deepEqual(chooseAnotherGrade(twice, 'ces', 58), { grade: 'ces', from: 55 }, 'back to the first, from its own start');
+    // THE ONE BEFORE IS KEPT EVEN WHERE IT IS COVERED (review, 27 Dec 2026): dropped, a slip on an older payslip, or the guide's
+    // own order (pick the grade, then its payslip), lost the acting-up payslips for good.
+    test('another pick keeps the one before it, even one it covers, and undoes a slip', () => {
+        const ces = { grade: 'ces', from: 55 };
+        assert.deepEqual(chooseAnotherGrade(ces, 'cea', 58), twice);
+        for (const n of [55, 54]) {   // on its own first payslip, and on an older one
+            const covered = chooseAnotherGrade(ces, 'cea', n);
+            assert.deepEqual([54, 55, 58].map(x => chosenGrade(covered, x)), [n === 54 ? 'cea' : null, 'cea', 'cea'], 'as asked: CEA from there on');
+            assert.deepEqual({ ...covered, from: 58 }, twice, `picked on ${n}, then its start moved on`);
+            assert.deepEqual(chooseAnotherGrade(covered, 'ces', n), ces, `picked on ${n} by mistake`);
+        }
+        assert.deepEqual(chooseAnotherGrade(twice, 'ces', 58), ces, 'back to the first, from its own start');
         assert.deepEqual(chooseAnotherGrade(twice, 'ces', 61), { grade: 'ces', from: 61, before: [{ grade: 'ces', from: 55 }, { grade: 'cea', from: 58 }] });
+        // An acting-up payslip "put right" while its box said CEA, then put back.
+        assert.deepEqual(chooseAnotherGrade(chooseAnotherGrade(twice, 'ces', 56), 'cea', 56), twice);
+    });
+    test('however often a grade is picked, only choices that can still price a payslip are kept', () => {
+        /** @type {any} */ let s = { grade: 'ces', from: 55 };
+        for (let i = 0; i < 200; i++) s = chooseAnotherGrade(s, i % 2 ? 'ces' : 'cea', 58 - (i % 5));
+        assert.ok(s.before.length <= 5, `${s.before.length} kept`);
+        for (const [i, c] of s.before.entries()) assert.ok(s.before.slice(i + 1).every((/** @type {any} */ x) => x.from > c.from), 'one a later choice covers for good');
+    });
+    test('a payslip the box\'s grade does not price says what does', () => {
+        const say = (/** @type {any} */ setting, /** @type {number} */ num, parts = [{ grade: chosenGrade(setting, num) ?? 'cea', days: 28 }]) =>
+            otherGradeLine({ setting, parts, payday: n => `the ${n} payslip` });
+        assert.equal(say(twice, 56), 'This payslip is worked out as CES. The CEA in the Grade box starts from the 58 payslip.');
+        assert.equal(say({ grade: 'ces', from: 55 }, 54), 'This payslip is worked out as CEA. The CES in the Grade box starts from the 55 payslip.', 'the roster\'s, before the first');
+        for (const [setting, num] of /** @type {const} */ ([[twice, 58], [twice, 60], [twice, 54], [{ grade: 'roster', from: 0 }, 54]])) assert.equal(say(setting, num), '', `${num}: the box says it, or the roster does`);
+        assert.equal(say(twice, 54, [{ grade: 'cea', days: 7 }, { grade: 'ces', days: 21 }]), '', 'the split line says it');
     });
     test('it is stored in the one key, whose number an older version still reads', () => {
         for (const s of [{ grade: 'cea', from: 58 }, twice, { grade: 'ces', from: 61, before: [{ grade: 'ces', from: 55 }, { grade: 'cea', from: 58 }] }]) {

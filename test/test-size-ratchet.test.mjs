@@ -35,7 +35,7 @@ import { TEST_SUITES, suiteFiles, suiteLines, suiteCapFor } from '../scripts/rat
 
 /** Each suite's cap, in lines (`countLines`, summed over `suiteFiles`). Lowered by `npm run ratchets:update`. */
 const CAPS = {
-    'test/': 169_470,   // ← 27 Dec 2026, raised from 169,400: a second hand-chosen grade, kept, half kept and undone. From 169,120: the Pay audit — a figure typed while the calendar, the year fill or a refused save had hold of it, each lost
+    'test/': 169_565,   // ← 27 Dec 2026, raised from 169,400: a second hand-chosen grade, kept, half kept, covered and undone, and the prompt's button over it. From 169,120: the Pay audit — a figure typed while the calendar, the year fill or a refused save had hold of it, each lost
                         //   before; what the payslip check says at its end; 730 typed for half past seven.
                         // ← 26 Dec 2026, raised from 169,031: which payslip there is to check, and when, from the page after it too (owner); and its fresh review's faults.
                         // ← 26 Dec 2026, raised from 168,800: the look at the website every half hour (owner), and GitHub's own scripts for one run per

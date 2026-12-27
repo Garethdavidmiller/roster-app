@@ -557,6 +557,16 @@ test('paycalc: a second grade chosen by hand leaves the payslips before it at th
     }
     await expect(page.locator('#gradeFromEarlier')).toHaveText('Earlier payslips keep the grade you chose for them: CES from the 23 October 2026 payslip. Before that, they follow the roster.');
     await expect(page.locator('#hourlyRate')).toHaveValue(rate('cea'));
+    await expect(page.locator('#rateStepNote'), 'the box says what this payslip is priced at').toBeHidden();
+    // THE GUIDE'S OWN ORDER (review, 27 Dec 2026): CEA picked with the first CES payslip on screen, then the payslip it starts from.
+    await page.locator('#gradeSelect').selectOption('ces');
+    await page.goto('/paycalc.html?payday=2026-10-23');
+    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+    await page.locator('#settingsToggle .collapse-chevron').click();
+    await page.locator('#gradeSelect').selectOption('cea');
+    await page.locator('#gradeFrom').selectOption(await page.locator('#gradeFrom option', { hasText: 'Paid 18 December 2026' }).getAttribute('value'));
+    await expect(page.locator('#gradeFromEarlier')).toContainText('CES from the 23 October 2026 payslip');
+    await expect(page.locator('#rateStepNote'), 'the box says CEA over a CES rate').toHaveText('This payslip is worked out as CES. The CEA in the Grade box starts from the 18 December 2026 payslip.');
     for (const [payday, g] of /** @type {const} */ ([['2026-11-20', 'ces'], ['2026-10-23', 'ces'], ['2026-09-25', 'cea']])) {
         await page.goto(`/paycalc.html?payday=${payday}`);
         await expect(page.locator('#bdRows [data-row="bd-basic"] .b-lbl'), `the ${payday} payslip, in the ledger calculate() writes`).toContainText(`× £${rate(g)})`);
