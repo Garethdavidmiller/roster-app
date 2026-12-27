@@ -350,7 +350,7 @@ normalises to `RD`, not `SICK`) resolves to the BASE shift in the suggestion eng
 at base hours; a weekday contributes nothing extra (basic pay covers it); a base REST day contributes NOTHING — the overpay
 guard for blanket Mon–Fri "OD" weeks marked on long-term sick members (the upload also normalises absence-on-rest-day to RD so
 it is never written, and a re-upload REMOVE_IMPORTs stale ones). Absence can never land on a Sunday. **AL is deliberately NOT
-full-pay-resolved** — it still suppresses the day; leave pay is payroll's own mechanism. **Pay follows what the Calendar shows**
+full-pay-resolved** — its hours stay in basic pay (unconfirmed: VAL-PAY-014). **Pay follows what the Calendar shows**
 (owner, 16 Dec 2026): a record the Calendar does not draw — legacy leave or an Other day on a Sunday, an Other day or a Spare on
 25/26 December — is priced as the day underneath, by the Calendar's own rule (`isOverrideDisplaySuppressed`).
 

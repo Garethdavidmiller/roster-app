@@ -118,7 +118,7 @@ const CAPS = {
     'docs/RECOVERY_RUNBOOK.md':              37_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
     'docs/ROADMAP.md':                       35_700,   // 26 Dec 2026: raised from 35,000 for the payslip check's further phases (owner asked). Before it, the same day: raised from 34,000 for five entries the owner asked for or is owed (passwords to the payslip decoder), history folded first.
     'docs/SECURITY_RELEASE_PLAN.md':         27_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
-    'docs/VALIDATION_REGISTER.md':           12_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
+    'docs/VALIDATION_REGISTER.md':           12_600,   // 27 Dec 2026: raised from 12,000 for VAL-PAY-014, leave on a rostered Saturday (the owner's question).
 };
 
 test('every document is at or under its cap', () => {

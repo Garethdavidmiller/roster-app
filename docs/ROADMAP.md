@@ -366,7 +366,7 @@ the line that differs (`paycalc-check.js`), in the words of whichever of the two
 
 | Phase | What it adds | Waits for |
 |---|---|---|
-| **2 — the lines nobody here has seen** | a CES payslip's, annual leave, a Postgraduate Loan. Each is "a line that isn't here" until then, never a guessed name. Seen on 27 Dec 2026: both payslips a CEA can download, with an absence's lines and back pay's (`.claude/rules/paycalc.md` → Payslip line names) | a sample of each, read for its line NAMES only |
+| **2 — the lines nobody here has seen** | a CES payslip's and a Postgraduate Loan. Annual leave has no line: it is inside `Basic Pay` (owner, 27 Dec 2026). Each is "a line that isn't here" until then, never a guessed name. Seen on 27 Dec 2026: both payslips a CEA can download, with an absence's lines and back pay's (`.claude/rules/paycalc.md` → Payslip line names) | a sample of each, read for its line NAMES only |
 | **3 — a line that was wrong is remembered** | "Ask Resources or your manager about Rest Day Working" stays with that payslip, and the next one is asked whether it was put right. Today those answers last until the page is left | a month of use: do people come back to it? |
 | **4 — "What's this line?"** | start from the payslip: pick any line on it and read what it is, why it is there and which box it goes in | phase 2's names |
 | **5 — the payslip reads itself** | the member opens their payslip PDF in the app, which answers the lines it can read and asks only about the rest. Colleagues can get theirs as a PDF on their phone (owner, 26 Dec 2026), and the app already opens PDFs | phase 2, and the owner's yes to what it means for privacy: read on the phone, nothing sent, nothing kept but the five figures it keeps now |
