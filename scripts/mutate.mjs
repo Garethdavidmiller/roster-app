@@ -60,7 +60,13 @@ const dashdash = argv.indexOf('--');
 if (dashdash === -1) die('no command given — put it after `--`');
 const opts = argv.slice(0, dashdash);
 const cmd = argv.slice(dashdash + 1);
+const VALUED = ['--file', '--find', '--replace', '--in'];
 if (!cmd.length) die('no command given after `--`');
+
+// A word it does not know is refused, never ignored: a mistyped `--replace` deleted the text instead, and the verdict
+// was about a mutation nobody asked for.
+const unknown = opts.filter((o, i) => o !== '--check' && !VALUED.includes(o) && !VALUED.includes(opts[i - 1]));
+if (unknown.length) die(`unknown argument ${unknown.join(' ')} — use --file, --find, --replace, --in and --check`);
 
 const opt = (/** @type {string} */ name) => {
     const i = opts.indexOf(`--${name}`);

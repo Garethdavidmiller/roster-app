@@ -21,8 +21,8 @@ const NEVER = /^(?:node_modules|\.git|\.claude\/worktrees|test-results|playwrigh
 export function repoFiles(root, { untracked = false, allowGit = true } = {}) {
     /** @type {string[]} */ let files = [];
     try {
-        if (allowGit) files = execFileSync('git', ['ls-files', ...(untracked ? ['--cached', '--others', '--exclude-standard'] : [])],
-            { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 26 }).split('\n').filter(Boolean);
+        if (allowGit) files = execFileSync('git', ['ls-files', '-z', ...(untracked ? ['--cached', '--others', '--exclude-standard'] : [])],
+            { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 26 }).split('\0').filter(Boolean);   // -z: unasked, git quotes a name with an accent, and the filter below then drops the file
     } catch { /* no index here */ }
     if (!files.length) {
         files = readdirSync(root, { recursive: true, withFileTypes: true }).filter(e => e.isFile())

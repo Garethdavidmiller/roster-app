@@ -17,8 +17,8 @@
  *     the same `strict`. Its types come from `functions/node_modules` (firebase-admin,
  *     firebase-functions, the Anthropic SDK, and the lockfile's `@types/node`), so it needs that
  *     install as well as the root one. `typecheck-scope.test.mjs` pins what each project covers.
- *   · `scripts/jsconfig.helpers.json` — the SHARED test helpers: every `e2e/` module that
- *     is not a spec, the `test-fixtures/` modules and the one helper module in `test/`, the code dozens
+ *   · `scripts/jsconfig.helpers.json` — every script in `scripts/`, and the SHARED test helpers: every `e2e/`
+ *     module that is not a spec, the `test-fixtures/` modules and the helper modules in `test/`, the code dozens
  *     of specs and suites import, where one mistake breaks many tests at once. They run in Node, and
  *     their `page.evaluate` / `addInitScript` callbacks run in the page, so the project has BOTH the
  *     DOM lib and Node's types; Playwright's come from `@playwright/test`. The specs and the unit
@@ -96,8 +96,7 @@ const PROJECTS = [
         install: 'npm ci --prefix functions',
     },
     {
-        // Node's types arrive in the root install's lockfile (a dependency of the dev tools, not a direct one);
-        // without them every `node:` import and `Buffer` would read as a defect in the helpers.
+        // Without Node's types every `node:` import and `Buffer` would read as a defect in the helpers.
         config: 'scripts/jsconfig.helpers.json',
         needs: ['node_modules/@playwright/test/package.json', 'node_modules/@types/node/package.json'],
         install: 'npm ci',

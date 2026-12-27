@@ -18,7 +18,7 @@ name: Mutation sweep
 # no secret and no token.
 on:
   schedule:
-    - cron: '23 5 * * 1'   # Mondays 05:23 UTC — clear of offline (06:00) and backup-check (06:12)
+    - cron: '23 5 * * 1'   # Mondays 05:23 UTC — clear of backup-check (06:12)
   workflow_dispatch:
 
 permissions: {}
@@ -42,6 +42,9 @@ jobs:
         with:
           node-version: '24'
           cache: 'npm'
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
 
       - name: Install root dependencies
         run: npm ci

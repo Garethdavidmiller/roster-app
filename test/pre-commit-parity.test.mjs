@@ -7,9 +7,9 @@
  * When it breaks, nothing in the suites says so — the wrong way loudly (every commit refused), or, worse, silently: a step
  * that skips what it cannot find passes having checked nothing. Each block below says which of those happened, and when.
  *
- * It reads the hook as text and does not run it: that needs a scratch clone and a staged tree per case. So it pins the
- * mechanisms (what each step reads, that a step which cannot run says so, that something installs the hook), not the
- * verdicts — but for the leave-file step, which leave-file-privacy.test.mjs runs.
+ * It reads the hook as text and does not run it, so it pins the mechanisms (what each step reads, that a step which cannot
+ * run says so, that something installs the hook), not the verdicts: pre-commit-run.test.mjs commits through the hook, and
+ * leave-file-privacy.test.mjs runs its leave-file step on more kinds of file.
  */
 
 import { test, describe } from 'node:test';

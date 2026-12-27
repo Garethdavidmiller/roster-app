@@ -284,7 +284,7 @@ jobs:
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.tested.outputs.tested != 'true' }}
     runs-on: ubuntu-24.04
     # The test step carries the budget; this is the backstop: two installs, Java, the browser's system
-    # libraries on a slow mirror (8 minutes at worst, the smoke job in e2e.yml says why) and the tests.
+    # libraries on a slow mirror (8 minutes at worst, .github/actions/install-browser-deps says why) and the tests.
     timeout-minutes: 45
     permissions:
       contents: read
@@ -330,7 +330,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     # The test steps carry their budgets; this is the backstop: two installs, Java, WebKit's system
-    # libraries on a slow mirror (8 minutes at worst, e2e.yml's smoke job says why) and both test steps.
+    # libraries on a slow mirror (8 minutes at worst, .github/actions/install-browser-deps says why) and both test steps.
     timeout-minutes: 50
     permissions:
       contents: read

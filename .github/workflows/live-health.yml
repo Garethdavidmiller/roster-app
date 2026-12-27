@@ -101,20 +101,20 @@ jobs:
         timeout-minutes: 10
         run: npm ci
 
-      # Browser restored from the Actions cache, keyed on the Playwright version — the reasoning is on
-      # the smoke job in e2e.yml. A cache hit still installs the apt libraries, which it cannot hold.
+      # Browser restored from the Actions cache, keyed on the image and the Playwright version — the reasoning is
+      # in .github/actions/browser-ready. A cache hit still installs the apt libraries, which it cannot hold.
       - name: Restore Playwright Chromium from the cache
         id: pw-cache
         timeout-minutes: 3
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-chromium-${{ hashFiles('node_modules/@playwright/test/package.json') }}
+          key: playwright-ubuntu-24.04-chromium-${{ hashFiles('node_modules/@playwright/test/package.json') }}
       - name: Install Playwright Chromium
         if: steps.pw-cache.outputs.cache-hit != 'true'
         timeout-minutes: 20
         run: npx playwright install chromium
-      # The system libraries, with a time limit of their own. Why: e2e.yml's smoke job.
+      # The system libraries, with a time limit of their own. Why: .github/actions/install-browser-deps.
       - name: Install Chromium's system libraries
         timeout-minutes: 8
         uses: ./.github/actions/install-browser-deps
@@ -225,7 +225,7 @@ jobs:
           "### Checking your own phone will not show this" \
           "" \
           "The app is offline-first: an installed phone keeps launching from its service-worker" \
-          "cache and looks perfectly healthy. CLAUDE.md → *\"The installed PWA masks live-site" \
+          "cache and looks perfectly healthy. KNOWN_LIMITATIONS.md → *\"The installed PWA masks live-site" \
           "breakage\"*." \
           "" \
           "### Where to look" \

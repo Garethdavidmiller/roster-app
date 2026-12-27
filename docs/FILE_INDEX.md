@@ -771,6 +771,7 @@ roster-app/
 │   ├── paycalc-restore-note.test.mjs ← a restore's receipt and undo: one member's, one tab's
 │   ├── paycalc-transfer.test.mjs ← the backup's trust boundary and round trip
 │   ├── typecheck-scope.test.mjs ← what `npm run typecheck` covers
+│   ├── typecheck-gate.test.mjs ← …and that it fails closed
 │   ├── lint-scope.test.mjs ← each file linted in its own environment; skips without ESLint
 │   ├── paycalc-notice-order.test.mjs ← the Pay page's notice opens last
 │   ├── paycalc-current-year.test.mjs ← **the tax year staff are paid in now**; fails on purpose when a new one arrives
@@ -831,6 +832,7 @@ roster-app/
 │   ├── version-claims.test.mjs ← scripts/version-claims.mjs
 │   ├── shift-clock.test.mjs ← scripts/shift-clock.mjs
 │   ├── refresh-visual-script.test.mjs ← scripts/refresh-visual-baselines.mjs
+│   ├── refresh-from-pr-script.test.mjs ← scripts/refresh-baselines-from-pr.mjs: only the pictures are committed
 │   ├── audit-deps-script.test.mjs ← scripts/audit-functions-deps.sh, on a fake `npm`
 │   ├── server-identity.test.mjs ← a Playwright run never tests another checkout's server
 │   ├── runner-parity.test.mjs ← **an opt-in spec must not run in the behavioural lanes**
@@ -849,6 +851,7 @@ roster-app/
 │   ├── index-endpoints.test.mjs ← `parseRosterPDF` executed
 │   ├── page-visibility-parity.test.mjs ← **`hidden` must actually hide**
 │   ├── pre-commit-parity.test.mjs ← the pre-commit hook can READ what it checks
+│   ├── pre-commit-run.test.mjs ← the hook, run by real commits in a scratch copy
 │   ├── page-start.test.mjs ← the start-up's ORDER
 │   ├── page-session.test.mjs ← sign-out and session loss, as an ORDER
 │   ├── page-shell.test.mjs ← every page starts it early; nothing it imports reaches Firebase

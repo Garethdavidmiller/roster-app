@@ -20,6 +20,8 @@ concurrency:
   group: warm-browser-cache
   cancel-in-progress: false
 
+permissions: {}
+
 jobs:
   warm:
     # ubuntu-24.04, not -latest: the visual baselines are drawn on 24.04 (e2e.yml's smoke job says why)
@@ -32,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # One entry per cache KEY a workflow restores (`playwright-<os>-<key>-…`): e2e.yml's signed-in job
+        # One entry per cache KEY a job restores (`playwright-<image>-<key>-…`): e2e.yml's signed-in job
         # keeps both phone engines under a key of its own, which warming the two single keys never filled,
         # so every pull request downloaded both again (whole-app check, 18 Dec 2026).
         # workflow-hygiene.test.mjs fails on a key used anywhere that is not warmed here.
@@ -56,16 +58,35 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # The key is e2e.yml's, character for character — a different key would warm nothing.
+      # The key is the shared set-up's (.github/actions/browser-ready) and live-health.yml's, character for character —
+      # a different key would warm nothing.
       - name: Restore Playwright ${{ matrix.browsers }} from the cache
         id: pw-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ matrix.key }}-${{ hashFiles('node_modules/@playwright/test/package.json') }}
+          key: playwright-ubuntu-24.04-${{ matrix.key }}-${{ hashFiles('node_modules/@playwright/test/package.json') }}
 
       # Only the download: the apt libraries are installed by every job that runs the browser, and
       # the cache cannot hold them anyway. Saved when the job ends, by the cache action's post step.
       - name: Download Playwright ${{ matrix.browsers }}
         if: steps.pw-cache.outputs.cache-hit != 'true'
         run: npx playwright install ${{ matrix.browsers }}
+
+  # One issue, on a fresh runner that runs nothing of ours (report-failure.yml says why). `cancelled` too: a job stopped at
+  # its time limit saved nothing. No test fails when this does, so nothing else would say why every branch got slower.
+  report:
+    needs: warm
+    if: failure() || contains(needs.*.result, 'cancelled')
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/report-failure.yml
+    with:
+      label: browser-cache-failure
+      title: The browser cache is not being filled
+      what: |
+        **The job that saves the test browsers for every branch failed.**
+
+        Nothing is wrong with the app. Until it works again, each pull request may download its browsers afresh, which is
+        slower and can fail on a slow day.

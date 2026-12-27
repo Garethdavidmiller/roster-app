@@ -324,7 +324,7 @@ jobs:
           "### Checking your own phone will not show this" \
           "" \
           "The app is offline-first: an installed phone keeps launching from its service-worker" \
-          "cache and looks perfectly healthy. CLAUDE.md → *\"The installed PWA masks live-site" \
+          "cache and looks perfectly healthy. KNOWN_LIMITATIONS.md → *\"The installed PWA masks live-site" \
           "breakage\"*." \
           "" \
           "### Where to look" \

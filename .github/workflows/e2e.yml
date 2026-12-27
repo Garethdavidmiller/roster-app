@@ -388,6 +388,9 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
 
       - name: Install root dependencies
         run: npm ci
@@ -545,7 +548,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           df -h /
-          coredumpctl list --no-pager 2>/dev/null | tail -15 || echo "No crashes recorded."
+          coredumpctl list --no-pager 2>/dev/null | tail -15 | grep . || echo "No crashes recorded."
 
       - name: Upload Playwright report on failure
         if: failure()
@@ -752,7 +755,7 @@ jobs:
     if: ${{ !cancelled() && needs.guard.outputs.skip != 'true' && needs.guard.outputs.browsers != 'false' }}
     runs-on: ubuntu-24.04
     # The test step carries the budget; this is the backstop, wide enough for two browsers' system
-    # libraries on a slow mirror (8 minutes each at worst, the smoke job says why).
+    # libraries on a slow mirror (8 minutes each at worst, .github/actions/install-browser-deps says why).
     timeout-minutes: 40
     permissions:
       contents: read
@@ -1009,9 +1012,9 @@ jobs:
     if: ${{ !cancelled() && needs.guard.outputs.skip != 'true' && needs.guard.outputs.browsers != 'false' }}
     # ubuntu-24.04, not -latest: the visual baselines are drawn on 24.04 (e2e.yml's smoke job says why)
     runs-on: ubuntu-24.04
-    # 25, not 15 (7 Oct 2026): the Chromium install alone ran for the whole of a 15-minute cap on a
-    # slow runner, cancelling the job before a single baseline was compared. The cap is a backstop
-    # against a hang; the comparison itself takes about five minutes.
+    # A BACKSTOP AGAINST A HANG, wide on purpose: at 15 minutes a slow install spent the whole of it, and the job was
+    # cancelled before a single baseline was compared (7 Oct 2026). The set-up has 20 of its own; the comparison takes
+    # about five.
     timeout-minutes: 40
     continue-on-error: true
     # Read only. This job runs every dependency's install script, so it holds no write: the comment

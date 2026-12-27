@@ -83,6 +83,10 @@ test('it refuses an absent target, an ambiguous one and an edit that changes not
         assert.match(r.stderr, /** @type {RegExp} */ (why));
         assert.equal(readFileSync(file, 'utf8'), 'one two two\n', 'a refusal leaves the file alone');
     }
+    // A mistyped option was ignored, so this one DELETED the text and gave a verdict on that.
+    const typo = run(file, seen, '--find', 'one', '--replce', 'x');
+    assert.equal(typo.status, 2);
+    assert.match(typo.stderr, /unknown argument --replce x/);
     assert.throws(() => readFileSync(seen), /ENOENT/, 'no refusal may run the command it was given');
 });
 

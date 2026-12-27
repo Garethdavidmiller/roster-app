@@ -39,9 +39,9 @@ export default defineConfig({
     // that can drop a connection ("route.fetch: read ECONNRESET"): not an assertion, and nothing a test can avoid. It
     // once held a production release back until somebody re-ran the job. Locally a flake should be seen at once.
     //
-    // A retry does not hide a flaky test: the run prints `1 flaky`, and `e2e/flaky-reporter.mjs` FAILS a pull
-    // request's run on any test that passed only on its retry, unless the failed attempt was that dropped
-    // connection. A branch's push run and the deploy gate accept it, and print it.
+    // A retry does not hide a flaky test: the run prints `1 flaky`, and `e2e/flaky-reporter.mjs` FAILS a
+    // branch's or a pull request's run on any test that passed only on its retry, unless the failed attempt was
+    // that dropped connection. The deploy gate and the nightly runs accept it, and print it.
     retries: process.env.CI ? 1 : 0,
     // A stray `test.only` must not quietly shrink this lane to one test on CI (runner-parity.test.mjs).
     forbidOnly: !!process.env.CI,

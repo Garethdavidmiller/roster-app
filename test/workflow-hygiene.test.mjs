@@ -70,7 +70,7 @@ describe('a scheduled check that fails says so in an issue', () => {
     // GitHub's own word for it is an email to whoever last changed the schedule; the Mutation sweep was red for a week
     // before anybody looked (whole-app audit, 22 Dec 2026).
     /** Scheduled, and rightly without the shared reporter: each says so its own way. */
-    const OWN_WAY = ['live-health.yml', 'backup-check.yml', 'production-currency.yml', 'warm-browser-cache.yml'];
+    const OWN_WAY = ['live-health.yml', 'production-currency.yml'];
     const scheduled = readdirSync(WF_DIR).filter(f => /\.ya?ml$/.test(f) && /^ {2}schedule:/m.test(workflow(f)));
     test('the scheduled workflows are found', () => assert.ok(scheduled.length >= 8, scheduled.join(' ')));
     for (const file of scheduled.filter(f => !OWN_WAY.includes(f))) {
@@ -78,7 +78,11 @@ describe('a scheduled check that fails says so in an issue', () => {
             const src = workflow(file);
             const job = /\n {2}report:\n([\s\S]*?)(?=\n {2}[\w-]+:\n|$)/.exec(src)?.[1] ?? '';
             assert.match(job, /uses: \.\/\.github\/workflows\/report-failure\.yml/);
-            assert.match(job, /if: failure\(\) \|\| contains\(needs\.\*\.result, 'cancelled'\)/);
+            const cond = /^ {4}if: (.+)$/m.exec(job)?.[1] ?? '';
+            // One more condition is allowed: that the job has not said so itself, read from an output it declares.
+            const own = /^\((.+)\) && needs\.([\w-]+)\.outputs\.([\w-]+) != '\w+'$/.exec(cond);
+            assert.equal(own?.[1] ?? cond, "failure() || contains(needs.*.result, 'cancelled')");
+            if (own) assert.match(deployWorkflow(file).jobs.get(own[2]) ?? '', new RegExp(`^ {4}outputs:\\n {6}${own[3]}: `, 'm'), `${own[2]} declares no ${own[3]}`);
             assert.match(job, /issues: write/);
             const needs = /needs: ([\w-]+)/.exec(job)?.[1];
             assert.match(src, new RegExp(`^ {2}${needs}:$`, 'm'), 'it waits for a job that exists');
@@ -2149,6 +2153,28 @@ describe('every workflow that installs also caches the install', () => {
             assert.deepEqual(uncached, [], `${f}: ${uncached.join(', ')} run 'npm ci' with no npm cache on any setup-node step. Add `
                 + "`cache: 'npm'` — it is keyed on the lockfile, so a dependency change still invalidates it.");
         });
+        test(`${f}: a job that installs the functions' packages too keys its cache by their lockfile`, () => {
+            // Keyed by the root lockfile alone, the entry is the one every root-only job saves, so the functions' packages
+            // were fetched afresh on every run (whole-app check, 27 Dec 2026).
+            const half = [...deployWorkflow(f).jobs]
+                .filter(([, job]) => /npm ci\b[^\n]*\n\s+working-directory: functions$/m.test(job) && !/^ +cache-dependency-path:(?:[^:]*functions\/package-lock\.json$|.*'\*\*\/package-lock\.json')/m.test(job))
+                .map(([name]) => name);
+            assert.deepEqual(half, [], `${half.join(', ')}: name both lockfiles in cache-dependency-path, as e2e.yml's unit job does`);
+        });
+    }
+});
+
+// `a | tail || echo` is judged by `tail`, which succeeds on nothing: the steps that list a browser's crashes after a
+// failure printed an empty log, which reads as "the list is broken" rather than "there were none".
+describe('a run that asks for the machine\'s crashes says when there were none', () => {
+    for (const file of ['e2e.yml', 'webkit-nightly.yml']) {
+        test(`${file}: none, and some`, () => {
+            const script = stepScript(workflow(file), 'Crashes during the tests');
+            assert.match(runStep(script, { tools: { coredumpctl: 'exit 1' } }).out, /No crashes recorded/);
+            const some = runStep(script, { tools: { coredumpctl: 'echo "1 SIGSEGV WebKitWebProcess"' } });
+            assert.match(some.out, /SIGSEGV WebKitWebProcess/);
+            assert.doesNotMatch(some.out, /No crashes recorded/);
+        });
     }
 });
 
@@ -2972,14 +2998,12 @@ describe('a stalled apt mirror costs a retry, not the job (23–24 Oct 2026)', (
         });
 
         test('the attempts\' worst case fits inside the calling step\'s limit', () => {
-            const attempts = Number(/^ {2}attempts:\n(?:[^\n]*\n)*?\s+default:\s*'(\d+)'/m.exec(action)?.[1]);
-            const perAttempt = Number(/^ {2}attempt-seconds:\n(?:[^\n]*\n)*?\s+default:\s*'(\d+)'/m.exec(action)?.[1]);
-            const scriptAttempts = Number(/^ATTEMPTS="\$\{ATTEMPTS:-(\d+)\}"/m.exec(script)?.[1]);
-            const scriptPer = Number(/^ATTEMPT_SECONDS="\$\{ATTEMPT_SECONDS:-(\d+)\}"/m.exec(script)?.[1]);
+            // The script's own defaults, which every call runs on: the action passes no others.
+            assert.doesNotMatch(action, /ATTEMPTS|ATTEMPT_SECONDS|UPDATE_SECONDS/, 'a budget passed here is one this sum does not see');
+            const attempts = Number(/^ATTEMPTS="\$\{ATTEMPTS:-(\d+)\}"/m.exec(script)?.[1]);
+            const perAttempt = Number(/^ATTEMPT_SECONDS="\$\{ATTEMPT_SECONDS:-(\d+)\}"/m.exec(script)?.[1]);
             const update = Number(/^UPDATE_SECONDS="\$\{UPDATE_SECONDS:-(\d+)\}"/m.exec(script)?.[1]);
             assert.ok(attempts > 1 && perAttempt > 0 && update > 0, `the defaults must be readable (attempts ${attempts}, per attempt ${perAttempt}s, update ${update}s)`);
-            assert.equal(scriptAttempts, attempts, 'action.yml and install.sh must agree on the attempts');
-            assert.equal(scriptPer, perAttempt, 'action.yml and install.sh must agree on the seconds per attempt');
             // Every attempt at both phases stalling: each cut-off costs its cap, up to 5 s of kill grace
             // (`timeout -k 5`) and the 3 s pause; then Playwright's dry run and the apt.conf write
             // (~15 s), and the install from cache (measured at 15–30 s; allowed 60).
@@ -3280,14 +3304,19 @@ test('deploy-mirror.yml: its precache check refuses a site missing one of the ge
 // one the warm matrix fills, and the job must install exactly the browsers its key names — a key holding
 // another job's browsers would warm the wrong folder.
 describe('every Playwright cache key a workflow restores is warmed on main', () => {
-    const KEY = /key: playwright-\$\{\{ runner\.os \}\}-([a-z-]+)-\$\{\{ hashFiles\('node_modules\/@playwright\/test\/package\.json'\) \}\}/;
+    // The IMAGE is in the key, and is the job's own: Playwright's WebKit is built for one Ubuntu release and its folder does
+    // not say which, so under a key that said only "Linux" a job moved to a newer image restored the old one's build.
+    const KEY = /key: playwright-(ubuntu-\d\d\.\d\d)-([a-z-]+)-\$\{\{ hashFiles\('node_modules\/@playwright\/test\/package\.json'\) \}\}/;
     const warmSrc = workflow('warm-browser-cache.yml');
     const warmed = new Map([...warmSrc.matchAll(/- \{ key: ([a-z-]+), browsers: ([a-z ]+) \}/g)].map(m => [m[1], m[2].trim()]));
+
+    const image = /key: playwright-(ubuntu-\d\d\.\d\d)-\$\{\{ matrix\.key \}\}-/.exec(warmSrc)?.[1];
+    const imageOf = (/** @type {string} */ job) => /^ {4}runs-on: (\S+)$/m.exec(job)?.[1];
 
     test('the warm matrix is read, and installs what each key names', () => {
         assert.ok(warmed.size >= 3, `only ${warmed.size} warm entries read from warm-browser-cache.yml — the reading is wrong`);
         for (const [key, browsers] of warmed) assert.equal(browsers, key.replace(/-/g, ' '), `warm entry ${key} installs "${browsers}"`);
-        assert.match(warmSrc, /key: playwright-\$\{\{ runner\.os \}\}-\$\{\{ matrix\.key \}\}-/);
+        assert.equal(image, imageOf(warmSrc), 'the entries are saved under another image than the one that saves them');
     });
 
     for (const file of readdirSync(WF_DIR).filter(f => /\.ya?ml$/.test(f) && f !== 'warm-browser-cache.yml')) {
@@ -3299,13 +3328,17 @@ describe('every Playwright cache key a workflow restores is warmed on main', () 
             assert.equal(restores.length, named, 'a step that names the browser folder was not read');
             let from = 0;   // jobs share a key and so an identical step: each is read from where the last one ended
             for (const step of restores) {
-                const key = KEY.exec(step)?.[1];
-                assert.ok(key, `${file}: a Playwright cache step whose key is not playwright-<os>-<browsers>-<lockfile hash>:\n${step}`);
+                const [, on, key] = KEY.exec(step) ?? [];
+                assert.ok(key, `${file}: a Playwright cache step whose key is not playwright-<image>-<browsers>-<lockfile hash>:\n${step}`);
+                assert.equal(on, image, `${file}: restores "${on}" browsers, and main saves ${image}'s`);
                 assert.ok(warmed.has(key), `${file}: restores the "${key}" browser cache, which warm-browser-cache.yml never saves under main — add { key: ${key}, browsers: ${key.replace(/-/g, ' ')} } to its matrix`);
                 from = src.indexOf(step, from) + step.length;
                 const after = src.slice(from);
                 const install = /npx playwright install ([a-z ]+)$/m.exec(after)?.[1].trim();
                 assert.equal(install, key.replace(/-/g, ' '), `${file}: the "${key}" cache is filled by \`npx playwright install ${install}\``);
+            }
+            for (const [name, job] of deployWorkflow(file).jobs) {
+                if (/ms-playwright/.test(job)) assert.equal(imageOf(job), image, `${file}: ${name} restores ${image}'s browsers onto another image`);
             }
         });
     }

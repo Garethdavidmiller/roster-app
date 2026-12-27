@@ -25,9 +25,9 @@ const CONFLICT = fileURLToPath(new URL('./scripts/version-conflict.mjs', REPO_RO
 
 /**
  * Bump a scratch tree whose two files read `rd` and `sw`; report the exit and what each file says now.
- * @param {any} t @param {string} rd @param {string} sw @param {string} [arg]
+ * @param {any} t @param {string} rd @param {string} sw @param {string[]} args
  */
-function bump(t, rd, sw, arg) {
+function bump(t, rd, sw, ...args) {
     const dir = mkdtempSync(join(tmpdir(), 'bump-version-script-'));
     t.after(() => rmSync(dir, { recursive: true, force: true }));
     mkdirSync(join(dir, 'scripts'));
@@ -36,7 +36,7 @@ function bump(t, rd, sw, arg) {
     copyFileSync(CONFLICT, join(dir, 'scripts', 'version-conflict.mjs'));
     writeFileSync(join(dir, 'roster-data.js'), `// header\nexport const APP_VERSION = '${rd}';\nexport const X = 1;\n`);
     writeFileSync(join(dir, 'service-worker.js'), `// header\nconst APP_VERSION = '${sw}';\nconst CACHE = 'v' + APP_VERSION;\n`);
-    const r = spawnSync(process.execPath, [join(dir, 'scripts', 'bump-version.mjs'), ...(arg ? [arg] : [])], { encoding: 'utf8' });
+    const r = spawnSync(process.execPath, [join(dir, 'scripts', 'bump-version.mjs'), ...args], { encoding: 'utf8' });
     const at = (/** @type {string} */ f) => (readFileSync(join(dir, f), 'utf8').match(/APP_VERSION = '([^']*)'/) || [])[1];
     return { status: r.status, out: r.stdout + r.stderr, rd: at('roster-data.js'), sw: at('service-worker.js'),
         rdText: readFileSync(join(dir, 'roster-data.js'), 'utf8') };
@@ -56,6 +56,8 @@ test('a version that is not exactly two decimals is refused: 25.7 is 25.07 to th
         assert.deepEqual([r.rd, r.sw], ['25.69', '25.69'], `${bad}: nothing may be written`);
     }
     assert.equal(bump(t, '25.69', '25.69').status, 1, 'and no version at all');
+    const two = bump(t, '25.69', '25.69', '25.70', '25.71');
+    assert.deepEqual([two.status, two.rd, two.sw], [1, '25.69', '25.69'], 'and a second word, which was ignored');
 });
 
 test('a version that is not ABOVE the current one is refused — the version names the cache', (t) => {

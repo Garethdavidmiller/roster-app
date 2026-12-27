@@ -31,7 +31,7 @@ import { TYPES } from '../admin-shift-types.js';
 import { shiftWords } from '../shift-words.js';
 import { GLOSSARY } from '../glossary.js';
 import { pageBlockComments } from './lib/source-scan.mjs';
-import { sentencesOf, lostWords } from '../scripts/wording-lost.mjs';
+import { lostFrom } from '../scripts/wording-lost.mjs';
 
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
@@ -320,7 +320,7 @@ describe('a railway word is explained, never dropped', () => {
 });
 
 describe('wording:lost names the word a plain-English pass took off a page', () => {
-    const lost = (/** @type {string} */ f, /** @type {string} */ a, /** @type {string} */ b) => [...lostWords(sentencesOf(f, a), sentencesOf(f, b)).keys()];
+    const lost = (/** @type {string} */ f, /** @type {string} */ a, /** @type {string} */ b) => [...lostFrom(f, a, b).keys()];
     test('a script: v31.12 lost "Saturday", and the count of the days a figure', () => {
         assert.deepEqual(lost('x.js', "const a = 'On the <b>cut-off</b> Saturday, 6 days before payday';", '// Saturday\nconst a = `Before the cut-offs, ${n} days before payday`;'), ['on', 'saturday', '6']);
     });
@@ -329,5 +329,15 @@ describe('wording:lost names the word a plain-English pass took off a page', () 
     });
     test('a word that moved, or changed only its plural, is not lost', () => {
         assert.deepEqual(lost('x.html', '<li>Two railway words</li>', '<li>A word here</li><li>two railways</li>'), []);
+    });
+    test('a label of one word, a number, and a word only a screen reader hears', () => {
+        assert.deepEqual(lost('x.js', "b.textContent = 'Gateline'; b.id = 'platform';", "b.textContent = 'Entrance'; b.id = 'x';"), ['gateline']);
+        assert.deepEqual(lost('x.html', '<button aria-label="Close the roster">Gateline</button><a>01632 960001</a>', '<button aria-label="Close">Entrance</button>'),
+            ['the', 'roster', 'gateline', '01632', '960001']);
+        assert.deepEqual(lost('x.js', "x = `<b aria-label=\"The turn\">Your turn</b>`;", "x = `<b aria-label=\"The turn\">Your day</b>`;"), ['turn'], 'gone from the page, though the label keeps it');
+    });
+    test('a word inside a template\'s ${…}, however deep; and code there is not a word', () => {
+        assert.deepEqual(lost('x.js', "x = `Paid ${late ? `in ${n} days, after the cut-off` : 'at once'}, ${when(day)} on`;", 'x = `Paid ${n} days later, at once on`;'), ['in', 'after', 'the', 'cut-off']);
+        assert.deepEqual(lost('x.js', "const q = /['\"`]/; const a = 'One gateline turn';", "const q = /['\"`]/; const a = 'One turn';"), ['gateline'], 'a quote in a regular expression opens nothing');
     });
 });
