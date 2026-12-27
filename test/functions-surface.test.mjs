@@ -110,6 +110,9 @@ test('each function is started, and limited, as it was designed to be', () => {
         assert.deepEqual(Object.fromEntries(Object.entries(got).filter(([, v]) => v !== undefined)),
             /** @type {any} */ (STARTED_BY)[name] ?? {}, `${name}: how it is started, or limited, changed`);
     }
+    for (const [name, needs] of /** @type {[string, number][]} */ ([['watchSite', 120], ['rotateDocumentLinks', 300]])) {
+        assert.ok(index[name].__endpoint.timeoutSeconds >= needs, `${name} can run past the default minute, and would be cut off part way`);
+    }
 });
 
 // ── EVERY HANDLER THAT CAN PUSH DECLARES THE VAPID SECRET (Sep 2026 review) ─────────────────────
