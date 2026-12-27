@@ -1202,6 +1202,12 @@ describe('clearSession', () => {
         assert.equal(store.has('myb_cal_snapshot'), false, 'a shared device must not keep it past the session');
     });
 
+    test('keeps the record of the months this phone has read whole: the owner\'s decision (16 Dec 2026), or the next offline open shows none', () => {
+        store.set('myb_cal_whole_months', '["2026-12"]');
+        clearSession();
+        assert.equal(store.get('myb_cal_whole_months'), '["2026-12"]', 'ask Gareth first: the access gate protects the next person, not a wipe');
+    });
+
     test('and so does a session that reads as none: expired, from an older version, or naming nobody', () => {
         const live = Date.now() + SESSION_MS;
         for (const [why, record] of /** @type {const} */ ([

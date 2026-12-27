@@ -366,3 +366,65 @@ describe('Settings: a fact the card stopped repeating still has a home', () => {
         assert.ok(loanTip.includes(section), `the ? tip does not name the section as it reads: "${section}"`);
     });
 });
+
+// ── THE OWNER'S DECISIONS ON THE PAY PAGE'S WORDS ──────────────────────────────────────────────
+// Ask Gareth before changing what one of these holds; how it is worded stays free.
+describe('what the owner decided the Pay Calculator’s words must do', () => {
+    const page = html.replace(/<!--[\s\S]*?-->/g, '');
+    const words = (/** @type {string} */ s) => s.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    /** A card's title and the line under it, as they read while it is shut. @param {string} id */
+    const header = (id) => {
+        const m = new RegExp(`id="${id}">[\\s\\S]*?<h2[^>]*>([\\s\\S]*?)</h2>[\\s\\S]*?<span class="hint">([\\s\\S]*?)</span></div>`).exec(page);
+        assert.ok(m, `no card header for #${id}`);
+        return { title: words(m[1]), hint: words(m[2]) };
+    };
+
+    // Lengthened by the owner on 28 Nov 2026: shut, these two lines are the only thing that tells a member who has never
+    // heard of either payment that it exists (.claude/rules/paycalc.md invariant 16).
+    test('the two shut cards say what the money is and when it comes', () => {
+        const hpp = header('hppCard'), bp = header('backPayCard');
+        assert.deepEqual([hpp.title, bp.title], ['🏖️ Holiday Pay Premium (HPP)', '📈 Pay Rise Back Pay'], 'premise: the right two cards');
+        for (const part of [/January/, /overtime/, /rest-day/, /annual leave/, /green note/]) assert.match(hpp.hint, part);
+        for (const part of [/pay rise/, /backdated/, /months already worked/, /one payslip/, /green note/]) assert.match(bp.hint, part);
+    });
+
+    // Declined by the owner on 3 Sep 2026 (docs/DECISIONS.md → "More pay tools"): one line over both would hide two money
+    // features from the members who most need them.
+    test('neither card is put behind a line of its own', () => {
+        const side = page.split('<div class="pc-side">')[1] ?? '';
+        for (const id of ['hppCard', 'backPayCard']) {
+            const at = side.indexOf(`<div class="content-card" id="${id}">`);
+            assert.ok(at > 0, `#${id} is not a card of the page’s own column, shown from the start`);
+            const before = side.slice(0, at), count = (/** @type {RegExp} */ re) => (before.match(re) ?? []).length;
+            assert.equal(count(/<(?:div|details|section|fieldset)\b/g) - count(/<\/(?:div|details|section|fieldset)>/g), 0, `#${id} is inside something else`);
+        }
+    });
+
+    // Owner, 7 Oct 2026 (docs/DECISIONS.md): the adjustment stays taxed, and an expense refund, which is not taxed, stays out of it.
+    test('the adjustment box says it is taxed like pay and to leave expense refunds out, as the guide does', () => {
+        const sub = subtitleFor('Any other payslip adjustment');
+        assert.match(sub, /[Tt]axed like pay/);
+        assert.match(sub, /leave out expense refunds/);
+        const guide = words(readFileSync(new URL('./paycalc-guide.html', REPO_ROOT_URL), 'utf8'));
+        assert.match(guide, /single adjustment for this payslip only\. It is treated like pay, so tax and National Insurance are worked out on it/);
+        assert.match(guide, /wrong place for an expense refund/);
+    });
+
+    // Owner, 22 Oct 2026 (.claude/rules/paycalc.md → Payslip line names): on a real payslip the two totals are in the Year to Date
+    // box at the BOTTOM LEFT, and that is where each surface that says to copy them sends the member. The one with no Hours column
+    // has them lower down on the right (27 Dec 2026).
+    test('the Year to Date box is at the bottom left of the payslip, and its two totals go by the payslip’s names', async () => {
+        for (const [id, name] of [['ytdPayLabel', 'Taxable Pay'], ['ytdTaxLabel', 'Tax Paid']]) {
+            const label = words(new RegExp(`id="${id}">([^<]*)<`).exec(page)?.[1] ?? '').replace(/&nbsp;/g, ' ');
+            assert.equal(label, `${name} — Year to Date`);
+        }
+        const help = (await import('../paycalc-help.js')).HELP_CONTENT.accuracy.sections.flatMap(s => s.items.map(i => words(i.html))).join('\n');
+        const guide = words(readFileSync(new URL('./paycalc-guide.html', REPO_ROOT_URL), 'utf8'));
+        for (const [where, text] of [['the card', words(page)], ['the ? panel', help], ['the guide', guide]]) {
+            const sent = [...text.matchAll(/Year to Date box (?:of your latest payslip, )?(?:at|in|on) the (\w+ \w+)/g)].map(m => m[1]);
+            assert.ok(sent.length > 0, `${where} no longer says where on the payslip the box is`);
+            assert.deepEqual(sent.filter(at => at !== 'bottom left'), [], where);
+            assert.match(text, /lower down on the right/, where);
+        }
+    });
+});

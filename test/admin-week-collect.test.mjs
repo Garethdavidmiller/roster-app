@@ -105,6 +105,22 @@ describe('an Other day staged on the row is written in the grammar that pays it'
         tick.dispatchEvent(new window.Event('change', { bubbles: true }));
         assert.deepEqual(collect(grid).toSave, [{ memberName: NAME, date: WORK, type: 'other', value: 'MEET RDW' }]);
     });
+    test('ticked on a WORKED day it is allowed, and says so in one line; a rest day never warns (owner, Jul 2026: ask before changing it)', () => {
+        // The owner's decision: the manager may know the roster is wrong, so the tick is never refused there, but the row
+        // says in words that a rostered shift is being paid as Rest Day Working.
+        const grid = week(), row = stageOther(grid, WORK, 'TRG');
+        const warning = (/** @type {HTMLElement} */ r) => /** @type {HTMLElement} */ (r.querySelector('.other-rdw-warn'));
+        const tick = /** @type {HTMLInputElement} */ (row.querySelector('.other-rdw-cb'));
+        const set = (/** @type {boolean} */ on) => { tick.checked = on; tick.dispatchEvent(new window.Event('change', { bubbles: true })); };
+        assert.equal(warning(row).hidden, true, 'premise: nothing ticked, nothing to warn about');
+        set(true);
+        assert.equal(warning(row).hidden, false, 'a rostered shift is about to be paid as RDW, and the row does not say so');
+        assert.match(String(warning(row).textContent), /^Originally rostered \S.* this day — RDW pays it as Rest Day Working instead$/);
+        assert.deepEqual(collect(grid).errors, [], 'the owner allows it: the save never refuses it');
+        set(false);
+        assert.equal(warning(row).hidden, true);
+        assert.equal(warning(stageOther(grid, REST, 'TRG')).hidden, true, 'on a rest day the tick is the normal state');
+    });
     test('the row\'s own times are written after the kind, and after the marker', () => {
         const grid = week();
         for (const [iso, flavour] of /** @type {const} */ ([[WORK, 'ASSESS'], [REST, 'UNION']])) {

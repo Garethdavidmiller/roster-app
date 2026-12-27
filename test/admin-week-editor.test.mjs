@@ -500,6 +500,14 @@ describe('the "Base roster" column says what the day WAS', () => {
         assert.equal(rosteredWords('SPARE'), 'Spare', 'a spare week reads as the grid\'s badge says it (7 Nov 2026)');
     });
 
+    // "Base roster" is the owner's name for the usual pattern (staff-copy.md: "never rename it"). Ask Gareth first.
+    test('the week\'s heading calls the usual pattern "Base roster" (the owner\'s word)', () => {
+        const found = findWorkedDay();
+        const [header] = buildWeek(found.member.name, found.date);
+        assert.equal(header.className, 'week-grid-header', 'premise: the heading comes first');
+        assert.match(header.innerHTML, /<div class="hdr-base">Base roster<\/div>/);
+    });
+
     test('the header, then seven rows in date order, each carrying its own ISO date', () => {
         const found = findWorkedDay();
         const rows  = buildWeek(found.member.name, found.date);

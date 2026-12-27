@@ -40,6 +40,12 @@ test('the Google sign-in helper hosts stay out of the policy', () => {
     assert.match(csp, /frame-src 'none';/, 'the app opens no frame, that iframe included (owner, 27 Dec 2026)');
 });
 
+// THE OWNER DECLINED ADMITTING `blob:` HERE (operations-roster-upload.js → "The original roster"): it would have let one button
+// open the roster PDF in a tab, by loosening every page for good. The button downloads the file instead. Ask Gareth first.
+test('no page may embed a plugin document, a blob: PDF included (the owner declined it)', () => {
+    assert.deepEqual(cspValue().match(/(?<![-\w])object-src [^;]*/g), ["object-src 'none'"]);
+});
+
 // ── NO GOOGLE FONTS: Inter is self-hosted, and `font-src 'self'` is the policy (hygiene audit, 20 Dec 2026) ──
 // CLAUDE.md → "Self-hosted Inter is the app's ONLY text typeface" and css-tokens.md say "Do not re-add a
 // Google Fonts <link>": the CDN would loosen `style-src` and `font-src`, add a third-party request on every

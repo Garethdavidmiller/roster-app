@@ -859,6 +859,17 @@ describe('computeCellStates — review state machine', () => {
             assert.doesNotMatch(html({ ...c, guarded: 'sunday' }), /data-swap/, 'a Sunday asks nothing');
         });
 
+        // THE OWNER'S DECISION ("why can't I enter the correct shift there?"): the row puts the question to the admin,
+        // and never just reports a refusal. Ask Gareth before it stops asking.
+        test('the row ASKS whether the rest day was a swapped working day, in words, above its two answers', async () => {
+            const { guardedRowHtml } = await import('../roster-review-rows.js');
+            const html = (/** @type {any} */ s) => guardedRowHtml({ key: 'k', s, dayName: 'Mon', dateStr: '15 Jun', badgeHtml: 'B', esc: String });
+            const c = onRestDay('SICK');
+            assert.match(html(c), /[Ww]as it a swapped working day\?[\s\S]*data-swap="yes"/);
+            assert.match(html({ ...c, savedId: 'h', savedSource: 'manual', savedValue: 'AL', savedType: 'annual_leave' }), /[Ww]as it a swapped working day\?/, 'over a day entered by hand too (owner, 23 Dec 2026)');
+            assert.doesNotMatch(html({ ...c, guarded: 'sunday' }), /swapped working day/, 'a Sunday asks nothing');
+        });
+
         test('an OLD IMPORT under the row is shown, with what each answer does to it (same-day bug check)', async () => {
             // "Rest day — leave it" deletes it and leaving the row keeps it, and the row used to show
             // neither: the tag said "Not recorded" either way.

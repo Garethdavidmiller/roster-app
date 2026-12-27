@@ -713,6 +713,14 @@ describe('the review says what the read could not vouch for', () => {
         assert.ok($('.roster-download-pdf'), 'nothing to save, and nothing to check it against');
     });
 
+    test('the original roster is offered as a file\'s row: its picture, what it is, and the file\'s own name, each its own part (owner\'s decision: ask before changing it)', async () => {
+        await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
+        const dl = $('.roster-download-pdf');
+        assert.deepEqual(['.rdp-icon', '.rdp-name', '.rdp-file'].map(part => dl.querySelector(part)?.textContent),
+            ['📄', 'Download the original roster', 'week-25.pdf']);
+        assert.equal(dl.querySelector('.rdp-icon').getAttribute('aria-hidden'), 'true', 'the picture is not read aloud');
+    });
+
     test('the review is headed with its week, and offers the PDF it was read from', async () => {
         await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
         assert.equal($('#rosterReviewLabel').textContent, `Week ending ${formatDisplay(SAT)}`);

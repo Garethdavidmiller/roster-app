@@ -109,6 +109,17 @@ describe('each notice in the list', () => {
         });
     }
 
+    test('the record of the vote says when it opened, never "now" or "soon": the owner\'s decision, so ask before rewording it', () => {
+        const { body } = REVISED_RECORDS.find(r => r.id === 'newlink-vote-open-2026') ?? { body: '' };
+        assert.match(body, /opened on 4\u00a0December 2026/);
+        assert.doesNotMatch(body, /\b(?:now|soon)\b/i);
+    });
+
+    test('the Valentine\'s message is asked on 14 February alone: the owner\'s decision (25 Dec 2026), so ask before giving it longer', () => {
+        const { starts, lastDay: last } = NOTICE['valentines-2027'];
+        assert.deepEqual([starts.toDateString(), new Date(last).toDateString()], ['Sun Feb 14 2027', 'Sun Feb 14 2027']);
+    });
+
     test('the order is the queue: the season, then what asks something, then the history, each after the one before', () => {
         const history = CALENDAR_NOTICES.filter(x => x.tile === 'history');
         assert.deepEqual(CALENDAR_NOTICES.map(x => x.id), ['christmasNotice', 'newYearNotice', 'valentineNotice', 'trainSitesNotice', 'installNotice', 'newlinkNotice', 'premiumNotice',

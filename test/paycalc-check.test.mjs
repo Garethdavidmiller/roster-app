@@ -12,6 +12,8 @@ import assert from 'node:assert/strict';
 import { computeGross, pricePayslip, getThresholds } from '../paycalc-calc.js';
 import { LINES, checkFigures, checkView, answerFor, newCheck, dropStale, asShown, calendarWeeks, hoursAsSlip } from '../paycalc-check.js';
 import { checkHtml, headOf, lumpAdded, whichHtml, noteText, moveBy, minsOf } from '../paycalc-check-html.js';
+import { appStylesheetFiles } from '../scripts/app-pages.mjs';
+import { read } from './lib/source-scan.mjs';
 
 /** @typedef {import('../paycalc-check.js').CheckFigures} CheckFigures */
 const NOTHING = { bank: null, total: null, pension: null, tax: null, ni: null };
@@ -414,5 +416,32 @@ describe('whichHtml — what the typed figure can do', () => {
     });
     test('minutes off the payslip’s two decimals are the shift’s own, for every minute of the hour', () => {
         for (let m = 0; m < 60; m++) assert.equal(minsOf(Number((7 + m / 60).toFixed(2))), 420 + m);
+    });
+});
+
+// "NEVER RED" IS THE OWNER'S DECISION (26 Dec 2026; .claude/rules/paycalc.md → Design decisions). Ask Gareth before a difference
+// wears the error red: the payslip or this page may be the wrong one, so it is something to look at, not a fault. NOT covered,
+// because it is no difference: text the box cannot read as a figure keeps the app's own red fault (`unreadHtml`).
+describe('a difference is never red (the owner’s decision)', () => {
+    /** Every rule a stylesheet has for the check, its comments gone. */
+    const rules = appStylesheetFiles().flatMap(f => [...read(f).replace(/\/\*[\s\S]*?\*\//g, ' ').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+        .map(m => ({ f, sel: m[1].trim(), body: m[2] }))).filter(r => /\.pck-|#payCheck|\.pay-check/.test(r.sel));
+
+    test('no rule of the card’s uses an error colour, and what differs or is asked about is orange', () => {
+        for (const sel of ['.pck-line--diff .pck-mark', '.pck-tile--ask', '[data-state="ask"]']) {
+            assert.ok(rules.some(r => r.sel.includes(sel) && r.body.includes('var(--orange)')), `${sel}: no rule draws it in orange`);
+        }
+        assert.deepEqual(rules.filter(r => /--error-|\b(?:dark)?red\b|crimson/.test(r.body)).map(r => `${r.f}: ${r.sel}`), []);
+    });
+    test('nor is one drawn with the app’s fault mark, line by line or at the end', () => {
+        const f = figures(), check = newCheck(), v = say(check, f, 'diff', 'diff', 'diff');
+        const during = checkHtml(v, facts(), check);
+        assert.match(during, /pck-line--diff/, 'premise: a line that differs is on the list');
+        // …and the ending that sends them to Resources or their manager: hours of theirs the payslip does not pay.
+        const kept = newCheck(), slip = figures({ rdw: 0 });
+        kept.slip.rdw = 0; kept.said.rdw = { said: 'diff', fig: 0 }; kept.skip.rdw = true; kept.said.bank = { said: 'same', fig: slip.money.net };
+        const end = checkHtml(view(slip, kept), facts(), kept);
+        assert.match(end, /pck-tile--ask/, 'premise: the check ends by saying whom to ask');
+        for (const html of [during, end]) assert.doesNotMatch(html, /is-fault|val-warn/);
     });
 });

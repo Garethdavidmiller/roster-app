@@ -23,6 +23,7 @@
  *      never by a list: CODE'S `!` has a different neighbour on one side (`!x`, `a != b`, `red !important`, `[a-z!/]`),
  *      and a date straight after the regex escape `\b` is a script LOOKING FOR somebody else's words.
  *   4. RAILWAY WORDS STAY (owner, 26 Dec 2026): one once simplified away, or matched to a payslip or a ticket.
+ *   5. AN ABSENCE IS "ABSENT", NEVER "SICK" (the owner's decision, CLAUDE.md): the app does not know why somebody is off.
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -264,6 +265,28 @@ function toneHits(file, src) {
     for (const m of src.matchAll(BANG_RE)) at(m.index, src.slice(Math.max(src.lastIndexOf('\n', m.index) + 1, m.index - 20), m.index + 1).trim());
     return out;
 }
+
+// AN ABSENCE IS "ABSENT", NEVER "SICK" OR "SICKNESS" (the owner's decision — CLAUDE.md: "Always ask Gareth before changing the
+// absence icon"; staff-copy.md: the reason for an absence is never stored). It covers childcare and bereavement as well as
+// being unwell, so a word that names an illness tells the reader's colleagues something the app does not know. `SICK`, an id
+// or a class is not copy; guide-search.js lists the words a READER types into the guide's search, so it alone may name them.
+const SICK_ON_PAGE = /\bsick(?:ness)?\b/gi;
+const SICK_IN_MODULE = /\bsickness\b|(?<![-.$#\w])(?<!\b(?:const|let|var|function|return|typeof|new|case|of|in) )(?:(?<=[A-Za-z] )sick\b(?!-)|sick(?= [a-z]))/gi;
+/** Copy that calls an absence sickness, in one served file. @param {string} file @param {string} src comments stripped */
+const sickWords = (file, src) => (file.endsWith('.html') ? pageWords(src).match(SICK_ON_PAGE) : src.match(SICK_IN_MODULE)) ?? [];
+
+describe('an absence is "Absent" on screen, never sickness', () => {
+    test('the matcher sees the word as copy, and leaves ids, classes and the stored value alone', () => {
+        assert.equal(sickWords('a.html', '<h2 id="sickCard">Record sickness</h2><b class="sick" aria-label="Sick">x</b>').length, 2);
+        for (const s of ["'Record sickness'", "'Off sick today'", "'A sick day'"]) assert.equal(sickWords('a.js', s).length, 1, s);
+        for (const s of ["value: 'SICK'.trim()", "byId('sickFrom')", "'al-preview sick-preview'", "type === 'sick'", 'const sick = tips;', "'.day.sick span'"]) assert.deepEqual(sickWords('a.js', s), [], s);
+    });
+    test('no page, tip or message calls an absence sickness', () => {
+        const found = SERVED.filter(f => /\.(html|js)$/.test(f) && f !== 'guide-search.js')
+            .flatMap(f => sickWords(f, code(read('./' + f), f)).map(w => `${f}: "${w}"`));
+        assert.deepEqual(found, [], 'the owner decided this word: ask Gareth before changing it');
+    });
+});
 
 describe('dates are 3 November 2026, times are 17:15, and the copy is calm', () => {
     test('the matcher catches each form it refuses, and spares code and patterns', () => {

@@ -327,6 +327,17 @@ describe('the lump a member is actually shown', () => {
         assert.equal(calcBackPay().bpAmount.toFixed(2), '473.86');
     });
 
+    // THE OWNER'S DECISION (from their own phone screenshots; docs/PAYCALC_BACKPAY.md → "The back-pay card says each fact
+    // ONCE"). Ask Gareth before the four boxes come back beside figures nobody can edit. The other half, the boxes shown
+    // while a figure is not on record, is in "a tax year with no award on record locks nothing" below.
+    test('the owner’s decision: with every rate on record the Old → New boxes give way to one read-only line', () => {
+        for (const id of ['bpRateField', 'bpLondonField', 'bpRatesLine']) els[id].style.display = 'block';
+        calcBackPay();
+        assert.deepEqual(['bpRateField', 'bpLondonField'].map(id => els[id].style.display), ['none', 'none'], 'the rates are stated twice');
+        assert.notEqual(els.bpRatesLine.style.display, 'none');
+        assert.match(els.bpRatesLine.innerHTML, /On record — hourly rate <strong>£[\d.]+ → £[\d.]+<\/strong> · London Allowance <strong>£[\d.]+ → £[\d.]+<\/strong>/);
+    });
+
     test('a settled award OVERWRITES the rate boxes rather than pricing off whatever is in them', () => {
         // The fixture puts £1.00 → £2.00 in the boxes. A card that trusted them would return a lump
         // built from a £1 rise, which is a plausible-looking number nobody could trace.
@@ -1656,6 +1667,14 @@ describe('a tax year with no award on record locks nothing, and its lump is an e
         // The tile names the rates it used, and never calls typed ones "on record" (invariant 1).
         assert.match(els.backPayTotalBasis.textContent, / · rate £20\.00 → £21\.00 · London Allowance £270\.00 → £280\.00$/);
         assert.doesNotMatch(els.backPayTotalBasis.textContent, /on record/);
+    }));
+
+    // The other half of the owner's one-line decision (docs/PAYCALC_BACKPAY.md → "The back-pay card says each fact ONCE").
+    test('its four boxes are on the page to be typed in, and nothing says the rates are on record', () => rolledOver(() => {
+        for (const id of ['bpRateField', 'bpLondonField']) els[id].style.display = 'none';
+        calcBackPay();
+        assert.deepEqual(['bpRateField', 'bpLondonField'].map(id => els[id].style.display), ['', '']);
+        assert.equal(els.bpRatesLine.style.display, 'none');
     }));
 
     test('the payslip still being earned is never named as missing hours — only the paid ones', (t) => rolledOver(() => {

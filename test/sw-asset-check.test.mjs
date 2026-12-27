@@ -277,11 +277,12 @@ test('every served page carries the noindex meta, matching the X-Robots-Tag head
 
 test('every photo a page shows from images/ is precached, so it shows offline (owner, 4 Dec 2026)', () => {
     // The Balcombe Street notice's photo was shown only once it had loaded online: a notice first opened offline had
-    // only its words. Every page's `<img src="./images/…">` must be in IMAGE_ASSETS, which the warm-up fetches.
+    // only its words. Every page's `<img src="./images/…">`, and a film's
+    // still (`poster`), must be in IMAGE_ASSETS, which the warm-up fetches.
     const sw = readFileSync(join(ROOT, 'service-worker.js'), 'utf8');
     const listed = swArray(sw, 'IMAGE_ASSETS');
     const pages = readdirSync(ROOT).filter(f => f.endsWith('.html'));
-    const shown = pages.flatMap(p => [...readFileSync(join(ROOT, p), 'utf8').matchAll(/<img\b[^>]*\bsrc="(\.\/images\/[^"]+)"/g)]
+    const shown = pages.flatMap(p => [...readFileSync(join(ROOT, p), 'utf8').matchAll(/<(?:img\b[^>]*\bsrc|video\b[^>]*\bposter)="(\.\/images\/[^"]+)"/g)]
         .map(m => ({ page: p, src: m[1] })))
         // A notice's photo is in its row, and its card is built when it opens (notice-card.js).
         .concat([...readFileSync(join(ROOT, 'calendar-notice-list.js'), 'utf8').matchAll(/photo: \{ src: '([^']+)'/g)]
