@@ -32,7 +32,7 @@ function words({ how, pay, old }) {
         say.push(`The home screen app keeps its own storage: you sign in there once${pay && !old ? ', and Pay Calculator figures saved in this browser stay behind — copy them first with 💾&nbsp;<strong>Move Your Pay Data</strong> on the Pay page' : ''}.`);
     }
     if (how === 'menu') {
-        say.push('Open your browser’s menu and look for <strong>Install app</strong> or <strong>Add to Home screen</strong>.');
+        say.push('Open your browser’s menu and look for <strong>Install</strong> or <strong>Add to Home screen</strong>.');
         say.push('Already on your home screen? Open it from there instead.');
     }
     return say;
@@ -40,8 +40,8 @@ function words({ how, pay, old }) {
 
 /** What App Notices keeps of the steps shown. A one-tap offer is spent once used, so it gives the menu route. */
 const HOW_LATER = {
-    prompt: 'To add it later, open your browser’s menu and look for Install app or Add to Home screen.',
-    menu:   'Open your browser’s menu and look for Install app or Add to Home screen.',
+    prompt: 'To add it later, open your browser’s menu and look for Install or Add to Home screen.',
+    menu:   'Open your browser’s menu and look for Install or Add to Home screen.',
     ios:    'Tap your browser’s Share button, then Add to Home Screen — on iOS 26 or later, Share is under •••. '
           + 'Opened the roster from an email or a chat? Open it in Safari first. The home screen app keeps its own '
           + 'storage, so you sign in there once.',

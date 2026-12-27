@@ -228,7 +228,7 @@ describe('the install notice, on every browser', () => {
     const filed = m => installNoticeFor(INSTALL, m).record.body;
     test('one tap where the browser offers it; else the way there, and what to do if it is there already', () => {
         assert.match(say({ how: 'prompt', pay: true, old: null }), /cleared\. Install the app$/);
-        assert.match(say({ how: 'menu', pay: true, old: null }), /Open your browser’s menu and look for Install app or Add to Home screen\. Already on your home screen\? Open it from there instead\.$/);
+        assert.match(say({ how: 'menu', pay: true, old: null }), /Open your browser’s menu and look for Install or Add to Home screen\. Already on your home screen\? Open it from there instead\.$/);
     });
     test('an iPhone: where Share is, Safari first, where notifications work, and what stays behind', () => {
         const ios = say({ how: 'ios', pay: true, old: null });
@@ -258,7 +258,7 @@ describe('the install notice, on every browser', () => {
     test('App Notices keeps whole sentences, on every route', () => {
         const LEAD = 'The roster works better from your phone’s home screen than from its web address: it opens in one tap and fills the screen';
         const KEPT = ', and the pay figures you save in the home screen app are far less likely to be cleared. ';
-        const MENU = 'pen your browser’s menu and look for Install app or Add to Home screen.';
+        const MENU = 'pen your browser’s menu and look for Install or Add to Home screen.';
         const IOS = 'Tap your browser’s Share button, then Add to Home Screen — on iOS 26 or later, Share is under •••. '
             + 'Opened the roster from an email or a chat? Open it in Safari first. The home screen app keeps its own storage, so you sign in there once.';
         const MOVE = ' Pay Calculator figures saved in the browser do not move across by themselves — copy any first with Move Your Pay Data on the Pay page.';
