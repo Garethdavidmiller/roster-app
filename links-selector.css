@@ -1,7 +1,7 @@
 /*
  * links-selector.css — the Links Selector's own rules (links-selector.html), on top of shared.css and index.css.
  *
- * The month is the Calendar's: index.css (with index-loading.css, its closing Satin rules) draws its grid, cells, key and
+ * The month is the Calendar's: index.css (all seven files) draws its grid, cells, key and
  * day panel, so a day of the new link looks exactly like a day on the Calendar. This file holds the rest, in three parts: the layout the Calendar has no
  * rule for (the views, the counts, what prints on which sheet); the page's own Satin dress, screen then paper; and the
  * marks a forced-colours theme would otherwise lose.
@@ -148,7 +148,7 @@ body.selector-year-active .selector-marker-key > :not(#selectorLegendToday) { di
 }
 
 /* ══ SATIN — the Links Selector's own rules ══
- * The month it shares with the Calendar is index-loading.css's. Screen first; then paper, which changes how a sheet
+ * The month it shares with the Calendar is index.css's. Screen first; then paper, which changes how a sheet
  * looks, never what prints (the print rules above decide that).
  */
 @media screen {
@@ -202,11 +202,11 @@ body.selector-year-active .selector-marker-key > :not(#selectorLegendToday) { di
     .calendar-day.selector-was[data-kind="al"] { border-color: color-mix(in oklab, var(--al) 62%, white); }
     .calendar-day.selector-was[data-kind="other"] { border-color: color-mix(in oklab, var(--other) 62%, white); }
     .calendar-day.selector-was .selector-was-time { display: block; margin-top: calc(7px + 1em); color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
-    /* The Calendar's own caps (index-loading.css): a time is 2.80 of its size across, the widest word 3.39. */
+    /* The Calendar's own caps (index.css): a time is 2.80 of its size across, the widest word 3.39. */
     .selector-was-line { display: block; }
     .selector-was-line::before { content: attr(data-t); font-size: min(1em, 29cqi); }
     .sel-totals { margin: 14px -12px 0; padding: 12px 16px 0; border-top: 1px solid var(--border-light); text-align: left; }
-    /* …its hairline bleeding to the sheet's edges through the month's own padding, which narrows under 360px (index-loading.css). */
+    /* …its hairline bleeding to the sheet's edges through the month's own padding, which narrows under 360px (index.css). */
     @media (max-width: 359px) { .sel-totals { margin-inline: -8px; } }
     .sel-totals-head strong { display: inline; color: var(--text-dark); font-size: var(--type-label); letter-spacing: -0.01em; }
     .sel-totals-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; justify-content: stretch; }
@@ -277,7 +277,7 @@ body.selector-year-active .selector-marker-key > :not(#selectorLegendToday) { di
 }
 
 /* The Links Selector on paper: its totals, the reader's own days before the start, the Year view and the With mine table,
- * on top of the Calendar's own month and Team week paper (index-loading.css). Each takes a recipe that paper already has —
+ * on top of the Calendar's own month and Team week paper (index-print.css). Each takes a recipe that paper already has —
  * the key's swatch and word, Team week's section rule, the month's tile — so a Selector sheet laid beside a roster reads as
  * the same paper. It changes how a sheet looks, never what prints (the print rules at the top of this file decide that).
  */
@@ -319,7 +319,7 @@ body.selector-year-active .selector-marker-key > :not(#selectorLegendToday) { di
     .yr-grid thead th { font-size: 6.5pt !important; font-weight: 700 !important; color: var(--pr-quiet) !important; background: none !important; }
     .yr-day.tv-rest  { background: white !important; border-color: var(--border-mid) !important; color: var(--pr-quiet) !important; font-weight: 600 !important; }
     .yr-day.yr-blank { background: white !important; border: 1px dashed var(--pr-hair) !important; color: var(--pr-faint) !important; font-weight: 600 !important; }
-    /* Today, as the printed key promises: the month's printed today (index-loading.css → .calendar-day.today), in small. */
+    /* Today, as the printed key promises: the month's printed today (index-print.css → .calendar-day.today), in small. */
     .yr-day.yr-today { border: 1.5pt solid var(--pr-gold) !important; }
 
     /* ══ WITH MINE — Team week's table, with its weeks as ruled sections ═════════════════════════════════════ */

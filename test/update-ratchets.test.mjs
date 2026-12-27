@@ -14,7 +14,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { TABLES, readTable, rewriteFigure, applyChanges, updateRatchets } from '../scripts/update-ratchets.mjs';
+import { TABLES, readTable, rewriteFigure, applyChanges, raiseFigure, updateRatchets } from '../scripts/update-ratchets.mjs';
 import { lineCapFor, docCapFor, REPO_ROOT_URL } from '../scripts/ratchet-rules.mjs';
 
 const SCRIPT = fileURLToPath(new URL('./scripts/update-ratchets.mjs', REPO_ROOT_URL));
@@ -299,6 +299,48 @@ describe('ratchets:update', () => {
         assert.ok(coordinator.includes(BIG_ROW), 'big.js keeps its figure');
         assert.ok(!coordinator.includes('huge.js'), 'a new large module is never added');
         assert.deepEqual(TESTS.slice(1).map(tree.read), before.slice(1));
+    });
+
+    // A raise made by hand to the exact size is met again by the next change (41 times in 85 releases for the two suites).
+    test('--raise gives ONE figure its rule\'s room, and its reason takes the place of the last one\'s', (t) => {
+        const tree = cleanTree(t), on = new Date(2026, 11, 27, 12);
+        tree.put('e2e/more.spec.js', linesOf(1_600));                           // 3,100 in the suite, over its 3,000
+        tree.put('docs/A.md', charsOf(12_000));                                 // over its 11,000
+        const before = Object.fromEntries(TESTS.map(f => [f, tree.read(f)]));
+        assert.deepEqual(raiseFigure({ key: 'e2e/', why: 'what the new file guards', root: tree.root, now: on }),
+            { from: 3_000, to: 5_000, test: 'test/test-size-ratchet.test.mjs' });
+        assert.equal(tree.read('test/test-size-ratchet.test.mjs'),
+            before['test/test-size-ratchet.test.mjs'].replace('3_000,   // e2e/big.spec.js', '5_000,   // 27 Dec 2026: what the new file guards'));
+        raiseFigure({ key: 'docs/A.md', why: 'a new rule', root: tree.root, now: on });
+        assert.equal(tree.read('test/doc-size-ratchet.test.mjs'),
+            before['test/doc-size-ratchet.test.mjs'].replace('11_000,   // 1 Dec 2026: a reason it was raised', '13_000,   // 27 Dec 2026: a new rule'));
+        for (const f of TESTS.filter(f => !/test-size|doc-size/.test(f))) assert.equal(tree.read(f), before[f], `${f} untouched`);
+        assert.equal(run(tree.root).changes.length, 0, 'and the lowering run leaves both where they are');
+    });
+
+    test('--raise takes every line of the old reason with it, and no other entry\'s', (t) => {
+        const tree = cleanTree(t), f = 'test/comment-size-ratchet.test.mjs';
+        tree.put(f, tree.read(f).replace(/1_500,.*/, '1_500,   // ← the first line\n                           // ← an older one\n                           //   and its second line'));
+        tree.put('more.js', '// a comment\n'.repeat(1_000));
+        raiseFigure({ key: 'served code', why: 'why', root: tree.root, now: new Date(2026, 11, 27, 12) });
+        assert.equal(tree.read(f), COMMENTS.replace(/1_500,.*/, '2_500,   // 27 Dec 2026: why'));
+    });
+
+    test('--raise refuses: no reason, a figure with its room, an entry it cannot find, and a module or stylesheet', (t) => {
+        const tree = cleanTree(t);
+        tree.put('docs/A.md', charsOf(12_000)); tree.put('big.js', linesOf(1_100));
+        const before = Object.fromEntries(TESTS.map(f => [f, tree.read(f)]));
+        for (const [key, why, says] of /** @type {const} */ ([['docs/A.md', '  ', /needs its reason/], ['docs/A.md', 'a\nb', /on one line/],
+            ['docs/sub/B.md', 'x', /already has its room/], ['gone.md', 'x', /no figure named/], ['big.js', 'x', /is not raised here/],
+            ['small.js', 'x', /is not raised here/]])) {
+            assert.throws(() => raiseFigure({ key, why, root: tree.root }), says, key);
+        }
+        for (const args of [['--raise', 'docs/A.md'], ['--why', 'x'], ['--raise'], ['--raise', 'docs/A.md', '--why', 'x', '--check'], ['docs/A.md']]) {
+            assert.equal(spawnSync(process.execPath, [SCRIPT, ...args, '--root', tree.dir]).status, 2, args.join(' '));
+        }
+        for (const f of TESTS) assert.equal(tree.read(f), before[f], `${f} untouched`);
+        assert.equal(spawnSync(process.execPath, [SCRIPT, '--raise', 'docs/A.md', '--why', 'x', '--root', tree.dir]).status, 0);
+        assert.match(tree.read('test/doc-size-ratchet.test.mjs'), /'docs\/A\.md': +13_000, {3}\/\/ \d+ \w+ \d{4}: x/, 'and the command itself writes it');
     });
 
     test('the write keeps the layout, and refuses a "lowering" that is not lower', () => {

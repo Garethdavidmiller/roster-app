@@ -64,7 +64,7 @@ function _blockAt(src, n) {
 
 /** The line a test that starts on line `t` closes on: the next one at its own margin that starts by closing something.
  *  A test written on one line closes where it starts. @param {string[]} src @param {number} t */
-function _closes(src, t) {
+export function closesAt(src, t) {
     const margin = /^\s*/.exec(src[t - 1])?.[0] ?? '';
     if (/\);\s*(?:\/\/.*)?$/.test(src[t - 1])) return t;
     for (let n = t + 1; n <= src.length; n++) if (new RegExp(`^${margin}[})\\]]`).test(src[n - 1])) return n;
@@ -82,7 +82,7 @@ export function testsToRun(source, changed, testLines) {
         const block = _blockAt(src, n);
         const inside = testLines.filter(t => t >= block.from && t <= block.to);
         if (!block.tests || !inside.length) return null;
-        const own = inside.filter(t => t <= n && n <= _closes(src, t)).pop();
+        const own = inside.filter(t => t <= n && n <= closesAt(src, t)).pop();
         for (const t of own === undefined ? inside : [own]) run.add(t);
     }
     return [...run].sort((a, b) => a - b);

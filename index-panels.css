@@ -29,7 +29,7 @@
 
         /* Indeterminate progress bar — a segment slides across a faint track for as long as the splash is
            up, so a slow module-graph load looks like progress rather than a hang. Its size and colours are
-           Satin's (the end of index-loading.css). */
+           the screen's, below. */
         #splash-bar {
             overflow: hidden;
             animation: splashTitleIn 0.5s var(--ease-emphasized) 0.16s both;
@@ -61,6 +61,15 @@
                 animation: none; opacity: 1; transform: none;
             }
             #splash-bar > span { animation: none; width: 100%; opacity: 0.45; }
+        }
+
+        @media screen {
+            #splash { gap: 0; padding-bottom: 6vh; }
+            #splash-icon { width: 64px; height: 64px; border-radius: 14px; box-shadow: 0 0 0 1px var(--on-navy-hairline), 0 6px 18px color-mix(in srgb, black 35%, transparent); }
+            #splash-title { margin-top: 16px; font-size: var(--type-title); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+            #splash-title .splash-w2 { color: var(--on-navy-muted); font-weight: 600; }
+            #splash-bar { margin-top: 22px; width: 72px; height: 2px; border-radius: 2px; background: var(--on-navy-hairline); }
+            #splash-bar > span { border-radius: 2px; background: var(--on-navy-muted); }
         }
 
         /* ---- About panel: Tips / keyboard shortcuts section (index.html's #calendarTips / #teamViewTips) ----
@@ -236,7 +245,7 @@
            whole point of the chip, and at matched sizes the emoji disappeared into the word. */
         .ddm-icon { font-size: var(--type-label); line-height: 1; }
         /* THE PAY CUT-OFF (owner, 27 Dec 2026): its mark and name as a heading, never a chip, then a row for each side of it, edge
-           to edge. At larger text both dates go under their words (index-loading.css, the panels' container rules). */
+           to edge. At larger text both dates go under their words (the container rules below). */
         .day-detail-cutoff { container: dd-cutoff / inline-size; box-sizing: border-box; padding: 10px 13px 5px; box-shadow: inset 0 0 0 1px var(--border-light); border-radius: 14px; background: white; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
         .day-detail-cutoff:has(+ .day-detail-actions > :not([hidden])) { margin-bottom: -9px; border-radius: 14px 14px 0 0; }   /* one card with the list: a single line between them */
         .day-detail-cutoff:not([hidden]) + .day-detail-actions { border-radius: 0 0 14px 14px; }
@@ -302,6 +311,43 @@
         :is(.day-detail-actions, .al-lb-actions) > *:active { background: color-mix(in oklab, var(--primary-blue) 6%, white); }
         @media (hover: hover) and (pointer: fine) {
             :is(.day-detail-actions, .al-lb-actions) > *:hover { background: var(--surface-sunken); }
+        }
+
+        @media screen {
+            #dayDetailLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
+            #dayDetailContent { --k: var(--border-mid); --ink: var(--text-mid); --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); --sheet-pad-x: 20px; flex-flow: row wrap; align-items: stretch; align-content: flex-start; gap: 8px; text-align: left; background: var(--surface); border: 0; color: var(--text-dark); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); }
+            .day-detail-now, .day-detail-who, .day-detail-week { width: auto; max-width: none; margin: 0; padding: 0; background: none; border-radius: 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; line-height: 1.4; }
+            .dds-words { grid-area: words; color: var(--ink); font-size: var(--type-body); font-weight: 600; }
+            .day-detail-shift:not(:has(.dds-time:not([hidden]))) .dds-words { font-weight: 700; font-size: var(--type-title); }
+            .day-detail-shift:not(:has(.dds-time:not([hidden]))) :is(.dds-glyph, .dds-words, .day-detail-asrostered) { grid-row: 1; }   /* level with the one line of words */
+            #dayDetailContent[data-kind="rest"] .day-detail-shift { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); }
+            #dayDetailContent[data-today] .day-detail-shift { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white), 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold); margin-block: 5px 3px; }   /* the ring's own width kept clear of the words */
+            .ddm-chip { background: var(--surface-sunken); outline: 0; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-weight: 700; line-height: max(22px, 1.6em); padding-block: 0; }
+            .day-detail-now { color: var(--gold-text); font-weight: 700; }   /* gold is now, as the card's ring says */
+            :is(.day-detail-actions, .al-lb-actions) .sp-tile { display: grid; place-items: center; flex: none; width: max(32px, 1.6em); height: max(32px, 1.6em); border-radius: 10px; background: color-mix(in oklab, var(--t) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 46%, white); font-size: var(--type-medium); }
+            :is(.day-detail-actions, .al-lb-actions) > *:focus-visible { outline: var(--focus-outline); outline-offset: -2px; border-radius: 14px; }
+            .calendar-day.dd-open-day { outline: var(--focus-outline); outline-offset: 2px; }
+            .day-detail-asrostered, .day-detail-leaveyear, .day-detail-markers { justify-content: flex-start; text-align: left; }
+            .ddc-eyebrow { color: var(--text-dark); font-size: var(--type-small); font-weight: 600; letter-spacing: -0.01em; }   /* beside a shift's times with 10px to spare: some machines draw text 2% wider */
+            .ddc-badge.badge-unknown { border: 0; }
+            .ddc-badge.badge-rest { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); --ink: var(--text-mid); }
+            /* Struck where it was CHANGED, and lightly: what it was still has to be read. What a day "would have been" is not struck. */
+            #dayDetailContent[data-changed] .ddc-badge > span:not([aria-hidden]) { text-decoration: line-through 1.5px color-mix(in srgb, currentColor 55%, transparent); }
+            #dayDetailContent > * { flex: 1 1 100%; }
+            #dayDetailContent > #dayDetailClose, #dayDetailContent > #dayDetailGrab { flex: none; }
+            /* The sheet's "more below" fade (shared-overlays.css) is a flex item of this wrapping row too, so it takes the row's
+               width as its siblings do: without it the fade is drawn 0px wide. */
+            #dayDetailContent.has-more::after { flex: 1 1 100%; }
+            /* THE CARD ASKS ITS OWN WIDTH, in em, so it answers larger text and a narrow phone alike. In card ems (21px): "As
+               rostered" beside its words needs 10, the times beside the glyph 8.6, and the times at their own size 7.2. Below each
+               it takes a line of its own, and last the card's own size. `!important` against the inline sizes a scaled page states
+               (e2e `scaleText`); relative, so it keeps the scale. */
+            @container dd-shift (max-width: 10em) { #dayDetailContent > .day-detail-shift > .day-detail-asrostered { grid-area: 3 / 1 / auto / -1; } }
+            @container dd-shift (max-width: 8.6em) { .day-detail-shift > .dds-glyph { grid-row: 1; } .day-detail-shift > .dds-time { grid-area: 2 / 1 / auto / -1; } }
+            @container dd-shift (max-width: 7.2em) { .dds-time { font-size: 1em !important; } }
+            @container dd-cutoff (max-width: 19em) { .day-detail-cutoff dl > div { flex-direction: column; } }
+            :is(#dayDetailClose, #alLightboxClose)::before { content: ''; position: absolute; inset: -4px -4px -9px; }
+            :is(#dayDetailClose, #alLightboxClose):focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
         }
 
         /* ---- YOUR PERIOD IN NUMBERS (calendar-period-sheet.js) ---- its shell, ✕ and edge are the shared pop-up lists'
@@ -373,6 +419,11 @@
             body:has(> #dayDetailLightbox.lb-sheet.visible) > .container { transition: none; }
         }
 
+        @media screen and (max-width: 600px) {
+            /* ── the bottom sheets, a phone's ── */
+            body.roster-page .lb-sheet #dayDetailContent { --sheet-ground: var(--surface); --sheet-grab: var(--border-mid); background: var(--surface); border: 0; color: var(--text-dark); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--shadow-3); gap: 8px; }
+        }
+
         /* ---- Annual Leave lightbox (on a phone a sheet: above) ---- */
         #alLightboxContent {
             border-radius: var(--radius-panel);
@@ -428,8 +479,8 @@
         /* FOUR ACROSS WHERE THEY FIT, TWO BY TWO WHERE THEY DO NOT, AND NEVER CUT (owner, 16 Dec 2026; the Calendar
            drawing audit's D1). The row is a size container: where it is narrow FOR ITS TEXT — a container query in em
            (css-tokens.md → "Larger text: ask the box, in em"), set below the 18.2em a 320px phone measures at the
-           normal size, so the normal sheet never changes — the four stand two by two (Satin's block,
-           index-loading.css). Under it, `flex-wrap` is the backstop: a figure that still will not fit starts a line
+           normal size, so the normal sheet never changes — the four stand two by two (the
+           screen block below). Under it, `flex-wrap` is the backstop: a figure that still will not fit starts a line
            of its own rather than being clipped by the card, as "32" was (read "3", 320px at 1.5× text). */
         .al-lb-stats {
             container: al-stats / inline-size;
@@ -478,6 +529,38 @@
         .al-lb-error[data-tone="error"] { color: var(--error-text); }
         #alLbRetry { width: auto; background: white; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 26%, white); }   /* its words' width, and on a tint a quiet act is white */
         .al-lb-carry[hidden] { display: none !important; }
+
+        @media screen {
+            #alLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
+            .al-lb-icon { align-self: center; margin: 0; width: 40px; height: 40px; display: grid; place-items: center; font-size: var(--type-title); background: color-mix(in oklab, var(--al) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 46%, white); border-radius: 10px; }
+            .al-lb-yearbtn::before { content: ''; position: absolute; inset: -4px; }
+            .al-lb-yearbtn:not([aria-disabled="true"]) { background: white; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 26%, white); }   /* on leave's tint a breath of navy was a smudge: a thing on a tint is white */
+            @media (hover: hover) and (pointer: fine) { .al-lb-yearbtn:hover:not([aria-disabled="true"]) { background: color-mix(in oklab, var(--primary-blue) 14%, white); color: var(--primary-blue); } }
+            .al-lb-stat + .al-lb-stat { border-left: 1px solid color-mix(in oklab, var(--al) 26%, white); }
+            #alLbRemaining { color: var(--al-text); }
+            #alLbRemaining.empty { color: var(--error-text); }
+            .al-lb-stats.is-pending .al-lb-val, .al-lb-stats.is-pending #alLbRemaining { color: var(--text-light); }
+            /* Two by two where four across will not fit (`.al-lb-stats`, above), the second pair under a hairline. */
+            @container al-stats (max-width: 15.5em) {
+                .al-lb-stat { flex: 1 1 40%; }
+                .al-lb-stat:nth-child(3) { border-left: 0; }
+                .al-lb-stat:nth-child(n+3) { margin-top: 6px; border-top: 1px solid color-mix(in oklab, var(--al) 26%, white); }
+            }
+            .al-lb-notes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 12px; padding: 8px 0 10px; border-top: 1px solid color-mix(in oklab, var(--al) 26%, white); color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; text-wrap: pretty; }
+            .al-lb-notes:not(:has(> :not([hidden]))) { display: none; }
+            .al-lb-notes > * { margin: 0; }
+            .al-lb-carry { flex: 1 1 100%; }
+            .al-lb-actions > .al-lb-link.sp-admin { --t: var(--border-mid); }
+            #alLightboxContent > .al-lb-icon { grid-column: 1; grid-row: 2 / span 2; }
+            #alLightboxContent > .al-lb-title { grid-column: 2; grid-row: 2; }
+            #alLightboxContent > .al-lb-who { grid-column: 2; grid-row: 3; margin-top: -4px; }
+            #alLightboxContent > .lb-sheet-grab { grid-row: 1; }
+            @media not screen and (max-width: 600px) {
+                #alLightboxContent > .al-lb-icon { grid-row: 1 / span 2; }
+                #alLightboxContent > .al-lb-title { grid-row: 1; }
+                #alLightboxContent > .al-lb-who { grid-row: 2; }
+            }
+        }
 
 /* THE OCCASION CARDS — the notices with a look of their own (owner, 5 Dec 2026: "traditional seasonal, classy, mature, in
    line with the wording"), an exception to "no per-notice CSS" made on the owner's word; each look leaves with its notice.
@@ -528,4 +611,3 @@
 .notice-ornament svg { display: block; flex: none; }
 /* The greeting at the foot, apart from the prose: one centred line in the card's metal. */
 .notice-greeting { margin: 4px 0 2px; text-align: center; color: var(--season-metal); font-size: var(--type-medium); font-weight: 600; letter-spacing: 0.2px; }
-

@@ -238,11 +238,11 @@ test('the controls on a navy surface name a ring drawn for one', () => {
 /** @type {Record<string, string>} selector → why it is not a Tab stop */
 const BASE_OUTLINE_DECORATIONS = {
     '.card.is-drop-target': 'an upload card while a file is held over it (file-drop.js): a card, never a Tab stop; inside its edge, so nothing moves',
-    '.calendar-day.dd-open-day': 'the day the day panel is about (index-loading.css): no Tab reaches the month behind it, and its ring IS `.calendar-day:focus-visible`\'s',
+    '.calendar-day.dd-open-day': 'the day the day panel is about (index-panels.css): no Tab reaches the month behind it, and its ring IS `.calendar-day:focus-visible`\'s',
     'body:has(> #dayDetailLightbox.lb-sheet.open) .calendar-day.dd-open-day': 'the day a phone sheet is about, under the open modal (29 Nov 2026): no Tab reaches it while the sheet is up, and its ring IS `.calendar-day:focus-visible`\'s',
     'body.card-page :is(.type-pill-btn, .other-flavour-btn, .roster-entry-pill):disabled': 'a kind the day cannot take (shared-header.css): its dashed edge a decoration — a disabled button is never a Tab stop',
-    '.ddc-badge': 'Satin\'s day sheet (index-loading.css): its shift pill, a <span> as above, its outline taken off (outline: 0)',
-    '.ddm-chip': 'Satin\'s day sheet (index-loading.css): its marker chip, a <span> as above, its outline taken off (outline: 0)',
+    '.ddc-badge': 'Satin\'s day sheet (index-panels.css): its shift pill, a <span> as above, its outline taken off (outline: 0)',
+    '.ddm-chip': 'Satin\'s day sheet (index-panels.css): its marker chip, a <span> as above, its outline taken off (outline: 0)',
     '.cmp-table thead th.cmp-chosen': 'Compare\'s column head for the proposal you chose, in a forced-colours theme (links-selector.css): a <th>, never a Tab stop; the outline is how High Contrast tells it from the others',
     '.cmp-table thead th.cmp-mine': 'With mine\'s column head for your own roster, in a forced-colours theme (links-selector.css): a <th>, never a Tab stop; dashed, so it differs from the proposal\'s',
     '.yr-day.yr-today': 'today\'s square in the Year view, in a forced-colours theme (links-selector.css): a <td>, never a Tab stop (the month\'s name above it is the link)',

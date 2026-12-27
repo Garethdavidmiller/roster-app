@@ -205,7 +205,7 @@ round a field. A surface you recolour takes its ring with it (§6).
 | A note or banner | something to know | `.note-box` (`shared-cards.css`): plain or `--gold` is a breath of navy (the name is older than the look), `--amber` a warning, `--error` a failure | [`settings.html`](../../settings.html) → `#passwordNudge` |
 | A message after an edit, and the toast | "Saved", a failure | on Admin, **`createFeedback`** ([`admin-feedback.js`](../../admin-feedback.js)) and `#saveToast`; elsewhere a `role="status"` line under the act | Admin's Change a Shift |
 | A one-time notice | tell staff once | a row in the list (the `/new-notice` skill); its card is `notice-card.js`'s. One idea, one act; where it asks for something on paper, draw the paper and mark the line (`.payslip-peek`) rather than describe it | [`calendar-notice-list.js`](../../calendar-notice-list.js) |
-| The way back to now | a view that can move away from today | on the heading's quiet line, **under the date it changes**: "● This week" in the quiet ink, its ● gold, or, away, "📍 Back to this week" — `--type-label` 600, navy, no box, 22 to 28px tall and reaching 44. **Never a pill floating over the page** (§12) | Admin's `#thisWeekBtn`, Pay's `#todayPeriodBtn`, the Calendar's `.back-now` ([`index-loading.css`](../../index-loading.css)) |
+| The way back to now | a view that can move away from today | on the heading's quiet line, **under the date it changes**: "● This week" in the quiet ink, its ● gold, or, away, "📍 Back to this week" — `--type-label` 600, navy, no box, 22 to 28px tall and reaching 44. **Never a pill floating over the page** (§12) | Admin's `#thisWeekBtn`, Pay's `#todayPeriodBtn`, the Calendar's `.back-now` ([`index.css`](../../index.css)) |
 | A list of other websites | links that leave the app | a sheet of 48px rows, each a tinted tile, the name 15/600 with a quiet ↗, a 12px line under it, `target="_blank"` and "(opens another website)" read out; a choice closes the sheet | the Travel sheet, [`travel-sheet.js`](../../travel-sheet.js) |
 | A link out of a pop-up | go to a page that says more | an act (§0.1) through **`followLinkOutOf(lightbox, click)`** ([`overlay.js`](../../overlay.js)), or Back lands on a closed pop-up; the page's tile leads it, `.sp-ptile` with `data-page` | the leave panel's Pay link ([`calendar-al-lightbox.js`](../../calendar-al-lightbox.js)) |
 | **A count of one kind** ("7 Early") | how many, among several | the kind's Tile (§3.3): its emoji and the figure, 18px / 700 in its ink, over its word at 12px; Rest is an outline; nought keeps its tile | the Links Selector's totals, `.sel-total` ([`links-selector.css`](../../links-selector.css)) |
@@ -1025,7 +1025,7 @@ The Link Designer's own parts. The page left the app on 23 Dec 2026 (`docs/DECIS
 
 Satin decides how a printout LOOKS; each page's own print stylesheet decides what is hidden, where it breaks and the paper
 (owner, 11 Dec 2026). Every rule is `@media print` under a body class (§0). The masthead, and the note three pages print, are in the shared Satin
-block; each page's paper closes its own sheet (the Calendar's `index-loading.css`, Pay's `paycalc-paper.css`, the guides' `guide-shell.css`).
+block; each page's paper closes its own sheet (the Calendar's `index-print.css`, Pay's `paycalc-paper.css`, the guides' `guide-shell.css`).
 
 | On paper | Is |
 |---|---|

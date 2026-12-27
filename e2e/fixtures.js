@@ -26,6 +26,7 @@ import { readFileSync } from 'node:fs';
 import { test as base, expect } from '@playwright/test';
 // The key the app keeps the latest Newsletter's date under — the app's own constant, so there is one spelling.
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
+import { keepToChangedPages } from './changed-pages.js';
 import { inventedRow } from '../test-fixtures/invented-members.mjs';
 import { CONFIG } from '../roster-data.js';
 
@@ -177,8 +178,9 @@ async function routeAppPage(page) {
 
 export const test = base.extend({
     // Registered inside the `page` fixture, so the routes are in place before the first page.goto().
-    page: async ({ page }, use) => {
+    page: async ({ page }, use, info) => {
         await routeAppPage(page);
+        keepToChangedPages(page, info);
         await use(page);
         // A test that ends mid-navigation leaves this route's `route.fetch()` in flight when the context
         // closes, and Playwright fails the TEST for it ("Target page, context or browser has been closed")

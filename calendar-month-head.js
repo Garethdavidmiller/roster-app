@@ -3,7 +3,7 @@
  * calendar-month-head.js — the month heading's controls as the page lives: the real ‹ › and name picker in the
  * month on screen, inert copies in every other month panel, and the name's line stacked only when it cannot fit.
  * The Calendar's and the Links Selector's. calendar-renderer.js (`createCalendarHeader`) draws the heading;
- * index-loading.css draws each state.
+ * index.css draws each state.
  *
  * ── THE REAL CONTROLS IN THE MONTH ON SCREEN, COPIES EVERYWHERE ELSE ──
  * The month is redrawn on every change, a swipe builds the months either side, and the member's stored copy

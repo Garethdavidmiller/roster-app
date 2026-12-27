@@ -113,7 +113,7 @@ function cellName(date, shift, christmasLeave, markers) {
 }
 
 /**
- * One line of the reader's own day before the link starts, drawn from its `data-t` (index-loading.css,
+ * One line of the reader's own day before the link starts, drawn from its `data-t` (index.css,
  * "A DAY'S WORDS SHRINK TO FIT IT"): larger text shrinks to the day's width rather than being cut by it.
  * @param {string} words
  */
