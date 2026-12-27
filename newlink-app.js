@@ -133,16 +133,14 @@ function start(member, admitted) {
  * @param {string} member the signed-in name
  */
 function showNotForYou(member) {
-    const other = rolesFor(member).otherStaff;
     // The page's head stays, although the card hides it: the sheet's top padding is set by whether the head is
     // there.
     const main = el('newlinkMain');
     const head = main?.querySelector(':scope > .sp-page-head');
     main?.replaceChildren(...(head ? [head] : []), roleCard('nlNotForYou', {
         icon: '🔁',
-        ...refusalWords({ page: 'The new link', does: 'It is', otherStaff: other }),
+        ...refusalWords({ page: 'The new link', does: 'It is', otherStaff: rolesFor(member).otherStaff }),
         about: ABOUT.lines,
-        help: other ? 'The Calendar and Settings work as normal.' : 'Your own roster carries on as it is.',
     }));
 }
 

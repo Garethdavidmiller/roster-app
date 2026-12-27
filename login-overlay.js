@@ -481,7 +481,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
             // Replace the control rather than leave it re-tappable: the request is recorded.
             resetBtn.hidden = true;
             // Hidden, it cannot keep the keyboard focus.
-            if (hadFocus && focusStillWith(resetBtn)) passwordInput.focus();
+            if (hadFocus && focusStillWith(resetBtn)) (codeMode.firstBox() ?? passwordInput).focus();
             setResetStatus('Request sent. The admin will give you a code to use here, or set your password back to your surname in lowercase. Either way, you then choose a new one. They may not see this until their next shift — you don’t need to ask again. If you need your shifts before then, ask your manager.', 'ok');
         } catch (e) {
             console.warn('[Login] reset request failed:', e);
@@ -617,16 +617,28 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         busy: () => _attempting || _signingIn,
         hold: setUnderWay,
         say: setLoginStatus,
+        offerAsk: () => { resetResetRequest(); promptResetRequest(); },
         // The password has just been set, so a lock earned with the old one has nothing left to protect.
-        signIn: async (name, password) => {
+        signIn: async (name, password, sure) => {
             _locks.delete(name);
             if (_failFor === name) _failCount = 0;
             passwordInput.value = password;
-            const opened = await attempt();
-            if (!opened && overlay.isConnected && nameSelect.value === name) setResetStatus('Your new password is set, so use it from now on.', 'ok');
-            return opened;
+            _failKind = 'other';   // until the attempt says otherwise, one turned away at once included
+            if (await attempt()) return '';
+            if (!overlay.isConnected || nameSelect.value !== name) return _failKind;
+            if (sure || _failKind === 'storage') {
+                setResetStatus('Your new password is set, so use it from now on.', 'ok');
+                if (focusStillWith(submitBtn)) submitBtn.focus();   // the button that sent the code has gone
+            } else {   // the code's face says how it went; a password nobody typed here is not called wrong here
+                passwordInput.value = '';
+                errorEl.classList.remove('visible');
+                markFault(faultBoxes(), 'loginError');
+            }
+            return _failKind;
         },
     });
+
+    let _failKind = '';   // why the last attempt failed: `runNamedSignIn`'s kind
 
     /** @returns {Promise<boolean>} whether it signed them in */
     async function attempt() {
@@ -660,6 +672,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
             const _result = await runNamedSignIn(signInDeps(name, typedPw)).catch((e) => { releasePasswordMarker(name, false); throw e; });
             if (_result.ok || !_result.late) releasePasswordMarker(name, _result.ok);   // a late answer releases its own
             if (!_result.ok) {
+                _failKind = _result.kind ?? 'other';
                 clearStatusProgress();
                 clearLoginStart();   // failed sign-in — drop the timer so a later load can't log a stale time
                 // The late answer is waited for FIRST: it holds the set-password marker, so returning earlier would

@@ -389,6 +389,9 @@ test('the start, once it has come, is said as it now stands', () => {
         assert.ok(html.includes(`<strong>${said}</strong>`), `${starts} read on ${today}`);
         assert.match(html, /Nothing on this page changes your roster\.<\/p>/, 'and the note ends cleanly');
     }
+    // …and until it has, whoever reads it in January is still on today's (links audit, 27 Dec 2026).
+    assert.match(state('2027-01', '2027-01-20'), /It starts in January\u00a02027\.<\/strong> Today’s link carries on until it does\. Nothing on/);
+    assert.doesNotMatch(state('2027-01-18', '2027-01-18'), /carries on/, 'started, it no longer does');
     assert.match(state('2027-01', '2027-02-01'), /not agreed yet\.<\/strong> Today’s link carries on until it is\. Nothing on/);
     assert.doesNotMatch(state('soon', '2027-06-01'), /It start|not agreed/, 'an unreadable start says nothing');
 });

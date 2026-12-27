@@ -10,7 +10,8 @@
  *
  * ── AN ANSWER THAT NEVER CAME MAY STILL HAVE SET THE PASSWORD ──
  * And the code with it, which works once: pressed again, the server says the code did not work. So the card remembers
- * whom and which password it could not vouch for, and on that refusal signs in with it before believing it.
+ * whom and which password it could not vouch for, and on that refusal signs in with it before believing it. ONLY A
+ * PASSWORD FIREBASE REFUSES settles that: no signal, or too many tries, leaves it as unknown as before.
  */
 import { validateNewPassword, newPasswordProblemField } from './auth-identity.js';
 import { serverAnswer } from './fetch-timeout.js';
@@ -29,6 +30,9 @@ export function codeProblem(typed) {
     return !marks ? 'Enter the code the admin gave you.' : marks.length !== 10 ? NOT_WHOLE : '';
 }
 
+/** Nobody knows yet whether the password was set. @param {string} first what to do before trying again */
+const unknown = (first) => `We couldn’t confirm whether your password changed. ${first}, then select the button again. If you come back later, try your new password first.`;
+
 /**
  * What the card says when a code was not accepted, which box it is about, and whether the password may have been set all
  * the same (`unsure`, header).
@@ -42,16 +46,16 @@ export function codeRefusal(err) {
     /** @param {string} line @param {'code'|'new'|null} [at] @param {boolean} [unsure] */
     const is = (line, at = null, unsure = false) => ({ line, at, reason, unsure });
     switch (reason) {
-        case 'code':     return is('That code didn’t work, so check it letter by letter. A code works once, lasts a day, and stops after five wrong tries. If you need another, ask the admin.', 'code');
+        case 'code':     return is('That code didn’t work, so check it letter by letter. A code works once, lasts a day, and stops after five wrong tries. If you need another, ask the admin below.', 'code');
         case 'shape':    return is(NOT_WHOLE, 'code');
         case 'password': return is(`${said.replace(/\.$/, '')}.`, 'new');
         case 'account':  return is('Your account can’t be used just now, and your password hasn’t changed. Ask the admin.');
-        case 'spent':    return is('Your password hasn’t changed, and that code is now used up. Ask the admin for another.', 'code');
+        case 'spent':    return is('Your password hasn’t changed, and that code is now used up. Ask the admin below for another.', 'code');
         case 'trouble':  return is('Something went wrong and your password hasn’t changed. Try again.');
         case 'closed':   return is('Codes can’t be used at the moment. Ask the admin directly.');
     }
     if (answer?.status === 404) return is('Your name isn’t on the app’s list for codes yet. Ask the admin directly.');
-    return is('We couldn’t confirm whether your password changed. Check your connection, then select the button again. If you come back later, try your new password first.', null, true);
+    return is(unknown('Check your connection'), null, true);
 }
 
 /**
@@ -63,12 +67,14 @@ export function codeRefusal(err) {
  *   busy: () => boolean,
  *   hold: (on: boolean) => void,
  *   say: (line: string) => void,
- *   signIn: (name: string, password: string) => Promise<boolean>,
+ *   offerAsk: () => void,
+ *   signIn: (name: string, password: string, sure: boolean) => Promise<string>,
  *   redeem?: (name: string, code: string, password: string) => Promise<unknown>,
  * }} deps  `busy`: something of the card's is in flight · `hold`: keep the person and the ways out still while this is ·
- *   `signIn`: the card's ordinary attempt, answering whether it opened the page
+ *   `offerAsk`: the card's "Ask the admin" as new, for a code that is no use · `signIn`: the card's ordinary attempt, `sure`
+ *   when the server said the password is set, answering '' once it opened the page, else the failure's kind (login-core.js)
  */
-export function wireCodeMode({ overlay, person, triggers, busy, hold, say, signIn, redeem }) {
+export function wireCodeMode({ overlay, person, triggers, busy, hold, say, offerAsk, signIn, redeem }) {
     // Typed as an input: the card, its form and its buttons are asked for nothing an input lacks.
     const byId = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (overlay.querySelector(`#${id}`));
     const card = byId('loginCard'), codeBox = byId('loginCode'), newBox = byId('loginNewPw'), confirmBox = byId('loginConfirmPw');
@@ -87,7 +93,15 @@ export function wireCodeMode({ overlay, person, triggers, busy, hold, say, signI
     function showError(line = '', at = null) {
         errorEl.textContent = line;
         errorEl.classList.toggle('visible', !!line);
+        delete card.dataset.ask;
         markFault(boxes(), 'loginCodeError', at);
+    }
+    /** What the server said of the code, over the box it is about; and the way to another code, where only that will do. @param {ReturnType<typeof codeRefusal>} refused */
+    function showRefusal({ line, at, reason }) {
+        const box = at === 'code' ? codeBox : at === 'new' ? newBox : null;
+        showError(line, box);
+        if (reason === 'code' || reason === 'spent') { offerAsk(); card.dataset.ask = ''; }
+        return box;
     }
     /** @param {boolean} shown */
     function setShown(shown) {
@@ -185,25 +199,34 @@ export function wireCodeMode({ overlay, person, triggers, busy, hold, say, signI
         // Kept through a refusal that says nothing of the code, such as a fault on the way: it is still not known.
         if (refused?.unsure) _unsure = { name, password }; else if (!refused || refused.reason === 'code') _unsure = null;
         if (refused && !(mayBeSet && refused.reason === 'code')) {
-            const box = refused.at === 'code' ? codeBox : refused.at === 'new' ? newBox : null;
-            showError(refused.line, box);
+            const box = showRefusal(refused);
             if (box) box.focus();
             else if (hadFocus && focusStillWith(submit)) submit.focus();
             return;
         }
         close();
-        const opened = await signIn(name, password);
-        if (opened || !refused || !overlay.isConnected || person().name !== name || busy()) return;
-        // The code really was wrong: back where it was typed, saying so.
+        const failed = await signIn(name, password, !refused);
+        // 'storage': the password opened the account, and this device could not keep it.
+        if (!failed || failed === 'storage' || !refused || !overlay.isConnected || person().name !== name || busy()) return;
         open();
         codeBox.value = code; newBox.value = confirmBox.value = password;
-        showError(refused.line, codeBox);
+        if (failed === 'credential') { showRefusal(refused); return; }   // the code really was wrong
+        _unsure = { name, password };
+        showError(unknown(failed === 'timeout' || failed === 'transient' ? 'Check your connection' : 'Wait a few minutes'));
+        submit.focus();
     }
 
     byId('loginUseCode').addEventListener('click', open);
     byId('loginUsePassword').addEventListener('click', leave);
     toggle.addEventListener('click', () => { setShown(newBox.type === 'password'); newBox.focus(); });
     byId('loginCodeForm').addEventListener('submit', (/** @type {Event} */ e) => { e.preventDefault(); void send(); });
+    // The return key does what the keyboard labels it: Next moves on, Go sends. Never the Enter that accepts a suggestion.
+    byId('loginCodeForm').addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
+        const next = e.target === codeBox ? newBox : e.target === newBox ? confirmBox : null;
+        if (e.key !== 'Enter' || e.isComposing || !next) return;
+        e.preventDefault();
+        next.focus();
+    });
 
     return {
         isOpen, leave,

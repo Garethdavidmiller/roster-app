@@ -26,8 +26,8 @@ describe('what a code is', () => {
         for (const typed of ['J7KM-42PX-QT', 'j7km42pxqt', ' J7KM 42PX QT ', 'j7km–42px–qt', 'J7KM\u201142PX\u2011QT']) {
             assert.equal(R.readCode(typed), 'J7KM42PXQT', typed);
         }
-        assert.equal(R.readCode('oOiIlL-2345'), '0011112345', 'the letters it leaves out are the digits they look like');
-        for (const typed of ['', 'J7KM-42PX-Q', 'J7KM-42PX-QTT', 'U7KM-42PX-QT', 'J7KM.42PX.QT', 'x'.repeat(65), null, 7, {}, undefined]) {
+        assert.equal(R.readCode('oOiIlL-uU45'), '001111VV45', 'the letters it leaves out are what they look like');
+        for (const typed of ['', 'J7KM-42PX-Q', 'J7KM-42PX-QTT', 'J7KM.42PX.QT', 'x'.repeat(65), null, 7, {}, undefined]) {
             assert.equal(R.readCode(typed), null, String(typed));
         }
         for (let i = 0; i < 50; i++) { const c = R.newCode(); assert.equal(R.readCode(R.groupCode(c)), c); }

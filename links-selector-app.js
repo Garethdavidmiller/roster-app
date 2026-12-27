@@ -42,6 +42,7 @@ import { enhanceSelect } from './select-sheet.js';
 import { SELECTOR_CHOICE, SELECTOR_WELCOME_SEEN } from './storage-keys.js';
 import { wireSheetDrag } from './sheet-drag.js';
 import { liftDayAboveSheet, daySheetKind, sayToday } from './calendar-day-sheet.js';
+import { TWO_TAP_MIN_MS } from './two-tap.js';
 import { initSwipeHandler, isSwipeCooldown, isSwipeGestureActive, abandonPendingGesture } from './calendar-swipe.js';
 import { rovingCellFor } from './calendar-renderer.js';
 import { paintEndButton } from './calendar-month-nav.js';
@@ -71,8 +72,8 @@ const WINNER = chosenProposal();
 /** Asked each time words are written, never kept: the page can be left open across the day the new link starts. */
 const startedNow = () => linkStarted(STARTS, formatISO(new Date()));
 
-/** What the page is and who it is for, on the sign-in card (the one a lost session brings back too) and on the card a
- *  colleague it is not for is shown. Read as each is drawn. */
+/** What the page is and who it is for, on the sign-in card (the one a lost session brings back too), and its first line on
+ *  the card a colleague it is not for is shown. Read as each is drawn. */
 const ABOUT = {
     get lines() {
         return [`The new CEA link, ${proposalDisplayName(WINNER)}, shown month by month as the Calendar shows your roster.`,
@@ -119,10 +120,10 @@ function start(member, admitted) {
 
 /** The app's refusal card, for a signed-in colleague the page is not for. @param {string} member */
 function showNotForYou(member) {
-    const { title, why } = refusalWords({ page: 'The Links Selector', does: 'It shows', otherStaff: rolesFor(member).otherStaff });
+    const { title, why, help } = refusalWords({ page: 'The Links Selector', does: 'It shows', otherStaff: rolesFor(member).otherStaff });
     // Whoever is refused here is refused on New CEA Link too, so About's link there goes.
     document.getElementById('selectorNewlinkLink')?.remove();
-    const card = roleCard('selectorNotForYou', { icon: '🗓️', title, why, about: ABOUT.lines });
+    const card = roleCard('selectorNotForYou', { icon: '🗓️', title, why, help, about: ABOUT.lines.slice(0, 1) });   // what the page is; the rest is for whoever it is for
     document.querySelector('nav.controls')?.remove();
     document.getElementById('selectorNoteBox')?.remove();
     document.getElementById('calendarLegend')?.remove();
@@ -322,7 +323,9 @@ function runSelector(member, tips) {
     // Named for what it does: it goes to the MONTH the new link starts.
     el('selectorStartBtn').setAttribute('aria-label', `${formatDayMonth(startDay)}: go to the month the new link starts`);
 
-    const openDayDetail = wireDayPanel(el);
+    const openPanel = wireDayPanel(el);
+    let monthJustOpened = false;   // from the Year view: a double tap's second tap lands on the day now under it
+    const openDayDetail = (/** @type {HTMLElement} */ cell) => { if (!monthJustOpened) openPanel(cell); };
 
     // ── the month ──
     /** WHAT THE VIEW SHOWS: the table's caption, the printout's title and the announcement all read it, so they cannot
@@ -488,6 +491,8 @@ function runSelector(member, tips) {
         const open = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.yr-open'));
         if (!open || isSwipeCooldown()) return;
         year = Number(open.dataset.year); month = Number(open.dataset.month);
+        monthJustOpened = true;
+        setTimeout(() => { monthJustOpened = false; }, TWO_TAP_MIN_MS);
         showView(MONTH_VIEW);
         announce();
         rovingCellFor(display, null)?.focus({ preventScroll: true });

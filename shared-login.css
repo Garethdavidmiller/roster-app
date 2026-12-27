@@ -63,7 +63,8 @@
 /* THE CARD HAS TWO FACES, ONE AT A TIME (login-code.js): a password, or a one-time code and a new password. The pickers stay,
    and what each face leaves out is hidden here, never by `hidden`, which other parts of the card set for their own reasons. */
 #loginCard:not([data-mode="code"]) :is(#loginCodeForm, #loginUsePassword),
-#loginCard[data-mode="code"] :is(.login-pw-field, #loginError, #loginSubmit, .sp-door-lead, .login-about, .login-notice, .login-lead, .login-reset-request, .login-receipt, #loginUseCode, .login-back, .login-help) { display: none !important; }
+#loginCard[data-mode="code"] :is(.login-pw-field, #loginError, #loginSubmit, .sp-door-lead, .login-about, .login-notice, .login-lead, #loginUseCode, .login-back, .login-help) { display: none !important; }
+#loginCard[data-mode="code"]:not([data-ask]) :is(.login-reset-request, .login-receipt) { display: none !important; }   /* `data-ask`: that code is no use, so the way to another is here */
 #loginCodeForm > .login-field:first-of-type { margin-top: 0 !important; }   /* it follows the pickers' own field, not a paragraph */
 #loginCard .sp-door-head { scroll-margin-top: 16px; }   /* brought back into view as the code's face opens */
 #loginCode { letter-spacing: 1px; font-variant-numeric: tabular-nums; }
