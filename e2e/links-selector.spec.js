@@ -1388,3 +1388,18 @@ test.describe('links selector — paper, High Contrast and the edges', () => {
         await expect(why).toHaveText('This sets when your shifts and weekends off fall.');
     });
 });
+
+// The last day is London's, where the messages are read: by a phone's own clock it went at 13:00 GMT on the day itself in Sydney.
+test.describe('the last day to ask for a week, read abroad', () => {
+    test.use({ timezoneId: 'Australia/Sydney' });
+    test('the ask stands until midnight in London', async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-12-28T23:30:00Z'));
+        await seedSession(page, ADMIN);
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=3`);
+        expect(await page.evaluate(() => new Date().getDate()), 'premise: it is the 29th on this phone').toBe(29);
+        await expect(page.locator('#selectorWhy')).toContainText('Prefer a week?');
+        await page.clock.setFixedTime(new Date('2026-12-29T00:30:00Z'));
+        await page.reload();
+        await expect(page.locator('#selectorWhy')).toHaveText('This sets when your shifts and weekends off fall.');
+    });
+});

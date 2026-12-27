@@ -169,11 +169,11 @@ export const HOURS_LABELS = Object.freeze({
 /**
  * Does a saved payslip hold what the payslip says ("Check Your Payslip")? Separate from `isDataEmpty` (does it COUNT
  * towards the estimates): a take-home kept on a payslip with no hours is saved, and the receipt must say so. A figure
- * is a number, 0 included; blank is null; `askAbout` is words.
+ * is a number, 0 included; blank is null; `askAbout` and `matched` are words.
  * @param {any} d @returns {boolean}
  */
 export function hasSavedComparison(d) {
-    return ['actualNet', 'actualGross', 'actualTax', 'actualNi', 'actualPension', 'askAbout'].some(k => d?.[k] != null);
+    return ['actualNet', 'actualGross', 'actualTax', 'actualNi', 'actualPension', 'askAbout', 'matched'].some(k => d?.[k] != null);
 }
 
 /**

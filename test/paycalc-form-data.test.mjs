@@ -28,7 +28,7 @@ const { emptyPeriodData, readFormData, readOtherAdj, writeFormData, settingField
 // ── Minimal fake DOM: just the fields this module touches ─────────────────────
 const INPUT_IDS = ['satH','satM','bhH','bhM','bhOtH','bhOtM','otH','otM','rdwH','rdwM',
                    'sunH','sunM','boxH','boxM','otherAdj','pensionAmt','actualNetInput',
-                   'actualGrossInput','actualTaxInput','actualNiInput','actualPensionInput','askAboutInput'];
+                   'actualGrossInput','actualTaxInput','actualNiInput','actualPensionInput','askAboutInput','matchedInput'];
 /**
  * A field that coerces like the real thing. `HTMLInputElement.value` and `Node.textContent` are
  * DOMString-typed, so the platform stringifies whatever you assign — and writeFormData does assign
@@ -106,7 +106,7 @@ describe('round trip — what is written must read back unchanged', () => {
             rdwH: 9, rdwM: 5, sunH: 6, sunM: 20, boxH: 3, boxM: 40,
             peer: 4, slSkip: true, otherAdj: -12.34, noSpecialHours: false, pension: 99.99,
             actualNet: 1234.56, actualGross: 2345.67, actualTax: 345.67, actualNi: 123.45, actualPension: 99.99,
-            askAbout: 'hours rdw:0',
+            askAbout: 'hours rdw:0', matched: 'bank:1234.56',
         };
         const held = roundTrip(first);
         // Premise: the first payslip really is in the form — every field, or "nothing left" proves nothing.
@@ -450,7 +450,7 @@ describe('writeFormData — `only` writes just the named fields', () => {
     // pension, the payslip take-home, the other three payslip lines, the loan skip or the no-special tick
     // left every test green — and each is a box a merge would rewrite under the member's cursor.
     const SAVED = { ...emptyPeriodData(), satH: 3, pension: 150.12, actualNet: 1800.5, actualGross: 2500.25,
-        actualTax: 300.1, actualNi: 180.2, actualPension: 147.36, askAbout: 'hours rdw:0', slSkip: true, noSpecialHours: true, otherAdj: 4, peer: 1 };
+        actualTax: 300.1, actualNi: 180.2, actualPension: 147.36, askAbout: 'hours rdw:0', matched: 'bank:1800.50', slSkip: true, noSpecialHours: true, otherAdj: 4, peer: 1 };
     /** box id → [the field `only` names, what the member has in it, what the saved record would write] */
     const BOXES = {
         pensionAmt:         ['pension',        '14',  '150.12'],
@@ -460,6 +460,7 @@ describe('writeFormData — `only` writes just the named fields', () => {
         actualNiInput:      ['actualNi',       '1.',  '180.2'],
         actualPensionInput: ['actualPension',  '14',  '147.36'],
         askAboutInput:      ['askAbout',       'ot:300', 'hours rdw:0'],
+        matchedInput:       ['matched',        'ni:1.00', 'bank:1800.50'],
     };
     test('a field `only` does not name is never written — every box, every tick', () => {
         for (const [id, [, typed]] of Object.entries(BOXES)) _els[id].value = typed;

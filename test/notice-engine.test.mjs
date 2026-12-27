@@ -46,7 +46,7 @@ afterEach(() => { mock.timers.reset(); });
 describe('when a notice is due', () => {
     test('from its day, through the whole of its last; then flagged unseen; before its day left alone', () => {
         for (const [now, due, flagged] of [[at(2026, 12, 22, 23, 59), false, false], [at(2026, 12, 23, 0, 0), true, false],
-            [at(2027, 1, 31, 23, 59), true, false], [at(2027, 2, 1, 0, 0), false, true]]) {
+            [Date.UTC(2027, 0, 31, 23, 59), true, false], [Date.UTC(2027, 1, 1), false, true]]) {
             page.load(); mock.timers.setTime(now);
             assert.deepEqual([noticeIsDue(N), page.flags.length > 0], [due, flagged], String(new Date(now)));
         }
@@ -163,7 +163,7 @@ describe('Admin\'s notice, record your 2027 leave', () => {
     });
     test('not once answered, nor after 31 January', () => {
         assert.equal(ask(CEA, { [LEAVE_NOTICE.doneKey]: '1' }), false);
-        mock.timers.setTime(at(2027, 2, 1));
+        mock.timers.setTime(Date.UTC(2027, 1, 1));
         assert.equal(ask(CEA), false);
     });
     test('it gives way, unflagged: a list inside a card, a password step that may still come, a screen already taken', () => {

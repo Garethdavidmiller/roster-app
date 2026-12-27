@@ -182,6 +182,10 @@ describe('what the payslip check is handed', () => {
         assert.equal(check.last, null, 'checked: nothing to offer');
         _ls.set(periodKey(59), JSON.stringify({ actualGross: 3000 })); calculate();
         assert.equal(check.last, null, 'its pay before tax alone is an answer too');
+        for (const [matched, asks] of /** @type {[string, boolean][]} */ ([['bank:2000.00', false], ['total:3000.00', false], ['pension:151.86', true]])) {
+            _ls.set(periodKey(59), JSON.stringify({ matched })); calculate();
+            assert.equal(check.last !== null, asks, `${matched}: a match is the same answer, on the totals alone`);
+        }
         // Checked or not, what is still to be asked about is said here until the week is out (owner, 27 Dec 2026).
         const kept = (/** @type {object} */ o) => { _ls.set(periodKey(59), JSON.stringify({ actualNet: 2000, askAbout: 'hours rdw:0 ot:300', ...o })); calculate(); return check.last?.ask ?? null; };
         assert.deepEqual(kept({ rdwH: 8, otH: 5, otM: 0 }), ['rdw'], 'the overtime on that page is the payslip’s own now');

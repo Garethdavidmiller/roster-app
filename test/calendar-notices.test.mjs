@@ -43,8 +43,8 @@ const { heldPricedGrade } = await import('../pay-audience.js');
 
 const NOTICE = Object.fromEntries(CALENDAR_NOTICES.map(n => [n.record.id, n]));
 const at = (y, m, d, h = 9, min = 0) => new Date(y, m - 1, d, h, min).getTime();
-/** The last day of a notice, at a time on it. */
-const lastDay = (n, h, min = 0) => { const d = new Date(`${n.lastDay} 12:00`); d.setHours(h, min); return d.getTime(); };
+/** The last day of a notice, at a time on it IN LONDON: midnight on whatever machine runs this is not when it ends. */
+const lastDay = (n, h, min = 0) => { const noon = new Date(`${n.lastDay} 12:00 GMT`), hour = noon.toLocaleString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', hourCycle: 'h23' }); return +noon + ((h - Number(hour)) * 60 + min) * 60_000; };
 /** Every notice answered long ago but these. */
 const answeredBut = (...ids) => Object.fromEntries(CALENDAR_NOTICES.filter(n => !ids.includes(n.record.id)).map(n => [n.doneKey, '1']));
 

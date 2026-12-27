@@ -8,10 +8,11 @@
  * whether notices were posted. Imports only leaves, so it loads in Node.
  */
 import { lsGet, lsSet } from './ls.js';
-import { MONTH_ABB, formatDayMonthYear } from './date-format.js';
+import { MONTH_ABB, formatDayMonthYear, formatISO, londonDate } from './date-format.js';
 
 const NOTICES_KEY = 'myb_app_notices';
 const ARCHIVE_EXPIRY_DAYS = 180;
+const DAY_MS = 86_400_000;
 const ARCHIVE_MAX = 50;
 
 /**
@@ -40,13 +41,16 @@ export function noticeDateInFull(dateStr) {
 }
 
 /**
- * Is this day ("D Mon YYYY") over? A last day is offered to its last minute and gone from the next LOCAL midnight —
- * read from the calendar, never as 24 hours: a clock-change day is 23 or 25 hours long. An unreadable day is not over.
+ * Is this day ("D Mon YYYY") over IN LONDON? A last day is offered to its last minute and gone from the next midnight there,
+ * wherever the phone is: a notice can carry a deadline ("message Howard by Mon 28 Dec"). Read from the calendar, never as 24
+ * hours: a clock-change day is 23 or 25 hours long. An unreadable day is not over.
  * @param {string} day
  */
 export function dayHasPassed(day) {
-    const d = new Date(_parseNoticeDate(day));
-    return Date.now() >= new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+    const starts = _parseNoticeDate(day), since = Date.now() - starts;
+    // No clock is a day from London's, so only near the end is London asked: a page's first time-zone formatter is slow on a phone.
+    if (!(since > 0 && since < 2 * DAY_MS)) return since > 0;
+    return formatISO(londonDate(Date.now())) > formatISO(new Date(starts));
 }
 
 /**
@@ -63,7 +67,7 @@ const _pastItsLastDay = n => typeof n.until === 'string' && dayHasPassed(n.until
  */
 export function archiveNotice({ id, title, section, date, body, until }) {
     try {
-        const expiryMs = ARCHIVE_EXPIRY_DAYS * 86_400_000;
+        const expiryMs = ARCHIVE_EXPIRY_DAYS * DAY_MS;
         const now    = Date.now();
         const nowIso = new Date(now).toISOString();
 
@@ -127,7 +131,7 @@ export function reviseArchivedNotice({ id, date, title, body }) {
 export function readArchivedNotices() {
     try {
         const p = JSON.parse(lsGet(NOTICES_KEY) || '[]');
-        const now = Date.now(), expiryMs = ARCHIVE_EXPIRY_DAYS * 86_400_000;
+        const now = Date.now(), expiryMs = ARCHIVE_EXPIRY_DAYS * DAY_MS;
         // ONE AGE LIMIT FOR READING AND WRITING: a device that archives nothing new never prunes. A record with no
         // `archivedAt` is a legacy one the next write stamps, so it is kept; an unreadable one is dropped, as there.
         const fresh = (/** @type {any} */ n) => {

@@ -509,23 +509,35 @@ test('the new link is the only proposal: a link naming another opens it and says
     }
 });
 
-// Asked through the whole of its last day, by the reader's own clock: the reason stays after it, because the choice does.
+// Asked through the whole of its last day: the reason stays after it, because the choice does.
 test('the ask for a preferred week names who and by when, and ends with its last day', () => {
     const ask = 'Prefer a week? Message Howard at Resources by Mon\u00a028\u00a0Dec.';
     assert.equal(preferenceAsk(new Date(2026, 11, 22, 9)), ask);
-    assert.equal(preferenceAsk(new Date(2026, 11, 28, 23, 59)), ask, 'the whole of the last day');
-    assert.equal(preferenceAsk(new Date(2026, 11, 29, 0, 0)), '');
+    assert.equal(preferenceAsk(new Date('2026-12-28T23:59:00Z')), ask, 'the whole of the last day');
+    assert.equal(preferenceAsk(new Date('2026-12-29T00:00:00Z')), '');
     assert.equal(preferenceAsk(new Date(2027, 0, 17)), '');
     assert.ok(`${WEEK_WHY} ${ask}`.split(/\s+/).length <= 24, 'two lines on a phone');
+});
+// Resources read their messages in London: by the device's own clock it was gone in Sydney at 13:00 on the last day here.
+test('…London’s last day, on a phone anywhere', () => {
+    const was = process.env.TZ;
+    try {
+        // An instant of its own for each zone: `formatISO` keeps its answer by the instant, so a second zone would be handed the first's.
+        for (const [i, zone] of ['Europe/London', 'Australia/Sydney', 'America/New_York'].entries()) {
+            process.env.TZ = zone;
+            assert.match(preferenceAsk(new Date(Date.parse('2026-12-28T23:59:00Z') + i)), /by Mon\u00a028\u00a0Dec\.$/, zone);
+            assert.equal(preferenceAsk(new Date(Date.parse('2026-12-29T00:00:00Z') + i)), '', zone);
+        }
+    } finally { if (was === undefined) delete process.env.TZ; else process.env.TZ = was; }
 });
 
 // An installed app stays open for days, so the ? panel is written as it opens, not as the page loads.
 test('the ? panel, opened on a page left open, no longer asks for a week after the last day, nor says "not yet" once it has started', async (t) => {
-    t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 28, 12) });
+    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-28T12:00:00Z') });
     const { CARD_TIPS } = await import('../links-selector-tips.js');
     const said = () => tipWords(CARD_TIPS);
     assert.match(said(), /Prefer a week\? Message/);
-    t.mock.timers.setTime(+new Date(2026, 11, 29, 0, 1));
+    t.mock.timers.setTime(Date.parse('2026-12-29T00:01:00Z'));
     assert.doesNotMatch(said(), /Prefer a week/, 'the day after the last');
     assert.match(said(), /Not on your roster yet/);
     t.mock.timers.setTime(+new Date(2027, 5, 1));

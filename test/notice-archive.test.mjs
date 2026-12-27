@@ -116,10 +116,27 @@ describe('dayHasPassed', () => {
         }
     });
     test('a day is not over until its last minute has gone', () => {
-        mock.timers.enable({ apis: ['Date'], now: new Date(2026, 9, 31, 23, 59, 59) });
+        mock.timers.enable({ apis: ['Date'], now: new Date('2026-10-31T23:59:59Z') });
         assert.equal(dayHasPassed('31 Oct 2026'), false, 'still offered a second before midnight');
-        mock.timers.setTime(new Date(2026, 10, 1, 0, 0, 1).getTime());
+        mock.timers.setTime(Date.parse('2026-11-01T00:00:01Z'));
         assert.equal(dayHasPassed('31 Oct 2026'), true, 'gone a second after it');
+    });
+    // A notice can carry a deadline, so its last day is London's wherever the phone is (an outside review of v31.37).
+    test('one last day for every clock: London’s, in the summer too', () => {
+        const realTZ = process.env.TZ;
+        mock.timers.enable({ apis: ['Date'] });
+        try {
+            for (const [day, lastMinute, nextMinute] of [['28 Dec 2026', '2026-12-28T23:59:00Z', '2026-12-29T00:00:00Z'], ['14 Jul 2027', '2027-07-14T22:59:00Z', '2027-07-14T23:00:00Z']]) {
+                // An instant of its own for each zone: `formatISO` keeps its answer by the instant, so a second zone would be handed the first's.
+                for (const [i, zone] of ['Europe/London', 'Australia/Sydney', 'America/New_York', 'Pacific/Kiritimati', 'Pacific/Pago_Pago'].entries()) {
+                    process.env.TZ = zone;
+                    mock.timers.setTime(Date.parse(lastMinute) + i);
+                    assert.equal(dayHasPassed(day), false, `${zone}: gone before ${day} ended in London`);
+                    mock.timers.setTime(Date.parse(nextMinute) + i);
+                    assert.equal(dayHasPassed(day), true, `${zone}: still offered after it`);
+                }
+            }
+        } finally { if (realTZ === undefined) delete process.env.TZ; else process.env.TZ = realTZ; }
     });
     // The day the clocks change is 25 hours long in October and 23 in March: a last day is not 24 hours from its midnight.
     test('a last day on the day the clocks change is still the whole of that day, in London', () => {
@@ -255,9 +272,9 @@ describe('a record with a last day of its own (`until`) leaves App Notices after
         archiveNotice(xmas);
         archiveNotice(notice('other'));
         assert.equal(readArchive().find(n => n.id === 'christmas-2026')?.until, '27 Dec 2026', 'stored with the record');
-        mock.timers.setTime(new Date(2026, 11, 27, 23, 59).getTime());
+        mock.timers.setTime(Date.parse('2026-12-27T23:59:00Z'));
         assert.deepEqual(ids(readArchivedNotices()), ['other', 'christmas-2026'], 'still listed late on the 27th');
-        mock.timers.setTime(new Date(2026, 11, 28, 0, 1).getTime());
+        mock.timers.setTime(Date.parse('2026-12-28T00:01:00Z'));
         assert.deepEqual(ids(readArchivedNotices()), ['other'], 'gone on the 28th, with nothing written since');
     });
 

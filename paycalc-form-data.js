@@ -31,7 +31,7 @@ import { isSavedPeriodShape } from './paycalc-inventory.js';
 export function emptyPeriodData() {
     return { satH: 0, satM: 0, bhH: 0, bhM: 0, bhOtH: 0, bhOtM: 0, otH: 0, otM: 0, rdwH: 0, rdwM: 0,
              sunH: 0, sunM: 0, boxH: 0, boxM: 0, peer: 0, slSkip: false, otherAdj: 0, noSpecialHours: false,
-             actualNet: null, actualGross: null, actualTax: null, actualNi: null, actualPension: null, askAbout: null };
+             actualNet: null, actualGross: null, actualTax: null, actualNi: null, actualPension: null, askAbout: null, matched: null };
 }
 
 /** Does the form hold any special-rate hours, read as `readFormData` stores them? */
@@ -86,6 +86,8 @@ function _readActual(id) {
     const _el = /** @type {HTMLInputElement|null} */ (document.getElementById(id));
     return (_el && _el.value.trim() !== '') ? parseAmountOrNull(_el.value) : null;
 }
+/** …and one that holds words. @param {string} id @returns {string|null} */
+const _readWords = id => /** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value || null;
 
 /**
  * Read the period form into a saveable object. A LOCKED PENSION BOX IS NOBODY'S FIGURE: in an opt-out spell the
@@ -121,7 +123,9 @@ export function readFormData({ adjNegative = false, periodDefaultPension = null,
         actualTax:     _readActual('actualTaxInput'),
         actualNi:      _readActual('actualNiInput'),
         actualPension: _readActual('actualPensionInput'),
-        askAbout: /** @type {HTMLInputElement|null} */ (document.getElementById('askAboutInput'))?.value || null,   // "Check Your Payslip": what is to be asked about (paycalc-check.js → askText)
+        // "Check Your Payslip": what is to be asked about, and what was said to be the same (paycalc-check.js → askText, matchText).
+        askAbout: _readWords('askAboutInput'),
+        matched: _readWords('matchedInput'),
     };
 }
 
@@ -204,7 +208,9 @@ export function writeFormData(d, { only } = {}) {
         const _el = /** @type {HTMLInputElement|null} */ (document.getElementById(String(id)));
         if (_el) _el.value = v != null ? String(v) : '';
     }
-    const _ask = /** @type {HTMLInputElement|null} */ (document.getElementById('askAboutInput'));
-    if (_ask && want('askAbout')) _ask.value = d.askAbout ?? '';
+    for (const field of ['askAbout', 'matched'].filter(want)) {
+        const _el = /** @type {HTMLInputElement|null} */ (document.getElementById(`${field}Input`));
+        if (_el) _el.value = d[field] ?? '';
+    }
     return { adjNegative };
 }

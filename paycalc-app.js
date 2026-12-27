@@ -69,7 +69,7 @@ import { classifyPayKey } from './paycalc-inventory.js';
 import { wireYtdLine } from './paycalc-result-headline.js';
 import { createPayslipCheck } from './paycalc-check-card.js';
 import { createPayslipSaving } from './paycalc-payslip-saving.js';
-import { ASK_FIELD, KEPT_FIELD } from './paycalc-check.js';
+import { ASK_FIELD, KEPT_FIELD, MATCH_FIELD } from './paycalc-check.js';
 import { wireBannerTicks, premiumBoxWaiting } from './paycalc-money-banner.js';
 import { initPaycalcStickyTotal } from './paycalc-sticky-total.js';
 import { markUnsavedCalendarFigures } from './paycalc-calendar-figures.js';
@@ -334,7 +334,7 @@ export function init() {
     // The Hours card's own boxes (paycalc-hours-inputs.js).
     wireHoursInputs({ autosave, touched: (cats) => { for (const cat of cats) _touchedSinceFetch.add(cat); } });
     // What the payslip check keeps of the payslip persists with it (paycalc-check-card.js types into these).
-    for (const field of [...Object.values(KEPT_FIELD), ASK_FIELD]) document.getElementById(`${field}Input`)?.addEventListener('input', autosave);
+    for (const field of [...Object.values(KEPT_FIELD), ASK_FIELD, MATCH_FIELD]) document.getElementById(`${field}Input`)?.addEventListener('input', autosave);
 
     // What each card's inputs re-run; the prior year's confirmed premium commits on `change`, never on `input`.
     wireBackPayInputs();

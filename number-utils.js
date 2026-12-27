@@ -51,13 +51,14 @@ export function moneyTextComplete(v) {
 /**
  * Clean typed text: any dash a keyboard or a paste gives for a minus → '-' (a PDF's soft hyphen and the full-width form
  * too), stray quotes dropped, and a £ at an end, thousands commas and spaces stripped (parseFloat stops at the first:
- * "3 105.40" would read as £3). What is not ONE figure keeps the mark that says so, so nothing reads it.
+ * "3 105.40" would read as £3). A quote BETWEEN two digits is a space: dropped, "151’86" was £15,186. What is not ONE
+ * figure keeps the mark that says so, so nothing reads it.
  * @param {string|null|undefined} v
  */
 function _cleanNumericString(v) {
     const raw = String(v)
         .replace(/[\u00AD\u2010-\u2015\u2212\uFE63\uFF0D]/g, '-')
-        .replace(/[‘’'"“”]/g, '')
+        .replace(/(?<=\d)[‘’'"“”]+(?=\d)/g, ' ').replace(/[‘’'"“”]/g, '')
         .trim()
         .replace(/^([-+]?\s*)£|£$/, '$1')      // ONE pound sign, at an end: "£151 £86.00" is two amounts, not £15,186
         .replace(/^([-+]?)\s+/, '$1')
