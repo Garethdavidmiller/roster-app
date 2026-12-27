@@ -997,6 +997,23 @@ describe('a payslip whose calendar now has nothing special', () => {
         assert.match(_els.rosterHintText.textContent, /Cleared Bank Holiday.*your calendar shows none/);
     });
 
+    // THE OWNER'S DECISION ("stay as is", 22 Dec 2026; docs/DECISIONS.md → "Fill from calendar": five behaviours that
+    // stay). Ask Gareth before a Replace leaves either one behind: it can be read as the app wiping typed hours.
+    test('the owner’s decision: Replace on complete data clears typed Boxing Day hours, and a Sunday the calendar does not hold', async () => {
+        setupDom(A);
+        for (const id of HM_IDS) _els[id] = input();
+        _els.rosterHintText = statusLine();
+        _els.boxH.value = '8'; _els.boxM.value = '15';   // typed by the member, so never gold
+        _els.sunH.value = '6';
+        _suggestion = () => ({ satH: 7, satM: 30, satCount: 1 });
+        _fetchState = 'loaded'; _stateByNum.set(Number(A), 'loaded');
+        await fillFromRoster(autosave);
+        assert.deepEqual([_els.satH.value, _els.satM.value], ['7', '30'], 'premise: the Replace ran');
+        assert.deepEqual([_els.boxH.value, _els.boxM.value], ['', ''], 'the typed Boxing Day hours stayed');
+        assert.equal(_els.sunH.value, '', 'the Sunday the calendar does not hold stayed');
+        assert.match(_els.rosterHintText.textContent, /cleared Sunday Working \+ Boxing Day Working/, 'and it says which it cleared');
+    });
+
     // THE INCIDENT CLEARABLE_CATS RECORDS (paycalc-roster-hint.js): a Replace once destroyed 3h45m of overtime
     // a member had typed from their own notes. Overtime, Rest Day Working and bank holiday overtime exist
     // only where a change was recorded, so "none" from the calendar is "nothing on record", never "you

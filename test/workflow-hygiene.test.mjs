@@ -2923,6 +2923,7 @@ describe('every CI lane runs the command it is there for', () => {
         ['e2e.yml', 'rules', 'npm run test:rules'],
         ['e2e.yml', 'csp', 'npm run test:csp'],
         ['e2e.yml', 'signed-in', 'npm run test:signed-in'],
+        ['e2e.yml', 'offline', 'npm run test:offline'],   // with no signal, on every change: the owner's decision (26 Dec 2026)
         ['deploy-hosting.yml', 'check', 'npm run check'],
         ['deploy-hosting.yml', 'csp', 'npm run test:csp'],
         ['deploy-functions.yml', 'check', 'npm run test:functions'],
@@ -2943,6 +2944,23 @@ describe('every CI lane runs the command it is there for', () => {
         for (const [file, job] of [['e2e.yml', 'functions'], ['deploy-functions.yml', 'check']]) {
             assert.deepEqual([...jobOf(file, job).matchAll(/node-version: '([^']+)'/g)].map(m => m[1]), [runs], `${file} → ${job}`);
         }
+    });
+
+    /** Every workflow and shared set-up, as written. @returns {[string, string][]} */
+    const written = () => ['.github/workflows', '.github/actions'].flatMap(d => readdirSync(d, { recursive: true }).map(f => join(d, String(f))))
+        .filter(f => /\.ya?ml$/.test(f)).map(f => [f, readFileSync(f, 'utf8')]);
+
+    test('every job runs one Node, the one the Functions run on (the owner\'s decision, 26 Sep 2026 — ask before changing it)', () => {
+        const runs = JSON.parse(readFileSync('functions/package.json', 'utf8')).engines.node;
+        const uses = written().flatMap(([f, src]) => [...src.matchAll(/^\s*node-version: *'?([^'\n]+)'?/gm)].map(m => [f, m[1]]));
+        assert.ok(uses.length > 10, `premise: only ${uses.length} jobs were read`);
+        assert.deepEqual(uses.filter(([, v]) => v !== runs), []);
+    });
+
+    test('a job that needs a browser takes the one shared set-up (the owner\'s decision, 26 Dec 2026 — ask before copying it out again)', () => {
+        // The two that install their own, and why, are named in the shared set-up's header.
+        assert.deepEqual(written().filter(([, src]) => /^(?!\s*#).*npx playwright install (?!-)/m.test(src)).map(([f]) => f).sort(),
+            ['.github/actions/browser-ready/action.yml', '.github/workflows/live-health.yml', '.github/workflows/warm-browser-cache.yml']);
     });
 });
 

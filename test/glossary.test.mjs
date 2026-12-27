@@ -83,6 +83,12 @@ describe('the words', () => {
         assert.match(GLOSSARY.find(g => g.term === 'Year to Date')?.line ?? '', /Taxable Pay and Tax\sPaid/);
     });
 
+    test('what the owner told us of the grades: ask Gareth before changing what these two say', () => {
+        const line = (/** @type {string} */ term) => GLOSSARY.find(e => e.term === term)?.line ?? '';
+        assert.match(line('Dispatcher'), /dispatches trains/, '"A dispatcher dispatches trains."');
+        assert.match(line('Bilingual contract'), /once given to .* being merged into the main CEA grade/);
+    });
+
     test('the panel title has no emoji: it is the dialog\'s name, read out', () => {
         assert.doesNotMatch(GLOSSARY_TITLE, /\p{Extended_Pictographic}/u);
     });

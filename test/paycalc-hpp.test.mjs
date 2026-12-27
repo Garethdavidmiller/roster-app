@@ -802,7 +802,7 @@ describe('one figure per tax year, from storage, and one year per block (Release
         assert.equal(_els.hppYtdWrap.hidden, false);
         assert.equal(_els.hppYtdField.hidden, false, 'the box shows for an empty pair');
         assert.equal(_els.hppYtdPayLabel.textContent, 'Taxable Pay — Year to Date, on your 13 March 2026 payslip');
-        assert.match(_els.hppYtdNeeds.textContent, /^It’s in the Year to Date box at the bottom left of that payslip, the last of 2025\/26, so it covers the whole year\./);
+        assert.match(_els.hppYtdNeeds.textContent, /^It’s in the Year to Date box at the bottom left of that payslip, or lower down on the right if it has no Hours column\. It’s the last payslip of 2025\/26, so it covers the whole year\./);
         assert.equal(_ls.get(hppEstKey(TY25)), undefined);
     });
 
@@ -1075,21 +1075,21 @@ describe('the rough Year to Date premium takes the back-pay lump\'s arrears out 
     });
 
     // PEER TRAINING DAYS IN THE WINDOW ARE IN THE LUMP TOO (test audit, 22 Dec 2026). Their arrears are basic pay —
-    // 2 days × 2 hours × the £0.75 rise = £3.00 — so they come out with the rest of the lump's plain share. The
-    // reader that hands the lump its peer days could answer 0 with every pay suite green, and the £3.00 was then
+    // 2 days × 2 hours × the £0.746 rise = £2.98 — so they come out with the rest of the lump's plain share. The
+    // reader that hands the lump its peer days could answer 0 with every pay suite green, and the £2.98 was then
     // priced as premium pay: 23p of premium nobody earned.
     test('peer training days in the window: their arrears come out with the lump, never priced as premium pay', (t) => {
         const { carrier, window, auth } = award(TY26);
         const peerOn = window[2];
         saveHours(peerOn.num, { peer: 2 });
         const rise = /** @type {number} */ (auth.newRateInput) - /** @type {number} */ (auth.oldRate);
-        assert.ok(Math.abs(rise - 0.75) < 1e-9 && awardWindowFactor(peerOn, _awardBackdateDate(TY26)) === 1,
-            'premise: the 2026/27 rise of £0.75 an hour, on a whole payslip of the window');
+        assert.ok(Math.abs(rise - 0.746) < 1e-9 && awardWindowFactor(peerOn, _awardBackdateDate(TY26)) === 1,
+            'premise: the 2026/27 rise of £0.746 an hour, on a whole payslip of the window');
         const peerPay = 2 * 2 * getRateForPeriod(peerOn, _grade, TY26.label, _settledRate(TY26));   // paid then, at the old rate
-        let taxable = lump(TY26).total + 3.00 + peerPay;
+        let taxable = lump(TY26).total + 2.984 + peerPay;
         for (const p of getPeriods()) if (p.num >= 48 + TY26.first && p.num <= carrier.num) taxable += plainPay(TY26, p);
         runYtd(t, 58, String(carrier.num), taxable);
-        assert.equal(blockEl('amount').textContent, '£0.00', 'the peer days’ £3.00 of arrears was priced as premium pay');
+        assert.equal(blockEl('amount').textContent, '£0.00', 'the peer days’ £2.98 of arrears was priced as premium pay');
         assert.doesNotMatch(blockEl('basis').textContent, /looks lower/);
     });
 

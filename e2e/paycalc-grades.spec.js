@@ -12,6 +12,7 @@ import { collectFatalErrors, seedSession, clickInView, isTouchProject } from './
 // a CES is priced as a CES, and a literal rate there would go stale on the next award — or, worse,
 // be "corrected" to whatever the page happened to show.
 import { GRADES, AWARD_RATES } from '../paycalc-calc.js';
+import { fmtRate } from '../paycalc-format.js';
 import { memberSlug } from '../paycalc-migrations.js';
 import { PROMOTED, LONG_SERVING, LONG_SERVING_PC, DISPATCHER, MANAGER, STEADY_CES, poundsOf } from './paycalc-helpers.js';
 import { nameToEmail } from '../auth-identity.js';
@@ -347,7 +348,7 @@ test('paycalc: "Keep CEA" keeps the member\'s own grade, and is not asked again'
 // A PROMOTION PRICES EACH PAYSLIP AT THE GRADE HELD ON ITS DAYS (owner, 13 Nov 2026)
 // The roster dates a grade (`roleHistory`, roster-roles.js): this row is a CEA up to Sat 21 Nov 2026
 // and a CES from the Sunday. Each payslip is priced at the grade held on its days (paycalc-grade.js):
-// paid 20 Nov, all CEA; paid 18 Dec, 7 days as a CEA and 21 as a CES — £22.3225 an hour, explained in
+// paid 20 Nov, all CEA; paid 18 Dec, 7 days as a CEA and 21 as a CES — £22.3215 an hour, explained in
 // a line under the rate; paid 15 Jan 2027, all CES. Nothing is asked, because the roster decides.
 // The row is `PROMOTED`, chosen by shape at the top of this file.
 /**
@@ -397,18 +398,18 @@ test('paycalc: a promotion dated 22 Nov 2026 — each payslip at the grade held 
     // the row — the roster fills the weekend ones, so the weekday share follows the roster's data.
     await page.goto('/paycalc.html?payday=2026-12-18');
     const row = page.locator('#bdRows .bd-row', { hasText: 'Basic pay — Mon–Fri' });
-    await expect(row).toContainText('× £22.3225)');
+    await expect(row).toContainText('× £22.3215)');
     // textContent, never innerText: the breakdown is folded (max-height 0, overflow hidden) until it is
     // opened, and WebKit's innerText leaves out text whose box is clipped to nothing — it read "" on the
     // iPhone engine (CI, 13 Nov 2026) while Chromium's read the row.
-    const m = String(await row.locator('.b-lbl').textContent()).match(/\((\d+)h(?: (\d+)m)? × £22\.3225\)/);
-    expect(m, 'the basic row reads "(hours × £22.3225)"').not.toBeNull();
+    const m = String(await row.locator('.b-lbl').textContent()).match(/\((\d+)h(?: (\d+)m)? × £22\.3215\)/);
+    expect(m, 'the basic row reads "(hours × £22.3215)"').not.toBeNull();
     const amount = String(await row.locator('.b-val').textContent()).match(/^£([\d,]+\.\d\d)$/);
     expect(amount, 'the figure beside it reads "£amount"').not.toBeNull();
     const hours = Number(m?.[1]) + Number(m?.[2] ?? 0) / 60;
     const at = (/** @type {number} */ r) => (Math.round(hours * r * 100) / 100).toFixed(2);
-    expect(at(22.32), 'premise: the rounded rate gives a different figure, so this can tell them apart').not.toBe(at(22.3225));
-    expect(String(amount?.[1]).replace(/,/g, ''), `${hours}h at the blend`).toBe(at((7 * 21.49 + 21 * 22.60) / 28));
+    expect(at(22.32), 'premise: the rounded rate gives a different figure, so this can tell them apart').not.toBe(at(22.3215));
+    expect(String(amount?.[1]).replace(/,/g, ''), `${hours}h at the blend`).toBe(at((7 * 21.486 + 21 * 22.60) / 28));
     expect(errors).toHaveLength(0);
 });
 
@@ -498,7 +499,7 @@ test('paycalc: a grade chosen by hand covers whole payslips from the one named; 
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     await expect(page.locator('#hourlyRate'), 'the chosen grade, whole').toHaveValue('21.49');
     const basic = page.locator('#bdRows [data-row="bd-basic"] .b-lbl');   // the ledger calculate() writes: the PRICED payslip
-    await expect(basic, 'premise: priced at the chosen CEA rate').toContainText('× £21.49)');
+    await expect(basic, 'premise: priced at the chosen CEA rate').toContainText('× £21.486)');
     await expect(page.locator('#rateStepNote')).toBeHidden();
     // The roster gives CES for that payslip and the member chose CEA, so the page asks — once.
     await expect(page.locator('#gradePrompt')).toBeVisible();
@@ -546,6 +547,8 @@ test('paycalc: a grade chosen by hand starts from the payslip on screen', async 
 // BACK TO CEA AFTER ACTING UP (owner, 27 Dec 2026): the second choice took the first's start, so the payslips worked as a CES were re-priced as a CEA.
 test('paycalc: a second grade chosen by hand leaves the payslips before it at the first', async ({ page }) => {
     const errors = collectFatalErrors(page), rate = (/** @type {'cea'|'ces'} */ g) => AWARD_RATES[g]['2026/27'].rate.toFixed(2);
+    /** The breakdown multiplies by the rate PAID, which for a CEA is not whole pence. @param {'cea'|'ces'} g */
+    const paid = g => fmtRate(AWARD_RATES[g]['2026/27'].rate).slice(1);
     await page.clock.setFixedTime(new Date('2026-12-20T09:00:00Z'));
     await seedSession(page, LONG_SERVING);
     await page.addInitScript(({ pc }) => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem(`${pc}setup`, '1'); }, { pc: LONG_SERVING_PC });
@@ -569,7 +572,7 @@ test('paycalc: a second grade chosen by hand leaves the payslips before it at th
     await expect(page.locator('#rateStepNote'), 'the box says CEA over a CES rate').toHaveText('This payslip is worked out as CES. The CEA in the Grade box starts from the 18 December 2026 payslip.');
     for (const [payday, g] of /** @type {const} */ ([['2026-11-20', 'ces'], ['2026-10-23', 'ces'], ['2026-09-25', 'cea']])) {
         await page.goto(`/paycalc.html?payday=${payday}`);
-        await expect(page.locator('#bdRows [data-row="bd-basic"] .b-lbl'), `the ${payday} payslip, in the ledger calculate() writes`).toContainText(`× £${rate(g)})`);
+        await expect(page.locator('#bdRows [data-row="bd-basic"] .b-lbl'), `the ${payday} payslip, in the ledger calculate() writes`).toContainText(`× £${paid(g)})`);
     }
     expect(errors).toHaveLength(0);
 });
@@ -619,7 +622,7 @@ test('paycalc: choosing CES by hand repaints the Settings header\'s £/hr and th
     await expect(page.locator('#pensionCesNote'), 'the CES payslip did not say its pension is the CEA figure').toBeVisible();
     await page.locator('#gradeSelect').selectOption('roster');
     await expect(page.locator('#settingsHint')).toHaveText(`✓ 2026/27 — £${cea}/hr`);
-    await expect(basic, 'and back: priced as the roster’s CEA again').toContainText(`× £${cea})`);
+    await expect(basic, 'and back: priced as the roster’s CEA again').toContainText(`× ${fmtRate(AWARD_RATES.cea['2026/27'].rate)})`);
     await expect(page.locator('#pensionCesNote'), 'a stale CES note stayed over a CEA payslip').toBeHidden();
     expect(errors).toHaveLength(0);
 });

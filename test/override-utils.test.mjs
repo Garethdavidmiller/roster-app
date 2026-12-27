@@ -783,6 +783,19 @@ describe('resolveOtherPay — the pay mapping (single source)', () => {
     it('the 8h default is 8 hours (confirmed by Gareth)', () => {
         assert.equal(OTHER_RDW_DEFAULT_MINS, 480);
     });
+
+    // "Assessment" is the member ASSESSING, a full day's work exactly like training (owner, Jul 2026; OTHER_DAYS.md
+    // → "Flavour semantics"), and Union and Meeting pay the same way. So: every kind, one rule. Ask Gareth before changing it.
+    it('every kind of Other day pays alike: eight hours on a rest day with no times, the rostered shift on a worked one (owner, Jul 2026)', () => {
+        const kinds = Object.keys(OTHER_FLAVOURS);
+        assert.ok(kinds.includes('ASSESS') && kinds.length >= 6, 'premise: the kinds are read');
+        for (const kind of kinds) {
+            const parsed = parseOtherValue(kind);
+            assert.ok(parsed, `premise: ${kind} is an Other day`);
+            assert.deepEqual(resolveOtherPay(parsed, 'RD'), { mode: 'rdw', mins: 480 }, `${kind} on a rest day`);
+            assert.deepEqual(resolveOtherPay(parsed, '06:00-14:00'), { mode: 'as-base' }, `${kind} on a working day`);
+        }
+    });
 });
 
 describe('resolveEffectiveShift — the shared display ladder (single source for 3 consumers)', () => {
