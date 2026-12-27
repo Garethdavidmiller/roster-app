@@ -476,7 +476,7 @@ are what block a design fault, and are not to be swapped for pictures.
 
 ## "Fill from calendar": five behaviours that stay (owner, 22 Dec 2026)
 
-The owner's answer to all five was "stay as is". Do not re-raise them as faults.
+The owner: "stay as is", all five (27 Dec: an audit undid the third; put back). Do not re-raise.
 
 - With the recorded changes unread, **Replace** replaces nothing, and says so.
 - On complete data, Replace clears typed Boxing Day hours and a Sunday the calendar does not hold.

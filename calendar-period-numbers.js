@@ -18,7 +18,7 @@
  * PURE: no page, no Firebase. The caller hands in each day's winning record, and answers for how well it is known.
  */
 import { shiftBadgeParts, getPaydaysAndCutoffs } from './roster-data.js';
-import { dayShown } from './christmas-leave.js';
+import { dayShown, isUncountedChristmasLeave } from './christmas-leave.js';
 import { isBeforeMemberStart } from './override-utils.js';
 import { workedTimes, shiftSpan } from './team-overlap.js';
 import { OTHER_FLAVOURS, parseOtherValue } from './other-day.js';
@@ -73,6 +73,7 @@ function emptySum() {
 function untimedWord(shift, kind) {
     if (kind === 'spare') return 'Spare';
     if (kind === 'rdw') return 'Rest Day Working';
+    if (kind === 'unknown') return 'Unknown';
     const other = parseOtherValue(shift);
     return other ? OTHER_FLAVOURS[/** @type {keyof typeof OTHER_FLAVOURS} */ (other.flavour)].full.replace(/ Day$/, '') : '';
 }
@@ -83,11 +84,11 @@ function untimedWord(shift, kind) {
  */
 function addDay(sum, member, date, recordFor) {
     if (isBeforeMemberStart(member, date)) return;   // rule 5
-    const day = dayShown(member, date, recordFor(formatISO(date)) ?? null);
+    const iso = formatISO(date), day = dayShown(member, date, recordFor(iso) ?? null);
     const kind = /** @type {Kind} */ (shiftBadgeParts(day.shift).cls.replace(/^badge-/, ''));
     sum.days++;
     sum.kinds[kind]++;
-    if (day.christmasLeave) sum.christmas++;
+    if (isUncountedChristmasLeave(day.shift, iso, day.christmasLeave)) sum.christmas++;
     const span = shiftSpan(workedTimes(day));
     if (span) { sum.mins += span.end - span.start; sum.timedDays++; return; }
     const word = untimedWord(day.shift, kind);

@@ -22,6 +22,7 @@
 import { createLightbox, followLinkOutOf } from './overlay.js';
 import { wireSheetDrag } from './sheet-drag.js';
 import { SAVED_COPY_WORDS, decideDisplay, monthKey, worstKnowledge, knowledgeOf } from './calendar-data-state.js';
+import { refocusDay } from './calendar-day-sheet.js';
 import { rosterOverridesCache, ensureOverridesCached, clearFetchedMonth, firstLoadHolds, issueReadTicket, answerStillWanted } from './calendar-overrides.js';
 import { hasCalendarAccess, onCalendarAccess } from './calendar-access-state.js';
 import { db, collection, query, where, getDocs, COLLECTIONS } from './firebase-client.js';
@@ -113,8 +114,11 @@ const paidOn = payday => `Paid ${whole(formatDayMonth(payday))}`;
 /** A date's words held on one line. @param {string} words */
 const whole = words => words.replace(/ /g, '\u00a0');
 
-/** "6 – 12 Dec", or "27 Dec – 2 Jan" over a month's end. @param {Date} a @param {Date} b */
+/** "6 – 12 Dec", or "27 Dec – 2 Jan" over a month's end: four weeks at most, so a shared month is one month. @param {Date} a @param {Date} b */
 const dates = (a, b) => `${a.getMonth() === b.getMonth() ? a.getDate() : whole(formatDayMonth(a))} – ${whole(formatDayMonth(b))}`;
+
+/** A tax year's dates, its years said: "8 Mar – 12 Dec 2026", "8 Mar 2026 – 6 Mar 2027". @param {Date} a @param {Date} b */
+const yearDates = (a, b) => `${whole(formatDayMonth(a))}${a.getFullYear() === b.getFullYear() ? '' : `\u00a0${a.getFullYear()}`} – ${whole(`${formatDayMonth(b)} ${b.getFullYear()}`)}`;
 
 /** The page's one sheet, once built. @type {{ open: () => void, close: () => Promise<void> } | null} */
 let sheet = null;
@@ -125,6 +129,8 @@ let about = null;
 let year = null;
 /** Told when a month this sheet asked for has been read, so the grid behind says it too. @type {(() => void)|undefined} */
 let onMonthRead;
+/** The day the sheet was opened from, for the focus on closing. @type {HTMLElement|null} */
+let cameFrom = null;
 /** Months being asked for again after a failure: the old verdict is not said while the answer is out. @type {Set<string>} */
 const retrying = new Set();
 
@@ -224,8 +230,11 @@ function numbers(known) {
     const { member, year: slips } = /** @type {NonNullable<typeof about>} */ (about);
     const slip = shownSlip();
     const today = new Date();
-    if (slip) return periodNumbers({ member, period: slip, today, recordFor: iso => (known ? rosterOverridesCache.get(`${member.name}|${iso}`) : null) });
-    return yearNumbers({ member, periods: slips, today, recordFor: iso => year?.records.get(iso) });
+    const drawn = (/** @type {string} */ iso) => rosterOverridesCache.get(`${member.name}|${iso}`);
+    if (slip) return periodNumbers({ member, period: slip, today, recordFor: iso => (known ? drawn(iso) : null) });
+    // A month the Calendar has checked is counted as the grid draws it, so the year and the payslip beside it never differ.
+    const checked = (/** @type {string} */ iso) => knowledgeOf(monthKey(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1)) === 'authoritative';
+    return yearNumbers({ member, periods: slips, today, recordFor: iso => (!known ? null : checked(iso) ? drawn(iso) : year?.records.get(iso)) });
 }
 
 /** The tabs: two payslips in date order, each by its payday, then the tax year. */
@@ -252,7 +261,7 @@ function drawDates() {
     const slip = shownSlip();
     $('periodSheetDates').textContent = slip
         ? `${dates(slip.start, slip.cutoff)}, ${whole(`paid ${formatWeekdayDate(slip.payday)}`)}`
-        : `${dates(slips[0].start, slips[slips.length - 1].cutoff)}, ${slips.length} payslip${slips.length === 1 ? '' : 's'}`;
+        : `${yearDates(slips[0].start, slips[slips.length - 1].cutoff)}, ${slips.length} payslip${slips.length === 1 ? '' : 's'}`;
     /** @type {HTMLAnchorElement} */ ($('periodSheetPay')).href = `./paycalc.html?payday=${formatISO((slip ?? slips[slips.length - 1]).payday)}`;
 }
 
@@ -285,7 +294,10 @@ function drawRows(n) {
         th.setAttribute('scope', 'row');
         th.append(el('span', 'pn-when', slip ? dates(part.start, part.end) : paidOn(slips[i].payday)));
         if (part.now) th.append(' ', el('span', 'pn-now', slip ? 'This week' : 'Under way'));
-        tr.append(th, el('td', '', String(part.sum.timedDays)), el('td', '', hoursText(part.sum.mins)));
+        const { timedDays, mins, untimed } = part.sum;
+        // A Spare week is not "0 days, 0h": those days may well have been worked, and the note says why they are not here.
+        const none = !timedDays && Object.keys(untimed).length > 0;
+        tr.append(th, el('td', '', none ? '–' : String(timedDays)), el('td', '', none ? 'No times' : hoursText(mins)));
         return tr;
     }));
 }
@@ -345,7 +357,7 @@ function periodSheet() {
             watch = new MutationObserver(() => { read(false); draw(); });
             watch.observe(grid, { childList: true });
         },
-        onClose: () => { watch?.disconnect(); watch = null; about = null; year = null; retrying.clear(); },
+        onClose: () => { watch?.disconnect(); watch = null; about = null; year = null; retrying.clear(); refocusDay(cameFrom); cameFrom = null; },
     });
     wireSheetDrag({ handle: $('periodSheetGrab'), panel: content, close: lb.close });
     $('periodSheetTabs').addEventListener('click', e => {
@@ -382,7 +394,8 @@ function yearTo(member, slip) {
  */
 export function openPeriodSheet({ payday, member, onMonthRead: told }) {
     const slips = payslipsAt(payday);
-    if (!slips || !hasCalendarAccess()) return;   // access may have gone while this file was fetched
+    // Access may have gone, or another day been opened, while this file was fetched.
+    if (!slips || !hasCalendarAccess() || document.querySelector('.lb-overlay.open')) return;
     const { slip, before, after } = slips;
     // The payslip beside it is the one TOWARDS TODAY: after a payslip whose dates have ended comes the next, so last week's
     // payday leads to the days being worked now; the one those days belong to is set beside the last that was paid.
@@ -390,6 +403,7 @@ export function openPeriodSheet({ payday, member, onMonthRead: told }) {
     about = { member, slip, other: other && !beforeTheyStarted(member, other) ? other : null, year: yearTo(member, slip), tab: 'slip' };
     year = null;
     onMonthRead = told;
+    cameFrom = /** @type {HTMLElement|null} */ (document.activeElement?.closest('.calendar-day') ?? null);
     const lb = periodSheet();
     read();
     draw();

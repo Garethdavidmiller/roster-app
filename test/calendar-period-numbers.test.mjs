@@ -85,6 +85,10 @@ describe('a payslip’s dates', () => {
         assert.equal(sum.untimed.Meeting, 1, 'a Meeting shows no roster time, so it adds none');
         assert.match(untimedLine(sum), /^Not in the hours: 2 Spare days and 1 Meeting day, which have/);
         assert.deepEqual([sum.kinds.rdw, sum.mins, sum.timedDays], [1, 480, 1], 'Rest Day Working with its times is in the hours');
+        // A record nobody can read is shown as Unknown, so it is named like any other day the hours leave out.
+        const odd = sumDays(M, at(a), at(a), from({ [a]: rec(a, 'shift', '07:00-1500') }));
+        assert.deepEqual([odd.kinds.unknown, odd.mins], [1, 0]);
+        assert.equal(untimedLine(odd), 'Not in the hours: 1 Unknown day, which has no times on the calendar.');
     });
 
     it('never count a day before a joiner started, as Rest or anything else', () => {
@@ -157,6 +161,9 @@ describe('Christmas', () => {
         // Boxing Day worked is work, and no longer leave.
         const worked = sumDays(M, at('2026-12-26'), at('2026-12-26'), from({ '2026-12-26': rec('2026-12-26', 'rdw', '08:00-16:00') }));
         assert.deepEqual([worked.kinds.rdw, worked.christmas, worked.mins], [1, 0, 480]);
+        // Leave somebody RECORDED on the 25th is Christmas leave too, as the day panel says; the same leave a day earlier is not.
+        const booked = sumDays(M, at('2026-12-24'), at('2026-12-25'), from(Object.fromEntries(['2026-12-24', '2026-12-25'].map(d => [d, rec(d, 'annual_leave', 'AL')]))));
+        assert.deepEqual([booked.kinds.al, booked.christmas], [2, 1]);
     });
 
     it('says it in the singular, the plural and among other leave', () => {
