@@ -301,21 +301,17 @@ body { font-size: var(--type-body); color: var(--text-dark); }
       display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 8px 0 0;
       background: none; border: 0; color: var(--error-text); font-size: var(--type-body); font-weight: 600; text-decoration: none;
     }
-    /* WHAT NOTIFICATIONS BRING: A CHIP EACH (owner), with the emoji the rest of the app gives it, so the list can be
-       scanned. The chip's words come from the kind's `data-kind` and its emoji from `data-e` (settings.html). The
-       span's own text ("Daily Huddle ·", punctuated by notif-card.js → punctuateKinds) stays for a screen reader,
-       drawn at nothing, and the chip's words have an empty alternative, so they are not read twice. */
-    #notifKinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+    /* WHAT NOTIFICATIONS BRING: an emoji and a name each, in plain words (owner, 27 Dec 2026): in a pill they looked like
+       buttons. The words come from the kind's `data-kind` and its emoji from `data-e` (settings.html). The span's own
+       text ("Daily Huddle ·", punctuated by notif-card.js → punctuateKinds) stays for a screen reader, drawn at
+       nothing, and the drawn words have an empty alternative, so they are not read twice. */
+    #notifKinds { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 12px; }
     #notifKinds[hidden] { display: none; }
     #notifKindsLead { flex-basis: 100%; margin: 0 0 2px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
-    #notifKinds .notif-kind:not([hidden]) {
-      display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px 0 7px; border-radius: var(--radius-pill);
-      background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 14%, white);
-      font-size: 0; white-space: nowrap;
-    }
+    #notifKinds .notif-kind:not([hidden]) { display: inline-flex; font-size: 0; }
     #notifKinds .notif-kind::before {
       content: attr(data-e) "\2002" attr(data-kind); content: attr(data-e) "\2002" attr(data-kind) / "";
-      color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; line-height: 1;
+      color: var(--text-dark); font-size: var(--type-label); font-weight: 500; line-height: 1.6;
     }
 
     /* The work email's explainer is a note, as notes are on Pay and Operations. */
