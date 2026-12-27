@@ -4,12 +4,10 @@
  * newlink-data.test.mjs — the new link page says what the pack said at the vote.
  * Run: node scripts/run-tests.mjs test/newlink-data.test.mjs   (part of `npm run test:hygiene`)
  *
- * `newlink-data.js` is a RECORD, frozen at the vote (Balanced V6, 8 Dec 2026): generated then from the pack's figures by
- * docs/links-26/tooling/newlink-data.mjs, and never recomputed by the app. Until the whole-app check (Dec 2026) the first test
- * re-ran that generator, which read the LIVE weeklyRoster and the LIVE CEA rate — so a pay award, or any edit to today's
- * 20-line link, failed this suite through a research pack nobody meant to rebuild. Now the first test pins the frozen data by
- * its digest: nothing the app changes can move it, and any change to the record itself (a figure, a sentence, a pack file)
- * fails here and names how to make it on purpose. The rest pin the shape the page relies on.
+ * `newlink-data.js` is a RECORD, frozen at the vote: generated from the pack's figures by
+ * docs/links-26/tooling/newlink-data.mjs, and never recomputed by the app, so no change to today's rosters or rates may
+ * move it. The first test pins it by its digest: any change to the record (a figure, a sentence, a pack file) fails there and
+ * names how to make it on purpose. The rest are what a record made again must still be, for the page that reads it.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,11 +16,9 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { COLUMNS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK } from '../newlink-data.js';
-import { PROPOSALS, proposalDisplayName } from '../newlink-proposals.js';
+import { PROPOSALS, proposalDisplayName, ROTATING_LINES } from '../newlink-proposals.js';
 import { assessFatigue } from '../docs/links-26/maths/link-designer-fatigue.js';
-import { ROTATING_LINES } from '../newlink-proposals.js';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 // fileURLToPath, never `.pathname`: a checkout whose path holds a space reads as %20 and the generator is not found
@@ -39,15 +35,11 @@ test('newlink-data.js is the record frozen at the vote, unchanged', () => {
 });
 
 test('its columns are today and the built-in proposals, A to Z', () => {
-    // This page presents the three evenly, which means alphabetically, so its columns are sorted rather than copied
-    // from the app's list — which is A to Z too since 5 Nov 2026, and was not for the two days before.
     const names = PROPOSALS.map(proposalDisplayName);
     assert.deepEqual([...COLUMNS], ['Today', ...[...names].sort((a, b) => a.localeCompare(b, 'en-GB'))]);
 });
 
 test('six ways of working, each a sentence and rows of one figure per column', () => {
-    // What the guide still reads (newlink-guide.js `guidePersonas`: each row's today figure and the chosen design's). The green
-    // "best of the three" marks, and the notes that explained them, are in the record and no longer drawn (22 Dec 2026).
     assert.equal(PERSONAS.length, 6);
     assert.equal(new Set(PERSONAS.map(p => p.id)).size, 6, 'persona ids are unique (they become element ids)');
     for (const p of PERSONAS) {
@@ -61,35 +53,24 @@ test('six ways of working, each a sentence and rows of one figure per column', (
     }
 });
 
-test('a figure counted cover weeks aside says so wherever a sentence quotes it (the bug check, 9 Nov 2026)', () => {
-    // The set shifts' figures — days in a row, the rest between shifts, fatigue warnings, runs of earlies or of lates — leave
-    // the cover weeks out, because where a cover week's shifts fall is the roster clerk's to decide. A sentence quoting one
-    // bare reads as the whole year's: "At least 14h 20m between shifts" did, one line beneath "cover weeks aside". And a
-    // bare figure is kindest to whichever design a badly placed cover week hurts most — Balanced V6's 5 days in a row can be
-    // 10, one more than today's worst, which the pack's sheet said and the page did not.
-    // IN PLAIN WORDS SINCE 12 NOV 2026 ("for dummies"): "not counting cover weeks" where it said "cover weeks aside", and "days AT
-    // WORK in a row" — which the old pattern could not see, so a reworded line would have slipped past this check unread. And
-    // "Where they differ" is held to it too: "however a cover week falls" names the worst placing, which is its own basis
+test('a figure counted cover weeks aside says so wherever a sentence quotes it', () => {
+    // The set shifts' figures leave the cover weeks out, because where a cover week's shifts fall is the roster clerk's to
+    // decide, and a bare figure is kindest to whichever design a badly placed cover week hurts most.
     const QUOTES = /days (at work )?in a row|between shifts|fatigue warning|weeks of earlies|runs of earlies/;
     const SAYS = /cover weeks? aside|not counting cover weeks|set shifts|cover week falls badly|however a cover week falls/i;
-    // SENTENCE BY SENTENCE, not line by line (12 Nov 2026): "At most 5 days at work in a row (today 7). If a cover week falls
-    // badly, …" passed whole, its second sentence's basis standing in for the first's — a mutation that dropped the first's
-    // "not counting cover weeks" stayed green
+    // Sentence by sentence: one sentence's basis must not stand in for the next one's.
     const lines = DIFFERS.flatMap(d => [...d.better, ...d.worse])
         .flatMap(s => s.replace(/\u00a0/g, ' ').split(/(?<=\.)\s+(?=[A-Z])/)).filter(s => QUOTES.test(s));
     assert.ok(lines.length >= 3, `premise: the page's sentences quote the set shifts' figures (found ${lines.length})`);
     for (const s of lines) assert.match(s, SAYS, `"${s}" quotes a figure counted cover weeks aside, and does not say so`);
 });
 
-test('nothing in it names a recommendation (owner, 2 Nov 2026: "No, three evenly")', () => {
-    const all = JSON.stringify({ COLUMNS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK });
-    assert.doesNotMatch(all, /recommend/i);
+test('nothing in it names a recommendation (owner decision)', () => {
+    assert.doesNotMatch(JSON.stringify({ COLUMNS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK }), /recommend/i);
 });
 
-test('where they differ: each of the three, with something better AND something worse, and a rule that is not a score (12 Nov 2026)', () => {
-    // The at-a-glance sheet's edges and costs (edge-cost.mjs), in the page's words; the generator asserts it words exactly the
-    // sheet's facts. What the page relies on: the shortlist, each once; never a design with only good news or only bad, which
-    // would read as a ranking; and a rule beneath them that says the margin and what a count of points does NOT mean
+test('where they differ: each of the three, with something better AND something worse, and a rule that is not a score', () => {
+    // Only good news, or only bad, would read as a ranking.
     assert.deepEqual(DIFFERS.map(d => d.design), COLUMNS.slice(1), 'the shortlist, A to Z, each once');
     for (const d of DIFFERS) {
         assert.ok(d.better.length >= 1 && d.worse.length >= 1, `${d.design}: something better AND something worse`);
@@ -100,11 +81,9 @@ test('where they differ: each of the three, with something better AND something 
     assert.match(rule, /not a score/, 'and says the number of points is not a score');
 });
 
-test('Links\' Design checks count what this page counts, for the same rotas (17 Nov 2026)', () => {
-    // This page states each proposal's avoidable fatigue warnings "if a cover week falls badly" — the pack's worst case,
-    // the 55-hour week among them. The Design checks read the 55-hour row on a cover week as no hours until 17 Nov 2026,
-    // so Link Designer said Balanced V6 had 3 factors present while this page said 4: two counts for one rota, in the same
-    // consultation. The app now takes that row at a cover week's worst too, and every count stated here must be its count.
+test('Links\' Design checks count what this page counts, for the same rotas', () => {
+    // The page states each proposal's avoidable fatigue warnings "if a cover week falls badly", the 55-hour week among them:
+    // every count stated here must be Link Designer's, or one rota has two.
     const nb = (/** @type {string} */ s) => s.replace(/\u00a0/g, ' ');
     let stated = 0;
     for (const d of DIFFERS) {
@@ -129,31 +108,25 @@ test('Links\' Design checks count what this page counts, for the same rotas (17 
 test('every pack file is a PDF the repository holds, under docs/links-26', () => {
     assert.ok(PACK.length >= 4);
     for (const f of PACK) {
-        // up to two folders deep since 8 Nov 2026 — Balanced V6's sheet is in 30-days-off/balanced/ — and still no segment that
-        // could climb out (no "..", no leading slash: every segment is letters, digits, hyphens or underscores)
+        // up to two folders deep, and no segment that could climb out: letters, digits, hyphens or underscores
         assert.match(f.path, /^[\w-]+(\/[\w-]+){0,2}\.pdf$/, `${f.path}: a relative path, no climbing out of docs/links-26`);
         assert.ok(existsSync(here(`./docs/links-26/${f.path}`)), `${f.path} is not in docs/links-26`);
         assert.ok(f.pages > 0, `${f.path}: its pages are counted`);
     }
-    // what a colleague is handed and nothing more: no two-page shortlist sheet (it recommended, once), no managers' deck, and
-    // not the What it means sheet, whose rows the page draws itself. The one-page comparison IS on it, by the owner's word
-    // (9 Nov 2026: "add the comparison sheet to the new links section"), so the rule names the files it keeps out exactly
+    // What a colleague is handed and nothing more: not the two-page shortlist sheet, the managers' deck or the What it means
+    // sheet. The one-page comparison is on it, by the owner's word.
     assert.ok(PACK.every(f => !/(^|\/)links-26-shortlist\.pdf$|for-managers|what-it-means/.test(f.path)), 'the pack the page offers is the colleague pack');
 });
 
-test('the files card names presentations only while the pack lists one, and the comparison is on the pack (8 Nov 2026)', () => {
-    // newlink.html's hint is typed; the list beneath it is generated. Until 8 Nov 2026 the list held each shortlisted design's
-    // colleague deck and the hint read "The presentations, the proposal sheets and the rules". The three shortlisted that day
-    // had no decks until that evening, so for a few hours the list held none, and a hint still promising them sent a
-    // colleague looking for files that were not there. So the hint must name presentations exactly when the list has one
+test('the files card names presentations only while the pack lists one, and the comparison is on the pack', () => {
+    // newlink.html's hint is typed; the list beneath it is generated.
     const html = readFileSync(here('./newlink.html'), 'utf8');
     const hint = html.match(/id="nlPackToggleHeader"[\s\S]*?<span class="hint">([^<]*)<\/span>/)?.[1];
     assert.ok(hint, 'the full pack card keeps its hint');
     const decks = PACK.some(f => f.path.startsWith('presentations/'));
     assert.equal(/presentation/i.test(hint), decks,
         `the hint "${hint}" ${decks ? 'leaves out the presentations the list holds' : 'promises presentations the list does not hold'}`);
-    // THE ONE-PAGE COMPARISON (owner, 9 Nov 2026: "add the comparison sheet to the new links section"): on the list for all
-    // three. The page offers it with the record of the three (newlink-app.js), so the files card's hint does not name it.
+    // The page offers the comparison with the record of the three, so the files card's hint does not name it.
     const glance = PACK.filter(f => f.path === 'links-26-shortlist-at-a-glance.pdf');
     assert.equal(glance.length, 1, 'the shortlist at a glance is on the pack list, once');
     assert.equal(glance[0].design, null, 'for all three, not under one design');

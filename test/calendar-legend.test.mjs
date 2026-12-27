@@ -3,31 +3,17 @@
  * calendar-legend.test.mjs — A KEY TO A GRID THAT IS NOT THERE.
  * Run with: node scripts/run-tests.mjs test/calendar-legend.test.mjs
  *
- * ── ORGANISED BY WHAT A WRONG ANSWER COSTS ──────────────────────────────────────────────────────
- *
- * The legend answers two questions that look like one, and their failures are not the same size.
- *
- *   1. SPEAKING FOR A MONTH WE HAVE NOT GOT. The expensive direction, and the only one that says
- *      something untrue. The legend is derived from the BASE roster, so it can describe a month
- *      perfectly confidently while the grid beside it is withheld pending a read that has not
- *      landed. A reader then has a key, in the app's own voice, to shifts nobody has confirmed.
- *      `legendShown` exists for that, and `'stale'` is deliberately on the showing side of it: a
- *      cached month IS a grid, and a grid gets its key.
- *   2. A SYMBOL WITH NO EXPLANATION. Cheaper and visible: an item hidden while its symbol is on the
- *      grid leaves a member looking at a glyph the page declines to name. The opposite — a key for
- *      a symbol that is absent — costs a line of clutter and nothing else. So the item rules are
- *      pinned in the direction that matters: present ⇒ shown.
- *   3. STANDING DOWN IS NOT HIDING. Team View owns the legend element while it is active. Writing
- *      `none` and writing NOTHING look identical today, because Team View hides it anyway — which
- *      is precisely why a collapse of the two would pass every visual check and every behavioural
- *      one, and would only surface the day Team View wants a legend of its own.
+ * ORGANISED BY WHAT A WRONG ANSWER COSTS.
+ *   1. SPEAKING FOR A MONTH WE HAVE NOT GOT. The only one that says something untrue: the legend is derived from the BASE
+ *      roster, so it can describe a month confidently while the grid beside it is withheld. `'stale'` is deliberately on
+ *      the showing side: a cached month IS a grid, and a grid gets its key.
+ *   2. A SYMBOL WITH NO EXPLANATION. The item rules are pinned in the direction that matters: present ⇒ shown.
+ *   3. STANDING DOWN IS NOT HIDING. Team View owns the legend element while it is active. Writing `none` and writing
+ *      NOTHING look identical today, so a collapse of the two would surface only the day Team View wants a legend.
  *
  * The Easter month is taken from the app's REAL `computeEaster`, not a literal, so the case tracks
  * whatever the app actually believes rather than asserting a date twice. March Easters (2024, 2027)
- * are exercised explicitly, because "Easter is in April" is the assumption this rule exists to
- * refuse and it is right about three years in four.
- *
- * Teeth-verified by six mutations.
+ * are exercised explicitly: "Easter is in April" is right about three years in four.
  */
 
 import { test, describe } from 'node:test';
@@ -36,6 +22,7 @@ import { readFileSync } from 'node:fs';
 
 import { legendVisibility, legendShown, onDispatcherRosterIn, createLegend } from '../calendar-legend.js';
 import { computeEaster, resolveMemberRoster } from '../roster-data.js';
+import { domFrom, installDom } from './fake-dom.mjs';
 
 /** Every conditional item the legend owns, so a case can assert the whole shape. */
 const ROW_TWO = ['legend-spare', 'legend-rdw', 'legend-al', 'legend-sick', 'legend-other'];
@@ -52,25 +39,18 @@ const at = (/** @type {any} */ over = {}) => legendVisibility({
 
 describe('speaking for a month we have not got', () => {
     test('a withheld month hides the legend; a CACHED month keeps its key; an authoritative month renders', () => {
-        // Withheld: the defect this rule exists for — a base-roster key standing beside a panel that says we do not yet
-        // know this month. Stale: the careless fix in the other direction — a device holding good cached data is showing
-        // a grid, and stripping its key makes the app less useful for no gain in honesty.
         for (const v of ['loading', 'unavailable']) assert.equal(legendShown(v, false), 'hide', `a month withheld (${v}) hides the legend`);
         assert.equal(legendShown('stale', false), 'render', 'a CACHED month keeps its key — stale is not withheld');
         assert.equal(legendShown('render', false), 'render', 'an authoritative month renders');
     });
 
     test('a FIRST RUN hides it — the grid is a prompt, and the key would be the default member\'s', () => {
-        // 10 Nov 2026: leaving Team View un-hid the legend under "Choose your name". A known month
-        // does not change that: nobody has been chosen for the key to describe.
         for (const v of ['render', 'stale']) assert.equal(legendShown(v, false, true), 'hide', `${v} on a first run`);
         // Team View still owns the element on a first run — stand-down, not hide.
         assert.equal(legendShown('render', true, true), 'stand-down');
     });
 
     test('anything the rule does not recognise HIDES', () => {
-        // Fail-closed: a display verdict added later that nobody wired through here must not
-        // default into speaking. Silence is recoverable; a confident wrong key is not.
         for (const v of ['', 'pending', 'error', 'unknown']) {
             assert.equal(legendShown(v, false), 'hide', `${v} must not render`);
         }
@@ -107,16 +87,12 @@ describe('a symbol with no explanation', () => {
         assert.equal(at({ isDispatcher: false })['legend-night'], false);
     });
 
-    // The Calendar audit's drawing D5: a CEA's changed shift of 22:00-06:30 drew a dark Night cell, and
-    // neither the month's key nor the printed one said what it was. The key follows the days shown.
     test('a night in the month shows the Night key whatever the grade, and it is not one of row 2\'s', () => {
         const on = at({ types: new Set(['NIGHT']), isDispatcher: false });
         assert.equal(on['legend-night'], true);
         assert.equal(on['legend-row-2'], false, 'Night has its own place in the key');
     });
 
-    // Whole-app review, Oct 2026: the base `rosterType` decided it, so a scheduled move onto or off
-    // Dispatch left the key wrong for every month after the move.
     test('a scheduled roster move decides the Night key month by month, through the REAL resolver', () => {
         const mover = { name: 'Fixture', rosterType: 'main', currentWeek: 1,
             rosterChanges: [{ from: new Date(2026, 6, 31), rosterType: 'dispatcher', currentWeek: 1 }] };
@@ -137,8 +113,6 @@ describe('a symbol with no explanation', () => {
     });
 
     test('Easter follows the YEAR, including the years it falls in March', () => {
-        // Rule 2. Hardcoding April is right about three years in four, which is exactly why it
-        // survives review — so the case is driven from the app's own computeEaster.
         for (const year of [2024, 2025, 2026, 2027, 2028]) {
             const easterMonth = computeEaster(year).getMonth();
             assert.equal(at({ displayMonth: easterMonth, easterMonth })['legend-easter'], true,
@@ -147,8 +121,6 @@ describe('a symbol with no explanation', () => {
             assert.equal(at({ displayMonth: otherMonth, easterMonth })['legend-easter'], false,
                 `${year}: month ${otherMonth} must not`);
         }
-        // And the premise is real — at least one of those years is a MARCH Easter, or this case
-        // is only ever testing April and the rule it guards is untested.
         const months = [2024, 2025, 2026, 2027, 2028].map(y => computeEaster(y).getMonth());
         assert.ok(months.includes(2), `no March Easter in the sample (${months.join(',')}) — widen it`);
     });
@@ -164,9 +136,7 @@ describe('standing down is not hiding', () => {
     });
 });
 
-// 4. THE WIRING — `createLegend().update()` writes what the rules decide (the Calendar audit's T12)
-// The pure rules above were pinned; the line that writes the WHOLE legend's answer onto the page was e2e only. Driven here
-// through `update`, the function every navigation path calls, on a stand-in page that records every write.
+// 4. THE WIRING — driven through `update`, the function every navigation path calls.
 describe('createLegend().update — the page is told what the rules decide', () => {
     // index.html's own legend, drawn in a real DOM (test/fake-dom.mjs), so every id the module writes is the page's.
     const HTML = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -174,8 +144,7 @@ describe('createLegend().update — the page is told what the rules decide', () 
     const LEGEND = HTML.slice(start, HTML.indexOf('</div>', HTML.indexOf('id="legend-christmas"', start))) + '</div></div></div>';
     /** The month is `month` of `year` and the types are THAT month's: asked for any other, there are none.
      *  @param {{ verdict: string, team?: boolean, types?: Set<string>, firstRun?: boolean, month?: number, year?: number, roster?: string }} o */
-    async function run({ verdict, team = false, types = new Set(), firstRun = false, month = 8, year = 2026, roster = 'main' }) {
-        const { domFrom, installDom } = await import('./fake-dom.mjs');
+    function run({ verdict, team = false, types = new Set(), firstRun = false, month = 8, year = 2026, roster = 'main' }) {
         const { document, window } = domFrom(LEGEND);
         const legend = /** @type {HTMLElement} */ (document.getElementById('calendarLegend'));
         legend.style.display = 'unset';
@@ -194,25 +163,25 @@ describe('createLegend().update — the page is told what the rules decide', () 
     test('premise: index.html\'s legend is read, Night key and all', () => {
         assert.ok(LEGEND.includes('id="legend-night"') && LEGEND.includes('id="legend-row-2"'), 're-anchor this test');
     });
-    test('a month drawn shows the legend, and a month withheld hides it', async () => {
-        assert.equal((await run({ verdict: 'render' })).legend, '');
-        assert.equal((await run({ verdict: 'stale' })).legend, '');
-        assert.equal((await run({ verdict: 'loading' })).legend, 'none');
+    test('a month drawn shows the legend, and a month withheld hides it', () => {
+        assert.equal(run({ verdict: 'render' }).legend, '');
+        assert.equal(run({ verdict: 'stale' }).legend, '');
+        assert.equal(run({ verdict: 'loading' }).legend, 'none');
     });
-    test('Team View is written nothing at all', async () => {
-        assert.equal((await run({ verdict: 'render', team: true })).legend, 'unset');
+    test('Team View is written nothing at all', () => {
+        assert.equal(run({ verdict: 'render', team: true }).legend, 'unset');
     });
-    test('a month with a night shows the Night key, through the same update', async () => {
-        assert.equal((await run({ verdict: 'render', types: new Set(['NIGHT']) })).night, '');
-        assert.equal((await run({ verdict: 'render' })).night, 'none');
-        assert.equal((await run({ verdict: 'render', roster: 'dispatcher' })).night, '', 'a month on the Dispatcher roster keeps it');
+    test('a month with a night shows the Night key, through the same update', () => {
+        assert.equal(run({ verdict: 'render', types: new Set(['NIGHT']) }).night, '');
+        assert.equal(run({ verdict: 'render' }).night, 'none');
+        assert.equal(run({ verdict: 'render', roster: 'dispatcher' }).night, '', 'a month on the Dispatcher roster keeps it');
     });
-    test('Christmas and Easter are asked of the month on screen; the choose-your-name prompt has no key at all', async () => {
+    test('Christmas and Easter are asked of the month on screen; the choose-your-name prompt has no key at all', () => {
         // Easter 2027 is 28 March.
         for (const [month, christmas, easter] of [[11, '', 'none'], [2, 'none', ''], [3, 'none', 'none']]) {
-            const got = await run({ verdict: 'render', month: Number(month), year: 2027 });
+            const got = run({ verdict: 'render', month: Number(month), year: 2027 });
             assert.deepEqual([got.christmas, got.easter], [christmas, easter], `month ${month}`);
         }
-        assert.equal((await run({ verdict: 'render', firstRun: true })).legend, 'none');
+        assert.equal(run({ verdict: 'render', firstRun: true }).legend, 'none');
     });
 });

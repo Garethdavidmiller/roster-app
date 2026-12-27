@@ -5,12 +5,9 @@
  * a rebuild takes the old one down first and builds it for the session saved NOW.
  * Run with: node --test --experimental-test-module-mocks test/calendar-drawer.test.mjs
  *
- * The drawer itself (`nav-panel.js`) is replaced by a recorder, so these assert what the Calendar ASKS
- * for and in what order: a rebuild that built before resetting would leave two drawers, and one that
- * reused the load-time identity would show the person who signed in a menu with no name and no
- * Sign out — the gap the in-place sign-in (v26.40, calendar-access.js → `finishSignIn`) depends on this closing.
- * The roster and the page-access rules are the real ones, so the admin and member cases are the
- * roster's own.
+ * The drawer itself (`nav-panel.js`) is replaced by a recorder, so these assert what the Calendar ASKS for and in what
+ * order: a rebuild that built before resetting would leave two drawers, and one that reused the load-time identity would
+ * show the person who signed in in place a menu with no name and no Sign out. The page-access rules are the real ones.
  */
 
 import { test, describe, beforeEach, mock } from 'node:test';
@@ -27,14 +24,13 @@ mock.module('../nav-panel.js', { namedExports: {
 mock.module('../session.js', { namedExports: { getSession: () => session } });
 
 const { CONFIG, teamMembers } = await import('../roster-data.js');
+const { inventedRow, serveInventedRows, INVENTED_NAME: MEMBER } = await import('../test-fixtures/invented-members.mjs');
 const { canOpenNewlink } = await import('../auth-policy.js');
 const drawer = await import('../calendar-drawer.js');
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
-/** A current member who is no admin and no manager — an ordinary colleague. */
-const MEMBER = /** @type {any} */ (teamMembers.find((/** @type {any} */ m) => !m.hidden
-    && !CONFIG.ADMIN_NAMES.includes(m.name)
-    && !(CONFIG.MANAGER_NAMES ?? []).includes(m.name))).name;
+/** An ordinary colleague: no admin and no manager. */
+serveInventedRows(teamMembers, [inventedRow()]);
 
 /** Page hooks that record their use. */
 function hooks() {
@@ -54,14 +50,13 @@ function hooks() {
 beforeEach(() => { calls = []; session = null; });
 
 describe('calendarDrawerOptions — the drawer a session gets', () => {
-    test('nobody signed in: no name, no Sign out, no admin pills — and no staff-PIN button', () => {
+    test('nobody signed in: no name, no Sign out, no admin pills', () => {
         const { deps } = hooks();
         const o = drawer.calendarDrawerOptions(null, deps);
         assert.equal(o?.memberName, null);
         assert.equal(o?.onSignOut, null, 'no member footer for nobody');
         assert.equal(o?.isAdmin, false);
         assert.equal(o?.currentPage, 'calendar');
-        assert.equal('onLockCalendar' in (o ?? {}), false, '"End staff PIN" went with the PIN (23 Nov 2026)');
     });
 
     test('a member: their name, and a Sign out that runs the page\'s own sign-out', () => {

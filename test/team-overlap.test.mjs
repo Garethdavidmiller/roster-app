@@ -159,10 +159,8 @@ describe('whoIsOnWith', () => {
         assert.deepEqual(whoIsOnWith('RD', [{ key: 'A', day: '06:00-15:00', worksDay: true }]), { together: [], timesUnknown: [], mayOverlap: [] });
     });
 
-    // RULE 8 (review, 30 Nov 2026): a colleague RESTING today who worked the night before with no times recorded
-    // was never considered, so an early member could be told "Nobody on at the same time" beside somebody who may
-    // still be on from last night. Untimed work on a NEIGHBOURING day that could reach the member's shift is a
-    // possible overlap: named apart, so the card's line says only what is known.
+    // Untimed work on a NEIGHBOURING day that could reach the member's shift is a possible overlap: named apart, so the card's
+    // line says only what is known.
     test('rule 8: yesterday’s untimed work may still be on this morning; tomorrow’s may meet an overnight', () => {
         const morning = whoIsOnWith('05:00-13:00', [
             { key: 'night-untimed', prev: null, worksPrev: true, worksDay: false },

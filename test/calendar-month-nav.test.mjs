@@ -1,15 +1,13 @@
 // @lane unit
 /**
- * calendar-month-nav.test.mjs — the rules behind the Calendar's month controls (calendar-month-nav.js, out of
- * calendar-app.js on 1 Dec 2026): where Prev and Next stop, and what the 📝 Admin and 💷 Pay buttons open on.
+ * calendar-month-nav.test.mjs — the rules behind the Calendar's month controls (calendar-month-nav.js): where Prev and
+ * Next stop, what the 📝 Admin and 💷 Pay buttons open on, and which today pulses.
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/calendar-month-nav.test.mjs   (part of test:unit)
- *
- * The DOM effects beside them (the buttons' `aria-disabled`, today's pulse, the announcement) are the Calendar's
- * browser specs'; what is pinned here is the decision each one reads.
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
+import { domFrom, installDom } from './fake-dom.mjs';
 
 installMemoryStorage();   // calendar-state.js reads the stored month at import
 
@@ -86,8 +84,7 @@ describe('payMonthFor — the month the Pay button opens a payslip for', () => {
     });
 });
 
-// THE END OF THE RANGE IS SAID, AND THE STYLESHEET DRAWS IT (the Calendar audit's D5/T14, 16 Dec 2026): the inline 0.4
-// opacity lost to index-loading.css's `!important` on both pages, so it was removed; the state is the attribute alone.
+// The state is the attribute alone: an inline opacity would lose to index-loading.css's `!important`.
 describe('paintEndButton — the end of the range is said, never disabled, and drawn by the stylesheet', () => {
     test('aria-disabled follows the end, with no inline style for the stylesheet to fight', () => {
         /** @type {Record<string, string>} */ const attrs = {};
@@ -101,16 +98,22 @@ describe('paintEndButton — the end of the range is said, never disabled, and d
     });
 });
 
-// TODAY'S PULSE IS ON THE MONTH ON SCREEN (the audit's D3): a finger resting on the grid parks the months either side,
-// and the stored copy can be drawn too; a document-wide query could pulse a today nobody can see.
-describe('pulseToday — the month on screen\'s today, never a parked neighbour\'s', () => {
-    test('it asks for the today of the month on screen alone', () => {
-        /** @type {string[]} */ const asked = [];
-        const g = /** @type {any} */ (globalThis);
-        const had = { document: g.document, raf: g.requestAnimationFrame };
-        g.requestAnimationFrame = (/** @type {() => void} */ cb) => cb();
-        g.document = { querySelector: (/** @type {string} */ sel) => { asked.push(sel); return null; } };
-        try { pulseToday(); } finally { g.document = had.document; g.requestAnimationFrame = had.raf; }
-        assert.deepEqual(asked, ['#calendarDisplay > .calendar-container:not(.carousel-panel) .calendar-day.today']);
-    });
+// A finger resting on the grid parks the months either side, and the stored copy can be drawn too: a document-wide query could
+// pulse a today nobody can see.
+test('pulseToday pulses the month on screen\'s today, never a parked neighbour\'s or the stored copy\'s, and stops when it has played', () => {
+    const month = (/** @type {string} */ id, cls = '') => `<div class="calendar-container${cls}"><div class="calendar-day"></div><div class="calendar-day today" id="${id}"></div></div>`;
+    const { document, window } = domFrom(`<div id="calendarSnapshot">${month('stored')}</div>`
+        + `<main id="calendarDisplay">${month('parked', ' carousel-panel')}${month('shown')}</main>`);
+    const undo = installDom(document, window), g = /** @type {any} */ (globalThis), had = g.requestAnimationFrame;
+    g.requestAnimationFrame = (/** @type {() => void} */ cb) => cb();
+    const pulsing = () => [...document.querySelectorAll('.today-pulse')].map(c => c.id);
+    try {
+        pulseToday();
+        assert.deepEqual(pulsing(), ['shown']);
+        document.getElementById('shown')?.dispatchEvent(new window.Event('animationend'));
+        assert.deepEqual(pulsing(), [], 'left on, the next press would play nothing');
+        document.getElementById('shown')?.classList.remove('today');
+        pulseToday();   // another month: no today on screen, nothing to pulse
+        assert.deepEqual(pulsing(), []);
+    } finally { undo(); g.requestAnimationFrame = had; }
 });

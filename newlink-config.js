@@ -81,7 +81,7 @@ export const CONTACT_ROLE = 'the RMT rep';
 /**
  * Who a preferred start week goes to, as the Links Selector words it, and the last day for one (owner decision).
  * The Calendar's notice asks by the same day and may not import this (newlink-boundary.test.mjs), so
- * newlink-config.test.mjs holds the two equal.
+ * notice-words.test.mjs holds the two equal.
  */
 export const PREFERENCE_TO = 'Howard at Resources';
 export const PREFERENCE_LAST_DAY = '2026-12-28';

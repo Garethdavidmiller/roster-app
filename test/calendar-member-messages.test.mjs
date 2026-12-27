@@ -1,7 +1,7 @@
 // @lane unit
 /**
  * calendar-member-messages.test.mjs — the words the Calendar says when the saved name has gone from the roster
- * (calendar-member-messages.js → `staleMemberLine`, out of calendar-app.js on 1 Dec 2026).
+ * (calendar-member-messages.js → `staleMemberLine`).
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/calendar-member-messages.test.mjs   (part of test:unit)
  *
  * The inputs are the two call sites' (calendar-app.js): `renderCalendar` names the member it falls back to, in the
@@ -18,7 +18,7 @@ mock.module('../session.js', { namedExports: { getSession: () => session } });
 const { staleMemberLine, showFirstRunPrompt, showStaleMemberBanner } = await import('../calendar-member-messages.js');
 
 describe('staleMemberLine', () => {
-    // Names are joined by NON-BREAKING spaces, so a name is never split across lines ("G. / Miller"; whole-app check).
+    // Names are joined by NON-BREAKING spaces, so a name is never split across lines.
     test('a colleague\'s saved name is quoted (curly quotes, as the sentence\'s ’), and the member now shown is named', () => {
         assert.equal(staleMemberLine({ staleName: 'A. Leaver', fallbackName: 'B. Shown', ownName: 'C. Reader' }),
             '“A.\u00a0Leaver” is no longer in the roster — showing B.\u00a0Shown’s calendar. Choose a name from the list below.');

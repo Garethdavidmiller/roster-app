@@ -3,24 +3,11 @@
 /**
  * team-week-start.test.mjs — WHICH WEEK the team grid opens on, by what a wrong answer costs.
  *
- * The two directions are not symmetrical, and the shipped defect was the first one.
+ * MOVING A READER WHO DID NOT ASK TO MOVE is silent: the grid renders perfectly, every shift on it is real, and somebody
+ * checking December's cover reads THIS week's roster believing it is December's. REFUSING TO MOVE is the mistake in the
+ * other direction: opening on the 1st for a reader who is on the current month drags them off today for no reason.
  *
- * MOVING A READER WHO DID NOT ASK TO MOVE is silent: the grid renders perfectly, every shift on it
- * is real, and nothing says the surface changed the subject. Somebody checking December's cover
- * tapped Team View and read THIS week's roster believing it was December's — the report that
- * produced this rule. A wrong answer here is not an error state, it is a confident one.
- *
- * REFUSING TO MOVE is the mistake a careless fix makes in the other direction: opening on the 1st
- * for a reader who is on the current month drags them off today for no reason, which is the same
- * complaint with the sign flipped and affects nearly every reader nearly every time.
- *
- * `today` is injected, so the clock branch is tested at its boundary rather than whenever the suite
- * happens to run. Part of test:hygiene.
- *
- * Teeth-verified five ways. The dep guard is the one worth recording: weakened to a bare `!displayed`
- * check, a malformed month produces `new Date(2026, undefined, 1)` — an INVALID DATE, which flows
- * into the grid's week state and crashes the test reporter outright rather than failing an
- * assertion. It is a real guard, not defensive decoration.
+ * `today` is injected, so the clock branch is tested at its boundary. Part of test:hygiene.
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -87,9 +74,7 @@ describe('refusing to move', () => {
     });
 });
 
-// ── AFTER THE DATE TURNS, OR A LONG ABSENCE (16 Nov 2026) ──────────────────────────────────────────
-// The month grid followed the date (calendar-state.js, `watchLocalDate`) and Team View did not: a phone
-// resumed on Sunday morning showed last week, no today in it, while a reload opened on this week.
+// The month grid follows the date (calendar-state.js, `watchLocalDate`), and so does Team View.
 describe('which week after the date turns — the month grid\'s rule, applied to a week', () => {
     const t = (/** @type {number} */ d, h = 9) => new Date(2026, 10, d, h, 0);   // November 2026; the 15th is a Sunday
 

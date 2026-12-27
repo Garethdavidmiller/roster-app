@@ -6,8 +6,8 @@
  *
  * The page's three rules (newlink-render.js header) are properties of its HTML, so they are tested on the HTML the real
  * builders produce from the real data: A GUIDE TO ONE, THE RECORD OF THREE (a cost beside every gain, the record A to Z,
- * no recommendation in any state), NOT YOUR ROSTER (each proposal's weeks flagged, numbered and never dated) and TEACH IN PLACE (a sentence before every table, every figure
- * tied to its label for a screen reader). e2e/newlink.spec.js drives the same builders through the real page.
+ * no recommendation in any state), NOT YOUR ROSTER (each proposal's weeks flagged, numbered and never dated) and TEACH IN
+ * PLACE (a sentence before every table, every figure tied to its label for a screen reader). e2e/newlink.spec.js drives the same builders through the real page.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,14 +15,14 @@ import { readFileSync } from 'node:fs';
 import {
     dutyKind, designName, ifYou, renderStatus, renderList, renderChanges, renderDiffers, renderFigures,
     renderPersonas, renderPersonaChips, renderWeeks, renderAllWeeks, renderWeeksKey, renderWeeksTabs, renderPack, fileRow, figuresKey,
-    glanceFile, personaStatus, weeksStatus, weeksTitle, aToZ, renderSheetNote,
+    glanceFile, personaStatus, weeksStatus, weeksTitle, aToZ, renderSheetNote, startsWords,
     SELECTOR_URL, selectorHref,
 } from '../newlink-render.js';
-import { PROPOSALS } from '../newlink-proposals.js';
+import { PROPOSALS, isCoverWeek } from '../newlink-proposals.js';
 import { COLUMNS, DIFFERS, DIFFER_RULE, PERSONAS as ALL_PERSONAS, NOTES, PACK } from '../newlink-data.js';
 import { CHANGES, TODAY_TIMES, guidePersonas, newShiftTimes } from '../newlink-guide.js';
 import { FOR_WHOM, pageLine, chosenProposal, linkStarted } from '../newlink-config.js';
-import { isCoverWeek } from '../newlink-proposals.js';
+import { CONFIG } from '../roster-data.js';
 import { CARD_TIPS } from '../newlink-tips.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -39,7 +39,7 @@ const changes = () => renderChanges(CHANGES, newShiftTimes(WON, TODAY_TIMES));
 /** The status card as the page draws it, with whatever a test changes. @param {Record<string, any>} [o] */
 const status = (o = {}) => renderStatus({ chosen: WON, ...o });
 
-test('the weeks card\'s title is counted from the proposals, never typed (the 22 Nov 2026 review)', () => {
+test('the weeks card\'s title is counted from the proposals, never typed', () => {
     const html = readFileSync(new URL('./newlink.html', REPO_ROOT_URL), 'utf8');
     assert.doesNotMatch(html, /The \d+ weeks/, 'no number of weeks is written into the markup');
     assert.match(html, /<span id="nlWeeksTitle">The weeks<\/span>/, 'the title the coordinator stamps');
@@ -77,7 +77,7 @@ test('a duty\'s kind follows the pack\'s line: an early starts before 11:00', ()
     assert.equal(dutyKind('10:59-19:00'), 'early');
     assert.equal(dutyKind('11:00-19:00'), 'late');
     assert.equal(dutyKind('15:45-23:55'), 'late');
-    // the app's own classes (CLAUDE.md → Shift types): a night is never drawn as a late (the 22 Nov 2026 review)
+    // the app's own classes (CLAUDE.md → Shift types): a night is never drawn as a late
     assert.equal(dutyKind('20:59-05:00'), 'late');
     assert.equal(dutyKind('21:00-05:00'), 'night');
     assert.equal(dutyKind('03:59-12:00'), 'night');
@@ -115,8 +115,7 @@ test('what changes: a cost card beside the gain card, every row with today\'s fi
 });
 
 /** Every state a COLLEAGUE can be shown, from the real builders and the real data — and the page's own static markup,
- *  comments stripped. Every surface is in it: the preview banner, the one surface once left out because it named the
- *  admin to S. Silva by design, went on 8 Nov 2026 (owner: "Remove the preview banner as it will be going live soon"). */
+ *  comments stripped. */
 const colleagueStates = () => {
     const html = readFileSync(new URL('./newlink.html', REPO_ROOT_URL), 'utf8');
     return [
@@ -131,7 +130,7 @@ const colleagueStates = () => {
         ...PROPOSALS.map(renderWeeks), ...PROPOSALS.map(p => renderAllWeeks(PROPOSALS, p.id)), renderWeeksKey(),
         html.slice(html.indexOf('<main'), html.indexOf('</main>')).replace(/<!--[\s\S]*?-->/g, ''),
         // and what lives outside <main>: the ? panels, and the page's own lines on the sign-in card and the card a colleague
-        // it is not for sees (15 Dec 2026: neither was read, so "The admin chose…" in a tip passed every lane)
+        // it is not for sees
         JSON.stringify(CARD_TIPS), pageLine(), ...FOR_WHOM,
         ...PROPOSALS.map(p => renderWeeks(p, { winner: p.id, started: true, calendar: true })),
     ].join('\n');
@@ -141,36 +140,32 @@ test('no state of the page names a recommendation', () => {
     assert.doesNotMatch(colleagueStates(), /recommend/i);
 });
 
-test('S. SILVA LEADS: no state a colleague sees says the admin, or the managers, choose (test audit, 7 Nov 2026)', () => {
-    // Owner, 4 Nov 2026: S. Silva, as the RMT rep, leads the change, and the admin is in charge of neither the change nor
-    // the choice (newlink-config.js header). newlink-config.test.mjs holds the Have-your-say words to that, and only those:
-    // "The admin will choose one of the three." added to the status card passed every unit suite. The same two
-    // patterns, over everything else.
+test('THE CONTACT LEADS THE CHANGE: no state a colleague sees says the admin, or the managers, choose', () => {
+    // Owner decision (newlink-config.js header): the admin is in charge of neither the change nor the choice.
     const words = colleagueStates();
     assert.ok(words.includes('It starts in January'), 'the status card was not rendered — this would check nothing');
-    assert.doesNotMatch(words, /\badmin\b|G\. Miller|managers decide/i);
+    assert.doesNotMatch(words, /\badmin\b|managers decide/i);
+    assert.ok(CONFIG.ADMIN_NAMES.length && CONFIG.ADMIN_NAMES.every(name => !words.includes(name)), 'the page names the admin');
     assert.doesNotMatch(words.replaceAll('This page decides nothing', ''), /final call|\bdecides?\b|decided by|goes to the managers/i);
     // How the vote was run is deliberately unsaid (owner: "It is deliberately vague").
     assert.doesNotMatch(words, /ballot|polling|how to vote|\bvot(?:e|ed|ing)\b/i, 'nothing about the vote itself');
 });
 
-// "NOT YOUR ROSTER YET" ONLY WHILE IT IS TRUE (15 Dec 2026): the chosen one's flag had no date, so from
-// February the top card said the link "started in January" above weeks still saying "not on your roster yet". It turns on the
-// status card's own "started" (an agreed day, reached), and never claims to BE anybody's roster.
+// The flag turns on the status card's own "started" (an agreed day, reached), and never claims to BE anybody's roster.
 test('the chosen weeks say "not on your roster yet" until the link has started, and then only that it is the new link', () => {
-    // Audit, 24 Dec 2026: from the month after, a start nobody had agreed was called started by the calendar alone, to
-    // colleagues still working today's link.
+    // The calendar alone starts nothing: colleagues would still be working today's link.
     for (const today of ['2026-12-20', '2027-01-31', '2027-02-01', '2027-06-01']) assert.equal(linkStarted('2027-01', today), false, `${today}: no day agreed`);
     assert.equal(linkStarted('2027-01-17', '2027-01-16'), false);
     assert.equal(linkStarted('2027-01-17', '2027-01-17'), true, 'an agreed day has started on that day');
     assert.equal(linkStarted('soon', '2027-06-01'), false, 'a start the page cannot read has not started');
     assert.equal(linkStarted('2027-01', null), false, 'no today, nothing has come');
-    const won = PROPOSALS[0];
-    assert.match(renderWeeks(won, { winner: won.id }), /The new link — not on your roster yet/);
-    const after = renderWeeks(won, { winner: won.id, started: true });
-    assert.match(after, /<p class="nl-flag">[^]*The new link<\/p>/);
-    assert.doesNotMatch(after, /not on your roster|your roster/, 'started: the flag neither says "not yet" nor claims to be a roster');
-    assert.match(renderWeeks(PROPOSALS[1], { winner: won.id, started: true }), /A proposal — not your roster/, 'the other two stay proposals');
+    for (const won of PROPOSALS) for (const p of PROPOSALS) {
+        const before = renderWeeks(p, { winner: won.id }), after = renderWeeks(p, { winner: won.id, started: true });
+        if (p !== won) { for (const html of [before, after]) assert.match(html, /A proposal — not your roster/, 'the other two stay proposals'); continue; }
+        assert.match(before, /The new link — not on your roster yet/);
+        assert.match(after, /<p class="nl-flag">[^]*The new link<\/p>/);
+        assert.doesNotMatch(after, /your roster/, 'started: the flag neither says "not yet" nor claims to be a roster');
+    }
 });
 
 test('NOT YOUR ROSTER: each proposal\'s weeks are flagged, numbered 1 to 26, and never dated', () => {
@@ -185,8 +180,7 @@ test('NOT YOUR ROSTER: each proposal\'s weeks are flagged, numbered 1 to 26, and
         assert.doesNotMatch(html, /\b\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|\b20\d\d\b/, 'no date anywhere');
         assert.doesNotMatch(html, /\btitle="/, 'no tooltip — invisible on a phone');
         assert.ok(html.includes(p.ref), 'the code that matches the printed sheet');
-        // every timed cell wears the kind the pack counts it as — and EVERY timed cell of the rota is among them (test audit,
-        // 22 Dec 2026: the loop had no premise, so earlies drawn with no kind, and "RD to undefined", passed on the lates alone)
+        // every timed cell wears the kind the pack counts it as — and EVERY timed cell of the rota is among them
         const drawn = [...body.matchAll(/<td class="nl-d nl-d--(early|late|night)"><span>(\d\d:\d\d)<\/span><span class="visually-hidden"> to <\/span><span>(\d\d:\d\d)<\/span>/g)];
         for (const m of drawn) assert.equal(dutyKind(`${m[2]}-${m[3]}`), m[1]);
         assert.equal(drawn.length, Object.values(p.patterns).flatMap(w => Object.values(w)).filter(v => /^\d\d:\d\d-\d\d:\d\d$/.test(v)).length, `${designName(p)}: a timed cell is not drawn as one`);
@@ -195,10 +189,8 @@ test('NOT YOUR ROSTER: each proposal\'s weeks are flagged, numbered 1 to 26, and
     assert.match(renderWeeksKey(), /starts before 11:00/);
 });
 
-// A COVER WEEK IS SPARE MONDAY TO SATURDAY; ITS SUNDAY IS NOT ASKED ABOUT (25 Nov 2026). This page counted one only when all
-// SEVEN days were SPARE, while `isCoverWeek` (link-designer-design.js) — the hours, the contracted-days ceiling, the spare spread —
-// ignores Sunday on purpose. So a cover week written with a rest-day Sunday was drawn as six loose "Cover" cells and left
-// out of the count at the top of the page. The shortlist writes every cover Sunday SPARE, so it is rewritten here.
+// A COVER WEEK IS SPARE MONDAY TO SATURDAY; ITS SUNDAY IS NOT ASKED ABOUT (`isCoverWeek`). The shortlist writes every cover
+// Sunday SPARE, so it is rewritten here.
 test('a cover week with a rest-day Sunday is drawn as a cover week, and counted', () => {
     const restSunday = PROPOSALS.map(p => ({
         ...p,
@@ -216,7 +208,7 @@ test('a cover week with a rest-day Sunday is drawn as a cover week, and counted'
     restSunday.forEach((p, i) => { assert.equal(covers(p), '5'); assert.equal(covers(p), covers(PROPOSALS[i]), 'the same cover weeks, counted the same'); });
 });
 
-test('the review\'s fixes stay fixed (2 Nov 2026)', () => {
+test('the "up to" key stands exactly where a figure says it, every file\'s link has a name of its own, and absence is never sickness', () => {
     for (const p of PERSONAS) assert.equal(/up to/i.test(figuresKey(p)), p.rows.some(r => r.cells.some(c => /up to/.test(c.text))), `${p.id}: the "up to" key exactly where a figure says it`);
     assert.ok(PERSONAS.some(p => figuresKey(p)), 'premise: one table says "up to"');
     // every pack link has a name of its own, not three "The presentation"s (WCAG 2.4.4)
@@ -224,15 +216,12 @@ test('the review\'s fixes stay fixed (2 Nov 2026)', () => {
         .map(m => m[1].replace(/<[^>]+>/g, '').trim());
     assert.equal(names.length, PACK.length);
     assert.equal(new Set(names).size, names.length, `pack links share a name: ${names.join(' | ')}`);
-    // the canonical term: absence, never sickness
     assert.doesNotMatch(renderWeeksKey() + changes(), /\bsick/i);
 });
 
-test('the improvements review stays applied (2 Nov 2026)', () => {
-    // a way back from a chosen answer, which says where it goes — and none when the six are already showing
+test('a chosen answer has one way back, and the weeks key says Sunday is overtime and that who starts where is decided later', () => {
     assert.doesNotMatch(renderPersonas(PERSONAS, TWO, null), /data-persona-reset/);
     for (const chosen of [PERSONAS[0].id, 'all']) assert.equal(count(renderPersonas(PERSONAS, TWO, chosen), /data-persona-reset/g), 1, `${chosen}: one way back`);
-    // the key says Sunday is overtime, where the weeks show Sunday shifts
     assert.match(renderWeeksKey(), /Sunday shifts are overtime[^<]* Who starts on which week is decided later\./);
     assert.doesNotMatch(renderWeeksKey(PROPOSALS, { started: true }), /decided later/, 'once it has started, it was');
 });
@@ -249,8 +238,7 @@ test('EVENLY, again: every proposal\'s weeks are drawn, A to Z, the chosen one m
 test('TEACH IN PLACE: a figures table is a plain one — each row headed by its measure, its two columns by today and the new link', () => {
     for (const p of PERSONAS) {
         const html = renderFigures(p, TWO);
-        // TODAY'S COLUMN IS THE QUIET ONE, and only today's (`nl-today`, newlink.css): no lane named the class, so marking
-        // the new link's column instead — its figures greyed, today's bold — passed every test (gap check, 22 Dec 2026).
+        // TODAY'S COLUMN IS THE QUIET ONE, and only today's (`nl-today`, newlink.css).
         assert.deepEqual([...html.matchAll(/<th scope="col"([^>]*)>([^<]+)<\/th>/g)].map(m => [m[2], m[1]]), [[TWO[0], ' class="nl-today"'], [TWO[1], '']],
             `${p.id}: the two headings, today's the quiet one`);
         const rows = [...html.matchAll(/<tr><th scope="row">([^<]+)<\/th>([\s\S]*?)<\/tr>/g)];
@@ -296,7 +284,7 @@ test('the pack: every file is a real link under the base that names its file, an
         assert.equal(href, `https://example.test/docs/links-26/${file}`, 'data-file is the path the viewer looks the file up by');
     }
     assert.deepEqual(links.map(m => m[2]).sort(), PACK.map(f => f.path).sort(), 'every file in the pack, once');
-    // It no longer opens a new tab, so it must not SAY so — to the eye or to a screen reader (owner, 10 Nov 2026).
+    // It opens here, so it must not say "new tab" — to the eye or to a screen reader.
     assert.doesNotMatch(html, /new tab/);
 });
 
@@ -309,7 +297,7 @@ test('everything it prints is escaped', () => {
     assert.ok(!/<s>|<x>|a"b/.test(row), 'a file row escapes its design, label and path');
 });
 
-test('THE RECORD, EVENLY: each of the three A to Z, a "better" and a "worse" panel each, in that order (12 Nov 2026)', () => {
+test('THE RECORD, EVENLY: each of the three A to Z, a "better" and a "worse" panel each, in that order', () => {
     // backwards in, A to Z out: the order is the page's rule, never the data's
     const html = renderDiffers({ differs: [...DIFFERS].reverse(), rule: DIFFER_RULE, glance: GLANCE, base: 'https://x/' });
     const names = [...html.matchAll(/<h5 class="nl-sub" id="nlDiffer-[a-z0-9-]+">([^<]+)<\/h5>/g)].map(m => m[1]);
@@ -342,15 +330,13 @@ test('WHERE THEY DIFFER says its rule beneath the points, and offers the compari
     assert.match(none, /nl-note/);
 });
 
-test('the status says when the new link starts, apart from the timetable, and who carries on until then', async () => {
-    const { startsWords } = await import('../newlink-render.js');
-    assert.equal(startsWords('2027-01'), 'in January 2027', 'a month, while the day is not known (owner, 8 Nov 2026)');
+test('the status says when the new link starts, apart from the timetable, and who carries on until then', () => {
+    assert.equal(startsWords('2027-01'), 'in January 2027', 'a month, while the day is not known');
     assert.equal(startsWords('2027-01-18'), 'on 18 January 2027', 'a day, once one is set');
     for (const bad of [null, undefined, '', '2027-02-30', '1 Jan', '2027-1-1', '2027-1', '2027-13', '2027-00']) assert.equal(startsWords(bad), null, String(bad));
     const html = status({ starts: '2027-01' });
     assert.match(html, /<strong>It starts in January\u00a02027\.<\/strong> Today’s link carries on until then\. The new timetable comes first, in December\./, 'the month and the year held together');
-    // "until then" closes the LINK's sentence (the bug check, 9 Nov 2026): after the timetable's December it read as today's
-    // link ending with the timetable
+    // "until then" closes the LINK's sentence: after the timetable's December it would read as today's link ending with it
     assert.doesNotMatch(html, /December, and today’s link carries on until then/, 'until then is the link’s start, not the timetable’s');
     assert.match(status({ starts: '2027-01-18' }), /It starts on 18\u00a0January 2027\.<\/strong> Today’s link carries on until then\./, 'and a day held to its month');
     assert.doesNotMatch(html, /link changes in December/, 'the link does not change with the timetable');
@@ -358,14 +344,12 @@ test('the status says when the new link starts, apart from the timetable, and wh
     assert.doesNotMatch(status({ starts: 'soon' }), /starts (on|in)/);
 });
 
-// THE LINE FOLLOWS THE DATE (test audit, 7 Nov 2026). It had no date logic, so once the link's start had come it would still
-// have said the link "starts on" it and that the timetable "comes first, in December".
 test('the status line keeps its tense as the dates pass, and drops "until then" once the link may have started', () => {
     const at = (/** @type {string} */ today, starts = '2027-01') => status({ starts, timetable: '2026-12-13', today });
     assert.match(at('2026-11-07'), /Today’s link carries on until then\. The new timetable comes first, in December\./);
     assert.match(at('2026-12-12'), /comes first, in December/, 'the day before the timetable change');
     assert.match(at('2026-12-13'), /It starts in January\u00a02027\.<\/strong> Today’s link carries on until then\. The new timetable started in December\./);
-    assert.equal(at('2026-12-13').split('<strong>It ').length, 2, 'and the start is said once (test audit, 22 Dec 2026)');
+    assert.equal(at('2026-12-13').split('<strong>It ').length, 2, 'and the start is said once');
     assert.match(at('2026-12-31'), /started in December/);
     // A MONTH IS REACHED ON ITS FIRST DAY: the day is not known, so from 1 January the line could already be untrue
     for (const today of ['2027-01-01', '2027-01-20', '2027-03-15']) {
@@ -411,9 +395,8 @@ test('a cover week falling badly includes its Sunday, and a link is explained, w
     assert.match(NOTES.join(' '), /with its Sunday worked as overtime too/);
 });
 
-// THE WAY TO THE LINKS SELECTOR (owner, 28 Nov 2026): offered only to a reader the Links Selector admits (`calendar`, which
-// newlink-app.js reads from canOpenSelector), under the new link's weeks. Not under the other two: the Selector shows the new
-// link alone, so a row there opened a page drawing a different design (18 Dec 2026).
+// Offered only to a reader the Links Selector admits (`calendar`, which newlink-app.js reads from canOpenSelector). Not under
+// the other two: the Selector draws the new link alone.
 test('the way to the Links Selector: under the new link\'s weeks alone, only when the reader may open it', () => {
     assert.doesNotMatch(renderWeeks(WON, { winner: WON.id, halves: true }), /links-selector\.html/, 'nobody is offered a page that would refuse them');
     for (const p of PROPOSALS) {
@@ -425,8 +408,7 @@ test('the way to the Links Selector: under the new link\'s weeks alone, only whe
     }
 });
 
-// IN TWO HALVES (22 Dec 2026): side by side on a computer, one above the other on a phone. The same 26 weeks, in order, each half with
-// its own headings and a name a screen reader can tell from the other's.
+// Side by side on a computer, one above the other on a phone.
 test('the guide\'s grid is the same weeks in two halves, each a table of its own', () => {
     const html = renderWeeks(WON, { winner: WON.id, halves: true });
     const tables = html.split('<table').slice(1);
@@ -438,11 +420,4 @@ test('the guide\'s grid is the same weeks in two halves, each a table of its own
     assert.match(tables[1], new RegExp(`<caption[^>]*><span>Weeks ${weeks[1][0]} to ${weeks[1].at(-1)}</span></caption>`));
     const cells = (/** @type {string} */ h) => [...h.matchAll(/<tr[^>]*><th scope="row">[\s\S]*?<\/tr>/g)].map(m => m[0]);
     assert.deepEqual(cells(html), cells(renderWeeks(WON, { winner: WON.id })), 'not a shift different from the whole grid');
-});
-
-// ── THE CHOSEN ONE'S WEEKS SAY SO (owner, 6 Dec 2026: "Winner leads") ─────────────────────────────────────────────────
-test('the chosen one\'s weeks say they are the new link, and the other two\'s stay proposals', () => {
-    for (const won of PROPOSALS) for (const p of PROPOSALS) {
-        assert.match(renderWeeks(p, { winner: won.id }), p === won ? /The new link — not on your roster yet/ : /A proposal — not your roster/, `${designName(p)} beside ${designName(won)}`);
-    }
 });

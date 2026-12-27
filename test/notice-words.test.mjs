@@ -211,7 +211,7 @@ describe('the words a notice borrows from where it points', () => {
         const same = n => [n.record.id, n.record.section, n.record.date, n.record.title, n.title, n.lastDay];   // the Pay page's says a little more
         assert.deepEqual(same(short), same(PREMIUM_NOTICE));
         assert.deepEqual(short.words, PREMIUM_NOTICE.words, 'one set of words, on both pages');
-        // How far out a rough estimate is: £1,500 left in is £115, which is not "a little" (owner, 24 Dec 2026).
+        // How far out a rough estimate is: £1,500 left in is £115, which is not "a little" (owner decision).
         const each = `about £${Math.round(HPP_FRACTION * 100)} for every £100 of that`;
         for (const said of [short.words[0], short.record.body, PREMIUM_NOTICE.record.body]) assert.ok(said.includes(`by ${each}`) && !/a little/.test(said), said);
         // The payslip it draws is the one the card's box asks about, and marks the line the box is named after.

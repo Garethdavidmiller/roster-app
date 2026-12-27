@@ -25,11 +25,11 @@ const { noticeCardHtml, mountNoticeCard } = await import('../notice-card.js');
 const { openNoticeIfClear } = await import('../overlay.js');
 const { showLeaveNotice, LEAVE_NOTICE } = await import('../admin-notice.js');
 const { showPremiumNotice } = await import('../paycalc-notice.js');
-const { teamMembers, resolveMemberRoster } = await import('../roster-data.js');
+const { teamMembers } = await import('../roster-data.js');
 const { serveInventedRows, inventedRow } = await import('../test-fixtures/invented-members.mjs');
-serveInventedRows(teamMembers, [inventedRow({ name: 'T. Rainer', role: 'Trainer' })]);   // a grade the leave rules hold no figure for
-const { entitlementFor } = await import('../al-entitlement.js');
-const { isNormalCeaContract } = await import('../auth-policy.js');
+// One of each contract the leave notice tells apart, and a grade the leave rules hold no figure for.
+const CEA = 'Q. Example', FIXED = 'R. Sample', CES = 'S. Examiner', NO_FIGURE = 'T. Sampleton';
+serveInventedRows(teamMembers, [inventedRow({ name: CEA }), inventedRow({ name: FIXED, rosterType: 'fixed' }), inventedRow({ name: CES, rosterType: 'ces', role: 'CES' }), inventedRow({ name: NO_FIGURE, role: 'Trainer' })]);
 
 const N = Object.freeze({
     id: 'testNotice', badge: '📣', tile: 'general', doneKey: 'test_done', starts: new Date(2026, 11, 23), lastDay: '31 Jan 2027',
@@ -104,7 +104,7 @@ describe('what a card does', () => {
         page.press(N.id);
         assert.deepEqual([go.mock.calls[0].arguments[0], page.flags], [page.lightboxes.get(N.id), []]);
     });
-    // One time in twelve the card's scroll stopped as it began: the browser puts back its own position just after the close.
+    // The browser puts back its own scroll position just after the close.
     test('afterTheClose goes two frames after the close has landed, never before', async () => {
         const frames = [], go = mock.fn(), landed = Promise.withResolvers();
         globalThis.requestAnimationFrame = fn => frames.push(fn);
@@ -149,11 +149,6 @@ describe('the card itself', () => {
 describe('Admin\'s notice, record your 2027 leave', () => {
     const openLeaveCard = mock.fn();
     const ask = (member, store) => { page.load(store); return showLeaveNotice({ member, openLeaveCard }); };
-    const member = fits => teamMembers.find(m => !m.hidden && fits(m)).name;
-    const pattern = m => resolveMemberRoster(m, new Date(2026, 11, 24, 12)).rosterType;
-    const CEA = member(m => isNormalCeaContract(m.name) && pattern(m) !== 'fixed' && entitlementFor(m, 2027) !== null);
-    const FIXED = member(m => isNormalCeaContract(m.name) && pattern(m) === 'fixed');
-    const CES = member(m => m.role === 'CES' && entitlementFor(m, 2027) !== null);
     beforeEach(() => { globalThis.location = { hash: '' }; });
 
     test('for whoever has a 2027 allowance; only a colleague whose rest days the new link moves is told to check again', () => {
@@ -164,7 +159,7 @@ describe('Admin\'s notice, record your 2027 leave', () => {
             assert.doesNotMatch(page.words('leaveNotice'), /Balanced/);
             assert.match(page.words('leaveNotice'), /record it now/);
         }
-        for (const name of [null, 'Not On The Roster', 'T. Rainer']) assert.deepEqual([ask(name), page.flags], [false, []], String(name));
+        for (const name of [null, 'Not On The Roster', NO_FIGURE]) assert.deepEqual([ask(name), page.flags], [false, []], String(name));
     });
     test('not once answered, nor after 31 January', () => {
         assert.equal(ask(CEA, { [LEAVE_NOTICE.doneKey]: '1' }), false);

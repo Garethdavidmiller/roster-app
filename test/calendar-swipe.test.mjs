@@ -4,18 +4,18 @@
  * calendar-swipe.test.mjs — the month swipe's own rules, through its real pointer handlers on a real DOM.
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/calendar-swipe.test.mjs   (part of test:unit)
  *
- * Until the Calendar audit (16 Dec 2026, T15) no unit suite drove calendar-swipe.js for behaviour: the carousel, the commit,
- * the snap-back and the abandon were e2e only, where a mouse-simulated gesture is swallowed perhaps one time in two. Here
- * the handlers are driven by events dispatched on `#calendarDisplay` (linkedom, test/fake-dom.mjs), with the month panels a
- * stand-in whose arguments are recorded. What this holds:
+ * Driven by events dispatched on `#calendarDisplay` (linkedom, test/fake-dom.mjs), with the month panels a stand-in whose
+ * arguments are recorded: in a browser a mouse-simulated gesture is swallowed perhaps one time in two. What this holds:
  *   1. a finger at rest parks the months either side, and the gesture is live until it resolves;
- *   2. a press of the page's own controls before the finger has swiped lets the gesture go (`abandonPendingGesture`,
- *      the audit's O2) — and refuses to touch one that has become a swipe;
+ *   2. a press of the page's own controls before the finger has swiped lets the gesture go (`abandonPendingGesture`)
+ *      — and refuses to touch one that has become a swipe;
  *   3. a committed swipe moves the month once, and reads it — but not while the first three-month read is out (B5);
  *   4. the commit's clean-up runs once, so a late `transitionend` never drops a new gesture's panels;
  *   5. a swipe with no month to come in snaps back, animated (D9);
  *   6. a finger lifted outside the grid before it swiped lets the gesture go (the abandon fallback);
- *   7. the panel under the finger is the grid's own month, never a month drawn elsewhere on the page (D1).
+ *   7. the panel under the finger is the grid's own month, never a month drawn elsewhere on the page (D1);
+ *   9. a finger moving down the page scrolls it, and one the phone takes mid-swipe puts the month back;
+ *  10. a long press opens no menu, and a mouse's right button is no gesture and keeps its menu.
  * WHEN the page draws around a gesture is calendar-redraw.test.mjs's; how it looks in a browser, e2e/calendar-swipe-redraw.spec.js.
  */
 import { test, mock, beforeEach, afterEach } from 'node:test';
@@ -83,11 +83,13 @@ function start({ reduced = true, copyFirst = false } = {}) {
     });
 }
 
-/** A pointer event on `target` (bubbling, as the browser's do). @param {EventTarget} target @param {string} type @param {number} [x] @param {number} [y] */
-function pointer(target, type, x = 150, y = 100) {
+/** A pointer event on `target` (bubbling, as the browser's do). Answers whether the page stopped what the browser would do.
+ *  @param {EventTarget} target @param {string} type @param {number} [x] @param {number} [y] @param {Record<string, any>} [more] */
+function pointer(target, type, x = 150, y = 100, more = {}) {
     const e = new Event(type, { bubbles: true, cancelable: true });
-    Object.assign(e, { pointerType: 'touch', isPrimary: true, button: 0, pointerId: 1, clientX: x, clientY: y });
+    Object.assign(e, { pointerType: 'touch', isPrimary: true, button: 0, pointerId: 1, clientX: x, clientY: y, ...more });
     target.dispatchEvent(e);
+    return e.defaultPrevented;
 }
 const parked = () => display.querySelectorAll(':scope > .carousel-panel').length;
 const live = () => /** @type {HTMLElement|null} */ (display.querySelector(':scope > .calendar-container:not(.carousel-panel)'));
@@ -192,6 +194,18 @@ test('4. the clean-up runs once: a late transitionend from the last swipe never 
     pointer(display, 'pointerup', 250);
 });
 
+test('4b. the slide ends with the month\'s own movement — never because a badge or a cell inside it finished one', () => {
+    start();
+    swipeLeft();
+    const incoming = /** @type {HTMLElement} */ (display.querySelector(':scope > .carousel-panel[data-month="2026-6"]'));
+    const cell = incoming.appendChild(document.createElement('div'));
+    const ended = (/** @type {HTMLElement} */ el, propertyName = 'transform') => el.dispatchEvent(Object.assign(new Event('transitionend', { bubbles: true }), { propertyName }));
+    ended(cell); ended(incoming, 'opacity');
+    assert.equal(isSwipeGestureActive(), true, 'the slide was cut short half way across');
+    ended(incoming);
+    assert.deepEqual([isSwipeGestureActive(), parked(), live()?.dataset.month], [false, 0, '2026-6']);
+});
+
 test('5. a swipe with no month to come in snaps back, animated, and moves nothing (D9)', async () => {
     state.setDisplayYear(CONFIG.MAX_YEAR); state.setDisplayMonth(11);
     start({ reduced: false });
@@ -205,12 +219,13 @@ test('5. a swipe with no month to come in snaps back, animated, and moves nothin
     assert.equal(parked(), 0);
 });
 
-test('6. a finger lifted outside the grid before it swiped lets the gesture go (the abandon fallback)', () => {
+test('6. a finger lifted, or taken by the phone, outside the grid before it swiped lets the gesture go (the abandon fallback)', () => {
     start();
-    pointer(display, 'pointerdown');
-    pointer(document.body, 'pointerup');
-    assert.equal(isSwipeGestureActive(), false, 'nothing is left waiting on a gesture that ended elsewhere');
-    assert.equal(parked(), 0);
+    for (const end of ['pointerup', 'pointercancel']) {
+        pointer(display, 'pointerdown');
+        pointer(document.body, end);
+        assert.deepEqual([isSwipeGestureActive(), parked()], [false, 0], `${end}: something still waits on a gesture that ended elsewhere`);
+    }
 });
 
 test('7. the panel under the finger is the grid\'s own month, never the stored copy drawn before it in the page (D1)', () => {
@@ -221,6 +236,33 @@ test('7. the panel under the finger is the grid\'s own month, never the stored c
     assert.match(/** @type {HTMLElement} */ (live()).style.transform, /translate3d\(-50px/, 'the grid\'s month follows the finger');
     assert.equal(copy.style.transform, '', 'the stored copy is not moved');
     pointer(display, 'pointercancel', 200);
+});
+
+test('9. a finger moving down the page is let go, so the page scrolls; one the phone takes mid-swipe puts the month back', () => {
+    start();
+    pointer(display, 'pointerdown', 250, 100);
+    pointer(display, 'pointermove', 240, 160);
+    assert.deepEqual([parked(), isSwipeGestureActive(), isSwipeCooldown()], [0, false, false], 'a scroll was held as a swipe');
+    pointer(display, 'pointermove', 40, 160);
+    pointer(display, 'pointerup', 40, 160);
+    assert.equal(moves, 0, 'the scroll that then drifted sideways turned the month');
+    // A call, a notification or a rotation.
+    pointer(display, 'pointerdown', 250);
+    pointer(display, 'pointermove', 40);
+    assert.equal(isSwipeCooldown(), true, 'premise: the swipe is under way');
+    pointer(display, 'pointercancel', 40);
+    assert.deepEqual([parked(), isSwipeGestureActive(), isSwipeCooldown(), live()?.style.transform, moves], [0, false, false, '', 0]);
+});
+
+test('10. a long press opens no menu, by finger or pen; a mouse\'s right button starts no gesture and keeps its menu', () => {
+    start();
+    for (const [pointerType, stopped] of /** @type {const} */ ([['touch', true], ['pen', true], ['mouse', false]])) {
+        pointer(display, 'pointerdown', 150, 100, { pointerType, button: pointerType === 'mouse' ? 2 : 0 });
+        assert.equal(isSwipeGestureActive(), pointerType !== 'mouse', pointerType);
+        assert.equal(pointer(display, 'contextmenu', 150, 100, { pointerType }), stopped, pointerType);
+        assert.equal(pointer(display, 'contextmenu', 150, 100, { pointerType: undefined }), stopped, `${pointerType}, on an engine whose menu event does not say`);
+        abandonPendingGesture();
+    }
 });
 
 // THE PAGE'S WIRING, PINNED FROM THE SOURCE (calendar-app.js is the page, and cannot be loaded here). Every press —
