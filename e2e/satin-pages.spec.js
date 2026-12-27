@@ -2135,9 +2135,8 @@ test('satin pages: one look — no box sits on a line, every pill is the one pil
                     touching.push(`${e.className || e.tagName}: "${(e.textContent ?? '').trim().slice(0, 30)}"`);
                 // A pill: a rounded-ended tinted label, wider than it is tall (a date's disc is not one).
                 // A bare number is a date's disc, which two digits stretch wider than it is tall (Admin's today, "10").
-                // Settings' notification kinds are NAME TAGS, not data: 28px, an emoji and a name (owner, 11 Dec 2026).
                 if (tinted && b.height > 0 && b.height <= 30 && b.width > b.height + 4 && r >= b.height / 2 - 1 && (e.textContent ?? '').trim()
-                    && !/^\d+$/.test((e.textContent ?? '').trim()) && !e.matches('.notif-kind'))
+                    && !/^\d+$/.test((e.textContent ?? '').trim()))
                     pills.push(`${Math.round(b.height)}px ${cs.fontSize}/${cs.fontWeight}`);
             }
             const q = [...document.querySelectorAll('.btn-card-tips')].filter(vis).map(e => getComputedStyle(e).fontSize);
@@ -3422,7 +3421,7 @@ test('satin pages: on a computer the month\'s arrows and the menu answer the poi
 });
 
 // SETTINGS' SECTIONS INSIDE (owner, 11 Dec 2026: "Turn the prototypes into reality").
-test('satin pages: Settings draws its insides as Satin does — a note tile, one email field, the password on one tile, a chip a notification', async ({ page }) => {
+test('satin pages: Settings draws its insides as Satin does — a note tile, one email field, the password on one tile, the notifications in plain words', async ({ page }) => {
     await page.setViewportSize({ width: 393, height: 851 });
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/settings.html');
@@ -3443,13 +3442,14 @@ test('satin pages: Settings draws its insides as Satin does — a note tile, one
     await expect(tile.locator('#pwShowAll')).toHaveCount(1);
     await expect(tile.locator('#pwSaveBtn')).toHaveCount(0);
     expect(await tile.evaluate(e => getComputedStyle(e).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
-    // A chip a notification kind: its emoji and name drawn, the span's own words still there for a screen reader.
-    const chips = await page.locator('#notifKinds .notif-kind:not([hidden])').evaluateAll(els => els.map(e => ({
-        drawn: getComputedStyle(e, '::before').content, text: (e.textContent ?? '').trim(), h: Math.round(e.getBoundingClientRect().height) })));
-    expect(chips.length).toBeGreaterThanOrEqual(4);
-    for (const c of chips) {
-        expect(c.drawn, `${c.text}: the chip draws its emoji and name`).toContain(c.text.replace(/\s*·$/, ''));
-        expect(c.h, `${c.text}: a chip`).toBe(28);
+    // What notifications bring: each kind's emoji and name drawn, the span's own words still there for a screen reader, and
+    // no pill round them, which looked like a button that did nothing (owner, 27 Dec 2026).
+    const kinds = await page.locator('#notifKinds .notif-kind:not([hidden])').evaluateAll(els => els.map(e => ({
+        drawn: getComputedStyle(e, '::before').content, text: (e.textContent ?? '').trim(), box: [getComputedStyle(e).backgroundColor, getComputedStyle(e).boxShadow] })));
+    expect(kinds.length).toBeGreaterThanOrEqual(4);
+    for (const c of kinds) {
+        expect(c.drawn, `${c.text}: its emoji and name are drawn`).toContain(c.text.replace(/\s*·$/, ''));
+        expect(c.box, `${c.text}: drawn as a button`).toEqual(['rgba(0, 0, 0, 0)', 'none']);
     }
 });
 
