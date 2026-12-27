@@ -1281,6 +1281,13 @@ describe('a Spare week costs at most four days of leave', () => {
         assert.equal(spareUnderneath(M, WEEK[0], new Map()), true, 'CONTROL: a CEA’s Spare day is');
     });
 
+    test('the grade held ON THE DAY decides the cap, not today’s grade (owner, 21 Nov 2026: ask before changing it)', () => {
+        const cost = (/** @type {any} */ m) => countedAlDates({ overrides: WEEK.map(d => al(d)), member: m, year: 2027 }).size;
+        const until = new Date(2027, 2, 31);   // both changed grade after the week
+        assert.equal(cost({ ...M, role: 'Dispatcher', roleHistory: [{ role: 'CEA', until }] }), 4, 'a CEA that week, a Dispatcher since: capped');
+        assert.equal(cost({ ...M, role: 'CEA', roleHistory: [{ role: 'Dispatcher', until }] }), 6, 'a Dispatcher that week, a CEA since: not capped');
+    });
+
     test('only the days ROSTERED Spare take the four: worked days earlier in a week that turns Spare each cost a day', () => {
         // A member who moves onto the Spare line on the Friday (`rosterChanges`): Monday to Thursday are rostered
         // shifts, Friday and Saturday Spare. Four days of leave before the Friday are not four days of a Spare week.

@@ -17,8 +17,8 @@ that year's award):
 
 | Grade | Before the 2025/26 award | 2025/26 (paid from the 24 Oct 2025 payslip) | 2026/27 (paid from the 28 Aug 2026 payslip) |
 |-------|--------------------------|---------------------------------------------|---------------------------------------------|
-| CEA | £20.06/hr | £20.74/hr | **£21.49/hr** |
-| CES | not on record (VAL-PAY-004) | £21.81/hr | **£22.60/hr** |
+| CEA | £20.06/hr | £20.74/hr | **£21.486/hr**, printed as £21.49 (VAL-PAY-012) |
+| CES | not on record (VAL-PAY-004) | £21.81/hr | **£22.60/hr**, as printed (VAL-PAY-013) |
 
 Both grades: **140 contracted hours per period**.
 
@@ -174,7 +174,7 @@ leaver or a renamed member keeps a valid local session, and would be priced as a
 
 **Each payslip is priced at the grade held on its days** (owner, 13 Nov 2026; invariant 17). The Grade setting is **From the
 roster** by default (`gradeDays` → `rolesInRange`), and a payslip across a promotion is priced by days — paid 18 Dec 2026, 7
-days as a CEA and 21 as a CES is (7 × £21.49 + 21 × £22.60) / 28 = £22.3225 an hour, which `#rateStepNote` explains.
+days as a CEA and 21 as a CES is (7 × £21.486 + 21 × £22.60) / 28 = £22.3215 an hour, which `#rateStepNote` explains.
 Why by days, why premium hours are an estimate on the same weighting, and the setting's shape: the header of
 `paycalc-grade.js`. VALIDATION_REGISTER.md holds the check against the real 18 Dec payslip.
 - **A grade chosen by hand** (CEA or CES, for acting up or a roster row not yet corrected) covers WHOLE payslips from the one
@@ -272,7 +272,7 @@ This is how each works.
   Code box's hint asks for the marker and says what it means.
 - **Year to Date figures must FIT the code, or they are not used** (owner, 15 and 21 Nov 2026; invariant 18). `computeTax`
   checks first that the Tax Paid is what the code takes on the Taxable Pay by the payslip the figures came from (period N − 1) —
-  real payslips land within 25p. More than **£2** over (`YTD_FIT_TOLERANCE`) means a payroll taxing each payslip ON ITS OWN (a
+  twelve real payslips land to the penny. More than **£2** over (`YTD_FIT_TOLERANCE`) means a payroll taxing each payslip ON ITS OWN (a
   week 1 / month 1 basis a payslip may print as nothing more than "1257L"), a code changed since, or a mistyped figure; more than
   £2 UNDER means a code in Your Settings with less tax-free pay than the payslip's, figures filed against the wrong payslip, or
   a code lowered since. The payslip is then priced on its own (the standard method) and `ytdMisfit: { expected, paid }` goes to
@@ -544,11 +544,11 @@ to be checked against the same payslip, because with the wrong code the figures 
 **"This tax year so far":** `#ytdYearSoFar` (a standalone `.pc-side` child) sums the year's ENTERED payslips —
 `computeYearSoFar(ty, opts)` in **`paycalc-year-summary.js`** (its header says what it re-runs and why) re-runs the same engine
 headlessly per paid payslip, non-cumulative, honouring the per-period `slSkip` and the stopped-deductions cutover, each payslip
-rounded as the result card shows it (`pricePayslip`), plus a projection deliberately labelled rough. A ticked lump (back pay, the
+rounded as the result card shows it (`pricePayslip`), plus a projection labelled rough. A ticked lump (back pay, the
 Holiday Pay Premium) joins the projection ONCE at its own net — a lump on a payslip still to be paid, or paid with no hours saved
 yet, too (owner, 16 Dec 2026), priced on its saved hours or else its contracted pay — and is never in the per-payslip average it
-extrapolates. Rendered by `renderYearCard` (`paycalc-year-card.js`) after every `calculate()`; one quiet line names the gaps;
-corrupt periods surface a "may be too low" warning (no silent caps).
+extrapolates. Rendered by `renderYearCard` (`paycalc-year-card.js`) after every `calculate()`; one line names the gaps;
+corrupt periods surface a "may be too low" warning.
 
 **Provenance chips:** `#provChips` on the result hero names what fed THIS number (listed in `buildProvChips`'s doc comment,
 `paycalc-breakdown.js`): cumulative tax a neutral chip, a lump ADDED the money-added chip (`.prov-chip--add`). EMPTY on a
@@ -562,16 +562,18 @@ payslip should be and the member answers Same or Different. The rules are `payca
   until a week after it, the next payslip's page shows the card for the last one (`payslipToCheck`), and opening it goes there; once its
   take-home is kept, it is gone.
 - **A lump the estimate leaves out is offered before the first question**, by its green note's own tick.
-- **The bank, then the totals, then one half**: "Credited to Bank" the same ends it; different, "Pay And Allowance Totals" says whether
-  the pay lines or the deductions are walked. An answer stands only for the figure it was given for.
-- **Which is right is the member's to say.** The payslip's hours change the Hours card; the member's own are kept, the payslip is priced on
-  its hours, and the end writes a note with no £ in it. A £ line with no box (Basic Pay, London Allowance, one this page
-  has no name for) moves "Any other payslip adjustment". Which line that is for is NOT saved, so after a reload the check asks before moving
-  more, or one difference would be taken twice.
-- **An hours line is one a week on the payslip**, dated its Saturday, so the calendar's days are listed that way where they add up.
+- **Two payslips, two sets of names** (owner, 27 Dec 2026): once the bank differs, it asks whether theirs has an Hours column, and uses that
+  one's names and places (`paycalc-check-names.js`); not kept, as anybody can download either. With none, an hours line asks for its £ and
+  works the hours back.
+- **The bank, then the totals, then one half**: the same bank ends it; else the total before tax says which half is walked. An answer stands only for the figure it was given for.
+- **Which is right is the member's to say.** The payslip's hours change the Hours card; or the member's own are kept, it is priced on the
+  payslip's, and the end writes a note with no £. A £ line with no box (Basic Pay, London Allowance, one with no
+  name here) moves "Any other payslip adjustment". Which line that is for is NOT saved, so after a reload the check asks first, or one
+  difference would be taken twice.
+- **Overtime, RDW and Sunday are a line a week on it**, dated its Saturday, so the calendar's days are listed that way where they add up.
 - **What the pay half found is always in the ending**: hours kept against the payslip end on "Ask Resources or your manager about…" with the note, even
-  where the tax differs too, and a line still out by more than pence says "Your pay before tax matches", never "right".
-- **A few pence out is rounding, and the page says so**: a payslip rounds each week's line on its own. `PENCE` (5p) is the room.
+  where the tax differs too; a line still out by more than pence says "matches", never "right".
+- **A few pence out is rounding, and the page says so**: a payslip rounds each week's line. `PENCE` (5p) is the room.
 - **The tax code goes before the Year to Date advice deliberately** (with a wrong code those figures make the next estimate WORSE: £23.20
   out without them, £207.60 with them), and a code the engine does not recognise is never quoted as applied.
 - **What the payslip says is kept in the five `actual*` fields**, answered or typed in the older box: £2 of room on the take-home and the tax

@@ -57,12 +57,12 @@ if (!SLIPS) {
             test('the row is the payday it says it is', () => {
                 assert.equal(PAYDAYS[s.period - 1], date, `period ${s.period} of 2026/27 is ${PAYDAYS[s.period - 1]}`);
             });
-            test('tax, by the Year to Date method, within 30p', () => {
+            test('tax, by the Year to Date method, to the penny', () => {
                 const before = { ytdPay: Math.round((s.ytdPay - s.gross) * 100) / 100,
                     ytdTax: Math.round((s.ytdTax - s.tax) * 100) / 100, periodN: s.period };
                 const { tax, usingCumulative } = computeTax(s.gross, s.code, T26, before);
                 assert.equal(usingCumulative, true, 'the slip\'s own Year to Date figures fit its code');
-                near(tax, s.tax, 'tax', 0.30);
+                near(tax, s.tax, 'tax', 0);
             });
             test('NI to the penny', () => near(computeNI(s.gross, T26.ni), s.ni, 'NI', 0));
             test('student loan exactly', (t) => {

@@ -71,6 +71,8 @@ export function createPayslipCheck({ setOther, goTo }) {
   const checks = new Map();
   /** @type {CheckPass|null} */ let pass = null;
   let check = newCheck(), draft = '', left = false, drawn = '', drawnWhich = '';
+  /** Which of the two payslips theirs is, once said: for every payslip looked at on this visit. @type {import('./paycalc-check-names.js').PayslipKind} */
+  let kind = '';
   /** What the last draw was of. @type {{ view: import('./paycalc-check.js').CheckView, facts: import('./paycalc-check-html.js').CheckFacts }|null} */
   let last = null;
 
@@ -93,17 +95,28 @@ export function createPayslipCheck({ setOther, goTo }) {
   function view() {
     const p = /** @type {CheckPass} */ (pass), mine = p.figuresOn({});
     dropStale(check, { mine, net: p.figuresOn(check.slip).money.net });
-    const v = checkView({ figures: p.figuresOn(check.slip), check, kept: kept(), hasBh: p.hasBh, hasBox: p.hasBox, hasHpp: p.hasHpp, hasBp: p.hasBp });
+    const v = checkView({ figures: p.figuresOn(check.slip), check, kept: kept(), hasBh: p.hasBh, hasBox: p.hasBox, hasHpp: p.hasHpp, hasBp: p.hasBp, kind });
     /** @type {import('./paycalc-check-html.js').CheckFacts} */
-    const facts = { payslip: p.payslip, mine: asShown(mine, check.moved), code: { shown: plainTaxCode(p.code) ? shownTaxCode(p.code) : '', recognised: p.recognised }, ytd: p.ytd,
+    const facts = { payslip: p.payslip, kind, mine: asShown(mine, check.moved), code: { shown: plainTaxCode(p.code) ? shownTaxCode(p.code) : '', recognised: p.recognised }, ytd: p.ytd,
       lumps: p.lumps, inScheme: !boxOf('pensionAmt').disabled, loanOff: boxOf('slSkipCheck').checked, weeks: cat => p.days && calendarWeeks(p.days, cat) };
     return { view: v, facts };
   }
 
-  /** The figure in the box, or null: hours as the payslip prints them ("8.25"), or "8:15"; a £ without its minus, which some lines print. */
+  /** An hours line's £ for one hour, off the payslip's own pricing of ten. @param {string} k */
+  function anHour(k) {
+    const { money, hours } = /** @type {CheckPass} */ (pass).figuresOn({ ...check.slip, [k]: 600 });
+    return hours[k] > 0 ? money[k] / hours[k] : 0;
+  }
+
+  /** The figure in the box, or null: hours as the payslip prints them ("8.25"), or "8:15"; a £ without its minus, which some lines print. A
+   *  payslip with no Hours column has only the £ of an hours line, so its hours are worked out from that. */
   function typedNow() {
-    const text = draft.trim(), hours = lineOf(asked())?.hours, hm = hours ? hoursTextToHM(text) : null;
-    return hm ? hm.h + hm.m / 60 : parseAmountOrNull(hours ? text : text.replace(/^[-−]\s*/, ''));
+    const k = asked(), text = draft.trim(), hours = lineOf(k)?.hours && kind !== 'plain', hm = hours ? hoursTextToHM(text) : null;
+    if (hm) return hm.h + hm.m / 60;
+    const v = parseAmountOrNull(hours ? text : text.replace(/^[-−]\s*/, ''));
+    if (v === null || hours || !lineOf(k)?.hours) return v;
+    const each = anHour(k);
+    return each ? v / each : null;
   }
 
   /** What can be done with the text in the box; once it is left, why it cannot be read. */
@@ -113,7 +126,7 @@ export function createPayslipCheck({ setOther, goTo }) {
     const code = draft.toUpperCase().replace(/\s+/g, ''), hours = !!lineOf(k)?.hours;
     // A slipped decimal point ("1683" for 16.83) reads as a number nobody works in four weeks: said at once.
     const unread = k !== 'tax' && draft.trim() !== '' && (v === null ? left : hours && v >= TOO_MANY_HOURS);
-    const html = unread ? unreadHtml(hours) : whichHtml(k, v, code.replace(/[^A-Z0-9()/-]/g, ''), { row: rowNow(), readsCode: readTaxCode(code).recognised, mine: ownMins(k), spare: check.apart[k] ? 0 : spare() });
+    const html = unread ? unreadHtml(hours && kind !== 'plain') : whichHtml(k, v, code.replace(/[^A-Z0-9()/-]/g, ''), { row: rowNow(), readsCode: readTaxCode(code).recognised, mine: ownMins(k), spare: check.apart[k] ? 0 : spare(), plain: kind === 'plain' });
     if (unread) boxOf('payCheckIn').setAttribute('aria-invalid', 'true'); else boxOf('payCheckIn').removeAttribute('aria-invalid');
     // Against what was last drawn: the browser writes the element's own markup back differently, and every read would redraw.
     if (html !== drawnWhich) at.innerHTML = drawnWhich = html;
@@ -200,6 +213,8 @@ export function createPayslipCheck({ setOther, goTo }) {
   /** @type {Record<string, (typed: number|null) => void>} */
   const ACTS = {
     restart() { for (const k of Object.keys(KEPT_FIELD)) keep(k, null); check = newCheck(); checks.set(/** @type {CheckPass} */ (pass).key, check); draft = ''; draw(NEXT); },
+    hours() { theirKind('hours'); },
+    plain() { theirKind('plain'); },
     undo() { const back = check.undo; settle(); back?.(); Object.assign(check, { undo: null, note: '' }); draw(NEXT); say('Undone'); },   // back on the line that was changed
     next() { const k = asked(); check.skip[k] = true; if (check.extra) check.extra = null; settle(); draw(NEXT); },
     none() { draft = '0'; boxOf('payCheckIn').value = '0'; drawWhich(); /** @type {HTMLElement|null} */ (body?.querySelector('[data-do="mine"]'))?.focus({ preventScroll: true }); },
@@ -261,6 +276,8 @@ export function createPayslipCheck({ setOther, goTo }) {
       navigator.clipboard.writeText(noteText(last.view, last.facts, check)).then(() => told('✓ Copied'), () => told('✗ Couldn’t copy'));
     },
   };
+  /** Which payslip theirs is, asked once: every answer stands, as each was given for a figure. @param {'hours'|'plain'} which */
+  function theirKind(which) { kind = which; settle(); draw(NEXT); }
   /** What "Any other payslip adjustment" holds, whatever lines it is for. */
   const inTheBox = () => /** @type {CheckPass} */ (pass).figuresOn({}).money.other;
   /** Put `v` in it, with what is moved onto other lines still in it. @param {number} v */
@@ -316,7 +333,7 @@ export function createPayslipCheck({ setOther, goTo }) {
   });
   return {
     /** Start this payslip's check afresh: its entries were cleared. */
-    forget() { if (pass) checks.delete(pass.key); check = newCheck(); draft = ''; if (pass) checks.set(pass.key, check); },
+    forget() { if (pass) checks.delete(pass.key); check = newCheck(); draft = ''; kind = ''; if (pass) checks.set(pass.key, check); },
     paint(p) {
       if (p.key !== pass?.key) { check = checks.get(p.key) ?? newCheck(); checks.set(p.key, check); draft = ''; }
       pass = p;

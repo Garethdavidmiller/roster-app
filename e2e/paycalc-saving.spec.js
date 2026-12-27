@@ -260,6 +260,8 @@ test('paycalc: a setting the payslip could not keep says "Not saved", never "Ent
 test('paycalc: a read that fails before a save writes nothing over another tab\'s figures, and the retry keeps both', async ({ page }) => {
     await page.clock.setFixedTime(DAY);
     await openOctober(page, null);
+    // The calendar's answer reads the payslip too: on a slow machine it came after the line below and took the one failure.
+    await expect(page.locator('#rosterHintText')).toContainText('from your calendar');
     // Another tab saved Saturday 3h, and this tab missed the event; the next read of the payslip fails once.
     await page.evaluate((k) => {
         localStorage.setItem(k, JSON.stringify({ satH: 3 }));

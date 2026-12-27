@@ -11,7 +11,7 @@ import {
   awardFromForYear, isPreAwardPeriod,
   calcBandedTax, getTaxYearForOffset, taxYearForPeriod, pNumAt, getThresholds, getLondonAllowanceForPeriod,
   TAX_BY_YEAR, NI_BY_YEAR, SL_BY_YEAR, SCOTTISH_TAX_BY_YEAR,
-  computeGross, computeTax, computeNI, computeSL, calcProRateFactor, getPensionForPeriod, PENSION_STEPS,
+  computeGross, computeTax, freePayWeek, computeNI, computeSL, calcProRateFactor, getPensionForPeriod, PENSION_STEPS,
   readTaxCode, pricePayslip, takeHomeInputs, periodInTaxYear, payslipGross,
 } from '../paycalc-calc.js';
 import { parseSmartFloatOrNull } from '../number-utils.js';
@@ -111,7 +111,7 @@ describe('constants', () => {
   test('HPP_FRACTION is 4/52', () => { approx(HPP_FRACTION, 0.076923, 'HPP_FRACTION', 1e-6); });
 
   test('GRADES.cea has correct rate and contracted hours', () => {
-    assert.equal(GRADES.cea.rate, 21.49); // current (2026/27) settled rate — 3.6% award from 28 Aug 2026
+    assert.equal(GRADES.cea.rate, 21.486); // current (2026/27) settled rate — 3.6% award from 28 Aug 2026
     assert.equal(GRADES.cea.contr, 140);
     // £151.86 from the 28 Aug 2026 payslip — the award moved the pension too (a proportion of
     // pensionable pay). PENSION_STEPS holds the per-era history; this is only the current default.
@@ -137,7 +137,7 @@ describe('constants', () => {
 
   test('AWARD_RATES: 2026/27 3.6% award confirmed — old = last year rate, new = settled rate', () => {
     assert.equal(AWARD_RATES.cea['2026/27'].pre, 20.74);  // 2025/26 rate is the award's OLD rate
-    assert.equal(AWARD_RATES.cea['2026/27'].rate, 21.49); // 3.6% award, paid on the 28 Aug 2026 payslip
+    assert.equal(AWARD_RATES.cea['2026/27'].rate, 21.486); // 3.6% award; payslips print 21.49 and pay 21.486 (VAL-PAY-012)
     assert.equal(AWARD_RATES.ces['2026/27'].pre, 21.81);
     assert.equal(AWARD_RATES.ces['2026/27'].rate, 22.60);
   });
@@ -167,12 +167,12 @@ describe('constants', () => {
     assert.equal(getRateForPeriod({ payday: new Date(2030, 0, 1) }, 'cea', '2099/00', 25), 25);
   });
 
-  test('getRateForPeriod: CEA 2026/27 mid-year step at 28 Aug 2026 (£20.74 → £21.49)', () => {
-    const settled = 21.49;
+  test('getRateForPeriod: CEA 2026/27 mid-year step at 28 Aug 2026 (£20.74 → £21.486)', () => {
+    const settled = 21.486;
     // The award was deferred from the 31 Jul to the 28 Aug 2026 payslip, so 3 Jul AND 31 Jul are pre-award.
     assert.equal(getRateForPeriod({ payday: new Date(2026, 6,  3) }, 'cea', '2026/27', settled), 20.74);
     assert.equal(getRateForPeriod({ payday: new Date(2026, 6, 31) }, 'cea', '2026/27', settled), 20.74);
-    assert.equal(getRateForPeriod({ payday: new Date(2026, 7, 28) }, 'cea', '2026/27', settled), 21.49);
+    assert.equal(getRateForPeriod({ payday: new Date(2026, 7, 28) }, 'cea', '2026/27', settled), 21.486);
   });
 
   test('awardFromForYear: single-sourced from the year’s londonAllowFrom', () => {
@@ -1153,11 +1153,22 @@ describe('computeTax', () => {
     assert.equal(tax, 1500, 'the cumulative period deduction is also capped at 50% of period pay');
   });
 
+  // THE WEEK, ROUNDED UP, THEN MULTIPLIED (HMRC, PAYE tax table routines, 4.3.1; VAL-PAY-011). The year's figure ÷ 13 is
+  // 6p a payslip short, which crosses a whole pound of taxable pay on about one payslip in three: 20p or 40p too much tax.
+  test('tax-free pay is a week\'s, up to the penny, with £96.16 for each whole 500 in the code', () => {
+    assert.deepEqual([1257, 1000, 501, 500, 1, 0].map(freePayWeek), [241.92, 192.49, 96.53, 96.33, 0.37, 0]);
+    // £16,000.60 by the fourth payslip: less 16 × £241.92 = £12,129 taxable. (÷ 13 × 4 leaves £12,130.)
+    const by4 = computeTax(4000.60, '1257L', T26, { ytdPay: 12000, ytdTax: 1898.40, periodN: 4 });
+    // £11,600 × 20% + £529 × 40% = £2,531.60, less the £1,898.40 taken by the third: £8,700 × 20% + £396 × 40%.
+    assert.deepEqual([by4.usingCumulative, by4.tax], [true, 633.20]);
+    // A week 1 code takes this payslip's four weeks alone (8.1): £3,000.65 − £967.68 = £2,032.
+    assert.equal(computeTax(3000.65, '1257L W1', T26).tax, 406.40);
+  });
+
   test('cumulative PAYE: uses ytdPay + sacGross across periodN', () => {
     // Period 5, YTD pay = 4800, YTD tax = 185.80 (1257L's own figure by period 4: it fits), this period gross = 1200
-    // cumGross = 6000; PA scaled × 5 = (12579/13) × 5 — the cumulative path grants HMRC's
-    // (code × 10) + 9, measured against real payslips (see resolvePA in paycalc-calc.js).
-    const pa = 12579 / P_YR;
+    // cumGross = 6000; the tax-free pay is HMRC's by the week, £241.92 for 1257L, four weeks a payslip (freePayWeek).
+    const pa = 241.92 * 4;
     const scaledPa = pa * 5;
     const cumGross = 4800 + 1200;
     const taxable = Math.floor(Math.max(0, cumGross - scaledPa)); // HMRC floors
@@ -1206,7 +1217,7 @@ describe('computeTax', () => {
   // wrong £0. With figures that FIT the code, the year is over-collected only where this payslip pays
   // less than its tax-free share — a short-paid payslip — and that is the refund still reported.
   test('cumulative PAYE: a payslip paying less than its tax-free share reports the refund it clamps to £0', () => {
-    const pa = 12579 / P_YR, N = 4, ytdPay = 9000;              // cumulative: (code × 10) + 9
+    const pa = 241.92 * 4, N = 4, ytdPay = 9000;                // cumulative: HMRC's weekly free pay
     const ytdTax = dueBy('1257L', T25, ytdPay, N - 1);         // a normal 1257L year to period 3
     const r = computeTax(400, '1257L', T25, { ytdPay, ytdTax, periodN: N });
     const cumTaxDue = Math.floor(ytdPay + 400 - pa * N) * T25.tax.r20;   // well inside the basic band
@@ -1219,13 +1230,13 @@ describe('computeTax', () => {
   // FIGURES THAT DO NOT FIT THE CODE ARE NOT USED (owner decision). The same over-collection out of
   // figures the code could never have produced — three periods at 20% on everything (an emergency BR
   // code) entered against 1257L — used to read as a refund of £174.20 and no tax at all. Worked out
-  // the normal way, 1257L takes £1,219.40 by period 3, not £1,800: the pair did not come from 1257L.
+  // the normal way, 1257L takes £1,219.20 by period 3, not £1,800: the pair did not come from 1257L.
   test('Year to Date figures over what the code takes are not used — this payslip is taxed on its own', () => {
     const r = computeTax(3000, '1257L', T25, { ytdPay: 9000, ytdTax: 1800, periodN: 4 });
     assert.equal(r.usingCumulative, false, 'the figures are not used');
     assert.equal(r.tax, computeTax(3000, '1257L', T25).tax, 'the tax is this payslip on its own');
     assert.equal(r.refund, 0, 'and no refund is claimed from figures that do not fit');
-    assert.deepEqual(r.ytdMisfit, { expected: 1219.40, paid: 1800 }, 'and says which two figures disagree');
+    assert.deepEqual(r.ytdMisfit, { expected: 1219.20, paid: 1800 }, 'and says which two figures disagree');
   });
 
   test('no refund is reported where none can be known — owing, or the non-cumulative method', () => {
@@ -1529,10 +1540,11 @@ describe('Year to Date figures must fit the tax code before the cumulative metho
   // HMRC 4.3.1 works a K code's additional pay exactly as an L code's free pay, 9 and all. Without the 9 the tax fell short by a little more
   // each payslip, and on pay taxed at 40% a member's own correct figures stopped fitting at about the tenth (26 Dec 2026).
   test('a K code taxed at 40% still fits its own figures late in the year', () => {
-    // £30,876.20 by the 18 December payslip (period 10): + £1,009 × 10 ÷ 13 = £31,652 taxable. £29,000 × 20% + £2,652 × 40% = £6,860.80.
-    // £34,019.04 by the next: + £853.77 = £34,872. £31,900 × 20% + £2,972 × 40% = £7,568.80, less what was taken.
+    // £1,009 ÷ 52 is £19.41 a week. £30,876.20 by the 18 December payslip (week 40): + £776.40 = £31,652 taxable.
+    // £29,000 × 20% + £2,652 × 40% = £6,860.80. £34,019.04 by the next (week 44): + £854.04 = £34,873.
+    // £31,900 × 20% + £2,973 × 40% = £7,569.20, less what was taken.
     const r = computeTax(3142.84, 'K100', T26, { ytdPay: 30876.20, ytdTax: 6860.80, periodN: 11 });
-    assert.deepEqual([r.usingCumulative, r.ytdMisfit, r.tax], [true, null, 708]);
+    assert.deepEqual([r.usingCumulative, r.ytdMisfit, r.tax], [true, null, 708.40]);
   });
 
   test('a K code under its working still runs cumulatively: the 50% limit leaves its Tax Paid short by design', () => {
@@ -1545,7 +1557,7 @@ describe('Year to Date figures must fit the tax code before the cumulative metho
   // year's do. Every case above sits at period 9, so `N > 1` could become `N > 2` with this file green.
   test('the year\'s second payslip is held to the first one\'s figures', () => {
     // What 1257L takes on £3,000 by period 1, worked out the normal way (cumulative, +9):
-    //   taxable floor(£3,000 − £12,579 ÷ 13) = floor(£2,032.38) = £2,032 × 20% = £406.40
+    //   taxable floor(£3,000 − £967.68) = floor(£2,032.32) = £2,032 × 20% = £406.40
     const over = computeTax(3000, '1257L', T25, { ytdPay: 3000, ytdTax: 600, periodN: 2 });
     assert.equal(over.usingCumulative, false, '£600 on one payslip of £3,000 is not what 1257L took');
     assert.deepEqual(over.ytdMisfit, { expected: 406.40, paid: 600 });
@@ -1594,6 +1606,18 @@ describe('readTaxCode — every way a payslip prints a week 1 / month 1 code', (
       assert.equal(r.recognised, true, `${c} is a code the calculator knows`);
       assert.equal(r.tax, w1.tax, `${c} prices as 1257L W1`);
     }
+  });
+
+  // A payslip with no Hours column prints a code this way (owner's payslips, 27 Dec 2026). It read as unrecognised, so the page
+  // said it didn't know the code on the payslip in front of its reader.
+  test('"1257L / 0" is 1257L, over the year as usual; a figure other than 0 is not guessed at', () => {
+    for (const c of ['1257L / 0', '1257L/0', ' 1257l /0 ']) {
+      const { code, base, nonCumulative, recognised } = readTaxCode(c);
+      assert.deepEqual([code, base, nonCumulative, recognised], ['1257L', '1257L', false, true], c);
+      assert.deepEqual(computeTax(1200, c, T25, FITS), computeTax(1200, '1257L', T25, FITS), c);
+    }
+    assert.equal(readTaxCode('K500 / 0').base, 'K500');
+    assert.equal(readTaxCode('1257L / 1').recognised, false);
   });
 
   test('nothing else changes: codes that only look close keep their old reading', () => {
@@ -1967,7 +1991,8 @@ describe('payslip integration (non-cumulative estimates against real payslips)',
   // excuse. Each payslip is estimated the way a member would — the Year to Date totals summed from the
   // payslips before it — so it is the cumulative path doing what the real payroll did. Before HMRC's
   // (code × 10) + 9 reached this path it ran high EVERY period, worst £3.75 by March, inside the old £5
-  // tolerance of the half-pair control below. Measured worst after: 25p.
+  // tolerance of the half-pair control below. Measured worst after: 25p, before the weekly rounding (VAL-PAY-011)
+  // that brought twelve later payslips to the penny; this file has not been run since, so its 30p stands.
   test('Year to Date mode: every payslip estimated within 30p of what payroll deducted', () => {
     let ytdPay = 0, ytdTax = 0, n = 0;
     for (const [date, v] of Object.entries(PAYSLIP_ACTUALS)) {

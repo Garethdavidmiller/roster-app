@@ -311,14 +311,14 @@ test('paycalc: Year to Date figures that cannot come from the tax code are not u
         localStorage.setItem('myb_pc_ns_migrated', '1');
         localStorage.setItem('myb_pc_gmiller_ytd_src_2026_27', '57');
         localStorage.setItem('myb_pc_gmiller_ytd_pay_2026_27', '20000');
-        localStorage.setItem('myb_pc_gmiller_ytd_tax_2026_27', '9000');   // 1257L takes £2,451.80 on £20,000 by 23 Oct
+        localStorage.setItem('myb_pc_gmiller_ytd_tax_2026_27', '9000');   // 1257L takes £2,451.60 on £20,000 by 23 Oct: 32 weeks at £241.91 free of tax
     });
     await page.goto('/paycalc.html');
     await expect(page.locator('#pensionAmt')).toBeVisible();
     await page.locator('#periodSelect').selectOption('58');
     const summary = page.locator('#summary');
     await expect(summary).toContainText("Your Year to Date figures don’t fit tax code 1257L: it would have taken about "
-        + '£2,451.80 by your 23 Oct payslip, not £9,000.00. So this payslip’s tax is worked out on its own.');
+        + '£2,451.60 by your 23 Oct payslip, not £9,000.00. So this payslip’s tax is worked out on its own.');
     await expect(summary).not.toContainText('may be due on this payslip');
     await expect(page.locator('#ytdStatusChip')).toHaveText('not in use');
     await expect(page.locator('#ytdUptoNote')).toContainText("they don’t fit your tax code");

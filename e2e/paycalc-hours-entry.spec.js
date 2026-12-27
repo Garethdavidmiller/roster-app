@@ -10,6 +10,7 @@
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession, isTouchProject, waitForPageSettled, waitForReadsToLand } from './helpers.js';
 import { PT_QUIET, PAY_2026_27_DAY, openReturning, poundsOf } from './paycalc-helpers.js';
+import { AWARD_RATES } from '../paycalc-calc.js';
 
 // ── THE IPHONE AUDIT (7 Nov 2026) ─────────────────────────────────────────────────────────────────
 // Each block below is one finding, proved where a member meets it: the page, not the helper.
@@ -52,7 +53,7 @@ test('paycalc: "7:30" in an hours box is seven and a half hours — priced, save
     await expect(page.locator('#otH').locator('xpath=ancestor::div[contains(@class,"hhmm-wrap")]/..').locator('.hhmm-dec-hint'))
         .toHaveText('= 7h 30m');
     // PRICED, which nothing here read: this passed with calculate()'s read of the boxes (`hhmmDec`) put back to two integers (audit, 22 Dec 2026).
-    const rate = Number(await page.locator('#hourlyRate').inputValue());
+    const rate = AWARD_RATES.cea['2026/27'].rate;   // what it is priced at; the box shows it to the penny, as a payslip does
     await expect.poll(async () => poundsOf(await page.locator('#bdRows [data-row="bd-ot"] .b-val').textContent()),
         'the Overtime row is 7h 30m at 1.25× the rate, never parseInt\'s seven').toBe(Math.round(7.5 * 1.25 * rate * 100) / 100);
     // A phone's sizes (a computer's smallest is 12px).

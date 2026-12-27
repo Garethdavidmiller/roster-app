@@ -1164,6 +1164,15 @@ test('every page with a busy check holds an update while a write is unconfirmed'
     assert.ok(checked >= 4, `only ${checked} pages declare a busy check — this test is checking almost nothing`);
 });
 
+// THE OWNER'S DECISION (16 Dec 2026; docs/PAYCALC_REFERENCE.md → `_payBusy`): on the Pay page a new version and a notification
+// tap both wait while a figure the device would not keep is on screen, and for nothing else. Ask Gareth before either stops. The
+// tap is driven by e2e/paycalc-saving.spec.js; no browser test there sends an update, so the reload's half is read here.
+test('Pay: an update waits for figures the device refused, as a notification tap does (the owner’s decision)', () => {
+    const props = swRegistrationProps(codeOf('paycalc-app.js'));
+    assert.match(props?.beforeReload ?? '', /\breloadWhenNotBusy\(\s*\(\)\s*=>[^,]*\b_payBusy\(\)/, 'an update would reload the page under "Not saved"');
+    assert.match(props?.isBusy ?? '', /\b_payBusy\(\)/, 'a notification tap would leave the page under "Not saved"');
+});
+
 // Settings' own hold — a password save, at each of its two stages, keeps an update and a notification tap
 // waiting and makes signing out ask — is a BEHAVIOUR test now (e2e/settings.spec.js → "settings: while a
 // password CHANGE is on its way"), not a read of `const _busy = …` (settings review, Nov 2026): that regex

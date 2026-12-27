@@ -107,6 +107,12 @@ describe('the picker on a page', () => {
         $('.lb-close').click();
     });
 
+    test('a date alone on its button is in full, year and all — the owner\'s decision (22 Nov 2026), so ask before shortening it', () => {
+        page.querySelector('main').insertAdjacentHTML('beforeend', '<input type="date" id="full" aria-label="Day" value="2026-12-24">');
+        initDatePickers(['full']);
+        assert.equal(trigger('full').textContent, 'Thu 24 December 2026');
+    });
+
     test('a day outside the field\'s dates is never written: not by a tap, a quick choice or a key', () => {
         open('day', { value: '2026-12-26', min: '2026-12-25', max: '2026-12-26' });
         assert.deepEqual(days().filter(d => !d.classList.contains('dp-off')).map(d => d.dataset.iso), ['2026-12-25', '2026-12-26']);

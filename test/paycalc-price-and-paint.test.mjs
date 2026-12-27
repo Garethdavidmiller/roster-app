@@ -69,7 +69,7 @@ test('one pass asks storage who is signed in once, however many payslips it pric
 });
 
 // THE FORM REACHES THE FIGURE. payslipGross is tested on its own (paycalc-calc.test.mjs); what only the pass can lose is
-// what it hands over: a row, the payslip's own bank holiday or Boxing Day, the rate, or a joiner's share. £21.49 an hour,
+// what it hands over: a row, the payslip's own bank holiday or Boxing Day, the rate, or a joiner's share. £21.486 an hour,
 // £286.10 London Allowance, worked by hand.
 describe('the pass prices what is on the form, for the payslip on screen and the member signed in', () => {
     const type = (/** @type {Record<string, string>} */ boxes) => {
@@ -86,17 +86,17 @@ describe('the pass prices what is on the form, for the payslip on screen and the
         /** @type {HTMLElement} */ (doc.getElementById('peerVal')).textContent = '2';
         const minus = createCalculate({ adjNegative: () => true, ytdRead: () => true, becomeUnread: () => {}, paintCheck });
         assert.equal(minus(), true);
-        // 128h basic + 5, 7, 3, 2 and 8h × 1.25 + 6h × 1.5 + 9h × 3 + 2 days × 2h = 199.25h × £21.49, + £286.10 − £25.
-        assert.equal(grossShown(), '£4,542.98');
+        // 128h basic + 5, 7, 3, 2 and 8h × 1.25 + 6h × 1.5 + 9h × 3 + 2 days × 2h = 199.25h × £21.486, + £286.10 − £25.
+        assert.equal(grossShown(), '£4,542.19');
     });
 
     test('the £ an hour beside each hours row is this payslip’s own rate times the row’s multiplier', () => {
         const badge = (/** @type {string} */ row) => doc.getElementById(`badge-${row}`)?.textContent;
         assert.equal(calculate(), true);
-        // £21.49 an hour, by hand: × 1.25 = £26.86, × 1.5 = £32.24 (32.235), × 3 = £64.47.
+        // £21.486 an hour, by hand: × 1.25 = £26.86 (26.8575), × 1.5 = £32.23 (32.229), × 3 = £64.46 (64.458).
         const time = '1.25×  ·  £26.86/hr';
         assert.deepEqual(['sat', 'bh', 'bhot', 'ot', 'rdw', 'sun', 'box'].map(badge),
-            [time, time, time, time, time, `1.5×  ·  £${(21.49 * 1.5).toFixed(2)}/hr`, '3×  ·  £64.47/hr']);
+            [time, time, time, time, time, '1.5×  ·  £32.23/hr', '3×  ·  £64.46/hr']);
         show(0);                                                      // before the year's award: £20.74 an hour
         assert.equal(calculate(), true);
         assert.equal(badge('box'), '3×  ·  £62.22/hr', 'the rate of the payslip on screen, never the last one’s');
@@ -105,8 +105,8 @@ describe('the pass prices what is on the form, for the payslip on screen and the
     test('the same rows on the payslip before it: no bank holiday or Boxing Day, so those hours pay nothing', () => {
         show(9); type(EVERY_ROW);
         assert.equal(calculate(), true);
-        // 135h basic + 5, 2 and 8h × 1.25 + 6h × 1.5 = 162.75h × £21.49, + £286.10 + £25.
-        assert.equal(grossShown(), '£3,808.60');
+        // 135h basic + 5, 2 and 8h × 1.25 + 6h × 1.5 = 162.75h × £21.486, + £286.10 + £25.
+        assert.equal(grossShown(), '£3,807.95');
     });
 
     test('a pension copied with its minus takes the usual pension off, never £0; a typed 0 takes none', () => {
@@ -119,14 +119,14 @@ describe('the pass prices what is on the form, for the payslip on screen and the
         }
     });
 
-    // Payroll taxes the Taxable Pay it prints. 2h 30m of overtime is £67.15625, so this payslip's pay after the pension is
-    // £3,209.99625: £3,210.00 on the page. On 0T that is £2,900 at 20% and £310 at 40%, £704.00; the fraction of a penny
+    // Payroll taxes the Taxable Pay it prints. 5h 30m of overtime is £147.71625, so this payslip's pay after the pension is
+    // £3,289.99625: £3,290.00 on the page. On 0T that is £2,900 at 20% and £390 at 40%, £736.00; the fraction of a penny
     // left in took a whole pound off the taxable pay, and 40p off the tax.
     test('the tax is worked on the Taxable Pay the page shows, not on the fraction of a penny behind it', () => {
         const row = (/** @type {string} */ key) => doc.querySelector(`#summary [data-row="${key}"] .val`)?.textContent;
-        show(9); type({ otH: '2', otM: '30', taxCode: '0T' });
+        show(9); type({ otH: '5', otM: '30', taxCode: '0T' });
         assert.equal(calculate(), true);
-        assert.deepEqual([row('sum-after-pension'), row('sum-tax')], ['£3,210.00', '−£704.00']);
+        assert.deepEqual([row('sum-after-pension'), row('sum-tax')], ['£3,290.00', '−£736.00']);
     });
 
     test('somebody who started on the Monday halfway through the payslip is priced on half of it', () => {
@@ -135,7 +135,7 @@ describe('the pass prices what is on the form, for the payslip on screen and the
         try {
             show(9);
             assert.equal(calculate(), true);
-            assert.equal(grossShown(), '£1,647.35');   // 14 days of 28 (calcProRateFactor)
+            assert.equal(grossShown(), '£1,647.07');   // 14 days of 28 (calcProRateFactor)
         } finally { takeOut(); who.signOut(); }
     });
 });
@@ -152,7 +152,7 @@ describe('what the payslip check is handed', () => {
         for (const [k, row] of [['tax', 'sum-tax'], ['ni', 'sum-ni'], ['pension', 'sum-pension']])
             assert.ok(doc.querySelector(`#summary [data-row="${row}"]`)?.textContent?.includes(Math.abs(mine.money[k]).toFixed(2)), `${k} is the page’s own ${row}`);
         assert.deepEqual([mine.hours.sat, mine.hours.ot, mine.hours.rdw, slip.hours.rdw], [7.5, 6.5, 8, 0]);
-        assert.equal(Math.round((mine.money.total - slip.money.total) * 100), Math.round(8 * 21.49 * 1.25 * 100));
+        assert.equal(Math.round((mine.money.total - slip.money.total) * 100), Math.round(8 * 21.486 * 1.25 * 100));
         for (const k of ['basic', 'sat', 'london', 'ot', 'pension']) assert.equal(slip.money[k], mine.money[k], k);
         assert.ok(slip.money.net < mine.money.net && slip.money.tax < mine.money.tax);
         assert.equal(net(), `£${mine.money.net.toLocaleString('en-GB', { minimumFractionDigits: 2 })}`, 'and asking moved nothing on the page');
@@ -238,8 +238,8 @@ describe('the pass prices on nothing it could not read', () => {
 });
 
 // 2027/28 ON THE REAL PASS (owner, 23 Dec 2026): its own figures, worked by hand from GOV.UK's, and what is not published
-// yet is SAID beside the figure it priced. A CEA's ordinary payslip: 140h × £21.49 + £286.10 London = £3,294.70, less
-// £151.86 pension = £3,142.84 to be taxed.
+// yet is SAID beside the figure it priced. A CEA's ordinary payslip: 140h × £21.486 + £286.10 London = £3,294.14, less
+// £151.86 pension = £3,142.28 to be taxed.
 describe('2027/28 prices on its own figures, and says where one is last year\'s', () => {
     const TY27 = /** @type {any} */ (TAX_YEARS.find((/** @type {any} */ t) => t.label === '2027/28'));
     const summary = () => (doc.getElementById('summary')?.textContent ?? '').replace(/\s+/g, ' ');
@@ -254,11 +254,11 @@ describe('2027/28 prices on its own figures, and says where one is last year\'s'
         return summary();
     };
 
-    test('1257L, no loan: £435.00 tax, £174.07 NI, £2,533.77 home, and nothing to explain', () => {
+    test('1257L, no loan: £435.00 tax, £174.02 NI, £2,533.26 home, and nothing to explain', () => {
         const s = priced('1257L', 'none');
         assert.match(s, /Income Tax−£435\.00/);
-        assert.match(s, /National Insurance−£174\.07/);
-        assert.equal(net(), '£2,533.77');
+        assert.match(s, /National Insurance−£174\.02/);
+        assert.equal(net(), '£2,533.26');
         assert.doesNotMatch(s, /published yet/);
     });
 

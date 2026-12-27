@@ -58,14 +58,16 @@ const openPage = () => {
 };
 const onPage = (/** @type {string} */ id, /** @type {string} */ v) => { const box = /** @type {any} */ (doc.getElementById(id)); box.value = v; box.dispatchEvent(new win.Event('input', { bubbles: true })); };
 const DIFF = '[data-say="diff"]', SAME = '[data-say="same"]', now = (/** @type {string} */ s) => `.pck-line--now ${s}`;
+/** The payslip with an Hours column, wherever the card asks which theirs is. */
+const hoursKind = () => { if (el('[data-do="plain"]') && el('[data-do="hours"]')) press('[data-do="hours"]'); };
 /** From the bank to a pay line, the ones before it the same. @param {string} line */
-const walkTo = line => { press(DIFF); if (el(now(DIFF))?.dataset.k === 'total') press(DIFF);
+const walkTo = line => { press(DIFF); hoursKind(); if (el(now(DIFF))?.dataset.k === 'total') press(DIFF);
     if (el(`[data-open="${line}"]`)) press(`[data-open="${line}"]`);
     for (let i = 0; i < 12 && el('.pck-line--now') && el('.pck-line--now').dataset.line !== line; i++) press(now(SAME)); };
 const ending = () => el('.pck-tile').textContent.replace(/\s+/g, ' ');
 
 /** To the rest day worked, said to differ. */
-const toRdw = () => { press('[data-say="diff"]'); press('[data-say="diff"]'); for (let i = 0; i < 4; i++) press('.pck-line--now [data-say="same"]'); press('.pck-line--now [data-say="diff"]'); };
+const toRdw = () => { press('[data-say="diff"]'); hoursKind(); press('[data-say="diff"]'); for (let i = 0; i < 4; i++) press('.pck-line--now [data-say="same"]'); press('.pck-line--now [data-say="diff"]'); };
 
 describe('a pass lands while somebody is using the check', () => {
     test('the same figures again: nothing is redrawn — the box, its text and the two answers are the very elements a finger is on', () => {
@@ -146,6 +148,34 @@ describe('the end says only what the check changed, and the page still holds', (
         press(now(SAME));
         assert.doesNotMatch(ending(), /extra line/);
         assert.match(ending(), /London Allowance is £20\.00 more/);
+    });
+});
+
+describe('a payslip with no Hours column', () => {
+    /** To the rest day worked, on that payslip, said to differ. */
+    const toMoney = () => { openPage(); press(DIFF); press('[data-do="plain"]'); walkTo('rdw'); press(now(DIFF)); };
+    test('the £ typed is worked back into hours at that line’s own rate, and the page takes the hours', () => {
+        toMoney();                                                      // the page has 8h, at £10 an hour here
+        type('55');
+        assert.match(el('#payCheckWhich').textContent.replace(/\s+/g, ' '), /Payslip: 5h 30m.*Mine: 8h/);
+        press('[data-do="theirs"]');
+        assert.deepEqual(['rdwH', 'rdwM'].map(id => Number(/** @type {any} */ (doc.getElementById(id)).value)), [5, 30]);
+    });
+    test('the page’s own money back again is pence out, not hours: count it as the same', () => {
+        toMoney(); type('80.02');
+        assert.match(el('#payCheckWhich').textContent, /comes to the same hours as this page.*Count it as the same/s);
+    });
+    test('it is asked once: the next payslip looked at knows, until it is started again or its entries are cleared', () => {
+        openPage(); press(DIFF);
+        assert.ok(el('[data-do="plain"]') && el('[data-do="hours"]'), 'premise: asked');
+        press('[data-do="plain"]');
+        pass({ key: '2026-11-20' }); press(DIFF);
+        assert.equal(el('.pck-line--now').dataset.line, 'total');
+        assert.match(el('#payCheckBody').textContent, /NET PAY/);
+        press('[data-do="hours"]');
+        assert.match(el('#payCheckBody').textContent, /Pay And Allowance Totals/, 'and changed where it was the wrong answer');
+        card.forget(); pass({ key: '2026-11-20' }); press(DIFF);
+        assert.ok(el('[data-do="plain"]') && el('[data-do="hours"]'), 'cleared, it asks again: on a shared device the next person’s may be the other');
     });
 });
 

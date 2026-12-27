@@ -11,7 +11,7 @@
 // November after acting up from June had June to October priced as a CEA too. Before the first, the roster decides.
 //
 // BY DAYS, NOT BY SHIFTS (owner decision). A payslip that spans a change is priced at each grade's rate weighted by the
-// days on each side: 7 CEA and 21 CES days are (7 × £21.49 + 21 × £22.60) / 28 = £22.3225 an hour. For contracted hours
+// days on each side: 7 CEA and 21 CES days are (7 × £21.486 + 21 × £22.60) / 28 = £22.3215 an hour. For contracted hours
 // that is exact; for premium hours it is an estimate, because hours are stored per PAYSLIP and nothing finer says which
 // side a Saturday fell on. Inventing a split would look more precise and be less true. VALIDATION_REGISTER.md holds the
 // row to confirm against a real payslip.

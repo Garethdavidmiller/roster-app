@@ -692,15 +692,15 @@ describe('the premium paid in January 2027 is the 2025/26 one', () => {
 
     // THE FIGURES, WORKED BY HAND (2026/27, a CEA on 1257L and Plan 2; the thresholds are PAYCALC_REFERENCE.md's,
     // each a thirteenth of the year's; National Insurance's
-    // rounded up to the pound, £967 and £3,867). January's payslip holds 5 hours of overtime: 140h × £21.49 = £3,008.60, +
-    // London £286.10, + 5h × £21.49 × 1.25 = £134.3125, less the £151.86 pension = £3,277.15 Taxable Pay.
-    //   Tax: £3,277.15 − £966.92 = £2,310 (whole pounds) × 20% = £462.00.
-    //   NI:  (£3,277.15 − £967) × 8% = £184.81.          Student Loan: (£3,277.15 − £2,260.38) × 9% = £91 (pounds).
-    //   Take-home £3,277.15 − £462.00 − £184.81 − £91.00 = £2,539.34.
-    // The £1,000 premium on top: £4,277.15 Taxable Pay. Tax £2,900 × 20% + (£3,310 − £2,900) × 40% = £744.00; NI
-    // (£3,867 − £967) × 8% + (£4,277.15 − £3,867) × 2% = £240.20; Student Loan £2,016.77 × 9% = £181. Take-home £3,111.95.
-    const WITHOUT = [3277.15, 462.00, 184.81, 91.00, 2539.34];
-    const WITH    = [4277.15, 744.00, 240.20, 181.00, 3111.95];
+    // rounded up to the pound, £967 and £3,867). January's payslip holds 5 hours of overtime: 140h × £21.486 = £3,008.04, +
+    // London £286.10, + 5h × £21.486 × 1.25 = £134.2875, less the £151.86 pension = £3,276.57 Taxable Pay.
+    //   Tax: £3,276.57 − £966.92 = £2,309 (whole pounds) × 20% = £461.80.
+    //   NI:  (£3,276.57 − £967) × 8% = £184.7656 = £184.76 (half a penny goes down).   Student Loan: (£3,276.57 − £2,260.38) × 9% = £91 (pounds).
+    //   Take-home £3,276.57 − £461.80 − £184.76 − £91.00 = £2,539.01.
+    // The £1,000 premium on top: £4,276.57 Taxable Pay. Tax £2,900 × 20% + (£3,309 − £2,900) × 40% = £743.60; NI
+    // (£3,867 − £967) × 8% + (£4,276.57 − £3,867) × 2% = £240.19; Student Loan £2,016.19 × 9% = £181. Take-home £3,111.78.
+    const WITHOUT = [3276.57, 461.80, 184.76, 91.00, 2539.01];
+    const WITH    = [4276.57, 743.60, 240.19, 181.00, 3111.78];
 
     test('ticking the PRIOR year\'s premium moves the totals by exactly its £1,000; ticking the year on screen\'s does not', () => {
         assert.ok(JAN && JAN.payday < new Date(), 'premise: the January payslip is paid on the pinned clock');
@@ -714,19 +714,19 @@ describe('the premium paid in January 2027 is the 2025/26 one', () => {
     // for a postgraduate loan, a loan repaid part-way and a back-pay lump — handed them directly. The card's own
     // line that passes them on had no test: it could drop `bpLump` or `slPaidOffFromP`, or send `pgLoan: false`,
     // with every pay suite green, and the year's totals then disagreed with the result card above them. Worked by
-    // hand on the January payslip above (£3,277.15 Taxable Pay, tax £462.00, NI £184.81, Plan 2 £91):
-    //   a Postgraduate Loan too: (£3,277.15 − £1,615.38) × 6% = £99 (pounds) → loans £190, take-home £2,440.34;
-    //   the loans repaid from this payslip on: nothing deducted, and no row → take-home £2,630.34;
-    //   a £500 back-pay lump on it: £3,777.15 Taxable Pay; tax £2,810 × 20% = £562.00; NI (£3,777.15 − £967) × 8% =
-    //     £224.81; Plan 2 (£3,777.15 − £2,260.38) × 9% = £136 → take-home £2,854.34.
+    // hand on the January payslip above (£3,276.57 Taxable Pay, tax £461.80, NI £184.76, Plan 2 £91):
+    //   a Postgraduate Loan too: (£3,276.57 − £1,615.38) × 6% = £99 (pounds) → loans £190, take-home £2,440.01;
+    //   the loans repaid from this payslip on: nothing deducted, and no row → take-home £2,630.01;
+    //   a £500 back-pay lump on it: £3,776.57 Taxable Pay; tax £2,809 × 20% = £561.80; NI (£3,776.57 − £967) × 8% =
+    //     £224.76; Plan 2 (£3,776.57 − £2,260.38) × 9% = £136 → take-home £2,854.01.
     // @guards year-card-back-pay, year-card-loan-stop, year-card-postgrad-loan
     test('the loan settings and the back-pay lump the card is handed are the ones it totals', () => {
         const rows = (/** @type {any} */ over) => { _store.clear(); enter(JAN.num); render({ ty: TY2627, ...over }); return rowsOf(_block.innerHTML); };
         assert.deepEqual(rows({}), WITHOUT, 'premise: January as worked above');
-        assert.deepEqual(rows({ pgLoan: true }), [3277.15, 462.00, 184.81, 190.00, 2440.34], 'a Postgraduate Loan beside Plan 2');
-        assert.deepEqual(rows({ slPaidOffFromP: JAN.num }), [3277.15, 462.00, 184.81, 2630.34], 'repaid from this payslip on');
+        assert.deepEqual(rows({ pgLoan: true }), [3276.57, 461.80, 184.76, 190.00, 2440.01], 'a Postgraduate Loan beside Plan 2');
+        assert.deepEqual(rows({ slPaidOffFromP: JAN.num }), [3276.57, 461.80, 184.76, 2630.01], 'repaid from this payslip on');
         assert.deepEqual(rows({ slPaidOffFromP: JAN.num + 1 }), WITHOUT, 'repaid from the NEXT payslip: this one still pays');
-        assert.deepEqual(rows({ bpLump: { pNum: JAN.num, amount: 500 } }), [3777.15, 562.00, 224.81, 136.00, 2854.34], 'a £500 lump on this payslip');
+        assert.deepEqual(rows({ bpLump: { pNum: JAN.num, amount: 500 } }), [3776.57, 561.80, 224.76, 136.00, 2854.01], 'a £500 lump on this payslip');
         assert.deepEqual(rows({ bpLump: { pNum: JAN.num + 1, amount: 500 } }), WITHOUT, 'a lump on another payslip is not on this one');
     });
 
@@ -773,16 +773,16 @@ describe('a ticked premium still to be paid this tax year is in the rendered pro
     };
 
     // WORKED BY HAND (the section above has the thresholds). November's payslip is priced as January's is there: a
-    // £2,539.34 take-home, so the year projects at 13 × £2,539.34 = £33,011.42. January's payslip is not entered, so
-    // the premium is priced on its contracted pay alone: 140h × £21.49 + £286.10 London − £151.86 pension = £3,142.84,
-    // and the £1,000 on top adds £255 tax (£2,175 → £3,175 taxable: £2,900 at 20% and £275 at 40%, less £435), £63.45
-    // NI (£232.00 + £5.52 above £3,867, less £174.07) and £90 Student Loan: £1,000 − £408.45 = £591.55 net.
+    // £2,539.01 take-home, so the year projects at 13 × £2,539.01 = £33,007.13. January's payslip is not entered, so
+    // the premium is priced on its contracted pay alone: 140h × £21.486 + £286.10 London − £151.86 pension = £3,142.28,
+    // and the £1,000 on top adds £255 tax (£2,175 → £3,175 taxable: £2,900 at 20% and £275 at 40%, less £435), £63.48
+    // NI (£232.00 + £5.50 above £3,867, less £174.02) and £90 Student Loan: £1,000 − £408.48 = £591.52 net.
     test('the projection rises by exactly the premium\'s net; the take-home so far does not', () => {
         assert.ok(JAN && JAN.payday > new Date(), 'premise: January\'s payslip is still to come on the pinned clock');
         const off = figures(false), on = figures(true);
-        assert.deepEqual(off.rows, [3277.15, 462.00, 184.81, 91.00, 2539.34], 'premise: November as worked above');
+        assert.deepEqual(off.rows, [3276.57, 461.80, 184.76, 91.00, 2539.01], 'premise: November as worked above');
         assert.deepEqual(on.rows, off.rows, 'a lump not yet paid moved the "so far" rows');
-        assert.equal(off.proj, 33011.42, 'thirteen payslips like November');
-        assert.equal(on.proj, 33602.97, 'the ticked £1,000 premium moved the year by other than its £591.55 net');
+        assert.equal(off.proj, 33007.13, 'thirteen payslips like November');
+        assert.equal(on.proj, 33598.65, 'the ticked £1,000 premium moved the year by other than its £591.52 net');
     });
 });

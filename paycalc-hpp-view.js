@@ -235,7 +235,7 @@ function _askTaxable(r, on, now) {
   }
   if (!r.ytdUnread && r.ytd.empty) {
     return { kind: 'taxable-here', label: `Taxable Pay — Year to Date, on your ${fdLong(last.payday)} payslip`,
-      html: `It’s in the <strong>Year to Date</strong> box at the bottom left of that payslip, the last of ${y}, so it covers the whole year. It’s saved as that payslip’s Year to Date figures.${onScreen}` };
+      html: `It’s in the <strong>Year to Date</strong> box at the bottom left of that payslip, or lower down on the right if it has no Hours column. It’s the last payslip of ${y}, so it covers the whole year. It’s saved as that payslip’s Year to Date figures.${onScreen}` };
   }
   if (!r.ytdUnread && r.ytd.taxable > 0) return { kind: 'taxable-held', label: '', html: _ytdHaveHtml(r, on, last) };
   const here = on.viewedP?.num === last.num;

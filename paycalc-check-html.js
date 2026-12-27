@@ -11,6 +11,7 @@ import { fmt, decimalToHM, listWords, HOURS_LABELS } from './paycalc-format.js';
 import { fmtHrsMins } from './paycalc-breakdown.js';
 import { formatWeekdayDate } from './date-format.js';
 import { lineOf, PENCE } from './paycalc-check.js';
+import { nameOf, fullNameOf, PLACE, codePlace, isWeekly, whatOf } from './paycalc-check-names.js';
 
 /** @typedef {import('./paycalc-check.js').CheckView} CheckView */
 /** @typedef {import('./paycalc-check.js').CheckRow} CheckRow */
@@ -19,7 +20,7 @@ import { lineOf, PENCE } from './paycalc-check.js';
 /**
  * What the words need besides the view.
  * @typedef {{
- *   payslip: string,
+ *   payslip: string, kind: import('./paycalc-check-names.js').PayslipKind,
  *   mine: import('./paycalc-check.js').CheckFigures,
  *   code: { shown: string, recognised: boolean },
  *   ytd: { copy: string, from: string, next: boolean },
@@ -27,7 +28,7 @@ import { lineOf, PENCE } from './paycalc-check.js';
  *   inScheme: boolean, loanOff: boolean,
  *   weeks: (cat: string) => CalendarWeek[]|null,
  * }} CheckFacts
- *   payslip — its payday, "18 December"; mine — the estimate on this page's own hours; ytd — the payslip whose Year to Date
+ *   payslip — its payday, "18 December"; kind — which of the two payslips it is, '' until said; mine — the estimate on this page's own hours; ytd — the payslip whose Year to Date
  *   figures would bring this estimate closer (`copy`), and the one those in use came from (`from`), '' for none; `next`:
  *   this payslip's own can bring the NEXT one closer; lumps — money
  *   this payslip should carry that the estimate leaves out (null: no figure yet); inScheme — a pension is being paid; loanOff — "Student loan was not deducted on this payslip" is ticked;
@@ -71,50 +72,31 @@ const askTotal = (k, name, where, figure) => `<ul class="pck-list">${row(k, null
 /** One answered: a tap asks it again. @param {'bank'|'total'} k @param {string} name @param {'same'|'diff'|null} answer @param {number} figure @param {string} [sub] */
 const saidTotal = (k, name, answer, figure, sub = '') => `${row(k, answer, ' pck-line--total')}<button type="button" class="pck-row" data-again="${k}">${face(answer, name, sub, fmt(figure))}</button></li>`;
 
-const BANK = 'Credited to Bank', TOTAL = 'Pay And Allowance Totals';
-
-/** What each line is, in one sentence. The hours lines say what counts, as the Hours card's rows do. @type {Record<string, string>} */
-const WHAT = {
-  basic: 'Your contracted hours. It can be on two lines: add them together. Rostered Saturdays and bank holidays have lines of their own.',
-  sat: 'Your rostered Saturdays, at time and a quarter.',
-  bh: 'A bank holiday you were rostered to work, at time and a quarter.',
-  bhOt: 'Extra hours on a bank holiday, or a rest day you worked on one.',
-  box: 'Boxing Day, at triple time.',
-  london: 'Paid every payslip. It can be on two lines: add them together.',
-  ot: 'Extra hours on top of a rostered shift.',
-  rdw: 'Rest Day Working: a rest day you came in on.',
-  sun: 'Every Sunday you worked, rostered or not.',
-  bp: 'The lump sum for a pay rise that was backdated. It can be on several lines, so add them together.',
-  hpp: 'Extra pay each January for the overtime and rest day pay your annual leave missed.',
-  other: 'The figure in “Any other payslip adjustment” on this page.',
-  pension: 'It comes off your pay before tax, so it’s printed as a minus, on the last page.',
-  tax: 'Up to £2 out is normal rounding, so count it as the same.',
-  ni: 'The letter is your category, and nearly everybody’s is A.',
-  sl: 'Your student loan. With a Postgraduate Loan too, it can be two lines: add them together.',
-};
-
 /** The payslip's names nobody would guess, said plainly under them, in the colour of their part of the share bar. @type {Record<string, string>} */
 const PLAIN = { pension: 'Your pension', tax: 'Income Tax', ni: 'National Insurance' };
 
-/** The payslip prints an hours line once a week. The calendar's own days say which weeks: one row for each line it should print.
- *  @param {CalendarWeek[]} weeks @param {string} title */
-const weeksHtml = (weeks, title) => `<div class="pck-weeks"><b>${title}</b>${weeks.map(w =>
-  `<span><strong>${printed(w.week)}</strong><span>${w.days.map(d => nb(formatWeekdayDate(d))).join(', ')}</span><span>${dec(w.mins / 60)}</span></span>`).join('')}</div>`;
+/** The calendar's own days for an hours line, a row for each week. A line printed once a week has those rows to find; any other has the days alone.
+ *  @param {CalendarWeek[]} weeks @param {string} title @param {boolean} decimals its hours as the payslip prints them */
+const weeksHtml = (weeks, title, decimals) => `<div class="pck-weeks"><b>${title}</b>${weeks.map(w =>
+  `<span><strong>${printed(w.week)}</strong><span>${w.days.map(d => nb(formatWeekdayDate(d))).join(', ')}</span><span>${decimals ? dec(w.mins / 60) : said(w.mins)}</span></span>`).join('')}</div>`;
 
 /** @param {CalendarWeek[]} weeks */
 const minsIn = weeks => weeks.reduce((n, w) => n + w.mins, 0);
 /** Whether the calendar's hours are the hours on this page: only then can it say which lines to look for. @param {CalendarWeek[]} weeks @param {number|null} hours */
 const agrees = (weeks, hours) => weeks.length > 0 && minsIn(weeks) === Math.round((hours ?? 0) * 60);
 
+/** That payslip has room for fifteen lines, and adds the rest together as "Other" (seen on a pay rise's payslip). */
+const IN_OTHER = 'Not there? A full payslip adds some lines together as “Other”. If yours has one, choose Same.';
+
 /** What to do about a line that differs. @param {CheckRow} row @param {CheckFacts} facts @param {Check} check */
 function helpHtml(row, facts, check) {
   const { line } = row, k = line.k;
   if (line.hours) {
     const weeks = facts.weeks(k) ?? [];
-    return (weeks.length && !agrees(weeks, row.hours) ? weeksHtml(weeks, 'Your calendar has these instead') : '')
-      + box('Hours on your payslip', { none: (row.hours ?? 0) > 0, hint: 'More than one line? Add them together.' });
+    return (weeks.length && !agrees(weeks, row.hours) ? weeksHtml(weeks, 'Your calendar has these instead', facts.kind === 'hours') : '')
+      + (facts.kind === 'plain' ? box(`${nameOf(k, 'plain')} on your payslip (£)`, { none: row.money > 0, hint: IN_OTHER }) : box('Hours on your payslip', { none: (row.hours ?? 0) > 0, hint: isWeekly(k, facts.kind) ? 'More than one line? Add them together.' : '' }));
   }
-  if (k === 'basic' || k === 'london') return box(`${line.name} on your payslip (£)`, { hint: 'There can be more than one line. Add them together.' });
+  if (k === 'basic' || k === 'london') return box(`${line.name} on your payslip (£)`, { hint: facts.kind === 'plain' ? (k === 'london' ? IN_OTHER : 'Add the two lines together.') : k === 'london' ? 'There can be more than one line. Add them together.' : '' });
   if (k === 'other') return box('How much is it on yours? (£)');
   if (k === 'pension') return facts.inScheme ? box(`${line.name} on your payslip (£)`)
     : `<p>Your Settings say you’re not in the pension scheme. If your payslip has this line, change it there.</p>${acts(settings, next)}`;
@@ -134,8 +116,8 @@ const WHO = 'Resources or your manager';
 const NEXT_TIME = 'Copy this payslip’s Year to Date figures, and your next estimate will be closer.';
 
 /** Tax: the code first, then how payroll works it out over the year. @param {CheckFacts} facts @param {Check} check */
-function taxHtml({ code, ytd }, check) {
-  const where = 'It’s in the middle of your payslip, under Tax Details.';
+function taxHtml({ kind, code, ytd }, check) {
+  const where = codePlace(kind);
   if (!code.recognised) return `<p>The Tax Code in Your Settings${code.shown && `, <strong>${code.shown}</strong>,`} isn’t one the calculator recognises, so this estimate uses the standard allowance. ${where}</p>${box('Tax Code on your payslip', { code: true })}`;
   if (check.codeOk === 'no') return `<p>${where}</p>${box('Tax Code on your payslip', { code: true })}`;
   if (check.codeOk !== code.shown) return `<p>Check the Tax Code first. ${where} Is it <strong>${code.shown}</strong>?</p>${acts(act('codeyes', `Yes, ${code.shown}`), act('codeno', 'No, different'))}`;
@@ -149,13 +131,14 @@ function taxHtml({ code, ytd }, check) {
 function lineHtml(r, facts, check) {
   const { line, answer, now } = r, extra = check.extra === line.k && !r.money;
   const figure = extra ? '–' : fmt(r.money);
-  const sub = extra ? 'Not on this estimate' : r.hours !== null ? `<span${line.hours ? ' class="pck-chip"' : ''}>${dec(r.hours)} hours${Number.isInteger(r.hours) ? '' : ` (${fmtHrsMins(r.hours)})`}</span>` : PLAIN[line.k] ? `<span class="pck-chip">${PLAIN[line.k]}</span>` : '';
+  const sub = extra ? 'Not on this estimate' : line.k === 'basic' && facts.kind === 'plain' ? 'With Ord Basic Pay @ 1.0' : r.hours !== null ? `<span${line.hours ? ' class="pck-chip"' : ''}>${line.k === 'sat' && facts.kind === 'hours' ? 'Saturdays: ' : ''}${facts.kind === 'plain' ? said(Math.round(r.hours * 60)) : `${dec(r.hours)} hours${Number.isInteger(r.hours) ? '' : ` (${fmtHrsMins(r.hours)})`}`}</span>` : PLAIN[line.k] ? `<span class="pck-chip">${PLAIN[line.k]}</span>` : '';
   const shown = extra ? 'diff' : answer, weeks = (now && line.hours && facts.weeks(line.k)) || [], known = agrees(weeks, r.hours);
-  const what = `<p class="pck-what">${WHAT[line.k]}${line.hours && !known ? ' Each week has a line of its own.' : ''}</p>${known ? weeksHtml(weeks, 'Each line is dated the Saturday its week ended') : ''}`;
-  const words = face(shown, line.name, sub, figure);
+  const weekly = isWeekly(line.k, facts.kind);
+  const what = `<p class="pck-what">${whatOf(line.k, facts.kind)}${weekly && !known ? ' Each week has a line of its own.' : ''}</p>${known ? weeksHtml(weeks, weekly ? 'Each line is dated the Saturday its week ended' : 'Your calendar’s days, by the Saturday each week ended', facts.kind === 'hours') : ''}`;
+  const words = face(shown, nameOf(line.k, facts.kind), sub, figure);
   // The question in hand has nothing to fold back to, so it is no button: pressed, it could only open again.
   return row(line.k, shown, now ? ' pck-line--now' : '') + (now && !shown ? `<div class="pck-row">${words}</div>` : `<button type="button" class="pck-row" data-open="${line.k}" aria-expanded="${now}">${words}</button>`)
-    + (now ? `${what}${extra ? '' : seg(line.k, line.name, figure, answer)}${shown === 'diff' ? `<div class="pck-help">${helpHtml(r, facts, check)}</div>` : ''}` : '') + '</li>';
+    + (now ? `${what}${extra ? '' : seg(line.k, fullNameOf(line.k, facts.kind), figure, answer)}${shown === 'diff' ? `<div class="pck-help">${helpHtml(r, facts, check)}</div>` : ''}` : '') + '</li>';
 }
 
 /** A deduction inside a sentence. @type {Record<string, string>} */
@@ -164,9 +147,9 @@ const TAKEN = { tax: 'the tax', ni: 'the National Insurance', sl: 'the student l
 /** Nothing left to ask in this half. @param {CheckView} view @param {CheckFacts} facts @param {Check} check */
 function endHtml(view, facts, check) {
   const chip = (/** @type {string} */ k, /** @type {string} */ words) => `<button type="button" class="btn-action btn-secondary btn-small" data-line="${k}" data-extra="${k}">${words}</button>`;
-  const chips = `<div class="pck-chips">${view.absent.map(l => chip(l.k, l.name)).join('')}${chip('else', 'Something else')}</div>`;
+  const chips = `<div class="pck-chips">${view.absent.map(l => chip(l.k, fullNameOf(l.k, facts.kind))).join('')}${chip('else', 'Something else')}</div>`;
   if (view.half === 'pay') return `<div class="pck-tile" tabindex="-1"><h3 aria-level="4">Yours has a line that isn’t here</h3>`
-    + (check.extra === 'else' ? box('How much is it? (£)') : `<p>Look for one that isn’t in the list above. An absence or a correction can have a line of its own. Which is it?</p>${chips}<p class="pck-hint">Can’t find one? Select any line above to check it again. Only pence out is rounding: choose Same.</p>`) + '</div>';
+    + (check.extra === 'else' ? box('How much is it? (£)') : `<p>Look for one that isn’t in the list above. ${facts.kind === 'plain' ? '“Absence Offset” and “Absence Payment” cancel each other out, so leave them.' : 'An absence or a correction can have a line of its own.'} Which is it?</p>${chips}<p class="pck-hint">Can’t find one? Select any line above to check it again. Only pence out is rounding: choose Same.</p>`) + '</div>';
   // The pay before tax matched, so whatever is left is in the deductions; what the pay half found is still said, first.
   const { copy, next: helpsNext } = facts.ytd, out = view.rows.filter(r => r.answer === 'diff').map(r => r.line.k), taxOut = out.includes('tax');
   if (out.length || check.extra === 'else') {
@@ -181,7 +164,7 @@ function endHtml(view, facts, check) {
 }
 
 /** The figures of the lines kept against the payslip. @param {CheckView} view @param {CheckFacts} facts @param {Check} check */
-const disputed = (view, facts, check) => view.disputes.map(cat => ({ cat, name: HOURS_LABELS[cat], line: lineOf(cat)?.name ?? '',
+const disputed = (view, facts, check) => view.disputes.map(cat => ({ cat, name: HOURS_LABELS[cat], line: fullNameOf(cat, facts.kind),
   mine: Math.round((facts.mine.hours[cat] ?? 0) * 60), theirs: check.slip[cat], weeks: facts.weeks(cat) ?? [] }));
 
 /**
@@ -192,7 +175,8 @@ export function noteText(view, facts, check) {
   const lines = disputed(view, facts, check).map(d => {
     // The dates only where the calendar's hours are the hours claimed, or they would argue with the figure beside them.
     const days = agrees(d.weeks, d.mine / 60) ? d.weeks.flatMap(w => w.days).map(day => formatWeekdayDate(day)) : [];
-    return `it shows ${d.theirs > 0 ? `${dec(d.theirs / 60)} hours` : 'nothing'} for ${d.line}, and I worked ${d.mine > 0 ? `${fmtHrsMins(d.mine / 60)} of` : 'no'} ${d.name}${days.length ? ` (${listWords(days)})` : ''}`;
+    const theirs = d.theirs <= 0 ? `it shows nothing for ${d.line}` : facts.kind === 'plain' ? `it pays me for ${fmtHrsMins(d.theirs / 60)} of ${d.line}` : `it shows ${dec(d.theirs / 60)} hours for ${d.line}`;
+    return `${theirs}, and I worked ${d.mine > 0 ? `${fmtHrsMins(d.mine / 60)} of` : 'no'} ${d.name}${days.length ? ` (${listWords(days)})` : ''}`;
   });
   return `Hello. I’ve checked my ${facts.payslip} payslip: ${lines.join('; ')}. Could you look into it, please?`;
 }
@@ -257,6 +241,9 @@ export function headOf(view, check, due) {
   return { state: due ? 'todo' : '', hint: TO_CHECK };
 }
 
+/** The way to the other kind, where this one was the wrong answer. */
+const OTHER_KIND = { hours: 'My payslip has no Hours column', plain: 'My payslip has an Hours column' };
+
 /**
  * The whole check, as it stands.
  * @param {CheckView} view @param {CheckFacts} facts @param {Check} check
@@ -264,15 +251,16 @@ export function headOf(view, check, due) {
  */
 export function checkHtml(view, facts, check) {
   const undo = check.undo ? ' <button type="button" class="pck-link" data-do="undo">Undo</button>' : '';
-  const again = view.step !== 'bank' || check.note ? '<p class="pck-foot"><button type="button" class="pck-link" data-do="restart">Start again</button></p>' : '';
+  const again = view.step !== 'bank' || check.note ? `<p class="pck-foot"><button type="button" class="pck-link" data-do="restart">Start again</button>${facts.kind && view.step !== 'done' ? `<button type="button" class="pck-link" data-do="${facts.kind === 'plain' ? 'hours' : 'plain'}">${OTHER_KIND[facts.kind]}</button>` : ''}</p>` : '';
   const lead = (/** @type {string} */ words) => `<p class="pck-lead">${words}</p>`;
   if (view.step === 'bank') return lumpsHtml(facts.lumps) + lead(`${check.note || 'Is this the same on yours? Up to £2 out is normal rounding, so count it as the same.'}${undo}`)
-    + askTotal('bank', BANK, 'At the bottom, in the middle', view.net) + again;
+    + askTotal('bank', nameOf('bank', facts.kind), PLACE.bank[facts.kind], view.net) + again;
   if (view.step === 'done') return doneHtml(view, facts, check) + again;
-  const bank = saidTotal('bank', BANK, 'diff', view.net, view.keptNet !== null && view.answers.bank === 'diff' && Math.abs(view.keptNet - view.net) >= 0.005 ? `${fmt(view.keptNet)} on yours` : '');
+  const bank = saidTotal('bank', nameOf('bank', facts.kind), 'diff', view.net, view.keptNet !== null && view.answers.bank === 'diff' && Math.abs(view.keptNet - view.net) >= 0.005 ? `${fmt(view.keptNet)} on yours` : '');
   const note = check.note ? lead(`${check.note}${undo}`) : '';
-  if (view.step === 'total') return `${note}<ul class="pck-list">${bank}</ul>${lead('Now your pay before tax. It tells you which half to look in. A few pence out is rounding, so count it as the same.')}${askTotal('total', TOTAL, 'In the middle of the page', view.total)}${again}`;
-  return `${note}<ul class="pck-list">${bank}${saidTotal('total', TOTAL, view.answers.total, view.total)}</ul>`
+  if (view.step === 'kind') return `${note}<ul class="pck-list">${bank}</ul><div class="pck-tile"><h3 aria-level="4">Does yours have an Hours column?</h3><p>There are two kinds of payslip, and a few lines have different names.</p>${pair(act('hours', 'Yes, it does', 'Hours, Rate and Amount'), act('plain', 'No, just Cash', 'It says NET PAY at the end'))}</div>${again}`;
+  if (view.step === 'total') return `${note}<ul class="pck-list">${bank}</ul>${lead('Now your pay before tax. It tells you which half to look in. A few pence out is rounding, so count it as the same.')}${askTotal('total', nameOf('total', facts.kind), PLACE.total[facts.kind], view.total)}${again}`;
+  return `${note}<ul class="pck-list">${bank}${saidTotal('total', nameOf('total', facts.kind), view.answers.total, view.total)}</ul>`
     + lead(view.half === 'pay' ? 'So it’s one of these. Start at the top. A few pence out is rounding, so count it as the same.'
       : `${view.disputes.length || stillOut(check).length ? 'Your pay before tax is the same now' : 'Your pay is right'}, so it’s one of these.`)
     + `<ul class="pck-list">${view.rows.map(r => lineHtml(r, facts, check)).join('')}</ul>${view.now ? '' : endHtml(view, facts, check)}${again}`;
@@ -289,12 +277,12 @@ export const unreadHtml = hours => `<p class="val-warn show is-fault"><span aria
 /**
  * What can be done with the figure in the box, or '' while it does not read.
  * @param {string} k the line it is about ('else': one this page has no name for) @param {number|null} v  the figure typed, null for none
- * @param {string} text  the box's text, for the tax code @param {{ row: CheckRow|undefined, readsCode: boolean, mine: number, spare: number }} o
- *   mine — the member's OWN minutes for an hours line, which the row shows only until they keep them against the payslip;
+ * @param {string} text  the box's text, for the tax code @param {{ row: CheckRow|undefined, readsCode: boolean, mine: number, spare: number, plain?: boolean }} o
+ *   plain — its payslip prints no hours, so `v` was worked out from the £ typed; mine — the member's OWN minutes for an hours line, which the row shows only until they keep them against the payslip;
  *   spare — what "Any other payslip adjustment" holds that is not yet known to be for a line, nor said not to be for this one
  * @returns {string}
  */
-export function whichHtml(k, v, text, { row, readsCode, mine, spare }) {
+export function whichHtml(k, v, text, { row, readsCode, mine, spare, plain }) {
   if (k === 'tax') {
     if (text.length < 2) return '';
     if (!readsCode) return text.length < 4 ? '' : '<p>That isn’t a tax code this page knows. Most look like 1257L.</p>';
@@ -307,6 +295,7 @@ export function whichHtml(k, v, text, { row, readsCode, mine, spare }) {
     const theirs = /** @type {number} */ (minsOf(v)), shown = Math.round((row.hours ?? 0) * 60);
     if (shown !== mine && theirs === mine) return `<p>That’s the same as yours, so there’s nothing to ask about here.</p>${acts(act('agree', 'Count it as the same'))}`;
     if (shown !== mine && theirs === shown) return `<p>That’s what you said before.</p>${acts(next)}`;
+    if (theirs === mine && plain) return `<p>That comes to the same hours as this page. What’s left is pence, which is rounding.</p>${acts(act('count', 'Count it as the same'))}`;
     if (theirs === mine) return `<p>That’s the same as this page. If the money is only pence out, that’s rounding. If it’s more, it’s the rate: check your grade in Your Settings.</p>${acts(act('count', 'Count it as the same'), settings)}`;
     return `<p><strong>Which is right?</strong> It could be either: something missed in your calendar or on this page, or a mistake on the payslip. Check the days you worked.</p>${pair(act('theirs', `Payslip: ${said(theirs)}`, 'Changes this page'), act('mine', `Mine: ${said(mine)}`, 'We’ll help you ask'))}`;
   }

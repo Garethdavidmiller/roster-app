@@ -54,7 +54,7 @@ export const PERIOD_UNITS = [
     { id: 'otherAdj',       fields: ['otherAdj'],       label: 'Any other payslip adjustment',           kind: 'money' },
     { id: 'pension',        fields: ['pension'],        label: 'Pension contribution',                   kind: 'pension' },
     { id: 'actualNet',      fields: ['actualNet'],      label: 'Take-home on your payslip',              kind: 'money' },
-    { id: 'actualGross',    fields: ['actualGross'],    label: 'Pay And Allowance Totals on your payslip', kind: 'money' },
+    { id: 'actualGross',    fields: ['actualGross'],    label: 'Pay And Allowance Totals (or Payments) on your payslip', kind: 'money' },
     { id: 'actualPension',  fields: ['actualPension'],  label: 'Pension on your payslip',                kind: 'money' },
     { id: 'actualTax',      fields: ['actualTax'],      label: 'Tax on your payslip',                    kind: 'money' },
     { id: 'actualNi',       fields: ['actualNi'],       label: 'National Insurance on your payslip',     kind: 'money' },

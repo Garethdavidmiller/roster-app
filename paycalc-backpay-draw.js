@@ -13,7 +13,7 @@
 import { awardFromForYear } from './paycalc-calc.js';
 import { currentPeriodNum, payslipPeriodNum, payslipMayBeInHand } from './paycalc-periods.js';
 import { renderBpLedger, ledgerEstimate, bpTaxLineHtml } from './paycalc-backpay-ledger.js';
-import { fdShort, fdLong, fdList, fmt, unpricedLeftOut } from './paycalc-format.js';
+import { fdShort, fdLong, fdList, fmt, fmtRate, unpricedLeftOut } from './paycalc-format.js';
 import { skippedAdvice } from './paycalc-unread.js';
 import { setHtml } from './paycalc-inputs.js';
 import { setStatus } from './status-text.js';
@@ -72,7 +72,7 @@ function _computedBasis(est, allLocked, r) {
   if (est.missing.length) parts.push('payslips with no hours count basic pay and London Allowance only');
   if (allLocked) parts.push('🔒 rates on record');
   else {
-    parts.push(`rate ${fmt(r.oldRate)} → ${fmt(r.newRate)}`);
+    parts.push(`rate ${fmtRate(r.oldRate)} → ${fmtRate(r.newRate)}`);
     if (r.hasLondon) parts.push(`London Allowance ${fmt(r.oldLondon)} → ${fmt(r.newLondon)}`);
   }
   return parts.join(' · ');

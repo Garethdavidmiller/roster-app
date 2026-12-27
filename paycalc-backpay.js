@@ -23,7 +23,7 @@ import { lsGet, lsGetChecked } from './ls.js';
 import { paySetVerified, payDel } from './paycalc-store.js';
 import { bpKey, readSavedPeriod } from './paycalc-migrations.js';
 import { _decodeHours } from './paycalc-hpp-reads.js';
-import { fmt } from './paycalc-format.js';
+import { fmt, fmtRate } from './paycalc-format.js';
 import { numVal, pctVal, markMoneyKept } from './paycalc-inputs.js';
 import { readBpFields, bpFieldWrites, resolveAuthoritativeRates, allRatesOnRecord, resolvePaidInPeriod, blobFitsGrade, newerSaveAction } from './paycalc-backpay-state.js';
 
@@ -358,7 +358,7 @@ function _applyRateLocks(awardTy, grade) {
     if (!_el) continue;
     if (_gradeChanged && _v == null) _el.value = '';
     const _lk = _v != null;
-    if (_lk) _el.value = _v.toFixed(2);
+    if (_lk) _el.value = fmtRate(_v).slice(1);   // unrounded: the lump is worked out from this box, and £21.486 is a rate
     _el.readOnly = _lk;
     _el.classList.toggle('bp-rate-locked', _lk);
   }
@@ -376,7 +376,7 @@ function _applyRateLocks(awardTy, grade) {
   if (_ratesLine) {
     _ratesLine.style.display = _allLocked ? '' : 'none';
     if (_allLocked) _ratesLine.innerHTML =
-      `🔒 On record — hourly rate <strong>${fmt(/** @type {number} */ (_auth.oldRate))} → ${fmt(/** @type {number} */ (_auth.newRateInput))}</strong> · ` +
+      `🔒 On record — hourly rate <strong>${fmtRate(/** @type {number} */ (_auth.oldRate))} → ${fmtRate(/** @type {number} */ (_auth.newRateInput))}</strong> · ` +
       `London Allowance <strong>${fmt(/** @type {number} */ (_auth.oldLondon))} → ${fmt(/** @type {number} */ (_auth.newLondon))}</strong> a payslip`;
   }
   return _allLocked;

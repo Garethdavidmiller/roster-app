@@ -59,12 +59,12 @@ describe('re-pricing the past — a promotion prices each payslip at the grade h
         const blend = /** @type {number} */ (byDays(parts, rate2627));
         assert.ok(Math.abs(blend - (7 * rate2627('cea') + 21 * rate2627('ces')) / 28) < 1e-12);
         // Today's figures, written out: what a reader checks against the real payslip.
-        assert.equal(blend.toFixed(4), '22.3225');
-        // For the contracted hours that is EXACTLY each day at its own grade: 35h at £21.49 and 105h
-        // at £22.60. Priced at the field's 2-decimal rounding (£22.32) it would be 35p short.
+        assert.equal(blend.toFixed(4), '22.3215');
+        // For the contracted hours that is EXACTLY each day at its own grade: 35h at £21.486 and 105h
+        // at £22.60. Priced at the field's 2-decimal rounding (£22.32) it would be 21p short.
         const contracted = Math.round(blend * GRADES.ces.contr * 100) / 100;
         assert.equal(contracted, Math.round((35 * rate2627('cea') + 105 * rate2627('ces')) * 100) / 100);
-        assert.equal(contracted, 3125.15);
+        assert.equal(contracted, 3125.01);
         assert.notEqual(Math.round(Number(blend.toFixed(2)) * 140 * 100) / 100, contracted,
             'premise: the 2-decimal rate does NOT give the same pay — which is why calculate() must not read the field');
     });

@@ -12,6 +12,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { teamMembers } from '../roster-data.js';
 import { serveInventedRows, inventedRow } from '../test-fixtures/invented-members.mjs';
+import { read, servedModules, blockCommentsOutsideStrings, refusedUses, teethProblems } from './lib/source-scan.mjs';
 // ANOTHER MEMBER, INVENTED (test-fixtures/invented-members.mjs), on the roster BEFORE paycalc-migrations.js loads: it reads
 // the roster's slugs once, at load, to tell a member's key from legacy data.
 serveInventedRows(teamMembers, [inventedRow({ name: 'S. Siexample' })]);
@@ -999,5 +1000,30 @@ describe('what replacing would do, in a member’s words', () => {
         const res = /** @type {any} */ (validateBackup('hello', { currentSlug: SLUG }));
         assert.match(res.error, new RegExp(`${FILE_STEM}\\.$`));
         assert.ok(backupFilename('G. Miller', new Date()).startsWith(FILE_STEM));
+    });
+});
+
+// PAY FIGURES LEAVE THE DEVICE ONLY IN THE FILE OR TEXT THE MEMBER MAKES — the owner's decision (Dec 2026), and what both
+// privacy notes promise ("The app never sends it to a server"; paycalc-copy-parity.test.mjs holds the sentence, this holds
+// that it is true). Ask Gareth before a pay module can send one: a synced copy is a different promise to every member. What the
+// page's own reporters send is not a pay figure: a visit, a page's speed, a fault (each has its own allowed fields in the rules).
+describe('no pay module has a way to send a figure to a server (the owner’s decision)', () => {
+    const files = servedModules().filter(f => /^pay(?:calc|-audience)/.test(f));
+    const code = (/** @type {string} */ f) => blockCommentsOutsideStrings(read(f)).replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
+    const SENDS = /\b(?:fetch|sendBeacon|XMLHttpRequest|WebSocket|EventSource|httpsCallable|setDoc|addDoc|updateDoc|deleteDoc|writeBatch|runTransaction|uploadBytes\w*)\s*\(/;
+
+    test('none calls a sender', () => {
+        assert.ok(files.length > 40 && files.includes('paycalc-transfer-card.js'), `premise: the pay modules are read (${files.length})`);
+        assert.deepEqual(teethProblems(SENDS, { caught: ['fetch(url)', 'navigator.sendBeacon(u, b)', 'await setDoc(ref, d)', 'new XMLHttpRequest()', 'uploadBytesResumable(r, b)'],
+            passed: ['fetchOverridesForPeriod(p)', 'startFetch()', 'navigator.share({ files })'] }), []);
+        assert.deepEqual(refusedUses({ files, code, refusals: [{ re: SENDS, label: 'send' }] }).found, []);
+    });
+
+    test('and what they take from Firebase can only read', () => {
+        const taken = files.flatMap(f => [...code(f).matchAll(/import\s*\{([^}]*)\}\s*from\s*'\.\/firebase-client\.js'/g)]
+            .flatMap(m => m[1].split(',').map(n => n.trim().split(/\s+as\s+/)[0]).filter(Boolean)));
+        assert.ok(taken.includes('getDocs'), 'premise: the calendar’s records are read here');
+        assert.deepEqual(taken.filter(n => !['db', 'collection', 'query', 'where', 'getDocs', 'COLLECTIONS'].includes(n)), []);
+        assert.deepEqual(files.filter(f => /import\(\s*['"`][^'"`]*firebase|gstatic/.test(code(f))), [], 'nor by another door');
     });
 });

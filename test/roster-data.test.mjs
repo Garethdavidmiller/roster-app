@@ -407,6 +407,18 @@ test('getShiftClass: an early, night and late shift each return their class', ()
     assert.equal(getShiftClass('14:00-22:00'), 'late-shift', 'late shift returns "late-shift"');
 });
 
+// The "fixed early or late" member setting was REMOVED (owner, 24 Dec 2026; reopened only by a starter whose badge it gets
+// wrong). Ask Gareth before a member's row may choose the colour again.
+test('a shift is early or late by its START alone: nothing on a member\'s row can force it (owner, 24 Dec 2026)', () => {
+    const ask = /** @type {any} */ ({ getShiftKind, getShiftClass, shiftBadgeParts });
+    for (const [time, kind, forced] of [['14:00-22:00', 'late', 'early'], ['06:00-14:00', 'early', 'late']]) {
+        const row = { ...teamMembers[0], permanentShift: forced };
+        assert.equal(ask.getShiftKind(time, row), kind);
+        assert.equal(ask.getShiftClass(time, row), `${kind}-shift`);
+        assert.deepEqual(ask.shiftBadgeParts(time, row), shiftBadgeParts(time));
+    }
+});
+
 // The day's colour for every value that is not a time (test audit, 22 Dec 2026). Only the three timed classes and the
 // Other family were asked here. With a bilingual line's OFF no longer a rest day — it fell through to "unknown-day",
 // so every OFF on every bilingual member's month lost the rest-day grey — this file and the renderer's, the day panel's
