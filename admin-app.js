@@ -860,7 +860,7 @@ export function init() {
             .finally(() => { showLeaveNotice({ member: currentUser, openLeaveCard: () => _landOn('#book-annual-leave') }); });   // last
         // An installed app stays open for days. Back after five minutes away, with nothing staged or sending, the
         // week is read again.
-        onReturnToPage(5 * 60_000, () => { if (!hasUnsavedChanges() && writesInFlight() === 0 && !isSaveInFlight()) loadOverrides(); });
+        onReturnToPage(5 * 60_000, () => { if (!_busy()) loadOverrides(); });
 
         // Where a hash lands is admin-deep-link.js's decision; this only opens and scrolls, through the one opener
         // that keeps `aria-expanded` in step.
@@ -875,11 +875,10 @@ export function init() {
     }
 
     // An update reload waits for unsaved changes and for writes still on their way; both are asked again at that
-    // moment.
-    registerServiceWorker({
-        beforeReload: () => reloadWhenNotBusy(() => hasUnsavedChanges() || writesInFlight() > 0),
-        isBusy: () => hasUnsavedChanges() || writesInFlight() > 0,   // a notification tap asks too
-    });
+    // moment. A save READS before it writes, so its own lock is asked as well as the writes.
+    const _sending = () => isSaveInFlight() || writesInFlight() > 0;
+    const _busy = () => hasUnsavedChanges() || _sending();
+    registerServiceWorker({ beforeReload: () => reloadWhenNotBusy(_busy), isBusy: _busy });   // a notification tap asks too
 
     function wireNavPanel() {
         initNavPanel({
@@ -890,7 +889,7 @@ export function init() {
             ...navGatesFor(currentUser),
             onLogoClick: () => openAboutLightbox?.(),
             // Asked BEFORE anything is released (page-session.js).
-            beforeSignOut: askBeforeSignOut(hasUnsavedChanges),
+            beforeSignOut: askBeforeSignOut(hasUnsavedChanges, _sending),
             onSignOut:   () => signOutAndLeave(),
         });
         // The Calendar pill carries the week's date, so the Calendar opens on that month. Wired HERE and guarded per

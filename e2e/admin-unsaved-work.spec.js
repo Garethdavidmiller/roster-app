@@ -40,6 +40,17 @@ test('admin: signing out with unsaved edits asks first, and a Cancel keeps the s
         'a cancelled sign-out must not leave the drawer\'s history entry behind').toBeNull();
 });
 
+// A save READS before it writes, and until 27 Dec 2026 the question in that wait was about edits not sent.
+test('admin: signing out while a save is still at its first read says a change is saving', async ({ page }) => {
+    await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { authUser: true, docs: [], docsDelayByQuery: { alAllowances: 60_000 } }; });
+    await seedSessionOnce(page, 'G. Miller');
+    await page.goto('/admin.html');
+    await chooseType(page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="annual_leave"]:not([disabled])') }).first(), 'annual_leave');
+    await openMenu(page);
+    await page.evaluate(() => { document.getElementById('saveBtn')?.click(); document.getElementById('navSignOutBtn')?.click(); });
+    await expect(page.locator('.dialog-overlay').last()).toContainText('A change is still saving');
+});
+
 test('admin: answering "Sign out" to the unsaved-edits question signs out', async ({ page }) => {
     // Runs under WebKit too since v24.53. Until then it was skipped there: Playwright's WebKit build
     // crashed the page on any navigation once the drawer had left its history entry behind and a
