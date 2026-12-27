@@ -212,9 +212,8 @@ It pre-fills every special-rate row's hours, in gold, from the base roster + Fir
   from calendar" buttons, or VIEWING a period would mark it "entered" for HPP, year-so-far and back-pay counts.
 - **Only the server's answer is "recorded changes loaded":** offline, the persistent cache answers instead of throwing, so
   `fetchOverridesForPeriod` returns `'cached'`, treated as `base-only` (⚠ badge). On any answer but `'loaded'` the refresh and
-  the single Fill replace and clear nothing of the member's (`_rowsToKeep`): blank rows only, and for a Fill a suggestion not
-  saved yet. A row typed in while either waited stays, and the others fill. The year fill names the period
-  unreached; a fetch gets 15s.
+  the single Fill replace and clear nothing of the member's (`_rowsToKeep`): blank rows only, and an unsaved suggestion. A row typed in while either waited stays. The year fill names the period
+  unreached; a fetch gets 15s. It asks again after five minutes away.
 - **A gold figure the calendar no longer gives is taken off, on COMPLETE data only** (`_calendarOwns`,
   `paycalc-roster-hint.js`), or a record that moves box (the Saturday and bank holiday rules, under Premium days below) would
   count the same hours twice. A pair the calendar filled and nobody touched (every filled box gold) is cleared when the

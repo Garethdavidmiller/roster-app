@@ -175,6 +175,7 @@ export const RETIRED_CODES = {
 
 
 const checkOnly = process.argv.includes('--check');
+if (!checkOnly) await import('./record.mjs');   // the pack is a record: only --check runs, and a full run stops here
 const only = process.argv.find(a => a.startsWith('--only='))?.slice(7);
 // SHIP: copy each render's three artefacts up into docs/links-26 under the names the folder uses
 // (`<Name>-<CODE>-<fp>.pdf`, `<Name>-<CODE>.json`, `<Name>-<CODE>-import.txt`). This used to be a

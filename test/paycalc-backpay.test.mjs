@@ -870,6 +870,14 @@ describe('April’s row says how many of its days the estimate counts (C9)', () 
 });
 
 describe('a figure typed from the payslip keeps the estimate beside it (C6)', () => {
+    test('one the device would not keep is marked so, until a save of it lands', () => {
+        els.bpModeCompute.checked = false; els.bpModeManual.checked = true; els.bpManualAmt.value = '402.75'; els.bpManualAmt.dataset = {}; cardEvent('input', true);
+        const marked = () => els.bpManualAmt.dataset.notKept;
+        _dropWrites.add(bpKey(TY));
+        try { calcBackPay(); assert.equal(marked(), '1'); } finally { _dropWrites.delete(bpKey(TY)); }
+        calcBackPay();
+        assert.equal(marked(), undefined);
+    });
     test('the estimate is the one accrual — the lump compute mode shows — and the typed figure is still the lump', () => {
         const worked = calcBackPay();
         assert.equal(worked.state, 'computed');

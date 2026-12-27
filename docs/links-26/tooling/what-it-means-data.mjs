@@ -47,6 +47,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { unzip } from './unzip.mjs';
 import { today, folderStats } from './report-data.mjs';
 import { SHORTLIST } from './fresh.mjs';
 // THE RATE THE PACK WAS PRICED AT, not the Pay Calculator's live one (the whole-app check, Dec 2026): a pay award must not
@@ -110,9 +111,9 @@ for (const c of C) {
 for (const c of C) {
   const deck = fileURLToPath(new URL(`../presentations/${c.name.replace(/ /g, '-')}-for-colleagues.pptx`, import.meta.url));
   if (!existsSync(deck)) continue;
-  const said = /about £(\d+) a year less, gross, if you work your share of Sundays/.exec(execFileSync('unzip', ['-p', deck, 'ppt/slides/slide5.xml'], { encoding: 'utf8' }));
+  const said = /about £(\d+) a year less, gross, if you work your share of Sundays/.exec(unzip(['-p', deck, 'ppt/slides/slide5.xml']));
   claim(`${c.name}: about £${c.sundayLoss} less for a full share of Sundays, as its colleague deck says`, said && +said[1] === c.sundayLoss);
-  const notes = execFileSync('unzip', ['-p', deck, 'ppt/notesSlides/notesSlide5.xml'], { encoding: 'utf8' });
+  const notes = unzip(['-p', deck, 'ppt/notesSlides/notesSlide5.xml']);
   const today = /a year, roughly £(\d+) gross\./.exec(notes), own = /so the same swaps add about [^,]+, roughly £(\d+)\./.exec(notes);
   claim(`today’s swaps, about £${TC.swapPounds}, as ${c.name}’s colleague deck says`, today && +today[1] === TC.swapPounds);
   claim(`${c.name}’s swaps, ${c.swapPounds ? `about £${c.swapPounds}` : 'nothing'}, as its colleague deck says`, c.swapPounds ? own && +own[1] === c.swapPounds : !own && /those particular swaps add nothing/.test(notes));

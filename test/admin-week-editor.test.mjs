@@ -649,7 +649,7 @@ describe('the "Base roster" column says what the day WAS', () => {
 
 // THE ROW'S OWN STATE — every path that turns a row on or off (review A6, A18, A9)
 
-const { _activateRow, _deactivateRow } = await import('../admin-week-row-state.js');
+const { _activateRow, _deactivateRow, prefillRow } = await import('../admin-week-row-state.js');
 const { setSaveInFlight, sendingDays, keepSending, sendAlone, isSaveInFlight } = await import('../admin-week-editor.js');
 
 /** A row as the bulk path meets it: the row-state module is handed the row alone, and finds its controls itself. */
@@ -814,7 +814,7 @@ test('a save whose outcome is unknown goes on being what was sent, Save pressed 
 // the round trip: a control the save reads that the draft drops, a row put back over a record that
 // changed since, or a row the draft cannot take left half-changed — a phantom staged edit.
 
-const { isStagedRow, readRowDraft, applyRowDraft, readWeekDraft, applyWeekDraft, unsavedWeekDraft, sendingEntries, keptWeekDraft, prefillRow } = await import('../admin-week-row-state.js');
+const { isStagedRow, readRowDraft, applyRowDraft, readWeekDraft, applyWeekDraft, unsavedWeekDraft, sendingEntries, keptWeekDraft } = await import('../admin-week-row-state.js');
 const { keptRecord } = await import('../override-compare.js');
 
 // `isStagedRow` is the one test of a staged row: `_hasStagedEdits` asks it of every row, so its four cases — a change and

@@ -9,6 +9,7 @@
 //   finishes 23:00+ and Saturdays a year — per person, averaged over the whole link; cover weeks add none
 //
 //   node docs/links-26/tooling/summary-sheet.mjs   → docs/links-26/links-26-summary.pdf
+import './record.mjs';   // FIRST: the pack is a record, so this script stops here
 import { fileURLToPath } from 'node:url';
 import { LINES, COVER_WEEKS, DAYS_CEILING, CONTRACT_MINUTES, daysAYear, monSatMinutes, longDates } from './link.mjs';
 import { kindBlocks, blockText } from './blocks.mjs';

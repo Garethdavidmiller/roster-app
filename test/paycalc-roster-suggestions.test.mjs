@@ -597,6 +597,17 @@ describe('getRosterSuggestion — each payslip reads its own recorded changes', 
     assert.equal(getRosterSuggestion(onScreen, fixedMember)?.satH, 9);
   });
 
+  test('read again with no answer, a payslip keeps the changes it has', async () => {
+    resetOverrides('checking');
+    _mockGetDocs = async () => recordedSat();
+    await fetchOverridesForPeriod(onScreen, 'Q. Fixedexample');
+    for (const again of [async () => { throw new Error('network error'); }, async () => ({ ...mockSnap([]), metadata: { fromCache: true } })]) {
+      _mockGetDocs = /** @type {any} */ (again);
+      assert.notEqual(await fetchOverridesForPeriod(onScreen, 'Q. Fixedexample'), 'loaded', 'a Fill must still not clear on it');
+      assert.deepEqual([getOverridesFetchState(onScreen), getRosterSuggestion(onScreen, fixedMember)?.satH], ['loaded', 9]);
+    }
+  });
+
   test('a reset forgets every payslip, so a period change can never inherit an earlier answer', async () => {
     resetOverrides('checking');
     _mockGetDocs = async () => recordedSat();

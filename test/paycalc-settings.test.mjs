@@ -977,6 +977,11 @@ describe('a payslip on record that the list no longer offers is kept (paycalc-3-
         S.saveSettings();
         assert.equal(_ls.get(SK.slPaidOff), String(RECORDED), 'a blank select erased the loan stop');
         assert.equal(_ls.get(SK.pensionTimeline), timeline, 'a blank select moved the opt-out start');
+        // Unticked with nothing chosen: back in from the payslip on screen, and the payslips already out stay out.
+        const now = P.todaysPeriodNum();
+        card.pensionOptOutCheck.checked = false;
+        S.saveSettings();
+        assert.equal(_ls.get(SK.pensionTimeline), JSON.stringify([{ from: RECORDED, out: true }, { from: now, out: false }]));
     });
 
     test('CONTROL: a payslip the member PICKS is still saved, and "No — still deducted" still clears', async () => {

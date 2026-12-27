@@ -17,6 +17,7 @@
 //
 // Run it after deck-polish.py and what-it-means-sheet.mjs, as the data module reads the decks back:
 //   node docs/links-26/tooling/glance-sheet.mjs   → docs/links-26/links-26-shortlist-at-a-glance.pdf
+import './record.mjs';   // FIRST: the pack is a record, so this script stops here
 import { writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';

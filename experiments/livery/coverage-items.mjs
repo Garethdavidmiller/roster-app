@@ -67,9 +67,8 @@ export const ITEMS = [
     ['pay-actuals', 'Pay: import payslip actuals (shown directly)', async p => { await pay(p); await show(p, 'actualsLightbox'); await wait(p); }],
     ['pay-restore-confirm', 'Pay: Restore a backup (its confirm)', async p => { await pay(p);
         await dialog(p, 'confirmDialog', { title: 'Replace your pay data?', message: 'Restoring replaces what is on this device — it does not merge.', confirmLabel: 'Restore', danger: true }); await wait(p); }],
-    ['pay-prompt', 'The app\'s prompt (Link Designer\'s naming, on Pay)', async p => { await pay(p);
+    ['pay-prompt', 'The app\'s prompt (overlay.js), on Pay', async p => { await pay(p);
         await dialog(p, 'promptDialog', { title: 'Save a copy as…', message: 'Name for the copy:', defaultValue: 'Option A (copy)', confirmLabel: 'Save' }); await wait(p); }],
-    // ── Trains ──
     // ── Operations ──
     ['ops-date-picker', 'Operations: the Huddle date (date picker)', async p => { await ops(p); await p.evaluate(() => import('./date-picker.js').then(m => m.openDatePicker(/** @type {HTMLInputElement} */ (document.getElementById('huddleDate'))))); await wait(p); }],
     ['ops-grade-filter', 'Operations: Account Status → grade filter', async p => { await ops(p); await openSection(p, 'accountStatusCard'); await wait(p); await tap(p, '#acctGradeFilterTrigger'); }],

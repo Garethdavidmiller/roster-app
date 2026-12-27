@@ -228,7 +228,7 @@ function askHtml(view, facts, check, more = '') {
   const list = disputed(view, facts, check), off = stillOut(check), gap = facts.mine.money.net - view.net, only = list.length === 1 && !off.length && !more;
   const each = list.map(d => `You worked <strong>${said(d.mine)}</strong>${list.length > 1 ? ` of ${d.name}` : ''}, and your payslip shows <strong>${said(d.theirs)}</strong>.`);
   return `<div class="pck-tile pck-tile--ask" tabindex="-1"><h3 aria-level="4">Ask ${WHO} about ${listWords(list.map(d => d.name))}</h3><p>${each.join(' ')} That’s about <strong>${fmt(Math.abs(gap))} ${gap > 0 ? 'less' : 'more'}</strong> in your bank${only ? ', and it’s the only difference' : ''}.</p>${off.map(o => `<p>${o}</p>`).join('')}`
-    + `<p class="pck-note" id="payCheckNote">${noteText(view, facts, check).replace(/(\d)(h|) (?=\d+m|[A-Z][a-z]{2}\b)/g, '$1$2\u00a0')}</p>${act('copy', 'Copy this note')}${more}</div>`;
+    + `<p class="pck-note" id="payCheckNote">${noteText(view, facts, check).replace(/(\d)(h|) (?=\d+m|[A-Z][a-z]{2}\b)/g, '$1$2\u00a0')}</p>${act('copy', 'Copy this note')}${calendarBehind(check.changes, facts)}${more}</div>`;
 }
 
 /** @type {Record<'hpp'|'bp', string>} */

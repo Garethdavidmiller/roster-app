@@ -162,6 +162,7 @@
 // Nov 2026): by its most common weekday duty, which can tie, and by three or more weekday closers, which cannot; a design the
 // two disagree on stops the sheet. No new measure joins the sheets' tables or the league: the audit's suggestions await the owner.
 //   node shortlist-sheet.mjs        → ../links-26-shortlist.pdf and ../links-26-other-designs.pdf (each .html stays in tooling/, gitignored)
+import './record.mjs';   // FIRST: the pack is a record, so this script stops here
 import { fileURLToPath } from 'node:url';
 import { readFileSync, writeFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';

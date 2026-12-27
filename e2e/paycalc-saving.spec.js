@@ -14,6 +14,7 @@
  */
 import { test, expect, appTab } from './fixtures.js';
 import { collectFatalErrors, seedSession } from './helpers.js';
+import { openMenu } from './admin-helpers.js';
 import { walkCheck, openInvented, savedHours } from './paycalc-helpers.js';
 
 const KEY = 'myb_pc_gmiller_p57';
@@ -210,6 +211,19 @@ test('paycalc: "Entries saved" appears only for a write that read back, and the 
     await expect(page.locator('#satH'), 'the typed figure is kept on screen').toHaveValue('7');
     expect((await stored(page)).satH, 'storage still holds the old figure').toBe(3);
 
+    // It is on this screen only, so every way off the page asks: the way back to the Calendar, a link, the menu's Sign out.
+    const ask = page.locator('.dialog-overlay').last();
+    // The logo on a phone; beside the rail it is not drawn, and the menu's own Calendar row is the way back.
+    const home = () => page.locator('#appIcon, #navPanel a[href="./index.html"], #navPanel a[href="./"]').filter({ visible: true }).first().click();
+    for (const leave of [home, () => page.locator('main a[href="./paycalc-guide.html"]').last().click(),
+        async () => { await openMenu(page); await page.locator('#navSignOutBtn').click(); }]) {
+        await leave();
+        await expect(ask).toContainText(/without saving\?/);
+        await ask.locator('.dialog-btn-cancel').click();
+        await expect(page.locator('.dialog-overlay')).toHaveCount(0);
+    }
+    await expect(page.locator('#satH')).toHaveValue('7');
+
     // Storage works again: the next edit saves, and only then does the page say so.
     await page.evaluate(() => { Storage.prototype.setItem = /** @type {any} */ (window).__realSetItem; });
     await page.locator('#satM').fill('15');
@@ -218,6 +232,8 @@ test('paycalc: "Entries saved" appears only for a write that read back, and the 
     await page.reload();
     await expect(page.locator('#satH'), 'reopened, storage holds what the screen showed').toHaveValue('7');
     await expect(page.locator('#satM')).toHaveValue('15');
+    await home();   // nothing unsaved: it goes, unasked
+    await expect(page).not.toHaveURL(/paycalc/);
 });
 
 // A SETTING carried into the payslip (the pension controls, the student loan) said "Entries saved" over a

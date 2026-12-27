@@ -8,6 +8,7 @@
 // Run it AFTER deck-polish.py, which writes the decks the data module reads back, and BEFORE pack.py.
 //
 //   node docs/links-26/tooling/what-it-means-sheet.mjs   → docs/links-26/links-26-what-it-means.pdf
+import './record.mjs';   // FIRST: the pack is a record, so this script stops here
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '../../../node_modules/playwright/index.mjs';

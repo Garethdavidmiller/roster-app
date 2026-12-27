@@ -227,7 +227,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
     if (reread === 'all') { _loadSettingsAgain(); showPayslip(); return; }
     if (reread) _rereadSettingsAround(p, ty);
     if (key !== null && key !== periodKey(pNum)) {
-      if (!reread && key.startsWith(pcPrefix()) && !unreadNow() && syncBackPayForViewedYear()) calculate();
+      if (!reread && key.startsWith(pcPrefix()) && !unreadNow()) { if (syncBackPayForViewedYear()) calculate(); else _becomeUnread('backpay'); }
       return;
     }
     if (_asking) return;   // the answer reads the payslip again itself

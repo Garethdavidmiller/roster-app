@@ -105,7 +105,6 @@ const STATES = [
     ['newlink-weeks-tab', async p => { await nl(p); await p.locator('#nlDifferChevron').click(); await wait(p, 400); await p.locator('#nlWeeksTabs button').nth(1).click(); }],
     ['newlink-means', async p => { await nl(p); await p.locator('#nlPersonaChips button').nth(1).click(); }],
     ['newlink-tips', async p => { await nl(p); await p.locator('#nlStatusCard .btn-card-tips').click(); }],
-    // Trains
     // A guide
     ['guide', async p => { await switchOn(p); await p.goto('/railcard-guide.html?from=admin.html'); }],
     // THE COMPONENT CENSUS (owner, 10 Dec 2026: "an accessibility pass … on the satin design only", after the pickers
@@ -317,6 +316,7 @@ const textBreaks = page => page.evaluate(() => {
  *  @param {import('@playwright/test').Page} page @param {string[]} sels */
 async function measureUndecided(page, sels) {
     const out = [];
+    const { width: vw, height: vh } = page.viewportSize() ?? { width: 375, height: 812 };
     for (const sel of sels) {
         const info = await page.evaluate(s => { const e = document.querySelector(s); if (!e) return null;
             e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return null;
@@ -327,7 +327,7 @@ async function measureUndecided(page, sels) {
             return { x: r.left, y: r.top, w: r.width, h: r.height, c: ink, size: cs.fontSize, weight: cs.fontWeight, text: (e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 28) }; }, sel);
         if (!info) continue;
         await page.waitForTimeout(60);
-        const clip = { x: Math.max(0, info.x), y: Math.max(0, info.y), width: Math.max(1, Math.min(info.w, 375 - Math.max(0, info.x))), height: Math.max(1, Math.min(info.h, 812 - Math.max(0, info.y))) };
+        const clip = { x: Math.max(0, info.x), y: Math.max(0, info.y), width: Math.max(1, Math.min(info.w, vw - Math.max(0, info.x))), height: Math.max(1, Math.min(info.h, vh - Math.max(0, info.y))) };
         const shot = await page.screenshot({ clip }); if (process.env.A11Y_INK) writeFileSync(`${OUT}ink-${sel.replace(/[^a-z0-9]+/gi, '_').slice(0, 40)}.png`, shot);
         const png = shot.toString('base64');
         const r = await page.evaluate(async ({ png, c }) => {

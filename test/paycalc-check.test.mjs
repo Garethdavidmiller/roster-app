@@ -299,6 +299,13 @@ describe('a deduction that differs never hides what the pay half found', () => {
         assert.match(words(checkHtml(v, facts({ mine: f, weeks: () => [{ week: new Date(), days: [], mins: 330 }] }), check)),
             /Your pay is right Overtime was the difference\. It’s now 3h\. Your calendar still has different hours for Overtime\. .* Open your calendar The only other difference is the tax\./);
     });
+    test('one row the payslip was right about, another kept against it: the calendar is still to put right, however the check ends', () => {
+        const o = { slip: { ot: 180 }, changes: [{ name: 'Rostered Saturday', from: 480, now: 'It’s now 5h.', cat: 'sat', mins: 300 }] };
+        const weeks = (/** @type {string} */ cat) => (cat === 'sat' ? [{ week: new Date(), days: [], mins: 480 }] : null);
+        const { check, v } = ended(o), same = Object.assign(newCheck(), o);
+        for (const [view_, c] of /** @type {const} */ ([[v, check], [say(same, f, 'same'), same]])) assert.match(words(checkHtml(view_, facts({ mine, weeks }), c)),
+            /about Overtime .* Copy this note Your calendar still has different hours for Rostered Saturday\. Put them right with Change a Shift, so the two agree\. Open your calendar/);
+    });
     test('a line still out by pounds is not “right”; one out by pence is', () => {
         const at = (/** @type {number} */ by) => { const { check, v } = ended({ moved: { basic: by } }); return { html: words(checkHtml(v, facts({ mine: f }), check)), head: headOf(v, check, true).hint }; };
         assert.match(at(-100).html, /Your pay before tax matches Basic Pay is £100\.00 less .* ask Resources or your manager\. The only other difference is the tax/);

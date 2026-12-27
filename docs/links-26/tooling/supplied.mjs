@@ -7,6 +7,7 @@
 // by the app's own modules, exactly as it is for the two searched proposals.
 //
 //   node supplied.mjs <patterns.json> "<Name>" "<strap>" <CODE>
+import './record.mjs';   // FIRST: the pack is a record, so this script stops here
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { assess, today, demand, startMinutes, endMinutes, weekdayFit, weekdayFloorFit } from './report-data.mjs';

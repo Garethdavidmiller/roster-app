@@ -13,6 +13,7 @@
 //
 //   node docs/links-26/tooling/rules-sheet.mjs      → docs/links-26/links-26-rules.pdf
 // A full `regenerate.mjs` run renders it too, after every sheet.
+import './record.mjs';   // FIRST: the pack is a record, so this script stops here
 import { fileURLToPath } from 'node:url';
 import { LINES, COVER_WEEKS, WORKING_LINES, CONTRACT_MINUTES, DAYS_CEILING, COVER_LINES, daysAYear, longDates } from './link.mjs';
 import { writeFileSync, readFileSync } from 'node:fs';

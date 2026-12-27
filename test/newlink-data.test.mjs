@@ -14,7 +14,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { COLUMNS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK } from '../newlink-data.js';
 import { PROPOSALS, proposalDisplayName } from '../newlink-proposals.js';
@@ -158,4 +159,29 @@ test('the files card names presentations only while the pack lists one, and the 
     assert.equal(glance[0].design, null, 'for all three, not under one design');
     assert.equal(glance[0].pages, 1, 'it is one page');
     assert.doesNotMatch(hint, /comparison/i, 'the files card promises a comparison it does not hold');
+});
+
+test('no script here redraws the pack that was voted on (the whole-app check, 27 Dec 2026)', () => {
+    // The README said the sheets could not be redrawn, and five of these scripts redrew them: given a browser, each wrote a new
+    // PDF, dated that day, over the one staff were handed, two of them the originals of files the app serves; the presentations'
+    // scripts rewrote theirs. Each now stops at record.mjs / record.py before it reads anything. RUN, not read: a stop that is
+    // imported too late, or only for some arguments, is no stop. The names come from the folder, so a new one is covered. But
+    // each is READ first, and not run unless the stop is its first line of code, and the two stops themselves are run before
+    // the scripts that lean on them: a test that failed by redrawing the record would be the fault it is here to catch.
+    const dir = here('./docs/links-26/tooling/');
+    const all = readdirSync(dir);
+    const sheets = all.filter(f => /-sheet\.mjs$/.test(f)), decks = all.filter(f => /^deck-.*\.py$|-decks\.py$/.test(f));
+    assert.ok(sheets.length >= 5 && decks.length >= 5, `premise: the scripts are there (${sheets.length} sheets', ${decks.length} presentations')`);
+    for (const f of [...sheets, 'supplied.mjs', ...decks]) {
+        const first = readFileSync(dir + f, 'utf8').split('\n').find(l => l.trim() && !/^(\/\/|#)/.test(l)) ?? '';
+        assert.match(first, f.endsWith('.py') ? /^if __name__ == '__main__': import record\b/ : /^import '\.\/record\.mjs';/, `${f} does not stop before anything else: add the line its neighbours have`);
+    }
+    const python = ['python3', 'python'].find(c => spawnSync(c, ['--version']).status === 0);   // absent on some machines: the rest still runs
+    const runs = [...['record.mjs', ...sheets, 'supplied.mjs', 'regenerate.mjs'].map(f => [process.execPath, f]), ...(python ? ['record.py', ...decks, 'pack.py'].map(f => [python, f]) : [])];
+    for (const [command, file] of runs) {
+        const r = spawnSync(command, [file], { cwd: dir, encoding: 'utf8', timeout: 60_000, env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1', PYTHONIOENCODING: 'utf-8' } });
+        assert.equal(r.status, 1, `${file} ran on (status ${r.status}): ${r.stdout}${r.stderr}`);
+        assert.equal(r.stdout, '', `${file} did something before it stopped`);
+        assert.match(r.stderr, /^[\w.-]+: [^\n]*\bvote\b[^\n]*"Rebuilding the pack"/, `${file} stopped without saying why: ${r.stderr.slice(0, 300)}`);
+    }
 });

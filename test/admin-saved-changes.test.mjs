@@ -1366,8 +1366,8 @@ describe('20. nobody chosen is not "no changes"', () => {
     });
 });
 
-// 20. ONE WRITE AT A TIME (27 Dec 2026): both deletes go through the page's `sendAlone`, here a page already sending.
-describe('20. a delete while another change is still saving', () => {
+// 21. ONE WRITE AT A TIME (27 Dec 2026): both deletes go through the page's `sendAlone`, here a page already sending.
+describe('21. a delete while another change is still saving', () => {
     for (const [from, press] of /** @type {Array<[string, () => Promise<void>]>} */ ([
         ['the row ✕', async () => {
             const btn = domFrom('<button class="btn-delete" data-id="a">✕</button>').document.querySelector('button');
