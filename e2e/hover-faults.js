@@ -44,7 +44,7 @@ const look = loc => loc.evaluate(el => {
     // What the control's WORDS are read against: its own fill laid over that ground — which is the fill itself when it is
     // solid, the ground tinted when it is see-through (a row, a chip on navy), and the ground alone when it has none (a link).
     const behind = ground ? lab(groundColour, cs.backgroundColor) : null;
-    return { painted: `${cs.backgroundColor} | ${cs.color} | ${cs.boxShadow} | ${cs.textDecorationThickness}`, fill: lab(cs.backgroundColor), ground, behind, ink: lab(cs.color) };
+    return { painted: `${cs.backgroundColor} | ${cs.color} | ${cs.boxShadow} | ${cs.textDecorationLine} ${cs.textDecorationThickness}`, fill: lab(cs.backgroundColor), ground, behind, ink: lab(cs.color) };
 });
 
 /** Are a look's words too near what is behind them to read? Unknown (nothing solid behind) is not "unreadable".

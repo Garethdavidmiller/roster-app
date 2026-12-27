@@ -39,7 +39,10 @@ body.mirror-moved-page {
   border-radius: var(--radius-button); background: var(--primary-blue); color: white; text-decoration: none;
   font-size: var(--type-button); font-weight: 600; box-shadow: var(--shadow-1);
 }
-.mm-go:hover { background: color-mix(in oklab, var(--primary-blue) 88%, white); }
+@media (hover: hover) and (pointer: fine) {
+  .mm-go:hover, .mm-pay-first .mm-pay-go:hover { background: color-mix(in oklab, var(--primary-blue) 88%, white); }
+  .mm-pay-go:hover, .mm-pay-first .mm-go:hover { background: color-mix(in oklab, var(--primary-blue) 7%, white); }
+}
 .mm-go:focus-visible { outline: var(--focus-outline); outline-offset: 3px; }
 .mm-go-arrow { font-size: 18px; line-height: 1; }
 

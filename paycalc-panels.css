@@ -167,6 +167,10 @@
   #stickyTotal.keyboard-up { padding-bottom: 10px; }
   /* A Tab stop on navy: the light ring, inside the edge the window cuts (the navy one vanished; desktop audit). */
   #stickyTotal:focus-visible { outline: var(--focus-outline-light); outline-offset: -4px; }
+  /* Half a computer's screen: the words stand on the cards' edges (a 720px sheet, centred), not the window's. */
+  @media (min-width: 721px) and (max-width: 1023px) {
+    #stickyTotal { padding-inline: max(40px, env(safe-area-inset-left), env(safe-area-inset-right), calc(50% - 344px)); }
+  }
   /* Desktop: the result card is static at the top of the sidebar, so the bar is the backstop once
      the £ scrolls away — capped and centred to the content band, not the full window. */
   @media (min-width: 1024px) {

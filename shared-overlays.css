@@ -44,8 +44,6 @@ body.lb-open {
     overflow: hidden;
 }
 body.lb-open #stickyTotal { display: none !important; }
-/* The page does not jump sideways while locked (R1-13): `lockBodyScroll` adds this only where a scrollbar takes room. */
-html.lb-keep-gutter { scrollbar-gutter: stable; }
 /* PAPER HAS NO SCROLL TO LOCK: a fixed body prints ONE sheet, so on paper the body flows and lightboxes go.
    NOT under a sign-in sheet, whose card prints ALONE — every other body child leaves the paper, or the page it
    holds back is in the PDF's text (a name, Pay's figures). A page's notice is the body's `::before`, so it
@@ -499,9 +497,10 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
    list slid the box and its matches DOWN, under the keyboard, which does not resize the page. The margin clears the
    notch. On a phone it is a bottom sheet of one height instead (`.lb-sheet`, above). */
 .picker-sheet-overlay--search { align-items: flex-start; }
-.picker-sheet-overlay--search .picker-sheet { margin-top: max(12px, env(safe-area-inset-top)); }
+.picker-sheet-overlay--search .picker-sheet { margin-top: max(12px, env(safe-area-inset-top)); scroll-padding-top: 9em; }
 
 .picker-sheet {
+    scroll-padding-top: 5em;   /* a row reached by the keyboard clears the heading that stays */
     --sheet-pad-x: 8px;
     padding: var(--sheet-pad-x);
     width: min(var(--modal-wide), var(--modal-cap));

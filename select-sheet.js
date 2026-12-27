@@ -141,8 +141,8 @@ function optionRow(o, current, drawName) {
 let _sheet = null;
 /*
  * ── FILTERING A LONG SHEET ── A search box from `SEARCH_FROM` OPTIONS (not groups): a four-row sheet is better without
- * one. **It never takes focus, on any platform**: a keyboard covering the list just opened is worse than the scroll it
- * saves, and branching on `hover`/`pointer` is unreliable on Android.
+ * one. **It never takes focus by itself, on any platform**: a phone's keyboard covering the list just opened is worse
+ * than the scroll it saves. A letter TYPED goes to it (`walkRows`), which only a real keyboard can do.
  * NOT `guide-search.js`, a ranked search engine: this is a FILTER over a list on screen, a substring, in order ("S.
  * Sil" must match "S. Silva", and a roster stays alphabetical).
  */
@@ -190,6 +190,32 @@ export function filterGroups(groups, query) {
     return (groups || [])
         .map(g => ({ ...g, options: (g.options || []).filter(o => optionMatches(o, query)) }))
         .filter(g => g.options.length > 0);
+}
+
+/**
+ * THE KEYS A LIST ANSWERS TO, as a native one does: ↑ ↓ from the chosen row, Home and End, and a letter: into the search
+ * box where there is one, else to the next row that starts with it. Enter and Space are the row's own, a button's.
+ * @param {KeyboardEvent} e @param {Sheet} sheet
+ */
+function walkRows(e, sheet) {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    const rows = /** @type {HTMLButtonElement[]} */ (Array.from(sheet.list.querySelectorAll('.picker-opt:not(:disabled)')));
+    const typing = document.activeElement === sheet.input;
+    const on = rows.findIndex(r => r === document.activeElement);
+    const from = on >= 0 || typing ? on : rows.findIndex(r => r.classList.contains('is-current'));
+    /** @type {number} */ let to;
+    if (e.key === 'ArrowDown') to = Math.min(from + 1, rows.length - 1);
+    else if (e.key === 'ArrowUp' && !typing) to = Math.max(from - 1, 0);
+    else if (e.key === 'Home' && !typing) to = 0;
+    else if (e.key === 'End' && !typing) to = rows.length - 1;
+    else if (e.key.length === 1 && e.key !== ' ' && !typing) {
+        if (!sheet.search.hidden) { sheet.input.focus(); return; }   // the letter itself then lands in the box
+        const starts = (/** @type {HTMLElement} */ r) => fold(r.textContent ?? '').startsWith(fold(e.key));
+        const next = rows.findIndex((r, i) => i > from && starts(r));
+        to = next >= 0 ? next : rows.findIndex(starts);
+    } else return;
+    e.preventDefault();
+    rows[to]?.focus();
 }
 
 function ensureSheet() {
@@ -255,8 +281,9 @@ function ensureSheet() {
     document.body.appendChild(overlay);
     const lb = _createLightbox({ overlay, content, closeBtn: close });
     wireSheetDrag({ handle: grab, panel: content, close: () => lb.close() });
-    _sheet = { overlay, lb, title, sub, list, search, input, panel: content };
-    return _sheet;
+    const sheet = _sheet = { overlay, lb, title, sub, list, search, input, panel: content };
+    content.addEventListener('keydown', e => walkRows(e, sheet));
+    return sheet;
 }
 
 /**
@@ -345,6 +372,8 @@ export function enhanceSelect(select, opts = {}) {
     }
     paint();
 
+    // The closed box opens on ↓ or ↑, as a native one does.
+    btn.addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); btn.click(); } });
     btn.addEventListener('click', () => {
         openOptionSheet({
             title,
@@ -486,7 +515,10 @@ function centreRow(panel, row) {
     // Up to the panel, which `.lb-content`'s `position: relative` makes the rows' offsetParent.
     let y = 0, el = row;
     while (el && el !== panel) { y += el.offsetTop; el = el.offsetParent; }
-    if (el === panel) panel.scrollTop = y + row.offsetHeight / 2 - panel.clientHeight / 2;
+    if (el !== panel) return;
+    // Never under the heading that stays: at 200% zoom the panel is hardly two rows taller than it.
+    const head = panel.querySelector?.('.picker-top')?.offsetHeight ?? 0;
+    panel.scrollTop = Math.min(y + row.offsetHeight / 2 - panel.clientHeight / 2, y - head - 8);
 }
 
 /**

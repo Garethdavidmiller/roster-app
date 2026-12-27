@@ -366,3 +366,43 @@ test('operations document links: a check or a run still waiting for its answer h
     await expect(result).toContainText('Done. 3 files have new links');
     expect(await busy(), 'the report is on screen, so an update need wait no longer').toBe(false);
 });
+
+// ── A FILE DRAGGED FROM A FOLDER (laptop and desktop audit, 27 Dec 2026) ───────────────────────
+// Nothing took one: the browser opened the dropped file in place of the page, and whatever was typed there was gone.
+test('operations: a file dropped on a card is chosen there, and dropped anywhere else it does nothing', async ({ page }) => {
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html');
+    await expect(page.locator('#huddleUploadCard')).toBeVisible();
+    /** Drag, then drop unless `over`. Answers whether the browser's own act was stopped, and the cards lit while it was held. */
+    const drag = (/** @type {string} */ sel, /** @type {string} */ name, over = false) => page.evaluate(([to, file, held]) => {
+        const send = (/** @type {string} */ type) => {
+            const dataTransfer = new DataTransfer();
+            if (file) dataTransfer.items.add(new File(['%PDF-1.4'], String(file), { type: 'application/pdf' })); else dataTransfer.setData('text/plain', 'words');
+            return !(/** @type {Element} */ (document.querySelector(String(to)))).dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }));
+        };
+        const stopped = send('dragover'), lit = [...document.querySelectorAll('.is-drop-target')].map(c => c.id);
+        return { stopped: held ? stopped : stopped && send('drop'), lit };
+    }, /** @type {[string, string, boolean]} */ ([sel, name, over]));
+    const lit = page.locator('.is-drop-target');
+
+    expect(await drag('#huddleUploadCard .card-header-toggle', 'Huddle.pdf'), 'a folded card').toEqual({ stopped: true, lit: ['huddleUploadCard'] });
+    await expect(page.locator('#huddleFileName')).toHaveText('Huddle.pdf');
+    await expect(page.locator('#huddleUploadBtn'), 'chosen, and open to be sent').toBeEnabled();
+    await expect(page.locator('#huddleUploadBtn')).toBeVisible();
+    await expect(lit, 'the card is still lit after the drop').toHaveCount(0);
+
+    // Its own picker's rules: a roster is a PDF only, and a card mid-upload takes nothing.
+    await drag('#rosterUploadCard', 'roster.docx');
+    await expect(page.locator('#parseFeedback, #rosterUploadBody .huddle-feedback--err').first()).toContainText('Please choose a PDF file');
+    await page.evaluate(() => { /** @type {HTMLInputElement} */ (document.getElementById('huddleFileInput')).disabled = true; });
+    expect(await drag('#huddleUploadCard', 'Second.pdf')).toEqual({ stopped: true, lit: [] });
+    await expect(page.locator('#huddleFileName')).toHaveText('Huddle.pdf');
+
+    // Off the cards, and on a card with no file to take, the page stays. Words dragged into a box are the browser's own.
+    for (const sel of ['main', 'body', '#acctCard, #accountStatusCard, #errorLogCard']) expect(await drag(sel, 'stray.pdf'), sel).toEqual({ stopped: true, lit: [] });
+    expect((await drag('main', '', true)).stopped, 'dragged words').toBe(false);
+    // Carried off the page, which not every browser says: the card goes out by itself.
+    await drag('#circularUploadCard', 'Circular.pdf', true);
+    await expect(lit).toHaveCount(1);
+    await expect(lit).toHaveCount(0);
+});

@@ -10,7 +10,7 @@
  * never show the browser's). `leaveAfterAsking` asks it for one control; `LEAVE_ANSWERED` says another surface asked.
  * `keepDraftWhenHidden(isDirty, slot)` — for exits nothing can ask about: a copy kept on hide and offered next load
  * (unsaved-draft.js).
- * `onReturnToPage(afterMs, fn)` — a page back in view after `afterMs`.
+ * `onReturnToPage(afterMs, fn)` — a page back in view after `afterMs`; `onNewDay(fn)` — the date has turned.
  * `askBeforeSignOut(isDirty)` — the drawer's `beforeSignOut`, BEFORE anything is released, so Cancel leaves
  * everything as it was.
  * `signOutAndLeave({ to })` — clear the session, then leave WITHOUT this page in the history.
@@ -32,6 +32,7 @@ import { getAuthSnapshot } from './auth-state.js';
 import { watchIdentityLoss } from './claim-retry.js';
 import { resetNavPanel } from './nav-panel.js';
 import { huddleOpensAsFile } from './doc-dates.js';
+import { formatISO, msToNewDay } from './date-format.js';
 import { confirmDialog, whenHistorySettled } from './overlay.js';
 import { writesInFlight } from './slow-save.js';
 import { signInUnderWay } from './unsaved-work.js';
@@ -223,6 +224,24 @@ export function onReturnToPage(afterMs, fn) {
     });
     window.addEventListener('pagehide', () => { hiddenAt ??= Date.now(); });
     window.addEventListener('pageshow', (e) => { if (/** @type {PageTransitionEvent} */ (e).persisted) back(); });
+}
+
+/**
+ * Run `fn` once the date has turned: on a page LEFT OPEN past midnight (a station PC), or back in view on a later day,
+ * where a hidden tab's timer was held back.
+ * @param {() => void} fn
+ */
+export function onNewDay(fn) {
+    let day = formatISO(new Date());
+    /** @type {ReturnType<typeof setTimeout>|undefined} */ let timer;
+    const check = () => {
+        clearTimeout(timer);
+        timer = setTimeout(check, msToNewDay());
+        const today = formatISO(new Date());
+        if (today !== day) { day = today; fn(); }
+    };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    check();
 }
 
 /**

@@ -279,6 +279,9 @@
         /* The payslip picker is only words: it takes a quiet tint, its 5px of air at each side a shadow so nothing moves. `background-color`: the chevron is an image. */
         #periodSelectTrigger:hover:not(:disabled) { --tint: color-mix(in oklab, var(--primary-blue) 6%, transparent); border-radius: var(--radius-sm); background-color: var(--tint); box-shadow: -5px 0 var(--tint), 5px 0 var(--tint); }
         :is(.clear-btn:not(.confirming), .net-ytd-btn):hover, #disclaimerToggle:hover #disclaimerToggleLabel { text-decoration-thickness: 2px; }   /* words with an underline: the app's links' own answer */
+        .pck-seg button[aria-pressed="false"]:hover { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
+        button.pck-row:hover { --tint: color-mix(in oklab, var(--primary-blue) 4%, transparent); border-radius: var(--radius-sm); background: var(--tint); box-shadow: -6px 0 var(--tint), 6px 0 var(--tint); }
+        #stickyTotal:hover { background: var(--primary-blue-dark); }
         .clear-btn.confirming:hover { background: color-mix(in oklab, var(--error-red) 14%, white); }
     }
     /* …and a press answers too (the base `:active`s lost the same way): the quiet acts a shade deeper again. */

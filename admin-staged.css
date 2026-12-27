@@ -206,6 +206,9 @@
         .btn-bulk-select:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); }
         .btn-show-all-overrides:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
         .btn-bulk-delete:hover:not(:disabled) { background: var(--error-banner); }
+        .other-flavour-btn:not([aria-pressed="true"], .active):hover:not(:disabled) { background: color-mix(in oklab, var(--other) 18%, white); }
+        .unsaved-discard-btn:hover:not(:disabled) { background: var(--on-navy-raised-strong); }
+        .unsaved-keep-btn:hover { background: color-mix(in oklab, var(--primary-blue) 8%, white); }
         /* The pickers that are only words take a quiet tint, its 5px of air at each side a shadow so nothing moves. `background-color`: the chevron is an image. */
         :is(#weekNavLabel, #bulkBarToggle, .overrides-month-filter):hover:not(:disabled) { --tint: color-mix(in oklab, var(--primary-blue) 6%, transparent); border-radius: var(--radius-sm); background-color: var(--tint); box-shadow: -5px 0 var(--tint), 5px 0 var(--tint); }
         /* A day in the leave and absence pickers: its kind's own tint deeper, a plain one the quiet tint; today keeps its disc. */

@@ -118,6 +118,14 @@ async function routeAppPage(page) {
         } });
     });
 
+    // A PHONE'S SCROLL BAR TAKES NO ROOM; this browser's takes 10px at every size, and the app keeps that room always
+    // (`scrollbar-gutter`, shared-base.css). So at a phone's width none is kept here, as on the phone.
+    await page.addInitScript(() => {
+        const phone = new CSSStyleSheet();
+        phone.replaceSync('@media (max-width: 720px) { html { scrollbar-gutter: auto !important; } }');
+        document.adoptedStyleSheets = [phone];
+    });
+
     await page.route('https://www.gstatic.com/firebasejs/**', route =>
         route.fulfill({ contentType: 'text/javascript', body: FIREBASE_STUB.replaceAll("from '../", `from '${new URL(route.request().frame().url()).origin}/`) }));
 

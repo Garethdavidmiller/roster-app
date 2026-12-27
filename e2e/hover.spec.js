@@ -13,6 +13,7 @@ import { mountNotices, seedCalendarMember, seedMember, seedMemberSession, seedSe
 import { openReturning } from './paycalc-helpers.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { hoverFaults, still } from './hover-faults.js';
+import { STATES } from './satin-states.js';
 
 test.beforeEach(async ({ page }, info) => {
     test.skip(isTouchProject(info), 'hover is a fine pointer\'s');
@@ -59,6 +60,11 @@ test('Admin: every act answers the pointer, the Unsaved bar\'s two among them, a
         // The leave picker: a day of a kind, a rest day, and today, whose disc stays.
         '#alRpGrid .rp-day[data-kind="early"]:not(.rp-today)', '#alRpGrid .rp-day[data-kind="rest"]', '#alRpGrid .rp-day.rp-today',
     ], ['.day-row[data-date="2026-12-10"] .pill-annual_leave.active']);
+
+    // Leaving with work unsaved asks: white and glass, on navy.
+    await page.locator('#nextWeekBtn').click();
+    await expectHovers(page, ['#unsavedDiscardBtn', '#unsavedKeepBtn']);
+    await page.locator('#unsavedKeepBtn').click();
 
     // A chosen range is not repainted.
     const day = (/** @type {number} */ n) => page.locator('#alRpGrid .rp-day:not(.rp-filler)').nth(n - 1);
@@ -182,4 +188,26 @@ test('the Links Selector: the line picker, the way to New CEA Link, the start an
     // Narrower, the views are a bar at the foot, white words on navy.
     await page.setViewportSize({ width: 800, height: 900 });
     await expectHovers(page, ['#selectorOnward', '#selectorStartBtn', '#selectorViewYear'], ['#selectorViewMonth']);
+});
+
+// WHAT THE FIRST AUDIT LEFT SILENT (laptop and desktop audit, 27 Dec 2026): each named screen of satin-states.js was hovered,
+// one of every kind of control, and these answered with nothing. Two sheets had a rule that a heavier one out-ranked.
+for (const [state, acts, chosen] of /** @type {[string, string[], string[]?][]} */ ([
+    ['calendar-next-month', ['.back-now']],
+    ['calendar-sync-failed', ['.sync-chip-error']],
+    ['calendar-signin', ['#loginCard .login-pw-toggle', '.pwf-escape:visible']],
+    ['pay-signin', ['.login-about-link:visible', '#loginCard .login-pw-toggle', '.login-back:visible']],
+    ['admin-other', ['.other-flavour-btn[aria-pressed="false"]:not(:disabled):visible']],
+    ['admin-week-picker', ['.dp-quick-btn:not(:disabled)']],
+    ['pay-first', ['.setup-settings-link', '.setup-restore-link', '.actuals-import-link']],
+    ['pay-check', ['.pck-seg button[aria-pressed="false"]', '#todayPeriodBtn']],
+    ['pay-check-basic', ['button.pck-row', '.pck-link']],
+    ['newlink', ['.nl-stop']],
+    ['selector-year', ['.yr-open']],
+    ['ops-review', ['.roster-choice-btn--enter', '.roster-tick:not(.off)']],
+    ['hard-accounts', ['.email-filter-row > .fieldpick']],
+    ['hard-al-sheet', ['.al-sheet-group-head', '.al-sheet-person-head:not(.al-sheet-person-head--plain)']],
+])) test(`${state}: ${acts.join(', ')} answer the pointer`, async ({ page }) => {
+    await STATES[state](page);
+    await expectHovers(page, acts, chosen);
 });

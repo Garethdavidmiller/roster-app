@@ -247,6 +247,7 @@ const APP_FILES = [
     'feedback-line.js',
     'festive.js',
     'fetch-timeout.js',
+    'file-drop.js',
     'firebase-client.js',
     'function-url.js',
     'glossary.js',

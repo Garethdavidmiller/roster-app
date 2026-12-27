@@ -1226,19 +1226,18 @@ What a dialog, a label or a card's inside takes is §0.1. Held by `e2e/satin-sta
 
 - **Content is in the flow.** A cell's words and times are never `position: absolute`: absolutely placed content does not count
   towards height, so larger text gets clipped.
-- **A name never ellipses in the masthead.** "Marylebone" and "Roster" each hold together, and "Roster" takes a second line when the
-  first is full.
+- **A name never ellipses in the masthead.** "Roster" takes a second line when the first is full.
 - **A layout that must change for larger text asks a container query in `em`**, with its threshold set **below what a 320px phone
   measures at the normal size**, so the normal page never changes.
-- **A line of parts that must not wrap half-way is MEASURED, not guessed** — a threshold in em cannot know how long a name is. The month's
-  name line runs the sheet's full width; `stackNameLines` (`calendar-month-head.js`) compares the parts' widths with the line's on every
-  draw and resize, and only where they cannot fit do the weeks stand under the name, centred, without the "·".
+- **A line of parts that must not wrap half-way is MEASURED, not guessed** — a threshold in em cannot know how long a name is. `stackNameLines`
+  (`calendar-month-head.js`) compares the month line's parts with its width on every draw and resize, and only where they cannot fit do the
+  weeks stand under the name, without the "·".
 - **Columns of names grow in `em`**, not px, and hold a name on ONE line. **Team's is the exception** (owner, 9 Dec 2026): 88px with 12px
   names on one line, a longer one ending in "…", so three days fit beside it on a phone; from 800px every name stands whole (§12: ask
   before changing it). **"Who's on with me" is the other way
   round** (owner, 16 Dec 2026; `index-team.css` → `.tv-onwith-name`): its job is to name them, so a long name takes a second line.
-- **A bar of words and buttons wraps when it runs out of room** (Admin's Unsaved bar: the words keep an `8em` floor, so at the normal size it
-  is one line, and at large text the buttons drop beneath the words).
+- **A bar of words and buttons wraps when it runs out of room** (Admin's Unsaved bar: the words keep an `8em` floor, so only at
+  large text do the buttons drop beneath them).
 - **Which screen answers which question**: 375 × 667 whether it FITS (the design width, the shortest phone), 320px the narrowest, and
   **360 × 780 what it SPENDS** (§0.4 step 5); ×1.3 text on each, and **2× text**, Android's largest, through `a11y.spec.mjs`.
 
@@ -1250,7 +1249,7 @@ Every rule is inside a `min-width` query, so **a phone is untouched** (owner, 9 
 |---|---|
 | **600px wide and 500px tall — THE ROOM** | A tablet either way up and every laptop; a phone on its side is under 500px tall, so it keeps its bar. The navy is a room and the sheet stands centred in it. The Calendar's five buttons gather into a **dock**: the bar's own navy and buttons, a capsule under the month, never covering the month or its key |
 | **1024px — THE MONTH IS AS TALL AS ITS DAYS** | Days are landscape tiles (16 : 10), the month at most 1040px wide, and what a day is centred in its tile. The dock KEEPS ONE PLACE in Month and Team (owner, 16 Dec 2026): the window's foot where the page fits, sticking 24px up where it is taller. Held by `e2e/calendar-desktop.spec.js` |
-| **1200px — THE RAIL** | The menu stands down the left, always there: the drawer's own sheet, announced as the page's navigation and never `aria-hidden` (`nav-rail.js`). The masthead is the rail's head. The reading sizes rise, the floor most (`shared.css`, the one home of the scale): a hint 12 → 14px, a label 13 → 15, the body 14 → 16. A window narrowed under the line gets the drawer back, as a dialog |
+| **1200px — THE RAIL** | The menu stands down the left, always there: the drawer's own sheet, announced as the page's navigation and never `aria-hidden` (`nav-rail.js`). The masthead is the rail's head. The reading sizes rise, the floor most (`shared.css`): a hint 12 → 14px, a label 13 → 15, the body 14 → 16. Narrower: the drawer, a dialog |
 | **1600px — THE BAND WIDENS** | to 1320px, so the sheet stands beside its menu rather than adrift in navy |
 
 **The month and the week turn the same way**: Team View's arrows stand where the month's do, at the sheet's two edges, at every width. **The key** is the
@@ -1262,32 +1261,34 @@ kinds of day, then the marks (today and the corner's emoji), which on a phone ta
   **Size a month for six weeks, always**: a five-week month that fits proves nothing.
 - **A tall portrait screen grows the days, not the month**: from 1024px wide, upright and 1200px tall (an iPad Pro), the days are square and
   their words a step up. On a tall tablet under 1024px, Team's card is as tall as its table, as the month is.
-- **The short laptop's month fits with its key and its dock.** Under 800px tall the days are 2 : 1; under 720px a SIX-week month's are flatter
-  still (9 : 4), its times at the body's size, set close. Under the masthead (1024 to 1199px wide, an iPad Air on its side) a six-week month takes 2 : 1
+- **The short laptop's month fits with its key and its dock.** Under 800px tall the days are 2 : 1; under 720px a SIX-week month's are 9 : 4,
+  its times at the body's size, set close. Under the masthead (1024 to 1199px wide, an iPad Air on its side) a six-week month takes 2 : 1
   to 899px tall.
 
 **Every page**
-- **The short laptop is the test, not the big monitor.** 1280 × 650 is a 14-inch laptop with its browser's bars: what a page is FOR (the month, the
-  week to change, the pay result, the save) is on that first screen, and a pop-up's title and acts both in it.
-- **Centred from 600px wide, at any height.** A window too short for the room keeps the phone's layout, but its sheet stands in the middle.
+- **The short laptop is the test, not the big monitor.** On a 14-inch laptop's 1280 × 650, what a page is FOR (the month, the week to change, the
+  pay result, the save) is on the first screen, and a pop-up's title and acts both in it.
+- **Centred from 600px wide, at any height.** Too short for the room: the phone's layout, centred.
 - **A sign-in is a form's width** — 440px, centred; under 500px tall 600px, with Grade and Your name on one line, so Sign in is on screen. A password box never runs the width of the room.
 - **Beside the rail the page is 328px narrower than its window**, so 1200px is the TIGHTEST two-column page, 848px, not 1024. Columns must fit that,
-  and a part inside one asks its CARD's width (`@container`), never the window's. Admin's columns ran off the side there and Operations' account
-  rows broke in half (23 Dec 2026; `e2e/large-screens.spec.js`).
+  and a part inside one asks its CARD's width (`@container`), never the window's (`e2e/large-screens.spec.js`).
 - **A page's head spans the sheet, first**, above any columns. The app's name stands beside ☰ at every width.
 - **An empty column is a layout fault, not a margin** (owner, 10 Dec 2026): put what is stacked beside it, never widen something to fill it. New CEA
   Link's key is a row across the card; Settings is two equal columns, Your data under Your account (`settings-app.js` →
   `yourDataUnderAccount`).
-- **What is fixed to the window's foot lines up with the page, not the window** (Pay's total bar, beside the rail).
+- **What is fixed to the window's foot lines up with the page, not the window** (Pay's total bar: beside the rail, and on half a screen).
+- **A scroll bar never moves the page**: Windows' takes 10px, so every page always keeps that room (`shared-base.css`). A page meant to fit fits
+  1366 × 641 (a 1366 × 768 laptop) exactly: half a pixel over is a bar that scrolls nothing.
+- **A mouse may drag and a keyboard may walk.** A file held over an upload card lights it, a dashed navy edge on 7% navy (`.is-drop-target`); a list
+  the app draws takes ↑ ↓ Home End and a letter, as the computer's own does.
 - **A short screen slims the floating bar** (owner, 20 Dec 2026): wider than tall and under 560px high — a laptop at 150%, a phone on its side — each
   button is its tile BESIDE its word on one 44px line, 70 → 52px (`e2e/satin-pages.spec.js`).
-- **Zoom is a narrower window.** A 1280 × 650 laptop is 1024 × 520 to the page at 125%, 853 × 433 at 150%, 640 × 325 at 200%: check those too.
+- **Zoom is a narrower window.** 1280 × 650 is 1024 × 520 at 125%, 853 × 433 at 150%, 640 × 325 at 200%: check those too.
 
-**Windows draws the app's emoji in Noto Color Emoji** (`html.sp-win`, `emojiOnWindows` in `windows-emoji.js`; owner, 10 Dec 2026), because Windows' own
-set looks nothing like a phone's:
+**Windows draws the app's emoji in Noto Color Emoji** (`emojiOnWindows`, `windows-emoji.js`; owner, 10 Dec 2026): its own set looks nothing like a phone's:
 - **Asked of the PLATFORM, never the width** (`isWindows`). A Mac, an iPhone, a Samsung or a Chromebook keeps its own maker's set.
 - **It works offline**: `warmEmojiFont` asks for all ten pieces once the page is idle, on Windows only, never offline or with data saving on. A phone
-  never downloads them. A piece that has not arrived draws in the system's set, never a box.
+  never downloads them. A piece not yet here draws in the system's set.
 - **A new emoji in the app means a new cut of the set**: it holds only the emoji the app uses, and one outside it draws in Windows' own beside Noto's.
 
 ---

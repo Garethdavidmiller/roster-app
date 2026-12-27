@@ -427,3 +427,51 @@ test('picker sheet: a long list’s "more below" fade is the sheet’s own colou
     expect(g.fade.startsWith('linear-gradient(rgba(0, 0, 0, 0), '), `a fade from clear: ${g.fade}`).toBe(true);
     expect(g.fade.endsWith(`, ${g.ground})`), `the fade (${g.fade}) ends in the sheet's ground, ${g.ground}`).toBe(true);
 });
+
+// ── THE KEYS A NATIVE LIST ANSWERS TO (laptop and desktop audit, 27 Dec 2026): the app draws its own, and only Tab moved in it ──
+test('picker sheet: by keyboard alone ↓ opens a list, arrows, Home and End move in it, a letter searches it and Enter picks', async ({ page }) => {
+    await pickerNamed('a dropdown list').go(page);
+    await page.setViewportSize({ width: 640, height: 325 });   // 200% zoom on a small laptop: the panel is hardly taller than its heading
+    const at = () => page.evaluate(() => {
+        const a = /** @type {HTMLElement} */ (document.activeElement), rows = [...document.querySelectorAll('.picker-opt')], r = a.getBoundingClientRect();
+        const [head, panel] = ['.picker-top', '.picker-sheet'].map(s => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect());
+        return { row: rows.indexOf(a), of: rows.length, clear: r.top >= head.bottom - 1 && r.bottom <= panel.bottom + 1 };
+    });
+    const press = async (/** @type {string} */ key) => { await page.keyboard.press(key); return at(); };
+    await page.locator('#teamMemberSelectTrigger').focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('.picker-sheet-overlay.open')).toBeVisible();
+    await atRest(page);
+    const chosen = page.locator('.picker-opt.is-current');
+    expect(await chosen.evaluate(r => r.getBoundingClientRect().top - /** @type {Element} */ (document.querySelector('.picker-top')).getBoundingClientRect().bottom), 'the chosen row opens under the heading').toBeGreaterThanOrEqual(0);
+    const first = await chosen.evaluate(r => [...document.querySelectorAll('.picker-opt')].indexOf(r)), { of } = await at();
+    expect(await press('ArrowDown'), '↓ goes on from the chosen row').toEqual({ row: first + 1, of, clear: true });
+    expect(await press('ArrowUp')).toEqual({ row: first, of, clear: true });
+    expect(await press('End')).toEqual({ row: of - 1, of, clear: true });
+    expect(await press('ArrowDown'), 'the last row is the last').toEqual({ row: of - 1, of, clear: true });
+    expect(await press('Home')).toEqual({ row: 0, of, clear: true });
+    await page.keyboard.type('mill');
+    await expect(page.locator('.picker-search-input'), 'the first letter was lost, or did not reach the box').toHaveValue('mill');
+    await press('ArrowDown');
+    const name = (await page.locator('.picker-opt:focus').textContent())?.replace('✓', '').trim() ?? '';
+    expect(name).toMatch(/mill/i);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.picker-sheet-overlay.open')).toHaveCount(0);
+    await expect(page.locator('#teamMemberSelect')).toHaveValue(name);
+    await expect(page.locator('#teamMemberSelectTrigger'), 'the keyboard is back on the box').toBeFocused();
+});
+
+test('picker sheet: in a short list, with no search box, a letter goes to the next row that starts with it', async ({ page }) => {
+    await seedSession(page);
+    await page.goto('/operations.html');
+    await page.locator('#rosterUploadToggleHeader').click();
+    await page.locator('#rosterTypeTrigger').press('ArrowUp');
+    await expect(page.locator('.picker-sheet-overlay.open')).toBeVisible();
+    const names = await page.locator('.picker-opt').allTextContents();
+    const D = names.findIndex(n => n.startsWith('D'));
+    expect(D, 'premise: a row starts with D').toBeGreaterThan(-1);
+    await page.keyboard.press('d');
+    await expect(page.locator('.picker-opt').nth(D)).toBeFocused();
+    await page.keyboard.press('z');
+    await expect(page.locator('.picker-opt').nth(D), 'no such row: it stays').toBeFocused();
+});
