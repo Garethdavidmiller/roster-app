@@ -19,7 +19,8 @@ const R = new URL('./', REPO_ROOT_URL).href;
 
 mock.module(R + 'firebase-client.js', { namedExports: {
     getLatestCircular: async () => null, getLatestNewsletter: async () => null, getLatestHuddle: async () => null, isSafeStorageUrl: () => true,
-    resolveDocumentOpenUrl: () => null, fetchSignedDocumentUrl: async () => null, currentUserAfterBoot: async () => ({ uid: 'u' }) } });
+    resolveDocumentOpenUrl: () => null, fetchSignedDocumentUrl: async () => null, currentUserAfterBoot: async () => ({ uid: 'u' }),
+    auth: {}, onAuthStateChanged: () => () => {} } });
 mock.module(R + 'notif.js', { namedExports: { notifSupported: () => false, peekNotifState: async () => 'off-default',
     enableNotifications: async () => 'on', disableNotifications: async () => 'off-default', releaseDevicePush: async () => {}, onPagesMirror: () => false } });
 mock.module(R + 'overlay.js', { namedExports: { lockBodyScroll() {}, unlockBodyScroll() {}, pushEntry() {}, suppressNextPop() {}, pinCloseButton() {},

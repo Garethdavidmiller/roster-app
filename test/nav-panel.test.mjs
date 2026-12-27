@@ -43,7 +43,7 @@ mock.module('../firebase-client.js', {
         // is the state the app ships in (no IAM grant), and is what these tests exercise — the
         // stored url must still open, exactly as it did before the endpoint existed.
         fetchSignedDocumentUrl: () => signedDocumentUrl(),
-        currentUserAfterBoot: async () => ({ uid: 'u1' }),   // the drawer bell asks (v25.06)
+        currentUserAfterBoot: async () => ({ uid: 'u1' }), auth: {}, onAuthStateChanged: () => () => {},   // the drawer bell asks
     },
 });
 /** Whether this browser has push at all: only the test that reads the bell turns it on. */

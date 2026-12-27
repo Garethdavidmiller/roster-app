@@ -10,7 +10,7 @@
  */
 
 import { peekNotifState, enableNotifications, disableNotifications, onPagesMirror } from './notif.js';
-import { currentUserAfterBoot } from './firebase-client.js';
+import { auth, currentUserAfterBoot, onAuthStateChanged } from './firebase-client.js';
 import { menuStands, isNavRail } from './nav-rail.js';
 import { noteOpened } from './overlay-tap.js';
 
@@ -95,6 +95,24 @@ export function wireNavBell({ currentPage, isPanelOpen, _closePanelVisualOnly, _
     }
 
     /**
+     * The bell comes back with the account: a restore can still be running at 3s, and a page signs a returning member in
+     * by itself after one that found nobody. A phone's menu asks again as it opens; a computer's never opens, so there
+     * the bell stayed away for the whole visit (27 Dec 2026).
+     */
+    let _awaitingAccount = false;
+    function _bringBackWithAccount() {
+        if (_awaitingAccount) return;
+        _awaitingAccount = true;
+        let stop = () => {};
+        stop = onAuthStateChanged(auth, (/** @type {import('firebase/auth').User|null} */ user) => {
+            if (!user) return;
+            stop();
+            _awaitingAccount = false;
+            void _refreshBell();
+        });
+    }
+
+    /**
      * Re-read and repaint the bell. peekNotifState, not getNotifState: repainting on every open must not write to
      * Firestore (VAPID rotation and the record's re-save are getNotifState's).
      */
@@ -106,8 +124,7 @@ export function wireNavBell({ currentPage, isPanelOpen, _closePanelVisualOnly, _
         const user = await currentUserAfterBoot(3000);
         if (gen !== _bellGen || _bellBusy) return;
         bell.hidden = !user;
-        // A restore still running at 3s is not an account gone: bring the bell back when it lands.
-        if (bell.hidden) { void currentUserAfterBoot().then(u => { if (u) void _refreshBell(); }); return; }
+        if (bell.hidden) { _bringBackWithAccount(); return; }
         const state = await peekNotifState();
         if (gen === _bellGen) _paintBell(state);
     }

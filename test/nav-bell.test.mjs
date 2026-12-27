@@ -22,9 +22,12 @@ let peek = async () => 'off-default'; let enable = async () => 'on'; let disable
 let isPanelOpen = () => true;
 /** Who the boot restore answers with: an account, or null for a session whose account has gone. Each call is recorded with its wait. */
 let bootUser = async (/** @type {number|undefined} */ _wait) => /** @type {any} */ ({ uid: 'u' });
+/** Whoever is listening for the account, as the SDK tells them: every change, a sign-out (null) included. @type {Set<(u: any) => void>} */
+const authListeners = new Set();
 mock.module(R + 'firebase-client.js', { namedExports: {
     getLatestCircular: async () => null, getLatestNewsletter: async () => null, getLatestHuddle: async () => null, isSafeStorageUrl: () => true,
-    resolveDocumentOpenUrl: () => null, fetchSignedDocumentUrl: async () => null, currentUserAfterBoot: (/** @type {number|undefined} */ wait) => bootUser(wait) } });
+    resolveDocumentOpenUrl: () => null, fetchSignedDocumentUrl: async () => null, currentUserAfterBoot: (/** @type {number|undefined} */ wait) => bootUser(wait),
+    auth: {}, onAuthStateChanged: (/** @type {any} */ _auth, /** @type {(u: any) => void} */ cb) => { authListeners.add(cb); return () => { authListeners.delete(cb); }; } } });
 mock.module(R + 'notif.js', { namedExports: { notifSupported: () => true, peekNotifState: () => peek(),
     enableNotifications: (/** @type {any} */ o) => enable(o), disableNotifications: () => disable(), releaseDevicePush: async () => {}, onPagesMirror: () => mirror } });
 mock.module(R + 'overlay.js', { namedExports: { lockBodyScroll() {}, unlockBodyScroll() {}, pushEntry() {}, suppressNextPop() {}, pinCloseButton() {},
@@ -332,23 +335,28 @@ test('a tap on a bell still checking does nothing: no toggle either way', async 
     } finally { enable = async () => 'on'; disable = async () => 'off-default'; }
 });
 
-test('no account behind the session: the bell is hidden and unread, and comes back when the restore lands', async () => {
+test('no account behind the session: the bell is hidden and unread, and comes back when the account does, however late', async () => {
     const { wireNavBell } = await import(R + 'nav-bell.js');
     const bell = el(); els.set('navNotifBell', bell); els.set('navNotifIcon', el());
     const refresh = wireNavBell({ currentPage: 'admin', isPanelOpen: () => isPanelOpen(), _closePanelVisualOnly() {}, _openInfo() {} });
     let peeks = 0; peek = async () => { peeks++; return 'on'; };
-    const late = defer();
+    const tell = (/** @type {any} */ user) => { for (const cb of [...authListeners]) cb(user); };
     /** @type {Array<number|undefined>} */ const waits = [];
-    bootUser = async (wait) => { waits.push(wait); return wait === undefined ? late.p : null; };
+    bootUser = async (wait) => { waits.push(wait); return null; };
+    authListeners.clear();
     try {
-        await refresh();
+        await refresh(); await refresh();
         assert.equal(bell.hidden, true, 'a bell was offered whose subscription the rules would refuse');
         assert.equal(peeks, 0, 'the state was read for an account that is not there');
-        assert.deepEqual(waits, [3000, undefined], 'premise: three seconds for the restore, then a wait with no limit for a slow one');
+        assert.deepEqual([waits, authListeners.size], [[3000, 3000], 1], 'three seconds for the restore, then one listener, however often it is asked');
+        tell(null); await tick();
+        assert.deepEqual([bell.hidden, waits.length], [true, 2], 'the SDK says "nobody" as soon as it is asked: no bell, and not asked round and round');
+        // The restore found nobody, and the page then signed the reader in by itself: a computer's menu never opens to ask again.
         bootUser = async () => ({ uid: 'u' });
-        late.res({ uid: 'u' }); await tick(); await tick();
-        assert.equal(bell.hidden, false, 'a restore that landed late left the bell hidden until the next open');
+        tell({ uid: 'u' }); await tick(); await tick();
+        assert.equal(bell.hidden, false, 'an account that came late left the bell hidden until the next open');
         assert.equal(bell.dataset.notifState, 'on', 'and unpainted');
+        assert.equal(authListeners.size, 0, 'and nobody is left listening');
     } finally { bootUser = async () => ({ uid: 'u' }); peek = async () => 'off-default'; }
 });
 
