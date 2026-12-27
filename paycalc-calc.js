@@ -519,8 +519,20 @@ export function readTaxCode(taxCode) {
 }
 
 /**
+ * A week's tax-free pay for the number in a code, or a K code's additional pay (HMRC, PAYE tax table routines, 4.3.1): £96.16 for each
+ * whole 500 below it, and for the rest ((number × 10) + 9) ÷ 52, UP to the penny. A four-weekly payslip takes four. On twelve real
+ * payslips the tax is right to the penny this way; the year's figure ÷ 13 took 40p too much on four of them (VAL-PAY-011).
+ * @param {number} n @returns {number}
+ */
+export function freePayWeek(n) {
+  if (n <= 0) return 0;
+  const whole = Math.floor((n - 1) / 500);
+  return (Math.ceil(((n - whole * 500) * 10 + 9) * 100 / 52 - 1e-9) + whole * 9616) / 100;
+}
+
+/**
  * How far Year to Date Tax Paid may sit above or below a normal working of the code before the figures are judged not
- * to come from it (owner decision). Real payslips land within 25p, so £2 is rounding room.
+ * to come from it (owner decision). Real payslips land to the penny on 1257L, so £2 is rounding room.
  */
 export const YTD_FIT_TOLERANCE = 2;
 
@@ -552,15 +564,16 @@ export function computeTax(sacGross, taxCode, t, { ytdPay = null, ytdTax = null,
   function resolvePA(/** @type {boolean} */ cumulative) {
     let pa = (isScottish ? SCOT : TAX).pa;
     if (baseCode === '0T' || baseCode === 'S0T') return 0;
-    // HMRC's figure for the number in a code is (number × 10) + 9, whether it is tax-free pay or a K code's additional pay (PAYE tax
-    // table routines, 4.3.1). Added on the CUMULATIVE path and for a week 1 / month 1 code, which 8.1 works as a year's first payslip; NEVER to the
-    // one-payslip estimate of a cumulative code: MEASURED against the thirteen real 2025/26 payslips, and "consistent" fails them (paycalc.md).
-    const top = cumulative || isNonCum ? 9 : 0;
+    // On the CUMULATIVE path, and for a week 1 / month 1 code, which 8.1 works as a year's first payslip, HMRC's own weekly free pay
+    // (`freePayWeek`); NEVER on the one-payslip estimate of a cumulative code, which leaves the 9 out: MEASURED both ways against
+    // the real payslips, and "consistent" fails them (paycalc.md).
+    const byWeek = cumulative || isNonCum;
+    const free = (/** @type {string} */ n) => (byWeek ? freePayWeek(parseInt(n, 10)) * 4 : parseInt(n, 10) * 10 / P_YR);
     const km = baseCode.match(/^S?K(\d{1,4})$/);
-    if (km) return -((parseInt(km[1]) * 10 + top) / P_YR); // K code: negative allowance
+    if (km) return -free(km[1]); // K code: negative allowance
     // L, M, N and T all encode the allowance as code number × 10; the suffix only says WHY.
     const nm = baseCode.match(/^S?(\d{1,4})[LMNT]$/);
-    if (nm) return (parseInt(nm[1]) * 10 + top) / P_YR;
+    if (nm) return free(nm[1]);
     return pa;
   }
 
