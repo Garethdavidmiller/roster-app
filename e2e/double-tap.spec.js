@@ -77,6 +77,15 @@ test('a double tap on a section\'s heading is one answer: it opens or folds, and
     expect(await open(), 'opened and folded again, as if the heading did nothing').not.toBe(was);
 });
 
+test('a double tap on a day\'s type in Change a Shift chooses it, and does not drop it again', async ({ page }) => {
+    await openAdminOnDecember(page);
+    const row = page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="annual_leave"]:not([disabled])') }).nth(1);
+    await chooseType(row, 'sick');
+    await page.waitForTimeout(600);
+    await doubleTap(page, row.locator('.type-pill-btn[data-type="annual_leave"]'), 200);
+    await expect(row.locator('.type-pill-btn[data-type="annual_leave"]')).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('a double tap on Team opens the team\'s week, and another, on what it has become, goes back', async ({ page }) => {
     await calendar(page);
     for (const on of [true, false]) {

@@ -63,12 +63,12 @@ describe('a finger\'s two taps on one spot are one gesture, once the first has o
         click(clock + 100); assert.deepEqual(calls, ['prevent', 'stop'], 'a link under the second tap would still have been followed');
     });
 
-    // A folded section opened and shut again under one double tap: it could not be opened at all (27 Dec 2026).
-    test('a heading or a fold turns into its opposite, so its second tap is the same gesture; a stepper\'s is a step', () => {
+    // A folded section opened and shut again under one double tap, and a day's type was chosen and dropped (27 Dec 2026).
+    test('a heading, a fold or a toggle turns into its opposite, so its second tap is the same gesture; a stepper\'s and a range\'s are not', () => {
         const [, listener] = /** @type {any} */ (heard.find(h => h[0] === 'click'));
         const { document: page } = domFrom('<div class="card-header-toggle"><h2 id="heading">Password</h2></div><button aria-expanded="false"><span id="fold">More</span></button>'
-            + '<details><summary id="summary">Pasted</summary></details><button id="step">▶</button>');
-        for (const [id, held] of /** @type {Array<[string, boolean]>} */ ([['heading', true], ['fold', true], ['summary', true], ['step', false]])) {
+            + '<details><summary id="summary">Pasted</summary></details><button aria-pressed="false" id="type">AL</button><button id="step">▶</button><span role="button" aria-pressed="false" id="day">5</span>');
+        for (const [id, held] of /** @type {Array<[string, boolean]>} */ ([['heading', true], ['fold', true], ['summary', true], ['type', true], ['step', false], ['day', false]])) {
             let stopped = false; clock += 5000;
             for (const at of [clock, clock + 150]) listener({ ...tap(at), target: page.getElementById(id), preventDefault() {}, stopImmediatePropagation: () => { stopped = true; } });
             assert.equal(stopped, held, id);

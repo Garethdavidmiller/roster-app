@@ -31,8 +31,9 @@ let _openedSince = false;
 /** Was the last press a finger's (or a pen's)? Asked of the press: Safari's `click` does not say. */
 let _byTouch = false;
 
-/** A control that opens and shuts what it names, so a tap turns it into its OPPOSITE: a card's header, a fold, a menu. */
-const FOLDS = '[aria-expanded], .card-header-toggle, summary';
+/** A control a tap turns into its OPPOSITE: a card's header, a fold, a menu, a day's type. Not a range's day, whose second
+ *  tap is an answer of its own: a range of one. */
+const FOLDS = '[aria-expanded], .card-header-toggle, summary, button[aria-pressed]';
 
 /** Something new is under the finger: opened over the page or gone from it (`lockBodyScroll`, `unlockBodyScroll`), or a
  *  control that has just turned into its OPPOSITE in the same place (`FOLDS`; the two notification switches): the second

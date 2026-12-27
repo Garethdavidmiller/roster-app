@@ -305,8 +305,8 @@ function wireRow(row, { existing, baseShift }) {
         // new ones did nothing at all.
         startEl.select();
     };
-    // A DOUBLE TAP IS ONE GESTURE (overlay-tap.js): a pill or a tick is its own opposite, so the second half took the day off again.
-    row.addEventListener('click', e => { if (/** @type {Element} */ (e.target).closest('[aria-pressed], input[type="checkbox"]')) noteOpened(); });
+    // A DOUBLE TAP IS ONE GESTURE (overlay-tap.js, which hears the pills itself): the second half took the day's tick off again.
+    row.addEventListener('click', e => { if (/** @type {Element} */ (e.target).closest('input[type="checkbox"]')) noteOpened(); });
     pills.forEach(pill => pill.addEventListener('click', () => {
         const type = pill.dataset.type ?? '', turnsOn = !pill.classList.contains('active');
         edited(() => pick(pill, type));

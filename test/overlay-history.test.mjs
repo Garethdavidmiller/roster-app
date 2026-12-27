@@ -86,7 +86,8 @@ describe('an entry nothing answers is never stood on', () => {
     const startsOn = (states) => { entries = [...states]; at = states.length - 1; here(); };
     /** A notification tapped: its `#link` is an entry of its own, and fires a popstate. */
     const tap = () => { entries.splice(at + 1); entries.push(null); at += 1; here(); popstateHandler?.(); };
-    const settled = () => new Promise(r => setTimeout(r, 25));
+    /** Turns, not one long wait: each lets a step take its own, so a machine that stalls cannot end the wait between two of them. */
+    const settled = async () => { for (let turn = 0; turn < 12; turn++) await new Promise(r => setTimeout(r, 2)); };
     const loaded = () => { w.document.readyState = 'complete'; load?.(); return settled(); };
     beforeEach(() => {
         load = null; backs = 0;
