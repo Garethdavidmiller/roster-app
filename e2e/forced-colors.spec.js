@@ -638,7 +638,7 @@ test.describe('Windows High Contrast — the Calendar', () => {
         const filler = await edgePixels(page, page.locator('.calendar-day.other-month').first());
         expect(filler, `a filler day has ${filler} px of edge under forced colours — it reads as a day of this month`).toBeLessThan(4);
 
-        // The day sheet, its shift card and its buttons.
+        // The day sheet, its shift card and its list of ways on.
         await page.locator('.calendar-day[data-detail-iso="2026-12-21"][data-detail-worked-times]').click();   // a worked day: it offers "Who’s on with me"
         const sheet = page.locator('#dayDetailContent');
         await expect(sheet).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
@@ -649,8 +649,8 @@ test.describe('Windows High Contrast — the Calendar', () => {
         expect(card, `the shift card has ${card} px of edge under forced colours`).toBeGreaterThan(200);
         const onWithBtn = page.locator('#dayDetailTeamBtn');
         await expect(onWithBtn).toBeVisible();
-        const btn = await drawnBy(page, onWithBtn, '.day-detail-team-btn { border-style: none !important; }');
-        expect(btn, `"Who’s on with me" has ${btn} px of edge under forced colours — a button that reads as words`).toBeGreaterThan(200);
+        const list = await drawnBy(page, page.locator('#dayDetailActions'), '.day-detail-actions { border-style: none !important; }');
+        expect(list, `the list "Who’s on with me" stands in has ${list} px of edge under forced colours — a button that reads as words`).toBeGreaterThan(200);
 
         // The "On with" card it opens is no box in Satin — a hairline under it, which the theme keeps.
         await onWithBtn.click();
@@ -922,7 +922,7 @@ test.describe('Windows High Contrast — the card pages keep their buttons', () 
         await expectEdges(page, ['#prevMonth', '#nextMonth']);
         await page.locator('#alBtn').click();
         await expect(page.locator('#alLightbox.open')).toBeVisible();
-        await expectEdges(page, ['#alLbPrevYear', '#alLbViewLink']);
+        await expectEdges(page, ['#alLbPrevYear', '.al-lb-actions', '.al-lb-card']);
         await page.keyboard.press('Escape');
         await page.locator('#teamViewBtn').click();
         await expectEdges(page, ['#tvPrevWeek']);

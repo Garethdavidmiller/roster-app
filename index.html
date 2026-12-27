@@ -284,38 +284,42 @@
             <!-- WHOSE LEAVE: the panel shows whichever member the Calendar has chosen. -->
             <div class="al-lb-who" id="alLbWho" hidden></div>
             <!-- The year is a control (owner): late in the year the question is next year's leave. -->
-            <div class="al-lb-yearnav">
-                <button type="button" class="al-lb-yearbtn" id="alLbPrevYear" aria-label="Previous year">‹</button>
-                <div class="al-lb-year" id="alLbYear" aria-live="polite"></div>
-                <button type="button" class="al-lb-yearbtn" id="alLbNextYear" aria-label="Next year">›</button>
+            <div class="al-lb-card">
+                <div class="al-lb-yearnav">
+                    <button type="button" class="al-lb-yearbtn" id="alLbPrevYear" aria-label="Previous year">‹</button>
+                    <div class="al-lb-year" id="alLbYear" aria-live="polite"></div>
+                    <button type="button" class="al-lb-yearbtn" id="alLbNextYear" aria-label="Next year">›</button>
+                </div>
+                <div class="al-lb-stats">
+                    <div class="al-lb-stat" role="group" aria-labelledby="alLbLblTaken">
+                        <span class="al-lb-val" id="alLbTaken">—</span>
+                        <span class="al-lb-lbl" id="alLbLblTaken">Taken</span>
+                    </div>
+                    <div class="al-lb-stat" role="group" aria-labelledby="alLbLblBooked">
+                        <span class="al-lb-val" id="alLbBooked">—</span>
+                        <span class="al-lb-lbl" id="alLbLblBooked">Booked</span>
+                    </div>
+                    <div class="al-lb-stat" role="group" aria-labelledby="alLbLblRemaining">
+                        <span class="al-lb-val" id="alLbRemaining">—</span>
+                        <span class="al-lb-lbl" id="alLbLblRemaining">Remaining</span>
+                    </div>
+                    <div class="al-lb-stat" role="group" aria-labelledby="alLbLblEntitlement">
+                        <span class="al-lb-val" id="alLbEntitlement">—</span>
+                        <span class="al-lb-lbl" id="alLbLblEntitlement">Allowance</span>
+                    </div>
+                </div>
+                <div class="al-lb-notes">
+                    <!-- WHAT THE ALLOWANCE IS MADE OF, a footnote that names the figure it explains (calendar-al-lightbox.js). -->
+                    <p id="alLbBreakdown" class="al-lb-carry" hidden></p>
+                    <!-- WHERE A YEAR'S FIGURES REACH ACROSS NEW YEAR: a January leave day may come out of the previous year's allowance
+                         (leave-year.js), so Booked can include a day dated next year. Absent otherwise. -->
+                    <p id="alLbCarry" class="al-lb-carry" hidden></p>
+                    <!-- CHRISTMAS LEAVE: listed so it is RECORDED, and said not to count, because the figures above leave it out. -->
+                    <p id="alLbChristmas" class="al-lb-carry" hidden></p>
+                    <p id="alLbError" class="al-lb-error" hidden>Couldn’t load the leave figures — check your connection</p>
+                    <button type="button" id="alLbRetry" class="btn-action btn-secondary" hidden>Try again</button>
+                </div>
             </div>
-            <div class="al-lb-stats">
-                <div class="al-lb-stat" role="group" aria-labelledby="alLbLblTaken">
-                    <span class="al-lb-val" id="alLbTaken">—</span>
-                    <span class="al-lb-lbl" id="alLbLblTaken">Taken</span>
-                </div>
-                <div class="al-lb-stat" role="group" aria-labelledby="alLbLblBooked">
-                    <span class="al-lb-val" id="alLbBooked">—</span>
-                    <span class="al-lb-lbl" id="alLbLblBooked">Booked</span>
-                </div>
-                <div class="al-lb-stat" role="group" aria-labelledby="alLbLblRemaining">
-                    <span class="al-lb-val" id="alLbRemaining">—</span>
-                    <span class="al-lb-lbl" id="alLbLblRemaining">Remaining</span>
-                </div>
-                <div class="al-lb-stat" role="group" aria-labelledby="alLbLblEntitlement">
-                    <span class="al-lb-val" id="alLbEntitlement">—</span>
-                    <span class="al-lb-lbl" id="alLbLblEntitlement">Allowance</span>
-                </div>
-            </div>
-            <!-- WHAT THE ALLOWANCE IS MADE OF, a footnote that names the figure it explains (calendar-al-lightbox.js). -->
-            <p id="alLbBreakdown" class="al-lb-carry" hidden></p>
-            <!-- WHERE A YEAR'S FIGURES REACH ACROSS NEW YEAR: a January leave day may come out of the previous year's allowance
-                 (leave-year.js), so Booked can include a day dated next year. Absent otherwise. -->
-            <p id="alLbCarry" class="al-lb-carry" hidden></p>
-            <!-- CHRISTMAS LEAVE: listed so it is RECORDED, and said not to count, because the figures above leave it out. -->
-            <p id="alLbChristmas" class="al-lb-carry" hidden></p>
-            <p id="alLbError" class="al-lb-error" hidden>Couldn’t load the leave figures — check your connection</p>
-            <button type="button" id="alLbRetry" class="btn-action btn-secondary" hidden>Try again</button>
             <div class="al-lb-actions">
                 <a href="admin.html#book-annual-leave" class="al-lb-link sp-admin"><span class="sp-tile" aria-hidden="true">📝</span>Record leave</a>
                 <a href="admin.html#alBookedBox" class="al-lb-link" id="alLbViewLink" hidden><span class="sp-tile" aria-hidden="true">🏖️</span>Leave dates</a>
@@ -342,45 +346,47 @@
                     <span class="day-detail-who" id="dayDetailWho" hidden></span>
                     <span class="day-detail-week" id="dayDetailWeek" hidden></span>
                 </div>
+                <!-- WHAT IS TRUE OF THE DATE, as the calendar's own icons: this panel is where a member asks what the ⭐ on a cell means
+                     (`dayMarkers`, calendar-renderer.js). In the heading, because it is the date's and not the shift's. -->
+                <div class="day-detail-markers" id="dayDetailExtras" hidden></div>
             </div>
-            <!-- The shift, led by the emoji the tapped cell wears; hidden from a screen reader, for whom the words beside it say
-                 the kind. -->
+            <!-- THE DAY'S CARD, in its kind's colour: the shift, and all that is said about it. The emoji is the tapped cell's, and
+                 hidden from a screen reader, for whom the words beside it say the kind. -->
             <div class="day-detail-shift" id="dayDetailShift">
                 <span class="dds-glyph" id="dayDetailShiftGlyph" aria-hidden="true" hidden></span>
                 <span class="dds-words" id="dayDetailShiftWords"></span>
                 <!-- Its own span, so a 320px wrap never breaks a time at its hyphen. -->
                 <span class="dds-time" id="dayDetailShiftTime" hidden></span>
+                <!-- THE OTHER ANSWER, IN THE SAME SLOT: nothing was changed. Written only where a server read has SETTLED for the month
+                     and the date is not before the member joined; otherwise neither shows (`detailAsRostered`). -->
+                <div class="day-detail-asrostered" id="dayDetailAsRostered" hidden>
+                    <span class="ddr-tick" aria-hidden="true">✓</span><span>As rostered</span>
+                </div>
+                <!-- WHAT THE DAY'S KIND MEANS: one sentence for a Spare day, Rest Day Working or an Other day, whose name alone does
+                     not say it (`shiftExplanation`, shift-words.js). -->
+                <div class="day-detail-leaveyear" id="dayDetailKindNote" hidden></div>
+                <!-- WHICH YEAR'S ALLOWANCE: only on a January leave day moved back to the previous year's (leave-year.js). -->
+                <div class="day-detail-leaveyear" id="dayDetailLeaveYear" hidden></div>
+                <!-- CHRISTMAS LEAVE: why a Christmas day is leave that costs nothing, or a worked Boxing Day adds a day. -->
+                <div class="day-detail-leaveyear" id="dayDetailChristmas" hidden></div>
+                <!-- WHAT THE ROSTER SAID before the day was changed: its badge, struck through, in the cell's own colour and emoji
+                     (`shiftBadgeParts`), at the end of the words that say so. -->
+                <!-- The caption names THE BASE ROSTER (owner: Admin's words for it), not "Changed from" alone: the badge is the member's
+                     pattern, never the previous record, and on a chained change (rest day → a shift → annual leave) that would
+                     state a change nobody made. EXCEPT on 25 and 26 December, where a record can have changed the Christmas
+                     leave: calendar-al-lightbox.js then writes "Changed from Christmas leave" (`detailFromChristmas`). -->
+                <!-- ONE SENTENCE FOR A SCREEN READER, in visually hidden TEXT: read part by part the block is fragments, so the parts
+                     are aria-hidden. Not an aria-label: a plain div has no role a label can name. -->
+                <div class="day-detail-change" id="dayDetailChange" hidden>
+                    <span class="visually-hidden" id="dayDetailChangeSaid"></span>
+                    <span class="ddc-words">
+                        <span class="ddc-eyebrow" id="dayDetailChangeFrom" aria-hidden="true">Changed from the base roster</span>
+                        <!-- Who saved it last, or that it came with the weekly roster. Absent when the record cannot say. -->
+                        <span class="ddc-by" id="dayDetailBy" aria-hidden="true" hidden></span>
+                    </span>
+                    <span class="ddc-pair" id="dayDetailChangePair" aria-hidden="true"></span>
+                </div>
             </div>
-            <!-- WHAT THE DAY'S KIND MEANS: one sentence for a Spare day, Rest Day Working or an Other day, whose name alone does
-                 not say it (`shiftExplanation`, shift-words.js). -->
-            <div class="day-detail-leaveyear" id="dayDetailKindNote" hidden></div>
-            <!-- WHICH YEAR'S ALLOWANCE: only on a January leave day moved back to the previous year's (leave-year.js). -->
-            <div class="day-detail-leaveyear" id="dayDetailLeaveYear" hidden></div>
-            <!-- CHRISTMAS LEAVE: why a Christmas day is leave that costs nothing, or a worked Boxing Day adds a day. -->
-            <div class="day-detail-leaveyear" id="dayDetailChristmas" hidden></div>
-            <!-- WHAT THE ROSTER SAID before the day was changed: its badge, struck through, in the cell's own colour and emoji
-                 (`shiftBadgeParts`). The card above says what the day is now. -->
-            <!-- The caption names THE BASE ROSTER (owner: Admin's words for it), not "Changed from" alone: the badge is the member's
-                 pattern, never the previous record, and on a chained change (rest day → a shift → annual leave) that would
-                 state a change nobody made. EXCEPT on 25 and 26 December, where a record can have changed the Christmas
-                 leave: calendar-al-lightbox.js then writes "Changed from Christmas leave" (`detailFromChristmas`). -->
-            <!-- ONE SENTENCE FOR A SCREEN READER, in visually hidden TEXT: read part by part the block is fragments, so the parts
-                 are aria-hidden. Not an aria-label: a plain div has no role a label can name. -->
-            <div class="day-detail-change" id="dayDetailChange" hidden>
-                <span class="visually-hidden" id="dayDetailChangeSaid"></span>
-                <span class="ddc-eyebrow" id="dayDetailChangeFrom" aria-hidden="true">Changed from the base roster</span>
-                <span class="ddc-pair" id="dayDetailChangePair" aria-hidden="true"></span>
-                <!-- Who saved it last, or that it came with the weekly roster. Absent when the record cannot say. -->
-                <span class="ddc-by" id="dayDetailBy" aria-hidden="true" hidden></span>
-            </div>
-            <!-- THE OTHER ANSWER, IN THE SAME SLOT: nothing was changed. Written only where a server read has SETTLED for the month
-                 and the date is not before the member joined; otherwise neither shows (`detailAsRostered`). -->
-            <div class="day-detail-asrostered" id="dayDetailAsRostered" hidden>
-                <span class="ddr-tick" aria-hidden="true">✓</span><span>As rostered</span>
-            </div>
-            <!-- WHAT IS TRUE OF THE DATE, as the calendar's own icons: this panel is where a member asks what the ⭐ on a cell means
-                 (`dayMarkers`, calendar-renderer.js). -->
-            <div class="day-detail-markers" id="dayDetailExtras" hidden></div>
             <!-- WHAT A PAY CUT-OFF IS, on the day that carries the ✂️: nothing else on the Calendar says. A row for each side
                  of it, across the whole panel (owner, 27 Dec 2026); "Paid" reads true before the payday and after. -->
             <div class="day-detail-cutoff" id="dayDetailCutoff" hidden>
@@ -402,7 +408,7 @@
                 <button type="button" class="day-detail-period-btn" id="dayDetailPeriodBtn" aria-haspopup="dialog" hidden><span class="sp-tile" aria-hidden="true">📊</span>Your period in numbers</button>
                 <!-- WHO'S ON WITH ME (owner): only on a day worked WITH times. Not a personal action: it names whose shift it asks
                      about, "me" on the reader's own calendar and the colleague's name on theirs. -->
-                <button type="button" class="day-detail-team-btn" id="dayDetailTeamBtn" hidden><span aria-hidden="true">👥</span> <span id="dayDetailTeamLabel">Who’s on with me</span></button>
+                <button type="button" class="day-detail-team-btn" id="dayDetailTeamBtn" hidden><span class="sp-tile" aria-hidden="true">👥</span><span id="dayDetailTeamLabel">Who’s on with me</span></button>
             </div>
         </div>
     </div>
