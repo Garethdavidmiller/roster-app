@@ -288,7 +288,7 @@ test('paycalc: the member was right — their hours stay, and the check writes t
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(note);
     // Their own hours corrected by hand to what the payslip shows: nothing is left to ask about.
     await page.locator('#rdwH').fill('0');
-    await expect(check(page)).not.toContainText('Ask your manager');
+    await expect(check(page)).not.toContainText('Ask Resources or your manager');
 });
 
 test('paycalc: a line that isn’t on this page: one it knows goes in its own Hours row; another goes in the adjustment, added or taken off', async ({ page }) => {
@@ -308,7 +308,7 @@ test('paycalc: a line that isn’t on this page: one it knows goes in its own Ho
     await expect(page.locator('#otherAdj')).toHaveValue('');
     await expect(page.locator('#adjSignBtn')).toHaveText('+');
     await walkCheck(page, '+else =35 add S');
-    await expect(check(page)).toContainText('The differences were Overtime and the extra line. If you don’t know what the extra line is for, ask your manager.');
+    await expect(check(page)).toContainText('The differences were Overtime and the extra line. If you don’t know what the extra line is for, ask Resources or your manager.');
     expect(await net()).toBeGreaterThan(was);
 });
 
@@ -347,7 +347,7 @@ test('paycalc: Basic Pay off by an amount is shown as the payslip’s, in the on
     await expect(check(page), 'never counted twice').not.toContainText('The line you added');
     await page.locator('#payCheck [data-again="bank"]').click();
     await walkCheck(page, 'S');
-    await expect(check(page)).toContainText('Basic Pay is £100.00 less on your payslip than this page works out. If you don’t know why, ask your manager.');
+    await expect(check(page)).toContainText('Basic Pay is £100.00 less on your payslip than this page works out. If you don’t know why, ask Resources or your manager.');
     await page.locator('#clearBtn').click();
     await pastDoubleTap(page);
     await page.locator('#clearBtn').click();
@@ -410,7 +410,7 @@ test('paycalc: a line kept against the payslip, then changed again: “Mine” s
     expect(await checkFigure(page, 'Credited to Bank'), 'the 6h kept before is kept still').toBe(at6);
     await walkCheck(page, 'S');
     await expect(check(page)).toContainText('You worked 8h, and your payslip shows 6h.');
-    await expect(page.locator('#payCheckSay'), 'what is spoken is what the screen says').toHaveText('Ask your manager about Rest Day Working');
+    await expect(page.locator('#payCheckSay'), 'what is spoken is what the screen says').toHaveText('Ask Resources or your manager about Rest Day Working');
 });
 
 test('paycalc: a line changed and changed back is no difference at the end; a change that moves nothing says so and asks nothing', async ({ page }) => {

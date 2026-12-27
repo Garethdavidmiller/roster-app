@@ -128,6 +128,8 @@ function helpHtml(row, facts, check) {
   return taxHtml(facts, check);
 }
 
+/** Who puts a payslip right (owner, 27 Dec 2026). */
+const WHO = 'Resources or your manager';
 /** What copying this payslip's own figures is for. */
 const NEXT_TIME = 'Copy this payslip’s Year to Date figures, and your next estimate will be closer.';
 
@@ -195,7 +197,7 @@ export function noteText(view, facts, check) {
 export const EXTRA_LINE = 'The extra line';
 /** What this check changed, said once it matches. @param {Check['changes']} changes */
 const changedWords = changes => (changes.length === 1 ? `${changes[0].name} was the difference. ${changes[0].now}` : changes.length ? `The differences were ${listWords(changes.map(c => c.name.replace(/^The /, 'the ')))}.` : '')
-  + (changes.some(c => c.name === EXTRA_LINE) ? ' If you don’t know what the extra line is for, ask your manager.' : '');
+  + (changes.some(c => c.name === EXTRA_LINE) ? ` If you don’t know what the extra line is for, ask ${WHO}.` : '');
 
 /** Where the payslip was right and the calendar still says otherwise. @param {Check['changes']} changes @param {CheckFacts} facts */
 function calendarBehind(changes, facts) {
@@ -205,12 +207,12 @@ function calendarBehind(changes, facts) {
 
 /** The end of a check. @param {CheckView} view @param {CheckFacts} facts @param {Check} check */
 function doneHtml(view, facts, check) {
-  const off = Object.entries(check.moved).filter(([, by]) => by).map(([k, by]) => `${lineOf(k)?.name} is ${fmt(Math.abs(by))} ${by < 0 ? 'less' : 'more'} on your payslip than this page works out. If you don’t know why, ask your manager.`);
+  const off = Object.entries(check.moved).filter(([, by]) => by).map(([k, by]) => `${lineOf(k)?.name} is ${fmt(Math.abs(by))} ${by < 0 ? 'less' : 'more'} on your payslip than this page works out. If you don’t know why, ask ${WHO}.`);
   const list = disputed(view, facts, check);
   if (!list.length) return `<div class="pck-tile pck-tile--ok" tabindex="-1"><h3 aria-level="4"><span aria-hidden="true">✓</span> Your payslip matches</h3><p>${[changedWords(check.changes) || (off.length ? '' : 'There’s nothing else to check.'), ...off].filter(Boolean).join(' ')}</p>${calendarBehind(check.changes, facts)}</div>`;
   const gap = facts.mine.money.net - view.net, only = list.length === 1 && !off.length;
   const each = list.map(d => `You worked <strong>${said(d.mine)}</strong>${list.length > 1 ? ` of ${d.name}` : ''}, and your payslip shows <strong>${said(d.theirs)}</strong>.`);
-  return `<div class="pck-tile pck-tile--ask" tabindex="-1"><h3 aria-level="4">Ask your manager about ${listWords(list.map(d => d.name))}</h3><p>${each.join(' ')} That’s about <strong>${fmt(Math.abs(gap))} ${gap > 0 ? 'less' : 'more'}</strong> in your bank${only ? ', and it’s the only difference' : ''}.</p>${off.map(o => `<p>${o}</p>`).join('')}`
+  return `<div class="pck-tile pck-tile--ask" tabindex="-1"><h3 aria-level="4">Ask ${WHO} about ${listWords(list.map(d => d.name))}</h3><p>${each.join(' ')} That’s about <strong>${fmt(Math.abs(gap))} ${gap > 0 ? 'less' : 'more'}</strong> in your bank${only ? ', and it’s the only difference' : ''}.</p>${off.map(o => `<p>${o}</p>`).join('')}`
     + `<p class="pck-note" id="payCheckNote">${noteText(view, facts, check).replace(/(\d)(h|) (?=\d+m|[A-Z][a-z]{2}\b)/g, '$1$2\u00a0')}</p>${act('copy', 'Copy this note')}</div>`;
 }
 
@@ -234,7 +236,7 @@ export const TO_CHECK = 'Got this payslip? See if it matches';
  * @returns {{ state: 'ok'|'ask'|'todo'|'', hint: string }}
  */
 export function headOf(view, check, due) {
-  if (view.step === 'done') return view.disputes.length ? { state: 'ask', hint: `Ask your manager about ${listWords(view.disputes.map(cat => HOURS_LABELS[cat]))}` } : { state: 'ok', hint: '✓ It matches' };
+  if (view.step === 'done') return view.disputes.length ? { state: 'ask', hint: `Ask ${WHO} about ${listWords(view.disputes.map(cat => HOURS_LABELS[cat]))}` } : { state: 'ok', hint: '✓ It matches' };
   if (view.step === 'lines' && view.half === 'ded' && !view.now && (check.extra === 'else' || view.rows.some(r => r.answer === 'diff'))) return { state: 'ok', hint: '✓ Your pay is right' };
   return { state: due ? 'todo' : '', hint: TO_CHECK };
 }

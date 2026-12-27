@@ -17,7 +17,7 @@ import { fakeSession, quietFirebase } from './lib/fake-session.mjs';
 
 // The REAL ls.js over memory storage. `_fail`: keys whose read storage refuses (`lsGetChecked` answers `ok: false`,
 // `lsGet` null). `_delRefuse`: keys whose removal storage refuses (`lsDelVerified` answers false and the key stays).
-const { store: _ls, refuse: { read: _fail, remove: _delRefuse } } = installMemoryStorage();
+const { store: _ls, refuse: { read: _fail, write: _setNot, remove: _delRefuse } } = installMemoryStorage();
 
 quietFirebase(mock);
 const who = fakeSession(mock);
@@ -126,7 +126,7 @@ function load(/** @type {string} */ name, /** @type {Record<string, string>} */ 
 }
 const NOV_13 = new Date(2026, 10, 13, 10);
 
-afterEach(() => { P.setEarliestVisiblePeriod(null); who.signOut(); _fail.clear(); _delRefuse.clear(); });
+afterEach(() => { P.setEarliestVisiblePeriod(null); who.signOut(); _fail.clear(); _setNot.clear(); _delRefuse.clear(); });
 
 describe('a grade saved before grades had dates is converted once, on load', () => {
     test('the promoted row: a saved CEA is one the roster gives, so the roster takes over, dates and all', (t) => {
@@ -331,15 +331,47 @@ describe('saving the setting from the Grade box', () => {
         assert.deepEqual(G.getGradeSetting(), { grade: 'ces', from: 57 });
     });
 
-    test('…but once a grade is chosen, the payslip the member picks is the one kept — through a change of grade too', (t) => {
+    test('…but once a grade is chosen, the payslip the member picks is the one kept', (t) => {
         load(STEADY_CES, { grade: 'cea', gradeFrom: '55' }, t, NOV_13);
         page.periodSelect = { value: '58' };
         page.gradeFrom.value = '57';               // the member picks another payslip in the box
         G.saveGradeSetting(58);
         assert.equal(_ls.get(SK.gradeFrom), '57', 'the pick was replaced by a default');
+    });
+
+    // A SECOND CHOICE HAS A START OF ITS OWN (owner, 27 Dec 2026). It took the first's, so a member back to CEA after acting
+    // up as a CES had the payslips in between re-priced as a CEA too.
+    const gradeOf = (/** @type {number} */ n) => G.gradeDaysFor(P.periodByNum(n))[0].grade;
+    test('a second grade starts from the payslip on screen, and the first keeps the payslips before it', (t) => {
+        load(STEADY_CEA, { grade: 'ces', gradeFrom: '55' }, t, NOV_13);
+        page.periodSelect = { value: '58' };
+        page.gradeSelect.value = 'cea';
+        assert.equal(G.saveGradeSetting(58), true);
+        assert.deepEqual([54, 55, 57, 58, 59].map(gradeOf), ['cea', 'ces', 'ces', 'cea', 'cea'], '54 is the roster’s; the CES payslips keep their rate');
+        assert.equal(page.gradeFrom.value, '58', 'the box beneath the grade names the new start');
+        assert.match(page.gradeFromEarlier.textContent, /^Earlier payslips keep the grade you chose for them: CES from the \d+ \w+ \d{4} payslip\. Before that, they follow the roster\.$/);
+        // The reload reads it back, and moving the new start on gives the first its payslips again.
+        openPage(); G.loadGradeSetting();
+        assert.deepEqual([54, 57, 58].map(gradeOf), ['cea', 'ces', 'cea']);
+        page.gradeFrom.value = '59';
+        G.saveGradeSetting(59);
+        assert.deepEqual([58, 59].map(gradeOf), ['ces', 'cea']);
+        // A slip put right: the first grade again, and it carries on as if the second had not been picked.
         page.gradeSelect.value = 'ces';
-        G.saveGradeSetting(58);
-        assert.equal(_ls.get(SK.gradeFrom), '57', 'a recorded date is the member’s answer, not a default');
+        G.saveGradeSetting(59);
+        assert.deepEqual(G.getGradeSetting(), { grade: 'ces', from: 55 });
+        assert.equal(page.gradeFromEarlier.textContent, 'Earlier payslips follow the roster.');
+    });
+
+    test('a second grade not kept leaves the first exactly as it was', (t) => {
+        load(STEADY_CEA, { grade: 'ces', gradeFrom: '55' }, t, NOV_13);
+        page.periodSelect = { value: '58' };
+        page.gradeSelect.value = 'cea';
+        _setNot.add(SK.grade);                  // its date lands, the grade does not
+        assert.equal(G.saveGradeSetting(58), false, 'the Settings card says it was not saved');
+        _setNot.clear();
+        assert.deepEqual([_ls.get(SK.grade), _ls.get(SK.gradeFrom)], ['ces', '55']);
+        assert.deepEqual([55, 57, 58].map(gradeOf), ['ces', 'ces', 'ces']);
     });
 
     // THE STORED GRADE, READ, DECIDES WHETHER A CHOICE IS THE FIRST (review of v27.75). Storage refusing it

@@ -543,6 +543,27 @@ test('paycalc: a grade chosen by hand starts from the payslip on screen', async 
     expect(errors).toHaveLength(0);
 });
 
+// BACK TO CEA AFTER ACTING UP (owner, 27 Dec 2026): the second choice took the first's start, so the payslips worked as a CES were re-priced as a CEA.
+test('paycalc: a second grade chosen by hand leaves the payslips before it at the first', async ({ page }) => {
+    const errors = collectFatalErrors(page), rate = (/** @type {'cea'|'ces'} */ g) => AWARD_RATES[g]['2026/27'].rate.toFixed(2);
+    await page.clock.setFixedTime(new Date('2026-12-20T09:00:00Z'));
+    await seedSession(page, LONG_SERVING);
+    await page.addInitScript(({ pc }) => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem(`${pc}setup`, '1'); }, { pc: LONG_SERVING_PC });
+    for (const [payday, grade] of [['2026-10-23', 'ces'], ['2026-12-18', 'cea']]) {
+        await page.goto(`/paycalc.html?payday=${payday}`);
+        await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+        await page.locator('#settingsToggle .collapse-chevron').click();
+        await page.locator('#gradeSelect').selectOption(grade);
+    }
+    await expect(page.locator('#gradeFromEarlier')).toHaveText('Earlier payslips keep the grade you chose for them: CES from the 23 October 2026 payslip. Before that, they follow the roster.');
+    await expect(page.locator('#hourlyRate')).toHaveValue(rate('cea'));
+    for (const [payday, g] of /** @type {const} */ ([['2026-11-20', 'ces'], ['2026-10-23', 'ces'], ['2026-09-25', 'cea']])) {
+        await page.goto(`/paycalc.html?payday=${payday}`);
+        await expect(page.locator('#bdRows [data-row="bd-basic"] .b-lbl'), `the ${payday} payslip, in the ledger calculate() writes`).toContainText(`× £${rate(g)})`);
+    }
+    expect(errors).toHaveLength(0);
+});
+
 // Before the 24 Oct 2025 award a CES was paid at a rate that is not on record (AWARD_RATES
 // `pre: null`), so the estimate prices those periods at the later one — and must SAY so, never call
 // it the "current rate" (whole-app review, Oct 2026; paycalc.md invariant 1).

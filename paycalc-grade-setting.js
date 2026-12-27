@@ -17,11 +17,12 @@ import { teamMembers, gradeForRole } from './roster-data.js';
 import { roleOn, rolesInRange } from './roster-roles.js';
 import {
   FROM_ROSTER, gradeDays, byDays, settingFromLegacy, rosterStretches, rosterGradeLine, gradeChangeNote,
-  payslipPriced, unpricedPayslipLine,
+  payslipPriced, unpricedPayslipLine, chosenGrade, chooseAnotherGrade, gradeFromText, parseGradeFrom, earlierGradeLine,
 } from './paycalc-grade.js';
 import { lsGet, lsSet, lsDel, lsGetChecked } from './ls.js';
 import { paySetVerified, payDelVerified } from './paycalc-store.js';
 import { setStatus } from './status-text.js';
+import { formatDayMonthYear } from './date-format.js';
 /** @typedef {import('./paycalc-periods.js').Period} Period */
 
 // ── THE GRADE SETTING, AND A PAYSLIP'S GRADE DAYS ──
@@ -59,9 +60,8 @@ function readGradeSetting() {
   const gRead = lsGetChecked(SK.grade), fromRead = lsGetChecked(SK.gradeFrom);
   if (!gRead.ok || !fromRead.ok) { _gradeRefused = true; return null; }
   const g = gRead.value || '';
-  const from = parseInt(fromRead.value ?? '', 10);
   _gradeCache = Object.hasOwn(GRADES, g)   // a stored "constructor" is no grade
-    ? { grade: g, from: Number.isFinite(from) ? from : 0 }
+    ? { grade: g, ...parseGradeFrom(fromRead.value) }
     : { grade: FROM_ROSTER, from: 0 };
   return _gradeCache;
 }
@@ -202,11 +202,7 @@ function rosterRolesOnScreen(num) {
  * The grade the member CHOSE, when it covers the payslip the question is about, else null.
  * @param {number} num @returns {string|null}
  */
-function chosenGradeOnScreen(num) {
-  const s = getGradeSetting();
-  if (s.grade === FROM_ROSTER || !GRADES[s.grade]) return null;
-  return num >= (s.from || 0) ? s.grade : null;
-}
+function chosenGradeOnScreen(num) { return chosenGrade(getGradeSetting(), num); }
 
 /**
  * Paint the grade prompt. `mayShow` is true only on load: a member who changes the Grade box has just answered the
@@ -380,6 +376,17 @@ function buildGradeFromSelect(setting) {
   offerRecordedPayslip(sel, recorded);
   sel.value = String(recorded ?? (currentPeriodNum() || todaysPeriodNum()));
   gradeFromShown();
+  renderEarlierGrades(setting);
+}
+
+/** Under it, what decides the payslips before it (`earlierGradeLine`). @param {import('./paycalc-grade.js').GradeSetting} setting */
+function renderEarlierGrades(setting) {
+  const el = document.getElementById('gradeFromEarlier');
+  if (!el) return;
+  el.textContent = earlierGradeLine(setting, num => {
+    const p = periodByNum(num);
+    return p ? `the ${formatDayMonthYear(p.payday)} payslip` : 'an earlier payslip';
+  });
 }
 
 /** The "from which payslip?" field shows only while the Grade box holds a grade chosen by hand. */
@@ -388,15 +395,31 @@ function gradeFromShown() {
   document.getElementById('gradeFromField')?.classList?.toggle('hidden', !(v && GRADES[v]));
 }
 
+/** The payslip "from which payslip?" names, or 0 for none. */
+function pickedFrom() {
+  const el = /** @type {HTMLSelectElement|null} */ (document.getElementById('gradeFrom'));
+  return el && el.selectedIndex !== -1 ? Number(el.value) : 0;
+}
+
 // ── SAVING AND LOADING THE SETTING ──
+/** A grade picked over one chosen before (`chooseAnotherGrade`), both halves or neither: its date alone would re-price
+ *  the old grade's payslips. @param {import('./paycalc-grade.js').GradeSetting} stored @param {string} grade @param {number} from */
+function saveAnotherGrade(stored, grade, from) {
+  const next = chooseAnotherGrade(stored, grade, from);
+  const ok = paySetVerified(SK.gradeFrom, gradeFromText(next)) && paySetVerified(SK.grade, grade);
+  if (ok) buildGradeFromSelect(next); else paySetVerified(SK.gradeFrom, gradeFromText(stored));
+  return ok;
+}
+
 /**
  * Save the setting from the Grade box and its "from which payslip?". Called FIRST by saveSettings, because every helper
  * after it that prices a payslip must read the NEW setting. A chosen grade covers every payslip from the one #gradeFrom
  * names; a select with NOTHING chosen states nothing, so it never overwrites the record.
  *
- * A GRADE CHOSEN FOR THE FIRST TIME STARTS FROM THE PAYSLIP ON SCREEN. Until then #gradeFrom is hidden and holds the
- * payslip being earned TODAY, so the move from the roster to a grade rebuilds it first, or an older payslip on screen
- * would stay at the old grade's rates.
+ * A GRADE STARTS FROM THE PAYSLIP ON SCREEN WHEN IT IS CHOSEN, the first or a later one (owner, 27 Dec 2026): a second
+ * took the first's date, and re-priced payslips worked before the change. Until a first choice #gradeFrom is hidden and
+ * holds the payslip being earned TODAY, so it is rebuilt first, or an older payslip on screen would stay at the old
+ * grade's rates.
  *
  * …WHICH NEEDS THE STORED GRADE READ: a refused read taken for "the roster" would store a new date over an
  * already-dated grade. So a grade picked while the stored one cannot be read is not saved at all (false).
@@ -410,15 +433,21 @@ export function saveGradeSetting(pNum) {
   const restore = _restoring?.grade === saved ? _restoring : null;
   // CHECKED wherever it decides the date: null only when storage refused it.
   const stored = restore || !GRADES[saved] ? null : (_gradeCache ?? readGradeSetting());
+  const held = chosenGrade(stored, Infinity);
   if (GRADES[saved] && !restore && !stored) ok = false;   // never re-dated
+  else if (stored && held && held !== saved) ok = saveAnotherGrade(stored, saved, pNum || todaysPeriodNum());
   else if (saved === FROM_ROSTER || GRADES[saved]) {
     if (restore) buildGradeFromSelect(restore);
     else if (stored && stored.grade === FROM_ROSTER) buildGradeFromSelect(stored);
     ok = paySetVerified(SK.grade, saved) && ok;
-    const fromEl = /** @type {HTMLSelectElement|null} */ (document.getElementById('gradeFrom'));
+    const picked = pickedFrom();
     if (saved === FROM_ROSTER) ok = payDelVerified(SK.gradeFrom) && ok;
-    else if (restore) ok = paySetVerified(SK.gradeFrom, String(restore.from)) && ok;
-    else if (fromEl && fromEl.selectedIndex !== -1 && fromEl.value) ok = paySetVerified(SK.gradeFrom, fromEl.value) && ok;
+    else if (restore) ok = paySetVerified(SK.gradeFrom, gradeFromText(restore)) && ok;
+    else if (picked) {
+      const dated = { ...stored, grade: saved, from: picked };
+      ok = paySetVerified(SK.gradeFrom, gradeFromText(dated)) && ok;
+      renderEarlierGrades(dated);
+    }
     else {   // CHECKED: a refused read is not "no date"
       const fromRead = lsGetChecked(SK.gradeFrom);
       if (!fromRead.ok) ok = false;

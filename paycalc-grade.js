@@ -5,9 +5,10 @@
 // that SPANS the change is right on both sides.
 //
 // THE SETTING. `grade` is 'roster' (the default: follow the roster's dated grades) or a grade the member chose, which
-// covers every payslip from `from` (a period number) on; earlier ones still follow the roster. A manual grade is for
-// what the roster cannot know (acting up, or a row not yet corrected) and applies to WHOLE payslips: only the roster's
-// own dates split one.
+// covers every payslip from `from` (a period number) on. A manual grade is for what the roster cannot know (acting up,
+// or a row not yet corrected) and applies to WHOLE payslips: only the roster's own dates split one. A SECOND choice has
+// a start of its own, and the first keeps the payslips before it (`before`; owner, 27 Dec 2026): somebody back to CEA in
+// November after acting up from June had June to October priced as a CEA too. Before the first, the roster decides.
 //
 // BY DAYS, NOT BY SHIFTS (owner decision). A payslip that spans a change is priced at each grade's rate weighted by the
 // days on each side: 7 CEA and 21 CES days are (7 × £21.49 + 21 × £22.60) / 28 = £22.3225 an hour. For contracted hours
@@ -26,8 +27,63 @@ import { formatWeekdayDate, formatDayMonthYear } from './date-format.js';
 /** The setting's value for "follow the roster's dated grades". */
 export const FROM_ROSTER = 'roster';
 
-/** @typedef {{ grade: string, from: number }} GradeSetting  grade: 'roster' | 'cea' | 'ces'; from: the first payslip (p.num) a chosen grade covers */
+/** @typedef {{ grade: string, from: number }} GradeChoice  a grade chosen by hand, and the first payslip (p.num) it covers */
+/** @typedef {{ grade: string, from: number, before?: GradeChoice[] }} GradeSetting  grade: 'roster' | 'cea' | 'ces'; before: the grades chosen before this one, oldest first; absent for none */
 /** @typedef {{ grade: string|null, days: number }} GradePart  grade: 'cea' | 'ces', or null for days under a role with no confirmed rates */
+
+/**
+ * The grade chosen by hand for one payslip, or null where the roster decides: the LATEST choice that had started. So an
+ * earlier choice from the same payslip or a later one covers nothing, and comes back if the later choice is moved on.
+ * @param {GradeSetting|null|undefined} setting @param {number} num @returns {string|null}
+ */
+export function chosenGrade(setting, num) {
+  if (!setting || setting.grade === FROM_ROSTER) return null;
+  const choices = [...(setting.before ?? []), setting];
+  return choices.reverse().find(c => Object.hasOwn(GRADES, c.grade) && num >= (c.from || 0))?.grade ?? null;
+}
+
+/**
+ * The setting once a member with a grade chosen by hand picks another, from payslip `from`. Whatever was chosen for that
+ * payslip or later gives way; a pick that only goes back to the grade before it carries that one on, as if the slip
+ * between had not been made.
+ * @param {GradeSetting} setting  a grade chosen by hand @param {string} grade @param {number} from @returns {GradeSetting}
+ */
+export function chooseAnotherGrade(setting, grade, from) {
+  const before = [...(setting.before ?? []), { grade: setting.grade, from: setting.from }].filter(c => c.from < from);
+  const last = before[before.length - 1];
+  const now = last?.grade === grade ? /** @type {GradeChoice} */ (before.pop()) : { grade, from };
+  return before.length ? { ...now, before } : now;
+}
+
+/**
+ * The setting's start as it is stored, the choices before it behind it: "58", or "58|ces@50". One key, so the two are
+ * never half kept, and an older version of the app reads the number and stops there.
+ * @param {GradeSetting} setting @returns {string}
+ */
+export function gradeFromText({ from, before = [] }) {
+  return [from, ...[...before].reverse().map(c => `${c.grade}@${c.from}`)].join('|');
+}
+
+/**
+ * …and read back. What is not a grade and a payslip is left out, never guessed.
+ * @param {string|null|undefined} text @returns {{ from: number, before?: GradeChoice[] }}
+ */
+export function parseGradeFrom(text) {
+  const [first, ...rest] = String(text ?? '').split('|');
+  const before = rest.map(x => /^([a-z]+)@(\d+)$/.exec(x)).flatMap(m => (m && Object.hasOwn(GRADES, m[1]) ? [{ grade: m[1], from: Number(m[2]) }] : [])).reverse();
+  const from = parseInt(first, 10);
+  return { from: Number.isFinite(from) ? from : 0, ...(before.length ? { before } : {}) };
+}
+
+/**
+ * What decides the payslips before a grade chosen by hand, under its "from which payslip?".
+ * @param {GradeSetting} setting @param {(num: number) => string} payday  a payslip's date, in words @returns {string}
+ */
+export function earlierGradeLine({ from, before = [] }, payday) {
+  const kept = before.filter((c, i) => c.from < Math.min(from, ...before.slice(i + 1).map(x => x.from)));
+  if (!kept.length) return 'Earlier payslips follow the roster.';
+  return `Earlier payslips keep the grade you chose for them: ${listWords(kept.map(c => `${c.grade.toUpperCase()} from ${payday(c.from)}`))}. Before that, they follow the roster.`;
+}
 
 /**
  * The grades a payslip's days were worked under, in order, each with its days. A chosen grade covers the whole payslip
@@ -57,9 +113,8 @@ export function gradeDays(member, p, setting) {
     // screen, and a chosen CES must not price them (invariant 13).
     if (!payslipPriced(roster)) return roster;
   }
-  if (setting && setting.grade !== FROM_ROSTER && GRADES[setting.grade] && (p.num ?? Infinity) >= (setting.from || 0)) {
-    return [{ grade: setting.grade, days: dated ? daysInclusive(p.start, p.cutoff) : 28 }];
-  }
+  const chosen = chosenGrade(setting, p.num ?? Infinity);
+  if (chosen) return [{ grade: chosen, days: dated ? daysInclusive(p.start, p.cutoff) : 28 }];
   return roster ?? [];
 }
 

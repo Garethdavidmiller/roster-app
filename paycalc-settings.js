@@ -13,7 +13,7 @@
 import { GRADES, taxYearForPeriod, calcProRateFactor, getPensionForPeriod, getRateForPeriod, isPreAwardPeriod, awardRatesFor, awardFromForYear, lastPNumOf } from './paycalc-calc.js';
 import { CONFIG, getPeriods, currentPeriodNum, periodByNum, viewedPeriod, todaysPeriodNum, taxYearBegun, visiblePeriods, appendPayslipOptions, offerRecordedPayslip } from './paycalc-periods.js';
 import { SK, periodKey, ytdPayKey, ytdTaxKey, pcPrefix, markNotLegacy, setupYearsKey, readSavedPeriod, parseSavedPeriod, taxYearSlug } from './paycalc-migrations.js';
-import { byDays, gradeSplitLine, windowGrade } from './paycalc-grade.js';
+import { byDays, chosenGrade, gradeSplitLine, windowGrade } from './paycalc-grade.js';
 import { awardWindow } from './paycalc-backpay-accrual.js';
 import {
   getGradeSetting, gradeDaysFor, getContr, getLoggedMember, holdPageMember,
@@ -666,9 +666,8 @@ export function paintSettingsForYear(ty, p) {
  */
 export function paintWelcomeFor(p) {
   if (!p || document.getElementById('setupBanner')?.classList.contains('hidden')) return;
-  const setting = getGradeSetting();
   const grades = gradeDaysFor(p).filter(x => x.days > 0).map(x => x.grade);
-  const chosen = setting.grade !== 'roster' && grades.every(g => g === setting.grade) && p.num >= (setting.from || 0);
+  const byHand = chosenGrade(getGradeSetting(), p.num), chosen = !!byHand && grades.every(g => g === byHand);
   paintWelcomeDefaults(settingsRead() ? readWelcomeSettings({ grades, chosen, pNum: p.num,
     optedOut: isPensionOptedOut(p), pensionDefault: periodDefaultPension(p) }) : null);
 }

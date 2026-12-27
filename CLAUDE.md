@@ -365,7 +365,7 @@ Decisions already taken, so not re-argued: **`DECISIONS.md`**.
 ### Staff-facing wording conventions
 
 Every user-visible word follows **`.claude/rules/staff-copy.md`** (the rules and their reasons; it loads with the
-pages' words). At a glance: app/account → **"the admin"**, work → **"your manager"** · **"Change a Shift"** ·
+pages' words). At a glance: app/account → **"the admin"**, work → **"your manager"**, pay → **"Resources or your manager"** · **"Change a Shift"** ·
 **"Absent"** · **"Year to Date"**, **"Taxable Pay"**, **"Tax Paid"** · **"Fill from calendar"** · **"account
 recovery"** · **"Marylebone Roster"** (MYB only as the station code) · "Daily Huddle", "Weekly Retail Circular",
 "Marylebone Newsletter" · calm, no exclamation marks.

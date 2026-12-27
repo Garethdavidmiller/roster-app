@@ -179,8 +179,9 @@ days as a CEA and 21 as a CES is (7 × £21.49 + 21 × £22.60) / 28 = £22.3225
 line. Why by days, why premium hours are an estimate on the same weighting, and the setting's shape: the header of
 `paycalc-grade.js`. VALIDATION_REGISTER.md holds the check against the real 18 Dec payslip.
 - **A grade chosen by hand** (CEA or CES, for acting up or a roster row not yet corrected) covers WHOLE payslips from the one
-  `#gradeFrom` names (`SK.gradeFrom`); earlier ones follow the roster. A FIRST choice starts from the payslip on screen, as the
-  pension tick's date does (`saveGradeSetting`).
+  `#gradeFrom` names (`SK.gradeFrom`). Each choice starts from the payslip on screen, as the pension tick's date does
+  (`saveGradeSetting`), and keeps the payslips up to the next (`chosenGrade`; owner, 27 Dec 2026); before the first, the
+  roster decides. **From the roster** drops them all.
 - **A roster grade that differs from a CHOSEN one is ASKED about, never applied** (owner, 10 Nov 2026): one line at the top
   (`gradeToOffer` / `renderGradePrompt`), for the payslip on screen when asked (`askedPayslip`), quiet while the chosen grade is
   any grade held on its days. "Keep" is remembered in `SK.gradeKept`; "Use" sets the Grade box to **From the roster** through
