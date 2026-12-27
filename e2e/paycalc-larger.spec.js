@@ -21,6 +21,7 @@
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, isTouchProject, scaleText, clippedText } from './helpers.js';
 import { openInvented, savedPayslips, walkCheck } from './paycalc-helpers.js';
+import { STATES } from './satin-states.js';
 
 /** 19 Dec 2026, the day after the 18 Dec payday: that payslip is in hand, the premium is coming, back pay was paid. */
 const CLOCK = '2026-12-19T09:00:00Z', PAYDAY = '2026-12-18';
@@ -136,6 +137,18 @@ for (const [width, height] of SIZES) {
         }
     }
 }
+
+test('paycalc at 2× text on a 320px phone: each line of Check Your Payslip keeps its £ clear of its name', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await STATES['pay-check-plain'](page);
+    const m = await readAtScale(page, 2);
+    expect(m.wide, 'nothing crosses the screen\'s edge').toEqual([]);
+    expect(await page.locator('.pck-row').evaluateAll(rows => rows.map(r => {
+        const words = document.createRange(); words.selectNodeContents(/** @type {Element} */ (r.querySelector('.pck-mark + span')));
+        const a = /** @type {Element} */ (r.querySelector('.pck-amt')).getBoundingClientRect();
+        return [...words.getClientRects()].some(w => w.right > a.left && w.bottom > a.top + 1 && w.top < a.bottom - 1) ? r.textContent : '';
+    }).filter(Boolean)), '"Payments" ran into its £').toEqual([]);
+});
 
 test('paycalc at 2× text on a 320px phone: "For the premium"\'s link wraps inside the screen', async ({ page }) => {
     await openFilled(page, { width: 320, height: 700 });
