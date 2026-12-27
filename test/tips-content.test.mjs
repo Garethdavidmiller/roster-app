@@ -689,7 +689,7 @@ describe('admin-tips.js and operations-tips.js — each line says what the scree
         const { isChristmasDueByPattern } = await import('../christmas-leave.js');
         const due = (/** @type {number} */ year) => isChristmasDueByPattern(new Date(year, 11, 26), '08:00-16:30');
         assert.deepEqual([due(2026), due(2027)], [true, false], 'premise: 26 December 2027 is a Sunday, and nobody is due at work on it');
-        assert.match(one(admin['annual-leave'], /shown on leave there automatically/), /costs nothing — unless the day is a Sunday/);
+        assert.match(one(admin['annual-leave'], /shown on leave there automatically/), /From 2026, unless the day is a Sunday, .* costs nothing\./);
         assert.match(one(admin['annual-leave'], /earns one day of leave in lieu/), /in lieu, unless the day is a Sunday/);
     });
     test('Saved Changes: the leave sheet\'s and the new-line leave are not called hand-entered', () => {

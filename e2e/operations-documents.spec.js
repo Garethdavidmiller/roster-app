@@ -3,7 +3,7 @@
  */
 import { test, expect, isoDaysAgo } from './fixtures.js';
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
-import { seedSession } from './helpers.js';
+import { seedSession, atRest } from './helpers.js';
 import { parseISODate, formatDayMonthYear } from '../date-format.js';
 
 // A date with its year is written with the month IN FULL (owner, 22 Nov 2026 — date-format.js).
@@ -94,6 +94,7 @@ test('operations: a Huddle already filed for the date is replaced only when the 
     await upload.click();
     await expect(page.locator('.lb-overlay.open')).toHaveAccessibleName(`Replace the Huddle for ${formatDayMonthYear(parseISODate(date))}?`);
     await expect(replace).toBeFocused();
+    await atRest(page);   // a question answered while it is still opening gave the keyboard back by luck
     await page.keyboard.press('Escape');
     await expect(page.locator('#huddleFeedback')).toContainText('Not uploaded');
     await expect(upload, 'the file is kept, to upload after all').toBeFocused();

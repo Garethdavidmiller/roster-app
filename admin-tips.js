@@ -81,7 +81,7 @@ export const CARD_TIPS = {
                 // (christmas-leave.js); a Spare week's are rest days; a worked Boxing Day earns a day in lieu, taken
                 // from 27 December where that December needs it and otherwise in the NEXT year's allowance (owner
                 // decision; boxingDayLieuYear, al-entitlement.js), and leave over that day takes it back.
-                { icon: '🎄', html: '<strong>Christmas Day</strong> and <strong>Boxing Day</strong> are skipped, because the station is closed, unless work is recorded on the day. From 2026, somebody whose pattern has them at work on either day is shown on leave there automatically, and it costs nothing — unless the day is a Sunday, which is never contracted. In a Spare week both are rest days.' },
+                { icon: '🎄', html: '<strong>Christmas Day</strong> and <strong>Boxing Day</strong> are skipped, because the station is closed, unless work is recorded on the day. From 2026, unless the day is a Sunday, which is never contracted, somebody whose pattern has them at work on either day is shown on leave there automatically, and it costs nothing. In a Spare week both are rest days.' },
                 { icon: '➕', html: 'Working <strong>Boxing Day</strong> when the pattern had them at work earns one day of leave in lieu, unless the day is a Sunday. It can be taken from <strong>27 December</strong>: leave later that December that the year’s allowance cannot cover uses it, and otherwise it is added to the <strong>next</strong> year’s allowance. Leave booked over that worked day takes the day back.' },
             ]},
         ],
