@@ -9,7 +9,7 @@
  * imports this: never import it here, import-graph.test.mjs holds that direction).
  */
 
-import { GRADES } from './paycalc-calc.js';
+import { GRADES, calcProRateFactor } from './paycalc-calc.js';
 import { currentPeriodNum, periodByNum, todaysPeriodNum, visiblePeriods, appendPayslipOptions, offerRecordedPayslip } from './paycalc-periods.js';
 import { SK } from './paycalc-migrations.js';
 import { getSession } from './session.js';
@@ -110,6 +110,22 @@ export function unpricedLineFor(p) {
 export function getContr(p) {
   if (!p) return GRADES[getGradeSetting().grade]?.contr ?? GRADES.cea.contr;
   return byDays(gradeDaysFor(p), g => GRADES[g]?.contr) ?? GRADES.cea.contr;
+}
+
+/**
+ * Contracted hours for the period, pro-rated if the logged-in member started mid-period.
+ * @param {Period|null|undefined} p
+ * @returns {number}
+ */
+export function getEffectiveContr(p) {
+  const base = getContr(p), factor = getProRateFactor(p);
+  return factor === 1 ? base : Math.round(base * factor);
+}
+
+/** The fraction of the period the logged-in member was employed for. @param {Period|null|undefined} p */
+export function getProRateFactor(p) {
+  const member = p ? getLoggedMember() : null;
+  return !p || member?.noProRate ? 1 : calcProRateFactor(member?.startDate, p.start, p.cutoff);
 }
 
 /** The member one pass is for, looked up once (`asSignedInMember`); null between passes.

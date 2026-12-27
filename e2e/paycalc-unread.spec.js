@@ -656,7 +656,7 @@ test('paycalc: moving from a payslip that could not be read to one that can stam
 // Its "Not saved — try again" took the place of Try again, and its Retry (a save) returns at once
 // while unread: nothing on the page could end the state. And Try again, a fresh load, then painted the
 // form from storage: the 3 the member typed and chose to keep was gone without a word. It is held, and
-// put back and saved once the load has read (paycalc-app.js → `_answer`, `_reapplyHeld`).
+// put back and saved once the load has read (paycalc-payslip-saving.js → `_answer`, `_reapplyHeld`).
 test('paycalc: a merge answer refused because the page went unread keeps Try again, and Try again keeps the member\'s figures', async ({ page }) => {
     const jan = 'myb_pc_gmiller_p60', inc = 'myb_pc_gmiller_hpp_inc_2025_26';
     await openOctober(page, { myb_pc_gmiller_hpp_est_2025_26: '1700.00', [inc]: '1', myb_pc_gmiller_hpp_mode_2025_26: JSON.stringify({ mode: 'exact', exact: '1700' }) }, [],

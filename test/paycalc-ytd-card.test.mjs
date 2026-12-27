@@ -5,7 +5,7 @@
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/paycalc-ytd-card.test.mjs
  *
  * The module owns no rule: `ytdSourceToStamp`, `buildYtdSourceSelect` and `ytdAnchorStatus`
- * (paycalc-periods.js) decide, and their own suites hold them. What can go wrong HERE is the
+ * (paycalc-ytd-source.js) decide, and their own suites hold them. What can go wrong HERE is the
  * carrying — a guard read off the wrong box, a stamp worked out and never recorded, a chip left
  * holding the last payslip's words — so each is asserted through the real rules against a fake DOM,
  * with only the leaves (Firebase, storage, the roster) stubbed.
@@ -52,7 +52,8 @@ function el(value = '') {
 
 const { ytdHasFigures, refreshYtdSrc, updateYtdNote, wireYtdCard } = await import('../paycalc-ytd-card.js');
 const { ytdSrcKey } = await import('../paycalc-migrations.js');
-const { getPeriods, CONFIG, YTD_SRC_EARLY } = await import('../paycalc-periods.js');
+const { getPeriods, CONFIG } = await import('../paycalc-periods.js');
+const { YTD_SRC_EARLY } = await import('../paycalc-ytd-source.js');
 const TY26 = /** @type {any} */ (CONFIG.TAX_YEARS.find((/** @type {any} */ t) => t.label === '2026/27'));
 const P = (/** @type {number} */ n) => /** @type {any} */ (getPeriods().find((/** @type {any} */ p) => p.num === n));
 

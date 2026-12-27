@@ -38,7 +38,7 @@ Both grades: **140 contracted hours per period**.
 
 Every step from £154.77 on is confirmed against real CEA payslips. No CES payslip history is on record, so a CES payslip
 starts at the CEA figure: a stand-in, kept because no figure would be further out, and SAID beside the pension box on every
-payslip worked as a CES, which asks for the payslip's own (VAL-PAY-007; `applyPensionOptOutUI`, `paycalc-settings.js`).
+payslip worked as a CES, which asks for the payslip's own (VAL-PAY-007; `applyPensionOptOutUI`, `paycalc-pension-setting.js`).
 
 **2026/27 is the 3.6% RMT award, payslip-confirmed** (VAL-PAY-002). **A pay award moves the PENSION too** — the contribution
 is a proportion of pensionable pay — **and the step can begin INSIDE the payslip before the award payslip.** The 31 Jul 2026
@@ -169,13 +169,13 @@ premium refuses a figure covering it, and back pay refuses an award whose months
 grade chosen by hand does not price such a day either. The Calendar's install notice asks the same function over TODAY, its premium notice over the premium's year,
 Settings' Pay Calculator Data card over the page's own payslips (`payslipsShownTo`, paycalc-periods.js). **The page policy
 decides first**: an Other Staff login, which `PAGE_POLICIES.paycalc` refuses, is never priced — even with an earlier priced
-grade in `roleHistory`. **Do not invent Dispatcher values.** **A session name the roster does not hold refuses the same way**: a
+grade in `roleHistory`. **Do not invent Dispatcher values.** **A session name the roster does not hold refuses too**: a
 leaver or a renamed member keeps a valid local session, and would be priced as a CEA in the shared `myb_pc_` namespace.
 
 **Each payslip is priced at the grade held on its days** (owner, 13 Nov 2026; invariant 17). The Grade setting is **From the
 roster** by default (`gradeDays` → `rolesInRange`), and a payslip across a promotion is priced by days — paid 18 Dec 2026, 7
-days as a CEA and 21 as a CES is (7 × £21.49 + 21 × £22.60) / 28 = £22.3225 an hour, which `#rateStepNote` explains in one
-line. Why by days, why premium hours are an estimate on the same weighting, and the setting's shape: the header of
+days as a CEA and 21 as a CES is (7 × £21.49 + 21 × £22.60) / 28 = £22.3225 an hour, which `#rateStepNote` explains.
+Why by days, why premium hours are an estimate on the same weighting, and the setting's shape: the header of
 `paycalc-grade.js`. VALIDATION_REGISTER.md holds the check against the real 18 Dec payslip.
 - **A grade chosen by hand** (CEA or CES, for acting up or a roster row not yet corrected) covers WHOLE payslips from the one
   `#gradeFrom` names (`SK.gradeFrom`). Each choice starts from the payslip on screen, as the pension tick's date does
@@ -240,7 +240,7 @@ Binds this page and the Calendar's 💷 / ✂️ markers.
 | `isPayday(date)` / `isCutoffDate(date)` | `roster-data.js` |
 | 💷 / ✂️ calendar markers | `calendar-renderer.js` — `.payday` / `.cutoff` CSS classes |
 | `getRosterSuggestion(p, member)` | `paycalc-roster-suggestions.js` — counts Sat/Sun/BH/Boxing Day/RDW and both overtime rows, and **never infers an ambiguous category** (swap shifts, rest-day weekday overrides) — a permanent policy, invariant 11, with its Saturday and bank holiday exceptions |
-| `getEffectiveContr(p)` | `paycalc-settings.js` — contracted hours, pro-rated if member has `startDate` in the period |
+| `getEffectiveContr(p)` | `paycalc-grade-setting.js` — contracted hours, pro-rated if member has `startDate` in the period |
 | Reference guide | `paycalc-guide.html` |
 
 ## Payroll rules — the detail
@@ -270,7 +270,7 @@ This is how each works.
 - **Scottish flat-rate codes:** `SD0`→intermediate 21% (`bands[2]`), `SD1`→higher 42% (`bands[3]`), `SD2`→advanced 45%
   (`bands[4]`), `SD3`→top 48% (`bands[5]`). rUK has no D2/D3.
 - **A week 1 / month 1 code is read however a payslip prints it.** `readTaxCode` is the ONE reader of a tax code — `computeTax`
-  prices with it and the Year to Date rules in `paycalc-periods.js` ask it — and it takes HMRC's W1, M1 or X and a payslip's Wk1,
+  prices with it and the Year to Date rules in `paycalc-ytd-source.js` ask it — and it takes HMRC's W1, M1 or X and a payslip's Wk1,
   Mth1, "Week 1/Month 1", a slash or brackets. "NC" is not HMRC's marker and is not guessed at: it stays unrecognised. The Tax
   Code box's hint asks for the marker and says what it means.
 - **Year to Date figures must FIT the code, or they are not used** (owner, 15 and 21 Nov 2026; invariant 18). `computeTax`
@@ -511,7 +511,7 @@ month, opens the payslip being earned (the ● one).
 
 **Year to Date figures are ANCHORED to their source payslip (owner request).** The card records which payslip the two totals were
 copied from (`ytdSrcKey(ty)`, a correctable "From which payslip?" select). The stamp, the re-type move and the picker are four
-functions in `paycalc-periods.js` whose doc comments carry the reasoning — `ytdAutoSource` (first entry: the latest PAID
+functions in `paycalc-ytd-source.js` whose doc comments carry the reasoning — `ytdAutoSource` (first entry: the latest PAID
 payslip), `ytdSourceToStamp` (legacy figures), `ytdSourceAfterRetype` (figures typed in again over an older source move to the
 payslip the take-home line names — never when typed into empty boxes, nor over a payslip picked in the select on this visit) and
 `ytdSourceOffered` (from the current payslip's cut-off the picker offers it too, because payslips are issued before payday).
@@ -539,7 +539,7 @@ payslip the take-home line names — never when typed into empty boxes, nor over
 
 **The take-home asks for the latest figures, because they change on every payslip (owner, 7 Nov 2026).** `#netYtdNudge` under the
 take-home £ says *"For a closer tax figure, copy the Year to Date figures from your ⟨date⟩ payslip. Add them"* wherever copying
-them would change the estimate on screen. The rule is `ytdUpdateFrom` (paycalc-periods.js), **whose doc comment lists when it
+them would change the estimate on screen. The rule is `ytdUpdateFrom` (paycalc-ytd-source.js), **whose doc comment lists when it
 stays quiet, and why**; `renderYtdLine` writes it on every `calculate()` run, and `wireYtdLine`'s button opens the card at
 `#ytdPay`. Its code reading is `readTaxCode`, cross-checked against `computeTax` over every code in `paycalc-periods.test.mjs`. It
 is also quiet beside a confirmed payslip on the developer's device, which is no estimate. The card's hint asks for the tax code

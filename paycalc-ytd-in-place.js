@@ -8,7 +8,7 @@
  * Owns: whether a year's pair is empty (`ytdPairFor`), the one PER-YEAR writer of the pair (`writeYtdPayFor`), and the
  *   premium card's use of it (`commitYtdPayInPlace`).
  * Does NOT own: the Year to Date card's own writer (paycalc-settings.js → `saveSettings`), the anchoring rules
- *   (paycalc-periods.js), what the premium card shows (paycalc-hpp-card.js), or the write gate (paycalc-store.js).
+ *   (paycalc-ytd-source.js), what the premium card shows (paycalc-hpp-card.js), or the write gate (paycalc-store.js).
  *
  * THREE RULES — each stops a way to move money nobody touched:
  * 1. AN EMPTY PAIR ONLY: Taxable Pay and Tax Paid both blank, each read CHECKED (an unread pair is not an empty one).

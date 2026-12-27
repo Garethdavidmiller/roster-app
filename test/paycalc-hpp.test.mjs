@@ -45,6 +45,7 @@ let _logged = null;
 // The real period module, so the grid, the tax years and the in-hand rule are the app's own. It no
 // longer reaches Firebase (bhsForYear moved into it), so nothing stands in for anything.
 const _realPeriods = await import('../paycalc-periods.js?real');
+mock.module('../paycalc-ytd-source.js', { namedExports: { YTD_SRC_EARLY: (await import('../paycalc-ytd-source.js?real')).YTD_SRC_EARLY } });
 
 mock.module('../paycalc-periods.js', {
     namedExports: {
@@ -57,7 +58,6 @@ mock.module('../paycalc-periods.js', {
         todaysPeriodNum:  () => _realPeriods.todaysPeriodNum(),
         isTaxYearVisible: (/** @type {any} */ ty) => _visible(ty),   // new-starter clamp — default visible; the lead year and the block after it gate on it
         payslipMayBeInHand: _realPeriods.payslipMayBeInHand,
-        YTD_SRC_EARLY:    _realPeriods.YTD_SRC_EARLY,
         CONFIG:           _realPeriods.CONFIG,
     },
 });

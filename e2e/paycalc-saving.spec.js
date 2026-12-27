@@ -3,7 +3,7 @@
  *
  * Two promises, each reproduced before it was kept:
  *   1. TWO TABS ON ONE PAYSLIP MERGE, they do not overwrite. A save compares the payslip in storage
- *      with the version its form was opened from (`planPeriodSave`, paycalc-period-merge.js), so a
+ *      with the version its form was opened from (paycalc-payslip-saving.js → `planPeriodSave`), so a
  *      stale tab keeps the other tab's figures, and a figure BOTH tabs changed is asked about.
  *   2. "SAVED" ONLY AFTER A VERIFIED WRITE. A write is read back before the status says so, and a
  *      Clear checks the payslip is really gone.

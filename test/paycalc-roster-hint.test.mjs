@@ -65,8 +65,9 @@ mock.module('../paycalc-roster-suggestions.js', {
     },
 });
 
-const { fillFromRoster, snapKey, _restoreRosterSuggested, _applyRosterSuggestion, _confBadge, updateRosterHint, recordCalendarFigures,
+const { fillFromRoster, snapKey, _restoreRosterSuggested, _applyRosterSuggestion, updateRosterHint, recordCalendarFigures,
     updateJoinerNotice, fillCategoryFromRoster, refreshFromCalendarInBackground } = await import('../paycalc-roster-hint.js');
+const { _confBadge } = await import('../paycalc-roster-rows.js');
 // The REAL roster array and period grid, for the joiner-notice block (a synthetic joiner is pushed
 // for one case and popped straight after).
 const { teamMembers } = await import('../roster-data.js');

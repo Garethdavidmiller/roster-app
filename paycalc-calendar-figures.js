@@ -3,7 +3,7 @@
  * paycalc-calendar-figures.js — the calendar's figures in the hours boxes: which are NOT SAVED yet, and what a fill
  * tells the member it did to the take-home.
  *
- * Does NOT own the gold itself (`.roster-suggested`, written by paycalc-roster-hint.js and paycalc-app.js), the save
+ * Does NOT own the gold itself (`.roster-suggested`, written by paycalc-roster-hint.js and paycalc-payslip-saving.js), the save
  * line's words (paycalc-save-line.js) or the calendar rows (paycalc-roster-hint.js).
  *
  * ── THE RULES ──

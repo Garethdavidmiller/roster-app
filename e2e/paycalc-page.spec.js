@@ -600,7 +600,7 @@ test('paycalc: the line under a picker\'s title counts payslips only, and says w
 // A JOINER'S FIRST PAYSLIP PAYS THEIR SHARE OF IT, ON THE PAGE
 // paycalc-calc.test.mjs prices a joiner through `payslipGross` with the factor handed in, and checks by
 // pattern that calculate() hands over the page's own lookups. Neither runs the real one: the factor
-// read from the SIGNED-IN member's start date (`getProRateFactor`, paycalc-settings.js). This does,
+// read from the SIGNED-IN member's start date (`getProRateFactor`, paycalc-grade-setting.js). This does,
 // through the page — the joining payslip's basic and London Allowance are their share of it, and the
 // next payslip pays both in full (test audit, 4 Dec 2026).
 test('paycalc: a joiner\'s first payslip pays their share of the basic and the London Allowance; the next pays both in full', async ({ page }) => {

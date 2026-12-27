@@ -101,6 +101,15 @@ export function otherGradeLine({ setting, parts, payday }) {
   return `This payslip is worked out as ${here.toUpperCase()}. The ${setting.grade.toUpperCase()} in the Grade box starts from ${payday(setting.from)}.`;
 }
 
+/** A payslip's grade for the printed record: "CES", or "CEA for 7 days, then CES for 21"; "–" where a day has no rates.
+ * @param {GradePart[]} parts @returns {string} */
+export function printedGrade(parts) {
+  const held = parts.filter(x => x.days > 0);
+  if (!payslipPriced(held)) return '–';
+  const name = (/** @type {GradePart} */ x) => String(x.grade).toUpperCase();
+  return held.length === 1 ? name(held[0]) : held.map((x, i) => `${name(x)} for ${x.days}${i ? '' : ` day${x.days === 1 ? '' : 's'}`}`).join(', then ');
+}
+
 /**
  * The grades a payslip's days were worked under, in order, each with its days. A chosen grade covers the whole payslip
  * from its `from` on; otherwise the roster's dated grades decide, day by day. A role with no rates comes back as

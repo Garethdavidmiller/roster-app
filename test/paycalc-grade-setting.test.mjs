@@ -610,7 +610,7 @@ describe('the grade prompt asks only where the chosen grade prices the payslip',
 });
 
 // ── A RE-READ PART-WAY THROUGH A VISIT RAISES NOTHING (shell audit, technical debt) ──────────────────────────
-// Another tab changing a setting re-reads the settings here (paycalc-app.js's storage listener → loadSettings's
+// Another tab changing a setting re-reads the settings here (paycalc-payslip-saving.js's storage listener → loadSettings's
 // `again`), which ran this load as a first look: the grade question, or the one-time note, came up mid-visit
 // under the member's finger. `mayAsk: false` may take either down, never put it up.
 describe('loadGradeSetting with mayAsk: false', () => {

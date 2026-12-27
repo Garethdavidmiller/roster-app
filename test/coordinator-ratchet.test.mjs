@@ -95,7 +95,7 @@ const lines = (/** @type {string} */ f) => countLines(readRepoFile(f, REPO_ROOT_
  * to reconsider — that is the whole mechanism.
  */
 const CAPS = {
-    'paycalc-app.js':           850,   // ← 22 Dec 2026: the Hours and Settings cards' wiring left for paycalc-hours-inputs.js and paycalc-settings-inputs.js
+    'paycalc-app.js':           550,   // ← 27 Dec 2026: the payslip's saving left for paycalc-payslip-saving.js
     'admin-overrides.js':      500,
     'login-overlay.js':        800,
     'admin-week-editor.js':    600,
@@ -114,7 +114,7 @@ const CAPS = {
     'operations-reports.js':    221,   // the whole-app audit: a run's report survives an update
     'service-worker.js':       750,
     'calendar-access.js':      450,
-    'paycalc-backpay.js':      850,
+    'paycalc-backpay.js':      650,   // ← 27 Dec 2026: the card's drawing left for paycalc-backpay-draw.js
 
     'functions/roster-parse-helpers.js':  700,   // ← 1,351 when capped; the last rules that were not the parser's (a name's
                                                  //   account, the pay cycle) left it on 25 Dec 2026

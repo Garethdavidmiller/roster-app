@@ -136,7 +136,7 @@
     .result-card > .bd-body { display: contents !important; }
     .result-net {
         order: 1; display: grid !important; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-items: baseline;
-        text-align: left !important; padding: 9px 14px 10px !important; margin: 0 0 12px !important;
+        text-align: left !important; padding: 9px 14px 10px !important; margin: 0 1px 12px 0 !important;   /* the 1px: a printer clips the sheet's last part-pixel, and with it the tile's right-hand line */
         background: color-mix(in oklab, var(--pr-green) 9%, white) !important;
         border: 1px solid color-mix(in oklab, var(--pr-green) 45%, white) !important; border-left: 4pt solid var(--pr-green) !important;
         border-radius: var(--radius-sm) !important; break-inside: avoid;
@@ -199,13 +199,18 @@
     .content-card .card-header h2 { font-size: 11pt !important; font-weight: 700 !important; color: var(--pr-navy) !important; }
     .content-card .card-header .hint { font-size: 8pt !important; color: var(--pr-quiet) !important; }
     .content-card .card-header :is(.btn-card-tips, .collapse-chevron, .hours-save-ok, .hours-save-blocked) { display: none !important; }
+    .ytd-yearso:not(:has(.yearso-row)) { display: none !important; }   /* with nothing entered it is only a list of what to fill in */
     .yearso-head { font-size: 11pt !important; font-weight: 700 !important; color: var(--pr-navy) !important; display: flex !important; justify-content: space-between; }
 
     /* The settings, a record: label over value, two columns, hairline under each pair. */
-    #settingsCard .card-header { display: flex !important; justify-content: space-between; align-items: baseline; }
-    #settingsCard .card-header :is(.pill, [class*="chip"]) { background: none !important; border: 0 !important; box-shadow: none !important; font-size: 8.5pt !important; color: var(--pr-quiet) !important; padding: 0 !important; }
-    #settingsBody :is(.field-eyebrow, label) { font-size: 8pt !important; color: var(--pr-quiet) !important; font-weight: 600 !important; }
-    #settingsBody :is(input:not([type="checkbox"]):not([type="radio"]), .fieldpick, .fieldpick *) { font-size: 10pt !important; color: var(--pr-ink) !important; }
+    #settingsCard .sp-hintline { display: none !important; }   /* the payday and the rate again, two bare lines under the title */
+    #settingsBody { row-gap: 7px !important; }                 /* a label belongs to the figure UNDER it: closer to it than to the one above */
+    #settingsBody :is(.field-eyebrow, label) { font-size: 8pt !important; color: var(--pr-quiet) !important; font-weight: 600 !important; margin-bottom: 0 !important; line-height: 1.3 !important; }
+    #settingsBody :is(input:not([type="checkbox"]):not([type="radio"]), .fieldpick, .fieldpick *) { font-size: 10pt !important; line-height: 1.3 !important; height: auto !important; color: var(--pr-ink) !important; }
+    /* THE GRADE PRINTS AS THIS PAYSLIP IS PRICED (`data-printed`, paycalc-settings.js → updateRateForPeriod), not as the box reads:
+       "From the roster" names no grade, and the box's LATEST choice printed "CEA" over an acting-up payslip's CES rate. */
+    #settingsBody .field:has(> #gradeLabel) > :not(label) { display: none !important; }
+    #settingsBody #gradeLabel::after { content: attr(data-printed); display: block; font-size: 10pt; font-weight: 700; color: var(--pr-ink); }
 
     /* THE HOURS: one row each — name and rate, the payslip line it becomes, the figure in a right-hand column. */
     #hoursCard .card-body { padding: 0 !important; }
@@ -235,6 +240,8 @@
     #hoursCard .hhmm-wrap { justify-content: flex-end !important; gap: 1px !important; }
     #hoursCard .hhmm-field { flex-direction: row !important; align-items: baseline; gap: 0 !important; }
     #hoursCard .hhmm-field input:not([type="checkbox"]):not([type="radio"]) { font-size: 11pt !important; text-align: right !important; font-variant-numeric: tabular-nums; color: var(--pr-ink) !important; }
+    /* "8 hrs 00 mins" is one figure: the minutes left empty beside typed hours are not greyed as a row with nothing in it is. */
+    #hoursCard .hhmm-wrap:has(input:not(:placeholder-shown)) input::placeholder { color: var(--pr-ink) !important; opacity: 1; }
     /* The hours print WITH their units, "16 hrs 50 mins", never "16 : 50" like a clock time, its colon lifted by its
        screen foot (drawing audit B10; an input takes no `::after`). Peer training's count prints right, with its unit. */
     #hoursCard .hhmm-lbl { display: inline !important; margin: 0 6px 0 2px; font-size: 8pt !important; font-weight: 600; color: var(--pr-quiet) !important; }

@@ -20,7 +20,7 @@ import assert from 'node:assert/strict';
 import {
     FROM_ROSTER, gradeDays, byDays, settingFromLegacy, windowGrade, gradeSplitLine,
     rosterStretches, rosterGradeLine, gradeChangeNote, payslipPriced, unpricedPayslipLine,
-    chosenGrade, chooseAnotherGrade, otherGradeLine, gradeFromText, parseGradeFrom, earlierGradeLine,
+    chosenGrade, chooseAnotherGrade, otherGradeLine, printedGrade, gradeFromText, parseGradeFrom, earlierGradeLine,
 } from '../paycalc-grade.js';
 import { AWARD_RATES, GRADES } from '../paycalc-calc.js';
 import { teamMembers, gradeForRole } from '../roster-data.js';
@@ -176,6 +176,13 @@ describe('a second grade chosen by hand, and the ones before it', () => {
         for (let i = 0; i < 200; i++) s = chooseAnotherGrade(s, i % 2 ? 'ces' : 'cea', 58 - (i % 5));
         assert.ok(s.before.length <= 5, `${s.before.length} kept`);
         for (const [i, c] of s.before.entries()) assert.ok(s.before.slice(i + 1).every((/** @type {any} */ x) => x.from > c.from), 'one a later choice covers for good');
+    });
+    test('printed, a payslip names its own grade, or both with their days, or none it has no rate for', () => {
+        assert.equal(printedGrade([{ grade: 'ces', days: 28 }]), 'CES');
+        assert.equal(printedGrade([{ grade: 'cea', days: 7 }, { grade: 'ces', days: 21 }]), 'CEA for 7 days, then CES for 21');
+        assert.equal(printedGrade([{ grade: 'cea', days: 1 }, { grade: 'ces', days: 27 }]), 'CEA for 1 day, then CES for 27');
+        assert.equal(printedGrade([{ grade: 'ces', days: 7 }, { grade: null, days: 21 }]), '–');
+        assert.equal(printedGrade([]), '–');
     });
     test('a payslip the box\'s grade does not price says what does', () => {
         const say = (/** @type {any} */ setting, /** @type {number} */ num, parts = [{ grade: chosenGrade(setting, num) ?? 'cea', days: 28 }]) =>
