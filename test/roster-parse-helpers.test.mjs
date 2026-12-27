@@ -294,7 +294,8 @@ describe('normaliseShift', () => {
 
     test('a time beside a word that says it was not worked is a question: over the same base shift it would vanish', () => {
         for (const word of ['Cancelled', 'CANC', 'Holiday', 'HOL', 'Annual Leave', 'Sickness', 'Absent', 'Not required',
-            'Rest day', 'Day in lieu', 'Maternity', 'Paternity', 'Compassionate', 'Bereavement', 'Hospital appt']) {
+            'Rest day', 'Day in lieu', 'Maternity', 'Paternity', 'Compassionate', 'Bereavement', 'Hospital appt',
+            'TOIL', 'Unavailable', 'Unpaid']) {
             assert.match(normaliseShift(`06:00-14:00 ${word}`, { quiet: true }), /^UNKNOWN\|/, word);
         }
         for (const duty of ['CEA BL 4', 'SUP 1', 'Dispatch', 'Shadow Nights', 'HDM', 'BIT', 'GER', 'Holborn', 'Forest Hill']) {
@@ -827,6 +828,13 @@ describe('applySundayScanCorrections', () => {
         applySundayScanCorrections(entries, { 'G. Miller': 'RDW 06:00-14:00' }, true, DATES);
         assert.equal(entries[0].shifts[SUN_DATE], 'RDW|06:00-14:00');
     });
+    test('Case B marks plain times alone: a Sunday that kept its RDW is not marked twice, and nothing else is marked', () => {
+        for (const read of ['RDW|06:00-14:00', 'RD', 'AL', 'MEET 10:00-14:00', 'UNKNOWN|06:00-14:00 SC']) {
+            const entries = [{ memberName: 'G. Miller', shifts: { [SUN_DATE]: read } }];
+            applySundayScanCorrections(entries, { 'G. Miller': 'RDW 06:00-14:00' }, true, DATES);
+            assert.equal(entries[0].shifts[SUN_DATE], read);
+        }
+    });
     test('no change when the scan and parsed agree, with no Sunday column, or for a member not in sundayScan', () => {
         for (const [scan, hasSunday, why] of /** @type {[any, boolean, string][]} */ ([
             [{ 'G. Miller': '06:00-14:00' }, true, 'sundayScan and parsed agree (plain time)'],
@@ -866,6 +874,20 @@ describe('applySundayScanCorrections', () => {
         assert.equal(s[DATES[6]], 'AL',           'Saturday ← old Friday (the value that had been pushed to Fri)');
     });
 
+    test('its log line names the member, so it never quotes the text of a cell nobody could read', () => {
+        const lines = /** @type {string[]} */ ([]);
+        const real = console.warn;
+        console.warn = (...a) => lines.push(a.join(' '));
+        try {
+            for (const sat of ['RD', EMPTY_SAT]) {
+                applySundayScanCorrections([fullWeek(['UNKNOWN|COMPASSIONATE', 'RD', 'RD', 'RD', 'RD', 'RD', sat])], { 'G. Miller': 'blank' }, true, DATES);
+            }
+            applySundayScanCorrections([fullWeek(['06:00-14:00', 'RD', 'RD', 'RD', 'RD', 'RD', 'RD'])],
+                { 'G. Miller': 'RDW 06:00-14:00 compassionate' }, true, DATES);
+        } finally { console.warn = real; }
+        assert.equal(lines.length, 3, 'each still says what was done');
+        for (const line of lines) assert.doesNotMatch(line, /compassionate/i, `the log quoted the cell: ${line}`);
+    });
     test('Case A but Saturday OCCUPIED → cannot cleanly reverse; nothing is rewritten, the member is disputed', () => {
         // Setting Sunday to RD here (as this did until the v24.28 review) erased the one claim the
         // geometry witness could refuse, and left Mon–Fri a day out as pre-ticked changes.
@@ -986,8 +1008,10 @@ describe('Case A — a left-shifted row whose empty Saturday arrives as BLANK', 
         const st = quiet(() => applyGeometryWitness(safe, grid([false, true, true, true, true, true, true]), DATES));
         assert.deepEqual(st.refused.map(r => r.memberName), ['X. Test'],
             'the refusal is what unticks the whole row on the review — overwriting Sunday first made it impossible');
+        const refusal = safe[0].shifts[DATES[0]];
         quiet(() => settleDisputedSundays(safe, disputed, st, DATES));
-        assert.match(safe[0].shifts[DATES[0]], /^UNKNOWN\|/);
+        assert.match(refusal, /^UNKNOWN\|06:00-14:00 was read here/);
+        assert.equal(safe[0].shifts[DATES[0]], refusal, 'the review shows the grid\'s own reason, not a second one wrapped round it');
     });
 
     test('with no witness, a disputed Sunday goes to review rather than being written either way', () => {

@@ -1501,7 +1501,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/error-log-notice.js` — `DIAGNOSTIC_PREFIX` · `NOTICE_SCAN_LIMIT` · `isSlowSave` · `noticeDue` · `summariseNewEntries` · `noticeWords`
 - `functions/error-log-notify.js` — `notifyAdminOfErrorLog`
 - `functions/huddle-ingest.js` — `buildIngestHuddle` · `FLOW_UPLOADER`
-- `functions/huddle-retention.js` — `pruneOldHuddles` · `isFileOfDate` · `sweepHuddleOrphans` · `huddleCutoffISO` · `HUDDLE_ORPHAN_MIN_AGE_MS`
+- `functions/huddle-retention.js` — `pruneOldHuddles` · `isFileOfDate` · `huddleCutoffISO`
 - `functions/index.js` — `parseRosterPDF` · and every endpoint `buildDocumentEndpoints`, `buildAuthEndpoints` returns
 - `functions/london-clock.js` — `londonIsoDate` · `isValidIsoDate` · `isoDayOfWeek` · `addDays`
 - `functions/member-identity.js` — `isRosterAddress` · `holdsRole` · `memberNameFromClaims` · `mustReclaim` · `claimedByAnotherMember` · `unlinkOtherProviders`
@@ -1510,7 +1510,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/push-guards.js` — `shouldDeleteSubscription` · `isAllowedPushEndpoint`
 - `functions/push-notices.js` — `NOTIFICATION_FEATURES` · `PASSWORD_RESET_BODY` · `PASSWORD_CHANGED` · `buildPushPayload`
 - `functions/push.js` — `getWebPush` · `setupWebPush` · `sendTargetedPush` · `fanOutPush` · `releasePushForOwner` · `pushSendOptions`
-- `functions/recovery-code-rules.js` — `CODE_ALPHABET` · `CODE_LENGTH` · `CODE_LIFE_MS` · `CODE_TRIES` · `MIN_PASSWORD_LENGTH` · `newCode` · `groupCode` · `unknownPassword` · `readCode` · `sealCode` · `codeMatches` · `overtaken` · `liveCode` · `newPasswordProblem`
+- `functions/recovery-code-rules.js` — `CODE_ALPHABET` · `CODE_LIFE_MS` · `CODE_TRIES` · `MIN_PASSWORD_LENGTH` · `newCode` · `groupCode` · `unknownPassword` · `readCode` · `sealCode` · `codeMatches` · `overtaken` · `liveCode` · `newPasswordProblem`
 - `functions/recovery-codes.js` — `buildRecoveryCodeEndpoints`
 - `functions/region.js` — `REGION`
 - `functions/request-helpers.js` — `jsonBodyOf` · `readJsonBody` · `headerText` · `bearerToken` · `requireAdmin` · `readRawBody` · `fileSignatureMatches` · `refuseBrokenRoster`
@@ -1524,5 +1524,5 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/roster-sheet-grade.js` — `ROSTER_GRADES` · `wrongGradeMessage`
 - `functions/roster-sunday-repair.js` — `applySundayScanCorrections` · `settleDisputedSundays`
 - `functions/roster-week-heading.js` — `weekEndingsOnPage` · `checkSheetWeek`
-- `functions/site-watch.js` — `checkSite` · `siteWatchWords` · `PAGES` · `SECOND_LOOK_AFTER_MS`
+- `functions/site-watch.js` — `checkSite` · `siteWatchWords`
 <!-- exports:end -->

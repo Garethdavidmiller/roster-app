@@ -1,10 +1,10 @@
 'use strict';
 
 /**
- * functions/admin-recipients.js — WHO a notice meant for the admin may go to. One rule for both senders: the
- * reset-request doorbell (./reset-request.js) and the Error Log notice (./error-log-notify.js). A looser answer
- * (whatever account holds the admin's derived address) would name a locked-out colleague on a stranger's lock
- * screen.
+ * functions/admin-recipients.js — WHO a notice meant for the admin may go to. One rule for every sender: the
+ * reset-request doorbell (./reset-request.js), the Error Log notice (./error-log-notify.js) and the website notice
+ * (./site-watch.js). A looser answer (whatever account holds the admin's derived address) would name a locked-out
+ * colleague on a stranger's lock screen.
  *
  * ── THE RULE ──
  * An admin name's own account (the address `nameToEmail` derives), ENABLED, carrying `admin === true` strictly.
@@ -34,7 +34,7 @@ function isMembersOwnAccount(user, name) {
 
 /**
  * The accounts an admin notice may go to, by the header's rule.
- * @param {string[]|undefined} names  roster-members.json roles.admin
+ * @param {string[]|undefined} names  roster-members.json `roles.admin`, or `roles.master` for a notice to that one alone
  * @param {string} logTag  the sender's log prefix, e.g. '[errorLog]'
  * @returns {Promise<string[]>} uids, in the order of `names`; never anyone not named
  */

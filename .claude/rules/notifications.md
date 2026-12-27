@@ -108,7 +108,7 @@ because of what it SAYS:
   an hour (`sendErrorLogNotification`, documents.js); the rules are `functions/error-log-notice.js`,
   the sender and its record `functions/error-log-notify.js`.
 - **The website notice goes to the master admin's devices only** (owner, 26 Dec 2026) — only they can put it right. Two
-  failed looks half a minute apart send one, another each six hours it lasts, and one more when it is back; no address,
+  failed looks half a minute apart send one, another each six hours it lasts, and one more (tried for six hours) when it is back; no address,
   page or file. `functions/site-watch.js`.
   All three admin-only notices resolve the admin's accounts by one rule, `enabledAdminUids`
   (`functions/admin-recipients.js`).

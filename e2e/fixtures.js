@@ -258,10 +258,16 @@ export async function withRosterRows(page, rows) {
  */
 export async function withInventedMember(page, fields = {}) {
     const row = inventedRow(fields);
-    // Written as source, so a date field (`startDate`) arrives as a Date, as the roster file declares one; a date nested
-    // deeper (a `rosterChanges` entry) is not supported.
-    const value = (/** @type {unknown} */ v) => (v instanceof Date ? `new Date(${v.getFullYear()}, ${v.getMonth()}, ${v.getDate()})` : JSON.stringify(v));
-    await withRosterRows(page, [`{ ${Object.entries(row).map(([k, v]) => `${k}: ${value(v)}`).join(', ')} }`]);
+    // Written as source, so every date arrives as a Date, as the roster file declares one: a field's own (`startDate`)
+    // and one inside a list (a `roleHistory` or `rosterChanges` entry), which JSON would turn into text.
+    /** @type {(v: unknown) => string} */
+    const source = (v) => {
+        if (v instanceof Date) return `new Date(${v.getFullYear()}, ${v.getMonth()}, ${v.getDate()})`;
+        if (Array.isArray(v)) return `[${v.map(source).join(', ')}]`;
+        if (v && typeof v === 'object') return `{ ${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${source(x)}`).join(', ')} }`;
+        return JSON.stringify(v);
+    };
+    await withRosterRows(page, [source(row)]);
     return /** @type {string} */ (row.name);
 }
 

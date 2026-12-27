@@ -383,9 +383,6 @@ function buildSafeEntries(parsedMembers, columnHeaders, dates) {
     return safeEntries;
 }
 
-// ── Sunday scan post-processing: functions/roster-sunday-repair.js ──
-
-
 // ── Column-scan cross-check (the general day-shift defence) ──
 
 // Scan tokens that read as a rest day on ANY day: the empty-cell words and the two printed rest codes.
@@ -607,8 +604,6 @@ function applyColumnScanCrossCheck(safeEntries, columnScan, columnHeaders, dates
 function parseStrictIsoDate(str) {
     return isValidIsoDate(str) ? new Date(str + 'T12:00:00Z') : null;
 }
-
-// Nothing is re-exported from another module, so no name has two homes.
 
 module.exports = {
     normaliseShift,

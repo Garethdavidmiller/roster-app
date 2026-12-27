@@ -64,6 +64,7 @@ function applySundayScanCorrections(safeEntries, sundayScan, hasSundayColumn, da
 
         const scanStr  = String(scanRaw).trim().toUpperCase();
         const sunShift = entry.shifts[sunDate];
+        const sunRead  = String(sunShift).startsWith('UNKNOWN|') ? 'a cell it could not read' : `"${sunShift}"`;   // the log quotes no unread cell: it can be an absence's reason
         const rowSun   = rowReadOf(entry, sunDate, choices);   // header, rule 3
 
         // Case A: the scan says blank, but the AI put SOMETHING there. OFF is a rest day, not a claim: without it a
@@ -78,18 +79,18 @@ function applySundayScanCorrections(safeEntries, sundayScan, hasSundayColumn, da
                 for (let i = 6; i >= 1; i--) entry.shifts[dates[i]] = entry.shifts[dates[i - 1]];
                 entry.shifts[sunDate] = 'RD';
                 if (choices) shiftChoices(choices, entry.memberName, dates);
-                console.warn(`[parseRosterPDF] ${entry.memberName}: sundayScan="${scanRaw}" (blank) but parsed Sunday="${sunShift}" and Saturday empty — day-shift detected, RIGHT-shifted the week to realign`);
+                console.warn(`[parseRosterPDF] ${entry.memberName}: sundayScan="${scanRaw}" (blank) but parsed Sunday=${sunRead} and Saturday empty — day-shift detected, RIGHT-shifted the week to realign`);
             } else {
                 // Saturday is occupied: leave the claim for the witness (rule 2).
                 disputed.push(entry.memberName);
-                console.warn(`[parseRosterPDF] ${entry.memberName}: sundayScan="${scanRaw}" (blank) but parsed Sunday="${sunShift}" with a non-empty Saturday — left for the PDF grid to settle; a wider shift may remain, CHECK THE REVIEW TABLE`);
+                console.warn(`[parseRosterPDF] ${entry.memberName}: sundayScan="${scanRaw}" (blank) but parsed Sunday=${sunRead} with a non-empty Saturday — left for the PDF grid to settle; a wider shift may remain, CHECK THE REVIEW TABLE`);
             }
             continue;
         }
 
         // Case B.
         if (scanStr.includes('RDW') && isPlainTime(sunShift)) {
-            console.warn(`[parseRosterPDF] ${entry.memberName}: sundayScan="${scanRaw}" (RDW) but parsed Sunday="${sunShift}" (plain time) — adding RDW prefix`);
+            console.warn(`[parseRosterPDF] ${entry.memberName}: sundayScan says RDW but parsed Sunday="${sunShift}" (plain time) — adding RDW prefix`);
             entry.shifts[sunDate] = `RDW|${sunShift}`;
         }
     }

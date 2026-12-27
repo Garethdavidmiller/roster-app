@@ -171,7 +171,7 @@ codeStopped  true — they did not ask: their one-time code had too many wrong t
 ```
 Read and delete: the admin (`getResetRequests` / `clearResetRequest`, `firebase-client.js`). Create and update: no client,
 the admin included; the writers are the `requestPasswordReset` function and, for `codeStopped`, `redeemRecoveryCode`. Giving or
-using a one-time code deletes the row. Why, and the admin's push: `AUTH_AND_SESSIONS.md` → "The reset-request queue".
+using a one-time code deletes the row, and so does a reset that worked. Why, and the admin's push: `AUTH_AND_SESSIONS.md` → "The reset-request queue".
 
 **recoveryCodes** (`AUTH_AND_SESSIONS.md` → "One-time codes") — one document per member given a code, by name
 ```
@@ -253,10 +253,12 @@ lastAttemptAt     when a notice was last attempted, sent or not — the hour bet
 `sendErrorLogNotification` (`functions/error-log-notify.js`) via the Admin SDK: a client that could
 write it could move the line past entries nobody has been told about, or hold the hourly gap shut.
 
-`siteWatch`, the website notice's (`functions/site-watch.js`) — **there only while the website is not loading**:
+`siteWatch`, the website notice's (`functions/site-watch.js`) — **there while the website is not loading, and after it
+until the news that it is back has reached a phone or six hours have gone**:
 ```
 downSince  when a check first found it not loading
 toldAt     when a notice last reached a device, or null; the next one is six hours after it
+backAt     when it was found loading again; absent while it is down
 ```
 Holds no entry, name or message — two timestamps. The first check after a deploy creates it with the
 line at that moment, so the existing backlog is never announced. The rules: `functions/error-log-notice.js`.

@@ -116,5 +116,5 @@ function newPasswordProblem(member, password) {
     return surname && password.toLowerCase().replace(/[^a-z]/g, '') === surname ? 'The new password cannot be the surname' : null;
 }
 
-module.exports = { CODE_ALPHABET, CODE_LENGTH, CODE_LIFE_MS, CODE_TRIES, MIN_PASSWORD_LENGTH,
+module.exports = { CODE_ALPHABET, CODE_LIFE_MS, CODE_TRIES, MIN_PASSWORD_LENGTH,
     newCode, groupCode, unknownPassword, readCode, sealCode, codeMatches, overtaken, liveCode, newPasswordProblem };
