@@ -754,14 +754,14 @@ const ENTRIES = [
     },
     {
         id: 'contracted-hours-pro-rated',
-        file: 'paycalc-settings.js',
+        file: 'paycalc-grade-setting.js',
         find: 'const base = getContr(p), factor = getProRateFactor(p);',
         replace: 'const base = getContr(p), factor = 1;',
         breaks: 'a joiner is paid 140 contracted hours for the period they started part way through',
     },
     {
         id: 'pro-rate-secondment',
-        file: 'paycalc-settings.js',
+        file: 'paycalc-grade-setting.js',
         find: 'return !p || member?.noProRate ? 1',
         replace: 'return !p ? 1',
         breaks: 'a member back from secondment has their first payslip\'s London Allowance and pension pro-rated',

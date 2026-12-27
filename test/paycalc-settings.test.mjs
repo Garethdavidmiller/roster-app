@@ -68,10 +68,8 @@ mock.module('../paycalc-roster-suggestions.js', {
 });
 
 const { SK, periodKey } = await import('../paycalc-migrations.js');
-const {
-    settledRate, settledRateFor, getPensionDefault, isPensionOptedOut,
-    periodDefaultPension, joinerDefaultPension, getProRateFactor, getEffectiveContr, periodRate,
-} = await import('../paycalc-settings.js');
+const { settledRate, settledRateFor, getProRateFactor, getEffectiveContr, periodRate } = await import('../paycalc-settings.js');
+const { getPensionDefault, isPensionOptedOut, periodDefaultPension, joinerDefaultPension } = await import('../paycalc-pension-setting.js');
 const { gradeForRole } = await import('../roster-data.js');
 const { gradeToOffer } = await import('../paycalc-grade-setting.js');
 const { awardRatesFor, getPensionForPeriod, GRADES, computeGross, getRateForPeriod, getLondonAllowanceForPeriod, pricePayslip, getThresholds } = await import('../paycalc-calc.js');

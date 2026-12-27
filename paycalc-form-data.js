@@ -2,7 +2,7 @@
 /**
  * paycalc-form-data.js — the per-period form ↔ saved-data round trip: the saved-period SCHEMA (`emptyPeriodData`),
  * `readFormData` (form → object), `writeFormData` (object → form) and `syncNoSpecialTick`. Not WHEN to save or load
- * (paycalc-app.js), the keys (paycalc-migrations.js) or the parsing primitives (paycalc-inputs.js).
+ * (paycalc-payslip-saving.js), the keys (paycalc-migrations.js) or the parsing primitives (paycalc-inputs.js).
  *
  * WHY A MODULE: money defects here share one shape, a ROUND-TRIP ASYMMETRY: a value the form can hold persisted as
  * something it does not mean (a transient blank or a mid-edit "." stored as a permanent £0 pension; a phantom £0

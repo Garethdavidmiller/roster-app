@@ -51,7 +51,7 @@ beforeEach(() => {
         { get() { return [...this.options].filter(o => o.value === this.value); } });
     _ls.set(SK.grade, 'cea');
     /** @type {HTMLElement} */ (doc.getElementById('periodSelect')).innerHTML = `<option value="${firstPNumOf(TY26) + 8}" selected>x</option>`;
-    // The coordinator's answer to a read refused while pricing (paycalc-app.js → _becomeUnread): unread, then the pass again.
+    // The coordinator's answer to a read refused while pricing (paycalc-payslip-saving.js → becomeUnread): unread, then the pass again.
     check = null;
     calculate = createCalculate({ adjNegative: () => false, ytdRead: () => true, paintCheck,
         becomeUnread: (part) => { unread.push(part); setUnread(part); calculate(); } });

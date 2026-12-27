@@ -170,8 +170,9 @@ const { SK, periodKey, bpKey } = await import('../paycalc-migrations.js');
 const { getPeriods, CONFIG: PERIOD_CONFIG, payslipPeriodNum } = await import('../paycalc-periods.js');
 const { awardRatesFor, awardFromForYear } = await import('../paycalc-calc.js');
 const { resolveAuthoritativeRates } = await import('../paycalc-backpay-state.js');
-const { calcBackPay, prefillBackPay, restoreBpState, syncBackPayForViewedYear, bpState, runCalcBackPay, applyBpRisePct, raiseByPercent, bpStoryHtml, onBackPayChange } =
+const { calcBackPay, prefillBackPay, restoreBpState, syncBackPayForViewedYear, bpState, runCalcBackPay, applyBpRisePct, raiseByPercent, onBackPayChange } =
     await import('../paycalc-backpay.js');
+const { bpStoryHtml } = await import('../paycalc-backpay-draw.js');
 const { _accrueBackPayPeriod, awardWindowFactor, awardWindowDays, _awardBackdateDate, paidInPeriodNum, awardWindow } =
     await import('../paycalc-backpay-accrual.js');
 const { bpDifference, ledgerEstimate, renderBpLedger } = await import('../paycalc-backpay-ledger.js');
@@ -1904,7 +1905,7 @@ describe('paidInPeriodNum', () => {
     });
 });
 
-// paycalc-backpay.js — bpStoryHtml (the plain-English story strip)
+// paycalc-backpay-draw.js — bpStoryHtml (the plain-English story strip)
 describe('bpStoryHtml', () => {
     // The real current case: the 2026/27 award, decided (paid from the 28 Aug 2026 payslip),
     // viewed before that payday. Part 1 of the card: when, and for what — the figure is part 2's.

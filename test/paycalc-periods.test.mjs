@@ -1,7 +1,7 @@
 // @lane unit
 /**
  * Unit tests for:
- *   paycalc-periods.js — period arithmetic, BH/Boxing Day detection, navigation, the Year to Date source rules
+ *   paycalc-periods.js — period arithmetic, BH/Boxing Day detection, navigation; paycalc-ytd-source.js — the Year to Date source rules
  *   paycalc-settings.js — pure helpers: getEffectiveContr, getProRateFactor, settingsKey
  *
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/paycalc-periods.test.mjs
@@ -52,10 +52,12 @@ const {
     hasBoxingDay, hasBankHoliday, updateBhRows,
     _setSelectPeriod, prevPeriod, nextPeriod, taxYearTabTarget, jumpToTaxYear, todaysVisiblePeriodNum,
     computeEarliestVisiblePNum, setEarliestVisiblePeriod, getEarliestVisiblePNum,
-    visiblePeriods, isTaxYearVisible, payslipsShownTo, ytdAutoSource, ytdSourceOffered, payslipMayBeInHand, payslipCanBeChecked, payslipToCheck,
-    periodLinkMissNote, ytdUpdateFrom, ytdHelpsNextPayslip, ytdAnchorStatus, ytdSourceToStamp, appendPayslipOptions, ytdSourceAfterRetype,
-    periodPaidInMonth, YTD_SRC_EARLY, buildBackPayPeriodSelect,
+    visiblePeriods, isTaxYearVisible, payslipsShownTo, payslipMayBeInHand, payslipCanBeChecked, payslipToCheck,
+    periodLinkMissNote, appendPayslipOptions, periodPaidInMonth, buildBackPayPeriodSelect,
 } = await import('../paycalc-periods.js');
+const {
+    ytdAutoSource, ytdSourceOffered, ytdUpdateFrom, ytdHelpsNextPayslip, ytdAnchorStatus, ytdSourceToStamp, ytdSourceAfterRetype, YTD_SRC_EARLY,
+} = await import('../paycalc-ytd-source.js');
 
 const {
     settingsKey, getEffectiveContr, getProRateFactor,

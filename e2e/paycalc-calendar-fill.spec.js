@@ -1030,7 +1030,7 @@ test('paycalc: pointing at a calendar row keeps its "matches" tint — and the "
 // asks what is the MEMBER'S — a box that is not gold, or a figure saved for the payslip. The hours card's capture
 // listener refreshed the label BEFORE the bubbling autosave stored the keystroke, so after the last box was emptied
 // the label had read the save from the keystroke before — "Replace" over nothing of the member's — and nothing
-// refreshed it after. The label is now refreshed after the save (paycalc-app.js → autosave).
+// refreshed it after. The label is now refreshed after the save (paycalc-payslip-saving.js → autosave).
 test('paycalc: typing over every gold box and then emptying them all brings back "Fill from calendar"', async ({ page }) => {
     const name = await withInventedMember(page, { name: 'F. Fillexample', currentWeek: 1, rosterType: 'main', role: 'CEA' });
     const errors = collectFatalErrors(page);

@@ -5,7 +5,7 @@
  *
  * Owns: whether the card holds figures (`ytdHasFigures`), refreshing the source anchor (`refreshYtdSrc`), painting the
  * two jobs' words and the chip (`updateYtdNote`), and the card's wiring (`wireYtdCard`).
- * Does NOT own: the RULES — which payslip is stamped, offered, or in use (paycalc-periods.js) — or the cumulative tax
+ * Does NOT own: the RULES — which payslip is stamped, offered, or in use (paycalc-ytd-source.js) — or the cumulative tax
  * itself (paycalc-calc.js). Tests: paycalc-ytd-card.test.mjs.
  */
 
@@ -16,9 +16,8 @@ import { paySet } from './paycalc-store.js';
 import { ytdSrcKey } from './paycalc-migrations.js';
 import { taxYearForPeriod } from './paycalc-calc.js';
 import { setHtml } from './paycalc-inputs.js';
-import {
-  buildYtdSourceSelect, ytdSourceToStamp, ytdAnchorStatus, ytdSourceAfterRetype, _setSelectPeriod, viewedPeriod, YTD_SRC_EARLY,
-} from './paycalc-periods.js';
+import { _setSelectPeriod, viewedPeriod } from './paycalc-periods.js';
+import { buildYtdSourceSelect, ytdSourceToStamp, ytdAnchorStatus, ytdSourceAfterRetype, YTD_SRC_EARLY } from './paycalc-ytd-source.js';
 /** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
 /** @typedef {import('./paycalc-periods.js').Period} Period */
 

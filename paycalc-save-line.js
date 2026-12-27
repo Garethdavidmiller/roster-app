@@ -6,7 +6,7 @@
  * Owns: which failure the line is about, the Retry beside it, the SETTING fields storage has not yet kept,
  * when a later save may end the line, the Retry's focus when it hides, and the live region that speaks a
  * change of state — and the status line's words for a payslip (`saveStatusWords`).
- * Does NOT own: the writes themselves, or reading storage (paycalc-app.js, which calls in here).
+ * Does NOT own: the writes themselves, or reading storage (paycalc-payslip-saving.js, which calls in here).
  *
  * One object, so no two code paths can each leave the line half-updated.
  * Tests: test/paycalc-save-line.test.mjs, e2e/paycalc-saving.spec.js.
@@ -32,7 +32,7 @@ import { setStatus } from './status-text.js';
 import { isDataEmpty, hasSavedComparison } from './paycalc-format.js';
 
 /**
- * The status line's words for a payslip, and the class that colours them. Pure (paycalc-app.js → `updateSaveStatus`).
+ * The status line's words for a payslip, and the class that colours them. Pure (paycalc-payslip-saving.js → `updateSaveStatus`).
  *   - A failure is said as it stands: what is on screen did not reach storage, so it is never "saved".
  *   - Saved entries that cannot be read say so, never "No entries saved".
  *   - "Entries saved" is ENTERED, by the one test the year so far and the fill use (`isDataEmpty`), so they never

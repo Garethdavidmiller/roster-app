@@ -1,0 +1,175 @@
+// @ts-check
+// @lane unit
+/**
+ * paycalc-payslip-saving.test.mjs — the payslip on screen, kept (paycalc-payslip-saving.js), on the page's own markup.
+ * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/paycalc-payslip-saving.test.mjs
+ *
+ * Until 27 Dec 2026 this lived inside paycalc-app.js's init(), where only a browser could reach it
+ * (e2e/paycalc-saving.spec.js and -unread, which still drive it through the real page). Here: storage that refuses, a
+ * second tab and a question answered, each over the REAL ls.js, write gate and form code. Figures invented.
+ */
+import { test, describe, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
+import { domFrom, installDom } from './fake-dom.mjs';
+import { fakeSession } from './lib/fake-session.mjs';
+
+const { store: _ls, refuse } = installMemoryStorage();
+fakeSession(mock);   // nobody signed in: the page as a test harness opens it
+mock.module('../paycalc-roster-suggestions.js', {
+    namedExports: { getOverridesFetchState: () => 'loaded', resetOverrides: () => {}, getRosterSuggestion: () => null,
+        fetchOverridesForPeriod: async () => 'loaded' },
+});
+/** The questions asked, and what the member answers. @type {any[]} */ let asked = [];
+/** @type {boolean|null} */ let answer = null;
+mock.module('../overlay.js', { namedExports: { confirmDialog: async (/** @type {any} */ q) => { asked.push(q); return answer; } } });
+
+const BODY = /<body[^>]*>([\s\S]*)<\/body>/.exec(readFileSync(new URL('../paycalc.html', import.meta.url), 'utf8'))?.[1] ?? '';
+const { createPayslipSaving } = await import('../paycalc-payslip-saving.js');
+const { createAdjSign } = await import('../paycalc-hours-inputs.js');
+const { SK, periodKey, ytdPayKey, ytdTaxKey, ytdSrcKey } = await import('../paycalc-migrations.js');
+const { TAX_YEARS, firstPNumOf } = await import('../paycalc-calc.js');
+const { periodByNum } = await import('../paycalc-periods.js');
+const { setUnread, unreadNow } = await import('../paycalc-store.js');
+const { loadSettings } = await import('../paycalc-settings.js');
+const { TWO_TAP_MIN_MS } = await import('../two-tap.js');
+
+const TY26 = /** @type {any} */ (TAX_YEARS.find((/** @type {any} */ t) => t.label === '2026/27'));
+const [OCT, NOV] = [firstPNumOf(TY26) + 7, firstPNumOf(TY26) + 8];
+/** @type {Document} */ let doc;
+/** The page's window, for the `storage` event another tab's save arrives as. */ let win = new EventTarget();
+const NodeEvent = globalThis.Event;   // before the page's own is installed
+/** @type {() => void} */ let restore;
+/** @type {ReturnType<typeof createPayslipSaving>} */ let form;
+/** @type {string[]} */ let touched;
+let forgot = 0;
+const box = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (doc.getElementById(id));
+const status = () => doc.getElementById('saveStatus')?.textContent ?? '';
+/** A field as payslip `n` is stored, in words; '' for none. */ const kept = (/** @type {number} */ n, /** @type {string} */ f) => String(JSON.parse(_ls.get(periodKey(n)) ?? '{}')[f] ?? '');
+const settle = () => new Promise(r => setImmediate(r));
+/** Open payslip `n` as the page does. */
+function show(n = +box('periodSelect').value) {
+    form.leave();
+    /** @type {HTMLElement} */ (doc.getElementById('periodSelect')).innerHTML = [OCT, NOV].map(x => `<option value="${x}"${x === n ? ' selected' : ''}>x</option>`).join('');
+    const p = /** @type {any} */ (periodByNum(n));
+    form.load(n, form.readFor(TY26, p));
+    form.bringBack(n);
+}
+const type = (/** @type {Record<string, string>} */ boxes) => { for (const [id, v] of Object.entries(boxes)) box(id).value = v; form.autosave(); };
+
+beforeEach(() => {
+    _ls.clear(); for (const s of Object.values(refuse)) s.clear();
+    setUnread(null); asked = []; answer = null; touched = []; forgot = 0;
+    const d = domFrom(BODY); doc = d.document; restore = installDom(d.document, d.window);
+    win = new EventTarget(); /** @type {any} */ (globalThis).window = win;
+    /** @type {any} */ (doc).getElementsByName = (/** @type {string} */ n) => doc.querySelectorAll(`[name="${n}"]`);
+    _ls.set(SK.grade, 'roster'); _ls.set(SK.setup, '1');
+    box('periodSelect').innerHTML = `<option value="${OCT}" selected>x</option>`;
+    form = createPayslipSaving({ adj: createAdjSign(), calculate: () => {}, showPayslip: () => show(), repaintSheets: () => {},
+        touched: cats => { touched.push(...cats); }, forgetCheck: () => { forgot++; } });
+    loadSettings();
+    show(OCT);
+});
+afterEach(() => { setUnread(null); restore(); delete (/** @type {any} */ (globalThis)).window; });
+
+test('what is typed is stored, and said so only once it reads back', () => {
+    type({ satH: '7', satM: '30' });
+    assert.deepEqual([kept(OCT, 'satH'), kept(OCT, 'satM')], ['7', '30']);
+    assert.match(status(), /^✓ Entries saved/);
+    assert.equal(form.busy(), false);
+    refuse.write.add(periodKey(OCT));
+    type({ satH: '8' });
+    assert.equal(status(), '⚠ Not saved — try again');
+    assert.equal(kept(OCT, 'satH'), '7');
+    assert.equal(form.busy(), true, 'an update would reload over the 8');
+});
+
+test('figures the device refused are held while another payslip is open, then put back and saved', () => {
+    refuse.write.add(periodKey(OCT));
+    type({ satH: '8' });
+    show(NOV);
+    assert.equal(box('satH').value, '', 'November is its own payslip');
+    assert.deepEqual([form.onScreenOnly(OCT), form.onScreenOnly(NOV), form.busy()], [true, false, true]);
+    refuse.write.clear();
+    show(OCT);
+    assert.equal(box('satH').value, '8');
+    assert.equal(kept(OCT, 'satH'), '8');
+    assert.equal(form.busy(), false);
+});
+
+describe('another tab on the same payslip', () => {
+    const elsewhere = (/** @type {object} */ d) => _ls.set(periodKey(OCT), JSON.stringify({ ...JSON.parse(_ls.get(periodKey(OCT)) ?? '{}'), ...d }));
+    beforeEach(() => type({ satH: '7', sunH: '6' }));
+
+    test('its other figures are kept beside this tab’s, with no question', () => {
+        elsewhere({ rdwH: 4 });
+        type({ satH: '9' });
+        assert.deepEqual([kept(OCT, 'satH'), kept(OCT, 'rdwH'), box('rdwH').value, asked.length], ['9', '4', '4', 0]);
+    });
+
+    for (const [says, mine] of /** @type {const} */ ([[true, '9'], [false, '5'], [null, '5']])) test(`the same figure in both is asked about: ${says === null ? '“not now” writes nothing' : says ? 'this screen’s' : 'the other tab’s'}`, async () => {
+        elsewhere({ satH: 5 });
+        answer = says;
+        type({ satH: '9' });
+        assert.equal(asked.length, 1);
+        assert.equal(kept(OCT, 'satH'), '5', 'nothing is written while it asks');
+        await settle();
+        assert.equal(kept(OCT, 'satH'), mine);
+        assert.equal(box('satH').value, says === false ? '5' : '9');
+    });
+
+    test('its save alone, heard as a storage event, is brought up to date here', () => {
+        elsewhere({ satH: 5 });
+        win.dispatchEvent(Object.assign(new NodeEvent('storage'), { key: periodKey(OCT) }));
+        assert.equal(box('satH').value, '5');
+    });
+});
+
+test('Clear, confirmed, deletes the entries, empties the form and tells the page whose rows those now are', (t) => {
+    type({ satH: '7' });
+    const clear = /** @type {HTMLElement} */ (doc.getElementById('clearBtn'));
+    clear.click();
+    assert.equal(kept(OCT, 'satH'), '7', 'one tap only asks');
+    const now = performance.now() + TWO_TAP_MIN_MS + 1;   // a second tap, not the first one's bounce
+    t.mock.method(performance, 'now', () => now);
+    clear.click();
+    assert.equal(_ls.has(periodKey(OCT)), false);
+    assert.equal(box('satH').value, '');
+    assert.ok(touched.includes('sat'), 'a late calendar answer would refill the row');
+    assert.equal(forgot, 1);
+});
+
+test('entries storage will not read are never “none”: nothing is written until Try again reads them', () => {
+    type({ satH: '7' });
+    refuse.read.add(periodKey(OCT));
+    show(OCT);
+    assert.equal(unreadNow(), 'entries');
+    type({ satH: '3' });
+    assert.equal(kept(OCT, 'satH'), '7');
+    refuse.read.clear();
+    /** @type {HTMLElement} */ (doc.getElementById('saveRetryBtn')).click();
+    assert.equal(unreadNow(), null);
+    assert.equal(box('satH').value, '7');
+});
+
+// The write gate follows the payslip ARRIVING. Judged by the one left behind, it refused the stamp that says which payslip a
+// Year to Date pair came from, and a later stamp could name another.
+test('leaving a payslip that could not be read, the next may record where its Year to Date figures came from', () => {
+    _ls.set(ytdPayKey(TY26), '20000'); _ls.set(ytdTaxKey(TY26), '2500');
+    refuse.read.add(periodKey(OCT));
+    show(OCT);
+    assert.deepEqual([unreadNow(), _ls.has(ytdSrcKey(TY26))], ['entries', false], 'premise: nothing written while unread');
+    show(NOV);
+    assert.equal(unreadNow(), null);
+    assert.equal(_ls.has(ytdSrcKey(TY26)), true);
+});
+
+test('a setting saves only its own field, never the calendar’s suggestion on screen', () => {
+    type({ satH: '7' });
+    box('sunH').value = '6'; box('sunH').classList.add('roster-suggested');
+    box('slSkipCheck').checked = true;
+    form.persistSetting(['slSkip'])();
+    assert.equal(kept(OCT, 'slSkip'), 'true');
+    assert.notEqual(kept(OCT, 'sunH'), '6');
+});

@@ -10,7 +10,8 @@
  */
 
 import { HPP_FRACTION, getLondonAllowanceForPeriod, awardFromForYear, awardRatesFor } from './paycalc-calc.js';
-import { CONFIG, getPeriods, payslipMayBeInHand, YTD_SRC_EARLY } from './paycalc-periods.js';
+import { CONFIG, getPeriods, payslipMayBeInHand } from './paycalc-periods.js';
+import { YTD_SRC_EARLY } from './paycalc-ytd-source.js';
 import { awardGrade, periodRate, getEffectiveContr, getProRateFactor, isPeriodPriced } from './paycalc-settings.js';
 import { lsGetChecked } from './ls.js';
 import { readSavedPeriod, hppEstKey, hppActualKey, ytdSrcKey, ytdPayKey } from './paycalc-migrations.js';
