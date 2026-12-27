@@ -32,8 +32,8 @@ const WHERE_BUTTONS_ARE = {
     'calendar-tips.js':       { html: 'calendar-team-view.js', noCardHeading: true },
     // The Links Selector's one ? sits on its note strip, which has no card and so no heading: its title is the panel's own.
     'links-selector-tips.js': { html: 'links-selector.html', noCardHeading: true },
-    // Pay's panels are the same thing under a name of their own (HELP_CONTENT); a title there says more than its card's heading.
-    'paycalc-help.js':        { html: 'paycalc.html', noCardHeading: true },
+    // Pay's panels are the same thing under a name of their own (HELP_CONTENT).
+    'paycalc-help.js':        { html: 'paycalc.html' },
 };
 /** @type {Array<{ js: string, html: string, noCardHeading?: boolean }>} */
 const PAGES = readdirSync(REPO_ROOT_URL).filter(f => /-tips\.js$/.test(f) || f === 'paycalc-help.js').sort()
@@ -138,6 +138,58 @@ describe('paycalc-help.js — HELP_CONTENT', () => {
             } finally { mock.timers.reset(); }
         }
     });
+
+    // THE WORDS AGAINST THE PAGE AND THE PAYSLIP (the pop-up check, 27 Dec 2026). Each of these had drifted from one of them.
+    const tip = (/** @type {string} */ panel, /** @type {RegExp} */ about) => {
+        const found = helpItems(HELP_CONTENT[panel]).map(h => h.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ')).filter(h => about.test(h));
+        assert.equal(found.length, 1, `premise: one ${panel} tip is about ${about}`);
+        return found[0];
+    };
+
+    test('a pay question goes to Resources or your manager, never to "payroll"', () => {
+        const all = Object.values(HELP_CONTENT).flatMap(helpItems).join(' ');
+        assert.doesNotMatch(all, /(contact|ask|call|speak to) payroll/i);
+        assert.match(tip('settings', /^Tax code:/), /ask Resources or your manager/);
+    });
+
+    test('a payslip line is named as the payslip prints it, on both kinds of payslip', async () => {
+        const { nameOf } = await import('../paycalc-check-names.js');
+        for (const kind of /** @type {const} */ (['hours', 'plain'])) {
+            assert.ok(tip('settings', /^Student loan:/).includes(`“${nameOf('sl', kind)}”`), `the student loan tip does not say “${nameOf('sl', kind)}”`);
+        }
+        // Whether a plan number is printed is not on record, so the tip may not promise one.
+        assert.match(tip('settings', /^Student loan:/), /If it prints a plan number/);
+        // With no Hours column nothing else marks a back-pay line.
+        assert.match(tip('backpay', /may not be one line/), /no Hours column, each of those lines ends in “\(Back Pay\)”/);
+    });
+
+    test('the hours panel names the rows, boxes and cards as the page does', () => {
+        const shown = html.replace(/<span aria-hidden="true">[^<]*<\/span>/g, '').replace(/&nbsp;/g, ' ');
+        const said = { 'From your calendar': tip('hours', /special shifts for the payslip/), 'Boxing Day Working': tip('hours', /Boxing Day 3×/), 'Check Your Payslip': tip('hours', /When the payslip arrives/) };
+        for (const [name, words] of Object.entries(said)) {
+            assert.match(shown, new RegExp(`>\\s*${name}<`), `paycalc.html no longer shows “${name}”`);
+            assert.ok(words.includes(name), `the tip does not name “${name}”: ${words.slice(0, 90)}`);
+        }
+        // Sunday's row says so too: 26 December is Boxing Day Working whatever the day, and in 2027 it is a Sunday.
+        assert.match(tip('hours', /^A Sunday you worked/), /except on 26 December, which is Boxing Day Working/);
+    });
+
+    test('the premium panel does not say every estimate comes from the payslips entered', () => {
+        // The rough estimate reads Year to Date pay, and a finished year with no hours entered starts on it.
+        assert.doesNotMatch(helpItems(HELP_CONTENT.hpp).join(' '), /estimate builds up/);
+    });
+});
+
+// AN iPAD GETS THE iPHONE'S STEPS (`isIOS`, display-mode.js), so words only an iPhone was named in were read on an iPad
+// beside a Notifications card that says "iPhone or iPad" (the pop-up check, 27 Dec 2026).
+test('Settings and Pay name the iPad wherever they speak to an iPhone', () => {
+    const spoken = {
+        'settings.html': readFileSync('settings.html', 'utf8').replace(/<!--[^]*?-->/g, ''), 'paycalc.html': readFileSync('paycalc.html', 'utf8').replace(/<!--[^]*?-->/g, ''),
+        'settings-tips.js': JSON.stringify(TIPS['settings-tips.js']), 'paycalc-help.js': JSON.stringify(HELP_CONTENT),
+    };
+    for (const [file, words] of Object.entries(spoken)) assert.deepEqual(words.replace(/<[^>]+>/g, '').match(/iPhone(?! or iPad).{0,40}/g) ?? [], [], file);
+    assert.match(spoken['settings.html'], /On an iPhone or iPad/);
+    assert.match(spoken['paycalc.html'], /On an iPhone or iPad/);
 });
 
 // WHAT OPERATIONS' RESET QUEUE QUOTES (Nov 2026 review)
@@ -546,7 +598,7 @@ for (const { js, html, noCardHeading } of PAGES) {
             const wrong = [];
             for (const m of page.matchAll(/class="[^"]*btn-card-tips[^"]*"[^>]*data-card="([^"]+)"/g)) {
                 const h2 = [...page.slice(0, m.index).matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g)].pop()?.[1] ?? '';
-                const heading = h2.replace(/<span aria-hidden="true">[^<]*<\/span>/g, '').replace(/<[^>]+>/g, '').trim();
+                const heading = h2.replace(/<span aria-hidden="true">[^<]*<\/span>/g, '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
                 const title = tips[m[1]]?.title ?? '';
                 if (/\p{Extended_Pictographic}/u.test(title) || title !== heading) wrong.push(`${m[1]}: title “${title}”, card “${heading}”`);
             }

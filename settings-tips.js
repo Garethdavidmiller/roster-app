@@ -56,10 +56,10 @@ export const CARD_TIPS = {
                 { icon: '🔕', html: 'Select <strong>Turn off notifications</strong> to stop them at any time. You can turn them back on later.' },
                 { icon: '🚫', html: 'If you chose <strong>Don’t allow</strong> when your phone asked, the button cannot ask again — your phone will not let it. Turn them back on in your phone’s or browser’s settings — the card shows you where.' },
             ]},
-            { heading: 'iPhone users', items: [
+            { heading: 'On an iPhone or iPad', items: [
                 // Browser-neutral: every iOS browser is WebKit. A POINTER, NOT A SECOND COPY of the install steps,
                 // which the Install card lists.
-                { icon: '🍎', html: 'Notifications only work on iPhone if the roster has been <strong>added to your Home Screen</strong> first — the <strong>Install on this device</strong> card shows how — then open it from there and turn notifications on.' },
+                { icon: '🍎', html: 'Notifications only work if the roster has been <strong>added to your Home Screen</strong> first — the <strong>Install on this device</strong> card shows how — then open it from there and turn notifications on.' },
             ]},
         ],
     },
@@ -68,8 +68,8 @@ export const CARD_TIPS = {
         sections: [
             { items: [
                 { icon: '📱', html: 'Installing gives the roster its <strong>own icon</strong>, so it opens like an app — from your home screen, or from a computer’s desktop.' },
-                { icon: '🔔', html: 'On an <strong>iPhone</strong> it is the only way to get notifications: an iPhone sends them only to a roster opened from the Home Screen.' },
-                { icon: '💾', html: 'Pay Calculator figures saved in the installed roster are far less likely to be cleared to free up space. On an iPhone the Home Screen app starts <strong>without</strong> the figures saved in Safari — copy them across first with <strong>Move Your Pay Data</strong> on the Pay page.' },
+                { icon: '🔔', html: 'On an <strong>iPhone or iPad</strong> it is the only way to get notifications: they come only to a roster added to the Home Screen.' },
+                { icon: '💾', html: 'Pay Calculator figures saved in the installed roster are far less likely to be cleared to free up space. On an iPhone or iPad the Home Screen app starts <strong>without</strong> the figures saved in Safari — copy them across first with <strong>Move Your Pay Data</strong> on the Pay page.' },
                 { icon: '🙂', html: 'On an Android phone or a computer, installing is up to you. This card shows only while your browser can offer it.' },
             ]},
         ],
@@ -78,13 +78,13 @@ export const CARD_TIPS = {
         title: 'Pay Calculator Data',
         sections: [
             { heading: 'Why this card exists', items: [
-                { icon: '💾', html: 'Your pay calculator figures are saved <strong>in this browser on this device</strong>, not to your account — so they do not follow you to a new phone, to another browser or to a different link. On an iPhone, Safari and the Home Screen app each keep their own copy.' },
+                { icon: '💾', html: 'Your pay calculator figures are saved <strong>in this browser on this device</strong>, not to your account — so they do not follow you to a new phone, to another browser or to a different link. On an iPhone or iPad, Safari and the Home Screen app each keep their own copy.' },
                 { icon: '🔒', html: 'That is deliberate: <strong>pay data is never sent to the server</strong>. So moving it to a new phone is something you do yourself, below.' },
             ]},
             { heading: 'Moving it', items: [
-                { icon: '📄', html: 'The button opens the <strong>pay calculator</strong>, where you save a copy, send it to yourself and restore it on the new phone. The steps are on the card.' },
+                { icon: '📄', html: 'The button opens the <strong>Move Your Pay Data</strong> card on the Pay page, where you save a copy, send it to yourself and restore it on the new phone. The steps are on that card.' },
                 { icon: '⚠️', html: 'Restoring <strong>replaces</strong> what is on the device: the two are not added together. You see what would be lost first, and can undo it until you close the app.' },
-                { icon: '🙋', html: 'A backup belongs to the member who made it. Restoring somebody else’s is refused, because staff share devices.' },
+                { icon: '🙋', html: 'A backup belongs to the member who made it. Restoring somebody else’s is refused, so pay figures never end up under the wrong name.' },
             ]},
         ],
     },

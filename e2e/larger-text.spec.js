@@ -142,6 +142,7 @@ for (const [file, url] of [['index.html', '/'], ['admin.html', '/admin.html'], [
             if (id === ids[0]) await scaleText(page, 2);   // once: every notice is in the page
             await atRest(page);
             expect(await crowdedText(page, `#${id}`), `${id} at 2× text`).toEqual([]);
+            expect(await page.locator(`#${id}`).evaluate(e => e.scrollWidth - e.clientWidth), `${id} at 2× text: past its card's side`).toBeLessThanOrEqual(1);   // cut where the card scrolls, so `crowdedText` never sees it
             await show(false);
         }
     });
