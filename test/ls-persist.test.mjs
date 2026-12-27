@@ -74,7 +74,7 @@ describe('asking when there is NOTHING to protect (an unexplainable prompt)', ()
     });
 
     test('another member\'s data does not trigger MY request', async () => {
-        const store = fakeStorage({ 'myb_pc_ssilva_p24': '{"satH":8}' });
+        const store = fakeStorage({ 'myb_pc_qexample_p24': '{"satH":8}' });
         const { mod, calls } = await load({ store, persistImpl: () => Promise.resolve(true) });
         mod.requestPersistentStorage('myb_pc_gmiller_');
         assert.equal(calls.length, 0);

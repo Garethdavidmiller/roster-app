@@ -233,9 +233,9 @@ describe('runPasswordSave', () => {
 
     test('re-authenticates with the typed password, then changes it, and reports ok with the change\'s value', async () => {
         const h = harness();
-        const r = await runPasswordSave({ member: 'G. Miller', current: 'miller', next: 'new-pass-9', ...h.deps });
+        const r = await runPasswordSave({ member: 'G. Sample', current: 'sample', next: 'new-pass-9', ...h.deps });
         assert.equal(r.status, 'ok');
-        assert.deepEqual(h.calls, [['reauth', 'G. Miller', 'miller'], ['change', 'G. Miller', 'new-pass-9']]);
+        assert.deepEqual(h.calls, [['reauth', 'G. Sample', 'sample'], ['change', 'G. Sample', 'new-pass-9']]);
         assert.ok(/** @type {any} */ (r).value?.stamp, 'the stamp handle reaches the caller');
     });
 
@@ -244,7 +244,7 @@ describe('runPasswordSave', () => {
         /** @type {Promise<any>|null} */ let write = null;
         const change = () => { write = new Promise(r => { release = r; }); return write; };
         const h = harness({ change });
-        const p = runPasswordSave({ member: 'G. Miller', current: 'miller', next: 'new-pass-9', ...h.deps, ms: 1000 });
+        const p = runPasswordSave({ member: 'G. Sample', current: 'sample', next: 'new-pass-9', ...h.deps, ms: 1000 });
         await new Promise(r => setImmediate(r));
         assert.equal(h.tracked.length, 1, 'the change was never handed to `track`, so writesInFlight cannot see it');
         assert.ok(write, 'premise: the change was started');
@@ -255,7 +255,7 @@ describe('runPasswordSave', () => {
 
     test('no current password (the forced change straight after a sign-in) skips the re-auth', async () => {
         const h = harness();
-        const r = await runPasswordSave({ member: 'G. Miller', current: null, next: 'new-pass-9', ...h.deps });
+        const r = await runPasswordSave({ member: 'G. Sample', current: null, next: 'new-pass-9', ...h.deps });
         assert.equal(r.status, 'ok');
         assert.deepEqual(h.calls.map(c => c[0]), ['change']);
     });
@@ -263,7 +263,7 @@ describe('runPasswordSave', () => {
     test('a refused re-auth is a failure of the FIRST stage, and nothing is changed', async () => {
         const err = Object.assign(new Error('no'), { code: 'auth/invalid-credential' });
         const h = harness({ reauth: async () => { throw err; } });
-        const r = /** @type {any} */ (await runPasswordSave({ member: 'G. Miller', current: 'wrong', next: 'new-pass-9', ...h.deps }));
+        const r = /** @type {any} */ (await runPasswordSave({ member: 'G. Sample', current: 'wrong', next: 'new-pass-9', ...h.deps }));
         assert.deepEqual([r.status, r.error, r.reauthed], ['failed', err, false]);
         assert.deepEqual(h.calls.map(c => c[0]), ['reauth'], 'the password was changed behind a refused re-auth');
     });
@@ -271,20 +271,20 @@ describe('runPasswordSave', () => {
     test('a write refused AFTER the re-auth says so — it must never read as a wrong current password', async () => {
         const err = Object.assign(new Error('no'), { code: 'auth/internal-error' });
         const h = harness({ change: async () => { throw err; } });
-        const r = /** @type {any} */ (await runPasswordSave({ member: 'G. Miller', current: 'miller', next: 'new-pass-9', ...h.deps }));
+        const r = /** @type {any} */ (await runPasswordSave({ member: 'G. Sample', current: 'sample', next: 'new-pass-9', ...h.deps }));
         assert.deepEqual([r.status, r.error, r.reauthed], ['failed', err, true]);
     });
 
     test('a re-auth that HANGS becomes a timed-out failure — it changed nothing, so that is true', async () => {
         const h = harness({ reauth: () => new Promise(() => {}) });
-        const r = /** @type {any} */ (await runPasswordSave({ member: 'G. Miller', current: 'miller', next: 'new-pass-9', ...h.deps, ms: 20 }));
+        const r = /** @type {any} */ (await runPasswordSave({ member: 'G. Sample', current: 'sample', next: 'new-pass-9', ...h.deps, ms: 20 }));
         assert.deepEqual([r.status, r.error?.code, r.reauthed], ['failed', 'myb/timeout', false]);
     });
 
     test('a write that passes its deadline is PENDING, and its late outcome is handed back', async () => {
         /** @type {any} */ let release;
         const h = harness({ change: () => new Promise(r => { release = r; }) });
-        const r = /** @type {any} */ (await runPasswordSave({ member: 'G. Miller', current: 'miller', next: 'new-pass-9', ...h.deps, ms: 20 }));
+        const r = /** @type {any} */ (await runPasswordSave({ member: 'G. Sample', current: 'sample', next: 'new-pass-9', ...h.deps, ms: 20 }));
         assert.equal(r.status, 'pending', 'a slow write was reported as failed — the member would retry a password that has changed');
         release({ stamp: Promise.resolve(true) });
         assert.equal((await r.settled).status, 'ok');

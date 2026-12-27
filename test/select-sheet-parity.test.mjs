@@ -464,6 +464,7 @@ test('a selection changed in code announces itself, or rebuilds, or disables', (
     /** Every id the app enhances — reuses the resolver the contracts above are built on. */
     const ids = findEnhanced().ids;
     const offenders = [];
+    /** @type {string[]} */ const judged = [];
     for (const f of MODULES) {
         const src = strip(read(f));
         if (!/\.selected\s*=|\.selectedIndex\s*=/.test(src)) continue;
@@ -471,6 +472,7 @@ test('a selection changed in code announces itself, or rebuilds, or disables', (
         // out of scope — this guards the enhancement, not every select in the world.
         if (![...ids].some(id => src.includes(id)) && !/enhanceSelect|initSelectSheets/.test(src)) continue;
 
+        judged.push(f);
         // Split on function boundaries and judge each body on its own. Crude, and deliberately so:
         // the alternative is a parser, and what this needs to know is only "is the announcement
         // anywhere near the assignment".
@@ -488,6 +490,7 @@ test('a selection changed in code announces itself, or rebuilds, or disables', (
     }
     assert.deepEqual(offenders.sort(), [],
         'dispatch an `input` event after setting the selection (see `_setSelectPeriod`)');
+    assert.ok(judged.includes('paycalc-periods.js') && judged.includes('admin-app.js'), `the two helpers this is about were not read: ${judged.join(', ')}`);
 });
 
 // CONTRACT 9 — A TEST READS THE FACE, NOT THE BUTTON
@@ -610,39 +613,31 @@ test('no e2e assertion measures or looks at an enhanced select', () => {
 const SAFE_BY_DECISION = {
     'paycalc-settings.js': {
         why: 'loadSettings() populates the controls at boot, BEFORE initSelectSheets enhances them, '
-            + "so the trigger's first paint reads the loaded value",
+            + "so the trigger's first paint reads the loaded value; every later load repaints the pickers",
         // The condition, not a promise: the JSDoc above says what reversing these two breaks.
-        holds: () => orderedIn('paycalc-app.js', /\bloadSettings\s*\(\s*\)/, /\binitSelectSheets\s*\(/),
-        lapsed: 'paycalc-app.js no longer runs loadSettings() before initSelectSheets()',
+        holds: settingsLoadsPaint,
+        lapsed: 'paycalc-app.js no longer runs loadSettings() before initSelectSheets(), or a later loadSettings() no longer repaints',
     },
     // The Grade box's load moved out of loadSettings() with the dated grade (v26.00) and is still
     // CALLED by it, so it is still a write before the enhancement — and only while it stays that.
     'paycalc-grade-setting.js': {
         why: 'loadGradeSetting() is called by loadSettings(), which runs BEFORE initSelectSheets enhances '
             + "the Grade box, so the trigger's first paint reads the loaded grade",
-        holds: () => orderedIn('paycalc-app.js', /\bloadSettings\s*\(\s*\)/, /\binitSelectSheets\s*\(/)
+        holds: () => settingsLoadsPaint()
             && /export function loadSettings\b[\s\S]*?\bloadGradeSetting\s*\(\s*\)/.test(publicNames(strip(read('paycalc-settings.js')))),
         lapsed: 'loadGradeSetting() is no longer called by loadSettings(), or paycalc-app.js no longer runs '
             + 'loadSettings() before initSelectSheets()',
     },
-    'admin-app.js': {
-        why: 'the month filter is written and then renderTable() rebuilds its whole option list, '
-            + 'restoring the value it just read — a childList mutation the observer watches',
-        // THE MONTH FILTER ONLY (whole-app check, 10 Nov 2026). Unscoped, the row excused every
-        // enhanced select in the file, so a silent `fieldMember.value = …` — the member picker, whose
-        // stale label is the v23.42 wrong-PERSON symptom — passed this contract. Measured before scoping.
-        handles: ['monthFilter'],
-        // renderTable lives in another module, which is why this is a row rather than a resolver
-        // hop. The condition is the thing that actually makes it safe, so that is what is checked.
-        holds: () => {
-            const t = strip(read('admin-saved-changes.js'));
-            return /overridesMonthFilter\.innerHTML\s*=/.test(t)
-                && /prevValue\s*=[\s\S]{0,120}?overridesMonthFilter\.value/.test(t);
-        },
-        lapsed: 'admin-saved-changes.js renderTable() no longer rebuilds #overridesMonthFilter '
-            + 'while preserving its selected value',
-    },
 };
+
+/** Does every run of the Pay Calculator's loadSettings() reach the pickers? The first comes before they are enhanced; the others —
+ *  a setting changed in another tab, and Try again — write after it, so each must repaint them. */
+function settingsLoadsPaint() {
+    const calls = MODULES.flatMap(f => (strip(read(f)).match(/^.*(?<!function )\bloadSettings\(.*$/gm) ?? []).map(line => ({ f, line })));
+    const later = calls.filter(c => c.f !== 'paycalc-app.js');
+    return orderedIn('paycalc-app.js', /\bloadSettings\s*\(\s*\)/, /\binitSelectSheets\s*\(/) && calls.length - later.length === 1
+        && later.length > 0 && later.every(c => /\brepaintSheets\(\)/.test(c.line));
+}
 
 /** True while `first` still appears before `then` in the named file. */
 function orderedIn(/** @type {string} */ file, /** @type {RegExp} */ first, /** @type {RegExp} */ then) {
@@ -689,6 +684,9 @@ function rebuilt(/** @type {string} */ src, /** @type {string} */ body, /** @typ
 test('a `.value =` on an enhanced select announces itself, or rebuilds, or repaints', () => {
     const enhanced = findEnhanced().ids;
     const offenders = [];
+    /** Writes judged, and the rows of SAFE_BY_DECISION one of them needed. */
+    let seen = 0;
+    const needed = new Set();
     for (const f of MODULES) {
         const src = publicNames(strip(read(f)));
         if (!/\.value\s*=(?!=)/.test(src)) continue;
@@ -733,10 +731,10 @@ test('a `.value =` on an enhanced select announces itself, or rebuilds, or repai
             const exempt = SAFE_BY_DECISION[f];
             const excused = !!exempt && exempt.holds();
             for (const { line, handle } of writes) {
-                // A row that names its handles vouches for those writes only; any other is judged below.
-                if (excused && (!exempt.handles || exempt.handles.includes(String(handle)))) continue;
+                seen++;
                 // Both escapes are handle-specific: `rebuilt`'s JSDoc has the mutation that proved it.
                 if (announces(body, handle) || rebuilt(src, body, handle)) continue;
+                if (excused) { needed.add(f); continue; }
                 offenders.push(`${f}: ${line.slice(0, 90)} — sets an enhanced select with nothing `
                     + `the trigger can hear`
                     + (exempt ? `\n    (its SAFE_BY_DECISION row has LAPSED: ${exempt.lapsed})` : ''));
@@ -746,6 +744,8 @@ test('a `.value =` on an enhanced select announces itself, or rebuilds, or repai
     assert.deepEqual([...new Set(offenders)].sort(), [],
         'dispatch an `input` event after writing .value, or call the paint handle enhanceSelect '
         + 'returned — otherwise the trigger keeps the old label over the new value');
+    assert.ok(seen >= 6, `only ${seen} writes to an enhanced select found — the scan is reading nothing`);
+    assert.deepEqual([...needed].sort(), Object.keys(SAFE_BY_DECISION).sort(), 'a row no write needs any more — remove it, or it excuses the next silent one');
 });
 
 // CONTRACT 12 — A BOX THAT COLLAPSES MUST BE A CONTAINING BLOCK

@@ -349,6 +349,24 @@ test('past its deadline the save is "we don\'t know": the button holds, the memb
     assert.equal($('pwfNew').readOnly, false, 'the boxes stayed held after the late answer');
 });
 
+test('…and the keyboard goes to the way out with it — unless the member has moved on to a box of their own', async () => {
+    for (const [on, lands] of [['pwfSave', 'pwfEscape'], ['pwfNew', 'pwfNew']]) {
+        changeImpl = () => new Promise(() => {});
+        store.set(MARKER, '1');
+        const { done } = await open();
+        mock.timers.enable({ apis: ['setTimeout'] });
+        $(on).focus();
+        await save();
+        mock.timers.tick(8000);
+        await turns();
+        assert.equal($('pwfSave').textContent, 'Still saving…', 'premise: past the deadline');
+        assert.equal(doc.activeElement?.id, lands, 'the held button lets go of the keyboard, and Tab then reaches the page behind');
+        mock.timers.reset();
+        $('pwfEscape').dispatchEvent(new Event('click'));   // closed, for the next one
+        await done;
+    }
+});
+
 test('…and when its connection drops instead, nobody knows still: never "wasn’t updated", which may be untrue', async () => {
     /** @type {(v: any) => void} */ let drop = () => {};
     changeImpl = () => new Promise((_r, j) => { drop = j; });
