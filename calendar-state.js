@@ -44,7 +44,7 @@ let _linkedDate = null;
 // trip from opening the next shift on the wrong month, and refusing future months would make a reload and a resume
 // disagree.
 (function restoreViewedMonth() {
-    // A LINK THAT NAMES A DATE WINS (the Pay Calculator's "View these dates", Admin's Calendar pill), in Team View
+    // A LINK THAT NAMES A DATE WINS (the Pay Calculator's "View on your calendar", Admin's Calendar pill), in Team View
     // too (`getLinkedDate`). Honoured ONCE: taken off the address, so a reload opens where the member has navigated
     // since.
     const loc = /** @type {any} */ (globalThis).location;

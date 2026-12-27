@@ -54,7 +54,7 @@ export const PERIOD_UNITS = [
     { id: 'otherAdj',       fields: ['otherAdj'],       label: 'Any other payslip adjustment',           kind: 'money' },
     { id: 'pension',        fields: ['pension'],        label: 'Pension contribution',                   kind: 'pension' },
     { id: 'actualNet',      fields: ['actualNet'],      label: 'Take-home on your payslip',              kind: 'money' },
-    { id: 'actualGross',    fields: ['actualGross'],    label: 'Taxable Pay on your payslip',            kind: 'money' },
+    { id: 'actualGross',    fields: ['actualGross'],    label: 'Pay And Allowance Totals on your payslip', kind: 'money' },
     { id: 'actualPension',  fields: ['actualPension'],  label: 'Pension on your payslip',                kind: 'money' },
     { id: 'actualTax',      fields: ['actualTax'],      label: 'Tax on your payslip',                    kind: 'money' },
     { id: 'actualNi',       fields: ['actualNi'],       label: 'National Insurance on your payslip',     kind: 'money' },
@@ -75,6 +75,12 @@ function _field(d, f) {
 /** Do two periods agree on a unit? @param {PeriodUnit} u @param {any} a @param {any} b */
 function _same(u, a, b) {
     return u.fields.every(f => _field(a, f) === _field(b, f));
+}
+
+/** One tab's hours beside the other's "No special-rate hours": the hours stand, as they do on the form.
+ *  @param {Record<string, any>} d */
+function _untickOverHours(d) {
+    if (d.noSpecialHours && HM_PAIRS.some(({ hId, mId }) => d[hId] || d[mId])) d.noSpecialHours = false;
 }
 
 /** @param {string|null} raw @returns {{ ok: boolean, data: Record<string, any>|null }} */
@@ -141,9 +147,10 @@ export function planPeriodSave({ base, diskRaw, form, suggested = new Set() }) {
                 theirs: Object.fromEntries(u.fields.map(f => [f, _field(disk.data, f)])) });
         }
     }
-    if (!conflicts.length) return { kind: 'write', data: merged, fromDisk };
+    if (!conflicts.length) { _untickOverHours(merged); return { kind: 'write', data: merged, fromDisk }; }
     const theirs = { ...merged };
     for (const c of conflicts) Object.assign(theirs, c.theirs);
+    _untickOverHours(merged); _untickOverHours(theirs);
     return { kind: 'conflict', mine: merged, theirs, fromDisk, conflicts };
 }
 

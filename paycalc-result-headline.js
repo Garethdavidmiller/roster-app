@@ -26,6 +26,7 @@
 import { fmt, fdShort, lumpsIncluded } from './paycalc-format.js';
 import { setStatus } from './status-text.js';
 import { openCard } from './card-collapse.js';
+import { setHtml } from './paycalc-inputs.js';
 
 /**
  * The words, with no DOM and no money maths.
@@ -115,14 +116,14 @@ export function renderResultHeadline({ actual, net, payday, bpThisPeriod = 0, hp
     if (netLabel) setStatus(netLabel, L.netLabel);
 
     const bdBtn = byId('bdBtn');
-    if (bdBtn) bdBtn.innerHTML = L.bdBtnHtml;
+    if (bdBtn) setHtml(bdBtn, L.bdBtnHtml);
 
     const amount = fmt(actual ? actual.net : net);
     const stickyAmt = byId('stickyAmount');
     if (stickyAmt) stickyAmt.textContent = amount;
 
     const stickyLbl = byId('stickyLabel');
-    if (stickyLbl) stickyLbl.innerHTML = L.stickyLabelHtml;
+    if (stickyLbl) setHtml(stickyLbl, L.stickyLabelHtml);
 
     const stickyBar = byId('stickyTotal');
     // What pressing it DOES. No "up" or "back" (the result may be above or below), and no "tap": a keyboard reaches
@@ -133,7 +134,7 @@ export function renderResultHeadline({ actual, net, payday, bpThisPeriod = 0, hp
         const netDisplay = byId('netDisplay');
         if (netDisplay) netDisplay.textContent = fmt(actual.net);
         const summary = byId('summary');
-        if (summary) summary.innerHTML = actualSummaryHtml(actual, net);
+        if (summary) setHtml(summary, actualSummaryHtml(actual, net));
     }
 }
 

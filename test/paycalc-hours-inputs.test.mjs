@@ -26,7 +26,7 @@ mock.module('../paycalc-roster-suggestions.js', {
 });
 
 const BODY = /<body[^>]*>([\s\S]*)<\/body>/.exec(readFileSync(new URL('../paycalc.html', import.meta.url), 'utf8'))?.[1] ?? '';
-const { createAdjSign, wireHoursInputs, wirePayslipExtras, takeDownSatWarn } = await import('../paycalc-hours-inputs.js');
+const { createAdjSign, wireHoursInputs, wirePayslipExtras, takeDownSatWarn, rowsTouched } = await import('../paycalc-hours-inputs.js');
 const { wireSettingsInputs } = await import('../paycalc-settings-inputs.js');
 const { getEffectiveContr } = await import('../paycalc-settings.js');
 const { viewedPeriod } = await import('../paycalc-periods.js');
@@ -52,14 +52,30 @@ afterEach(() => restore());
 
 describe('the Hours card\'s pairs', () => {
     test('a decimal typed in an hours box is split when the box is left, and saved', () => {
-        let saves = 0, touched = 0;
-        wireHoursInputs({ autosave: () => { saves++; }, touched: () => { touched++; } });
+        let saves = 0, touched = /** @type {string[]} */ ([]);
+        wireHoursInputs({ autosave: () => { saves++; }, touched: cats => { touched.push(...cats); } });
         type('sunH', '7.5');
-        assert.equal(touched, 1, 'a real keystroke tells the coordinator the card was typed in');
+        assert.deepEqual(touched, ['sun'], 'a real keystroke tells the coordinator which row was typed in');
         assert.equal(saves, 1, 'typing saves as it goes');
         leave('sunH');
         assert.deepEqual([$('sunH').value, $('sunM').value], ['7', '30'], '7.5 hours is 7 hrs 30 mins');
         assert.equal(saves, 2, 'the split is saved: it changed what the boxes hold');
+    });
+
+    test('the rows an edit makes the member’s own: its own row; every row for the "none" tick; none for the adjustment', () => {
+        assert.deepEqual(rowsTouched('bhOtM'), ['bhOt']);
+        assert.equal(rowsTouched('noSpecialCheck').length, 7);
+        assert.deepEqual(rowsTouched('otherAdj'), [], 'an adjustment typed on a slow signal stopped the calendar for every row');
+    });
+
+    test('"7." half typed as the page is hidden stays, or "5" on coming back would make 75', () => {
+        wireHoursInputs({ autosave: () => {}, touched: () => {} });
+        Object.defineProperty(doc, 'hidden', { value: true, configurable: true });
+        $('otH').value = '7.'; leave('otH');
+        assert.equal($('otH').value, '7.');
+        Object.defineProperty(doc, 'hidden', { value: false, configurable: true });
+        leave('otH');
+        assert.equal($('otH').value, '7');
     });
 
     test('a whole number left in an hours box is left alone, and nothing is saved for leaving it', () => {
@@ -184,6 +200,17 @@ describe('the Settings card\'s boxes', () => {
         assert.equal(_ls.get(SK.code), '1100L', 'the setting is stored');
         assert.equal(seen.calculate, 1);
         assert.equal(seen.autosave, 0, 'a setting is not this payslip\'s save');
+    });
+
+    test('a grade chosen keeps a pension of the member’s own, and refills a box still on the usual figure', () => {
+        const pick = (/** @type {string} */ g) => { $('gradeSelect').value = g; $('gradeSelect').dispatchEvent(new Event('change')); };
+        wired();
+        $('pensionAmt').value = '99.00';
+        pick('ces');
+        assert.equal($('pensionAmt').value, '99.00', 'their own figure was replaced');
+        $('pensionAmt').value = '';
+        pick('cea');
+        assert.match($('pensionAmt').value, /^1\d\d\.\d\d$/, 'a blank one takes the usual');
     });
 
     test('with no loan left, "not deducted this payslip" is unticked and that one field saved', () => {

@@ -65,11 +65,6 @@ due **by the March 2027 rollover**: a year with no award date is hedged too (`_l
 `paycalc-backpay.test.mjs`, against a year flagged for the case. Still to write, each killed by `scripts/mutate.mjs`:
 - The result card's banner hedging the flagged year's lump ("Estimated … could land") through `calculate()` — the hedge is
   pinned only in the pure copy builder.
-- `syncBackPayForViewedYear` re-seeding the "New came from the %" markers from restored boxes.
-- `prefillBackPay` opening the flagged year's Old rate from `AWARD_RATES` (`pre`) before the settled-rate fallback — today the
-  two agree, so deleting that line changes nothing a test can see.
-- The paid-in caps (`bpPNum - 1`, `todaysPeriodNum()`) and `restoreBpState`'s paid-in safety net, which a decided award's
-  `awardWindow` and derived paid-in make redundant today.
 - **The premium for that year** (invariant 5 stands): `settledRate` falls back to the pre-award `GRADES` rate while the year is
   unconfirmed, so the hours estimate leaves out 7.69% of the premium arrears until the award is confirmed. Decide then whether
   the premium card needs a line saying the estimate uses the current rate.
@@ -141,7 +136,7 @@ BLOCK: each control writes its block's year (`hppBlockYear`). The payslips sourc
   `noProRate` secondment returns and for members with no `startDate`). The £ is unchanged; only the count and the list.
   Back-pay's wording notes those payslips accrued basic-rate arrears only.
 - **The HPP basis splits paid from upcoming:** "N paid and M upcoming payslips entered" (`paidCount` in `_hoursEstimate`),
-  matching the Year to Date card's "N of N paid".
+  matching the year-so-far block's "N of N paid payslips entered".
 - **The prior-year confirm input is GATED:** `#priorHppActualInput` is hidden and disabled until the January payslip carrying
   the premium can be in hand (`payslipMayBeInHand`), one line saying when in its place (`#hppArrivesWhen`) — EXCEPT when
   anything is stored, which always keeps it enabled (a wrong figure must never be locked in). Its placeholder is an example
@@ -153,8 +148,8 @@ The joiner cases are locked by `e2e/paycalc-notices.spec.js`.
 
 A member who has opted out of or withdrawn from the RPS ticks `#pensionOptOutCheck` in Settings **and names the first payslip
 with no deduction** (`#pensionOptOutFrom`). `SK.pensionTimeline` holds the changes; `getPensionDefault(pObj)` returns 0 only
-from the payslip named onwards. That single function is the whole mechanism — the field default and `calculate()`'s fallback
-(via `periodDefaultPension`), the HPP non-premium estimate and the year summary all route through it. **Why it is dated, and
+from the payslip named onwards, for the field default and `calculate()`'s fallback (via `periodDefaultPension`);
+`savedPeriodPension` asks `isPensionOptedOut` itself for a SAVED payslip, in the premium estimate and the year summary. **Why it is dated, and
 why a timeline rather than one date** (auto-enrolment re-enrols opted-out staff about every three years): invariant 12, and
 the header of `paycalc-pension.js`, which holds the rules. Inside a spell the pension box is locked at £0.00, and a figure the
 member typed on that payslip stays dormant behind it: every save keeps it as stored (`readFormData`'s `savedPension`, and Save
@@ -171,7 +166,7 @@ card naming the gap instead of the calculator (invariant 13 — by the role AT T
 the CES payslips; for each payslip with a day under the new role the result card says why and names the nearest payslip it can
 estimate (`unpricedLineFor`), the year so far leaves it out and says so, the premium estimate skips it, the rough Year to Date
 premium refuses a figure covering it, and back pay refuses an award whose months were all under it (`awardGrade` → null). A
-grade chosen by hand does not price such a day either. The Calendar's notices ask the same function over TODAY alone, and
+grade chosen by hand does not price such a day either. The Calendar's install notice asks the same function over TODAY alone, its premium notice over the premium's year, and
 Settings' Pay Calculator Data card over the page's own payslips (`payslipsShownTo`, paycalc-periods.js). **The page policy
 decides first**: an Other Staff login, which `PAGE_POLICIES.paycalc` refuses, is never priced — even with an earlier priced
 grade in `roleHistory`. **Do not invent Dispatcher values.** **A session name the roster does not hold refuses the same way**: a
@@ -207,7 +202,7 @@ the page on desktop — `e2e/paycalc-grades.spec.js`.
 
 ## The roster-assist hint bar
 
-It pre-fills Sat/Sun/BH/Boxing Day/RDW hours from the base roster + Firestore overrides. Standard weekday hours are not
+It pre-fills Sat/Sun/BH/Boxing Day/RDW and both overtime rows' hours from the base roster + Firestore overrides. Standard weekday hours are not
 pre-filled. Pre-filled fields turn gold.
 - **Viewing never persists:** the background fetch's auto-apply is DISPLAY-ONLY — the suggestion shows gold and feeds the live
   estimate (`_applyRosterSuggestion` + `calculate()`, no `autosave()`), but is NOT written to the period blob, nor to its
@@ -216,7 +211,8 @@ pre-filled. Pre-filled fields turn gold.
   from calendar" buttons — or merely VIEWING a period would mark it "entered" for HPP, year-so-far and back-pay counts.
 - **Only the server's answer is "recorded changes loaded":** offline, the persistent cache answers instead of throwing, so
   `fetchOverridesForPeriod` returns `'cached'`, treated as `base-only` (⚠ badge). On any answer but `'loaded'` the refresh and
-  the single Fill fill BLANK rows only: nothing is replaced or cleared (`_rowsToKeep`). The year fill names the period
+  the single Fill replace and clear nothing of the member's (`_rowsToKeep`): blank rows only, and for a Fill a suggestion not
+  saved yet. A row typed in while either waited stays, and the others fill. The year fill names the period
   unreached; a fetch gets 15s.
 - **A gold figure the calendar no longer gives is taken off, on COMPLETE data only** (`_calendarOwns`,
   `paycalc-roster-hint.js`), or a record that moves box (the Saturday and bank holiday rules, under Premium days below) would
@@ -241,7 +237,7 @@ Binds this page and the Calendar's 💷 / ✂️ markers.
 | `getPaydaysAndCutoffs(year)` | `roster-data.js` |
 | `isPayday(date)` / `isCutoffDate(date)` | `roster-data.js` |
 | 💷 / ✂️ calendar markers | `calendar-renderer.js` — `.payday` / `.cutoff` CSS classes |
-| `getRosterSuggestion(p, member)` | `paycalc-roster-suggestions.js` — counts Sat/Sun/BH/Boxing Day/RDW, and **never infers an ambiguous category** (swap shifts, rest-day weekday overrides) — a permanent policy, invariant 11, with its Saturday and bank holiday exceptions |
+| `getRosterSuggestion(p, member)` | `paycalc-roster-suggestions.js` — counts Sat/Sun/BH/Boxing Day/RDW and both overtime rows, and **never infers an ambiguous category** (swap shifts, rest-day weekday overrides) — a permanent policy, invariant 11, with its Saturday and bank holiday exceptions |
 | `getEffectiveContr(p)` | `paycalc-settings.js` — contracted hours, pro-rated if member has `startDate` in the period |
 | Reference guide | `paycalc-guide.html` |
 
@@ -294,8 +290,8 @@ This is how each works.
 - **An over-collected cumulative year that FITS its code is REPORTED, never netted.** Real cumulative PAYE refunds it.
   `computeTax` keeps the deduction at £0 and returns the over-collection as `refund`; the summary's Income Tax row says a refund
   of about £X may be due and is not in the estimate, because netting it would let one mistyped figure invent money.
-- **50% overriding limit (`computeTax`, PAYE reg 23) — K CODES ONLY:** the tax deducted in a period can never exceed 50% of the
-  period's taxable pay, on both the cumulative and non-cumulative paths. For every other code the cumulative path is bounded by
+- **50% overriding limit (`computeTax`, PAYE reg 23), applied to K codes:** the tax deducted in a period can never exceed 50% of the
+  period's taxable pay, on both the cumulative and non-cumulative paths. HMRC's limit is for every code, but figures that fit any other cannot reach it. For every other code the cumulative path is bounded by
   what the period's pay leaves after National Insurance and student loans, and the Income Tax row says to check Year to Date
   figures that ask for more (`payLimited`).
 - **Cumulative PAYE needs BOTH Year to Date figures, and `0` is a figure** (`computeTax`'s `ytdPay != null && ytdTax != null`).
@@ -432,7 +428,7 @@ it, and its own focus ring is the light token. It shows when the £ figure is of
 `paycalc-sticky-total.js`, which also scrolls the field being typed in clear of the bar once per focus (`scrollToClearBar`); its
 header lists the iOS guards. `body.sticky-active` adds bottom padding.
 
-**Desktop card placement** — explicit grid rows, every rule inside `@media (min-width:1024px)`: row 1 `.pc-work` (cols 1–2; the
+**Desktop card placement** — every rule inside `@media (min-width:1024px)`: row 1 `.pc-work` (cols 1–2; the
 privacy note is FIRST-VISIT ONLY, and the same line leads the `.disclaimer` note at the foot of the page on every visit) and
 `.pc-side` (col 3) · `.guide-footer-link` row 2 · `.disclaimer` row 3 · the refusal card alone in row 1 across all three columns,
 when everything else is hidden. **Never give a note a grid row of its own**: an empty row still takes its row-gap, and an
@@ -443,9 +439,10 @@ the sidebar, so an expanding accordion never stretches its neighbour. The occasi
 
 ## State management
 
-**"Entries saved" means storage holds what is on screen.** The autosave reads every write back (`lsSetVerified`) before the
+**"Entries saved" means storage holds what is on screen.** The autosave reads every write back (`paySetVerified`) before the
 status says so; a write that does not land keeps the typed figures on screen under "⚠ Not saved — try again", and the next edit
-tries again. A Clear checks its delete (`lsDelVerified`); a refused one puts the stored figures back and says it could not
+tries again; figures left there for another payslip come back with their own (`_leftUnsaved`), and the year fill leaves them
+alone. A Clear checks its delete (`payDelVerified`); a refused one puts the stored figures back and says it could not
 clear.
 
 **Two tabs on one payslip merge, they do not overwrite** (`planPeriodSave`, `paycalc-period-merge.js`, whose header holds the
@@ -454,7 +451,8 @@ row both changed differently, or a payslip cleared elsewhere. The `storage` even
 every save checks storage itself. **A setting changed in another tab is always read again here**, because every Settings save
 writes all of them; the payslip is reloaded with it, except over figures that are on screen only (`settingsReread`); a
 setting this device refused gives way to it, and the card goes on saying "Not saved". A release's reload and a notification tap
-wait only while "⚠ Not saved" is on show, a money box's own included, or a merge question is up (`_payBusy`; owner, 16 Dec 2026).
+wait only while "⚠ Not saved" is on show, a money box's own included, a merge question is up, or figures are held for a
+payslip that could not take them (`_payBusy`; owner, 16 Dec 2026).
 
 **An hours box that cannot be read ("7h30") prices nothing**, and says so (`hoursTextReads`).
 
@@ -527,7 +525,7 @@ payslip the take-home line names — never when typed into empty boxes, nor over
 - **`#ytdUptoNote` and `#ytdStatusChip`** (the header chip, readable while the card is collapsed: green "✓ in use" or "✓ for the
   premium", orange "not in use", plain "→ your 15 Jan payslip" on the source payslip, hidden with nothing to report) are written
   together by `updateYtdNote` (`paycalc-ytd-card.js`) from `ytdAnchorStatus`, whose doc comment says when each is empty and why —
-  "in use" is what `computeTax` DID, never what the boxes hold. The source select's placeholder is "— choose a payslip —"; the
+  "in use" is what `computeTax` DID, never what the boxes hold. The source select's placeholder is "Choose a payslip"; the
   two £ inputs carry example figures ("e.g. 18,000.00", "e.g. 2,500.00"), never the zero-like "0.00".
 - **The January-HPP pointer is PERIOD-GATED:** `calculate()` unhides `#ytdJanHppHint` ("This is the January payslip your Holiday
   Pay Premium lands on — enter the confirmed figure…") ONLY while the viewed payslip is the January one that carries HPP (the
@@ -580,6 +578,6 @@ payslip should be and the member answers Same or Different. The rules are `payca
 - **The tax code goes before the Year to Date advice deliberately** (with a wrong code those figures make the next estimate WORSE: £23.20
   out without them, £207.60 with them), and a code the engine does not recognise is never quoted as applied.
 - **What the payslip says is kept in the five `actual*` fields**, answered or typed in the older box: £2 of room on the take-home and the tax
-  (payroll's rounding), a penny on the pension, which so drops out once proved right.
+  (payroll's rounding), 5p on the totals and National Insurance, none on the pension: to the penny.
 - **"Entered" is `isDataEmpty` everywhere, "Entries saved" too** (owner,
   18 Dec 2026): it, or the payslip's own pension, alone is saved, not entered.

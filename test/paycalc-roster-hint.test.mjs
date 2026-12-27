@@ -50,6 +50,7 @@ let _sessionName = 'G. Miller';
 mock.module('../session.js', { namedExports: { getSession: () => ({ name: _sessionName }) } });
 mock.module('../paycalc-roster-suggestions.js', {
     namedExports: {
+        resetOverrides: (/** @type {string} */ state) => { _stateByNum.clear(); _fetchState = state; },
         getOverridesFetchState: (/** @type {any} */ p) => (p && _stateByNum.has(p.num) ? _stateByNum.get(p.num) : _fetchState),
         // Every period's calendar says 5h overtime, tagged with the period so a cross-write is visible —
         // unless a test hands in a suggestion of its own (the rendered-badge tests below).
@@ -99,6 +100,37 @@ describe('fillFromRoster — the period on screen when the fetch returns is the 
         await run;
         assert.equal(_els.otH.value, '');
         assert.equal(_autosaves, 0);
+    });
+
+    // Newer than the tap: the calendar's 16h went over 3h 15m typed, and saved, while it loaded (audit, 26 Dec 2026).
+    for (const answer of ['loaded', 'base-only']) test(`a row typed in while the fill waited (${answer}) stays, and the receipt names it`, async (t) => {
+        setupDom(A);
+        for (const id of HM_IDS) _els[id] = input();
+        _els.rosterHintText = statusLine();
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        _els.sunH.value = '6';
+        _suggestion = () => ({ satH: 16, satM: 0, otH: 5, otM: 0, sunH: 0, sunM: 0, days: [] });
+        const run = fillFromRoster(autosave);
+        _els.satH.value = '3'; _els.satM.value = '15';
+        _els.sunH.value = '7';
+        _resolveFetch(answer);
+        await run;
+        assert.deepEqual([_els.satH.value, _els.satM.value, _els.sunH.value], ['3', '15', '7']);
+        assert.equal(_els.otH.value, '5', 'the rest are filled');
+        assert.match(_els.rosterHintText.textContent, /✓ Filled Overtime.* · kept what you had for Rostered Saturday/);
+        assert.equal(_autosaves, 1);
+    });
+
+    test('a calendar that never answers fills the usual pattern, and a late answer cannot call it anything else', async (t) => {
+        setupDom(A);
+        for (const id of HM_IDS) _els[id] = input();
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const run = fillFromRoster(autosave);
+        _fetchState = 'checking';
+        t.mock.timers.tick(15_000);
+        await run;
+        assert.equal(_els.otH.value, '5');
+        assert.equal(_fetchState, 'base-only', 'the abandoned read was not cancelled');
     });
 
     test('the button is disabled while the fetch is in flight, and a second tap starts nothing', async () => {
@@ -807,8 +839,8 @@ describe('the background refresh a period change starts', () => {
         _els.rdwH.value = '8'; _els.rdwH.classList.add('roster-suggested');
     }
     /** @type {number} */ let _calcs = 0;
-    /** @param {{ touched?: boolean, corrupt?: boolean }} [o] */
-    const coord = ({ touched = false, corrupt = false } = {}) => ({
+    /** @param {{ touched?: string[], corrupt?: boolean }} [o] */
+    const coord = ({ touched = [], corrupt = false } = {}) => ({
         calculate: () => { _calcs++; }, touchedSinceFetch: () => touched, loadWasCorrupt: () => corrupt });
     beforeEach(() => { _calcs = 0; });
 
@@ -903,14 +935,19 @@ describe('the background refresh a period change starts', () => {
         assert.equal(_calcs, 0);
     });
 
-    test('an edit made while the fetch was out wins: nothing is filled or cleared', async () => {
+    // One yes/no for the whole payslip stopped the calendar for EVERY row, under "Includes recorded changes": 1h of
+    // overtime typed on a slow signal was worth £597.61 less than the same hour typed a second later (audit, 26 Dec 2026).
+    test('a row typed in or emptied while the fetch was out is left as it is — and every other row is filled', async () => {
         staleGoldRdw();
-        _suggestion = () => null;
-        const run = refreshFromCalendarInBackground(P58, 'G. Miller', coord({ touched: true }));
+        _els.otH.value = '';                       // emptied meanwhile
+        _suggestion = () => ({ satH: 16, satM: 0, otH: 5, otM: 0, rdwH: 0, rdwM: 0, days: [] });
+        const run = refreshFromCalendarInBackground(P58, 'G. Miller', coord({ touched: ['rdw', 'ot'] }));
         _resolveFetch('loaded');
         await run;
         assert.equal(_els.rdwH.value, '8', 'a figure the member was working on was changed under them');
-        assert.equal(_calcs, 0);
+        assert.equal(_els.otH.value, '', 'an emptied row was filled again');
+        assert.equal(_els.satH.value, '16', 'the calendar’s Saturday never arrived');
+        assert.equal(_calcs, 1);
     });
 
     test('a payslip whose saved blob was unreadable is never written over', async () => {

@@ -89,7 +89,7 @@
        of .rate-step-note, never an error colour: nothing is wrong. */
     .period-link-note { width: 100%; margin: 8px 0 0; grid-row: 5; }   /* drawn by shared.css's .note-box */
     .period-meta   { width: 100%; grid-row: 6; margin: 14px 0 0; padding: 12px 14px 0; border-top: 0; background: white; border-radius: 14px 14px 0 0; box-shadow: inset 1px 0 0 var(--border-light), inset -1px 0 0 var(--border-light), inset 0 1px 0 var(--border-light); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 2px; align-items: center; }
-    .pm-sub        { justify-content: space-between; align-items: center; gap: 6px; color: var(--text-mid); font-size: var(--type-label); }
+    .pm-sub        { color: var(--text-mid); font-size: var(--type-label); }
     .pm-sub-text   { color: var(--text-mid); flex: 1; min-width: 0; }
     .period-badge { white-space: nowrap; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border: 0; border-radius: var(--radius-pill); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; padding: 0 7px; line-height: 1.5; }
 

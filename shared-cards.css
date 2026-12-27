@@ -652,6 +652,9 @@ label.field-eyebrow { display: block; }
         #monthJumpCard { width: min(var(--modal-standard), var(--modal-cap)); }
     }
     @media (prefers-reduced-motion: reduce) {
+        /* Shortens the movements there are, and starts none: with a duration alone every element eased whatever it inherits, so a
+           part shown again came a layer at a time (Safari drew the menu empty, then its rows, half a second in all). */
+        :where(body) * { transition-property: none; }
         body:is(.card-page, .roster-page) *, body:is(.card-page, .roster-page) *::before, body:is(.card-page, .roster-page) *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
     }
     @keyframes sp-wait-show {

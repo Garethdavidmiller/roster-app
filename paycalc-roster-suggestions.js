@@ -185,10 +185,9 @@ const _defaultLabel = mins => `${mins / 60}h default — adjust to actual`;
  *   otH: number, otM: number, rdwH: number, rdwM: number, boxH: number, boxM: number,
  *   satCount: number, sunCount: number, bhCount: number, bhOtCount: number, otCount: number, rdwCount: number,
  *   boxCount: number,
- *   satFromOv: boolean, sunFromOv: boolean, bhFromOv: boolean, bhOtFromOv: boolean, boxFromOv: boolean,
- *   rdwFromOv: boolean,
+ *   satFromOv: boolean, sunFromOv: boolean, bhFromOv: boolean, boxFromOv: boolean,
  *   defaulted8h: Record<string, boolean>, defaulted7h: Record<string, boolean>,
- *   memberName: string, days: RosterDay[], none?: true,
+ *   days: RosterDay[], none?: true,
  * }} RosterSuggestion
  */
 
@@ -335,10 +334,8 @@ export function getRosterSuggestion(p, member) {
     ...boxes,
     satFromOv: fromOv('sat'), sunFromOv: fromOv('sun'), bhFromOv: fromOv('bh'), boxFromOv: fromOv('box'),
     // Both arise only from a recorded change, never from the base roster alone.
-    bhOtFromOv: true, rdwFromOv: true,
     // The 8h ESTIMATE from an untimed Other rest day, and the 7h DEFAULT for a bare Training day.
     defaulted8h: { rdw: guessed('rdw'), bhOt: guessed('bhOt') }, defaulted7h: { bh: guessed('bh') },
-    memberName: member.name,
     days: parts.map(({ date, shift, type, source, mins, guessed }) => ({ date, shift, type, source, mins, guessed })),
   }));
 }

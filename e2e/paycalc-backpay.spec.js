@@ -12,7 +12,7 @@ import { collectFatalErrors, seedSession, seedMember } from './helpers.js';
 // The REAL pay tables, imported rather than restated: a literal rate would go stale on the next award —
 // or, worse, be "corrected" to whatever the page happened to show.
 import { GRADES, AWARD_RATES, TAX_YEARS, computeGross, computeTax, computeNI, getThresholds, getPensionForPeriod } from '../paycalc-calc.js';
-import { PAY_2026_27_DAY, poundsOf, PT_QUIET, openInvented, engineTakeHome, summaryPounds, penniesApart } from './paycalc-helpers.js';
+import { PAY_2026_27_DAY, poundsOf, PT_QUIET, openInvented, savedPayslips, engineTakeHome, summaryPounds, penniesApart } from './paycalc-helpers.js';
 import { HM_PAIRS } from '../paycalc-format.js';
 import { teamMembers } from '../roster-data.js';
 
@@ -609,6 +609,17 @@ test('paycalc: the loan rows name the plan picked and the payslip deductions sto
     await expect(summary).toContainText(
         'Student Loan — no deduction: pay after pension is under the Plan 4 (Scotland) threshold (£2,599.61 per period)');
     expect(errors, 'Uncaught JS exceptions on the Pay Calculator').toHaveLength(0);
+});
+
+test('paycalc: "This tax year so far" takes no loan from the payslip the deductions stopped on', async ({ page }) => {
+    const errors = collectFatalErrors(page), loan = page.locator('#ytdYearSoFar [data-row="yso-sl"]');
+    const who = { name: 'L. Loanexample', clock: '2026-11-08T12:00:00Z', payday: '2026-10-23' }, seed = { ...savedPayslips(55, 57), sl: 'plan2' };
+    await openInvented(page, { ...who, seed: { ...seed, sl_paid_off: '57' } });
+    const stopped = poundsOf(await loan.textContent());
+    expect(stopped, 'premise: the two before it paid one').toBeGreaterThan(0);
+    await page.locator('#slPaidOffFrom').evaluate(s => { /** @type {HTMLSelectElement} */ (s).value = ''; s.dispatchEvent(new Event('change', { bubbles: true })); });
+    await expect.poll(async () => poundsOf(await loan.textContent()), 'three equal payslips against two').toBe(stopped * 1.5);
+    expect(errors).toHaveLength(0);
 });
 
 // "NO — STILL DEDUCTED" ON SCREEN IS AN ANSWER, NOT A BLANK (pay audit, 16 Dec 2026). takeHomeInputs'

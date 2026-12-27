@@ -239,7 +239,7 @@ const niPennies = x => {
 };
 /** A figure to the penny exactly as `fmt` prints it: the same `toFixed(2)`, so a row and the arithmetic under it
  *  cannot round apart. @param {number} x */
-const shownPennies = x => Number(x.toFixed(2));
+export const shownPennies = x => Number(x.toFixed(2));
 /**
  * Down to the WHOLE POUND: HMRC floors taxable pay before the bands, and a student loan deduction. Not a bare
  * `Math.floor`: that loses £1 on a whole pound stored a hair below it (4169.23 − 2069.23 is 2099.9999999999995).
@@ -539,8 +539,8 @@ export const YTD_FIT_TOLERANCE = 2;
  * @returns {{ tax: number, usingCumulative: boolean, refund: number, code: string, recognised: boolean,
  *   payLimited: boolean, ytdMisfit: { expected: number, paid: number } | null }}
  *   refund — tax the cumulative recalculation says was over-collected; never netted into `tax`.
- *   payLimited — the pay bound set the tax: the Year to Date figures ask for more than this payslip can pay, which is a
- *   mistyped figure. ytdMisfit — the Year to Date figures could not have come from this code, so they were NOT used:
+ *   payLimited — the pay bound set the tax: the figures ask for more than this payslip can pay. A safety net only: a
+ *   mistyped figure is `ytdMisfit`'s since both directions are checked. ytdMisfit — the Year to Date figures could not have come from this code, so they were NOT used:
  *   `expected` is what the code would have taken by their payslip, `paid` the Tax Paid given; null when they fit, or
  *   were not given. code, recognised — readTaxCode's: an unrecognised code must never be quoted as applied.
  */
@@ -551,14 +551,15 @@ export function computeTax(sacGross, taxCode, t, { ytdPay = null, ytdTax = null,
   function resolvePA(/** @type {boolean} */ cumulative) {
     let pa = (isScottish ? SCOT : TAX).pa;
     if (baseCode === '0T' || baseCode === 'S0T') return 0;
+    // HMRC's figure for the number in a code is (number × 10) + 9, whether it is tax-free pay or a K code's additional pay (PAYE tax
+    // table routines, 4.3.1). Added on the CUMULATIVE path and for a week 1 / month 1 code, which 8.1 works as a year's first payslip; NEVER to the
+    // one-payslip estimate of a cumulative code: MEASURED against the thirteen real 2025/26 payslips, and "consistent" fails them (paycalc.md).
+    const top = cumulative || isNonCum ? 9 : 0;
     const km = baseCode.match(/^S?K(\d+)$/);
-    if (km) return -(parseInt(km[1]) * 10 / P_YR); // K code: negative allowance
+    if (km) return -((parseInt(km[1]) * 10 + top) / P_YR); // K code: negative allowance
     // L, M, N and T all encode the allowance as code number × 10; the suffix only says WHY.
     const nm = baseCode.match(/^S?(\d+)[LMNT]$/);
-    // HMRC's tax-free pay for a numeric code is (number × 10) + 9, on the CUMULATIVE path only: MEASURED against the
-    // thirteen real 2025/26 payslips, and "consistent" in either direction fails them (paycalc.md). K codes untouched:
-    // no K-code payslip seen.
-    if (nm) return (parseInt(nm[1]) * 10 + (cumulative ? 9 : 0)) / P_YR;
+    if (nm) return (parseInt(nm[1]) * 10 + top) / P_YR;
     return pa;
   }
 
@@ -591,8 +592,8 @@ export function computeTax(sacGross, taxCode, t, { ytdPay = null, ytdTax = null,
 
   // Cumulative PAYE: tax owed on all YTD income less what was collected. BOTH ytdPay and ytdTax must be non-null (0 is
   // valid; null = not provided): ytdTax defaulting to 0 would massively overstate tax.
-  // HMRC "overriding limit" (PAYE Regs, reg 23): tax DEDUCTED under a K CODE may never exceed 50% of the period's
-  // taxable payment. Next period's cumulative working collects the rest, so this caps the deduction, not the liability.
+  // HMRC's "overriding limit" (PAYE Regs, reg 23): tax DEDUCTED may never exceed 50% of the period's taxable payment. It
+  // stands for every code, but only a K code's own working can reach it; figures that fit any other code cannot, and one that does not is bounded by the pay. Next period's cumulative working collects the rest, so this caps the deduction, not the liability.
   const isKCode = /^S?K\d+$/.test(baseCode);
   const overridingLimit = isKCode ? Math.max(0, sacGross) * 0.5 : Infinity;
   /** This payslip on its own: the estimate without Year to Date figures. */

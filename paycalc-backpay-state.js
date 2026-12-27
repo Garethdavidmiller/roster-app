@@ -108,24 +108,16 @@ export function allRatesOnRecord(auth) {
 }
 
 /**
- * Which payslip the lump is paid in — THE LADDER:
- * 1. **A DECIDED award derives, never trusting what was saved**: the selector is HIDDEN, so a value saved before an
- *    award-date move would pin the lump out of reach.
- * 2. Otherwise the member's saved choice.
- * 3. Otherwise the derived period, if any.
- * 4. Otherwise the fallback (today's period).
+ * Which payslip the lump is paid in where the member has not said: a dated award's own, else today's.
  * **It must not return 0 while any candidate exists** (defect 3).
  * @param {object} o
- * @param {boolean} o.awardDecided - the award's payment date is on record
- * @param {number|null|undefined} o.derivedPNum - paidInPeriodNum(periods, awardFrom)
- * @param {number|null|undefined} o.savedPNum - the persisted selection, if still valid for this year
+ * @param {number|null|undefined} o.derivedPNum - paidInPeriodNum(periods, awardFrom); null while the award has no date
  * @param {number|null|undefined} o.fallbackPNum - todaysPeriodNum()
  * @returns {number} the period number, or 0 when genuinely nothing is known
  */
-export function resolvePaidInPeriod({ awardDecided, derivedPNum, savedPNum, fallbackPNum }) {
+export function resolvePaidInPeriod({ derivedPNum, fallbackPNum }) {
     const ok = (/** @type {unknown} */ n) => (typeof n === 'number' && n > 0 ? n : 0);
-    if (awardDecided && ok(derivedPNum)) return ok(derivedPNum);
-    return ok(savedPNum) || ok(derivedPNum) || ok(fallbackPNum) || 0;
+    return ok(derivedPNum) || ok(fallbackPNum);
 }
 
 /**

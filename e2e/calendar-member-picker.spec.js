@@ -44,6 +44,7 @@ test('calendar: the name sheet offers a filter, and picking a filtered row still
 
     await page.locator('#teamMemberSelectTrigger').click();
     const box = page.locator('.picker-sheet .picker-search-input');
+    await expect(page.locator('.picker-sheet-overlay')).toHaveClass(/\bopen\b/);   // drawn: that frame moves focus to the panel, and letters typed before it went there
     await expect(box).toBeVisible();
 
     // It opens as a BROWSABLE LIST. A keyboard rising over the list the sheet just opened is worse
@@ -95,7 +96,7 @@ test('calendar: the name sheet offers a filter, and picking a filtered row still
     });
     const fragment = target.text.split('.').pop().trim().slice(0, 4);
 
-    await box.fill(fragment);   // asked until it answers: Safari can deliver the letters just after `fill` returns
+    await box.fill(fragment);
     await expect.poll(shownNow, `typing "${fragment}" filtered nothing`).toBeLessThan(before);
     expect(await shownNow()).toBeGreaterThan(0);
     await expect(page.locator('.picker-head span'), 'the subtitle must say how much is hidden')

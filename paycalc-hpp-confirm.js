@@ -20,7 +20,7 @@ import { paySetVerified, payDelVerified } from './paycalc-store.js';
 import { hppActualKey } from './paycalc-migrations.js';
 import { priorHppToStore } from './paycalc-hpp-reads.js';
 import { showTypedFigure } from './paycalc-hpp-card.js';
-import { $, setText, markRow } from './paycalc-inputs.js';
+import { $, setText, setHtml, markRow } from './paycalc-inputs.js';
 import { confirmView } from './paycalc-hpp-view.js';
 /** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
 /** @typedef {import('./paycalc-hpp.js').HppFigure} HppFigure */
@@ -75,6 +75,6 @@ export function renderHppConfirm(ty, r, { hold = false } = {}) {
   const input = /** @type {HTMLInputElement|null} */ ($('priorHppActualInput'));
   if (input) { showTypedFigure(input, v.raw, v.on); input.disabled = hold || !v.open; }
   const hint = $('priorHppActualHint');
-  if (hint) hint.innerHTML = v.hint;
+  if (hint) setHtml(hint, v.hint);
   _paintLedger(ty.label, v.rows);
 }

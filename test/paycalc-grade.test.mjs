@@ -47,6 +47,10 @@ describe('re-pricing the past — a promotion prices each payslip at the grade h
     test('the payslip before the change is all CEA, the one across it is split by days, the one after is all CES', () => {
         assert.deepEqual(gradeDays(promotedRow, BEFORE, ROSTER), [{ grade: 'cea', days: 28 }]);
         assert.deepEqual(gradeDays(promotedRow, ACROSS, ROSTER), [{ grade: 'cea', days: 7 }, { grade: 'ces', days: 21 }]);
+        // Joined on the Thursday of its first week: three days as a CEA, not the seven of the calendar.
+        const joined = { ...promotedRow, startDate: new Date(2026, 10, 19) };
+        assert.deepEqual(gradeDays(joined, ACROSS, ROSTER), [{ grade: 'cea', days: 3 }, { grade: 'ces', days: 21 }]);
+        assert.deepEqual(gradeDays({ ...joined, noProRate: true }, ACROSS, ROSTER), [{ grade: 'cea', days: 7 }, { grade: 'ces', days: 21 }], 'a secondment’s return is paid the whole of it');
         assert.deepEqual(gradeDays(promotedRow, AFTER,  ROSTER), [{ grade: 'ces', days: 28 }]);
     });
 
@@ -57,7 +61,7 @@ describe('re-pricing the past — a promotion prices each payslip at the grade h
         // Today's figures, written out: what a reader checks against the real payslip.
         assert.equal(blend.toFixed(4), '22.3225');
         // For the contracted hours that is EXACTLY each day at its own grade: 35h at £21.49 and 105h
-        // at £22.60. Priced at the field's 2-decimal rounding (£22.32) it would be 45p short.
+        // at £22.60. Priced at the field's 2-decimal rounding (£22.32) it would be 35p short.
         const contracted = Math.round(blend * GRADES.ces.contr * 100) / 100;
         assert.equal(contracted, Math.round((35 * rate2627('cea') + 105 * rate2627('ces')) * 100) / 100);
         assert.equal(contracted, 3125.15);
@@ -92,7 +96,9 @@ describe('moving a figure that was right — one grade is priced exactly as befo
         for (const m of teamMembers.filter(x => !x.roleHistory?.length && gradeForRole(x.role))) {
             for (let n = 0; n < 40; n++) {
                 const p = period(40 + n, new Date(2025, 2, 16 + 28 * n));
-                assert.deepEqual(gradeDays(m, p, ROSTER), [{ grade: gradeForRole(m.role), days: 28 }], `${m.name}, payslip ${p.num}`);
+                const whole = m.noProRate || !m.startDate || m.startDate <= p.start || m.startDate > p.cutoff;   // else they joined during it
+                const days = whole ? 28 : Math.round((p.cutoff.getTime() - m.startDate.getTime()) / 86_400_000) + 1;
+                assert.deepEqual(gradeDays(m, p, ROSTER), [{ grade: gradeForRole(m.role), days }], `${m.name}, payslip ${p.num}`);
                 checked++;
             }
         }

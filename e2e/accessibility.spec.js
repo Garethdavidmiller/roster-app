@@ -103,8 +103,8 @@ test('signed out: the Calendar has ONE main landmark, at the top level, and the 
 });
 
 // THE MENU TAKES THE KEYBOARD, HOWEVER BUSY THE PHONE. A browser refuses what is still hidden, and the menu is hidden until
-// its first frame (for a reader who asked for less movement too: every part of it eases for an instant). Asked once, a phone
-// held up at that moment left the keyboard, and a screen reader with it, on the page behind for good (25 Dec 2026).
+// its first frame. Asked once, a phone held up at that moment left the keyboard, and a screen reader with it, on the page
+// behind for good (25 Dec 2026).
 for (const motion of /** @type {const} */ (['no-preference', 'reduce'])) test(`the menu takes the keyboard though the page is held up as it opens (motion: ${motion})`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });   // a phone's: the menu behind the ☰, not beside the month
     await page.emulateMedia({ reducedMotion: motion });
@@ -117,6 +117,24 @@ for (const motion of /** @type {const} */ (['no-preference', 'reduce'])) test(`t
         while (performance.now() - held < 150);   // busy past the moment it asks, so that no frame comes first
     });
     await expect(page.locator('#navPanelClose')).toBeFocused({ timeout: 2000 });
+});
+
+// WITH LESS MOVEMENT THE MENU COMES WHOLE. Its rows came a layer at a time, and on a busy iPhone runner it stood empty for two
+// seconds (26 Dec 2026): the rule that shortens every movement had started one on each part shown again (shared-cards.css).
+test('less movement: the menu and all it holds are there together', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await seedCalendarMember(page);
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    const late = await page.evaluate(() => new Promise(done => {
+        const menu = /** @type {HTMLElement} */ (document.getElementById('navPanel'));
+        const hidden = () => [...menu.querySelectorAll('*')].filter(e => getComputedStyle(e).visibility !== 'visible').length;
+        const look = () => getComputedStyle(menu).visibility === 'visible' ? done(hidden()) : requestAnimationFrame(look);
+        /** @type {HTMLElement} */ (document.getElementById('navMenuBtn')).click();
+        requestAnimationFrame(look);
+    }));
+    expect(late, 'parts of the menu still hidden once it is shown').toBe(0);
 });
 
 test('Team Week View: from a tablet up the whole week is beside every colleague\'s name, on one line, whole from 800px', async ({ page }) => {

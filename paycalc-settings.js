@@ -16,7 +16,7 @@ import { SK, periodKey, ytdPayKey, ytdTaxKey, pcPrefix, markNotLegacy, setupYear
 import { byDays, gradeSplitLine, windowGrade } from './paycalc-grade.js';
 import { awardWindow } from './paycalc-backpay-accrual.js';
 import {
-  getGradeSetting, gradeDaysFor, getContr, getLoggedMember,
+  getGradeSetting, gradeDaysFor, getContr, getLoggedMember, holdPageMember,
   saveGradeSetting, loadGradeSetting, isPeriodPriced, unpricedLineFor, gradeSettingRead,
 } from './paycalc-grade-setting.js';
 import { lsGet, lsSet, lsSetVerified, lsSetBothVerified, lsGetChecked } from './ls.js';
@@ -34,7 +34,7 @@ import {
 /** @typedef {import('./paycalc-periods.js').Period} Period */
 
 // Re-exported from paycalc-grade-setting.js for the page modules that read them from here.
-export { getLoggedMember, isPeriodPriced, unpricedLineFor };
+export { getLoggedMember, holdPageMember, isPeriodPriced, unpricedLineFor };
 
 /**
  * Contracted hours for the period, pro-rated if the logged-in member started mid-period.
@@ -199,8 +199,17 @@ export function wirePensionControls({ autosave, unread = () => {} }) {
 
   document.getElementById('pensionOptOutCheck')?.addEventListener('change', () => {
     buildPensionFromSelect(getPensionTimeline());
-    saveSettings();
-    buildPensionFromSelect(getPensionTimeline());
+    const was = serialisePensionTimeline(getPensionTimeline()), kept = saveSettings(), tl = getPensionTimeline(), fb = document.getElementById('settingsSaveFeedback');
+    const box = /** @type {HTMLInputElement|null} */ (document.getElementById('pensionOptOutCheck'));
+    // The tick is about NOW. Made on a payslip before a rejoin on record, it reaches only as far as that rejoin, and changes
+    // nothing where that payslip was outside the scheme already. So it goes back, and the card says what was recorded.
+    const back = kept && box?.checked && optOutStartsAt(tl) == null ? periodByNum(tl[tl.length - 1]?.from ?? 0) : null;
+    if (box && back) {
+      box.checked = false;
+      const day = fdShort(back.payday), said = serialisePensionTimeline(tl) === was ? 'Not changed' : `Saved up to your ${day} payslip only`;
+      if (fb) sayOnSettingsCard(fb, `⚠ ${said} — you came back into the pension scheme from ${said === 'Not changed' ? `your ${day} payslip` : 'it'}. To undo that, go to that payslip and tick this there.`);
+    }
+    buildPensionFromSelect(tl);
     const p = _viewed();
     applyPensionOptOutUI(p);
     // Un-ticking must take the lock's £0.00 away, or the next save persists it as a real opt-out.
@@ -240,7 +249,7 @@ function keepSavedPension(pNum, pension) {
 /**
  * Full-period pension default for the grade worked, on that payday.
  *
- * THE OPT-OUT IS APPLIED HERE, and here only, so the field, calculate(), the HPP estimate and the year summary agree.
+ * THE OPT-OUT IS APPLIED HERE for the field and calculate(); `savedPeriodPension` (paycalc-hpp-reads.js) asks it of a saved payslip.
  * It changes the DEFAULT, never a stored figure, and only from the payslip the member named onwards.
  * @param {Period|null|undefined} [pObj]
  */
@@ -284,24 +293,26 @@ export function settledRateFor(p, ty = taxYearForPeriod(p)) {
  * screen's: a member promoted after an award was paid is owed it at the grade they held while they earned it. Only with
  * no payslip in the window (the ones calcBackPay accrues) yet does the payslip on screen decide.
  *
- * A window that SPANS a change of grade is priced at the grade held at its end, and logged: no member's dates produce
- * one today, and paycalc-grade-wiring.test.mjs fails the commit that would.
+ * A window that SPANS a change of grade is priced at the grade held at its end (`mixed`), and the card says so. No
+ * member's roster dates produce one, and paycalc-grade-wiring.test.mjs fails the commit that would; a grade chosen by
+ * hand can.
  * null when they were worked under a role with no rates: the card refuses (invariant 13).
  * @param {TaxYear} awardTy
- * @returns {string|null} 'cea' | 'ces' | null
+ * @returns {{ grade: string|null, mixed: boolean }} 'cea' | 'ces' | null
  */
-export function awardGrade(awardTy) {
+export function awardGradeSpan(awardTy) {
   if (awardTy) {
     // The window calcBackPay accrues (awardWindow), capped at today's payslip.
     const parts = awardWindow(getPeriods(), awardTy, { capNum: todaysPeriodNum() })
       .flatMap(/** @param {Period|null|undefined} p */ p => gradeDaysFor(p));
-    const { grade, mixed } = windowGrade(parts);
-    if (mixed) console.warn('[PayCalc] back pay: the ' + awardTy.label + ' award window spans a change of grade — priced at the later one');
-    if (grade || parts.length) return grade;
+    const span = windowGrade(parts);
+    if (span.grade || parts.length) return span;
   }
   const onScreen = periodByNum(currentPeriodNum() || todaysPeriodNum());
-  return gradeDaysFor(onScreen).find(x => x.grade)?.grade ?? null;
+  return { grade: gradeDaysFor(onScreen).find(x => x.grade)?.grade ?? null, mixed: false };
 }
+/** `awardGradeSpan`'s grade alone. @param {TaxYear} awardTy @returns {string|null} */
+export const awardGrade = awardTy => awardGradeSpan(awardTy).grade;
 
 /**
  * The hourly rate a payslip was PAID at, and whether that is the rate before its tax year's pay award (2025/26
@@ -665,9 +676,9 @@ export function paintWelcomeFor(p) {
 /**
  * WHERE THE SETTINGS CARD SITS, AND THE WAY TO IT.
  *
- * On a phone the card leads the work column. From 1024px the decided order is the period band, Hours, then Settings
+ * On a phone the card leads the work column. From 1024px the decided order is the period band, the payslip check, Hours, then Settings
  * (paycalc.md → Layout decisions), and CSS `order` moves the PAINT, not the FOCUS (WCAG 2.4.3), so the card itself
- * moves in the DOM; paycalc.css's `order` rules agree with it.
+ * moves in the DOM; paycalc-layouts.css's `order` rules agree with it.
  *
  * The setup banner's `#settingsCard` link opens the card and keeps it in view, then focuses the grade.
  * `openCardNamedByHash` is INJECTED: overlay.js touches `window` at import, and this module is unit-tested in Node.
