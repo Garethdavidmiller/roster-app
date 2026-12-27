@@ -8,7 +8,7 @@
 // one, so the two halves read as deliberate; a mixed week carries its number on a solid band across the split tile so it
 // is as strong as its neighbours; the legend shows a swatch only for a kind the design has; cover tiles read darker.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { chromium } from '../../../node_modules/playwright/index.mjs';
+const { chromium } = await import('../../../node_modules/playwright/index.mjs');   // not at the top: what imports this file must reach its own stop where nothing is installed
 const [GRID, OUT] = process.argv.slice(2);
 const j = JSON.parse(readFileSync(GRID, 'utf8')), p = j.patterns ?? j, L = Object.keys(p).length;
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'], timed = s => /^\d\d:\d\d-\d\d:\d\d$/.test(s);

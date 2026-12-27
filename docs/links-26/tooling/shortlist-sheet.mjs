@@ -167,7 +167,7 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync, writeFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { chromium } from '../../../node_modules/playwright/index.mjs';
+const { chromium } = await import('../../../node_modules/playwright/index.mjs');   // at the call, so the stop above it says its piece where nothing is installed
 import { LINES, DAYS_CEILING, longDates } from './link.mjs';
 import { assess, today, folderStats, sheetRules, flexibleRules, h55Worst } from './report-data.mjs';
 import { personal } from './plain.mjs';

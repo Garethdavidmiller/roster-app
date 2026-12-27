@@ -2,7 +2,7 @@
 // the app's rendering rather than an imitation of it. Own CSS covers only what a sheet of paper needs.
 import { LINES, COVER_WEEKS, WORKING_LINES, CONTRACT_MINUTES, longDates, LINK_STARTS } from './link.mjs';
 import { writeFileSync } from 'node:fs';
-import { chromium } from '../../../node_modules/playwright/index.mjs';
+const { chromium } = await import('../../../node_modules/playwright/index.mjs');   // not at the top: what imports this file must reach its own stop where nothing is installed
 import { classifyShift, DAYS, hmFromHours, dutyMinutes, startMinutes, endMinutes, MAX_CONSECUTIVE_WORKED_DAYS, family, folderStats, weekdayFit, fitCmp } from './report-data.mjs';
 import { APP_VERSION } from '../../../roster-data.js';
 import { freshMeta, freshWords } from './fresh.mjs';
