@@ -14,7 +14,7 @@ import { CONFIG, teamMembers, linkableDate } from './roster-data.js';
 import { formatISO } from './date-format.js';
 import { isRestGap } from './admin-period-dates.js';
 import { auth, writeWithClaimRetry } from './firebase-client.js';
-import { askBeforeSignOut, askBeforeLeavingByDrawer, signOutAndLeave, warnOnUnload, keepDraftWhenHidden, onReturnToPage, leaveAfterAsking, DISCARD_QUESTION } from './page-session.js';
+import { askBeforeSignOut, askBeforeLeavingByLink, signOutAndLeave, warnOnUnload, keepDraftWhenHidden, onReturnToPage, leaveAfterAsking, DISCARD_QUESTION } from './page-session.js';
 import { startPage } from './page-start.js';
 import { createDraftSlot, weekRestoredLine } from './unsaved-draft.js';
 import { getSession, clearSession, sessionReady, reconcileExpiredIdentity } from './session.js';
@@ -234,7 +234,7 @@ export function init() {
 
     // A drawer link asks in the page, since a phone never shows the browser's own prompt.
     warnOnUnload(hasUnsavedChanges);
-    askBeforeLeavingByDrawer(hasUnsavedChanges);
+    askBeforeLeavingByLink(hasUnsavedChanges);
 
     // The move waiting on the banner's answer.
     /** @type {Function|null} */

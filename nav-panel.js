@@ -293,7 +293,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
      * Calendar asked to open it.
      *
      * That leave goes through a LINK in the drawer, clicked here, never a bare `location.replace`: the unsaved-work
-     * question (`askBeforeLeavingByDrawer`, page-session.js) hears only a link's click. The panel's own click handler
+     * question (`askBeforeLeavingByLink`, page-session.js) hears only a link's click. The panel's own click handler
      * then leaves (`.nav-panel-read-again`).
      * @param {string} id  the record's id — one `noticeReadsAgain` names
      */

@@ -74,6 +74,7 @@ const UNNAMED_BY_DESIGN = {
     'links-selector-boot.js':     'boot shim, no branches; page-contract-parity asserts it exists',
 
     'role-card.js': 'driven through the card it draws by e2e/links-selector.spec.js ("an Other Staff login is told the page is for the CEA roster, and offered no way to New CEA Link")',
+    'settings-pay-data-card.js': 'driven through its card by e2e/settings.spec.js ("settings: the pay data card counts what is actually on the device" and those after it)',
     'settings-install-card.js': 'driven through its card by e2e/settings.spec.js ("settings: an iPhone in a browser is told to install, not that it is all set"); its rule is installNeed, held by settings-status.test.mjs',
 
     // ── Added at the v24.28 review, when the corpus stopped counting COMMENTS as coverage ──────

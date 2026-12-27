@@ -121,7 +121,7 @@ export function validateNewPassword(fullName, next, confirm) {
     const c = (typeof confirm === 'string' ? confirm : '').trim();
     if (n.length < MIN_PASSWORD_LENGTH) return `Your new password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
     // An EMPTY Confirm box is not a mismatch: say what is missing, not "don’t match".
-    if (!c) return 'Type your new password again in the second box to confirm it.';
+    if (!c) return 'Type your new password again in “Confirm new password”.';
     if (n !== c) return 'The two new passwords don’t match.';
     // Refuse the surname, or "migrated ✓" is a lie. The `surname &&` guard matters: a single-word display name gives
     // '', and without it ANY all-digits/symbols password (letters also '') would be refused as "your surname".

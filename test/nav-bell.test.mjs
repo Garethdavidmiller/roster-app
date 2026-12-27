@@ -63,6 +63,23 @@ test('a drawer-open refresh that answers after the tap paints nothing over the t
     assert.equal(bell.getAttribute('aria-pressed'), 'true');
 });
 
+// THE BELL TURNS INTO ITS OPPOSITE UNDER THE FINGER: the second half of a double tap on 🔔 turned them straight back on (27 Dec
+// 2026). overlay-tap.js takes no second half once something new is under it, so the bell says when it has turned.
+test('once a tap is answered, the second half of a double tap is not a tap of its own', async () => {
+    const { isSameGesture } = await import(R + 'overlay-tap.js');
+    const { burger, bell, close } = drawer;
+    close.on.click(); peek = async () => 'on';
+    burger.on.click(); await tick(); await tick();
+    const click = (/** @type {number} */ detail) => isSameGesture({ detail, timeStamp: 0, clientX: 0, clientY: 0 });
+    assert.equal(click(1), false, 'premise: the first is a tap');
+    const D = defer(); disable = () => D.p;
+    const tap = bell.on.click();
+    assert.equal(click(2), false, 'premise: nothing has turned while it works');
+    D.res('off-default'); await tap;
+    assert.equal(click(2), true);
+    disable = async () => 'off-default';
+});
+
 test('the toggle says its state once; checking and blocked are not on/off', async () => {
     const { burger, bell, close } = drawer;
     for (const [state, pressed, label] of [['on', 'true', 'Notifications'], ['off-default', 'false', 'Notifications'],

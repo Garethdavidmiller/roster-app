@@ -12,6 +12,7 @@
 import { peekNotifState, enableNotifications, disableNotifications, onPagesMirror } from './notif.js';
 import { currentUserAfterBoot } from './firebase-client.js';
 import { menuStands } from './nav-rail.js';
+import { noteOpened } from './overlay-tap.js';
 
 /**
  * What a tap on a BLOCKED bell says (its title and icon are the bell's `data-info-*`). On Settings the card it sends the
@@ -167,6 +168,7 @@ export function wireNavBell({ currentPage, isPanelOpen, _closePanelVisualOnly, _
             answer = turning === 'off' ? await disableNotifications() : await enableNotifications({ stillAsking });
             _bellGen++;   // a read begun while the browser was asking is older than this answer
             _paintBell(answer);
+            noteOpened();   // the bell now does the opposite: a double tap is one answer (overlay-tap.js)
         } catch (err) {
             console.warn('[Nav] Bell toggle failed:', err);
             failed = true;

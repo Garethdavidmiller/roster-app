@@ -221,16 +221,23 @@ describe('getNotifState', () => {
         assert.equal(state, 'on');
         assert.equal(_ls.get('myb_vapid_ver'), 'BDycpNlvciF7', 'fingerprint updated so rotation does not retry every check');
     });
-    test('serviceWorker never ready → "off-lapsed" (never stuck)', async () => {
-        setupEnv({ permission: 'granted', swFails: true });
-        assert.equal(await getNotifState(), 'off-lapsed');
-    });
+    // A service worker that will not answer says nothing about a loss: a device that never had notifications was told
+    // they "have stopped" (27 Dec 2026).
+    for (const [had, says] of /** @type {const} */ ([['a device that had them', 'off-lapsed'], ['one that never did', 'off-default']])) {
+        test(`serviceWorker never ready → never stuck: ${had} reads "${says}", from both reads`, async () => {
+            setupEnv({ permission: 'granted', swFails: true });
+            if (says === 'off-lapsed') _ls.set('myb_vapid_ver', 'BDycpNlvciF7');
+            assert.equal(await getNotifState(), says);
+            assert.equal(await peekNotifState(), says);
+        });
+    }
     // The case above REJECTS at once. The one the bound exists for is a registration that never answers at all
     // (private browsing on some Android builds): without the eight-second limit every state read waits for ever.
     test('a service worker that never answers is given up on after eight seconds — the read does not wait for ever', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         const flush = () => new Promise(r => setImmediate(r));
         setupEnv({ permission: 'granted', hasSub: true });
+        _ls.set('myb_vapid_ver', 'BDycpNlvciF7');
         Object.defineProperty(/** @type {any} */ (globalThis.navigator).serviceWorker, 'ready', { get: () => new Promise(() => {}) });
         /** @type {string[]} */ const results = [];
         void getNotifState().then(r => results.push(`state:${r}`));
@@ -358,6 +365,24 @@ describe('enableNotifications', () => {
     test('subscribe failure after grant → "off-lapsed" (not a throw)', async () => {
         setupEnv({ permission: 'granted', subscribeFails: true });
         assert.equal(await enableNotifications(), 'off-lapsed');
+    });
+    // The browser asks its own push service for the subscription, which can go unanswered: the button sat on "Turning
+    // on…" for as long as the page was open (27 Dec 2026).
+    test('a subscribe the push service never answers is given up on at the time limit', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const flush = async () => { for (let i = 0; i < 4; i++) await new Promise(r => setImmediate(r)); };
+        const { registration } = setupEnv({ permission: 'granted' });
+        registration.pushManager.subscribe = () => new Promise(() => {});
+        /** @type {string|null} */ let answer = null;
+        void enableNotifications().then(r => { answer = r; });
+        await flush();
+        t.mock.timers.tick(14_999);
+        await flush();
+        assert.equal(answer, null, 'premise: still waiting inside the limit');
+        t.mock.timers.tick(1);
+        await flush();
+        assert.equal(answer, 'off-lapsed');
+        assert.equal(_saveCalls, 0, 'nothing was made, so nothing is recorded');
     });
     test('save failure (keyless sub) rolls back the browser subscription → "off-lapsed", not phantom "on" (B2)', async () => {
         const { newSub } = setupEnv({ permission: 'granted' });

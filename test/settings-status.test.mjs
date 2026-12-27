@@ -139,7 +139,7 @@ describe('false alarm — the noisy failure', () => {
     test('installing is a to-do for an iPhone in a browser, and an offer everywhere else', () => {
         assert.deepEqual(installNeed({ ios: true, installed: false }), { state: 'action', steps: true, chip: 'Not installed' });
         assert.deepEqual(installNeed({ ios: false, installed: false }), { state: 'n/a', steps: false, chip: 'Not installed' }, 'Android or a desktop: an offer');
-        assert.deepEqual(installNeed({ ios: true, installed: true }), { state: 'n/a', steps: false, chip: 'Installed' }, 'already on the Home Screen');
+        assert.deepEqual(installNeed({ ios: true, installed: true }), { state: 'n/a', steps: false }, 'already on the Home Screen');
     });
 
     // THE INSTALL CARD'S CHIP AND THE SUMMARY ARE ONE REPORT (settings review, Nov 2026). The card gained
@@ -151,9 +151,8 @@ describe('false alarm — the noisy failure', () => {
             const listed = summarise({ ...ALL_OK, install: need.state }).ids.includes('install');
             const where = JSON.stringify({ ios, installed });
             assert.equal(need.state === 'action', listed, `${where}: the chip is amber only beside a listed to-do`);
-            assert.ok(need.chip, `${where}: the card has no words for its chip`);
+            assert.equal(!!need.chip, !installed, `${where}: words for its chip wherever the card can show, which is not in the installed app`);
             assert.equal(shouldOpen(need.state), listed, `${where}: the card opens itself exactly when it is a to-do`);
-            if (installed) assert.equal(need.chip, 'Installed');
         }
     });
 

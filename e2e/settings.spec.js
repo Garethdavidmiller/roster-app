@@ -359,7 +359,7 @@ test('settings: an address typed while a removal is out stays in the box, and th
     await context.setOffline(false);
     await expect(page.locator('#contactStatusChip')).toHaveText('Not saved');
     await expect(page.locator('#workEmailInput'), 'the replacement is still in the box').toHaveValue('gareth.miller');
-    await expect(page.locator('#contactFeedback')).toHaveText('Your saved email is removed. The address you typed since is not saved yet — select Save email to save it.');
+    await expect(page.locator('#contactFeedback')).toHaveText('Your saved email is removed. The address in the box is not saved yet — select Save email to save it.');
     expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths), 'the saved record was removed').toContain('staffContact/G. Miller');
     await page.locator('#workEmailSaveBtn').click();
     await expect(page.locator('#contactStatusChip')).toHaveText('✓ Saved');
@@ -1121,6 +1121,8 @@ test('settings: the install card exists only while there is an install to offer'
     await page.locator('#installBtn').click();
     expect(await page.evaluate(() => window.__promptFired)).toBe(true);
     await expect(page.locator('#deviceCard')).toBeHidden();
+    // The card goes with the keyboard's place in it, which fell to the top of the page (27 Dec 2026).
+    await expect(page.locator('#notifChevron')).toBeFocused();
 });
 
 // ── THE LOOK PASS (settings review, Nov 2026) ─────────────────────────────────────────────────────
@@ -1524,10 +1526,14 @@ test('settings: on a desktop the to-dos run along the strip, and each one opens 
 
     await page.locator('#contactChevron').click();   // the card opened itself; the member shuts it
     expect(await cardOpen(page, 'contactBody')).toBe(false);
+    const stepsBefore = await page.evaluate(() => history.length);
     await items.nth(1).click();
     await expect.poll(() => cardOpen(page, 'contactBody'), { message: 'the link opens the card it names' }).toBe(true);
-    await expect(page).toHaveURL(/#contactCard$/);
     await expect(page.locator('#contactCard')).toBeInViewport();
+    await expect(page.locator('#contactChevron'), 'the keyboard goes with the eye').toBeFocused();
+    // Each to-do was a step of its own in Back, so leaving Settings took a press for every one looked at (27 Dec 2026).
+    await expect(page).toHaveURL(/settings\.html$/);
+    expect(await page.evaluate(() => history.length), 'nothing added to Back').toBe(stepsBefore);
 });
 
 // ── THE PAY REMINDER IS PROMISED ONLY WHERE IT IS SENT (whole-app check, 17 Nov 2026) ───────────────
@@ -1547,7 +1553,7 @@ async function settingsWithPush(page, name, { permission = 'default', installed 
         if (!('PushManager' in window)) Object.defineProperty(window, 'PushManager', { value: function () {}, configurable: true });
         Object.defineProperty(window, 'Notification', { value: { permission, requestPermission: async () => permission }, configurable: true });
         if (installed) {
-            // The home screen app: `display-mode: standalone`, which a browser tab never matches.
+            // The installed app: `display-mode: standalone`, which a browser tab never matches.
             const real = window.matchMedia.bind(window);
             window.matchMedia = (q) => (q.includes('display-mode: standalone')
                 ? /** @type {any} */ ({ matches: true, media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false })
@@ -1725,9 +1731,15 @@ test('settings: the drawer\'s bell says "turning on…" while it works, and why 
 // → Allow" broke after "Site settings", so the next line began "→ Notifications", which reads as a stray
 // arrow. The route is one unit now (`.nav-path`, notif-card.js), so no line of the message starts with one.
 // Lines are read the way a reader meets them: each character's own box, grouped by the line it sits on.
-test('settings: a blocked notification\'s route never starts a line with an arrow on a laptop', async ({ page }, info) => {
-    test.skip(isTouchProject(info), 'the desktop browser\'s route; a phone gets its own');
-    await page.setViewportSize({ width: 1280, height: 593 });
+test('settings: a blocked notification\'s route never starts a line with an arrow, on a laptop or a phone', async ({ page }, info) => {
+    // A phone's own route too (27 Dec 2026): its words were one run of text, and at 360px a line began "→ Site settings".
+    const phone = isTouchProject(info);
+    await page.setViewportSize(phone ? { width: 360, height: 780 } : { width: 1280, height: 593 });
+    if (phone) await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'userAgent', { configurable: true, value: 'Mozilla/5.0 (Linux; Android 13; Pixel 5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36' });
+        if (!('PushManager' in window)) Object.defineProperty(window, 'PushManager', { value: function () {}, configurable: true });
+        Object.defineProperty(window, 'Notification', { value: { permission: 'denied' }, configurable: true });
+    });
     await page.addInitScript(() => {
         try { Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'denied' }); } catch { /* no Notification */ }
     });
@@ -1752,7 +1764,7 @@ test('settings: a blocked notification\'s route never starts a line with an arro
         }
         return out.sort((a, b) => a.top - b.top).map(l => l.text.trim());
     });
-    expect(lines.length, 'premise: the message wraps at 1280px').toBeGreaterThan(1);
+    expect(lines.length, 'premise: the message wraps').toBeGreaterThan(1);
     expect(lines.filter(l => l.startsWith('→')), `a line starts with an arrow: ${JSON.stringify(lines)}`).toEqual([]);
 });
 
@@ -1805,4 +1817,192 @@ test('settings: at a tablet\'s width a thing to finish is 36px drawn and 44px re
         const strip = /** @type {Element} */ (el.closest('.settings-summary')).getBoundingClientRect();
         return { drawn: Math.round(r.height), above: at(r.top - 3), below: at(r.bottom + 3), room: [Math.round(r.top - strip.top), Math.round(strip.bottom - r.bottom)] };
     })).toEqual({ drawn: 36, above: true, below: true, room: [10, 10] });
+});
+
+// ══ THE SETTINGS AUDIT (27 Dec 2026) ══ Each of these failed on v31.32.
+
+const OWN_EMAIL = { memberName: 'G. Miller', workEmail: 'g.miller@chilternrailways.co.uk', updatedAt: Date.parse('2026-11-03') };
+/** Open a card that may already be open. @param {import('@playwright/test').Page} page @param {string} body @param {string} chevron */
+const openBody = async (page, body, chevron) => { if (!(await cardOpen(page, body))) await page.locator(chevron).click(); };
+
+// SIGN OUT ASKED ABOUT A TYPED WORK EMAIL, AND NOTHING ELSE DID: a menu pill, the header's logo and "Move Your Pay Data" took it.
+test('settings: every way off the page asks about a work email typed and not saved', async ({ page }) => {
+    await openSettings(page, { configured: true, noPush: true });
+    await expect(page.locator('#workEmailInput')).toHaveValue('g.miller');
+    await openBody(page, 'contactBody', '#contactChevron');
+    await page.locator('#workEmailInput').fill('g.miller2');
+    await openBody(page, 'payDataBody', '#payDataChevron');
+    const asked = page.getByRole('alertdialog', { name: 'Leave without saving?' });
+    const ways = {
+        'a menu pill': async () => { if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click(); await page.locator('#navPanel a[href*="admin.html"]').first().click(); },
+        'the header’s logo': () => page.locator('#appIcon').click(),
+        'a link on the page': () => page.locator('#payDataBody a.btn-action').click(),
+    };
+    for (const [way, go] of Object.entries(ways)) {
+        await go();
+        await expect(asked, way).toBeVisible();
+        await asked.getByRole('button', { name: 'Keep editing' }).click();
+        await expect(asked).toBeHidden();
+        await page.keyboard.press('Escape');   // the menu, where it was the way
+        await expect(page.locator('#workEmailInput'), `${way}: kept, to be saved`).toHaveValue('g.miller2');
+    }
+    // Answered, it goes; and with nothing typed nothing is asked.
+    await page.locator('#appIcon').click();
+    await asked.getByRole('button', { name: 'Leave without saving' }).click();
+    await page.waitForURL(u => !u.pathname.endsWith('settings.html'));
+    await page.goto('/settings.html');
+    await expect(page.locator('#workEmailInput')).toHaveValue('g.miller');
+    await page.locator('#appIcon').click();
+    await page.waitForURL(u => !u.pathname.endsWith('settings.html'));   // a question would have held it here
+});
+
+// "Remove saved email" emptied the box, whatever was in it: an address typed before the press went with the saved one.
+test('settings: Remove takes the saved address and keeps a different one already typed', async ({ page }) => {
+    await openSettings(page, { configured: true, noPush: true });
+    await expect(page.locator('#workEmailInput')).toHaveValue('g.miller');
+    await openBody(page, 'contactBody', '#contactChevron');
+    await page.locator('#workEmailInput').fill('gareth.miller');
+    await page.locator('#workEmailRemoveBtn').click();
+    await page.getByRole('alertdialog', { name: 'Remove your work email?' }).getByRole('button', { name: 'Remove', exact: true }).click();
+    await expect(page.locator('#contactStatusChip')).toHaveText('Not saved');
+    await expect(page.locator('#workEmailInput')).toHaveValue('gareth.miller');
+    await expect(page.locator('#contactFeedback')).toHaveText('Your saved email is removed. The address in the box is not saved yet — select Save email to save it.');
+});
+
+// A Save and a Remove out together left the card saying whichever answered last, not which the server took last.
+test('settings: Remove waits for a Save on its way, and Save for a Remove', async ({ page, context }) => {
+    await openSettings(page, { configured: true, noPush: true });
+    await expect(page.locator('#workEmailInput')).toHaveValue('g.miller');
+    await openBody(page, 'contactBody', '#contactChevron');
+    const [save, remove] = [page.locator('#workEmailSaveBtn'), page.locator('#workEmailRemoveBtn')];
+    await page.locator('#workEmailInput').fill('g.miller2');
+    await context.setOffline(true);
+    await save.click();
+    await expect(save).toHaveText('Saving…');
+    await expect(remove).toBeDisabled();
+    await context.setOffline(false);
+    await expect(remove).toBeEnabled();
+    await expect(save).toBeEnabled();
+    await context.setOffline(true);
+    await remove.click();
+    await page.getByRole('alertdialog', { name: 'Remove your work email?' }).getByRole('button', { name: 'Remove', exact: true }).click();
+    await expect(remove).toBeDisabled();
+    await expect(save).toBeDisabled();
+    await context.setOffline(false);
+    await expect(save).toBeEnabled();
+});
+
+// BACK puts a typed address back in the box after the card has filled it, with no event: it stood under "✓ Saved — last updated…",
+// and signing out lost it without asking.
+test('settings: an address Back puts in the box is not called saved, and signing out asks about it', async ({ page }) => {
+    await openSettings(page, { configured: true, noPush: true });
+    await openBody(page, 'contactBody', '#contactChevron');
+    await page.locator('#workEmailInput').fill('gareth.miller');
+    page.on('dialog', d => d.accept());   // the browser's own "Leave site?", where it asks one
+    await page.goto('/fip-guide.html');
+    await page.goBack();
+    await expect(page.locator('#contactStatusChip')).toHaveText('✓ Saved');
+    await openBody(page, 'contactBody', '#contactChevron');
+    const put = await page.locator('#workEmailInput').inputValue();
+    test.skip(put !== 'gareth.miller', 'this browser put nothing back');
+    await expect(page.locator('#contactFeedback')).not.toContainText('Saved');
+    await page.locator('#navMenuBtn').click();
+    await page.locator('#navSignOutBtn').click();
+    await expect(page.getByRole('alertdialog', { name: 'Sign out without saving?' })).toBeVisible();
+});
+
+// AN ADDRESS SAVED WITH NO SIGNAL is on this device and not the server's: it read "✓ Saved", under "✓ You’re all set".
+test('settings: a saved email still waiting for signal says so, and is asked again until it has gone', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-11-04T09:00:00Z') });
+    await page.addInitScript(row => { /** @type {any} */ (window).__E2E = { getDocData: { 'staffContact/': { ...row, __pendingWrite: true }, 'passwordStatus/': { passwordSetAt: Date.parse('2026-08-01') } } }; }, OWN_EMAIL);
+    await openSettings(page, { noPush: true });
+    await expect(page.locator('#contactStatusChip')).toHaveText('Not sent yet');
+    await expect(page.locator('#contactFeedback')).toHaveText('This address is waiting for signal. It is held on this device and sends by itself.');
+    await expect(page.locator('#workEmailInput')).toHaveValue('g.miller');
+    await expect(page.locator('#settingsSummary')).not.toHaveAttribute('data-tone', 'all-set');
+    await page.evaluate(row => { /** @type {any} */ (window).__E2E.getDocData['staffContact/'] = row; }, OWN_EMAIL);
+    await page.clock.runFor(10_500);
+    await expect(page.locator('#contactStatusChip')).toHaveText('✓ Saved');
+    await expect(page.locator('#contactFeedback')).toHaveText('✓ Saved — last updated 3 November 2026');
+    await expect(page.locator('#settingsSummary')).toHaveAttribute('data-tone', 'all-set');
+});
+
+// The Password card opened itself on a failed check and said nothing; and nothing was asked again until Settings was reopened.
+for (const [why, fail, email, password] of /** @type {const} */ ([
+    ['no signal', true, 'Couldn’t check your saved email — check your connection.', 'Couldn’t check whether you have set your own password — check your connection.'],
+    ['a refusal', 'permission-denied', 'Couldn’t check your saved email — you may have been signed out. Please sign in again.', 'Couldn’t check whether you have set your own password — you may have been signed out. Please sign in again.'],
+])) {
+    test(`settings: two failed checks each say why (${why}), and are made again when the signal is back`, async ({ page }) => {
+        await page.addInitScript(f => { /** @type {any} */ (window).__E2E = { failGetDoc: f }; }, fail);
+        await openSettings(page, { configured: true, noPush: true });
+        await expect(page.locator('#contactFeedback')).toHaveText(email);
+        await expect(page.locator('#pwFeedback')).toHaveText(password);
+        expect(await cardOpen(page, 'passwordBody'), 'open, with something to say').toBe(true);
+        await page.evaluate(() => { /** @type {any} */ (window).__E2E.failGetDoc = false; window.dispatchEvent(new Event('online')); });
+        await expect(page.locator('#contactStatusChip')).toHaveText('✓ Saved');
+        await expect(page.locator('#passwordStatusChip')).toHaveText('✓ Password set');
+        await expect(page.locator('#pwFeedback')).toHaveText('');
+        await expect(page.locator('#settingsSummary')).toHaveAttribute('data-tone', 'all-set');
+    });
+}
+
+// A member with a password of their own changed it, and was left in three empty boxes whose Cancel took the "✓" away.
+test('settings: changing a password a second time folds the form away and keeps its answer', async ({ page }) => {
+    await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { authUser: true, authUserEmail: 'g.miller@myb-roster.local' }; });
+    await openSettings(page, { configured: true, noPush: true });
+    await openBody(page, 'passwordBody', '#passwordChevron');
+    await page.locator('#pwChangeBtn').click();
+    await page.locator('#pwCurrent').fill('miller');
+    await page.locator('#pwNew').fill('a-real-password-9');
+    await page.locator('#pwConfirm').fill('a-real-password-9');
+    await page.locator('#pwSaveBtn').click();
+    await expect(page.locator('#pwFeedback')).toHaveText('✓ Password updated. Use it the next time you sign in.');
+    await expect(page.locator('#pwForm')).toBeHidden();
+    await expect(page.locator('#pwSettled')).toBeVisible();
+    await expect(page.locator('#pwChangeBtn')).toBeFocused();
+    await page.locator('#pwChangeBtn').click();
+    await expect(page.locator('#pwFeedback'), 'the last change’s answer, not this one’s').toHaveText('');
+    await expect(page.locator('#pwCancelBtn')).toBeVisible();
+});
+
+// SOMEBODY THE PAY CALCULATOR DOES NOT PRICE was told in two places that installing keeps their pay figures.
+test('settings: an Other Staff login is told nothing about pay figures, on the Install card or in its panel', async ({ page }) => {
+    await withOtherStaff(page, 'V. Example');
+    await seedMemberSession(page, 'V. Example');
+    await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'userAgent', { configurable: true, value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15' });
+        delete (/** @type {any} */ (window)).PushManager;
+        Object.defineProperty(window, 'Notification', { value: undefined, configurable: true });
+    });
+    await page.goto('/settings.html');
+    await expect(page.locator('#deviceCard')).toBeVisible();
+    expect(await cardOpen(page, 'deviceBody'), 'premise: an iPhone’s one to-do, open').toBe(true);
+    expect(await page.locator('#deviceBody').innerText()).not.toMatch(/pay/i);
+    await page.locator('#deviceCard .btn-card-tips').click();
+    await expect(page.locator('#tipsLbBody')).toBeVisible();
+    expect(await page.locator('#tipsLbBody').innerText()).not.toMatch(/pay/i);
+});
+
+// "Turn off" becomes "Turn on" in the same place, so somebody who double-taps everything turned them straight back on.
+test('settings: a double tap on Turn off leaves them off', async ({ page }, info) => {
+    await page.addInitScript(() => {
+        const w = /** @type {any} */ (window);
+        const sub = () => ({ endpoint: 'https://push.example.invalid/e2e-device-2', getKey: () => new Uint8Array([1, 2, 3]).buffer, unsubscribe: async () => { live = null; return true; } });
+        /** @type {any} */ let live = sub();
+        w.__pushSubscribes = 0;
+        const registration = { pushManager: { getSubscription: async () => live, subscribe: async () => { w.__pushSubscribes++; return (live = sub()); } } };
+        if (navigator.serviceWorker) Object.defineProperty(navigator.serviceWorker, 'ready', { configurable: true, get: () => Promise.resolve(registration) });
+    });
+    await settingsWithPush(page, await withInventedMember(page), { permission: 'granted' });
+    const off = page.locator('#notifDisableBtn');
+    await off.scrollIntoViewIfNeeded();
+    const box = await off.boundingBox();
+    if (!box) throw new Error('premise: Turn off is on the screen');
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    // The second half once the button has turned, which is quick: nothing here waits for a server.
+    if (isTouchProject(info)) { await page.touchscreen.tap(x, y); await expect(page.locator('#notifEnableBtn')).toBeVisible(); await page.touchscreen.tap(x, y); }
+    else await page.mouse.dblclick(x, y, { delay: 40 });
+    await page.waitForTimeout(400);
+    await expect(page.locator('#notifStatusChip')).toHaveText('Off');
+    expect(await page.evaluate(() => /** @type {any} */ (window).__pushSubscribes), 'nothing turned them back on').toBe(0);
 });

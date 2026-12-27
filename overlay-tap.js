@@ -30,7 +30,11 @@ let _openedSince = false;
 /** Was the last press a finger's (or a pen's)? Asked of the press: Safari's `click` does not say. */
 let _byTouch = false;
 
-/** Something has opened over the page. Called by `lockBodyScroll`, which everything that opens over it calls. */
+/**
+ * Something new is under the finger: opened over the page (`lockBodyScroll`, which everything that opens calls), or a
+ * control that has just turned into its OPPOSITE in the same place (the two notification switches): the second half of a
+ * double tap on "Turn off" pressed "Turn on".
+ */
 export function noteOpened() { _openedSince = true; }
 
 /** A press has begun. @param {{ pointerType?: string }} e */

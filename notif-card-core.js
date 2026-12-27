@@ -11,7 +11,8 @@
  * TWO PLATFORMS, SERVED EQUALLY: every blocked-notification route is the platform's own, and none assumes Chrome. An
  * iPhone's permission is in iOS Settings under the app's Home Screen name; an installed Android app's in Settings →
  * Apps (no address bar); an Android tab's behind the address bar's site icon; a computer's is Chrome's route with a
- * pointer for other browsers. This module names no step it cannot verify.
+ * pointer for other browsers, and its INSTALLED app's is that window's own menu, App info (Chrome's and Edge's help
+ * pages). This module names no step it cannot verify.
  */
 import { installNeed } from './settings-status.js';
 import { MAIN_ADDRESS } from './mirror-move-words.js';
@@ -136,17 +137,18 @@ function blockedSteps(d) {
     if (d.ios) {
         return { text: `On iPhone or iPad: open Settings →\u00a0Notifications, find ${app}, and turn on Allow Notifications.${COME_BACK}` };
     }
-    if (d.android) {
-        // The INSTALLED app has no address bar. In a tab the icon is DESCRIBED, not named: newer Chromes draw two
-        // sliders, older ones a padlock.
-        return { text: d.installed
-            ? `On Android: open your phone’s Settings →\u00a0Apps, find ${app}, and turn on Notifications.${COME_BACK}`
-            : `On Android: tap the icon at the left of the address bar (a padlock or two sliders) →\u00a0Site settings →\u00a0Notifications →\u00a0Allow.${COME_BACK}` };
+    // The INSTALLED app has no address bar, on a phone or a computer.
+    if (d.android && d.installed) return { text: `On Android: open your phone’s Settings →\u00a0Apps, find ${app}, and turn on Notifications.${COME_BACK}` };
+    // NO LINE STARTS "→": a no-break space before the arrow, and the route whole on one line where it fits.
+    if (d.installed) {
+        return { lead: 'In the app’s own window: open the menu at the top right (⋮ or …)\u00a0→ ', route: 'App info →\u00a0Settings',
+            tail: `, and turn on Notifications.${COME_BACK}` };
     }
-    // The no-break space before the arrow keeps a line from starting "→".
-    return { lead: 'In Chrome: click the icon at the left of the address bar (a padlock or two sliders) → ',
-        route: 'Site settings →\u00a0Notifications →\u00a0Allow',
-        tail: `. In another browser, look in its settings for this site’s notifications.${COME_BACK}` };
+    // In a tab the icon is DESCRIBED, not named: newer Chromes draw two sliders, older ones a padlock.
+    const icon = 'the icon at the left of the address bar (a padlock or two sliders)\u00a0→ ', route = 'Site settings →\u00a0Notifications →\u00a0Allow';
+    return d.android
+        ? { lead: `On Android: tap ${icon}`, route, tail: `.${COME_BACK}` }
+        : { lead: `In Chrome: click ${icon}`, route, tail: `. In another browser, look in its settings for this site’s notifications.${COME_BACK}` };
 }
 
 /** The card re-reads the permission when the page is visible again (notif-card.js), so no reload is needed. */
