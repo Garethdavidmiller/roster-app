@@ -51,7 +51,8 @@ export const KEPT_FIELD = Object.freeze({ bank: 'actualNet', total: 'actualGross
 /** How far a kept figure may sit and still be "the same", in £: payroll's own rounding on the tax, and so the bank; to the penny on
  *  the pension, a setting to be proved right (owner). */
 const ROOM = Object.freeze({ bank: 2, tax: 2, pension: 0.005 });
-const PENCE = 0.05;
+/** What a payslip's own rounding comes to: it rounds each week's line, this page each total. */
+export const PENCE = 0.05;
 
 /**
  * Every line's figure for one pricing: `money` by line, with `total` ("Pay And Allowance Totals") and `net` ("Credited to

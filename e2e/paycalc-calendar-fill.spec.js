@@ -278,6 +278,25 @@ test('paycalc: reload — a saved figure is not dashed; one the calendar has sin
     await expect(page.locator('#rosterRows [data-cat="rdw"]')).toHaveClass(/roster-row--matched/);
 });
 
+// The pay audit, 27 Dec 2026: a 0 over a calendar figure was saved, and the next visit put the calendar's hours back.
+test('paycalc: hours typed as 0, or cleared, stay out after a reload — until the calendar’s own figure for them changes', async ({ page }) => {
+    await openJuly(page);
+    await expect(page.locator('#rdwH'), 'premise: the calendar gives it').toHaveValue('8');
+    await page.locator('#rdwH').fill('0');
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    const net = await page.locator('#netDisplay').textContent();
+    await page.reload();
+    await calendarLoaded(page);
+    await expect(page.locator('#rdwH')).toHaveValue('');
+    await expect(page.locator('#sunH'), 'a row nobody emptied is still the calendar’s').toHaveClass(/roster-suggested/);
+    await expect(page.locator('#netDisplay')).toHaveText(String(net));
+
+    await page.evaluate(() => sessionStorage.setItem('rdwTimes', '06:00-22:00'));
+    await page.reload();
+    await calendarLoaded(page);
+    await expect(page.locator('#rdwH')).toHaveValue('16');
+});
+
 test('paycalc: Clear all entries — a box the clear emptied is never counted', async ({ page }) => {
     await openJuly(page, undefined, { flowing: true });
     expect((await unsavedRows(page)).length, 'premise: figures shown, not saved').toBeGreaterThan(0);
@@ -860,10 +879,8 @@ test('paycalc: no word in a calendar row runs under its → or ✓, at any phone
     // suggested rows again from a fresh load, scaled the same way.
     await scaleText(page, 2);
     await sweep('differing at 2× (→)');
-    for (const cat of await page.locator('.roster-row').evaluateAll(els => els.map(e => e.getAttribute('data-cat')))) {
-        await page.locator(`#${cat}H`).fill('');
-        await page.locator(`#${cat}M`).fill('');
-    }
+    // The payslip as if never opened: rows only EMPTIED would stay empty.
+    await page.evaluate(() => Object.keys(localStorage).filter(k => /_(p|snap_)\d+$/.test(k)).forEach(k => localStorage.removeItem(k)));
     await page.reload();
     await expect(page.locator('.roster-row--unsaved').first(), 'the premise: suggestions again').toBeVisible({ timeout: 10000 });
     await scaleText(page, 2);

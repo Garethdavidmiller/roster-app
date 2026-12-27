@@ -76,7 +76,7 @@ reached the server — read it once that deploy has finished, never before. If t
 
 - [ ] Log in as the new member, open pay calculator, check the joining period shows the info banner and correct pro-rated contracted hours
 - [ ] Joining period = the pay period whose cutoff is on or after the start date
-- [ ] Expected pro-rated hours = `Math.round(140 × daysEmployed / totalDays)`, the two counts as `proRateDays` (`paycalc-calc.js`) computes them — the period's days, and the days from the start date to the cut-off, both inclusive
+- [ ] Expected pro-rated hours = `Math.round(140 × daysEmployed / totalDays)`, the two counts as `proRateDays` (`paycalc-calc.js`) computes them — the period's days, and the days from the start date to the cut-off. **The second count is ONE MORE than the calendar days with both ends in** (20 April to 2 May is 13 days, and counts 14): it follows a real joiner's payslip
 
 ## Step 7 — tell them it exists (optional, but nothing else does)
 

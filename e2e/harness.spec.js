@@ -56,6 +56,6 @@ test('a second tab is the same browser: the same account, the same invented coll
 });
 
 test('the page and the test process are both on London time', async ({ page }) => {
-    await page.goto('/moved.html');
+    await page.goto('/staff-guide.html');   // a page that stays: moved.html sends its visitor on, and WebKit was asked as it left
     expect([await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone), new Date(2026, 6, 1).getTimezoneOffset()]).toEqual(['Europe/London', -60]);
 });
