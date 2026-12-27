@@ -602,6 +602,7 @@ async function runSave(ctx) {
         hooks.say(receipt, tone);
         _working = false;
         hooks.lock(false);
+        hooks.toLine();   // last: Safari drops the glide begun above when the line and the card change under it
         return;
     }
     // Locked until the fresh check has drawn: the old controls were planned from a check this Save made wrong.
@@ -695,6 +696,7 @@ async function runUndo({ me, hooks }, log) {
         hooks.say(receipt, tone);
         _working = false;
         hooks.lock(false);
+        hooks.toLine();
         return;
     }
     try { await hooks.recheck({ receipt, tone }); }

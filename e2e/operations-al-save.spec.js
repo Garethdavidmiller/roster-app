@@ -1323,6 +1323,7 @@ test('operations annual leave sheet: an Undo that cannot read the records takes 
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsFromCache = true; });
     await undo();
     await expect(feedback).toContainText(SAVE_WORDS.undoOffline);
+    await expect(feedback, 'said off the screen').toBeInViewport();
     expect(await deleted(), 'offline, nothing was taken back').toEqual([]);
     await expect(page.locator('#alSheetResult'), 'the review stays on screen').toBeVisible();
     await expect(page.locator('.al-sheet-undo'), 'and its Undo').toBeVisible();
