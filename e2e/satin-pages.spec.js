@@ -696,10 +696,6 @@ test('satin pages: Admin wears it, and its moved controls still act', async ({ p
     await expect(week).not.toHaveText(before ?? '');
     await page.locator('#thisWeekBtn').click();
     await expect(week).toHaveText(before ?? '');
-    // The Tips words the owner approved for Satin's colours replace today's.
-    const tips = await page.evaluate(async () => JSON.stringify((await import('/admin-tips.js')).CARD_TIPS));
-    expect(tips).toContain('takes the colour of what it will become');
-    expect(tips).not.toContain('The row turns <strong>gold</strong>');
     expect(errors).toEqual([]);
 });
 

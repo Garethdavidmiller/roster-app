@@ -13,6 +13,7 @@ import { openCardTips, seedSession, seedMember, seedMemberSession, seedCalendarM
 import { GUIDE_PAGES } from '../scripts/app-pages.mjs';
 import { openAbout } from './calendar-helpers.js';
 import { drawerAsDialog } from './admin-helpers.js';
+import { STATES } from './satin-states.js';
 import { alSheetFixture, AL_SHEET_PEOPLE } from './al-sheet-fixture.js';
 import { SAVE_WORDS } from '../al-leave-words.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
@@ -405,6 +406,31 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         const v = await scan(page);
         expect(v.length, report(v)).toBe(0);
         await expect(page.locator('.override-card .btn-delete').first(), 'still armed when scanned').toHaveText('Delete?');
+    });
+
+    // THE WINDOWS THESE TWO PAGES OPEN (help audit, 27 Dec 2026): no scan had ever opened a ? panel here, a date picker, a list
+    // sheet, a question or the one-time code. Each is opened as a reader opens it, scanned alone, and closed by one Escape.
+    const openWindow = '.lb-overlay.open, #unsavedBanner[style*="flex"], #alConfirmBar.visible';
+    const press = (/** @type {string[]} */ ...ids) => async (/** @type {import('@playwright/test').Page} */ page) => { for (const id of ids) await page.locator(id).first().click(); };
+    const tips = (/** @type {string} */ card) => (/** @type {import('@playwright/test').Page} */ page) => openCardTips(page, card);
+    const day = '.day-row[data-date="2026-12-10"]', code = '.acct-row .btn-acct-code';
+    for (const [where, state, windows] of /** @type {Array<[string, string, Array<[string, (page: import('@playwright/test').Page) => Promise<any>]>]>} */ ([
+        ['admin', 'admin-sections', [['a ? panel', tips('change-shift')], ['the week picker', press('#weekNavLabel')], ['the names', press('#fieldMemberTrigger')],
+            ['the months', press('#overridesMonthFilterTrigger')], ['the unsaved-work question', press(`${day} .day-cb`, `${day} .pill-annual_leave`, '#nextWeekBtn')]]],
+        ['operations', 'ops-huddle-date', [['the Huddle date', press()], ['a ? panel', tips('daily-huddle')], ['the grades', press('#accountStatusChevron', '#acctGradeFilterTrigger')],
+            ['the code question', press('.acct-row .acct-row-head', code)], ['the code', press(code, '.lb-overlay.open .dialog-btn-confirm', '.give-code-value')]]],
+    ])) test(`${where} — ${windows.map(w => w[0]).join(', ')}, each open`, async ({ page }) => {
+        await page.route('**/issueRecoveryCode', route => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+            body: JSON.stringify({ ok: true, code: 'J7KM-42PX-QT', expiresAt: new Date(Date.now() + 864e5).toISOString() }) }));
+        await STATES[state](page);
+        for (const [what, open] of windows) {
+            await open(page);
+            await expect(page.locator(openWindow), what).toHaveCount(1);
+            const v = await scan(page, { include: [openWindow] });
+            expect(v.length, `${what}: ${report(v)}`).toBe(0);
+            await page.keyboard.press('Escape');
+            await expect(page.locator(openWindow), `${what}: Escape closes it`).toHaveCount(0);
+        }
     });
 
     // The page as it opens, then EVERY CARD OPEN (desktop audit, 7 Nov 2026), on one load. A shut card's body is
