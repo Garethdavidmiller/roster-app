@@ -72,7 +72,7 @@ body.mirror-moved-page {
 .mm-pay-first .mm-go { background: white; color: var(--primary-blue); box-shadow: inset 0 0 0 1px var(--border-light); }
 @media (hover: hover) and (pointer: fine) {
   .mm-go:hover, .mm-pay-first .mm-pay-go:hover { background: var(--primary-blue-dark); }
-  .mm-pay-first .mm-go:hover { background: var(--surface-sunken); }
+  .mm-pay-go:hover, .mm-pay-first .mm-go:hover { background: var(--surface-sunken); }
 }
 
 @media (prefers-reduced-motion: no-preference) {

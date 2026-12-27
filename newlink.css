@@ -549,6 +549,9 @@ body[data-app-page="newlink"] .nl-flag { display: inline-flex; align-items: cent
         :is(.nl-tile, .nl-tab):not([aria-pressed="true"]):hover { background: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); }
         .nl-file:hover { background: color-mix(in oklab, var(--primary-blue) 4%, transparent); }   /* see-through: the card's hairline is under it */
         .nl-weeks-one > .nl-onward:hover { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
+        .nl-film-play:hover .nl-film-card { background: color-mix(in oklab, var(--primary-blue) 6%, var(--surface)); }
+        .nl-stop:not(.is-reached):hover::after { background: color-mix(in oklab, var(--k) 40%, white); }
+        .nl-stop:hover { text-decoration: underline; text-underline-offset: 3px; }
         .nl-back:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
     }
 }

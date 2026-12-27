@@ -22,12 +22,12 @@
  */
 
 import { SHARED_SCREEN } from './login-core.js';
-import { formatISO, msToNewDay } from './date-format.js';
+import { formatISO } from './date-format.js';
 import { lsGet, lsSet } from './ls.js';
 import { roleCard } from './role-card.js';
 import { initNavPanel } from './nav-panel.js';
 import { sessionReady, reconcileExpiredIdentity } from './session.js';
-import { signOutAndLeave, onReturnToPage } from './page-session.js';
+import { signOutAndLeave, onReturnToPage, onNewDay } from './page-session.js';
 import { startPage } from './page-start.js';
 import { navGatesFor, rolesFor } from './auth-policy.js';
 import { initCardCollapse, isPlainClick } from './overlay.js';
@@ -119,11 +119,9 @@ function start(member, admitted) {
     wirePack(wireFilm());
     markPageReady();
     // The status speaks of TODAY, and iOS keeps an installed app resident for days, so it is drawn again whenever
-    // the page comes back…
+    // the page comes back, and when the date turns.
     onReturnToPage(0, drawStatus);
-    // …and on a page LEFT OPEN past midnight.
-    const armMidnight = () => { setTimeout(() => { drawStatus(); armMidnight(); }, msToNewDay()); };
-    armMidnight();
+    onNewDay(drawStatus);
 }
 
 /**

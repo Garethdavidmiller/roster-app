@@ -28,7 +28,7 @@ import { roleCard } from './role-card.js';
 import { createLegend } from './calendar-legend.js';
 import { initNavPanel } from './nav-panel.js';
 import { sessionReady, reconcileExpiredIdentity } from './session.js';
-import { signOutAndLeave, onReturnToPage } from './page-session.js';
+import { signOutAndLeave, onReturnToPage, onNewDay } from './page-session.js';
 import { startPage } from './page-start.js';
 import { refreshPrintMasthead } from './print-masthead.js';
 import { navGatesFor, rolesFor } from './auth-policy.js';
@@ -53,7 +53,7 @@ import { lsGet, lsSet, lsAvailable } from './ls.js';
 import { christmasDueLine } from './christmas-leave.js';
 import { COVER_WEEK_WORDS, SUNDAY_OVERTIME_WORDS } from './shift-words.js';
 import { CARD_TIPS } from './links-selector-tips.js';
-import { formatISO, formatDayMonth, formatDayMonthYear, formatClock, printedStamp, msToNewDay } from './date-format.js';
+import { formatISO, formatDayMonth, formatDayMonthYear, formatClock, printedStamp } from './date-format.js';
 import { proposalDisplayName } from './newlink-proposals.js';
 import { STARTS, linkStarted, chosenProposal, startQualifier, refusalWords } from './newlink-config.js';
 import { buildSelectorMonth, buildSelectorTable, buildSelectorYear } from './links-selector-render.js';
@@ -576,9 +576,7 @@ function runSelector(member, tips) {
     };
     // An installed app is reopened, not reloaded: today's ring and the Today key move with the date.
     onReturnToPage(0, redrawInPlace);
-    // …and on a page LEFT OPEN past midnight; the return above covers a timer a backgrounded tab held back.
-    const armMidnight = () => { setTimeout(() => { redrawInPlace(); armMidnight(); }, msToNewDay()); };
-    armMidnight();
+    onNewDay(redrawInPlace);
 
     paintLine();
     paintView();

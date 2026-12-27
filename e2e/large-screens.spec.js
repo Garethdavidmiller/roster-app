@@ -6,6 +6,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { seedSession, seedCalendarMember, suppressCalendarNotices, isTouchProject } from './helpers.js';
+import { STATES } from './satin-states.js';
 
 test('admin: beside the menu every control of the right-hand column is on the screen, from 1024px up', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'resizes a desktop window');
@@ -74,4 +75,67 @@ test('sign-in: a short wide window (a laptop at 150% zoom, a phone on its side) 
         // At 150% on a small laptop the act is on the first screen: Grade and Your name share a line for it (shared-login.css).
         if (height === 480) await expect(card.locator('button', { hasText: 'Sign in' }).first()).toBeInViewport({ ratio: 0.9 });
     }
+});
+
+// ── THE LAPTOP AND DESKTOP AUDIT (27 Dec 2026), at the windows people have: 1366×641 is Chrome on a 1366×768 laptop ─────
+test('a computer: the scroll bar\'s room is always kept, so nothing moves sideways when one comes or goes', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a desktop window');
+    const kept = () => page.evaluate(() => getComputedStyle(document.documentElement).scrollbarGutter);
+    await page.setViewportSize({ width: 1366, height: 641 });
+    await STATES['ops-signin'](page);
+    expect(await kept(), 'the sign-in card scrolls itself, at the window\'s edge').toBe('auto');
+    await STATES['calendar-month'](page);
+    expect(await kept()).toBe('stable');
+    // …and a five-week month with its buttons fits that window: half a pixel over, it had a scroll bar that scrolled nothing.
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), 'the month runs past the window').toBe(0);
+    // An empty Huddle is a short pop-up: in the middle, as every other, not at the window's foot.
+    await page.evaluate(() => { location.hash = '#huddle'; });
+    await expect(page.locator('#huddleViewer.open')).toBeVisible();
+    await expect.poll(async () => {
+        const [head, body] = await Promise.all(['Header', 'Body'].map(p => page.locator(`#huddleViewer${p}`).boundingBox()));
+        return Math.abs(((head?.y ?? 0) + (body?.y ?? 0) + (body?.height ?? 0)) / 2 - 641 / 2);
+    }, 'the Huddle\'s message is not in the middle').toBeLessThan(24);
+});
+
+test('a computer: the menu\'s longest name keeps one line beside "You are here", with room for the menu\'s own scroll bar', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a desktop window');
+    await page.setViewportSize({ width: 1920, height: 945 });
+    await STATES['selector-month'](page);
+    const spare = await page.locator('.nav-panel-pill--current').evaluate(p => {
+        const words = document.createRange(), name = [...p.querySelectorAll('*'), p].find(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent?.trim() === 'Links Selector'));
+        words.selectNodeContents(/** @type {Element} */ (name));
+        return (name?.getBoundingClientRect().width ?? 0) - words.getBoundingClientRect().width;
+    });
+    expect(spare, 'the 10px a Windows scroll bar takes would wrap it').toBeGreaterThan(11);
+});
+
+test('pay: on half a computer\'s screen the total\'s words stand on the cards\' edges, not the window\'s', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a desktop window');
+    for (const width of [722, 768, 960, 1023]) {
+        await page.setViewportSize({ width, height: 900 });
+        if (width === 722) await STATES.pay(page);
+        const [bar, card] = await page.evaluate(() => ['#stickyTotal', '#settingsCard'].map((s, i) => { const e = /** @type {Element} */ (document.querySelector(s)), r = e.getBoundingClientRect(), c = getComputedStyle(e);
+            return [r.left + (i ? 0 : parseFloat(c.paddingLeft)), r.right - (i ? 0 : parseFloat(c.paddingRight))]; }));
+        for (const i of [0, 1]) expect(Math.abs(bar[i] - card[i]), `${width}px: ${i ? 'right' : 'left'}`).toBeLessThanOrEqual(1);
+    }
+});
+
+// A station PC is left on: Admin's Today and "This week", and Pay's "This pay period", were yesterday's until a reload.
+test('a page left open past midnight moves to the new day by itself', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'once is enough: the clock is not the screen\'s');
+    await page.clock.install({ time: new Date('2026-12-12T23:59:00') });   // a Saturday: the roster's week ends tonight
+    await seedSession(page);
+    await page.goto('/admin.html');
+    await expect(page.locator('.day-row.today')).toHaveAttribute('data-date', '2026-12-12');
+    await expect(page.locator('#weekNavLabel')).toHaveClass(/is-current-week/);
+    await page.clock.runFor(62_000);
+    await expect(page.locator('#weekNavLabel')).not.toHaveClass(/is-current-week/);
+    await expect(page.locator('.day-row.today')).toHaveCount(0);
+
+    await page.clock.setSystemTime(new Date('2026-12-18T10:00:00'));   // payday morning: it is this payslip until noon
+    await page.goto('/paycalc.html');
+    await expect(page.locator('#periodSelectTrigger')).toContainText('18 Dec');
+    await page.clock.fastForward('14:02:00');
+    await expect(page.locator('#todayPeriodBtn'), 'the next payslip is "this pay period" now').toBeVisible();
+    expect(await page.locator('#periodSelect option', { hasText: '●' }).allTextContents()).toEqual([expect.stringContaining('15 January 2027')]);
 });

@@ -1042,6 +1042,29 @@ describe('keepDraftWhenHidden — the trigger for unsaved-draft.js', () => {
 });
 
 // COMING BACK TO A PAGE LEFT OPEN (iPhone audit, Nov 2026)
+describe('onNewDay — a page left open past midnight', () => {
+    test('it runs once a day: at midnight on screen, or on coming back where a hidden tab\'s timer was held', async (t) => {
+        const fresh = await import('../page-session.js?new-day');
+        t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: new Date(2026, 11, 12, 23, 59) });
+        let ran = 0;
+        fresh.onNewDay(() => { ran++; });
+        setVisibility('visible');
+        t.mock.timers.tick(30_000);
+        assert.equal(ran, 0, 'the same day, looked at again');
+        t.mock.timers.tick(32_000);
+        assert.equal(ran, 1, 'one second into Sunday');
+        setVisibility('visible');
+        assert.equal(ran, 1, 'and not again for a look that day');
+        t.mock.timers.tick(24 * 3_600_000);
+        assert.equal(ran, 2, 'armed again for the next midnight');
+        t.mock.timers.setTime(new Date(2026, 11, 20, 8).getTime());   // asleep all week: no timer ran
+        setVisibility('hidden');
+        assert.equal(ran, 2, 'nobody is looking');
+        setVisibility('visible');
+        assert.equal(ran, 3, 'back on a later day');
+    });
+});
+
 describe('onReturnToPage — an installed app is not reloaded when it is reopened', () => {
     const realNow = Date.now;
     const at = (/** @type {number} */ t) => { Date.now = () => t; };

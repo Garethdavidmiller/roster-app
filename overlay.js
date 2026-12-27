@@ -52,11 +52,6 @@ export function lockBodyScroll() {
     noteOpened();   // everything that opens over the page comes through here: a double tap is one gesture (overlay-tap.js)
     if (_lbDepth++ > 0) return;
     _lbScrollY = window.scrollY;
-    // THE PAGE DOES NOT JUMP SIDEWAYS: where a scrollbar takes room NOW (the Windows station PC), fixing the body took
-    // it away and moved the page by its width, so its gutter is kept for the lock. Only then: a gutter kept always
-    // moves a page that does not scroll.
-    const root = document.documentElement;
-    if (root && window.innerWidth - root.clientWidth > 0) root.classList.add('lb-keep-gutter');
     document.body.style.setProperty('--lb-scroll-y', `-${_lbScrollY}px`);
     document.body.classList.add('lb-open');
 }
@@ -69,7 +64,6 @@ export function unlockBodyScroll() {
     noteOpened();   // …and what it covered is under the finger: a double tap on a sheet's ✕ opened the day beneath it
     if (--_lbDepth > 0) return;
     document.body.classList.remove('lb-open');
-    document.documentElement?.classList.remove('lb-keep-gutter');
     document.body.style.removeProperty('--lb-scroll-y');
     window.scrollTo(0, _lbScrollY);
 }

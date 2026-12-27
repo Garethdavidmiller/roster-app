@@ -21,6 +21,7 @@ import { setNavRail } from './nav-rail.js';
 import { emojiOnWindows } from './windows-emoji.js';
 import { markFoldedRows } from './card-collapse.js';
 import { startPrintMasthead } from './print-masthead.js';
+import { acceptFileDrops } from './file-drop.js';
 
 // Safari on an iPhone draws a press (`:active`) only where the document listens for a touch (shared-cards.css → A
 // PRESS ANSWERS). Passive: it never holds a scroll.
@@ -228,6 +229,7 @@ function start() {
     chipsBesideTitlesOnResize();
     railWhenWide();
     startPrintMasthead();
+    acceptFileDrops();
     watch(dressShared);
 }
 

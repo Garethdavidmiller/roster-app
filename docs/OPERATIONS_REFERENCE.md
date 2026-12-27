@@ -226,7 +226,7 @@ my login the master admin").
 everywhere, but only until the next Functions deploy re-creates it. For good: remove `sendErrorLogNotification` from the
 builder's return in `documents.js` and from `functions-surface.test.mjs`, and deploy.
 
-**It is free:** three Cloud Scheduler jobs are, and we have three. Rules:
+**It is free:** three Cloud Scheduler jobs are; we have three. Rules:
 `functions/error-log-notice.js`; sender: `functions/error-log-notify.js`; record: DATA_MODEL.md → `errorLogNotice`.
 
 ---
@@ -277,7 +277,7 @@ person by person, and why. For the people you confirm it:
 locks: KNOWN_LIMITATIONS.md → "Named colleagues' leave figures remain in git history"). It is **sealed**: the card
 refuses a hand-edited file, and a correction goes back through the session.
 
-**Step 2, on Operations.** Open the card and choose the file, or paste its text. The card shows:
+**Step 2, on Operations.** Open the card and choose the file, drag it there, or paste its text. The card shows:
 
 - **A summary:** how many need a look, how many agree, and who was not compared and why — leavers, managers (except for
   a year in which they held a graded post), anybody with no allowance on record, and anybody the app does not hold.

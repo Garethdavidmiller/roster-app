@@ -269,6 +269,7 @@ body.selector-year-active .selector-marker-key > :not(#selectorLegendToday) { di
        the bar at the foot of a phone is shared-cards.css's. The line picker's tile answers for the words inside it. */
     @media (hover: hover) and (pointer: fine) {
         .sp-choice > .control-group--stacked:has(.fieldpick:hover:not(:disabled)) { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
+        .yr-open:hover { text-decoration: underline; }
         .selector-onward:hover, body .sp-selbar--inpage button.sp-start:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         .sp-selbar--inpage .selector-view-btn[aria-pressed="false"]:hover { background: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); }
     }

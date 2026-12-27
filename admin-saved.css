@@ -40,7 +40,7 @@
            each recorded change is a card of its own, in a gapped stack (its look: admin.css). */
         /* INSET FROM THE CARD: the body has no padding (its toolbar and feedback run edge to edge), and these are cards IN a
            card, like the week grid's day rows. */
-        .override-cards { display: flex; flex-direction: column; padding: 12px 14px 14px; }
+        .override-cards { display: flex; flex-direction: column; padding: 12px 14px 14px; container: saved-rows / inline-size; }
         /* ONE ROW, TWO LINES OF TEXT, TWO CONTROLS SIDE BY SIDE (owner): the text sets the row's height, never the controls. */
         .override-card {
             background: white;
@@ -79,6 +79,11 @@
         .oc-member { font-size: var(--type-label); color: var(--text-mid); }
         .oc-detail { align-items: center; gap: 4px 8px; margin-top: 2px; display: flex; flex-wrap: wrap; }
         .oc-actions { gap: 8px; display: flex; flex-direction: row; align-items: center; flex-shrink: 0; }
+        /* A small laptop's side column (1200 to 1300px wide): the row's own air goes to its date, which stood on two lines. */
+        @media (min-width: 1024px) { @container saved-rows (max-width: 290px) {
+            .override-card { margin-inline: -6px; padding-left: 8px; gap: 6px; }
+            .oc-date { font-size: var(--type-label); }
+        } }
         .override-state { padding: 12px 4px 0; text-align: center; color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; }
 
         /* Loading skeleton: three shimmer rows shaped like the override cards they
