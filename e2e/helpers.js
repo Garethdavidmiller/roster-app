@@ -466,7 +466,7 @@ export async function chooseType(row, type) {
  * @param {import('@playwright/test').Page} page
  * @param {string} [selector]  the button to press — defaults to the confirm/primary action
  * @param {{ optional?: boolean, timeout?: number }} [opts]  `timeout`: how long a required dialog may take to arrive
- * @returns {Promise<boolean>} whether a dialog was found and clicked (always true unless `optional`)
+ * @returns {Promise<boolean>} whether a dialog was found and clicked: false when `optional` and none is open, or when its button went before the press
  */
 export async function clickDialogConfirm(page, selector = '.dialog-btn-confirm', { optional = false, timeout = 10_000 } = {}) {
     // OPTIONAL: A COUNT IS A SNAPSHOT, and only a caller that may get no dialog accepts one. Under load the count and
@@ -974,10 +974,13 @@ export async function waitForOverlayAtRest(inside) {
  * @param {import('@playwright/test').Page} page
  */
 export async function waitForPageAtRest(page) {
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));   // the page's own placing (a pill beside its title)
     await expect.poll(() => page.evaluate(() => document.getAnimations()
         .filter(a => a.playState === 'running' && a.effect?.getComputedTiming().endTime !== Infinity).length),
     { message: 'the page never came to rest' }).toBe(0);
 }
+/** The same, by its short name. */
+export const atRest = waitForPageAtRest;
 
 /**
  * Press a section's ?, opening the section first if it is folded: a folded section is one row, and its ? comes when it
@@ -1038,14 +1041,6 @@ export async function paintedContrast(page, one, other) {
     const [hi, lo] = [luminance(await paintedColour(page, one)), luminance(await paintedColour(page, other))].sort((a, b) => b - a);
     return (hi + 0.05) / (lo + 0.05);
 }
-
-/** At rest: two frames for the page's own placing (a pill beside its title), then every finite animation and transition
- *  ended. Not a fixed wait "for Satin's class": every page carries its classes in its markup since Part 2.
- *  @param {import('@playwright/test').Page} page */
-export const atRest = async page => {
-    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-    await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity));
-};
 
 /**
  * Put every notice card of a page into it, closed, for a test that looks at the cards themselves: each is built only when it

@@ -14,7 +14,7 @@ const ME = 'G. Miller';
 /** Every first-visit notice answered. @param {import('@playwright/test').Page} p */
 export const on = p => p.addInitScript(() => {
     for (const k of ['myb_notif_prompt_done', 'myb_swipe_hint_seen', 'myb_install_prompt_done', 'myb_links_selector_welcome_seen',
-        'myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1');
+        'myb_pc_ns_migrated', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1');
 });
 /** @typedef {import('@playwright/test').Page} Page */
 /** @type {(p: Page, sel: string) => Promise<void>} */
@@ -30,9 +30,11 @@ const openCard = (p, id) => p.evaluate(i => {
 
 // Ready when the month is drawn — `.sf-body` is Satin's, so today's design (a stuck bar's 'today' photo) waits on the day itself.
 export const calendar = async (/** @type {Page} */ p) => { await seedCalendarMember(p, ADMIN); await suppressCalendarNotices(p); await on(p); await p.goto('/'); await p.locator('.calendar-day:not(.other-month)').first().waitFor({ state: 'attached' }); };
-/** The day panel of a day WORKED: the clock is held, or on a rest day this opened another state (26 Dec 2026). */
-const workedDay = async (/** @type {Page} */ p) => { await p.clock.setFixedTime(new Date(2026, 8, 16, 9, 0)); await p.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { docs: [{ id: 'w', memberName: 'G. Miller', date: '2026-09-16', type: 'shift', value: '14:00-22:30', note: '' }] }); });
-    await calendar(p); await tap(p, '.calendar-day.today'); await p.waitForSelector('#dayDetailTeamBtn'); };
+/** The day panel of a day WORKED, on LEAVE or at REST: the clock is held and the day recorded, or in another month this opened
+ *  another state (26 Dec 2026). @param {string} type @param {string} value @param {string} shows the class of its cell */
+const dayOf = (type, value, shows) => async (/** @type {Page} */ p) => { await p.clock.setFixedTime(new Date(2026, 8, 16, 9, 0)); await p.addInitScript(d => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { docs: [d] }); }, { id: 'w', memberName: 'G. Miller', date: '2026-09-16', type, value, note: '' });
+    await calendar(p); await tap(p, `.calendar-day.today.${shows}`); await p.locator('#dayDetailLightbox.open').waitFor(); };
+const workedDay = dayOf('shift', '14:00-22:30', 'late-shift');
 export const admin = async (/** @type {Page} */ p, docs = true) => {
     await p.clock.setFixedTime(new Date(2026, 11, 9, 9, 0));
     if (docs) await p.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { docs: [
@@ -41,6 +43,7 @@ export const admin = async (/** @type {Page} */ p, docs = true) => {
         { id: 'c', memberName: 'G. Miller', date: '2026-12-22', type: 'annual_leave', value: 'AL', note: '' },
         { id: 'd', memberName: 'G. Miller', date: '2026-12-29', type: 'sick', value: 'SICK', note: '' }] }); });
     await seedMemberSession(p, ME); await on(p); await p.goto('/admin.html'); await p.locator('.day-row').first().waitFor(); await p.waitForTimeout(500);
+    if (docs) await p.locator('#day-cb-2026-12-08:checked').waitFor({ state: 'attached' });   // this week's saved days are in: unticked before that, a day stages nothing
 };
 const settings = async (/** @type {Page} */ p) => { await seedMemberSession(p, ME); await on(p); await p.goto('/settings.html'); await p.locator('.sp-page-head, #contactCard').first().waitFor(); };   // the head is Satin's; #contactCard both
 export const pay = async (/** @type {Page} */ p, now = '2026-11-07T09:00:00Z') => {
@@ -96,8 +99,8 @@ export const STATES = {
     'calendar-month': calendar,
     'calendar-next-month': async p => { await calendar(p); await tap(p, '#nextMonth'); },   // only #nextMonth: Satin moves the arrows into the header, where `button:last-of-type` is the name picker
     'calendar-day-worked': workedDay,
-    'calendar-day-rest': async p => { await calendar(p); await p.locator('.calendar-day:not(.other-month)', { hasText: 'Rest' }).first().click(); await p.waitForTimeout(450); },
-    'calendar-day-leave': async p => { await calendar(p); await p.locator('.calendar-day:not(.other-month)', { hasText: 'AL' }).first().click(); await p.waitForTimeout(450); },
+    'calendar-day-rest': dayOf('correction', 'RD', 'rest-day'),
+    'calendar-day-leave': dayOf('annual_leave', 'AL', 'al-day'),
     'calendar-month-sheet': async p => { await calendar(p); await tap(p, '.month-year'); },
     'calendar-name-sheet': async p => { await calendar(p); await tap(p, '.sp-sub .fieldpick, :has(> #teamMemberSelect) > .fieldpick'); },   // Satin's sub-head, or today's own picker
     'calendar-team': async p => { await calendar(p); await tap(p, '#teamViewBtn'); await p.waitForSelector('.team-table'); },
@@ -128,14 +131,14 @@ export const STATES = {
     'admin-row-error': async p => { await admin(p); const r = p.locator('.day-row[data-date="2026-12-10"]'); await p.locator(`#day-cb-${await r.getAttribute('data-date')}`).check({ force: true }); await p.waitForTimeout(200); await r.locator('.pill-shift').click(); await p.waitForTimeout(200);
         await r.locator('.day-start').fill('25:00'); await r.locator('.day-end').fill(''); await r.locator('.day-end').blur(); await p.waitForTimeout(400); },
     'admin-rest': async p => { await admin(p); await typed(p, '2026-12-10', 'correction'); },
-    'admin-remove': async p => { await admin(p); await p.locator('#day-cb-2026-12-08').uncheck({ force: true }).catch(() => {}); await p.locator('.day-row[data-date="2026-12-08"] .type-pill-btn.active').click({ timeout: 2000 }).catch(() => {}); await p.waitForTimeout(400); },
-    'admin-saved': async p => { await admin(p); await typed(p, '2026-12-10', 'annual_leave'); await p.locator('#saveBtn').click(); await p.waitForTimeout(1200); await p.locator('.save-receipt summary').first().click({ timeout: 2000 }).catch(() => {}); },
-    'admin-bulk': async p => { await admin(p); const u = p.locator('#bulkBar.sp-folded button').first(); if (await u.isVisible().catch(() => false)) await u.click(); await tap(p, '#bulkSelAll'); await tap(p, '#bulkTypePills .pill-annual_leave'); await tap(p, '#bulkApplyBtn'); },
+    'admin-remove': async p => { await admin(p); await p.locator('#day-cb-2026-12-08').uncheck({ force: true }); await p.locator('#stagedBar', { hasText: '1 to remove' }).waitFor(); },
+    'admin-saved': async p => { await admin(p); await typed(p, '2026-12-10', 'annual_leave'); await p.locator('#saveBtn').click(); await p.locator('.save-receipt summary').first().click(); },
+    'admin-bulk': async p => { await admin(p); const u = p.locator('#bulkBar.sp-folded button').first(); if (await u.isVisible().catch(() => false)) await u.click(); await tap(p, '#bulkSelAll'); await tap(p, '#bulkTypePills .pill-annual_leave'); await tap(p, '#bulkApplyBtn'); await p.locator('#bulkFeedback', { hasText: 'not saved yet' }).waitFor(); },
     'admin-signin': async p => { await on(p); await p.goto('/admin.html'); await p.locator('#loginCard').waitFor(); },
     // ── Settings ──
     'settings': settings,
     'settings-all-open': async p => { await settings(p); for (const id of await p.locator('.card[id]').evaluateAll(cs => cs.map(c => c.id))) await openCard(p, id); await p.waitForTimeout(500); },
-    'settings-password-error': async p => { await settings(p); await openCard(p, 'passwordCard'); await p.waitForTimeout(400); await p.locator('#pwCurrent').fill('Exampleold1'); await p.locator('#pwNew').fill('Trainspotter9'); await p.locator('#pwConfirm').fill('Trainspotter8'); await p.locator('#pwSaveBtn').click({ timeout: 2000 }).catch(() => {}); await p.waitForTimeout(400); },
+    'settings-password-error': async p => { await settings(p); await openCard(p, 'passwordCard'); await p.waitForTimeout(400); await p.locator('#pwCurrent').fill('Exampleold1'); await p.locator('#pwNew').fill('Trainspotter9'); await p.locator('#pwConfirm').fill('Trainspotter8'); await p.locator('#pwSaveBtn').click(); await p.locator('#pwFeedback', { hasText: 'match' }).waitFor(); },
     'settings-couldnt-check': async p => { await p.addInitScript(() => { /** @type {any} */ (window).__E2E = { failGetDoc: true }; }); await settings(p); },
     'settings-email-waiting': async p => { await p.addInitScript(() => { /** @type {any} */ (window).__E2E = { getDocData: { 'staffContact/': { workEmail: 'q.example@chilternrailways.co.uk', __pendingWrite: true }, 'passwordStatus/': { passwordSetAt: Date.parse('2026-08-01') } } }; }); await settings(p); },
     'settings-blocked': async p => { await p.addInitScript(() => { if (!('PushManager' in window)) Object.defineProperty(window, 'PushManager', { value: function () {}, configurable: true }); Object.defineProperty(window, 'Notification', { value: { permission: 'denied' }, configurable: true }); }); await settings(p); },
@@ -143,7 +146,7 @@ export const STATES = {
     'settings-signin-code': async p => { await on(p); await p.goto('/settings.html'); await tap(p, '#loginUseCode'); await p.locator('#loginCode').waitFor(); },
     // ── Pay ──
     'pay': pay,
-    'pay-first': async p => { await p.clock.setFixedTime(new Date('2026-11-07T09:00:00Z')); await seedMemberSession(p, ME); await p.addInitScript(() => { for (const k of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown']) localStorage.setItem(k, '1'); }); await p.goto('/paycalc.html'); await p.waitForTimeout(1800); },
+    'pay-first': async p => { await p.clock.setFixedTime(new Date('2026-11-07T09:00:00Z')); await seedMemberSession(p, ME); await p.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); }); await p.goto('/paycalc.html'); await p.waitForTimeout(1800); },
     'pay-period-sheet': async p => { await pay(p); await tap(p, '#periodSelectTrigger'); },
     'pay-tips': async p => { await pay(p); await tap(p, '.btn-card-tips[data-card="hours"]'); },
     'pay-breakdown': async p => { await pay(p); await tap(p, '#prevBtn'); await tap(p, '#bdBtn'); },
@@ -164,7 +167,7 @@ export const STATES = {
     'selector-month': selector,
     'selector-year': async p => { await selector(p); await tap(p, '#selectorViewYear'); },
     'selector-mine': async p => { await selector(p); await tap(p, '#selectorViewMine'); },
-    'selector-help': async p => { await selector(p); await tap(p, '.sp-sheet .btn-card-tips, #selectorHelpBtn, .selector-help-btn, .btn-card-tips[data-card="selector"]'); },
+    'selector-help': async p => { await selector(p); await tap(p, '.btn-card-tips[data-card="selector"]'); },
     // ── New CEA Link ──
     'newlink': newlink,
     'newlink-choice': async p => { await newlink(p); await tap(p, '.nl-tile'); },

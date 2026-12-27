@@ -78,17 +78,11 @@ const TARGETS = [
 ];
 
 /**
- * Console noise that is the app working, not failing: the CSP refusing a request the app does not
- * need. `gen_204` came from Firebase Auth's old `apis.google.com` iframe, which the app no longer
- * loads (csp.spec.js says why). `cleardot.gif` has a live source as well (measured 12 Nov 2026):
- * Firestore's transport loads it to test the network when a stream fails, as the Calendar's does when
- * it is left mid-stream. Refusing either is the CSP doing its job. Anything else is a finding.
+ * Console noise that is the app working, not failing: the CSP refusing `cleardot.gif`, which Firestore's transport
+ * loads to test the network when a stream fails, as the Calendar's does when it is left mid-stream (measured 12 Nov
+ * 2026). Anything else is a finding, `gen_204` included: csp.spec.js says what a refusal of that one means.
  */
-const IGNORED_CONSOLE = [
-    'cleardot.gif',
-    'gen_204',
-];
-const isNoise = (/** @type {string} */ text) => IGNORED_CONSOLE.some(u => text.includes(u));
+const isNoise = (/** @type {string} */ text) => text.includes('cleardot.gif');
 
 /**
  * Can this browser reach the open internet on its own? Probed once; the answer sets the mode.

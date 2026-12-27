@@ -311,7 +311,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         // on the first row as it loads they were hidden, axe skips what is hidden, and the scan below was the scan
         // above again — with the active pill's words set to its own fill it still passed. So the day is ticked as a
         // manager ticks it, and the pills must be SHOWN before the scan is believed.
-        const day = page.locator('.day-row:not(.is-sunday)').nth(2);
+        const day = page.locator('.day-row').nth(2);
         await page.locator(`#day-cb-${await day.getAttribute('data-date')}`).check({ force: true });
         await expect(day.locator('.type-pill-btn').first()).toBeVisible();
         const forced = await day.evaluate(row => {

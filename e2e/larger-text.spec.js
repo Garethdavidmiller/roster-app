@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * larger-text.spec.js — every page, guide and pop-up at Android's largest text (2×) on a 360px phone: no word off the
+ * larger-text.spec.js — every page and guide, About, the menu and the notices at Android's largest text (2×) on a 360px phone: no word off the
  * side, cut, or printed over another (`crowdedText`, helpers.js).
  *
  * WHY IT IS ONE SURVEY (24 Dec 2026): eight such faults were live at once. Each large-text test had been written for the
@@ -76,7 +76,7 @@ test('larger text: the Calendar\'s Team View, About and the menu', async ({ page
 
 test('larger text: signing in, the roster upload\'s review, and the Links Selector beside your own', async ({ page }) => {
     await page.goto('/admin.html');
-    await expect(page.locator('.login-card, #loginOverlay').first()).toBeVisible();
+    await expect(page.locator('#loginOverlay')).toBeVisible();
     await readable(page, 'the sign-in card');
     await seedSession(page, CONFIG.ADMIN_NAMES[0]);
     await openRosterReview(page);

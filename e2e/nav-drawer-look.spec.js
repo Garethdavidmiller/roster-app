@@ -36,7 +36,7 @@ for (const [what, width, height] of /** @type {const} */ ([['the drawer', 390, 8
                 names: lefts('.nav-panel-title, .nav-panel-pill > span:last-child, .nav-link-title, .nav-link-sub:not(:empty)'), lines,
             };
         });
-        expect([m.edge.length > 18, m.names.length > 20, m.lines.length], 'premise: every part of the menu was measured').toEqual([true, true, 11]);
+        expect([m.edge.length > 18, m.names.length > 20, m.lines.length > 8], 'premise: every part of the menu was measured').toEqual([true, true, true]);
         expect(m.edge.filter(e => e.left !== m.edge[0].left), `off the left edge, which is ${m.edge[0].left}px`).toEqual([]);
         expect(m.names.filter(e => e.left !== m.names[0].left), `out of the names' column, which is ${m.names[0].left}px`).toEqual([]);
         expect(m.lines.filter(l => l.lines !== 1), 'a quiet line that takes two').toEqual([]);

@@ -1147,6 +1147,22 @@ describe('nav-latest-doc.js — a late answer acts only while the drawer is the 
         }
     });
 
+    test('a session that never settles holds the read two seconds, and a read that never answers holds the tab and the row eight', async () => {
+        const { createLatestDocOpener } = await import('../nav-latest-doc.js');
+        let reads = 0, closed = 0;
+        /** @type {any[]} */ const said = [];
+        global.window = /** @type {any} */ ({ open: () => ({ opener: null, close() { closed++; }, location: {} }) });
+        const row = liveEl(['nav-panel-link']);
+        createLatestDocOpener({
+            panel: /** @type {any} */ ({ isConnected: true }), isPanelOpen: () => true, closePanel() {}, _closePanelVisualOnly() {},
+            _openInfo: (/** @type {any} */ _t, /** @type {any} */ body) => said.push(body),
+            canReadDocuments: () => true, authReady: new Promise(() => {}), _usageId: null,
+        })(row, () => { reads++; return new Promise(() => {}); }, 'circular');
+        const after = async (/** @type {number} */ ms) => { mock.timers.tick(ms); for (let i = 0; i < 20; i++) await Promise.resolve(); return [reads, closed, row.classList.contains('nav-panel-link--loading')]; };
+        assert.deepEqual([await after(1_999), await after(1), await after(5_999), await after(1)], [[0, 0, true], [1, 0, true], [1, 0, true], [1, 1, false]]);
+        assert.deepEqual(said, ['Couldn’t connect — check your connection and try again.']);
+    });
+
     test('a refused gate explains itself in the info panel, through the drawer\'s own two calls, and opens no tab', async () => {
         const { createLatestDocOpener } = await import('../nav-latest-doc.js');
         for (const open of [true, false]) {

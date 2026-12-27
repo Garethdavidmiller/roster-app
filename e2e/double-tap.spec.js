@@ -110,6 +110,7 @@ test('two quick taps on ▶ are two months, and a key works at once in what it o
 });
 
 test('a tap already on its way when a notice arrives neither closes it nor presses it; half a second later both work', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(2026, 11, 9, 9, 0));   // a day a notice is live: with none, this waited for nothing
     await seedCalendarMember(page);
     await clearNoticeFlags(page);
     // A notice, held as one opened this instant: the class is taken off by the page itself.

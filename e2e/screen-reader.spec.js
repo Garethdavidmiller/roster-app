@@ -24,7 +24,6 @@ const NAMED = /^\s*- (button|link|heading|checkbox|radio|tab|menuitem|option|swi
  *  (`waitForPageSettled`): the late-built words. @type {Record<string, (page: import('@playwright/test').Page) => Promise<void>>} */
 const READY = {
     paycalc:    page => expect(page.locator('#setupBannerTitle')).toBeVisible(),
-    operations: page => expect(page.locator('#huddleUploadCard')).toBeVisible(),
     selector:   page => expect(page.locator('#selectorOnwardFrom')).toHaveText(/^— /),
 };
 /** A page opened at an address of its own: the Links Selector reads a proposal's line. @type {Record<string, string>} */

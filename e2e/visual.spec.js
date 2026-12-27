@@ -640,7 +640,7 @@ async function openDenseDayPanel(page, { width, height }) {
         const w = /** @type {any} */ (window);
         w.__E2E = Object.assign(w.__E2E || {}, { authUser: true });
         w.__E2E.docs = [{ id: 'x', memberName: 'G. Miller', date: '2026-12-25',
-            type: 'rdw', value: '09:00-17:00', note: '', source: 'manual', changedBy: 'S. Silva' }];
+            type: 'rdw', value: '09:00-17:00', note: '', source: 'manual', changedBy: 'S. Siexample' }];
     });
     await dismissOneTimeOverlays(page);
     await page.goto('/?date=2026-12-25');
@@ -679,7 +679,7 @@ test('overlay — day detail, an annual-leave day (calendar, mobile 390)', async
         const w = /** @type {any} */ (window);
         w.__E2E = Object.assign(w.__E2E || {}, { authUser: true });
         w.__E2E.docs = [{ id: 'al', memberName: 'G. Miller', date: '2026-11-10',
-            type: 'annual_leave', value: 'AL', note: '', source: 'manual', changedBy: 'S. Silva' }];
+            type: 'annual_leave', value: 'AL', note: '', source: 'manual', changedBy: 'S. Siexample' }];
     });
     await dismissOneTimeOverlays(page);
     await page.goto('/?date=2026-11-10');

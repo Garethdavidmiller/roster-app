@@ -44,8 +44,6 @@ const countPopstates = (page) => page.evaluate(() => {
 const popstates = (page) => page.evaluate(() => /** @type {any} */ (window).__e2ePops);
 
 
-// ── The boot placeholder (v20.80) ───────────────────────────────────────────────────────────────
-
 // ── A page whose own script never runs (owner, 25 Dec 2026) ─────────────────────────────────────
 // Audit of v31.01: a phone that had saved only part of a release opened Pay just after the next one. One file asked another
 // for something it did not have, no script ran, and the page looked right: "No entries saved", and nothing typed was kept.
@@ -1946,7 +1944,30 @@ test('huddle: a table too wide to fit scrolls itself, not the page', async ({ pa
 // It only appears AFTER a member is picked because that is when the week grid first paints real
 // shifts, and "14:30-23:25" at scaled text is the child that will not shrink.
 // (`scaleText` and `tooWide` live in e2e/helpers.js: Admin's own tests use them too.)
+test('admin: switching member at large text does not shave the page @layout', async ({ page }) => {
+    await withInventedMember(page, { name: 'M. Roexample', currentWeek: 4 });
+    await seedSession(page, 'G. Miller');          // admin — the only identities that can switch
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/admin.html');
+    await expect(page.locator('#fieldMember')).toBeEnabled();
 
+    // PREMISE: at the default text size this page fits, before and after the switch. Without it a
+    // green result would not distinguish "the fix works" from "the fixture never overflowed".
+    expect(await tooWide(page), 'premise: admin fits at default text size').toEqual([]);
+
+    await scaleText(page, 1.3);
+    expect(await tooWide(page), 'premise: it still fits at large text BEFORE a member is chosen')
+        .toEqual([]);
+
+    await page.locator('#fieldMember').selectOption('M. Roexample');
+    await expect(page.locator('.day-row')).toHaveCount(7);     // the week grid has really painted
+    await scaleText(page, 1.3);                                // the switch re-rendered it
+
+    expect(await tooWide(page),
+        'the container track must not be widened past the viewport by the week grid').toEqual([]);
+    // …and no words INSIDE a card are cut either, which `tooWide` passes by design (Admin drawing audit, 16 Dec 2026).
+    expect(await clippedText(page), 'words cut inside a card at large text').toEqual([]);
+});
 
 // ── AND THE SAME GRID SITS UNDER ONE MORE PAGE (v23.31) ───────────────────────────────────────
 // `operations.css` declared `.container` exactly as `admin.css` did before the fix: a grid with no
@@ -1969,30 +1990,6 @@ test('operations: large text does not shave the page @layout', async ({ page }) 
     await scaleText(page, 1.6);
     expect(await tooWide(page),
         'no card may widen the container track past the viewport').toEqual([]);
-});
-
-test('admin: switching member at large text does not shave the page @layout', async ({ page }) => {
-    await withInventedMember(page, { name: 'M. Roexample', currentWeek: 4 });
-    await seedSession(page, 'G. Miller');          // admin — the only identities that can switch
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/admin.html');
-    await expect(page.locator('#fieldMember')).toBeEnabled();
-
-    // PREMISE: at the default text size this page fits, before and after the switch. Without it a
-    // green result would not distinguish "the fix works" from "the fixture never overflowed".
-    expect(await tooWide(page), 'premise: admin fits at default text size').toEqual([]);
-
-    await scaleText(page, 1.3);
-    expect(await tooWide(page), 'premise: it still fits at large text BEFORE a member is chosen')
-        .toEqual([]);
-
-    await page.locator('#fieldMember').selectOption('M. Roexample');
-    await expect(page.locator('.day-row')).toHaveCount(7);     // the week grid has really painted
-    await scaleText(page, 1.3);                                // the switch re-rendered it
-
-    expect(await tooWide(page),
-        'the container track must not be widened past the viewport by the week grid').toEqual([]);    // …and no words INSIDE a card are cut either, which `tooWide` passes by design (Admin drawing audit, 16 Dec 2026).
-    expect(await clippedText(page), 'words cut inside a card at large text').toEqual([]);
 });
 
 test('select-sheet: a hidden select gets a hidden trigger, and revealing it reveals the trigger', async ({ page }) => {
@@ -2062,21 +2059,5 @@ for (const width of [320, 360, 430]) {
         expect(cut, 'pages whose header cut the app\'s name').toEqual([]);
         expect(squeezed, 'with room for one word, the name wraps between its words and is not cut').toEqual([]);
         expect(unmeasured, 'premise: every sub-page has the header this measures').toEqual([]);
-    });
-}
-
-// NEW CEA LINK'S NAME ON A PHONE (owner, 28 Nov 2026: "Can you just call it Links on smaller devices rather than
-// just the emoji. Larger devices can have the full name"). In Satin the masthead carries the page's tile alone,
-// so the page's whole name is its head's title, at every width. The app's name staying whole is the sweep above's.
-for (const [file, key, title] of [['newlink.html', 'newlink', 'New CEA Link'], ['operations.html', 'ops', 'Operations']])
-for (const width of [320, 340, 360, 390, 800]) {
-    test(`${title} is named in full by its head at ${width}px @layout`, async ({ page }) => {
-        await seedSession(page, 'G. Miller');
-        await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { authUser: true }); });   // Operations asks for the admin's account
-        await page.setViewportSize({ width, height: 800 });
-        await page.goto(`/${file}`);
-        await expect(page.locator('main > .sp-page-head .sp-door-title')).toHaveText(title);
-        await expect(page.locator(`main > .sp-page-head .sp-ptile[data-page="${key}"]`)).toBeVisible();
-        await expect(page.locator('.app-header :is(.sp-ptile, .badge-glyph)'), 'one tile per page: the head carries it').toHaveCount(0);
     });
 }

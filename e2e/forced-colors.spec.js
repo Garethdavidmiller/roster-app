@@ -255,8 +255,8 @@ test.describe('Windows High Contrast — a chosen control shows its choice', () 
     });
 
     // A GUIDE'S CHOSEN SECTION (bug and regression check, 13 Nov 2026). The guides load none of shared.css, so
-    // the app's ring never reached their one chosen control: the chip a tap, a link or the scroll lights gold,
-    // and the theme repaints gold as Canvas. guide-shell.css states the ring for them. Every guide wears the
+    // the app's ring never reached their one chosen control: the chip a tap, a link or the scroll lights,
+    // by a fill the theme repaints as Canvas. guide-shell.css states the ring for them. Every guide wears the
     // shell's chip, so one guide stands for five. The unchosen chip is the one after the chosen one, so on a
     // phone, where the bar scrolls and centres the chosen chip, both are in the bar's view.
     // The theme is on BEFORE the page loads, as it is for a reader who uses one. Switched on mid-jump it reflows the

@@ -30,8 +30,8 @@ const PAGES = {
     calendar:   { label: 'Calendar', drawn: '.calendar-day[data-detail-shift-value]' },
     admin:      { label: 'Admin', drawn: '.day-row', admin: true },
     paycalc:    { label: 'Pay', drawn: '#netDisplay' },
-    operations: { label: 'Operations', drawn: 'main', admin: true },
-    settings:   { label: 'Settings', drawn: 'main' },
+    operations: { label: 'Operations', drawn: '#huddleUploadCard', admin: true },
+    settings:   { label: 'Settings', drawn: '#contactCard' },
     newlink:    { label: 'New CEA Link', drawn: '#nlStatus .nl-counts' },
     selector:   { label: 'Links Selector', drawn: '.month-year' },
 };

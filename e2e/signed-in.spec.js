@@ -682,11 +682,10 @@ test('an admin reset: the member\'s next load does not sign itself back in with 
     // The member's phone, opened again. The password is the surname again, which is exactly what the
     // no-typed-password path tries — so the reset's stamp must refuse it BEFORE any sign-in (the SDK
     // announces and stores a user the moment it signs in, and the Calendar would let the phone in on
-    // that), end the session, and offer the member their own sign-in — never the PIN (CALENDAR_DATA.md 11).
+    // that), end the session, and offer the member their own sign-in (CALENDAR_DATA.md 11).
     const traffic = signInTraffic(page);
     await page.goto('/');
     await expect(page.locator('#calLockWho'), 'the member\'s own sign-in card').toHaveText(`Calendar · ${MEMBER}`);
-    await expect(page.locator('#calLockPin')).toHaveCount(0);
     await expect(page.locator('#calendarDisplay')).toBeHidden();
     expect(await localSession(page), 'the 60-day session the reset was aimed at is ended').toBeNull();
     expect(await sdkHolds(page)).toBeNull();

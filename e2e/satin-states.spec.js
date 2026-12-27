@@ -14,6 +14,8 @@ import { colourTokens } from '../experiments/livery/colour-census.mjs';
 import { atRest, isTouchProject, scaleText } from './helpers.js';
 
 const TOKENS = colourTokens();
+/** States that name a kind of day in a label: "no meaning in grey" is an answer only where one was read. */
+const NAMED = /^(admin-(week|editing|bulk|saved)|ops-review|calendar-day-leave|pay)$/;
 
 /** What the screen holds once two readings 250ms apart agree: a sheet still sliding is measured where it lands. @param {import('@playwright/test').Page} page */
 async function settled(page) {
@@ -48,7 +50,11 @@ for (const [state, open] of Object.entries(STATES)) {
             // "Nothing found" is only an answer where something was measured.
             expect(space.surveyed, `${state}, ${at}: premise: painted boxes were measured`).toBeGreaterThan(0);
             for (const f of space) found.push(`${at}: ${f.kind} ${f.box} — ${f.detail}`);
-            if (size === PHONE && text === 1) for (const f of await page.evaluate(greyMeanings, TOKENS)) found.push(`a meaning in grey: “${f.text}” (${f.el}) wears nothing of ${f.want}'s colour (SATIN §3.4 rule 8; the colour plan, §0)`);
+            if (size === PHONE && text === 1) {
+                const grey = await page.evaluate(greyMeanings, TOKENS);
+                if (NAMED.test(state)) expect(grey.surveyed, `${state}: premise: the day kinds it names were read`).toBeGreaterThan(0);
+                for (const f of grey.found) found.push(`a meaning in grey: “${f.text}” (${f.el}) wears nothing of ${f.want}'s colour (SATIN §3.4 rule 8; the colour plan, §0)`);
+            }
             const wide = await page.evaluate(stretchedActs);
             acts += wide.surveyed;
             for (const f of wide.found) found.push(`${at}: stretched act ${f.el} “${f.text}” — ${f.side}px of nothing each side of its words, in ${f.width}px`);

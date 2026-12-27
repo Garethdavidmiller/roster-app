@@ -18,7 +18,7 @@
  * is the engine half this station reads on, and it is where the `beforeprint` assumption came from.
  */
 import { test, expect, forcePasswordSet } from './fixtures.js';
-import { seedSession, seedMember, seedMemberSession, waitForPageSettled, signInThroughOverlay } from './helpers.js';
+import { seedSession, seedMember, seedMemberSession, waitForPageSettled, signInThroughOverlay, paintedContrast } from './helpers.js';
 import { openAbout } from './calendar-helpers.js';
 import { sheetCount, mediaBox, textRuns, contentStreams } from './pdf-sheets.js';
 import { GUIDE_PAGES } from '../scripts/app-pages.mjs';
@@ -42,10 +42,10 @@ async function inPrint(page, fn) {
 // Without an `@page size` the browser picks its own default, and on a Chromium built for US locales
 // that is LETTER — 216×279mm, six wider and eighteen shorter than A4. Every page break is then
 // computed against a page that is not the sheet in the tray, and the failure is invisible from the
-// screen: four of the five guides had no `@page` at all until v23.20. The Calendar's month, Team
-// View's landscape and Pay's sheets are held by their own tests below.
+// screen: four of the five guides had no `@page` at all until v23.20. The Calendar's month and Team
+// View's landscape are held by their own tests below.
 test.describe('every printable document states A4', () => {
-    for (const file of [...GUIDE_PAGES.map(p => p.file), 'admin.html', 'settings.html', 'operations.html', 'newlink.html']) {
+    for (const file of [...GUIDE_PAGES.map(p => p.file), 'admin.html', 'settings.html', 'operations.html', 'newlink.html', 'paycalc.html', 'links-selector.html']) {
         test(`${file} prints A4 portrait @print`, async ({ page, browserName }) => {
             test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
             await page.setViewportSize({ width: 1280, height: 900 });
@@ -244,19 +244,11 @@ test('the "printing isn’t available" button wears a focus ring its strip lets 
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Tab');
     await expect(open, 'premise: Tab came back to the strip\'s button').toBeFocused();
-    const m = await open.evaluate(el => {
-        const ctx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
-        /** @param {string} c */
-        const rgb = (c) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3); };
-        /** @param {number[]} v */
-        const lum = (v) => { const [r, g, b] = v.map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-        const strip = getComputedStyle(/** @type {HTMLElement} */ (el.closest('.print-unavailable'))).backgroundColor;
-        const [hi, lo] = [lum(rgb(getComputedStyle(el).outlineColor)), lum(rgb(strip))].sort((a, b) => b - a);
-        return { visible: el.matches(':focus-visible'), style: getComputedStyle(el).outlineStyle, ratio: (hi + 0.05) / (lo + 0.05) };
-    });
+    const m = await open.evaluate(el => ({ visible: el.matches(':focus-visible'), style: getComputedStyle(el).outlineStyle, ring: getComputedStyle(el).outlineColor,
+        strip: getComputedStyle(/** @type {HTMLElement} */ (el.closest('.print-unavailable'))).backgroundColor }));
     expect(m.visible, 'premise: the focus is a keyboard\'s').toBe(true);
     expect(m.style, 'the button draws a ring').toBe('solid');
-    expect(m.ratio, `the ring is ${m.ratio.toFixed(2)}:1 on its strip`).toBeGreaterThanOrEqual(3);
+    expect(await paintedContrast(page, [m.strip, m.ring], [m.strip]), 'the ring on its strip').toBeGreaterThanOrEqual(3);
 });
 test('the FIP per-country print is guarded the same way @print', async ({ page }) => {
     await page.addInitScript(IOS27_STANDALONE);
@@ -870,10 +862,7 @@ test('a cached month printed while the first check is still out says so on paper
     expect([label?.shown, label?.words]).toEqual([true, 'Checking for changes…']);
 });
 
-// ── WHAT CHANGES PRINTS AS THE SCREEN DRAWS IT (22 Dec 2026) ─────────────────────────────────────
-// The guide's rows were first written for the screen alone, so on paper each change printed as a loose bullet: its label, two
-// figures and an arrow run together. Held through the cascade under print media: a row, its figures at the right, its card tinted.
-// THE UNREAD MONTH AND WEEK, the same rule: nothing on a sheet can be pressed, but a page with no shifts on it says why.
+// THE UNREAD MONTH AND WEEK (22 Dec 2026): nothing on a sheet can be pressed, but a page with no shifts on it says why.
 test('a month or a week that couldn’t be read prints why, without its Try again @print', async ({ page }) => {
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => { (/** @type {any} */ (window).__E2E ??= {}).failGetDocs = true; });
@@ -889,6 +878,8 @@ test('a month or a week that couldn’t be read prints why, without its Try agai
     }
 });
 
+// WHAT CHANGES PRINTS AS THE SCREEN DRAWS IT (22 Dec 2026). The rows were first written for the screen alone, so on paper each
+// printed as a loose bullet: its label, two figures and an arrow run together. Held through the cascade under print media.
 test('New CEA Link: what changes prints as rows, a cost told from a gain with background graphics off @print', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     await page.goto('/newlink.html');
@@ -1177,6 +1168,7 @@ test('New link: the 26 weeks heading and key print with the first grid @print', 
 // shows, on the first sheet with what the link is; and the two proposals not chosen print only when their card was opened.
 test('New CEA Link: the new link and all its weeks are on the first of three sheets; the record prints when opened @print', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
+    await page.clock.setFixedTime(new Date(2026, 11, 20, 9));   // once it has started, the sheet says so
     await seedSession(page, 'G. Miller');
     await page.goto('/newlink.html');
     await expect(page.locator('.nl-change').first()).toBeVisible();
@@ -1194,14 +1186,13 @@ test('New CEA Link: the new link and all its weeks are on the first of three she
     expect(opened, 'and still no file to press').not.toContain('Their files');
 });
 
-// A card cut across two sheets reads as two tickets, one of them with no name (the same audit).
 // ── WHAT EVERY SHEET MUST HOLD, MEASURED ON ALL OF THEM (print audit, 27 Dec 2026) ─────────────────────────────────────
 // Each fault was on many sheets and in no test: a box as wide as the page lost its right-hand line (a printer clips the
 // last part-pixel) on all 31 sheets of the FIP guide; the tip boxes printed white with "Background graphics" unticked, as
 // browsers leave it; the Pay guide's fifth sheet held five lines, and the FIP guide's first was half empty.
 /** The width A4 less 12mm each side leaves, in CSS pixels. */
 const A4_COLUMN = 703;
-for (const [name, url, sheets] of /** @type {Array<[string, string, number]>} */ ([...GUIDE_PAGES.map(p => [p.file, '/' + p.file, { 'paycalc-guide.html': 4, 'staff-guide.html': 2 }[p.file] ?? 0]), ['the pay estimate', '/paycalc.html', 0]])) {
+for (const [name, url, sheets] of /** @type {Array<[string, string, number]>} */ ([...GUIDE_PAGES.map(p => [p.file, '/' + p.file, p.file === 'paycalc-guide.html' ? 4 : 0]), ['the pay estimate', '/paycalc.html', 0]])) {
     test(`${name} on paper: every box keeps its right-hand edge, and every fill prints unasked @print`, async ({ page, browserName }) => {
         await page.setViewportSize({ width: A4_COLUMN, height: 900 });
         await seedSession(page, 'G. Miller');
