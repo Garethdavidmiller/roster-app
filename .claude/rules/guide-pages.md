@@ -412,9 +412,8 @@ the index as the boundary, taking the area to Birmingham, was wrong; the owner's
 
 ### Facts that are pinned — do not reintroduce the old claims
 
-- **The 16-17 Saver exists in physical form too.** The real constraint is that it is **not sold at stations**, which now rests on
-  an omission: no current page says it outright (`rc-1617` lists what was read, 16 Dec 2026). Re-source it before the February
-  review, or reword it to what the sources say.
+- **The 16-17 Saver exists in physical form too.** The real constraint is that it is **not sold at stations**: the Railcard's own
+  help page says so, read 27 Dec 2026, though one line of the Saver's page reads the other way (`rc-1617` has both).
 - **No 28-day deadline for a forgotten Railcard.** Chiltern's Charter allows one claim per 12 months
   and states no deadline.
 - **Network easements do not apply here.** The railcard's list of origin stations that may use the
