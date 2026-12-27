@@ -29,6 +29,9 @@
 }
 .lb-overlay.visible { display: flex; }
 .lb-overlay.open    { opacity: 1; }
+/* A notice that has just opened by itself takes no taps for half a second: one already on its way was aimed at the page
+   (overlay-tap.js → `noticeArriving`). The tap lands on the overlay, which ignores it, never on the page beneath. */
+.notice-arriving .lb-content { pointer-events: none; }
 
 /* iOS Safari ignores overflow:hidden on body — position:fixed is required to prevent
    the page from scrolling behind an open lightbox. */
@@ -540,7 +543,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 /* The OS clear button, suppressed: `type="search"` is kept for
    the iOS keyboard's Search key, not for the widget the engine draws with it. */
 .picker-search-input::-webkit-search-cancel-button,
-.picker-search-input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
+.picker-search-input::-webkit-search-decoration { display: none; }
 
 .picker-list { display: grid; gap: 2px; padding: 4px 0 0; }
 .picker-group + .picker-group { margin-top: 10px; }

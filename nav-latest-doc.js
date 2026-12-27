@@ -15,7 +15,7 @@ import { recordLatestNewsletter } from './newsletter-recency.js';
 import { recordDocDate, recordHuddleForm, huddleForDate } from './doc-dates.js';
 import { isAccessFailure } from './claim-retry.js';
 import { recordOpen } from './usage-reporter.js';
-import { isNavRail } from './nav-rail.js';
+import { menuStands } from './nav-rail.js';
 
 /** How long a document tap waits for a session before reading anyway. */
 const DOC_AUTH_WAIT_MS = 2000;
@@ -43,10 +43,7 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
      */
     function _docFailureFallback(triggerEl, msg) {
         // …and only THIS drawer: a slow answer after a rebuild would close the new drawer's state under it.
-        // A RAIL (nav-rail.js) is the open surface while nothing is over it, though it never "opens"; without this a
-        // refused tap on a computer answers nothing at all.
-        const railStands = isNavRail() && !document.querySelector('.lb-overlay.open');
-        if (!(isPanelOpen() || railStands) || panel.isConnected === false) return;
+        if (!menuStands(isPanelOpen) || panel.isConnected === false) return;
         _closePanelVisualOnly();
         _openInfo(triggerEl, msg);
     }

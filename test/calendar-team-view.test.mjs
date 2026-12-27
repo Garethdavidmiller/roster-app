@@ -52,6 +52,7 @@ const display = {
     setAttribute(/** @type {string} */ k, /** @type {string} */ v) { displayAttrs[k] = v; },
     getAttribute(/** @type {string} */ k) { return displayAttrs[k] ?? null; },
     contains: () => false,
+    addEventListener() {}, querySelectorAll: () => [],
     querySelector(/** @type {string} */ sel) { if (!nodes.has(sel)) nodes.set(sel, fakeNode(sel)); return nodes.get(sel); },
 };
 const { store } = installMemoryStorage();

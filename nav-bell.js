@@ -11,6 +11,7 @@
 
 import { peekNotifState, enableNotifications, disableNotifications, onPagesMirror } from './notif.js';
 import { currentUserAfterBoot } from './firebase-client.js';
+import { menuStands } from './nav-rail.js';
 
 /**
  * What a tap on a BLOCKED bell says (its title and icon are the bell's `data-info-*`). On Settings the card it sends the
@@ -53,10 +54,10 @@ const mirrorOff = (state) => state !== 'on' && state !== 'loading' && state !== 
 /**
  * Wire the bell, if the drawer drew one, and hand back its refresh. `_closePanelVisualOnly` closes the drawer but keeps
  * its history entry, for the info panel `_openInfo` then opens over it.
- * @param {{ currentPage: string, _closePanelVisualOnly: () => void, _openInfo: (triggerEl?: HTMLElement, overrideBody?: string) => void }} drawer
+ * @param {{ currentPage: string, isPanelOpen: () => boolean, _closePanelVisualOnly: () => void, _openInfo: (triggerEl?: HTMLElement, overrideBody?: string) => void }} drawer
  * @returns {() => Promise<void>} re-read and repaint the bell — a no-op when it is not drawn
  */
-export function wireNavBell({ currentPage, _closePanelVisualOnly, _openInfo }) {
+export function wireNavBell({ currentPage, isPanelOpen, _closePanelVisualOnly, _openInfo }) {
     const bell      = /** @type {HTMLButtonElement|null} */ (document.getElementById('navNotifBell'));
     const bellIcon  = document.getElementById('navNotifIcon');
     let _bellBusy   = false;
@@ -111,11 +112,10 @@ export function wireNavBell({ currentPage, _closePanelVisualOnly, _openInfo }) {
     }
 
     /**
-     * Is the drawer the bell sits in still open? The info panel reuses the drawer's history entry, which a closed
-     * drawer has given up. Asked after every wait, the import of notif-card-core.js included.
-     * @returns {boolean}
+     * Is the menu the bell sits in still what the reader is looking at? The info panel reuses the drawer's history
+     * entry, which a closed drawer has given up. Asked after every wait, the import of notif-card-core.js included.
      */
-    const drawerStillOpen = () => !bell?.closest?.('[aria-hidden="true"]');
+    const drawerStillOpen = () => menuStands(isPanelOpen);
 
     /**
      * Say why in the drawer's info panel, while the drawer still stands. The words are imported at the tap; offline on a
@@ -154,10 +154,14 @@ export function wireNavBell({ currentPage, _closePanelVisualOnly, _openInfo }) {
         bell.dataset.notifState = 'loading';
         const turning = state === 'on' ? 'off' : 'on';
         _paintBell('loading', turning);   // NOW, or the old glyph shows through a slow toggle
+        const held = document.activeElement === bell;   // disabling it drops focus to the page behind the menu
         bell.disabled = true;
         let failed = false;
         /** @type {string|null} */ let answer = null;
-        const release = () => { bell.disabled = false; _bellBusy = false; };
+        const release = () => {
+            bell.disabled = false; _bellBusy = false;
+            if (held && document.activeElement === document.body && drawerStillOpen()) bell.focus();   // unless the reader has moved on
+        };
         const stillAsking = () => { release(); void _refreshBell(); void explain(STILL_ASKING_PANEL, 'STILL_ASKING_LINE'); };
         try {
             answer = turning === 'off' ? await disableNotifications() : await enableNotifications({ stillAsking });

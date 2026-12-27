@@ -1011,8 +1011,8 @@ test('team view: the member\'s own Training day on the base shift\'s hours offer
 });
 
 // TODAY AND LATER ONLY (owner, 28 Nov 2026: "I do not need to see who I am on in the past with"). A past day
-// worked with times offers no button; today and a later day do. A panel left open across midnight still
-// has its button, and pressing it then opens the week with no card: the card's own rule, not the panel's.
+// worked with times offers no button; today and a later day do. A panel left open across midnight follows its day
+// (27 Dec 2026), so the button goes with it. (No card for a day gone past, however it is asked for: the unit suite's.)
 test('team view: "Who’s on with me" is offered today and later, never on a past day', async ({ page }) => {
     await seedDocs(page, ['2026-09-15', '2026-09-16', '2026-09-17'].map((date, i) =>
         ({ id: `p${i}`, memberName: 'G. Miller', date, type: 'shift', value: '14:00-22:30', note: '' })));
@@ -1030,7 +1030,7 @@ test('team view: "Who’s on with me" is offered today and later, never on a pas
     }
 });
 
-test('team view: a date gone past by the time the button is pressed opens the week with no card', async ({ page }) => {
+test('team view: past midnight the open day panel takes its button away', async ({ page }) => {
     await page.clock.install({ time: new Date(2026, 8, 16, 23, 58, 0) });
     await page.addInitScript(() => {
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
@@ -1040,9 +1040,8 @@ test('team view: a date gone past by the time the button is pressed opens the we
     await page.locator('.calendar-day[data-detail-iso="2026-09-16"]').click();
     await expect(page.locator('#dayDetailTeamBtn')).toBeVisible();
     await page.clock.runFor('03:00');                     // past local midnight, the panel still open
-    await page.locator('#dayDetailTeamBtn').click();
-    await expect(page.locator('.team-table'), 'Team View did not open').toBeVisible();
-    await expect(page.locator('#tvOnWith'), 'a card for a day now past').toHaveCount(0);
+    await expect(page.locator('#dayDetailTeamBtn'), 'a day now past still offered "Who’s on with me"').toBeHidden();
+    await expect(page.locator('#dayDetailLightbox')).toHaveClass(/\bopen\b/);
 });
 
 // BY ROLE, AND TIDY AT 320px (owner, 28 Nov 2026: "very ugly and clunky … needs to be by role"). One row a
@@ -1302,4 +1301,56 @@ test('team view: on a phone every name cell casts the stuck column\'s shadow, an
         expect(s, 'the stuck column\'s shadow').toContain('6px 0px 12px -8px');
         expect(s, 'the ring that hides the days in the border-spacing').toContain('0px 0px 0px 2px');
     }
+});
+
+// Calendar audit, 27 Dec 2026: a press of a tab dropped the keyboard on the page, where → moves the WEEK; a tap that straddled a
+// read did nothing, its control redrawn away before the click; and the browser's tab went on naming the month.
+test('team view: a grade tab pressed keeps the keyboard, and the browser tab names the week', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 9, 14, 9, 0, 0) });
+    await page.goto('/');
+    await expect(page).toHaveTitle(/^October 2026 — /);
+    await page.locator('#teamViewBtn').click();
+    await expect(page).toHaveTitle('Team week 11–17 Oct 2026 — Marylebone Roster');
+    await page.locator('#gradeTab-CEA').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#gradeTab-CEA')).toBeFocused();
+    await page.locator('#gradeTab-CES').click();
+    await expect(page.locator('#gradeTab-CES')).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#gradeTab-Dispatcher'), '→ goes on along the grades').toHaveClass(/active/);
+    await expect(page, 'and the week stays').toHaveTitle('Team week 11–17 Oct 2026 — Marylebone Roster');
+    await page.locator('#teamViewBtn').click();
+    await expect(page).toHaveTitle(/^October 2026 — /);
+});
+test('team view: a tap still counts when a read lands under the finger', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 9, 14, 9, 0, 0) });
+    await page.addInitScript(() => { (/** @type {any} */ (window).__E2E ??= {}).docsHeld = true; });
+    await page.goto('/');
+    await page.locator('#teamViewBtn').click();
+    const next = page.locator('#tvNextWeek');
+    await expect(next).toBeVisible();
+    const box = /** @type {{ x: number, y: number, width: number, height: number }} */ (await next.boundingBox());
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsHeld = false; });
+    await page.clock.runFor(300);
+    await page.mouse.up();
+    await page.clock.runFor(300);
+    await expect(page.locator('.team-week-text')).toHaveText('18–24 Oct 2026');
+    await expect(page.locator('.tv-pending'), 'and the read that waited is drawn').toHaveCount(0);
+});
+test('team view: "Who’s on with me" for a later day this week opens the grid on that day', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.clock.install({ time: new Date(2026, 9, 12, 9, 0, 0) });   // Monday
+    const name = await withInventedMember(page, { name: 'T. Weekexample', currentWeek: 1, rosterType: 'main', role: 'CEA' });
+    await seedCalendarMember(page, name);
+    await page.addInitScript(() => { (/** @type {any} */ (window).__E2E ??= {}).docs = [{ id: 'x', memberName: 'T. Weekexample', date: '2026-10-16', type: 'shift', value: '09:00-17:00' }]; });
+    await page.goto('/');
+    await page.clock.runFor(1000);
+    await page.locator('.calendar-day[data-detail-iso="2026-10-16"]').click();
+    await page.locator('#dayDetailTeamBtn').click();
+    await page.clock.runFor(1000);
+    await expect(page.locator('#tvOnWithTitle')).toBeVisible();
+    const seen = await page.locator('.team-table-wrap').evaluate(w => { const r = w.getBoundingClientRect(), n = /** @type {Element} */ (w.querySelector('th.tv-name-col')).getBoundingClientRect(), f = w.querySelectorAll('th.tv-day-header')[5].getBoundingClientRect(); return f.left >= n.right - 1 && f.right <= r.right + 1; });
+    expect(seen, 'Friday is on screen beside the names').toBe(true);
 });

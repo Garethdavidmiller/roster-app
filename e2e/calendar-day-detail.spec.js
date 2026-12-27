@@ -1333,3 +1333,33 @@ test('day detail: at 2× text a marker\'s chip is as tall as its words', async (
     const big = await m();
     expect(big.line, `${big.size}px words on a ${big.line}px line`).toBeGreaterThanOrEqual(big.size * 1.2);
 });
+
+// THE PANEL IS READ WHILE A READ IS OUT (Calendar audit, 27 Dec 2026). It kept the words it opened with, so a shift changed
+// meanwhile still read as the old one with "✓ As rostered" beside it, over a cell that had moved on.
+test('day detail: a day that changes behind the open panel changes in the panel', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 9, 14, 9, 0, 0) });
+    const name = await withInventedMember(page, { name: 'D. Panelexample', currentWeek: 1, rosterType: 'main', role: 'CEA' });
+    await seedCalendarMember(page, name);
+    await page.goto('/');
+    const date = Array.from({ length: 28 }, (_, i) => new Date(2026, 9, i + 1)).find(d => d.getDay() > 0
+        && isWorkedShift(getBaseShift(inventedRow({ name: 'D. Panelexample', currentWeek: 1, rosterType: 'main', role: 'CEA' }), d)));
+    expect(date, 'premise: a weekday worked').toBeTruthy();
+    const iso = `2026-10-${String(/** @type {Date} */ (date).getDate()).padStart(2, '0')}`;
+    await page.clock.runFor(2000);
+    await page.locator(`.calendar-day[data-detail-iso="${iso}"]`).click();
+    const panel = page.locator('#dayDetailContent');
+    await expect(panel.locator('#dayDetailAsRostered'), 'premise: as rostered when it opened').toBeVisible();
+    await expect(panel.locator('#dayDetailTeamBtn')).toBeHidden();
+    await panel.locator('#dayDetailClose').focus();
+    await page.evaluate(d => { /** @type {any} */ (window).__E2E.docs = [{ id: 'x', memberName: 'D. Panelexample', date: d, type: 'annual_leave', value: 'AL', source: 'manual' }]; }, iso);
+    await page.clock.fastForward('21:00');   // the ten-minute re-read
+    await page.clock.runFor(1000);
+    await expect(page.locator(`.calendar-day[data-detail-iso="${iso}"]`), 'premise: the day behind it changed').toHaveAttribute('data-detail-shift-value', 'AL');
+    await expect(panel.locator('#dayDetailShiftWords')).toHaveText('Annual Leave');
+    await expect(panel.locator('#dayDetailShiftTime')).toBeHidden();
+    await expect(panel.locator('#dayDetailAsRostered')).toBeHidden();
+    await expect(panel.locator('#dayDetailChange')).toBeVisible();
+    await expect(panel.locator('#dayDetailLeaveBtn'), 'and what it offers').toBeVisible();
+    await expect(panel).toHaveAttribute('data-kind', /al/);
+    await expect(panel.locator('#dayDetailClose'), 'the keyboard stays where it was').toBeFocused();
+});
