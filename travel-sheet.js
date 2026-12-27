@@ -5,8 +5,8 @@
  * Reference out of sight, so the drawer keeps one row and this sheet lists the sites.
  *
  * ONE LIST. The rows are drawn from `NAV_TRAVEL_SITES` (nav-destinations.js), so a site is added or dropped there,
- * once. Each keeps the drawer's idiom for another website: its icon on a tile, its name with ↗ (before the tap), its
- * one line, and words for a screen reader saying it opens another website.
+ * once. Each says it is another website before the tap: its icon on a tile, its name over its one line, a
+ * ↗ at the row's end where a row of the app's own has its ›, and words for a screen reader saying it opens another website.
  *
  * ONE MARKUP, BUILT HERE and appended to the page the first time it is needed, never copied into each page's HTML.
  *
@@ -40,7 +40,7 @@ const TRAVEL_SHEET_HTML = `
             <button id="travelSheetGrab" class="lb-sheet-grab" type="button" tabindex="-1" aria-hidden="true"></button>
             <div class="travel-lb-icon" aria-hidden="true">🚆</div>
             <h2 class="travel-lb-title" id="travelSheetTitle">Travel</h2>
-            <p class="travel-lb-intro">Live trains and the Tube, each in a new tab.</p>
+            <p class="travel-lb-intro">Live trains and the&nbsp;Tube, in new tabs</p>
             <p class="travel-lb-offline note-box note-box--amber" id="travelSheetOffline" hidden>You’re offline. These websites need a connection.</p>
             <ul class="travel-lb-list" id="travelSheetList"></ul>
         </div>
@@ -66,13 +66,11 @@ function travelRow(site) {
     a.dataset.openId = site.openId;
     const tile = span('travel-tile', site.icon);
     tile.setAttribute('aria-hidden', 'true');
-    const name = span('travel-name', site.label);
     const out = span('travel-out', '↗');
     out.setAttribute('aria-hidden', 'true');
-    name.appendChild(out);
     const text = span('travel-text');
-    text.append(name, span('travel-sub', site.sub));
-    a.append(tile, text, span('visually-hidden', ' (opens another website)'));
+    text.append(span('travel-name', site.label), span('travel-sub', site.sub));
+    a.append(tile, text, out, span('visually-hidden', ' (opens another website)'));
     const li = document.createElement('li');
     li.appendChild(a);
     return li;

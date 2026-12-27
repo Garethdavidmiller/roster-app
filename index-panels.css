@@ -354,7 +354,7 @@
            (shared-cards.css), its kinds' colours shared-header.css's. Its bar and tiles: SATIN_DESIGN_LANGUAGE.md §6.16. */
         #periodSheetContent { --sheet-pad-x: 18px; box-sizing: border-box; width: min(var(--modal-wide), var(--modal-cap)); max-height: var(--modal-max-h); padding: 20px var(--sheet-pad-x) 18px; }
         @media (max-width: 600px) { #periodSheetContent { --sheet-pad-x: 20px; } }
-        .pn-head { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; align-items: center; margin: 0 44px 14px 0; }
+        .pn-head { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: center; margin: 0 44px 14px 0; }
         .pn-head > .sp-ptile { grid-row: 1 / 3; align-self: start; }
         .pn-dates { margin: 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
         /* The compact segment (§6.1): no shared class, so Pay's track again. */
@@ -442,7 +442,7 @@
             backdrop-filter: none;
             box-shadow: var(--shadow-3);
             display: grid;
-            grid-template-columns: 40px minmax(0, 1fr);
+            grid-template-columns: auto minmax(0, 1fr);
             column-gap: 12px;
             row-gap: 8px;
             align-items: center;
@@ -532,7 +532,7 @@
 
         @media screen {
             #alLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
-            .al-lb-icon { align-self: center; margin: 0; width: 40px; height: 40px; display: grid; place-items: center; font-size: var(--type-title); background: color-mix(in oklab, var(--al) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 46%, white); border-radius: 10px; }
+            .al-lb-icon { align-self: center; margin: 0; width: max(40px, 1.3em); height: max(40px, 1.3em); display: grid; place-items: center; font-size: var(--type-title); background: color-mix(in oklab, var(--al) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 46%, white); border-radius: 10px; }
             .al-lb-yearbtn::before { content: ''; position: absolute; inset: -4px; }
             .al-lb-yearbtn:not([aria-disabled="true"]) { background: white; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 26%, white); }   /* on leave's tint a breath of navy was a smudge: a thing on a tint is white */
             @media (hover: hover) and (pointer: fine) { .al-lb-yearbtn:hover:not([aria-disabled="true"]) { background: color-mix(in oklab, var(--primary-blue) 14%, white); color: var(--primary-blue); } }

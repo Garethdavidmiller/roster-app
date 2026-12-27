@@ -315,8 +315,8 @@
        (`.huddle-filename-hint`, operations.html), not CSS `content`, so its words are the page's to check and select; it
        is aria-hidden, as the drawn words were, so the name is still the only thing the live line says. The row shows
        once the page marks the name `.visible` (operations.css hides it until then, and outweighs `display: grid` here). */
-    .huddle-file-chosen { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 10px; align-items: center; margin: 2px 0 12px; padding: 8px 12px 8px 8px; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 0 0 0 1px var(--border-light); }
-    .huddle-file-chosen::before { content: '📄'; content: '📄' / ''; grid-row: 1 / 3; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium); background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 14%, white); }
+    .huddle-file-chosen { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: center; margin: 2px 0 12px; padding: 8px 12px 8px 8px; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 0 0 0 1px var(--border-light); }
+    .huddle-file-chosen::before { content: '📄'; content: '📄' / ''; grid-row: 1 / 3; width: max(32px, 1.3em); height: max(32px, 1.3em); border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium); background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 14%, white); }
     .huddle-file-chosen > .huddle-filename.visible { display: block; margin: 0; line-height: 1.3; color: var(--text-dark); font-size: var(--type-body); font-weight: 600; }
     .huddle-file-chosen > .huddle-filename-hint { grid-column: 2; margin: 0; line-height: 1.3; color: var(--text-mid); font-size: var(--type-small); font-weight: 400; }
     /* Each month reaches 6px above and below its segment for a thumb — past the tray, which is why the tray is not clipped. */
@@ -343,7 +343,7 @@
     .error-row--diagnostic { background: color-mix(in oklab, var(--primary-blue) 3%, white); box-shadow: inset 0 0 0 1px var(--border-light), var(--shadow-1); }
     .error-row--resolved { padding-left: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
     .error-summary { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 12px; margin: 0; }
-    .error-tile { flex: 0 0 36px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 42%, white); font-size: var(--type-large); line-height: 1; }
+    .error-tile { flex: none; display: grid; place-items: center; width: max(36px, 1.3em); height: max(36px, 1.3em); border-radius: 10px; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 42%, white); font-size: var(--type-large); line-height: 1; }
     .error-row--diagnostic .error-tile { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); }
     .error-row--resolved .error-tile { background: color-mix(in oklab, var(--green) 12%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 36%, white); color: var(--success-text); font-size: var(--type-medium); font-weight: 700; }
     .error-head { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 auto; }
@@ -464,12 +464,12 @@
     .roster-outcome .ro-line.ro-choice, .roster-outcome .ro-line.ro-read { --k: var(--orange); --ink-k: var(--orange-text); }
     .roster-outcome .ro-k { color: var(--ink-k); font-weight: 700; text-align: center; }
     .roster-outcome .ro-hint { margin: 2px 0 0; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
-    .roster-download-pdf .rdp-icon { grid-column: 1; grid-row: 1 / span 2; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); font-size: var(--type-medium); }
+    .roster-download-pdf .rdp-icon { grid-column: 1; grid-row: 1 / span 2; width: max(32px, 1.3em); height: max(32px, 1.3em); border-radius: 10px; display: grid; place-items: center; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); font-size: var(--type-medium); }
     .roster-download-pdf .rdp-name { grid-column: 2; grid-row: 1; align-self: end; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; line-height: 1.3; }
     .roster-download-pdf .rdp-file { grid-column: 2; grid-row: 2; align-self: start; min-width: 0; overflow-wrap: anywhere; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.4; }
     .roster-download-pdf::after { content: '↓'; content: '↓' / ''; grid-column: 3; grid-row: 1 / span 2; color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; }
     #usageContent, #pageSpeedContent { --rep-gap: 10px; }
-    .speed-subhead > span[aria-hidden="true"]:first-child { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 10px; font-size: var(--type-body); background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
+    .speed-subhead > span[aria-hidden="true"]:first-child { display: inline-grid; place-items: center; flex: none; width: max(26px, 1.3em); height: max(26px, 1.3em); border-radius: 10px; font-size: var(--type-body); background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
     .speed-subhead:first-child:not(.speed-subhead--rule) { margin-top: 0; }
     .speed-subhead--rule { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-light); }
     .speed-subhead--sub { margin: 12px 0 4px; color: var(--text-dark); font-size: var(--type-label); }
@@ -520,7 +520,7 @@
     .usage-notif { margin-top: 14px; }
     .usage-notif .speed-subhead--sub { margin-bottom: 8px; }
     .usage-bar-row + .usage-bar-row { border-top: 1px solid color-mix(in oklab, var(--border-light) 70%, white); }
-    .usage-bar-label > span[aria-hidden="true"] { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: var(--radius-sm); font-size: var(--type-label); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    .usage-bar-label > span[aria-hidden="true"] { display: inline-grid; place-items: center; flex: none; width: max(24px, 1.3em); height: max(24px, 1.3em); border-radius: var(--radius-sm); font-size: var(--type-label); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     .usage-bar-row[data-count="0"] .usage-bar-label, .usage-bar-row[data-count="0"] .usage-bar-count { color: var(--text-mid); font-weight: 400; }
     .usage-bar-row[data-count="0"] .usage-bar-label > span[aria-hidden="true"] { opacity: 0.55; }
     .speed-verdict + .speed-bar--overall + .speed-subhead, .speed-verdict + .speed-bar--overall + .speed-note { margin-top: 0; }
@@ -535,7 +535,7 @@
        short date ("Wed 20 May 2026") is 172px where the emoji are Noto's (Android, and Windows through the app's own
        set) and the gap 8, so the button may take 126. A 28px tile (the card titles' own), 6px between it and the words,
        and 6px at each end: 124px, 2px to spare. responsive.spec.js holds it at 360, 375 and 393. */
-    .huddle-row .huddle-file-label::before { content: '📎'; content: '📎' / ''; display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 10px; font-size: var(--type-body); background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 14%, white); }
+    .huddle-row .huddle-file-label::before { content: '📎'; content: '📎' / ''; display: grid; place-items: center; flex: none; width: max(28px, 1.3em); height: max(28px, 1.3em); border-radius: 10px; font-size: var(--type-body); background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 14%, white); }
     .huddle-row .date-trigger { border: 0; background: white; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); }
     #huddleUploadCard .huddle-file-chosen, #circularUploadCard .huddle-file-chosen, #newsletterUploadCard .huddle-file-chosen, #rosterUploadForm .huddle-file-chosen { margin-top: 8px; }
     #huddleUploadCard .huddle-upload-btn, #circularUploadCard .huddle-upload-btn, #newsletterUploadCard .huddle-upload-btn, #rosterParseBtn { margin-top: 8px; width: 100%; }

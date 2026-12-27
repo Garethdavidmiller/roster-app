@@ -127,7 +127,7 @@
 /* EACH LABEL IS DRAWN AS THE BUTTON IT NAMES — A PIECE OF THE CALENDAR'S NAVY BAR. The buttons are words
    on the navy bar, each under its emoji on a pale tile tinted in the button's colour, the word soft
    white. Drawn smaller than the real thing and side
-   by side rather than stacked, at the real tile's corner proportion: 10px on a 30px tile is a third of its height.
+   by side rather than stacked, at the real tile's corner proportion: 10px on a 32px square is a third of its height.
    e2e/guides.spec.js compares the bar, the word and the tile with the Calendar's own. The guides load no app tokens, so
    the tile colours are mirrored here: each is the app's colour named beside it. */
 .feature-label {
@@ -136,7 +136,7 @@
     align-items: center;
     gap: 8px;
     background: var(--navy);
-    color: var(--on-navy-muted);
+    color: var(--on-navy-strong);
     font-size: var(--type-small);
     font-weight: 600;
     padding: 4px 12px 4px 4px;
@@ -146,8 +146,9 @@
 }
 .feature-ico {
     display: grid; place-items: center;
-    width: 30px; height: 24px;
+    width: max(26px, 1.3em); height: max(26px, 1.3em);
     border-radius: 8px;
+    color: var(--navy);
     font-size: 14px; line-height: 1;
     background: color-mix(in oklab, var(--k) 16%, white);
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
@@ -217,7 +218,7 @@
     /* A button card's label runs into its sentence instead of standing on a line of its own, smaller
        than on screen: on paper it is a tag in a line of text. */
     .feature-label { margin: 0 5px 0 0; padding: 1px 7px 1px 1px; gap: 4px; font-size: 10.5px; line-height: 1.2; border-radius: 5px; vertical-align: baseline; }
-    .feature-ico { width: 18px; height: 13px; border-radius: 4px; font-size: 9px; }
+    .feature-ico { width: 14px; height: 14px; border-radius: 4px; font-size: 9px; }
     .badge-grid, .nav-grid, .feature-row, .install-grid { gap: 3px; }
     .badge-item, .nav-tip, .feature-card, .install-card { padding: 2px 7px; border-radius: 6px; box-shadow: none; break-inside: avoid; page-break-inside: avoid; }
     .markers { gap: 4px; }
