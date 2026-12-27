@@ -95,7 +95,7 @@ const anyEl = () => ({ classList: { add: noop }, prepend: noop, scrollIntoView: 
 /** @type {any} */ (globalThis).history = { state: null, replaceState: noop };
 
 const { init } = await import('../operations-app.js');
-const { reportWork, workAtRisk } = await import('../unsaved-work.js');
+const { reportWork, workAtRisk, workHeld } = await import('../unsaved-work.js');
 init();
 await new Promise(r => setTimeout(r, 0));
 
@@ -143,13 +143,15 @@ test('every way off the page is handed the one question — sign-out, the logo, 
     }
 });
 
-// While a save is sending, page-session.js asks its own question about it; this one is for what would be lost AS WELL.
-test('sign-out during a save asks only about what is not part of it', () => {
-    const [[isDirty]] = /** @type {any} */ (seen.askBeforeSignOut);
-    clear(); state.writes = 1; state.roster = true;           // the roster card reports 'saving': the save itself
-    assert.equal(isDirty(), false, 'the save on its way was asked about twice');
-    const off = reportWork('a work email', () => 'failed');
-    try { assert.equal(isDirty(), true, 'an address refused earlier went with the sign-out, unasked'); } finally { off(); clear(); }
+// What is lost BESIDE a save still sending is page-session.js's to say, from the same reports (`notSentYet`): here, each card's
+// report must be the state it is in, or that question calls one change both saving and unsaved.
+test('each card reports the state its work is in: sending, at the server, or not sent at all', () => {
+    const states = () => workHeld().map(w => w.state);
+    for (const [held, said] of /** @type {const} */ ([['roster', 'saving'], ['upload', 'saving'], ['docLinks', 'server'], ['al', 'editing'], ['move', 'editing']])) {
+        clear(); state[held] = true;
+        assert.deepEqual(states(), [said], held);
+    }
+    clear();
 });
 
 test('an update reload and a tap wait for roster work, asked of the roster module', () => {

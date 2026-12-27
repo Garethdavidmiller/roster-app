@@ -27,7 +27,7 @@ import { localName } from './lib/source-scan.mjs';
 // Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
-const { registerServiceWorker, reloadWhileHidden, reloadWhenNotBusy, lazyImport, hasPendingUpdate, _resetForTest } = await import('../sw-register.js');
+const { registerServiceWorker, reloadWhileHidden, reloadWhenNotBusy, lazyImport, hasPendingUpdate, loadStartEpoch, _resetForTest } = await import('../sw-register.js');
 const { APP_VERSION } = await import('../roster-data.js');
 const { trackBackgroundWrite, backgroundWritesInFlight } = await import('../claim-retry.js');
 import { readFileSync } from 'node:fs';
@@ -260,7 +260,7 @@ describe('the claim that came before the page was listening', () => {
         }
     });
     test('never on a load an update\'s own reload caused, so it cannot loop', async () => {
-        const o = await openUnder(newer, { marker: String(Date.now()) });
+        const o = await openUnder(newer, { marker: String(Math.round(loadStartEpoch()) - 50) });   // just before THIS load, however slowly it got here
         assert.deepEqual(o.asked, []);
         assert.equal(o.reloads, 0);
     });
