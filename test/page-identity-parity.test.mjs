@@ -267,6 +267,7 @@ const MEANING = {
             '.grade-tab.active', '.grade-tab[aria-pressed="true"]', '.grade-tab[aria-selected="true"]',
         ],
         'Satin: the payslip you picked in "Your Period in Numbers" rises out of the same sunken track': ['.pn-tab[aria-pressed="true"]'],
+        'Satin: the month on screen, in the month chooser — RAISED PAPER with a navy line, as a picked date': ['.month-jump-month.is-chosen'],
     },
     'shared.css': {
         // The new design's pop-ups and card pages (the Satin block that closes shared-cards.css since 2.10), on every page.
