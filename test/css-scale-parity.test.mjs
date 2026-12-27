@@ -5,7 +5,7 @@
  * token goes where its name says.
  * Run: node scripts/run-tests.mjs test/css-scale-parity.test.mjs   (part of `npm run test:hygiene`)
  *
- * One file for six rules that each read the app's stylesheets the same way. A block per rule, in
+ * One file for seven rules that each read the app's stylesheets the same way. A block per rule, in
  * this order:
  *
  *   1. TYPE    — `--type-*`: no font-size literal that duplicates a token; no text field under 16px
@@ -16,6 +16,7 @@
  *   5. ERROR TEXT — error WORDS are `--error-text`; `--error-red` is for what is not read.
  *   6. OVERLAY BANDS — no literal z-index at or above the lowest overlay band; those are `--z-*`.
  *   7. `:has()` — never followed by a bare `*`: that restyles the whole page after every change on it.
+ *   8. LINES AND TILES — a pill's line and an icon's tile are em lengths with a floor, so they grow with the reader's text.
  *
  * What is shared: the stylesheet list (shared.css and every app page's own sheet, from
  * scripts/app-pages.mjs — v25.21: a hand-written seven missed overtime, trains and newlink), the
@@ -762,5 +763,23 @@ test('no rule sets a fixed 18px line: a pill\'s line is max(18px, 1.25em)', () =
             if (/line-height:\s*18px/.test(m[2]) && !ONE_LINE.some(s => m[1].includes(s))) wrong.push(`${file}: ${m[1].trim()}`);
         }
     }
+    assert.deepEqual(wrong, []);
+});
+
+// AN ICON'S TILE GROWS WITH ITS ICON: `max(32px, 1.3em)`. Nearly all of them were a fixed square until 27 Dec 2026, so at a phone's
+// largest text the emoji hid its own tile, the bar's five first. `crowdedText` (e2e/helpers.js) measures the ones on screen
+// at 2×; this reads the ones that need a record, a chosen file or a wide window to be drawn.
+test('no tile that holds an icon is a fixed square: it is max(Npx, 1.3em) each way', () => {
+    // Not icons: a tick box, which is a control, and a sheet of paper, which nobody's text setting reaches. A numbered step's chip holds `counter()`, and under 20px it is an arrow.
+    const NOT_AN_ICON = ['.oc-select', '.print-notice-ico'];
+    /** @type {string[]} */ const wrong = [];
+    let growing = 0;
+    for (const file of ALL_CSS) for (const m of stripComments(read(file)).matchAll(/([^{};]+)\{([^{}]*)\}/g)) {
+        const side = (/** @type {string} */ p) => m[2].match(new RegExp(`(?:^|[\\s;])${p}:\\s*([^;]+);`))?.[1] ?? '';
+        if (!/place-items:\s*center/.test(m[2]) || /border-radius:\s*(?:50%|var\(--radius-pill\))|counter\(/.test(m[2]) || NOT_AN_ICON.some(s => m[1].includes(s))) continue;
+        if (/^max\(\d+px, 1\.[3-6]em\)$/.test(side('width')) && side('width') === side('height')) growing++;
+        else if (/^[2-9]\d+px$/.test(side('width')) && side('width') === side('height')) wrong.push(`${file}: ${m[1].trim()} is ${side('width')} square`);
+    }
+    assert.ok(growing >= 20, `premise: the tiles are found (${growing})`);
     assert.deepEqual(wrong, []);
 });
