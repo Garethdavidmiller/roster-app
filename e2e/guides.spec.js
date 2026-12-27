@@ -3008,13 +3008,13 @@ test('guides: what the keyboard reaches going back is never under the bar', asyn
         await page.goto(`/${guide}.html`);
         await page.waitForFunction(() => document.fonts.status === 'loaded');
         await settleFrames(page);
-        const under = await page.evaluate((what) => {
+        const under = await page.evaluate(async (what) => {
             const all = /** @type {HTMLElement[]} */ ([...document.querySelectorAll(what)]).filter(el => el.offsetHeight && !el.closest('details:not([open]) > :not(summary)'));
             const bar = /** @type {HTMLElement} */ (document.querySelector('.chip-bar'));
             window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
             /** @type {string[]} */ const hidden = [];
             for (const el of all.reverse()) {
-                el.focus();
+                el.focus(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));   // WebKit scrolls to it on a timer
                 if (el.getBoundingClientRect().top < bar.getBoundingClientRect().bottom - 1) hidden.push(`${(el.textContent ?? '').trim().slice(0, 30)} at ${Math.round(el.getBoundingClientRect().top)}px`);
             }
             return { hidden, tried: all.length };
