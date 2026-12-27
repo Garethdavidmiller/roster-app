@@ -166,7 +166,8 @@ test('the new link starts on the pack\'s day — not with the timetable, which c
 test('the start day is the one setting: this page shows its month while it is provisional, and the words follow the flag', async () => {
     assert.match(START_DAY, /^\d{4}-\d{2}-\d{2}$/, 'START_DAY is a whole date');
     assert.equal(STARTS, START_DAY_CONFIRMED ? START_DAY : START_DAY.slice(0, 7), 'this page names the day only once it is agreed');
-    assert.equal(startQualifier(false), ' (date not final)');
+    assert.equal(startQualifier(false, '2027-01-16'), ' (date not final)');
+    assert.equal(startQualifier(false, START_DAY), ' (start day not agreed yet)', 'the day gone by unagreed: both pages say so (links audit, 27 Dec 2026)');
     assert.equal(startQualifier(true), '', 'an agreed day carries no qualifier');
     assert.equal(startQualifier(), startQualifier(START_DAY_CONFIRMED), 'the default follows the setting');
     // "date not final" is written in ONE served module, so a confirmed day cannot leave a stale copy behind.
@@ -230,18 +231,19 @@ test('the page head\'s line in newlink.html is pageLine(), its last two words he
     const html = readFileSync(new URL('newlink.html', REPO_ROOT_URL), 'utf8');
     const m = html.match(/<main[^>]*>\s*(?:<!--[^]*?-->\s*)*<div class="sp-door-head sp-page-head">[^]*?<div class="sp-door-line">([^<]*)<\/div><\/div>/);
     assert.ok(m, 'newlink.html opens its <main> with the page head, the line last in it');
-    assert.equal(m[1].replace(/&nbsp;/g, ' '), config.pageLine().replace(/ (\S+)$/, ' $1'),
+    assert.equal(m[1].replace(/&nbsp;/g, ' '), config.pageLine(undefined, undefined, START_DAY).replace(/ (\S+)$/, ' $1'),
         'the head in the markup says what newlink-config.js → pageLine() says');
     // The Staff Guide names the month too, by hand.
-    assert.ok(readFileSync(new URL('staff-guide.html', REPO_ROOT_URL), 'utf8').includes(`the guide to the new link ${config.pageLine().match(/from \w+ \d+/)?.[0]}`),
+    assert.ok(readFileSync(new URL('staff-guide.html', REPO_ROOT_URL), 'utf8').includes(`the guide to the new link ${config.pageLine(undefined, undefined, START_DAY).match(/from \w+ \d+/)?.[0]}`),
         'staff-guide.html\'s New CEA Link line names another month than newlink-config.js → STARTS');
 });
 
 // THE LINE NAMES THE CHOSEN DESIGN AND THE MONTH IT STARTS, whichever is set — from a month or a whole day.
 test('pageLine names the chosen design and the month it starts', () => {
     const lc = chosenProposal('Level Crossing');
-    assert.equal(config.pageLine(lc, '2027-01'), 'Level Crossing is the new link from January 2027.');
-    assert.equal(config.pageLine(lc, '2027-01-17'), 'Level Crossing is the new link from January 2027.');
+    assert.equal(config.pageLine(lc, '2027-01', '2027-01-31'), 'Level Crossing is the new link from January 2027.');
+    assert.equal(config.pageLine(lc, '2027-01', '2027-02-01'), 'Level Crossing is the new link. Its start day is not agreed yet.');
+    assert.equal(config.pageLine(lc, '2027-01-17', '2027-06-01'), 'Level Crossing is the new link from January 2027.');
     assert.equal(config.pageLine(lc, '2027-08-01'), 'Level Crossing is the new link from August 2027.');
 });
 

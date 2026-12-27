@@ -23,6 +23,7 @@
  * instruction; nothing a stranger should not read belongs here.
  */
 import { MONTH_NAMES } from './roster-data.js';
+import { formatISO } from './date-format.js';
 import { PROPOSALS, proposalDisplayName } from './newlink-proposals.js';
 
 /**
@@ -59,11 +60,12 @@ export const linkStarted = (starts, today) => /^\d{4}-\d{2}-\d{2}$/.test(starts 
 
 /**
  * What follows a written start day while it is provisional, in the Selector's words: never "provisional", which
- * nobody says aloud.
- * @param {boolean} [confirmed]
+ * nobody says aloud. Once that day has gone by unagreed, no day is known at all, as New CEA Link then says.
+ * @param {boolean} [confirmed] @param {string} [today] 'YYYY-MM-DD'
  * @returns {string}
  */
-export const startQualifier = (confirmed = START_DAY_CONFIRMED) => (confirmed ? '' : ' (date not final)');
+export const startQualifier = (confirmed = START_DAY_CONFIRMED, today = formatISO(new Date())) =>
+    (confirmed ? '' : today >= START_DAY ? ' (start day not agreed yet)' : ' (date not final)');
 
 /** When the new TIMETABLE starts, 'YYYY-MM-DD': the status line changes tense on it. */
 export const TIMETABLE_STARTS = '2026-12-13';
@@ -95,11 +97,12 @@ export const CHOSEN = 'Balanced V6';
 
 /**
  * WHAT THE PAGE IS, IN ONE LINE: the first of its sign-in words and the line under its name in the page head (owner
- * decision). The arguments are for a test.
+ * decision). A month that has gone by with no day agreed is not named. The arguments are for a test.
  * @param {import('./newlink-proposals.js').Proposal} [chosen] @param {string} [starts] 'YYYY-MM' or 'YYYY-MM-DD'
- * @returns {string}
+ * @param {string} [today] 'YYYY-MM-DD' @returns {string}
  */
-export function pageLine(chosen = chosenProposal(), starts = STARTS) {
+export function pageLine(chosen = chosenProposal(), starts = STARTS, today = formatISO(new Date())) {
+    if (starts.length === 7 && today.slice(0, 7) > starts) return `${proposalDisplayName(chosen)} is the new link. Its start day is not agreed yet.`;
     return `${proposalDisplayName(chosen)} is the new link from ${MONTH_NAMES[Number(starts.slice(5, 7)) - 1]} ${starts.slice(0, 4)}.`;
 }
 

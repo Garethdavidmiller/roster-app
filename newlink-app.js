@@ -278,6 +278,9 @@ function drawStatus() {
     // another day leaves the weeks, and a focused tab, as they were.
     const started = linkStarted(STARTS, today);
     if (started !== weeksStarted) { weeksStarted = started; redrawWeeks?.(); }
+    if (!started) return;   // once it has: the figures were counted against the link it replaced, and call that "today"
+    setText('nlCommonHint', 'The new link against the one before it, called “today” here, over a year');
+    setText('nlMeansHint', 'Pick the one most like you. “Today” here means the link before this one');
 }
 
 /**

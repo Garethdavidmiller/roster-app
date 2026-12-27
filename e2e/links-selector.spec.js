@@ -455,7 +455,7 @@ test.describe('links selector', () => {
         await page.emulateMedia({ media: 'print' });
         // The words the page writes for paper (#selectorPrintChoice), which are never shown themselves: the printed
         // masthead reads them (print-masthead.js → printDocument) — the design its title, the reference and week beneath.
-        await expect(page.locator('#selectorPrintChoice')).toContainText(`${NAME} (${WON.ref}) · starting in week 5, from ${formatDayMonthYear(startDate())}${startQualifier()} · the new link, not on your roster yet`);
+        await expect(page.locator('#selectorPrintChoice')).toContainText(`${NAME} (${WON.ref}) · starting in week 5, from ${formatDayMonthYear(startDate())}${startQualifier(undefined, '2026-11-27')} · the new link, not on your roster yet`);
         await expect(page.locator('#selectorPrintHead')).toBeHidden();
         await expect(page.locator('.pr-mast')).toBeVisible();
         await expect(page.locator('.pr-mast .pr-title')).toHaveText(NAME);
@@ -1130,7 +1130,7 @@ test.describe('links selector — the new link alone', () => {
         await expect(page.locator('#dayDetailWho')).toHaveText(NAME);
         await expect(page.locator('#selectorDayNote')).toHaveText('The new link, not on your roster yet.');
         await page.locator('#dayDetailClose').click();
-        await expect(page.locator('#selectorPrintChoice')).toContainText(`${NAME} (${WON.ref}) · starting in week 7, from ${formatDayMonthYear(startDate())}${startQualifier()} · the new link, not on your roster yet`);
+        await expect(page.locator('#selectorPrintChoice')).toContainText(`${NAME} (${WON.ref}) · starting in week 7, from ${formatDayMonthYear(startDate())}${startQualifier(undefined, '2026-12-08')} · the new link, not on your roster yet`);
         await expect(page.locator('#selectorNewlinkWords')).toHaveText('Read about the new link on New CEA Link');
         await page.locator('#selectorNoteBox .btn-card-tips').click();
         const tips = page.locator('#tipsLightbox');
