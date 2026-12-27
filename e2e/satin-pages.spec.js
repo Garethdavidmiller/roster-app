@@ -2283,7 +2283,7 @@ test('satin pages: Operations wears it — its head, tile, labels and strip; its
     const item = page.locator('#attentionStrip .attn-item').first();
     await expect(item).toBeVisible();
     await expect(item).toHaveCSS('box-shadow', 'none');
-    expect(await item.evaluate(a => getComputedStyle(a, '::after').content)).toBe('"›"');
+    expect(await item.evaluate(a => getComputedStyle(a, '::after').content), 'an arrow, never read out').toMatch(/^"›"( \/ "")?$/);
     expect((await item.boundingBox())?.height ?? 0, 'a row reaches 44').toBeGreaterThanOrEqual(44);
     await page.locator('#circularUploadToggleHeader').click();
     await expect(page.locator('#circularUploadBody')).toHaveClass(/open/);
