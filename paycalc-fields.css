@@ -204,7 +204,7 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
 .pck-line:is([data-line="bank"], [data-line="hpp"], [data-line="bp"]) .pck-amt { color: var(--success-text); }
 .pck-chip { display: inline-block; margin: 2px 0 0; padding: 0 7px; border-radius: 7px; background: color-mix(in oklab, var(--k) 11%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); color: var(--ink); font-weight: 600; line-height: 1.5; }
 .pck-line--now .pck-chip { background: white; }   /* a chip on a tinted row is white (§3.5) */
-.pck-foot { margin: 12px 0 0; font-size: var(--type-label); }
+.pck-foot { display: flex; flex-wrap: wrap; gap: 26px 18px; margin: 12px 0 0; font-size: var(--type-label); }   /* 26px: two links one above the other, each with its own 13px of tap */
 .pck-lead { margin: 0 0 8px; font-size: var(--type-label); line-height: 1.4; }
 :is(.pck-list, .pck-tile) + .pck-lead { margin-top: 8px; }
 .pck-list { margin: 0; padding: 0; list-style: none; }

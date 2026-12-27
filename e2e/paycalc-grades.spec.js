@@ -347,7 +347,7 @@ test('paycalc: "Keep CEA" keeps the member\'s own grade, and is not asked again'
 // A PROMOTION PRICES EACH PAYSLIP AT THE GRADE HELD ON ITS DAYS (owner, 13 Nov 2026)
 // The roster dates a grade (`roleHistory`, roster-roles.js): this row is a CEA up to Sat 21 Nov 2026
 // and a CES from the Sunday. Each payslip is priced at the grade held on its days (paycalc-grade.js):
-// paid 20 Nov, all CEA; paid 18 Dec, 7 days as a CEA and 21 as a CES — £22.3225 an hour, explained in
+// paid 20 Nov, all CEA; paid 18 Dec, 7 days as a CEA and 21 as a CES — £22.3215 an hour, explained in
 // a line under the rate; paid 15 Jan 2027, all CES. Nothing is asked, because the roster decides.
 // The row is `PROMOTED`, chosen by shape at the top of this file.
 /**
@@ -397,18 +397,18 @@ test('paycalc: a promotion dated 22 Nov 2026 — each payslip at the grade held 
     // the row — the roster fills the weekend ones, so the weekday share follows the roster's data.
     await page.goto('/paycalc.html?payday=2026-12-18');
     const row = page.locator('#bdRows .bd-row', { hasText: 'Basic pay — Mon–Fri' });
-    await expect(row).toContainText('× £22.3225)');
+    await expect(row).toContainText('× £22.3215)');
     // textContent, never innerText: the breakdown is folded (max-height 0, overflow hidden) until it is
     // opened, and WebKit's innerText leaves out text whose box is clipped to nothing — it read "" on the
     // iPhone engine (CI, 13 Nov 2026) while Chromium's read the row.
-    const m = String(await row.locator('.b-lbl').textContent()).match(/\((\d+)h(?: (\d+)m)? × £22\.3225\)/);
-    expect(m, 'the basic row reads "(hours × £22.3225)"').not.toBeNull();
+    const m = String(await row.locator('.b-lbl').textContent()).match(/\((\d+)h(?: (\d+)m)? × £22\.3215\)/);
+    expect(m, 'the basic row reads "(hours × £22.3215)"').not.toBeNull();
     const amount = String(await row.locator('.b-val').textContent()).match(/^£([\d,]+\.\d\d)$/);
     expect(amount, 'the figure beside it reads "£amount"').not.toBeNull();
     const hours = Number(m?.[1]) + Number(m?.[2] ?? 0) / 60;
     const at = (/** @type {number} */ r) => (Math.round(hours * r * 100) / 100).toFixed(2);
-    expect(at(22.32), 'premise: the rounded rate gives a different figure, so this can tell them apart').not.toBe(at(22.3225));
-    expect(String(amount?.[1]).replace(/,/g, ''), `${hours}h at the blend`).toBe(at((7 * 21.49 + 21 * 22.60) / 28));
+    expect(at(22.32), 'premise: the rounded rate gives a different figure, so this can tell them apart').not.toBe(at(22.3215));
+    expect(String(amount?.[1]).replace(/,/g, ''), `${hours}h at the blend`).toBe(at((7 * 21.486 + 21 * 22.60) / 28));
     expect(errors).toHaveLength(0);
 });
 
@@ -498,7 +498,7 @@ test('paycalc: a grade chosen by hand covers whole payslips from the one named; 
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     await expect(page.locator('#hourlyRate'), 'the chosen grade, whole').toHaveValue('21.49');
     const basic = page.locator('#bdRows [data-row="bd-basic"] .b-lbl');   // the ledger calculate() writes: the PRICED payslip
-    await expect(basic, 'premise: priced at the chosen CEA rate').toContainText('× £21.49)');
+    await expect(basic, 'premise: priced at the chosen CEA rate').toContainText('× £21.486)');
     await expect(page.locator('#rateStepNote')).toBeHidden();
     // The roster gives CES for that payslip and the member chose CEA, so the page asks — once.
     await expect(page.locator('#gradePrompt')).toBeVisible();

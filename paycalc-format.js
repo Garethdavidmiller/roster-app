@@ -82,7 +82,7 @@ export function moneyFieldText(v) {
 export const unpricedLeftOut = (n, subject = 'These figures leave') => `${subject} out ${plural(n, 'payslip')} worked in a grade this calculator has no rates for.`;
 
 /**
- * An hourly rate: "£21.49", or for one that is not whole pence as many places as it has, up to `places`: "£22.3225". A
+ * An hourly rate: "£20.74", or for one that is not whole pence as many places as it has, up to `places`: "£21.486". A
  * payslip across a change of grade is priced at a blend of two rates, and a rate rounded to pence would not make the
  * figure beside it.
  *
@@ -90,7 +90,7 @@ export const unpricedLeftOut = (n, subject = 'These figures leave') => `${subjec
  * figure is priced on the unrounded rate (invariant 17), so it is the right one; four places keep 140 hours inside a
  * penny.
  *
- * A PREMIUM is not whole pence even on a whole-pence grade (£21.49 × 1.25 is £26.8625). ×1.25 adds two places, so the
+ * A PREMIUM is not whole pence even on a whole-pence grade (£20.74 × 1.25 is £25.925). ×1.25 adds two places, so the
  * four-place blend needs six: the breakdown asks for six there.
  * @param {number} r @param {number} [places]
  */

@@ -26,12 +26,12 @@ import { teamMembers } from '../roster-data.js';
 // So the guard has to be the figure on screen. With NO hours entered the lump is basic + London
 // only, which makes it exactly derivable and independent of anything the member did:
 //
-//   rate  £20.74 → £21.49  = £0.75  × 140 contracted hours = £105.00 a period
-//   London £276.16 → £286.10 = £9.94                       = £114.94 a period
+//   rate  £20.74 → £21.486 = £0.746 × 140 contracted hours = £104.44 a period
+//   London £276.16 → £286.10 = £9.94                        = £114.38 a period
 //   five periods in the window, the first (paid 10 Apr, shifts 8 Mar – 4 Apr) at 4/28:
-//   4 × £114.94 + 4/28 × £114.94 = £476.18
+//   4 × £114.38 + 4/28 × £114.38 = £473.86
 //
-// Without the window factor that first period counts whole — £574.70, £98.52 too much. The clock is
+// Without the window factor that first period counts whole — £571.90, £98.04 too much. The clock is
 // pinned because the window's size depends on today: `calcBackPay` caps the accrual at today's
 // payslip, so an unpinned run would quietly test a different number of periods each month.
 test('paycalc: the back-pay lump scales the first period of the award window', async ({ page }) => {
@@ -44,7 +44,7 @@ test('paycalc: the back-pay lump scales the first period of the award window', a
 
     // The card computes whether or not it is open (v16.00) — the banner and take-home depend on it —
     // so the assertion does not need to expand anything. The hero £ is what the member reads.
-    await expect(page.locator('#backPayTotalAmt')).toHaveText('£476.18');
+    await expect(page.locator('#backPayTotalAmt')).toHaveText('£473.86');
     await expect(page.locator('#backPayTotalBasis'))
         .toHaveText('From your payslips · 0 of 5 entered · payslips with no hours count basic pay and London Allowance only · 🔒 rates on record');
     // Compute mode, or the figure above came from a typed one and proves nothing.
@@ -99,7 +99,7 @@ test('paycalc: a back-pay old rate typed above the new one shows no lump, and sa
 //
 // Drop `backPay.included` / `premium.included` from those lines and, before these two tests, nothing
 // in the repo failed. The
-// estimate silently gains £476.18 of back pay, or £1,843.01 of premium, while the banner directly
+// estimate silently gains £473.86 of back pay, or £1,843.01 of premium, while the banner directly
 // beneath it still reads "could land on this payslip — not added to this estimate".
 // `paycalc-money-banner.test.mjs` pins the SENTENCE against the `included` flag it is handed, and
 // nothing pinned the ARITHMETIC to the same flag. So these two tests assert the pair together — the
@@ -177,7 +177,7 @@ test('paycalc: the back-pay lump joins take-home ONLY when the tick is on', asyn
     // The lump is real money out of the real tables, not a placeholder. Derived rather than
     // written down, so the next award moves it instead of failing here: one period's arrears is
     // the hourly uplift over contracted hours plus the London Allowance step, and the window the
-    // pinned clock produces is four whole periods plus 4/28 of the first (the first test's £476.18).
+    // pinned clock produces is four whole periods plus 4/28 of the first (the first test's £473.86).
     const AW = AWARD_RATES.cea['2026/27'];
     const TY = TAX_YEARS.find(t => t.label === '2026/27');
     const perPeriodUplift = (AW.rate - AW.pre) * GRADES.cea.contr + (TY.londonAllow - TY.londonAllowPre);
@@ -250,7 +250,7 @@ async function typeZeros(page) {
 
 // HOURS INSIDE THE AWARD WINDOW MOVE THE LUMP AT ONCE (whole-app check, 10 Nov 2026)
 // The lump accrues from SAVED hours, and saving hours re-priced everything but it: 20 hours of overtime
-// on the 5 Jun payslip left the card on £476.18 until the member moved away and back (£494.93). The
+// on the 5 Jun payslip left the card on £473.86 until the member moved away and back (£492.51). The
 // figure must move on the edit, to exactly what a fresh look gives — and to the figure worked by hand.
 test('paycalc: an hours edit inside the award window re-prices the back-pay lump at once', async ({ page }) => {
     const errors = collectFatalErrors(page);
@@ -265,17 +265,17 @@ test('paycalc: an hours edit inside the award window re-prices the back-pay lump
         /** @type {HTMLElement} */ (t.querySelector('.collapse-chevron') || t).click();
     });
     const total = page.locator('#backPayTotalAmt');
-    // The window with no hours: basic and London arrears alone (the first test's £476.18). 20h of overtime on a whole
-    // window payslip adds its premium arrears, worked by hand: (£21.49 − £20.74) × 1.25 × 20h = £18.75. Every other box
+    // The window with no hours: basic and London arrears alone (the first test's £473.86). 20h of overtime on a whole
+    // window payslip adds its premium arrears, worked by hand: (£21.486 − £20.74) × 1.25 × 20h = £18.65. Every other box
     // is typed 0 first, or the calendar's Saturdays and Sundays are saved with the overtime and priced too.
     await typeZeros(page);
-    await expect(total).toHaveText('£476.18');
+    await expect(total).toHaveText('£473.86');
     await page.fill('#otH', '20');
     await page.dispatchEvent('#otH', 'input');
-    await expect(total, 'the overtime is priced into the lump on the edit').toHaveText('£494.93');
+    await expect(total, 'the overtime is priced into the lump on the edit').toHaveText('£492.51');
     await page.locator('#periodSelect').selectOption('53');
     await page.locator('#periodSelect').selectOption('52');
-    await expect(total, 'and to exactly what a fresh look gives').toHaveText('£494.93');
+    await expect(total, 'and to exactly what a fresh look gives').toHaveText('£492.51');
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
@@ -295,17 +295,17 @@ test('paycalc: clearing a payslip inside the award window re-prices the back-pay
     });
     const total = page.locator('#backPayTotalAmt');
     await typeZeros(page);
-    await expect(total).toHaveText('£476.18');                // the window with no hours, as the test above
+    await expect(total).toHaveText('£473.86');                // the window with no hours, as the test above
     await page.fill('#otH', '20');
     await page.dispatchEvent('#otH', 'input');
-    await expect(total, 'premise: the overtime is in the lump').toHaveText('£494.93');
+    await expect(total, 'premise: the overtime is in the lump').toHaveText('£492.51');
 
     await page.clock.pauseAt(new Date(PAY_2026_27_DAY.getTime() + 60_000));
     await page.locator('#clearBtn').click();                  // arms…
     await page.clock.runFor(1000);
     await page.locator('#clearBtn').click();                  // …and a second later, confirms
     await expect(page.locator('#otH'), 'premise: the payslip is cleared').toHaveValue('');
-    await expect(total, 'the cleared overtime leaves the lump at once').toHaveText('£476.18');
+    await expect(total, 'the cleared overtime leaves the lump at once').toHaveText('£473.86');
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
@@ -530,39 +530,39 @@ test('paycalc: with one payslip entered, "This tax year so far" is that payslip 
 // (payslipGross, unit-tested). The page's half — calculate() reading the stepper and handing the days on — was held
 // only by a pattern match on its source text (paycalc.test.mjs): passed 0 days, every browser test that works the
 // stepper stayed green, because each checks the count or the printed page and none the money. At the settled 2026/27
-// CEA rate, £21.49, on the 23 Oct 2026 payslip (after the award, no bank holiday in its weeks), every hours box typed 0:
-//   Basic 140h × £21.49 = £3,008.60 · Peer Training 2 days × 2h × £21.49 = £85.96 · London Allowance £286.10
-//   Total pay £3,380.66
+// CEA rate, £21.486, on the 23 Oct 2026 payslip (after the award, no bank holiday in its weeks), every hours box typed 0:
+//   Basic 140h × £21.486 = £3,008.04 · Peer Training 2 days × 2h × £21.486 = £85.94 · London Allowance £286.10
+//   Total pay £3,380.08
 test('paycalc: two Peer Training days pay two hours each at the basic rate, on top of the contract', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await openInvented(page, { name: 'T. Trainexample', clock: '2026-10-21T09:00:00Z', payday: '2026-10-23',
         size: { width: 1366, height: 768 } });
     await typeZeros(page);
     const row = (/** @type {string} */ key) => page.locator(`[data-row="${key}"] .b-val, #summary [data-row="${key}"] .val`);
-    await expect(row('sum-total'), 'premise: with no days, basic and the London Allowance alone').toHaveText('£3,294.70');
+    await expect(row('sum-total'), 'premise: with no days, basic and the London Allowance alone').toHaveText('£3,294.14');
     await expect(page.locator('[data-row="bd-peer"]'), 'premise: and no Peer Training row').toHaveCount(0);
 
     await page.locator('#peerPlus').click();
     await page.locator('#peerPlus').click();
     await expect(page.locator('#peerVal')).toHaveText('2');
-    await expect(row('bd-peer')).toHaveText('£85.96');
-    await expect(row('bd-basic'), 'on top of the contract, never inside it').toHaveText('£3,008.60');
+    await expect(row('bd-peer')).toHaveText('£85.94');
+    await expect(row('bd-basic'), 'on top of the contract, never inside it').toHaveText('£3,008.04');
     await expect(row('bd-london')).toHaveText('£286.10');
-    await expect(row('sum-total')).toHaveText('£3,380.66');
+    await expect(row('sum-total')).toHaveText('£3,380.08');
 
     await page.locator('#peerMinus').click();
-    await expect(row('bd-peer'), 'one day: two hours').toHaveText('£42.98');
-    await expect(row('sum-total')).toHaveText('£3,337.68');
+    await expect(row('bd-peer'), 'one day: two hours').toHaveText('£42.97');
+    await expect(row('sum-total')).toHaveText('£3,337.11');
     expect(errors, 'Uncaught JS exceptions on the Pay Calculator').toHaveLength(0);
 });
 
 // THE BANK HOLIDAY AND BOXING DAY ROWS, AGAINST FIGURES WORKED BY HAND (test audit, 21 Dec 2026). The 15 Jan 2027 payslip
 // (13 Dec – 9 Jan) holds Christmas, Boxing Day and New Year, so it offers both rows. At the settled 2026/27 CEA rate,
-// £21.49, with London £286.10 after the 28 Aug 2026 award:
-//   Bank Holiday Rostered 7h × £21.49 × 1.25 = £188.04 — inside the 140 contracted hours, so basic is 133h × £21.49 = £2,858.17
-//   Bank Holiday Overtime 4h × £21.49 × 1.25 = £107.45 — on top of them
-//   Boxing Day 8h × £21.49 × 3 = £515.76
-//   Total pay £2,858.17 + £188.0375 + £107.45 + £515.76 + £286.10 = £3,955.52
+// £21.486, with London £286.10 after the 28 Aug 2026 award:
+//   Bank Holiday Rostered 7h × £21.486 × 1.25 = £188.00 — inside the 140 contracted hours, so basic is 133h × £21.486 = £2,857.64
+//   Bank Holiday Overtime 4h × £21.486 × 1.25 = £107.43 — on top of them
+//   Boxing Day 8h × £21.486 × 3 = £515.66
+//   Total pay £2,857.638 + £188.0025 + £107.43 + £515.664 + £286.10 = £3,954.83
 // Every other box is typed 0, so nothing of the calendar's reaches the £.
 test('paycalc: the Bank Holiday and Boxing Day rows are the hours at their rates, inside and on top of the contract', async ({ page }) => {
     const errors = collectFatalErrors(page);
@@ -575,12 +575,12 @@ test('paycalc: the Bank Holiday and Boxing Day rows are the hours at their rates
     }
     await expect(page.locator('input.roster-suggested'), 'no box is left in the calendar’s gold').toHaveCount(0);
     const row = (/** @type {string} */ key) => page.locator(`[data-row="${key}"] .b-val, #summary [data-row="${key}"] .val`);
-    await expect(row('bd-bh')).toHaveText('£188.04');
-    await expect(row('bd-bh-ot')).toHaveText('£107.45');
-    await expect(row('bd-boxing')).toHaveText('£515.76');
-    await expect(row('bd-basic')).toHaveText('£2,858.17');
+    await expect(row('bd-bh')).toHaveText('£188.00');
+    await expect(row('bd-bh-ot')).toHaveText('£107.43');
+    await expect(row('bd-boxing')).toHaveText('£515.66');
+    await expect(row('bd-basic')).toHaveText('£2,857.64');
     await expect(row('bd-london')).toHaveText('£286.10');
-    await expect(row('sum-total')).toHaveText('£3,955.52');
+    await expect(row('sum-total')).toHaveText('£3,954.83');
     expect(errors, 'Uncaught JS exceptions on the Pay Calculator').toHaveLength(0);
 });
 

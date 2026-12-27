@@ -141,7 +141,7 @@ export const PENSION_STEPS = [
 export const AWARD_RATES = {
   cea: {
     '2025/26': { rate: 20.74, pre: 20.06 },
-    '2026/27': { rate: 21.49, pre: 20.74 },
+    '2026/27': { rate: 21.486, pre: 20.74 },   // printed as 21.49, paid at 21.486: every line of four real payslips (VAL-PAY-012)
   },
   ces: {
     '2025/26': { rate: 21.81, pre: null },  // 2024/25 CES rate not on record
@@ -507,7 +507,8 @@ const NON_CUMULATIVE_MARKER = new RegExp(`[/-]?\\(?(?:${WEEK_OR_MONTH_1}(?:[/-]?
  *   typed twice ("12257L"), which took no tax at all and said nothing.
  */
 export function readTaxCode(taxCode) {
-  const code = String(taxCode ?? '').toUpperCase().replace(/\s+/g, '') || '1257L';
+  // A payslip with no Hours column prints "1257L / 0": the 0 says it is NOT a week 1 code.
+  const code = String(taxCode ?? '').toUpperCase().replace(/\s+/g, '').replace(/\/0$/, '') || '1257L';
   const found = NON_CUMULATIVE_MARKER.exec(code);
   const marker = found ? found[0] : '';
   const base = code.slice(0, code.length - marker.length).replace(/^C/, '');

@@ -282,12 +282,12 @@ describe('the lump a member is actually shown', () => {
 
         // ONE FIGURE WORKED BY HAND (test audit, 22 Dec 2026). `expectedLump` prices the window with the card's own
         // accrual, so a fault in that accrual moves both sides of the comparison above together. The 2026/27 CEA
-        // award is SETTLED — £20.74 → £21.49 an hour, London Allowance £276.16 → £286.10 — so this is history, and
-        // is not retyped at the next award. A payslip with no hours saved is owed 140 × £0.75 + £9.94 = £114.94; the
-        // year's first (10 April) counts 4 of its 28 days, £16.42; four whole payslips follow before the award was
-        // applied on 28 August: £16.42 + 4 × £114.94 = £476.18.
+        // award is SETTLED — £20.74 → £21.486 an hour, London Allowance £276.16 → £286.10 — so this is history, and
+        // is not retyped at the next award. A payslip with no hours saved is owed 140 × £0.746 + £9.94 = £114.38; the
+        // year's first (10 April) counts 4 of its 28 days, £16.34; four whole payslips follow before the award was
+        // applied on 28 August: £16.34 + 4 × £114.38 = £473.86.
         assert.equal(WINDOW.length, 5, 'premise: 10 Apr, 8 May, 5 Jun, 3 Jul and 31 Jul 2026');
-        assert.equal(out.bpAmount.toFixed(2), '476.18');
+        assert.equal(out.bpAmount.toFixed(2), '473.86');
 
         // The hero states the same figure it returned. They are written from one variable today, and
         // the reason to assert both is that the member reads one and the take-home uses the other.
@@ -302,10 +302,10 @@ describe('the lump a member is actually shown', () => {
     // payslip whose four weeks hold a bank holiday, and the card decides that per payslip. This file's calendar held
     // no bank holiday at all, so the card could decode EVERY payslip's hours against the window's first payslip
     // (`hours(window[0], d)` in accrueAwardWindow) with every pay suite green. By hand, at the settled 2026/27 rise
-    // of £0.75 an hour: 8 rostered bank-holiday hours are contracted hours paid at time and a quarter, so only the
-    // quarter is new — 8 × £0.75 × 0.25 = £1.50; 4 hours of bank-holiday overtime are on top of the contract at
-    // 1.25 — 4 × £0.75 × 1.25 = £3.75. That payslip is owed £114.94 + £1.50 + £3.75 = £120.19, and the lump is
-    // £476.18 + £5.25 = £481.43.
+    // of £0.746 an hour: 8 rostered bank-holiday hours are contracted hours paid at time and a quarter, so only the
+    // quarter is new — 8 × £0.746 × 0.25 = £1.49; 4 hours of bank-holiday overtime are on top of the contract at
+    // 1.25 — 4 × £0.746 × 1.25 = £3.73. That payslip is owed £114.38 + £1.49 + £3.73 = £119.60, and the lump is
+    // £473.86 + £5.22 = £479.08.
     test('bank-holiday hours are in the lump on the payslip that holds the bank holiday, and on no other', () => {
         const JUNE = WINDOW[2], JULY = WINDOW[3];
         _bankHolidays = [new Date(2026, 4, 25)];             // the Spring bank holiday, Monday 25 May 2026
@@ -315,16 +315,16 @@ describe('the lump a member is actually shown', () => {
 
         _ls.set(periodKey(JUNE.num), hours);
         const out = calcBackPay();
-        assert.equal(out.bpAmount.toFixed(2), '481.43');
-        assert.equal(els.backPayTotalAmt.textContent, '£481.43', 'and the card shows the figure it returned');
+        assert.equal(out.bpAmount.toFixed(2), '479.08');
+        assert.equal(els.backPayTotalAmt.textContent, '£479.08', 'and the card shows the figure it returned');
         const row = els.backPayRows.innerHTML.split('</div>').find((/** @type {string} */ r) => r.includes(fd(JUNE.payday)));
-        assert.match(row ?? '', /£120\.19/, 'the 5 June row carries the bank holiday’s arrears');
+        assert.match(row ?? '', /£119\.60/, 'the 5 June row carries the bank holiday’s arrears');
 
         // THE CONTROL: the same hours saved on the 3 July payslip, whose four weeks hold no bank holiday. Its two
         // boxes are hidden, and what a hidden box holds is not pay.
         _ls.delete(periodKey(JUNE.num));
         _ls.set(periodKey(JULY.num), hours);
-        assert.equal(calcBackPay().bpAmount.toFixed(2), '476.18');
+        assert.equal(calcBackPay().bpAmount.toFixed(2), '473.86');
     });
 
     test('a settled award OVERWRITES the rate boxes rather than pricing off whatever is in them', () => {
@@ -601,7 +601,7 @@ describe('a year flagged as accepted opens with its own offered percentage, or n
             prefillBackPay();
             assert.equal(els.bpRisePct.value, '', 'no percentage is on record for this year, so none may be offered');
             // The OLD boxes open from the record (test audit, 22 Dec 2026): the rate paid BEFORE this award — £20.74,
-            // never the £21.49 the year settles on, which prices the rise from the wrong base — and the year's
+            // never the £21.486 the year settles on, which prices the rise from the wrong base — and the year's
             // London Allowance. Either fill could be deleted with every pay suite green.
             assert.equal(els.oldRate.value, '20.74');
             assert.equal(awardRatesFor('cea', TY.label).pre, 20.74, 'premise: that is the record’s own figure');
@@ -1185,7 +1185,7 @@ describe('a saved card storage would not read is held, never prefilled and saved
 describe('a saved payslip\'s peer days are read as a NUMBER, as every other reader reads them (B1)', () => {
     test('text that is not a figure keeps that payslip\'s whole arrears in the lump', () => {
         // A backup made elsewhere can hold text. `"two" × 2 × rate` made the row NaN, `backPay > 0` dropped
-        // it, and the payslip was in neither the skip warning nor the "No hours are saved" list: £114.94 of
+        // it, and the payslip was in neither the skip warning nor the "No hours are saved" list: £114.38 of
         // the 2026/27 lump gone without a word (the audit's probe).
         const victim = WINDOW[2];
         _ls.set(periodKey(victim.num), JSON.stringify({ peer: 'two' }));
@@ -1203,8 +1203,8 @@ describe('a saved payslip\'s peer days are read as a NUMBER, as every other read
         const without = calcBackPay().bpAmount;
         _ls.set(periodKey(WINDOW[2].num), JSON.stringify({ peer: 2 }));
         const out = calcBackPay();
-        // 2 days × 2 hours × the £0.75 rise = £3.00, on a whole payslip of the window.
-        assert.equal((out.bpAmount - without).toFixed(2), '3.00', `the two days added £${(out.bpAmount - without).toFixed(2)}`);
+        // 2 days × 2 hours × the £0.746 rise = £2.98, on a whole payslip of the window.
+        assert.equal((out.bpAmount - without).toFixed(2), '2.98', `the two days added £${(out.bpAmount - without).toFixed(2)}`);
     });
 });
 
@@ -1481,7 +1481,7 @@ describe('a lump that changes by pounds alone reaches the take-home', () => {
         } finally { onBackPayChange(() => {}); }
     });
 
-    test('four more hours of overtime on one window payslip: £3.75 more, on the card and in the state', () => {
+    test('four more hours of overtime on one window payslip: £3.73 more, on the card and in the state', () => {
         for (const p of WINDOW) _ls.set(periodKey(p.num), JSON.stringify({ otH: 1 }));
         runCalcBackPay();
         const before = bpState();
@@ -1489,8 +1489,8 @@ describe('a lump that changes by pounds alone reaches the take-home', () => {
         runCalcBackPay();
         const after = bpState();
         assert.deepEqual({ ...after, amount: 0 }, { ...before, amount: 0 }, 'premise: nothing but the £ changed');
-        // 4 hours × the £0.75 rise × 1.25 = £3.75.
-        assert.equal((after.amount - before.amount).toFixed(2), '3.75');
+        // 4 hours × the £0.746 rise × 1.25 = £3.73.
+        assert.equal((after.amount - before.amount).toFixed(2), '3.73');
     });
 });
 

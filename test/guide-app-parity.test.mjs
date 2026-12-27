@@ -279,7 +279,8 @@ test('7. every control the Pay guide names is still drawn under that name', () =
             'Print pay estimate', 'Download backup', 'Show days', 'Unusual deductions or corrections', 'Which payslip?', 'Hours worked',
             'View on your calendar', 'Save settings', 'Check Your Payslip'],
         'paycalc-year-card.js': ['Fill these from your calendar'],
-        'paycalc-check-html.js': ['Credited to Bank', 'Same', 'Different'],
+        'paycalc-check-html.js': ['Same', 'Different', 'Hours column'],
+        'paycalc-check-names.js': ['Credited to Bank', 'NET PAY', 'Pay And Allowance Totals', 'Payments'],
     }, text(read('paycalc-guide.html').replace(/<!--[\s\S]*?-->/g, '')), 'Pay guide');
 });
 

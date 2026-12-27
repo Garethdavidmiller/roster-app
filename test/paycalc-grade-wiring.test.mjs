@@ -97,18 +97,18 @@ describe('the three payslips around the promotion, priced through the settings m
         assert.deepEqual(periodRate(ty, BEFORE), { rate: rate2627('cea'), preAward: false });
         assert.deepEqual(periodRate(ty, ACROSS), { rate: (7 * rate2627('cea') + 21 * rate2627('ces')) / 28, preAward: false });
         assert.deepEqual(periodRate(taxYearForPeriod(AFTER), AFTER), { rate: rate2627('ces'), preAward: false });
-        // Today's figures, written out, so a reader can hold them against the real payslips.
-        assert.deepEqual([BEFORE, ACROSS, AFTER].map(p => Number(periodRate(taxYearForPeriod(p), p).rate).toFixed(4)), ['21.4900', '22.3225', '22.6000']);
+        // Today's figures, written out, so a reader can hold them against the real payslips (which print a CEA's as £21.49).
+        assert.deepEqual([BEFORE, ACROSS, AFTER].map(p => Number(periodRate(taxYearForPeriod(p), p).rate).toFixed(4)), ['21.4860', '22.3215', '22.6000']);
     });
 
-    test('the contracted hours are 140 on each, so the payslip across the change pays £3,125.15 basic', () => {
+    test('the contracted hours are 140 on each, so the payslip across the change pays £3,125.01 basic', () => {
         who.signInAs(PROMOTED);
         for (const p of [BEFORE, ACROSS, AFTER]) {
             assert.equal(getContr(p), GRADES.cea.contr);
             assert.equal(getEffectiveContr(p), 140, 'a full payslip — the join date was in June');
         }
         const rate = Number(periodRate(taxYearForPeriod(ACROSS), ACROSS).rate);
-        assert.equal(Math.round(rate * getEffectiveContr(ACROSS) * 100) / 100, 3125.15);
+        assert.equal(Math.round(rate * getEffectiveContr(ACROSS) * 100) / 100, 3125.01);
     });
 
     test('the Holiday Pay Premium estimate prices each payslip at its own grade\'s settled rate', () => {

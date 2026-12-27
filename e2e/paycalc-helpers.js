@@ -145,14 +145,15 @@ export async function openCheck(page) {
 /**
  * Answer the payslip check as a member would, on the question in hand: `S` the same, `D` different, `=8.25` types in the
  * box, and any other word presses the act of that name ("theirs", "mine", "none", "next", "codeyes"…) or the missing line
- * ("+ot"). Letters may run together: "DDSS =7 mine".
+ * ("+ot"). Letters may run together: "DDSS =7 mine". Asked which of the two payslips it is, an answer goes on with the one that has an Hours
+ * column; say "plain" for the other: "D plain DSS".
  * @param {import('@playwright/test').Page} page @param {string} taps
  */
 export async function walkCheck(page, taps) {
     await openCheck(page);
     const press = (/** @type {string} */ sel) => page.locator(`#payCheck ${sel}`).first().click();
     for (const word of taps.split(/\s+/).filter(Boolean)) {
-        if (/^[SD]+$/.test(word)) for (const a of word) await press(`.pck-line--now [data-say="${a === 'S' ? 'same' : 'diff'}"]`);
+        if (/^[SD]+$/.test(word)) for (const a of word) { if (await page.locator('#payCheck .pck-pair [data-do="plain"]').count()) await press('[data-do="hours"]'); await press(`.pck-line--now [data-say="${a === 'S' ? 'same' : 'diff'}"]`); }
         else if (word.startsWith('=')) await page.locator('#payCheckIn').fill(word.slice(1));
         else if (word.startsWith('+')) await press(`[data-extra="${word.slice(1)}"]`);
         else await press(`[data-do="${word}"]`);

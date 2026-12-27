@@ -111,7 +111,7 @@ describe('constants', () => {
   test('HPP_FRACTION is 4/52', () => { approx(HPP_FRACTION, 0.076923, 'HPP_FRACTION', 1e-6); });
 
   test('GRADES.cea has correct rate and contracted hours', () => {
-    assert.equal(GRADES.cea.rate, 21.49); // current (2026/27) settled rate — 3.6% award from 28 Aug 2026
+    assert.equal(GRADES.cea.rate, 21.486); // current (2026/27) settled rate — 3.6% award from 28 Aug 2026
     assert.equal(GRADES.cea.contr, 140);
     // £151.86 from the 28 Aug 2026 payslip — the award moved the pension too (a proportion of
     // pensionable pay). PENSION_STEPS holds the per-era history; this is only the current default.
@@ -137,7 +137,7 @@ describe('constants', () => {
 
   test('AWARD_RATES: 2026/27 3.6% award confirmed — old = last year rate, new = settled rate', () => {
     assert.equal(AWARD_RATES.cea['2026/27'].pre, 20.74);  // 2025/26 rate is the award's OLD rate
-    assert.equal(AWARD_RATES.cea['2026/27'].rate, 21.49); // 3.6% award, paid on the 28 Aug 2026 payslip
+    assert.equal(AWARD_RATES.cea['2026/27'].rate, 21.486); // 3.6% award; payslips print 21.49 and pay 21.486 (VAL-PAY-012)
     assert.equal(AWARD_RATES.ces['2026/27'].pre, 21.81);
     assert.equal(AWARD_RATES.ces['2026/27'].rate, 22.60);
   });
@@ -167,12 +167,12 @@ describe('constants', () => {
     assert.equal(getRateForPeriod({ payday: new Date(2030, 0, 1) }, 'cea', '2099/00', 25), 25);
   });
 
-  test('getRateForPeriod: CEA 2026/27 mid-year step at 28 Aug 2026 (£20.74 → £21.49)', () => {
-    const settled = 21.49;
+  test('getRateForPeriod: CEA 2026/27 mid-year step at 28 Aug 2026 (£20.74 → £21.486)', () => {
+    const settled = 21.486;
     // The award was deferred from the 31 Jul to the 28 Aug 2026 payslip, so 3 Jul AND 31 Jul are pre-award.
     assert.equal(getRateForPeriod({ payday: new Date(2026, 6,  3) }, 'cea', '2026/27', settled), 20.74);
     assert.equal(getRateForPeriod({ payday: new Date(2026, 6, 31) }, 'cea', '2026/27', settled), 20.74);
-    assert.equal(getRateForPeriod({ payday: new Date(2026, 7, 28) }, 'cea', '2026/27', settled), 21.49);
+    assert.equal(getRateForPeriod({ payday: new Date(2026, 7, 28) }, 'cea', '2026/27', settled), 21.486);
   });
 
   test('awardFromForYear: single-sourced from the year’s londonAllowFrom', () => {
@@ -1606,6 +1606,18 @@ describe('readTaxCode — every way a payslip prints a week 1 / month 1 code', (
       assert.equal(r.recognised, true, `${c} is a code the calculator knows`);
       assert.equal(r.tax, w1.tax, `${c} prices as 1257L W1`);
     }
+  });
+
+  // A payslip with no Hours column prints a code this way (owner's payslips, 27 Dec 2026). It read as unrecognised, so the page
+  // said it didn't know the code on the payslip in front of its reader.
+  test('"1257L / 0" is 1257L, over the year as usual; a figure other than 0 is not guessed at', () => {
+    for (const c of ['1257L / 0', '1257L/0', ' 1257l /0 ']) {
+      const { code, base, nonCumulative, recognised } = readTaxCode(c);
+      assert.deepEqual([code, base, nonCumulative, recognised], ['1257L', '1257L', false, true], c);
+      assert.deepEqual(computeTax(1200, c, T25, FITS), computeTax(1200, '1257L', T25, FITS), c);
+    }
+    assert.equal(readTaxCode('K500 / 0').base, 'K500');
+    assert.equal(readTaxCode('1257L / 1').recognised, false);
   });
 
   test('nothing else changes: codes that only look close keep their old reading', () => {

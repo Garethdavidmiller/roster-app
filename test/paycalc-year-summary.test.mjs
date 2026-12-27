@@ -7,13 +7,13 @@
  *
  * Mock strategy (mirrors paycalc-hpp.test.mjs):
  *   paycalc-periods.js  — mocked with a controllable getPeriods()
- *   paycalc-settings.js — mocked: cea / 140 contracted / no pro-rate / £147.36 pension / £21.49
+ *   paycalc-settings.js — mocked: cea / 140 contracted / no pro-rate / £147.36 pension / £21.486
  *   roster-data.js — mocked (no Firebase transitive deps); ls.js is real, over memory storage
  *   paycalc-calc.js / paycalc-migrations.js / paycalc-hpp-reads.js — REAL (pure), so the per-payslip
  *     figures assert the same engine calculate() uses.
  *
  * Periods are placed AFTER the 2026/27 award date (28 Aug 2026) so the mid-year rate step is not
- * in play and every payslip prices at the settled £21.49.
+ * in play and every payslip prices at the settled £21.486.
  */
 import { test, describe, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,7 +30,7 @@ let _proRate = () => 1;
 let _optedOut = () => false;
 /** The grade periodRate prices at (default CEA, the one-grade member every other case is). */
 let _grade = 'cea';
-/** A grade's settled rate for a tax year, as recorded (£21.49 for a CEA in 2026/27).
+/** A grade's settled rate for a tax year, as recorded (£21.486 for a CEA in 2026/27).
  *  @param {string} grade @param {string} label */
 const settledFor = (grade, label) => /** @type {number} */ (_calc.awardRatesFor(grade, label)?.rate);
 /** Whether a payslip's pay period holds a bank holiday, or Boxing Day (default: neither — the saved bank-holiday
@@ -56,14 +56,14 @@ mock.module('../paycalc-periods.js', {
 
 mock.module('../paycalc-settings.js', {
     namedExports: {
-        // A CEA all year (one grade, no change): calculate()'s rate source answers the settled £21.49
+        // A CEA all year (one grade, no change): calculate()'s rate source answers the settled £21.486
         // through the real mid-year step, exactly as it does for such a member.
         // The ONE-PIPELINE grid below sets `_grade` to price a CES year too, at its own settled rate.
         periodRate:           (/** @type {any} */ ty, /** @type {any} */ p) => ({
             rate: _calc.getRateForPeriod(p, _grade, ty.label, settledFor(_grade, ty.label)), preAward: false }),
         // Read by the real paycalc-hpp-reads.js this suite loads: the same one-grade answers.
         awardGrade:           () => 'cea',
-        settledRateFor:       () => 21.49,
+        settledRateFor:       () => 21.486,
         getLoggedMember:      () => null,
         getEffectiveContr:    () => 140,
         getProRateFactor:     /** @param {any} p */ p => _proRate(p),
@@ -106,7 +106,7 @@ const P62 = { num: 62, payday: new Date(2027, 0, 15) };
 const P63 = { num: 63, payday: new Date(2027, 1, 12) };
 const NOW = new Date(2027, 1, 1);   // between P62 and P63 → 3 paid, P63 future
 const T25 = getThresholds('2026/27');
-const RATE = 21.49, CONTR = 140, LONDON = 286.10, PENSION = 147.36;
+const RATE = 21.486, CONTR = 140, LONDON = 286.10, PENSION = 147.36;
 const OPTS = { taxCode: '1257L', plan: 'none', pgLoan: false, now: NOW };
 
 /** One payslip priced by calculate()'s own pipeline (pricePayslip — the real function, no third copy
@@ -162,15 +162,15 @@ describe('computeYearSoFar', () => {
     // could be handed to the gross as 0 with every pay suite green — on the payslip a member most wants checked.
     // Every other expectation in this file is `mirror()`, the real engine run a second time, which proves the
     // wiring and nothing about the sum; so this one is written out from docs/PAYCALC_REFERENCE.md.
-    //   140 h × £21.49                       3,008.60
-    //   8 h bank holiday, the quarter on top    42.98   (8 × 21.49 × 0.25 — the hours are inside the 140)
-    //   4 h bank-holiday overtime × 1.25       107.45
-    //   8 h Boxing Day × 3                     515.76
-    //   London Allowance                       286.10   → gross 3,960.89
-    //   less the pension                       147.36   → Taxable Pay 3,813.53
-    //   tax: 3,813.53 − 966.92 = 2,846.61, whole pounds 2,846 × 20%  = 569.20
-    //   NI:  (3,813.53 − 967) × 8% = 227.7224                        = 227.72
-    //   take-home 3,813.53 − 569.20 − 227.72                         = 3,016.61
+    //   140 h × £21.486                      3,008.04
+    //   8 h bank holiday, the quarter on top    42.972  (8 × 21.486 × 0.25 — the hours are inside the 140)
+    //   4 h bank-holiday overtime × 1.25       107.43
+    //   8 h Boxing Day × 3                     515.664
+    //   London Allowance                       286.10   → gross 3,960.206
+    //   less the pension                       147.36   → Taxable Pay 3,812.85
+    //   tax: 3,812.85 − 966.92 = 2,845.93, whole pounds 2,845 × 20%  = 569.00
+    //   NI:  (3,812.85 − 967) × 8% = 227.668                         = 227.67
+    //   take-home 3,812.85 − 569.00 − 227.67                         = 3,016.18
     // @guards year-bank-holiday-hours, year-bank-holiday-overtime, year-boxing-day-hours
     test('bank-holiday and Boxing Day hours reach the year: the January payslip to the penny', () => {
         _ls.set('myb_pc_p62', JSON.stringify({ bhH: 8, bhM: 0, bhOtH: 4, bhOtM: 0, boxH: 8, boxM: 0 }));
@@ -178,13 +178,13 @@ describe('computeYearSoFar', () => {
         _hasBoxing = (p) => p.num === 62;
         const y = computeYearSoFar(TY, OPTS);
         assert.equal(y.entered, 1);
-        assert.deepEqual([y.taxable, y.tax, y.ni, y.net].map((v) => v.toFixed(2)), ['3813.53', '569.20', '227.72', '3016.61']);
+        assert.deepEqual([y.taxable, y.tax, y.ni, y.net].map((v) => v.toFixed(2)), ['3812.85', '569.00', '227.67', '3016.18']);
         // The boxes are HIDDEN on a payslip with no such day, and a figure left in one is not pay (the hidden-rows
         // guard): the same saved payslip, in a pay period with neither, is its basic pay alone —
-        // 3,008.60 + 286.10 − 147.36 = 3,147.34.
+        // 3,008.04 + 286.10 − 147.36 = 3,146.78.
         _hasBh = () => false;
         _hasBoxing = () => false;
-        assert.equal(computeYearSoFar(TY, OPTS).taxable.toFixed(2), '3147.34');
+        assert.equal(computeYearSoFar(TY, OPTS).taxable.toFixed(2), '3146.78');
     });
 
     // A PAYSLIP WITH NO SPECIAL-RATE HOURS IS ENTERED WHEN SAID SO (18 Nov 2026)

@@ -168,7 +168,11 @@ export const STATES = {
     // The payslip check, folded, at its first question, on a line that differs, at each of its ends (paycalc-check.js).
     'pay-check-shut': check(null),
     'pay-check': check(''),
+    'pay-check-kind': check('D'),
     'pay-check-line': check('DDSSSS D =7'),
+    'pay-check-plain': check('D plain DSSSS D =180'),
+    'pay-check-plain-basic': check('D plain D'),
+    'pay-check-plain-ask': check('D plain DSSSS D none mine S'),
     'pay-check-basic': check('DDD =2400'),
     'pay-check-claim': check('DDD =2596.85', { otherAdj: -50 }),
     'pay-check-ask': check('DDSSSS D none mine S'),

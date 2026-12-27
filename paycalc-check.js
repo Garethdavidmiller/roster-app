@@ -12,7 +12,8 @@
  * 5. IT COULD BE EITHER, AND THE MEMBER SAYS WHICH (owner): a shift missed or wrong in the calendar or on this page, or a mistake
  *    on the payslip. The payslip's hours change this page; the member's own are kept, the figures worked out on the payslip's
  *    (`slip`), and they are helped to ask. Never a nudge to delete hours somebody worked.
- * 6. ONLY LINES SEEN ON A PAYSLIP ARE NAMED (paycalc.md → Payslip line names); anything else is "a line that isn't here".
+ * 6. ONLY LINES SEEN ON A PAYSLIP ARE NAMED (paycalc.md → Payslip line names); anything else is "a line that isn't here". There are two
+ *    kinds of payslip, so once the bank differs it asks which, and says that one's names (paycalc-check-names.js).
  * 7. A DIFFERENCE IS INFORMATION: nothing is red (owner).
  */
 
@@ -22,7 +23,7 @@ import { shownPennies as pennies } from './paycalc-calc.js';
 /** @typedef {'pay'|'ded'} Half */
 /** @typedef {{ k: string, half: Half, name: string, hours?: true }} CheckLine  `hours`: its figure is an Hours row's */
 
-/** The payslip's lines in the order it prints them, by its own names; `other` and `bp`, with none on record, by this page's. `sl` is
+/** The payslip's lines in the order it prints them, by the names on the one with no Hours column; `other` and `bp`, with none on record, by this page's. `sl` is
  *  a plan and a Postgraduate Loan together. @type {readonly CheckLine[]} */
 export const LINES = Object.freeze([
   { k: 'basic',   half: 'pay', name: 'Basic Pay' },
@@ -137,7 +138,7 @@ export function asShown(f, moved) {
 
 /**
  * @typedef {{ line: CheckLine, money: number, hours: number|null, answer: 'same'|'diff'|null, now: boolean }} CheckRow
- * @typedef {{ step: 'bank'|'total'|'lines'|'done', half: Half, net: number, total: number, keptNet: number|null,
+ * @typedef {{ step: 'bank'|'kind'|'total'|'lines'|'done', half: Half, net: number, total: number, keptNet: number|null,
  *   answers: { bank: 'same'|'diff'|null, total: 'same'|'diff'|null }, rows: CheckRow[], now: string|null, absent: CheckLine[],
  *   disputes: string[] }} CheckView
  *   `rows` — the half being walked, each with a figure; `now` — the line asked about, null when none is left; `absent` — lines this
@@ -146,17 +147,17 @@ export function asShown(f, moved) {
 
 /**
  * Where the check stands: a function of the figures and the answers alone, so the page can be drawn again at any time.
- * @param {{ figures: CheckFigures, check: Check, kept: Record<string, number|null>, hasBh: boolean, hasBox: boolean, hasHpp: boolean, hasBp: boolean }} a
+ * @param {{ figures: CheckFigures, check: Check, kept: Record<string, number|null>, hasBh: boolean, hasBox: boolean, hasHpp: boolean, hasBp: boolean, kind: import('./paycalc-check-names.js').PayslipKind }} a
  *   hasHpp, hasBp — this is the payslip that carries the premium, or the pay rise's lump: their cards fill in that payslip's alone
  *   figures — on the payslip's own hours where the two disagree (`slip`), before `moved`
  * @returns {CheckView}
  */
-export function checkView({ figures, check, kept, hasBh, hasBox, hasHpp, hasBp }) {
+export function checkView({ figures, check, kept, hasBh, hasBox, hasHpp, hasBp, kind }) {
   const f = asShown(figures, check.moved);
   const { net, total } = f.money;
   const answers = { bank: answerFor('bank', net, check, kept), total: answerFor('total', total, check, kept) };
   const half = /** @type {Half} */ (answers.total === 'same' ? 'ded' : 'pay');
-  const step = answers.bank === 'same' ? 'done' : answers.bank === null ? 'bank' : answers.total === null ? 'total' : 'lines';
+  const step = answers.bank === 'same' ? 'done' : answers.bank === null ? 'bank' : !kind ? 'kind' : answers.total === null ? 'total' : 'lines';
   const ofHalf = LINES.filter(l => l.half === half);
   const shows = (/** @type {CheckLine} */ l) => ['basic', 'tax', 'ni'].includes(l.k) || f.money[l.k] !== 0 || (f.hours[l.k] ?? 0) > 0 || check.extra === l.k || l.k in check.slip;
   const rows = ofHalf.filter(shows).map(line => ({ line, money: f.money[line.k], hours: line.k in f.hours ? f.hours[line.k] : null,

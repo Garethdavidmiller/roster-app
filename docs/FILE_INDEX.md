@@ -427,6 +427,7 @@ roster-app/
 ├── paycalc-card-inputs.js ← what each back-pay and premium control re-runs
 ├── paycalc-check-card.js ← "Check Your Payslip" on the page: its taps and drawing
 ├── paycalc-check-html.js ← "Check Your Payslip": its words and markup
+├── paycalc-check-names.js ← "Check Your Payslip", the two payslips staff can download: what each calls a line, where it prints it, and what the line is.
 ├── paycalc-check.js ← "Check Your Payslip": its rules
 ├── paycalc-hours-inputs.js ← what typing in the Hours card's boxes does
 ├── paycalc-settings-inputs.js ← what changing a Settings box re-runs
@@ -1395,6 +1396,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-card-inputs.js` — `wireBackPayInputs` · `wireHppInputs`
 - `paycalc-check-card.js` — `createPayslipCheck`
 - `paycalc-check-html.js` — `noteText` · `EXTRA_LINE` · `lumpAdded` · `TO_CHECK` · `headOf` · `checkHtml` · `moveBy` · `minsOf` · `unreadHtml` · `whichHtml`
+- `paycalc-check-names.js` — `nameOf` · `fullNameOf` · `PLACE` · `codePlace` · `isWeekly` · `whatOf`
 - `paycalc-check.js` — `LINES` · `lineOf` · `KEPT_FIELD` · `PENCE` · `checkFigures` · `newCheck` · `answerFor` · `dropStale` · `asShown` · `checkView` · `calendarWeeks` · `hoursFields` · `hoursAsSlip`
 - `paycalc-clear-confirm.js` — `createClearConfirm`
 - `paycalc-disclosures.js` — `setDisclosure` · `toggleHoursExtra` · `toggleHppNote` · `toggleBD` · `toggleBpBreakdown` · `toggleDisclaimer`

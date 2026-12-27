@@ -351,6 +351,7 @@ const APP_FILES = [
     'paycalc-card-inputs.js',
     'paycalc-check-card.js',
     'paycalc-check-html.js',
+    'paycalc-check-names.js',
     'paycalc-check.js',
     'paycalc-clear-confirm.js',
     'paycalc-disclosures.js',
