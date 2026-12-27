@@ -280,7 +280,7 @@ var printableCards = countryCards.concat(Array.prototype.slice.call(document.que
 
 printableCards.forEach(function (card) {
     var body = card.querySelector('.detail-body');
-    if (!body) return;                                  // the two not-FIP <div>s have no body
+    if (!body) return;                                  // the not-FIP <div>s have no body
     // A card whose title says more than its name ("Latvia — not a FIP member") names itself in `data-print-name`.
     var name = card.getAttribute('data-print-name')
         || (card.querySelector('summary')?.textContent || '').replace('▾', '').trim().replace(/^\S+\s/, '');

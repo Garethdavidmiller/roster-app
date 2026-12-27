@@ -103,6 +103,15 @@ describe('the wrapper\'s verdicts', () => {
         assert.equal(r.status, 1, r.stdout + r.stderr);
     });
 
+    test('a failing test fails the run when the wrapper is started from INSIDE a test, too', (t) => {
+        const file = join(mkdtempSync(join(tmpdir(), 'run-tests-nested-')), 'case.test.mjs');
+        t.after(() => rmSync(join(file, '..'), { recursive: true, force: true }));
+        writeFileSync(file, HEAD + "test('wrong', () => { assert.equal(1, 2); });\n");
+        const r = spawnSync(process.execPath, [WRAPPER, file], { encoding: 'utf8', env: { ...process.env, NODE_TEST_CONTEXT: 'child-v8' } });
+        assert.equal(r.status, 1, r.stdout + r.stderr);
+        assert.match(r.stdout, /^not ok 1 - wrong$/m);
+    });
+
     test('the outer node\'s flags reach the runner — module mocking is not silently off', (t) => {
         const body = HEAD + "test('mock.module exists', () => { assert.equal(typeof mock.module, 'function'); });\n";
         assert.equal(runWrapped(t, body, ['--experimental-test-module-mocks']).status, 0,

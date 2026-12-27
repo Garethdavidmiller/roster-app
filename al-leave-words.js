@@ -175,9 +175,10 @@ const lowerFirst = s => s.charAt(0).toLowerCase() + s.slice(1);
  * The lines that explain a person's figures beyond their days.
  * @param {import('./al-leave-compare.js').PersonComparison} p
  * @param {number} year the sheet's year
+ * @param {{ checkOnly?: boolean }} [o] a copy that cannot be saved draws no “January leave” to tick
  * @returns {string[]}
  */
-export function personNotes(p, year) {
+export function personNotes(p, year, { checkOnly = false } = {}) {
     /** @type {string[]} */ const out = [];
     const s = p.sheet;
     if (s && s.corrected !== s.remaining) out.push(correctionWords(p, year));
@@ -190,7 +191,7 @@ export function personNotes(p, year) {
     const toPlace = s ? s.carriedForward - p.carried : 0;
     if (toPlace > 0) {
         const january = (/** @type {string} */ state) => p.days.some(d => d.kind === 'leave' && d.state === state && d.date.startsWith(`${year}-01-`));
-        const how = january('not-in-app') ? ' If they are January days, tick them under “January leave” below.'
+        const how = january('not-in-app') ? (checkOnly ? '' : ' If they are January days, tick them under “January leave” below.')
             : january('match') ? ` If they are January days the app already has, move them on the Admin page, under “Which year’s allowance”.` : '';
         out.push(`The sheet carries ${toPlace} ${plural(toPlace, 'day', 'days')} forward from ${year - 1}, but not which ${plural(toPlace, 'day it pays for', 'days they pay for')}.${how}`);
     }

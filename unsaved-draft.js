@@ -42,18 +42,12 @@
 import { lsGet, lsSet, lsDel, lsKeys } from './ls.js';
 import { formatClock } from './date-format.js';
 
-/**
- * Every draft key starts here (`draftKey`). Only `myb_pc_` keys are the Pay Calculator's member data, so these never
- * meet its ownership prompt.
- */
+/** Every draft key starts here (`draftKey`), and not with `myb_pc_`, which the Pay Calculator asks about as a member's data. */
 export const DRAFT_PREFIX = 'myb_draft_';
 
 export const DRAFT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
-/**
- * How far in the future a stored time may be before the draft's age is unknowable: a device clock nudged back by a
- * sync.
- */
+/** How far ahead a stored time may be before the draft's age is unknowable: a clock nudged back by a sync. */
 const CLOCK_SKEW_MS = 5 * 60 * 1000;
 
 /** The stored shape's version. A draft in any other shape is not offered. */

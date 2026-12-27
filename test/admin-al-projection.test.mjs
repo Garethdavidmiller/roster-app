@@ -20,8 +20,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { teamMembers, getBaseShift, getPatternShift, isWorkedShift, getBankHolidays, isBankHoliday, CONFIG } from '../roster-data.js';
-import { inventedAtWorkOn } from '../test-fixtures/invented-members.mjs';
+import { getBaseShift, getPatternShift, isWorkedShift, getBankHolidays, isBankHoliday, CONFIG } from '../roster-data.js';
+import { inventedAtWorkOn, inventedRow } from '../test-fixtures/invented-members.mjs';
 import { formatISO } from '../date-format.js';
 import { projectAlBooking, projectAlOverage, bookingOverage, overridesAfterSave, lieuGoesWords, rangeSundayCorrections, rangeWorkedSundays, workedSundayWords, projectAbsenceRange, yearShiftWords, alsoNote, sundayShiftWords,
     rangeSkippedDays } from '../admin-al-projection.js';
@@ -36,6 +36,18 @@ const MON = '2026-06-15';   // working
 const SAT = '2026-06-13';   // base rest day
 const SUN = '2026-06-14';   // Sunday — never holds AL
 const NO_OV = new Map();
+
+/** An invented Dispatcher, and a 2026 bank holiday (no Sunday, not Christmas) their own pattern works, or rests. */
+const dispatcherOnBankHoliday = (works = true) => {
+    const noon = (/** @type {string} */ iso) => new Date(`${iso}T12:00:00`);
+    for (let currentWeek = 1; currentWeek <= CONFIG.DISPATCHER_ROSTER_WEEKS; currentWeek++) {
+        const disp = inventedRow({ name: 'D. Example', role: 'Dispatcher', rosterType: 'dispatcher', currentWeek });
+        const bh = getBankHolidays(2026).map(formatISO).find(iso => noon(iso).getMonth() < 11 && noon(iso).getDay() !== 0
+            && isWorkedShift(getBaseShift(disp, noon(iso))) === works);
+        if (bh) return { disp, bh };
+    }
+    throw new Error('no week of the Dispatcher line fits the case');
+};
 
 /**
  * The over-allowance answer for a booking, through the range card's own composition (`bookingOverage`, which
@@ -519,15 +531,7 @@ describe('the day in lieu reaches the over-entitlement warning (v25.37)', () => 
 // moves, so a Dispatcher's bank holiday is now an ordinary charged day, and only a worked Boxing Day
 // is named.
 describe('the preview names every day in lieu a booking takes back', () => {
-    const disp = teamMembers.find(m => m.role === 'Dispatcher' && !m.hidden && !m.startDate && !m.proRatedAL && !m.rosterChanges);
-    const at = (/** @type {string} */ iso) => new Date(`${iso}T12:00:00`);
-    const bh = getBankHolidays(2026).map(formatISO)
-        .find(iso => at(iso).getMonth() < 11 && at(iso).getDay() !== 0 && isWorkedShift(getBaseShift(disp, at(iso))));
-
-    test('the fixture is a Dispatcher rostered on a 2026 bank holiday', () => {
-        assert.ok(disp, 'a plain Dispatcher');
-        assert.ok(bh, 'a bank holiday they work by pattern');
-    });
+    const { disp, bh } = dispatcherOnBankHoliday();
 
     test('leave on a bank holiday the Dispatcher works is CHARGED, and takes no day in lieu back (owner, 29 Nov 2026)', () => {
         const proj = projectAlBooking({ member: disp, dates: [bh], ovByDate: new Map() });
@@ -543,7 +547,7 @@ describe('the preview names every day in lieu a booking takes back', () => {
     });
 
     test('a CEA\'s ordinary bank holiday earns nothing in lieu, so nothing is named', () => {
-        const cea = inventedAtWorkOn({ getPatternShift, isWorkedShift, CONFIG }, at(bh));
+        const cea = inventedAtWorkOn({ getPatternShift, isWorkedShift, CONFIG }, new Date(`${bh}T12:00:00`));
         assert.deepEqual(projectAlBooking({ member: cea, dates: [bh], ovByDate: new Map() }).lieuLost, []);
     });
 
@@ -630,12 +634,7 @@ describe('projectAbsenceRange — an absence over work that earned a day in lieu
     });
 
     test('a Dispatcher\'s worked bank holiday: an absence on it at the limit takes nothing back (owner, 29 Nov 2026)', () => {
-        const disp = teamMembers.find(m => m.role === 'Dispatcher' && !m.hidden && !m.startDate && !m.proRatedAL && !m.rosterChanges);
-        const at = (/** @type {string} */ iso) => new Date(`${iso}T12:00:00`);
-        const bh = getBankHolidays(2026).map(formatISO)
-            .find(iso => at(iso).getMonth() < 11 && at(iso).getDay() !== 0 && isWorkedShift(getBaseShift(disp, at(iso))));
-        assert.ok(disp && bh, 'premise: a plain Dispatcher pattern rostered on a 2026 bank holiday');
-        const d = { ...disp, name: 'Y. Invented' };
+        const { disp: d, bh } = dispatcherOnBankHoliday();
         const allowance = /** @type {number} */ (entitlementFor(d, 2026, []));
         /** @type {string[]} */ const leave = [];
         for (let x = new Date(2026, 0, 2); leave.length < allowance; x.setDate(x.getDate() + 1)) {
@@ -716,13 +715,20 @@ describe('rangeWorkedSundays — the Sundays a range leaves worked, and no other
             'Sun 11 Oct and Sun 18 Oct still show Rest Day Working: change them in Change a Shift if they won’t be worked',
             'Sun 25 Oct still shows a Spare turn: change it in Change a Shift if it won’t be worked']);
         assert.deepEqual(workedSundayWords([], by), []);
+        // A Sunday with NO record, whose base roster is what stays (27 Dec 2026): said as that turn.
+        for (const [turn, base] of /** @type {Array<[string, (shift: string) => boolean]>} */ ([['a Spare turn', shift => shift === 'SPARE'], ['a shift', shift => shift.includes(':')]])) {
+            const row = Array.from({ length: CONFIG.MAIN_ROSTER_WEEKS }, (_, i) => inventedRow({ currentWeek: i + 1 })).find(r => base(getBaseShift(/** @type {any} */ (r), new Date(2026, 9, 11))));
+            assert.ok(row, `premise: some week of the main line has ${turn} that Sunday`);
+            assert.deepEqual(workedSundayWords(['2026-10-11'], new Map(), /** @type {any} */ (row)), [`Sun 11 Oct still shows ${turn}: change it in Change a Shift if it won’t be worked`]);
+        }
     });
 });
 
 describe('rangeSundayCorrections — the worked Sundays a range booking sets as rest days', () => {
     /** A member and a Sunday their BASE roster works, and one it rests — found, never written down. */
     const sundays = (() => {
-        for (const m of teamMembers.filter(x => !x.hidden)) {
+        for (let currentWeek = 1; currentWeek <= CONFIG.MAIN_ROSTER_WEEKS; currentWeek++) {
+            const m = inventedRow({ currentWeek });
             let worked = null, rest = null;
             for (let i = 0; i < 400 && !(worked && rest); i++) {
                 const d = new Date(2026, 5, 7 + i);
@@ -808,7 +814,7 @@ describe('booking a Spare week charges at most four days', () => {
     test('a Spare week over New Year: the December days take the four, and January\'s cost nothing', () => {
         const NY = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'];
         let member = null;
-        for (let w = 1; w <= 20 && !member; w++) {
+        for (let w = 1; w <= CONFIG.MAIN_ROSTER_WEEKS && !member; w++) {
             const m = { ...M, currentWeek: w };
             if (NY.every(d => getBaseShift(m, new Date(`${d}T12:00:00`)) === 'SPARE')) member = m;
         }
@@ -883,7 +889,7 @@ describe('booking a Spare week charges at most four days', () => {
     // was said to be "at no cost".
     const NY = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'];
     const nyMember = () => {
-        for (let w = 1; w <= 20; w++) {
+        for (let w = 1; w <= CONFIG.MAIN_ROSTER_WEEKS; w++) {
             const m = { ...M, currentWeek: w };
             if (NY.every(d => getBaseShift(m, new Date(`${d}T12:00:00`)) === 'SPARE')) return m;
         }

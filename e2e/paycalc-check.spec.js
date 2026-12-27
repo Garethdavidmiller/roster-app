@@ -347,7 +347,7 @@ test('paycalc: hours kept against the payslip are still asked about when the tax
     await expect(page.locator('#payCheckNote')).toContainText('Could you look into it, please?');
 });
 
-test('paycalc: Basic Pay off by an amount is shown as the payslip’s, in the one adjustment; cleared, nothing of the check is left', async ({ page }) => {
+test('paycalc: Basic Pay off by an amount is shown as the payslip’s, in the one adjustment; cleared, the check starts again', async ({ page }) => {
     const { net, stored } = await open(page);
     const basic = await (async () => { await walkCheck(page, 'DD'); return checkFigure(page, 'Basic Pay'); })();
     await walkCheck(page, `D =${(basic - 100).toFixed(2)} move`);
@@ -364,6 +364,19 @@ test('paycalc: Basic Pay off by an amount is shown as the payslip’s, in the on
     await page.locator('#clearBtn').click();
     await expect(now(page)).toHaveText('Credited to Bank');
     await expect(check(page)).not.toContainText('Start again');
+});
+
+test('paycalc: Clear forgets every answer, those whose figure it does not move included', async ({ page }) => {
+    await open(page);
+    await walkCheck(page, 'DD');
+    while (await now(page).textContent() !== 'London Allowance') await walkCheck(page, 'S');
+    await walkCheck(page, 'S');
+    await expect(now(page)).not.toHaveText('London Allowance');
+    await page.locator('#clearBtn').click();
+    await pastDoubleTap(page);
+    await page.locator('#clearBtn').click();
+    await walkCheck(page, 'DDS');
+    await expect(now(page), 'an answer given before the Clear is asked for again').toHaveText('London Allowance');
 });
 
 // THE FRESH REVIEW OF 26 DEC 2026: each of these gave a wrong figure, or lost one, with every test above green.
@@ -547,6 +560,7 @@ for (const size of [{ width: 375, height: 812 }, { width: 1366, height: 768 }]) 
         await walkCheck(page, 'add-hpp');
         await expect(page.locator('#hppBannerTick'), 'the green note’s own tick').toBeChecked();
         await expect(check(page)).toContainText('Your Holiday Pay Premium is added. Is this the same on yours now?');
+        await expect(check(page), 'added, it is offered no more').not.toContainText('this estimate leaves it out');
         expect(poundsOf(await page.locator('#netDisplay').textContent())).toBeGreaterThan(was);
         await walkCheck(page, 'undo');
         await expect(page.locator('#hppBannerTick')).not.toBeChecked();

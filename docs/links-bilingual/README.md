@@ -36,6 +36,10 @@ Today's link is read from the app's own `roster-cycle-data.js`, never copied, so
 **The PDF needs Chromium.** `sheet.mjs` uses the repository's Playwright. Where its own browser is not installed, name
 another in `PLAYWRIGHT_CHROMIUM` (a cloud session's: `PLAYWRIGHT_CHROMIUM=/opt/pw-browsers/chromium`).
 
+**One line of the PDF differs from the copy shared on 27 November.** That one lists "Few whole weekends off: 9 a year, against
+7 today" among Option A's costs, which is more than today, not fewer. The cost is against Option B, which has 17: the PDF here was
+built again in December 2026 to say so, and nothing else in it changed.
+
 ## Searching again
 
 `node docs/links-bilingual/tooling/search.mjs <A|B|B-daytime> [seconds]` prints the best rosters it found, each with its

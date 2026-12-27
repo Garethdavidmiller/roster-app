@@ -9,8 +9,8 @@
  */
 
 import { teamMembers, getBaseShift } from './roster-data.js';
-import { parseISODate } from './date-format.js';
-import { winnersByDate, buildOverrideWrite, buildOverrideCacheRecord, nextLeaveYear, chunkByWrites } from './override-utils.js';
+import { isSunday, parseISODate } from './date-format.js';
+import { winnersByDate, buildOverrideWrite, buildOverrideCacheRecord, nextLeaveYear, chunkByWrites, isOverrideDisplaySuppressed, isChristmasOrBoxingDay } from './override-utils.js';
 import { manualOverrideId } from './override-id.js';
 import { db, doc, serverTimestamp, auth, writeWithClaimRetry, COLLECTIONS } from './firebase-client.js';
 import { saveFailureMessage, SIGNED_OUT_LINE, isUnknownOutcome } from './claim-retry.js';
@@ -28,19 +28,20 @@ import { unreadLine } from './admin-override-coverage.js';
 import { asksReload } from './status-text.js';
 import { initSavedChanges, renderTable, resetTableMemberFilter } from './admin-saved-changes.js';
 import { initWeekEditor, renderWeekGrid, buildWeekGridInto, updateWeekNavLabel, updateSaveBtn,
-         resetStagedRows, _hasStagedEdits, setSaveInFlight, keepSending, isSaveInFlight, sendingDays } from './admin-week-editor.js';
+         _hasStagedEdits, setSaveInFlight, keepSending, isSaveInFlight, sendAlone, sendingDays } from './admin-week-editor.js';
 import { resetBulkPills, bulkWorkOnScreen } from './admin-bulk-bar.js';
 import { stagedDayChanges } from './admin-day-change.js';
 export { PILL_TYPES, renderTable, resetTableMemberFilter,
-         renderWeekGrid, updateWeekNavLabel, updateSaveBtn, resetBulkPills, _hasStagedEdits, setSaveInFlight, isSaveInFlight, sendingDays };
+         renderWeekGrid, updateWeekNavLabel, updateSaveBtn, resetBulkPills, _hasStagedEdits, setSaveInFlight, isSaveInFlight, sendAlone, sendingDays };
 // All but `isOverrideCacheLoaded`, a test seam nothing in the app asks.
 import { initOverrideStore, getAllOverrides, landWrite, loadFailedFor,
          whenOverridesReady, whenLoadSettled, hasOverrideAuthorityFor,
-         loadOverrides, ensureMemberLoaded, idsReplacedBy, withManualDuplicates, commitChecked } from './admin-override-store.js';
+         loadOverrides, ensureMemberLoaded, idsReplacedBy, withManualDuplicates, commitChecked, DELETE_REFUSED } from './admin-override-store.js';
 export { getAllOverrides, whenOverridesReady, hasOverrideAuthorityFor,
          loadOverrides, ensureMemberLoaded };
 
 let _currentUser      = '';
+let _whose            = /** @type {'their'|'your'} */ ('their');   // to the reader (`unreadLine`)
 /** @type {(msg: string, lines?: string[], opts?: { nothing?: boolean }) => void} */
 let _showSuccess      = () => {};
 /** @type {(msg: string) => void} */
@@ -58,10 +59,6 @@ let _markChanged      = () => {};
 export function buildMemberDateMap(memberName) {
     return winnersByDate(getAllOverrides(), memberName);
 }
-
-// Re-exported so every call site is unchanged.
-export { isWorkingDate } from './al-entitlement.js';
-
 
 /**
  * Wire up Change a Shift. Called once from admin-app.js after the DOM is ready.
@@ -82,6 +79,7 @@ export { isWorkingDate } from './al-entitlement.js';
 export function initOverrides({ currentUser, currentIsAdmin, currentIsManager = false, showSuccess, showError,
                                  onAfterSave, markChanged, clearRefusal, onEditRow, showALConfirm }) {
     _currentUser    = currentUser;
+    _whose          = currentIsAdmin || currentIsManager ? 'their' : 'your';
     _showSuccess    = showSuccess;
     // Injected, not imported back, or the graph has a cycle (import-graph.test.mjs).
     initWeekEditor({
@@ -93,10 +91,10 @@ export function initOverrides({ currentUser, currentIsAdmin, currentIsManager = 
     const holdsWork = () => _hasStagedEdits() || bulkWorkOnScreen();
     initOwnWrite({ build: buildWeekGridInto, redraw: renderWeekGrid, recount: updateSaveBtn, holdsWork, markChanged: () => _markChanged() });
     initSavedChanges({
-        currentIsAdmin, currentIsManager, showError,
+        currentIsAdmin, currentIsManager,
         onEditRow, onAfterSave: () => _onAfterSave(),
         onOwnWrite: syncWeekAfterOwnWrite,
-        formatDate: formatDisplay,
+        formatDate: formatDisplay, sendAlone,
         showALConfirm,
     });
     initOverrideStore({
@@ -127,7 +125,7 @@ export async function writeBlock(members, { act } = {}) {
     if (unread() !== undefined) await whenLoadSettled().catch(() => {});
     const refused = (/** @type {string} */ code, /** @type {string} */ line) => Object.assign(new Error(code), { line });
     const who = unread();
-    if (who !== undefined) return refused('cache/load-failed', unreadLine(loadFailedFor(who) || 'error', { act }));
+    if (who !== undefined) return refused('cache/load-failed', unreadLine(loadFailedFor(who) || 'error', { act, whose: _whose }));
     return auth.currentUser ? null : refused('auth/session-expired', SIGNED_OUT_LINE);
 }
 
@@ -139,6 +137,9 @@ function commitDays(commit, { batched = false } = {}) {
     const onHeld = () => { held = true; redrawSlowSaveNotice(); };
     return withSlowSaveNotice(writeWithClaimRetry(() => { held = false; return commit(onHeld); }), { batched, held: () => held });
 }
+
+/** A day's row in the week on screen, if it is there. @param {string} date @returns {Element|null|undefined} */
+const _dayRow = (date) => document.getElementById('weekGrid')?.querySelector?.(`.day-row[data-date="${date}"]`);
 
 /** A save refused because a day it touches has changed. ONE commit, so nothing in it was saved. Exported for the week
  *  grid's own refusal before the commit (admin-week-save-flow.js). */
@@ -174,11 +175,8 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
         const only = buildSaveReceipt({ toSave: [], removed: [], memberName: memberName ?? '',
             formatDate: formatDisplay, skipped, keptLeave, describe: () => '' });   // nothing written, so never called
         _showSuccess(only.summary, only.lines, { nothing: true });
-        resetStagedRows();
-        // AND RE-RENDER: `resetStagedRows` does not put back what a PREFILLED row showed, and a blank row would say
-        // the day's record had gone.
-        if (fieldMember?.value && fieldDate?.value) renderWeekGrid();
-        updateSaveBtn();
+        renderWeekGrid();
+        _onAfterSave();   // as every save that lands: a move asked for in the wait is made, the kept draft let go
         return;
     }
 
@@ -255,6 +253,9 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
     } catch (err) {
         console.error('[Admin] Save failed:', err);
         if (isUnknownOutcome(err)) keepSending();
+        // Marked as every refused day is, so its red row and the line naming it go together when it is let go of.
+        const { code, dates = [] } = /** @type {{ code?: string, dates?: string[] }} */ (err ?? {});
+        if (code === DELETE_REFUSED) dates.forEach(d => _dayRow(d)?.classList.add('row-error'));
         _showError(saveFailureMessage(err));
     } finally {
         if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save changes'; }
@@ -268,16 +269,16 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
  * @param {string} memberName
  * @param {string} dateISO
  * @param {any[]} batch
- * @param {string[]} [toDelete] doc IDs being deleted in the SAME save, skipped so an adjacency check does not
- *   constrain against a shift this save removes
+ * @param {string[]} [toDelete] doc IDs being deleted in the SAME save, older copies included (`withManualDuplicates`): not constrained against
  */
 export function getEffectiveShift(memberName, dateISO, batch, toDelete = []) {
     const inBatch = batch.find(e => e.date === dateISO);
     if (inBatch) return inBatch.value;
     const saved = winnersByDate(getAllOverrides().filter(o => o.date === dateISO && !toDelete.includes(o.id)), memberName).get(dateISO);
-    if (saved) return saved.value;
     const member = teamMembers.find(m => m.name === memberName);
-    return member ? getBaseShift(member, parseISODate(dateISO)) : 'RD';
+    const base = member ? getBaseShift(member, parseISODate(dateISO)) : 'RD';
+    // A record the Calendar never draws (an old Other day on Boxing Day, old leave on a Sunday) is not what is worked.
+    return saved && !isOverrideDisplaySuppressed(saved, base, isSunday(dateISO), isChristmasOrBoxingDay(dateISO)) ? saved.value : base;
 }
 
 /**
@@ -291,7 +292,6 @@ export function getEffectiveShift(memberName, dateISO, batch, toDelete = []) {
  *   and which rules they are
  */
 export function validateShiftRules(toSave, memberName, toDelete = []) {
-    const weekGrid = document.getElementById('weekGrid');
     const memberObj = teamMembers.find(m => m.name === memberName);
     const resolveShift = (/** @type {string} */ iso) => getEffectiveShift(memberName, iso, toSave, toDelete);
     const shift = checkShiftRules({
@@ -303,9 +303,7 @@ export function validateShiftRules(toSave, memberName, toDelete = []) {
     });
     const run = checkDaysInARow({ toSave, resolveShift, shiftBefore: iso => getEffectiveShift(memberName, iso, []),
         formatDate: formatDisplay, shiftDate: addDays });
-    [...shift.failedDates, ...run.failedDates].forEach(date => {
-        weekGrid?.querySelector(`.day-row[data-date="${date}"]`)?.classList.add('row-error');
-    });
+    [...shift.failedDates, ...run.failedDates].forEach(date => _dayRow(date)?.classList.add('row-error'));
     return { errors: [...shift.errors, ...run.errors], broken: [...shift.broken, ...run.broken] };
 }
 

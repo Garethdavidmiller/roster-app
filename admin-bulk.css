@@ -30,10 +30,8 @@
             min-width: 70px;
         }
 
-        /* Numbered-step circle: the bulk bar genuinely IS a 1→2→3 sequence, so the
-           step numbers get proper circular markers instead of plain "1." text — scannable at
-           a glance. Decorative: each is aria-hidden, and the step labels carry the order.
-           --on-navy variant inverts for the navy Apply button. */
+        /* The bulk bar is a 1 → 2 → 3 sequence: its numbers lead each step's label, "1 · Tick days" (admin.css). Decorative:
+           each is aria-hidden, and the labels carry the order. */
         .bulk-step-num {
             display: inline-flex;
             align-items: center;
@@ -43,19 +41,7 @@
 
         .bulk-select-group { flex: 1 1 240px; max-width: 420px; display: grid; grid-template-columns: repeat(3, minmax(max-content, 1fr)); gap: 2px; padding: 3px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border-radius: 10px; overflow: visible; }
 
-        .bulk-sel-count {
-            font-size: var(--type-badge);
-            font-weight: 600;
-            color: var(--primary-blue);
-            background: var(--blue-light);
-            border-radius: var(--radius-pill);
-            padding: 2px 8px;
-            white-space: nowrap;
-            align-self: center;
-        }
-        /* Empty is EMPTY. With no days ticked the span holds no text but still painted its
-           tint and padding — a 16×4 grey dash sitting under the select buttons that reads as a
-           rendering fault. Same `:empty` idiom as the card header's count chip. */
+        .bulk-sel-count { white-space: nowrap; align-self: center; }   /* its pill is admin.css's, and only while it says something */
         .bulk-sel-count:empty { display: none; }
 
         .btn-bulk-select {
@@ -91,13 +77,6 @@
 
         /* A tint of the pill's own colour, never on the chosen one, and never an opacity: that fades its white words too. */
         @media (hover: hover) and (pointer: fine) { .type-pill-btn:not(.active):hover:not(:disabled) { background: color-mix(in oklab, var(--k) 20%, white); } }
-
-        /* Disabled pill (e.g. AL / Absent on a Sunday — uncontracted day). Visibly
-           inert so the rule is taught before the tap, not punished after Save; the
-           row's `.sunday-note` says why in words (the app has no tooltips). */
-        .type-pill-btn:disabled {
-            cursor: not-allowed;
-        }
 
         .bulk-time-group {
             display: flex;

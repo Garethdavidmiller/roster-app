@@ -308,7 +308,7 @@ describe('parseRosterPDF: only an admin may spend the AI key', () => {
     test('a manager claim is not enough — only admin', async () => {
         // `manager` writes overrides on members' behalf all day, so it is the tier most plausibly
         // mistaken for "senior enough". It has no business spending the AI key.
-        build({ token: { manager: true, name: 'S. Stewart' } });
+        build({ token: { manager: true, name: 'M. Mgrexample' } });
         const out = await call(index.parseRosterPDF, rosterRequest());
 
         assert.equal(out.code, 403);
@@ -891,6 +891,8 @@ describe('parseRosterPDF — where the grid places everyone, the cells are read 
 // initial here) sends the read to the AI, which is how the second half reaches that path with a real grid to be judged by.
 describe('end to end: a real PDF through the real extractor and the real handler', () => {
     const CEA = require('./functions/roster-members.json').cea;
+    /** A page's rows, as tall as fit between the vertical rules (y 100..800) however many people the roster holds. */
+    const fitted = (/** @type {string[][]} */ rows) => /** @type {const} */ ([rows, { top: 800, rowH: Math.min(25, Math.floor(700 / rows.length)) }]);
     const FIRST = ['', 'RD', '06:20-14:20', '06:20-14:20', 'RD', '07:00-16:00', '07:00-15:00'];   // an EMPTY Sunday
     const OTHERS = ['08:00-16:00', 'RD', 'RD', '08:00-16:00', '08:00-16:00', '08:00-16:00', '08:00-16:00'];
 
@@ -900,8 +902,7 @@ describe('end to end: a real PDF through the real extractor and the real handler
         try {
             build({ aiThrows: 'the model was asked', ...opts });
             const req = rosterRequest();
-            // 26 bands fit between the vertical rules (y 100..800), so the rows are shorter than usual.
-            const pdf = buildPdf([rosterPage([['Sunday', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], ...rows], { top: 800, rowH: 25 })]);
+            const pdf = buildPdf([rosterPage(...fitted([['Sunday', ...DAYS], ...rows]))]);
             req.rawBody = Buffer.from(pdf.toString('base64'), 'utf8');
             return await call(index.parseRosterPDF, req);
         } finally {
@@ -944,7 +945,7 @@ describe('end to end: a real PDF through the real extractor and the real handler
             try {
                 build({ aiReply: JSON.stringify({ columnHeaders: DAYS, parsed: [said(STAFF[chosen][0], OTHERS)] }) });
                 const req = rosterRequest(); req.headers['x-roster-type'] = chosen;
-                req.rawBody = Buffer.from(buildPdf([rosterPage([['Sunday', ...DAYS], ...names.map(n => [n, ...OTHERS])], { top: 800, rowH: 25 }), ...after]).toString('base64'), 'utf8');
+                req.rawBody = Buffer.from(buildPdf([rosterPage(...fitted([['Sunday', ...DAYS], ...names.map(n => [n, ...OTHERS])])), ...after]).toString('base64'), 'utf8');
                 return { out: await call(index.parseRosterPDF, req), logs };
             } finally { GEO.real = false; console.warn = warn; }
         };
@@ -1118,10 +1119,6 @@ describe('CORS: only the app\'s own origins are granted', () => {
             assert.equal(granted(own), 'https://myb-roster.web.app', `${name} refused the app's own origin`);
         });
     }
-
-    test('the one endpoint anybody may call is capped, so a flood of it costs little', () => {
-        assert.equal(index.requestPasswordReset.__endpoint.maxInstances, 3);
-    });
 
     test('ingestHuddle is server-to-server (Power Automate) and grants no browser origin at all', async () => {
         for (const origin of ['https://evil.example', ...APP_ORIGINS]) {

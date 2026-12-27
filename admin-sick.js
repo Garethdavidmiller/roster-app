@@ -64,13 +64,11 @@ function leftAloneLine(date, ov) {
  * @param {HTMLSelectElement} deps.sickMember
  * @param {Function} deps.syncSickMemberDisplay
  * @param {Function} deps.populateMemberDropdown
- * @param {string|null} deps.lastMember Last-used member name from localStorage
  * @param {Function} deps.updateSickBookedBox
- * @param {() => void} deps.refreshLeaveViews Redraws every view of the member's leave and absence, once an absence is
- *   saved
+ * @param {() => void} deps.refreshLeaveViews Redraws every view of the member's leave and absence
  * @param {(written: string[]) => void} [deps.showBooked] Lets go of a year chosen in the recorded list that would hide them
- * @param {() => (string|null)} deps.getCurrentUser For changedBy. A getter, so an in-place sign-in is seen at write
- *   time
+ * @param {() => (string|null)} deps.getCurrentUser For changedBy. A getter, so an in-place sign-in is seen
+ * @param {() => 'their'|'your'} [deps.whose] Whose days they are to the reader
  * @param {Function} deps.showInChangeAShift
  * @param {Function} deps.showSuccess
  * @param {(q: any) => void} [deps.showALConfirm] The over-allowance bar (admin-range-booking.js, `cfg.showALConfirm`)
@@ -80,7 +78,7 @@ function leftAloneLine(date, ov) {
  */
 export function initSickSection({
     sickMember,
-    syncSickMemberDisplay, populateMemberDropdown, lastMember,
+    syncSickMemberDisplay, populateMemberDropdown, whose,
     updateSickBookedBox, refreshLeaveViews, showBooked, getCurrentUser, showInChangeAShift, showSuccess,
     showALConfirm, hideALConfirm, allowance,
 }) {
@@ -88,7 +86,7 @@ export function initSickSection({
         prefix: 'sick',
         memberSelect: sickMember,
         syncMemberDisplay: syncSickMemberDisplay,
-        populateMemberDropdown, lastMember,
+        populateMemberDropdown, whose,
         previewClass: 'al-preview sick-preview',
         overrideType: 'sick', overrideValue: 'SICK',
         savingLabel: 'Record absence',
@@ -107,7 +105,7 @@ export function initSickSection({
         project: ({ member, dates, memberObj, ovByDate }) => {
             return projectAbsenceRange({ member: memberObj, memberName: member, overrides: getAllOverrides(), ovByDate, dates, ...figuresTrust(allowance) });
         },
-        renderReady: ({ member, dates, memberObj, memberOvByDate, rangeStr, projection: absence, sundays = [], sundayNotes = [] }) => {
+        renderReady: ({ member, dates, memberObj, memberOvByDate, rangeStr, whose: their = 'their', projection: absence, sundays = [], sundayNotes = [] }) => {
             // The count and the days left alone are read from the writer's own rule, never recounted here.
             const written  = absence.writing.length;
             const label    = written === 1 ? '1 absence day' : `${written} absence days`;
@@ -125,7 +123,7 @@ export function initSickSection({
             const back     = absence.writing.filter((/** @type {string} */ d) => christmasDayName(d))
                 .map((/** @type {string} */ d) => `${christmasDayName(d)} goes back to ${isChristmasLeaveDay(memberObj, parseISODate(d)) ? 'Annual Leave' : 'a rest day'}`);
             const parts    = [...replaced.map(w => keepWholeHtml(w)), ...back, ...(rest > 0 ? [`${rest} rest day${rest > 1 ? 's' : ''} skipped`] : []),
-                ...(early > 0 ? [`${early} day${early > 1 ? 's' : ''} skipped before their start date`] : []),
+                ...(early > 0 ? [`${early} day${early > 1 ? 's' : ''} skipped before ${their} start date`] : []),
                 ...sundayNotes, ...(days.length ? [`${days.join(' and ')} skipped`] : []),
                 ...restDayHeldWords(kept, memberOvByDate),
                 ...(absence.lieuLost.length ? [lieuGoesWords(absence.lieuLost, 'absent')] : [])];

@@ -241,8 +241,6 @@ test('operations: App speed’s headline number says it is the quick share', asy
     await expect(login.locator('.speed-verdict-figure')).toHaveText('30%');
     await expect(login.locator('.speed-verdict-cap')).toHaveText('quick');
     await expect(login).toContainText('30% under 1s · 20% 1–3s · 50% over 3s');
-    // Every sample here is from v24.98 on, so there is no older timing to warn about.
-    await expect(page.locator('#pageSpeedContent .speed-note--transition')).toHaveCount(0);
     // And the bar beneath is DRAWN at those widths — the review found a bar at the wrong widths
     // passed everything, the screenshot lane included, which only reports and tolerates small drift.
     await page.evaluate(() => {

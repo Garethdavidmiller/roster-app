@@ -1,9 +1,9 @@
 // @ts-check
 // @lane hygiene
 /**
- * calendar-team-onwith.test.mjs — Team View's "On with" card (calendar-team-onwith.js), EXECUTED against
- * the real roster with a hand-made day for each member. team-overlap.test.mjs proves the arithmetic; this
- * proves what reaches the card: a section per role, the member's own first; who is listed in each and in
+ * calendar-team-onwith.test.mjs — Team View's "On with" card (calendar-team-onwith.js), EXECUTED for
+ * invented colleagues served to the roster, each with a hand-made day (everybody else rests). team-overlap.test.mjs
+ * proves the arithmetic; this proves what reaches the card: a section per role, the member's own first; who is listed in each and in
  * what order; who never is (a leaver, somebody on leave or resting, the member); whose day a neighbouring
  * overnight is; the stretch together said quietly; nothing for a past date; and the wait while a month it
  * reads is still being checked. Part of test:hygiene.
@@ -15,15 +15,17 @@ import { buildOnWithCard, colleaguesOf, dayOf, cardDate, isPastDay, rolesInOrder
 import { noteKnowledge, forget } from '../calendar-data-state.js';
 import { formatISO } from '../date-format.js';
 import { resolveEffectiveShift } from '../override-utils.js';
+import { inventedRow, serveInventedRows } from '../test-fixtures/invented-members.mjs';
 
 const ISO = '2026-11-27';                       // a Friday
 const TODAY = new Date(2026, 10, 27, 8, 0);     // that Friday morning: the card answers for today
 const monthKey = (/** @type {number} */ y, /** @type {number} */ m) => `${y}-${m}`;
-const current = (/** @type {string} */ grade) => teamMembers.filter(m => !m.hidden && m.role === grade
-    && !(m.startDate && m.startDate > dayOf(ISO, -1)));
-const [me, early, long, touching, onLeave, nightBefore] = current('CEA');
-const [ces, ces2] = current('CES');
-const leaver = teamMembers.find(m => m.hidden && TEAM_GRADES.includes(m.role));
+const [me, early, long, touching, onLeave, nightBefore] = ['Q. Example', 'R. Sample', 'S. Examiner', 'T. Sampleton', 'U. Exampleby', 'V. Samplewood']
+    .map(name => inventedRow({ name }));
+const [ces, ces2] = ['W. Exampleton', 'X. Samplesey'].map(name => inventedRow({ name, role: 'CES' }));
+const leaver = inventedRow({ name: 'Y. Exambury', hidden: true });
+const joiner = inventedRow({ name: 'Z. Examwick', startDate: new Date(2026, 11, 7) });
+serveInventedRows(teamMembers, [me, early, long, touching, onLeave, nightBefore, ces, ces2, leaver, joiner]);
 
 /** @type {Map<string, string>} "name|iso" → the shift that day; anything absent is a rest day */
 let shifts = new Map();
@@ -60,12 +62,6 @@ const section = (/** @type {string} */ html, /** @type {string} */ role) => /** 
 const rowOf = (/** @type {string} */ html, /** @type {string} */ name) =>
     html.match(new RegExp(`<li class="tv-onwith-row"[^>]*><span class="tv-onwith-name">${name.replace('.', '\\.')}</span>(.*?)</li>`))?.[1] ?? '';
 
-describe('premises', () => {
-    test('the roster has the members these tests need', () => {
-        for (const m of [me, early, long, touching, onLeave, nightBefore, ces, ces2, leaver]) assert.ok(m, 'the roster has too few members to stage the card');
-    });
-});
-
 describe('the card', () => {
     beforeEach(() => {
         forget();
@@ -100,7 +96,6 @@ describe('the card', () => {
     });
 
     test('the title leads with the 👥 the day panel\'s button and the Team button wear, hidden from a screen reader', () => {
-        // The region's name is the title's words ("On with … Wednesday 16 September", e2e), so the emoji is not read.
         assert.match(card(), /<h2 class="tv-onwith-title" id="tvOnWithTitle" tabindex="-1"><span aria-hidden="true">👥<\/span> On with /);
     });
 
@@ -186,9 +181,7 @@ describe('the card', () => {
         assert.equal(sections(card()).filter(s => /Nobody on at the same time/.test(s.html)).length, 3);
     });
 
-    // THE CARD MUST NOT CONTRADICT ITSELF: "Nobody on at the same time" read immediately above
-    // "Also working, times not recorded". With even one colleague of the role working at unknown times, the line says
-    // only what is known; with every colleague's hours known, it keeps its plain claim.
+    // Or the card contradicts itself: "Nobody on at the same time" above "Also working, times not recorded".
     test('the line\'s choice: "No confirmed overlap" with any unknown hours, "Nobody on at the same time" with none', () => {
         assert.equal(noOverlapWords(0), 'Nobody on at the same time');
         assert.equal(noOverlapWords(1), 'No confirmed overlap');
@@ -212,8 +205,6 @@ describe('the card', () => {
     });
 
     test('a colleague resting today who worked the night before, times not recorded, makes the line "No confirmed overlap"', () => {
-        // Review, 30 Nov 2026: only the day itself was asked whether a colleague worked, so an early member was told
-        // "Nobody on at the same time" beside somebody who may still be on from the night before.
         shifts = new Map();
         day(me, ISO, '05:00-13:00');
         day(nightBefore, formatISO(dayOf(ISO, -1)), 'RDW');                       // worked last night, no time recorded
@@ -243,8 +234,7 @@ describe('the card', () => {
     });
 
     test('a month only the card reads that could not be read offers the card\'s own Try again, as an alert', () => {
-        // 30 November: the day after is 1 December, outside the week's months, so the grid's Try again
-        // is not on screen. Without its own the card was a dead end.
+        // The day after is outside the week's months, so the grid's own Try again is not on screen.
         noteKnowledge(['2026-11'], 'error');
         const { html, months } = build(me.name, '2026-11-30');
         assert.match(html, /Couldn’t check who is on/);
@@ -282,11 +272,10 @@ describe('today and later only', () => {
     // TO THE SATURDAY ENDING THE WEEK THREE WEEKS ON, AND BOXING DAY (owner decision).
     test('the last day offered is the Saturday that ends the week three weeks on', () => {
         assert.equal(ONWITH_WEEKS_AHEAD, 3);
-        const iso = (/** @type {Date} */ d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        assert.equal(iso(lastOfferedDay(new Date(2026, 10, 28, 23, 59))), '2026-12-19', 'a Saturday ends its own week');
-        assert.equal(iso(lastOfferedDay(new Date(2026, 10, 29, 0, 0))), '2026-12-26', 'from the Sunday, a new week');
-        assert.equal(iso(lastOfferedDay(new Date(2026, 10, 25, 12, 0))), '2026-12-19', 'a Wednesday');
-        assert.equal(iso(lastOfferedDay(new Date(2027, 2, 24, 12, 0))), '2027-04-17', 'across the clocks going forward');
+        assert.equal(formatISO(lastOfferedDay(new Date(2026, 10, 28, 23, 59))), '2026-12-19', 'a Saturday ends its own week');
+        assert.equal(formatISO(lastOfferedDay(new Date(2026, 10, 29, 0, 0))), '2026-12-26', 'from the Sunday, a new week');
+        assert.equal(formatISO(lastOfferedDay(new Date(2026, 10, 25, 12, 0))), '2026-12-19', 'a Wednesday');
+        assert.equal(formatISO(lastOfferedDay(new Date(2027, 2, 24, 12, 0))), '2027-04-17', 'across the clocks going forward');
     });
 
     test('offered from today to that Saturday, never after it — except Boxing Day', () => {
@@ -315,23 +304,13 @@ describe('today and later only', () => {
     });
 });
 
-// ── THE PANELS AUDIT ───────────────────────────────────────────────────────────────────────────────
-describe('panels audit G13: a colleague not yet started is nobody’s colleague', () => {
-    test('colleaguesOf leaves out a member before their start date, and lists them from it', () => {
-        const joiner = teamMembers.find(m => !m.hidden && TEAM_GRADES.includes(m.role) && m.startDate instanceof Date);
-        assert.ok(joiner, 'premise: a current team-grade member with a start date');
-        const start = /** @type {Date} */ (joiner.startDate);
-        const other = teamMembers.find(m => m !== joiner && !m.hidden && TEAM_GRADES.includes(m.role));
-        const before = new Date(start.getFullYear(), start.getMonth(), start.getDate() - 1, 12);
-        const on = new Date(start.getFullYear(), start.getMonth(), start.getDate(), 12);
-        assert.equal(colleaguesOf(other, before).includes(joiner), false, 'a colleague not yet started was listed as on with you');
-        assert.equal(colleaguesOf(other, on).includes(joiner), true, 'premise: listed from their first day');
-    });
+test('a colleague not yet started is nobody’s colleague: left out before their start date, listed from it', () => {
+    assert.equal(colleaguesOf(me, new Date(2026, 11, 6, 12)).includes(joiner), false, 'a colleague not yet started was listed as on with you');
+    assert.equal(colleaguesOf(me, new Date(2026, 11, 7, 12)).includes(joiner), true, 'premise: listed from their first day');
 });
 
-// Panels audit O1 (owner decision): the ? panel's words for the card named three of the four forms the card says,
-// left out Boxing Day, and said "overlap yours" of a card that can be a colleague's ("Who’s on with Q. Example").
-describe('panels audit O1: the Team View tips say what the card says', async () => {
+// Owner decision: the ? panel explains every form the card says, and says "the shift", for the card can be a colleague's.
+describe('the Team View tips say what the card says', async () => {
     const { CARD_TIPS } = await import('../calendar-tips.js');
     const { togetherWords, whoIsOnWith } = await import('../team-overlap.js');
     const line = CARD_TIPS['team-week'].sections.find(s => s.heading === 'Who’s on with me')?.items[0]?.html ?? '';

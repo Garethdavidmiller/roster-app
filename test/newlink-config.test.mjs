@@ -4,10 +4,10 @@
  * newlink-config.test.mjs — the new link page's settings: the chosen design, the start, the contact, and the gate.
  * Run: node scripts/run-tests.mjs test/newlink-config.test.mjs   (part of `npm run test:hygiene`)
  *
- * The page has been open since v25.60 (owner, 9 Nov 2026: "send the new links section live for everyone with a cea
- * contract and the managers") and decided since the vote (8 Dec 2026, CHOSEN). The gate is auth-policy.js's `newlink`
- * policy; since its audience is written there (auth-policy.js may not import this file), the failure held here is the
- * two copies of who the page is for drifting apart — and a CHOSEN that names no design on the shortlist.
+ * The page is open to everyone on a CEA contract and the managers (owner decision), and decided since the vote (CHOSEN). The
+ * gate is auth-policy.js's `newlink` policy; since its audience is written there (auth-policy.js may not import this file),
+ * the failure held here is the two copies of who the page is for drifting apart — and a CHOSEN that names no design on the
+ * shortlist.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,15 +29,17 @@ import { formatISO } from '../date-format.js';
 import { inventedRow } from '../test-fixtures/invented-members.mjs';
 import { NAV_PAGES } from '../nav-destinations.js';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 /** The CSP's connect-src, from firebase.json's header. */
 const cspConnect = /connect-src ([^;]+)/.exec(JSON.parse(readFileSync(new URL('firebase.json', REPO_ROOT_URL), 'utf8')).hosting.headers
     .flatMap((/** @type {any} */ h) => h.headers).find((/** @type {any} */ h) => h.key === 'Content-Security-Policy').value)?.[1].split(' ') ?? [];
 
+/** The contact, as the roster spells them: an initial and the surname. */
+const ROSTERED_CONTACT = CONTACT.replace(/^(\p{Lu})\p{Ll}+ /u, '$1. ');
+
 test('the page is open — the policy and the pill agree', () => {
     assert.deepEqual(PAGE_POLICIES.newlink.role, ['admin', 'newlinkPreview', 'newlinkAudience']);
-    assert.equal(PAGE_POLICIES.newlink.requireNamed, true, 'signed-in only (owner, 2 Nov 2026: "No, signed-in only")');
+    assert.equal(PAGE_POLICIES.newlink.requireNamed, true, 'signed-in only (owner decision)');
     assert.equal(NAV_PAGES.find(p => p.id === 'newlink')?.newlinkAudienceOnly, true, 'the pill has its own gate, read through canOpenNewlink');
 
     // The decision itself, through the REAL lists and the real roster (requirePage reads both), not roles made up for the
@@ -47,12 +49,12 @@ test('the page is open — the policy and the pill agree', () => {
     const someone = (/** @type {string} */ what, /** @type {(m: any) => boolean} */ f) => {
         const m = teamMembers.find(x => !x.hidden && !CONFIG.ADMIN_NAMES.includes(x.name) && !CONFIG.NEWLINK_PREVIEW.includes(x.name) && f(x));
         assert.ok(m, `the roster has ${what}`); return /** @type {string} */ (m.name); };
-    assert.equal(decide('G. Miller'), 'allow', 'the admin');
-    assert.equal(decide('S. Silva'), 'allow', 'the new link\'s contact (owner, 4 Nov 2026: "open up the new links page to S. Silva")');
+    assert.equal(decide(CONFIG.ADMIN_NAMES[0]), 'allow', 'the admin');
+    assert.equal(decide(ROSTERED_CONTACT), 'allow', 'the new link\'s contact (owner decision)');
     assert.equal(decide(someone('a normal CEA contract', m => m.role === 'CEA' && !m.bilingualContract)), 'allow', 'everyone with a CEA contract');
-    assert.equal(decide(CONFIG.MANAGER_NAMES[0]), 'allow', 'and the managers (owner, 9 Nov 2026)');
+    assert.equal(decide(CONFIG.MANAGER_NAMES[0]), 'allow', 'and the managers');
     assert.equal(decide(someone('a CEA bilingual contract', m => m.role === 'CEA' && m.bilingualContract)), 'forbidden',
-        'a CEA bilingual contract keeps its own links (owner, 8 Nov 2026)');
+        'a CEA bilingual contract keeps its own links (owner decision)');
     assert.equal(decide(someone('a CES', m => m.role === 'CES')), 'forbidden', 'not a CES');
     assert.equal(decide(someone('a Dispatcher', m => m.role === 'Dispatcher')), 'forbidden', 'nor a Dispatcher');
     const hidden = teamMembers.find(m => m.hidden && !m.managerOnly && m.role === 'CEA' && !m.bilingualContract);
@@ -61,7 +63,7 @@ test('the page is open — the policy and the pill agree', () => {
 });
 
 test('the gate lets in everyone on a normal CEA contract, and the managers — for every name on the roster', () => {
-    // Owner, 8 Nov 2026: the CONTRACT, as the leave allowance reads it, not the line. Written out here from the roster's own
+    // The CONTRACT, as the leave allowance reads it, not the line (owner decision). Written out here from the roster's own
     // fields, so a change to the role in auth-policy.js, a contract or a manager is a change somebody has to mean.
     const normalCea = teamMembers.filter(m => m.role === 'CEA' && !m.bilingualContract && !m.hidden && !m.managerOnly);
     const audience = new Set([...normalCea.map(m => m.name), ...CONFIG.MANAGER_NAMES]);
@@ -76,9 +78,7 @@ test('the gate lets in everyone on a normal CEA contract, and the managers — f
 });
 
 test('the pill is offered to exactly the people the page admits — every name on the roster', () => {
-    // Two answers to one question (canOpenNewlink draws the pill on all nine pages; the policy decides who may stay), so
-    // they are compared for every name rather than for the few above: a pill without the page bounces somebody, and a
-    // page without the pill is reachable only by typing its address.
+    // A pill without the page bounces somebody, and a page without the pill is reachable only by typing its address.
     const names = [...new Set([...teamMembers.map(m => m.name), ...CONFIG.ADMIN_NAMES, ...CONFIG.NEWLINK_PREVIEW])];
     const disagree = names.filter(n => canOpenNewlink(n) !== (requirePage({ status: 'named', member: n }, 'newlink').decision === 'allow'));
     assert.deepEqual(disagree, []);
@@ -88,9 +88,7 @@ test('the pill is offered to exactly the people the page admits — every name o
     }
 });
 
-// THE CHOSEN DESIGN IS ONE LINE (the vote, 8 Dec 2026), and the line can be mistyped. Both pages read it through
-// `chosenProposal`, which throws on a name off the shortlist — so a typo fails here, before it ships, rather than
-// breaking both pages for every colleague.
+// Both pages read it through `chosenProposal`, which throws on a name off the shortlist: a typo fails here, before it ships.
 test('the chosen design is one of the shortlist, by its name on the page — and anything else is refused loudly', () => {
     const names = PROPOSALS.map(designName);
     assert.deepEqual([...names].sort(), ['Balanced V6', 'Level Crossing', 'Middle Ground'], 'premise: the shortlist the setting names from');
@@ -101,8 +99,8 @@ test('the chosen design is one of the shortlist, by its name on the page — and
     }
 });
 
-// ── THE PACK, ON FIREBASE'S SECOND ADDRESS (20 Dec 2026) ── off the retiring Pages mirror, into newlink-pack/: copies of
-// the originals under docs/ (which Firebase never serves), held equal here, and the only PDFs the deploy now carries.
+// newlink-pack/ holds copies of the originals under docs/ (which Firebase never serves), held equal here, and the only PDFs
+// the deploy carries.
 test('the pack is served from newlink-pack/ on Firebase\'s second address: outside the installed app, so a phone opens it with Done', () => {
     assert.equal(PACK_BASE, 'https://myb-roster.firebaseapp.com/newlink-pack/');
     for (const f of PACK) {
@@ -148,16 +146,15 @@ test('the film: about the chosen design, its files served, its parts where its c
 
 test('the film may be kept for a while, or an iPhone cannot play it', () => {
     // Hosting answers a request for PART of a file (206) only when the file is cacheable; a `no-cache` one comes whole (200),
-    // and Safari will not play a video sent so (measured live, 24 Dec 2026). The last rule to match is the one sent.
+    // and Safari will not play a video sent so. The last rule to match is the one sent.
     const { headers } = JSON.parse(readFileSync(new URL('firebase.json', REPO_ROOT_URL), 'utf8')).hosting;
     const rules = headers.filter((/** @type {any} */ h) => matchesGlob(`/newlink-pack/${FILM.file}`, h.source) && h.headers.some((/** @type {any} */ x) => x.key === 'Cache-Control'));
     assert.match(rules.at(-1).headers.find((/** @type {any} */ x) => x.key === 'Cache-Control').value, /^public, max-age=[1-9]/);
 });
 
 test('the new link starts on the pack\'s day — not with the timetable, which changes in December', () => {
-    // Owner, 2 Nov 2026: "Whilst the new timetable will start in December, the new cea link design will be from January 1st."
-    // 8 Nov 2026: "Needs to be changed everywhere that the new link will start in January 2027." When the day is agreed
-    // the setting changes (newlink-config.js → START_DAY), so the rule held is the pack's copy, not today's value.
+    // When the day is agreed the setting changes (newlink-config.js → START_DAY), so the rule held is the pack's copy, not
+    // today's value.
     assert.ok(TIMETABLE_STARTS < START_DAY, 'the new link follows the timetable');
     // ONE START, PAGE AND PACK: the sheets, the read-me and the decks say docs/links-26/tooling/link.mjs → LINK_STARTS
     const pack = /^export const LINK_STARTS = '([^']+)';$/m.exec(readFileSync(new URL('./docs/links-26/tooling/link.mjs', REPO_ROOT_URL), 'utf8'))?.[1];
@@ -165,9 +162,7 @@ test('the new link starts on the pack\'s day — not with the timetable, which c
     assert.equal(startsWords(STARTS)?.replace(/^(in|on) /, ''), pack, 'the page says the start the pack says');
 });
 
-// ONE START, ITS WORDS DERIVED (an outside audit of v29.65, 17 Dec 2026). The start was in three places, and "date not
-// final" was written by hand into two more: agreeing the day meant finding each. Now START_DAY and START_DAY_CONFIRMED
-// are the setting; this page's month-or-day and the Selector's qualifier follow from them, and the words live here alone.
+// START_DAY and START_DAY_CONFIRMED are the setting; this page's month-or-day and the Selector's qualifier follow from them.
 test('the start day is the one setting: this page shows its month while it is provisional, and the words follow the flag', async () => {
     assert.match(START_DAY, /^\d{4}-\d{2}-\d{2}$/, 'START_DAY is a whole date');
     assert.equal(STARTS, START_DAY_CONFIRMED ? START_DAY : START_DAY.slice(0, 7), 'this page names the day only once it is agreed');
@@ -181,22 +176,16 @@ test('the start day is the one setting: this page shows its month while it is pr
     assert.deepEqual(writers, ['newlink-config.js'], 'only newlink-config.js may write "date not final" — the others ask startQualifier');
 });
 
-test('the contact is Sara Silva, S. Silva on the roster — a real member, and the only person the page\'s words name', () => {
-    // Owner, 2 Nov 2026: "Sara Silva (S. Silva) is the primary contact for it not me." 8 Nov 2026: "Where it says tell
-    // S. Silva. Can you make that Sara Silva."
+test('the contact is the owner\'s choice, a real member of the roster, and named by the role that leads the change', () => {
+    // Owner decisions: who it is, spelt in full, and never the admin; the words are held where colleagues read them
+    // (newlink-render.test.mjs, "THE CONTACT LEADS THE CHANGE").
     assert.equal(CONTACT, 'Sara Silva');
-    const rostered = CONTACT.replace(/^(\p{Lu})\p{Ll}+ /u, '$1. ');   // the roster's spelling: an initial and the surname
-    assert.equal(rostered, 'S. Silva');
-    assert.ok(teamMembers.some(m => m.name === rostered && !m.hidden), 'the person named is on the roster, as S. Silva');
-    // Who leads the change is the RMT rep, never the admin (owner, 4 Nov 2026); the words are held where colleagues read
-    // them (newlink-render.test.mjs, "S. SILVA LEADS").
+    assert.ok(teamMembers.some(m => m.name === ROSTERED_CONTACT && !m.hidden), 'the person named is on the roster');
     assert.equal(CONTACT_ROLE, 'the RMT rep');
 });
 
 test('nothing is written on the canvas under the last card — the footer line was not needed', () => {
-    // Owner, 2 Nov 2026, of "S. Silva is the contact for the new link. The proposals were made with the rota-design tools in
-    // this app.": "The wording at the very bottom is not needed." The contact is named where views are asked for (above),
-    // so the line said nothing the page does not; it went with its setting, its markup and its style.
+    // Owner decision. The contact is named where views are asked for, so the line said nothing the page does not.
     assert.equal('CONTACT_LINE' in config, false, 'the setting for the line is gone');
     const html = readFileSync(new URL('./newlink.html', REPO_ROOT_URL), 'utf8');
     const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
@@ -207,7 +196,7 @@ test('nothing is written on the canvas under the last card — the footer line w
     assert.doesNotMatch(css, /\.nl-prepared\b/, 'and no style is left for it');
 });
 
-// THE ROSTER WAITING FOR THE LINK IS THE ONE COLLEAGUES CHOSE (26 Dec 2026). `cea2027Roster` is a second copy of it, counted
+// THE ROSTER WAITING FOR THE LINK IS THE ONE COLLEAGUES CHOSE. `cea2027Roster` is a second copy of it, counted
 // from a second copy of the start day; nobody is on it until docs/NEW_LINK_START.md → "The moves".
 test('the new link in the roster is the chosen design, cell for cell, counted from the day the pages give', () => {
     assert.deepEqual(cea2027Roster, Object.fromEntries(Object.entries(chosenProposal().patterns).map(([week, days]) => [week, { ...days }])));
@@ -232,12 +221,10 @@ test('moved onto the new link from any line: the days before are untouched, and 
 });
 
 test('the timetable date is Chiltern\'s December 2026 change, on its Sunday', () => {
-    // The Trains page held the other copy until it retired (20 Dec 2026); the date is history now, and stays put.
     assert.equal(TIMETABLE_STARTS, '2026-12-13');
     assert.equal(new Date(`${TIMETABLE_STARTS}T12:00:00Z`).getUTCDay(), 0, 'a timetable changes on a Sunday');
 });
 
-// THE PAGE'S HEAD IS ITS OWN MARKUP, and its line follows the vote (owner, 10 Dec 2026).
 // newlink-app.js writes pageLine() over it as the page starts; the markup's copy is what shows before then. Moving STARTS
 // (or CHOSEN) without the markup would draw the old line first.
 test('the page head\'s line in newlink.html is pageLine(), its last two words held together', () => {
@@ -262,8 +249,7 @@ test('pageLine names the chosen design and the month it starts', () => {
 
 // THE OTHER STAFF REFUSAL NAMES THE PAGES THAT LOGIN CAN OPEN, by hand (newlink-config.js → refusalWords). A tripwire, not a
 // generator: a page joining or leaving the Other Staff list (auth-policy.js → PAGE_POLICIES) fails here, at the line to change.
-test('the Other Staff refusal names exactly the pages an Other Staff login may open', async () => {
-    const { PAGE_POLICIES } = await import('../auth-policy.js');
+test('the Other Staff refusal names exactly the pages an Other Staff login may open', () => {
     const open = Object.entries(PAGE_POLICIES).filter(([, p]) => /** @type {any} */ (p).otherStaff).map(([k]) => k).sort();
     assert.deepEqual(open, ['calendar', 'settings'], 'the pages an Other Staff login may open changed: reword newlink-config.js → refusalWords');
     assert.equal(config.refusalWords({ page: 'x', does: 'It is', otherStaff: true }).help, 'The Calendar and Settings work as normal.');

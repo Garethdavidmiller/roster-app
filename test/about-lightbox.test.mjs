@@ -145,6 +145,8 @@ for (const [why, setup, state] of /** @type {const} */ ([
     ['a new worker waiting', () => { getRegistration = async () => ({ waiting: {} }); }, 'ready'],
     ['a release held for the member to look away', () => { pendingUpdate = true; }, 'ready'],
     ['the lookup itself failed', () => { getRegistration = async () => { throw new Error('no'); }; }, 'failed'],
+    ['no signal, so nothing was asked', () => { online = false; }, 'failed'],
+    ['no signal, and a release already here', () => { online = false; pendingUpdate = true; }, 'ready'],
 ])) {
     test(`the update line on opening — ${why}: "${UPDATE_STATUS[state].text}"`, async () => {
         const $ = page(ABOUT_HTML);

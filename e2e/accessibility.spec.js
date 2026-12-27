@@ -145,15 +145,15 @@ test('Team Week View: from a tablet up the whole week is beside every colleague\
     await expect(names.first()).toBeVisible();
     const timed = page.locator('.team-table tbody tr', { has: page.locator('td:nth-of-type(6):is(.tv-early, .tv-late)') });
     expect(await timed.count(), 'premise: a full-width Friday').toBeGreaterThan(0);
-    // A tablet's scroll bars take no room; a computer's two take 10px each, and at 1200px its menu takes 328 (27 Dec 2026: at 1280px Saturday was cut).
+    // A tablet's scroll bars take no room; a computer's two take 10px each, and at 1200px its menu takes 352 (27 Dec 2026: at 1280px Saturday was cut).
     const kept = await page.addStyleTag({ content: 'html { scrollbar-gutter: auto !important; }' });
-    for (const width of [744, 768, 810, 820, 834, 1024, 1366, -768, -804, -830, -845, -1024, -1200, -1240, -1264, -1280, -1306, -1366]) {   // minus: a computer's window. A long name ends in "…" on a phone and the narrowest tablets (test/owner-decisions.test.mjs)
+    for (const width of [744, 768, 810, 820, 834, 1024, 1366, -768, -804, -830, -845, -1024, -1200, -1240, -1264, -1280, -1306, -1366]) {   // minus: a computer's window. A long name ends in "…" on a phone, the narrowest tablets and under 1260px beside the menu (test/owner-decisions.test.mjs)
         if (width === -768) await kept.evaluate(style => { style.textContent = 'html, .team-table-wrap { scrollbar-gutter: stable !important; }'; });
         await page.setViewportSize({ width: Math.abs(width), height: 800 }); await atRest(page);
         expect.soft(await names.count(), `${width}px, premise`).toBeGreaterThan(5);
         expect.soft(await names.evaluateAll(ths => ths.filter(t => t.getBoundingClientRect().height > 40).length), `${width}px: names wrapped`).toBe(0);
         const cut = await names.evaluateAll(ths => ths.filter(t => t.scrollWidth > t.clientWidth).length);
-        expect.soft(cut, `${width}px: names cut`).toBeLessThanOrEqual(Math.abs(width) < (width < 0 ? 830 : 800) ? await names.count() / 3 : 0);
+        expect.soft(cut, `${width}px: names cut`).toBeLessThanOrEqual(Math.abs(width) < (width < 0 ? 830 : 800) || width === -1200 || width === -1240 ? await names.count() / 3 : 0);
         expect.soft(await page.locator('.team-table-wrap').evaluate(w => w.scrollWidth - w.clientWidth), `${width}px: days off the side`).toBeLessThanOrEqual(1);
     }
     await names.first().evaluate(name => { name.textContent = 'W. Featherstonehaugh-Cholmondeley'; });   // far longer than anybody's

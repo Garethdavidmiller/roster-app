@@ -5,12 +5,6 @@
  * and the swipe-cooldown guard.
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/calendar-keyboard.test.mjs   (part of test:unit)
  *
- * WHY THIS FILE EXISTS (v24.28 review). module-coverage-parity listed calendar-keyboard.js as
- * "driven by e2e/calendar.spec.js (arrow-key navigation and the hover tooltip)" (now calendar-swipe-redraw.spec.js and calendar-day-detail.spec.js). Half of that was
- * true: the tooltip and the Enter hand-over are driven there. No spec presses an arrow key or
- * PageUp/PageDown, so the roving tabindex — the only way a keyboard user moves around the month —
- * had no test at all, behind an exemption that said it did.
- *
  * The module needs a `document` and nothing else, so a hand-built one is enough: cells are objects
  * with the four members the handler touches, and the two sibling imports are mocked (calendar-swipe
  * pulls the whole renderer graph). What is asserted is the observable contract — which cell holds
@@ -139,8 +133,7 @@ describe('arrow keys move the ONE tabbable cell (roving tabindex)', () => {
     });
 });
 
-// THE FOCUSED DAY'S OWN MONTH (the Calendar audit's D2, 16 Dec 2026): while a finger rests on the grid the months either
-// side are parked in the page, and the stored copy may be drawn too, so a document-wide list ran on into their days.
+// While a finger rests on the grid the months either side are parked in the page, and the stored copy may be drawn too.
 describe('the arrows step through the focused day\'s own month, never a month parked beside it', () => {
     // Drawn in a real DOM (test/fake-dom.mjs): the month on screen and the next month parked beside it, both in the page.
     test('→ on the month\'s last day goes nowhere, though the parked next month\'s days are in the page', async () => {
@@ -198,13 +191,15 @@ describe('the handler only answers for a focused day of THIS month', () => {
         assert.deepEqual(clicked, []);
     });
 
-    test('Enter on an ordinary day opens that day\'s panel', () => {
-        press('Enter');
-        assert.deepEqual(opened, [cells[10]]);
-    });
+    // The day says role="button", so a screen reader's reader may press either, and Space must not scroll the page.
+    for (const [key, name] of [['Enter', 'Enter'], [' ', 'Space']]) {
+        test(`${name} on an ordinary day opens that day's panel, and the page does not scroll`, () => {
+            assert.equal(press(key), true);
+            assert.deepEqual(opened, [cells[10]]);
+        });
+    }
 
-    // WHICH PAYSLIP (test audit, 22 Dec 2026). A cut-off is not a payday: its jump goes to the payday it FEEDS, and with
-    // that hand-over broken — the cut-off's own date passed on — every test here and in the browser stayed green.
+    // A cut-off is not a payday: its jump goes to the payday it FEEDS.
     test('Enter on your own payday opens the Pay Calculator on that payslip, and on a cut-off on the payday it feeds', () => {
         jumpTaken = true;
         cells[10].dataset.paydayIso = '2026-11-20';
@@ -228,8 +223,7 @@ describe('the handler only answers for a focused day of THIS month', () => {
         assert.deepEqual(opened, [cells[10], cells[11]], 'Enter was a dead key on a colleague\'s pay day');
     });
 
-    // A BROWSER CHORD IS THE BROWSER'S (whole-app check, Dec 2026): Alt+← is Back, Ctrl+PageDown the next tab and
-    // Ctrl+Enter a form's submit, and with a day focused the grid took each — focus moved, the month changed, a panel opened.
+    // A BROWSER CHORD IS THE BROWSER'S: Alt+← is Back, Ctrl+PageDown the next tab, Ctrl+Enter a form's submit.
     for (const [key, held] of /** @type {const} */ ([['ArrowLeft', { altKey: true }], ['PageDown', { ctrlKey: true }],
         ['PageUp', { altKey: true }], ['Enter', { ctrlKey: true }], [' ', { metaKey: true }], ['ArrowDown', { metaKey: true }]])) {
         test(`${Object.keys(held)[0].replace('Key', '')}+${key === ' ' ? 'Space' : key} on a focused day is left to the browser`, () => {
@@ -241,17 +235,16 @@ describe('the handler only answers for a focused day of THIS month', () => {
     }
 });
 
-describe('the stored copy before the grant is READ, never used (whole-app review, Oct 2026)', () => {
-    // Since v24.59 the member's own stored roster can be painted in the lock slot with real day
-    // cells. PageUp/Down clicked the hidden month buttons and Enter opened a day panel behind the
-    // lock card; the arrows must still move, so a screen-reader user can read it.
+describe('the stored copy before the grant is READ, never used', () => {
+    // The member's own stored roster can be painted in the lock slot with real day cells: no month button pressed, no day
+    // panel opened behind the lock card. The arrows still move, so a screen-reader user can read it.
     beforeEach(() => {
         cells = Array.from({ length: 30 }, (_, i) => cell(i, { stored: true }));
         cells[10].tabindex = '0';
         doc.activeElement = cells[10];
     });
 
-    test('PageDown, PageUp and Enter do nothing, and leave the key to the page', () => {
+    test('PageDown, PageUp, Enter and Space do nothing, and leave the key to the page', () => {
         assert.equal(press('PageDown'), false);
         assert.equal(press('PageUp'), false);
         assert.equal(press('Enter'), false);
@@ -267,9 +260,8 @@ describe('the stored copy before the grant is READ, never used (whole-app review
 });
 
 describe('the hover tooltip is a MOUSE\'s preview, never a finger\'s', () => {
-    // The media query is about the device's PRIMARY pointer, and a touchscreen laptop answers for its
-    // trackpad — so a finger on the screen fired the compatibility mouseover every tap is followed by,
-    // and the tip stuck where the finger had been. Pointer events name the input that moved.
+    // The media query is about the device's PRIMARY pointer, and a touchscreen laptop answers for its trackpad, so a tap's
+    // compatibility mouseover would leave the tip where the finger had been. Pointer events name the input that moved.
     initCalendarTooltip();
     const day = { dataset: { tooltip: 'Early shift 06:00-14:00 · Payday' } };
     const over = (/** @type {any} */ target) => { for (const fn of docListeners.mouseover || []) fn({ target }); };
@@ -295,8 +287,7 @@ describe('the hover tooltip is a MOUSE\'s preview, never a finger\'s', () => {
     });
 
     test('a mouseover with no move after it places the tip at THIS pointer', () => {
-        // A panel closing under a still pointer sends a mouseover and no mousemove: the tip came back where the
-        // last move had left it, one day's line over another day's cell.
+        // A panel closing under a still pointer sends a mouseover and no mousemove.
         const move = (/** @type {any} */ e) => { for (const fn of docListeners.mousemove || []) fn(e); };
         pointer('mouse');
         move({ target: onDay, clientX: 100, clientY: 100 });
@@ -321,7 +312,7 @@ describe('the hover tooltip is a MOUSE\'s preview, never a finger\'s', () => {
         assert.deepEqual([tip.style.left, tip.style.top], ['1152px', '768px'], 'drawn past the edge of the window');
     });
 
-    test('the pointer leaving the window takes the tip down; moving between days inside it does not (the audit\'s D10)', () => {
+    test('the pointer leaving the window takes the tip down; moving between days inside it does not', () => {
         const out = (/** @type {any} */ relatedTarget) => { for (const fn of docListeners.mouseout || []) fn({ relatedTarget }); };
         pointer('mouse');
         over(onDay);
@@ -332,10 +323,8 @@ describe('the hover tooltip is a MOUSE\'s preview, never a finger\'s', () => {
     });
 });
 
-// ── THE PAGE'S SHORTCUTS (initCalendarShortcuts, moved from calendar-app.js on 25 Nov 2026) ──────
-// Month navigation is written ONCE: ← → press the same #prevMonth / #nextMonth a pointer does, as
-// PageUp/PageDown above, so the button's own guards (the year boundary, the first run, the swipe) are
-// the key's. Before the move the key restated the button's body beside it.
+// Month navigation is written ONCE: ← → press the same #prevMonth / #nextMonth a pointer does, as PageUp/PageDown above, so
+// the button's own guards (the year boundary, the first run, the swipe) are the key's.
 describe('the page shortcuts press the page\'s own controls', () => {
     /** Press a page shortcut. @param {string} key @param {Record<string, any>} [extra] */
     const shortcut = (key, extra = {}) => shortcutKeydown({ key, target: { tagName: 'DIV', closest: () => null }, ...extra });

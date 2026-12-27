@@ -10,8 +10,8 @@
 import { test, describe, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { inventedRow, inventedAtWorkOn } from '../test-fixtures/invented-members.mjs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 // ── Mock-controllable state ───────────────────────────────────────────────────
@@ -35,30 +35,17 @@ let _mockRoster      = _defaultRoster;
 const _realIsSunday = dateStr => new Date(dateStr + 'T12:00:00').getDay() === 0;
 let _mockIsSunday = _realIsSunday;
 
-const FAKE_MEMBER = { name: 'G. Miller', currentWeek: 1, rosterType: 'main' };
+const FAKE_MEMBER = inventedRow();
 // Swappable so a test can exercise a rosterChanges transition member; getCurrentMember reads it live.
-let _member = FAKE_MEMBER;
+/** @type {any} */ let _member = FAKE_MEMBER;
+/** A saved change on one of the member's days, as the cache holds it. */
+const record = (/** @type {string} */ iso, /** @type {string} */ type, /** @type {string} */ value, more = {}) =>
+    _overrideCache.set(`${_member.name}|${iso}`, { type, value, note: '', source: 'manual', ...more });
 
-// ── The REAL worked-day predicate, reached past the mock below ────────────────
-// `mock.module` keys on the resolved module URL, so `?real` is a different module and is NOT
-// intercepted — and this import runs BEFORE any mock is registered, so `roster-data.js` links
-// against the real `override-utils.js` rather than the stub further down.
-// It matters because this entry used to be a hand-written COPY of the predicate, which made the
-// renderer's consumer blind to the real one: deleting `'SPARE'` from `roster-data.js` left every
-// test here green (measured), while a SPARE day for a permanent-shift member silently drew as an
-// early or late shift — a harness that RESTATES cannot see. The remaining faithful copies in
-// this mock are copies because their originals are not reachable this way (`override-utils.js` is
-// itself mocked below, and a whole-module mock has no partial form).
-const { isWorkedShift: realIsWorkedShift } = await import('../roster-data.js?real');
-
-// ── The REAL override-utils, reached the same way ────────────────────────────
-// `override-utils.js` imports nothing that needs a page, so it loads in Node exactly as it ships. It used
-// to be mocked as a page of hand-written COPIES, the failure mode CLAUDE.md names: a harness that RESTATES
-// the rule cannot see the rule change. Two things it was hiding, both measured:
-//   · `OTHER_FLAVOURS` listed three flavours where the shipped table has six, so every renderer test
-//     involving one was asserting against a table the app stopped having.
-//   · `resolveEffectiveShift` reaches the Calendar, Team Week View AND Admin
-//     (CLAUDE.md's change-impact table). A copy here made this suite blind to all three.
+// ── The REAL modules, reached past the mocks below ────────────────────────────
+// `mock.module` keys on the resolved module URL, so `?real` is another module and is not intercepted. Only a DATE's state
+// is injected; every rule that turns a shift VALUE into words, a class, a badge or a roster is the shipped one, because a
+// harness that restates a rule cannot see it change (deleting 'SPARE' from roster-data.js once left every test here green).
 const realOverrideUtils = await import('../override-utils.js?real');
 const realRosterData = await import('../roster-data.js?real');
 
@@ -66,12 +53,7 @@ const realRosterData = await import('../roster-data.js?real');
 
 mock.module('../roster-data.js', {
     namedExports: {
-        // The SHIPPED module, then the seams. Everything a test needs to put a DAY into a given
-        // state is injected below; everything that turns a shift VALUE into words, a class, a badge
-        // or a roster is the real thing. The difference matters: injecting state is a harness doing
-        // its job, restating a rule is a harness that cannot see the rule change.
         ...realRosterData,
-        // ── Injected state, one per thing a test needs to decide about a DATE ────────────────
         isBankHoliday:  d  => _mockIsBH(d),
         isChristmasDay: d  => _mockIsXmas(d),
         isEasterSunday: d  => _mockIsEaster(d),
@@ -85,8 +67,6 @@ mock.module('../roster-data.js', {
         paydayForCutoff:      () => null,
     },
 });
-// The two DATE seams live where the dates do since v29.69 (date-format.js): a seam left on roster-data.js would replace
-// nothing, and "today" would never match.
 const realDateFormat = await import('../date-format.js?real');
 mock.module('../date-format.js', {
     namedExports: { ...realDateFormat, isSameDay: (a, b) => _mockIsSameDay(a, b), isSunday: dateStr => _mockIsSunday(dateStr) },
@@ -97,36 +77,29 @@ mock.module('../calendar-member.js', {
 });
 
 mock.module('../calendar-overrides.js', {
-    namedExports: {
-        rosterOverridesCache: _overrideCache,
-        // The real one — the renderer looks a month's KNOWLEDGE up under this key, so a stubbed
-        // format here would make every lookup miss and the grid would be withheld in every test
-        // for a reason no assertion would name.
-    },
+    namedExports: { rosterOverridesCache: _overrideCache },
 });
 
 mock.module('../override-utils.js', {
     namedExports: {
         ...realOverrideUtils,
-        // The ONE injected seam: a test decides whether a date falls before the member joined.
-        // Everything else above is the shipped module — see the note on `realOverrideUtils`.
         isBeforeMemberStart: (m, d) => _mockIsBeforeMember(m, d),
     },
 });
 
-// NOT mocked — pure, no imports of its own, and the renderer's grid/no-grid decision comes from it.
-// Stubbing it would mean these tests assert against a model that is not the shipped one.
 const { noteKnowledge, forget: _resetKnowledge } = await import('../calendar-data-state.js');
 
-const { createCalendarHeader, createDayCell, cellFace, getSwipeDirection, buildCalendarContainer, monthOnScreen, setSnapshotSource, rovingCellFor } =
+const { createCalendarHeader, createDayCell, cellFace, getSwipeDirection, buildCalendarContainer, monthOnScreen, setSnapshotSource, rovingCellFor, isAwayFromNow } =
     await import('../calendar-renderer.js');
 const { shiftExplanation } = await import('../shift-words.js');
 
-/** The month every grid test builds. Since v20.40 a container is only POPULATED when the month's
- *  overrides are known, so the shift-class/marker/structure suites below have to say so — otherwise
- *  they would all pass against a withheld grid, asserting nothing. */
-const TEST_MONTH = { month: 0, year: 2026 };
-function knowTestMonth() { noteKnowledge('2026-01', 'authoritative'); }
+/** January 2026, the month every grid test builds. A container is only POPULATED when the month's overrides are known, so
+ *  `beforeEach` says so; `knowOnly` puts it in another state. */
+const january = (/** @type {any} */ opts = {}) => buildCalendarContainer(0, 2026, opts);
+/** The month in this knowledge state, or nobody having read it. @param {any} [state] */
+const knowOnly = (state) => { _resetKnowledge(); if (state) noteKnowledge('2026-01', state); };
+/** The month's own days: the grid is padded with adjacent months' cells, which carry no dataset. */
+const ownDays = (/** @type {any} */ container) => container.querySelectorAll('.calendar-day').filter((/** @type {any} */ c) => c.dataset.detailDay);
 
 // ── Minimal DOM factory ───────────────────────────────────────────────────────
 
@@ -144,8 +117,7 @@ function makeEl(tag) {
         appendChild(c)     { _children.push(c); return c; },
         remove()           { this._removed = true; },
         focus()            {},
-        // Records handlers so a test can FIRE one. A no-op listener meant a button's behaviour was
-        // untestable — the suite could assert a control existed and never that pressing it worked.
+        // Records handlers so a test can FIRE one.
         _listeners: {},
         addEventListener(type, fn) { this._listeners[type] = fn; },
         querySelectorAll(sel) {
@@ -184,12 +156,8 @@ function makeEl(tag) {
 }
 
 beforeEach(() => {
-    _resetKnowledge();
-    knowTestMonth();
+    knowOnly('authoritative');
     _overrideCache.clear();
-    // Reset here, with every other knob: four tests put the member back on
-    // their LAST line, so one failed assertion left a permanent-shift member in place for every test
-    // after it and turned one real failure into a run of unrelated ones.
     _member = FAKE_MEMBER;
     _mockGetBaseShift   = () => 'RD';
     _mockIsBeforeMember = () => false;
@@ -207,15 +175,11 @@ beforeEach(() => {
     global.window   = { matchMedia: () => ({ matches: false }) };
 });
 
-// ── Helper: find an in-month day cell by day number (January 2026) ────────────
-// January 2026 starts on Thursday → 4 leading other-month cells.
-
-// By the cell's DATE, not its name. The name led with the date until v25.27, when it began to lead
-// with what the cell shows (Label in Name) and "1 January 2026" stopped being a phrase in it.
-function getDayCell(container, dayNum) {
-    const grid = container._children[1];
-    return grid._children.find(c => new RegExp(`\\b${dayNum} January 2026\\b`).test(c.dataset?.detailDay || ''));
-}
+/** A day's cell, by its date (its name leads with what it shows). January 2026 unless told. */
+const getDayCell = (/** @type {any} */ container, /** @type {number} */ day, month = 'January 2026') =>
+    container._children[1]._children.find((/** @type {any} */ c) => new RegExp(`\\b${day} ${month}\\b`).test(c.dataset?.detailDay || ''));
+/** That day of January, drawn now. */
+const dayOf = (/** @type {number} */ day) => getDayCell(january(), day);
 
 // ── createCalendarHeader ──────────────────────────────────────────────────────
 
@@ -235,21 +199,18 @@ describe('createCalendarHeader', () => {
         });
     }
 
-    // THE DOT IS NEVER LEFT HANGING (the Calendar audit's B2, 16 Dec 2026): it parts the name from the weeks, so with no
-    // weeks — a fixed line, a month a roster change runs through — there is nothing for it to part, and "A. Name ·" was
-    // every fixed-line member's heading. Through the Calendar's own builder, the entry point, as well as the pure one.
+    // The dot parts the name from the weeks, so with no weeks — a fixed line, a month a roster change runs through — it
+    // would hang after the name. Through the Calendar's own builder, the entry point, as well as the pure one.
     test('the name line draws its dot only when it has weeks to part from the name', () => {
         assert.ok(createCalendarHeader(3, 3, 'CEA Week', 0, 2026, 0, true).includes('sp-dot'), 'a week note keeps its dot');
         assert.ok(!createCalendarHeader(3, 3, '', 0, 2026, 0, true).includes('sp-dot'), 'no week note, no dot');
         _mockRoster = () => ({ weekPrefix: '' });
-        try {
-            const header = buildCalendarContainer(0, 2026)._children[0];
-            assert.ok(header.innerHTML.includes('data-slot="name"'), 'the name still has its place');
-            assert.ok(!header.innerHTML.includes('sp-dot'), 'a fixed line\'s heading ends at the name');
-        } finally { _mockRoster = _defaultRoster; }
+        const header = january()._children[0];
+        assert.ok(header.innerHTML.includes('data-slot="name"'), 'the name still has its place');
+        assert.ok(!header.innerHTML.includes('sp-dot'), 'a fixed line\'s heading ends at the name');
     });
 
-    // THE WAY BACK TO NOW (owner, 21 Dec 2026): asked of the month as it is drawn, through the builder every route to a
+    // THE WAY BACK TO NOW: asked of the month as it is drawn, through the builder every route to a
     // month ends in. The weeks stay in the markup, for paper; the Links Selector's heading (not `named`) has no way back.
     test('another month\'s heading has a place for the way back, in the weeks\' stead; this month\'s has none', () => {
         const now = new Date();
@@ -264,14 +225,11 @@ describe('createCalendarHeader', () => {
         assert.ok(!createCalendarHeader(3, 5, 'Week', 0, 2026, 20).includes('data-slot="back"'), 'a heading with no name has no way back');
     });
 
-    // The audit's T8: the month is the page's second heading for a screen reader (screen-reader pass, 16 Dec 2026).
     test('the month is a heading a screen reader can move to, drawn nowhere', () => {
         assert.match(createCalendarHeader(3, 3, 'CEA Week', 0, 2026, 0, true), /<h2 class="visually-hidden">January 2026<\/h2>/);
     });
 
-    // A MONTH THAT WRAPS THE CYCLE. Starting in week 19 of a 20-week cycle it ends in
-    // week 3, and "CEA Weeks 19–3" read as a range run backwards — in about a third of member-months
-    // over the winter. It is the end of one cycle and the start of the next, so it says both.
+    // Starting in week 19 of a 20-week cycle a month ends in week 3: the end of one cycle and the start of the next.
     test('a range that wraps the cycle says both ends of it — never a range run backwards', () => {
         for (const [first, last, cycle, want] of /** @type {const} */ ([
             [19, 3, 20, 'CEA Weeks 19–20,\u20091–3'],
@@ -288,114 +246,60 @@ describe('createCalendarHeader', () => {
 });
 
 // ── buildCalendarContainer — the grid is WITHHELD until the month is known ───────────────
-// These are the tests the shipped bug would have failed. Everything else in this file asserts what a
-// day cell looks like; none of it could tell you whether the cells should have been drawn at all.
-
 describe('buildCalendarContainer — "As rostered" is a CLAIM, so it has to be earned', () => {
-    // The rule lives in calendar-data-state.js and is tested exhaustively there. What nothing could
-    // see is whether the renderer ASKS it — and a flag that is written unconditionally passes every
-    // test of the rule while telling a member on a stale month that their roster is confirmed.
-    // These drive the real module: `knowledgeOf` and `decideDisplay` are deliberately not mocked.
+    // The rule is calendar-data-state.js's, real here; this asks whether the renderer ASKS it.
+    beforeEach(() => { _mockGetBaseShift = () => '06:00-14:00'; });
+
     test('an unchanged day on an AUTHORITATIVE month carries the flag', () => {
-        _resetKnowledge();
-        knowTestMonth();
-        _mockGetBaseShift = () => '06:00-14:00';   // and no override, so base === effective
-        // Scoped to THIS month's own days: the grid is padded with adjacent-month cells, which
-        // carry no dataset at all and would make `every` pass or fail for the wrong reason.
-        const cells = [...buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year)
-            .querySelectorAll('.calendar-day')].filter(c => c.dataset.detailDay);
+        const cells = ownDays(january());
         assert.ok(cells.length, 'precondition: the grid rendered');
         assert.ok(cells.every(c => c.dataset.detailAsRostered === '1'),
             'a settled month with nothing changed is the one state that may say so');
     });
 
     test('the SAME day on a CACHED month does NOT — silence is not the opposite claim', () => {
-        _resetKnowledge();
-        noteKnowledge('2026-01', 'cached');
-        _mockGetBaseShift = () => '06:00-14:00';
-        const container = buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year);
-        const cells = [...container.querySelectorAll('.calendar-day')].filter(c => c.dataset.detailDay);
+        knowOnly('cached');
+        const container = january(), cells = ownDays(container);
         assert.equal(container.dataset.overrideState, 'stale');
-        assert.ok(cells.length,
-            'precondition: a cached month still DRAWS its grid — that is what makes this the ' +
-            'dangerous state. The member is reading a roster; the app just cannot promise it is ' +
-            'current, and an override recorded since could be missing from exactly this cache.');
+        assert.ok(cells.length, 'precondition: a cached month still DRAWS its grid');
         assert.ok(cells.every(c => !c.dataset.detailAsRostered),
             'a last-known-good month must not confirm that nothing was changed');
     });
 
     test('a CHANGED day never carries it, settled month or not', () => {
-        _resetKnowledge();
-        knowTestMonth();
-        _mockGetBaseShift = () => '06:00-14:00';
-        _overrideCache.set('G. Miller|2026-01-02', { type: 'annual_leave', value: 'AL', note: '', source: 'manual' });
-        const cell = [...buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year)
-            .querySelectorAll('.calendar-day')].find(c => (c.dataset.detailDay || '').includes(' 2 January'));
-        _overrideCache.clear();
-        assert.ok(cell, 'precondition: found the changed day');
+        record('2026-01-02', 'annual_leave', 'AL');
+        const cell = dayOf(2);
         assert.ok(cell.dataset.detailBaseShift, 'precondition: it rendered as a change');
         assert.ok(!cell.dataset.detailAsRostered,
             'the two are one slot in the panel and must never both be true');
     });
 
     test('a day BEFORE the member joined carries neither the flag nor a change', () => {
-        // The fourth way the claim is unearned, and the only one that is not about knowledge.
-        // `getBaseShift` suppresses every shift before `startDate`, so base and effective are both
-        // 'RD' and the day falls into the unchanged branch — on a settled month, which is the one
-        // state allowed to speak. The panel then said "\u2713 As rostered" over a rest day nobody was
-        // ever rostered for, on a month a new starter can reach by pressing Prev.
-        // "We do not know" and "there is nothing to know" are different silences, and only the first
-        // was covered: every knowledge state above is about a read that may yet arrive, where this is
-        // a date the roster has no opinion on at all.
-        _resetKnowledge();
-        knowTestMonth();
-        _mockGetBaseShift   = () => 'RD';     // what start-date suppression actually returns
+        // The one unearned claim that is not about knowledge: `getBaseShift` answers 'RD' before `startDate`, so on a
+        // settled month the panel said "As rostered" over a rest day nobody was ever rostered for.
+        _mockGetBaseShift   = () => 'RD';
         _mockIsBeforeMember = () => true;
-        const cells = [...buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year)
-            .querySelectorAll('.calendar-day')].filter(c => c.dataset.detailDay);
-        _mockIsBeforeMember = () => false;
-        assert.ok(cells.length, 'precondition: the grid still renders — the cells are drawn, just empty');
-        assert.ok(cells.every(c => !c.dataset.detailAsRostered),
-            'a date before the member started is not a roster the app can confirm; the rest day ' +
-            'shown there is suppression, not a rostered rest day');
+        const cells = ownDays(january());
+        assert.ok(cells.length, 'precondition: the grid still renders');
+        assert.ok(cells.every(c => !c.dataset.detailAsRostered && !c.dataset.detailBaseShift),
+            'a date before the member started is not a roster the app can confirm');
     });
 
-    test('the roster week is written onto every cell', () => {
-        _resetKnowledge();
-        knowTestMonth();
-        _mockGetBaseShift = () => '06:00-14:00';
-        const cells = [...buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year)
-            .querySelectorAll('.calendar-day')].filter(c => c.dataset.detailDay);
-        assert.ok(cells.length, 'precondition: the grid rendered');
-        assert.ok(cells.every(c => c.dataset.detailWeek === 'CEA Week 3'),
-            'the panel reads this straight off the cell; which members HAVE a week is weekContext\'s ' +
-            'call, and is tested against the real roster table in day-detail-explains.test.mjs');
-    });
-
-    test('…and it is the week of the cell\'s OWN day, not the month\'s first', () => {
-        // One week for every date (above) cannot tell which date the cell asked about: with every day of the month
-        // stating the week of the 1st, both Node suites passed and only the browser saw it (test audit, 22 Dec 2026).
-        // Here the week moves on every seven days, as a rotation's does, and each cell must state its own.
-        _resetKnowledge();
-        knowTestMonth();
-        _mockGetBaseShift = () => '06:00-14:00';
+    test('every cell carries its OWN day\'s roster week, not the month\'s first', () => {
+        // The week moves on every seven days, as a rotation's does, and each cell must state its own. (Which members HAVE a
+        // week is weekContext's call: day-detail-explains.test.mjs, against the real roster table.)
         const weekOn = (/** @type {number} */ day) => 10 + Math.floor((day - 1) / 7);
         _mockWeekNumber = (/** @type {Date} */ d) => weekOn(d.getDate());
-        const stated = [...buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year).querySelectorAll('.calendar-day')]
-            .filter(c => c.dataset.detailDay)
-            .map(c => [Number(/ (\d{1,2}) /.exec(c.dataset.detailDay)?.[1]), c.dataset.detailWeek]);
-        assert.ok(stated.length >= 28, `premise: a whole month of days was read (${stated.length})`);
-        assert.ok(new Set(stated.map(([day]) => weekOn(Number(day)))).size > 1, 'premise: the month\'s days fall in different weeks');
-        assert.deepEqual(stated, stated.map(([day]) => [day, `CEA Week ${weekOn(Number(day))}`]),
+        assert.deepEqual(ownDays(january()).map(c => c.dataset.detailWeek), Array.from({ length: 31 }, (_, i) => `CEA Week ${weekOn(i + 1)}`),
             'a cell handed the day panel a week that is not its own day\'s');
     });
 });
 
 describe('buildCalendarContainer — withheld grid', () => {
     test('an UNKNOWN month draws no day cells — the base roster is not a fact yet', () => {
-        _resetKnowledge();                          // nobody has read this month
+        knowOnly();                                 // nobody has read this month
         _mockGetBaseShift = () => '06:00-14:00';    // and the base roster would happily show a shift
-        const container = buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year);
+        const container = january();
         assert.equal(container.querySelectorAll('.calendar-day').length, 0,
             'a month nobody has read must not paint a single day');
         assert.equal(container.querySelectorAll('.calendar-grid').length, 0);
@@ -403,18 +307,17 @@ describe('buildCalendarContainer — withheld grid', () => {
     });
 
     test('the month HEADER survives — it holds the label and the sync chip mounts on it', () => {
-        _resetKnowledge();
-        const container = buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year);
+        knowOnly();
+        const container = january();
         const header = container.querySelectorAll('.calendar-header')[0];
         assert.ok(header, 'header must exist in the withheld state');
         assert.ok(header.innerHTML.includes('January 2026'));
     });
 
     test('a FAILED month says so, and offers the retry — where unknown only offers a wait', () => {
-        _resetKnowledge();
-        noteKnowledge('2026-01', 'error');
+        knowOnly('error');
         let retried = null;
-        const container = buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year, {
+        const container = january({
             onRetryMonth: (y, m) => { retried = [y, m]; },
         });
         assert.equal(container.dataset.overrideState, 'unavailable');
@@ -424,86 +327,70 @@ describe('buildCalendarContainer — withheld grid', () => {
         assert.equal(panel.getAttribute('role'), 'alert');
         const btn = container.querySelectorAll('.calendar-pending-retry')[0];
         assert.ok(btn, 'a failure the user can act on must carry the action');
-        // The panel reports the month it was BUILT for, not whatever is on display — the swipe
-        // carousel builds panels for adjacent months, so passing the wrong one would retry the
-        // wrong month and look like the button did nothing.
+        // The month it was BUILT for, not the one on display: the swipe carousel builds panels for adjacent months.
         btn._listeners.click();
         assert.deepEqual(retried, [2026, 0]);
     });
 
     test('the withheld month speaks to whoever is reading — never "your"', () => {
-        // The panel stands over a colleague's calendar as often as the reader's own (and stood over the
-        // retired staff PIN's), so "your annual leave" told a colleague's reader it was theirs. And
-        // the failure ended "the rota underneath it may be out of date", which does not parse.
-        // The words are on the card over the month's ghost.
+        // The panel stands over a colleague's calendar as often as the reader's own.
         /** @param {any} panel */
         const words = panel => panel.querySelectorAll('.cp-card')[0]?.innerHTML ?? '';
         for (const state of ['unknown', 'error']) {
-            _resetKnowledge();
-            if (state === 'error') noteKnowledge('2026-01', 'error');
-            const panel = buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year)
-                .querySelectorAll('.calendar-pending')[0];
+            knowOnly(state === 'error' ? 'error' : undefined);
+            const panel = january().querySelectorAll('.calendar-pending')[0];
             assert.ok(panel, `premise: an ${state} month draws the panel`);
             assert.doesNotMatch(words(panel), /\byour\b/i, `the ${state} panel addresses the reader as the member`);
             assert.match(words(panel), /annual leave, absences and shift changes/i);
         }
-        assert.match(words(buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year).querySelectorAll('.calendar-pending')[0]),
-            /without them it could show the wrong shifts/, 'the failure no longer says why the month is held back');
-        // …and what to do when Try again keeps failing, with nobody to ask: a broken read is the admin's.
-        assert.match(words(buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year).querySelectorAll('.calendar-pending')[0]),
-            /If it keeps happening, check the signal, or tell the admin\./, 'the failure no longer says what to do if it keeps failing');
+        const failed = words(january().querySelectorAll('.calendar-pending')[0]);
+        assert.match(failed, /without them it could show the wrong shifts/, 'the failure no longer says why the month is held back');
+        assert.match(failed, /If it keeps happening, check the signal, or tell the admin\./, 'the failure no longer says what to do if it keeps failing');
     });
 
     test('no retry callback ⇒ no button — an inert control is worse than none', () => {
-        _resetKnowledge();
-        noteKnowledge('2026-01', 'error');
-        const container = buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year);
+        knowOnly('error');
+        const container = january();
         assert.equal(container.querySelectorAll('.calendar-pending-retry').length, 0);
     });
 
     test('a wait state is role=status, not alert — it must not interrupt on every load', () => {
-        _resetKnowledge();
-        const panel = buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year)
-            .querySelectorAll('.calendar-pending')[0];
+        knowOnly();
+        const panel = january().querySelectorAll('.calendar-pending')[0];
         assert.equal(panel.getAttribute('role'), 'status');
         assert.ok(!panel.classList.contains('calendar-pending--failed'));
     });
 
     test('a CACHED month DOES draw its grid — hiding good data is its own failure', () => {
-        _resetKnowledge();
-        noteKnowledge('2026-01', 'cached');
-        const container = buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year);
+        knowOnly('cached');
+        const container = january();
         assert.ok(container.querySelectorAll('.calendar-day').length > 0,
             'a device holding cached data must not be reduced to a spinner');
         assert.equal(container.dataset.overrideState, 'stale');
         assert.equal(container.querySelectorAll('.calendar-pending').length, 0);
     });
 
-    // A CACHED month is "Saved copy — couldn't check for changes" only once a check has actually not
-    // happened. While the first read is still running it has not failed: the note was drawn
-    // over every returning member's cache paint, red, until the 800ms sync chip arrived to hide it.
     test('a cached month says "couldn\'t check" — but not while the first check is still running', () => {
-        _resetKnowledge();
-        noteKnowledge('2026-01', 'cached');
-        const after = buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year);
+        knowOnly('cached');
+        const after = january();
         const [note] = after.querySelectorAll('.calendar-stale-note');
         assert.equal(note?._children[0].textContent, 'Saved copy — couldn’t check for changes',
             'precondition: once nothing is checking, the saved copy is labelled');
         /** @type {number[][]} */ const retried = [];
-        const [retry] = buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year, { onRetryMonth: (/** @type {number[]} */ ...a) => retried.push(a) })
+        const [retry] = january({ onRetryMonth: (/** @type {number[]} */ ...a) => retried.push(a) })
             .querySelectorAll('.calendar-stale-retry');
         retry._listeners.click();
         assert.deepEqual(retried, [[2026, 0]], 'Try again re-checks the month it stands over');
-        const during = buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year, { checking: true });
+        const during = january({ checking: true });
         assert.equal(during.querySelectorAll('.calendar-stale-note').length, 0,
             'a check in flight has not failed, so the grid must not say it has');
         assert.ok(during.querySelectorAll('.calendar-day').length > 0, 'and the cached grid still shows');
+        assert.deepEqual(during.querySelectorAll('.calendar-snapshot-note').map(n => [n.classList.contains('calendar-snapshot-note--paper'), n.getAttribute('role')]),
+            [[true, null]], 'its words are for paper alone: on screen the sync chip speaks for that check');
     });
 
     test('knowledge is per MONTH — knowing January says nothing about February', () => {
-        _resetKnowledge();
-        noteKnowledge('2026-01', 'authoritative');
-        const jan = buildCalendarContainer(0, 2026);
+        const jan = january();
         assert.ok(jan.querySelectorAll('.calendar-day').length > 0);
         assert.equal(jan.dataset.overrideState, 'render', 'an authoritative month renders as current');
         assert.equal(buildCalendarContainer(1, 2026).querySelectorAll('.calendar-day').length, 0,
@@ -512,11 +399,8 @@ describe('buildCalendarContainer — withheld grid', () => {
 });
 
 // ── ON PAPER: THE SAVED COPY'S LABEL, NEVER THE SYNC CHIP'S WORDS (CALENDAR_DATA.md 18) ─────────
-// On screen the sync chip stands in for the stale note, one message at a time (index-loading.css hides
-// the note wherever a chip is). No print rule undid that, so a saved-copy month printed while the chip
-// showed carried "⚠ Couldn't update — try again" — a tap a sheet cannot take — instead of "Saved copy —
-// couldn't check for changes". Paper keeps the label's words and leaves off only Try again. The sheets
-// are read, not rendered: e2e/print.spec.js is the browser half.
+// On screen the chip stands in for the stale note; paper keeps the label, and leaves off the chip, a tap a sheet cannot
+// take. The sheets are read, not rendered: e2e/print.spec.js is the browser half.
 describe('a printed saved copy keeps its label, and the sync chip stays off the sheet', () => {
     const css = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     /** The bodies of every `@media print { … }` in a sheet, braces matched. @param {string} sheet */
@@ -542,15 +426,11 @@ describe('a printed saved copy keeps its label, and the sync chip stays off the 
             'the sync chip prints its words, a control a sheet cannot take');
     });
 
-    // 5 Dec 2026: the error banner ("Choose a name from the list below") and the swipe hint printed in the
-    // seconds each is up — instructions for a list and a gesture a sheet does not have.
-    for (const cls of ['.controls', '.top-prompt', '.error-banner', '.swipe-hint']) {
-        test(`paper drops ${cls}, which is screen-only`, () => {
-            const hidden = [...paper.matchAll(/([^{}]+)\{\s*display:\s*none\s*!important;\s*\}/g)]
-                .flatMap(m => m[1].split(',').map(s => s.trim()));
-            assert.ok(hidden.includes(cls), `${cls} prints: no print rule hides it`);
-        });
-    }
+    test('paper drops what is screen-only: the controls, the prompts, the error banner and the swipe hint', () => {
+        const hidden = [...paper.matchAll(/([^{}]+)\{\s*display:\s*none\s*!important;\s*\}/g)]
+            .flatMap(m => m[1].split(',').map(s => s.trim()));
+        for (const cls of ['.controls', '.top-prompt', '.error-banner', '.swipe-hint']) assert.ok(hidden.includes(cls), `${cls} prints: no print rule hides it`);
+    });
 
     test('paper brings the note back where a chip stood in for it', () => {
         assert.match(paper, /\.calendar-container:has\(\.sync-chip\) \.calendar-stale-note\s*\{\s*display:\s*(?!none)[a-z-]+\s*!important;\s*\}/,
@@ -559,8 +439,6 @@ describe('a printed saved copy keeps its label, and the sync chip stays off the 
 });
 
 // ── monthOnScreen — what a month shows, asked by the grid AND the legend ───────────
-// The legend asked this in calendar-app.js in two hand-written copies of the grid's rule. One rule
-// now, so it is tested here once and through the grid that draws by it.
 describe('monthOnScreen — the member\'s own copy stands in for a month still loading', () => {
     const COPY = new Map([['2026-01-06', { type: 'annual_leave', value: 'AL' }]]);
     /** @type {any[]} */ let asked;
@@ -572,34 +450,33 @@ describe('monthOnScreen — the member\'s own copy stands in for a month still l
     afterEach(() => setSnapshotSource(null));
 
     test('a LOADING month with the member\'s stored copy is drawn stale, from that copy', () => {
-        _resetKnowledge();
+        knowOnly();
         assert.deepEqual(monthOnScreen(FAKE_MEMBER, 2026, 0), { display: 'stale', snapshot: COPY });
         assert.deepEqual(asked, [[FAKE_MEMBER.name, 2026, 0]], 'the registered source is asked for that member and month');
     });
 
     test('a loading month with NO stored copy stays loading', () => {
-        _resetKnowledge();
+        knowOnly();
         setSnapshotSource(() => null);
         assert.deepEqual(monthOnScreen(FAKE_MEMBER, 2026, 0), { display: 'loading', snapshot: null });
     });
 
     test('only LOADING is stood in for — a failed, cached or known month keeps its own state, and the source is not asked', () => {
         for (const [k, display] of /** @type {const} */ ([['error', 'unavailable'], ['cached', 'stale'], ['authoritative', 'render']])) {
-            _resetKnowledge();
-            noteKnowledge('2026-01', k);
+            knowOnly(k);
             assert.deepEqual(monthOnScreen(FAKE_MEMBER, 2026, 0), { display, snapshot: null }, `a ${k} month`);
         }
         assert.deepEqual(asked, [], 'a month with an answer of its own never reads the stored copy');
     });
 
     test('no member, no copy', () => {
-        _resetKnowledge();
+        knowOnly();
         assert.deepEqual(monthOnScreen(null, 2026, 0), { display: 'loading', snapshot: null });
         assert.deepEqual(asked, []);
     });
 
     test('a copy the caller already holds is used instead of the source — and an explicit null refuses it', () => {
-        _resetKnowledge();
+        knowOnly();
         const given = new Map();
         assert.equal(monthOnScreen(FAKE_MEMBER, 2026, 0, given).snapshot, given);
         assert.deepEqual(monthOnScreen(FAKE_MEMBER, 2026, 0, null), { display: 'loading', snapshot: null });
@@ -607,13 +484,12 @@ describe('monthOnScreen — the member\'s own copy stands in for a month still l
     });
 
     test('the grid draws by the same answer: the copy, labelled', () => {
-        _resetKnowledge();
-        const container = buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year);
+        knowOnly();
+        const container = january();
         assert.equal(container.dataset.overrideState, 'snapshot');
         assert.deepEqual(container.querySelectorAll('.calendar-snapshot-note').map(n => n.textContent), ['Checking for changes…']);
         assert.ok(container.querySelectorAll('.calendar-day').length > 0, 'and drawn, not withheld');
-        // The audit's T3: the copy is drawn `stale`, and a stale month is otherwise labelled "couldn't check" with a Try
-        // again; under "Checking for changes…" that would say two opposite things about one check.
+        // The copy is drawn `stale`, and a stale month is otherwise labelled "couldn't check" with a Try again.
         assert.equal(container.querySelectorAll('.calendar-stale-note').length, 0, 'never "couldn\'t check" beside "Checking"');
     });
 });
@@ -621,13 +497,13 @@ describe('monthOnScreen — the member\'s own copy stands in for a month still l
 // The stored copy is painted before the name picker exists, for the member signed in: the grid is told whose it is.
 describe('the paint before the grant draws the member it is given, from the copy it is given', () => {
     test('their name and their stored leave — not the member the picker holds, nor what the live cache holds', () => {
-        _resetKnowledge();
-        _mockGetBaseShift = (/** @type {any} */ m) => (m?.name === 'A. Person' ? '06:00-14:00' : 'RD');
-        _overrideCache.set('A. Person|2026-01-06', { type: 'sick', value: 'SICK', note: '', source: 'manual' });
-        const container = buildCalendarContainer(0, 2026, { member: { name: 'A. Person', currentWeek: 1, rosterType: 'main' },
+        knowOnly();
+        _mockGetBaseShift = (/** @type {any} */ m) => (m?.name === 'A. Sample' ? '06:00-14:00' : 'RD');
+        _overrideCache.set('A. Sample|2026-01-06', { type: 'sick', value: 'SICK', note: '', source: 'manual' });
+        const container = january({ member: inventedRow({ name: 'A. Sample' }),
             snapshot: new Map([['2026-01-06', { type: 'annual_leave', value: 'AL' }]]) });
         const cells = container.querySelectorAll('.calendar-day').filter(c => c.dataset.detailDay);
-        assert.deepEqual([...new Set(cells.map(c => c.dataset.detailWho))], ['A. Person'], 'drawn for the member in the picker');
+        assert.deepEqual([...new Set(cells.map(c => c.dataset.detailWho))], ['A. Sample'], 'drawn for the member in the picker');
         const day = (/** @type {number} */ n) => cells.find(c => c.dataset.detailIso === `2026-01-0${n}`);
         assert.equal(day(6)?.dataset.detailShiftValue, 'AL', 'the stored leave was not drawn');
         assert.equal(day(7)?.dataset.detailShiftValue, '06:00-14:00', 'premise: the rest is their own pattern');
@@ -637,46 +513,26 @@ describe('the paint before the grant draws the member it is given, from the copy
 // ── buildCalendarContainer — rosterChanges transition month (week label suppressed) ───────────────
 
 describe('buildCalendarContainer — transition-month week label', () => {
-    // The audit's T7: a move WITHIN one roster type (another week of the same link) numbers the weeks afresh too.
-    test('a move to another week of the SAME link mid-month shows no week range either', () => {
-        _member = { name: 'S. Test', currentWeek: 3, rosterType: 'main',
-            rosterChanges: [{ from: new Date(2026, 0, 15), rosterType: 'main', currentWeek: 9 }] };
-        try {
-            const header = /** @type {any} */ (buildCalendarContainer(0, 2026)).querySelectorAll('.calendar-header')[0];
-            assert.ok(!/Week/.test(header.innerHTML), 'two numberings in one month: no range');
-        } finally { _member = FAKE_MEMBER; }
-    });
-
-    test('a member crossing a rosterChanges boundary mid-month shows NO week range (not "Weeks 3–3")', () => {
-        // main → fixed from the 15th: firstDay (main) and lastDay (fixed) resolve to different rosters,
-        // so a numeric "Weeks X–Y" range would be nonsensical — the label must be suppressed instead.
-        _member = { name: 'S. Test', currentWeek: 3, rosterType: 'main',
-            rosterChanges: [{ from: new Date(2026, 0, 15), rosterType: 'fixed', currentWeek: 2 }] };
-        try {
-            const container = buildCalendarContainer(0, 2026);   // January 2026
-            const header = /** @type {any} */ (container).querySelectorAll('.calendar-header')[0];
-            const html = header.innerHTML;
+    // Two numberings in one month: "Weeks 3–9" or "3–3" would be a range of nothing.
+    test('a month a roster move runs through shows NO week range: to another line, or to another week of the same link', () => {
+        for (const to of [{ rosterType: 'fixed', currentWeek: 2 }, { rosterType: 'main', currentWeek: 9 }]) {
+            _member = inventedRow({ currentWeek: 3, rosterChanges: [{ from: new Date(2026, 0, 15), ...to }] });
+            const html = january()._children[0].innerHTML;
             assert.ok(html.includes('January 2026'), 'month/year still shown');
-            assert.ok(!/Week/.test(html), 'no "Week"/"Weeks" label in a transition month');
-        } finally {
-            _member = FAKE_MEMBER;   // restore for the other buildCalendarContainer tests
+            assert.ok(!/Week/.test(html), `${to.rosterType}: no "Week"/"Weeks" label in a transition month`);
         }
+        _member = FAKE_MEMBER;
+        assert.match(january()._children[0].innerHTML, /CEA Week/, 'premise: a member with no move has one');
     });
 
     test('the month header is told the cycle\'s length, so a wrapping month says both ends', () => {
         // The wiring half of the header test above: the length comes from the roster the month is on.
         _mockRoster = () => ({ weekPrefix: 'CEA Week', cycleLength: 20 });
         _mockWeekNumber = (/** @type {Date} */ d) => (d.getDate() === 1 ? 19 : 3);
-        const header = /** @type {any} */ (buildCalendarContainer(0, 2026)).querySelectorAll('.calendar-header')[0];
+        const header = january()._children[0];
         assert.ok(header.innerHTML.includes('CEA Weeks 19–20,\u20091–3'), `the header read: ${header.innerHTML}`);
     });
 
-    test('a normal (non-transition) member still shows the week label', () => {
-        _member = FAKE_MEMBER;
-        const container = buildCalendarContainer(0, 2026);
-        const header = /** @type {any} */ (container).querySelectorAll('.calendar-header')[0];
-        assert.ok(/CEA Week/.test(header.innerHTML), 'week label present for a non-transition month');
-    });
 });
 
 // ── createDayCell ─────────────────────────────────────────────────────────────
@@ -699,7 +555,6 @@ describe('createDayCell', () => {
         // Spare-week training: no base time to show → side-channel empty → badge only.
         ['TRG', '', [], ['shift-time'], 'training never leaks its raw value into the hours slot'],
         ['RDW', '09:00-17:00', ['badge-rdw'], ['badge-early'], 'RDW always gets its own badge'],
-        // Audit, 24 Dec 2026: a value nobody can read was drawn as a confident Late, its only clue (the value) hidden.
         ['07:00-1500', undefined, ['badge-unknown', '07:00-'], ['badge-late'], 'a value the app cannot read stays Unknown, and on show'],
         ['RD', undefined, ['<div class="day-number">1</div>'], [], 'day number is rendered inside day-number div'],
     ])) {
@@ -744,17 +599,10 @@ describe('getSwipeDirection', () => {
     });
 });
 
-// ── buildCalendarContainer — shift class rendering ────────────────────────────
-
-// ── A DAY CELL'S NAME CONTAINS WHAT IT SHOWS (WCAG 2.5.3 Label in Name, v25.27) ────────────────────
-// axe checks this word by word from 4.14: the words a cell prints must appear in its name, in order
-// and side by side, because somebody driving the phone by voice says what they see. The gate scans a
-// few states and so meets four kinds of day. This walks every kind the renderer can draw — each
-// badge, with a time and without, all six Other flavours and their three time slots ("RDW", a time,
-// nothing), a value nobody recognises, the two permanent-shift members, and the markers — through
-// the real renderer, reading what each cell PRINTS.
-// The word rule is axe's, restated small: case-folded, a bracketed aside dropped, anything not a
-// letter or a digit a gap — emoji and the dash between two times included.
+// ── A DAY CELL'S NAME CONTAINS WHAT IT SHOWS (WCAG 2.5.3 Label in Name) ───────────────────────────
+// The words a cell prints must appear in its name, in order and side by side, because somebody driving the phone by voice
+// says what they see. axe checks the few states its gate scans; this walks every kind the renderer can draw. The word
+// rule is axe's, restated small: case-folded, a bracketed aside dropped, anything not a letter or a digit a gap.
 const nameWords = (/** @type {string} */ s) => s.normalize('NFKD').toLowerCase().replace(/\([^()]*\)/g, ' ')
     .split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 const containsInOrder = (/** @type {string} */ name, /** @type {string} */ shown) => {
@@ -777,14 +625,12 @@ describe('buildCalendarContainer — a day cell\'s name contains what it shows (
     };
     const build = () => {
         _mockGetBaseShift = (_m, /** @type {Date} */ d) => BASE[d.getDate()] ?? '07:00-15:00';
-        for (const [day, ov] of Object.entries(OVERRIDES)) {
-            _overrideCache.set(`G. Miller|2026-01-${String(day).padStart(2, '0')}`, { note: '', source: 'manual', ...ov });
-        }
+        for (const [day, { type, value }] of Object.entries(OVERRIDES)) record(`2026-01-${day.padStart(2, '0')}`, type, value);
         _mockIsBH = (/** @type {Date} */ d) => d.getDate() === 1;
         _mockIsCutoffDate = (/** @type {Date} */ d) => d.getDate() === 17;
         _mockIsPayday = (/** @type {Date} */ d) => d.getDate() === 23;
         _mockIsSameDay = (/** @type {Date} */ a) => a.getDate() === 21;
-        return buildCalendarContainer(0, 2026);
+        return january();
     };
     const days = (/** @type {any} */ container) => container._children[1]._children.filter((/** @type {any} */ c) => c.dataset?.detailDay);
 
@@ -811,18 +657,13 @@ describe('buildCalendarContainer — a day cell\'s name contains what it shows (
 });
 
 describe('buildCalendarContainer — shift classes', () => {
-    test('base RD shift → rest-day class on cell', () => {
-        const container = buildCalendarContainer(0, 2026);
-        const cell = getDayCell(container, 1);
-        assert.ok(cell, 'day 1 cell should exist');
-        assert.ok(cell._classes.has('rest-day'));
-    });
+    test('base RD shift → rest-day class on cell', () => assert.ok(dayOf(1)._classes.has('rest-day')));
 
     test('a recorded kind draws its class on a worked weekday (Fri 2 Jan 2026)', () => {
         _mockGetBaseShift = () => '06:00-14:00';
         for (const [type, value, cls] of [['annual_leave', 'AL', 'al-day'], ['sick', 'SICK', 'sick-day']]) {
-            _overrideCache.set('G. Miller|2026-01-02', { type, value, note: '', source: 'manual' });
-            assert.ok(getDayCell(buildCalendarContainer(0, 2026), 2)?._classes.has(cls), `${value} → ${cls}`);
+            record('2026-01-02', type, value);
+            assert.ok(dayOf(2)?._classes.has(cls), `${value} → ${cls}`);
         }
     });
 
@@ -830,24 +671,23 @@ describe('buildCalendarContainer — shift classes', () => {
     test('a record the grid must not draw keeps the base class: an absence on a Sunday or a rest day, anything before the start date', () => {
         // Sun 4 Jan 2026 over an Early turn (`_realIsSunday` says so); Fri 2 Jan over a rest day.
         _mockGetBaseShift = (/** @type {any} */ _m, /** @type {Date} */ d) => (d.getDate() === 4 ? '06:00-14:00' : 'RD');
-        _overrideCache.set('G. Miller|2026-01-04', { type: 'sick', value: 'SICK', note: '', source: 'manual' });
-        _overrideCache.set('G. Miller|2026-01-02', { type: 'sick', value: 'SICK', note: '', source: 'manual' });
-        let container = buildCalendarContainer(0, 2026);
+        record('2026-01-04', 'sick', 'SICK');
+        record('2026-01-02', 'sick', 'SICK');
+        let container = january();
         assert.ok(!getDayCell(container, 4)?._classes.has('sick-day'), 'SICK on Sunday must be suppressed');
         assert.ok(getDayCell(container, 4)?._classes.has('early-shift'), 'and the base worked-shift class kept');
         assert.ok(!getDayCell(container, 2)?._classes.has('sick-day'), 'SICK on base RD must be suppressed');
         assert.ok(getDayCell(container, 2)?._classes.has('rest-day'), 'and the rest-day class kept');
         _mockIsBeforeMember = () => true;
-        _overrideCache.set('G. Miller|2026-01-02', { type: 'annual_leave', value: 'AL', note: '', source: 'manual' });
-        container = buildCalendarContainer(0, 2026);
+        record('2026-01-02', 'annual_leave', 'AL');
+        container = january();
         assert.ok(!getDayCell(container, 2)?._classes.has('al-day'), 'an override before startDate should be suppressed');
         assert.ok(getDayCell(container, 2)?._classes.has('rest-day'), 'and the base class kept');
     });
 
     test('RDW override → rdw-day class and tooltip includes shift time', () => {
-        _overrideCache.set('G. Miller|2026-01-02', { type: 'rdw', value: '09:00-17:00', note: '', source: 'manual' });
-        const container = buildCalendarContainer(0, 2026);
-        const cell = getDayCell(container, 2);
+        record('2026-01-02', 'rdw', '09:00-17:00');
+        const cell = dayOf(2);
         assert.ok(cell?._classes.has('rdw-day'), 'RDW override → rdw-day');
         assert.ok(cell?.dataset.tooltip?.includes('09:00-17:00'), 'tooltip should include RDW time');
     });
@@ -855,51 +695,34 @@ describe('buildCalendarContainer — shift classes', () => {
     test('a SPARE day draws as standby, and a turn by its start time', () => {
         for (const [shift, cls] of [['SPARE', 'spare-day'], ['06:00-14:00', 'early-shift'], ['14:00-22:00', 'late-shift']]) {
             _mockGetBaseShift = () => shift;
-            const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
+            const cell = dayOf(2);
             for (const c of ['spare-day', 'early-shift', 'late-shift']) assert.equal(cell?._classes.has(c), c === cls, `${shift}: ${c}`);
         }
     });
 });
 
-// ── WHAT THE RESTATED MOCK COULD NOT SEE ───────────────────────────────────────────────
-// The cases the hand-written copies of `override-utils.js` and `roster-data.js` could not see (the
-// real modules are imported above, where the reason is). Organised by what each wrong answer costs a
-// member reading the grid. The Sunday one is the expensive direction and it is silent: a worked Sunday
-// drawn as an ordinary turn tells somebody their overtime is rostered time.
-describe('buildCalendarContainer — the real resolver, against values the copy had no branch for', () => {
+// The expensive direction is silent: a worked Sunday drawn as an ordinary turn tells somebody their overtime is rostered time.
+describe('buildCalendarContainer — the real resolver', () => {
     test('a legacy WORKED override on a Sunday draws as RDW, not as a turn', () => {
-        // `resolveEffectiveShift`, override-utils.js. Sundays are non-contracted for every
-        // grade, so work on one is always overtime; new writes are blocked at seven places, but a
-        // hand-written or legacy `shift` document on a Sunday still has to DISPLAY honestly. The
-        // mocked resolver had no branch for this at all — it returned the raw value, so the cell
-        // took a worked-shift class and the badge read as an ordinary early turn.
-        _mockGetBaseShift = () => 'RD';
-        // Jan 4 2026 is a Sunday — `_realIsSunday` says so, and the renderer asks `isSunday`.
-        _overrideCache.set('G. Miller|2026-01-04', { type: 'shift', value: '09:00-17:00', note: '', source: 'manual' });
-        const cell = getDayCell(buildCalendarContainer(0, 2026), 4);
-        assert.ok(cell, 'precondition: the Sunday cell exists');
+        // Sundays are non-contracted for every grade. New writes are blocked, but a hand-written or old `shift` document
+        // on one still has to DISPLAY honestly. Sun 4 Jan 2026.
+        record('2026-01-04', 'shift', '09:00-17:00');
+        const cell = dayOf(4);
         assert.ok(cell._classes.has('rdw-day'), 'a worked Sunday is Rest Day Working');
         assert.ok(!cell._classes.has('early-shift'), 'it was drawn as an ordinary rostered turn');
         assert.ok(cell.dataset.tooltip?.includes('09:00-17:00'), 'the hours are still stated');
     });
 
     test('the SAME override on a weekday is an ordinary turn — the rule is the Sunday, not the type', () => {
-        // Otherwise the case above would pass on a resolver that had simply started calling
-        // everything RDW.
-        _mockGetBaseShift = () => 'RD';
-        _overrideCache.set('G. Miller|2026-01-02', { type: 'shift', value: '09:00-17:00', note: '', source: 'manual' });
-        const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
-        assert.ok(!cell?._classes.has('rdw-day'), 'a Friday turn was promoted to overtime');
+        record('2026-01-02', 'shift', '09:00-17:00');
+        assert.ok(dayOf(2)._classes.has('early-shift'), 'a Friday turn was promoted to overtime');
     });
 
     test('a MEETING shows its badge and NO time — it is not tied to a rostered shift', () => {
-        // `OTHER_FLAVOURS[...].hideBaseTime`. The mocked table listed three flavours; the shipped
-        // one has six, and Meeting and Union course were two of the three it never gained. Under
-        // the copy a MEET value did not even parse as an Other day, so it fell through to the
-        // unrecognised branch — a leaf-green Other day rendered as a shift the app cannot read.
+        // `OTHER_FLAVOURS[...].hideBaseTime`.
         _mockGetBaseShift = () => '06:00-14:00';
-        _overrideCache.set('G. Miller|2026-01-02', { type: 'other', value: 'MEET', note: '', source: 'manual' });
-        const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
+        record('2026-01-02', 'other', 'MEET');
+        const cell = dayOf(2);
         assert.ok(cell?._classes.has('other-day'), 'a Meeting is an Other day');
         assert.ok(cell?.innerHTML.includes('>Meet<'), 'the flavour word');
         assert.ok(!cell?.innerHTML.includes('06:00-'),
@@ -907,116 +730,65 @@ describe('buildCalendarContainer — the real resolver, against values the copy 
     });
 
     test('a TEAM DAY keeps the base time — it happens DURING the shift', () => {
-        // The other side of `hideBaseTime`, and the reason the flag exists rather than a blanket
-        // rule. Team Day was also absent from the copied table.
         _mockGetBaseShift = () => '06:00-14:00';
-        _overrideCache.set('G. Miller|2026-01-02', { type: 'other', value: 'TEAM', note: '', source: 'manual' });
-        const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
+        record('2026-01-02', 'other', 'TEAM');
+        const cell = dayOf(2);
         assert.ok(cell?._classes.has('other-day'));
         assert.ok(cell?.innerHTML.includes('>Team<'), 'the flavour word');
         assert.ok(cell?.innerHTML.includes('06:00-'), 'a Team Day runs during the rostered turn');
     });
 });
 
-// ── buildCalendarContainer — special day markers ──────────────────────────────
-
 // ── WHAT THE ROSTER SAID BEFORE THE CHANGE ─────────────────────────────────────────────
-// Reported from a phone: the day panel said "Early shift 07:00-16:00" and nothing said the week
-// underneath was a SPARE week — one with no assigned duties, so being given a turn on it is not the
-// same fact as a rostered turn being moved.
-// Organised by what a wrong answer COSTS. Saying nothing when the roster DID change is the reported
-// defect and is silent. Claiming a change that did not happen invites a member to query a shift with
-// their manager that nobody ever altered.
-// A CHAINED CHANGE — WHAT THE PAIR CAN SAY, AND WHAT IT CANNOT (v22.79, external review).
-// The left badge is `getBaseShift`: the member's own pattern, with start-date suppression, the
-// Christmas rules and any scheduled roster change applied. It is NOT the value that was on the day
-// immediately before the current one, and overrides chain — a rest day can be given an allocated
-// turn, and that turn can later be replaced by annual leave. The AL document keeps `replacedType`
-// but not the turn's VALUE, so the previous shift is unrecoverable from what the calendar holds.
-// Labelled only "Changed", the panel therefore stated a change that never happened — rest day
-// straight to annual leave — for somebody who was due to work 07:00-16:00 the moment before.
-// THE TWO HALVES ARE ONE TEST ON PURPOSE. Asserting the data is base-derived, and asserting the
-// label says so, are each true of the shipped defect when checked alone. They only mean something together.
+// Saying nothing when the roster DID change is silent (a turn given on a SPARE week read as a rostered one); claiming a
+// change that did not happen invites a member to query a shift nobody altered.
+// THE LEFT BADGE IS THE BASE ROSTER, not the value that was on the day just before: overrides chain (a rest day given a
+// turn, then leave), and the leave document keeps `replacedType` but not the turn, so nothing on the calendar still holds
+// it. The data being base-derived and the label saying so are ONE test: each alone was true of the defect.
 describe('a chained change says which value it is showing', () => {
     test('the left badge is the BASE ROSTER, and the panel names it as that', () => {
-        // Base roster: a rest day. Somebody allocated 07:00-16:00 on it; annual leave then replaced
-        // that turn, which is why the winning document carries `replacedType: 'shift'`.
-        _mockGetBaseShift = () => 'RD';
-        _overrideCache.set('G. Miller|2026-01-02', {
-            type: 'annual_leave', value: 'AL', note: '', source: 'manual',
-            changedBy: 'S. Siexample', replacedType: 'shift',
-        });
-        const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
-
-        assert.equal(cell?.dataset.detailBaseShift, 'RD',
-            'the left badge is the base roster — it is NOT 07:00-16:00, the value that was actually '
-            + 'on the day before the leave, which nothing in the calendar still holds');
+        record('2026-01-02', 'annual_leave', 'AL', { changedBy: 'S. Siexample', replacedType: 'shift' });
+        const cell = dayOf(2);
+        assert.equal(cell?.dataset.detailBaseShift, 'RD');
         assert.equal(cell?.dataset.detailNowShift, 'AL');
 
         const html = readFileSync(new URL('./index.html', REPO_ROOT_URL), 'utf8');
         const eyebrow = html.match(/<span class="ddc-eyebrow"[^>]*>([^<]*)<\/span>/)?.[1] ?? '';
-        assert.match(eyebrow, /base roster/i,
-            `the panel labels that pair "${eyebrow}". The left badge is the base roster and the `
-            + 'right one is now; a label that does not say so reads as "what it was immediately '
-            + 'before", which on a chained change is a change that never happened');
-    });
-
-    test('the ordinary single change is unharmed — the base IS the previous value there', () => {
-        _mockGetBaseShift = () => '06:00-14:00';
-        _overrideCache.set('G. Miller|2026-01-02',
-            { type: 'annual_leave', value: 'AL', note: '', source: 'manual', changedBy: 'S. Siexample' });
-        const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
-        assert.equal(cell?.dataset.detailBaseShift, '06:00-14:00');
-        assert.equal(cell?.dataset.detailNowShift, 'AL');
+        assert.match(eyebrow, /base roster/i, `the panel labels that pair "${eyebrow}", which on a chained change is a change that never happened`);
     });
 });
 
 describe('who changed the day', () => {
-    // The owner asked for the person's name (Sep 2026). Two answers, and they are NOT the same
-    // shape: a roster upload is the weekly roster arriving, and its `changedBy` is whoever ran the
-    // upload — naming them would say they chose the shift.
-    test('a manual change names the person who made it', () => {
-        _mockGetBaseShift = () => '06:00-14:00';
-        _overrideCache.set('G. Miller|2026-01-02',
-            { type: 'annual_leave', value: 'AL', note: '', source: 'manual', changedBy: 'S. Siexample' });
-        const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
-        assert.equal(cell?.dataset.detailBy, 'Last saved by S. Siexample');
+    beforeEach(() => { _mockGetBaseShift = () => '06:00-14:00'; });
+    test('a manual change names the person who made it, and the pair is the base roster and now', () => {
+        record('2026-01-02', 'annual_leave', 'AL', { changedBy: 'S. Siexample' });
+        const { detailBy, detailBaseShift, detailNowShift } = dayOf(2).dataset;
+        assert.deepEqual([detailBy, detailBaseShift, detailNowShift], ['Last saved by S. Siexample', '06:00-14:00', 'AL']);
     });
 
     test('a ROSTER UPLOAD does not name the uploader — it names the roster', () => {
-        _mockGetBaseShift = () => 'SPARE';
-        _overrideCache.set('G. Miller|2026-01-02',
-            { type: 'shift', value: '07:00-16:00', note: '', source: 'roster_import', changedBy: 'G. Miller' });
-        const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
-        assert.equal(cell?.dataset.detailBy, 'From the weekly roster',
-            'the uploader is named as though they chose the shift. They ran an import; the roster '
-            + 'is what decided the day, and the member would ask the wrong person about it');
+        record('2026-01-02', 'shift', '07:00-16:00', { source: 'roster_import', changedBy: 'S. Siexample' });
+        assert.equal(dayOf(2)?.dataset.detailBy, 'From the weekly roster', 'the uploader ran an import; the roster decided the day');
     });
 
     test('a document that cannot say says NOTHING — it never guesses a colleague', () => {
-        _mockGetBaseShift = () => '06:00-14:00';
-        _overrideCache.set('G. Miller|2026-01-02',
-            { type: 'annual_leave', value: 'AL', note: '', source: 'manual' });   // legacy: no changedBy
-        const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
-        assert.equal(cell?.dataset.detailBy, undefined,
-            'a row with no changedBy produced a provenance line anyway — this line names a real '
-            + 'colleague, so an absent one is the only honest answer');
+        record('2026-01-02', 'annual_leave', 'AL');   // an old record: no changedBy
+        assert.equal(dayOf(2)?.dataset.detailBy, undefined, 'the line names a real colleague, so an absent one is the only honest answer');
     });
 });
 
-// THE LINE THAT SAYS WHAT A DAY MEANS, on the cell for the panel to read (test/day-detail-explains.test.mjs has the words;
-// this is the one place they are handed over, and deleting it left every suite green — 24 Dec 2026).
+// The line that says what a day means, on the cell for the panel to read (day-detail-explains.test.mjs has the words).
 describe('what a day means travels on its cell', () => {
-    const noteFor = (/** @type {string} */ base, /** @type {any} */ override) => {
+    const noteFor = (/** @type {string} */ base, /** @type {string} */ other = '') => {
         _mockGetBaseShift = () => base;
-        if (override) _overrideCache.set('G. Miller|2026-01-02', { note: '', source: 'manual', ...override });
-        return getDayCell(buildCalendarContainer(0, 2026), 2)?.dataset.detailKindNote;
+        if (other) record('2026-01-02', 'other', other);
+        return dayOf(2)?.dataset.detailKindNote;
     };
     test('a Spare day, and Training on a rest day, each say what they are', () => {
         assert.equal(noteFor('SPARE'), shiftExplanation('SPARE', false));
         assert.ok(noteFor('SPARE'), 'premise: a Spare day has words');
-        assert.equal(noteFor('RD', { type: 'other', value: 'TRG RDW' }), shiftExplanation('TRG RDW', false));
-        assert.ok(noteFor('RD', { type: 'other', value: 'TRG RDW' }), 'premise: so does Training on a rest day');
+        assert.equal(noteFor('RD', 'TRG RDW'), shiftExplanation('TRG RDW', false));
+        assert.ok(noteFor('RD', 'TRG RDW'), 'premise: so does Training on a rest day');
     });
     test('an ordinary worked day says nothing more', () => {
         assert.equal(noteFor('06:00-14:00'), undefined);
@@ -1026,126 +798,93 @@ describe('what a day means travels on its cell', () => {
 describe('buildCalendarContainer — the base-roster line', () => {
     test('an override over a SPARE week says so — the reported case', () => {
         _mockGetBaseShift = () => 'SPARE';
-        _overrideCache.set('G. Miller|2026-01-02', { type: 'shift', value: '07:00-16:00', note: '', source: 'manual' });
-        const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
-        assert.equal(cell?.dataset.detailBaseShift, 'SPARE',
-            'the raw base VALUE is not carried, so the panel cannot derive the badge colour from '
-            + 'the same function the grid uses');
+        record('2026-01-02', 'shift', '07:00-16:00');
+        const cell = dayOf(2);
+        assert.equal(cell?.dataset.detailBaseShift, 'SPARE', 'the raw base VALUE, which the panel takes the badge\'s colour from');
         assert.equal(cell?.dataset.detailNowShift, '07:00-16:00');
-        assert.equal(cell?.dataset.detailBase, 'Spare day',
-            'a shift given on a spare week does not say the week was spare — the panel reads exactly '
-            + 'like an ordinary rostered turn, which is the defect this was written for');
+        assert.equal(cell?.dataset.detailBase, 'Spare day', 'a shift given on a spare week does not say the week was spare');
         assert.match(String(cell?.dataset.detailShift), /Early shift 07:00-16:00/);
     });
 
     test('no override → NO base line, because nothing changed', () => {
         _mockGetBaseShift = () => '06:00-14:00';
-        const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
-        assert.equal(cell?.dataset.detailBaseShift, undefined,
-            'an unchanged day carries the badge pair, so the panel draws a transition that did not '
-            + 'happen');
-        assert.equal(cell?.dataset.detailBase, undefined,
-            'an unchanged day claims a change. "Changed from Early shift" under "Early shift" is '
-            + 'both noise and an invitation to query a shift nobody altered');
+        const cell = dayOf(2);
+        assert.equal(cell?.dataset.detailBaseShift, undefined, 'the panel draws a transition that did not happen');
+        assert.equal(cell?.dataset.detailBase, undefined, 'an unchanged day claims a change');
     });
 
     test('a rest day recorded over a day the roster writes "OFF" is still a rest day: no change', () => {
-        // Bilingual and fixed lines spell some rest days OFF; a saved one is always RD (whole-app review, 23 Dec 2026).
+        // Bilingual and fixed lines spell some rest days OFF; a saved one is always RD.
         _mockGetBaseShift = () => 'OFF';
-        _overrideCache.set('G. Miller|2026-01-02', { type: 'correction', value: 'RD', note: '', source: 'manual', changedBy: 'S. Siexample' });
-        const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
+        record('2026-01-02', 'correction', 'RD', { changedBy: 'S. Siexample' });
+        const cell = dayOf(2);
         assert.equal(cell?.dataset.detailNowShift, undefined, 'premise and rule: "Rest day, changed from Rest day" said nothing');
         assert.equal(cell?.dataset.detailBase, undefined);
-        _overrideCache.set('G. Miller|2026-01-02', { type: 'shift', value: '07:00-16:00', note: '', source: 'manual' });
-        assert.equal(getDayCell(buildCalendarContainer(0, 2026), 2)?.dataset.detailBaseShift, 'OFF', 'work on it is still a change');
+        record('2026-01-02', 'shift', '07:00-16:00');
+        assert.equal(dayOf(2)?.dataset.detailBaseShift, 'OFF', 'work on it is still a change');
     });
 
     test('an override that resolves BACK to the base claims no change', () => {
         // A SICK override on a Sunday is display-suppressed, so the effective shift IS the base.
         _mockGetBaseShift = () => '06:00-14:00';
-        _overrideCache.set('G. Miller|2026-01-04', { type: 'sick', value: 'SICK', note: '', source: 'manual' });
-        const cell = getDayCell(buildCalendarContainer(0, 2026), 4);   // Jan 4 2026 is a Sunday
-        assert.equal(cell?.dataset.detailBase, undefined,
-            'a suppressed override produced a base line, so the panel announces a change the rest of '
-            + 'the app has deliberately decided not to show');
+        record('2026-01-04', 'sick', 'SICK');
+        assert.equal(dayOf(4)?.dataset.detailBase, undefined, 'the panel announces a change the rest of the app does not show');
     });
 
-    test('AL over a rostered turn names the turn it replaced', () => {
+    test('AL over a rostered turn names the turn it replaced, and its spoken new side is the headline\'s words', () => {
         _mockGetBaseShift = () => '06:00-14:00';
-        _overrideCache.set('G. Miller|2026-01-02', { type: 'annual_leave', value: 'AL', note: '', source: 'manual' });
-        const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
+        record('2026-01-02', 'annual_leave', 'AL');
+        const cell = dayOf(2);
         assert.equal(cell?.dataset.detailBase, 'Early shift 06:00-14:00');
+        assert.ok(cell?.dataset.detailNowSaid, 'premise: it has a spoken side');
+        assert.equal(cell?.dataset.detailNowSaid, cell?.dataset.detailShift);
+        assert.equal(cell?.dataset.detailFromChristmas, undefined, 'a day outside Christmas was captioned as Christmas leave');
     });
 
     test('a change that is only a time is said on both sides, spoken as well as shown', () => {
         // "Changed from Early shift" would state that something changed and not what.
         _mockGetBaseShift = () => '06:20-14:20';
-        _overrideCache.set('G. Miller|2026-01-02', { type: 'shift', value: '07:00-16:00', note: '', source: 'manual' });
-        const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
+        record('2026-01-02', 'shift', '07:00-16:00');
+        const cell = dayOf(2);
         assert.equal(cell?.dataset.detailBase, 'Early shift 06:20-14:20');
         assert.equal(cell?.dataset.detailNowSaid, 'Early shift 07:00-16:00');
     });
 
     test('every day carries WHOSE day it is — the member the grid was drawn for — for the panel to name', () => {
-        // The day panel names the member under the date: the Calendar shows a
-        // colleague's days as readily as the reader's own, and on a phone the glass hides the picker.
-        _member = { name: 'A. Person', currentWeek: 1, rosterType: 'main' };
-        const cells = buildCalendarContainer(0, 2026)._children[1]._children.filter(c => c.dataset?.detailDay);
+        // The Calendar shows a colleague's days as readily as the reader's own, and on a phone the glass hides the picker.
+        _member = inventedRow({ name: 'A. Sample' });
+        const cells = ownDays(january());
         assert.equal(cells.length, 31, 'premise: every day of January was drawn');
-        assert.deepEqual([...new Set(cells.map(c => c.dataset.detailWho))], ['A. Person']);
+        assert.deepEqual([...new Set(cells.map(c => c.dataset.detailWho))], ['A. Sample']);
         // …and which day, as the panel's links read it: never parsed back out of the words.
         assert.deepEqual(cells.map(c => [c.dataset.detailIso, c.dataset.detailYear]),
             Array.from({ length: 31 }, (_, i) => [`2026-01-${String(i + 1).padStart(2, '0')}`, '2026']));
     });
-
-    test('an ordinary change: the spoken new side is the headline\'s words, and the left badge is the base roster', () => {
-        _member = { name: 'A. Person', currentWeek: 1, rosterType: 'main' };
-        _mockGetBaseShift = () => '06:00-14:00';
-        _overrideCache.set('A. Person|2026-01-02', { type: 'annual_leave', value: 'AL', note: '', source: 'manual' });
-        const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
-        assert.equal(cell?.dataset.detailNowSaid, cell?.dataset.detailShift);
-        assert.equal(cell?.dataset.detailFromChristmas, undefined, 'a day outside Christmas was captioned as Christmas leave');
-    });
 });
 
 describe('buildCalendarContainer — special markers', () => {
-    test('payday cell → payday class and data-payday-iso set', () => {
-        _mockIsPayday = () => true;
-        const container = buildCalendarContainer(0, 2026);
-        const cell = getDayCell(container, 1);
-        assert.ok(cell?._classes.has('payday'));
-        assert.equal(cell?.dataset.paydayIso, '2026-01-01');
-        assert.equal(cell?.dataset.tooltip, 'Rest day · Payday');
+    test('a payday and a cut-off each wear their class and carry their own date, and the payday says so in the cell\'s name', () => {
+        _mockIsPayday = (/** @type {Date} */ d) => d.getDate() === 1;
+        _mockIsCutoffDate = (/** @type {Date} */ d) => d.getDate() === 2;
+        const container = january(), payday = getDayCell(container, 1), cutoff = getDayCell(container, 2);
+        assert.ok(payday?._classes.has('payday') && !cutoff?._classes.has('payday'));
+        assert.equal(payday?.dataset.paydayIso, '2026-01-01');
+        assert.equal(payday?.dataset.tooltip, 'Rest day · Payday');
+        assert.match(payday?.getAttribute('aria-label') ?? '', /Payday/);
+        assert.ok(cutoff?._classes.has('cutoff') && !payday?._classes.has('cutoff'));
+        assert.equal(cutoff?.dataset.cutoffIso, '2026-01-02');
     });
 
-    test('cutoff cell → cutoff class and data-cutoff-iso set', () => {
-        _mockIsCutoffDate = () => true;
-        const container = buildCalendarContainer(0, 2026);
-        const cell = getDayCell(container, 1);
-        assert.ok(cell?._classes.has('cutoff'));
-        assert.equal(cell?.dataset.cutoffIso, '2026-01-01');
-    });
-
-    test('today cell → today class and tabindex=0', () => {
-        // Only Jan 15 counts as today
-        _mockIsSameDay = (a) => a.getDate() === 15;
-        const container = buildCalendarContainer(0, 2026);
-        const todayCell = getDayCell(container, 15);
-        assert.ok(todayCell?._classes.has('today'));
-        assert.equal(todayCell?.getAttribute('tabindex'), '0');
-    });
-
-    test('non-today cells have tabindex=-1 (except the roving anchor)', () => {
-        // No today → first cell is the roving anchor at tabindex=0; all others at -1
-        const container = buildCalendarContainer(0, 2026);
-        const cell5 = getDayCell(container, 5);
-        assert.equal(cell5?.getAttribute('tabindex'), '-1');
+    test('the tab stop is on today, else on the 1st, and on no other day', () => {
+        const stops = () => ownDays(january()).filter(c => c.getAttribute('tabindex') === '0').map(c => [c.dataset.detailIso, c._classes.has('today')]);
+        assert.deepEqual(stops(), [['2026-01-01', false]]);
+        _mockIsSameDay = (/** @type {Date} */ a) => a.getDate() === 15;
+        assert.deepEqual(stops(), [['2026-01-15', true]]);
     });
 
     test('bank holiday cell → bank-holiday class', () => {
         _mockIsBH = () => true;
-        const container = buildCalendarContainer(0, 2026);
-        const cell = getDayCell(container, 1);
+        const cell = dayOf(1);
         assert.ok(cell?._classes.has('bank-holiday'));
         assert.equal(cell?.dataset.detailExtras, 'Bank holiday');
     });
@@ -1153,7 +892,7 @@ describe('buildCalendarContainer — special markers', () => {
     test('Christmas Day and Easter Sunday each wear their class and carry their name and icon to the panel', () => {
         _mockIsXmas = (/** @type {Date} */ d) => d.getDate() === 1;
         _mockIsEaster = (/** @type {Date} */ d) => d.getDate() === 4;
-        const container = buildCalendarContainer(0, 2026);
+        const container = january();
         for (const [day, cls, icon, label] of /** @type {const} */ ([[1, 'christmas-day', '🎄', 'Christmas Day'], [4, 'easter-day', '🐣', 'Easter Sunday']])) {
             const cell = getDayCell(container, day);
             assert.ok(cell?._classes.has(cls), cls);
@@ -1162,33 +901,16 @@ describe('buildCalendarContainer — special markers', () => {
         assert.ok(!getDayCell(container, 2)?._classes.has('christmas-day'), 'premise: on that day alone');
     });
 
-    test('payday aria-label includes Payday', () => {
-        _mockIsPayday = d => d.getDate() === 1;
-        const container = buildCalendarContainer(0, 2026);
-        const cell = getDayCell(container, 1);
-        assert.ok(cell?.getAttribute('aria-label')?.includes('Payday'));
-    });
-
-    // The INVERSE of what this asserted until v22.69, and it is a privacy guard rather than a
-    // tidy-up. `note` is free text about a named colleague; no save path has ever offered a field
-    // for it and no override in production carries one, so its only effect was that a value
-    // arriving from anywhere — a hand-written doc, an old import, a future writer — would be
-    // painted onto the calendar. The field is still WRITTEN (firestore.rules requires it present),
-    // so a value can still reach this renderer; what must not happen is that it reaches the DOM.
-    // Asserted across the tooltip AND every data-* attribute, because the day-detail panel reads
-    // the cell's dataset and a note re-added to either surface would be invisible to the other.
+    // A privacy guard: `note` is free text about a named colleague. No page offers a field for it, but firestore.rules
+    // requires it present, so a value could still arrive. The tooltip is one of the data-* attributes read here.
     test('a stored note reaches NEITHER the tooltip nor any data-* attribute', () => {
-        _overrideCache.set('G. Miller|2026-01-02', { type: 'annual_leave', value: 'AL', note: 'Annual holiday', source: 'manual' });
-        const container = buildCalendarContainer(0, 2026);
-        const cell = getDayCell(container, 2);
-        assert.ok(cell, 'the day cell should exist');
-        assert.ok(!cell.dataset.tooltip?.includes('Annual holiday'), 'the note must not be in the tooltip');
+        record('2026-01-02', 'annual_leave', 'AL', { note: 'Annual holiday' });
+        const cell = dayOf(2);
         for (const [k, v] of Object.entries(cell.dataset)) {
             assert.ok(!String(v).includes('Annual holiday'),
                 `the note must not be carried in data-${k} (it read "${v}")`);
         }
-        // ...and the override itself still renders, so this is a removed FIELD, not a removed day.
-        assert.ok(cell.dataset.tooltip?.includes('Annual Leave'), 'the AL day itself should still render');
+        assert.ok(cell.dataset.tooltip?.includes('Annual Leave'), 'premise: the AL day itself still renders');
     });
 });
 
@@ -1196,7 +918,7 @@ describe('buildCalendarContainer — special markers', () => {
 
 describe('buildCalendarContainer — grid structure', () => {
     test('January 2026: the container, 7 day headers, 4 hidden leading fillers (it starts on a Thursday), 31 day buttons', () => {
-        const container = buildCalendarContainer(0, 2026);
+        const container = january();
         assert.ok(container._classes.has('calendar-container'));
         const grid = container._children[1];
         const headers = grid._children.slice(0, 7);
@@ -1206,10 +928,9 @@ describe('buildCalendarContainer — grid structure', () => {
             assert.equal(c.getAttribute('aria-hidden'), 'true', `leading cell ${i} should be aria-hidden`);
         });
         assert.ok(!grid._children[11]._classes.has('other-month'), 'the 1st follows the fourth filler');
-        const inMonthCells = grid._children.filter(c =>
-            !c._classes.has('other-month') && (c.getAttribute?.('aria-label') || '').includes('January 2026'));
-        assert.equal(inMonthCells.length, 31);
-        assert.equal(getDayCell(container, 1)?.getAttribute('role'), 'button');
+        const days = ownDays(container);
+        assert.equal(days.length, 31);
+        assert.ok(days.every(c => c.getAttribute('role') === 'button' && !c._classes.has('other-month') && c.getAttribute('aria-label').includes('January 2026')));
     });
 
     test('the greyed days either side carry their own dates, and fill the last week, never one more', () => {
@@ -1227,16 +948,15 @@ describe('buildCalendarContainer — grid structure', () => {
 });
 
 // ── rovingCellFor — which cell a drawn grid gives keyboard focus to ───────────────
-// The day is the one calendar-redraw.js kept for a background repaint (its `focusDay`), matched by
-// the cell's `data-detail-day`. The ORDER that needs it is calendar-redraw.test.mjs's "which day a
-// redraw gives focus back to"; this is the lookup on a REAL grid, and its fall-back.
+// The day calendar-redraw.js kept for a background repaint (its `focusDay`; calendar-redraw.test.mjs has the order), looked
+// up on a REAL grid, and the fall-back.
 describe('rovingCellFor', () => {
     const tabStops = (container) => container.querySelectorAll('.calendar-day:not(.other-month)')
         .filter(c => c.getAttribute('tabindex') === '0');
 
     test('the kept day takes focus AND the roving tab stop, from the anchor', () => {
         _mockIsSameDay = (a) => a.getDate() === 14;          // today, the anchor: Wednesday 14 January
-        const container = buildCalendarContainer(0, 2026);
+        const container = january();
         const cell = rovingCellFor(container, 'Friday 16 January 2026');
         assert.equal(cell, getDayCell(container, 16));
         assert.deepEqual(tabStops(container), [cell], 'one tab stop, on the kept day — Tab out and back returns to it');
@@ -1244,16 +964,16 @@ describe('rovingCellFor', () => {
 
     test('no kept day: the anchor, as before (today, else the 1st)', () => {
         _mockIsSameDay = (a) => a.getDate() === 14;
-        const today = buildCalendarContainer(0, 2026);
+        const today = january();
         assert.equal(rovingCellFor(today, null), getDayCell(today, 14));
         _mockIsSameDay = () => false;
-        const noToday = buildCalendarContainer(0, 2026);
+        const noToday = january();
         assert.equal(rovingCellFor(noToday, null), getDayCell(noToday, 1));
     });
 
     test('a kept day this grid does not have falls back to the anchor — another month\'s day, or a 31st February lacks', () => {
         _mockIsSameDay = (a) => a.getDate() === 14;
-        const jan = buildCalendarContainer(0, 2026);
+        const jan = january();
         assert.equal(rovingCellFor(jan, 'Friday 18 September 2026'), getDayCell(jan, 14));
         assert.deepEqual(tabStops(jan), [getDayCell(jan, 14)], 'the tab stop did not move');
         // The 31st on the grid that has it is kept; on February's, the same words find no cell.
@@ -1269,37 +989,31 @@ describe('rovingCellFor', () => {
 });
 
 // ── Christmas leave — the renderer draws what christmas-leave.js decides ───────────────
-// The rules are tested in christmas-leave.test.mjs. What only this file can see is the WIRING: that
-// the grid asks them at all, that the day panel's "changed from" pair names what the member was
-// ROSTERED (not the rest day `getBaseShift` makes both days), and that a worked Boxing Day carries
-// the year its day in lieu is added to. A real member, so "due at work" is the real pattern.
+// The rules are christmas-leave.test.mjs's. This is the WIRING: that the grid asks them at all, that the "changed from" pair
+// names what the member was ROSTERED (not the rest day `getBaseShift` makes both days), and that a worked Boxing Day carries
+// the year its day in lieu is added to. Invented members on the real main line, so "due at work" is the real pattern.
 describe('Christmas leave — due at work on 25/26 December shows as leave that is never counted', () => {
     const XMAS = new Date(2026, 11, 25), BOXING = new Date(2026, 11, 26);
+    const { getPatternShift, CONFIG } = realRosterData;
     // Due at work = a shift on the pattern; never a spare day there (owner decision).
-    const due = (/** @type {any} */ m, /** @type {Date} */ d) => !['RD', 'OFF', 'SPARE'].includes(realRosterData.getPatternShift(m, d));
-    const MEMBER = realRosterData.teamMembers.find(m => m.role === 'CEA' && !m.hidden && !m.startDate
-        && due(m, XMAS) && due(m, BOXING));
-    const RESTER = realRosterData.teamMembers.find(m => m.role === 'CEA' && !m.hidden && !m.startDate && !due(m, BOXING));
-    const cellFor = (/** @type {any} */ container, /** @type {number} */ day) =>
-        container._children[1]._children.find(c => new RegExp(`\\b${day} December 2026\\b`).test(c.dataset?.detailDay || ''));
-    const build = (/** @type {any} */ member) => {
-        noteKnowledge('2026-12', 'authoritative');
-        _member = member;
-        try { return buildCalendarContainer(11, 2026); } finally { _member = FAKE_MEMBER; }
+    const due = (/** @type {any} */ m, /** @type {Date} */ d) => !['RD', 'OFF', 'SPARE'].includes(getPatternShift(m, d));
+    const weeks = Array.from({ length: CONFIG.MAIN_ROSTER_WEEKS }, (_, i) => inventedRow({ currentWeek: i + 1 }));
+    const MEMBER = weeks.find(m => due(m, XMAS) && due(m, BOXING));
+    const RESTER = weeks.find(m => ['RD', 'OFF'].includes(getPatternShift(m, BOXING)));
+    beforeEach(() => { _member = MEMBER; });
+    /** That December day, drawn for the member with whatever is recorded. */
+    const drawn = (/** @type {number} */ day, year = 2026) => {
+        noteKnowledge(`${year}-12`, 'authoritative');
+        return getDayCell(buildCalendarContainer(11, year), day, `December ${year}`);
     };
 
-    test('the fixtures exist on the real roster', () => {
-        assert.ok(MEMBER, 'needs a CEA due at work on both days in 2026');
-        assert.ok(RESTER, 'needs a CEA resting on Boxing Day 2026');
-    });
-
     test('nothing recorded: annual leave, said to be Christmas leave, and what it WOULD HAVE BEEN — never a change nobody made', () => {
-        const cell = cellFor(build(MEMBER), 25);
+        const cell = drawn(25);
         assert.equal(cell.dataset.detailShiftValue, 'AL');
         assert.equal(cell.dataset.detailChristmas, 'Christmas Day');
         assert.match(cell.getAttribute('aria-label'), /Annual Leave \(Christmas, not counted\)/);
         // The turn the member was rostered, never "Rest", which `getBaseShift` makes the day.
-        assert.equal(cell.dataset.detailWouldBe, realRosterData.getPatternShift(MEMBER, XMAS));
+        assert.equal(cell.dataset.detailWouldBe, getPatternShift(MEMBER, XMAS));
         assert.notEqual(cell.dataset.detailWouldBe, 'RD');
         assert.match(cell.dataset.detailWouldBeSaid ?? '', / shift \d\d:\d\d-\d\d:\d\d$/);
         // It is the roster's own rule, so nothing says "Changed" (owner, 25 Dec 2026), and nobody is said to have saved it.
@@ -1307,8 +1021,8 @@ describe('Christmas leave — due at work on 25/26 December shows as leave that 
     });
 
     test('a worked Boxing Day is work, and carries its year, which its day in lieu is worded from', () => {
-        _overrideCache.set(`${MEMBER.name}|2026-12-26`, { type: 'rdw', value: '06:00-14:00', note: '', source: 'manual' });
-        const cell = cellFor(build(MEMBER), 26);
+        record('2026-12-26', 'rdw', '06:00-14:00');
+        const cell = drawn(26);
         assert.equal(cell.dataset.detailShiftValue, 'RDW');
         assert.equal(cell.dataset.detailChristmas, undefined);
         assert.equal(cell.dataset.detailBoxingYear, '2026');
@@ -1316,46 +1030,39 @@ describe('Christmas leave — due at work on 25/26 December shows as leave that 
 
     test('a Dispatcher whose Boxing Day is a bank holiday earns the day as anybody does (owner decision)', () => {
         const BOXING_2028 = new Date(2028, 11, 26);   // a Tuesday, and a bank holiday
-        const disp = realRosterData.teamMembers.find(m => m.role === 'Dispatcher' && !m.hidden && !m.startDate && due(m, BOXING_2028));
-        assert.ok(disp, 'needs a Dispatcher due at work on Boxing Day 2028');
-        _overrideCache.set(`${disp.name}|2028-12-26`, { type: 'rdw', value: '06:00-14:00', note: '', source: 'manual' });
-        _mockIsBH = (/** @type {Date} */ d) => realRosterData.isBankHoliday(d);   // the real calendar (beforeEach resets it)
-        noteKnowledge('2028-12', 'authoritative');
-        _member = disp;
-        /** @type {any} */ let container;
-        try { container = buildCalendarContainer(11, 2028); } finally { _member = FAKE_MEMBER; }
-        const cell = container._children[1]._children.find(c => /\b26 December 2028\b/.test(c.dataset?.detailDay || ''));
-        assert.equal(cell.dataset.detailBoxingYear, '2028');
+        _member = Array.from({ length: CONFIG.DISPATCHER_ROSTER_WEEKS }, (_, i) => inventedRow({ role: 'Dispatcher', rosterType: 'dispatcher', currentWeek: i + 1 }))
+            .find(m => due(m, BOXING_2028));
+        _mockIsBH = realRosterData.isBankHoliday;
+        record('2028-12-26', 'rdw', '06:00-14:00');
+        assert.equal(drawn(26, 2028).dataset.detailBoxingYear, '2028');
     });
 
     test('an absence hidden under the leave lends it no "changed by" line', () => {
-        // An absence on a rest day is suppressed on every date (isOverrideDisplaySuppressed), so the
-        // day shows Christmas leave — which comes from the roster, and is nobody's change.
-        _overrideCache.set(`${MEMBER.name}|2026-12-25`, { type: 'sick', value: 'SICK', note: '', source: 'manual', changedBy: 'X. Manager' });
-        const cell = cellFor(build(MEMBER), 25);
+        // Suppressed (isOverrideDisplaySuppressed), so the day shows Christmas leave: the roster's, and nobody's change.
+        record('2026-12-25', 'sick', 'SICK', { changedBy: 'X. Example' });
+        const cell = drawn(25);
         assert.equal(cell.dataset.detailChristmas, 'Christmas Day');
         assert.equal(cell.dataset.detailBy, undefined);
     });
 
     test('a Spare saved on Boxing Day before Save refused one is not drawn — the day is what it would be without it (owner decision)', () => {
-        for (const [m, shows] of [[RESTER, (/** @type {any} */ c) => c.dataset.detailShiftValue !== 'SPARE'],
-                                  [MEMBER, (/** @type {any} */ c) => c.dataset.detailShiftValue === 'AL' && c.dataset.detailChristmas === 'Boxing Day']]) {
-            _overrideCache.set(`${m.name}|2026-12-26`, { type: 'spare_shift', value: 'SPARE', note: '', source: 'roster_import' });
-            const cell = cellFor(build(m), 26);
-            assert.ok(shows(cell), `${m === MEMBER ? 'due at work' : 'resting'}: drew ${cell.dataset.detailShiftValue}`);
+        for (const m of [RESTER, MEMBER]) {
+            _member = m;
+            record('2026-12-26', 'spare_shift', 'SPARE', { source: 'roster_import' });
+            const cell = drawn(26);
+            assert.deepEqual([cell.dataset.detailShiftValue, cell.dataset.detailChristmas], m === MEMBER ? ['AL', 'Boxing Day'] : ['RD', undefined]);
             assert.doesNotMatch(cell.getAttribute('aria-label') ?? '', /Spare/, 'the day\'s name still said Spare');
         }
         // …and the day before is untouched: a Spare on 24 December is still a Spare day.
-        _overrideCache.set(`${RESTER.name}|2026-12-24`, { type: 'spare_shift', value: 'SPARE', note: '', source: 'roster_import' });
-        assert.equal(cellFor(build(RESTER), 24).dataset.detailShiftValue, 'SPARE');
+        record('2026-12-24', 'spare_shift', 'SPARE', { source: 'roster_import' });
+        assert.equal(drawn(24).dataset.detailShiftValue, 'SPARE');
     });
 
-    // The audit's T1/T2: the day in lieu is BOXING Day's, and only for a Boxing Day that was WORKED.
+    // The day in lieu is BOXING Day's, and only for a Boxing Day that was WORKED.
     test('a worked Christmas Day earns no Boxing Day line; nor does a Boxing Day corrected to rest', () => {
-        _overrideCache.set(`${MEMBER.name}|2026-12-25`, { type: 'rdw', value: '06:00-14:00', note: '', source: 'manual' });
-        _overrideCache.set(`${MEMBER.name}|2026-12-26`, { type: 'correction', value: 'RD', note: '', source: 'manual' });
-        const container = build(MEMBER);
-        const xmasDay = cellFor(container, 25), boxing = cellFor(container, 26);
+        record('2026-12-25', 'rdw', '06:00-14:00');
+        record('2026-12-26', 'correction', 'RD');
+        const xmasDay = drawn(25), boxing = drawn(26);
         assert.equal(xmasDay.dataset.detailShiftValue, 'RDW', 'premise: Christmas Day was worked');
         assert.equal(xmasDay.dataset.detailBoxingYear, undefined, 'Christmas Day earns no Boxing Day\'s day in lieu');
         assert.equal(boxing.dataset.detailShiftValue, 'RD', 'premise: Boxing Day was corrected to rest');
@@ -1363,53 +1070,49 @@ describe('Christmas leave — due at work on 25/26 December shows as leave that 
     });
 
     test('not due at work: a rest day, and nothing about Christmas leave or a day in lieu', () => {
-        _overrideCache.set(`${RESTER.name}|2026-12-26`, { type: 'rdw', value: '06:00-14:00', note: '', source: 'manual' });
-        const cell = cellFor(build(RESTER), 26);
+        _member = RESTER;
+        record('2026-12-26', 'rdw', '06:00-14:00');
+        const cell = drawn(26);
         assert.equal(cell.dataset.detailChristmas, undefined);
         assert.equal(cell.dataset.detailBoxingYear, undefined, 'overtime from a rest day earns no day in lieu');
     });
 
-    test('worked on the pattern\'s own times: changed from the LEAVE, and says who by (6 Nov 2026 review)', () => {
-        // Unrecorded, the day is annual leave; a record made it work. Compared with the pattern, the
-        // same times read "As rostered" with no "changed by" line, on a day worked only because of it.
-        const times = realRosterData.getPatternShift(MEMBER, XMAS);
-        _overrideCache.set(`${MEMBER.name}|2026-12-25`, { type: 'shift', value: times, note: '', source: 'manual', changedBy: 'X. Manager' });
-        const cell = cellFor(build(MEMBER), 25);
+    test('worked on the pattern\'s own times: changed from the LEAVE, and says who by', () => {
+        // Compared with the pattern, the same times read "As rostered", on a day worked only because of the record.
+        const times = getPatternShift(MEMBER, XMAS);
+        record('2026-12-25', 'shift', times, { changedBy: 'X. Example' });
+        const cell = drawn(25);
         assert.equal(cell.dataset.detailShiftValue, times);
         assert.equal(cell.dataset.detailBaseShift, 'AL', 'the pair reads Annual Leave → the shift');
         assert.equal(cell.dataset.detailAsRostered, undefined, 'not "As rostered": a record changed the day');
         assert.ok(cell.dataset.detailBy, 'and the record says who made it');
-        // …and the panel names that left badge as the Christmas leave it is. Called the
-        // "base roster", it said the turn on the right was not this member's roster — it was.
         assert.equal(cell.dataset.detailFromChristmas, '1', 'the panel would caption Christmas leave as the base roster');
     });
 
     test('a correction to rest on a Christmas day the member was due to work: changed from the leave, and says so', () => {
-        _overrideCache.set(`${MEMBER.name}|2026-12-25`, { type: 'correction', value: 'RD', note: '', source: 'manual', changedBy: 'X. Manager' });
-        const cell = cellFor(build(MEMBER), 25);
+        record('2026-12-25', 'correction', 'RD', { changedBy: 'X. Example' });
+        const cell = drawn(25);
         assert.equal(cell.dataset.detailNowShift, 'RD', 'premise: the record applies');
         assert.equal(cell.dataset.detailBaseShift, 'AL', 'the pair starts at the leave the record changed');
         assert.equal(cell.dataset.detailFromChristmas, '1', 'and the panel says it is Christmas leave, not the base roster');
     });
 
-    test('leave RECORDED on a Christmas day the member was due to work: from the pattern, with who (7 Nov 2026 review)', () => {
-        // Leave booked there before v25.37, or by a roster import. Compared with the leave the day
-        // would have had anyway, it read "As rostered" beside a line saying leave was recorded here.
-        _overrideCache.set(`${MEMBER.name}|2026-12-25`, { type: 'annual_leave', value: 'AL', note: '', source: 'manual', changedBy: 'X. Manager' });
-        const cell = cellFor(build(MEMBER), 25);
+    test('leave RECORDED on a Christmas day the member was due to work: from the pattern, with who', () => {
+        record('2026-12-25', 'annual_leave', 'AL', { changedBy: 'X. Example' });
+        const cell = drawn(25);
         assert.equal(cell.dataset.detailShiftValue, 'AL');
-        assert.equal(cell.dataset.detailBaseShift, realRosterData.getPatternShift(MEMBER, XMAS), 'the pair reads the rostered turn → Annual Leave');
+        assert.equal(cell.dataset.detailBaseShift, getPatternShift(MEMBER, XMAS), 'the pair reads the rostered turn → Annual Leave');
         assert.equal(cell.dataset.detailAsRostered, undefined, 'not "As rostered": a record is on the day');
         assert.ok(cell.dataset.detailBy, 'and the record says who made it');
         assert.equal(cell.dataset.detailChristmasRecorded, 'Christmas Day');
         assert.equal(cell.dataset.detailFromChristmas, undefined, 'the left badge is the pattern, the base roster');
     });
 
-    test('leave RECORDED on a Christmas day is not counted either, and says so (6 Nov 2026 review)', () => {
-        // Not due at work, so this is not the pattern's leave: a stored record, which
-        // consumesEntitlement does not charge. It was labelled plain "Annual Leave".
-        _overrideCache.set(`${RESTER.name}|2026-12-26`, { type: 'annual_leave', value: 'AL', note: '', source: 'manual', changedBy: 'X. Manager' });
-        const cell = cellFor(build(RESTER), 26);
+    test('leave RECORDED on a Christmas day is not counted either, and says so', () => {
+        _member = RESTER;
+        // Not due at work, so not the pattern's leave: a stored record, which consumesEntitlement does not charge.
+        record('2026-12-26', 'annual_leave', 'AL', { changedBy: 'X. Example' });
+        const cell = drawn(26);
         assert.equal(cell.dataset.detailShiftValue, 'AL');
         assert.match(cell.getAttribute('aria-label'), /Annual Leave \(Christmas, not counted\)/);
         assert.equal(cell.dataset.detailChristmas, undefined, 'it is not the pattern\'s Christmas leave');
@@ -1431,8 +1134,9 @@ describe('cellFace — the day\'s face says what its badge and time say', () => 
         assert.deepEqual(cellFace({ shift: '07:00-1500', markers: NONE }).words,
             [['sf-raw', '07:00-'], ['sf-raw', '1500']]);
     });
-    test('a rest day: its word, and no emoji in the corner', () => {
+    test('a rest day: its word, and no emoji in the corner; an RDW day keeps its one word, never drawn twice', () => {
         assert.deepEqual(cellFace({ shift: 'RD', markers: NONE }), { words: [['sf-word', 'Rest']], corner: '', glyph: '' });
+        assert.deepEqual(cellFace({ shift: 'RDW', rdwTime: 'RDW', markers: NONE }).words, [['sf-word', 'RDW']]);
     });
     test('the corner says what the day is or pays, in place of the emoji — never Today, nor Christmas Day\'s own marks', () => {
         const at = (/** @type {{icon:string,label:string}[]} */ markers) => cellFace({ shift: 'AL', markers });
@@ -1447,7 +1151,7 @@ describe('buildCalendarContainer — every day is drawn with its face', () => {
     test('a payday is drawn with its words and its corner, each hidden from a screen reader (the cell\'s name says them)', () => {
         _mockGetBaseShift = () => '14:00-22:30';
         _mockIsPayday = (/** @type {Date} */ d) => d.getDate() === 2;
-        const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
+        const cell = dayOf(2);
         const corner = cell?._children.find(c => c._classes?.has('sf-corner'));
         const body = cell?._children.find(c => c._classes?.has('sf-body'));
         assert.equal(corner?.textContent, '💷');
@@ -1457,52 +1161,45 @@ describe('buildCalendarContainer — every day is drawn with its face', () => {
         assert.equal(cell?._children.indexOf(corner) < cell?._children.indexOf(body), true, 'the corner first, the words after');
     });
     test('a rest day has no emoji in its corner, and a filler day of the next month no face at all', () => {
-        const grid = buildCalendarContainer(0, 2026)._children[1];
-        const rest = getDayCell(buildCalendarContainer(0, 2026), 1);
+        const container = january(), rest = getDayCell(container, 1);
         assert.equal(rest?._children.some(c => c._classes?.has('sf-glyph') || c._classes?.has('sf-corner')), false);
         assert.ok(rest?._children.some(c => c._classes?.has('sf-body')), 'its word is still drawn');
-        const filler = grid._children.find(c => c._classes?.has('other-month'));
+        const filler = container._children[1]._children.find(c => c._classes?.has('other-month'));
         assert.equal(filler?._children.length, 0, 'nothing is added to a filler day');
     });
-    // AN OTHER DAY PAID AS RDW SAYS SO ON ITS FACE (the Calendar audit's B1/O1, 16 Dec 2026): both kinds of Other day wear
-    // one colour, so before this the face of Training paid as overtime read "Train" and nothing more, while the print and
-    // the cell's name said RDW. Drawn through the real resolver, on a rest day and with the RDW tick on a working day.
+    // Both kinds of Other day wear one colour, so the face says which is paid as RDW: on a rest day, and with the RDW tick.
     test('an Other day paid as RDW draws "RDW" under its word; one that is not draws its times, never "RDW"', () => {
-        const words = (/** @type {number} */ day) => getDayCell(buildCalendarContainer(0, 2026), day)
+        const words = (/** @type {number} */ day) => dayOf(day)
             ?._children.find(c => c._classes?.has('sf-body'))?._children.map(w => [w.className, w.dataset.t]);
         _mockGetBaseShift = (/** @type {any} */ _m, /** @type {Date} */ d) => (d.getDate() === 2 ? 'RD' : '06:00-14:00');
-        _overrideCache.set('G. Miller|2026-01-02', { type: 'other', value: 'TRG', note: '', source: 'manual' });
-        _overrideCache.set('G. Miller|2026-01-05', { type: 'other', value: 'TRG RDW', note: '', source: 'manual' });
-        _overrideCache.set('G. Miller|2026-01-06', { type: 'other', value: 'TRG', note: '', source: 'manual' });
+        record('2026-01-02', 'other', 'TRG');
+        record('2026-01-05', 'other', 'TRG RDW');
+        record('2026-01-06', 'other', 'TRG');
         assert.deepEqual(words(2), [['sf-kind', 'Train'], ['sf-start', 'RDW']], 'Training on a rest day pays as RDW');
         assert.deepEqual(words(5), [['sf-kind', 'Train'], ['sf-start', 'RDW']], 'Training saved with the RDW tick');
         assert.deepEqual(words(6), [['sf-kind', 'Train'], ['sf-start', '06:00'], ['sf-end', '14:00']], 'Training in the turn\'s own hours');
     });
-    // The audit's T4: the "from last year's allowance" line is a LEAVE day's — never under a record the grid does not
-    // draw as leave (an AL record on a Sunday is suppressed, CLAUDE.md layer 5).
     test('January leave from last year\'s allowance says so; the same record on a Sunday, not drawn as leave, does not', () => {
         _mockGetBaseShift = () => '06:00-14:00';
-        _overrideCache.set('G. Miller|2026-01-05', { type: 'annual_leave', value: 'AL', leaveYear: 2025, note: '', source: 'manual' });
-        _overrideCache.set('G. Miller|2026-01-04', { type: 'annual_leave', value: 'AL', leaveYear: 2025, note: '', source: 'manual' });
-        const container = buildCalendarContainer(0, 2026);
+        for (const day of ['04', '05']) record(`2026-01-${day}`, 'annual_leave', 'AL', { leaveYear: 2025 });
+        const container = january();
         assert.equal(getDayCell(container, 5)?.dataset.detailLeaveYear, '2025');
         assert.equal(getDayCell(container, 4)?.dataset.detailLeaveYear, undefined, 'a Sunday\'s leave is not drawn');
     });
 
-    // The audit's T5: the times "Who's on with me" compares are the ones the cell prints — offered on a timed day only.
+    // The times "Who's on with me" compares are the ones the cell prints — offered on a timed day only.
     test('a timed day carries its worked times for "Who\'s on with me"; Training on the turn\'s hours its base times; a rest day none', () => {
         _mockGetBaseShift = (/** @type {any} */ _m, /** @type {Date} */ d) => (d.getDate() === 3 ? 'RD' : '06:00-14:00');
-        _overrideCache.set('G. Miller|2026-01-06', { type: 'other', value: 'TRG', note: '', source: 'manual' });
-        const container = buildCalendarContainer(0, 2026);
+        record('2026-01-06', 'other', 'TRG');
+        const container = january();
         assert.equal(getDayCell(container, 5)?.dataset.detailWorkedTimes, '06:00-14:00');
         assert.equal(getDayCell(container, 6)?.dataset.detailWorkedTimes, '06:00-14:00');
         assert.equal(getDayCell(container, 3)?.dataset.detailWorkedTimes, undefined);
     });
 
-    // The audit's T6: a filler day of the next or last month has no data, so a tap on it must open nothing.
     test('a tap on a filler day opens nothing; a tap on a real day opens its panel', () => {
         /** @type {any[]} */ const opened = [];
-        const container = buildCalendarContainer(0, 2026, { onDayDetail: (/** @type {any} */ c) => opened.push(c) });
+        const container = january({ onDayDetail: (/** @type {any} */ c) => opened.push(c) });
         const grid = container._children.find(c => c._classes?.has('calendar-grid'));
         const filler = grid._children.find(c => c._classes?.has('other-month'));
         const day = getDayCell(container, 5);
@@ -1512,15 +1209,10 @@ describe('buildCalendarContainer — every day is drawn with its face', () => {
         click(day);
         assert.deepEqual(opened, [day]);
     });
-
-    test('an RDW day keeps its one word: "RDW" is never drawn twice', () => {
-        assert.deepEqual(cellFace({ shift: 'RDW', rdwTime: 'RDW', markers: [] }).words, [['sf-word', 'RDW']]);
-    });
 });
 
 // "Back to this month" is offered by this answer: the same month of ANOTHER year is away, and so is the next day in January.
-test('isAwayFromNow: only this month of this year is where today is', async () => {
-    const { isAwayFromNow } = await import('../calendar-renderer.js');
+test('isAwayFromNow: only this month of this year is where today is', () => {
     const rows = /** @type {Array<[number, number, Date, boolean]>} */ ([
         [11, 2026, new Date(2026, 11, 31, 23, 59), false], [11, 2026, new Date(2027, 0, 1), true],
         [0, 2027, new Date(2027, 0, 1), false], [0, 2027, new Date(2026, 0, 1), true], [11, 2025, new Date(2026, 11, 1), true]]);

@@ -25,16 +25,12 @@ function rowOfShape(shape, test) {
 const changedOnce = (/** @type {any} */ m, /** @type {string} */ from, /** @type {Date} */ until) => m.roleHistory?.length === 1
     && m.roleHistory[0].role === from && m.roleHistory[0].until.getTime() === until.getTime();
 
-/** Sat 21 Nov 2026: the last day of the old grade in both of the roster's dated changes. */
+/** Sat 21 Nov 2026: the last day of the old grade in the roster's dated change. */
 const LAST_OLD_DAY = new Date(2026, 10, 21);
 
 /** The row promoted from CEA to CES on Sun 22 Nov 2026. */
 export const PROMOTED = rowOfShape('a CEA promoted to CES on Sun 22 Nov 2026',
     m => m.role === 'CES' && changedOnce(m, 'CEA', LAST_OLD_DAY));
-
-/** The row moved from CES into management (a role with no rates) on Sun 22 Nov 2026. */
-export const INTO_MANAGEMENT = rowOfShape('a CES moved into management on Sun 22 Nov 2026',
-    m => m.role === 'Management' && changedOnce(m, 'CES', LAST_OLD_DAY));
 
 /** A manager who has always been one: no grade this calculator has rates for, on any day. */
 export const MANAGER = rowOfShape('a manager with no earlier grade',

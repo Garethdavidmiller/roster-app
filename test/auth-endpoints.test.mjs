@@ -5,7 +5,7 @@
  *
  * The rules these handlers ask are well tested on their own; this file holds that each handler ASKS them, in the right
  * order, of the right person. By what a wrong answer costs:
- *  · `requestPasswordReset` is the one public endpoint, and its notice the one push that must never be a broadcast:
+ *  · `requestPasswordReset` is public, as `redeemRecoveryCode` is, and its notice the one push that must never be a broadcast:
  *    "N. Surname is locked out" sent to fifty staff is a leak (.claude/rules/notifications.md).
  *  · `resetMemberPassword` rewrites a credential and can sign somebody out everywhere. "Refuses with 403" looks the
  *    same as "resets, then returns 403" unless a test reads what was written.
@@ -516,7 +516,7 @@ describe('the reset request tells the ADMIN, and only the admin', () => {
             'the row holds the roster name, a count and the account\'s state — and no text a caller chose');
         assert.equal(typeof requestedAt.toMillis, 'function', 'the time the throttle reads is on the row');
         assert.equal(typeof notifiedAt.toMillis, 'function');
-        // The ONE public, unauthenticated endpoint RECORDS a request and resets NOTHING (CLAUDE.md): no
+        // A public, unauthenticated endpoint that RECORDS a request and resets NOTHING (CLAUDE.md): no
         // password, claim, session or account is touched, no reset is stamped, and the row is all it writes.
         assert.deepEqual(authOps.filter((o) => AUTH_MUTATIONS.includes(o.op)), [], 'a reset REQUEST changed an account');
         assert.deepEqual(stamps, [], 'a reset REQUEST stamped resetAt');
@@ -712,7 +712,7 @@ describe('the reset request tells the ADMIN, and only the admin', () => {
 // Every throttle and coalescing case above SEEDS the stamp it then finds, at "just now". So nothing asked whether the
 // endpoint writes the time its own throttle reads (with `requestedAt` off the row, no repeat was ever absorbed), how
 // long either window is (one second passed as well as ten minutes and five), whether the count adds up across
-// requests, or whether the one public endpoint answers a GET — each survived a mutation with the whole Functions lane
+// requests, or whether this public endpoint answers a GET — each survived a mutation with the whole Functions lane
 // green.
 describe('the reset request: its method, its throttle and its two windows', () => {
     const minutesAgo = (m) => ({ toMillis: () => NOW - m * 60_000 });
@@ -791,7 +791,7 @@ describe('the reset request: its method, its throttle and its two windows', () =
 });
 
 // ── THE PUBLIC DOORBELL ONLY RINGS FOR NAMES ON THE SERVER ROSTER ──────────────────────────────
-// `requestPasswordReset` is the app's ONLY unauthenticated endpoint: anybody who can reach the URL can POST any body.
+// `requestPasswordReset` is unauthenticated: anybody who can reach the URL can POST any body.
 // One line stands between that and an attacker-chosen string, doing two jobs: it bounds a shared collection to the
 // ~50 roster names, and it is the INJECTION BOUNDARY for a value rendered into the admin's Operations card and a push
 // HEADLINE on their lock screen (the module: the name "came from OUR list, never the request body").
@@ -1168,7 +1168,7 @@ describe('resetMemberPassword refuses BEFORE it writes', () => {
         assert.deepEqual(stamps.map((s) => s.member), [MEMBER], 'the stamp is on the roster name, not the typed one');
     });
 
-    // The REVOCATION check runs as a loop over all four admin endpoints: see "every admin endpoint checks the token
+    // The REVOCATION check runs as a loop over every admin endpoint: see "every admin endpoint checks the token
     // for REVOCATION" below.
 
     // @guards reset-on-roster-only
@@ -2227,7 +2227,7 @@ describe('setupRosterAuth refuses a server roster it cannot trust', () => {
             'nothing was disabled');
     });
 
-    // THE OTHER FOUR ASK THE SAME QUESTION, and nothing asked it of them: each refusal could be deleted with this
+    // THE OTHERS ASK THE SAME QUESTION, and nothing asked it of them: each refusal could be deleted with this
     // file green. Without it the account check would call every colleague a leaver (no name is on the roster to
     // compare with), and a reset or a reset request would throw past its handler.
     for (const [what, rosterJson] of /** @type {Array<[string, any]>} */ ([
@@ -2326,7 +2326,7 @@ test('the module never reaches for a broadcast sender', () => {
     // checking nothing.
     // BOTH FILES (Nov 2026): requestPasswordReset — the notice that names a locked-out member — moved to
     // reset-request.js, and a guard left reading only the old home would have gone quietly vacuous.
-    for (const file of ['auth-endpoints.js', 'reset-request.js']) {
+    for (const file of ['auth-endpoints.js', 'reset-request.js', 'recovery-codes.js']) {
         const raw = readFileSync(new URL(`./functions/${file}`, REPO_ROOT_URL), 'utf8');
         const src = raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(?<!:)\/\/[^\n]*/g, '');
         assert.match(src, /sendTargetedPush\(/,
@@ -2568,19 +2568,21 @@ describe('getSignInStats — the exact sign-in count', () => {
         assert.ok(pages.slice(1).every((p) => typeof p.pageToken === 'string'), 'every later page carries the token it was handed');
     });
 
-    test('it counts the devices notifications reach, leaving out the admin\u2019s, and names none of them', async () => {
+    test('it counts the devices notifications reach, leaving out the master admin\u2019s alone, and names none of them', async () => {
         const users = [...members.map((n) => account(n, ago(1))), ...rosterCfg.admin.map((n) => account(n, ago(0)))];
-        const adminUid = uidFor(rosterCfg.admin[0]);
+        const [master] = rosterCfg.master, another = rosterCfg.admin.find((n) => !rosterCfg.master.includes(n));
+        assert.ok(another, 'premise: an admin who is not the master admin');
         const seed = { pushSubscriptions: {
             s1: { endpoint: 'https://web.push.apple.com/QWERTY', owner: uidFor(members[0]) },
             s2: { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', owner: uidFor(members[1]) },
             s3: { endpoint: 'https://fcm.googleapis.com/fcm/send/def' },             // no owner yet: still a device
-            s4: { endpoint: 'https://web.push.apple.com/ADMIN', owner: adminUid },  // the admin's own phone
+            s4: { endpoint: 'https://web.push.apple.com/ADMIN', owner: uidFor(master) },  // the master admin's own phone
             s5: { endpoint: 'not a url', owner: uidFor(members[2]) },                // nothing can be sent there
+            s6: { endpoint: 'https://fcm.googleapis.com/fcm/send/ghi', owner: uidFor(another) },   // another admin uses the app as staff do
         } };
         const { eps } = build({ existingUsers: users, seed });
         const out = await call(eps.getSignInStats, getReq());
-        assert.equal(out.body.notifDevices, 3);
+        assert.equal(out.body.notifDevices, 4);
         assert.equal(out.body.notifApple, 1);
         const body = JSON.stringify(out.body);
         assert.ok(!/push\.apple|fcm|QWERTY|ADMIN/.test(body), 'no endpoint leaves the function');
@@ -2887,7 +2889,7 @@ describe('resetMemberPassword when the password write throws', () => {
 });
 
 describe('the reset-request kill switch closes the door on the server (whole-app check, 2 Dec 2026)', () => {
-    // The documented way to close the app's only public endpoint during an incident had no test: replaced by `if (false)`,
+    // The documented way to close this public endpoint during an incident had no test: replaced by `if (false)`,
     // every suite stayed green. Built CLOSED, it answers 503, records nothing and tells nobody.
     test('enabled: false → 503, no request recorded, no push', async () => {
         const { sends, db } = build();

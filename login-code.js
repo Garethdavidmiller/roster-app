@@ -137,8 +137,9 @@ export function wireCodeMode({ overlay, person, triggers, busy, hold, say, offer
         byId('loginUseCode').focus();
     }
     function close() {
-        const at = document.activeElement;   // hidden, it keeps the focus until the page next draws: `focusStillWith` would read that as moved on
-        if (at instanceof HTMLElement && byId('loginCodeForm').contains(at)) at.blur();
+        // Hidden, a box keeps the focus until the page next draws, which `focusStillWith` would read as moved on.
+        const at = /** @type {HTMLElement|null} */ (document.activeElement);
+        if (at && byId('loginCodeForm').contains(at)) at.blur();
         delete card.dataset.mode;
         title('Sign in');
         clear();
@@ -151,8 +152,9 @@ export function wireCodeMode({ overlay, person, triggers, busy, hold, say, offer
         if (!name) return ['Choose your name first.', triggers.name()];
         const wrong = codeProblem(codeBox.value);
         if (wrong) return [wrong, codeBox];
-        const weak = validateNewPassword(name, newBox.value, confirmBox.value);
-        return weak ? [weak, newPasswordProblemField(newBox.value, confirmBox.value) === 'confirm' ? confirmBox : newBox] : null;
+        const next = newBox.value.trim(), confirm = confirmBox.value.trim();   // as they are judged and sent
+        const weak = validateNewPassword(name, next, confirm);
+        return weak ? [weak, newPasswordProblemField(next, confirm) === 'confirm' ? confirmBox : newBox] : null;
     }
 
     /**
@@ -185,21 +187,24 @@ export function wireCodeMode({ overlay, person, triggers, busy, hold, say, offer
         }
     }
 
+    /** Is the card still up, and still this person's? If not, an answer is not theirs to read. @param {string} name */
+    const theirs = (name) => overlay.isConnected && person().name === name;
+
     async function send() {
         if (busy()) return;
         const { name } = person();
-        const code = codeBox.value, password = newBox.value;
+        const code = codeBox.value, password = newBox.value.trim();
         username.value = name;   // for the password manager: whose new password this is
         const stop = problem();
         showError(stop?.[0], stop?.[1]);
         if (stop) { stop[1]?.focus(); return; }
         const hadFocus = document.activeElement === submit;   // a disabled button lets go of the keyboard
         const refused = await ask(name, code, password);
-        // Another person is in the card, or it has gone: this answer is not theirs to read, nor its password theirs to use.
-        if (!overlay.isConnected || person().name !== name || !isOpen()) return;
         const mayBeSet = _unsure?.name === name && _unsure.password === password;
-        // Kept through a refusal that says nothing of the code, such as a fault on the way: it is still not known.
-        if (refused?.unsure) _unsure = { name, password }; else if (!refused || refused.reason === 'code') _unsure = null;
+        // Noted whoever is in the card now, and kept through every refusal: none of them says what became of it.
+        if (refused?.unsure) _unsure = { name, password }; else if (!refused) _unsure = null;
+        // Another person is in the card, or it has gone: this answer is not theirs to read, nor its password theirs to use.
+        if (!theirs(name) || !isOpen()) return;
         if (refused && !(mayBeSet && refused.reason === 'code')) {
             const box = showRefusal(refused);
             if (box) box.focus();
@@ -209,11 +214,10 @@ export function wireCodeMode({ overlay, person, triggers, busy, hold, say, offer
         close();
         const failed = await signIn(name, password, !refused);
         // 'storage': the password opened the account, and this device could not keep it.
-        if (!failed || failed === 'storage' || !refused || !overlay.isConnected || person().name !== name || busy()) return;
+        if (!failed || failed === 'storage' || !refused || !theirs(name) || busy()) return;
         open();
         codeBox.value = code; newBox.value = confirmBox.value = password;
-        if (failed === 'credential') { showRefusal(refused); return; }   // the code really was wrong
-        _unsure = { name, password };
+        if (failed === 'credential') { _unsure = null; showRefusal(refused); return; }   // the code really was wrong
         showError(unknown(failed === 'timeout' || failed === 'transient' ? 'Check your connection' : 'Wait a few minutes'));
         submit.focus();
     }

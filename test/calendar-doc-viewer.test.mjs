@@ -818,7 +818,6 @@ describe('cal-docs-16 · the dialog is named for its document, and its outcome i
     });
 
     test('in the markup: named by the title, not "Document"; the status line is a live region', async () => {
-        const { readFileSync } = await import('node:fs');
         const html = readFileSync(new URL('./index.html', REPO_ROOT_URL), 'utf8');
         const dialog = html.match(/<div id="docViewer"[^>]*>/)?.[0] ?? '';
         assert.match(dialog, /aria-labelledby="docViewerTitle"/);
@@ -971,7 +970,6 @@ describe('the guards no test held (calendar audit T3–T5)', () => {
 // The saved-copy pill and its words, the held-tap carry and the hash consumer were written twice, once per viewer.
 describe('the two document viewers share one doc-viewer-common.js', () => {
     test('neither viewer keeps its own copy of the saved-copy words, the carry or the history step', async () => {
-        const { readFileSync } = await import('node:fs');
         for (const f of ['calendar-doc-viewer.js', 'calendar-huddle-viewer.js']) {
             const src = readFileSync(new URL(`./${f}`, REPO_ROOT_URL), 'utf8');
             assert.match(src, /from '\.\/doc-viewer-common\.js'/, `${f} does not use the shared module`);
@@ -990,5 +988,24 @@ describe('the two document viewers share one doc-viewer-common.js', () => {
             assert.equal(takeCarriedTap('k'), null, `${bad} was taken`);
             assert.equal(_tabStore.has('k'), false, 'and is removed whatever it says');
         }
+    });
+});
+
+describe('a document read and CLOSED before a lock is over: the lock and the sign-in bring nothing back', () => {
+    test('no message in the closed viewer, nothing carried across the sign-in\'s reload, nothing opened by the grant', async () => {
+        _circularImpl = () => Promise.resolve({ storageUrl: OPENABLE('c'), fileType: 'pdf' });
+        const gate = gateOf(true);
+        global.window.location.hash = '#circular';
+        initDocViewer({ authReady: Promise.resolve(), docAccess: gate });
+        await flush(20);
+        assert.match(bodyText(), /Open Weekly Retail Circular/, 'premise: read');
+        _lbClose();
+        gate.set(false);                                          // the session expires hours later
+        assert.doesNotMatch(bodyText(), /Sign in to read/, 'a message went into a viewer the reader had closed');
+        _winListeners.pagehide.forEach(fn => fn());
+        assert.equal(_tabStore.has(HELD), false, 'the closed document was carried across the sign-in');
+        gate.set(true);
+        await flush(20);
+        assert.equal(_lbOpens, 1, 'the sign-in opened a document nobody had asked for');
     });
 });

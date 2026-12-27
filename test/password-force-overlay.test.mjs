@@ -291,7 +291,9 @@ test('Enter in New password moves to Confirm and saves nothing; Enter in Confirm
     assert.equal(key('Enter', $('pwfNew')), true);
     await turns();
     assert.equal(doc.activeElement?.id, 'pwfConfirm');
-    assert.deepEqual(changes, [], 'Enter in the first box saved the password');
+    key('Enter', $('pwfToggle'));   // a button answers Enter itself: caught as well, it would save
+    await turns();
+    assert.deepEqual(changes, [], 'Enter in the first box, or on Show, saved the password');
     assert.equal(key('Enter', $('pwfConfirm')), true);
     await turns();
     assert.deepEqual(changes, [{ member: MEMBER, next: 'a-real-password-9' }]);
@@ -328,6 +330,23 @@ test('a refused change is never filed by the password manager', async () => {
     assert.equal(store.get(KNOWN), undefined);
 });
 
+test('…and with the current password asked for, Confirm\'s key moves on to it, and that box saves', async () => {
+    store.delete(MARKER);   // an ordinary open
+    const { done } = await open();
+    typed.add('a-real-password-9');
+    $('pwfNew').value = 'a-real-password-9'; $('pwfConfirm').value = 'a-real-password-9';
+    assert.equal($('pwfConfirm').getAttribute('enterkeyhint'), 'next', 'the keyboard still called it the last box');
+    assert.equal(key('Enter', $('pwfConfirm')), true);
+    await turns();
+    assert.equal(doc.activeElement?.id, 'pwfCurrent');
+    assert.equal($('pwfError').textContent, '', 'told off for a box they had not reached');
+    $('pwfCurrent').value = 'what-it-was-7'; typed.add('what-it-was-7');
+    assert.equal(key('Enter', $('pwfCurrent')), true);
+    await turns();
+    assert.deepEqual(reauths, [{ member: MEMBER, current: 'what-it-was-7' }]);
+    assert.equal(await done, true);
+});
+
 test('past its deadline the save is "we don\'t know": the button holds, the member is told to keep the new password, the way out is offered', async () => {
     /** @type {(v: any) => void} */ let land = () => {};
     changeImpl = () => new Promise((_r, j) => { land = j; });
@@ -349,6 +368,24 @@ test('past its deadline the save is "we don\'t know": the button holds, the memb
     assert.equal($('pwfNew').readOnly, false, 'the boxes stayed held after the late answer');
 });
 
+test('…and the keyboard goes to the way out with it — unless the member has moved on to a box of their own', async () => {
+    for (const [on, lands] of [['pwfSave', 'pwfEscape'], ['pwfNew', 'pwfNew']]) {
+        changeImpl = () => new Promise(() => {});
+        store.set(MARKER, '1');
+        const { done } = await open();
+        mock.timers.enable({ apis: ['setTimeout'] });
+        $(on).focus();
+        await save();
+        mock.timers.tick(8000);
+        await turns();
+        assert.equal($('pwfSave').textContent, 'Still saving…', 'premise: past the deadline');
+        assert.equal(doc.activeElement?.id, lands, 'the held button lets go of the keyboard, and Tab then reaches the page behind');
+        mock.timers.reset();
+        $('pwfEscape').dispatchEvent(new Event('click'));   // closed, for the next one
+        await done;
+    }
+});
+
 test('…and when its connection drops instead, nobody knows still: never "wasn’t updated", which may be untrue', async () => {
     /** @type {(v: any) => void} */ let drop = () => {};
     changeImpl = () => new Promise((_r, j) => { drop = j; });
@@ -361,6 +398,19 @@ test('…and when its connection drops instead, nobody knows still: never "wasn�
     await turns();
     assert.match($('pwfError').textContent, /^We couldn’t confirm whether your password was updated\./);
     assert.equal($('pwfSave').disabled, false);
+});
+
+test('a change that landed without an answer: pressed again, the new password is what proves who they are', async () => {
+    store.delete(MARKER);   // an ordinary open
+    let password = 'what-it-was-7';
+    reauthImpl = async () => { if (reauths.at(-1)?.current !== password) throw Object.assign(new Error('no'), { code: 'auth/wrong-password' }); };
+    changeImpl = async () => { const first = password === 'what-it-was-7'; password = 'a-real-password-9'; if (first) throw Object.assign(new Error('gone'), { code: 'auth/network-request-failed' }); return { stamp: Promise.resolve(true) }; };
+    const { done } = await open();
+    $('pwfCurrent').value = 'what-it-was-7'; typed.add('what-it-was-7');
+    await save();
+    assert.match($('pwfError').textContent, /^We couldn’t confirm/, 'premise: nobody knows');
+    await save();
+    assert.equal(await done, true, `told "${$('pwfError')?.textContent}" of a password that had changed`);
 });
 
 test('…and when it lands late after all, it finishes as a confirmed change', async () => {

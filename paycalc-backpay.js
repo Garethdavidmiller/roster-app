@@ -24,7 +24,7 @@ import { paySetVerified, payDel } from './paycalc-store.js';
 import { bpKey, readSavedPeriod } from './paycalc-migrations.js';
 import { _decodeHours } from './paycalc-hpp-reads.js';
 import { fmt } from './paycalc-format.js';
-import { numVal, pctVal } from './paycalc-inputs.js';
+import { numVal, pctVal, markMoneyKept } from './paycalc-inputs.js';
 import { readBpFields, bpFieldWrites, resolveAuthoritativeRates, allRatesOnRecord, resolvePaidInPeriod, blobFitsGrade, newerSaveAction } from './paycalc-backpay-state.js';
 
 import { _card, _box, _display, noLump, typedLump, workedOutLump } from './paycalc-backpay-draw.js';
@@ -257,7 +257,10 @@ function _saveBpState() {
     });
     // Only a write READ BACK moves what this tab last saw; otherwise the older card still there would be adopted as
     // "another tab's newer save", undoing what the member had just done.
-    if (paySetVerified(bpKey(awardTy), text)) { y.seen = text; y.dirty = false; }
+    const kept = paySetVerified(bpKey(awardTy), text), typed = _box('bpManualAmt');
+    if (kept) { y.seen = text; y.dirty = false; }
+    // The payslip's own figure says under its box that the device did not keep it, as the premium's does.
+    if (typed && (kept || _bpMode() === 'manual')) markMoneyKept(typed, kept);
   } catch { /* storage unavailable — card still works, just not persisted */ }
 }
 

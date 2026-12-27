@@ -10,7 +10,7 @@
  * `resetNavPanel` and the drawer's popstate handler ask them with no lightbox in hand.
  */
 
-import { lockBodyScroll, unlockBodyScroll, suppressNextPop, watchScrollFade, closeOnBackdropTap, pinCloseButton } from './overlay.js';
+import { lockBodyScroll, unlockBodyScroll, suppressNextPop, watchScrollFade, closeOnBackdropTap, pinCloseButton, arriving } from './overlay.js';
 import { fadeOutOverlay } from './overlay-fade.js';
 import { readArchivedNotices, noticeDateInFull, noticeReadsAgain } from './notice-archive.js';
 import { SECTION_MODS } from './nav-destinations.js';
@@ -58,6 +58,7 @@ export function createDrawerLightboxes({ burger, entry, info, notices: noticesFl
         if (infoBody)  infoBody.textContent  = body;
         infoLightbox.setAttribute('aria-label', title);
         infoLb.open();
+        arriving();   // it can come 8 seconds after its tap, under a finger on its way to another row
     }
 
     /**

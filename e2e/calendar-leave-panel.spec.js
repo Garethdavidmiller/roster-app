@@ -5,9 +5,9 @@
  * What more than one calendar-*.spec.js file needs is in calendar-helpers.js. Each test starts signed
  * in as a member (the `beforeEach`). The Calendar's access gate is calendar-access.spec.js.
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, withInventedMember } from './fixtures.js';
 import { teamMembers, getBaseShift } from '../roster-data.js';
-import { seedMember, seedCalendarMember, seedMemberSession, scaleText } from './helpers.js';
+import { seedMember, seedCalendarMember, seedMemberSession, pageTimePasses, scaleText } from './helpers.js';
 import { entitlementFor, entitlementNote } from '../al-entitlement.js';
 import { setAllowanceFigures, clearAllowanceFigures } from '../al-allowance-figures.js';
 
@@ -479,11 +479,7 @@ test('calendar: the leave panel\'s two links take the navy focus ring, off the l
 // nobody, naming the SIGNED-IN member on a colleague's calendar, and naming whoever was chosen when the
 // page loaded after the picker has moved — a name read once at init, which no single open can see.
 test('calendar: the leave panel names whose leave it is, and follows the member picker', async ({ page }) => {
-    // The colleague is chosen by SHAPE, not written down: this test seeds leave and reads a leave
-    // figure, and the Pages mirror serves this file (payroll-anonymity.test.mjs).
-    const colleague = /** @type {string} */ (teamMembers.find(m => m.role === 'CEA' && !m.hidden && !m.managerOnly
-        && !m.startDate && m.name !== 'G. Miller')?.name);
-    expect(colleague, 'premise: a colleague on the member picker').toBeTruthy();
+    const colleague = await withInventedMember(page);   // leave is seeded for them, so nobody real (withRosterRows)
     await page.clock.setFixedTime(new Date('2026-10-02T09:00:00Z'));
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript((name) => {
@@ -609,6 +605,7 @@ test('leave sheet: on a phone the "more below" fade spans the sheet', async ({ p
 // The day sheet's thumb rule, on this sheet's two acts: 44px, side by side and half the row each — and on a colleague's
 // calendar, where "Leave dates" is `hidden`, the sheet's `display` must not bring it back (page-visibility-parity).
 test('leave sheet: the two acts are 44px, side by side across the row, and a hidden one stays hidden', async ({ page }) => {
+    const colleague = await withInventedMember(page);
     await openLeaveAt(page, PHONE);
     const g = await page.evaluate(() => {
         const box = (/** @type {Element} */ e) => e.getBoundingClientRect();
@@ -620,8 +617,6 @@ test('leave sheet: the two acts are 44px, side by side across the row, and a hid
     expect([l1, r2], 'the pair does not fill the row').toEqual(g.row);
     expect([h1 >= 44, h2 >= 44, t1 === t2, Math.abs((r1 - l1) - (r2 - l2)) < 1, l2 >= r1], '44px, one line, equal, never overlapping').toEqual([true, true, true, true, true]);
     await page.locator('#alLightboxClose').click();
-    // A colleague chosen by SHAPE, as above (payroll-anonymity.test.mjs).
-    const colleague = /** @type {string} */ (teamMembers.find(m => m.role === 'CEA' && !m.hidden && !m.managerOnly && m.name !== 'G. Miller')?.name);
     await page.evaluate((name) => {
         const sel = /** @type {HTMLSelectElement} */ (document.getElementById('teamMemberSelect'));
         const opt = [...sel.options].find(o => o.textContent?.trim() === name);
@@ -724,6 +719,6 @@ test('calendar: the leave panel waits for a stored allowance that answers after 
     await page.locator('#alBtn').click();
     await expect(page.locator('#alLbEntitlement')).not.toHaveText('…');
     expect(await page.locator('#alLbEntitlement').textContent(), 'the first figure drawn is the clerks’').toBe('27');
-    await page.waitForTimeout(1200);
+    await pageTimePasses(page, 1200);
     await expect(page.locator('#alLbEntitlement')).toHaveText('27');
 });

@@ -7,7 +7,7 @@
  * `decimalHoursText`, paycalc-inputs.js), the data-ownership prompt and the developer-only payslip actuals import.
  */
 
-import { createLightbox, initCardCollapse } from './overlay.js';
+import { createLightbox, initCardCollapse, arriving } from './overlay.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { HELP_CONTENT } from './paycalc-help.js';
 import { initTipsLightbox } from './tips-lightbox.js';
@@ -25,14 +25,15 @@ import { setStatus } from './status-text.js';
  * Returns About's OPEN, for `initNavPanel`'s `onLogoClick`, never the object (about-lightbox.js says why).
  *
  * Its own export because the unsupported-role card wires the drawer too, and opens none of the other lightboxes.
+ * @param {() => void} [onLogo]  what the header logo does, where the page asks before leaving
  * @returns {(() => void)|null}
  */
-export function initPaycalcAbout() {
+export function initPaycalcAbout(onLogo) {
   const about = initAboutLightbox({
     appLabel: 'Marylebone Roster — Pay Calculator',
     getUserName: () => getLoggedMember()?.name,
   });
-  wireHeaderLogo();
+  wireHeaderLogo(onLogo);
   return about?.open ?? null;
 }
 
@@ -40,9 +41,10 @@ export function initPaycalcAbout() {
  * Initialise all paycalc lightboxes and the decimal hours converter. Returns the openAboutLightbox handle for
  * initNavPanel, and `showPayNotice`, the opener of this page's one-time notice, DEFERRED rather than fired here.
  *
+ * @param {{ onLogo?: () => void }} [opts]
  * @returns {{ openAboutLightbox: (() => void)|null, showPayNotice: () => void }}
  */
-export function initPaycalcLightboxes() {
+export function initPaycalcLightboxes({ onLogo } = {}) {
   // Notices must not stack: overlay.js manages a single active overlay, so two open at once fight over Back/Escape/Tab.
   //
   // THE PAGE'S NOTICE GOES LAST, ALWAYS (paycalc-notice-order.test.mjs): the ownership prompt guards another member's
@@ -55,7 +57,7 @@ export function initPaycalcLightboxes() {
   const _ownerPending = hasPendingLegacyMigration(getLoggedMember()?.name);
 
   // ── About ──
-  const openAboutLightbox = initPaycalcAbout();
+  const openAboutLightbox = initPaycalcAbout(onLogo);
 
   // ── The ? panels ──
   initTipsLightbox(HELP_CONTENT);
@@ -106,6 +108,7 @@ export function initPaycalcLightboxes() {
       window.location.reload();
     });
     owner.open();
+    arriving();   // it comes up over whatever was about to be tapped, and one of its answers deletes
   })();
 
   // ── Developer-only payslip actuals import (device-local) ──

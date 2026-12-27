@@ -1,5 +1,5 @@
 /**
- * operations-documents.spec.js — Operations: the Huddle, Circular and Newsletter uploads and their receipts, Document links, and Saved link designs.
+ * operations-documents.spec.js — Operations: the Huddle, Circular and Newsletter uploads and their receipts, and Document links.
  */
 import { test, expect, isoDaysAgo } from './fixtures.js';
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';

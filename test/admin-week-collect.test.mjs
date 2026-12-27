@@ -35,7 +35,9 @@ const { parseISODate } = await import('../date-format.js');
 const { initWeekEditor, buildWeekGridInto } = await import('../admin-week-editor.js');
 const { collectWeekRows } = await import('../admin-week-collect.js');
 
-initWeekEditor({ canPickMember: true, markChanged: () => {}, memberDateMap: () => new Map() });
+/** How often the row said the week changed: the page takes the over-allowance question down on it (`markChanged`). */
+let changed = 0;
+initWeekEditor({ canPickMember: true, markChanged: () => { changed++; }, memberDateMap: () => new Map() });
 
 // Sun 6 – Sat 12 Sep 2026: an ordinary week, no bank holiday.
 const WORK = '2026-09-08', REST = '2026-09-12';
@@ -228,4 +230,22 @@ describe('the Sunday row of the week the editor draws', () => {
             assert.ok(row.classList.contains('row-error'));
         }
     });
+});
+
+// "Save anyway" writes the week as it was collected, so letting go of a day must say the week changed: the page takes that
+// question down on it, or the day just let go of is written.
+test('a staged day unticked, or its leave day no longer accepted, says the week changed', () => {
+    const work = rowFor(week(), WORK), box = /** @type {HTMLInputElement} */ (work.querySelector('.day-cb'));
+    press(work, '.type-pill-btn[data-type="annual_leave"]');
+    assert.equal(box.checked, true, 'premise: the pill ticked the day');
+    changed = 0;
+    box.checked = false;
+    box.dispatchEvent(new window.Event('change', { bubbles: true }));
+    assert.deepEqual([changed, work.dataset.type || ''], [1, ''], 'unticked');
+    const rest = rowFor(week(), REST);
+    press(rest, '.type-pill-btn[data-type="annual_leave"]');
+    press(rest, '.al-swap-btn');
+    changed = 0;
+    press(rest, '.al-swap-btn');
+    assert.deepEqual([changed, rest.dataset.alSwap], [1, undefined], 'no longer accepted');
 });

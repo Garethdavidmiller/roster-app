@@ -121,22 +121,20 @@ export function mergeCappedRead(docs, fresh, members) {
     return [...fresh, ...kept];
 }
 
-/** A failed read's way back: Saved Changes' Try again, never a reload, which throws away what is staged in the week
- *  grid. */
-const RETRY_LINE = 'Couldn’t load this person’s saved changes — open Saved Changes and select Try again.';
-
 /** @typedef {''|'offline'|'error'} LoadFailure how a load ended badly (`loadFailedFor`, admin-override-store.js) */
 
 /**
  * Why nothing can be saved, or said, about a member whose records have not been read: offline, a failed read, or one
  * still out. ONE set of words for the week grid and both range cards.
  * @param {LoadFailure} failed did their last load fail, and how
- * @param {{ act?: string, preview?: boolean }} [o] `act`: what to do again once connected. `preview`: a line that
- *   redraws itself when the read lands, so it asks nothing of the reader.
+ * @param {{ act?: string, preview?: boolean, whose?: 'their'|'your' }} [o] `act`: what to do again once connected.
+ *   `preview`: a line that redraws itself when the read lands, so it asks nothing of the reader. `whose`: to the reader.
  * @returns {string}
  */
-export function unreadLine(failed, { act = 'try again', preview = false } = {}) {
-    if (failed === 'offline') return `You’re offline, so this person’s saved changes can’t be checked — reconnect, then ${act}.`;
-    if (failed) return RETRY_LINE;
-    return preview ? 'Loading this person’s saved changes…' : 'Still loading this person’s saved changes — try again in a moment.';
+export function unreadLine(failed, { act = 'try again', preview = false, whose = 'their' } = {}) {
+    const saved = `${whose === 'your' ? 'your' : 'this person’s'} saved changes`;
+    if (failed === 'offline') return `You’re offline, so ${saved} can’t be checked — reconnect, then ${act}.`;
+    // The way back is Saved Changes' Try again, never a reload, which throws away what is staged in the week grid.
+    if (failed) return `Couldn’t load ${saved} — open Saved Changes and select Try again.`;
+    return preview ? `Loading ${saved}…` : `Still loading ${saved} — try again in a moment.`;
 }

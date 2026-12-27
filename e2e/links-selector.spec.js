@@ -8,7 +8,7 @@
  * which line a date falls on, Christmas, a choice that names nothing — are links-selector-core.test.mjs.
  */
 import { test, expect, appTab, withOtherStaff, withRosterRows } from './fixtures.js';
-import { agreeStartDay, collectFatalErrors, seedSession, scaleText } from './helpers.js';
+import { agreeStartDay, collectFatalErrors, isTouchProject, pageTimePasses, seedSession, scaleText } from './helpers.js';
 import { CONFIG, teamMembers, getBaseShift } from '../roster-data.js';
 import { isChristmasLeaveDay } from '../christmas-leave.js';
 import { PROPOSALS, proposalDisplayName } from '../newlink-proposals.js';
@@ -43,7 +43,7 @@ test.describe('links selector', () => {
         await page.goto(`/links-selector.html?proposal=${CODE}&line=7`);
         await expect(page.locator('.month-year')).toHaveText('January 2027');
         await expect(page.locator('.week-info-text')).toHaveText('Weeks 7–9');
-        await expect(page.locator('#selectorNote')).toHaveText(`${NAME}, from 17 January 2027 (date not final). Not on your roster yet.`);
+        await expect(page.locator('#selectorNote')).toHaveText(`${NAME}, from 17 January 2027${startQualifier()}. Not on your roster yet.`);
         // 1 to 16 January: a date and nothing else
         await expect(page.locator('.calendar-day.selector-blank')).toHaveCount(16);
         await expect(page.locator('.calendar-day.selector-blank .shift-badge')).toHaveCount(0);
@@ -927,7 +927,7 @@ test.describe('links selector', () => {
         await page.mouse.move(x - 60, y, { steps: 4 });
         await page.mouse.move(x - 260, y, { steps: 6 });
         await page.mouse.up();
-        await page.waitForTimeout(700);   // longer than a swipe takes to settle
+        await pageTimePasses(page, 700);   // longer than a swipe takes to settle
         const month = (await page.title()).split(' — ')[0];
         await expect(page.locator('#calendarDisplay .month-year')).toHaveText(month);
         await expect(page.locator('#calendarDisplay .calendar-container')).toHaveCount(1);
@@ -1063,7 +1063,7 @@ test.describe('links selector — the first visit', () => {
     }, WELCOME_KEY);
     /** Past the moment the panel would open by itself: 1.5s after the session settles (WELCOME_DELAY_MS). "It did not open" read
      *  any sooner is true of every page, the panel's own first visit included. @param {import('@playwright/test').Page} page */
-    const pastTheWelcome = (page) => page.waitForTimeout(2500);
+    const pastTheWelcome = (page) => pageTimePasses(page, 2500);
 
     test('the ? panel opens by itself on a first visit, never again, and the ? reopens it', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
@@ -1074,7 +1074,7 @@ test.describe('links selector — the first visit', () => {
         await expect(panel).toBeVisible();
         await expect(page.locator('#tipsLbTitle')).toHaveText('How to read the Links Selector');
         await expect(panel).toContainText('Not on your roster yet.');
-        await expect(panel).toContainText('Sunday 17 January 2027 (date not final)');
+        await expect(panel).toContainText(`Sunday 17 January 2027${startQualifier()}`);
         expect(await page.evaluate((key) => localStorage.getItem(key), WELCOME_KEY)).toBe('1');
         await page.locator('#tipsLightboxClose').click();
         await expect(panel).toBeHidden();
@@ -1347,7 +1347,7 @@ test.describe('links selector — paper, High Contrast and the edges', () => {
         await expect(page.locator('.calendar-day.today')).toHaveAttribute('data-detail-day', /^Friday 12 March/);
     });
 
-    test('on a phone the views are the bar at the foot of the screen, and a tap there changes the view', async ({ page }) => {
+    test('on a phone the views are the bar at the foot of the screen, and a tap there changes the view', async ({ page }, info) => {
         await page.setViewportSize({ width: 375, height: 720 });
         await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
         await seedSession(page, ADMIN);
@@ -1356,7 +1356,8 @@ test.describe('links selector — paper, High Contrast and the edges', () => {
         await expect(bar).toBeVisible();
         const box = /** @type {{ y: number, height: number }} */ (await bar.boundingBox());
         expect(box.y + box.height, 'the bar stands on the foot of the screen').toBeGreaterThan(720 - 2);
-        await bar.locator('#selectorViewYear').tap().catch(() => bar.locator('#selectorViewYear').click());
+        const year = bar.locator('#selectorViewYear');
+        await (isTouchProject(info) ? year.tap() : year.click());
         await expect(page.locator('.yr-months')).toBeVisible();
         await expect(page.locator('#selectorViewYear')).toHaveAttribute('aria-pressed', 'true');
     });

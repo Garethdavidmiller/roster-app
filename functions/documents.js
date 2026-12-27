@@ -1,8 +1,8 @@
 /**
  * functions/documents.js — the DOCUMENT-AND-NOTIFICATION domain: ingestHuddle (./huddle-ingest.js), getDocumentUrl,
  * rotateDocumentLinks (./doc-link-rotation.js), the three onDocumentCreated triggers, the scheduled pay reminder
- * (./pay-reminder.js), the admin's Error Log notification (./error-log-notify.js), and their helpers. A function no
- * longer exported is deleted by the deploy's `--force`.
+ * (./pay-reminder.js), the master admin's two notices — the Error Log (./error-log-notify.js) and the website
+ * (./site-watch.js) — and their helpers. A function no longer exported is deleted by the deploy's `--force`.
  *
  * A FACTORY: `buildDocumentEndpoints(deps)` takes the shared infrastructure as ARGUMENTS, so index.js stays the
  * COMPOSITION ROOT (sw-asset-check reads the VAPID literal there) and a Node test can pass a FAKE admin SDK. Its own
@@ -104,10 +104,24 @@ function buildDocumentEndpoints({
         }
     }
 
+    /** A broadcast that reached nobody is tried ONCE more, as nothing need ask again: the flow has its 200, and a repeat of
+     * an event may have stood aside for this one. A push that fails is logged, never thrown.
+     * @param {string} label  for the log @param {() => Promise<number>} send @returns {Promise<number>} how many took it */
+    async function sendTwiceIfUnheard(label, send) {
+        const once = async () => {
+            try {
+                return await send();
+            } catch (err) {
+                console.warn(`[${label}] Push fan-out error:`, fieldsOf(err).message);
+                return 0;
+            }
+        };
+        return await once() || once();
+    }
+
     /**
-     * What every create trigger does: announce the document, once, if it is the latest of its kind. A push that fails
-     * is logged, never thrown. One that reached nobody is tried ONCE more, because a repeat of the event may have stood
-     * aside for this one already; after that its own mark goes, so a later repeat is a second chance.
+     * What every create trigger does: announce the document, once, if it is the latest of its kind. Where nobody was
+     * reached its own mark goes, so a later repeat of the event is one more chance.
      * @param {string} collectionName @param {string} date
      * @param {string} label  the trigger's name, for the log
      * @param {() => Promise<number>} send  how many subscriptions took it
@@ -123,22 +137,14 @@ function buildDocumentEndpoints({
             return;
         }
         console.log(`[${label}] ${date} — fanning out push`);
-        const sent = async () => {
-            try {
-                return await send();
-            } catch (err) {
-                console.warn(`[${label}] Push fan-out error:`, fieldsOf(err).message);
-                return 0;
-            }
-        };
-        if (await sent() || await sent() || !mark) return;
+        if (await sendTwiceIfUnheard(label, send) || !mark) return;
         await getFirestore().collection(collectionName).doc(date).update({ announceClaim: FieldValue.delete() }).catch(() => {});
     }
 
     // It shares this domain's latest-of-kind question and the Huddle send, so HUDDLE_PUSH_PAUSED governs both doors.
     const ingestHuddle = buildIngestHuddle({
         HUDDLE_SECRET, VAPID_PRIVATE_KEY, readRawBody, nowInLondon,
-        MAX_FILE_BYTES, MAX_HUDDLE_HTML_CHARS, isLatestOfKind, sendHuddlePushNotifications,
+        MAX_FILE_BYTES, MAX_HUDDLE_HTML_CHARS, isLatestOfKind, announceHuddle,
     });
 
 /**
@@ -237,6 +243,11 @@ async function sendHuddlePushNotifications(huddleDate, vapidPrivate) {
     return accepted;
 }
 
+/** ingestHuddle's own announcement. @param {string} date YYYY-MM-DD */
+function announceHuddle(date) {
+    return sendTwiceIfUnheard('ingestHuddle', () => sendHuddlePushNotifications(date, VAPID_PRIVATE_KEY));
+}
+
 /**
  * sendPayReminderNotification — daily at 08:00 London time; on a pay cut-off Saturday it reminds CEA and CES members to
  * enter their hours. This decides WHEN; who it reaches, and why, is ./pay-reminder.js.
@@ -286,7 +297,7 @@ const sendPayReminderNotification = onSchedule(
 /**
  * sendErrorLogNotification — every fifteen minutes: when new entries have reached the Error Log, tell the ADMIN's
  * devices, at most once an hour. Why a schedule, who is told and the record: ./error-log-notify.js; the rules:
- * ./error-log-notice.js. One instance at a time, so two checks never overlap.
+ * ./error-log-notice.js. One copy, one run at a time in it (a copy takes eighty by default), so two checks never overlap.
  */
 const sendErrorLogNotification = onSchedule(
     {
@@ -295,6 +306,7 @@ const sendErrorLogNotification = onSchedule(
         region:         REGION,
         secrets:        [VAPID_PRIVATE_KEY],
         maxInstances:   1,
+        concurrency:    1,
         timeoutSeconds: 60,
     },
     async () => {
@@ -316,6 +328,7 @@ const watchSite = onSchedule(
         region:         REGION,
         secrets:        [VAPID_PRIVATE_KEY],
         maxInstances:   1,
+        concurrency:    1,
         timeoutSeconds: 120,   // two looks and the half minute between them
     },
     async () => {

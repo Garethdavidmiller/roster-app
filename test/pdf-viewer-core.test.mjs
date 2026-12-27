@@ -10,7 +10,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     ZOOM_STEPS, MAX_DEVICE_PIXEL_RATIO, MAX_CANVAS_PIXELS, MAX_FIT_WIDTH, zoomAfter, zoomLabel, pageLayout,
-    canOpenOutside, isPlainClick, classifyFailure, FAILURE_TEXT, failureAction, PAGE_FAILURE_TEXT, pageLabel, pagesLabel,
+    canOpenOutside, classifyFailure, FAILURE_TEXT, failureAction, PAGE_FAILURE_TEXT, pageLabel, pagesLabel,
     libraryCanRun, unsupportedText,
 } from '../pdf-viewer-core.js';
 
@@ -130,20 +130,6 @@ describe('opening a file outside the app', () => {
     });
     test('an address that cannot be read is not one to send a reader to', () => {
         assert.equal(canOpenOutside({ fileUrl: 'http://[bad', pageUrl: MIRROR_PAGE, standalone: true }), false);
-    });
-});
-
-describe('which clicks the viewer takes', () => {
-    test('a plain click or tap — and Enter on a link, which is a click with button 0', () => {
-        assert.equal(isPlainClick({ button: 0 }), true);
-        assert.equal(isPlainClick({}), true);
-    });
-    test('not one asking the browser for a tab or a window', () => {
-        for (const mod of ['metaKey', 'ctrlKey', 'shiftKey', 'altKey']) assert.equal(isPlainClick({ button: 0, [mod]: true }), false, mod);
-        assert.equal(isPlainClick({ button: 1 }), false, 'the middle button');
-    });
-    test('not one something else has already handled', () => {
-        assert.equal(isPlainClick({ button: 0, defaultPrevented: true }), false);
     });
 });
 

@@ -9,13 +9,15 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { withInventedOnRoster } from '../test-fixtures/invented-members.mjs';
 
 const ROOT = new URL('../', import.meta.url);
 const require = createRequire(ROOT);
 const fnDir = new URL('./functions/', ROOT).pathname;
 const resolve = (/** @type {string} */ id) => require.resolve(id, { paths: [fnDir] });
 const watchPath = require.resolve('./functions/site-watch.js');
-const ROSTER = require('./functions/roster-members.json');
+/** The server roster, with a second admin on it whoever the real list holds: they are the one who must NOT be told. */
+const ROSTER = withInventedOnRoster(require('./functions/roster-members.json'), { admin: ['C. Exampleton'] });
 const { nameToEmail } = require('./functions/auth-identity.js');
 
 const SITE = 'https://myb-roster.web.app';
@@ -31,7 +33,7 @@ const file = (/** @type {string} */ path) => new Response(readFileSync(new URL(`
 /** @param {{ accepted?: number, edit?: (name: string, user: any) => any }} [o] */
 function world({ accepted = 1, edit = (_n, u) => u } = {}) {
     const w = {
-        now: T0, accepted,
+        now: T0, accepted, throws: false,
         /** @type {Record<string, any>|null} */ record: null,
         /** @type {{ payload: any, uids: string[] }[]} */ sends: [],
         /** @type {string[]} */ asked: [],
@@ -57,7 +59,7 @@ function world({ accepted = 1, edit = (_n, u) => u } = {}) {
     } }) });
     stub(resolve('firebase-admin/storage'), { getStorage: () => ({ bucket: () => ({}) }) });
     stub(require.resolve('./functions/push.js'), {
-        setupWebPush: () => {},
+        setupWebPush: () => { if (w.throws) throw new Error('no key'); },
         fanOutPush: async () => { throw new Error('the notice was BROADCAST'); },
         sendTargetedPush: async (/** @type {any} */ payload, /** @type {string[]} */ uids) => { w.sends.push({ payload, uids }); return w.accepted; },
     });
@@ -134,6 +136,12 @@ describe('who is told, and what', () => {
         assert.deepEqual(w.sends[1], { uids: [MASTER], payload: { title: BACK, tag: 'site-watch', url: `${SITE}/`,
             body: 'Pages did not load from Sat 14:30 to Sat 16:00. Tap to open the app.' } });
     });
+    test('the times are London\'s in summer too, and midnight is 00', () => {
+        world();
+        const { siteWatchWords } = require('./functions/site-watch.js');
+        assert.equal(siteWatchWords(Date.UTC(2027, 6, 3, 20, 30), Date.UTC(2027, 6, 3, 23, 5)).body,
+            'Pages did not load from Sat 21:30 to Sun 00:05. Tap to open the app.');
+    });
     test('a disabled master account is told nothing, and nothing is sent in its place', async () => {
         const w = world({ edit: (_n, u) => ({ ...u, disabled: true }) });
         w.broken = down;
@@ -163,6 +171,58 @@ describe('how often', () => {
         assert.equal(await w.check(30 * MINUTE), 'back');
         assert.deepEqual(titles(w), [STOPPED, STOPPED], 'nobody knew, so nobody is told it is back');
         assert.equal(w.record, null, 'and the next outage starts afresh');
+    });
+});
+
+describe('"loading again" that reached no device', () => {
+    const backUnheard = async () => {   // told it stopped at 14:30; back, and unheard, at 16:00
+        const w = world();
+        w.broken = down;
+        assert.equal(await w.check(), 'told');
+        w.broken = () => undefined;
+        w.accepted = 0;
+        assert.equal(await w.check(90 * MINUTE), 'back unreached');
+        return w;
+    };
+    test('is tried again at the next check, naming when it came back and not when it was tried', async () => {
+        const w = await backUnheard();
+        assert.equal(await w.check(30 * MINUTE), 'back unreached');
+        w.accepted = 1;
+        assert.equal(await w.check(30 * MINUTE), 'back');
+        assert.deepEqual(titles(w), [STOPPED, BACK, BACK, BACK]);
+        for (const s of w.sends.slice(1)) assert.equal(s.payload.body, 'Pages did not load from Sat 14:30 to Sat 16:00. Tap to open the app.');
+        assert.deepEqual([w.record, await w.check(30 * MINUTE), w.sends.length], [null, 'loading', 4], 'heard once, it is not said again');
+    });
+    test('is tried for six hours, then left unsaid', async () => {
+        const w = await backUnheard();
+        const outcomes = [];
+        for (let i = 1; i <= 12; i++) outcomes.push(await w.check(30 * MINUTE));
+        assert.deepEqual(outcomes, [...Array(11).fill('back unreached'), 'back']);
+        assert.equal(w.record, null);
+        w.accepted = 1;
+        assert.equal(await w.check(30 * MINUTE), 'loading');
+        assert.equal(w.sends.length, 1 + 12, 'the notice that it stopped, and the twelve tries before the sixth hour');
+    });
+    test('gives way to a new outage, told at once under its own time', async () => {
+        const w = await backUnheard();
+        w.broken = down;
+        w.accepted = 1;
+        assert.equal(await w.check(30 * MINUTE), 'told');
+        assert.equal(w.sends.at(-1)?.payload.body, 'Pages not loading since Sat 16:30. Tap to open your phone’s saved copy.');
+        w.broken = () => undefined;
+        assert.equal(await w.check(HOUR), 'back');
+        assert.equal(w.sends.at(-1)?.payload.body, 'Pages did not load from Sat 16:30 to Sat 17:30. Tap to open the app.');
+    });
+    test('a send that throws leaves the site marked as back, never as down', async () => {
+        const w = world();
+        w.broken = down;
+        await w.check();
+        w.broken = () => undefined;
+        w.throws = true;
+        await assert.rejects(w.check(90 * MINUTE), /no key/);
+        w.throws = false;
+        assert.equal(await w.check(30 * MINUTE), 'back');
+        assert.equal(w.sends.at(-1)?.payload.body, 'Pages did not load from Sat 14:30 to Sat 16:00. Tap to open the app.');
     });
 });
 

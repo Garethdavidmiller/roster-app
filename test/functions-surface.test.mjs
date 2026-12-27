@@ -84,11 +84,11 @@ test('every exported endpoint is a defined function value, not undefined wiring'
 // ── WHAT STARTS EACH FUNCTION, AND HOW MANY RUN AT ONCE (audit, 24 Dec 2026) ────────────────────
 // The handler tests call `.run()`, so none of them sees these options: a schedule set to once a year, or a document
 // path with a letter missing, left every lane green while colleagues got no reminder and no Huddle notification.
-// `maxInstances: 1` stops two Error Log checks overlapping;
+// `maxInstances: 1` stops two checks of one kind overlapping only with `concurrency: 1`: one copy would take both.
 const STARTED_BY = {
     sendPayReminderNotification: { schedule: '0 8 * * *', timeZone: 'Europe/London' },
-    sendErrorLogNotification:    { schedule: '*/15 * * * *', timeZone: 'Europe/London', maxInstances: 1 },
-    watchSite:                   { schedule: '7,37 * * * *', timeZone: 'Europe/London', maxInstances: 1 },
+    sendErrorLogNotification:    { schedule: '*/15 * * * *', timeZone: 'Europe/London', maxInstances: 1, concurrency: 1 },
+    watchSite:                   { schedule: '7,37 * * * *', timeZone: 'Europe/London', maxInstances: 1, concurrency: 1 },
     onHuddleCreated:     { document: 'huddles/{date}' },
     onCircularCreated:   { document: 'circulars/{date}' },
     onNewsletterCreated: { document: 'newsletters/{date}' },
@@ -109,6 +109,9 @@ test('each function is started, and limited, as it was designed to be', () => {
             memory: set(e.availableMemoryMb), concurrency: set(e.concurrency), maxInstances: set(e.maxInstances) };
         assert.deepEqual(Object.fromEntries(Object.entries(got).filter(([, v]) => v !== undefined)),
             /** @type {any} */ (STARTED_BY)[name] ?? {}, `${name}: how it is started, or limited, changed`);
+    }
+    for (const [name, needs] of /** @type {[string, number][]} */ ([['watchSite', 120], ['rotateDocumentLinks', 300]])) {
+        assert.ok(index[name].__endpoint.timeoutSeconds >= needs, `${name} can run past the default minute, and would be cut off part way`);
     }
 });
 

@@ -607,12 +607,12 @@ describe('a device that never subscribed reads as off, not lapsed', () => {
 describe('releaseDevicePush', () => {
     test('deletes this device\'s server record, keeps the browser subscription, and re-arms the re-save', async () => {
         const { sub } = setupEnv({ permission: 'granted', hasSub: true });
-        _ls.set('myb_push_resave_at', String(Date.now()));
+        for (const key of ['resave_at', 'saved_endpoint', 'saved_owner']) _ls.set(`myb_push_${key}`, String(Date.now()));
         await releaseDevicePush();
         assert.equal(_deleteCalls, 1);
         assert.equal(_lastDeletedEndpoint, sub.endpoint);
         assert.equal(sub._unsubscribed, false, 'the device keeps its setting — the next identity re-saves it as its own');
-        assert.equal(_ls.has('myb_push_resave_at'), false, 'so the next load re-saves under whoever is signed in then');
+        assert.deepEqual([..._ls.keys()].filter(k => /^myb_push_(resave|saved)/.test(k)), [], 'so the next load re-saves under whoever is signed in then, and nothing here names who left');
     });
     test('a delete the rules REFUSE drops the browser subscription instead (48-hour review)', async () => {
         // The Calendar's member card: a local session that outlived its Firebase identity. Only the

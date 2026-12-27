@@ -425,6 +425,16 @@ const ADMIN_CLAIMS = { admin: true, email: 'g.miller@myb-roster.local' };
  *  A bare `{ name }` is what a self-renamed anonymous session looks like, and is refused now. */
 const MEMBER_GM = { name: 'G. Miller', member: 'G. Miller', email: 'g.miller@myb-roster.local', firebase: { sign_in_provider: 'password' } };
 
+test('ingestHuddle: a notice that failed, or reached nobody, is tried once more; one that somebody had is not', async () => {
+    for (const [answers, tries] of /** @type {[(number|Error)[], number][]} */ ([[[new Error('no signal')], 2], [[0], 2], [[0, 0], 2],
+        [[new Error('no signal'), new Error('no signal')], 2], [[1], 1]])) {
+        const b = build();
+        b.fanOuts.push(...answers);
+        assert.equal((await ingest(b.eps, {})).code, 200, 'the upload itself is safe either way, so the flow never sends it again');
+        assert.deepEqual(b.sends.map(s => s.payload.tag), Array(tries).fill('huddle'), String(answers));
+    }
+});
+
 describe('ingestHuddle — the refusals, and that a refusal writes NOTHING', () => {
     // @guards huddle-ingest-secret, huddle-ingest-secret-compared
     test('a wrong bearer token is a 401 with no Storage write, no doc, no push', async () => {
@@ -505,6 +515,7 @@ describe('ingestHuddle — the happy path, executed to its side effects', () => 
         assert.ok(doc, 'metadata doc written');
         assert.equal(doc.fileType, 'pdf');
         assert.equal(doc.uploadedBy, 'power-automate');
+        assert.deepEqual(doc.uploadedAt, SERVER_TS, 'when it arrived says which day it is for (huddleForDate, doc-dates.js)');
         assert.equal(doc.storagePath, b.saved[0].path);
         assert.ok(doc.storageUrl.includes(encodeURIComponent(doc.storagePath)));
         assert.equal(out.body.storageUrl, doc.storageUrl);
@@ -768,6 +779,8 @@ describe('a large .docx Huddle is stored without a conversion whose HTML could n
             assert.equal(out.code, 200);
             assert.deepEqual(calls, [40 * 1024]);
             assert.equal(b.store.get('huddles/2026-08-30').htmlContent, '<p>Huddle</p>');
+            assert.deepEqual(b.saved.map(f => f.contentType), ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+                'a Word file saved as a PDF opens as neither');
         });
     });
 });
@@ -871,9 +884,9 @@ describe('the retention sweep deletes only what it selected — never a replacem
     });
 
     test('a file saved before its document is written is protected by its AGE alone', async () => {
-        // Between `file.save` and the metadata transaction, nothing names the new file.
+        // Between `file.save` and the metadata transaction, nothing names the new file. A day is the rule, so an hour short of one.
         const b = staleSeed();
-        b.beforeList(() => upload(b, { withDoc: false }));
+        b.beforeList(() => upload(b, { withDoc: false, createdAt: new Date(Date.now() - 23 * 3_600_000).toISOString() }));
         await ingest(b.eps, {});
         assert.ok(!b.deleted.includes(NEW), 'a file whose upload had not yet written its document was swept');
     });

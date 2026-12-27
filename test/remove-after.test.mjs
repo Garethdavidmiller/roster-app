@@ -9,7 +9,10 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tagsIn, overdue, londonToday, findTags } from '../scripts/remove-after.mjs';
 import { repoFiles } from '../scripts/repo-files.mjs';
@@ -74,4 +77,17 @@ test('the repository\'s files are found with no git index, as in an unpacked ZIP
     const disk = new Set(repoFiles(ROOT, { allowGit: false })), missed = repoFiles(ROOT).filter(f => !disk.has(f));
     assert.deepEqual(missed, [], 'read from disk, no tracked file is missed');
     assert.ok(disk.size > 100 && ![...disk].some(f => /^(node_modules|\.git)\//.test(f)), 'and nothing git never tracks');
+});
+
+// Asked plainly, git answers `"caf\303\251.md"` in quotes; no such file exists, so every check that reads this list
+// passed over it without a word.
+test('a file whose name has an accent or a space is listed, not dropped', (t) => {
+    const dir = mkdtempSync(join(tmpdir(), 'repo-files-'));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    execFileSync('git', ['init', '-q'], { cwd: dir });
+    for (const f of ['plain.md', 'café notes.md']) writeFileSync(join(dir, f), 'x');
+    execFileSync('git', ['add', '.'], { cwd: dir });
+    writeFileSync(join(dir, 'new é.md'), 'x');
+    assert.deepEqual(repoFiles(dir).sort(), ['café notes.md', 'plain.md']);
+    assert.deepEqual(repoFiles(dir, { untracked: true }).sort(), ['café notes.md', 'new é.md', 'plain.md']);
 });

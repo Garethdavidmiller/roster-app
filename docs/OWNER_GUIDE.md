@@ -22,7 +22,7 @@ nothing**: an installed app opens from its own saved copy even when the live sit
 
 | They say | Look first at | Then |
 |---|---|---|
-| "I can't sign in" | Operations → **Password Reset Requests** and **Account status** | Reset their password there. A lost or stolen phone: tick **Their phone is lost or stolen**. `OPERATIONS_REFERENCE.md` → "Locked-out member → reset request queue" |
+| "I can't sign in" | Operations → **Password Reset Requests** and **Account status** | Make sure it's them. Account status → their name → **Give a code**: read it to them, and they choose a new password with it. A lost or stolen phone: tick **Their phone is lost or stolen**. `OPERATIONS_REFERENCE.md` → "Firebase Auth — full detail" |
 | "My shift / leave is wrong" | Their Calendar, then Admin → **Change a Shift** for that week | If a roster upload put it wrong: `RECOVERY_RUNBOOK.md` → playbook B. If a record was deleted: playbook A |
 | "The Huddle isn't there" | Operations → the Daily Huddle card | The Power Automate flow: `UPLOADS_REFERENCE.md` → "Huddle ingest — full detail", and its "Critical Power Automate gotchas" |
 | "I get no notifications" | Their **Settings → Notifications** card | On an iPhone the app must be installed on the Home Screen. Still on the old GitHub Pages address? It closed on 17 Dec 2026 — send them to myb-roster.web.app |
@@ -95,7 +95,7 @@ These need your Google, Firebase or GitHub account, so Claude cannot do them for
   address closes on Thursday 31 December 2026 (your decision, 26 December 2026), so Pages goes off on 1 January. All that is
   still used there is the way to move old Pay Calculator figures, so remind anyone who still has some before then. `OPERATIONS_RARE.md` → "The Pages mirror — closed".
 - **Practise bringing a backup back** (not done yet; about an hour): `RECOVERY_RUNBOOK.md` → "6. The RESTORE DRILL".
-- **The retired staff PIN:** its secret was destroyed on 26 November 2026; what is left is optional (`OPERATIONS_RARE.md` → "The staff PIN (retired)").
+- **Two security settings still to make**, in Google Cloud and Firebase: `ROADMAP.md` → "Two security jobs only the owner can do".
 
 ---
 

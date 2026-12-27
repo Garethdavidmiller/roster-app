@@ -144,7 +144,7 @@ for (const [width, height] of [[1024, 800], [1100, 800], [1280, 650], [1366, 860
         await page.mouse.click(x, y);
         await expect(page.locator('.team-week-text')).toBeVisible();
         expect(await dockTop(), 'the dock moved when the view changed to Team').toBe(monthDock);
-        await expect(page.locator('#prevMonth'), 'the month row stays on show in Team view').toBeHidden();
+        await expect(page.locator('#prevMonth'), 'the month row stood on in Team view').toBeHidden();
         expect(await under(), 'after Team, the pointer is not over the toggle — the dock moved').toBe('teamViewBtn');
         await page.mouse.click(x, y);
         await expect(page.locator('.calendar-day').first()).toBeVisible();

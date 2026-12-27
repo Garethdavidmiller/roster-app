@@ -42,6 +42,9 @@ runs:
       with:
         node-version: '24'
         cache: npm
+        # The lockfiles of what is installed below. A job without the emulators keeps a key of its own: it would
+        # save the entry both kinds share before anything of the functions' was in it.
+        cache-dependency-path: ${{ inputs.emulators == 'true' && '**/package-lock.json' || 'package-lock.json' }}
 
     # The Firestore emulator is a Java program: firebase-tools v16 requires Java 25 or later.
     - name: Install Java 25 (Firebase emulators)
@@ -66,6 +69,9 @@ runs:
     # the Playwright version and the engines' names: a job that starts both keeps an entry of its own, or saving
     # its folder would put both browsers into the entry of one. A pull request's run reads only its own entries
     # and main's, so warm-browser-cache.yml saves all three under main.
+    #
+    # The key names the IMAGE too, not just "Linux": Playwright's WebKit is built for one Ubuntu release, and its
+    # folder does not say which, so jobs moved to a newer image would restore the old one's build as a hit.
     - name: Name the browser cache
       id: names
       shell: bash
@@ -81,7 +87,7 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/ms-playwright
-        key: playwright-${{ runner.os }}-${{ steps.names.outputs.key }}-${{ hashFiles('node_modules/@playwright/test/package.json') }}
+        key: playwright-ubuntu-24.04-${{ steps.names.outputs.key }}-${{ hashFiles('node_modules/@playwright/test/package.json') }}
     - name: Download the Playwright browsers
       if: steps.pw-cache.outputs.cache-hit != 'true'
       shell: bash

@@ -24,7 +24,7 @@ import { getSession, ensureNamedSession, reconcileExpiredIdentity, getFirebaseAu
 import { requirePage, navGatesFor } from './auth-policy.js';
 import { getAuthSnapshot } from './auth-state.js';
 import { paintRoleCard, PAYCALC_SIGN_IN_ABOUT } from './paycalc-role-card.js';
-import { signOutAndLeave, reloadForIdentity, onNewDay } from './page-session.js';
+import { signOutAndLeave, reloadForIdentity, askBeforeSignOut, askBeforeLeavingByLink, leaveAfterAsking, onReturnToPage, onNewDay } from './page-session.js';
 import { startPage } from './page-start.js';
 import {
   getPeriods, currentPeriodNum, periodByNum, viewedPeriod,
@@ -175,6 +175,14 @@ export function init() {
         _calendarAsked = refreshFromCalendarInBackground(p, name, {
           calculate, touchedSinceFetch: () => _touchedSinceFetch, loadWasCorrupt: _saving.loadWasCorrupt });
     };
+    /** The same for the payslip on screen, again: after a year fill, and on coming back to a page an installed app has kept
+     *  open, for days sometimes, or a shift recorded since is missing under "✓ Includes recorded changes". */
+    const _readCalendarAgain = () => {
+        const p = viewedPeriod(), name = getLoggedMember()?.name;
+        if (p && name) _readRecordedChanges(p, name);
+        return _calendarAsked;
+    };
+    onReturnToPage(5 * 60_000, _readCalendarAgain);
 
     // A page left open for days: which payslip is "This pay period" (and the list's ●), and which may be in hand, move
     // with the date. The one on screen stays.
@@ -386,7 +394,10 @@ export function init() {
     /** @type {HTMLElement} */ (document.getElementById('hppToggleBtn')).addEventListener('click', toggleHppNote);
     /** @type {HTMLElement} */ (document.getElementById('disclaimerToggle')).addEventListener('click', toggleDisclaimer);
 
-    const { openAboutLightbox, showPayNotice } = initPaycalcLightboxes();
+    const { openAboutLightbox, showPayNotice } = initPaycalcLightboxes({
+        // Figures this device would not keep are on this screen only (`_payBusy`), so every way off the page asks first.
+        onLogo: () => leaveAfterAsking(() => _payBusy(), () => { window.location.href = './'; }) });
+    askBeforeLeavingByLink(() => _payBusy());
 
     // Never register the service worker here too: two controllerchange listeners fire the reload twice.
 
@@ -449,11 +460,7 @@ export function init() {
     initYearCard({
       // Reload the visible form ONLY if the fill wrote it.
       wrote: (r) => { if ([...r.filled, ...r.checked].some((/** @type {any} */ p) => p.num === currentPeriodNum())) _saving.load(currentPeriodNum()); },
-      readCalendar: () => {
-        const p = viewedPeriod(), name = getLoggedMember()?.name;
-        if (p && name) _readRecordedChanges(p, name);
-        return _calendarAsked;
-      },
+      readCalendar: _readCalendarAgain,
       unsaved: _saving.onScreenOnly,
       afterFill: () => {
         runCalcBackPay();   // filled hours inside the award window move the lump
@@ -478,6 +485,7 @@ export function init() {
         // Replaces, not navigates: Back cannot restore the page and its figures from the bfcache for whoever picks
         // the shared device up next.
         onSignOut:   _paycalcMember ? () => signOutAndLeave({ to: './' }) : null,
+        beforeSignOut: askBeforeSignOut(() => _payBusy()),
     });
     // Never wire About's print button here (about-lightbox.js does): a copy leaves the page scroll-locked.
 

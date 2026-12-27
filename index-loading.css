@@ -190,8 +190,8 @@
         }
         #calendarNoConnection:has(+ #calendarSnapshot) { padding-bottom: 8px; }   /* the saved copy follows at the sheets' own rhythm, not the lock card's 48px */
 
-        /* A finger's 44px on Team Week's 29px week controls, vertical only as the grade tabs' (`::before`: the label's `::after` is its chevron). */
-        @media (pointer: coarse) { .tv-week-nav, .team-week-text { position: relative; } .tv-week-nav::before, .team-week-text::before { content: ''; position: absolute; inset: -8px 0; } }
+        /* A finger's 44px on Team Week's 29px week, vertical only as the grade tabs' (`::before`: its `::after` is its chevron). */
+        @media (pointer: coarse) { .team-week-text { position: relative; } .team-week-text::before { content: ''; position: absolute; inset: -8px 0; } }
         /* ── The boot skeleton, while the access decision is outstanding (after 400ms). SHAPE ONLY: nothing from the
            roster. It is the page a RETURNING member is about to see, measured off the real page at 375, 768, 1280×800
            and 1366×900, one property per measurement; a phone's rows follow their shifts (70–92px), so it takes 88.
@@ -387,7 +387,6 @@
         body.roster-page { padding-top: max(16px, env(safe-area-inset-top)); }
         .header { min-height: 0; }
     }
-    .calendar-container[data-override-state="snapshot"] .calendar-header > .sync-chip { display: none; }
     .calendar-header button#prevMonth[aria-disabled="true"], .calendar-header button#nextMonth[aria-disabled="true"], body .calendar-header button.sp-ghost[data-slot][aria-disabled="true"] { background: none; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-light); opacity: 1 !important; }
     .calendar-header > .sync-chip.sync-chip-error { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
     .calendar-header > .sync-chip.sync-chip-error::before { content: ''; position: absolute; inset: 0 -4px -20px; }
@@ -544,8 +543,8 @@
        the inline sizes a scaled page states (e2e `scaleText`); relative, so it keeps the scale. */
     @container dd-shift (max-width: 7.2em) { .dds-time { font-size: 1em !important; } }
     @media (max-width: 359px) { @container dd-shift (max-width: 8.6em) { .dds-time { font-size: 1em !important; } } }
-    #dayDetailClose::before { content: ''; position: absolute; inset: -4px -4px -9px; }
-    #dayDetailClose:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+    :is(#dayDetailClose, #alLightboxClose)::before { content: ''; position: absolute; inset: -4px -4px -9px; }
+    :is(#dayDetailClose, #alLightboxClose):focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     .day-detail-actions > .day-detail-pay-btn, .day-detail-actions > .day-detail-leave-btn, .day-detail-actions > .day-detail-absence-btn, .day-detail-actions > .day-detail-team-btn { flex: 1 1 100%; }
     /* ── THE LEAVE SHEET ── */
     #alLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -575,8 +574,6 @@
         #alLightboxContent > .al-lb-title { grid-row: 1; }
         #alLightboxContent > .al-lb-who { grid-row: 2; }
     }
-    #alLightboxClose::before { content: ''; position: absolute; inset: -4px -4px -9px; }
-    #alLightboxClose:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     /* ── WHO YOU'RE ON WITH ── */
     .tv-onwith-title > span[aria-hidden="true"] { display: none; }
     .tv-onwith-hide::after { content: '✕'; font-size: var(--type-body); font-weight: 600; }

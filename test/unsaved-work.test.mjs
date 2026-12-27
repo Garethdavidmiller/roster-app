@@ -11,7 +11,7 @@
  */
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { reportWork, workHeld, workAtRisk, signInUnderWay, _resetUnsavedWorkForTest } from '../unsaved-work.js';
+import { reportWork, workHeld, workAtRisk, serverAtWork, signInUnderWay, _resetUnsavedWorkForTest } from '../unsaved-work.js';
 import { domFrom } from './fake-dom.mjs';
 import { overlayHtml } from '../login-markup.js';
 
@@ -50,6 +50,17 @@ test('a report that throws is taken as holding work', (t) => {
     assert.deepEqual(workHeld(), [{ name: 'the broken card', state: 'editing' }]);
     assert.equal(workAtRisk(), true);
     assert.equal(logged.mock.callCount(), 2, 'and it says so in the console, once per question');
+});
+
+test('a Cloud Function at work holds the page like any work, and is asked for by itself', () => {
+    reportWork('a work email', () => 'saving');
+    assert.equal(serverAtWork(), false, 'a write of this page\'s own is not the server\'s');
+    /** @type {import('../unsaved-work.js').WorkState|null} */ let now = 'server';
+    reportWork('a password reset', () => now);
+    assert.equal(serverAtWork(), true);
+    assert.equal(workAtRisk(), true, 'an update waits for it, and every way off the page asks');
+    now = null;
+    assert.equal(serverAtWork(), false);
 });
 
 // Drawn from the card's own markup, so a box renamed there fails here.

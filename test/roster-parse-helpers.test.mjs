@@ -294,7 +294,8 @@ describe('normaliseShift', () => {
 
     test('a time beside a word that says it was not worked is a question: over the same base shift it would vanish', () => {
         for (const word of ['Cancelled', 'CANC', 'Holiday', 'HOL', 'Annual Leave', 'Sickness', 'Absent', 'Not required',
-            'Rest day', 'Day in lieu', 'Maternity', 'Paternity', 'Compassionate', 'Bereavement', 'Hospital appt']) {
+            'Rest day', 'Day in lieu', 'Maternity', 'Paternity', 'Compassionate', 'Bereavement', 'Hospital appt',
+            'TOIL', 'Unavailable', 'Unpaid']) {
             assert.match(normaliseShift(`06:00-14:00 ${word}`, { quiet: true }), /^UNKNOWN\|/, word);
         }
         for (const duty of ['CEA BL 4', 'SUP 1', 'Dispatch', 'Shadow Nights', 'HDM', 'BIT', 'GER', 'Holborn', 'Forest Hill']) {
@@ -815,6 +816,22 @@ describe('applySundayScanCorrections', () => {
         assert.deepEqual(applySundayScanCorrections(entries, { 'G. Miller': 'blank' }, true, DATES), ['G. Miller']);
         assert.equal(entries[0].shifts[SUN_DATE], '06:00-14:00');
     });
+    test('no line of the log quotes a cell: beside a name it can be the reason for an absence', () => {
+        const [SUN, ...REST] = DATES;
+        const week = (/** @type {string} */ sun, /** @type {string} */ sat) => Object.fromEntries([[SUN, sun], ...REST.map(d => [d, 'RD']), [DATES[6], sat]]);
+        /** @type {string[]} */ const lines = [];
+        const real = console.warn;
+        console.warn = (...a) => lines.push(a.join(' '));
+        try {
+            const name = 'Q. Example';
+            applySundayScanCorrections([{ memberName: name, shifts: week('UNKNOWN|SURGERY', blankCellMeaning(6, 'Sat')) }], { [name]: 'blank' }, true, DATES);
+            applySundayScanCorrections([{ memberName: name, shifts: week('06:00-14:00', 'RD') }], { [name]: 'blank' }, true, DATES);
+            applySundayScanCorrections([{ memberName: name, shifts: week('06:00-14:00', 'RD') }], { [name]: 'RDW 06:00-14:00' }, true, DATES);
+            settleDisputedSundays([{ memberName: name, shifts: week('06:00-14:00', 'RD') }], [name], { ran: false, unmatched: [] }, DATES, { [name]: 'blank' });
+        } finally { console.warn = real; }
+        assert.equal(lines.length, 4, 'each still says what was done');
+        for (const line of lines) assert.doesNotMatch(line, /surgery|06:00|unknown/i, `the log quoted the cell: ${line}`);
+    });
     test('Case A: sundayScan=RD, and OFF — the rest code the CES and bilingual sheets print — trigger it too', () => {
         // Without OFF among the rest codes, a slid CES or bilingual week is taken at face value here.
         for (const off of ['RD', 'OFF', 'Off']) {
@@ -826,6 +843,13 @@ describe('applySundayScanCorrections', () => {
         const entries = [{ memberName: 'G. Miller', shifts: { [SUN_DATE]: '06:00-14:00' } }];
         applySundayScanCorrections(entries, { 'G. Miller': 'RDW 06:00-14:00' }, true, DATES);
         assert.equal(entries[0].shifts[SUN_DATE], 'RDW|06:00-14:00');
+    });
+    test('Case B marks plain times alone: a Sunday that kept its RDW is not marked twice, and nothing else is marked', () => {
+        for (const read of ['RDW|06:00-14:00', 'RD', 'AL', 'MEET 10:00-14:00', 'UNKNOWN|06:00-14:00 SC']) {
+            const entries = [{ memberName: 'G. Miller', shifts: { [SUN_DATE]: read } }];
+            applySundayScanCorrections(entries, { 'G. Miller': 'RDW 06:00-14:00' }, true, DATES);
+            assert.equal(entries[0].shifts[SUN_DATE], read);
+        }
     });
     test('no change when the scan and parsed agree, with no Sunday column, or for a member not in sundayScan', () => {
         for (const [scan, hasSunday, why] of /** @type {[any, boolean, string][]} */ ([
@@ -866,6 +890,20 @@ describe('applySundayScanCorrections', () => {
         assert.equal(s[DATES[6]], 'AL',           'Saturday ← old Friday (the value that had been pushed to Fri)');
     });
 
+    test('its log line names the member, so it never quotes the text of a cell nobody could read', () => {
+        const lines = /** @type {string[]} */ ([]);
+        const real = console.warn;
+        console.warn = (...a) => lines.push(a.join(' '));
+        try {
+            for (const sat of ['RD', EMPTY_SAT]) {
+                applySundayScanCorrections([fullWeek(['UNKNOWN|COMPASSIONATE', 'RD', 'RD', 'RD', 'RD', 'RD', sat])], { 'G. Miller': 'blank' }, true, DATES);
+            }
+            applySundayScanCorrections([fullWeek(['06:00-14:00', 'RD', 'RD', 'RD', 'RD', 'RD', 'RD'])],
+                { 'G. Miller': 'RDW 06:00-14:00 compassionate' }, true, DATES);
+        } finally { console.warn = real; }
+        assert.equal(lines.length, 3, 'each still says what was done');
+        for (const line of lines) assert.doesNotMatch(line, /compassionate/i, `the log quoted the cell: ${line}`);
+    });
     test('Case A but Saturday OCCUPIED → cannot cleanly reverse; nothing is rewritten, the member is disputed', () => {
         // Setting Sunday to RD here (as this did until the v24.28 review) erased the one claim the
         // geometry witness could refuse, and left Mon–Fri a day out as pre-ticked changes.
@@ -986,8 +1024,10 @@ describe('Case A — a left-shifted row whose empty Saturday arrives as BLANK', 
         const st = quiet(() => applyGeometryWitness(safe, grid([false, true, true, true, true, true, true]), DATES));
         assert.deepEqual(st.refused.map(r => r.memberName), ['X. Test'],
             'the refusal is what unticks the whole row on the review — overwriting Sunday first made it impossible');
+        const refusal = safe[0].shifts[DATES[0]];
         quiet(() => settleDisputedSundays(safe, disputed, st, DATES));
-        assert.match(safe[0].shifts[DATES[0]], /^UNKNOWN\|/);
+        assert.match(refusal, /^UNKNOWN\|06:00-14:00 was read here/);
+        assert.equal(safe[0].shifts[DATES[0]], refusal, 'the review shows the grid\'s own reason, not a second one wrapped round it');
     });
 
     test('with no witness, a disputed Sunday goes to review rather than being written either way', () => {
@@ -1416,7 +1456,7 @@ describe('parseStrictIsoDate', () => {
 });
 
 // ── setupRosterAuth pure decision helpers (B4) ────────────────────────────────
-// The onRequest handler uses the Firebase Admin SDK and can't run in the sandbox; these are the
+// The handler itself is auth-endpoints.test.mjs's; these are the
 // pure decision functions it delegates to, so the B4 logic is covered here.
 
 describe('parseSetupActionFlags', () => {
@@ -1494,16 +1534,16 @@ describe('parseSetupActionFlags', () => {
 
 describe('resolveRosterAuthConfig', () => {
     const GOOD = {
-        activeMembers: ['G. Miller', 'A. Staff', 'S. Siexample', 'S. Stewart'],
-        roles: { admin: ['G. Miller'], manager: ['S. Stewart'] },
+        activeMembers: ['G. Miller', 'A. Staff', 'S. Siexample', 'M. Mgrexample'],
+        roles: { admin: ['G. Miller'], manager: ['M. Mgrexample'] },
     };
     test('valid config returns the lists + a deduped processMembers union', () => {
         const r = resolveRosterAuthConfig(GOOD);
         assert.equal(r.error, undefined);
         assert.deepEqual(r.admin, ['G. Miller']);
-        assert.deepEqual(r.manager, ['S. Stewart']);
+        assert.deepEqual(r.manager, ['M. Mgrexample']);
         // processMembers = union(active, admin, manager), deduped, no duplicates.
-        assert.deepEqual([...r.processMembers].sort(), ['A. Staff', 'G. Miller', 'S. Siexample', 'S. Stewart']);
+        assert.deepEqual([...r.processMembers].sort(), ['A. Staff', 'G. Miller', 'M. Mgrexample', 'S. Siexample']);
     });
     test('a role-holder MISSING from activeMembers is still unioned in (lockout guard)', () => {
         const r = resolveRosterAuthConfig({
@@ -1520,10 +1560,10 @@ describe('resolveRosterAuthConfig', () => {
         // whole station's on-behalf writes depend on goes with the account.
         const r = resolveRosterAuthConfig({
             activeMembers: ['A. Staff'],
-            roles: { admin: ['G. Miller'], manager: ['S. Stewart'] },
+            roles: { admin: ['G. Miller'], manager: ['M. Mgrexample'] },
         });
         assert.equal(r.error, undefined);
-        assert.ok(r.processMembers.includes('S. Stewart'), 'manager unioned in even if absent from activeMembers');
+        assert.ok(r.processMembers.includes('M. Mgrexample'), 'manager unioned in even if absent from activeMembers');
     });
     test('empty activeMembers → error (fail closed)', () => {
         assert.equal(resolveRosterAuthConfig({ activeMembers: [], roles: { admin: ['G. Miller'] } }).error, 'missing-active-members');
@@ -1548,7 +1588,7 @@ describe('claimsForTier', () => {
         for (const [name, tierSets, want, why] of /** @type {[string, any, object, string][]} */ ([
             ['A. Staff', sets([], []), { name: 'A. Staff', member: 'A. Staff' }, 'plain member → { name, member } only'],
             ['G. Miller', sets(['G. Miller'], []), { name: 'G. Miller', member: 'G. Miller', admin: true }, 'admin → { name, member, admin }'],
-            ['S. Stewart', sets([], ['S. Stewart']), { name: 'S. Stewart', member: 'S. Stewart', manager: true }, 'manager → { name, member, manager }'],
+            ['M. Mgrexample', sets([], ['M. Mgrexample']), { name: 'M. Mgrexample', member: 'M. Mgrexample', manager: true }, 'manager → { name, member, manager }'],
         ])) assert.deepEqual(claimsForTier(name, tierSets), want, why);
     });
     test('admin OUTRANKS manager — a member in both gets admin only, never manager', () => {
@@ -1557,8 +1597,8 @@ describe('claimsForTier', () => {
         assert.equal(c.manager, undefined);
     });
     test('`member` is the roster name itself, so one person\'s claim is never read as another\'s', () => {
-        for (const n of ['A. Staff', 'G. Miller', 'S. Stewart']) {
-            assert.equal(claimsForTier(n, sets(['G. Miller'], ['S. Stewart'])).member, n);
+        for (const n of ['A. Staff', 'G. Miller', 'M. Mgrexample']) {
+            assert.equal(claimsForTier(n, sets(['G. Miller'], ['M. Mgrexample'])).member, n);
         }
     });
 });
@@ -1841,7 +1881,7 @@ describe('applyColumnScanCrossCheck', () => {
 
     // ── Rest ↔ Absence resolution (OD/HA reliability) ─────────────────────────────
     test('a Mon–Thu OD block the row read as RD but the column scan read as absence → recorded as Absent', () => {
-        // The exact screenshot scenario: a long-term-sick "OD" block that the parsed row missed
+        // The case it was written for: an "OD" block, weeks long, that the parsed row missed
         // (read blank→RD) but the column scan caught (OD→SICK). Each such cell must record the
         // absence, not drop it as UNREADABLE.
         const row  = ['RD', 'RD', 'RD', 'RD', 'RD', '09:00-17:00', 'RD'];
@@ -2704,4 +2744,18 @@ describe('summariseAccountGaps', () => {
             assert.deepEqual(gaps.leavers, ['B. Khexample']);
         });
     });
+});
+
+// roster-import.md: "The log counts cells and never quotes one: beside a name and a date, an absence's code is its reason."
+test('two reads that disagree are logged by member and day, never by what either read', (t) => {
+    /** @type {string[]} */ const said = [];
+    t.mock.method(console, 'warn', (/** @type {any[]} */ ...a) => { said.push(a.join(' ')); });
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], dates = buildWeekDates('2026-09-05');
+    const week = (/** @type {string} */ mon, /** @type {string} */ tue) => ['RD', mon, tue, 'RD', 'RD', 'RD', 'RD'];
+    const entries = [{ memberName: 'Q. Example', shifts: Object.fromEntries(week('RD', '06:00-14:00').map((v, i) => [dates[i], v])) }];
+    applyColumnScanCrossCheck(entries, Object.fromEntries(week('OD', 'SC').map((v, i) => [days[i], { 'Q. Example': v }])), days, dates);
+    assert.equal(entries[0].shifts[dates[1]], 'SICK', 'premise: the dropped absence is recorded');
+    assert.match(entries[0].shifts[dates[2]], /^UNKNOWN\|/, 'premise: the other day is asked');
+    assert.equal(said.length, 2, said.join('\n'));
+    for (const line of said) assert.doesNotMatch(line, /SICK|absen|\bOD\b|\bSC\b|\d\d:\d\d/i, line);
 });

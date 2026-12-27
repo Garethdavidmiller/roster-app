@@ -86,9 +86,7 @@ describe('marking a cell that is not in column 1 (the reported defect)', () => {
 });
 
 describe('a row group ends every span that is still open', () => {
-    // Found as the narrow `rowspan="0"` case in the v22.36 external review; measuring it in a real
-    // browser turned up the general one. `table.rows` is flat, so the boundary has to be passed in
-    // — and a caller that forgets is the failure these cases describe.
+    // `table.rows` is flat, so the boundary has to be passed in, and a caller that forgets is the failure held here.
 
     test('a header cell cannot span into the body, however large its rowspan', () => {
         // MEASURED in Chromium: `rowspan="5"` on a one-row <thead> leaves the first <tbody> cell at
@@ -107,8 +105,7 @@ describe('a row group ends every span that is still open', () => {
 
     test('every tbody after the first is its own group, not just thead→tbody', () => {
         // A SECOND boundary, which the first-boundary tests above cannot see: a span that starts inside tbody A
-        // must stop at tbody B as well as the header's own boundary stopped it at A (owner's call from the test
-        // audit, 20 Dec 2026: this test named a second tbody and only ever drew one).
+        // must stop at tbody B as well as the header's own boundary stopped it at A.
         //  thead:    h | h
         //  tbody A:  X↓9 | a
         //            b            ← inside X's span

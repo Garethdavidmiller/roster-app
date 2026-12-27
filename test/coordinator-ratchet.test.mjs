@@ -9,11 +9,9 @@
  * function, renders the result and arranges persistence. The RULE — the thing that would be wrong
  * if it were wrong — belongs in a module of its own, where it can be tested without a DOM.
  *
- * The app is already good at this: `london-clock.js`, `paycalc-calc.js`,
- * `calendar-data-state.js` and a dozen others exist because reasoning was pulled out of a
- * coordinator. But extraction has been an ACT OF WILL each time, and nothing stopped the next
- * feature going straight back into the big file. `link-designer-app.js` stood at 3,200 lines when this was
- * written; its cap below says what it is held to now.
+ * The app is already good at this: `paycalc-calc.js`, `calendar-data-state.js` and a dozen others
+ * exist because reasoning was pulled out of a coordinator. But extraction has been an ACT OF WILL
+ * each time, and nothing stopped the next feature going straight back into the big file.
  *
  * ── WHY A RATCHET AND NOT A LIMIT ───────────────────────────────────────────────────────────────
  *

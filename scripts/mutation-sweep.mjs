@@ -63,7 +63,7 @@ const value = (/** @type {string} */ name) => {
 };
 
 // Without a value either one ran the whole manifest.
-for (const name of ['only', 'manifest']) if (flag(name) && !value(name)) {
+for (const name of ['only', 'manifest']) if (flag(name) && !value(name)?.replace(/[\s,]/g, '')) {
     console.error(`mutation-sweep: --${name} needs a value`);
     process.exit(2);
 }

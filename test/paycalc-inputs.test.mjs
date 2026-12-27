@@ -402,28 +402,32 @@ describe('commitFocusedField — let go of the field in hand, and only a field',
     });
 });
 
+/** What `Node.appendChild` has registered by id, for a fake `getElementById`. @type {Record<string, any>} */ let rowNodes = {};
+/** A node with just enough of the DOM for the painters below and setStatus. */
+class Node {
+    constructor(tag = 'div') {
+        this.tagName = tag.toUpperCase(); this.children = []; this.parentElement = null; this._attrs = {};
+        this.id = ''; this.className = ''; this._text = ''; this.value = ''; this.ownerDocument = global.document;
+        const cls = new Set();
+        this.classList = { toggle: (c, on) => { if (on) cls.add(c); else cls.delete(c); }, contains: c => cls.has(c) };
+        this.writes = 0;
+    }
+    get textContent() { return this._text + this.children.map(c => c.textContent).join(''); }
+    set textContent(v) { this._text = String(v); this.children = []; this.writes++; }
+    setAttribute(k, v) { this._attrs[k] = String(v); }
+    removeAttribute(k) { delete this._attrs[k]; }
+    getAttribute(k) { return this._attrs[k] ?? null; }
+    appendChild(c) { c.parentElement = this; this.children.push(c); if (c.id) rowNodes[c.id] = c; return c; }
+    append(c) { this.appendChild(c); }
+    closest(sel) { let n = this; while (n) { if (n.className === sel.slice(1)) return n; n = n.parentElement; } return null; }
+    querySelector(sel) { return this.children.find(c => c.className === sel.slice(1)) ?? null; }
+}
+
 // ── paintTaxCodeWarning (whole-app review, Nov 2026) ──────────────────────────────────────────────
 // A code computeTax does not recognise is priced on the standard 1257L allowance; until this, only the
 // "Check against your payslip" line said so. The box now says it too — and not while it is being
 // typed in, when every code is briefly unrecognised ("1257" on the way to "1257L").
 describe('paintTaxCodeWarning — an unrecognised tax code said under the box it was typed in', () => {
-    /** A node with just enough of the DOM for the painter and setStatus. */
-    class Node {
-        constructor(tag = 'div') {
-            this.tagName = tag.toUpperCase(); this.children = []; this.parentElement = null; this._attrs = {};
-            this.id = ''; this.className = ''; this._text = ''; this.ownerDocument = global.document;
-            const cls = new Set();
-            this.classList = { toggle: (c, on) => { if (on) cls.add(c); else cls.delete(c); }, contains: c => cls.has(c) };
-        }
-        get textContent() { return this._text + this.children.map(c => c.textContent).join(''); }
-        set textContent(v) { this._text = String(v); this.children = []; }
-        setAttribute(k, v) { this._attrs[k] = String(v); }
-        removeAttribute(k) { delete this._attrs[k]; }
-        getAttribute(k) { return this._attrs[k] ?? null; }
-        appendChild(c) { c.parentElement = this; this.children.push(c); return c; }
-        append(c) { this.appendChild(c); }
-        closest(sel) { let n = this; while (n) { if (sel === '.field' && n.className === 'field') return n; n = n.parentElement; } return null; }
-    }
     /** The Settings field: a `.field` holding the box. @param {boolean} focused */
     function settingsField(focused) {
         const nodes = /** @type {Record<string, any>} */ ({});
@@ -528,25 +532,6 @@ describe('an hours box whose text cannot be read', () => {
         assert.equal(hint.hidden, true, '"7.5.3" was previewed as a time it does not read as');
     });
     /** An hours row: `.hours-row` > `.h-info` + the column with the box, as paycalc.html draws it. */
-    class Node {
-        constructor(tag = 'div') {
-            this.tagName = tag.toUpperCase(); this.children = []; this.parentElement = null; this._attrs = {};
-            this.id = ''; this.className = ''; this._text = ''; this.value = ''; this.ownerDocument = global.document;
-            const cls = new Set();
-            this.classList = { toggle: (c, on) => { if (on) cls.add(c); else cls.delete(c); }, contains: c => cls.has(c) };
-            this.writes = 0;
-        }
-        get textContent() { return this._text + this.children.map(c => c.textContent).join(''); }
-        set textContent(v) { this._text = String(v); this.children = []; this.writes++; }
-        setAttribute(k, v) { this._attrs[k] = String(v); }
-        removeAttribute(k) { delete this._attrs[k]; }
-        getAttribute(k) { return this._attrs[k] ?? null; }
-        appendChild(c) { c.parentElement = this; this.children.push(c); if (c.id) rowNodes[c.id] = c; return c; }
-        append(c) { this.appendChild(c); }
-        closest(sel) { let n = this; while (n) { if (n.className === sel.slice(1)) return n; n = n.parentElement; } return null; }
-        querySelector(sel) { return this.children.find(c => c.className === sel.slice(1)) ?? null; }
-    }
-    /** @type {Record<string, any>} */ let rowNodes = {};
     function hoursRow(/** @type {string} */ value, /** @type {string|null} */ describedBy = null, id = 'satH') {
         rowNodes = {};
         global.document = /** @type {any} */ ({

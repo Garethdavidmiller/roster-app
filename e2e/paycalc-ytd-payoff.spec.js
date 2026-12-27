@@ -15,17 +15,12 @@
  * The member is invented (test-fixtures/invented-members.mjs); the states are the same-£ guard's (e2e/paycalc-same-
  * pounds.spec.js), which holds every £ still while this release changes words: this file asserts the words.
  */
-import { test, expect, withInventedMember } from './fixtures.js';
-import { collectFatalErrors, seedSession } from './helpers.js';
-import { PT_QUIET, payPageReady, poundsOf } from './paycalc-helpers.js';
-import { memberSlug } from '../paycalc-migrations.js';
+import { test, expect } from './fixtures.js';
+import { collectFatalErrors } from './helpers.js';
+import { openInvented, payPageReady, poundsOf, variedHours, variedPayslips } from './paycalc-helpers.js';
 
-/** A saved payslip in the page's own schema, with a few extra hours. @param {number} n */
-const savedPayslip = n => ({ satH: n % 3 === 0 ? 7 : 0, satM: 0, sunH: 0, sunM: 0, bhH: 0, bhM: 0, bhOtH: 0, bhOtM: 0,
-    otH: 2, otM: 0, rdwH: n % 2 ? 8 : 0, rdwM: 0, boxH: 0, boxM: 0, peer: 0, slSkip: false, otherAdj: 0, noSpecialHours: false,
-    actualNet: null, actualGross: null, actualTax: null, actualNi: null, actualPension: null });
-/** @param {number} from @param {number} to */
-const payslips = (from, to) => Object.fromEntries(Array.from({ length: to - from + 1 }, (_, i) => [`p${from + i}`, savedPayslip(from + i)]));
+/** Saved payslips with a few extra hours and no Sundays. @param {number} from @param {number} to */
+const payslips = (from, to) => variedPayslips(from, to, { sunH: 0 });
 /** @param {string} year @param {string} src @param {string} pay @param {string} tax */
 const ytd = (year, src, pay, tax) => {
     const y = year.replace('/', '_');
@@ -35,24 +30,9 @@ const Y2526 = payslips(37, 49), Y2627 = payslips(50, 59);
 
 /**
  * Open `payday` as an invented main-line CEA on `clock`, with `seed` in their storage (once).
- * @param {import('@playwright/test').Page} page @param {string} clock @param {string} payday @param {Record<string, unknown>} seed
+ * @param {import('@playwright/test').Page} page @param {string} clock @param {string} payday @param {Record<string, string>} seed
  */
-async function open(page, clock, payday, seed) {
-    const name = await withInventedMember(page, { name: 'P. Payexample', currentWeek: 1, rosterType: 'main', role: 'CEA' });
-    const pc = `myb_pc_${memberSlug(name)}_`;
-    await page.clock.setFixedTime(new Date(clock));
-    await seedSession(page, name);
-    await page.addInitScript(PT_QUIET);
-    const s = Object.fromEntries(Object.entries({ setup: '1', setup_2025_26: '1', setup_2026_27: '1', code: '1257L', ...seed })
-        .map(([k, v]) => [`${pc}${k}`, typeof v === 'string' ? v : JSON.stringify(v)]));
-    await page.addInitScript((kv) => {
-        if (sessionStorage.getItem('__payoff_seeded')) return;
-        sessionStorage.setItem('__payoff_seeded', '1');
-        for (const [k, v] of Object.entries(kv)) localStorage.setItem(k, v);
-    }, s);
-    await page.goto(`/paycalc.html?payday=${payday}`);
-    await payPageReady(page);
-}
+const open = (page, clock, payday, seed) => openInvented(page, { name: 'P. Payexample', clock, payday, seed });
 
 const line = (/** @type {import('@playwright/test').Page} */ page) => page.locator('#ytdPayoffLine');
 const taxRow = (/** @type {import('@playwright/test').Page} */ page) => page.locator('#summary [data-row="sum-tax"] > .val');
@@ -118,7 +98,7 @@ test('Year to Date (C4): a refund leaves the line to the Income Tax row’s refu
     // Fitting figures, and the 20 Nov payslip's pay cut by an absence deduction, so the year is over-collected: the
     // estimate keeps the deduction at £0 and never nets the refund, so "less" would read as money the payslip pays.
     await open(page, '2026-12-19T09:00:00Z', '2026-11-20',
-        { ...Y2526, ...Y2627, p58: { ...savedPayslip(58), otherAdj: -3000 }, ...ytd('2026/27', '57', '21000', '2651.80') });
+        { ...Y2526, ...Y2627, p58: variedHours(58, { sunH: 0, otherAdj: -3000 }), ...ytd('2026/27', '57', '21000', '2651.80') });
     await expect(page.locator('#ytdStatusChip'), 'premise: the figures fit').toHaveText('✓ in use');
     await expect(page.locator('#summary [data-row="sum-tax-refund"]'), 'premise: the refund note').toBeVisible();
     await expect(line(page)).toHaveCount(0);

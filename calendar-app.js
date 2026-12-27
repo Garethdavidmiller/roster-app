@@ -256,9 +256,9 @@ function renderCalendar() {
         // Let the gesture go first, or the finger could slide them in a second time (abandonPendingGesture).
         abandonPendingGesture();
         // First run (nobody has chosen a roster, or a signed-in login with no roster row: `isFirstRun`): the
-        // choose-a-name prompt, never the default member's roster. Guarded here, it covers EVERY render path. The
-        // legend is asked too: leaving Team View has just un-hidden it, and a prompt has no key.
-        if (isFirstRun()) { updateLegend(); showFirstRunPrompt(); return; }
+        // choose-a-name prompt, never the default member's roster. Guarded here, it covers EVERY render path. A prompt
+        // has no key and no month: leaving Team View has just un-hidden the one, and left its week in the tab's title.
+        if (isFirstRun()) { document.title = 'Calendar — Marylebone Roster'; updateLegend(); showFirstRunPrompt(); return; }
         const member = getCurrentMember();
 
         // A previously selected member removed from the roster: a one-time notice.

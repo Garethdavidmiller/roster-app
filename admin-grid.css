@@ -27,8 +27,8 @@
         /* ── THE BASE-ROSTER COLUMN IS A COLUMN ────────────────────────────────────────
            The badges are right-aligned, so one width for all of them is what gives the column a left edge:
            `--wg-base-col` (admin.css), used here and by the grid template of BOTH the header and the rows. It is
-           the widest badge measured, the NIGHT one at 109.6px (🦉 has a wider advance than ☀️ or 🌙);
-           `tabular-nums` makes every TIME the same width.
+           sized for the widest badge, a night one (🦉 has a wider advance than ☀️ or 🌙), in the badge's own type
+           size, so it grows with larger text; `tabular-nums` makes every TIME the same width.
            Scoped to `.col-base`: a calendar cell's badge sizes to its content, and the roster review has its own. */
         .day-row .col-base .shift-badge {
             min-width: var(--wg-base-col);

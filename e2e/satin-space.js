@@ -9,8 +9,8 @@
  * each of its edges to the nearest thing drawn inside it, and every band inside it that is empty from side to side.
  *
  * It reports; the caller decides. `e2e/satin-states.spec.js` holds EVERY state of every page to the limits below, at
- * normal and larger text; `e2e/satin-pages.spec.js` and `e2e/guides.spec.js` → "no paper with nothing on it" hold the
- * pages at 375px and the guides; `experiments/livery/states.spec.mjs` prints the survey with a photograph of each.
+ * normal and larger text; `e2e/guides.spec.js` → "no paper with nothing on it" holds the guides;
+ * `experiments/livery/states.spec.mjs` prints the survey with a photograph of each.
  *
  *   · UNBALANCED — a box whose space above its content and below it differ by more than 6px ("3 things to finish" had
  *     12 above and 26 below). Not a box whose content touches one edge (a frame round rows), nor one HALF of a box drawn

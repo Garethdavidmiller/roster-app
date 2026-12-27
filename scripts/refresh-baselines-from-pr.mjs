@@ -121,12 +121,14 @@ for (const set of SETS) {
         changed.forEach(f => console.log(`    ${f}`));
         console.log('  and their diff images are:');
         diffs.forEach(f => console.log(`    ${f}`));
-        console.log(`\nWhen they are right: commit them, then run this again for the next set — or run it again with --commit.\n`);
+        console.log('\nWhen they are right, either commit them and run this again for the next set, or put them back'
+            + '\n(git checkout -- e2e/visual-baselines/) and run it again with --commit, which commits both sets.\n');
         process.exit(0);
     }
     execFileSync('git', ['add', '--', ...changed], { stdio: 'inherit' });
     const names = changed.map(f => f.split('/').pop()).join(', ');
-    execFileSync('git', ['commit', '-q', '-m', `Visual baselines (${set.label}): CI's render of ${names}`], { stdio: 'inherit' });
+    // These paths and no others: anything else already staged is somebody's half-finished work, and stays staged.
+    execFileSync('git', ['commit', '-q', '-m', `Visual baselines (${set.label}): CI's render of ${names}`, '--', ...changed], { stdio: 'inherit' });
     console.log(`· ${set.label}: committed ${changed.length} baseline(s).`);
 }
 if (notCompared) process.exitCode = 1;

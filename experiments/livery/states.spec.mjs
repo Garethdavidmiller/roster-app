@@ -70,7 +70,7 @@ for (const [state, open] of Object.entries(STATES)) {
         const lines = found.filter(f => { const k = `${f.kind} ${f.box} ${f.detail.replace(/\(y=\d+\)/, '')}`; if (seen.has(k)) return false; seen.add(k); return true; })
             .map(f => `  ${f.kind.padEnd(11)} ${f.box}: ${f.detail}`);
         console.log(`STATE ${state} — ${lines.length ? lines.length + ' to look at' : 'clear'}${lines.length ? '\n' + lines.join('\n') : ''}`);
-        // FONTS=1: the type census (type-census.mjs), for type-audit.py.
+        // FONTS=1: the type census (e2e/satin-type.js), for type-audit.py.
         if (process.env.FONTS) writeFileSync(`${OUT}${state}.fonts.json`, JSON.stringify(await page.evaluate(typeCensus)));
         // And what is still drawn today's way (e2e/satin-residue.js).
         const residue = await legacyResidue(page);

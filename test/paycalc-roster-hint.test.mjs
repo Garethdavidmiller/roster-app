@@ -9,7 +9,7 @@
  * PERIOD THE SELECT NOW SHOWS. Nothing checked either after the await (72-hour review), so a member
  * who tapped Fill on one payslip and switched to another while the phone was on poor signal had the
  * first payslip's calendar hours written into the second and saved as the second's own. The
- * background fetch in paycalc-app.js has carried exactly this guard since v16.69; the tap did not.
+ * background fetch (`refreshFromCalendarInBackground`) has carried exactly this guard since v16.69; the tap did not.
  *
  * THE HARNESS. `paycalc-roster-suggestions.js` and `session.js` are mocked for the usual reason —
  * both reach `firebase-client.js`, which imports the SDK from gstatic and cannot load in Node — and
@@ -20,6 +20,7 @@
 import { test, describe, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
+import { fakeSession } from './lib/fake-session.mjs';
 
 // Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -46,8 +47,7 @@ const _stateByNum = new Map();
 /** @type {number} */ let _fetchCalls = 0;
 /** @type {(v: string) => void} */ let _resolveFetch = () => {};
 /** Who is signed in — G. Miller unless a test needs a joiner. */
-let _sessionName = 'G. Miller';
-mock.module('../session.js', { namedExports: { getSession: () => ({ name: _sessionName }) } });
+const who = fakeSession(mock, { name: 'G. Miller' });
 mock.module('../paycalc-roster-suggestions.js', {
     namedExports: {
         resetOverrides: (/** @type {string} */ state) => { _stateByNum.clear(); _fetchState = state; },
@@ -582,7 +582,7 @@ describe('the joiner notice', () => {
     function noticeFor(/** @type {Date} */ startDate, /** @type {number} */ num, /** @type {object} */ fields = {}) {
         const p = getPeriods().find((/** @type {any} */ x) => x.num === num);
         teamMembers.push({ name: 'X. Joiner', role: 'CEA', currentWeek: 3, rosterType: 'main', startDate, ...fields });
-        _sessionName = 'X. Joiner';
+        who.signInAs('X. Joiner');
         try {
             setupDom(String(num));
             _els.joinerNotice = { style: {}, textContent: '' };
@@ -590,7 +590,7 @@ describe('the joiner notice', () => {
             return { shown: _els.joinerNotice.style.display !== 'none', text: _els.joinerNotice.textContent };
         } finally {
             teamMembers.pop();
-            _sessionName = 'G. Miller';
+            who.signInAs('G. Miller');
         }
     }
     const P52 = 52;   // 3 May – 30 May 2026: opens on Sunday 3 May
@@ -603,10 +603,11 @@ describe('the joiner notice', () => {
     // A payslip WHOLLY before the start (periods audit G5): a joiner sees their join year's earlier payslips, and
     // without its guard the notice read "scaled to 0 of 28 days" (or a negative count) on one that was never theirs. Hidden,
     // the £0.00 above looked like a fault, so the date is given (whole-app audit, 22 Dec 2026).
-    test('a payslip wholly before the start date gives the date, and no scaling', () => {
+    for (const [today, says] of /** @type {const} */ ([['2026-06-20', 'start'], ['2026-08-01', 'started']])) test(`a payslip wholly before the start date gives the date, and no scaling: on ${today}, "You ${says}"`, (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(`${today}T12:00:00`) });
         const r = noticeFor(new Date(2026, 6, 6), P52);
         assert.equal(r.shown, true);
-        assert.match(r.text, /^📅 You start(ed)? on 6 July 2026, after the dates this payslip covers/);
+        assert.match(r.text, new RegExp(`^📅 You ${says} on 6 July 2026, after the dates this payslip covers`));
         assert.doesNotMatch(r.text, /of 28 days/, `a pre-start payslip explained a pro-rate: "${r.text}"`);
     });
 

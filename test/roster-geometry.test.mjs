@@ -6,7 +6,7 @@
  * need `pdfjs-dist` from functions/node_modules; everything else here is pure).
  *
  * @nodeps-safe — the pdfjs cases SKIP THEMSELVES by name when the parser is absent (see
- * `REAL_PDFJS_SKIP` below), so the other thirty-odd assertions run on a bare checkout with nothing
+ * `REAL_PDFJS_SKIP` below), so the other assertions run on a bare checkout with nothing
  * installed. `scripts/test-nodeps.mjs` reads this marker; without it, being listed in
  * `test:functions` excluded the whole file and those assertions went unrun by the one runner whose
  * job is to run everything that can run (v22.45, external review — measured by invoking this suite
@@ -798,10 +798,10 @@ describe('geometryCoverage — counted over the rows that reach the review', () 
     });
 
     test('a REAL member the witness could not match still shows as partial', () => {
-        // The other direction: recounting must not launder a genuine gap. C. Reexample reaches the
+        // The other direction: recounting must not launder a genuine gap. Q. Fixedexample reaches the
         // review and was never checked, so the admin must still be told.
-        const c = geometryCoverage(stats({ checked: 1, total: 2, unmatched: ['C. Reexample'] }),
-            ['G. Miller', 'C. Reexample']);
+        const c = geometryCoverage(stats({ checked: 1, total: 2, unmatched: ['Q. Fixedexample'] }),
+            ['G. Miller', 'Q. Fixedexample']);
         assert.deepEqual(c, { status: 'partial', checked: 1, total: 2 });
     });
 
@@ -809,7 +809,7 @@ describe('geometryCoverage — counted over the rows that reach the review', () 
         // THE TRAP. `unmatched` is empty on every early return — no grid, no pdfjs, a wait timeout —
         // so filtering by it would find nothing unmatched and report a check that never happened.
         // Each early return's REAL stats, from `applyGeometryWitness` itself.
-        const entries = () => [{ memberName: 'G. Miller', shifts: {} }, { memberName: 'C. Reexample', shifts: {} }];
+        const entries = () => [{ memberName: 'G. Miller', shifts: {} }, { memberName: 'Q. Fixedexample', shifts: {} }];
         for (const [why, geometry] of /** @type {[string, any][]} */ ([
             ['no grid', null],
             ['pdfjs absent', { available: false, reason: 'pdfjs-unavailable', rows: [] }],
@@ -819,7 +819,7 @@ describe('geometryCoverage — counted over the rows that reach the review', () 
             const witnessed = applyGeometryWitness(entries(), geometry, DATES);
             assert.equal(witnessed.ran, false, `${why}: premise — the witness did not run`);
             assert.deepEqual(witnessed.unmatched, [], `${why}: premise — and so nothing is unmatched`);
-            const c = geometryCoverage(witnessed, ['G. Miller', 'C. Reexample']);
+            const c = geometryCoverage(witnessed, ['G. Miller', 'Q. Fixedexample']);
             assert.equal(c.status, 'unavailable', why);
             assert.equal(c.checked, 0, why);
             assert.equal(c.total, 2, `${why}: the denominator still names what was NOT checked`);
@@ -828,7 +828,7 @@ describe('geometryCoverage — counted over the rows that reach the review', () 
 
     test('the witness ran and matched nobody is unavailable too', () => {
         // Distinct from the case above in cause and identical in consequence: there is no signal.
-        const c = geometryCoverage(stats({ unmatched: ['G. Miller', 'C. Reexample'] }), ['G. Miller', 'C. Reexample']);
+        const c = geometryCoverage(stats({ unmatched: ['G. Miller', 'Q. Fixedexample'] }), ['G. Miller', 'Q. Fixedexample']);
         assert.equal(c.status, 'unavailable');
     });
 
@@ -998,7 +998,7 @@ describe('extractRosterGeometry — the real pdfjs, a hand-built roster', { skip
     });
 
     test('a page printing no day header is still read Sunday first when no page of the file runs in another order', async () => {
-        // The measured order, and the witness's evidence for two years: a continuation page is not refused for want of a header.
+        // The measured order: a continuation page is not refused for want of a header.
         const after = await extractRosterGeometry(buildPdf([rosterPage(ROSTER), rosterPage(CONTINUATION)]));
         assert.deepEqual(after.rows.map(r => r.name), ['G. Miller', 'S. Siexample', 'Vacant', 'A. Person'], 'the page order is kept');
         const alone = await extractRosterGeometry(buildPdf([rosterPage(CONTINUATION)]));
@@ -1300,4 +1300,18 @@ describe('extractRosterGeometry — the real pdfjs, a hand-built roster', { skip
         assert.equal(asked?.useWasm, false, 'a PDF\'s Type 4 functions must not be compiled to WebAssembly here');
         assert.equal('isEvalSupported' in asked, false, 'isEvalSupported is ignored by pdfjs 6; passing it implies a protection that is not there');
     });
+});
+
+// roster-import.md: "The log counts cells and never quotes one: beside a name and a date, an absence's code is its reason."
+test('no line the witness logs says what was read, or what is printed, beside the name and the date', (t) => {
+    /** @type {string[]} */ const said = [];
+    t.mock.method(console, 'warn', (/** @type {any[]} */ ...a) => { said.push(a.join(' ')); });
+    const cells = ['', 'RD', 'SC', 'RD', 'RD', 'RD', 'RD'], rows = [{ name: 'Q. Example', cells, occupancy: cells.map(Boolean) }];
+    for (const [day, value] of /** @type {const} */ ([[0, 'SICK'], [2, '06:20-14:20']])) {   // an absence in an empty cell; a shift where one is printed
+        const shifts = Object.fromEntries(DATES.map((d, i) => [d, i === day ? value : i === 2 ? 'SICK' : 'RD']));
+        applyGeometryWitness([{ memberName: 'Q. Example', shifts }], /** @type {any} */ ({ available: true, rows, dayHeaders: 1 }), DATES);
+        assert.match(shifts[DATES[day]], /^UNKNOWN\|/, 'premise: the day was sent to the review');
+    }
+    assert.equal(said.length, 2);
+    for (const line of said) assert.doesNotMatch(line, /SICK|absen|\bSC\b|\d\d:\d\d/i, line);
 });

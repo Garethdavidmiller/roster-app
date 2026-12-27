@@ -54,7 +54,6 @@
     .roster-row-unsaved { color: var(--gold-text); font-weight: 600; }
     .roster-row:is(.roster-row--matched, .roster-row--differs, .roster-row--unsaved) + .roster-row:not(.roster-row--matched, .roster-row--differs, .roster-row--unsaved) { margin-top: 6px; }
     @container (min-width: 32em) { .roster-row.roster-row { align-items: center; padding-block: 6px; } }   /* on one line, its words stand level with its tile */
-    .roster-row:is(.roster-row--matched, .roster-row--differs, .roster-row--unsaved):hover { background: color-mix(in oklab, var(--k) 22%, white); }
     /* The → or ✓ stands 12px in from the row's right edge, out of the flow, so every row keeps 12px + the glyph (1em, the
        row's own size, so it grows with larger text) + 8px that its text never enters. */
     .roster-row > .roster-cat-arrow, .roster-row > .roster-cat-match { right: 12px; }
@@ -141,11 +140,16 @@
     .sum-row.sum-compare .val { color: var(--text-light) !important; }
     .bd-row.bd-extra .b-val { color: var(--success-text); }
     .result-card > .bd-btn { margin: 4px 0 14px; }
- #bdRows .bd-row { padding-inline: 0; }   /* the ledger's one left edge (polish pass 1) */
+    #bdRows .bd-row { padding-inline: 0; }   /* the ledger's one left edge (polish pass 1) */
     .bp-active-banner, .hpp-active-banner { margin: 10px 0 0; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 40%, white); color: var(--success-text); }
     .bd-body.open { padding-bottom: 14px; }   /* its last box stood 2px off the next section's line */
     .bd-body.open .payslip-note { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 5%, white); color: var(--text-dark); }
     .bd-body.open #absenceCaveat { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
+    /* The award that is agreed but not on a payslip yet: a warning, so the orange tile (§6 "Warning"), never a yellow banner. */
+    #resultRateNotice { margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--text-dark); }
+    /* The take-home bar: the label's longest word is its least width, so the £ drops under the words only when that word and
+       the £ cannot share a line, and at 1× nothing moves. The foot reserves the bar's MEASURED height (paycalc-panels.css,
+       paycalc-sticky-total.js). */
     #stickyTotal .sticky-label { color: var(--on-navy-muted); font-weight: 600; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; text-wrap: balance; font-size: var(--type-small); flex: 1 1 0; min-width: auto; }
     /* On a computer the label stays beside its £ (paycalc-panels.css centres the two): stretched, they stood 695px apart. */
     @media (min-width: 1024px) { #stickyTotal .sticky-label { flex: 0 1 auto; } #stickyTotal .sticky-amount { margin-left: 0; } }
@@ -262,9 +266,6 @@
         .sum-row { flex-wrap: wrap; row-gap: 2px; }
         .sum-row .val { margin-left: auto; }
     }
-    /* The take-home bar: the label's longest word is its least width, so the £ drops under the words only when that word and
-       the £ cannot share a line, and at 1× nothing moves. The foot reserves the bar's MEASURED height (paycalc-panels.css,
-       paycalc-sticky-total.js). */
     /* A setting's picker shows its whole answer on two lines, as the sign-in card's does (B13: "None (or paid by…"). */
     .field .fieldpick-face { white-space: normal; overflow: visible; text-overflow: clip; }
     /* A MOUSE GETS HOVER — the thing's own colour a shade deeper (SATIN_DESIGN_LANGUAGE.md §7.1): the quiet acts' 7% navy to 12%,
@@ -276,6 +277,7 @@
         #prevBtn:hover:not(:disabled), #nextBtn:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 14%, white); }
         :is(.hpp-mode-opt, .bp-mode-opt):not(:has(input:checked)):not(:has(input:disabled)):hover { background: var(--surface-sunken); }
         :is(.guide-footer-link a, .roster-view-link):hover { background: var(--surface-sunken); }
+        .roster-row:is(.roster-row--matched, .roster-row--differs, .roster-row--unsaved):hover { background: color-mix(in oklab, var(--k) 22%, white); }
         /* The payslip picker is only words: it takes a quiet tint, its 5px of air at each side a shadow so nothing moves. `background-color`: the chevron is an image. */
         #periodSelectTrigger:hover:not(:disabled) { --tint: color-mix(in oklab, var(--primary-blue) 6%, transparent); border-radius: var(--radius-sm); background-color: var(--tint); box-shadow: -5px 0 var(--tint), 5px 0 var(--tint); }
         :is(.clear-btn:not(.confirming), .net-ytd-btn):hover, #disclaimerToggle:hover #disclaimerToggleLabel { text-decoration-thickness: 2px; }   /* words with an underline: the app's links' own answer */
@@ -289,13 +291,22 @@
     /* UNDER WINDOWS HIGH CONTRAST A FILLED BUTTON KEEPS ITS SHAPE: the theme paints fills as the page. System colours only
        (native-surface-parity 14). */
     @media (forced-colors: active) {
-        body[data-app-page="paycalc"] :is(.btn-action.btn-secondary, .btn-action, .fill-roster-btn, .show-more-btn, .bd-btn, .hpp-toggle-btn, .roster-days-toggle, .adj-sign-btn, .stepper button, .roster-row--matched, .roster-row--differs, .pck-seg button) { border: 2px solid ButtonText; }
+        body[data-app-page="paycalc"] :is(.btn-action, .fill-roster-btn, .show-more-btn, .bd-btn, .hpp-toggle-btn, .roster-days-toggle, .adj-sign-btn, .stepper button, .roster-row--matched, .roster-row--differs, .pck-seg button) { border: 2px solid ButtonText; }
         #prevBtn, #nextBtn { border: 2px solid ButtonText; }
         #prevBtn:disabled, #nextBtn:disabled, body[data-app-page="paycalc"] .fill-roster-btn:disabled { border-color: GrayText; }
         /* EVERY TILE AND CHIP KEEPS ITS EDGE: the theme drops Satin's tint and its inset shadow, which are all they were drawn with. */
         :is(.result-net, .hpp-result, #backPayTotal, .pck-tile, .pck-weeks, .pck-note, .pck-line--now, .pck-mark, .card-year-chip:not(:empty), .ytd-status-chip:not(:empty), .ytd-upto-note:not(:empty), .setup-defaults, .prov-chip, .period-badge, .roster-state-badge, .roster-row-icon, .bp-active-banner, .hpp-active-banner, .hpp-receipt, .hpp-mode-toggle, .bp-mode-toggle) { border: 1px solid CanvasText; }
         :is(#hppCardBody, #hppNextBody) .hpp-result, #payslipCardBody > :is(.field:has(.field-pair), #ytdSrcField) { border: 1px solid CanvasText; }
         #payslipCardBody > #ytdSrcField { border-top: 0; }
+        /* WHERE EACH POUND GOES was fills alone, so the bar and its key drew nothing. Each part opts out and takes a pattern of
+           its own in the theme's ink, its key square the same one: tax solid, National Insurance slanted, pension upright,
+           Student Loan crossed, and what you take home open. */
+        .pbb-seg, .pbl-dot { forced-color-adjust: none; box-shadow: inset 0 0 0 1px CanvasText; }
+        .pbb-tax.pbb-tax { background: CanvasText; }
+        .pbb-ni.pbb-ni { background-color: Canvas; background-image: repeating-linear-gradient(135deg, CanvasText 0 1.5px, transparent 1.5px 4px); }
+        .pbb-pension.pbb-pension { background-color: Canvas; background-image: repeating-linear-gradient(90deg, CanvasText 0 1px, transparent 1px 3px); }
+        .pbb-sl.pbb-sl { background-color: Canvas; background-image: repeating-linear-gradient(45deg, CanvasText 0 1px, transparent 1px 4px), repeating-linear-gradient(135deg, CanvasText 0 1px, transparent 1px 4px); }
+        .pbb-net.pbb-net { background: Canvas; }
         /* The calendar's figure KEPT (gold) looked like a typed one: a double edge, as the one not saved takes the dash. */
         body .hhmm-field input:not([type="checkbox"]):not([type="radio"]).roster-suggested:not(.roster-unsaved):not(:focus-visible) { border-style: double; border-width: 3px; }
     }

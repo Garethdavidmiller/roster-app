@@ -18,9 +18,9 @@
  * Windows High Contrast (B1, B2) is held in forced-colors.spec.js, beside the app's other forced-colours tests; the
  * 360px upload row (B5) in responsive.spec.js. The reasoning for each rule is at the rule, in operations-reports.css.
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, withRosterRows } from './fixtures.js';
 import { seedSession, stubPerfReads, stubUsageReads, openRosterReview, scaleText, isTouchProject } from './helpers.js';
-import { alSheetFixture } from './al-sheet-fixture.js';
+import { alSheetFixture, AL_SHEET_PEOPLE } from './al-sheet-fixture.js';
 import { hoverFaults, still } from './hover-faults.js';
 import { CONFIG } from '../roster-data.js';
 
@@ -149,6 +149,7 @@ test.describe('Operations drawing — larger text stays on the card', () => {
 
     test('at 2× text on a 360px phone the leave sheet\'s answers and chips stay on the card, and no chip runs into another', async ({ page }) => {
         const fx = await alSheetFixture();
+        await withRosterRows(page, AL_SHEET_PEOPLE);
         await page.addInitScript(rows => {
             const w = /** @type {any} */ (window);
             w.__E2E = { ...(w.__E2E || {}), authUser: true, docs: [], docsByQuery: { overrides: rows } };
@@ -190,6 +191,7 @@ test.describe('Operations drawing — larger text stays on the card', () => {
 
     test('the leave sheet\'s fold arrows are drawn, never read', async ({ page }) => {
         const fx = await alSheetFixture();
+        await withRosterRows(page, AL_SHEET_PEOPLE);
         await page.addInitScript(rows => {
             const w = /** @type {any} */ (window);
             w.__E2E = { ...(w.__E2E || {}), authUser: true, docs: [], docsByQuery: { overrides: rows } };

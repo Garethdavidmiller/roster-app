@@ -1,52 +1,22 @@
 // @lane hygiene
 /**
- * select-sheet-parity.test.mjs — EVERY `<select>` IN THE APP IS EITHER ENHANCED OR NATIVE BY
- * DECISION, and the page's CSS reaches the control that replaced it.
- * Run: node scripts/run-tests.mjs test/select-sheet-parity.test.mjs   (part of `npm run test:hygiene`)
+ * select-sheet-parity.test.mjs — EVERY `<select>` IN THE APP IS EITHER ENHANCED OR NATIVE BY DECISION, and the page's CSS
+ * and code reach the control that replaced it.
  *
- * WHY THIS EXISTS
+ * THE FAILURE IS INVISIBLE FROM EVERY OTHER ANGLE: a closed control looks the same either way, the popup belongs to the
+ * platform, and Playwright's `selectOption` works on both. Only a scan of the tree can notice, and three selects were
+ * missed before there was one.
  *
- * The v23.36 sweep replaced the OS-drawn `<select>` popup across the app and missed two controls:
- * `#rosterType` on Operations (in the markup, and simply not in the list) and `#acctGradeFilter`
- * (built in JS after two Firestore reads, so an id in that list would have been skipped in
- * silence). Both were found by a second manual audit a release later. A third would have found a
- * third — hence a guard.
+ * So each select is identified AT ITS OWN CONSTRUCTION SITE, in all three shapes: `<select id>` in served HTML,
+ * `createElement('select')`, and a JS template literal (the sign-in card's grade and name are one). Asking instead whether
+ * its MODULE calls `enhanceSelect` reported a native select as covered by a module that enhances another.
  *
- * THE FAILURE IS INVISIBLE FROM EVERY OTHER ANGLE, which is the whole argument for a static one:
- * the closed control looks identical either way — the popup is the part that differs, it belongs
- * to the platform, and no screenshot, axe rule or behavioural assertion can see it. Playwright's
- * `selectOption` works on both, so the e2e suite is equally green on a missed select. The only
- * thing that can notice is a scan of the tree.
+ * A native select that is there on purpose costs one row in NATIVE_BY_DECISION, with the reason: adding the row is how the
+ * decision is TAKEN.
  *
- * AND A SCAN OF THE TREE HAS TO SEE THE WHOLE TREE (v23.40)
- *
- * The v23.38 first cut looked in two places: `<select id>` in served HTML, and modules calling
- * `createElement('select')`. It shipped green over two families it could not see, because a
- * `<select>` also reaches a user from **a JS template literal** — and both of those are consequential:
- *
- *   · `login-overlay.js`'s `#loginGrade` / `#loginName` — the sign-in cascade, the FIRST dropdown
- *     any member touches, on all six protected pages plus the Calendar's front door.
- *
- * The `createElement` half had a second, quieter hole: it asked whether a MODULE calls
- * `enhanceSelect` anywhere, not whether THIS select is enhanced, so a native select was reported as
- * covered by a module that does enhance — just not that one. Both holes are closed by identifying each select individually, at its own
- * construction site, in all three shapes.
- *
- * REPORTING A NATIVE SELECT THAT IS THERE ON PURPOSE costs one row in NATIVE_BY_DECISION, with the
- * reason. That asymmetry is why the table holds reasons rather than bare ids: adding a row is how
- * the decision gets TAKEN, and the alternative is taking it by forgetting.
- *
- * AND THE CSS HALF, WHICH IS WHERE THE LIVE DEFECT WAS
- *
- * The trigger is a `<button>` wearing the select's own classes, so class-based field styling
- * carries for free. An **ID** rule cannot: `#fieldMember:disabled` in admin.css exists to make the
- * locked member field read as a normal display box rather than a greyed-out control, and after the
- * enhancement it styled a select nobody can see while the trigger the reader actually looks at took
- * the generic `:disabled` grey plus shared.css's `opacity: .55` and `cursor: not-allowed` (measured,
- * both before and after). paycalc.css got this right for `#periodSelect` — all three of its id rules
- * name `#periodSelectTrigger` beside them — so the pattern was already in the tree; it was simply
- * not enforced. That contract, and the `.focus()` one below it, are the two that found live defects
- * rather than undeclared decisions.
+ * THE CSS HALF: the trigger is a `<button>` wearing the select's classes, so class rules carry over and an ID rule cannot.
+ * `#fieldMember:disabled` went on styling a select nobody can see, while the trigger took the generic `:disabled` grey. So
+ * an id rule names the trigger beside it.
  */
 
 import { test } from 'node:test';
@@ -364,24 +334,11 @@ test('a page whose enhanced selects carry no class of their own names .fieldpick
 // Contract 6 — nothing may FOCUS an enhanced select
 
 test('no ENHANCED select is `hidden` — a hidden select is a value holder, not a control', () => {
-    // THE DEFECT THIS EXISTS FOR, reported by the owner on 14 Sep 2026 and reproduced before fixing.
-    //
-    // `enhanceSelect` builds a NEW element for the trigger, so it inherits the select's classes and
-    // nothing else — `hidden` did not carry. Admin's `#alMember` and `#sickMember` are `hidden` on
-    // purpose: they are retired dropdowns kept only so the save path has a value to read, the member
-    // being chosen once in the top bar. v23.33 put both in the `initSelectSheets` list, and each card
-    // grew a second member picker that looked exactly like one of the page's own fields.
-    //
-    // It was not merely cosmetic. Picking a name there moved `alMember.value` — WHAT THE SAVE WRITES
-    // TO — while the top bar, "Recording for", the AL banner, the week grid and Saved Changes all
-    // stayed on the previous member. The card would have recorded somebody's leave against another
-    // person's name and entitlement figures, and every label on screen agreed with each other and
-    // with the wrong answer.
-    //
-    // `enhanceSelect` now mirrors `hidden` onto its trigger, so this can no longer produce a phantom
-    // control. This test refuses the situation one step earlier: a hidden select in an enhancement
-    // list is a control nobody can see, which means it was either hidden by mistake or enhanced by
-    // mistake. Neither is worth shipping, and the fix is to decide which.
+    // Admin's `#alMember` and `#sickMember` are retired dropdowns, `hidden`, kept only so the save has a value to read. Both
+    // were once enhanced, so each card grew a second member picker that looked like one of the page's own: picking a name
+    // there moved WHAT THE SAVE WRITES TO while every label on the page stayed on the previous member, and the leave would
+    // have gone against somebody else's name. `enhanceSelect` now mirrors `hidden` onto its trigger; this refuses it one
+    // step earlier, because such a select was either hidden by mistake or enhanced by mistake.
     const { ids } = findEnhanced();
     const offenders = [];
     for (const page of APP_PAGES) {
@@ -441,29 +398,20 @@ test('no module calls .focus() on a select that is enhanced', () => {
 });
 
 // CONTRACT 8 — A PROGRAMMATIC SELECTION SAYS SO
-// `option.selected = true` and `selectedIndex = n` change what a select HOLDS while mutating no
-// attribute (`selected` is not reflected to the content attribute) and firing no event. Nothing can
-// observe them — not the `change`/`input` listeners, not the MutationObserver — so the enhanced
-// trigger, which is the only thing a reader sees, keeps whatever it last painted.
+// `option.selected = true` and `selectedIndex = n` change what a select HOLDS while mutating no attribute and firing no
+// event, so nothing can observe them, and the trigger, all a reader sees, keeps what it last painted: a tax-year jump left
+// the pay-period picker naming "25 Sept 2026" over a page computing 11 Apr 2025, and a change of member left Admin's
+// pickers naming the previous person. Two pages set a select this way on purpose, because it leaves the select as it was
+// when the value is not offered and `.value` would empty it: `_setSelectPeriod` (paycalc-periods.js) and `_setSelectValue`
+// (admin-app.js).
 //
-// That is not a theoretical shape. Two pages set their selects through a helper built on it, which
-// leaves a select as it was when the value is not offered (`.value` would empty it): `_setSelectPeriod`
-// (paycalc-periods.js) and `_setSelectValue` (admin-app.js). They were written believing iOS Safari
-// ignores `.value` on a select with `<optgroup>`s; WebKit does not (measured 10 Nov 2026, desktop and
-// iPhone emulation — select-sheet.js has it). Measured at v23.41, before the fix: ←/→/a tax-year jump left
-// the pay-period picker naming "25 Sept 2026" over a page computing 11 Apr 2025, and switching
-// member on Change a Shift left the AL and Absence pickers naming the previous person.
-//
-// The three ACCEPTED signals, in the order they actually occur:
-//   · a `dispatchEvent` — the helper saying so, which is the fix;
-//   · an option REBUILD in the same function (`createElement('option')` / `new Option` /
-//     `innerHTML`) — the childList mutation the observer already watches;
-//   · a `disabled` write — an observed attribute, and the reason admin's self-service lock
-//     survived this by accident rather than by design.
+// Three signals are accepted: a `dispatchEvent`, which is the fix; an option REBUILD in the same function, which the
+// observer sees as a childList mutation; and a `disabled` write, an observed attribute.
 test('a selection changed in code announces itself, or rebuilds, or disables', () => {
     /** Every id the app enhances — reuses the resolver the contracts above are built on. */
     const ids = findEnhanced().ids;
     const offenders = [];
+    /** @type {string[]} */ const judged = [];
     for (const f of MODULES) {
         const src = strip(read(f));
         if (!/\.selected\s*=|\.selectedIndex\s*=/.test(src)) continue;
@@ -471,6 +419,7 @@ test('a selection changed in code announces itself, or rebuilds, or disables', (
         // out of scope — this guards the enhancement, not every select in the world.
         if (![...ids].some(id => src.includes(id)) && !/enhanceSelect|initSelectSheets/.test(src)) continue;
 
+        judged.push(f);
         // Split on function boundaries and judge each body on its own. Crude, and deliberately so:
         // the alternative is a parser, and what this needs to know is only "is the announcement
         // anywhere near the assignment".
@@ -488,22 +437,18 @@ test('a selection changed in code announces itself, or rebuilds, or disables', (
     }
     assert.deepEqual(offenders.sort(), [],
         'dispatch an `input` event after setting the selection (see `_setSelectPeriod`)');
+    assert.ok(judged.includes('paycalc-periods.js') && judged.includes('admin-app.js'), `the two helpers this is about were not read: ${judged.join(', ')}`);
 });
 
 // CONTRACT 9 — A TEST READS THE FACE, NOT THE BUTTON
-// The trigger holds TWO spans: `.fieldpick-face` (what is shown) and `.fieldpick-sizer` (a hidden
-// copy of the widest option, added at v23.39 so the control does not resize when its value
-// changes). A `toHaveText` on the button therefore sees the label TWICE — "CEA / BilingualCEA /
-// Bilingual". Four tests written against the trigger passed before the sizer landed and failed on
-// CI after it, which is a whole CI round-trip to learn something a grep can say in a second.
+// The trigger holds TWO spans: `.fieldpick-face` (what is shown) and `.fieldpick-sizer` (a hidden copy of the widest
+// option, so the control does not resize), so a `toHaveText` on the button reads "CEA / BilingualCEA / Bilingual".
 test('no spec asserts text on a trigger button instead of its face', () => {
     const offenders = [];
     assert.ok(E2E_SOURCES.length > 50 && E2E_SOURCES.includes('helpers.js'), `expected the browser suite, found ${E2E_SOURCES.length} files`);
     for (const f of E2E_SOURCES) {
-        // Per TEST, not per file. `trigger` is the obvious name for this variable and several tests
-        // in one spec use it, so a file-wide search paired one test's locator with another test's
-        // assertion — contract 6's lesson (resolve from the declaration, never from the name)
-        // arriving a second time by a different route.
+        // Per TEST, not per file: `trigger` is everybody's name for this, so a file-wide search paired one test's locator
+        // with another's assertion.
         for (const block of strip(read(`e2e/${f}`)).split(/\n(?=test(?:\.\w+)?\s*\()/)) {
             for (const m of block.matchAll(/locator\(\s*['"`]([^'"`]*Trigger)['"`]\s*\)/g)) {
                 const sel = m[1];
@@ -511,15 +456,11 @@ test('no spec asserts text on a trigger button instead of its face', () => {
                 const varName = (block.slice(Math.max(0, m.index - 80), m.index)
                     .match(/(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:[A-Za-z_$][\w$]*\s*\.\s*)?$/) || [])[1];
                 const esc = sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-                // The assertion must be ON the locator, not merely NEAR it. A `{0,40}` window read
-                // `expect(trigger).toBeVisible(); await expect(face).toHaveText(…)` as a hit — the
-                // same proximity trap paycalc-notice-order.test.mjs records, and it fires on the
-                // FIXED code, which is the worst direction for a guard to be wrong in.
+                // The assertion must be ON the locator, not merely NEAR it, or the fixed code
+                // (`expect(trigger).toBeVisible(); await expect(face).toHaveText(…)`) is reported.
                 const textAssert = varName
                     ? new RegExp(`expect\\(\\s*${varName}\\s*\\)\\s*(?:\\.not)?\\s*\\.toHaveText`)
-                    // `\\)?` for the inline shape's OWN closing paren: `expect(page.locator('#x')).toHaveText`
-                    // puts a second `)` between the locator and the assertion, and without it the
-                    // whole no-variable branch was unreachable — it passed a reintroduced defect.
+                    // `\\)?`: the inline shape has a second `)` between the locator and the assertion.
                     : new RegExp(`locator\\(\\s*['"\`]${esc}['"\`]\\s*\\)\\s*\\)?\\s*(?:\\.not)?\\s*\\.toHaveText`);
                 if (textAssert.test(block)) offenders.push(`e2e/${f}: '${sel}' asserted with toHaveText — read '${sel} .fieldpick-face' (the button also carries the hidden sizer)`);
             }
@@ -529,26 +470,11 @@ test('no spec asserts text on a trigger button instead of its face', () => {
 });
 
 // CONTRACT 10 — A TEST NEVER MEASURES, OR LOOKS AT, THE ENHANCED SELECT
-// An enhanced `<select>` is a 1px `aria-hidden` VALUE HOLDER. It still holds the value, and reading
-// that is right — `selectOption`, `toHaveValue`, `inputValue`, an `option` count. What it no longer
-// has is a BOX. So a geometry or visibility assertion on it is wrong in one of two ways, and the
-// two are not equally visible:
-//
-//   · FALSE FAIL — a measurement returns 1. `settings.spec.js`'s "settings login fields are styled
-//     full-width" read `#loginGrade`'s width and went red the moment v23.49 enhanced the sign-in
-//     pair, on a card that was rendering perfectly. Loud, and fixed the same hour.
-//   · FALSE PASS — `toBeVisible()` keeps passing. Playwright calls a 1px element with no
-//     `visibility: hidden` visible, so the assertion survives the enhancement and stops meaning
-//     anything: the control the reader actually uses could be absent, unstyled or behind another
-//     layer and the line would not notice. **This is the dangerous half**, and there were FIVE of
-//     them the day this contract was written — including `calendar-pin.spec.js`'s (now `calendar-access.spec.js`) proof that a
-//     LOCKED Calendar shows a name control, in the file whose whole job is that proof.
-//
-// The fix at every site is the same: assert on `#<id>Trigger`, which is what the reader sees. That
-// is strictly stronger than what the select ever proved, because the trigger only exists and only
-// fills its field if the enhancement ran AND its CSS resolved.
-//
-// Scoped to the e2e specs: this is about a rendered page, and the unit suites have no box to read.
+// An enhanced `<select>` is a 1px `aria-hidden` VALUE HOLDER. Reading what it holds is right (`selectOption`, `toHaveValue`,
+// an `option` count); it has no BOX. So a measurement returns 1, which fails loudly, and `toBeVisible()` KEEPS PASSING,
+// which is the dangerous half: the control the reader uses could be absent or unstyled. There were five of those when this
+// was written, one of them the proof that a LOCKED Calendar shows a name control. Assert on `#<id>Trigger`: it is there,
+// and fills its field, only if the enhancement ran and its CSS resolved.
 test('no e2e assertion measures or looks at an enhanced select', () => {
     const ids = findEnhanced().ids;
     // What a value holder may still be asked. Everything else on this list is about a BOX.
@@ -576,73 +502,43 @@ test('no e2e assertion measures or looks at an enhanced select', () => {
 });
 
 // CONTRACT 11 — `select.value = x` IS ALSO A SILENT SELECTION CHANGE
-// Contract 8 covers `.selected =` and `.selectedIndex =`, which is how v23.42's defect was written.
-// It is not how the next one will be: `select.value = 'CEA'` is the idiomatic way to set a select,
-// and it is exactly as silent — no attribute mutates, no event fires, and the trigger goes on
-// showing the previous label while the select holds the new value. That is the v23.42 symptom
-// precisely: the pay-period picker naming the wrong TAX YEAR, the AL and Absence pickers the wrong
-// PERSON.
-//
-// Both `.value =` writes in the tree today are safe, and it is worth being honest about why: each
-// sits beside an `innerHTML` options rebuild, which is a childList mutation the observer already
-// watches, so the repaint happens for a reason the author did not have to think about. Delete the
-// rebuild — a perfectly reasonable refactor — and both break with nothing failing anywhere. That is
-// adjacency, not a guard, and this is the guard.
-//
-// The escapes are Contract 8's, plus the paint handle `enhanceSelect` returns, because calling it
-// is the direct and honest way to say "repaint now". Scoped to handles this file can PROVE are
-// enhanced selects — a bare `.value =` is `passwordInput.value = ''` far more often than it is a
-// select, and a contract that cried wolf on those would be switched off within a week.
+// It is how most code sets a select, and as silent as contract 8's two: the pickers go on naming the wrong tax year, or the
+// wrong PERSON. The escapes are contract 8's, plus the paint handle `enhanceSelect` returns. Only handles this file can
+// PROVE are enhanced selects are judged: a bare `.value =` is a text box far more often.
 /**
- * Files whose `.value =` writes are safe because they run BEFORE the select is enhanced — the
- * trigger's very first paint then reads the value they wrote, so there is nothing to announce.
- *
- * That is a real and reasonable pattern, and it is also invisible from the file doing the writing:
- * `paycalc-settings.js`'s `loadSettings` is safe entirely because of two line numbers in
- * `paycalc-app.js`. Move `initSelectSheets` above `loadSettings()`, or call `loadSettings` a second
- * time after boot, and three controls in the Settings card silently show stale labels — one of them
- * the GRADE, which is what the pay rates are read from.
- *
- * So the exemption is not a note, it is a CONDITION: it holds only while the ordering it depends on
- * is still true, checked below. Break the order and the exemption evaporates and this contract
- * fails, which is the whole point of writing it down this way rather than as a sentence.
+ * Files whose `.value =` writes are safe because they run BEFORE the select is enhanced, so the trigger's first paint reads
+ * what they wrote. That rests on the order of two lines in ANOTHER file, so a row is not a note but a CONDITION (`holds`):
+ * reverse the two, or load the settings again with no repaint, and three pickers of the Settings card would show stale
+ * labels, one of them the GRADE, which the pay rates are read from. Then the row lapses and the write is reported.
  */
 const SAFE_BY_DECISION = {
     'paycalc-settings.js': {
         why: 'loadSettings() populates the controls at boot, BEFORE initSelectSheets enhances them, '
-            + "so the trigger's first paint reads the loaded value",
+            + "so the trigger's first paint reads the loaded value; every later load repaints the pickers",
         // The condition, not a promise: the JSDoc above says what reversing these two breaks.
-        holds: () => orderedIn('paycalc-app.js', /\bloadSettings\s*\(\s*\)/, /\binitSelectSheets\s*\(/),
-        lapsed: 'paycalc-app.js no longer runs loadSettings() before initSelectSheets()',
+        holds: settingsLoadsPaint,
+        lapsed: 'paycalc-app.js no longer runs loadSettings() before initSelectSheets(), or a later loadSettings() no longer repaints',
     },
     // The Grade box's load moved out of loadSettings() with the dated grade (v26.00) and is still
     // CALLED by it, so it is still a write before the enhancement — and only while it stays that.
     'paycalc-grade-setting.js': {
         why: 'loadGradeSetting() is called by loadSettings(), which runs BEFORE initSelectSheets enhances '
             + "the Grade box, so the trigger's first paint reads the loaded grade",
-        holds: () => orderedIn('paycalc-app.js', /\bloadSettings\s*\(\s*\)/, /\binitSelectSheets\s*\(/)
+        holds: () => settingsLoadsPaint()
             && /export function loadSettings\b[\s\S]*?\bloadGradeSetting\s*\(\s*\)/.test(publicNames(strip(read('paycalc-settings.js')))),
         lapsed: 'loadGradeSetting() is no longer called by loadSettings(), or paycalc-app.js no longer runs '
             + 'loadSettings() before initSelectSheets()',
     },
-    'admin-app.js': {
-        why: 'the month filter is written and then renderTable() rebuilds its whole option list, '
-            + 'restoring the value it just read — a childList mutation the observer watches',
-        // THE MONTH FILTER ONLY (whole-app check, 10 Nov 2026). Unscoped, the row excused every
-        // enhanced select in the file, so a silent `fieldMember.value = …` — the member picker, whose
-        // stale label is the v23.42 wrong-PERSON symptom — passed this contract. Measured before scoping.
-        handles: ['monthFilter'],
-        // renderTable lives in another module, which is why this is a row rather than a resolver
-        // hop. The condition is the thing that actually makes it safe, so that is what is checked.
-        holds: () => {
-            const t = strip(read('admin-saved-changes.js'));
-            return /overridesMonthFilter\.innerHTML\s*=/.test(t)
-                && /prevValue\s*=[\s\S]{0,120}?overridesMonthFilter\.value/.test(t);
-        },
-        lapsed: 'admin-saved-changes.js renderTable() no longer rebuilds #overridesMonthFilter '
-            + 'while preserving its selected value',
-    },
 };
+
+/** Does every run of the Pay Calculator's loadSettings() reach the pickers? The first comes before they are enhanced; the others —
+ *  a setting changed in another tab, and Try again — write after it, so each must repaint them. */
+function settingsLoadsPaint() {
+    const calls = MODULES.flatMap(f => (strip(read(f)).match(/^.*(?<!function )\bloadSettings\(.*$/gm) ?? []).map(line => ({ f, line })));
+    const later = calls.filter(c => c.f !== 'paycalc-app.js');
+    return orderedIn('paycalc-app.js', /\bloadSettings\s*\(\s*\)/, /\binitSelectSheets\s*\(/) && calls.length - later.length === 1
+        && later.length > 0 && later.every(c => /\brepaintSheets\(\)/.test(c.line));
+}
 
 /** True while `first` still appears before `then` in the named file. */
 function orderedIn(/** @type {string} */ file, /** @type {RegExp} */ first, /** @type {RegExp} */ then) {
@@ -689,6 +585,9 @@ function rebuilt(/** @type {string} */ src, /** @type {string} */ body, /** @typ
 test('a `.value =` on an enhanced select announces itself, or rebuilds, or repaints', () => {
     const enhanced = findEnhanced().ids;
     const offenders = [];
+    /** Writes judged, and the rows of SAFE_BY_DECISION one of them needed. */
+    let seen = 0;
+    const needed = new Set();
     for (const f of MODULES) {
         const src = publicNames(strip(read(f)));
         if (!/\.value\s*=(?!=)/.test(src)) continue;
@@ -733,10 +632,10 @@ test('a `.value =` on an enhanced select announces itself, or rebuilds, or repai
             const exempt = SAFE_BY_DECISION[f];
             const excused = !!exempt && exempt.holds();
             for (const { line, handle } of writes) {
-                // A row that names its handles vouches for those writes only; any other is judged below.
-                if (excused && (!exempt.handles || exempt.handles.includes(String(handle)))) continue;
+                seen++;
                 // Both escapes are handle-specific: `rebuilt`'s JSDoc has the mutation that proved it.
                 if (announces(body, handle) || rebuilt(src, body, handle)) continue;
+                if (excused) { needed.add(f); continue; }
                 offenders.push(`${f}: ${line.slice(0, 90)} — sets an enhanced select with nothing `
                     + `the trigger can hear`
                     + (exempt ? `\n    (its SAFE_BY_DECISION row has LAPSED: ${exempt.lapsed})` : ''));
@@ -746,28 +645,18 @@ test('a `.value =` on an enhanced select announces itself, or rebuilds, or repai
     assert.deepEqual([...new Set(offenders)].sort(), [],
         'dispatch an `input` event after writing .value, or call the paint handle enhanceSelect '
         + 'returned — otherwise the trigger keeps the old label over the new value');
+    assert.ok(seen >= 6, `only ${seen} writes to an enhanced select found — the scan is reading nothing`);
+    assert.deepEqual([...needed].sort(), Object.keys(SAFE_BY_DECISION).sort(), 'a row no write needs any more — remove it, or it excuses the next silent one');
 });
 
 // CONTRACT 12 — A BOX THAT COLLAPSES MUST BE A CONTAINING BLOCK
 //
-// Every enhanced picker keeps the real `<select>` as a 1px `opacity: 0` value holder at
-// `position: absolute`. `overflow: hidden` clips an absolutely-positioned descendant ONLY when the
-// clipping element is that descendant's CONTAINING BLOCK — and a `position: static` box is not one.
-//
-// So a card that collapses with `max-height: 0; overflow: hidden` and no `position` does not
-// actually clip its selects. They escape, keep the offset they had while the card was open, and
-// hold the DOCUMENT open beneath a card that is visibly 56px tall. Measured on the Pay Calculator
-// with only Your Settings collapsed: 517px of empty navy below the disclaimer, the document 2,387px
-// against content ending at 1,870. Reported by the owner as "a large gap at the bottom".
-//
-// THE FIX THAT LOOKED RIGHT AND WAS NOT, recorded because it is the tempting one: pinning the
-// selects themselves with `top: 0; left: 0`. It cured the page height and moved the Calendar's
-// member select onto the ← Prev button — caught by `e2e/calendar-phone-layout.spec.js`'s overlap guard at six
-// widths and two projects. The defect is that the CLIP does not reach the select, not that the
-// select is in the wrong place, and the fix has to say so. `position: relative` moves nothing.
-//
-// Derived, not listed: any rule that collapses a box this way is found and required to position
-// itself, so a seventh collapsible card inherits the requirement without anybody remembering it.
+// `overflow: hidden` clips an absolutely-positioned descendant only when the clipping element is its CONTAINING BLOCK, and a
+// `position: static` box is not one. Every enhanced picker leaves its real `<select>` in place as a 1px holder at
+// `position: absolute`, so inside a card that collapses with `max-height: 0; overflow: hidden` and no `position` it escapes,
+// and holds the document open beneath a card that looks shut: 517px of empty navy below the Pay Calculator (owner).
+// Pinning the selects with `top: 0; left: 0` cured that and put the Calendar's member select on top of ← Prev:
+// `position: relative` on the box moves nothing. Read from the CSS, so the next collapsing card is asked too.
 test('every box that collapses to zero height is a containing block', () => {
     const files = APP_STYLESHEETS;   // the registry's list, shared with contracts 4 and 13
     const offenders = [];

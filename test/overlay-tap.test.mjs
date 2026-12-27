@@ -1,11 +1,11 @@
 // @lane hygiene
 /**
- * overlay-tap.test.mjs — a tap nobody aimed at what it landed on (overlay-tap.js): the second half of a double tap, and
- * one already on its way when a notice arrives. In a real browser: e2e/double-tap.spec.js.
- * Run with: node scripts/run-tests.mjs test/overlay-tap.test.mjs
+ * overlay-tap.test.mjs — a tap nobody aimed at what it landed on (overlay-tap.js), and which click leaves the page. In a
+ * real browser: e2e/double-tap.spec.js. Run with: node scripts/run-tests.mjs test/overlay-tap.test.mjs
  */
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { domFrom } from './fake-dom.mjs';
 
 /** @type {Array<[string, Function, any]>} */ const heard = [];
 const body = new Set();
@@ -13,7 +13,7 @@ globalThis.document = /** @type {any} */ ({
     addEventListener: (/** @type {string} */ t, /** @type {Function} */ f, /** @type {any} */ o) => heard.push([t, f, o]),
     body: { classList: { add: (/** @type {string} */ c) => body.add(c), remove: (/** @type {string} */ c) => body.delete(c), contains: (/** @type {string} */ c) => body.has(c) } },
 });
-const { noteOpened, notePress, isSameGesture, noticeArriving, closeOnBackdropTap, ONE_GESTURE_MS } = await import('../overlay-tap.js');
+const { noteOpened, notePress, isSameGesture, arriving, isPlainClick, closeOnBackdropTap, ONE_GESTURE_MS } = await import('../overlay-tap.js');
 
 /** A tap `ms` into the test's own clock, at (x, y). */
 const tap = (/** @type {number} */ ms, x = 20, y = 30, detail = 1) => ({ detail, timeStamp: ms, clientX: x, clientY: y });
@@ -62,10 +62,21 @@ describe('a finger\'s two taps on one spot are one gesture, once the first has o
         noteOpened();
         click(clock + 100); assert.deepEqual(calls, ['prevent', 'stop'], 'a link under the second tap would still have been followed');
     });
+
+    // A folded section opened and shut again under one double tap, and a day's type was chosen and dropped (27 Dec 2026).
+    test('a heading, a fold or a toggle turns into its opposite, so its second tap is the same gesture; a stepper\'s and a range\'s are not', () => {
+        const [, listener] = /** @type {any} */ (heard.find(h => h[0] === 'click'));
+        const { document: page } = domFrom('<div class="card-header-toggle"><h2 id="heading">Password</h2></div><button aria-expanded="false"><span id="fold">More</span></button>'
+            + '<details><summary id="summary">Pasted</summary></details><button aria-pressed="false" id="type">AL</button><button id="step">▶</button><span role="button" aria-pressed="false" id="day">5</span>');
+        for (const [id, held] of /** @type {Array<[string, boolean]>} */ ([['heading', true], ['fold', true], ['summary', true], ['type', true], ['step', false], ['day', false]])) {
+            let stopped = false; clock += 5000;
+            for (const at of [clock, clock + 150]) listener({ ...tap(at), target: page.getElementById(id), preventDefault() {}, stopImmediatePropagation: () => { stopped = true; } });
+            assert.equal(stopped, held, id);
+        }
+    });
 });
 
-// A computer's browser counts the clicks of a double click itself, by the reader's own setting, so nothing is measured: a
-// second click made quickly on the same spot is a click of its own unless the browser says it is not.
+// A computer's browser counts a double click itself, by the reader's own setting, so nothing is measured.
 describe('with a mouse, the browser says which click is a double click\'s second', () => {
     for (const [name, press] of /** @type {Array<[string, any]>} */ ([['a mouse', { pointerType: 'mouse' }], ['a press the browser does not name', {}]])) {
         test(name, () => {
@@ -88,7 +99,7 @@ describe('with a mouse, the browser says which click is a double click\'s second
     });
 });
 
-describe('a tap on the backdrop closes, unless a notice has only just arrived', () => {
+describe('a tap on the backdrop closes, unless what it lies behind has only just opened by itself', () => {
     /** @returns {{ on: Record<string, Function>, closed: () => number, overlay: any }} */
     function wired() {
         /** @type {Record<string, Function>} */ const on = {}; let n = 0;
@@ -104,15 +115,48 @@ describe('a tap on the backdrop closes, unless a notice has only just arrived', 
         on.pointerdown({ target: overlay }); on.click({ target: overlay }); assert.equal(closed(), 1);
         on.click({ target: overlay }); assert.equal(closed(), 2, 'a click made in code has no press');
     });
-    test('for half a second after a notice opens by itself the backdrop answers nothing; then it does', t => {
+    test('for half a second after something opens by itself the backdrop answers nothing; then it does', t => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         const { on, closed, overlay } = wired();
-        noticeArriving();
-        assert.ok(body.has('notice-arriving'), 'the card itself is held by the style sheet, off this class');
+        arriving();
+        assert.ok(body.has('overlay-arriving'), 'the card itself is held by the style sheet, off this class');
         t.mock.timers.tick(ONE_GESTURE_MS - 1);
         on.click({ target: overlay }); assert.equal(closed(), 0, 'closed, and marked as seen, by a tap aimed at the page');
         t.mock.timers.tick(1);
-        assert.equal(body.has('notice-arriving'), false);
+        assert.equal(body.has('overlay-arriving'), false);
         on.pointerdown({ target: overlay }); on.click({ target: overlay }); assert.equal(closed(), 1);
     });
+    test('the half second runs from the frame that shows it: a page too busy to draw has shown nobody anything', t => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        /** @type {Function[]} */ const frames = [];
+        /** @type {any} */ (globalThis).requestAnimationFrame = (/** @type {Function} */ fn) => frames.push(fn);
+        try {
+            arriving();
+            t.mock.timers.tick(5_000);
+            assert.ok(body.has('overlay-arriving'), 'let through before it was drawn');
+            frames.splice(0).forEach(fn => fn());
+            t.mock.timers.tick(ONE_GESTURE_MS - 1);
+            assert.ok(body.has('overlay-arriving'));
+            t.mock.timers.tick(1);
+            assert.equal(body.has('overlay-arriving'), false);
+        } finally { delete /** @type {any} */ (globalThis).requestAnimationFrame; }
+    });
+    test('a second arrival has half a second of its own, not what is left of the first one\'s', t => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        arriving();
+        t.mock.timers.tick(ONE_GESTURE_MS - 100);
+        arriving();
+        t.mock.timers.tick(ONE_GESTURE_MS - 1);
+        assert.ok(body.has('overlay-arriving'), 'the first one\'s time ran out under the second');
+        t.mock.timers.tick(1);
+        assert.equal(body.has('overlay-arriving'), false);
+    });
+});
+
+test('a plain click follows its link here; a key for a new tab, or another button, does not; one made in code does', () => {
+    const plain = (/** @type {any} */ e) => isPlainClick(e);
+    assert.equal(plain({ button: 0 }), true);
+    assert.equal(plain({}), true, 'a click made in code carries no button');
+    assert.equal(plain({ button: 1 }), false, 'the middle button opens a tab');
+    for (const key of ['ctrlKey', 'metaKey', 'shiftKey', 'altKey']) assert.equal(plain({ button: 0, [key]: true }), false, key);
 });

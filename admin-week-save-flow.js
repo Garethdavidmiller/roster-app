@@ -21,7 +21,7 @@
 import { teamMembers, CONFIG } from './roster-data.js';
 import { executeSave, validateShiftRules, formatDisplay, setSaveInFlight, whenOverridesReady, hasOverrideAuthorityFor,
     buildMemberDateMap, getAllOverrides, refusedLine } from './admin-overrides.js';
-import { allowanceFiguresState, allowanceFiguresHeld, whenAllowanceFigures, loadFailedFor } from './admin-override-store.js';
+import { allowanceFiguresState, allowanceFiguresHeld, whenAllowanceFigures, loadFailedFor, withManualDuplicates } from './admin-override-store.js';
 import { unreadLine } from './admin-override-coverage.js';
 import { _syncAlSwap } from './admin-week-row-state.js';
 import { checkDayRules, canOverride, overrideHeadline } from './admin-shift-rules.js';
@@ -40,8 +40,7 @@ import { asksReload } from './status-text.js';
  *           askOverride: (o: { msg: string, sub: string, resume: () => Promise<void>, onCancel: () => void }) => void,
  *           whose?: () => 'their'|'your' }} deps
  *   `askOverAllowance`: the over-allowance bar's `show` (admin-confirm-bar.js), which holds the batch while it asks
- *   `mayOverride`: is this the master admin, asked at each press; `askOverride`: the same bar, for a rule they may override; `whose`: whose
- *   start date it is to the reader
+ *   `mayOverride`: is this the master admin, asked at each press; `askOverride`: the same bar, for a rule they may override; `whose`: to the reader
  * @returns {() => Promise<void>}
  */
 export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeedback, askOverAllowance, mayOverride, askOverride, whose = () => 'their' }) {
@@ -67,7 +66,7 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
         await whenOverridesReady();
         await whenAllowanceFigures();   // bounded; the allowance check must not run on figures still on their way
         // …and refuse unless THIS MEMBER's records were read (header).
-        if (!hasOverrideAuthorityFor(memberName)) return showError(unreadLine(loadFailedFor(memberName), { act: 'save' }));
+        if (!hasOverrideAuthorityFor(memberName)) return showError(unreadLine(loadFailedFor(memberName), { act: 'save', whose: whose() }));
 
         // Before the start date; an Other day, a Spare turn or an absence on Christmas Day or Boxing Day
         // (admin-shift-rules.js). Here, because an absence there turns on the saved records.
@@ -77,7 +76,9 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
         if (dayRules.errors.length)           return showError("Can’t save — " + dayRules.errors.join(' · '));
 
         // THE SHIFT RULES: the longest shift, the shortest rest between two, the most days in a row (admin-shift-rules.js).
-        const rules = validateShiftRules(toSave, memberName, toDelete);
+        // A removed day's older hand-made copies go with it (executeSave), so neither check may read one as what it still holds.
+        const removed = () => [...withManualDuplicates(toDelete)];
+        const rules = validateShiftRules(toSave, memberName, removed());
         if (rules.errors.some(e => !read.includes(e))) {
             const words = rules.errors.join(' · ');
             if (!canOverride(rules.broken)) return showError(words);
@@ -95,7 +96,7 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
         const asked = toSave;   // a re-check plans it again from the same rows
         const planNow = () => planAlWeekSave({
             member: /** @type {import('./roster-data.js').TeamMember} */ (teamMembers.find(m => m.name === memberName)),
-            memberName, toSave: asked, toDelete,
+            memberName, toSave: asked, toDelete: removed(),
             ovByDate: buildMemberDateMap(memberName), swapAnswers, overrides: getAllOverrides(),
             ...figuresTrust({ state: allowanceFiguresState, held: allowanceFiguresHeld }),
         });

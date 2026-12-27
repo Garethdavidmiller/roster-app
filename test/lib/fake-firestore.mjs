@@ -10,6 +10,7 @@
  *   · a SERVER of documents, each with a version. A transaction whose reads went stale before its commit runs its
  *     function AGAIN (five times, then `aborted`), and a commit can land with its answer lost, when it also runs again;
  *   · a commit of more than 500 writes is refused whole, a batch commits once, and an update needs its document;
+ *   · a field that is `undefined` is refused as it is handed over, as the real SDK refuses it;
  *   · `serverTimestamp()` is a marker until the write lands, and then the server's clock, one time for the commit;
  *   · a read the server did not answer: failed, parked, or answered from this device (`metadata.fromCache`).
  *
@@ -22,6 +23,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { runWithClaimRetry } from '../../claim-retry.js';
+import { refuseUndefined } from '../../test-fixtures/firebase-sdk/firebase-firestore.mjs';
 
 const CLIENT = new URL('../../firebase-client.js', import.meta.url);
 const SOURCE = readFileSync(CLIENT, 'utf8');
@@ -250,6 +252,7 @@ export class FakeFirestore {
         const hand = (/** @type {Op['op']} */ op, /** @type {Ref} */ ref, /** @type {Data|undefined} */ data = undefined, /** @type {Data|undefined} */ options = undefined) => {
             if (unit.state !== 'open') throw new Error('A write batch can no longer be used after commit() has been called.');
             if (typeof ref?.path !== 'string') throw new Error('fake Firestore: a write was addressed to something doc() did not make');
+            refuseUndefined(data ?? {});
             unit.ops.push({ op, collection: ref.collection, id: ref.id, path: ref.path, ...(data && { data }), ...(options && { options }) });
         };
         return { unit,

@@ -279,14 +279,14 @@ export function rangeWorkedSundays({ dates, memberObj, ovByDate = null }) {
     });
 }
 
-/** What such a Sunday goes on showing, in the app's words. @param {{ type?: string }|null|undefined} ov */
-const turnOn = (ov) => (ov?.type === 'rdw' ? TYPES.rdw.label : ov?.type === 'spare_shift' ? 'a Spare turn' : 'a shift');
+/** What it goes on showing: its record's turn, else the base roster's. @param {{ type?: string }|null|undefined} ov @param {string} [base] */
+const turnOn = (ov, base) => (ov?.type === 'rdw' ? TYPES.rdw.label : ov?.type === 'spare_shift' || (!ov && base === 'SPARE') ? 'a Spare turn' : 'a shift');
 
-/** The preview's words for them, a phrase per kind. Said of the DAY, so it is as true of the reader's own as of a
- *  colleague's. @param {string[]} dates @param {Map<string, any>|null|undefined} ovByDate @returns {string[]} */
-export function workedSundayWords(dates, ovByDate) {
+/** The preview's words for them, a phrase per kind. Said of the DAY, so as true of the reader's own as of a colleague's.
+ *  @param {string[]} dates @param {Map<string, any>|null|undefined} ovByDate @param {import('./roster-data.js').TeamMember|null} [memberObj] @returns {string[]} */
+export function workedSundayWords(dates, ovByDate, memberObj = null) {
     /** @type {Map<string, string[]>} */ const by = new Map();
-    for (const d of dates) { const turn = turnOn(ovByDate?.get(d)); by.set(turn, [...(by.get(turn) ?? []), d]); }
+    for (const d of dates) { const turn = turnOn(ovByDate?.get(d), memberObj ? getBaseShift(memberObj, parseISODate(d)) : ''); by.set(turn, [...(by.get(turn) ?? []), d]); }
     return [...by].map(([turn, ds]) => ds.length === 1
         ? `${namedDays(ds)} still shows ${turn}: change it in Change a Shift if it won’t be worked`
         : `${namedDays(ds)} still show ${turn}: change them in Change a Shift if they won’t be worked`);

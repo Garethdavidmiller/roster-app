@@ -1,28 +1,18 @@
 // @ts-check
 // @lane unit
 /**
- * password-force-wiring.test.mjs — the forced set-password overlay's ENTER key, driven through the
- * real module, which mounts its own markup in a real DOM (test/fake-dom.mjs).
- * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/password-force-wiring.test.mjs   (part of test:unit)
+ * password-force-wiring.test.mjs — when the forced set-password overlay is due, what it asks for, and what the rest of the app
+ * hears of the save: the real module, mounting its own markup in a DOM (test/fake-dom.mjs), with the Firebase calls mocked.
+ * What its boxes, buttons and keys do is password-force-overlay.test.mjs's.
  *
- * WHY THIS IS NOT AN E2E. The browser suite's Firebase stub has no signed-in Firebase user by design
- * (`getAuth()` returns `currentUser: null`, which a dozen specs branch on), so every save there fails
- * with "Not signed in" — and the path this file is about begins with a save that fails for a
- * DIFFERENT reason, `auth/requires-recent-login`, which reveals and focuses the current-password box.
- * That box cannot be reached in a browser without changing the stub for every other spec. Here the
- * three Firebase calls are mocked and the overlay is the real one.
- *
- * WHAT IT PINS (48-hour review, Nov 2026). The overlay's Enter handler was narrowed to the
- * new-password fields so that Enter on "Continue for now" stops re-submitting (v25.06) — and the
- * narrowing left the current-password box out, so on a mandatory screen its Enter and the phone's Go
- * key did nothing. All three fields submit; a button never does.
+ * NOT AN E2E: the browser suite's Firebase stub has no signed-in Firebase user by design, so every save there fails.
  */
 import { test, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 import { domFrom, installDom } from './fake-dom.mjs';
 
-let setCalls = 0, reauthCalls = 0;
+let setCalls = 0;
 // Settable per test, and RECORDED (test audit, 7 Nov 2026). These were fixed — the auth status always
 // `named`, the save always "stale then fine", `lsDel` a no-op — so three wiring lines could be broken
 // with this file green: the one-shot marker never consumed (the overlay then ambushes every load),
@@ -46,7 +36,7 @@ mock.module('../firebase-client.js', { namedExports: {
         if (setCalls === 1) throw Object.assign(new Error('stale'), { code: 'auth/requires-recent-login' });
         return { stamp: Promise.resolve(true) };
     },
-    reauthenticateWithPassword: async () => { reauthCalls++; },
+    reauthenticateWithPassword: async () => {},
 } });
 mock.module('../auth-state.js', { namedExports: { getAuthSnapshot: () => ({ status: authStatus }) } });
 mock.module('../overlay.js', { namedExports: { lockBodyScroll() {}, unlockBodyScroll() {} } });
@@ -54,8 +44,8 @@ mock.module('../overlay.js', { namedExports: { lockBodyScroll() {}, unlockBodySc
 const { store: stored, log: storageCalls } = installMemoryStorage();
 /** Every key the module took out of storage, in order. */
 const lsDeleted = () => storageCalls.filter(([op]) => op === 'remove').map(([, k]) => k);
-const MARKER = 'myb_pw_force_pending_G. Miller';
-const KNOWN = 'myb_pw_own_known_G. Miller';
+const MARKER = 'myb_pw_force_pending_G. Sample';
+const KNOWN = 'myb_pw_own_known_G. Sample';
 
 // ── The page: an empty body, where the overlay mounts its OWN markup (`_mount`) ────────────────────
 /** Every event the overlay dispatched on the document, by type — the host page's cue. @type {string[]} */
@@ -90,14 +80,14 @@ function enter(/** @type {any} */ target, isComposing = false) {
     return e.defaultPrevented;
 }
 
-beforeEach(() => { setCalls = 0; reauthCalls = 0; authStatus = 'named'; setImpl = null; statusImpl = null; statusFromCache = false; storageCalls.length = 0; dispatched.length = 0; stored.clear(); stored.set(MARKER, '1'); freshDom(); });
+beforeEach(() => { setCalls = 0; authStatus = 'named'; setImpl = null; statusImpl = null; statusFromCache = false; storageCalls.length = 0; dispatched.length = 0; stored.clear(); stored.set(MARKER, '1'); freshDom(); });
 
 /** Let promise chains and the overlay's handlers run (setImmediate, so a mocked setTimeout cannot hold it). */
 const flush = async () => { for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r)); };
 /** Open the overlay and wait for it to take focus. `done` resolves when it closes.
  *  @returns {Promise<{ done: Promise<boolean> }>} */
 async function openOverlay() {
-    const done = initPasswordForce('G. Miller');
+    const done = initPasswordForce('G. Sample');
     for (let i = 0; i < 40 && doc.activeElement !== ids.pwfNew; i++) await new Promise(r => setTimeout(r, 5));
     assert.equal(doc.activeElement, ids.pwfNew, 'premise: the overlay is up');
     return { done };
@@ -226,32 +216,9 @@ test('…and a write that is REFUSED stops being counted, so no reload is held f
     ids.pwfEscape.click();
 });
 
-test('Enter in the revealed current-password field re-authenticates and saves', async () => {
-    void initPasswordForce('G. Miller');                       // resolves only when the overlay closes
-    for (let i = 0; i < 40 && doc.activeElement !== ids.pwfNew; i++) await new Promise(r => setTimeout(r, 5));
-    assert.equal(doc.activeElement, ids.pwfNew, 'premise: the overlay is up');
-
-    ids.pwfNew.value = ids.pwfConfirm.value = 'a-real-password-9';
-    assert.equal(enter(ids.pwfConfirm), true, 'a new-password field still submits');
-    await settle();
-    assert.equal(setCalls, 1);
-    assert.equal(ids.pwfCurrentWrap.hidden, false, 'premise: the stale sign-in revealed the current-password box');
-    assert.equal(doc.activeElement, ids.pwfCurrent, 'premise: and focused it');
-
-    assert.equal(enter(ids.pwfEscape), false, 'a button never takes the key — it activates itself');
-    await settle();
-    assert.equal(reauthCalls, 0);
-
-    ids.pwfCurrent.value = 'miller';
-    assert.equal(enter(ids.pwfCurrent), true, 'the current-password box submits too');
-    await settle();
-    assert.equal(reauthCalls, 1, 'the re-authentication ran');
-    assert.equal(setCalls, 2, 'and the save was retried');
-});
-
 test('the one-shot marker is consumed, so a later load is never taken for a sign-in', async () => {
     authStatus = 'none';                                       // refused below — this is about the marker
-    assert.equal(await initPasswordForce('G. Miller'), false);
+    assert.equal(await initPasswordForce('G. Sample'), false);
     assert.ok(lsDeleted().includes(MARKER),
         'the marker was left in place, so the NEXT load would be treated as a sign-in too');
 });
@@ -262,7 +229,7 @@ test('an ordinary open compels a member still on the surname — and asks for th
     stored.delete(MARKER);
     let read = 0;
     statusImpl = async () => { read++; return {}; };           // {}: not migrated
-    const done = initPasswordForce('G. Miller');
+    const done = initPasswordForce('G. Sample');
     for (let i = 0; i < 40 && doc.activeElement !== ids.pwfNew; i++) await new Promise(r => setTimeout(r, 5));
     assert.equal(doc.activeElement, ids.pwfNew, 'the overlay did not open on an ordinary open');
     assert.equal(read, 1);
@@ -272,7 +239,7 @@ test('an ordinary open compels a member still on the surname — and asks for th
 });
 
 test('after a sign-in the current-password box stays hidden — the sign-in was seconds ago', async () => {
-    const done = initPasswordForce('G. Miller');
+    const done = initPasswordForce('G. Sample');
     for (let i = 0; i < 40 && doc.activeElement !== ids.pwfNew; i++) await new Promise(r => setTimeout(r, 5));
     assert.equal(ids.pwfCurrentWrap.hidden, true);
     ids.pwfEscape.click();
@@ -283,17 +250,17 @@ test('an ordinary open costs nothing once this device has seen the member\'s own
     stored.delete(MARKER);
     let read = 0;
     statusImpl = async () => { read++; return { passwordSetAt: { toMillis: () => 1 } }; };
-    assert.equal(await initPasswordForce('G. Miller'), false);
+    assert.equal(await initPasswordForce('G. Sample'), false);
     assert.equal(read, 1, 'the first open asks the server');
     assert.equal(stored.get(KNOWN), '1', 'and keeps the answer');
-    assert.equal(await initPasswordForce('G. Miller'), false);
+    assert.equal(await initPasswordForce('G. Sample'), false);
     assert.equal(read, 1, 'the next open needs no read at all');
 });
 
 test('a sign-in asks the server whatever this device remembers — and forgets a "migrated" the server denies', async () => {
     stored.set(KNOWN, '1');                                    // e.g. remembered from before an admin reset
     statusImpl = async () => ({});                             // the server: back on the surname
-    const done = initPasswordForce('G. Miller');
+    const done = initPasswordForce('G. Sample');
     for (let i = 0; i < 40 && doc.activeElement !== ids.pwfNew; i++) await new Promise(r => setTimeout(r, 5));
     assert.equal(doc.activeElement, ids.pwfNew, 'a remembered answer must never stop the step after a sign-in');
     assert.equal(stored.has(KNOWN), false, 'the stale "migrated" was kept, so later opens would skip the step');
@@ -307,12 +274,12 @@ test('a sign-in asks the server whatever this device remembers — and forgets a
 test('a sign-in whose status read fails forgets the old "own password", so the next open asks again', async () => {
     stored.set(KNOWN, '1');                                    // remembered from before the admin reset
     statusImpl = async () => { throw new Error('offline'); };  // the read after the sign-in fails
-    assert.equal(await initPasswordForce('G. Miller'), false, 'a failed read never blocks');
+    assert.equal(await initPasswordForce('G. Sample'), false, 'a failed read never blocks');
     assert.equal(stored.has(KNOWN), false, 'the old "own password" outlived the sign-in');
-    assert.equal(passwordStepMayBeDue('G. Miller'), true, 'the Calendar would skip the step on every later open');
+    assert.equal(passwordStepMayBeDue('G. Sample'), true, 'the Calendar would skip the step on every later open');
 
     statusImpl = async () => ({});                             // the next open reads: on the surname
-    const done = initPasswordForce('G. Miller');
+    const done = initPasswordForce('G. Sample');
     for (let i = 0; i < 40 && doc.activeElement !== ids.pwfNew; i++) await new Promise(r => setTimeout(r, 5));
     assert.equal(doc.activeElement, ids.pwfNew, 'the next ordinary open did not ask');
     ids.pwfEscape.click();
@@ -321,18 +288,18 @@ test('a sign-in whose status read fails forgets the old "own password", so the n
 
 test('passwordStepMayBeDue: a sign-in marker, or no note of the member\'s own password, makes the step due', () => {
     stored.clear();
-    assert.equal(passwordStepMayBeDue('G. Miller'), true, 'nothing known: due');
+    assert.equal(passwordStepMayBeDue('G. Sample'), true, 'nothing known: due');
     stored.set(KNOWN, '1');
-    assert.equal(passwordStepMayBeDue('G. Miller'), false, 'own password seen, no sign-in: nothing to do');
+    assert.equal(passwordStepMayBeDue('G. Sample'), false, 'own password seen, no sign-in: nothing to do');
     stored.set(MARKER, '1');
-    assert.equal(passwordStepMayBeDue('G. Miller'), true, 'a sign-in is always due');
+    assert.equal(passwordStepMayBeDue('G. Sample'), true, 'a sign-in is always due');
 });
 
 test('a load whose identity is not a named member is never compelled — whatever the marker says', async () => {
     for (const status of ['signedOut', 'degraded', 'resolving', 'initialising']) {
         doc.activeElement = null;
         authStatus = status;
-        const r = await Promise.race([initPasswordForce('G. Miller'), new Promise(res => setTimeout(() => res('opened'), 200))]);
+        const r = await Promise.race([initPasswordForce('G. Sample'), new Promise(res => setTimeout(() => res('opened'), 200))]);
         assert.equal(r, false, `the overlay compelled a ${status} load`);
         assert.notEqual(doc.activeElement, ids.pwfNew, `the overlay opened for a ${status} load`);
     }
@@ -342,7 +309,7 @@ test('Show is a plain button that names what it will do — never a toggle as we
     // With `aria-pressed` beside the changing name, a screen reader read "Hide password, pressed": a
     // toggle's label must not change with its state (WAI-ARIA APG, Button). The name has to change
     // here, because it carries the visible "Show"/"Hide" — so the pressed state is what goes.
-    void initPasswordForce('G. Miller');                       // resolves only when the overlay closes
+    void initPasswordForce('G. Sample');                       // resolves only when the overlay closes
     for (let i = 0; i < 40 && doc.activeElement !== ids.pwfNew; i++) await new Promise(r => setTimeout(r, 5));
     assert.equal(doc.activeElement, ids.pwfNew, 'premise: the overlay is up');
     ids.pwfToggle.click();
@@ -356,28 +323,10 @@ test('Show is a plain button that names what it will do — never a toggle as we
     assert.equal(ids.pwfToggle.getAttribute('aria-label'), 'Show password');
 });
 
-test('a rate-limited save offers the escape — the member cannot proceed by typing', async () => {
-    setImpl = async () => { throw Object.assign(new Error('slow down'), { code: 'auth/too-many-requests' }); };
-    const done = initPasswordForce('G. Miller');               // resolves when the overlay closes
-    for (let i = 0; i < 40 && doc.activeElement !== ids.pwfNew; i++) await new Promise(r => setTimeout(r, 5));
-    assert.equal(doc.activeElement, ids.pwfNew, 'premise: the overlay is up');
-    ids.pwfNew.value = ids.pwfConfirm.value = 'a-real-password-9';
-    enter(ids.pwfConfirm);
-    await settle();
-    assert.equal(setCalls, 1, 'premise: the save was tried');
-    assert.equal(ids.pwfEscape.hidden, false, 'a rate-limited member was left with no way out');
-    ids.pwfEscape.click();                                     // leave, so the overlay is not open for later tests
-    await Promise.race([done, settle()]);
-});
-
-
 // ── A MANDATORY SCREEN MUST NEVER BECOME A LOCKOUT (sign-in check, 11 Nov 2026) ───────────────────────
-// Two of the overlay's ways out had nothing holding them: a status read that fails lets the member
-// through rather than compelling them on a guess, and a save that cannot reach the server offers the
-// escape, as a rate limit does. Breaking either left every suite green.
 test('a status read that fails lets the member through — the overlay never opens', async () => {
     statusImpl = async () => { throw Object.assign(new Error('offline'), { code: 'unavailable' }); };
-    assert.equal(await initPasswordForce('G. Miller'), false);
+    assert.equal(await initPasswordForce('G. Sample'), false);
     assert.equal(doc.activeElement, doc.body, 'the overlay opened on a read nobody could complete');
 });
 
@@ -386,21 +335,22 @@ test('an answer from this device\'s offline copy is not trusted — the overlay 
     // mandatory screen then told them, offline, that their current password was their surname.
     stored.delete(MARKER);                                     // an ordinary open
     statusFromCache = true;
-    assert.equal(await initPasswordForce('G. Miller'), false);
+    assert.equal(await initPasswordForce('G. Sample'), false);
     assert.equal(doc.activeElement, doc.body, 'the overlay opened on the offline copy');
     assert.ok(!lsDeleted().includes(KNOWN), 'a read that was not made decides nothing about the "own password" note');
 });
 
-test('an offline or timed-out save offers the escape too — typing again cannot help', async () => {
-    for (const code of ['auth/network-request-failed', 'myb/timeout']) {
+test('a rate-limited, offline or timed-out save offers the escape — typing again cannot help', async () => {
+    for (const code of ['auth/too-many-requests', 'auth/network-request-failed', 'myb/timeout']) {
         freshDom(); setCalls = 0;
-        setImpl = async () => { throw Object.assign(new Error('no connection'), { code }); };
+        setImpl = async () => { throw Object.assign(new Error('refused'), { code }); };
         const { done } = await openOverlay();
         ids.pwfNew.value = ids.pwfConfirm.value = 'a-real-password-9';
+        ids.pwfCurrent.value = 'sample';   // after the first, an ordinary open, which asks for it
         enter(ids.pwfConfirm);
         await settle();
         assert.equal(setCalls, 1, `premise: the save was tried (${code})`);
-        assert.equal(ids.pwfEscape.hidden, false, `${code}: a member who cannot reach the server was left with no way out`);
+        assert.equal(ids.pwfEscape.hidden, false, `${code}: a member typing cannot help was left with no way out`);
         ids.pwfEscape.click();
         await Promise.race([done, settle()]);
     }

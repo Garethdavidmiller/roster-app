@@ -1,31 +1,14 @@
 // @lane unit
 /**
- * Guard for the pages' CARD_TIPS content.
- * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/tips-content.test.mjs   (part of `npm run test:unit`)
+ * tips-content.test.mjs — each page's CARD_TIPS is the shape its renderer reads, and every `?` has content behind it.
  *
- * WHY THIS FILE EXISTS — a real staff-reported error, v19.13:
+ * The `?` on Operations → Password Reset Requests once threw (`tips.sections is not iterable`) and its panel never opened:
+ * one entry, added by hand in the old flat shape beside nine that were right, in a plain object nothing looked at.
  *
- *     TypeError: tips.sections is not iterable
- *         at render (tips-lightbox.js:49)
- *
- * Tapping the `?` on Operations → Password Reset Requests threw and the panel never opened. The
- * entry had been hand-written in the OLD flat shape — `{ title, items: [...] }` — while the renderer
- * has required `{ title, sections: [{ items: [...] }] }` since the four copy-pasted implementations
- * were unified into `tips-lightbox.js`. Nine sibling entries in the same object were correct; this
- * one was added later, by hand, at the wrong indentation, and nothing looked.
- *
- * It could not have been caught by anything already in the suite: the content is a plain object
- * literal inside a 1,900-line coordinator, the renderer is only reachable through a DOM click, and
- * the e2e suite opens no tips panel. So it needed a human to press that one button on that one page.
- *
- * These checks are STRUCTURAL — they say the content matches the shape the renderer consumes, and
- * that every `?` button has content behind it. They say nothing about whether the wording is any good.
- *
- * Each page's `CARD_TIPS` is IMPORTED from its tips module, so what is checked is the object the page
- * renders, built from the constants its own module imports. Where a test
- * needs a tip built from a DIFFERENT constant (a stand-in, to prove the words follow it), the
- * constant's module is replaced for one fresh import of the tips module (`tipsWith`), which is why
- * this file is in the unit lane.
+ * STRUCTURAL: nothing here says whether the wording is any good. `CARD_TIPS` is IMPORTED from each page's tips module, so
+ * what is checked is the object the page renders, built from the constants that module imports. Where a test needs a tip
+ * built from a DIFFERENT constant, to prove the words follow it, that constant's module is replaced for one fresh import
+ * (`tipsWith`), which is why this file is in the unit lane.
  */
 import { test, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';

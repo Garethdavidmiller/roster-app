@@ -185,6 +185,16 @@ async function daySheetShape(page) {
 
 for (const p of PICKERS) {
     test.describe(`picker sheet: ${p.name}`, () => {
+        // The handle's strip spans the top of the sheet and stands over what scrolls beneath it, so it took the top of the ✕.
+        if (!p.close.endsWith('Cancel')) test('its ✕ answers from its top edge to its foot, over the handle\'s strip', async ({ page }) => {
+            await openAt(page, p, PHONE);
+            const answers = await page.locator(p.close).evaluate(e => {
+                const r = e.getBoundingClientRect();
+                return [r.top + 1, r.top + r.height / 2, r.bottom - 1].map(y => e.contains(document.elementFromPoint(r.left + r.width / 2, y)));
+            });
+            expect(answers, 'the top, the middle and the foot of the ✕').toEqual([true, true, true]);
+        });
+
         test('on a phone it is a sheet on the bottom edge, full width, shaped, veiled and moving as the day sheet is', async ({ page, context }) => {
             const day = await daySheetShape(await appTab(context));
             await openAt(page, p, PHONE);

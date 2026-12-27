@@ -121,15 +121,8 @@
         }
 
         /* ---- List feedback (after delete) ---- */
-        .list-feedback {
-            display: none;
-            padding: 8px 14px;
-            font-size: var(--type-small);
-            font-weight: 600;
-            border-top: 1px solid var(--border-light);
-        }
-        .list-feedback.success { display: block; }
-        .list-feedback.error   { display: block; background: var(--error-bg);    color: var(--error-text); }
+        /* The app's one receipt (shared-cards.css → THE RECEIPT), shown while it says something. */
+        .list-feedback:not(.success, .error) { display: none; }
         /* A keyboard delete that removes the control holding focus hands it to the line saying what happened
            (admin-booked-periods.js, admin-saved-changes.js — tabindex="-1", never a Tab stop). That line wears
            the app's ring, not the browser's own; inset, because the cards clip and this one runs edge to edge. */

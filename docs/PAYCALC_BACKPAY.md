@@ -100,8 +100,8 @@ below are in the comments of `prefillBackPay`, `restoreBpState` and `calcBackPay
    store — and SHOW whenever any figure is NOT on record, so hand-completion still works.
 2. The tile's basis then reads "From your payslips · N of N entered · 🔒 rates on record" — the rates are
    never stated twice — and adds "payslips with no hours count basic pay and London Allowance only" while the card names any.
-3. **The notice does not restate the paid-in payslip** whenever `bpP` is set — only how the lump is taxed
-   ("as pay on that one payslip", never "in full", C8; a link to Year to Date) and the missing-hours line. With
+3. **The notice does not restate the paid-in payslip** once there is one — only how the lump is taxed
+   ("as pay on that one payslip", never "in full"; a link to Year to Date) and the missing-hours line. With
    no figure, the story says what to do and the notice only why ("No figure yet: …").
 4. **"Enter the amount from your payslip" is DISABLED until the paid-in payslip can be in hand**
    (`payslipMayBeInHand`). A restored manual selection for a still-future payslip falls back to
@@ -153,8 +153,8 @@ which also holds `calculate()` to handing the banners those same two sums.
   Its words, its three states and the rule that "Includes" only ever describes a sum in the figure
   are `paycalc-money-banner.js`'s header. The second line (`.bp-banner-note`, owner request Jul
   2026): "For the best estimate, fill in your hours on each payslip back to 1 April <award year>." —
-  none for a lump typed from the payslip, and none once the card names no payslip missing hours (C11,
-  `bpState().missing`). Every surface labels an unconfirmed award via
+  none for a lump typed from the payslip, and none once the card names no payslip missing hours
+  (`bpState().missing`). Every surface labels an unconfirmed award via
   `_bpIsEstimate`; once confirmed the same flow computes the REAL lump with plain labels — still
   opt-in.
 

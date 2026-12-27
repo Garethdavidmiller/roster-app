@@ -11,6 +11,7 @@
 # or a mark that disagrees with its colour, so a rebuild that skips this step fails rather than shipping unmarked. A figure
 # already marked is left alone, so running it twice changes nothing.
 #   python3 docs/links-26/tooling/deck-marks.py
+if __name__ == '__main__': import record   # the pack is a record, so running this stops here; read as a library, it does not
 import os, re, shutil, tempfile, zipfile
 
 TOOL = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(TOOL, '..', 'presentations')

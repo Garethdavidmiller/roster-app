@@ -1,31 +1,16 @@
 // @lane hygiene
 /**
- * page-identity-parity.test.mjs — each page's colour is declared ONCE, and everything that wears it
- * agrees (v25.14). No browser: it reads the served stylesheets and the drawer's page list.
+ * page-identity-parity.test.mjs — each page's colour is declared ONCE, and everything that wears it agrees (v25.14).
  *
- * WHY THIS FILE EXISTS. Until v25.14 every page restated its colour in two hand-written rules — the
- * header badge (gone since 22 Dec 2026: the page's head carries its tile) and the About badge — and the copies
- * had already drifted: Link Designer's About badge had a full-strength border where every other page's was a
- * 35% tint. v25.14 made the colour three tokens each page declares in its own `:root` (shared.css → "Page
- * identity"), read by the About badge and — since v25.16 — every chosen control. Four
- * things keep that true, one test each:
- *
- *   1. Every card page declares the whole trio, once, at the top level of its own stylesheet. A
- *      missing token is not an error anything reports — the browser falls back to the default, so a
- *      page that forgot `--page-accent-text` reads its About badge in the Calendar's gold on its own
- *      tint, and looks nearly right.
- *   2. No page stylesheet restates a badge's colour. That is exactly the drift the trio replaced,
- *      and it comes back one well-meant rule at a time.
- *   3. The colour a page declares is the colour of the drawer pill that takes you there. The pill you
- *      tap and the badge you arrive at are one identity held in two hand-written places — the page
- *      stylesheets and the drawer's pill rules — so only a check keeps them in step.
- *   4. A CHOSEN control fills with its page's colour (v25.16). Before, a chosen tab was navy on most
- *      pages, raspberry on one Trains row and a gold tint on Link Designer, so one screen could show two
- *      colours for one idea — the owner's screenshots showed Trains' raspberry view above a navy day.
- *      Each chosen colour was right where it was written; only reading them all together showed the
- *      drift, so that is what the test does. A choice with a MEANING (a shift type, yes or no) keeps
- *      its meaning's colour, and is named below with the reason.
- *
+ * Each page declares three tokens in its own `:root` (shared.css → "Page identity"), read by its About badge and every chosen
+ * control; restated by hand per page, the copies had drifted. Four things keep that true, one test each:
+ *   1. Every card page declares the whole trio, once, at the top level of its own stylesheet. A missing one is an error
+ *      nothing reports: the page falls back to the default and looks nearly right.
+ *   2. No page stylesheet restates a badge's colour.
+ *   3. The colour a page declares is the colour of the drawer pill that takes you there.
+ *   4. A CHOSEN control fills with its page's colour (v25.16): each was right where it was written, and one screen showed two
+ *      colours for one idea. A choice with a MEANING (a shift type, yes or no) keeps its meaning's colour, and is named
+ *      below with the reason.
  * A fifth block, at the end, holds a shift type to ONE colour on Admin and Operations; it says why there.
  */
 import { test } from 'node:test';

@@ -1,11 +1,9 @@
-
-
 # Operations Reference — the regular jobs
 
 *Last updated: December 2026 — v31.30 · Updated every 0.10 version*
 
 What the person running the app does most weeks and whenever people change: the steps and facts, for the owner and for
-an editor. What changed at which version is in git, not here. Three companions hold what is needed less often:
+an editor. Three companions hold what is needed less often:
 
 | Need | File |
 |---|---|
@@ -122,25 +120,25 @@ one").
 
 ## Firebase Auth — full detail
 
-
 ### Email and password convention
 
 | Display name | Firebase email | Firebase password |
 |---|---|---|
-| G. Miller | g.miller@myb-roster.local | miller |
-| C. Francisco-Charles | c.franciscocharles@myb-roster.local | franciscocharles |
-| L. Atrakimaviciene | l.atrakimaviciene@myb-roster.local | atrakimaviciene |
+| A. Example | a.example@myb-roster.local | example |
+| Q. Double-Example | q.doubleexample@myb-roster.local | doubleexample |
+| A. Exam | a.exam@myb-roster.local | examex |
 
-The `@myb-roster.local` domain is synthetic: nothing receives mail there.
+Invented names, always: never write a colleague's beside their default password. The `@myb-roster.local` domain is
+synthetic: nothing receives mail there.
 
 **Three copies of the email rule, kept equal:** `nameToEmail` / `normaliseSurname` in `auth-identity.js`, the CommonJS
 twin in `functions/auth-identity.js`, and `memberEmailFor` in `firestore.rules` (`storage.rules` repeats it,
-held equal by `rules-claim-gate.test.mjs`) — a mismatch with the rules copy locks that member out. `surname-parity.test.mjs` pins the first two, the whole-roster test in
-`firestore.rules.test.mjs` the third. The rules engine's `lower()` lowers A–Z only, so `memberEmailFor` maps İ
-(U+0130) and the Kelvin sign (U+212A) by hand.
+held equal by `rules-claim-gate.test.mjs`) — a mismatch with the rules copy locks that member out.
+`surname-parity.test.mjs` pins the first two, the whole-roster test in `firestore.rules.test.mjs` the third. The rules
+engine's `lower()` lowers A–Z only, so `memberEmailFor` maps İ (U+0130) and the Kelvin sign (U+212A) by hand.
 
 **The default password:** the surname, lowercase, letters only, **padded to at least 6 characters by repeating it**
-(`"tuck"` → `"tucktu"`): `surnamePassword` in `auth-identity.js`. The client never CREATES a missing account: only
+(`"exam"` → `"examex"`): `surnamePassword` in `auth-identity.js`. The client never CREATES a missing account: only
 Operations → Set up accounts does.
 
 **Chosen passwords:** a member can set their own in Settings → Password, after which the surname no longer works for

@@ -1,6 +1,6 @@
-// Everything the PDF states, computed by the app's own modules for BOTH the live roster and the proposal.
+// Everything the PDF states, computed by the app's own modules for BOTH today's link (as frozen at the vote) and the proposal.
 // KEPT FROM THE 24-LINE WORK (moved here from docs/links-24/tooling on 7 Nov 2026, when that folder was removed;
-// restore it whole with `git checkout 924b9dbc -- docs/links-24`). Unchanged but for its import depths: league.mjs
+// restore it whole with `git checkout 924b9dbc -- docs/links-24`). Unchanged but for its import depths and where today's link is read from: league.mjs
 // scores the Familiar Nine (24) reference row with it, and that row sits inside the main league's range, so every
 // score in the pack depends on it reading Familiar Nine exactly as it always has. Do not fold it into the 26-line
 // report-data.mjs one folder up: the two have diverged since, and the row's figures are this module's.
@@ -12,7 +12,9 @@ import { assessFatigue, maxHoursInAny7Days, toSequence } from '../../maths/link-
 import { assessHardLimits, MAX_CONSECUTIVE_WORKED_DAYS } from '../../maths/link-designer-limits.js';
 import { scoreOrder, reorderLines, applyOrder, OBJECTIVES } from '../../maths/link-designer-adjacency.js';
 import { DEC_2026_DEMAND, demandBucket, peakCars, movementsOutside, DEC_2026_MOVEMENTS } from '../../maths/link-designer-demand.js';
-import { weeklyRoster } from '../../../../roster-cycle-data.js';
+// today's link as the pack froze it, not the live roster (the whole-app check, 27 Dec 2026): Familiar Nine's familiar shift
+// times are counted against it, so an edit to the roster moved its score. The two were the same that day.
+const FROZEN = JSON.parse(readFileSync(new URL('../frozen-inputs.json', import.meta.url), 'utf8'));
 
 // Early / late for the one-turn and mixing counts. The managers' edition splits at 11:00, as every sheet defines an
 // early (accuracy check, 28 Sep 2026 — at 09:00 a week could count as one shift time AND as mixing early and late);
@@ -428,7 +430,7 @@ export function folderRank(metric, value, lowerIsBetter = true) {
   return { n: vals.length, best, worst, rank: better + 1, ties: vals.filter(v => v === value).length, isBest: value === best };
 }
 
-export function today() { const p = {}; for (let i = 1; i <= 20; i++) p[String(i)] = { ...weeklyRoster[String(i)] }; return { patterns: p, lines: 20 }; }
+export function today() { const p = {}; for (let i = 1; i <= 20; i++) p[String(i)] = { ...FROZEN.today[String(i)] }; return { patterns: p, lines: 20 }; }
 
 export function pickBest(files) {
   const cands = files.map(f => JSON.parse(readFileSync(f, 'utf8'))).sort((a, b) => a.cost - b.cost);

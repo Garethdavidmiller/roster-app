@@ -2,22 +2,13 @@
 /**
  * settings-status.test.mjs — the one line at the top of Settings, and which cards open themselves.
  *
- * Organised by what a wrong answer COSTS, and the two directions are nothing like each other:
+ *   FALSE REASSURANCE is the dangerous one, and silent. "✓ You're all set" over a page that has not finished reading, or a
+ *   read that FAILED, tells a member their password is their own when nobody knows, and they close the page. So `unknown` and
+ *   `error` each have a block of their own: `summarise` is right for every state it is GIVEN, and the fault is what it does
+ *   with the ones it was not.
  *
- *   FALSE REASSURANCE is the dangerous one and it is silent. "✓ You're all set" over a page that
- *   has not finished reading — or over a read that FAILED — tells a member their password is
- *   their own when nobody knows, and they close the page. Nothing errors, nothing looks wrong,
- *   and the thing Settings exists to tell them is the thing it got wrong. Every state that is not
- *   a confirmed `ok` has to be prevented from reading as one, which is why `unknown` and `error`
- *   each get their own block below rather than being folded into "not ok".
- *
- *   FALSE ALARM costs attention. A card that opens itself when nothing is wrong, or a to-do listed
- *   for a device that cannot do the thing, teaches the member that the summary is noise — and a
- *   summary nobody believes is worse than no summary, because the page is now longer as well.
- *
- * A per-function suite would pass on exactly the code that produces the first failure: `summarise`
- * is trivially right for every state it is GIVEN, and the defect is what it does with the states
- * it was not given.
+ *   FALSE ALARM costs attention. A card that opens itself with nothing wrong, or a to-do for a device that cannot do it,
+ *   teaches the member that the summary is noise.
  */
 
 import { test, describe } from 'node:test';

@@ -10,7 +10,7 @@
  * fill, an edge, a word, a dot — is that kind's colour. Words inside a sentence are not a label, nor is a pop-up's or a section's own
  * title, nor what cannot be chosen, which is grey to say so (§6). It reads the paint, so a class name cannot satisfy it. Not here: Absent and Rest, which are grey by decision (§3.2).
  * @param {Record<string, string>} tokens shared.css's own (colour-census.mjs → colourTokens), so a guide is read against the app's
- * @returns {Array<{ el: string, text: string, want: string }> & { surveyed: number }}
+ * @returns {{ found: Array<{ el: string, text: string, want: string }>, surveyed: number }} `surveyed`: labels read
  */
 export function greyMeanings(tokens) {
     /** Each hue, and the labels that mean it. The names are the app's own: §3.2's kinds, and Pay's rates (§6.7). @type {[string, string, RegExp][]} */
@@ -57,7 +57,7 @@ export function greyMeanings(tokens) {
         const beside = [...(e.parentElement?.childNodes ?? [])].some(n => n.nodeType === 3 && /[a-z]{2}/i.test(n.textContent ?? ''));
         if (!beside) labels.push([e, k]);
     }
-    const found = /** @type {any} */ ([]);
+    /** @type {Array<{ el: string, text: string, want: string }>} */ const found = [];
     for (const [e, k] of labels) {
         // Its row: as far out as holds no other kind's label.
         let row = /** @type {Element} */ (e);
@@ -66,6 +66,5 @@ export function greyMeanings(tokens) {
         const cls = typeof e.className === 'string' && e.className ? `.${e.className.trim().split(/\s+/).slice(0, 2).join('.')}` : '';
         found.push({ el: `${e.tagName.toLowerCase()}${cls}`, text: (e.textContent ?? '').trim(), want: KINDS[k][0] });
     }
-    found.surveyed = labels.length;
-    return found;
+    return { found, surveyed: labels.length };
 }

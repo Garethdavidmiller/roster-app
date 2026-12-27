@@ -131,7 +131,7 @@ const p3 = `<section class="page p3">
         [`${A.newTimes.length === 1 ? 'One new duty time' : `${A.newTimes.length} new duty times`}`, `, ${list(A.newTimes)}, which replaces today's 07:55 Sunday.`],
         ['A Friday-to-Sunday break', ' every six weeks, and no fatigue risk factors.'],
     ], [
-        ['Few whole weekends off', `: ${yr(A, A.weekends.off)} a year, against ${yr(T, T.weekends.off)} today.`],
+        ['Fewer whole weekends off than Option B', `: ${yr(A, A.weekends.off)} a year, against ${yr(B, B.weekends.off)}.`],   // it is MORE than today's, so against today it is no cost
         [`${yr(A, A.earliestCount)} starts at ${clock(A.earliest)} a year`, `, against ${yr(T, T.earliestCount)} today.`],
         ['A lone rest day', ' in the middle of line 5\'s week.'],
     ])}

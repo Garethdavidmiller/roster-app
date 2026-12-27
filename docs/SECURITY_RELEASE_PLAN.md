@@ -68,7 +68,7 @@ owner decides what is worth doing and when):
 
 | # | Change | Why there | Unblocks |
 |---|---|---|---|
-| 1 | **C6 — one-time recovery/activation codes** | The biggest remaining weakness: recovery makes the surname valid again | C5; activating a new starter with no seeded surname |
+| 1 | **C6 — take the old reset away** | The biggest remaining weakness: `resetMemberPassword` makes the surname valid again | C5; activating a new starter with no seeded surname |
 | 2 | **Keep converting personal devices** | Everything needed exists; Operations' Account status states it as "N/M own password" per grade | The fewer surnames left, the fewer people C5 stops at the door |
 | 3 | **C5 — retire the surname entirely** | The milestone; the direction is chosen, the switch waits on the test | Removes a whole credential class |
 | 4 | **C2 — verified work-email recovery** | Needs a mail relay, and C6 first, so it is a SECOND route | The admin route becomes true break-glass |
@@ -259,7 +259,7 @@ experiment with no failure criterion can only conclude "proceed".
 | Grace-mode reliance | _to be set_ | Offline is doing more work than designed; E4 is load-bearing |
 | Launches resolved by an existing session | _to be set_ | If low, the wall is a daily event, not an occasional one |
 | `neverSignedIn` at cutover | _to be set_ | The population E5 would lock out with no route back |
-| Migration percentage (Track C) | ≥90% (agreed for C5) | — |
+| Migration percentage (Track C) | _to be set_ (≥90% was C5's Route 1, set aside) | How many still sign in with a surname — C5's question, not E3's |
 
 ### Verification, per phase
 - [ ] A fresh **private window**, cold cache — never an installed app.

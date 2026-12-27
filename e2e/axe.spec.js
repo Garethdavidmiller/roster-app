@@ -13,7 +13,7 @@ import { openCardTips, seedSession, seedMember, seedMemberSession, seedCalendarM
 import { GUIDE_PAGES } from '../scripts/app-pages.mjs';
 import { openAbout } from './calendar-helpers.js';
 import { drawerAsDialog } from './admin-helpers.js';
-import { alSheetFixture } from './al-sheet-fixture.js';
+import { alSheetFixture, AL_SHEET_PEOPLE } from './al-sheet-fixture.js';
 import { SAVE_WORDS } from '../al-leave-words.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { CALENDAR_NOTICES } from '../calendar-notice-list.js';
@@ -311,7 +311,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         // on the first row as it loads they were hidden, axe skips what is hidden, and the scan below was the scan
         // above again — with the active pill's words set to its own fill it still passed. So the day is ticked as a
         // manager ticks it, and the pills must be SHOWN before the scan is believed.
-        const day = page.locator('.day-row:not(.is-sunday)').nth(2);
+        const day = page.locator('.day-row').nth(2);
         await page.locator(`#day-cb-${await day.getAttribute('data-date')}`).check({ force: true });
         await expect(day.locator('.type-pill-btn').first()).toBeVisible();
         const forced = await day.evaluate(row => {
@@ -533,6 +533,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     // what the Save writes, so the fresh check after it draws them.
     test('operations — the annual leave sheet, checked and saved (admin, signed in)', async ({ page }) => {
         const fx = await alSheetFixture();
+        await withRosterRows(page, AL_SHEET_PEOPLE);
         await page.addInitScript((rows) => {
             const w = /** @type {any} */ (window);
             w.__E2E = { ...(w.__E2E || {}), authUser: true, docs: [], docsByQuery: { overrides: rows }, writesLand: true };

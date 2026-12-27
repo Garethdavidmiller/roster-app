@@ -1,21 +1,10 @@
 // @lane hygiene
 /**
- * Static hygiene guard for the CI workflows.
- * Run: node scripts/run-tests.mjs test/workflow-hygiene.test.mjs   (part of `npm run test:hygiene`)
+ * workflow-hygiene.test.mjs — static rules for the CI workflows.
  *
- * WHY THIS FILE EXISTS. `workflow-lint.yml` validates every workflow's YAML and enforces
- * `timeout-minutes` on every job — but it cannot guard its OWN toolchain, and it only runs when
- * `.github/workflows/**` changes.
- *
- * That combination hides a specific regression. `workflow-lint` parses YAML with PyYAML, which is
- * NOT a documented guarantee of the `ubuntu-latest` image — it is present today, probably
- * transitively via another preinstalled tool, on an image that moves. v19.13 pinned an explicit
- * install. If someone later deletes that step, `workflow-lint` fires (a workflow file changed),
- * PyYAML is still there transitively, the job passes — and the fix is silently gone until a runner
- * refresh fails the job BEFORE it validates anything, which is a baffling way for a workflow-only
- * change to break.
- *
- * So the guard belongs HERE, in the suite that runs on every branch regardless of which files moved.
+ * `workflow-lint.yml` parses every workflow, but only when one changes, and it cannot guard its OWN tools: it reads YAML
+ * with PyYAML, which no runner image promises. Delete its install step and the job goes on passing until an image refresh
+ * fails it before it has validated anything. So the rules are HERE, in the suite that runs on every branch.
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -70,7 +59,7 @@ describe('a scheduled check that fails says so in an issue', () => {
     // GitHub's own word for it is an email to whoever last changed the schedule; the Mutation sweep was red for a week
     // before anybody looked (whole-app audit, 22 Dec 2026).
     /** Scheduled, and rightly without the shared reporter: each says so its own way. */
-    const OWN_WAY = ['live-health.yml', 'backup-check.yml', 'production-currency.yml', 'warm-browser-cache.yml'];
+    const OWN_WAY = ['live-health.yml', 'production-currency.yml'];
     const scheduled = readdirSync(WF_DIR).filter(f => /\.ya?ml$/.test(f) && /^ {2}schedule:/m.test(workflow(f)));
     test('the scheduled workflows are found', () => assert.ok(scheduled.length >= 8, scheduled.join(' ')));
     for (const file of scheduled.filter(f => !OWN_WAY.includes(f))) {
@@ -78,7 +67,11 @@ describe('a scheduled check that fails says so in an issue', () => {
             const src = workflow(file);
             const job = /\n {2}report:\n([\s\S]*?)(?=\n {2}[\w-]+:\n|$)/.exec(src)?.[1] ?? '';
             assert.match(job, /uses: \.\/\.github\/workflows\/report-failure\.yml/);
-            assert.match(job, /if: failure\(\) \|\| contains\(needs\.\*\.result, 'cancelled'\)/);
+            const cond = /^ {4}if: (.+)$/m.exec(job)?.[1] ?? '';
+            // One more condition is allowed: that the job has not said so itself, read from an output it declares.
+            const own = /^\((.+)\) && needs\.([\w-]+)\.outputs\.([\w-]+) != '\w+'$/.exec(cond);
+            assert.equal(own?.[1] ?? cond, "failure() || contains(needs.*.result, 'cancelled')");
+            if (own) assert.match(deployWorkflow(file).jobs.get(own[2]) ?? '', new RegExp(`^ {4}outputs:\\n {6}${own[3]}: `, 'm'), `${own[2]} declares no ${own[3]}`);
             assert.match(job, /issues: write/);
             const needs = /needs: ([\w-]+)/.exec(job)?.[1];
             assert.match(src, new RegExp(`^ {2}${needs}:$`, 'm'), 'it waits for a job that exists');
@@ -435,18 +428,11 @@ if (a[0] === 'api') {
 });
 
 // THE SUITE MUST NOT RUN TWICE, AND MUST NOT SKIP ITSELF (1 Sep and 26 Dec 2026)
-// `push` and `pull_request` both trigger e2e.yml, so a branch with a pull request open would run everything twice, and
-// a branch reset to main after a merge would run it all again on a commit main had accepted. The `guard` job answers
-// both. Until 26 Dec 2026 one shared `concurrency` group did the first, and whichever event fired LATER won: the
-// push's run, on the branch alone, 5 times in six days (CI audit).
-//
-// Asserted HERE rather than left to review because it fails SILENTLY and in opposite directions: a push that never
-// stands aside costs a second suite, while one that stands aside wrongly reports a green suite that ran nothing, on a
-// branch somebody is about to merge. So the guard's own script is run, on each answer GitHub can give it.
-//
-// The job list is read FROM THE FILE, never written down here. A hand-kept list is how a job added
-// next year opts out of the guard by simply not being mentioned — the failure mode this repo has
-// hit with the enumerated CSS class list, the `paths:` globs and the hand-listed `node --check`.
+// `push` and `pull_request` both trigger e2e.yml, so a branch with a pull request open would run everything twice, and one
+// reset to main after a merge would run it again on a commit main had accepted. The `guard` job answers both. It fails
+// SILENTLY and in opposite directions: a push that never stands aside costs a second suite; one that stands aside wrongly
+// reports a green suite that ran nothing. So the guard's own script is run, on each answer GitHub can give it, and the job
+// list is read FROM THE FILE: a job a hand-kept list does not mention opts out of the guard.
 describe('e2e.yml runs once per change, and only on new work', () => {
     const src = workflow('e2e.yml');
     const jobsAt = src.search(/^jobs:/m);
@@ -471,18 +457,10 @@ describe('e2e.yml runs once per change, and only on new work', () => {
     });
 
     test('the version guard cannot fail a branch that has already landed', () => {
-        // THE CONCURRENCY GROUP DOES NOT COVER THIS, which is why the escape exists in the job.
-        // It cancels a push run against its own PR run only while both are in flight; the ordinary
-        // working sequence — push, wait for green, THEN open the PR and merge — separates them by a
-        // whole CI cycle, so the PR run starts with nothing to cancel and then races the merge.
-        // Twice on 6 Sep 2026 that run compared the branch against a main which by then contained
-        // it (`main is v22.99 . this branch is v22.99`) and sent a failure email for a release that
-        // was correct.
-        //
-        // Ancestry cannot detect it — main squash-merges, so the branch's commits are never
-        // ancestors however completely it has landed, and a `pull_request` checkout is a merge
-        // commit that was on neither side. Only the CONTENT answers, so that is what is pinned:
-        // a two-dot diff against main's tip, restricted to the served files the branch touched.
+        // Push, wait for green, THEN open the PR and merge: the PR's run races the merge, and compared the branch with a main
+        // that already held it (`main is v22.99 . this branch is v22.99`), failing a release that was correct. Ancestry
+        // cannot tell, because main squash-merges. Only the CONTENT can: a two-dot diff against main's tip, restricted to the
+        // served files the branch touched.
         const job = blockOf('version');
         // Flags may sit between `--name-only` and the refs (`--no-renames`, pinned by the next test).
         const landed = /git diff --name-only(?: --[a-z-]+)* origin\/main HEAD --/.exec(job);
@@ -864,15 +842,10 @@ describe('the PR lane runs the Chromium suite exactly as the Hosting deploy\'s g
 });
 
 // EVERY DEPLOY WAITS FOR ITS WHOLE GATE, AND ONLY THE DEPLOY CAN SIGN IN (10 and 17 Nov 2026)
-// The Hosting deploy's tests moved into jobs of their own on 10 Nov 2026 (deploy-hosting.yml's comment
-// at the top of `jobs:` has the account), and the Functions and Rules deploys took the same shape on
-// 17 Nov 2026, so what running in one job used to guarantee — every test before the upload, every
-// failure reported — is now wiring, and each wire is one word in a list. Drop a job from `deploy`'s
-// `needs` and a release stops waiting for it. Drop one from `report-failure`'s and a gate job that
-// runs out of time is cancelled in silence: it leaves `deploy` SKIPPED, and neither `failure()` nor a
-// cancelled check of `deploy` alone sees that. Give a test job `id-token: write` and every test and
-// install script runs where a Google credential can be minted — which is how the Functions and Rules
-// deploys ran until 17 Nov 2026, and the Hosting one's install until then, under a comment saying not.
+// Each deploy's tests are jobs of their own, so what one job used to guarantee is now wiring, one word each. Drop a job from
+// `deploy`'s `needs` and a release stops waiting for it. Drop one from `report-failure`'s and a gate job that runs out of
+// time is cancelled in silence: `deploy` is SKIPPED, which `failure()` does not see. Give a test job `id-token: write` and
+// every test and install script runs where a Google credential can be minted.
 /** One workflow's jobs, each block with its comment lines dropped, and a deploy's gate: as they run, unless `src` says.
  *  @param {string} file @param {string} [src] */
 function deployWorkflow(file, src = workflow(file)) {
@@ -1162,20 +1135,12 @@ describe('each WebKit job runs its own entry', () => {
 });
 
 // A DEPLOY QUEUES; IT IS NEVER CANCELLED, AND NEVER RACES ITSELF (1 Sep 2026)
-// Two pushes to main used to deploy in parallel, each spending ~11 minutes on tests first. Nothing
-// ordered them, so the slower-testing FIRST push released second and staff got the older tree —
-// both runs green, nothing anywhere reporting it. A `concurrency` group with
-// `cancel-in-progress: false` serialises them, so the last tree to arrive is the last one live.
-//
-// EVERY CONTRACT HERE IS ABOUT A ONE-WORD EDIT THAT LOOKS LIKE TIDYING:
-//   `false` → `true`      interrupts a deploy mid-flight (and a functions deploy is not atomic —
-//                         some functions on the new code, the rest on the old).
-//   adding `github.ref`   reads as more precise and re-admits the race, because `workflow_dispatch`
-//                         carries no branch restriction and there is only one Firebase project.
-//   one shared group      serialises three deploys that are designed to run in parallel — slower
-//                         every release, safer in no respect.
-// None of the three fails anything at the time it is made, which is why they are pinned rather
-// than reviewed.
+// Two pushes to main used to deploy in parallel, so the slower-testing FIRST one released second and staff got the older
+// tree, both runs green. A `concurrency` group with `cancel-in-progress: false` puts them in order. Each contract is about a
+// one-word edit that looks like tidying and fails nothing when it is made:
+//   `false` → `true`      interrupts a deploy half way, and a functions deploy is not atomic.
+//   adding `github.ref`   re-admits the race: `workflow_dispatch` has no branch restriction, and there is one project.
+//   one shared group      serialises three deploys designed to run in parallel: slower, and safer in no respect.
 describe('the deploy workflows serialise rather than race', () => {
     const DEPLOYS = ['deploy-hosting.yml', 'deploy-functions.yml', 'deploy-rules.yml', 'deploy-mirror.yml'];
 
@@ -1651,29 +1616,14 @@ describe('a re-run never puts an older tree live', () => {
 });
 
 // THE VISUAL LANE IS REPORT-ONLY, AND THEREFORE HAS TO SPEAK (2 Sep 2026)
-// Two halves of one decision, and each is worthless without the other.
+// Two halves of one decision. It must NOT gate: a release blocked on a renderer difference nobody can act on teaches
+// everybody to skip the check. But a non-blocking job on a green run looks exactly like a passing one, and a real drift lay
+// unread in its artifact for eight releases. So the job comments on the pull request, and these hold the pair together:
+// drop `continue-on-error` and rendering starts blocking releases; drop the notifier and the lane goes quiet.
 //
-// The lane must NOT gate: pixel diffs are environment-sensitive, and a release blocked on a
-// renderer difference nobody can act on teaches everyone to skip the check. So `continue-on-error`.
-//
-// But a non-blocking job on a green run is INDISTINGUISHABLE from a passing one. The diffs were
-// uploaded as an artifact from the day the job was written, and a real drift still went unread for
-// eight releases (v22.38 → v22.45) — nobody opens a zip on a run that says it passed. A signal you
-// have to go looking for is not a signal.
-//
-// So the job now comments on the pull request, and these contracts hold the pairing together: drop
-// `continue-on-error` and a rendering difference starts blocking releases; drop the notifier and the
-// lane goes quiet again, with nothing failing to say so. Both are one-line edits.
-// The WebKit lane (`visual-webkit`) joined at the v24.28 review: it had the same continue-on-error
-// posture and NEITHER voice, so a drifted Safari baseline was exactly the unread artifact this block
-// was written about. Same contracts, its own marker and check name so the two lanes never overwrite
-// each other's report.
-//
-// THE TWO VOICES ARE A JOB OF THEIR OWN (review, 18 Nov 2026). Each lane is now two jobs. The lane
-// (`visual`, `visual-webkit`) installs, takes the screenshots and compares them, and holds no write.
-// Its report job installs nothing and holds the writes the comment and the check run need (rule 3 of
-// "NO INSTALL SCRIPT RUNS BESIDE A TOKEN IT COULD USE", near the end of this file). The contracts follow
-// each voice into the job it now lives in; the last one keeps the split.
+// THE TWO VOICES ARE A JOB OF THEIR OWN: the lane installs and compares, and holds no write; its report job installs nothing
+// and holds the writes the comment and the check need (rule 3 of "NO INSTALL SCRIPT RUNS BESIDE A TOKEN IT COULD USE",
+// below). Each lane has its own marker and check name, so neither overwrites the other's report.
 for (const [JOB, REPORT, MARKER, CHECK] of [
     ['visual', 'visual-report', '<!-- visual-baseline-drift -->', 'visual baselines'],
     ['visual-webkit', 'visual-webkit-report', '<!-- visual-baseline-drift-webkit -->', 'visual baselines (webkit)'],
@@ -1793,26 +1743,11 @@ for (const [JOB, REPORT, MARKER, CHECK] of [
 });
 
 describe('the version guard exempts only what cannot go stale', () => {
-    /**
-     * The `version` job refuses a branch that changes a served file while claiming a version main
-     * already has — the v22.29 double-ship, which produces no merge conflict and leaves
-     * `service-worker.js` byte-identical across two releases.
-     *
-     * Its exclusion list is the whole rule, and it can be wrong in two directions that are nothing
-     * alike.
-     *
-     * TOO NARROW cries wolf. `package.json` registering a new test suite failed the job at v22.56
-     * — a false alarm, and a version guard that fires on changes needing no bump is one somebody
-     * learns to bump past without reading. That is how the guard stops working while staying green.
-     *
-     * TOO WIDE is silent and is the direction with teeth. Widening the list to quiet a failure is
-     * the obvious fix under time pressure, and exempting `.js`, `firebase.json` or the rules would
-     * disarm the guard for exactly the files it exists for, with nothing to show for it.
-     *
-     * The criterion, stated once so the list can be reasoned about rather than pattern-matched:
-     * **can a stale copy of this file reach a member's device?** Only what the service worker
-     * caches can, plus what carries policy at the edge.
-     */
+    // The `version` job refuses a branch that changes a served file while claiming a version main already has. Its exclusion
+    // list is the whole rule. TOO NARROW cries wolf, and a guard that fires on changes needing no bump is one somebody learns
+    // to bump past without reading. TOO WIDE is silent: exempting `.js`, `firebase.json` or the rules would disarm it for
+    // exactly the files it exists for. The criterion: **can a stale copy of this file reach a member's device?** Only what the
+    // service worker caches can, plus what carries policy at the edge.
     const e2eSrc = workflow('e2e.yml');
     // Found by the diff it filters, whatever the list is assigned to, and reported INSIDE a test: an
     // assertion thrown while this block is being set up registers none of its tests, and a run
@@ -2086,20 +2021,13 @@ describe('the version guard exempts only what cannot go stale', () => {
 });
 
 describe('the dependency audit separates a finding from an outage', () => {
-    // WHY THIS BLOCK EXISTS. `npm audit` exits non-zero both when it FINDS a high-severity
-    // advisory and when it cannot REACH npm's audit service, so `--audit-level=high` gates on a
-    // signal that cannot tell them apart. On 4 Sep 2026 a ~20-minute npm outage skipped a Functions
-    // deploy with nothing wrong with the code — an unknown laundered into a finding.
+    // `npm audit` exits non-zero both when it FINDS an advisory and when it cannot REACH npm, so a 20-minute npm outage once
+    // skipped a Functions deploy with nothing wrong with the code. The logic lives in ONE place, scripts/audit-functions-deps.sh,
+    // because its two callers want opposite POLICIES on an unknown: the weekly monitor must fail (one run a week IS the
+    // coverage), the deploy gate must not (npm's uptime should not veto an emergency release). Both say "did NOT run".
     //
-    // The logic now lives in ONE place, scripts/audit-functions-deps.sh, because two callers want
-    // opposite POLICIES on an unknown and a duplicated 30-line shell script is how they drift:
-    // the weekly monitor must fail (one run a week IS the coverage), the deploy gate must not
-    // (npm's uptime should not veto an emergency release). Both say "did NOT run", so neither a
-    // red job nor a green one can be mistaken for a verdict on the dependencies.
-    //
-    // The script's verdicts are RUN against canned reports by audit-deps-script.test.mjs (finding, outage,
-    // empty, non-JSON, unreadable counts, broken jq, no policy — each under both policies). What is pinned
-    // here is the wiring those cases cannot see: that both callers still use it, and with the right policy.
+    // audit-deps-script.test.mjs RUNS its verdicts under both policies. Pinned here is the wiring that cannot see: both
+    // callers still use it, each with the right policy.
     const AUDIT_SH = 'scripts/audit-functions-deps.sh';
     const callers = {
         // path                                   → the policy that path must declare
@@ -2148,6 +2076,27 @@ describe('every workflow that installs also caches the install', () => {
                 .map(([name]) => name);
             assert.deepEqual(uncached, [], `${f}: ${uncached.join(', ')} run 'npm ci' with no npm cache on any setup-node step. Add `
                 + "`cache: 'npm'` — it is keyed on the lockfile, so a dependency change still invalidates it.");
+        });
+        test(`${f}: a job that installs the functions' packages too keys its cache by their lockfile`, () => {
+            // Keyed by the root lockfile alone, the entry is the root-only jobs', and the functions' packages come afresh every run.
+            const half = [...deployWorkflow(f).jobs]
+                .filter(([, job]) => /npm ci\b[^\n]*\n\s+working-directory: functions$/m.test(job) && !/^ +cache-dependency-path:(?:[^:]*functions\/package-lock\.json$|.*'\*\*\/package-lock\.json')/m.test(job))
+                .map(([name]) => name);
+            assert.deepEqual(half, [], `${half.join(', ')}: name both lockfiles in cache-dependency-path, as e2e.yml's unit job does`);
+        });
+    }
+});
+
+// `a | tail || echo` is judged by `tail`, which succeeds on nothing: the steps that list a browser's crashes after a
+// failure printed an empty log, which reads as "the list is broken" rather than "there were none".
+describe('a run that asks for the machine\'s crashes says when there were none', () => {
+    for (const file of ['e2e.yml', 'webkit-nightly.yml']) {
+        test(`${file}: none, and some`, () => {
+            const script = stepScript(workflow(file), 'Crashes during the tests');
+            assert.match(runStep(script, { tools: { coredumpctl: 'exit 1' } }).out, /No crashes recorded/);
+            const some = runStep(script, { tools: { coredumpctl: 'echo "1 SIGSEGV WebKitWebProcess"' } });
+            assert.match(some.out, /SIGSEGV WebKitWebProcess/);
+            assert.doesNotMatch(some.out, /No crashes recorded/);
         });
     }
 });
@@ -2583,26 +2532,13 @@ describe('the live check looks twice before it reports', () => {
     });
 
     test('the site step runs out of time before the job does', () => {
-        // A page may take its whole 150 s test timeout to fail, so one look at a site that hangs is
-        // ~15 minutes. A JOB that runs out is cancelled and the alert step never runs; a STEP that
-        // runs out fails by name and the alert does run (the 23 Oct 2026 install timeout, recorded
-        // as a failure). So the step's limit must be the one that is reached.
+        // A JOB that runs out of time is cancelled and the alert never runs; a STEP that runs out fails by name, and it does.
+        // One look at a site that hangs is ~15 minutes, so the step's limit must be the one that is reached.
         //
-        // EVERY STEP BEFORE IT THAT DOES WORK IS COUNTED (6 Nov 2026 review). This counted only the
-        // system libraries' 8 minutes and called the rest "five minutes for everything else" — but
-        // `npm ci` (7 minutes, 4 Sep) and a browser download on a cache miss (9–25 minutes, 7 Oct)
-        // had no limits at all, so a slow setup could spend the job before a hung site was cut off.
-        // A step that installs or runs something must carry its own limit, and the job must cover
-        // all of them plus the site step and five minutes for the quick steps and the alert.
-        //
-        // AND SO MUST EVERY OTHER STEP (7 Nov 2026 review). Counting only `run:` and local actions
-        // left out the checkout, setup-node's npm cache and the browser cache — all downloads, none
-        // limited — and the trace upload, which runs AFTER the site step. Any of them stalling in a
-        // GitHub-side incident spent the job's time unseen.
-        //
-        // THE ALERT IS A JOB OF ITS OWN NOW (18 Nov 2026), so it is not counted here: its job has its
-        // own limit, and only starts once this one has ended. The five minutes kept over are for what
-        // runs after the last step, the browser cache's save among it.
+        // EVERY OTHER STEP IS COUNTED TOO: `npm ci` has taken 7 minutes and a browser download 9 to 25, and the checkout,
+        // the caches and the trace upload are downloads as well, so any of them stalling spends the job unseen. Each needs a
+        // limit of its own, and the job must cover them all plus the site step and five minutes for what runs after the last
+        // one. The alert is a job of its own, with its own limit.
         const stepLimit = limitOf(body, 8);
         const jobLimit = limitOf(live, 4);
         assert.ok(stepLimit >= 10,
@@ -2681,18 +2617,10 @@ describe('the live check looks twice before it reports', () => {
 });
 
 // A run-script that dedents out of its own block scalar
-// THE BUG THIS EXISTS FOR WAS MADE TWICE IN ONE SESSION, BOTH TIMES WHILE FIXING SOMETHING ELSE.
-// A `run: |` block scalar ends at the first line indented LESS than the block. Pipe a script into
-// `python3 -c "` and write its body at column 0 — which is what Python requires — and the scalar
-// terminates mid-command: the rest of the step becomes top-level YAML keys, and the whole workflow
-// is unparseable. It does not look wrong. The shell is valid, the Python is valid, and the file
-// reads correctly to a person.
-//
-// `workflow-lint.yml` catches it, and it is the right place for a real parse. But it only fires on
-// a push that touched `.github/workflows/**`, so the answer arrives after a push rather than before
-// one — and this suite runs on a bare checkout with NO node_modules (the `nodeps` lane), so it has
-// no YAML parser to call. What it can do without one is check the single structural property that
-// this class of mistake violates, which is enough to catch it at the keyboard.
+// A `run: |` block scalar ends at the first line indented LESS than the block. Pipe a script into `python3 -c "`, write its
+// body at column 0, as Python requires, and the rest of the step becomes top-level YAML keys: the workflow is unparseable,
+// and reads correctly to a person. It was done twice in one session. `workflow-lint.yml` catches it after a push; this lane
+// has no YAML parser, so it checks the one property the mistake breaks, at the keyboard.
 describe('every run-script stays inside its own block scalar', () => {
 
     /** Lines that open a block scalar, with the indent their body must not go below. */
@@ -2757,34 +2685,21 @@ describe('every run-script stays inside its own block scalar', () => {
 
 describe('a stalled apt mirror costs a retry, not the job (23–24 Oct 2026)', () => {
     /**
-     * Every job that runs a browser installs ~26 MB of GTK/GStreamer libraries and fonts from apt,
-     * which no cache can hold. On 22 Oct that step ran for 9 minutes on one job and until the job's
-     * own limit on three, while a sibling's copy took 14 seconds; on 23–24 Oct it stalled on seven
-     * steps across three runs, two of them the deploy's own gate. Every test that had run had passed.
+     * Every job that runs a browser installs ~26 MB of libraries and fonts from apt, which no cache can hold, and that has
+     * stalled for a whole job while a sibling's copy took 14 seconds. So the install is ONE composite action,
+     * .github/actions/install-browser-deps, shaped by a retry that failed: the clock runs INSIDE sudo (root signals root, or
+     * the killed step's apt keeps the package lock), only the DOWNLOAD phase is bounded (no dpkg is ever interrupted, and apt
+     * resumes the partial files), and the install then runs from the local cache.
      *
-     * #1625 (23 Oct) gave the step a limit of its own, 8 minutes, so a stall FAILS the job by name
-     * instead of the job being cancelled — and tried a retry it had to take out: the timed-out step's
-     * apt ran as root under sudo, a kill from the runner's user could not reach it, and it kept the
-     * package lock, so the retry died in under a second. The next day moved the install into ONE
-     * composite action, .github/actions/install-browser-deps, shaped around that failure: the clock
-     * runs INSIDE sudo (root signals root), only the DOWNLOAD phase is bounded (no dpkg is ever
-     * interrupted, nothing holds a lock afterwards, apt resumes the partial files), and the install
-     * then runs from the local cache. The package list is Playwright's own (`install-deps --dry-run`).
-     *
-     * The shape is held for every workflow AND for the action, so a job added later cannot bring the
-     * raw step back and a budget edit cannot quietly outgrow the step's limit:
-     *   · the browser download never installs the libraries itself (`install --with-deps`);
-     *   · no workflow runs `npx playwright install-deps` directly — every install goes through the
-     *     action, or it has no second attempt;
-     *   · each calling step has a limit of its own (8 minutes or less) inside its job's, names its
-     *     browser, may not continue past a failure, and runs on every path;
-     *   · most jobs reach it through .github/actions/browser-ready, whose steps can carry no limit (GitHub gives an
-     *     action's step no `timeout-minutes`), so there the CALL has one, above the libraries' 8 minutes and inside its
-     *     job's with the tests' own;
-     *   · in the action, `timeout` wraps apt AS ROOT, only the download phase is bounded, the final
-     *     install is not, and the attempts' worst case fits inside those 8 minutes.
-     *
-     * Read as text, not YAML, like the rest of this file: the suite runs with nothing installed.
+     * Held for every workflow AND for the action, so a job added later cannot bring the raw step back:
+     *   · the browser download never installs the libraries itself (`install --with-deps`), and no workflow runs
+     *     `npx playwright install-deps` directly, or it has no second attempt;
+     *   · each calling step has a limit of its own (8 minutes or less) inside its job's, names its browser, may not continue
+     *     past a failure, and runs on every path;
+     *   · most jobs reach it through .github/actions/browser-ready, whose steps can carry no limit (GitHub gives an action's
+     *     step no `timeout-minutes`), so there the CALL has one, above the libraries' 8 minutes and inside its job's;
+     *   · in the action, `timeout` wraps apt AS ROOT, only the download phase is bounded, the final install is not, and the
+     *     attempts' worst case fits inside those 8 minutes.
      */
     const files = readdirSync(WF_DIR).filter(f => /\.ya?ml$/.test(f));
     const MAX_MINUTES = 8;
@@ -2972,14 +2887,12 @@ describe('a stalled apt mirror costs a retry, not the job (23–24 Oct 2026)', (
         });
 
         test('the attempts\' worst case fits inside the calling step\'s limit', () => {
-            const attempts = Number(/^ {2}attempts:\n(?:[^\n]*\n)*?\s+default:\s*'(\d+)'/m.exec(action)?.[1]);
-            const perAttempt = Number(/^ {2}attempt-seconds:\n(?:[^\n]*\n)*?\s+default:\s*'(\d+)'/m.exec(action)?.[1]);
-            const scriptAttempts = Number(/^ATTEMPTS="\$\{ATTEMPTS:-(\d+)\}"/m.exec(script)?.[1]);
-            const scriptPer = Number(/^ATTEMPT_SECONDS="\$\{ATTEMPT_SECONDS:-(\d+)\}"/m.exec(script)?.[1]);
+            // The script's own defaults, which every call runs on: the action passes no others.
+            assert.doesNotMatch(action, /ATTEMPTS|ATTEMPT_SECONDS|UPDATE_SECONDS/, 'a budget passed here is one this sum does not see');
+            const attempts = Number(/^ATTEMPTS="\$\{ATTEMPTS:-(\d+)\}"/m.exec(script)?.[1]);
+            const perAttempt = Number(/^ATTEMPT_SECONDS="\$\{ATTEMPT_SECONDS:-(\d+)\}"/m.exec(script)?.[1]);
             const update = Number(/^UPDATE_SECONDS="\$\{UPDATE_SECONDS:-(\d+)\}"/m.exec(script)?.[1]);
             assert.ok(attempts > 1 && perAttempt > 0 && update > 0, `the defaults must be readable (attempts ${attempts}, per attempt ${perAttempt}s, update ${update}s)`);
-            assert.equal(scriptAttempts, attempts, 'action.yml and install.sh must agree on the attempts');
-            assert.equal(scriptPer, perAttempt, 'action.yml and install.sh must agree on the seconds per attempt');
             // Every attempt at both phases stalling: each cut-off costs its cap, up to 5 s of kill grace
             // (`timeout -k 5`) and the 3 s pause; then Playwright's dry run and the apt.conf write
             // (~15 s), and the install from cache (measured at 15–30 s; allowed 60).
@@ -3131,27 +3044,16 @@ describe('a deploy job leaves no git token on disk', () => {
 });
 
 // NO INSTALL SCRIPT RUNS BESIDE A TOKEN IT COULD USE (review, 18 Nov 2026)
-// The deploy workflows were made safe a job at a time (the blocks above); the others were not.
-// live-health.yml checked out with the token kept on disk and then ran `npm ci` — every dependency's
-// install script — in its one job, under an `issues: write` granted at the top of the file. e2e.yml's
-// branch jobs, offline.yml, warm-browser-cache.yml and functions-audit.yml kept the token on disk
-// through their installs too. Every workflow in the directory is read, so one added later joins the
-// check by existing:
+// Every workflow in the directory is read, so one added later joins the check by existing:
 //
-//   1. A job that runs install scripts keeps no token on disk: `persist-credentials: false` on each
-//      of its checkouts. A job that needs git credentials can use them before it installs anything,
-//      or be two jobs.
-//   2. No workflow grants a write at the top, where every job inherits it, and no job is left on the
-//      repository's default token, which can be write-all: the job says, or the top does.
-//   3. A job that can write anything runs no install script. Off the disk is not enough on its own:
-//      an install script can put a program of its own on the PATH of every later step in its job,
-//      the step that is handed the token included. So whatever writes is a job of its own, on a
-//      fresh runner — each deploy workflow's `report-failure`, live-health.yml's `report`, and
-//      e2e.yml's `visual-report` and `visual-webkit-report`. The visual lanes held
-//      `pull-requests: write` and `checks: write` in the job that installs until they were split
-//      the same way (18 Nov 2026), which is when this rule widened from issues to every write. A
-//      deploy job is no exception: it mints its credential with `id-token: write`, which is why it
-//      installs with `--ignore-scripts`.
+//   1. A job that runs install scripts keeps no token on disk: `persist-credentials: false` on each of its checkouts. A job
+//      that needs git credentials uses them before it installs anything, or is two jobs.
+//   2. No workflow grants a write at the top, where every job inherits it, and no job is left on the repository's default
+//      token, which can be write-all: the job says, or the top does.
+//   3. A job that can write anything runs no install script. Off the disk is not enough: an install script can put a program
+//      of its own on the PATH of every later step, the one handed the token included. So whatever writes is a job of its own,
+//      on a fresh runner (each deploy's `report-failure`, live-health.yml's `report`, e2e.yml's two visual reports). A deploy
+//      job is no exception: it mints its credential with `id-token: write`, which is why it installs with `--ignore-scripts`.
 describe('no install script runs beside a token it could use', () => {
     const files = readdirSync(WF_DIR).filter(f => /\.ya?ml$/.test(f)).sort();
     /** An install line that runs dependencies' install scripts: `npm ci` or `npm install` without
@@ -3280,14 +3182,18 @@ test('deploy-mirror.yml: its precache check refuses a site missing one of the ge
 // one the warm matrix fills, and the job must install exactly the browsers its key names — a key holding
 // another job's browsers would warm the wrong folder.
 describe('every Playwright cache key a workflow restores is warmed on main', () => {
-    const KEY = /key: playwright-\$\{\{ runner\.os \}\}-([a-z-]+)-\$\{\{ hashFiles\('node_modules\/@playwright\/test\/package\.json'\) \}\}/;
+    // The IMAGE is in the key, and is the job's own (.github/actions/browser-ready says why "Linux" is not enough).
+    const KEY = /key: playwright-(ubuntu-\d\d\.\d\d)-([a-z-]+)-\$\{\{ hashFiles\('node_modules\/@playwright\/test\/package\.json'\) \}\}/;
     const warmSrc = workflow('warm-browser-cache.yml');
     const warmed = new Map([...warmSrc.matchAll(/- \{ key: ([a-z-]+), browsers: ([a-z ]+) \}/g)].map(m => [m[1], m[2].trim()]));
+
+    const image = /key: playwright-(ubuntu-\d\d\.\d\d)-\$\{\{ matrix\.key \}\}-/.exec(warmSrc)?.[1];
+    const imageOf = (/** @type {string} */ job) => /^ {4}runs-on: (\S+)$/m.exec(job)?.[1];
 
     test('the warm matrix is read, and installs what each key names', () => {
         assert.ok(warmed.size >= 3, `only ${warmed.size} warm entries read from warm-browser-cache.yml — the reading is wrong`);
         for (const [key, browsers] of warmed) assert.equal(browsers, key.replace(/-/g, ' '), `warm entry ${key} installs "${browsers}"`);
-        assert.match(warmSrc, /key: playwright-\$\{\{ runner\.os \}\}-\$\{\{ matrix\.key \}\}-/);
+        assert.equal(image, imageOf(warmSrc), 'the entries are saved under another image than the one that saves them');
     });
 
     for (const file of readdirSync(WF_DIR).filter(f => /\.ya?ml$/.test(f) && f !== 'warm-browser-cache.yml')) {
@@ -3299,13 +3205,17 @@ describe('every Playwright cache key a workflow restores is warmed on main', () 
             assert.equal(restores.length, named, 'a step that names the browser folder was not read');
             let from = 0;   // jobs share a key and so an identical step: each is read from where the last one ended
             for (const step of restores) {
-                const key = KEY.exec(step)?.[1];
-                assert.ok(key, `${file}: a Playwright cache step whose key is not playwright-<os>-<browsers>-<lockfile hash>:\n${step}`);
+                const [, on, key] = KEY.exec(step) ?? [];
+                assert.ok(key, `${file}: a Playwright cache step whose key is not playwright-<image>-<browsers>-<lockfile hash>:\n${step}`);
+                assert.equal(on, image, `${file}: restores "${on}" browsers, and main saves ${image}'s`);
                 assert.ok(warmed.has(key), `${file}: restores the "${key}" browser cache, which warm-browser-cache.yml never saves under main — add { key: ${key}, browsers: ${key.replace(/-/g, ' ')} } to its matrix`);
                 from = src.indexOf(step, from) + step.length;
                 const after = src.slice(from);
                 const install = /npx playwright install ([a-z ]+)$/m.exec(after)?.[1].trim();
                 assert.equal(install, key.replace(/-/g, ' '), `${file}: the "${key}" cache is filled by \`npx playwright install ${install}\``);
+            }
+            for (const [name, job] of deployWorkflow(file).jobs) {
+                if (/ms-playwright/.test(job)) assert.equal(imageOf(job), image, `${file}: ${name} restores ${image}'s browsers onto another image`);
             }
         });
     }

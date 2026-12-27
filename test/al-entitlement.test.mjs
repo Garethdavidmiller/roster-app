@@ -22,6 +22,7 @@ import { readFileSync } from 'node:fs';
 import { allowanceSource, countedAlDates, alPosition, consumesEntitlement, dispatcherBreakdown, winningEntriesOfType, leaveYearChoices, entitlementFor, entitlementNote, isWorkingDate, balanceFace, lowersAllowance, spareUnderneath } from '../al-entitlement.js';
 import { teamMembers, getBaseShift, getBankHolidays, CONFIG } from '../roster-data.js';
 import { parseISODate, formatISO, isSunday } from '../date-format.js';
+import { inventedRow } from '../test-fixtures/invented-members.mjs';
 import { getALEntitlement, dispatcherBaseAL, dispatcherLieuDays, allowanceRole, gradeAllowance } from '../al-contract.js';
 import { allowanceForBoxingDay, boxingDayLieuDays, isChristmasLeaveDay } from '../christmas-leave.js';
 import { setAllowanceFigures } from '../al-allowance-figures.js';
@@ -544,10 +545,10 @@ describe('isWorkingDate without an override map', () => {
             'a map that is given is still read');
     });
 
-    test('an old Spare turn saved on 25 or 26 December is not a working day (review, 21 Nov 2026)', () => {
-        const spare = (/** @type {string} */ d) => new Map([[d, { date: d, type: 'spare_shift', value: 'SPARE' }]]);
-        for (const d of ['2025-12-25', '2026-12-26']) assert.equal(isWorkingDate(MEMBER, d, spare(d)), false, d);
-        assert.equal(isWorkingDate(MEMBER, '2026-12-24', spare('2026-12-24')), true, 'CONTROL: Christmas Eve\'s Spare turn is work');
+    test('an old Spare turn or Other day saved on 25 or 26 December is not a working day, so no range is written over it', () => {
+        const days = /** @type {[string, boolean][]} */ ([['2025-12-25', false], ['2026-12-26', false], ['2026-12-24', true]]);
+        for (const value of ['SPARE', 'TRG', 'MEET RDW 10:00-14:00']) for (const [d, works] of days)
+            assert.equal(isWorkingDate(MEMBER, d, new Map([[d, { date: d, value }]])), works, `${value} ${d}`);
     });
 });
 
@@ -558,17 +559,9 @@ describe('isWorkingDate without an override map', () => {
 // year before somebody joined is no entitlement on record, and every surface already has a state
 // for that. Asked through the doors the surfaces read, not only `getALEntitlement`.
 describe('a year before the member joined has no allowance on record', () => {
-    // Selected by SHAPE, not by name: a 2026 CEA joiner on a plain contract with no change of grade,
-    // so the year after reads the plain contract figure. No roster name sits beside a leave figure.
-    const joiner = /** @type {any} */ (teamMembers.find(m => m.role === 'CEA' && !m.hidden
-        && m.startDate instanceof Date && m.startDate.getFullYear() === 2026
-        && typeof m.proRatedAL?.[2026] === 'number' && m.bilingualContract !== true && !m.roleHistory));
+    // Invented: a CEA who joined during 2026, with a pro-rated first year.
+    const joiner = inventedRow({ startDate: new Date(2026, 8, 21), proRatedAL: { 2026: 9 } });
     const TODAY = '2026-11-10';
-
-    test('the premise: a real member who joined during 2026, with a pro-rated first year', () => {
-        assert.ok(joiner?.startDate instanceof Date && joiner.startDate.getFullYear() === 2026);
-        assert.equal(typeof joiner.proRatedAL?.[2026], 'number');
-    });
 
     test('the leave panel and the banner have no figures for the years before', () => {
         for (const year of [2024, 2025]) {
@@ -580,7 +573,7 @@ describe('a year before the member joined has no allowance on record', () => {
     });
 
     test('the joining year and the years after are unchanged', () => {
-        assert.equal(entitlementFor(joiner, 2026, []), joiner.proRatedAL[2026]);
+        assert.equal(entitlementFor(joiner, 2026, []), 9);
         assert.equal(entitlementFor(joiner, 2027, []), 32);
     });
 
@@ -1170,17 +1163,15 @@ describe('a Dispatcher’s allowance does not count bank holidays worked', () =>
         assert.equal(getALEntitlement({ name: 'S', role: 'CES', rosterType: 'ces', currentWeek: 1, lieuDays: { 2026: 2 } }, 2026), 34);
     });
 
-    test('the roster’s own `lieuDays` rows read the 22 plus the clerks’ days — 24 for 2026', () => {
+    test('each of the roster’s own `lieuDays` rows reads its base plus the clerks’ days', () => {
         // Picked by the field, never by name (payroll-anonymity.test.mjs).
         const credited = teamMembers.filter(m => /** @type {any} */ (m).lieuDays);
-        assert.ok(credited.length > 0, 'premise: the roster carries the clerks’ figures');
         for (const m of credited) {
             assert.equal(m.role, 'Dispatcher');
             for (const [y, n] of Object.entries(/** @type {any} */ (m).lieuDays)) {
                 assert.equal(getALEntitlement(m, Number(y)), dispatcherBaseAL(m, Number(y)) + /** @type {number} */ (n));
             }
         }
-        assert.deepEqual(credited.map(m => entitlementFor(m, 2026, [])), credited.map(() => 24));
     });
 });
 

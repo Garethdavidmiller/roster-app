@@ -5,94 +5,59 @@
  * event.
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/calendar-sequences.test.mjs
  *
- * WHY IT EXISTS
- * The Calendar's regressions have come from its STATE, and each one was an order of events nobody had
- * written a test for: an answer from an earlier grant kept under the next one (v25.63, F2), a failed
- * re-check that left a month drawn as current (F1), a retry that waited for ever. The unit
- * suites test the orders their authors thought of, one at a time, and that stays the first line
- * (.claude/rules/calendar.md → "A change to the Calendar's state brings a test of the ORDER it could
- * break"). This file tries the orders nobody thought of: thousands of sequences of the events that
- * move the Calendar — access granted and lost, reads issued and answered in any order and every way,
- * swipes, the clock, a new name, Team View, Try again — through the REAL modules, with nine rules
- * checked after every event. The review's advice was to keep testing sequences of events alongside
- * individual functions; this is that advice made permanent, so the next change to the Calendar's state
- * meets it without anybody having to remember.
+ * The Calendar's regressions have come from its STATE, each one an order of events nobody had written a test for. The unit
+ * suites test the orders their authors thought of, and stay the first line (.claude/rules/calendar.md → "A change to the
+ * Calendar's state brings a test of the ORDER it could break"); this file tries the orders nobody thought of.
  *
  * WHAT IS REAL AND WHAT IS NOT
- * Real: calendar-access-state.js (whether access is held), calendar-overrides.js (the read ticket, the
- * month claims, the cache), calendar-data-state.js (what each month is known to be) and
- * calendar-redraw.js (when the page may draw).
- * Not real: Firestore — every read PARKS until the sequence answers it, so answers land in any order;
- * the scheduler's clock, which moves only on a tick; and the page. `calendar-app.js` cannot load
- * outside a browser, so `makePage` below wires the modules the way it does — the grant's two hooks in
- * the order calendar-access.js calls them, the ONE repaint every month read waits on, the lock card,
- * the first load's repaint, Try again — and each copied line names the line it copies, so a change to
- * the page that this file no longer matches can be found.
+ * Real: calendar-access-state.js, calendar-overrides.js, calendar-data-state.js, calendar-redraw.js and the first load
+ * (calendar-initial-fetch.js). Not real: Firestore — every read PARKS until the sequence answers it, so answers land in any
+ * order; the clocks, which move only on an event; and the page. `calendar-app.js` cannot load outside a browser, so
+ * `makePage` below wires the modules the way it does, and each copied line names the line it copies.
  *
- * Some events are deliberately WRONG callers: a read asked for while the Calendar is locked, the way a
- * future edit could misorder the page. The gates exist for exactly that caller. And a grant can land
- * on a Calendar that is already open: calendar-access.js grants only from locked today, but
- * calendar-access-state.js promises that every grant is a fresh start, open or shut, so the promise is
- * held here as well.
+ * Some events are deliberately WRONG callers: a read asked for while the Calendar is locked, the way a future edit could
+ * misorder the page. And a grant can land on a Calendar that is already open: calendar-access.js grants only from locked
+ * today, but calendar-access-state.js promises that every grant is a fresh start, open or shut.
  *
  * THE RULES, CHECKED AFTER EVERY EVENT
- *   1. NOTHING IS READ WHILE LOCKED. No Firestore read — the server's or this device's cache — is
- *      issued while access is shut (CALENDAR_DATA.md 3).
- *   2. A LOCKED CALENDAR KNOWS NOTHING. While access is shut every month is `unknown`, so no grid can
- *      be drawn as a roster; a draw made while locked is checked as it happens.
- *   3. AN ANSWER NOBODY WANTS CHANGES NOTHING. An answer or a failure that lands after the access its
- *      read was issued under has gone, or been replaced by a new grant, leaves the cache, every
- *      month's knowledge, access itself and the page exactly as they were (CALENDAR_DATA.md 20).
- *      Rules 2 and 3 together are "no answer from before a lock is ever drawn after the next unlock".
- *   4. A WANTED ANSWER ARRIVES. A month read answered under the access it was issued under makes its
- *      month current, and reaches the page: drawn, held for the gesture, or Team View redrawn. And
- *      whenever the Calendar is on screen, holding access, with nothing held for a gesture and no read
- *      of its month still out, the screen is not waiting and not claiming more than is known: never
- *      "Checking this month" with nothing out to end it (the v20.40 and v20.41 waits), a month known
- *      current drawn as current, and nothing drawn as current that is not (the F1 failure). Without
- *      this rule, rules 1–3 could all pass by nothing ever happening.
- *   5. NOTHING IS DRAWN MID-GESTURE, NOR INTO TEAM VIEW, by a background repaint (the v16.23 freeze,
- *      the v16.21 paint into Team View).
- *   6. WHAT IS HELD IS SETTLED ONCE. Held work always has exactly one tick waiting for it, and the
- *      first tick with no gesture live settles everything owed in one draw. No event draws more than
- *      a handful of times.
+ *   1. NOTHING IS READ WHILE LOCKED, from the server or this device's cache (CALENDAR_DATA.md 3).
+ *   2. A LOCKED CALENDAR KNOWS NOTHING. Every month is `unknown`, so no grid can be drawn as a roster; a draw made while
+ *      locked is checked as it happens.
+ *   3. AN ANSWER NOBODY WANTS CHANGES NOTHING. One that lands after the access its read was issued under has gone, or been
+ *      replaced by a new grant, leaves the cache, every month's knowledge, access itself and the page as they were
+ *      (CALENDAR_DATA.md 20). Rules 2 and 3 together are "no answer from before a lock is ever drawn after the next unlock".
+ *   4. A WANTED ANSWER ARRIVES. A month read answered under its own grant makes its month current, and reaches the page:
+ *      drawn, held for the gesture or the press, or Team View redrawn. And whenever the Calendar is on screen, holding
+ *      access, with nothing held and no read of its month still out, the screen is not empty, not waiting, and not claiming
+ *      more than is known. Without this rule, rules 1–3 could all pass by nothing ever happening.
+ *   5. NOTHING IS DRAWN MID-GESTURE, NOR INTO TEAM VIEW, by a background repaint — nor Team View under a press on it.
+ *   6. WHAT IS HELD IS SETTLED ONCE. Held work always has exactly one tick waiting for it, and the first tick with no
+ *      gesture or press live settles everything owed in one draw. No event draws more than a handful of times.
  *   7. A NEW NAME IS NEVER DROPPED. A name picked mid-gesture is held, and saved when the gesture ends.
- *   8. A MONTH IS READ ONCE AT A TIME. A draw joins the read already out for its month rather than
- *      starting a second — unless the month has been handed back since that read went out: by Try
- *      again, by a stale month released, or by a read of it that failed.
- *   9. AN OLD MONTH IS READ AGAIN ON THE RETURN (CALENDAR_DATA.md 18), the first load still out or not:
- *      only that load's own months wait for it.
+ *   8. A MONTH IS READ ONCE AT A TIME. A draw joins the read already out for its month — unless the month has been handed
+ *      back since that read went out: by Try again, by a stale month released, or by a read of it that failed.
+ *   9. AN OLD MONTH IS READ AGAIN ON THE RETURN (CALENDAR_DATA.md 18), the first load still out or not: only that load's own
+ *      months wait for it.
  *
- * The page's idea of whether access is held is kept by this file from the events it ran, NOT read
- * from the modules, so a module that miscounts its grants cannot also mislead the check (a mutation
- * that stopped the grant number moving passed a version of this file that asked the module).
+ * The page's idea of whether access is held is kept by this file from the events it ran, NOT read from the modules, so a
+ * module that miscounts its grants cannot also mislead the check.
  *
- * And when the events run out the sequence is wound down — the gesture ended, every tick taken, every
- * read answered, the page's own recovery pressed where it offers one — and THE CALENDAR MUST GO QUIET:
- * nothing still coming after a bounded number of rounds, nothing owed, and a Calendar that holds
- * access showing its month as current. A month left on "Checking this month" with nothing out to
- * answer it is the permanent wait state v20.41 shipped.
+ * When the events run out the sequence is wound down — the gesture ended, every tick taken, every read answered, the page's
+ * own recovery pressed where it offers one — and THE CALENDAR MUST GO QUIET: nothing still coming after a bounded number of
+ * rounds, nothing owed, and a Calendar that holds access showing its month as current.
  *
- * A FAILURE IS A SEED
- * Every sequence comes from a seed, so a failure replays exactly. The message names the seed, the
- * rule, and the events that led to it; run that sequence alone with
+ * A FAILURE IS A SEED. The message names the seed, the rule, and the events that led to it; run that sequence alone with
  *     CALENDAR_SEQUENCE_SEED=<seed> node --experimental-test-module-mocks scripts/run-tests.mjs test/calendar-sequences.test.mjs
  * A seed is never "flaky": the same seed is the same sequence. Fix the code, not the seed list.
  *
- * THE FIRST LOAD IS ONE OF THE EVENTS
- * Two sequences in three start the REAL first load (calendar-initial-fetch.js) at the first grant, as
- * calendar-app.js does: its cache paint, today's month, the months either side, its 10-second deadline,
- * its chip and the chip's retry, and the page coming back into view through its own listener. The
- * today-first split met orders the one-window read never had — a neighbour hung past the
- * deadline, one neighbour failing beside the other's answer — and this file did not see them because
- * the first load was not here. Its clock is node's mock timers, moved by the 'time passes' event. Its
- * reads are told apart by who issued them (`firstLoad`): a stale one may hand the months to the grant
- * that holds the Calendar now (`standDown` repaints it), and must change nothing else (rule 3).
+ * THE FIRST LOAD IS ONE OF THE EVENTS. Two sequences in three start it at the first grant, as calendar-app.js does: its cache
+ * paint, today's month, the months either side, its deadline, its chip and the chip's retry, and the page coming back into
+ * view through its own listener. Its clock is node's mock timers, moved by the 'time passes' event. Its reads are told apart
+ * by who issued them (`firstLoad`): a stale one may hand the months to the grant that holds the Calendar now (`standDown`
+ * repaints it), and must change nothing else (rule 3).
  *
- * WHAT IT DOES NOT COVER
- * The documents' gate, the member's stored copy, and the screen itself (the chip is a record of its
- * state, not a drawn header). Nor is a thrown listener or the order listeners are told in:
- * calendar-access-state.test.mjs holds those.
+ * WHAT IT DOES NOT COVER: the documents' gate, the member's stored copy, and the screen itself (the chip is a record of its
+ * state, not a drawn header).
  */
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
@@ -126,17 +91,18 @@ function issue(kind, args) {
     if (!page.open) violation(page, 1, `a ${kind} read of ${from}…${to} was issued while the Calendar was locked`);
     if (read.month && !read.firstLoad) {
         const handedBack = page.handedBack.get(read.month) ?? 0;
-        const twin = page.pending.find((/** @type {any} */ r) => r.month === read.month && r.epoch === page.epoch && r.id > handedBack);
+        // The first load's own read is one a DRAW waits on, and only while that load holds its months: Team View's week and a
+        // bare read may ask beside it, and one a retry has overtaken holds nothing.
+        const twin = page.pending.find((/** @type {any} */ r) => r.month === read.month && r.epoch === page.epoch && r.id > handedBack
+            && (!r.firstLoad || (page.drawing && overrides._initialFetchInProgress)));
         if (twin) violation(page, 8, `a second read of ${read.month} was started while read ${twin.id} was still out for it`);
     }
     page.pending.push(read);
     return new Promise((resolve, reject) => { read.resolve = resolve; read.reject = reject; });
 }
 
-// localStorage, as a browser has it. calendar-overrides.js records there which months this device has
-// read WHOLE (`WHOLE_MONTHS`), and that record decides whether an answer the cache gave may be drawn as
-// the labelled saved copy — without it that path would never run here. Emptied with everything else
-// at the start of each sequence.
+// calendar-overrides.js records here which months this device has read WHOLE (`WHOLE_MONTHS`), which decides whether an answer
+// the cache gave may be drawn as the labelled saved copy.
 const { store: storage } = installMemoryStorage();
 
 mock.module('../firebase-client.js', {
@@ -151,17 +117,19 @@ mock.module('../firebase-client.js', {
     },
 });
 
+/** Kept whole for its live `_initialFetchInProgress`: whether the first load is out. */
+const overrides = await import('../calendar-overrides.js');
 const {
     rosterOverridesCache, ensureOverridesCached, fetchOverridesForRange, fetchOverridesForRangeFromCache,
     setOverrideAccessLostHandler, hasOverrideAccess, clearFetchedMonth, releaseStaleMonths, setInitialFetchInProgress, firstLoadHolds,
-} = await import('../calendar-overrides.js');
-const { setCalendarAccess, hasCalendarAccess } = await import('../calendar-access-state.js');
+} = overrides;
+const { setCalendarAccess, hasCalendarAccess, onCalendarAccess } = await import('../calendar-access-state.js');
 const { knowledgeOf, decideDisplay, showsRoster, forget } = await import('../calendar-data-state.js');
 const { createRedrawScheduler, GESTURE_POLL_MS } = await import('../calendar-redraw.js');
 const { initInitialFetch } = await import('../calendar-initial-fetch.js');
 const { setDisplayMonth, setDisplayYear } = await import('../calendar-state.js');
-/** The live `_initialFetchInProgress`: whether the first load is out. */
-const overrides = await import('../calendar-overrides.js');
+// calendar-app.js: a Calendar that locks is emptied, so what was on screen is not there for the next grant.
+onCalendarAccess(({ open }) => { if (!open && page) page.lastDraw = null; });
 
 /** The first load's "today": inside the world's middle month, so its window is the world's three. */
 const TODAY = new Date(2026, 11, 15, 12);
@@ -206,32 +174,39 @@ function makePage(seed) {
         // The page's own record of access (see the header): set by the events, never read from a module.
         open: false, epoch: 0, started: false,
         readCount: 0, pending: /** @type {any[]} */ ([]), handedBack: new Map(),
-        gesture: false, teamView: false, shown: 1,
+        drawing: false, gesture: false, teamView: false, teamPressed: false, teamOwed: false, shown: 1,
         draws: 0, backgroundDraws: 0, teamDraws: 0, saves: 0, nameDirty: false, lockShown: 0,
         /** What the Calendar's last draw put on screen. @type {{ key: string, display: string }|null} */ lastDraw: null,
         /** What the event just run did, for the trace. */ note: '',
         now: 0, timers: /** @type {{ at: number, fn: () => void }[]} */ ([]),
         /** @type {any} */ redraw: null, /** @type {() => void} */ repaintAfterMonthRead: () => {},
-        // THE FIRST LOAD (see the header): whether this sequence runs it, and the page it sees — a
-        // document whose `.calendar-header` exists while the Calendar is on screen, and its listeners.
-        withFirstLoad: false, firstLoadRan: false,
+        // THE FIRST LOAD (see the header): whether this sequence runs it, the hold its failure chip gives the page, and
+        // the page it sees — a document whose `.calendar-header` exists while the Calendar is on screen, and its listeners.
+        withFirstLoad: false, firstLoadRan: false, dismissSyncError: () => {},
         /** @type {any[]} */ chips: [], /** @type {Record<string, Function[]>} */ docListeners: {},
     };
     p.withFirstLoad = p.rng() < 2 / 3;
     p.redraw = createRedrawScheduler({
         gestureLive: () => p.gesture,
         teamViewOn: () => p.teamView,
+        teamPressed: () => p.teamPressed,
         drawCalendar: () => draw(p, 'background'),
-        drawTeam: () => { p.teamDraws++; },
+        drawTeam: () => { p.teamDraws++; if (p.teamPressed) violation(p, 5, 'a background repaint redrew Team View under a press on it'); },
         saveName: () => { p.saves++; p.nameDirty = false; },
         nameApplied: () => {},
         setTimer: (fn, ms) => { p.timers.push({ at: p.now + ms, fn }); },
     });
     // ONE function, as calendar-app.js's `_repaintAfterMonthRead` is one: the month read's waiters are a
     // Set, so a fresh closure per draw would be called once for every draw that joined the read.
-    p.repaintAfterMonthRead = () => { p.redraw.repaint('month-read'); };
+    p.repaintAfterMonthRead = () => repaint(p, 'month-read');
     return p;
 }
+
+/** Every background repaint goes through the scheduler. One held in Team View is held for a press on it. @param {any} p @param {string} why */
+function repaint(p, why) { if (p.redraw.repaint(why) === 'held' && p.teamView) p.teamOwed = true; }
+
+/** The month on screen, which calendar-state.js holds and the first load reads. @param {any} p @param {number} i */
+function show(p, i) { p.shown = i; setDisplayMonth(MONTHS[i].m); setDisplayYear(MONTHS[i].y); }
 
 /**
  * `renderCalendar`: draw the month on screen, and pull its read as every render does.
@@ -249,7 +224,9 @@ function draw(p, source) {
     p.lastDraw = { key: month.key, display };
     p.draws++;
     // calendar-app.js: "Skipped for a month the first load holds".
+    p.drawing = true;
     if (!firstLoadHolds(month.y, month.m)) ensureOverridesCached(month.y, month.m, p.repaintAfterMonthRead);
+    p.drawing = false;
 }
 
 /** The Calendar's head as a real page holds it: which selectors find the header is the DOM's to say. */
@@ -269,23 +246,32 @@ function pageDocument(p) {
     };
 }
 
+/** How long the boot waits for this device's cache before painting anything (calendar-app.js). */
+const CACHE_FIRST_PAINT_MS = 90;
+
 /**
- * The first load, started as calendar-app.js starts it in the first grant's workspace: before the first
- * render, with ONE repaint for both surfaces (`_repaintAfterFirstLoad`), the background repaint for a
- * return (`_repaintAfterMonthRead`), and `handleAccessLost` for a refusal.
+ * `startCalendarWorkspace`: the first load BEFORE the first render, with ONE repaint for both surfaces
+ * (`_repaintAfterFirstLoad`), the background repaint for a return (`_repaintAfterMonthRead`) and `handleAccessLost` for a
+ * refusal; then the first render, unless this device's cache has painted by the deadline; and only then the surface.
  * @param {any} p
  */
-function startFirstLoad(p) {
+async function startWorkspace(p) {
+    if (!p.withFirstLoad) { draw(p, 'first'); p.redraw.reach('surface'); return; }
     p.firstLoadRan = true;
     count('first load started');
-    initInitialFetch({
+    const load = initInitialFetch({
         isTeamViewMode: () => p.teamView,
-        draw: () => { p.redraw.repaint('first-load'); },
+        draw: () => repaint(p, 'first-load'),
         refetchTeamView: () => teamFetch(p),
         repaint: p.repaintAfterMonthRead,
         authReady: Promise.resolve(),
-        onAccessLost: () => { count('access lost by the first load'); p.open = false; if (hasCalendarAccess()) setCalendarAccess(false); p.lockShown++; },
+        onAccessLost: () => { count('access lost by the first load'); lose(p); },
     });
+    p.dismissSyncError = load.dismissSyncError;
+    const painted = await Promise.race([load.cacheSettled, new Promise(r => setTimeout(r, CACHE_FIRST_PAINT_MS))]);
+    count(painted === true ? 'the cache painted first' : 'the first render painted first');
+    if (!p.teamView && painted !== true) draw(p, 'first');
+    p.redraw.reach('surface');
 }
 
 /** The chip on screen, where it can be pressed: an error chip, not "Updating…" or "Retrying…". @param {any} p */
@@ -345,6 +331,9 @@ function deliver(read, outcome) {
     else read.reject(new Error('Failed to get documents from cache.'));
 }
 
+/** The months a read covers may be read again, whatever is still out for them (rule 8). @param {any} p @param {any} read */
+function handBack(p, read) { for (const m of MONTHS) if (m.first <= read.to && m.last >= read.from) p.handedBack.set(m.key, p.readCount); }
+
 /**
  * Answer one read, and hold rules 3 and 4 to what it did.
  * @param {any} p @param {any} read @param {string} outcome
@@ -356,10 +345,9 @@ async function answer(p, read, outcome) {
         : read.month ? 'month' : read.kind === 'cache' ? 'cache' : 'window';
     p.note = `read ${read.id} (${read.month ?? (read.kind === 'cache' ? 'cache' : 'window')}${read.firstLoad ? ', first load' : ''}, grant ${read.epoch}) ${outcome}`;
     count(`${wanted ? 'wanted' : 'stale'} ${what} ${outcome}`);
-    // A month read that FAILS under its own grant hands its month back for a retry (`ensureOverridesCached`
-    // → "Allow retry on next navigation"), even where another read of it is out — and its repaint can
-    // start that retry before this function sees the answer land. So the hand-back is noted first.
-    if (wanted && read.month && outcome !== 'ok') p.handedBack.set(read.month, p.readCount);
+    // A read that FAILS under its own grant hands its months back for a retry, even where another read of one is out — and its
+    // repaint can start that retry before this function sees the answer land. So the hand-back is noted first.
+    if (wanted && read.kind === 'server' && outcome !== 'ok') handBack(p, read);
     const before = observe(p);
     const drawsBefore = p.draws, teamBefore = p.teamDraws;
     deliver(read, outcome);
@@ -378,7 +366,7 @@ async function answer(p, read, outcome) {
     if (read.month && outcome === 'ok') {
         if (knowledgeOf(read.month) !== 'authoritative') violation(p, 4, `read ${read.id} answered for ${read.month} under its own grant, and the month is "${knowledgeOf(read.month)}", not current`);
         // The first load's repaint is the scheduler's 'first-load' (calendar-app.js `_repaintAfterFirstLoad`).
-        const reached = p.draws > drawsBefore || p.teamDraws > teamBefore || p.redraw.owed().repaint.includes(read.firstLoad ? 'first-load' : 'month-read');
+        const reached = p.draws > drawsBefore || p.teamDraws > teamBefore || p.teamOwed || p.redraw.owed().repaint.includes(read.firstLoad ? 'first-load' : 'month-read');
         if (!reached) violation(p, 4, `read ${read.id} answered for ${read.month} under its own grant, and nothing on the page heard`);
     }
 }
@@ -390,11 +378,13 @@ async function tick(p) {
     p.timers = p.timers.filter(t => t.at > p.now);
     const owed = p.redraw.owed();
     const owing = owed.name || owed.repaint.length > 0;
-    const drawsBefore = p.backgroundDraws;
-    const gestureLive = p.gesture;
+    const drawsBefore = p.backgroundDraws, teamBefore = p.teamDraws, teamOwed = p.teamOwed;
+    const held = p.gesture || p.teamPressed;
+    if (due.length && !held) p.teamOwed = false;
     for (const t of due) t.fn();
     await settle();
-    if (!due.length || gestureLive) return;
+    if (!due.length || held) return;
+    if (teamOwed && p.teamView && p.teamDraws === teamBefore) violation(p, 6, 'Team View was held for a press, and never redrawn after it');
     const left = p.redraw.owed();
     if (left.name || left.repaint.length) violation(p, 6, `a tick with no gesture live left work owed: ${JSON.stringify(left)}`);
     const expected = owing && !p.teamView ? 1 : 0;
@@ -407,17 +397,10 @@ function grant(p) {
     p.open = true; p.epoch++;
     setCalendarAccess(true);
     // onEveryGrant (calendar-app.js): only once the workspace exists; Team View re-reads its week.
-    if (p.redraw.reached('workspace')) { if (p.teamView) teamFetch(p); else p.redraw.repaint('access-returned'); }
-    // onGranted, ONCE: the workspace is built and drawn. (The first load's own reads are `stray` events.)
-    // The first load starts here, BEFORE the first render (calendar-app.js: "Start the initial 3-month fetch
-    // BEFORE the first render").
-    if (!p.started) {
-        p.started = true; p.redraw.reach('workspace');
-        if (p.withFirstLoad) startFirstLoad(p);
-        draw(p, 'first'); p.redraw.reach('surface');
-    }
+    if (p.redraw.reached('workspace')) { if (p.teamView) teamFetch(p); else repaint(p, 'access-returned'); }
+    // onGranted, ONCE: the workspace is built and drawn.
+    if (!p.started) { p.started = true; p.redraw.reach('workspace'); startWorkspace(p); }
 }
-
 /** Access lost: `handleAccessLost` — the one write, then the lock card. @param {any} p */
 function lose(p) {
     p.open = false;
@@ -427,6 +410,7 @@ function lose(p) {
 
 /** The failure panel's Try again: `retryMonth` in calendar-app.js. @param {any} p */
 function tryAgain(p) {
+    p.dismissSyncError();
     const key = MONTHS[p.shown].key;
     clearFetchedMonth(key);
     forget(key);
@@ -452,34 +436,36 @@ const EVENTS = [
         await answer(p, read, outcome);
     }],
     ['tick', 12, tick],
-    ['gesture starts', 5, p => {
-        if (p.gesture || p.teamView || !p.open || !p.started) return false;
+    ['gesture starts', 5, p => {   // the swipe is wired once the first surface is up
+        if (p.gesture || p.teamView || !p.open || !p.redraw.reached('surface')) return false;
         p.gesture = true;
     }],
     ['gesture ends', 5, p => {
         if (!p.gesture) return false;
         p.gesture = false;
         // Half the time the swipe commits: the new month is drawn by the swipe itself.
-        if (p.rng() < 0.5) { p.shown = Math.max(0, Math.min(MONTHS.length - 1, p.shown + (p.rng() < 0.5 ? -1 : 1))); draw(p, 'swipe'); }
+        if (p.rng() < 0.5) { show(p, Math.max(0, Math.min(MONTHS.length - 1, p.shown + (p.rng() < 0.5 ? -1 : 1)))); draw(p, 'swipe'); }
     }],
     ['press', 6, p => {
         if (p.gesture || p.teamView || !p.open || !p.started) return false;
-        p.shown = (p.shown + 1 + Math.floor(p.rng() * (MONTHS.length - 1))) % MONTHS.length;
+        show(p, (p.shown + 1 + Math.floor(p.rng() * (MONTHS.length - 1))) % MONTHS.length);
         draw(p, 'press');
     }],
-    ['name picked', 5, p => {
-        if (!p.open || !p.started) return false;
+    ['name picked', 5, p => {   // the name picker is not on Team View
+        if (!p.open || !p.started || p.teamView) return false;
         p.nameDirty = true;
         if (p.redraw.nameChanged() === 'held') count('name held');
     }],
     // The date turning at midnight: `if (hasOverrideAccess()) redraw.repaint('date-turned')`.
-    ['date turns', 3, p => { if (!hasOverrideAccess()) return false; p.redraw.repaint('date-turned'); }],
+    ['date turns', 3, p => { if (!hasOverrideAccess()) return false; repaint(p, 'date-turned'); }],
     ['Team View opens', 3, p => {
         if (p.teamView || p.gesture || !p.open || !p.started) return false;
         p.teamView = true; teamFetch(p);
     }],
     // Leaving Team View draws the Calendar afresh (calendar-redraw.js rule 3).
-    ['Team View closes', 3, p => { if (!p.teamView) return false; p.teamView = false; draw(p, 'press'); }],
+    ['Team View closes', 3, p => { if (!p.teamView) return false; p.teamView = p.teamPressed = p.teamOwed = false; draw(p, 'press'); }],
+    ['Team View pressed', 3, p => { if (!p.teamView || p.teamPressed) return false; p.teamPressed = true; }],
+    ['the press ends', 3, p => { if (!p.teamPressed) return false; p.teamPressed = false; }],
     ['Try again', 3, p => {
         // calendar-app.js draws no Try again on a month the first load holds.
         if (!p.open || !p.started || p.teamView || p.gesture || firstLoadHolds(MONTHS[p.shown].y, MONTHS[p.shown].m)) return false;
@@ -509,7 +495,8 @@ const EVENTS = [
         if (p.teamView || p.gesture || !p.open || p.rng() < 0.5) return back();
         // Or: a month the load never reads is opened and answered, and the phone sleeps for twenty minutes. The clock
         // moves and no timer fires (`setTime`).
-        const month = MONTHS[p.shown = 3];
+        show(p, 3);
+        const month = MONTHS[3];
         draw(p, 'press');
         await settle();
         const read = p.pending.find((/** @type {any} */ r) => r.month === month.key && r.epoch === p.epoch);
@@ -526,6 +513,8 @@ const EVENTS = [
         const ms = p.rng() < 0.5 ? 2_000 : 10_000;
         p.note = `${ms / 1000} s`;
         count('time passes');
+        // The chip's retry gives its window up at its own time limit.
+        for (const r of p.pending) if (r.firstLoad && r.kind === 'server' && !r.month) handBack(p, r);
         mock.timers.tick(ms);
     }],
     ['chip pressed', 3, p => {
@@ -573,6 +562,7 @@ function checkStanding(p) {
         if (known.length) violation(p, 2, `the Calendar is locked and still knows ${known.map(m => `${m.key} (${knowledgeOf(m.key)})`).join(', ')}`);
     }
     const owed = p.redraw.owed();
+    if (p.teamOwed && p.timers.length !== 1) violation(p, 6, 'Team View is held for a press with no tick waiting to settle it');
     if (p.timers.length > 1) violation(p, 6, `${p.timers.length} ticks are waiting where there is one wait`);
     if ((owed.name || owed.repaint.length) && p.timers.length !== 1) violation(p, 6, `work is held (${JSON.stringify(owed)}) with no tick waiting to settle it`);
     if (p.nameDirty && !owed.name) violation(p, 7, 'a name was picked and is neither saved nor held');
@@ -582,11 +572,12 @@ function checkStanding(p) {
     // its answer will repaint, and the screen may lag it. Any read of the first load counts as out for its
     // whole window (its cache paint is a read of all three months), and for no month outside it.
     const key = MONTHS[p.shown].key;
-    const quiet = p.open && p.started && !p.teamView && !p.gesture && !owed.name && !owed.repaint.length
+    const quiet = p.open && p.redraw.reached('surface') && !p.teamView && !p.gesture && !owed.name && !owed.repaint.length
         && !p.pending.some((/** @type {any} */ r) => (r.month === key || (r.firstLoad && p.shown < 3)) && r.epoch === p.epoch);
-    if (quiet && p.lastDraw) {
-        const k = knowledgeOf(key), shown = p.lastDraw.display;
-        if (p.lastDraw.key !== key) violation(p, 4, `${key} is on screen and was never drawn — the last draw was ${p.lastDraw.key}`);
+    if (quiet) {
+        const k = knowledgeOf(key), shown = p.lastDraw?.display;
+        if (!p.lastDraw) violation(p, 4, `the Calendar is open, with nothing out and nothing held, and nothing was drawn since it last locked`);
+        else if (p.lastDraw.key !== key) violation(p, 4, `${key} is on screen and was never drawn — the last draw was ${p.lastDraw.key}`);
         else if (k === 'unknown') violation(p, 4, `${key} is on screen, unknown, and nothing is out to answer it — a wait with no end`);
         else if (shown === 'loading') violation(p, 4, `${key} is known "${k}", and the screen still says "Checking this month" with nothing out to change it`);
         else if (k === 'authoritative' && shown !== 'render') violation(p, 4, `${key} is known current, and is drawn as "${shown}"`);
@@ -612,7 +603,8 @@ function report(p) {
  */
 async function windDown(p) {
     p.gesture = false;
-    if (p.teamView) { p.teamView = false; draw(p, 'press'); await settle(); }
+    mock.timers.tick(CACHE_FIRST_PAINT_MS); await settle();   // a boot still waiting for the cache stops waiting
+    if (p.teamView) { p.teamView = p.teamPressed = p.teamOwed = false; draw(p, 'press'); await settle(); }
     for (let round = 0; round < 25; round++) {
         while (p.timers.length) await tick(p);
         while (p.pending.length) await answer(p, p.pending[0], p.pending[0].kind === 'cache' ? 'hit' : 'ok');
@@ -660,14 +652,9 @@ async function runSequence(seed) {
 }
 
 test('the Calendar keeps its nine rules through thousands of random orders of its events', async (t) => {
-    // The modules log a failed read; a thousand sequences would print thousands of lines. Any OTHER
-    // error they log — a listener that threw, a repaint that threw — is a fault, and fails the run.
-    // Node's own warnings are not the modules' errors. Node 24 — CI's runtime — writes them through
-    // console.error, so they land in this stub (Node 22 writes them past it), and the two this file
-    // earns reach it after it is in place: module mocking is experimental, and `namedExports` is
-    // deprecated. They failed CI's first run of this file. Only those two KINDS pass
-    // through, to the real console; on Node 24 any other warning still fails the run, as an error
-    // would.
+    // The modules log a failed read. Any OTHER error they log — a listener that threw, a repaint that threw — is a fault, and
+    // fails the run. Node 24, CI's runtime, writes its own warnings through console.error too: only the two KINDS this file
+    // earns (module mocking is experimental, `namedExports` deprecated) pass through, to the real console.
     const unexpected = [];
     const restore = [console.error, console.warn];
     const nodeWarning = new RegExp(`^\\(node:${process.pid}\\) (?:Experimental|Deprecation)Warning: `);
@@ -691,10 +678,8 @@ test('the Calendar keeps its nine rules through thousands of random orders of it
     t.diagnostic([...seen].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => `${k}: ${v}`).join(' · '));
     if (ONLY !== null) return;
 
-    // NOT VACUOUS. Every rule above is about something that has to HAPPEN for the rule to be tested — a
-    // stale answer landing, a gesture holding work, access lost by a refused read. A change that made
-    // one of them stop happening would leave every rule green and the file testing nothing. Floors, not
-    // exact counts: the seeds may change, and these only have to show each case is still reached.
+    // NOT VACUOUS. Every rule above is about something that has to HAPPEN for the rule to be tested. Floors, not exact counts:
+    // the seeds may change, and these only have to show each case is still reached.
     for (const what of [
         'stale month ok', 'stale month refused', 'stale month offline', 'stale month from-cache',
         'stale window ok', 'stale cache hit',
@@ -703,6 +688,7 @@ test('the Calendar keeps its nine rules through thousands of random orders of it
         'read asked for while locked', 'wound down current',
         'first load started', 'wanted first-load month ok', 'wanted first-load month offline', 'wanted first-load cache hit',
         'stale first-load month ok', 'stale first-load cache hit', 'time passes', 'chip pressed', 'wanted first-load window ok',
+        'the cache painted first', 'the first render painted first', 'Team View pressed',
         'access lost by the first load', 'page back in view mid-load', 'an old month, back in view mid-load',
     ]) {
         assert.ok((seen.get(what) ?? 0) >= 20, `"${what}" happened ${seen.get(what) ?? 0} time(s) across ${RUNS} sequences — too rarely for the rules about it to be tested`);

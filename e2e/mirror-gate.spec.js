@@ -108,7 +108,7 @@ test('a phone at the mirror lands on “We’ve moved”, with the phone steps a
     await expect(page.getByRole('heading', { name: 'Then set it up on your phone' })).toBeVisible();
     // One title per step, the phone's own (Android's ⋮, an iPhone's Share): the other phone's words are not shown.
     await expect(page.locator('#mmPhone .mm-step-title:visible')).toHaveText(['Tap “Open the new address”',
-        /^Tap (⋮|Share), then Add to Home [Ss]creen$/, 'Open it and sign in', 'Turn notifications on', 'Delete the old app']);
+        /^Tap (⋮, then Install and create shortcut|Share, then Add to Home Screen)$/, 'Open it and sign in', 'Turn notifications on', 'Delete the old app']);
     await expect(page.locator('#mmPhone .mm-step-hint:visible')).toHaveCount(5);
     await expect(page.locator('#mmDesk')).toBeHidden();
     await expect(page.locator('#navMenuBtn, #loginOverlay')).toHaveCount(0);

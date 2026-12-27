@@ -76,7 +76,7 @@
       transition: background var(--dur-med), transform var(--dur-fast) var(--ease-standard); white-space: nowrap;
     }
     .nav-pill:active:not(:disabled) { transform: scale(var(--press-scale)); }
-    .nav-pill:disabled { opacity: 0.28; cursor: not-allowed; }
+    .nav-pill:disabled { cursor: default; }
     .nav-pill-today {
       flex: 0 0 auto;
       font-family: inherit;

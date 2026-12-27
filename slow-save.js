@@ -112,10 +112,7 @@ export function watchSlowCommit(promise, opts = {}) {
     return promise;
 }
 
-/**
- * Is the page hidden right now? `null` when the browser cannot say, so an unknown is never read as "on screen".
- * @returns {boolean|null}
- */
+/** Is the page hidden now? `null` when the browser cannot say, never read as "on screen". @returns {boolean|null} */
 const _pageHidden = () => {
     const state = /** @type {{ document?: Document }} */ (globalThis).document?.visibilityState;
     return typeof state === 'string' ? state === 'hidden' : null;
@@ -174,7 +171,7 @@ export function trackHiddenTime({ isHidden = _pageHidden, subscribe = _onVisibil
 }
 
 /**
- * Hear the own-saves waits (`ownWritesSent`, claim-retry.js) that END from now until `stop()`, and sum them up as the
+ * Hear the own-saves waits (`ownWritesSent`, own-writes.js) that END from now until `stop()`, and sum them up as the
  * one that best explains a slow save.
  *
  * WHY: a checked save waits up to OWN_WRITES_WAIT_MS for this device's earlier saves to reach the server, so a wait
@@ -195,7 +192,7 @@ export function trackOwnWritesWaits({ subscribe = watchOwnWritesWaits } = {}) {
         /** @type {{ ms: number, outcome: string }|null} */ let best = null;
         let count = 0;
         let listening = true;
-        // "ran out" and "ran out, <what the records said>" alike (ownWritesSentFor, claim-retry.js).
+        // "ran out" and "ran out, <what the records said>" alike (ownWritesSentFor, own-writes.js).
         const rank = (/** @type {{ ms: number, outcome: string }} */ w) => [String(w.outcome).startsWith('ran out') ? 1 : 0, w.ms];
         const unsubscribe = subscribe(w => {
             if (!listening || typeof w?.ms !== 'number' || !Number.isFinite(w.ms)) return;
@@ -230,10 +227,7 @@ function _noticeEl() {
     return el;
 }
 
-/**
- * The visually-hidden recipe (`.sr-only` in shared-base.css), inline because the notice's own id rule out-specifies a
- * class.
- */
+/** The visually-hidden recipe (shared-base.css), inline because the notice's own id rule out-specifies a class. */
 const _UNSEEN = 'position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0';
 
 /**
@@ -267,7 +261,7 @@ let _saveSeq = 0;
  * @returns {number}
  */
 export function writesInFlight() { return _inFlight + backgroundWritesInFlight() + (hasUnconfirmedWrite() ? 1 : 0); }
-// …PLUS the background writes no page started (`trackBackgroundWrite`, claim-retry.js), PLUS one while a write is
+// …PLUS the background writes no page started (`trackBackgroundWrite`, write-gate.js), PLUS one while a write is
 // UNCONFIRMED. A write abandoned on sign-out settles its promise here while Firestore still holds the write, in a
 // second tab only in memory, so an automatic reload would lose it. Reloading stays the reader's choice.
 

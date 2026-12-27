@@ -11,10 +11,10 @@
  *    focus lands — or, refused, says why beside the button and keeps focus there;
  *  - it never claims a figure it does not have (a payslip worked under a role with no rates).
  */
-import { test, expect, freshBrowser } from './fixtures.js';
+import { test, expect, freshBrowser, withInventedMember } from './fixtures.js';
 import { seedSession, scaleText, clippedText, atRest } from './helpers.js';
 import { PT_QUIET, payPageReady } from './paycalc-helpers.js';
-import { INTO_MANAGEMENT, DISPATCHER } from '../test/lib/roster-rows.mjs';
+import { DISPATCHER } from '../test/lib/roster-rows.mjs';
 
 /** A Saturday in the 2026/27 tax year, its payslip (paid 15 Jan 2027) still to come. */
 const DAY = new Date('2026-12-19T09:00:00Z');
@@ -275,7 +275,8 @@ test('paycalc welcome: it returns for a tax year not yet checked', async ({ page
 });
 
 test('paycalc welcome: a payslip worked under a role with no rates claims no grade and no pension figure', async ({ page }) => {
-    await firstVisit(page, INTO_MANAGEMENT, /payslip-unpriced/);   // premise: the payslip on screen cannot be priced
+    const moved = await withInventedMember(page, { name: 'Q. Movedexample', rosterType: 'ces', role: 'Management', roleHistory: [{ role: 'CES', until: new Date(2026, 10, 21) }] });
+    await firstVisit(page, moved, /payslip-unpriced/);   // premise: the payslip on screen cannot be priced
     await expect(page.locator('#setupBanner')).toBeVisible();
     const lines = await welcome(page);
     expect(lines.grade.value).toBe('No rates for your role on this payslip');

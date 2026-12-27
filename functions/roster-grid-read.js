@@ -72,7 +72,6 @@ function buildCellTable(geometry, memberNames) {
     out.shared = [...holders.values()].filter(names => names.length > 1).flat();
     if (out.unmatched.length || out.offSheet.length * 4 > memberNames.length) { out.reason = 'incomplete'; return out; }
     if (out.shared.length) { out.reason = 'shared-row'; return out; }
-    if (!out.rows.length) { out.reason = 'no-rows'; return out; }
     out.usable = true;
     out.reason = 'ok';
     return out;

@@ -217,7 +217,7 @@ roster-app/
 ├── notif.js ← Web Push state, subscribe and unsubscribe; the client's VAPID key
 ├── display-mode.js ← is this an installed app; is it iOS
 ├── select-sheet.js ← the app's OWN dropdown; the native `<select>` stays as the value holder
-├── overlay.js ← the overlay layer's front door: `createLightbox`, scroll lock, dialogs. Import overlay-history, -focus, -panel-scroll and card-collapse from here
+├── overlay.js ← the overlay layer's front door: `createLightbox`, scroll lock, dialogs. Import overlay-history, -focus, -panel-scroll, -tap and card-collapse from here
 ├── overlay-history.js ← the Android Back stack and `followLinkOutOf`
 ├── overlay-focus.js ← the Tab trap and focus guard
 ├── overlay-panel-scroll.js ← a scrolling panel's "more below" fade and pinned ✕
@@ -234,7 +234,7 @@ roster-app/
 ├── glossary.js ← the Glossary's roster words, and which `?` panels link to them
 ├── login-overlay.js ← the shared in-place sign-in, modal or inline
 ├── login-core.js ← the sign-in card's DOM-free rules
-├── login-code.js ← signing in with a ONE-TIME CODE on the sign-in card: the code the admin gave, and the member's own new password (`redeemRecoveryCode`; AUTH_AND_SESSIONS.md 27).
+├── login-code.js ← signing in with a ONE-TIME CODE on the sign-in card, and the new password with it (`redeemRecoveryCode`; AUTH_AND_SESSIONS.md 27).
 ├── login-markup.js ← the sign-in card's markup alone
 ├── password-force.js ← the MANDATORY "set your own password" overlay. **It FAILS OPEN**
 ├── session.js ← the local session and re-establishing the Firebase one
@@ -422,9 +422,9 @@ roster-app/
 ├── paycalc-calc.js ← the pay maths: tax, NI, loans, gross, grades, tax years
 ├── paycalc-price-and-paint.js ← the ONE price-and-paint pass (`createCalculate`)
 ├── paycalc-card-inputs.js ← what each back-pay and premium control re-runs
-├── paycalc-check-card.js ← its taps
-├── paycalc-check-html.js ← its words and markup
-├── paycalc-check.js ← its rules
+├── paycalc-check-card.js ← "Check Your Payslip" on the page: its taps and drawing
+├── paycalc-check-html.js ← "Check Your Payslip": its words and markup
+├── paycalc-check.js ← "Check Your Payslip": its rules
 ├── paycalc-hours-inputs.js ← what typing in the Hours card's boxes does
 ├── paycalc-settings-inputs.js ← what changing a Settings box re-runs
 ├── paycalc-help.js ← the Pay Calculator's `?` words
@@ -461,7 +461,7 @@ roster-app/
 ├── upload-commit.js ← what an AMBIGUOUS commit means after a document upload
 ├── documents-client.js ← the document collections and their upload sequence
 ├── own-password.js ← re-authenticating with, and changing, one's OWN password
-├── account-calls.js ← the browser's side of three account endpoints
+├── account-calls.js ← the browser's side of the account endpoints: codes, resets, the audit
 ├── analytics-client.js ← Firestore I/O for the error log and counters
 ├── doc-retention.js ← the six-month document sweep: the browser's only destructive act on shared data
 ├── index.css / admin.css / paycalc.css / operations.css / settings.css ← each page's stylesheet; its header names its parts
@@ -513,7 +513,7 @@ roster-app/
 ├── icon-v2-*.png ← the app icon in six sizes, and icon-v2-badge.png; the old icon-*.png stay served, never redrawn
 ├── images/notices/ ← photos in the notices, sourced in `CREDITS.md`. A changed photo takes a NEW file name
 ├── fonts/
-│   ├── inter-latin.woff2 ← self-hosted Inter, the app's only text face
+│   ├── inter-latin.woff2 ← self-hosted Inter, the app's only text face; its licence is OFL-inter.txt
 │   └── noto-emoji/ ← Noto Color Emoji, used only on Windows
 ├── CLAUDE.md · docs/OPERATIONS_REFERENCE.md · docs/KNOWN_LIMITATIONS.md · docs/ROADMAP.md ← the four VERSION-STAMPED docs
 ├── README.md ← the FRONT DOOR: commands and test lanes
@@ -545,7 +545,7 @@ roster-app/
 │   ├── A11Y_BASELINE.md ← the accessibility gate's fixes, waivers and known items
 │   └── PHONE_RELEASE_CHECKLIST.md ← the release pass on real phones that no test can run
 ├── design/
-│   └── satin/ ← THE DESIGN's guide, `SATIN_DESIGN_LANGUAGE.md`; not served by Hosting
+│   └── satin/ ← THE DESIGN's guide; `PAGES.md`, what only one page has. Not served by Hosting
 ├── experiments/
 │   ├── livery/ ← scripts that photograph and measure every page and pop-up. Not a CI gate
 │   └── print/ ← every printable document drawn as an A4 PDF. Not a CI gate
@@ -582,7 +582,7 @@ roster-app/
 │   ├── admin-bulk-apply.test.mjs ← each reason, from `SUNDAY_FORBIDDEN_TYPES` and `PILL_TYPES`
 │   ├── admin-bulk-bar.test.mjs ← a press stages only what it may
 │   ├── overflow-hint.test.mjs ← the overflow rule and its re-measure
-│   ├── operations-accounts.test.mjs ← Account status and the reset-request queue, as the cards run
+│   ├── operations-accounts.test.mjs / operations-accounts-wiring.test.mjs ← the two account cards
 │   ├── unsaved-work.test.mjs ← asked fresh, replaced by name, a throw counts
 │   ├── operations-attention.test.mjs ← claiming too little or too much
 │   ├── operations-doc-links.test.mjs ← what the card says and sends
@@ -772,6 +772,7 @@ roster-app/
 │   ├── paycalc-restore-note.test.mjs ← a restore's receipt and undo: one member's, one tab's
 │   ├── paycalc-transfer.test.mjs ← the backup's trust boundary and round trip
 │   ├── typecheck-scope.test.mjs ← what `npm run typecheck` covers
+│   ├── typecheck-gate.test.mjs ← …and that it fails closed
 │   ├── lint-scope.test.mjs ← each file linted in its own environment; skips without ESLint
 │   ├── paycalc-notice-order.test.mjs ← the Pay page's notice opens last
 │   ├── paycalc-current-year.test.mjs ← **the tax year staff are paid in now**; fails on purpose when a new one arrives
@@ -832,6 +833,7 @@ roster-app/
 │   ├── version-claims.test.mjs ← scripts/version-claims.mjs
 │   ├── shift-clock.test.mjs ← scripts/shift-clock.mjs
 │   ├── refresh-visual-script.test.mjs ← scripts/refresh-visual-baselines.mjs
+│   ├── refresh-from-pr-script.test.mjs ← scripts/refresh-baselines-from-pr.mjs: only the pictures are committed
 │   ├── audit-deps-script.test.mjs ← scripts/audit-functions-deps.sh, on a fake `npm`
 │   ├── server-identity.test.mjs ← a Playwright run never tests another checkout's server
 │   ├── runner-parity.test.mjs ← **an opt-in spec must not run in the behavioural lanes**
@@ -850,6 +852,7 @@ roster-app/
 │   ├── index-endpoints.test.mjs ← `parseRosterPDF` executed
 │   ├── page-visibility-parity.test.mjs ← **`hidden` must actually hide**
 │   ├── pre-commit-parity.test.mjs ← the pre-commit hook can READ what it checks
+│   ├── pre-commit-run.test.mjs ← the hook, run by real commits in a scratch copy
 │   ├── page-start.test.mjs ← the start-up's ORDER
 │   ├── page-session.test.mjs ← sign-out and session loss, as an ORDER
 │   ├── page-shell.test.mjs ← every page starts it early; nothing it imports reaches Firebase
@@ -965,7 +968,8 @@ roster-app/
 │   ├── paycalc-same-pounds.spec.js ← THE SAME-£ GUARD: every £ against `fixtures/paycalc-same-pounds.json`, re-recorded only for a reviewed figure change (its header)
 │   ├── mirror-gate.spec.js ← the Pages mirror sends every device to moved.html
 │   ├── satin-pages.spec.js ← Satin on every other page, the menu, pop-ups, sign-in and guides
-│   ├── satin-states.spec.js ← every state of every page: no paper with nothing on it, at normal and larger text
+│   ├── satin-states.spec.js ← every state: no paper with nothing on it
+│   ├── satin-form.spec.js ← the design guide's sample form, as printed
 │   ├── pages.spec.js ← tests that SPAN pages; the `@a11y` `KNOWN_SMALL` baseline only shrinks
 │   ├── harness.spec.js ← the browser suite's own tools: what counts as an error, the knobs, a second tab, London time
 │   ├── every-page.spec.js ← the release gate's iPhone check: every page, guide and old address opens
@@ -994,7 +998,7 @@ roster-app/
 │   ├── hover.spec.js ← a mouse's hover, page by page
 │   ├── press.spec.js ← a press answers, on every control
 │   ├── hover-faults.js ← how a hover is read as painted
-│   ├── al-sheet-fixture.js ← a sealed leave file built at test time; members chosen BY RULE, never by name
+│   ├── al-sheet-fixture.js ← a sealed leave file built at test time, on invented people served onto the page’s roster
 │   ├── line-move-fixture.js ← three invented colleagues moving to a new line
 │   ├── settings.spec.js ← Settings
 │   ├── guides.spec.js ← the guide pages
@@ -1035,10 +1039,10 @@ roster-app/
 │   ├── helpers.js ← shared helpers, the session seeders among them
 │   ├── satin-density.spec.js ← the space a phone screen spends
 │   ├── satin-colour.js ← finds a kind of day or pay shown in grey
-│   ├── satin-lone.js ← finds a lone word on a line, and a button far wider than its words
-│   ├── satin-space.js ← finds paper with nothing on it
+│   ├── satin-lone.js ← finds a lone word on a line, and a button wider than its words
+│   ├── satin-space.js ← finds bare paper
 │   ├── satin-words.js ← finds words split, cut off or greyed out
-│   ├── satin-states.js ← `STATES`: every state of every page in ONE list, one opener each
+│   ├── satin-states.js ← `STATES`: every state of every page, one opener each
 │   ├── satin-residue.js ← finds what a Satin screen still draws the old way
 │   ├── satin-type.js ← the type census of a page
 │   ├── pdf-sheets.js ← what the print suites read off a PDF
@@ -1179,7 +1183,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-notice.js` — `LEAVE_NOTICE` · `showLeaveNotice`
 - `admin-override-coverage.js` — `emptyCoverage` · `withMember` · `withAll` · `hasAuthorityFor` · `coversEveryone` · `replaceMemberSlice` · `mergeCappedRead` · `unreadLine`
 - `admin-override-store.js` — `allowanceFiguresState` · `allowanceFiguresHeld` · `whenAllowanceFigures` · `onAllowanceFiguresSettled` · `initOverrideStore` · `whenOverridesReady` · `isOverrideCacheLoaded` · `hasOverrideAuthorityFor` · `OVERRIDES_QUERY_CAP` · `getAllOverrides` · `landWrite` · `coversAllStaff` · `loadFailedFor` · `isTruncated` · `setAllOverrides` · `idsReplacedBy` · `withManualDuplicates` · `deleteChunks` · `whenLoadSettled` · `loadOverrides` · `CHANGED_ELSEWHERE_LINE` · `UNCHECKED_DELETE_LINE` · `staleDeleteVerdict` · `DELETE_REFUSED` · `deleteFailureLine` · `asShown` · `commitIfUnchanged` · `deleteIfUnchanged` · `commitChecked` · `LEAVE_YEAR_CHANGED_LINE` · `ensureMemberLoaded`
-- `admin-overrides.js` — `PILL_TYPES` · `renderTable` · `resetTableMemberFilter` · `renderWeekGrid` · `updateWeekNavLabel` · `updateSaveBtn` · `resetBulkPills` · `_hasStagedEdits` · `setSaveInFlight` · `isSaveInFlight` · `sendingDays` · `getAllOverrides` · `whenOverridesReady` · `hasOverrideAuthorityFor` · `loadOverrides` · `ensureMemberLoaded` · `buildMemberDateMap` · `isWorkingDate` · `initOverrides` · `writeBlock` · `refusedLine` · `executeSave` · `getEffectiveShift` · `validateShiftRules` · `recordRangeOverrides` · `formatDisplay`
+- `admin-overrides.js` — `PILL_TYPES` · `renderTable` · `resetTableMemberFilter` · `renderWeekGrid` · `updateWeekNavLabel` · `updateSaveBtn` · `resetBulkPills` · `_hasStagedEdits` · `setSaveInFlight` · `isSaveInFlight` · `sendAlone` · `sendingDays` · `getAllOverrides` · `whenOverridesReady` · `hasOverrideAuthorityFor` · `loadOverrides` · `ensureMemberLoaded` · `buildMemberDateMap` · `initOverrides` · `writeBlock` · `refusedLine` · `executeSave` · `getEffectiveShift` · `validateShiftRules` · `recordRangeOverrides` · `formatDisplay`
 - `admin-own-write.js` — `initOwnWrite` · `ownWriteRowAction` · `syncWeekAfterOwnWrite` · `clearedDaysLine` · `withClearedDays`
 - `admin-period-dates.js` — `addDays` · `isRestGap` · `fmtPeriodDate` · `fmtPeriodRange` · `formatDisplay` · `namedDays` · `keepWholeParts` · `keepWholeHtml` · `tuckStops` · `retryButtonHtml` · `receiptListNode`
 - `admin-period-delete.js` — `createPeriodDelete`
@@ -1194,7 +1198,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-time-inputs.js` — `initTimeInputs`
 - `admin-tips.js` — `CARD_TIPS`
 - `admin-week-collect.js` — `USE_A_LEAVE_DAY` · `restDayWarning` · `REST_DAY_WAITING` · `restDayRefusal` · `collectWeekRows`
-- `admin-week-editor.js` — `NOT_ON_ROSTER_LINE` · `initWeekEditor` · `_hasStagedEdits` · `resetStagedRows` · `shortWeekLabel` · `updateWeekNavLabel` · `buildWeekGridInto` · `renderWeekGrid` · `setSaveInFlight` · `keepSending` · `isSaveInFlight` · `sendingDays` · `updateSaveBtn`
+- `admin-week-editor.js` — `initWeekEditor` · `_hasStagedEdits` · `shortWeekLabel` · `updateWeekNavLabel` · `buildWeekGridInto` · `renderWeekGrid` · `setSaveInFlight` · `keepSending` · `isSaveInFlight` · `sendAlone` · `sendingDays` · `updateSaveBtn`
 - `admin-week-head.js` — `initWeekHead` · `foldBulkBar`
 - `admin-week-row-state.js` — `drawnRecords` · `drawnDays` · `rosteredWords` · `_syncOtherRdwWarn` · `_syncOtherSpareMode` · `_activateRow` · `_syncAlSwap` · `_syncOverwriteBadge` · `prefillRow` · `_deactivateRow` · `isStagedRow` · `readRowDraft` · `applyRowDraft` · `readWeekDraft` · `sendingEntries` · `keptWeekDraft` · `unsavedWeekDraft` · `applyWeekDraft`
 - `admin-week-save-flow.js` — `createWeekSave`
@@ -1361,14 +1365,14 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `overlay-focus.js` — `trapFocus` · `_zOf` · `_highestOpenLayer` · `_guardFocus`
 - `overlay-history.js` — `pushEntry` · `_pushOverlayState` · `_isTopOverlay` · `_clearOverlayHistory` · `registerPopInterceptor` · `suppressNextPop` · `whenHistorySettled` · `followLinkOutOf`
 - `overlay-panel-scroll.js` — `watchScrollFade` · `pinCloseButton`
-- `overlay-tap.js` — `ONE_GESTURE_MS` · `noteOpened` · `notePress` · `isSameGesture` · `noticeArriving` · `closeOnBackdropTap`
-- `overlay.js` — `initCardCollapse` · `openCardNamedByHash` · `pushEntry` · `_pushOverlayState` · `_isTopOverlay` · `_clearOverlayHistory` · `registerPopInterceptor` · `suppressNextPop` · `whenHistorySettled` · `followLinkOutOf` · `trapFocus` · `closeOnBackdropTap` · `noteOpened` · `watchScrollFade` · `pinCloseButton` · `lockBodyScroll` · `unlockBodyScroll` · `openNoticeIfClear` · `dismissOverlay` · `createLightbox` · `confirmDialog` · `confirmWithOption` · `promptDialog`
+- `overlay-tap.js` — `ONE_GESTURE_MS` · `noteOpened` · `notePress` · `isSameGesture` · `isPlainClick` · `arriving` · `closeOnBackdropTap`
+- `overlay.js` — `initCardCollapse` · `openCardNamedByHash` · `pushEntry` · `_pushOverlayState` · `_isTopOverlay` · `_clearOverlayHistory` · `registerPopInterceptor` · `suppressNextPop` · `whenHistorySettled` · `followLinkOutOf` · `trapFocus` · `closeOnBackdropTap` · `noteOpened` · `arriving` · `isPlainClick` · `watchScrollFade` · `pinCloseButton` · `lockBodyScroll` · `unlockBodyScroll` · `openNoticeIfClear` · `dismissOverlay` · `createLightbox` · `confirmDialog` · `confirmWithOption` · `promptDialog`
 - `override-compare.js` — `sameOverrideRecord` · `keptRecord` · `sameKeptRecord` · `overrideFromSnapshot`
 - `override-id.js` — `manualOverrideId`
 - `override-utils.js` — `nextLeaveYear` · `isRestShift` · `OTHER_FLAVOURS` · `OTHER_RDW_DEFAULT_MINS` · `OTHER_DAY_KINDS` · `isOtherValue` · `parseOtherValue` · `composeOtherValue` · `resolveOtherPay` · `CLOCK_RANGE` · `LEGACY_OVERRIDE_TYPES` · `CONTRACTED_WORK_TYPES` · `VOLUNTARY_WORK_TYPES` · `isContractedWorkOverride` · `contractEvidence` · `isOverrideDisplaySuppressed` · `isChristmasOrBoxingDay` · `christmasDayName` · `mergeBookedPeriods` · `tsToMillis` · `isBeforeMemberStart` · `toOverrideRecord` · `collectOverrideRecords` · `buildOverrideWrite` · `buildOverrideCacheRecord` · `nextReplacedType` · `ROSTER_IMPORT` · `isRosterImport` · `shouldReplaceOverride` · `winnersByDate` · `withOutrankedManualCopies` · `withoutOutrankedImports` · `reconcileRangeIntoCache` · `shiftISODate` · `computePeriodDeleteIds` · `isTimeRange` · `findTimeRange` · `resolveEffectiveShift` · `hoursSlotTime` · `SUNDAY_FORBIDDEN_TYPES` · `isForbiddenOnSunday` · `RDW_PREFIX` · `manualCellValue` · `sundaySafeValue` · `chunkByWrites`
 - `own-password.js` — `buildPasswordClient` · `SAVE_TIMEOUT_MS` · `withTimeout` · `settleOrTimeout` · `runPasswordSave`
 - `own-writes.js` — `OWN_WRITES_WAIT_MS` · `ownWritesSent` · `recordsClearOfOwnWrites` · `ownWritesSentFor` · `watchOwnWritesWaits`
-- `page-session.js` — `reloadForIdentity` · `LEAVE_QUESTION` · `LEAVE_MID_SAVE_QUESTION` · `DISCARD_QUESTION` · `warnOnUnload` · `askBeforeLeavingByLink` · `leaveAfterAsking` · `LEAVE_ANSWERED` · `keepDraftWhenHidden` · `onReturnToPage` · `onNewDay` · `askBeforeSignOut` · `signOutAndLeave` · `reloadIfRestoredForSomeoneElse` · `rebaseRestoreGuard` · `lateReloadAllowed` · `LATE_IDENTITY_NOTICE` · `LATE_RELOAD_GAP_MS` · `SIGNED_OUT_NOTICE` · `NO_CONNECTION_NOTICE` · `SIGN_IN_AGAIN_NOTICE` · `guardNamedSession`
+- `page-session.js` — `reloadForIdentity` · `LEAVE_QUESTION` · `DISCARD_QUESTION` · `warnOnUnload` · `askBeforeLeavingByLink` · `leaveAfterAsking` · `LEAVE_ANSWERED` · `keepDraftWhenHidden` · `onReturnToPage` · `onNewDay` · `askBeforeSignOut` · `signOutAndLeave` · `reloadIfRestoredForSomeoneElse` · `rebaseRestoreGuard` · `lateReloadAllowed` · `LATE_IDENTITY_NOTICE` · `LATE_RELOAD_GAP_MS` · `SIGNED_OUT_NOTICE` · `NO_CONNECTION_NOTICE` · `SIGN_IN_AGAIN_NOTICE` · `guardNamedSession`
 - `page-shell.js` — `RAIL_MIN_WIDTH` · `watch` · `PAGE_DRAWN_EVENT` · `PAGE_DOOR` · `startWhenParsed`
 - `page-start.js` — `startPage`
 - `password-force.js` — `shouldForcePasswordSet` · `passwordStepMayBeDue` · `initPasswordForce`
@@ -1438,7 +1442,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-ytd-in-place.js` — `ytdPairFor` · `writeYtdPayFor` · `commitYtdPayInPlace`
 - `paycalc-ytd-payoff.js` — `ytdPayoff`
 - `paycalc-ytd-source.js` — `ytdSourceOffered` · `ytdAutoSource` · `ytdSourceToStamp` · `YTD_SRC_EARLY` · `ytdSourceAfterRetype` · `ytdAnchorStatus` · `buildYtdSourceSelect` · `ytdHelpsNextPayslip` · `ytdUpdateFrom`
-- `pdf-viewer-core.js` — `ZOOM_STEPS` · `MAX_DEVICE_PIXEL_RATIO` · `MAX_CANVAS_PIXELS` · `MAX_FIT_WIDTH` · `zoomAfter` · `zoomLabel` · `pageLayout` · `canOpenOutside` · `isPlainClick` · `classifyFailure` · `FAILURE_TEXT` · `failureAction` · `libraryCanRun` · `unsupportedText` · `PAGE_FAILURE_TEXT` · `pageLabel` · `pagesLabel`
+- `pdf-viewer-core.js` — `ZOOM_STEPS` · `MAX_DEVICE_PIXEL_RATIO` · `MAX_CANVAS_PIXELS` · `MAX_FIT_WIDTH` · `zoomAfter` · `zoomLabel` · `pageLayout` · `canOpenOutside` · `classifyFailure` · `FAILURE_TEXT` · `failureAction` · `libraryCanRun` · `unsupportedText` · `PAGE_FAILURE_TEXT` · `pageLabel` · `pagesLabel`
 - `pdf-viewer.js` — `initPdfViewer`
 - `perf-reporter.js` — `markLoginStart` · `clearLoginStart` · `loadFollowedRelease` · `markAwaitingInput` · `markMilestone` · `markPageDrawn` · `PAGE_DRAWN_EVENT` · `whenPageDrawn` · `markPageReady` · `recordPageLatency` · `NO_DOC_TIMING` · `startDocTiming`
 - `perf-stats.js` — `bucketDuration` · `perfSampleKey` · `parsePerfSampleKey` · `deviceClass` · `SPEED_GROUPS` · `withPct` · `summarisePerf` · `PERF_DIMENSIONS` · `summarisePerfBy` · `EARLY_ROSTER` · `summariseEarlyRoster` · `EARLY_ROSTER_FROM` · `versionNumber` · `shareLabel` · `compactPct` · `earlyRosterShareLabel` · `UPDATE_OPENS` · `UPDATE_OPENS_FROM` · `summariseUpdateOpens` · `summariseLeftBeforeReady` · `DOC_KINDS` · `summariseDocOpens` · `CLEAN_TIMINGS_FROM` · `perfRecordFullness` · `THIN_SAMPLE` · `perfVerdict` · `LOGIN_MAX_MS` · `loginDurationBucket` · `createPerfBatcher`
@@ -1469,7 +1473,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `settings-tips.js` — `CARD_TIPS` · `cardTipsFor`
 - `sheet-drag.js` — `SHEET_CLOSE_FRACTION` · `FLICK_PX_PER_MS` · `FLICK_MIN_PX` · `isSheet` · `dragOutcome` · `dragTrail` · `wireSheetDrag`
 - `shift-words.js` — `shiftWords` · `shiftExplanation` · `splitShiftLine` · `COVER_WEEK_WORDS` · `SUNDAY_OVERTIME_WORDS` · `CHRISTMAS_LEAVE_WORDS`
-- `silent-sign-in.js` — `AUTH_RESTORE_TIMEOUT_MS` · `noDefaultKey` · `RESET_RECHECK_MS` · `THROTTLE_HOLD_MS` · `throttledNote` · `planSilentAttempt` · `afterRecheck` · `remembersRefusal` · `SIGN_IN_CLOCK_SKEW_MS` · `sessionStartMs` · `RENEW_STEP_MS` · `renewedExpiry`
+- `silent-sign-in.js` — `AUTH_RESTORE_TIMEOUT_MS` · `noDefaultKey` · `RESET_RECHECK_MS` · `throttledNote` · `planSilentAttempt` · `afterRecheck` · `remembersRefusal` · `SIGN_IN_CLOCK_SKEW_MS` · `sessionStartMs` · `RENEW_STEP_MS` · `renewedExpiry`
 - `slow-save.js` — `STILL_SAVING_LINE` · `SLOW_SAVE_MS` · `SLOW_SAVE_TEXT` · `SLOW_SAVE_TEXT_BATCHED` · `SLOW_SAVE_TEXT_ONLINE` · `SLOW_SAVE_TEXT_BATCHED_ONLINE` · `SLOW_SAVE_TEXT_UNHELD` · `SLOW_SAVE_TEXT_UNHELD_ONLINE` · `slowSaveText` · `SLOW_SAVE_EVENT` · `watchSlowCommit` · `trackHiddenTime` · `trackOwnWritesWaits` · `writesInFlight` · `redrawSlowSaveNotice` · `withSlowSaveNotice`
 - `splash-watchdog.js` — none
 - `status-text.js` — `STATUS_GLYPHS` · `splitStatusGlyph` · `setStatus` · `asksReload` · `offerReload` · `speakAfterMount` · `andList` · `markFault`
@@ -1482,7 +1486,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `two-tap.js` — `whenLeft` · `sayArmed` · `TWO_TAP_MIN_MS` · `twoTap` · `disarmConfirm` · `focusStillWith`
 - `typed-since.js` — `watchTyping`
 - `unsaved-draft.js` — `DRAFT_PREFIX` · `DRAFT_MAX_AGE_MS` · `draftKey` · `encodeDraft` · `decodeDraft` · `restoreQuestion` · `weekRestoredLine` · `createDraftSlot`
-- `unsaved-work.js` — `reportWork` · `workHeld` · `workAtRisk` · `signInUnderWay` · `_resetUnsavedWorkForTest`
+- `unsaved-work.js` — `reportWork` · `workHeld` · `workAtRisk` · `serverAtWork` · `signInUnderWay` · `_resetUnsavedWorkForTest`
 - `upload-commit.js` — `resolveUploadCommit`
 - `usage-reporter.js` — `recordUsage` · `recordOpen`
 - `usage-stats.js` — `leftOutOfCounts` · `ROLLING_WINDOW_DAYS` · `storedCount` · `monthKey` · `prevMonthKey` · `dayKey` · `shouldCountMonth` · `rollingMove` · `recentDayKeys` · `sumDailyWindow` · `orderPageCounts` · `staleDailyKeys` · `originLabel`
@@ -1503,7 +1507,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/error-log-notice.js` — `DIAGNOSTIC_PREFIX` · `NOTICE_SCAN_LIMIT` · `isSlowSave` · `noticeDue` · `summariseNewEntries` · `noticeWords`
 - `functions/error-log-notify.js` — `notifyAdminOfErrorLog`
 - `functions/huddle-ingest.js` — `buildIngestHuddle` · `FLOW_UPLOADER`
-- `functions/huddle-retention.js` — `pruneOldHuddles` · `isFileOfDate` · `sweepHuddleOrphans` · `huddleCutoffISO` · `HUDDLE_ORPHAN_MIN_AGE_MS`
+- `functions/huddle-retention.js` — `pruneOldHuddles` · `isFileOfDate` · `huddleCutoffISO`
 - `functions/index.js` — `parseRosterPDF` · and every endpoint `buildDocumentEndpoints`, `buildAuthEndpoints` returns
 - `functions/london-clock.js` — `londonIsoDate` · `isValidIsoDate` · `isoDayOfWeek` · `addDays`
 - `functions/member-identity.js` — `isRosterAddress` · `holdsRole` · `memberNameFromClaims` · `mustReclaim` · `claimedByAnotherMember` · `unlinkOtherProviders`
@@ -1512,7 +1516,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/push-guards.js` — `shouldDeleteSubscription` · `isAllowedPushEndpoint`
 - `functions/push-notices.js` — `NOTIFICATION_FEATURES` · `PASSWORD_RESET_BODY` · `PASSWORD_CHANGED` · `buildPushPayload`
 - `functions/push.js` — `getWebPush` · `setupWebPush` · `sendTargetedPush` · `fanOutPush` · `releasePushForOwner` · `pushSendOptions`
-- `functions/recovery-code-rules.js` — `CODE_ALPHABET` · `CODE_LENGTH` · `CODE_LIFE_MS` · `CODE_TRIES` · `MIN_PASSWORD_LENGTH` · `newCode` · `groupCode` · `unknownPassword` · `readCode` · `sealCode` · `codeMatches` · `overtaken` · `liveCode` · `newPasswordProblem`
+- `functions/recovery-code-rules.js` — `CODE_ALPHABET` · `CODE_LIFE_MS` · `CODE_TRIES` · `MIN_PASSWORD_LENGTH` · `newCode` · `groupCode` · `unknownPassword` · `readCode` · `sealCode` · `codeMatches` · `overtaken` · `liveCode` · `newPasswordProblem`
 - `functions/recovery-codes.js` — `buildRecoveryCodeEndpoints`
 - `functions/region.js` — `REGION`
 - `functions/request-helpers.js` — `jsonBodyOf` · `readJsonBody` · `headerText` · `bearerToken` · `requireAdmin` · `readRawBody` · `fileSignatureMatches` · `refuseBrokenRoster`
@@ -1526,5 +1530,5 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/roster-sheet-grade.js` — `ROSTER_GRADES` · `wrongGradeMessage`
 - `functions/roster-sunday-repair.js` — `applySundayScanCorrections` · `settleDisputedSundays`
 - `functions/roster-week-heading.js` — `weekEndingsOnPage` · `checkSheetWeek`
-- `functions/site-watch.js` — `checkSite` · `siteWatchWords` · `PAGES` · `SECOND_LOOK_AFTER_MS`
+- `functions/site-watch.js` — `checkSite` · `siteWatchWords`
 <!-- exports:end -->

@@ -27,6 +27,7 @@ import * as SHARED_KEYS from '../storage-keys.js';
 import { TAX_YEARS } from '../paycalc-calc.js';
 // The shape `paycalc-transfer.js` accepts — ITS regex, imported, so what is checked is what the backup uses.
 import { KEY_RE, selectBackupKeys } from '../paycalc-transfer.js';
+import { payKeyTails } from './lib/source-scan.mjs';
 
 const SOURCES = readdirSync('.').filter(f => f.endsWith('.js') && !f.endsWith('.test.mjs'));
 const ALL_SRC = SOURCES.map(f => readFileSync(f, 'utf8')).join('\n');
@@ -110,18 +111,11 @@ describe('hardcoded myb_pc_ keys must be declared device-level', () => {
 
 describe('namespaced keys must survive a backup', () => {
     test('every pcPrefix()-built tail is KEY_RE-safe', () => {
-        // Matches both `${pcPrefix()}tail` and a variable set to it (`const p = pcPrefix()`, _rebuildSK), whatever it is called.
-        // The capture runs to the end of the LITERAL segment — the closing quote/backtick, or the
-        // start of the next `${…}` interpolation (`p${pNum}`, `hpp_est_${ty.label…}`). It must NOT
-        // be written as `([A-Za-z0-9_]*)`: a capture class listing only the LEGAL characters can
-        // never see an illegal one — given `${p}sl-paid-off` it captures `sl` and the assertion
+        // Each tail (`payKeyTails`, source-scan.mjs) is cut at the start of its next `${…}` hole (`p${pNum}`,
+        // `hpp_est_${ty.label…}`). It must NOT be read as `([A-Za-z0-9_]*)`: a class listing only the LEGAL
+        // characters can never see an illegal one — given `${p}sl-paid-off` it captures `sl` and the assertion
         // passes, which is the whole contract silently doing nothing. (It did, first time round.)
-        const tails = SOURCES.flatMap(f => {
-            const src = readFileSync(f, 'utf8');
-            const call = `${/\bpcPrefix\s+as\s+([\w$]+)/.exec(src)?.[1] ?? 'pcPrefix'}\\(\\s*\\)`;   // under the name it is imported by
-            const held = [...src.matchAll(new RegExp(`([\\w$]+)\\s*=\\s*${call}`, 'g'))].map(m => m[1]);
-            return [...src.matchAll(new RegExp(`\\$\\{\\s*(?:${[call, ...held].join('|')})\\s*\\}([^\`'"$\\n]*)`, 'g'))].map(m => m[1]);
-        });
+        const tails = SOURCES.flatMap(f => payKeyTails(readFileSync(f, 'utf8'))).map(t => t.split('${')[0]);
         assert.ok(tails.length >= 30, `expected to find the paycalc key builders, found ${tails.length}`);
         const bad = [...new Set(tails)].filter(t => t && !KEY_RE.test(`myb_pc_${t}x`)).sort();
         assert.deepEqual(bad, [],

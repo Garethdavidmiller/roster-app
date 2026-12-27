@@ -140,7 +140,7 @@ const RUN_UNKNOWN = Object.freeze({
  *   return to the tab; a no-op where the card is not wired
  */
 export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
-    reportWork('account setup', () => (_running ? 'saving' : null));
+    reportWork('account setup', () => (_running ? 'server' : null));
     const unwired = { refresh: async () => {} };
 
     const card      = document.getElementById('authSetupCard');

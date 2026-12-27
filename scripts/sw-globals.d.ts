@@ -6,7 +6,7 @@
  * cannot be redeclared. So the members the worker reads are merged onto the scope here, and its
  * listeners' events by name, which is what types `event.request` and `event.waitUntil`. `message` is
  * named as narrowly as the dedicated worker's map (which extends this one) allows: an event with `data`.
- * Nothing here is served: `scripts/**` is outside Firebase Hosting and the Pages mirror's bundle.
+ * No page loads this: `scripts/**` is outside Firebase Hosting, and the Pages mirror only publishes it with the rest.
  */
 export {};
 

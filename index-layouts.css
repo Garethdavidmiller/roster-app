@@ -43,11 +43,6 @@
                 overflow-y: visible;
             }
 
-            /* Grid: day rows fill available height equally */
-            .calendar-grid {
-                grid-template-rows: auto;
-            }
-
             .calendar-day.christmas-day::after {
                 font-size: var(--type-title) !important;
                 bottom: 6px !important;

@@ -1,62 +1,19 @@
 // @lane hygiene
 // @ts-nocheck
 /**
- * typecheck-scope.test.mjs — what `npm run typecheck` actually covers, and what it does not.
+ * typecheck-scope.test.mjs — what `npm run typecheck` (scripts/typecheck.mjs) covers, so the scope never shrinks unseen.
  *
- * ── WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────
+ * FOUR PROJECTS, one platform each, all `strict`: the browser page's (`jsconfig.json`, DOM lib); the Cloud Functions'
+ * (`functions/jsconfig.json`, CommonJS on Node); the worker's (`scripts/jsconfig.sw.json`, WebWorker lib, with its events
+ * typed in `scripts/sw-globals.d.ts`); and the scripts and shared test helpers (`scripts/jsconfig.helpers.json`: every `e2e/`
+ * module that is not a spec, the Node fixtures, `test/lib`, and `scripts/`). The specs and suites themselves are not checked.
+ * So the page project excludes `service-worker.js` and `functions/`: there they would be read against the wrong platform.
  *
- * `jsconfig.json` excludes `service-worker.js` and the whole of `functions/`, and neither is a gap
- * any more. The Cloud Functions have a project of their own (25 Nov 2026), `functions/jsconfig.json`
- * — CommonJS on Node, the same `strict` — and so does the worker (1 Dec 2026),
- * `scripts/jsconfig.sw.json` — the WebWorker lib, the same `strict`. `npm run typecheck`
- * (scripts/typecheck.mjs) runs all four (the fourth is below). Both root exclusions stay because the root project is the
- * BROWSER PAGE's (DOM lib, no Node types, no FetchEvent): checking either there would be checking it
- * against the wrong platform.
+ * Each began with 100 to 600 diagnostics and was brought to none in JSDoc alone (Aug–Dec 2026), and none was a fault at run
+ * time. What it buys is the next one: a wrong argument, a misspelt property or a dropped field fails before a deploy.
  *
- * A fourth project (2 Dec 2026), `scripts/jsconfig.helpers.json`, checks the SHARED TEST HELPERS: every
- * `e2e/` module that is not a spec, the `test-fixtures/` modules that run in Node, and the helper module
- * in `test/` — and, since 18 Dec 2026, every script in `scripts/`. Not the specs and suites themselves (about 400
- * files) — the code they import, where one mistake breaks dozens of tests at once (`e2e/fixtures.js` and
- * `e2e/helpers.js` are imported by about 60 specs each).
- *
- * ── THE MEASUREMENTS ────────────────────────────────────────────────────────────────────────────
- *
- * · `functions/` — 447 diagnostics when first measured (28 Aug 2026); 599 on 25 Nov 2026 under the
- *   first cut of the new project, of which 280 were the checker reading the JS of untyped packages
- *   (`maxNodeModuleJsDepth`, which a jsconfig.json sets to 2 by default; the project sets 0). The
- *   remaining 319, across 24 files, were fixed in the code's own JSDoc: real `@param`/`@returns`
- *   types and typedefs, type predicates on the filters that drop nulls, `unknown` caught values read
- *   through `fieldsOf` (functions/caught.js), declarations for `web-push` (functions/web-push.d.ts).
- *   None was a defect at run time — the "possibly undefined" class was, as first sampled, narrowing
- *   the checker could not see — and the project now reports none. That it CAN report one is the
- *   point: a wrong argument, a misspelt property or a dropped field now fails before a deploy.
- *
- * · `service-worker.js` — 105 diagnostics on 28 Aug 2026, 117 on 25 Nov 2026, 130 on 1 Dec 2026
- *   against the WebWorker lib. The cheap fix of a `webworker` reference and a typed `self` alias left
- *   the count unchanged, because the errors live in the listener callbacks (`event.request` and
- *   `event.waitUntil` on a bare `Event`). What did work: MERGING the service worker's members and
- *   its events onto the library's own interfaces (`scripts/sw-globals.d.ts`), which typed every
- *   listener at once and left 41; then twelve JSDoc annotations at the roots (the memoised cache, the
- *   warm-up promise, each helper's parameters), from which the promise chains infer the rest, and one
- *   on the push payload's defaults. Comments only: the worker's syntax tree is unchanged. Its defects
- *   have all been lifecycle bugs, which no checker sees; what it now catches is a misspelt property
- *   or a wrong argument in the riskiest file in the app.
- *
- * · the shared test helpers — 129 diagnostics on 2 Dec 2026, across 11 of the 24 files, with the
- *   page's `window.__E2E` declared (scripts/test-helper-globals.d.ts). Most were parameters with no
- *   type: a `page` that took anything, so `page.lokator(…)` would have passed. The rest were the
- *   Firebase SDK fake's untyped references, tuples passed into the page read as arrays of a union, and
- *   two JSDoc return types that had drifted from what the function returned (dev-server.mjs's
- *   `webServer` lacked its `cwd`). All fixed in comments — JSDoc and casts — so every helper's syntax
- *   tree is unchanged; none was a defect at run time. One import is expected to fail resolution and
- *   says why: a dynamic `import('./x.js')` inside `page.evaluate` runs in the PAGE, where `./` is the
- *   site root, and the checker can only resolve it from `e2e/`.
- *
- * ── WHAT THIS TEST IS FOR ───────────────────────────────────────────────────────────────────────
- *
- * Not to argue the decision — to stop the gap GROWING without one, and to stop the Functions or the
- * worker project being quietly loosened: a strict flag switched off, the include narrowed, or the
- * gate script no longer running it would each read as "checked" while checking less.
+ * A strict flag switched off, an include narrowed, or a project the gate no longer runs would each read as "checked" while
+ * checking less. That is what fails here.
  */
 
 import { test, describe } from 'node:test';
@@ -73,9 +30,7 @@ const exclude = new Set(jsconfig.exclude);
 describe('the type-checker’s scope is a decision, not a drift', () => {
 
     test('the two deliberate exclusions are still BOTH there', () => {
-        // Named individually so REMOVING one is a visible edit here, with this file's header to read
-        // first — and removing one is the good outcome. This half cannot see an exclusion being
-        // ADDED; the test below is the half that does, and the name of this one used to claim both.
+        // Named one by one, so REMOVING one is a visible edit here. The test below sees one being ADDED.
         assert.ok(exclude.has('service-worker.js'),
             'service-worker.js left the ROOT exclude list — it is checked by scripts/jsconfig.sw.json, '
             + 'against the WebWorker lib; the root project is the page\'s, with no FetchEvent or Clients');
@@ -85,24 +40,10 @@ describe('the type-checker’s scope is a decision, not a drift', () => {
     });
 
     test('and NOTHING ELSE has joined them', () => {
-        // The assertion above is `has`, not `equals` — presence, never exclusivity — so for this
-        // file's whole life a THIRD exclusion could be added without failing the test whose name is
-        // "exactly those two". Found by mutation (19 Sep 2026): adding `paycalc-calc.js` to the
-        // exclude list left every assertion here green, which is precisely the outcome the header
-        // says this file exists to prevent — "to stop the gap GROWING without one".
-        //
-        // The list legitimately holds non-app entries (tooling directories, the test globs, the
-        // runner configs, the vendored copy), so this cannot be an equality against a frozen array —
-        // that would fail on a new Playwright config, which is not the thing worth stopping. It is
-        // a rule about SHAPE instead: a directory or a glob is tooling, a `playwright.*.mjs` is a
-        // runner config, and anything else that is a real module at the root has to be argued for
-        // HERE, in the file that measures what turning it back on would cost.
-        // `test-fixtures/**/*.mjs` is excluded deliberately: those fixtures run in Node
-        // (`roster-pdf.mjs` builds a PDF with `Buffer`), and this project's tsc run is configured for
-        // the BROWSER. Pulling in @types/node to typecheck a test fixture would widen the toolchain
-        // for nothing. The `.js` fixtures run in a page — the e2e Firebase stub — and ARE checked.
-        // `test` joined on 24 Nov 2026, when the unit suites moved out of the root into test/: the
-        // folder replaces the two `*.test.*` globs that excluded them from the root before.
+        // A third exclusion once left every assertion here green (`paycalc-calc.js`, found by mutation). The list rightly
+        // holds tooling, so this is a rule about SHAPE, not a frozen array: a directory or a glob is tooling, a
+        // `playwright.*.mjs` is a runner config, and a real module at the root has to be argued for HERE. The fixtures'
+        // `*.mjs` run in Node and are the helpers' project's; its `.js` ones run in a page, and are checked by this one.
         const TOOLING_DIRS = new Set(['node_modules', 'scripts', 'functions', '.claude', 'e2e',
             'experiments', 'docs', 'test-fixtures', 'test']);
         const NAMED_FILES = new Set([
@@ -121,7 +62,7 @@ describe('the type-checker’s scope is a decision, not a drift', () => {
             'these joined jsconfig.json\'s exclude list without a decision being recorded — the '
             + 'checker silently stopped reading them:\n  ' + unexpected.join('\n  ')
             + '\nIf the exclusion is deliberate, name it in NAMED_FILES above WITH the reason, and '
-            + 'measure what turning it on would cost (this file\'s header shows the format).');
+            + 'measure what turning it on would cost.');
     });
 
     describe('the service worker is checked, by a project of its own (1 Dec 2026)', () => {

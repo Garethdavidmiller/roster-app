@@ -3,8 +3,8 @@
  */
 import { createHash } from 'node:crypto';
 import { test, expect, forcePasswordSet, withOtherStaff, withInventedMember, withSecondAdmin } from './fixtures.js';
-import { collectFatalErrors, seedSession, seedMemberSession, signInThroughOverlay, isTouchProject } from './helpers.js';
-import { teamMembers, CONFIG } from '../roster-data.js';
+import { collectFatalErrors, seedSession, seedMemberSession, signInThroughOverlay, isTouchProject, paintedContrast } from './helpers.js';
+import { CONFIG } from '../roster-data.js';
 
 // ── SETTINGS AS A STATUS PAGE (v22.37, owner review) ────────────────────────────────────────────
 // The RULES are unit-tested in settings-status.test.mjs and they are the easy half. What only a
@@ -247,15 +247,6 @@ for (const [label, missingId, chipId, noPush, forcePush, bodyId] of [
     });
 }
 
-test('settings: an install OFFER on Android is not a thing to finish', async ({ page }) => {
-    // The other direction. An Android member loses nothing by never installing, so the summary
-    // must not put a to-do in front of them — a false alarm costs exactly the attention this page
-    // was redesigned to stop spending.
-    await openSettings(page, { configured: true, noPush: true });
-    await expect(page.locator('#settingsSummaryLine')).toHaveText('✓ You’re all set');
-    await expect(page.locator('#deviceCard')).toBeHidden();
-});
-
 test('settings: the work email field holds the local part, not the whole address', async ({ page }) => {
     // The v22.37 redesign put `@chilternrailways.co.uk` beside the field but kept loading the COMPLETE
     // address into it, so a saved email read `g.miller@chilternrailways.co.uk @chilternrailways.co.uk`.
@@ -268,9 +259,9 @@ test('settings: the work email field holds the local part, not the whole address
 
     // And a complete address arriving by paste or autofill is stripped back, rather than
     // rendering the domain twice again.
-    await page.locator('#workEmailInput').fill('s.silva@chilternrailways.co.uk');
+    await page.locator('#workEmailInput').fill('s.siexample@chilternrailways.co.uk');
     await page.locator('#workEmailInput').blur();
-    await expect(page.locator('#workEmailInput')).toHaveValue('s.silva');
+    await expect(page.locator('#workEmailInput')).toHaveValue('s.siexample');
 
     // A FOREIGN domain is left visible so the save can refuse it — stripping it would save a
     // Chiltern address the member never gave.
@@ -728,6 +719,21 @@ test('settings: a change refused AFTER the current password was accepted is not 
     for (const id of ['#pwCurrent', '#pwNew', '#pwConfirm']) await expect(page.locator(id)).toHaveJSProperty('readOnly', false);
 });
 
+// The old password is refused once a change has landed unheard, and the card said it was "incorrect" (own-password.js).
+test('settings: a change nobody answered, sent again, tries the new password as the current one first', async ({ page }) => {
+    await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { .../** @type {any} */ (window).__E2E,
+        authUser: true, authUserEmail: 'g.miller@myb-roster.local', updateFailCode: 'auth/network-request-failed' }; });
+    await openSettings(page, { configured: false, noPush: true });
+    const typed = 'a-real-password-9';
+    for (const [box, v] of [['#pwCurrent', 'miller'], ['#pwNew', typed], ['#pwConfirm', typed]]) await page.locator(box).fill(v);
+    await page.locator('#pwSaveBtn').click();
+    await expect(page.locator('#pwFeedback')).toContainText('couldn’t confirm');
+    await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.updateFailCode = undefined; e.reauths = []; });
+    await page.locator('#pwSaveBtn').click();
+    await expect(page.locator('#pwFeedback')).toContainText('Password updated');
+    expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.reauths.map((/** @type {any} */ r) => r.credential))).toEqual([`cred:g.miller@myb-roster.local:${typed}`]);
+});
+
 // "STILL SAVING…" ENDS WITH THE REAL ANSWER (15 Dec 2026). A change that passes its deadline is not called a failure: it
 // may land. When it does, the card says the password is updated; when it fails, it says why — the reason the click's own
 // failure would have given — never "try again" over a connection that is down.
@@ -1116,6 +1122,7 @@ test('settings: the install card exists only while there is an install to offer'
     await expect(page.locator('#deviceStatusChip')).toHaveText('Not installed');
     await expect(page.locator('#deviceStatusChip')).toHaveAttribute('data-tone', 'n/a');
     expect(await cardOpen(page, 'deviceBody'), 'an offer does not open itself').toBe(false);
+    await expect(page.locator('#settingsSummaryLine'), 'nor is it a thing to finish: nobody loses by never installing').toHaveText('✓ You’re all set');
     await page.locator('#deviceChevron').click();
     await expect(page.locator('#installNoteIos'), 'the iPhone line is for an iPhone').toBeHidden();
     await page.locator('#installBtn').click();
@@ -1411,30 +1418,11 @@ test('settings: the Tips panel\'s ✕ clears the text contrast floor on its pane
     await expect(page.locator('#settingsSummary')).toHaveAttribute('data-tone', /^(todo|all-set|error)$/);
     await page.locator('.btn-card-tips[data-card="work-email"]').click();
     await expect(page.locator('#tipsLightbox')).toBeVisible();
-    const ratio = await page.evaluate(() => {
-        const ctx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
-        /** @param {string[]} layers */
-        const paint = (...layers) => {
-            ctx.clearRect(0, 0, 1, 1);
-            for (const c of layers) { ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); }
-            return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
-        };
-        /** @param {number[]} rgb */
-        const lum = (rgb) => {
-            const [r, g, b] = rgb.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
-            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-        };
-        const panel = getComputedStyle(/** @type {HTMLElement} */ (document.getElementById('tipsLightboxContent'))).backgroundColor;
-        const glyph = getComputedStyle(/** @type {HTMLElement} */ (document.getElementById('tipsLightboxClose'))).color;
-        const [hi, lo] = [lum(paint(panel, glyph)), lum(paint(panel))].sort((x, y) => y - x);
-        return (hi + 0.05) / (lo + 0.05);
-    });
+    const [panel, glyph] = await page.evaluate(() => [getComputedStyle(/** @type {HTMLElement} */ (document.getElementById('tipsLightboxContent'))).backgroundColor,
+        getComputedStyle(/** @type {HTMLElement} */ (document.getElementById('tipsLightboxClose'))).color]);
+    const ratio = await paintedContrast(page, [panel, glyph], [panel]);
     expect(ratio, `the ✕ is ${ratio.toFixed(2)}:1 on its panel`).toBeGreaterThanOrEqual(4.5);
 });
-
-// ── SETTINGS: Password card reveal toggle (v18.95) ─────────────────────────────────────────────
-// The login overlay and the forced overlay both offer a reveal; this card asked for an 8+ character
-// password TWICE with no way to see either, which is where a mistyped password comes from.
 
 // A LATE FIRST READ CANNOT UNDO A CHANGE (settings review, Nov 2026). The page's first passwordStatus
 // read can be the slow one, and the read after a successful change is answered at once. Painted as they
@@ -1538,10 +1526,7 @@ test('settings: on a desktop the to-dos run along the strip, and each one opens 
 
 // ── THE PAY REMINDER IS PROMISED ONLY WHERE IT IS SENT (whole-app check, 17 Nov 2026) ───────────────
 // It goes to CEA and CES (functions/pay-reminder.js) and the card promised it to everybody: its subtitle,
-// its list, and the line that says what turning on brings. Members are chosen by grade from the roster
-// at run time — never named here.
-/** A current member of a grade, by name. @param {string} role */
-const aMemberOf = (role) => teamMembers.find(m => m.role === role && !m.hidden && !m.managerOnly)?.name;
+// its list, and the line that says what turning on brings.
 /** Settings for `name`, on an Android phone where push exists and has not been asked about yet.
  *  @param {import('@playwright/test').Page} page @param {string} name @param {{ permission?: string, installed?: boolean }} [o] */
 async function settingsWithPush(page, name, { permission = 'default', installed = false } = {}) {
@@ -1567,9 +1552,7 @@ async function settingsWithPush(page, name, { permission = 'default', installed 
 
 for (const [grade, gets] of /** @type {const} */ ([['CEA', true], ['CES', true], ['Dispatcher', false]])) {
     test(`settings: a ${grade} member is ${gets ? 'promised' : 'not promised'} the pay reminder — subtitle, list and status line`, async ({ page }) => {
-        const name = aMemberOf(grade);
-        expect(name, `premise: the roster has a current ${grade} member`).toBeTruthy();
-        await settingsWithPush(page, /** @type {string} */ (name));
+        await settingsWithPush(page, await withInventedMember(page, grade === 'Dispatcher' ? { rosterType: 'dispatcher', role: grade } : { role: grade }));
         await expect(page.locator('#notifToggleHeader .hint')).toHaveText(
             gets ? 'This device only: new documents, and a pay reminder on pay cut-off day'
                 : 'This device only: new documents', { useInnerText: true });
@@ -1650,7 +1633,7 @@ for (const who of ['a member', 'another admin', 'the master admin']) {
 // THE BLOCKED STEPS ARE READ OUT (owner, 26 Nov 2026): they sat outside the card's live region, so a screen reader
 // heard "To allow them:" and nothing after it.
 test('settings: the blocked steps are inside the same live region as the status line', async ({ page }) => {
-    await settingsWithPush(page, /** @type {string} */ (aMemberOf('CEA')), { permission: 'denied' });
+    await settingsWithPush(page, await withInventedMember(page), { permission: 'denied' });
     for (const id of ['notifStatusMsg', 'notifDeniedMsg']) {
         expect(await page.locator(`#${id}`).evaluate(el => el.closest('[aria-live]')?.id), id).toBe('notifLive');
     }
@@ -1665,7 +1648,7 @@ for (const [where, installed, says] of /** @type {const} */ ([
     ['a browser tab', false, 'On Android: tap the icon at the left of the address bar (a padlock or two sliders) → Site settings → Notifications → Allow. Then come back to this page — it updates by itself.'],
 ])) {
     test(`settings: blocked on Android, ${where} is told the route that exists there`, async ({ page }) => {
-        await settingsWithPush(page, /** @type {string} */ (aMemberOf('CEA')), { permission: 'denied', installed });
+        await settingsWithPush(page, await withInventedMember(page), { permission: 'denied', installed });
         await expect(page.locator('#notifDeniedMsg')).toHaveText(says);
         await expect(page.locator('#notifStatusMsg')).toHaveText('Notifications are blocked on this device, so this page can’t turn them on. To allow them:');
     });
@@ -1675,7 +1658,7 @@ for (const [where, installed, says] of /** @type {const} */ ([
 // member who followed its own steps came back to "Blocked" until they reloaded. It re-reads when the page
 // is visible again (and on a back/forward-cache restore, and a permission change — notif-card.test.mjs).
 test('settings: notifications allowed outside the page are seen on coming back, without a reload', async ({ page }) => {
-    await settingsWithPush(page, /** @type {string} */ (aMemberOf('CEA')), { permission: 'denied' });
+    await settingsWithPush(page, await withInventedMember(page), { permission: 'denied' });
     await expect(page.locator('#notifStatusChip')).toHaveText('Blocked');
     await expect(page.locator('#notifEnableBtn')).toBeHidden();
     await page.evaluate(() => {
@@ -1692,7 +1675,7 @@ test('settings: notifications allowed outside the page are seen on coming back, 
 // on Settings, the card on the page under the drawer (18 Nov 2026 — it gave the menu route to the page the reader
 // was already on); anywhere else, the menu route there.
 test('settings: the drawer\'s bell, blocked, says where notifications are allowed again', async ({ page }) => {
-    await settingsWithPush(page, /** @type {string} */ (aMemberOf('CEA')), { permission: 'denied' });
+    await settingsWithPush(page, await withInventedMember(page), { permission: 'denied' });
     await page.locator('#navMenuBtn').click();
     const bell = page.locator('#navNotifBell');
     await expect(bell).toHaveAttribute('data-notif-state', 'denied');
@@ -1716,7 +1699,7 @@ test('settings: the drawer\'s bell, blocked, says where notifications are allowe
 // Settings card's own failure line.
 test('settings: the drawer\'s bell says "turning on…" while it works, and why when the turn-on fails', async ({ page }) => {
     test.setTimeout(60_000);
-    await settingsWithPush(page, /** @type {string} */ (aMemberOf('CEA')), { permission: 'granted' });
+    await settingsWithPush(page, await withInventedMember(page), { permission: 'granted' });
     await page.locator('#navMenuBtn').click();
     const bell = page.locator('#navNotifBell');
     await expect(bell).not.toHaveAttribute('data-notif-state', 'loading', { timeout: 15_000 });   // the first read gives up on the worker too
@@ -1925,6 +1908,23 @@ test('settings: a saved email still waiting for signal says so, and is asked aga
     await expect(page.locator('#contactStatusChip')).toHaveText('✓ Saved');
     await expect(page.locator('#contactFeedback')).toHaveText('✓ Saved — last updated 3 November 2026');
     await expect(page.locator('#settingsSummary')).toHaveAttribute('data-tone', 'all-set');
+});
+
+// Asked again every ten seconds, the same answer opened the card each time and read its line out again.
+test('settings: a card put away while its address waits for signal stays away, and its line is said once', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-11-04T09:00:00Z') });
+    await page.addInitScript(row => { /** @type {any} */ (window).__E2E = { getDocData: { 'staffContact/': { ...row, __pendingWrite: true }, 'passwordStatus/': { passwordSetAt: Date.parse('2026-08-01') } } }; }, OWN_EMAIL);
+    await openSettings(page, { noPush: true });
+    await expect(page.locator('#contactFeedback')).toContainText('waiting for signal');
+    expect(await cardOpen(page, 'contactBody'), 'premise: it opened itself').toBe(true);
+    await page.evaluate(() => {
+        const w = /** @type {any} */ (window); w.__writes = 0;
+        new MutationObserver(m => { w.__writes += m.length; }).observe(/** @type {Node} */ (document.getElementById('contactFeedback')), { childList: true, characterData: true, subtree: true });
+    });
+    await page.locator('#contactChevron').click();
+    for (let i = 0; i < 2; i++) await page.clock.runFor(10_500);
+    expect.soft(await cardOpen(page, 'contactBody'), 'it opened again by itself').toBe(false);
+    expect.soft(await page.evaluate(() => /** @type {any} */ (window).__writes), 'the same line was written, and so read out, again').toBe(0);
 });
 
 // The Password card opened itself on a failed check and said nothing; and nothing was asked again until Settings was reopened.

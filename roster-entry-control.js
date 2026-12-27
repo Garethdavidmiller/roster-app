@@ -206,23 +206,23 @@ export function toggleEntry(rowEl, btn, key, st, open) {
  * that change the row (a press in the editor, a keystroke, a picked reading, Skip) call it, so what is lit and said never
  * falls out of step with what Save writes. In place, never a re-render, which would destroy the input being typed into.
  *
- * A reading is lit when it is the answer; Skip when nothing is; the enter button when the entry is, and marked open
- * while its editor is. A closed editor leaves the row.
+ * A reading is lit when it is the answer; Skip when nothing is (a rest day left as it is IS one, and may clear an earlier
+ * upload's entry); the enter button when the entry is, and marked open while its editor is. A closed editor leaves the row.
  * @param {Element|null|undefined} rowEl the `.roster-change-row` @param {CellState|undefined} st its cell state
  */
 export function paintUnreadableRow(rowEl, st) {
     if (!rowEl || !st) return;
     const picked = typeof st.chosen === 'number' && !!st.options?.[st.chosen];
     const entered = st.chosen === 'entered' && !!st.entered;
+    const tag = unreadableTag(st);
     rowEl.querySelectorAll('.roster-pick .roster-choice-btn[data-opt]').forEach(b => {
         const opt = /** @type {HTMLElement} */ (b).dataset.opt;
         if (opt === 'enter') return;   // below
-        const on = opt === 'skip' ? !picked && !entered : picked && Number(opt) === st.chosen;
+        const on = opt === 'skip' ? tag.cls === 'act-read' : picked && Number(opt) === st.chosen;
         b.classList.toggle('is-chosen', on);
         b.setAttribute('aria-pressed', String(on));
     });
     if (!st.draft?.open) rowEl.querySelector('.roster-entry')?.remove();
-    const tag = unreadableTag(st);
     const act = rowEl.querySelector('.roster-act');
     if (act) {
         act.textContent = tag.text;

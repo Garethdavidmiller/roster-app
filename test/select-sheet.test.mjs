@@ -1,22 +1,14 @@
 // @ts-check
 // @lane hygiene
 /**
- * THE DROPDOWN THAT REPLACED THE OS ONE — organised by what a wrong answer COSTS.
+ * select-sheet.test.mjs — THE DROPDOWN THAT REPLACED THE OS ONE, its pure readers over a fake DOM.
  *
- * `select-sheet.js` sits between a `<select>` every consumer still reads and a sheet the reader
- * actually uses, and the two ways it can be wrong are not symmetrical:
+ * SHOWING A LIST THAT IS NOT THE SELECT'S is the expensive failure, and SILENT: the face keeps a name that has been removed,
+ * or the sheet offers a member the page has just dropped, and the roster on screen belongs to somebody else. So the options
+ * are read on OPEN and the trigger repaints on a rebuild. Failing to report a pick costs a tap and is seen at once.
  *
- *   SHOWING A LIST THAT IS NOT THE SELECT'S is the expensive direction and it is SILENT. The face
- *   keeps a name that has been removed, or the sheet offers a member the page has just dropped, and
- *   nothing errors — the reader picks, the value goes nowhere the consumer expects, and the roster
- *   on screen belongs to somebody else. Every one of those is a stale-read bug, which is why the
- *   options are read on OPEN and the trigger repaints on a rebuild.
- *
- *   FAILING TO REPORT A PICK costs a tap and is visible at once.
- *
- * The pure readers are tested against a fake DOM. The one thing a unit test cannot see — that the
- * trigger is actually reachable and the sheet actually opens — is the page specs' (`e2e/link-designer.spec.js` among them), because that
- * is precisely the wiring gap that shipped in the Link Designer picker and passed every unit test.
+ * That the trigger can be reached and the sheet opens is the page specs' (e2e/picker-sheets.spec.js): a picker that was
+ * never wired once passed every test here.
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -214,9 +206,9 @@ describe('filtering a long sheet — hiding a row that matches is the expensive 
 
     test('a disabled row is still findable — it is shown, so it must be searchable', () => {
         const groups = [{ label: '', options: [
-            { value: 'x', label: 'C. Reexample', meta: '', disabled: true },
+            { value: 'x', label: 'Q. Fixedexample', meta: '', disabled: true },
         ] }];
-        assert.equal(filterGroups(groups, 'reexample')[0].options[0].disabled, true);
+        assert.equal(filterGroups(groups, 'fixedexample')[0].options[0].disabled, true);
     });
 
     test('no match returns an empty LIST, never the unfiltered one', () => {

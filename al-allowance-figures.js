@@ -61,7 +61,6 @@ export function storedAllowance(name, year) {
  * Take what a read found as the whole answer for `scope`: figures held within it go and the rows found take
  * their place, so one removed since (an Undo) is not kept. Rows outside the scope or misshapen are ignored.
  * @param {any[]} rows @param {{ names?: string[], years?: number[] }} scope
- * @returns {boolean} whether any figure this page holds changed
  */
 export function setAllowanceFigures(rows, scope) {
     const names = scope.names ? new Set(scope.names) : null;
@@ -76,9 +75,7 @@ export function setAllowanceFigures(rows, scope) {
         const ok = allowanceRow(r);
         if (ok && inScope(ok.memberName, ok.year)) next.set(allowanceDocId(ok.year, ok.memberName), ok.allowance);
     }
-    const changed = next.size !== _figures.size || [...next].some(([k, v]) => _figures.get(k) !== v);
     _figures = next;
-    return changed;
 }
 
 /**

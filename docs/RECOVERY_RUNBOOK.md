@@ -9,9 +9,9 @@ Not version-stamped; not a runtime asset. Owner-facing operational doc.*
 
 **In an incident:** find your symptom in the **Quick reference** at the end, then its playbook below.
 
-**The golden rule:** the fastest recovery is almost always a **rollback** (Rules, Hosting and Functions all keep previous
-versions you can revert to in seconds) or a **manual re-entry** of a single record — *not* a full database restore. Reach for
-a full restore last.
+**The golden rule:** the fastest recovery is almost always a **rollback** (Rules and Hosting keep previous versions you can go
+back to in seconds; Functions go back by reverting and redeploying, playbook E) or a **manual re-entry** of a single record —
+*not* a full database restore. Reach for a full restore last.
 
 **Every command runs against the live project `myb-roster`.** Commands that only *read* or *export* are safe to rehearse.
 Commands that *import*, *restore*, *delete* or *deploy* change live data or the live site: read the whole step first, and
@@ -97,7 +97,7 @@ Native backups live inside Firestore. An **export to a GCS bucket** is a copy yo
 ### 4. Know the git rollback points
 
 Everything that deploys comes from `main`. For any bad deploy: revert `main` to the last-known-good commit and let the
-workflow redeploy, or use the platform's own version history (Rules/Hosting/Functions). Keep the repo cloned locally so you
+workflow redeploy. The Console's own version history (Rules, Hosting) buys time meanwhile. Keep the repo cloned locally so you
 can `git revert` in an emergency — and `git pull` it before you deploy anything from it: `firebase deploy` uploads the folder
 it runs in, so an old clone puts old code live.
 
@@ -200,7 +200,8 @@ spare is deleted, because it is a second copy of everybody's data. If a screen l
    If you ever copy a record back by hand instead, keep its ORIGINAL id (`m_<date>_<encoded name>`, `manualOverrideId`,
    override-id.js): a manual record under a random id is the duplicate that counts a day of leave twice.
 2. **If you don't know the old value and PITR is on**, export a snapshot from before the
-   change and read it:
+   change and read it. The time is UTC, a whole minute, and within the last 7 days; the bucket must exist first ("Before you
+   need it", section 3, makes it):
    ```
    gcloud firestore export gs://myb-roster-backups/pitr-snap \
      --snapshot-time=2026-07-11T09:00:00Z --project=myb-roster
@@ -281,7 +282,8 @@ older believes a `name` any anonymous session can give itself.
 
 1. **Console rollback (seconds, no deploy):** **Firestore → Rules → (version history)** →
    pick the immediately previous version → **Rollback**. Same for **Storage → Rules**.
-2. **Or revert in git** (goes through the gated pipeline):
+2. **Then revert in git, every time** (it goes through the gated pipeline). `main` still holds the bad rules, and the next
+   change to a rules file or `firebase.json` would deploy them again:
    ```
    git revert <bad-commit-sha>
    npm run bump next           # the revert put the old version number back
@@ -496,7 +498,7 @@ after step 1 means the condition was mistyped; re-run step 1 with the line exact
 | Link design lost | `git log` in the `Linksdesigner` repository | git |
 | Doc won't open / wrong date | Re-upload for the correct date | Operations |
 | Bad Functions deploy | `git revert`, `npm run bump next`, push; only if Actions is down, `firebase deploy --only functions` from a pulled checkout of `main` with the revert | git / CLI |
-| Bad Rules deploy | Console → Rules → Rollback to the previous version (seconds) — never past v24.23 | Firebase Console |
+| Bad Rules deploy | Console → Rules → Rollback to the previous version (seconds) — never past v24.23 — then revert in git | Firebase Console + git |
 | Members denied everywhere after a claims change | Set up accounts (read its ❌ Failed and 🔁 Reset lines + audit), then wait ≤1h or bump `CLAIM_EPOCH` — not a rules rollback | Operations |
 | The admin lost the admin claim | Playbook J — the console cannot set a claim; another admin's Set up accounts, or a one-off Admin SDK script | local + Operations |
 | Broken live site (or the notice "App website — not loading") | Revert the commit and bump; Console → Hosting → Rollback is the stopgap | git + Firebase Console |

@@ -1,57 +1,21 @@
 // @lane hygiene
 /**
- * page-visibility-parity.test.mjs — `hidden` must actually hide.
- * Run: node scripts/run-tests.mjs test/page-visibility-parity.test.mjs   (part of `npm run test:hygiene`)
+ * page-visibility-parity.test.mjs — `hidden` must actually hide, and a page that hides everything must say something.
  *
- * THE TRAP
- * The `hidden` attribute works by a UA stylesheet rule of roughly `[hidden] { display: none }`.
- * That is an ATTRIBUTE selector at the lowest possible weight, so ANY author rule that sets
- * `display` on the same element out-specifies it — and the element renders in full while every
- * piece of code around it believes it is hidden.
+ * THE TRAP: `[hidden] { display: none }` is the browser's own rule, at the lowest weight there is, so ANY rule that sets
+ * `display` on the element beats it, and it is drawn in full while all the code round it believes it is hidden. Nothing
+ * errors and no behavioural test notices: the property really is true. It has happened at least three times.
  *
- * Nothing errors. Nothing warns. No behavioural test catches it, because the JS is correct: it set
- * `hidden = true` and the property really is true. It is visible only by looking at the page.
+ * WHAT IS CHECKED: for every element of a served app page hidden in the MARKUP, or by a module that fetches it by id into
+ * a const and assigns `.hidden`, a stylesheet of that page that gives it a `display` must also carry its `[hidden]` rule.
  *
- * This app has hit it at least twice — `index.css` carries a comment naming both:
+ * WHAT ESCAPES: an element reached by query selector, a loop variable or a reference passed in; a variable bound to two ids
+ * in one file, dropped as AMBIGUOUS rather than guessed at (`admin-app.js` binds `banner` twice); a `display` written
+ * inline. And a selector counts only as the rule's SUBJECT: `.login-field label { display: block }` is not `.login-field`'s.
  *
- *     "…is `display: flex`, so `nav.controls[hidden]` rendered in full. This is the same trap
- *      `.win-editor[hidden]` hit on the links page…"
- *
- * — and hit it a third time on the Overtime page, where the tab strip and a fixed bottom confirm
- * bar were both permanently on screen. Three occurrences of one defect, each found by eye, is the
- * point at which it earns a static guard rather than another comment.
- *
- * WHAT IS CHECKED
- * For every element in a served app page that carries the `hidden` attribute in the MARKUP, if any
- * stylesheet that page loads sets a non-`none` `display` on a selector matching it, that stylesheet
- * must also carry the companion `[hidden]` rule.
- *
- * Elements hidden by JS at runtime are checked too (v22.30). This file used to say they "cannot be
- * found statically", and that turned out to be true in general and false of the shape this app
- * actually uses: nearly every one is fetched by id into a const and then assigned `.hidden`, which
- * resolves mechanically. Measured at 41 elements. The trap is smaller than it was, not abolished —
- * three things still escape, and they are named rather than implied:
- *
- *   · an element reached by query selector, a loop variable, or a reference passed in from elsewhere;
- *   · a variable name bound to two different ids in one file, which is dropped as AMBIGUOUS rather
- *     than guessed at (`admin-app.js` binds `banner` twice, and guessing produced this contract's
- *     first false positive);
- *   · a `display` written into the element's own inline style, which nothing here reads.
- *
- * The false positives are worth recording, because both were in the CHECKER rather than the app and
- * a guard that cries wolf gets muted: the ambiguous-name one above, and `setsDisplay` matching a
- * selector anywhere in a rule head, so `.login-field label { display: block }` read as a display on
- * `.login-field`. It now requires the selector to be the rule's SUBJECT.
- *
- * AND THE OPPOSITE FAULT (v20.80)
- * The same file also guards hiding that works TOO well. Three pages hide their entire `.container`,
- * and their header with it, until `body.auth-ready` — so until their module graph has loaded
- * and run they are a blank navy screen with nothing on it, not even a burger. That is the intended
- * anti-flash behaviour doing exactly what it should and being indistinguishable from a broken page.
- *
- * So: a page that hides its whole shell must say something in the meantime. Derived from the CSS
- * rather than from a list, because a list is what falls behind — a fourth page that adopts the
- * pattern is caught the moment it does.
+ * THE OPPOSITE FAULT: pages that hide their whole `.container`, header and all, until `body.auth-ready` are a blank navy
+ * screen until their modules run. So a page that hides its shell must show something meanwhile — read from the CSS, not a
+ * list, so the next page to do it is caught too.
  */
 
 import { test } from 'node:test';

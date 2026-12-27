@@ -67,7 +67,7 @@ Copy `admin-notice.js`. It gives way to anything the page must ask first (the se
 - **`lastDay` is offered through the whole of it.** After that nobody sees it, a first visit included.
 - **App Notices keeps the record for 180 days**, longer than most runs: "runs from 13 December", never "starts on Sunday". Words
   that did go out of date are corrected through `REVISED_RECORDS`. `until` takes one off early.
-- **It must fit the smallest phone without scrolling.** The card stops at 86% of the screen. Two short paragraphs and a button
+- **It must fit the smallest phone without scrolling.** The card stops at 86% of the screen (92% with a photo). Two short paragraphs and a button
   of about 25 characters fit 360x740 and 375x667; measure `scrollHeight` against `clientHeight`, not a picture.
 - **`&nbsp;` holds a date together, and an emoji with its name** (`13&nbsp;March`, `🏖️&nbsp;Holiday Pay Premium`; `\u00a0` in the record).
 - **The Pay page's welcome never holds a notice back** (owner, 19 Dec 2026): it returns every tax year, so waiting on it starves

@@ -8,7 +8,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spareShiftNote, spareDaysOf, spareWeekDaysOf } from '../admin-al-spare-note.js';
-import { teamMembers, getBaseShift } from '../roster-data.js';
+import { getBaseShift, CONFIG } from '../roster-data.js';
+import { inventedRow } from '../test-fixtures/invented-members.mjs';
 import { isSunday } from '../date-format.js';
 import { projectAlBooking } from '../admin-al-projection.js';
 
@@ -52,10 +53,12 @@ test('every branch states the cost as exactly one day, never reasons about hours
 // The owner's Spare week was turned into real shifts by a roster upload; booking one of those days
 // off still said "This is a Spare day — the shift not yet assigned". The count read the base roster.
 
-/** A CEA/CES member and a non-Sunday date whose BASE shift is Spare. */
+/** An invented CEA in each week of the main line. */
+const LINE = Array.from({ length: CONFIG.MAIN_ROSTER_WEEKS }, (_, i) => inventedRow({ currentWeek: i + 1 }));
+
+/** A member and a non-Sunday date whose BASE shift is Spare. */
 function findSpare() {
-    for (const m of teamMembers) {
-        if (m.hidden || m.managerOnly || (m.role !== 'CEA' && m.role !== 'CES')) continue;
+    for (const m of LINE) {
         for (let i = 0; i < 400; i++) {
             const d = new Date(2026, 0, 1 + i);
             const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -79,10 +82,9 @@ test('a Spare day a roster upload has since ASSIGNED does not count', () => {
         'the shift has been assigned, so the note would describe a day that no longer exists');
 });
 
-/** A CEA/CES member and a non-Sunday date whose BASE shift is a worked time — not Spare. */
+/** A member and a non-Sunday date whose BASE shift is a worked time — not Spare. */
 function findWorked() {
-    for (const m of teamMembers) {
-        if (m.hidden || m.managerOnly || (m.role !== 'CEA' && m.role !== 'CES')) continue;
+    for (const m of LINE) {
         for (let i = 0; i < 400; i++) {
             const d = new Date(2026, 0, 1 + i);
             const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -108,10 +110,9 @@ test('a saved Spare override counts even over a working base', () => {
 // and the booking records it at no cost. The note says each day it counts "still uses 1 day of annual
 // leave", so it said that about a day the same preview called free.
 
-/** A CEA/CES member and a non-Sunday BASE REST day in November 2026 (clear of 25/26 December). */
+/** A member and a non-Sunday BASE REST day in November 2026 (clear of 25/26 December). */
 function findRest() {
-    for (const m of teamMembers) {
-        if (m.hidden || m.managerOnly || (m.role !== 'CEA' && m.role !== 'CES')) continue;
+    for (const m of LINE) {
         for (let i = 0; i < 30; i++) {
             const d = new Date(2026, 10, 1 + i);
             const iso = `2026-11-${String(d.getDate()).padStart(2, '0')}`;

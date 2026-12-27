@@ -6,14 +6,14 @@ phase = sys.argv[1] if len(sys.argv) > 1 else 'before'
 m = json.load(open(os.path.join(os.path.dirname(__file__), 'out', 'laptop', phase, 'metrics.json')))
 
 print('PAGES — first screen (key: is the page\'s main thing on it, whole?) · content width · longest prose line · fixed share')
-for k in sorted(x for x in m if x.startswith(('calendar ', 'team ', 'admin ', 'pay ', 'operations ', 'settings ', 'trains ', 'newlink ', 'selector ', 'guide '))):
+for k in sorted(x for x in m if x.startswith(('calendar ', 'team ', 'admin ', 'pay ', 'operations ', 'settings ', 'newlink ', 'selector ', 'guide ', 'signin ', 'frontdoor '))):
     v = m[k]; key = v.get('key') or {}
     flags = []
     if v['hScroll']: flags.append(f"SIDEWAYS {v['hScroll']}px")
     if key and not key.get('onFirstScreen'): flags.append('MAIN BELOW FOLD')
     if v['longestLineCh'] > 90: flags.append(f"LONG LINES {v['longestLineCh']}ch")
     if v['fixedShare'] > 25: flags.append(f"FIXED {v['fixedShare']}%")
-    print(f"  {k:24} key {('whole' if key.get('wholeOnFirstScreen') else 'top '+str(key.get('top'))) if key else '-':10} content {v['content']['width']:>5} of {v['vw']:>4}  line {v['longestLineCh'] or 0:>3}ch  fixed {v['fixedShare'] or 0:>3}%  page {v['docH']:>5}  {' · '.join(flags)}")
+    print(f"  {k:24} key {('whole' if key.get('wholeOnFirstScreen') else 'top '+str(key.get('top'))) if key else '-':10} content {v['content']['width'] or '-':>5} of {v['vw']:>4}  line {v['longestLineCh'] or 0:>3}ch  fixed {v['fixedShare'] or 0:>3}%  page {v['docH']:>5}  {' · '.join(flags)}")
 
 print('\nSWEEP — sideways scroll by width')
 widths = {}   # one entry per width AND page, 'sweep 599 calendar'

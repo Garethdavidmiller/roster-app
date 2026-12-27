@@ -460,12 +460,10 @@ describe('computeSL', () => {
   });
 
   // ── Real-payslip regression (the source of truth) ─────────────────────────────
-  // The reference member is on Plan 1. Those real SL deductions lock the HMRC rounding method: the excess keeps
-  // its pence, only the final deduction is floored to £. (P2 = £214 is the case the withdrawn v17.04
-  // method got wrong as £213.) Only the whole-pound, non-zero periods are asserted: P4 carries a
-  // £259.12 payslip adjustment (has pence — not a clean period deduction), and from P7 his loan is
-  // settled so the payslip shows £0 while his gross is still above the threshold (a loan-balance fact
-  // the estimator does not model). Threshold: Plan 1 26065/13 = £2005.00 exactly.
+  // The real deductions lock the HMRC rounding method: the excess keeps its pence, only the final deduction is
+  // floored to £ (the withdrawn v17.04 method came out £1 low on one of them). Only the whole-pound, non-zero
+  // payslips are asserted: P4 carries a payslip adjustment in pence, and from P7 the payslips show £0.
+  // Threshold: Plan 1 26065/13 = £2005.00 exactly.
   test('PAYSLIP_ACTUALS.sl: computeSL matches every clean Plan 1 payslip deduction exactly', (t) => {
     // Guarded INSIDE the body on purpose: the test stays in the tally and says it skipped.
     if (!PAYSLIP_ACTUALS) return t.skip('real payslip fixture absent — see the note at the top of this file');
@@ -770,10 +768,9 @@ describe('takeHomeInputs — what the payslip on screen is priced on, and the pr
 });
 
 // ── calculate()'s OWN lines: a joiner's payslip and the rows it can hold ─────────────────────────
-// calculate() reads and writes a whole page (paycalc-price-and-paint.js; paycalc-money-banner.test.mjs explains
-// why no test calls it), so its lines that turn the boxes into a gross live in `payslipGross` (paycalc-calc.js)
-// and are CALLED here, with the page's lookups handed in. The page's half — that calculate() hands payslipGross
-// its own lookups — is the last test of this block, and the joiner e2e in e2e/paycalc-*.spec.js drives the page.
+// calculate() reads and writes a whole page (paycalc-price-and-paint.js), so its lines that turn the boxes into a gross live
+// in `payslipGross` (paycalc-calc.js) and are CALLED here, with the page's lookups handed in. That calculate() hands over
+// its own is paycalc-price-and-paint.test.mjs's, and the joiner e2e in e2e/paycalc-*.spec.js drives the page.
 describe("calculate()'s own lines — a joiner's payslip, and the rows a payslip can hold", () => {
   // A JOINER'S FIRST PAYSLIP, AND THE ROWS A PAYSLIP CANNOT HOLD. calculate()
   // scales the London Allowance and the contracted hours by a joiner's share of the payslip, and
@@ -892,13 +889,16 @@ describe('computeTax', () => {
     for (const c of ['1257L', 'S1257L', 'C1257L', '1182M', 'BR', 'SBR', 'CBR', 'D0', 'SD1', 'SD3', 'NT', '0T', 'C0T', 'K500', 'SK500', '1257LW1', '1257LX'])
       assert.equal(computeTax(2000, c, T25).recognised, true, `${c} is one the engine prices`);
     const asDefault = computeTax(2000, '1257L', T25).tax;
-    // The last four hold a real code INSIDE them: none is read as that code (break-it report, 25 Dec 2026).
-    for (const c of ['OT', 'DO', '1182', '1182LCUM', 'D2', 'SNT', 'K', 'L', 'XK500', 'X1000L', 'K500L', '1257CL']) {
+    // XK500 to 1257CL hold a real code INSIDE them: none is read as that code (break-it report, 25 Dec 2026). The rest have a digit
+    // too many: 12257L was £122,570 of tax-free pay, so no tax and £435 too much take-home, with nothing said (27 Dec 2026).
+    for (const c of ['OT', 'DO', '1182', '1182LCUM', 'D2', 'SNT', 'K', 'L', 'XK500', 'X1000L', 'K500L', '1257CL', '12257L', '12570L', 'K12570', 'S12257L']) {
       const r = computeTax(2000, c, T25);
       assert.equal(r.recognised, false, `${c} is not a code the engine knows`);
       assert.equal(r.code, c, `${c} is reported as typed — it is what the member must correct`);
       if (!c.startsWith('S')) assert.equal(r.tax, asDefault, `${c} falls back to the default allowance (the fallback this flag reports)`);
     }
+    // …nor is it let off, as a K code is, Year to Date figures that fall short of the 1257L it is priced on.
+    assert.ok(computeTax(2000, 'K12570', T25, { ytdPay: 20000, ytdTax: 100, periodN: 8 }).ytdMisfit, 'a K code it cannot read');
   });
 
   test('every RECOGNISED shape is priced on its own terms, not merely recognised', () => {
@@ -1329,8 +1329,8 @@ describe('computeTax', () => {
   // Both directions are pinned because they cost differently. Refusing the cumulative path when both
   // figures ARE present costs a slightly rougher estimate, and the card's note says which method is in
   // use. Taking it on half a pair understates take-home by four figures and says nothing: measured on
-  // the real payslips while the 50% cap applied to every code, on 13 Feb 2026 the mutation charged the
-  // whole year's liability, clipped to £2,594.42, against a true £1,108.40.
+  // the real payslips while the 50% cap applied to every code, late in the year the mutation charged the
+  // whole year's liability, clipped to half the payslip's pay.
   //
   // The year-to-date totals are SUMMED from PAYSLIP_ACTUALS, so a fixture correction flows through.
   // Only the two cases that LAND ON A REAL PAYSLIP FIGURE are kept here; which method a half pair takes,
@@ -1361,7 +1361,7 @@ describe('computeTax', () => {
     });
 
     test('late in the year, the half-filled pair does not charge the whole year at once', () => {
-      // The shape the sweep measured. By February the year-to-date pay is ~£53k, so a cumulative recalc
+      // The shape the sweep measured. By February the year-to-date pay is a year's, near enough, so a cumulative recalc
       // that subtracts nothing makes a five-figure liability, which the period's pay then bounds (half
       // of it, for a K code): dangerous rather than obviously broken, because the number is plausible.
       const N = 12;                             // the 13 Feb 2026 payslip
@@ -1450,16 +1450,12 @@ describe('computeTax', () => {
     approx(empty, normal, 'empty code fallback');
   });
 
-  test('HMRC floor: reference payslips P20 (01/08/2025) and P28 (26/09/2025) — Math.floor step applied', () => {
-    // The HMRC round-down step in the NON-CUMULATIVE tax computation.
-    // P20: sacGross £4,441.60 → without floor £809.87, with floor £809.60
-    // P28: sacGross £4,810.43 → without floor £957.40, with floor £957.20
-    // P28's floored estimate equals the actual payslip (£957.20) exactly; P20's actual was £809.71, the
-    // expected cumulative drift (see the NOTE on the integration block below).
-    const { tax: taxP20 } = computeTax(4441.60, '1257L', T25);
-    const { tax: taxP28 } = computeTax(4810.43, '1257L', T25);
-    approx(taxP20, 809.60, 'P20 non-cumulative floored tax', 0.005);
-    approx(taxP28, 957.20, 'P28 non-cumulative floored tax', 0.005);
+  test('HMRC floor: taxable pay is rounded DOWN to the whole pound before the rates (figures invented, worked by hand)', () => {
+    // 1257L leaves £966.92 of a payslip untaxed (£12,570 ÷ 13), and the 20% band is £2,900 wide (£37,700 ÷ 13).
+    //   £3,777.43 − £966.92 = £2,810.51 → £2,810 × 20% = £562.00, not £562.10.
+    //   £4,588.90 − £966.92 = £3,621.98 → £2,900 × 20% + £721 × 40% = £868.40, not £868.79.
+    approx(computeTax(3777.43, '1257L', T25).tax, 562.00, 'all in the 20% band', 0.005);
+    approx(computeTax(4588.90, '1257L', T25).tax, 868.40, 'into the 40% band', 0.005);
   });
 });
 
@@ -1942,9 +1938,6 @@ describe('calcProRateFactor', () => {
 // differences up to ~£1 tax and ~20p NI are expected. Any larger gap is a formula regression.
 // Student loan IS tested — the reference member is on Plan 1 (confirmed): see the `PAYSLIP_ACTUALS.sl`
 // regression in the computeSL block above. Net take-home is reconciled below (gross − tax − NI − SL).
-// NOTE: the HMRC-floor test above asserts P20 NON-CUMULATIVE tax = £809.60, while PAYSLIP_ACTUALS
-// records £809.71 for the same period. These do not conflict: £809.71 is the cumulative payslip
-// figure (the source of truth), and the 11p gap is the expected drift. Confirmed by Gareth.
 
 describe('payslip integration (non-cumulative estimates against real payslips)', () => {
   // Derived from the real payslip fixture (test-fixtures/payslip-actuals.local.js) — the single

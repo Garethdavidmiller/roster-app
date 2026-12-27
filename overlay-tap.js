@@ -1,25 +1,26 @@
 // @ts-check
 /**
  * overlay-tap.js — What a tap means around something that opens: which taps close a lightbox (`closeOnBackdropTap`),
- * and which were never aimed at it at all. overlay.js RE-EXPORTS what others need, so import from there.
+ * and which were never aimed at it at all. overlay.js RE-EXPORTS it: import from there, or from here in a module a test loads with no page.
  *
  * TWO KINDS OF TAP LAND ON A THING NOBODY AIMED AT, and both used to act on it:
  *
  *   1. THE SECOND HALF OF A DOUBLE TAP. Some people double-tap everything. The first tap opened the menu, and the
  *      second landed on whatever the menu had put under the finger: ☰ opened About, and the Calendar bar's 🚆 opened
- *      a railway's website. So the second tap of one that opened something is the same gesture, and does nothing. Only
- *      then: two quick taps on ▶ open nothing, so both turn the month. WITH A MOUSE THE BROWSER SAYS which click is a
+ *      a railway's website. A ✕ uncovered the day beneath it, and opened that; a folded card opened and shut. So the
+ *      second tap of one that changed what is under the finger is the same gesture, and does nothing. Only then: two
+ *      quick taps on ▶ open nothing, so both turn the month. WITH A MOUSE THE BROWSER SAYS which click is a
  *      double click's second (`detail`), by the reader's own setting; a finger's taps each say 1, so they are measured
  *      here: the SAME SPOT, within `ONE_GESTURE_MS`.
- *   2. A TAP ALREADY ON ITS WAY WHEN A NOTICE ARRIVES. A notice opens by itself, over whatever was about to be
- *      tapped, and a tap beside its card closed it for good, marked as seen by somebody who never saw it. So a notice
- *      takes no taps for its first `ONE_GESTURE_MS` (`noticeArriving`).
+ *   2. A TAP ALREADY ON ITS WAY WHEN SOMETHING OPENS BY ITSELF, over whatever was about to be tapped. A tap beside a
+ *      notice's card closed it for good, marked as seen by somebody who never saw it; one on the unsaved-work offer's
+ *      Discard deleted the kept work. So what nobody asked for takes no taps for its first `ONE_GESTURE_MS` (`arriving`).
  *
  * A key press, a screen reader's activation and a click made in code (`detail` 0) are answers and always count.
  * No imports: a leaf. Tests: overlay-tap.test.mjs, e2e/double-tap.spec.js.
  */
 
-/** A finger's two taps closer than this are one gesture: two-tap.js's `TWO_TAP_MIN_MS`. */
+/** A finger's two taps closer than this are one gesture. */
 export const ONE_GESTURE_MS = 500;
 /** …when they land within this of each other: a finger's width. */
 const SAME_SPOT_PX = 40;
@@ -30,11 +31,13 @@ let _openedSince = false;
 /** Was the last press a finger's (or a pen's)? Asked of the press: Safari's `click` does not say. */
 let _byTouch = false;
 
-/**
- * Something new is under the finger: opened over the page (`lockBodyScroll`, which everything that opens calls), or a
- * control that has just turned into its OPPOSITE in the same place (the two notification switches): the second half of a
- * double tap on "Turn off" pressed "Turn on".
- */
+/** A control a tap turns into its OPPOSITE: a card's header, a fold, a menu, a day's type. Not a range's day, whose second
+ *  tap is an answer of its own: a range of one. */
+const FOLDS = '[aria-expanded], .card-header-toggle, summary, button[aria-pressed]';
+
+/** Something new is under the finger: opened over the page or gone from it (`lockBodyScroll`, `unlockBodyScroll`), or a
+ *  control that has just turned into its OPPOSITE in the same place (`FOLDS`; the two notification switches): the second
+ *  half of a double tap on "Turn off" pressed "Turn on". */
 export function noteOpened() { _openedSince = true; }
 
 /** A press has begun. @param {{ pointerType?: string }} e */
@@ -60,14 +63,22 @@ export function isSameGesture(e) {
 globalThis.document?.addEventListener?.('pointerdown', notePress, true);
 globalThis.document?.addEventListener?.('click', e => {
     if (isSameGesture(e)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    else if (/** @type {Element|null} */ (e.target)?.closest?.(FOLDS)) noteOpened();
 }, true);
 
-/** On <body> while a notice that has just arrived takes no taps (shared-overlays.css). */
-const ARRIVING = 'notice-arriving';
-/** A notice has opened by itself: hold its card and its backdrop still for one gesture's length. */
-export function noticeArriving() {
+/** Does this click follow a link HERE: the main button, no key asking for a new tab, a window or a download? @param {MouseEvent} e */
+export const isPlainClick = e => (e.button ?? 0) === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+
+/** On <body> while what has just opened by itself takes no taps (shared-overlays.css). */
+const ARRIVING = 'overlay-arriving';
+/** @type {ReturnType<typeof setTimeout>|undefined} */ let _arrived;
+/** Something has opened by itself: hold its card and its backdrop still for one gesture's length, FROM THE FRAME THAT SHOWS
+ *  IT: a page still starting can be busy for longer than that, and a tap made before anything was drawn was let through. */
+export function arriving() {
     document.body.classList.add(ARRIVING);
-    setTimeout(() => document.body.classList.remove(ARRIVING), ONE_GESTURE_MS);
+    clearTimeout(_arrived);   // a second arrival has its own half second, not what is left of the first's
+    const shown = () => { clearTimeout(_arrived); _arrived = setTimeout(() => document.body.classList.remove(ARRIVING), ONE_GESTURE_MS); };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(shown); else shown();
 }
 
 /**

@@ -76,6 +76,8 @@ test('paycalc: changing a setting never writes over saved entries that could not
     });
     await page.goto('/paycalc.html?payday=2026-10-23');
     await expect(page.locator('.save-status.corrupt')).toBeVisible();
+    await payPageReady(page);   // the calendar has answered
+    await expect(page.locator('#hoursCard input.roster-suggested'), 'no calendar figure stands in for hours it could not read').toHaveCount(0);
     await changeSettings(page);
     expect(await page.evaluate(() => localStorage.getItem('myb_pc_gmiller_p57')),
         'only something the member TYPES may replace damaged entries').toBe('{not json');

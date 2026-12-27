@@ -402,6 +402,7 @@ test('admin: a booking that crosses the year end appears in BOTH years, cut at t
     await expect(rows.first().locator('.al-period-count')).toHaveText('1 day');
     await expect(rows.first().locator('.al-period-cont')).toContainText(/continued from Mon 28 Dec 2026/);
     // And it stays ONE line — the sentence version wrapped the pill and the ✕ under the date.
+    await page.setViewportSize({ width: 375, height: 812 });
     const h = await rows.first().evaluate(el => el.getBoundingClientRect().height);
     expect(h, 'a continued row must not wrap to two lines at 375px').toBeLessThan(56);
     // And the delete control names ONLY its own piece — removing 1 Jan must not offer to take

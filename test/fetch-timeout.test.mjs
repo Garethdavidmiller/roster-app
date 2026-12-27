@@ -112,10 +112,12 @@ describe('fetchWithTimeout', () => {
         assert.ok(DEFAULT_FETCH_TIMEOUT_MS > 60_000);
         const read = (/** @type {string} */ f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
         const server = readdirSync(new URL('../functions/', import.meta.url)).filter(f => f.endsWith('.js')).map(f => read(`functions/${f}`)).join('\n');
-        for (const [name, file] of [['requestPasswordReset', 'account-calls.js'], ['resetMemberPassword', 'account-calls.js'],
-            ['issueRecoveryCode', 'account-calls.js'], ['redeemRecoveryCode', 'account-calls.js'],
-            ['getAccountSetupGaps', 'account-calls.js'], ['getSignInStats', 'firebase-client.js'],
-            ['setupRosterAuth', 'operations-account-setup.js'], ['rotateDocumentLinks', 'operations-doc-links.js']]) {
+        const calls = readdirSync(new URL('../', import.meta.url)).filter(f => f.endsWith('.js'))
+            .flatMap(f => [...read(f).matchAll(/functionUrl\('(\w+)'\)/g)].map(m => [m[1], f]));
+        // parseRosterPDF is held by operations-roster-upload.test.mjs; a document has a stored address to fall back on (document-url.js).
+        const apart = ['getDocumentUrl', 'parseRosterPDF'];
+        assert.deepEqual(calls.map(([name]) => name).filter(name => apart.includes(name)).sort(), apart);
+        for (const [name, file] of calls.filter(([n]) => !apart.includes(n))) {
             const src = read(file);
             const url = new RegExp(`const (\\w+)\\s*= functionUrl\\('${name}'\\)`).exec(src)?.[1];
             const [, call, waits = ''] = new RegExp(`(\\w*etch\\w*)\\(${url}, \\{[\\s\\S]*?\\n\\s*\\}, ([\\w.]+)\\)`).exec(src) ?? [];

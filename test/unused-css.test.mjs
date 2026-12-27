@@ -1,44 +1,24 @@
 // @lane hygiene
 /**
  * unused-css.test.mjs — every class and id a stylesheet styles is one its pages can actually emit.
- * Run: node scripts/run-tests.mjs test/unused-css.test.mjs   (part of `npm run test:hygiene`)
  *
- * ── WHY ─────────────────────────────────────────────────────────────────────────────────────────
+ * page-css-parity.test.mjs checks the other direction. A rule whose class nothing emits costs nothing at run time and fails
+ * nothing, so it stays, and the next editor reads it as live.
  *
- * `page-css-parity.test.mjs` checks one direction — a page uses only classes its own stylesheets
- * define. Nothing checked the other: a rule whose class nothing emits any more. Such a rule costs
- * nothing at runtime and fails nothing, so it stays, and the next editor reads it as live — they keep
- * it in step, measure around it, and `stylesheet-ratchet.test.mjs` counts its lines against the sheet.
- * Every past sweep of these sheets was done by hand (v25.20, the November trims); this holds the result.
+ * WHAT COUNTS AS A USE. Per stylesheet, the SERVED files that can reach it: every root page that links the sheet, and every
+ * module those pages load, statically or by `import()`. So a rule left in admin.css for a class only Operations emits is
+ * dead, and so is one only a test reaches. A name counts as emitted when:
+ *   1. it is written whole in an HTML attribute or a JS STRING (`class="a b"`, `'.a > .b'`, `{ cls: 'a' }`), never in a
+ *      comment or as a bare identifier: a variable called `nw` is not the class `.nw`;
+ *   2. or the JS BUILDS it: a template chunk before `${` or a string before `+` gives a PREFIX (`` `shift-${kind}` ``), one
+ *      after a hole a SUFFIX (`${id}Trigger`), one between two an INFIX. It counts when the rest of the name is a word the
+ *      same code contains somewhere, or a number. Generous on purpose: source text cannot prove `kind` ever holds `night`.
+ *      An affix must hold a `-` or `_`, so a sentence's "Paid ${…}" builds nothing.
+ * A class and an id share one namespace: `:not(#lb-sheet)` passes because `lb-sheet` is a class.
  *
- * ── WHAT COUNTS AS A USE ────────────────────────────────────────────────────────────────────────
- *
- * Per stylesheet, the SERVED files that can reach it: every root HTML page that links the sheet, and
- * every module those pages load — their `<script src>` and everything those import, statically or by
- * `import()`. So a rule left in admin.css for a class only Operations emits is dead, as it is in the
- * browser. `e2e/` and `test/` never count — a selector only a test reaches is dead in the app, and the
- * test should follow it out. A name counts as emitted when:
- *
- *   1. it is written whole in an HTML attribute value or a JS STRING (`class="a b"`, `'.a > .b'`,
- *      `classList.toggle(x ? 'a' : 'b')`, `{ cls: 'a' }`) — not in a comment, and not as a bare JS
- *      identifier: a variable called `nw` is not the class `.nw`;
- *   2. or the JS BUILDS it: a template chunk ending at `${` (`` `shift-${kind}` ``), or a quoted
- *      string followed by `+` (`'cell-' + type`), gives a PREFIX; a chunk starting after `}` or a string
- *      after `+` gives a SUFFIX (`${id}Trigger`); a chunk between two holes is an INFIX
- *      (`` `${base}--${tone}` ``). The built name counts when the rest of it is a word the same code
- *      contains somewhere — an identifier, an object key, a string — or a number (`heat-b${n}`).
- *
- * Rule 2 is deliberately generous: it cannot prove `kind` ever holds `night`, only that the page builds
- * `shift-…` names and says `night` somewhere. That is the honest limit of reading source text. An affix
- * must look like part of a class (a `-` or `_` in it), so a sentence's "Paid ${…}" builds nothing.
- * A class and an id share one namespace here: `:not(#lb-sheet)` passes because `lb-sheet` is a class.
- *
- * ── WHEN THIS FAILS ─────────────────────────────────────────────────────────────────────────────
- *
- * Grep the bare name across every served file. If nothing emits it, delete the rule (and lower the
- * sheet's cap in stylesheet-ratchet.test.mjs). If something does, in a way the rules above cannot
- * read — or the rule is kept, unused, by a decision written down beside it — add it to ALLOWED with a
- * one-line reason and the file that sets it or holds the decision. Keep that list short.
+ * WHEN THIS FAILS: grep the bare name across every served file. If nothing emits it, delete the rule and lower the sheet's
+ * cap (stylesheet-ratchet.test.mjs). If something does, in a way this cannot read, or a decision keeps the rule unused, add
+ * it to ALLOWED with one line of why and the file that sets it or holds the decision.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -63,6 +43,7 @@ const ALLOWED = {
     '.myb-status--unconfirmed': { in: 'rangers-guide.html', why: 'the unconfirmed status badge of the source-check states (guide-index-parity.test.mjs)' },
     '.ch-status--unconfirmed': { in: 'rangers-guide.html', why: 'the unconfirmed status badge of the source-check states (guide-index-parity.test.mjs)' },
     '.myb-status--conflict':   { in: 'rangers-guide.html', why: 'the conflict badge of the same states; `.ch-status--conflict` is worn today' },
+    '.field-error':            { in: 'design/satin/SATIN_DESIGN_LANGUAGE.md', why: 'the line under a field at fault in the next form built (§0.3 A); e2e/satin-form.spec.js opens the guide\'s own sample with it' },
 };
 
 /** @param {string} s */ const stripCss  = s => s.replace(/\/\*[\s\S]*?\*\//g, ' ');

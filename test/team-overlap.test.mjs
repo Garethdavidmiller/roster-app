@@ -159,10 +159,8 @@ describe('whoIsOnWith', () => {
         assert.deepEqual(whoIsOnWith('RD', [{ key: 'A', day: '06:00-15:00', worksDay: true }]), { together: [], timesUnknown: [], mayOverlap: [] });
     });
 
-    // RULE 8 (review, 30 Nov 2026): a colleague RESTING today who worked the night before with no times recorded
-    // was never considered, so an early member could be told "Nobody on at the same time" beside somebody who may
-    // still be on from last night. Untimed work on a NEIGHBOURING day that could reach the member's shift is a
-    // possible overlap: named apart, so the card's line says only what is known.
+    // Untimed work on a NEIGHBOURING day that could reach the member's shift is a possible overlap: named apart, so the card's
+    // line says only what is known.
     test('rule 8: yesterday’s untimed work may still be on this morning; tomorrow’s may meet an overnight', () => {
         const morning = whoIsOnWith('05:00-13:00', [
             { key: 'night-untimed', prev: null, worksPrev: true, worksDay: false },
@@ -171,13 +169,13 @@ describe('whoIsOnWith', () => {
         assert.deepEqual(morning.together, []);
         assert.deepEqual(morning.timesUnknown, [], 'not working TODAY, so not "also working"');
         assert.deepEqual(morning.mayOverlap, ['night-untimed']);
-        const overnight = whoIsOnWith('21:00-05:00', [{ key: 'tomorrow-untimed', next: null, worksNext: true }]);
+        const overnight = whoIsOnWith('21:00-05:00', [{ key: 'tomorrow-untimed', next: null, worksNext: true }, { key: 'resting', next: null, worksNext: false }, { key: 'later', next: '09:00-17:00', worksNext: true }]);
         assert.deepEqual(overnight.mayOverlap, ['tomorrow-untimed']);
     });
 
     test('rule 8 needs a reach: an afternoon is past any duty begun yesterday, and a day shift never meets tomorrow', () => {
         // A working day is never planned past 12 hours, so a duty begun yesterday is over by noon.
-        assert.deepEqual(whoIsOnWith('14:00-22:00', [{ key: 'N', worksPrev: true, worksNext: true }]).mayOverlap, []);
+        for (const mine of ['14:00-22:00', '16:00-00:00']) assert.deepEqual(whoIsOnWith(mine, [{ key: 'N', worksPrev: true, worksNext: true }]).mayOverlap, [], mine);
         assert.deepEqual(whoIsOnWith('11:59-20:00', [{ key: 'N', worksPrev: true }]).mayOverlap, ['N'], 'just before noon');
         assert.deepEqual(whoIsOnWith('12:00-20:00', [{ key: 'N', worksPrev: true }]).mayOverlap, [], 'from noon');
         // Known overlap or known unknown hours today wins: never in two groups.

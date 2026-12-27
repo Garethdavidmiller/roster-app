@@ -2,7 +2,8 @@
 /**
  * operations-helpers.js — what the two Annual Leave sheet specs share: the card opened on stubbed records, a file handed to it.
  */
-import { expect } from './fixtures.js';
+import { expect, withRosterRows } from './fixtures.js';
+import { AL_SHEET_PEOPLE } from './al-sheet-fixture.js';
 import { seedSession } from './helpers.js';
 
 export const LATE_IN_THE_YEAR = new Date('2026-12-02T12:00:00Z');   // past the fixture's March days: a weekly roster's shift is asked about once worked
@@ -13,6 +14,7 @@ export const LATE_IN_THE_YEAR = new Date('2026-12-02T12:00:00Z');   // past the 
  * @param {import('@playwright/test').Page} page @param {any[]} records @param {Record<string, any>} [more]
  */
 export async function openAlSheet(page, records, more = {}) {
+    await withRosterRows(page, AL_SHEET_PEOPLE);
     await page.addInitScript(([rows, extra]) => {
         const w = /** @type {any} */ (window);
         w.__E2E = { ...(w.__E2E || {}), authUser: true, docs: [], docsByQuery: { overrides: rows }, ...extra };

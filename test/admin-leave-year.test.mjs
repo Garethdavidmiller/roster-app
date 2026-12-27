@@ -11,6 +11,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { domFrom } from './fake-dom.mjs';
+import { asksReload } from '../status-text.js';
 import { leaveYearPanelHtml, leftWords, initLeaveYearPanel } from '../admin-leave-year.js';
 
 /** One January group as `leaveYearChoices` returns it. */
@@ -68,7 +69,7 @@ describe('what the panel offers', () => {
         assert.doesNotMatch(button(html, '2027-01-06', 2027), / disabled/, 'moving forward is never held');
         assert.doesNotMatch(button(html, '2027-01-06', 2026), / disabled/, 'nor a day’s own pressed year');
         assert.match(html, /The allowance figures couldn’t be checked yet, so no more days can be moved to 2026 for now\./);
-        assert.doesNotMatch(leaveYearPanelHtml([group()]), /could not be checked/);
+        assert.doesNotMatch(leaveYearPanelHtml([group()]), /couldn’t be checked/);
     });
 
     test('while a day saves, EVERY day\'s buttons are disabled — a tap on another day would be refused anyway', () => {
@@ -246,14 +247,14 @@ describe('the wiring, with a stand-in page', () => {
                 getMember: () => shown,
                 getOverrides: () => overrides,
                 save: async () => { overrides = []; throw new Error('changed'); },
-                failureMessage: () => 'This day has changed since the page loaded, so nothing was saved.',
+                failureMessage: () => asksReload('This day has changed since the page loaded, so nothing was saved. Reload the page.'),
             });
             const panel = initLeaveYearPanel(d);
             panel.refresh();
             assert.equal(d.root.hidden, false);
             await d.body.listeners[0]({ target: { closest: () =>
                 ({ disabled: false, dataset: { date: '2027-01-05', year: '2026' }, getAttribute: () => 'false' }) } });
-            assert.equal(d.feedback.textContent, '⚠ This day has changed since the page loaded, so nothing was saved.');
+            assert.equal(d.feedback.textContent, '⚠ This day has changed since the page loaded, so nothing was saved. Reload the page.Reload the page', 'the words, then the button');
             assert.equal(d.body.innerHTML, '', 'nothing is listed now');
             assert.equal(d.root.hidden, false, 'the refusal is still on screen');
             panel.refresh();   // a later redraw for the same member keeps it

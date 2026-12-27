@@ -101,8 +101,7 @@
             width: min(360px, 90vw);   /* 320 wrapped "Wednesday 9 / December 2026" and a shift's times as a dialog */
             /* CAPPED, SO A TALL PANEL SCROLLS INSIDE ITSELF: centred and uncapped, a busy day on a phone on its
                side ran off both ends, its ✕ out of reach. SIZE only (the note above). */
-            max-height: 86vh;
-            max-height: 86dvh;
+            max-height: var(--modal-max-h);
         }
         /* The date clears the ✕ by its heading block's right padding (.day-detail-head). */
         .day-detail-date  {
@@ -259,7 +258,7 @@
         /* The icon sits a shade larger than its label so the chip reads icon-first — that is the
            whole point of the chip, and at matched sizes the emoji disappeared into the word. */
         .ddm-icon { font-size: var(--type-label); line-height: 1; }
-        #dayDetailClose { --lb-close-disc: var(--primary-blue); --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue); border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); font-size: var(--type-body); width: 36px; height: 36px; min-width: 0; min-height: 0; z-index: 2; }
+        #dayDetailClose, #alLightboxClose { --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue); border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); font-size: var(--type-body); width: 36px; height: 36px; min-width: 0; min-height: 0; z-index: 2; }
         /* THE PANEL'S ACTIONS — Leave dates, Absence dates, Pay estimate, Who’s on with me: one recipe, one under another
            (index-loading.css). */
         .day-detail-actions {
@@ -344,8 +343,7 @@
             width: min(340px, 92vw);
             /* Capped for the same reason as the day panel's (#dayDetailContent): on a phone in
             landscape the leave panel is taller than the screen. No `transform` here either. */
-            max-height: 86vh;
-            max-height: 86dvh;
+            max-height: var(--modal-max-h);
             --sheet-ground: var(--surface);
             --sheet-grab: var(--border-mid);
             background: var(--surface);
@@ -364,7 +362,6 @@
         /* A GRID, so past its cap it scrolls: a flex column first squashed `.al-lb-stats`, whose `overflow: hidden` lets it
            shrink to nothing (measured at 667×375). The landscape e2e checks it. */
         #alLightboxContent > * { grid-column: 1 / -1; }
-        #alLightboxClose { --lb-close-disc: var(--primary-blue); --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue); border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); font-size: var(--type-body); width: 36px; height: 36px; min-width: 0; min-height: 0; z-index: 2; }   /* the navy ✕ pair, shared.css → "The ✕ — ONE colour" */
 
         .al-lb-title  { font-weight: 700; align-self: end; margin-right: 44px; color: var(--primary-blue); letter-spacing: -0.02em; line-height: 1.15; font-size: var(--type-large); }
         /* WHOSE LEAVE: the member's name, under the title. A label, not a control; it wraps rather than clips a long
@@ -485,12 +482,13 @@
 .notice-lb-content--season {
     --lb-close-color: var(--lb-close-navy);
     --lb-close-hover: var(--lb-close-navy-hover);
-    --lb-close-disc: var(--season-ground);
     background-color: var(--season-ground);
     background-image: linear-gradient(180deg, var(--season-lift), var(--season-ground) 60%);
     border: 1px solid color-mix(in oklch, var(--season-metal) 35%, transparent);
     box-shadow: var(--shadow-3);
 }
+/* Scrolled, its ✕ stands over the words: a disc of the card's ground. Every other pop-up's ✕ is a disc already. */
+.notice-lb-content--season.is-scrolled > .lb-close--pinned { background-color: var(--season-ground); }
 /* Gold focus on the dark ground, where every other control's navy ring vanishes. */
 .notice-lb-content--season :is(.lb-close, .btn-action, .notice-main a):focus-visible { outline: var(--focus-outline-gold); }
 .notice-lb-content--season::before {   /* the inset frame: drawn over the sheet, never in the way of a tap */

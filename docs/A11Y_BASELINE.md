@@ -27,9 +27,9 @@ readers differ on whether it speaks when it is switched on. axe cannot tell.
   its always-rendered parent, and the box is shown before its words are written (`showError` in `login-overlay.js`, `setError`
   in `password-force.js`). On an iPhone and on an Android phone, type a wrong password and confirm that "Password not
   recognised…" is read out.
-- **Admin's and Operations' status lines.** `.feedback`, `.list-feedback`, `.huddle-filename` and `#authSetupResult` are live
-  regions held at `display: none` until a class shows them. Listen for one of each: a Change a Shift save, a deletion from
-  Saved Changes, a chosen upload file and the result of Set up accounts.
+- **Admin's and Operations' status lines.** `.feedback`, `.list-feedback` and `.huddle-filename` are live regions held at
+  `display: none` until a class shows them. Listen for one of each: a Change a Shift save, a deletion from Saved Changes and a
+  chosen upload file.
 
 ## The rules each finding left behind
 
@@ -91,7 +91,7 @@ month". Three ways to fix one; reach for the first:
 - **Lead with the visible word** where the name is a fixed string: "AL — view annual leave balance", "Confirm delete 2
   selected changes".
 
-**Check the MARKUP, not only the name.** Adjacent spans with no space between them read as one word ("Designs0 saved") that no name can
+**Check the MARKUP, not only the name.** Adjacent spans with no space between them read as one word ("Leave3 days") that no name can
 contain; a space between spans in a flex row is not rendered and makes the text say what the screen does. Ask axe's own functions inside
 the page when reading the rule says it should already pass.
 

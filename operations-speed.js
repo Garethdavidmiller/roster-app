@@ -28,11 +28,6 @@ import { escapeHtml } from './html-utils.js';
 import { PRIVACY_FOOTER, PAGE_META, metaFor, reportHeading, cardLoadError, monthToggle, monthLabel } from './operations-reports.js';
 
 /**
- * No "timed the older way" notes: every open in the two months read is timed the way `CLEAN_TIMINGS_FROM` times it.
- * The version rows still never cross that release (`_bucketVersions`).
- */
-
-/**
  * A version row closes at this many opens (at 20 its share moves ±20 points by chance); only the newest few are
  * listed, the rest added up as one "Earlier versions" row.
  */
@@ -460,7 +455,7 @@ async function initPageSpeedCard() {
 
             // The first empty panel this month says the figures fill in; the rest just say they are empty.
             let hinted = false;
-            /** @param {any} s a summary @param {'login'|'fcp'|'pages'|'ready'} kind @param {string} unit */
+            /** @param {any} s a summary @param {'login'|'ready'} kind @param {string} unit */
             const panel = (s, kind, unit) => {
                 const hint = !s.total && active === 'thisMonth' && !hinted;
                 if (hint) hinted = true;

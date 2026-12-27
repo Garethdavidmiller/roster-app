@@ -775,27 +775,10 @@ describe('applyRestore', () => {
         assert.equal(r.ok, false);
         assert.equal(r.reason, 'unreadable');
         assert.deepEqual(/** @type {any} */ (r).unreadable, ['A']);
+        assert.equal(r.restored, true, 'true only because nothing was touched');
         assert.equal(st.writes.length, 0, 'nothing is written before every original has been read');
         assert.equal(st.map.get('A'), 'origA', 'the original was deleted by the rollback before');
         assert.equal(st.map.get('B'), 'origB');
-    });
-
-    test('an original that cannot be read at all stops the restore with nothing written', () => {
-        const st = fakeStore({ A: 'origA' }, { failReadAt: { A: 1 } });
-        const r = applyRestore({ ...st, existing: ['A'], entries: { A: 'newA', C: 'newC' } });
-        assert.equal(r.reason, 'unreadable');
-        assert.equal(r.restored, true, 'true only because nothing was touched');
-        assert.equal(st.writes.length, 0);
-        assert.equal(st.map.has('C'), false);
-    });
-
-    test('a key confirmed ABSENT before the restore is deleted on rollback, and the result is verified', () => {
-        const st = fakeStore({ A: 'origA' }, { failWrites: ['B'] });
-        const r = applyRestore({ ...st, existing: ['A'], entries: { A: 'newA', C: 'newC', B: 'newB' } });
-        assert.equal(r.reason, 'write-failed');
-        assert.equal(r.restored, true);
-        assert.equal(st.map.has('C'), false, 'a key the restore created goes again');
-        assert.equal(st.map.get('A'), 'origA');
     });
 
     test('refused writes on two different keys over two pre-existing values roll back to exactly what was there', () => {
@@ -1001,6 +984,9 @@ describe('what replacing would do, in a member’s words', () => {
         assert.match(ask({ changes: { same: false, empty: false, lost: ['A'], changed: [] } }), /You would lose[^•]*• A\n\nThe copy holds/);
         assert.match(ask({ changes: { same: false, empty: false, lost: [], changed: ['H'] } }), /close the app\.\n\nThese would change[^•]*• H\n\nThe copy holds/);
         assert.match(ask({ exportedAt: 'rubbish' }), /^This copy replaces what is on this device,/);
+        // A payslip typed and then emptied is still saved, so a copy can hold nothing: a heading over no list was all it said.
+        const none = /** @type {any} */ (validateBackup(makeBlob({ data: { [`${PREFIX}p52`]: JSON.stringify({ satH: 0, satM: 0 }) } }), { currentSlug: SLUG }));
+        assert.match(ask({ inventory: none.inventory }), /\n\nThe copy holds no figures\.$/);
     });
 
     test('the receipt counts the payslips and names the copy, and holds none of its own', () => {

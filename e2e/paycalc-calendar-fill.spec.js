@@ -9,7 +9,7 @@
  */
 import { test, expect, withInventedMember } from './fixtures.js';
 import { collectFatalErrors, seedSession, seedMember, clickInView, isTouchProject, scaleText, pastDoubleTap } from './helpers.js';
-import { PAY_2026_27_DAY, openReturning, openInvented, PT_QUIET, payPageReady, poundsOf } from './paycalc-helpers.js';
+import { PAY_2026_27_DAY, openReturning, openInvented, payPageReady, poundsOf } from './paycalc-helpers.js';
 import { memberSlug } from '../paycalc-migrations.js';
 
 // THE GOLD HIGHLIGHT MEANS "FROM YOUR CALENDAR", AND NOTHING ELSE (whole-app review, Oct 2026)
@@ -297,6 +297,29 @@ test('paycalc: hours typed as 0, or cleared, stay out after a reload — until t
     await expect(page.locator('#rdwH')).toHaveValue('16');
 });
 
+// An installed app stays open for days (pay page check, 27 Dec 2026): a shift recorded since was missing from the estimate
+// and from a Fill, under "Includes recorded changes".
+test('paycalc: coming back to the page after a while reads the calendar’s changes again, and keeps what was typed', async ({ page }) => {
+    await openJuly(page);
+    await expect(page.locator('#rdwH')).toHaveValue('8');
+    await page.locator('#satH').fill('3');
+    /** Away and back `minutes` later, the rest day now recorded as `value`. */
+    const back = async (/** @type {number} */ at, /** @type {string} */ value) => {
+        const show = (/** @type {string} */ s) => page.evaluate((v) => {
+            Object.defineProperty(document, 'visibilityState', { value: v, configurable: true });
+            document.dispatchEvent(new Event('visibilitychange'));
+        }, s);
+        await show('hidden');
+        await page.evaluate((v) => { /** @type {any} */ (window).__E2E.docs[0].value = v; }, value);
+        await page.clock.setFixedTime(new Date(Date.parse('2026-07-15T09:00:00Z') + at * 60_000));
+        await show('visible');
+    };
+    await back(6, '06:00-22:00');
+    await expect(page.locator('#rdwH')).toHaveValue('16');
+    await expect(page.locator('#rosterRows [data-cat="rdw"]')).toContainText('Suggested, not saved');
+    await expect(page.locator('#satH')).toHaveValue('3');
+});
+
 test('paycalc: Clear all entries — a box the clear emptied is never counted', async ({ page }) => {
     await openJuly(page, undefined, { flowing: true });
     expect((await unsavedRows(page)).length, 'premise: figures shown, not saved').toBeGreaterThan(0);
@@ -493,13 +516,13 @@ test('paycalc: a calendar fill shows two-digit minutes and saves the same number
 });
 
 test('paycalc: a payslip with nothing fillable shows no roster card (never an enabled no-op button)', async ({ page }) => {
-    await withInventedMember(page, { name: 'C. Reexample', rosterType: 'fixed' });
+    await withInventedMember(page, { name: 'Q. Fixedexample', rosterType: 'fixed' });
     const errors = collectFatalErrors(page);
-    // C. Reexample's fixed line is Mon–Fri only; her P16 2026 window carries no bank holiday, so every
+    // Q. Fixedexample's fixed line is Mon–Fri only; her P16 2026 window carries no bank holiday, so every
     // special-rate count is zero — getRosterSuggestion returns null and the card must hide.
     await page.clock.setFixedTime(new Date('2026-06-20T09:00:00Z'));
-    await seedSession(page, 'C. Reexample');
-    await seedMember(page, 'C. Reexample');
+    await seedSession(page, 'Q. Fixedexample');
+    await seedMember(page, 'Q. Fixedexample');
     await page.goto('/paycalc.html');
     await payPageReady(page);   // the card ships hidden, so its absence means something only once the calendar has answered
     await expect(page.locator('#rosterHintBar')).toBeHidden();
@@ -509,8 +532,8 @@ test('paycalc: a payslip with nothing fillable shows no roster card (never an en
 // REPLACE CAN GO DOWN TO NOTHING — AND ONLY ON COMPLETE DATA (v21.68)
 // The member-reported case that outlived three releases: a bank holiday shift removed in admin,
 // stale hours still in the field, and Replace refusing to touch them — the zero-skip guard meant
-// replace could overwrite values with values but never with nothing, so she "had to do it
-// manually" while the phantom premium hours overstated the estimate. The pair below pins both
+// replace could overwrite values with values but never with nothing, so the member had to do it
+// by hand while the phantom premium hours overstated the estimate. The pair below pins both
 // directions: zero clears WHEN the calendar data is complete, and never when it is not — clearing
 // on base-only counts could wipe real hours whose recorded changes simply failed to load.
 /** The bank holiday hours STORED for the payslip on screen (null when nothing is). @param {import('@playwright/test').Page} page @param {string} name */
@@ -552,28 +575,28 @@ test('paycalc: Replace clears stale hours the calendar no longer shows', async (
 // "nothing at all": getRosterSuggestion returned null, the card hid, and Replace returned before its
 // clear — so the stale 7h stayed in the estimate, the HPP figure and the year totals.
 test('paycalc: Replace clears stale hours even when the calendar has nothing else special', async ({ page }) => {
-    await withInventedMember(page, { name: 'C. Reexample', rosterType: 'fixed' });
+    await withInventedMember(page, { name: 'Q. Fixedexample', rosterType: 'fixed' });
     const errors = collectFatalErrors(page);
     await page.clock.setFixedTime(new Date('2026-07-15T09:00:00Z'));
-    await seedSession(page, 'C. Reexample');
-    await seedMember(page, 'C. Reexample');
+    await seedSession(page, 'Q. Fixedexample');
+    await seedMember(page, 'Q. Fixedexample');
     await page.addInitScript(() => {
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         // Her rostered Summer bank holiday (Mon 31 Aug 2026), booked as leave.
-        w.__E2E.docs = [{ id: 'bh-al', memberName: 'C. Reexample', date: '2026-08-31', type: 'annual_leave', value: 'AL', note: '' }];
+        w.__E2E.docs = [{ id: 'bh-al', memberName: 'Q. Fixedexample', date: '2026-08-31', type: 'annual_leave', value: 'AL', note: '' }];
     });
     await page.goto('/paycalc.html');
     await page.locator('#periodSelect').selectOption('56');
     await expect(page.locator('#bhH')).toBeVisible();
     await page.locator('#bhH').fill('7');
-    await expect.poll(() => savedBh(page, 'C. Reexample'), 'premise: the stale 7 hours are saved').toBe(7);
+    await expect.poll(() => savedBh(page, 'Q. Fixedexample'), 'premise: the stale 7 hours are saved').toBe(7);
     await expect(page.locator('#rosterHintBar'), 'the card must stay on screen while there is something to clear').toBeVisible();
     await expect(page.locator('#rosterRows')).toContainText('no Saturday, Sunday or bank holiday shifts');
     await expect(page.locator('#fillFromRosterBtn')).toHaveText('Replace with calendar values');
     await page.locator('#fillFromRosterBtn').click();
     await expect(page.locator('#rosterHintText')).toContainText(/Cleared Bank Holiday Rostered/);
     await expect(page.locator('#bhH')).toHaveValue('');
-    expect(await savedBh(page, 'C. Reexample'), 'the clear is saved: the estimate, the premium and the year totals read storage').toBe(0);
+    expect(await savedBh(page, 'Q. Fixedexample'), 'the clear is saved: the estimate, the premium and the year totals read storage').toBe(0);
     expect(errors, 'Uncaught JS exceptions clearing stale hours').toHaveLength(0);
 });
 
@@ -584,10 +607,10 @@ test('paycalc: Replace clears stale hours even when the calendar has nothing els
 // button corner with it (it was 8px under 12px fields and buttons). Read against the page's own main-button
 // recipe (`.btn-action`), not a number.
 test('paycalc: Fill from calendar is a main button at every width, and its longer label never clips', async ({ page }) => {
-    await withInventedMember(page, { name: 'C. Reexample', rosterType: 'fixed' });
+    await withInventedMember(page, { name: 'Q. Fixedexample', rosterType: 'fixed' });
     await page.clock.setFixedTime(new Date('2026-07-15T09:00:00Z'));
-    await seedSession(page, 'C. Reexample');
-    await seedMember(page, 'C. Reexample');
+    await seedSession(page, 'Q. Fixedexample');
+    await seedMember(page, 'Q. Fixedexample');
     await page.goto('/paycalc.html');
     await page.locator('#periodSelect').selectOption('56');
     await page.locator('#bhH').fill('3');   // not the calendar's 7h: Replace is offered only while a figure differs
@@ -894,21 +917,7 @@ test('paycalc: no word in a calendar row runs under its → or ✓, at any phone
  * @param {import('@playwright/test').Page} page @param {number} width
  */
 async function openJanuary(page, width) {
-    const member = await withInventedMember(page, { name: 'A. Example', currentWeek: 8, rosterType: 'main', role: 'CEA' });
-    const pc = `myb_pc_${memberSlug(member)}_`;
-    await page.setViewportSize({ width, height: 900 });
-    await page.clock.setFixedTime(new Date('2027-01-20T09:00:00Z'));
-    await seedSession(page, member);
-    await page.addInitScript(PT_QUIET);
-    await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), docs: [] }; });
-    await page.addInitScript((/** @type {string} */ p) => {
-        if (sessionStorage.getItem('__seeded')) return;
-        sessionStorage.setItem('__seeded', '1');
-        for (const k of ['setup', 'setup_2025_26', 'setup_2026_27']) localStorage.setItem(p + k, '1');
-        localStorage.setItem(p + 'code', '1257L');
-    }, pc);
-    await page.goto('/paycalc.html?payday=2027-01-15');
-    await payPageReady(page);
+    await openInvented(page, { name: 'A. Example', clock: '2027-01-20T09:00:00Z', payday: '2027-01-15', size: { width, height: 900 }, fields: { currentWeek: 8 } });
     await expect(page.locator('.roster-row[data-cat="bh"]')).toBeVisible({ timeout: 10000 });
 }
 

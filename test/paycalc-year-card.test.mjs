@@ -26,6 +26,8 @@ import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { mock } from 'node:test';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
+import { INVENTED_NAME, inventedRow, serveInventedRows } from '../test-fixtures/invented-members.mjs';
+import { fakeSession } from './lib/fake-session.mjs';
 
 // IN-MEMORY localStorage
 // The real `ls.js`, `paycalc-migrations.js` and `computeYearSoFar` all run against this, so a saved
@@ -73,12 +75,9 @@ global.document = /** @type {any} */ ({
 /** What `fetchOverridesForPeriod` answers this time. */
 /** @type {(p: any) => Promise<string>} */ let _fetch = async () => 'loaded';
 
-/** The signed-in identity, mutable so one case can point it at a name the roster does not hold.
- *  Only `name` is supplied — `getLoggedMember` then does its REAL lookup against the REAL roster. */
-const _session = { name: 'G. Miller' };
-mock.module('../session.js', {
-    namedExports: { getSession: () => ({ name: _session.name }) },
-});
+/** The signed-in identity: an invented CEA served on the roster, so no change to a colleague's row moves the £ below.
+ *  `getLoggedMember` does its REAL lookup; one case signs in a name the roster does not hold. */
+const _session = fakeSession(mock, { name: INVENTED_NAME });
 
 mock.module('../paycalc-roster-suggestions.js', {
     namedExports: {
@@ -109,6 +108,7 @@ const { periodKey, hppEstKey, hppIncKey } = await import('../paycalc-migrations.
 const { emptyPeriodData } = await import('../paycalc-form-data.js');
 const { initYearCard, renderYearCard, runFillForYear } = await import('../paycalc-year-card.js');
 const { setUnread } = await import('../paycalc-store.js');
+serveInventedRows((await import('../roster-data.js')).teamMembers, [inventedRow()]);
 
 /** The completed tax year — see the harness note. */
 const TY = /** @type {any} */ (CONFIG.TAX_YEARS.find((/** @type {any} */ t) => t.label === '2025/26'));
@@ -169,7 +169,7 @@ beforeEach(() => {
     _afterFillReceipts = []; _onScreenOnly = [];
     _suggest = () => null;
     _fetch = async () => 'loaded';
-    _session.name = 'G. Miller';
+    _session.signInAs(INVENTED_NAME);
     _periodSelectValue = String(TY_PERIODS[0].num);
     _block = makeBlock();
     initYearCard({
@@ -184,8 +184,9 @@ beforeEach(() => {
 
 // A. THE CONTROL THAT FIXES THE EMPTINESS DISAPPEARS
 
-/** A ⚠️ a screen reader would read out: the words beside it say it already, as every other card's do. */
-const SPOKEN_GLYPH = /(?<!aria-hidden="true">)⚠️/;
+/** A ⚠ a screen reader would read out: the words beside it say it already, as every other card's do. The card writes the
+ *  bare mark; asked for with its emoji selector, this matched nothing the card can draw. */
+const SPOKEN_GLYPH = /(?<!aria-hidden="true">)⚠/;
 
 describe('the control that fixes the emptiness', () => {
     test('a member with NOTHING entered still gets the block, the count and the button', () => {
@@ -250,13 +251,14 @@ describe('the control that fixes the emptiness', () => {
         assert.equal(_block.hidden, false);
         assert.doesNotMatch(_block.innerHTML, /yearso-row/);
         assert.doesNotMatch(_block.innerHTML, /If the rest of/);
-        assert.match(_block.innerHTML, /Couldn’t read 1 saved payslip, so there is nothing to total yet/);
+        // NAMED, or "open that payslip" sends the member through every payslip of the year (whole-app check, 27 Dec 2026).
+        assert.match(_block.innerHTML, /Couldn’t read 1 saved payslip \(11\u00a0Apr\), so there is nothing to total yet — open that payslip above and enter the hours again\.</);
         assert.doesNotMatch(_block.innerHTML, SPOKEN_GLYPH, 'the ⚠️ is drawn, never read out');
         // …and with EVERY payslip unreadable, nothing is missing — the block must still say so.
         for (const p of TY_PERIODS) localStorage.setItem(periodKey(p.num), '{corrupt');
         render();
         assert.equal(_block.hidden, false, 'a year of unreadable payslips hid the block that says so');
-        assert.match(_block.innerHTML, /Couldn’t read 13 saved payslips/);
+        assert.match(_block.innerHTML, /Couldn’t read 13 saved payslips \(11\u00a0Apr, 9\u00a0May, 6\u00a0Jun, 4\u00a0Jul and 9\u00a0more\)/);
     });
 
     // …and beside totals that DO exist, the same payslip is said too (test audit, 22 Dec 2026): the totals leave
@@ -266,7 +268,11 @@ describe('the control that fixes the emptiness', () => {
         localStorage.setItem(periodKey(TY_PERIODS[1].num), '{corrupt');
         render();
         assert.match(_block.innerHTML, /yearso-row/, 'premise: there are totals');
-        assert.match(_block.innerHTML, /Couldn’t read 1 saved payslip, so these totals may be too low\./);
+        assert.match(_block.innerHTML, /Couldn’t read 1 saved payslip \(9\u00a0May\), so these totals may be too low — open that payslip above and enter the hours again\.</);
+        localStorage.setItem(periodKey(TY_PERIODS[1].num), JSON.stringify(emptyPeriodData()));
+        _refuseRead.add(periodKey(TY_PERIODS[1].num));
+        try { render(); } finally { _refuseRead.clear(); }
+        assert.match(_block.innerHTML, /\(9\u00a0May\), so these totals may be too low — open that payslip above to load it again\.</, 'intact in storage: never told to enter it again');
         assert.doesNotMatch(_block.innerHTML, SPOKEN_GLYPH);
     });
 
@@ -558,7 +564,7 @@ describe('the post-fill order', () => {
         const handler = _block._on.click?.[0];
         btn.closest = (/** @type {string} */ s) => (s === '#fillYearBtn' ? btn : null);
         // Re-point the session at a name the roster does not hold, so the REAL lookup returns null.
-        _session.name = 'Z. Nobody';
+        _session.signInAs('Z. Nobody');
         handler({ target: btn });
         await settle();
         assert.deepEqual(_events, [], 'no fetch, no coordinator, no hint');
@@ -632,10 +638,10 @@ describe('the fill keeps to the payslips the page can price', () => {
     test('a member moved into management mid-year: payslips from the move are neither filled nor named', async () => {
         const { teamMembers } = await import('../roster-data.js');
         const until = new Date(2025, 9, 31);                                  // last day as a CEA: Fri 31 Oct 2025
-        const member = { name: 'Q. Example', currentWeek: 1, rosterType: 'fixed', role: 'Management',
+        const member = { name: 'Q. Movedexample', currentWeek: 1, rosterType: 'fixed', role: 'Management',
             roleHistory: [{ role: 'CEA', until }] };
         teamMembers.push(member);
-        _session.name = member.name;
+        _session.signInAs(member.name);
         try {
             _suggest = () => ({ otH: 3, otM: 0 });
             render();

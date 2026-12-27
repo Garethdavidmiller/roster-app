@@ -309,6 +309,7 @@ export function _deactivateRow(row, checkbox, pills, startEl, endEl) {
         endEl.tabIndex = -1;
     }
     delete row.dataset.type;
+    delete row.dataset.timesFromBase;   // the boxes are empty: the next times in them may be a saved record's, or typed
     // NO flavour selected: an explicit pick is required, no silent Training default.
     const otherOpts = /** @type {HTMLElement|null} */ (row.querySelector('.other-opts'));
     if (otherOpts) {

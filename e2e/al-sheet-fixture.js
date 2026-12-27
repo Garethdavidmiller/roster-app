@@ -4,27 +4,29 @@
  * built at test time and never written to disk. Used by the Operations, Operations drawing, axe, signed-in and
  * visual specs.
  *
- * ── WHO IS IN IT, AND WHY NOBODY IS NAMED HERE ──────────────────────────────────────────────────
+ * ── WHO IS IN IT ──────────────────────────────────────────────────────────────────────────────
  *
- * The card compares a file with the roster the app holds, so the file's people have to be members it
- * can record leave for — invented names would all land under "not compared". So two members are taken
- * from the roster AS IT STANDS, by rule (main-line CEAs with no start date, both recordable), and
- * never by name: a roster name typed here beside its leave is exactly what
- * payroll-anonymity.test.mjs exists to stop. Every DATE is found from that member's own pattern, so
- * a pattern edit moves a date rather than turning a working day into a rest day under the test.
+ * The card compares a file with the roster the app holds, so the file's people have to be on it. They are INVENTED
+ * main-line CEAs, and every spec serves them first (`withRosterRows(page, AL_SHEET_PEOPLE)`; `openAlSheet` does):
+ * two members of the real roster stood here before, and each failure printed a colleague's name beside leave and
+ * absences nobody had taken. Every DATE is found from that member's own pattern, so a pattern edit moves a date
+ * rather than turning a working day into a rest day under the test.
  *
  *   member A — a day that matches, a day the app lacks, a day on a rest day, and a day only in the app
  *   member B — a day that matches, so one person needs a look and one agrees
  *
  * And one invented name, on the sheet but not in the app, for the "not compared" list. On request, a
- * member who has LEFT since the file was made — on the roster, hidden, also taken by rule — whose
- * records the card must not read.
+ * member who has LEFT since the file was made — on the roster, hidden — whose records the card must not read.
  */
-import { teamMembers, getBaseShift, isBankHoliday } from '../roster-data.js';
+import { inventedRow } from '../test-fixtures/invented-members.mjs';
+import { getBaseShift, isBankHoliday } from '../roster-data.js';
 import { parseISODate, isSunday } from '../date-format.js';
-import { leaveRecordability } from '../al-leave-compare.js';
 import { entitlementFor } from '../al-entitlement.js';
 import { sealLeaveFile, londonDayOf, LEAVE_FILE_FORMAT, LEAVE_FILE_VERSION } from '../al-leave-file.js';
+
+/** The file's two people and the leaver, for the page's roster (above). */
+export const AL_SHEET_PEOPLE = [inventedRow({ name: 'A. Example' }), inventedRow({ name: 'B. Example', currentWeek: 2 }),
+    inventedRow({ name: 'L. Example', currentWeek: 3, hidden: true })];
 
 const DAY_MS = 86_400_000;
 /** @param {string} d */
@@ -89,7 +91,8 @@ function person(year, m, used, off = 0, lump = 0) {
 /**
  * The file, its text, the records the app holds, and the dates each case landed on.
  * @param {{ savedDaysAgo?: number|null, bAllowanceOff?: number, withLeaver?: boolean, bMissing?: boolean,
- *           bUndatedOnly?: number, today?: Date, year?: number, appOnlyRemovable?: boolean, bJanuary?: boolean }} [o]
+ *           bUndatedOnly?: number, today?: Date, year?: number, appOnlyRemovable?: boolean, bJanuary?: boolean,
+ *           people?: import('../roster-data.js').TeamMember[] }} [o]
  *        how many days before today the clerks last saved the sheet (null: the file does not say), how many
  *        days more than the app's figure the sheet allows member B, whether the file holds a member who
  *        has left since it was made, whether B too has a day the app lacks — so a Save can write for
@@ -110,12 +113,9 @@ function person(year, m, used, off = 0, lump = 0) {
  *        only what the journeys written before removal expect.
  */
 export async function alSheetFixture({ savedDaysAgo = 2, bAllowanceOff = 0, withLeaver = false, bMissing = false, bUndatedOnly = 0,
-    today = new Date(), year = today.getFullYear(), appOnlyRemovable = false, bJanuary = false } = {}) {
-    const [A, B] = teamMembers.filter(m => m.role === 'CEA' && m.rosterType === 'main' && !m.startDate
-        && leaveRecordability(m, year) === null);
-    if (!A || !B) throw new Error('the roster no longer has two recordable main-line CEAs');
-    const L = withLeaver ? teamMembers.find(m => leaveRecordability(m, year) === 'leaver') : null;
-    if (withLeaver && !L) throw new Error('the roster has no leaver to stand for one');
+    today = new Date(), year = today.getFullYear(), appOnlyRemovable = false, bJanuary = false, people = AL_SHEET_PEOPLE } = {}) {
+    const [A, B, leaver] = people;
+    const L = withLeaver ? leaver : null;
 
     const match = findDay(A, `${year}-03-02`, isTimed);
     const missing = findDay(A, `${year}-03-02`, isTimed, [match]);

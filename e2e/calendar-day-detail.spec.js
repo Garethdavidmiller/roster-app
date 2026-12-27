@@ -5,9 +5,9 @@
  * What more than one calendar-*.spec.js file needs is in calendar-helpers.js. Each test starts signed
  * in as a member (`beforeEach`). The Calendar's access gate is calendar-access.spec.js.
  */
-import { test, expect, withInventedMember, withManagers } from './fixtures.js';
-import { teamMembers, getPatternShift, getBaseShift, getWeekNumberForDate, isWorkedShift, shiftBadgeParts, paydayForCutoff, SHIFT_TIME_REGEX } from '../roster-data.js';
-import { inventedRow } from '../test-fixtures/invented-members.mjs';
+import { test, expect, withInventedMember, withRosterRows, withManagers } from './fixtures.js';
+import { CONFIG, teamMembers, getPatternShift, getBaseShift, getWeekNumberForDate, isWorkedShift, shiftBadgeParts, paydayForCutoff, SHIFT_TIME_REGEX } from '../roster-data.js';
+import { inventedAtWorkOn, inventedRow } from '../test-fixtures/invented-members.mjs';
 import { collectFatalErrors, seedMember, seedCalendarMember, seedMemberSession, isTouchProject, scaleText } from './helpers.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
@@ -306,12 +306,11 @@ test('day detail: says whose day it is, under the date and in the dialog\'s name
 // 25 AND 26 DECEMBER (18 Nov 2026). A record that is not leave, on a Christmas day the member was due to
 // work, changed the day FROM its Christmas leave, so the pair starts at 🏖️ AL — and the caption called that
 // leave the "base roster", whose turn was the very one on the right. The caption and the spoken sentence
-// now say it is the Christmas leave. A real member, so "due at work" is the real pattern; found by grade.
+// now say it is the Christmas leave. An invented colleague on the line's own pattern, so "due at work" is real.
 test('day detail: a Christmas day a record changed from its Christmas leave says so', async ({ page }) => {
     const XMAS = new Date(2026, 11, 25);
-    const member = teamMembers.find(m => m.role === 'CEA' && !m.hidden && !m.startDate
-        && !['RD', 'OFF', 'SPARE'].includes(getPatternShift(m, XMAS)));
-    expect(member, 'premise: a CEA due at work on Christmas Day 2026').toBeTruthy();
+    const member = inventedAtWorkOn({ getPatternShift, isWorkedShift, CONFIG }, XMAS);
+    await withRosterRows(page, [member]);
     const times = getPatternShift(member, XMAS);
     await page.clock.setFixedTime(new Date('2026-12-10T09:00:00Z'));
     await seedMember(page, member.name);
@@ -1135,10 +1134,8 @@ async function openDayAt(page, nth, size) {
     await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
-    const cell = nth < 0 ? page.locator('.calendar-day:not(.other-month)').last() : page.locator('.calendar-day:not(.other-month)').nth(nth);
-    await cell.click();
+    await page.locator('.calendar-day:not(.other-month)').nth(nth).click();
     await expect(page.locator('#dayDetailContent')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
-    return cell;
 }
 const PHONE = { width: 375, height: 812 };
 

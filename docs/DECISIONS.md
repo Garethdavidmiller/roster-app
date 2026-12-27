@@ -95,9 +95,9 @@ make them look lighter rather than hiding anything.
   the one check a merge needs**, the iPhone's Safari jobs in it, the pictures not: `e2e.yml`.
 - **The Hosting deploy's gate runs as parallel jobs** (owner, 10 Nov 2026). The deploy needs every gate job;
   `workflow-hygiene.test.mjs` holds every wire; the account is the comment at the top of `deploy-hosting.yml`'s `jobs:`.
-  When a half outgrows 40 minutes, shard within the project.
-- **Desktop Safari runs nightly, not on every push** (owner, 29 Nov 2026; `webkit-nightly.yml`). The iPhone's Safari jobs
-  stay on every push. Cost: a Mac-only fault is found the next morning — except in a test the pull request itself changed,
+  A project that grows too long gets another shard (`scripts/ci-shards.mjs`).
+- **Desktop Safari runs nightly, not on every change** (owner, 29 Nov 2026; `webkit-nightly.yml`). The iPhone's Safari jobs
+  stay on every change. Cost: a Mac-only fault is found the next morning — except in a test the pull request itself changed,
   which runs in computer Safari before merging (owner, 23 Dec 2026; e2e.yml → `webkit-changed`).
 - **A few Safari tests gate the release** (owner, 17 Nov 2026). One job, `safari` in `deploy-hosting.yml`:
   `e2e/every-page.spec.js` and the signed-in journeys' iPhone half. Not a hand-picked list: pages come from
@@ -105,7 +105,7 @@ make them look lighter rather than hiding anything.
   independent locks. **Trigger:** this job holding releases on false failures, or a need for faster releases.
 - **The release gate may reuse a pull request's proof** (owner, 17 Nov 2026): the deploy skips its gate only on a
   byte-identical tree whose PR run passed the same four **that day** (some tests fail from a date). Shards are cut by
-  measured `weights`; a documentation-only PR skips the browser jobs. **Declined:** more workers per runner, paid
+  measured `weights`; a PR of documentation and unit tests alone skips the browser jobs. **Declined:** more workers per runner, paid
   runners, dropping the one retry.
 - **The Huddle print notice keeps `:has()`** (external review, 8 Sep 2026); the reasoning is beside the rule in
   `index-loading.css`.

@@ -16,7 +16,7 @@
  *   · ACCENT STRIPE — a 3px-or-wider coloured edge down one side, today's "accent card". Satin says a state with a
  *     tile's tint, never a stripe (§3.4).
  *   · LEGACY FILL — a box filled with one of the colours only today's design uses: the cream decision fill
- *     (`--al-confirm-bg` as today defines it), the gold wash, and today's flat greys (`--bg-light`, `--bg-faint`).
+ *     (`--al-confirm-bg` as today defines it), and today's flat greys (`--bg-light`, `--bg-faint`).
  *   · LEGACY INK — words in today's amber (`--warning-amber`), which Satin replaced with the warning's orange ink.
  *   · LEGACY ACT — a button filled solid in the brand gold, today's primary act. Satin's act is navy; gold is a ring and
  *     a mark (today's date, the masthead's tile), never a button's fill. Found by the pop-up audit (9 Dec 2026): Pay's
@@ -47,7 +47,7 @@ export async function legacyResidue(page) {
         const resolve = v => { probe.style.backgroundColor = ''; probe.style.backgroundColor = `var(${v})`; return getComputedStyle(probe).backgroundColor; };
         const rootStyle = getComputedStyle(document.documentElement);
         const legacyFills = new Map();
-        for (const v of ['--al-confirm-bg', '--gold-wash-bg', '--bg-light', '--bg-faint']) {
+        for (const v of ['--al-confirm-bg', '--bg-light', '--bg-faint']) {
             if (!rootStyle.getPropertyValue(v).trim()) continue;
             // Resolve against the ROOT, not the body: append to <html>, whose computed vars are today's.
             legacyFills.set(resolve(v), v);
@@ -66,10 +66,10 @@ export async function legacyResidue(page) {
             const cls = typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '';
             return `${e.tagName.toLowerCase()}${id}${cls}`;
         };
-        const FOREIGN = '#huddleViewerBody, .huddle-viewer-body, .pdf-viewer, .pdfViewer, .textLayer, .docx-body';
+        const FOREIGN = '#huddleViewerBody, .pdf-viewer, .pdfViewer, .textLayer';
         // The work email's "@chilternrailways.co.uk" is the field's own other half, joined to it, so it wears the field's edge.
         // Side by side, the address and its domain are ONE field in Satin (settings.css): the row wears the field's edge.
-        const FIELD = 'input, select, textarea, .fieldpick, .date-trigger, .contact-email-domain, .contact-email-row, [role="combobox"], .field-like, .calendar-day, .legend-color';
+        const FIELD = 'input, select, textarea, .fieldpick, .date-trigger, .contact-email-domain, .contact-email-row, [role="combobox"], .calendar-day, .legend-color';
         // Any CSS colour → its sRGB channels, through a 1px canvas (the computed value may be oklch, oklab or color()).
         const cv = document.createElement('canvas'); cv.width = cv.height = 1;
         const cx = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d', { willReadFrequently: true }));

@@ -22,13 +22,16 @@ let peek = async () => 'off-default'; let enable = async () => 'on'; let disable
 let isPanelOpen = () => true;
 /** Who the boot restore answers with: an account, or null for a session whose account has gone. Each call is recorded with its wait. */
 let bootUser = async (/** @type {number|undefined} */ _wait) => /** @type {any} */ ({ uid: 'u' });
+/** Whoever is listening for the account, as the SDK tells them: every change, a sign-out (null) included. @type {Set<(u: any) => void>} */
+const authListeners = new Set();
 mock.module(R + 'firebase-client.js', { namedExports: {
     getLatestCircular: async () => null, getLatestNewsletter: async () => null, getLatestHuddle: async () => null, isSafeStorageUrl: () => true,
-    resolveDocumentOpenUrl: () => null, fetchSignedDocumentUrl: async () => null, currentUserAfterBoot: (/** @type {number|undefined} */ wait) => bootUser(wait) } });
+    resolveDocumentOpenUrl: () => null, fetchSignedDocumentUrl: async () => null, currentUserAfterBoot: (/** @type {number|undefined} */ wait) => bootUser(wait),
+    auth: {}, onAuthStateChanged: (/** @type {any} */ _auth, /** @type {(u: any) => void} */ cb) => { authListeners.add(cb); return () => { authListeners.delete(cb); }; } } });
 mock.module(R + 'notif.js', { namedExports: { notifSupported: () => true, peekNotifState: () => peek(),
     enableNotifications: (/** @type {any} */ o) => enable(o), disableNotifications: () => disable(), releaseDevicePush: async () => {}, onPagesMirror: () => mirror } });
 mock.module(R + 'overlay.js', { namedExports: { lockBodyScroll() {}, unlockBodyScroll() {}, pushEntry() {}, suppressNextPop() {}, pinCloseButton() {},
-    registerPopInterceptor() {}, whenHistorySettled: (fn) => fn(), watchScrollFade: () => () => {}, closeOnBackdropTap() {} } });
+    registerPopInterceptor() {}, whenHistorySettled: (fn) => fn(), watchScrollFade: () => () => {}, closeOnBackdropTap() {}, arriving() {}, isPlainClick: () => true, confirmDialog: async () => true } });
 installMemoryStorage();   // the real ls.js, over empty memory storage
 mock.module(R + 'usage-reporter.js', { namedExports: { recordUsage() {}, recordOpen() {} } });
 function el() { const a = new Map(); const on = {}; const self = { on, dataset: {}, style: {}, textContent: '', hidden: false, disabled: false,
@@ -96,7 +99,10 @@ test('a BLOCKED bell\'s tap is handed to the drawer it sits in: the visual close
     // visually, keeping its history entry, before the info panel reuses that entry), and so does the page —
     // on Settings the card that says how is on the page under the drawer, so the route is not the menu's.
     const { wireNavBell } = await import(R + 'nav-bell.js');
-    for (const [page, route] of [['admin', '☰ →\u00a0Settings →\u00a0Notifications'], ['settings', 'The Notifications card on this page']]) {
+    const { setNavRail } = await import(R + 'nav-rail.js');   // beside the page there is no ☰ to press
+    for (const [page, route, rail] of /** @type {Array<[string, string, boolean]>} */ ([['admin', '☰ →\u00a0Settings →\u00a0Notifications', false],
+        ['admin', 'on. Settings →\u00a0Notifications', true], ['settings', 'The Notifications card on this page', false]])) {
+        setNavRail(rail);
         const bell = el(); els.set('navNotifBell', bell); els.set('navNotifIcon', el());
         /** @type {any[]} */ const calls = [];
         const refresh = wireNavBell({ currentPage: page, isPanelOpen: () => isPanelOpen(), _closePanelVisualOnly: () => calls.push('visual close'),
@@ -108,6 +114,7 @@ test('a BLOCKED bell\'s tap is handed to the drawer it sits in: the visual close
         assert.equal(calls[1]?.[0], bell, `${page}: the info panel takes its title and icon from the bell itself`);
         assert.ok(String(calls[1]?.[1]).includes(route), `${page}: ${calls[1]?.[1]}`);
         assert.equal(calls.length, 2, `${page}: one tap, one hand-over`);
+        setNavRail(false);
     }
 });
 
@@ -191,7 +198,7 @@ test('a turn-on that ends "off-lapsed" opens the info panel with the card\'s fai
 test('on the Pages mirror an OFF bell opens the info panel with its mirror line and never calls enable', async () => {
     const { wireNavBell } = await import(R + 'nav-bell.js');
     const { MIRROR_OFF_LINE } = await import(R + 'notif-card-core.js');
-    assert.match(MIRROR_OFF_LINE, /Turn notifications on at myb-roster\.web\.app instead\.$/, 'the line names the main address');
+    assert.equal(MIRROR_OFF_LINE, 'This is the app’s older address, which has closed. Turn notifications on at myb-roster.web.app instead.');
     mirror = true;
     try {
         for (const before of ['off-default', 'off-lapsed']) {
@@ -312,7 +319,11 @@ test('a question the browser never has answered gives the bell back, and says wh
         E.res('off-lapsed'); await first; await second;
         assert.equal(bell.disabled, false);
         assert.deepEqual(said.slice(1), [ENABLE_FAILED_LINE], 'two taps on one question: its failure is said once');
-    } finally { enable = async () => 'on'; }
+        const yes = defer(), older = defer(); enable = (/** @type {any} */ o) => { stillAsking = o.stillAsking; return yes.p; }; peek = () => older.p;
+        const third = bell.on.click(); stillAsking(); await settle();
+        yes.res('on'); await third; older.res('off-default'); await settle();
+        assert.equal(bell.dataset.notifState, 'on', 'a read begun while the browser was asking was painted over its answer');
+    } finally { enable = async () => 'on'; peek = async () => 'off-default'; }
 });
 
 test('a tap on a bell still checking does nothing: no toggle either way', async () => {
@@ -328,23 +339,28 @@ test('a tap on a bell still checking does nothing: no toggle either way', async 
     } finally { enable = async () => 'on'; disable = async () => 'off-default'; }
 });
 
-test('no account behind the session: the bell is hidden and unread, and comes back when the restore lands', async () => {
+test('no account behind the session: the bell is hidden and unread, and comes back when the account does, however late', async () => {
     const { wireNavBell } = await import(R + 'nav-bell.js');
     const bell = el(); els.set('navNotifBell', bell); els.set('navNotifIcon', el());
     const refresh = wireNavBell({ currentPage: 'admin', isPanelOpen: () => isPanelOpen(), _closePanelVisualOnly() {}, _openInfo() {} });
     let peeks = 0; peek = async () => { peeks++; return 'on'; };
-    const late = defer();
+    const tell = (/** @type {any} */ user) => { for (const cb of [...authListeners]) cb(user); };
     /** @type {Array<number|undefined>} */ const waits = [];
-    bootUser = async (wait) => { waits.push(wait); return wait === undefined ? late.p : null; };
+    bootUser = async (wait) => { waits.push(wait); return null; };
+    authListeners.clear();
     try {
-        await refresh();
+        await refresh(); await refresh();
         assert.equal(bell.hidden, true, 'a bell was offered whose subscription the rules would refuse');
         assert.equal(peeks, 0, 'the state was read for an account that is not there');
-        assert.deepEqual(waits, [3000, undefined], 'premise: three seconds for the restore, then a wait with no limit for a slow one');
+        assert.deepEqual([waits, authListeners.size], [[3000, 3000], 1], 'three seconds for the restore, then one listener, however often it is asked');
+        tell(null); await tick();
+        assert.deepEqual([bell.hidden, waits.length], [true, 2], 'the SDK says "nobody" as soon as it is asked: no bell, and not asked round and round');
+        // The restore found nobody, and the page then signed the reader in by itself: a computer's menu never opens to ask again.
         bootUser = async () => ({ uid: 'u' });
-        late.res({ uid: 'u' }); await tick(); await tick();
-        assert.equal(bell.hidden, false, 'a restore that landed late left the bell hidden until the next open');
+        tell({ uid: 'u' }); await tick(); await tick();
+        assert.equal(bell.hidden, false, 'an account that came late left the bell hidden until the next open');
         assert.equal(bell.dataset.notifState, 'on', 'and unpainted');
+        assert.equal(authListeners.size, 0, 'and nobody is left listening');
     } finally { bootUser = async () => ({ uid: 'u' }); peek = async () => 'off-default'; }
 });
 

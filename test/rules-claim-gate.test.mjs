@@ -22,7 +22,8 @@
  *     the rules define, each judged BY ITS OWN BODY, so a helper that is only `request.auth != null`
  *     cannot launder the rule that calls it, and weakening `isMember()` fails here too;
  *   · `memberName()` compared with something (never `== null`, which is a stranger's), or with `!= null` — a value, not a test, so it is the one
- *     word taken on trust, and its body is pinned below (null unless `isMember()`);
+ *     word taken on trust, and its body is pinned below (null unless `isMember()`). Compared with a field THIS WRITE sends,
+ *     it counts only beside `<that field> is string`: a stranger sends null, and null == null;
  *   · a claim compared EQUAL to true — `token.admin`, `token.manager`,
  *     directly or through `token.get(…)` — or the server-set `member` claim. NOT `calendarViewer`
  *     since the retired staff PIN's server release (Nov 2026): that claim grants nothing any more,
@@ -164,25 +165,34 @@ const VOCABULARY = [
     /\bmemberName\(\)\s*(?:==(?!\s*null\b)|!=\s*null\b)|(?<!\bnull\s*)==\s*memberName\(\)/,
 ];
 
+/** A field of the write itself, compared with `memberName()`: `[, field]`, on whichever side it stands. */
+const OWN_NAME_SENT = /^(?:memberName\(\)\s*==\s*(request\.resource\.data\.[\w.]+)|(request\.resource\.data\.[\w.]+)\s*==\s*memberName\(\))$/;
+
 /**
  * Does `expr` require a claim or an identity on every path? `||`: every branch must; `&&`: one part
  * must; a negation never does; a call to a rules function counts only if EVERY definition's body does.
  * @param {string} expr
  * @param {Map<string, Array<{ body: string }>>} functions
  * @param {Set<string>} [visiting]  the helpers being judged up the stack, so a cycle answers no
+ * @param {Set<string>} [strings]  the fields an `&&` round this one has held to `is string`
  * @returns {boolean}
  */
-function requiresIdentity(expr, functions, visiting = new Set()) {
+function requiresIdentity(expr, functions, visiting = new Set(), strings = new Set()) {
     const e = unwrap(expr);
     // `a ? b : c` answers b or c, so BOTH must require one; what the question asks grants nothing by itself.
     const asked = splitTop(e, '?');
-    if (asked.length > 1) return splitTop(asked.slice(1).join('?'), ':').every(p => requiresIdentity(p, functions, visiting));
+    if (asked.length > 1) return splitTop(asked.slice(1).join('?'), ':').every(p => requiresIdentity(p, functions, visiting, strings));
     const ors = splitTop(e, '||');
-    if (ors.length > 1) return ors.every(p => requiresIdentity(p, functions, visiting));
+    if (ors.length > 1) return ors.every(p => requiresIdentity(p, functions, visiting, strings));
     const ands = splitTop(e, '&&');
-    if (ands.length > 1) return ands.some(p => requiresIdentity(p, functions, visiting));
+    if (ands.length > 1) {
+        const held = new Set([...strings, ...ands.flatMap(p => /^(\S+)\s+is\s+string$/.exec(unwrap(p))?.[1] ?? [])]);
+        return ands.some(p => requiresIdentity(p, functions, visiting, held));
+    }
     if (e.startsWith('!') && !e.startsWith('!=')) return false;
     if (e === 'false') return true;
+    const sent = OWN_NAME_SENT.exec(e);
+    if (sent) return strings.has(sent[1] ?? sent[2]);
     if (VOCABULARY.some(re => re.test(e))) return true;
     const call = /^(\w+)\([^()]*\)$/.exec(e);
     const defs = call && call[1] !== 'memberName' ? functions.get(call[1]) : undefined;
@@ -273,12 +283,12 @@ test('no rule reads admin or manager except inside the helper that also checks t
     const TIER = /token\.(?:get\(\s*')?(?:admin|manager)\b/g;
     for (const file of FILES) {
         const src = blankComments(source(file));
-        const helpers = [...parseRules(source(file)).functions].filter(([n]) => ['isAdmin', 'isManager', 'isLinksWriter'].includes(n))
+        const helpers = [...parseRules(source(file)).functions].filter(([n]) => ['isAdmin', 'isManager'].includes(n))
             .flatMap(([, defs]) => defs.map(d => d.body));
         assert.ok(helpers.length, `${file}: no tier helper found`);
         for (const body of helpers) assert.match(body, /atRosterAddress\(\)|myb-roster\[\.\]local/, `${file}: a tier with no address check`);
         const inside = helpers.reduce((n, b) => n + (b.match(TIER) ?? []).length, 0);
-        assert.equal((src.match(TIER) ?? []).length, inside, `${file}: a rule reads a tier claim itself — use isAdmin(), isManager() or isLinksWriter()`);
+        assert.equal((src.match(TIER) ?? []).length, inside, `${file}: a rule reads a tier claim itself — use isAdmin() or isManager()`);
     }
 });
 
@@ -324,6 +334,10 @@ describe('guard the guard', () => {
             'request.auth != null && null == memberName()',
             "request.auth != null && request.auth.token.get('member', null) == null",
             "request.auth != null && resource.data.note.matches('a||b') ",
+            // …and null is what a stranger SENDS, where nothing holds the field to a string: null == null (emulator, 27 Dec 2026).
+            'request.auth != null && request.resource.data.createdBy == memberName()',
+            'request.auth != null && memberName() == request.resource.data.createdBy',
+            "request.auth != null && request.resource.data.note is string && request.resource.data.createdBy == memberName()",
             // One arm of a choice lets the stranger in, whatever the other arm asks.
             'request.auth != null && (resource == null ? true : request.auth.token.admin == true)',
             // The retired staff PIN's claim (its server release, Nov 2026): a leftover session's token
@@ -350,7 +364,7 @@ describe('guard the guard', () => {
             'request.auth != null && (isMember() || request.auth.token.manager == true)',
             'request.auth != null && memberName() == resource.data.memberName',
             'request.auth != null && ((resource == null && memberName() != null) || request.auth.token.admin == true)',
-            'request.auth != null && request.resource.data.createdBy == memberName()',
+            'request.auth != null && request.resource.data.createdBy is string && request.resource.data.createdBy == memberName()',
             'request.auth != null && (resource == null ? isMember() : request.auth.token.admin == true)',
             'false',
         ];
@@ -367,7 +381,7 @@ describe('guard the guard', () => {
         assert.ok(st.allows.length >= 4, `only ${st.allows.length} allow statements read from storage.rules`);
         assert.ok(st.allows.some(a => a.path.endsWith('/{folder}/{fileName}') && a.methods === 'read'),
             'the document block\'s read rule was not found under its own path');
-        const asking = [...fs.allows, ...st.allows].filter(a => a.condition && (SESSION.test(a.condition) || /\bis(?:Admin|LinksWriter)\(\)/.test(a.condition)));
+        const asking = [...fs.allows, ...st.allows].filter(a => a.condition && (SESSION.test(a.condition) || /\bis(?:Admin|Manager)\(\)/.test(a.condition)));
         assert.ok(asking.length >= 30, `only ${asking.length} rules test for a session or a tier — the reading is wrong`);
         assert.ok(fs.allows.some(a => a.path === '/databases/{database}/documents/overrides/{docId}' && a.methods === 'read'),
             'the overrides read rule was not found under its own path');

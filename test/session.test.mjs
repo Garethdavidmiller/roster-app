@@ -101,6 +101,8 @@ function _bootOnce() {
     return _bootRestore;
 }
 
+// The account address is the app's own rule (firebase-client.js re-exports it), not a copy: a copy here once made "g..name@" of one.
+const { nameToEmail: accountAddress } = await import('../auth-identity.js');
 mock.module('../firebase-client.js', {
     namedExports: {
         auth:                           mockAuth,
@@ -117,7 +119,7 @@ mock.module('../firebase-client.js', {
         },
         // Asynchronous, and returns the unsubscribe fn: the onAuthStateChanged contract session.js relies on.
         onAuthStateChanged:             (_auth, cb) => { _onAuthSubs++; if (!_authNeverEmits) { if (_authEmitDelayMs) setTimeout(() => cb(_existingUser), _authEmitDelayMs); else Promise.resolve().then(() => cb(_existingUser)); } return () => { _authUnsubs++; }; },
-        nameToEmail:                    name => name.toLowerCase().replace(/\s+/g, '.') + '@myb.test',
+        nameToEmail:                    accountAddress,
         normaliseSurname:               name => name.split(/\s+/).slice(1).join('').toLowerCase().replace(/[^a-z]/g, ''),
         // _signInBehavior may be a string (same every call) OR a function (callNumber, password → code),
         // which lets a test model a transient blip that clears on a later retry, or an ACCOUNT that
@@ -229,7 +231,7 @@ describe('restoreFirstAuthUser', () => {
     afterEach(async () => { _authNeverEmits = false; _authEmitDelayMs = 0; mockAuth.currentUser = null; await _settleHungRestore(); });
 
     test('resolves with the restored user', async () => {
-        _existingUser = { isAnonymous: false, email: 'g.miller@myb.test' };
+        _existingUser = { isAnonymous: false, email: nameToEmail('G. Sample') };
         const u = await restoreFirstAuthUser();
         assert.equal(u, _existingUser);
     });
@@ -315,7 +317,7 @@ describe('getSession', () => {
     function writeSession(overrides = {}) {
         const now = Date.now();
         const s = {
-            name:   'G. Miller',
+            name:   'G. Sample',
             ver:    SESSION_VER,
             expiry: now + SESSION_MS,
             ...overrides,
@@ -384,7 +386,7 @@ describe('getSession', () => {
     test('…while a normal session is completely unaffected', () => {
         // The other direction: this must not become a fail-closed that closes on everybody.
         writeSession();
-        assert.equal(getSession()?.name, 'G. Miller');
+        assert.equal(getSession()?.name, 'G. Sample');
     });
 
     // The 7-day idle cutoff was removed at v20.41. These two pin what REPLACED it: the absolute expiry
@@ -396,7 +398,7 @@ describe('getSession', () => {
                        lastActivity: Date.now() - 20 * 24 * 60 * 60 * 1000 });
         const s = getSession();
         assert.ok(s !== null, 'inactivity alone no longer ends a session');
-        assert.equal(s.name, 'G. Miller');
+        assert.equal(s.name, 'G. Sample');
     });
 
     test('a session written before v20.41 still carries lastActivity, and it is ignored', () => {
@@ -440,7 +442,7 @@ describe('getSession', () => {
 
 describe('reconcileExpiredIdentity', () => {
     const validSession = () => JSON.stringify({
-        name: 'G. Miller', ver: SESSION_VER, expiry: Date.now() + SESSION_MS,
+        name: 'G. Sample', ver: SESSION_VER, expiry: Date.now() + SESSION_MS,
     });
 
     beforeEach(() => { store.clear(); _signOutCalled = false; _existingUser = null; _duringPushRelease = null; });
@@ -449,7 +451,7 @@ describe('reconcileExpiredIdentity', () => {
     // @guards expired-identity-releases-push
     test('releases the push record BEFORE the sign-out, while the expired member still holds it', async () => {
         _pushReleases.length = 0;
-        const member = { isAnonymous: false, email: 'g.miller@myb.test' };
+        const member = { isAnonymous: false, email: nameToEmail('G. Sample') };
         auth.currentUser = /** @type {any} */ (member);
         await reconcileExpiredIdentity();
         assert.equal(_pushReleases.length, 1, 'an ending hold releases this device\'s push record');
@@ -458,7 +460,7 @@ describe('reconcileExpiredIdentity', () => {
     });
 
     test('…and WAITS for it: a sign-out that overtook the release would leave nobody who may delete the record', async () => {
-        auth.currentUser = /** @type {any} */ ({ isAnonymous: false, email: 'g.miller@myb.test' });
+        auth.currentUser = /** @type {any} */ ({ isAnonymous: false, email: nameToEmail('G. Sample') });
         /** @type {() => void} */ let released = () => {};
         const before = _pushReleases.length;
         _duringPushRelease = () => new Promise(r => { released = () => r(undefined); });
@@ -487,7 +489,7 @@ describe('reconcileExpiredIdentity', () => {
         // thing that stands reconcile down, and nothing exercised it (test audit, 7 Nov 2026: deleting
         // that line left all 127 tests here green). Without it the new member is signed out the moment
         // their sign-in lands, by a teardown that was about somebody else.
-        auth.currentUser = /** @type {any} */ ({ isAnonymous: false, email: 'g.miller@myb.test' });
+        auth.currentUser = /** @type {any} */ ({ isAnonymous: false, email: nameToEmail('G. Sample') });
         _duringPushRelease = () => { store.set(AUTH_KEY, validSession()); };   // the login commits mid-release
         await reconcileExpiredIdentity();
         assert.equal(_signOutCalled, false, 'a login that landed during the release was signed out by the teardown');
@@ -496,14 +498,14 @@ describe('reconcileExpiredIdentity', () => {
     test('an account that lands WHILE the release runs by a route that moves no generation is not signed out (sign-in check, 11 Nov 2026)', async () => {
         // Found with the staff PIN's unlock, which moved no session generation, so the re-check above
         // could not see it: the sign-out after the release signed out whoever was current by then.
-        auth.currentUser = /** @type {any} */ ({ isAnonymous: false, email: 'g.miller@myb.test' });
+        auth.currentUser = /** @type {any} */ ({ isAnonymous: false, email: nameToEmail('G. Sample') });
         _duringPushRelease = () => { auth.currentUser = /** @type {any} */ ({ uid: 'uid-someone-else', isAnonymous: false }); };
         await reconcileExpiredIdentity();
         assert.equal(_signOutCalled, false, 'whoever signed in during the release was signed out');
     });
 
     test('signs out a NAMED identity when there is no valid local session', async () => {
-        auth.currentUser = /** @type {any} */ ({ isAnonymous: false, email: 'g.miller@myb.test' });
+        auth.currentUser = /** @type {any} */ ({ isAnonymous: false, email: nameToEmail('G. Sample') });
         // store is empty → getSession() null
         await reconcileExpiredIdentity();
         assert.equal(_signOutCalled, true, 'a lingering named identity with no session must be signed out');
@@ -517,7 +519,7 @@ describe('reconcileExpiredIdentity', () => {
         // reconcile must wait for that restore and still tear the lingering identity down (otherwise it
         // survives the whole load — the exact gap that made this calendar-only before item 7).
         auth.currentUser = null;                                                     // cold: not populated yet
-        _existingUser = { isAnonymous: false, email: nameToEmail('G. Miller') };     // restore emits this
+        _existingUser = { isAnonymous: false, email: nameToEmail('G. Sample') };     // restore emits this
         // store empty → getSession() null (expired local session)
         await reconcileExpiredIdentity();
         assert.equal(_signOutCalled, true, 'a named identity restored AFTER authReady must still be signed out');
@@ -526,7 +528,7 @@ describe('reconcileExpiredIdentity', () => {
     test('COLD restore with a VALID local session → the restored named identity is kept', async () => {
         // Same cold restore, but the local session is still valid → reconcile must NOT sign out.
         auth.currentUser = null;
-        _existingUser = { isAnonymous: false, email: nameToEmail('G. Miller') };
+        _existingUser = { isAnonymous: false, email: nameToEmail('G. Sample') };
         store.set(AUTH_KEY, validSession());
         await reconcileExpiredIdentity();
         assert.equal(_signOutCalled, false, 'a cold-restored identity with a valid session must be kept');
@@ -543,9 +545,9 @@ describe('reconcileExpiredIdentity', () => {
         // A named identity with NO local session → reconcile WOULD sign out, UNLESS the generation
         // guard trips because a login started meanwhile. Requesting the SAME identity takes
         // ensureFirebaseSession's matching-user fast path (no signout of its own), isolating the guard.
-        auth.currentUser = /** @type {any} */ ({ isAnonymous: false, email: nameToEmail('G. Miller') });
+        auth.currentUser = /** @type {any} */ ({ isAnonymous: false, email: nameToEmail('G. Sample') });
         const p = reconcileExpiredIdentity();          // snapshots _authGen, then awaits authReady
-        const login = ensureNamedSession('G. Miller');  // ++_authGen synchronously → supersedes reconcile
+        const login = ensureNamedSession('G. Sample');  // ++_authGen synchronously → supersedes reconcile
         await p;
         await login;
         assert.equal(_signOutCalled, false, 'reconcile must stand down when a login superseded it');
@@ -559,11 +561,11 @@ describe('reconcileExpiredIdentity', () => {
         // every test here green). COLD restore, so the login lands while reconcile is waiting on it.
         _pushReleases.length = 0;
         auth.currentUser = null;
-        _existingUser = { isAnonymous: false, email: nameToEmail('G. Miller') };   // the restore brings back a named account
+        _existingUser = { isAnonymous: false, email: nameToEmail('G. Sample') };   // the restore brings back a named account
         // store empty → getSession() null, so without the stand-down the release would run
         const p = reconcileExpiredIdentity();
         await Promise.resolve();                          // reconcile has taken its generation and is waiting
-        const login = ensureNamedSession('G. Miller');    // supersedes it while the restore is answering
+        const login = ensureNamedSession('G. Sample');    // supersedes it while the restore is answering
         await p;
         await login;
         assert.deepEqual(_pushReleases, [], 'a superseded reconcile released the push record of the member signing in');
@@ -571,7 +573,7 @@ describe('reconcileExpiredIdentity', () => {
     });
 
     test('keeps a NAMED identity when a valid local session still exists', async () => {
-        auth.currentUser = /** @type {any} */ ({ isAnonymous: false, email: 'g.miller@myb.test' });
+        auth.currentUser = /** @type {any} */ ({ isAnonymous: false, email: nameToEmail('G. Sample') });
         store.set(AUTH_KEY, validSession());
         await reconcileExpiredIdentity();
         assert.equal(_signOutCalled, false, 'a still-valid session must not be torn down');
@@ -598,7 +600,7 @@ describe('reconcileExpiredIdentity', () => {
     test('a sign-out that FAILS ends nothing and throws nothing — the identity is left to the next load', async () => {
         _signOutBehavior = 'auth/internal-error';
         try {
-            const u = /** @type {any} */ ({ uid: 'uid-miller', isAnonymous: false, email: 'g.miller@myb.test' });
+            const u = /** @type {any} */ ({ uid: 'uid-sample', isAnonymous: false, email: nameToEmail('G. Sample') });
             auth.currentUser = u;
             await reconcileExpiredIdentity();   // must resolve: every protected page awaits it at init
             assert.equal(auth.currentUser, u, 'a failed sign-out reported the identity as gone');
@@ -606,7 +608,7 @@ describe('reconcileExpiredIdentity', () => {
     });
 
     test('the old opt-in keeps nothing: a lingering identity is signed out whatever the call says', async () => {
-        auth.currentUser = /** @type {any} */ ({ uid: 'uid-miller', isAnonymous: false, email: 'g.miller@myb.test' });
+        auth.currentUser = /** @type {any} */ ({ uid: 'uid-sample', isAnonymous: false, email: nameToEmail('G. Sample') });
         await /** @type {any} */ (reconcileExpiredIdentity)({ preserveCalendarViewer: true });
         assert.equal(_signOutCalled, true, 'a member identity that outlived its session was kept');
     });
@@ -628,8 +630,8 @@ describe('ensureFirebaseSession identity tracking', () => {
     });
 
     test("reuses an existing NAMED session for the same member → 'named'", async () => {
-        _existingUser = { isAnonymous: false, email: nameToEmail('G. Miller') };
-        const ok = await ensureFirebaseSession('G. Miller');
+        _existingUser = { isAnonymous: false, email: nameToEmail('G. Sample') };
+        const ok = await ensureFirebaseSession('G. Sample');
         assert.equal(ok, true);
         assert.equal(getFirebaseIdentity(), 'named');
         assert.equal(firebaseSessionIsNamed(), true);
@@ -637,7 +639,7 @@ describe('ensureFirebaseSession identity tracking', () => {
     });
 
     test("signs in with email/password when there is no existing session → 'named'", async () => {
-        const ok = await ensureFirebaseSession('G. Miller');
+        const ok = await ensureFirebaseSession('G. Sample');
         assert.equal(ok, true);
         assert.equal(getFirebaseIdentity(), 'named');
     });
@@ -647,7 +649,7 @@ describe('ensureFirebaseSession identity tracking', () => {
         // `ENFORCE_NAMED_SESSION` switch off). The strict rules refuse every write such a session
         // could make, so a "success" here would be a page that looks signed in and saves nothing.
         _signInBehavior = 'auth/operation-not-allowed';
-        const ok = await ensureFirebaseSession('G. Miller');
+        const ok = await ensureFirebaseSession('G. Sample');
         assert.equal(ok, false, 'a nameless session must not be reported as a session');
         assert.equal(getFirebaseIdentity(), 'none');
         assert.equal(firebaseSessionIsNamed(), false);
@@ -659,7 +661,7 @@ describe('ensureFirebaseSession identity tracking', () => {
     // one — accounts are provisioned by Operations → Set up accounts.
     test('user-not-found does NOT self-heal — returns false / none, no account created', async () => {
         _signInBehavior = 'auth/user-not-found';
-        const ok = await ensureFirebaseSession('G. Miller');
+        const ok = await ensureFirebaseSession('G. Sample');
         assert.equal(ok, false);
         assert.equal(getFirebaseIdentity(), 'none');
         assert.equal(_createCalled, false, 'browser-side account creation must NOT run');
@@ -669,7 +671,7 @@ describe('ensureFirebaseSession identity tracking', () => {
 
     test("AUTH_AND_SESSIONS.md → A credential rejection never falls back: a CREDENTIAL rejection does NOT fall back to anonymous → 'none'", async () => {
         _signInBehavior = 'auth/invalid-credential';
-        const ok = await ensureFirebaseSession('G. Miller');
+        const ok = await ensureFirebaseSession('G. Sample');
         assert.equal(ok, false);
         assert.equal(getFirebaseIdentity(), 'none');
         assert.equal(_anonCalled, false, 'a wrong password must never become an anonymous session');
@@ -682,14 +684,14 @@ describe('ensureFirebaseSession identity tracking', () => {
         (pw === password ? 'ok' : 'auth/invalid-credential');
 
     test('gated dual-attempt (v26.12): a typed MIXED-CASE surname signs an un-migrated member in with ONE request — the default first', async () => {
-        // The account is on its surname default "miller". Raw-first sent "Miller" ahead of it — a
+        // The account is on its surname default "sample". Raw-first sent "Sample" ahead of it — a
         // request that could never succeed, and a wrong password logged at Google.
         _signInCalls = 0; _signInPasswords = [];
-        _signInBehavior = accountWithPassword('miller');
-        const ok = await ensureFirebaseSession('G. Miller', undefined, 'Miller');
+        _signInBehavior = accountWithPassword('sample');
+        const ok = await ensureFirebaseSession('G. Sample', undefined, 'Sample');
         assert.equal(ok, true);
         assert.equal(getFirebaseIdentity(), 'named');
-        assert.deepEqual(_signInPasswords, ['miller'], 'the default first, and nothing after it');
+        assert.deepEqual(_signInPasswords, ['sample'], 'the default first, and nothing after it');
     });
 
     test('gated dual-attempt (v26.12): a SHORT surname typed as the form asks signs in with ONE request — the padded default', async () => {
@@ -709,26 +711,26 @@ describe('ensureFirebaseSession identity tracking', () => {
         // account has moved on), the typed value is tried after it, and both refusals end in 'none'.
         _signInCalls = 0; _signInPasswords = [];
         _signInBehavior = accountWithPassword('a-chosen-passphrase');
-        const ok = await ensureFirebaseSession('G. Miller', undefined, 'Miller');
+        const ok = await ensureFirebaseSession('G. Sample', undefined, 'Sample');
         assert.equal(ok, false);
         assert.equal(getFirebaseIdentity(), 'none');
-        assert.deepEqual(_signInPasswords, ['miller', 'Miller']);
+        assert.deepEqual(_signInPasswords, ['sample', 'Sample']);
     });
 
     test('gated dual-attempt: a NETWORK failure on the default stops there — the typed value is not sent behind it', async () => {
         // The other half of AUTH_AND_SESSIONS.md → "The gated dual-attempt": the second attempt follows only a definitive rejection.
         _signInCalls = 0; _signInPasswords = [];
         _signInBehavior = 'auth/network-request-failed';
-        const ok = await ensureFirebaseSession('G. Miller', undefined, 'Miller');
+        const ok = await ensureFirebaseSession('G. Sample', undefined, 'Sample');
         assert.equal(ok, false);
-        assert.deepEqual(_signInPasswords, ['miller']);
+        assert.deepEqual(_signInPasswords, ['sample']);
     });
 
     test('gated dual-attempt: a typed CUSTOM password is the ONLY candidate → one call, no surname fallback', async () => {
         // "Str0ng!pass" does not normalise to the surname, so there is no second attempt.
         _signInCalls = 0;
         _signInBehavior = 'auth/invalid-credential';
-        const ok = await ensureFirebaseSession('G. Miller', undefined, 'Str0ng!pass');
+        const ok = await ensureFirebaseSession('G. Sample', undefined, 'Str0ng!pass');
         assert.equal(ok, false);
         assert.equal(getFirebaseIdentity(), 'none');
         assert.equal(_signInCalls, 1, 'a non-surname password never triggers the surname attempt');
@@ -737,7 +739,7 @@ describe('ensureFirebaseSession identity tracking', () => {
     test('replaces an existing ANONYMOUS session with a named sign-in', async () => {
         _existingUser   = { isAnonymous: true };
         _signInBehavior = 'ok';
-        const ok = await ensureFirebaseSession('G. Miller');
+        const ok = await ensureFirebaseSession('G. Sample');
         assert.equal(_signOutCalled, true, 'the stale anonymous session must be signed out first');
         assert.equal(getFirebaseIdentity(), 'named');
         assert.ok(ok);
@@ -746,7 +748,7 @@ describe('ensureFirebaseSession identity tracking', () => {
     test('replaces a DIFFERENT named member’s session (shared device) with the new member', async () => {
         _existingUser   = { isAnonymous: false, email: nameToEmail('A. Paexample') };
         _signInBehavior = 'ok';
-        const ok = await ensureFirebaseSession('G. Miller');
+        const ok = await ensureFirebaseSession('G. Sample');
         assert.equal(_signOutCalled, true, 'the other member’s session must be signed out first');
         assert.equal(getFirebaseIdentity(), 'named');
         assert.ok(ok);
@@ -764,7 +766,7 @@ describe('ensureFirebaseSession identity tracking', () => {
 // (a stale flag after provisioning or an admin reset — which is why user-not-found never sets it
 // and a surname success always clears it).
 describe('the no-surname-default memory (v21.62)', () => {
-    const FLAG = 'myb_auth_nodefault_G. Miller';
+    const FLAG = 'myb_auth_nodefault_G. Sample';
     beforeEach(() => {
         _existingUser   = null;
         _signInBehavior = 'ok';
@@ -774,12 +776,12 @@ describe('the no-surname-default memory (v21.62)', () => {
 
     test('a rejected implicit surname is remembered, and the next implicit attempt fires NOTHING', async () => {
         _signInBehavior = 'auth/invalid-credential';
-        assert.equal(await ensureFirebaseSession('G. Miller'), false);
+        assert.equal(await ensureFirebaseSession('G. Sample'), false);
         assert.equal(_signInCalls, 1, 'the first attempt is genuine — the device cannot know yet');
         assert.ok(Number(store.get(FLAG)) > Date.now() - 60_000, 'the rejection was not remembered, with when');
 
         // The next locked load on this device: same doomed candidate, so no request at all.
-        assert.equal(await ensureFirebaseSession('G. Miller'), false);
+        assert.equal(await ensureFirebaseSession('G. Sample'), false);
         assert.equal(_signInCalls, 1, 'the doomed surname attempt was repeated');
         assert.equal(getFirebaseIdentity(), 'none');
         assert.equal(_anonCalled, false, 'an empty ladder must resolve as a definitive rejection, never anonymous');
@@ -787,10 +789,10 @@ describe('the no-surname-default memory (v21.62)', () => {
 
     test('user-not-found does NOT set it — provisioning would make the surname valid', async () => {
         _signInBehavior = 'auth/user-not-found';
-        assert.equal(await ensureFirebaseSession('G. Miller'), false);
+        assert.equal(await ensureFirebaseSession('G. Sample'), false);
         assert.ok(!store.has(FLAG), 'an unprovisioned account was remembered as migrated');
         // And the attempt genuinely repeats — after Set up accounts runs, this is the recovery.
-        assert.equal(await ensureFirebaseSession('G. Miller'), false);
+        assert.equal(await ensureFirebaseSession('G. Sample'), false);
         assert.equal(_signInCalls, 2, 'the implicit attempt was suppressed with no flag set');
     });
 
@@ -798,13 +800,13 @@ describe('the no-surname-default memory (v21.62)', () => {
         store.set(FLAG, '1');   // this device believes the member is migrated…
         // …but the admin has since reset the account to the default, and the member types their
         // surname at the overlay (which is what the reset flow tells them to do).
-        const ok = await ensureFirebaseSession('G. Miller', undefined, 'miller');
+        const ok = await ensureFirebaseSession('G. Sample', undefined, 'sample');
         assert.equal(ok, true);
         assert.ok(!store.has(FLAG), 'the memory outlived the surname default becoming valid again');
         // The silent recovery is re-armed: the next implicit attempt fires and succeeds.
         _signInCalls = 0;
         mockAuth.currentUser = null;
-        assert.equal(await ensureFirebaseSession('G. Miller'), true);
+        assert.equal(await ensureFirebaseSession('G. Sample'), true);
         assert.equal(_signInCalls, 1, 'the implicit attempt stayed suppressed after the surname worked');
     });
 
@@ -815,13 +817,13 @@ describe('the no-surname-default memory (v21.62)', () => {
         beforeEach(() => { _probeCalls = 0; _resetAtMs = 0; });
         afterEach(() => { _resetAtMs = 0; store.delete(AUTH_KEY_); store.delete(FLAG); });
         const sessionFrom = (/** @type {number} */ ms) =>
-            store.set(AUTH_KEY_, JSON.stringify({ name: 'G. Miller', ver: 2, expiry: ms + 60 * 86_400_000, createdAt: ms }));
+            store.set(AUTH_KEY_, JSON.stringify({ name: 'G. Sample', ver: 2, expiry: ms + 60 * 86_400_000, createdAt: ms }));
 
         test('a reset newer than the session ends it — with no SDK sign-in', async () => {
             store.set(FLAG, '1');                                 // a flag from before v25.77: long ago
             sessionFrom(Date.now() - 3 * 86_400_000);
             _resetAtMs = Date.now() - 86_400_000;
-            assert.equal(await ensureFirebaseSession('G. Miller'), false);
+            assert.equal(await ensureFirebaseSession('G. Sample'), false);
             assert.equal(_probeCalls, 1, 'the flagged device never asked about the reset');
             assert.equal(_signInCalls, 0);
             assert.equal(store.has(AUTH_KEY_), false, 'the reset left this device\'s session standing');
@@ -831,14 +833,14 @@ describe('the no-surname-default memory (v21.62)', () => {
             store.set(FLAG, String(Date.now() - 7 * 3_600_000));
             sessionFrom(Date.now() - 86_400_000);
             _resetAtMs = 'credential';
-            assert.equal(await ensureFirebaseSession('G. Miller'), false);
+            assert.equal(await ensureFirebaseSession('G. Sample'), false);
             assert.equal(_probeCalls, 1);
             assert.equal(_signInCalls, 0, 'the recheck repeated the doomed sign-in after the probe had answered');
             assert.equal(getFirebaseAuthError(), 'auth/invalid-credential', 'a refused recheck is a refusal, and says so');
             assert.ok(Number(store.get(FLAG)) > Date.now() - 60_000, 'the flag did not note the recheck');
             assert.equal(store.has(AUTH_KEY_), true, 'nothing was reset, so nothing may be ended');
             // Asked within the 6 hours: nothing at all.
-            assert.equal(await ensureFirebaseSession('G. Miller'), false);
+            assert.equal(await ensureFirebaseSession('G. Sample'), false);
             assert.equal(_probeCalls, 1, 'a flagged device asked again inside 6 hours');
         });
 
@@ -847,10 +849,10 @@ describe('the no-surname-default memory (v21.62)', () => {
             store.set(FLAG, String(Date.now() - 7 * 3_600_000));
             sessionFrom(Date.now() - 86_400_000);
             _resetAtMs = 'throttled';
-            assert.equal(await ensureFirebaseSession('G. Miller'), false);
+            assert.equal(await ensureFirebaseSession('G. Sample'), false);
             assert.equal(_probeCalls, 1);
             assert.ok(Number(store.get(FLAG)) > Date.now() - 60_000, 'a throttled recheck was not noted');
-            assert.equal(await ensureFirebaseSession('G. Miller'), false);
+            assert.equal(await ensureFirebaseSession('G. Sample'), false);
             assert.equal(_probeCalls, 1, 'the next load asked again while the station was throttled');
         });
 
@@ -858,18 +860,18 @@ describe('the no-surname-default memory (v21.62)', () => {
             store.set(FLAG, String(Date.now() - 7 * 3_600_000));
             sessionFrom(Date.now() - 86_400_000);
             _resetAtMs = null;
-            assert.equal(await ensureNamedSession('G. Miller', { delayMs: 0, retries: 2 }), false);
+            assert.equal(await ensureNamedSession('G. Sample', { delayMs: 0, retries: 2 }), false);
             assert.equal(_probeCalls, 1, `one attempt and its retries asked ${_probeCalls} times`);
             assert.equal(getFirebaseAuthError(), 'auth/reset-check-unavailable', 'it must end transient, keeping the 60-day session');
             assert.ok(Number(store.get(FLAG)) < Date.now() - 6 * 3_600_000, 'no answer was noted as one, so the next load would read it as refused');
-            assert.equal(await ensureNamedSession('G. Miller', { delayMs: 0, retries: 0 }), false);
+            assert.equal(await ensureNamedSession('G. Sample', { delayMs: 0, retries: 0 }), false);
             assert.equal(_probeCalls, 2, 'a new sign-in attempt did not ask');
         });
     });
 
     test('a typed password is NEVER gated by it — and a custom-password success does not clear it', async () => {
         store.set(FLAG, '1');
-        const ok = await ensureFirebaseSession('G. Miller', undefined, 'Str0ng!pass');
+        const ok = await ensureFirebaseSession('G. Sample', undefined, 'Str0ng!pass');
         assert.equal(ok, true);
         assert.equal(_signInCalls, 1, 'the typed attempt was suppressed — the flag may only gate implicit ones');
         assert.equal(store.get(FLAG), '1',
@@ -884,15 +886,15 @@ const silentRules = await import('../silent-sign-in.js');
 const { noDefaultKey, RESET_RECHECK_MS, planSilentAttempt, afterRecheck, throttledNote, remembersRefusal } = silentRules;
 describe('silent-sign-in.js — what the sign-in nobody typed may try', () => {
     const NOW = 1_800_000_000_000;
-    const plan = (/** @type {string|null} */ stored, unansweredThisAttempt = false, surname = 'miller', online = true) =>
+    const plan = (/** @type {string|null} */ stored, unansweredThisAttempt = false, surname = 'sample', online = true) =>
         planSilentAttempt({ surname, stored, now: NOW, unansweredThisAttempt, online });
 
     test('the memory is per member, under the key the sign-in tests read', () => {
-        assert.equal(noDefaultKey('G. Miller'), 'myb_auth_nodefault_G. Miller');
+        assert.equal(noDefaultKey('G. Sample'), 'myb_auth_nodefault_G. Sample');
     });
 
     test('nothing remembered: the surname, and no recheck', () => {
-        assert.deepEqual(plan(null), { candidates: ['miller'], recheck: false, held: null });
+        assert.deepEqual(plan(null), { candidates: ['sample'], recheck: false, held: null });
     });
 
     test('refused within six hours: nothing at all — the request could only fail', () => {
@@ -900,8 +902,8 @@ describe('silent-sign-in.js — what the sign-in nobody typed may try', () => {
     });
 
     test('refused more than six hours ago — or a pre-v25.77 "1" — asks again about a reset', () => {
-        assert.deepEqual(plan(String(NOW - RESET_RECHECK_MS - 1)), { candidates: ['miller'], recheck: true, held: null });
-        assert.deepEqual(plan('1'), { candidates: ['miller'], recheck: true, held: null });
+        assert.deepEqual(plan(String(NOW - RESET_RECHECK_MS - 1)), { candidates: ['sample'], recheck: true, held: null });
+        assert.deepEqual(plan('1'), { candidates: ['sample'], recheck: true, held: null });
     });
 
     test('six hours means six hours, written out — the tests above lean on the constant (review, Nov 2026)', () => {
@@ -918,14 +920,14 @@ describe('silent-sign-in.js — what the sign-in nobody typed may try', () => {
         // Text that is not a time read as 0 and never came due; a time in the future (a clock that ran ahead
         // when it was written) waited until six hours past it. Both kept a device from ever asking about a reset.
         for (const odd of ['yes', 'NaN', '-5', 'Infinity', String(NOW + 1), String(NOW + 30 * 86_400_000)]) {
-            assert.deepEqual(plan(odd), { candidates: ['miller'], recheck: true, held: null }, `"${odd}" is due now`);
+            assert.deepEqual(plan(odd), { candidates: ['sample'], recheck: true, held: null }, `"${odd}" is due now`);
         }
         assert.deepEqual(plan(String(NOW)), { candidates: [], recheck: false, held: null }, 'a flag written this moment still waits its six hours');
     });
 
     test('a recheck this attempt already asked, unanswered, is held — but only a recheck', () => {
         assert.deepEqual(plan('1', true), { candidates: [], recheck: true, held: 'auth/reset-check-unavailable' });
-        assert.deepEqual(plan(null, true), { candidates: ['miller'], recheck: false, held: null }, 'nothing remembered is not a recheck');
+        assert.deepEqual(plan(null, true), { candidates: ['sample'], recheck: false, held: null }, 'nothing remembered is not a recheck');
     });
 
     test('a throttle with no refusal behind it holds for 15 minutes, then asks as if nothing were remembered', () => {
@@ -941,8 +943,8 @@ describe('silent-sign-in.js — what the sign-in nobody typed may try', () => {
     });
 
     test('nothing to try and no connection to ask over is NO ANSWER, never a refusal that ends the session', () => {
-        assert.deepEqual(plan(String(NOW), false, 'miller', false), { candidates: [], recheck: false, held: 'auth/network-request-failed' });
-        assert.equal(plan(null, false, 'miller', false).held, null, 'something to try is still tried: a browser can be wrong about being offline');
+        assert.deepEqual(plan(String(NOW), false, 'sample', false), { candidates: [], recheck: false, held: 'auth/network-request-failed' });
+        assert.equal(plan(null, false, 'sample', false).held, null, 'something to try is still tried: a browser can be wrong about being offline');
     });
 
     test('a recheck\'s answer: a refusal is noted and stops, a throttle is noted, no answer is held', () => {
@@ -953,7 +955,7 @@ describe('silent-sign-in.js — what the sign-in nobody typed may try', () => {
 
     test('a session starts at the server\'s record of the sign-in — within three days of the device, on the member\'s own account', () => {
         const { sessionStartMs, SIGN_IN_CLOCK_SKEW_MS } = silentRules;
-        const me = 'g.miller@myb-roster.local';
+        const me = 'g.sample@myb-roster.local';
         const user = (/** @type {number} */ at, email = me) => ({ email, metadata: { lastSignInTime: new Date(at).toUTCString() } });
         assert.equal(sessionStartMs(user(NOW - SIGN_IN_CLOCK_SKEW_MS), me, NOW), NOW - SIGN_IN_CLOCK_SKEW_MS, 'three days away is still this sign-in');
         assert.equal(sessionStartMs(user(NOW + SIGN_IN_CLOCK_SKEW_MS), me, NOW), NOW + SIGN_IN_CLOCK_SKEW_MS);
@@ -972,7 +974,7 @@ describe('silent-sign-in.js — what the sign-in nobody typed may try', () => {
     test('the clock allowance is three days, either side, to the minute', () => {
         const { sessionStartMs } = silentRules;
         const DAY = 86_400_000, MINUTE = 60_000;
-        const me = 'g.miller@myb-roster.local';
+        const me = 'g.sample@myb-roster.local';
         const user = (/** @type {number} */ at) => ({ email: me, metadata: { lastSignInTime: new Date(at).toUTCString() } });
         assert.equal(sessionStartMs(user(NOW - 3 * DAY), me, NOW), NOW - 3 * DAY, 'a record three days behind the device still dates the session');
         assert.equal(sessionStartMs(user(NOW + 3 * DAY), me, NOW), NOW + 3 * DAY, 'and three days ahead');
@@ -1006,12 +1008,12 @@ describe('a start-up that never settles', () => {
 
     test('is given up at 20 seconds, once, as "no answer": nothing is sent, and the 60-day session is kept', async (t) => {
         _authStartUp = new Promise(() => {});
-        const kept = JSON.stringify({ name: 'G. Miller', ver: SESSION_VER, expiry: Date.now() + SESSION_MS });
+        const kept = JSON.stringify({ name: 'G. Sample', ver: SESSION_VER, expiry: Date.now() + SESSION_MS });
         store.set(AUTH_KEY, kept);
         const turns = async () => { for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r)); };
         t.mock.timers.enable({ apis: ['setTimeout'] });
         /** @type {boolean|string} */ let answer = 'waiting';
-        ensureNamedSession('G. Miller').then(ok => { answer = ok; });
+        ensureNamedSession('G. Sample').then(ok => { answer = ok; });
         await turns();
         t.mock.timers.tick(19_999);
         await turns();
@@ -1037,14 +1039,14 @@ describe('ensureNamedSession', () => {
     });
 
     test('a named sign-in succeeds → true, no retries', async () => {
-        const ok = await ensureNamedSession('G. Miller', { delayMs: 0 });
+        const ok = await ensureNamedSession('G. Sample', { delayMs: 0 });
         assert.equal(ok, true);
         assert.equal(_signInCalls, 1);
     });
 
     test('a PERSISTENT failure is not retried → false, one attempt', async () => {
         _signInBehavior = 'auth/invalid-credential';
-        const ok = await ensureNamedSession('G. Miller', { delayMs: 0, retries: 2 });
+        const ok = await ensureNamedSession('G. Sample', { delayMs: 0, retries: 2 });
         assert.equal(ok, false);
         assert.equal(_signInCalls, 1, 'a credential/account error must not be retried');
         assert.equal(_anonCalled, false);
@@ -1052,21 +1054,21 @@ describe('ensureNamedSession', () => {
 
     test('a TRANSIENT failure is retried, then gives up → false after retries+1 attempts', async () => {
         _signInBehavior = 'auth/network-request-failed';
-        const ok = await ensureNamedSession('G. Miller', { delayMs: 0, retries: 2 });
+        const ok = await ensureNamedSession('G. Sample', { delayMs: 0, retries: 2 });
         assert.equal(ok, false);
         assert.equal(_signInCalls, 3, 'initial attempt + 2 retries');
     });
 
     test('a RATE LIMIT is not retried — another request only adds to it (v24.56)', async () => {
         _signInBehavior = 'auth/too-many-requests';
-        const ok = await ensureNamedSession('G. Miller', { delayMs: 0, retries: 2 });
+        const ok = await ensureNamedSession('G. Sample', { delayMs: 0, retries: 2 });
         assert.equal(ok, false);
         assert.equal(_signInCalls, 1, 'one attempt: the station shares one address, and retries spend its budget');
     });
 
     test('a TRANSIENT failure that CLEARS on retry → true (recovery path)', async () => {
         _signInBehavior = /** @param {number} call */ (call) => (call === 1 ? 'auth/network-request-failed' : 'ok');
-        const ok = await ensureNamedSession('G. Miller', { delayMs: 0, retries: 2 });
+        const ok = await ensureNamedSession('G. Sample', { delayMs: 0, retries: 2 });
         assert.equal(ok, true, 'a momentary blip that clears on the first retry yields a named session');
         assert.equal(_signInCalls, 2, 'failed once, succeeded on the first retry');
     });
@@ -1083,23 +1085,23 @@ describe('auth-store bridge (Phase 2)', () => {
     });
 
     test('a named sign-in drives the store to named + member', async () => {
-        await ensureNamedSession('G. Miller', { delayMs: 0 });
-        assert.deepEqual(getAuthSnapshot(), { status: 'named', member: 'G. Miller', error: null });
+        await ensureNamedSession('G. Sample', { delayMs: 0 });
+        assert.deepEqual(getAuthSnapshot(), { status: 'named', member: 'G. Sample', error: null });
     });
 
     test('while it is under way the store says so — resolving, degraded between tries — and never "signed out"', async () => {
         /** @type {string[]} */ const during = [];
         _signInBehavior = (/** @type {number} */ n) => { during.push(getAuthSnapshot().status); return n === 1 ? 'auth/network-request-failed' : 'ok'; };
-        const done = ensureNamedSession('G. Miller', { delayMs: 40 });
+        const done = ensureNamedSession('G. Sample', { delayMs: 40 });
         for (let i = 0; i < 200 && getAuthSnapshot().status !== 'degraded'; i++) await new Promise(r => setTimeout(r, 1));
-        assert.deepEqual({ ...getAuthSnapshot() }, { status: 'degraded', member: 'G. Miller', error: 'auth/network-request-failed' });
+        assert.deepEqual({ ...getAuthSnapshot() }, { status: 'degraded', member: 'G. Sample', error: 'auth/network-request-failed' });
         assert.equal(await done, true);
         assert.deepEqual(during, ['resolving', 'resolving'], 'what a page would have read as each try was sent');
     });
 
     test('a persistent failure drives the store to signedOut', async () => {
         _signInBehavior = 'auth/invalid-credential';
-        const ok = await ensureNamedSession('G. Miller', { delayMs: 0 });
+        const ok = await ensureNamedSession('G. Sample', { delayMs: 0 });
         assert.equal(ok, false, 'return value still reflects the failed named session');
         assert.equal(getAuthSnapshot().status, 'signedOut');
         assert.equal(getAuthSnapshot().error, 'auth/invalid-credential');
@@ -1110,7 +1112,7 @@ describe('auth-store bridge (Phase 2)', () => {
         // this path landed on an anonymous session, returned true, and the page proceeded to writes
         // the rules then refused. It must now end at the sign-in prompt.
         _signInBehavior = 'auth/operation-not-allowed';   // not a credential rejection, not transient
-        const ok = await ensureNamedSession('G. Miller', { delayMs: 0 });
+        const ok = await ensureNamedSession('G. Sample', { delayMs: 0 });
         assert.equal(ok, false, 'a page must not proceed as though signed in');
         assert.equal(getAuthSnapshot().status, 'signedOut');
         assert.equal(getAuthSnapshot().error, 'auth/operation-not-allowed');
@@ -1120,7 +1122,7 @@ describe('auth-store bridge (Phase 2)', () => {
     test('clearSession drives the store to signedOut', async () => {
         // Seed a non-signedOut state first, then clear: unseeded, the store went from `initialising` —
         // never the state a real sign-out leaves (test audit, 7 Nov 2026).
-        await ensureNamedSession('G. Miller', { delayMs: 0 });
+        await ensureNamedSession('G. Sample', { delayMs: 0 });
         assert.equal(getAuthSnapshot().status, 'named', 'the seed');
         clearSession();
         assert.equal(getAuthSnapshot().status, 'signedOut');
@@ -1132,9 +1134,9 @@ describe('saveSession', () => {
 
     test('writes the name, SESSION_VER and an expiry SESSION_MS ahead, and returns true once the write reads back', () => {
         const before = Date.now();
-        assert.equal(saveSession('G. Miller'), true);
+        assert.equal(saveSession('G. Sample'), true);
         const s = JSON.parse(store.get(AUTH_KEY));
-        assert.equal(s.name, 'G. Miller');
+        assert.equal(s.name, 'G. Sample');
         assert.equal(s.ver, SESSION_VER);
         assert.ok(s.expiry >= before + SESSION_MS && s.expiry <= Date.now() + SESSION_MS, 'expiry is SESSION_MS from the save');
     });
@@ -1142,7 +1144,7 @@ describe('saveSession', () => {
     test('writes NO idle timestamp — there is one clock, and it is `expiry` (v20.41)', () => {
         // Asserted by absence rather than deleted outright: a new session carrying a `lastActivity`
         // again would be the first sign that the idle policy had been reintroduced by halves.
-        saveSession('G. Miller');
+        saveSession('G. Sample');
         const s = JSON.parse(store.get(AUTH_KEY));
         assert.equal('lastActivity' in s, false);
         // `createdAt` (Oct 2026) is not a second clock: it is written once and never moves, and it
@@ -1152,7 +1154,7 @@ describe('saveSession', () => {
 
     // Owner, 25 Dec 2026: the next person to sign in was shown the last one's month.
     test('somebody this device was not already holding starts on their own month; the same person keeps what they had open', () => {
-        const held = (/** @type {Record<string, unknown>} */ o) => JSON.stringify({ name: 'G. Miller', ver: SESSION_VER, expiry: Date.now() + SESSION_MS, ...o });
+        const held = (/** @type {Record<string, unknown>} */ o) => JSON.stringify({ name: 'G. Sample', ver: SESSION_VER, expiry: Date.now() + SESSION_MS, ...o });
         for (const [why, record, keeps] of /** @type {const} */ ([
             ['signed out before', null, false],
             ['the last session had expired', held({ expiry: 1 }), false],
@@ -1162,7 +1164,7 @@ describe('saveSession', () => {
             store.clear();
             store.set('myb_roster_selected_member', 'A. Example'); store.set('myb_team_view', '1');
             if (record) store.set(AUTH_KEY, record);
-            assert.equal(saveSession('G. Miller'), true);
+            assert.equal(saveSession('G. Sample'), true);
             assert.deepEqual([store.get('myb_roster_selected_member'), store.get('myb_team_view')], keeps ? ['A. Example', '1'] : [undefined, undefined], why);
         }
     });
@@ -1173,7 +1175,7 @@ describe('saveSession', () => {
         const orig = store.set.bind(store);
         store.set = () => store;            // no-op write (value never lands)
         try {
-            assert.equal(saveSession('G. Miller'), false);
+            assert.equal(saveSession('G. Sample'), false);
         } finally {
             store.set = orig;
         }
@@ -1203,8 +1205,8 @@ describe('clearSession', () => {
     test('and so does a session that reads as none: expired, from an older version, or naming nobody', () => {
         const live = Date.now() + SESSION_MS;
         for (const [why, record] of /** @type {const} */ ([
-            ['expired', { name: 'G. Miller', ver: SESSION_VER, expiry: 1 }],
-            ['an older version', { name: 'G. Miller', ver: SESSION_VER - 1, expiry: live }],
+            ['expired', { name: 'G. Sample', ver: SESSION_VER, expiry: 1 }],
+            ['an older version', { name: 'G. Sample', ver: SESSION_VER - 1, expiry: live }],
             ['no name', { ver: SESSION_VER, expiry: live }],
         ])) {
             store.set(AUTH_KEY, JSON.stringify(record));
@@ -1311,13 +1313,13 @@ describe('primeAuth + currentUser fast path', () => {
         // sign-in takes the fast path, and this test passes without the primed promise doing
         // anything at all (it did exactly that until v21.29, and the leaked promise then answered a
         // LATER test's sign-in with a stale identity — which is how the value-vs-wait bug surfaced).
-        _existingUser    = { isAnonymous: false, email: nameToEmail('G. Miller') };
+        _existingUser    = { isAnonymous: false, email: nameToEmail('G. Sample') };
         _authEmitDelayMs = 30;
         primeAuth();
         await new Promise(r => setTimeout(r, 5));   // let the eager subscription happen
         assert.equal(_onAuthSubs, 1, 'primeAuth subscribes the first auth-state once, eagerly');
 
-        const ok = await ensureFirebaseSession('G. Miller');
+        const ok = await ensureFirebaseSession('G. Sample');
         assert.equal(ok, true);
         assert.equal(getFirebaseIdentity(), 'named');
         assert.equal(_onAuthSubs, 1, 'the primed wait was reused — no second onAuthStateChanged');
@@ -1338,7 +1340,7 @@ describe('primeAuth + currentUser fast path', () => {
         s.primeAuth();
         await new Promise(r => setTimeout(r, 5));
         assert.equal(_bootAsks, 1, 'the page primed the restore twice');
-        await s.ensureFirebaseSession('G. Miller');   // spends the prime
+        await s.ensureFirebaseSession('G. Sample');   // spends the prime
         const asked = _bootAsks;
         s.primeAuth();
         await new Promise(r => setTimeout(r, 5));
@@ -1361,17 +1363,17 @@ describe('primeAuth + currentUser fast path', () => {
         mockAuth.currentUser = null;                    // A. Paexample has since been signed out
         _existingUser        = null;
 
-        const ok = await s.ensureFirebaseSession('G. Miller');
+        const ok = await s.ensureFirebaseSession('G. Sample');
         assert.equal(ok, true);
         assert.equal(s.getFirebaseIdentity(), 'named');
         assert.equal(_signOutCalled, false, 'nobody was signed in, so nothing needed signing out');
     });
 
     test('fast path: a live matching named currentUser returns immediately (no restore wait, no sign-in)', async () => {
-        auth.currentUser = { isAnonymous: false, email: nameToEmail('G. Miller') };
+        auth.currentUser = { isAnonymous: false, email: nameToEmail('G. Sample') };
         _existingUser    = null;   // onAuthStateChanged would yield null — proving we did NOT consult it
 
-        const ok = await ensureFirebaseSession('G. Miller');
+        const ok = await ensureFirebaseSession('G. Sample');
         assert.equal(ok, true);
         assert.equal(getFirebaseIdentity(), 'named');
         assert.equal(_onAuthSubs, 0, 'currentUser fast path skips the onAuthStateChanged subscription');
@@ -1382,9 +1384,9 @@ describe('primeAuth + currentUser fast path', () => {
         // The fast path answered 'named' for any typed password whenever the restored Firebase user
         // was this member, so during the boot window a WRONG password renewed an expired 60-day
         // session. A typed password is an explicit sign-in, so it goes to Firebase every time.
-        auth.currentUser = { isAnonymous: false, email: nameToEmail('G. Miller') };
+        auth.currentUser = { isAnonymous: false, email: nameToEmail('G. Sample') };
         _signInBehavior  = 'auth/invalid-credential';
-        const ok = await ensureFirebaseSession('G. Miller', undefined, 'not-the-password');
+        const ok = await ensureFirebaseSession('G. Sample', undefined, 'not-the-password');
         assert.equal(ok, false, 'a wrong typed password must not sign anybody in');
         assert.ok(_signInCalls >= 1, 'the typed password was actually checked');
     });
@@ -1392,13 +1394,13 @@ describe('primeAuth + currentUser fast path', () => {
     test('…and a MISTYPED password leaves the member\'s working sign-in as it was — no sign-out first (review, Nov 2026)', async () => {
         // Signing the restored account out before the typed password destroyed a sign-in that worked,
         // and every other tab of the browser then saw nobody and cleared the shared 60-day session.
-        const restored = { isAnonymous: false, email: nameToEmail('G. Miller') };
+        const restored = { isAnonymous: false, email: nameToEmail('G. Sample') };
         auth.currentUser = restored;
         _signOutCalled   = false;
         _signInCalls     = 0;
         _signInPasswords = [];
         _signInBehavior  = 'auth/invalid-credential';
-        const ok = await ensureFirebaseSession('G. Miller', undefined, 'Not-the-Passw0rd');
+        const ok = await ensureFirebaseSession('G. Sample', undefined, 'Not-the-Passw0rd');
         assert.equal(ok, false, 'a wrong typed password must still fail');
         assert.deepEqual(_signInPasswords, ['Not-the-Passw0rd'], 'the typed password was sent to Firebase, and only it');
         assert.equal(getFirebaseIdentity(), 'none', 'never a success on the strength of the restored session');
@@ -1411,15 +1413,15 @@ describe('primeAuth + currentUser fast path', () => {
         auth.currentUser = { isAnonymous: false, email: nameToEmail('S. Siexample') };
         _signOutCalled   = false;
         _signInBehavior  = 'auth/invalid-credential';
-        assert.equal(await ensureFirebaseSession('G. Miller', undefined, 'Not-the-Passw0rd'), false);
+        assert.equal(await ensureFirebaseSession('G. Sample', undefined, 'Not-the-Passw0rd'), false);
         assert.equal(_signOutCalled, true, 'a colleague\'s account stayed signed in under this member\'s sign-in');
         assert.equal(auth.currentUser, null);
     });
 
     test('…and a RIGHT typed password on a live matching session still signs in', async () => {
-        auth.currentUser = { isAnonymous: false, email: nameToEmail('G. Miller') };
+        auth.currentUser = { isAnonymous: false, email: nameToEmail('G. Sample') };
         _signInBehavior  = 'ok';
-        const ok = await ensureFirebaseSession('G. Miller', undefined, 'the-password');
+        const ok = await ensureFirebaseSession('G. Sample', undefined, 'the-password');
         assert.equal(ok, true);
         assert.equal(_signInCalls, 1);
         assert.equal(getFirebaseIdentity(), 'named');
@@ -1430,7 +1432,7 @@ describe('primeAuth + currentUser fast path', () => {
         _existingUser    = null;
         _signOutCalled   = false;
 
-        const ok = await ensureFirebaseSession('G. Miller');
+        const ok = await ensureFirebaseSession('G. Sample');
         assert.equal(ok, true);
         assert.equal(_signOutCalled, true, 'the anonymous live session is signed out, not reused');
         assert.equal(_signInCalls, 1, 'then a fresh named sign-in runs');
@@ -1461,11 +1463,11 @@ describe('auth generation guard', () => {
         /** @type {() => void} */ let releaseGate = () => {};
         _signInGate = new Promise(r => { releaseGate = r; });
 
-        const p1 = ensureFirebaseSession('G. Miller');          // attempt 1 — hangs awaiting the gate
+        const p1 = ensureFirebaseSession('G. Sample');          // attempt 1 — hangs awaiting the gate
         await signInEntered(1);                                 // let it reach the gate
         _signInGate = null;                                     // attempt 2 won't gate
 
-        const ok2 = await ensureFirebaseSession('G. Miller');   // attempt 2 — wins
+        const ok2 = await ensureFirebaseSession('G. Sample');   // attempt 2 — wins
         assert.equal(ok2, true);
         assert.equal(getFirebaseIdentity(), 'named');
 
@@ -1477,7 +1479,7 @@ describe('auth generation guard', () => {
     test('a sign-in that lands AFTER clearSession() is signed straight back out (v24.38)', async () => {
         /** @type {() => void} */ let releaseGate = () => {};
         _signInGate = new Promise(r => { releaseGate = r; });
-        const login = ensureNamedSession('G. Miller', { delayMs: 0 });   // parks at the gate
+        const login = ensureNamedSession('G. Sample', { delayMs: 0 });   // parks at the gate
         await signInEntered(1);
         clearSession();                                                   // the overlay's timeout gives up
         _signOutCalled = false;
@@ -1491,7 +1493,7 @@ describe('auth generation guard', () => {
         // would replace Y's account under Y's page.
         /** @type {() => void} */ let releaseGate = () => {};
         _signInGate = new Promise(r => { releaseGate = r; });
-        const late = ensureFirebaseSession('G. Miller');
+        const late = ensureFirebaseSession('G. Sample');
         await signInEntered(1);
         _signInGate = null;
         assert.equal(await ensureNamedSession('S. Boyexample', { delayMs: 0 }), true);
@@ -1504,10 +1506,10 @@ describe('auth generation guard', () => {
     test('the same member\'s late sign-in is left alone — it is the account the winner wants', async () => {
         /** @type {() => void} */ let releaseGate = () => {};
         _signInGate = new Promise(r => { releaseGate = r; });
-        const late = ensureFirebaseSession('G. Miller');
+        const late = ensureFirebaseSession('G. Sample');
         await signInEntered(1);
         _signInGate = null;
-        assert.equal(await ensureNamedSession('G. Miller', { delayMs: 0 }), true);
+        assert.equal(await ensureNamedSession('G. Sample', { delayMs: 0 }), true);
         _signOutCalled = false;
         releaseGate();
         await late;
@@ -1650,7 +1652,7 @@ describe('auth generation guard', () => {
 
     test('the latest (current) attempt still writes identity normally', async () => {
         // Sanity: with no superseding attempt, the guard is a pure no-op — identity is published.
-        const ok = await ensureFirebaseSession('G. Miller');
+        const ok = await ensureFirebaseSession('G. Sample');
         assert.equal(ok, true);
         assert.equal(getFirebaseIdentity(), 'named');
     });
@@ -1662,9 +1664,9 @@ describe('auth generation guard', () => {
         // the loop and waits; attempt 2 wins as 'named'; then attempt 1's delayed retry runs its reset.
         _signInBehavior = (/** @type {number} */ n) => (n === 1 ? 'auth/network-request-failed' : 'ok');
 
-        const p1 = ensureNamedSession('G. Miller', { retries: 1, delayMs: 60 }); // call 1 (transient) → retry loop
+        const p1 = ensureNamedSession('G. Sample', { retries: 1, delayMs: 60 }); // call 1 (transient) → retry loop
         await new Promise(r => setTimeout(r, 10));                                // let attempt 1 reach its setTimeout
-        await ensureNamedSession('G. Miller');                                    // attempt 2 (call 2) wins → 'named'
+        await ensureNamedSession('G. Sample');                                    // attempt 2 (call 2) wins → 'named'
         assert.equal(getFirebaseIdentity(), 'named', 'attempt 2 won');
 
         await p1;   // attempt 1's delayed retry (call 3) runs — its top reset must be gen-guarded
@@ -1734,19 +1736,19 @@ describe('B5: superseded login is identity-honest, not a spurious failure', () =
     afterEach(() => { _signInGate = null; auth.currentUser = null; });
 
     test('superseded by a SAME-member direct call, but genuinely signed in → returns true (no spurious failure)', async () => {
-        // Login (gen G1) reaches sign-in and parks at the gate. A direct ensureFirebaseSession('G. Miller')
+        // Login (gen G1) reaches sign-in and parks at the gate. A direct ensureFirebaseSession('G. Sample')
         // (gen G2) then wins off the live session, superseding G1. When G1 resumes and finds itself
         // superseded, the live user IS the member, so it must return true — not the old blanket false.
         /** @type {() => void} */ let releaseGate = () => {};
         _signInGate = new Promise(r => { releaseGate = r; });
 
-        const login = ensureNamedSession('G. Miller', { delayMs: 0 });   // G1 — parks at the gate
+        const login = ensureNamedSession('G. Sample', { delayMs: 0 });   // G1 — parks at the gate
         await signInEntered(1);                                          // let it reach the gate
         _signInGate = null;                                             // the superseding call won't gate
 
         // The member's own session is now live (real Firebase populates currentUser on sign-in).
-        auth.currentUser = { isAnonymous: false, email: nameToEmail('G. Miller') };
-        await ensureFirebaseSession('G. Miller');                       // G2 — supersedes via the fast path
+        auth.currentUser = { isAnonymous: false, email: nameToEmail('G. Sample') };
+        await ensureFirebaseSession('G. Sample');                       // G2 — supersedes via the fast path
         assert.equal(getFirebaseIdentity(), 'named', 'the direct call won as named');
 
         releaseGate();
@@ -1757,11 +1759,11 @@ describe('B5: superseded login is identity-honest, not a spurious failure', () =
 
     test('superseded when the live identity is a DIFFERENT member → still returns false (no false positive)', async () => {
         // Same race, but the winner established a DIFFERENT member's session. The superseded login for
-        // G. Miller must NOT claim success off someone else's identity — the ground-truth email check rejects it.
+        // G. Sample must NOT claim success off someone else's identity — the ground-truth email check rejects it.
         /** @type {() => void} */ let releaseGate = () => {};
         _signInGate = new Promise(r => { releaseGate = r; });
 
-        const login = ensureNamedSession('G. Miller', { delayMs: 0 });   // G1 — parks at the gate
+        const login = ensureNamedSession('G. Sample', { delayMs: 0 });   // G1 — parks at the gate
         // Wait until the login has REACHED the gate (test audit, 7 Nov 2026). This waited six
         // microtask ticks, which is not long enough: the login had not got to sign-in, the gate was
         // cleared before it parked, and the race this test names never happened — so dropping the
@@ -1784,7 +1786,7 @@ describe('B5: superseded login is identity-honest, not a spurious failure', () =
         /** @type {() => void} */ let releaseGate = () => {};
         _signInGate = new Promise(r => { releaseGate = r; });
 
-        const login = ensureNamedSession('G. Miller', { delayMs: 0 });   // G1 — parks at the gate
+        const login = ensureNamedSession('G. Sample', { delayMs: 0 });   // G1 — parks at the gate
         // Wait until the login has REACHED the gate, for the reason given in the test above.
         await signInEntered(1);
         _signInGate = null;
@@ -1801,13 +1803,13 @@ describe('B5: superseded login is identity-honest, not a spurious failure', () =
     // `openOnHeldLateSignIn`): is the account Firebase holds NOW this member's own? Test audit, Dec 2026: it could
     // answer yes to any account at all (`return !!u`) with every test in this file green.
     test('signedInAs answers for the LIVE account: the member\'s own, never another member\'s, an anonymous one or none', () => {
-        auth.currentUser = { isAnonymous: false, email: nameToEmail('G. Miller') };
-        assert.equal(signedInAs('G. Miller'), true);
+        auth.currentUser = { isAnonymous: false, email: nameToEmail('G. Sample') };
+        assert.equal(signedInAs('G. Sample'), true);
         assert.equal(signedInAs('A. Paexample'), false, 'another member\'s account passed as this member\'s');
         auth.currentUser = { isAnonymous: true };
-        assert.equal(signedInAs('G. Miller'), false, 'an anonymous account passed as a member\'s');
+        assert.equal(signedInAs('G. Sample'), false, 'an anonymous account passed as a member\'s');
         auth.currentUser = null;
-        assert.equal(signedInAs('G. Miller'), false, 'nobody signed in passed as a member');
+        assert.equal(signedInAs('G. Sample'), false, 'nobody signed in passed as a member');
     });
 });
 
@@ -1827,7 +1829,7 @@ describe('a restored account this browser cannot sign out', () => {
 
     test('ends the attempt instead of rejecting, and presents no credential past it', async () => {
         _signOutBehavior = 'auth/internal-error';
-        const ok = await ensureNamedSession('G. Miller', { delayMs: 1 });   // must RESOLVE
+        const ok = await ensureNamedSession('G. Sample', { delayMs: 1 });   // must RESOLVE
         assert.equal(ok, false);
         assert.equal(_signInCalls, 0, 'nothing is signed in while the other account is still current');
         assert.equal(getFirebaseAuthError(), 'auth/previous-user-shed-failed', 'named for what happened');
@@ -1840,7 +1842,7 @@ describe('a restored account this browser cannot sign out', () => {
         // The SDK clears the account from memory before the storage delete that failed, so a retry
         // normally finds nobody to sign out. Modelled here as the second sign-out going through.
         _signOutBehavior = (n) => (n === 1 ? 'auth/internal-error' : 'ok');
-        const ok = await ensureNamedSession('G. Miller', { delayMs: 1 });
+        const ok = await ensureNamedSession('G. Sample', { delayMs: 1 });
         assert.equal(ok, true);
         assert.equal(_signInCalls, 1);
         assert.equal(getAuthSnapshot().status, 'named');
@@ -1886,19 +1888,19 @@ describe('a silent re-sign-in after an admin reset', () => {
     });
     afterEach(() => { _resetAtMs = 0; store.delete(AUTH_KEY); });
     const sessionCreatedAt = (/** @type {number} */ ms) =>
-        store.set(AUTH_KEY, JSON.stringify({ name: 'G. Miller', ver: SESSION_VER, expiry: ms + SESSION_MS, createdAt: ms }));
+        store.set(AUTH_KEY, JSON.stringify({ name: 'G. Sample', ver: SESSION_VER, expiry: ms + SESSION_MS, createdAt: ms }));
 
     test('a session OLDER than the reset is refused BEFORE any sign-in, and ended', async () => {
         // The order is the fix (same-day bug check): a sign-in announces and stores the user, so a
         // refusal that came after it let the Calendar's late-identity watcher grant the phone first,
         // and a reload mid-check came back through the stored user. The SDK must never be reached.
         sessionCreatedAt(NOW - 3 * 86_400_000);
-        store.set(CALENDAR_SNAPSHOT, '{"member":"G. Miller"}');
+        store.set(CALENDAR_SNAPSHOT, '{"member":"G. Sample"}');
         _resetAtMs = NOW - 86_400_000;
         const releasedBefore = _pushReleases.length;
-        assert.equal(await ensureFirebaseSession('G. Miller'), false);
+        assert.equal(await ensureFirebaseSession('G. Sample'), false);
         assert.equal(_probeCalls, 1, 'the reset was asked about');
-        assert.deepEqual(_probeAsked, [{ email: nameToEmail('G. Miller'), password: 'miller', name: 'G. Miller' }], 'the reset asked about was not this member\'s');
+        assert.deepEqual(_probeAsked, [{ email: nameToEmail('G. Sample'), password: 'sample', name: 'G. Sample' }], 'the reset asked about was not this member\'s');
         assert.equal(_signInCalls, 0, 'and the app never signed in — nothing was announced or stored');
         assert.equal(store.has(AUTH_KEY), false, 'the local session survived — the next load would try again');
         // The member's own stored roster goes with the session it belongs to (CALENDAR_DATA.md 17):
@@ -1919,13 +1921,13 @@ describe('a silent re-sign-in after an admin reset', () => {
     test('a session created AFTER the reset (the member typed a password since) is let through', async () => {
         _resetAtMs = NOW - 3 * 86_400_000;
         sessionCreatedAt(NOW - 86_400_000);
-        assert.equal(await ensureFirebaseSession('G. Miller'), true);
+        assert.equal(await ensureFirebaseSession('G. Sample'), true);
         assert.equal(store.has(AUTH_KEY), true);
     });
 
     test('never reset: unaffected', async () => {
         sessionCreatedAt(NOW - 30 * 86_400_000);
-        assert.equal(await ensureFirebaseSession('G. Miller'), true);
+        assert.equal(await ensureFirebaseSession('G. Sample'), true);
     });
 
     test('an UNKNOWN reset time does not sign in silently — but destroys nothing', async () => {
@@ -1934,7 +1936,7 @@ describe('a silent re-sign-in after an admin reset', () => {
         sessionCreatedAt(NOW - 86_400_000);
         store.set(CALENDAR_SNAPSHOT, '{"kept":true}');
         _resetAtMs = null;
-        assert.equal(await ensureFirebaseSession('G. Miller'), false);
+        assert.equal(await ensureFirebaseSession('G. Sample'), false);
         assert.equal(_signInCalls, 0);
         assert.equal(store.has(AUTH_KEY), true, 'the session stays for the next attempt');
         assert.equal(store.has(CALENDAR_SNAPSHOT), true, 'and so does the stored roster');
@@ -1948,33 +1950,33 @@ describe('a silent re-sign-in after an admin reset', () => {
         // Retrying a throttled password check would only extend the lock-out it is reporting.
         sessionCreatedAt(NOW - 86_400_000);
         _resetAtMs = 'throttled';
-        assert.equal(await ensureFirebaseSession('G. Miller'), false);
+        assert.equal(await ensureFirebaseSession('G. Sample'), false);
         assert.equal(_signInCalls, 0);
         assert.equal(getFirebaseAuthError(), 'auth/too-many-requests');
         assert.equal(store.has(AUTH_KEY), true, 'nothing is destroyed');
         // …AND THE NEXT LOADS ASK NOTHING (31.04 check): each one sent another password sign-in from the station's one
         // address, which kept the lock-out going. The load ends as this one did: held, and the session kept.
         const calls = _probeCalls;
-        assert.equal(await ensureFirebaseSession('G. Miller'), false);
+        assert.equal(await ensureFirebaseSession('G. Sample'), false);
         assert.equal(_probeCalls, calls, 'the next load asked again while the station was throttled');
         assert.equal(terminalAuthEvent({ named: false, stalled: false, error: getFirebaseAuthError() ?? null }).type, 'TRANSIENT',
             'a rate limit read as a refusal, which ends the session');
         assert.equal(store.has(AUTH_KEY), true);
         // A typed sign-in is never held by it, and clears it.
         _resetAtMs = 0;
-        assert.equal(await ensureFirebaseSession('G. Miller', undefined, 'miller'), true);
-        assert.equal(store.has('myb_auth_nodefault_G. Miller'), false);
+        assert.equal(await ensureFirebaseSession('G. Sample', undefined, 'sample'), true);
+        assert.equal(store.has('myb_auth_nodefault_G. Sample'), false);
     });
 
     test('a surname the probe says is WRONG stops there: remembered, and never sent again to the SDK (review, Nov 2026)', async () => {
         // The probe IS a password sign-in. Going on to the SDK with the same surname sent a second
         // doomed request from the station's one shared address, the throttle the memory exists to spare.
-        const FLAG_ = 'myb_auth_nodefault_G. Miller';
+        const FLAG_ = 'myb_auth_nodefault_G. Sample';
         sessionCreatedAt(NOW - 86_400_000);
         _resetAtMs = 'credential';
         _signInBehavior = 'auth/wrong-password';
         assert.equal(store.has(FLAG_), false, 'premise: this device has never seen the surname refused');
-        assert.equal(await ensureFirebaseSession('G. Miller'), false);
+        assert.equal(await ensureFirebaseSession('G. Sample'), false);
         assert.equal(_probeCalls, 1, 'the reset was asked about, which is the one request');
         assert.equal(_signInCalls, 0, 'the refused surname was sent to the SDK as well');
         assert.ok(Number(store.get(FLAG_)) > Date.now() - 60_000, 'the refusal was not remembered, with when');
@@ -1983,32 +1985,32 @@ describe('a silent re-sign-in after an admin reset', () => {
         assert.equal(terminalAuthEvent({ named: false, stalled: false, error: getFirebaseAuthError() ?? null }).type, 'NONE');
         assert.equal(store.has(AUTH_KEY), true, 'nothing was reset, so the session is not ended here');
         // The next load: the flag holds, so nothing at all is asked.
-        assert.equal(await ensureFirebaseSession('G. Miller'), false);
+        assert.equal(await ensureFirebaseSession('G. Sample'), false);
         assert.equal(_probeCalls + _signInCalls, 1, 'a flagged device asked again inside 6 hours');
         store.delete(FLAG_);
     });
 
     test('a session written before `createdAt` existed is dated from its expiry', async () => {
-        store.set(AUTH_KEY, JSON.stringify({ name: 'G. Miller', ver: SESSION_VER, expiry: NOW - 3 * 86_400_000 + SESSION_MS }));
+        store.set(AUTH_KEY, JSON.stringify({ name: 'G. Sample', ver: SESSION_VER, expiry: NOW - 3 * 86_400_000 + SESSION_MS }));
         _resetAtMs = NOW - 86_400_000;
-        assert.equal(await ensureFirebaseSession('G. Miller'), false);
+        assert.equal(await ensureFirebaseSession('G. Sample'), false);
         // …and the LET-THROUGH half, which is the one that proves the expiry is read at all. A missing
         // creation time fails closed (`sessionPredatesReset`), so the refusal above held with the
         // expiry ignored entirely (test audit, 7 Nov 2026).
-        store.set(AUTH_KEY, JSON.stringify({ name: 'G. Miller', ver: SESSION_VER, expiry: NOW - 86_400_000 + SESSION_MS }));
+        store.set(AUTH_KEY, JSON.stringify({ name: 'G. Sample', ver: SESSION_VER, expiry: NOW - 86_400_000 + SESSION_MS }));
         _resetAtMs = NOW - 3 * 86_400_000;
-        assert.equal(await ensureFirebaseSession('G. Miller'), true, 'dated from its expiry, it began AFTER the reset');
+        assert.equal(await ensureFirebaseSession('G. Sample'), true, 'dated from its expiry, it began AFTER the reset');
     });
 
     test('a TYPED password is never refused by it — that is how the member gets back in', async () => {
         sessionCreatedAt(NOW - 3 * 86_400_000);
         _resetAtMs = NOW - 86_400_000;
-        assert.equal(await ensureFirebaseSession('G. Miller', undefined, 'miller'), true);
+        assert.equal(await ensureFirebaseSession('G. Sample', undefined, 'sample'), true);
         assert.equal(_probeCalls, 0, 'a typed password is not probed at all');
     });
 
     test('saveSession records when the session began', () => {
-        saveSession('G. Miller');
+        saveSession('G. Sample');
         const s = JSON.parse(store.get(AUTH_KEY));
         assert.ok(Math.abs(s.createdAt - Date.now()) < 5000);
         assert.equal(s.expiry - s.createdAt, SESSION_MS);
@@ -2017,8 +2019,8 @@ describe('a silent re-sign-in after an admin reset', () => {
     // ── THE START IS THE SERVER'S, NOT A WRONG DEVICE CLOCK (audit A2) ──────────────────────────────
     // A phone a day ahead at sign-in stamped its start a day late, so a reset made later that day looked
     // OLDER than the session, and the surname signed the phone the reset was aimed at straight back in.
-    const signedInAt = (/** @type {number} */ ms, email = nameToEmail('G. Miller')) => {
-        mockAuth.currentUser = { uid: 'uid-miller', isAnonymous: false, email, metadata: { lastSignInTime: new Date(ms).toUTCString() } };
+    const signedInAt = (/** @type {number} */ ms, email = nameToEmail('G. Sample')) => {
+        mockAuth.currentUser = { uid: 'uid-sample', isAnonymous: false, email, metadata: { lastSignInTime: new Date(ms).toUTCString() } };
     };
     const saved = () => JSON.parse(store.get(AUTH_KEY));
     const toSecond = (/** @type {number} */ ms) => Math.floor(ms / 1000) * 1000;   // all a UTC string keeps
@@ -2026,7 +2028,7 @@ describe('a silent re-sign-in after an admin reset', () => {
     test('a device clock a day AHEAD: the session starts when the server says the member signed in', () => {
         const server = toSecond(Date.now() - 86_400_000);
         signedInAt(server);
-        saveSession('G. Miller');
+        saveSession('G. Sample');
         assert.equal(saved().createdAt, server, 'the session was dated by a device clock a day ahead');
         assert.equal(saved().expiry, server + SESSION_MS, 'and its 60 days are counted from the same start');
     });
@@ -2034,20 +2036,20 @@ describe('a silent re-sign-in after an admin reset', () => {
     test('…and a day BEHIND, the same', () => {
         const server = toSecond(Date.now() + 86_400_000);
         signedInAt(server);
-        saveSession('G. Miller');
+        saveSession('G. Sample');
         assert.equal(saved().createdAt, server);
     });
 
     test('no record of the sign-in, another member\'s account, a record days away, or nobody: the device clock, as before', () => {
         for (const [why, set] of /** @type {const} */ ([
-            ['no metadata', () => { mockAuth.currentUser = { uid: 'uid-miller', isAnonymous: false, email: nameToEmail('G. Miller') }; }],
+            ['no metadata', () => { mockAuth.currentUser = { uid: 'uid-sample', isAnonymous: false, email: nameToEmail('G. Sample') }; }],
             ['another account', () => signedInAt(Date.now() - 86_400_000, nameToEmail('S. Siexample'))],
             ['four days away', () => signedInAt(Date.now() - 4 * 86_400_000)],
             ['nobody signed in', () => { mockAuth.currentUser = null; }],
         ])) {
             set();
             const before = Date.now();
-            saveSession('G. Miller');
+            saveSession('G. Sample');
             assert.ok(saved().createdAt >= before && saved().createdAt <= Date.now(), `${why}: not dated by the device clock`);
         }
     });
@@ -2055,10 +2057,10 @@ describe('a silent re-sign-in after an admin reset', () => {
     test('THE CASE ITSELF: signed in on a clock a day ahead, reset that afternoon — the surname does not sign it back in', async () => {
         const signedIn = toSecond(Date.now() - 86_400_000);   // the server's clock; the device's said "now"
         signedInAt(signedIn);
-        saveSession('G. Miller');
+        saveSession('G. Sample');
         mockAuth.currentUser = null;                          // the reset revoked the account's tokens
         _resetAtMs = signedIn + 2 * 3_600_000;                // made two hours after the sign-in
-        assert.equal(await ensureFirebaseSession('G. Miller'), false);
+        assert.equal(await ensureFirebaseSession('G. Sample'), false);
         assert.equal(_signInCalls, 0, 'the surname signed the phone the reset was aimed at straight back in');
         assert.equal(store.has(AUTH_KEY), false, 'and its session was left standing');
     });
@@ -2090,11 +2092,11 @@ describe('renewedExpiry — the rule', () => {
 
 describe('renewInstalledSession — the wiring', () => {
     const DAY = 86_400_000;
-    const own = { isAnonymous: false, email: nameToEmail('G. Miller') };
+    const own = { isAnonymous: false, email: nameToEmail('G. Sample') };
     /** A live session that began `ageDays` ago, saved before `createdAt` existed when `legacy`. */
     const seed = (/** @type {number} */ ageDays, legacy = false) => {
         const createdAt = Date.now() - ageDays * DAY;
-        const sess = { name: 'G. Miller', ver: SESSION_VER, expiry: createdAt + SESSION_MS, ...(legacy ? {} : { createdAt }) };
+        const sess = { name: 'G. Sample', ver: SESSION_VER, expiry: createdAt + SESSION_MS, ...(legacy ? {} : { createdAt }) };
         store.set(AUTH_KEY, JSON.stringify(sess));
         return { sess, createdAt };
     };
@@ -2148,7 +2150,7 @@ describe('renewInstalledSession — the wiring', () => {
             /** @type {any} */ (globalThis).matchMedia = (/** @type {string} */ q) => ({ matches: (installed && q.includes('display-mode: standalone')) || q.includes('pointer: coarse') });
             auth.currentUser = _existingUser = /** @type {any} */ (restored(5));
             const reconciled = reconcileExpiredIdentity();
-            await ensureNamedSession('G. Miller');
+            await ensureNamedSession('G. Sample');
             await reconciled; await settle();
             assert.equal(JSON.parse(store.get(AUTH_KEY)).expiry > sess.expiry, installed, installed ? 'the installed app stays signed in' : 'a tab keeps its fixed end');
         }
@@ -2202,7 +2204,7 @@ describe('renewInstalledSession — the wiring', () => {
     });
 
     test('an expired session is still signed out in the installed app — renewal never revives one', async () => {
-        store.set(AUTH_KEY, JSON.stringify({ name: 'G. Miller', ver: SESSION_VER, expiry: Date.now() - 1, createdAt: Date.now() - SESSION_MS - 1 }));
+        store.set(AUTH_KEY, JSON.stringify({ name: 'G. Sample', ver: SESSION_VER, expiry: Date.now() - 1, createdAt: Date.now() - SESSION_MS - 1 }));
         /** @type {any} */ (globalThis).matchMedia = () => ({ matches: true });
         auth.currentUser = /** @type {any} */ (own);
         await reconcileExpiredIdentity();

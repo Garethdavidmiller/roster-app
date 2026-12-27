@@ -143,7 +143,6 @@ body {
    under the largest text; at any ordinary size nothing breaks mid-word. */
 .rc-chiltern, .photo-table { overflow-wrap: anywhere; }
 .rc-chiltern .ct-label { color: var(--amber); font-weight: 700; margin-right: 0; }   /* the typed space is the gap */
-/* A link in the note is the shell's one link, navy: amber on this page means a morning rule. */
 
 /* ── Three-layer time-rule breakdown (high-risk cards only) ── */
 /* Teaches: a shown morning time is a LOCAL shortcut, not a fixed national rule. */
@@ -184,6 +183,9 @@ body {
    box measures 18.3em on a 320px phone at the ordinary size, so nothing moves there (measured); it stacks
    at 320px from about 1.15× text, and at 360–390px from 1.32–1.46×. 360px at 1.3× (16.26em) keeps its two
    columns, where e2e/guides.spec.js reads each row's label against its value. */
+/* Alone on the page (Start here), its white is the box's own, so the ring shows; its words line up with the cards above. */
+.rc-words { margin-top: 0; background: var(--white); }
+.rc-words .rc-layer { background: none; padding-inline: 12px; grid-template-columns: 7.3em minmax(0, 1fr); }   /* "Super Off-Peak" */
 @container (max-width: 16em) {
     .rc-layer, .rc-words .rc-layer { grid-template-columns: minmax(0, 1fr); gap: 1px; }
 }
@@ -193,9 +195,6 @@ body {
     padding-top: 1px;
 }
 @media print { .rc-layer-lbl { font-size: 10px; } }
-/* Alone on the page (Start here), its white is the box's own, so the ring shows; its words line up with the cards above. */
-.rc-words { margin-top: 0; background: var(--white); }
-.rc-words .rc-layer { background: none; padding-inline: 12px; grid-template-columns: 7.3em minmax(0, 1fr); }   /* "Super Off-Peak" */
 .rc-layer-lbl.official { color: var(--navy); }
 .rc-layer-lbl.local    { color: var(--amber); }
 .rc-layer-lbl.check    { color: var(--red); }
@@ -204,7 +203,6 @@ body {
 .gotchas {
     background: var(--white);
     border-radius: 12px;
-    box-shadow: var(--shadow-card);
     overflow: hidden;
 }
 .gotcha {
@@ -236,7 +234,6 @@ body {
 div.check {
     background: var(--white);
     border-radius: 12px;
-    box-shadow: var(--shadow-card);
     overflow: hidden;
 }
 .check-item {
@@ -259,7 +256,6 @@ div.check {
     font-weight: 700;
     margin-top: 1px;
 }
-@media print { .check-item strong { font-weight: 700; } }
 .check-note {
     font-size: 12px;
     line-height: 1.5;
@@ -291,14 +287,16 @@ div.check {
 .digital {
     background: var(--white);
     border-radius: 12px;
-    box-shadow: var(--shadow-card);
     padding: 12px 14px;
 }
+/* The page's three white boxes that are not cards take the card's own hairline and corner, as the Rangers guide's do: white on
+   a 98% white page has no edge of its own. Paper keeps its own look. */
+@media screen { :is(.gotchas, div.check, .digital) { border-radius: 14px; box-shadow: inset 0 0 0 1px var(--border); } }
+@media (forced-colors: active) { :is(.gotchas, div.check, .digital) { border: 1px solid CanvasText; } }
 .digital p { line-height: 1.5; }
 @media print { .digital p { font-size: 12px; color: var(--mid); } }
 .digital p + p { margin-top: 6px; }
 .digital strong { color: var(--text); }
-@media print { .digital strong { font-weight: 700; } }
 
 /* ── Footer ──────────────────────────────── */
 /* Left-aligned, as the Rangers guide's is (css-tokens.md → "Prose is left-aligned once it passes ~2 lines"). */
@@ -337,7 +335,7 @@ div.check {
     /* .chip-bar print-hide is in guide-shell.css (shared) */
     .content { max-width: none; padding: 0 6px; }
     .rc, .gotcha, .check-item, .digital, .weekend-note { break-inside: avoid; }
-    .rc, .gotchas, div.check, .digital { box-shadow: none; }
+    .rc { box-shadow: none; }
     .gotcha, .check-item { padding-block: 5px; }
     .pt-row { padding-block: 4px; }
     .section { break-after: avoid; }

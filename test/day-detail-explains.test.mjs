@@ -141,8 +141,7 @@ describe('every shift a CELL can wear, the panel says in full words', () => {
     // The sentinels come out of `shiftBadgeParts`' own branches, so a shift kind added there fails
     // here rather than quietly acquiring a badge with no words behind it.
     const SENTINELS = [...new Set(
-        [...DATA.slice(DATA.indexOf('export function shiftBadgeParts'))
-            .slice(0, 1200)
+        [...DATA.slice(DATA.indexOf('export function shiftBadgeParts')).split('\n}\n')[0]
             .matchAll(/\b\w+ === '([A-Z]+)'/g)].map(m => m[1]),
     )];
 
@@ -285,7 +284,7 @@ describe('the roster week: stated where it is true, silent where it is not', () 
     /** INVENTED colleagues (test-fixtures/invented-members.mjs), one of each shape the panel tells apart. */
     const SHAPES = {
         'D. Irexample': inventedRow({ name: 'D. Irexample', rosterType: 'bilingual', currentWeek: 3, bilingualContract: true }),
-        'C. Reexample': inventedRow({ name: 'C. Reexample', rosterType: 'fixed' }),
+        'Q. Fixedexample': inventedRow({ name: 'Q. Fixedexample', rosterType: 'fixed' }),
         'S. Boyexample': inventedRow({ name: 'S. Boyexample', currentWeek: 10,
             rosterChanges: [{ from: new Date(2026, 5, 28), rosterType: 'fixed', currentWeek: 4 }] }),
     };
@@ -307,13 +306,13 @@ describe('the roster week: stated where it is true, silent where it is not', () 
     });
 
     test('a FIXED line says nothing — its number names a PATTERN, not a position in a cycle', () => {
-        // C. Reexample sits on fixed pattern 1. `getWeekNumberForDate` returns 1 for them, and printed
+        // Q. Fixedexample sits on fixed pattern 1. `getWeekNumberForDate` returns 1 for them, and printed
         // as "Week 1" that reads as the first week of a rotation they are not on. The header makes
         // the same call from the same empty `weekPrefix`, which is what keeps the two consistent.
-        const reexample = member('C. Reexample');
-        assert.equal(getWeekNumberForDate(D(2026, 8, 18), reexample), 1,
+        const fixedexample = member('Q. Fixedexample');
+        assert.equal(getWeekNumberForDate(D(2026, 8, 18), fixedexample), 1,
             'precondition: the number function still returns the pattern id, which is the trap');
-        assert.equal(weekContext(reexample, D(2026, 8, 18)), '',
+        assert.equal(weekContext(fixedexample, D(2026, 8, 18)), '',
             'a fixed line has no rotating week and the panel must not state one');
     });
 

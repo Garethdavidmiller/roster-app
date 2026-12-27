@@ -11,6 +11,7 @@
 # Every figure comes from `deck-check.mjs --print` (the sheets' own counts) or is computed from the grid here; shapes are
 # found by their text, so a template change fails loudly. From the repository root, after the builders:
 #   python3 docs/links-26/tooling/deck-polish.py && node docs/links-26/tooling/deck-check.mjs
+if __name__ == '__main__': import record   # the pack is a record, so running this stops here; read as a library, it does not
 import html, importlib.util, json, os, re, shutil, struct, subprocess, tempfile, zipfile
 
 TOOL = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(TOOL, '..', 'presentations')

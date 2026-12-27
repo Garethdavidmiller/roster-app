@@ -50,7 +50,13 @@ mock.module('../session.js', { namedExports: {
 // The reset request's endpoint, reached by a dynamic import of firebase-client.js.
 /** @type {string[]} */ const resetRequests = [];
 /** @type {(name: string) => Promise<void>} */ let resetImpl = async () => {};
+/** @type {Array<{ name: string, code: string, password: string }>} */ const redeems = [];
+/** @type {() => Promise<unknown>} */ let redeemImpl = async () => ({ ok: true });
 mock.module('../firebase-client.js', { namedExports: {
+    redeemRecoveryCode: async (/** @type {string} */ name, /** @type {string} */ code, /** @type {string} */ password) => {
+        redeems.push({ name, code, password });
+        return redeemImpl();
+    },
     requestPasswordReset: async (/** @type {string} */ name) => { resetRequests.push(name); await resetImpl(name); },
 } });
 // overlay.js, recorded: the scroll lock is depth-counted and the focus trap is a cage when inline.
@@ -85,6 +91,7 @@ mock.module('../warm-connections.js', { namedExports: { warmSignInConnections: (
 const { store } = installMemoryStorage();
 const { initLoginOverlay } = await import('../login-overlay.js');
 const { teamMembers, getMembersForGrade } = await import('../roster-data.js');
+const { serverError } = await import('../fetch-timeout.js');
 const { PW_FORCE_PENDING_PREFIX } = await import('../storage-keys.js');
 
 const GRADE = 'Dispatcher';
@@ -129,7 +136,7 @@ beforeEach(() => {
     for (const m of CONSOLE) { realConsole[m] = console[m]; console[m] = (/** @type {any[]} */ ...a) => { said.push(a.map(sayable).join(' ')); realConsole[m](...a); }; }
     answer = { named: false, code: 'auth/invalid-credential' }; gate = null; lastCode = null;
     signIns.length = 0; saved.length = 0; resetRequests.length = 0; trapped.length = 0;
-    resetImpl = async () => {};
+    resetImpl = async () => {}; redeemImpl = async () => ({ ok: true }); redeems.length = 0;
     locks = 0; unlocks = 0; primes = 0; loginStartsCleared = 0; awaiting = 0; warmed = 0;
     win.location.href = 'start'; win.pointerFine = false;
     store.clear();
@@ -714,4 +721,121 @@ describe('the reset request', () => {
             assert.equal(card.reset.hidden, false);
         });
     }
+});
+
+// The card's other face (login-code.js); its page's own story is e2e/auth-code.spec.js.
+describe('a one-time code whose outcome is not known', () => {
+    const PW = 'a password of my own', CODE = 'J7KM-42PX-QT';
+    const lost = async () => { throw new TypeError('Failed to fetch'); };
+    const notThatCode = async () => { throw serverError(403, JSON.stringify({ error: 'x', reason: 'code' })); };
+    function codeCard() {
+        const card = mount({ presetName: A });
+        const code = card.$('#loginCode'), next = card.$('#loginNewPw'), confirm = card.$('#loginConfirmPw');
+        card.$('#loginUseCode').dispatchEvent(new Event('click', { bubbles: true }));
+        code.value = CODE; next.value = confirm.value = PW;
+        return { ...card, code, next, confirm, codeError: card.$('#loginCodeError'), face: () => card.$('#loginCard').dataset.mode ?? 'password',
+            redeem: async (/** @type {number} how many calls have been answered by then */ n) => { card.$('#loginCodeForm').dispatchEvent(new Event('submit', { cancelable: true })); await until(() => redeems.length >= n); await turns(60); } };
+    }
+
+    test('refused, but the sign-in that would tell got no answer either: still not known, and never called a dead code or a new password', async () => {
+        const card = codeCard();
+        redeemImpl = lost;
+        await card.redeem(1);
+        assert.match(card.codeError.textContent, /couldn’t confirm whether your password changed/);
+        redeemImpl = notThatCode; answer = { named: false, code: 'auth/network-request-failed' };
+        await card.redeem(2);
+        assert.deepEqual(signIns.map(s => s.password), [PW], 'it looked');
+        assert.equal(card.face(), 'code');
+        assert.match(card.codeError.textContent, /couldn’t confirm whether your password changed/, 'the code may well have worked');
+        assert.deepEqual([card.code.value, card.next.value, card.confirm.value], [CODE, PW, PW]);
+        assert.equal(card.resetStatus.textContent, '', '"your new password is set" is not known either');
+        answer = { named: true, code: '' };
+        await card.redeem(3);
+        assert.deepEqual(saved, [A], 'asked again with a signal, it is still remembered, and lets them in');
+    });
+
+    test('refused, and so is the sign-in: the code was wrong, and nothing of the look is left on the password\'s face', async () => {
+        const card = codeCard();
+        redeemImpl = lost;
+        await card.redeem(1);
+        redeemImpl = notThatCode;
+        card.next.value = card.confirm.value = `${PW}, or another`;
+        await card.redeem(2);
+        assert.equal(signIns.length, 0, 'only the password that may have been set is worth trying');
+        card.next.value = card.confirm.value = PW;
+        await card.redeem(3);
+        assert.match(card.codeError.textContent, /That code didn’t work/);
+        assert.equal(card.code.getAttribute('aria-invalid'), 'true');
+        assert.equal(card.resetStatus.textContent, '', 'no new password was set');
+        assert.equal(card.password.value, '');
+        assert.equal(card.error.classList.contains('visible'), false, 'nor were they told a password they never typed there was wrong');
+        await card.redeem(4);
+        assert.equal(signIns.length, 1, 'settled: it is not tried again');
+    });
+
+    test('set, but the sign-in then fails: the new password is said to be theirs, and is in the box to try again', async () => {
+        const card = codeCard();
+        answer = { named: false, code: 'auth/network-request-failed' };
+        await card.redeem(1);
+        assert.equal(card.face(), 'password');
+        assert.match(card.resetStatus.textContent, /Your new password is set/);
+        assert.equal(card.password.value, PW);
+        assert.match(card.error.textContent, /check your connection/);
+    });
+
+    test('set by somebody locked out for three wrong passwords: the lock was the old one\'s, so it lets them in at once', async () => {
+        const card = mount({ presetName: A });
+        for (const pw of ['one', 'two', 'three']) await attempt(card, pw);
+        assert.equal(card.submit.disabled, true, 'premise: locked');
+        card.$('#loginUseCode').dispatchEvent(new Event('click', { bubbles: true }));
+        card.$('#loginCode').value = CODE; card.$('#loginNewPw').value = card.$('#loginConfirmPw').value = PW;
+        answer = { named: true, code: '' };
+        card.$('#loginCodeForm').dispatchEvent(new Event('submit', { cancelable: true }));
+        await until(() => saved.length > 0);
+        assert.deepEqual(saved, [A]);
+    });
+
+    test('an answer that lands with somebody else in the card is not read out to them — and is remembered for its own person', async () => {
+        const card = codeCard();
+        /** @type {() => void} */ let land = () => {};
+        redeemImpl = () => new Promise((_, no) => { land = () => no(new TypeError('Failed to fetch')); });
+        card.$('#loginCodeForm').dispatchEvent(new Event('submit', { cancelable: true }));
+        await until(() => redeems.length === 1);
+        card.pick(B);   // from a sheet already closing: the pickers are held by now
+        land();
+        await turns(60);
+        assert.equal(card.codeError.textContent, '');
+        card.pick(A);
+        card.code.value = CODE; card.next.value = card.confirm.value = PW;
+        redeemImpl = notThatCode; answer = { named: true, code: '' };
+        await card.redeem(2);
+        assert.deepEqual(saved, [A], 'the password may be set, so it is tried before the refusal is believed');
+    });
+
+    test('a space the keyboard left at the end is not theirs: it is not sent, and the refusal is about the right box', async () => {
+        const card = codeCard();
+        card.next.value = 'shorty1 '; card.confirm.value = 'shorty1';
+        await card.redeem(0);
+        assert.match(card.codeError.textContent, /at least 8 characters/);
+        assert.equal(card.caret(), 'loginNewPw', 'too short, so it is the new password, not its confirmation');
+        card.next.value = `${PW} `; card.confirm.value = PW;
+        await card.redeem(1);
+        assert.deepEqual(redeems, [{ name: A, code: CODE, password: PW }]);
+    });
+
+    test('the return key does what the keyboard calls it: Next moves on, and only the last box sends', async () => {
+        const card = codeCard();
+        const enter = (/** @type {any} */ box, more = {}) => {
+            const e = new Event('keydown', { cancelable: true, bubbles: true }); Object.assign(e, { key: 'Enter', ...more });
+            box.dispatchEvent(e); return e.defaultPrevented;
+        };
+        card.code.focus();
+        assert.equal(enter(card.code, { isComposing: true }), false, 'an input method\'s own Enter is not ours');
+        assert.equal(card.caret(), 'loginCode');
+        assert.equal(enter(card.code), true, 'or the browser sends the form half filled');
+        assert.equal(card.caret(), 'loginNewPw');
+        assert.equal(enter(card.next), true);
+        assert.equal(card.caret(), 'loginConfirmPw');
+        assert.equal(enter(card.confirm), false, 'Go is the browser\'s to answer: it submits');
+    });
 });

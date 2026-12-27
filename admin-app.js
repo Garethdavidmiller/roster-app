@@ -21,7 +21,7 @@ import { getSession, clearSession, sessionReady, reconcileExpiredIdentity } from
 import { navGatesFor } from './auth-policy.js';
 import { deleteIfUnchanged, landWrite, allowanceFiguresState, allowanceFiguresHeld, whenAllowanceFigures, onAllowanceFiguresSettled } from './admin-override-store.js';
 import { allowanceSheetLine } from './al-allowance-state.js';
-import { PILL_TYPES, getAllOverrides, buildMemberDateMap, initOverrides, loadOverrides, renderWeekGrid, updateWeekNavLabel, renderTable, executeSave, formatDisplay, resetBulkPills, updateSaveBtn, resetTableMemberFilter, _hasStagedEdits, isSaveInFlight, setSaveInFlight, hasOverrideAuthorityFor, ensureMemberLoaded, sendingDays } from './admin-overrides.js';
+import { PILL_TYPES, getAllOverrides, buildMemberDateMap, initOverrides, loadOverrides, renderWeekGrid, updateWeekNavLabel, renderTable, executeSave, formatDisplay, resetBulkPills, updateSaveBtn, resetTableMemberFilter, _hasStagedEdits, isSaveInFlight, sendAlone, hasOverrideAuthorityFor, ensureMemberLoaded, sendingDays } from './admin-overrides.js';
 import { readWeekDraft, applyWeekDraft, unsavedWeekDraft, keptWeekDraft } from './admin-week-row-state.js';
 import { typePillHtml } from './admin-shift-types.js';
 import { syncWeekAfterOwnWrite } from './admin-own-write.js';
@@ -56,7 +56,7 @@ import { markPageReady } from './perf-reporter.js';
 import { createFeedback } from './admin-feedback.js';
 import { initAdminWeekSwipe } from './admin-week-swipe.js';
 import { resolveDeepLink, createDeepLinkLanding } from './admin-deep-link.js';
-import { withSlowSaveNotice, writesInFlight, STILL_SAVING_LINE } from './slow-save.js';
+import { withSlowSaveNotice, writesInFlight } from './slow-save.js';
 import { initWeekHead } from './admin-week-head.js';
 import { showLeaveNotice } from './admin-notice.js';
 import { scrollMotion } from './card-collapse.js';
@@ -272,6 +272,7 @@ export function init() {
             userMadeChanges = false;
             // Or "Save anyway" writes the batch just discarded.
             hideALConfirm('week');
+            dropRefusals('formFeedback');
             if (_pendingNavigate) { const fn = _pendingNavigate; _pendingNavigate = null; Promise.resolve(fn()).finally(refocus); }
             else refocus();
         };
@@ -381,13 +382,7 @@ export function init() {
     const _leaveYearPanel = initLeaveYearPanel({
         getMember: () => teamMembers.find(m => m.name === alMember.value) ?? null,
         hasAuthority: hasOverrideAuthorityFor, getOverrides: getAllOverrides,
-        // ONE WRITE AT A TIME ON THIS PAGE, as the range cards and the week grid: a move and a booking, each checked while the
-        // other was still sending, together took a year past its allowance with nothing asked.
-        save: async (args) => {
-            if (isSaveInFlight()) throw Object.assign(new Error('another save is out'), { line: STILL_SAVING_LINE });
-            setSaveInFlight(true);
-            try { return await setLeaveYear({ ...args, changedBy: currentUser ?? '' }); } finally { setSaveInFlight(false); }
-        },
+        save: (args) => sendAlone(() => setLeaveYear({ ...args, changedBy: currentUser ?? '' })),
         onSaved: () => refreshLeaveViews(),
         // A move into the earlier year uses the clerks' figures, never the code's (admin-leave-year.js).
         allowance,
@@ -405,6 +400,9 @@ export function init() {
     });
     function updateALBanner() { _alBanner.update(); }
 
+    /** Whose days they are to the reader, asked live, as `_syncMemberFor`. @returns {'their'|'your'} */
+    const whose = () => (currentIsAdmin || currentIsManager ? 'their' : 'your');
+
     // One press of Save (admin-week-save-flow.js). The bar is read when a save asks: it is built further down.
     saveBtn.addEventListener('click', createWeekSave({ doc: document, weekGrid, fieldMember, showError, hideFeedback,
         askOverAllowance: (o) => _confirmBar.show(o),
@@ -412,7 +410,7 @@ export function init() {
         // sign-in sets who it is late.
         mayOverride: () => currentIsAdmin && currentUser === CONFIG.MASTER_ADMIN,
         askOverride: (o) => _confirmBar.show({ ...o, owner: 'week', yes: 'Override and save' }),
-        whose: () => (currentIsAdmin || currentIsManager ? 'their' : 'your') }));
+        whose }));
 
     // The staged bar duplicates Save and Discard at the foot, so nobody scrolls up.
     document.getElementById('stagedSaveBtn')?.addEventListener('click', () => saveBtn.click());
@@ -420,6 +418,7 @@ export function init() {
         userMadeChanges = false;
         // "Save anyway" after a discard must not write the batch back.
         hideALConfirm('week');
+        dropRefusals('formFeedback');
         // The bar is about to go under the pressed button: focus goes to the week's date button, not to a receipt
         // about the work just thrown away.
         /** @type {HTMLElement|null} */ (document.getElementById('weekNavLabel'))?.focus({ preventScroll: true });
@@ -453,12 +452,21 @@ export function init() {
         _confirmBar.recheck();
     }
 
+    /** A REFUSAL GOES WITH WHAT WAS REFUSED, the days let go of or the person, whom it does not name; a receipt names its
+     *  person, so it stays. @param {...string} ids the lines to clear; none, every card's */
+    function dropRefusals(...ids) {
+        for (const id of ids.length ? ids : ['formFeedback', 'alFeedback', 'sickFeedback', 'listFeedback']) {
+            const el = document.getElementById(id);
+            if (el?.classList.contains('error')) { el.classList.remove('error'); el.textContent = ''; }
+        }
+    }
+
     let lastFieldMember = fieldMember.value;
     /** Point the AL and Absence cards, banner, lists and previews at `name` (fieldMember and fieldDate already set).
      *  ONE list for every path that switches member: one missed step and the booked box's ✕ could delete the previous
      *  member's periods. @param {string} name */
     function _followMember(name) {
-        if (name !== lastFieldMember) { _bookedPeriods.resetPinned(); _landing.drop(); }   // a year, or a landing, for someone else
+        if (name !== lastFieldMember) { _bookedPeriods.resetPinned(); _landing.drop(); dropRefusals(); }   // a year, a landing or a refusal, for someone else
         lastFieldMember = name;
         lsSet(SELECTED_MEMBER, name);
         _setSelectValue(alMember, name);
@@ -550,8 +558,9 @@ export function init() {
             ensureMemberLoaded(memberName).catch(() => { /* the load path renders its own retry */ });
             userMadeChanges = false;
         };
-        // Asks about UNSAVED edits as every navigation does. The booking is already saved; this governs only the
-        // jump.
+        // Asks about UNSAVED edits as every navigation does: the booking is saved, and this governs only the jump. NOT OVER A
+        // QUESTION ALREADY UP, or Discard goes to this booking's week and not to the one asked for.
+        if (bannerOpen()) return;
         if (confirmNavigate(go)) go();
     }
 
@@ -599,7 +608,7 @@ export function init() {
     _refreshAlPreview = initALSection({
         alMember,
         syncMemberDisplay,
-        populateMemberDropdown, lastMember,
+        populateMemberDropdown, whose,
         updateALBanner, updateALBookedBox, refreshLeaveViews, showBooked: (days) => _bookedPeriods.showBooked('alBookedBox', days),
         // ONLY the AL picker: the Absence card has no per-year figure.
         setALPickerYear: (/** @type {number} */ y) => { alPickerViewYear = y; },
@@ -609,7 +618,7 @@ export function init() {
 
     _refreshSickPreview = initSickSection({
         sickMember,
-        syncSickMemberDisplay, populateMemberDropdown, lastMember,
+        syncSickMemberDisplay, populateMemberDropdown, whose,
         updateSickBookedBox, refreshLeaveViews, showBooked: (days) => _bookedPeriods.showBooked('sickBookedBox', days),
         getCurrentUser: () => currentUser, showInChangeAShift,
         showSuccess: rangeSuccess,
@@ -625,7 +634,7 @@ export function init() {
         allowance,
         showConfirm: (q) => _confirmBar.show(q),
         sessionReady, signedIn: () => !!auth.currentUser,
-        commit: (shown) => withSlowSaveNotice(writeWithClaimRetry(() => deleteIfUnchanged(shown)), { held: false }),
+        commit: (shown) => sendAlone(() => withSlowSaveNotice(writeWithClaimRetry(() => deleteIfUnchanged(shown)), { held: false })),
         landDelete: (ids, draw) => landWrite([], ids, draw),
         afterDelete: () => { renderTable(); refreshLeaveViews(); },
         syncWeek: syncWeekAfterOwnWrite,
@@ -848,10 +857,14 @@ export function init() {
         // Loads the SELECTED MEMBER only. Drawn FIRST, so the week says "Loading…" while it reads.
         renderWeekGrid();
         loadOverrides().then(_offerDraft).catch((err) => console.error('[Admin] The unsaved-changes offer failed:', err))
-            .finally(() => { showLeaveNotice({ member: currentUser, openLeaveCard: () => _landOn('#book-annual-leave') }); });   // last
+            .finally(() => { showLeaveNotice({ member: currentUser, openLeaveCard: () => {
+                // It asks about the reader's OWN leave; an admin's card opens on whoever they last chose.
+                if (currentUser && fieldMember.value !== currentUser) showInChangeAShift(currentUser, fieldDate.value);
+                _landOn('#book-annual-leave');
+            } }); });   // last
         // An installed app stays open for days, and a station PC past midnight. Back after five minutes away, or on a new
         // day, with nothing staged or sending, the week is read again.
-        const readAgain = () => { if (!hasUnsavedChanges() && writesInFlight() === 0 && !isSaveInFlight()) loadOverrides(); };
+        const readAgain = () => { if (!_busy()) loadOverrides(); };
         onReturnToPage(5 * 60_000, readAgain);
         onNewDay(readAgain);
 
@@ -868,11 +881,10 @@ export function init() {
     }
 
     // An update reload waits for unsaved changes and for writes still on their way; both are asked again at that
-    // moment.
-    registerServiceWorker({
-        beforeReload: () => reloadWhenNotBusy(() => hasUnsavedChanges() || writesInFlight() > 0),
-        isBusy: () => hasUnsavedChanges() || writesInFlight() > 0,   // a notification tap asks too
-    });
+    // moment. A save READS before it writes, so its own lock is asked as well as the writes.
+    const _sending = () => isSaveInFlight() || writesInFlight() > 0;
+    const _busy = () => hasUnsavedChanges() || isSaveInFlight() || writesInFlight() > 0;
+    registerServiceWorker({ beforeReload: () => reloadWhenNotBusy(_busy), isBusy: _busy });   // a notification tap asks too
 
     function wireNavPanel() {
         initNavPanel({
@@ -883,7 +895,7 @@ export function init() {
             ...navGatesFor(currentUser),
             onLogoClick: () => openAboutLightbox?.(),
             // Asked BEFORE anything is released (page-session.js).
-            beforeSignOut: askBeforeSignOut(hasUnsavedChanges),
+            beforeSignOut: askBeforeSignOut(hasUnsavedChanges, _sending),
             onSignOut:   () => signOutAndLeave(),
         });
         // The Calendar pill carries the week's date, so the Calendar opens on that month. Wired HERE and guarded per

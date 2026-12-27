@@ -34,6 +34,10 @@ import { setStatus, markFault } from './status-text.js';
 /** How many email forms this page has opened, for their error lines' ids. */
 let _emailForms = 0;
 
+/** Focus may follow a write only from the page (a button disabled while it was out drops it there) or from what a redraw
+ *  removed — never out of a box the admin has moved on to. Ask AFTER the redraw. @param {Element|null} was  what had it */
+const focusWasHere = (was) => !was || was === document.body || !was.isConnected;
+
 /**
  * Draw Account status, joining getAllStaffContacts + getAllPasswordStatus (both admin-only). A failed load offers Try
  * again, which runs this again.
@@ -57,12 +61,24 @@ export async function initAccountStatus({ onRequestAnswered } = {}) {
     let emailMap = new Map();
     /** @type {Map<string, any>} name → passwordStatus doc */
     let statusMap = new Map();
-    /** Work emails this page has changed: a read asked for before one landed may hold the old address. */
-    let emailWrites = 0;
-    /** @param {any[]} contacts */
-    const takeContacts = (contacts) => { emailMap = new Map(contacts.filter(c => c.workEmail).map(c => [c.memberName, c.workEmail])); };
-    /** @param {any[]} statuses */
-    const takeStatuses = (statuses) => { statusMap = new Map(statuses.map(s => [s.memberName, s])); };
+    /**
+     * Reads numbered as they are ASKED for, because two can be out at once: an older one landing last is not taken, or it
+     * would put "✓ Own" back on somebody just reset. This page's own write is newer than every read before it (`wrote`).
+     * @param {() => Promise<any[]>} read @param {(rows: any[]) => void} take
+     */
+    const inOrder = (read, take) => {
+        let asked = 0, taken = 0;
+        return {
+            read: async () => {
+                const mine = ++asked;
+                const rows = await withClaimRetry(read);
+                if (mine > taken) { taken = mine; take(rows); }
+            },
+            wrote: () => { taken = asked; },
+        };
+    };
+    const contacts = inOrder(getAllStaffContacts, rows => { emailMap = new Map(rows.filter(c => c.workEmail).map(c => [c.memberName, c.workEmail])); });
+    const statuses = inOrder(getAllPasswordStatus, rows => { statusMap = new Map(rows.map(s => [s.memberName, s])); });
 
     /** AUTH_AND_SESSIONS.md → "Password migration status"; isPasswordMigrated (auth-identity.js) is the one source. */
     const migrated = (/** @type {string} */ name) => isPasswordMigrated(statusMap.get(name));
@@ -76,8 +92,7 @@ export async function initAccountStatus({ onRequestAnswered } = {}) {
     const focusGradeFilter = () =>
         /** @type {HTMLElement|null} */ (document.getElementById('acctGradeFilterTrigger') ?? filterSelect)?.focus({ preventScroll: true });
     /**
-     * After an email is saved or removed, focus goes to the member's own button in the NEW row, or the grade filter
-     * if the row is gone.
+     * After an email is saved or removed, focus goes to the member's own button in the NEW row, or the grade filter.
      * @param {string} name
      */
     const focusEmailBtnOf = (name) => {
@@ -179,7 +194,7 @@ export async function initAccountStatus({ onRequestAnswered } = {}) {
         const typed = /** @type {HTMLInputElement|null} */ (f.querySelector('.email-set-input'))?.value.trim() ?? '';
         return typed !== (emailMap.get(f.dataset.member ?? '') ?? '') ? 'editing' : null;
     };
-    /** @type {import('./unsaved-work.js').WorkState[]} */
+    /** @type {Array<'editing'|'saving'|'failed'|'unconfirmed'>} */
     const WORST_FIRST = ['unconfirmed', 'failed', 'saving', 'editing'];
     reportWork('a work email', () => {
         const forms = new Set([...(listEl?.querySelectorAll('.email-set-form') ?? []), ...parked.values()]);
@@ -187,9 +202,11 @@ export async function initAccountStatus({ onRequestAnswered } = {}) {
         return WORST_FIRST.find(w => held.includes(w)) ?? null;
     });
     // A code's or a Reset's answer is on this card and nowhere else, so while one is out it is work an update's reload
-    // would lose. (A code already SHOWN is safe: nothing reloads under an open pop-up — sw-register.js.)
-    reportWork('a one-time code', () => (ledger.anyBusy('code') ? 'saving' : null));
-    reportWork('a password reset', () => (ledger.anyBusy('reset') || ledger.anyBusy('remove') ? 'saving' : null));
+    // would lose — but the SERVER's work, which goes on without the page, so nobody is told it would be undone. (A code
+    // already SHOWN is safe: nothing reloads under an open pop-up — sw-register.js.)
+    reportWork('a one-time code', () => (ledger.anyBusy('code') ? 'server' : null));
+    reportWork('a password reset', () => (ledger.anyBusy('reset') ? 'server' : null));
+    reportWork('a work email being removed', () => (ledger.anyBusy('remove') ? 'saving' : null));
     function sayParked() {
         if (!parkedEl) return;
         const names = [...parked.keys()];
@@ -260,13 +277,6 @@ export async function initAccountStatus({ onRequestAnswered } = {}) {
     const emailBtnOf = (name) => /** @type {HTMLButtonElement|null|undefined} */ (rowOf(name)?.querySelector('.email-set-btn:not(.email-set-btn--remove)'));
     /** @param {string} name */
     const codeBtnOf = (name) => /** @type {HTMLButtonElement|null|undefined} */ (rowOf(name)?.querySelector('.btn-acct-code'));
-
-    /**
-     * Focus may follow a landed write only from the page, or from something the redraw removed — never out of a box
-     * the admin has moved on to. Ask AFTER the redraw.
-     * @param {Element|null} was  the focused element as the write landed
-     */
-    const focusWasHere = (was) => !was || was === document.body || !was.isConnected;
 
     /** @param {{ name: string }} m */
     const buildRow = (m) => {
@@ -372,8 +382,8 @@ export async function initAccountStatus({ onRequestAnswered } = {}) {
                 sayError(contactEmailProblemWords(problem, { empty: 'Enter their work email address, or select Cancel.', whose: 'a' }), input);
                 input.focus(); return;
             }
-            // Held while the save is out: the row is redrawn when it lands, so a correction typed meanwhile would
-            // vanish.
+            const hadFocus = document.activeElement === saveBtn;
+            // Held while the save is out: the row is redrawn as it lands, over anything typed meanwhile.
             saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; sayError(''); input.readOnly = true;
             // A save cannot be called back, so the row's Cancel is held.
             form.dataset.state = 'saving';
@@ -381,7 +391,7 @@ export async function initAccountStatus({ onRequestAnswered } = {}) {
             if (heldBtn) heldBtn.disabled = true;
             try {
                 await withSlowSaveNotice(saveStaffContact(m.name, email));
-                emailWrites++;
+                contacts.wrote();
                 emailMap.set(m.name, email);
                 // A saved address supersedes a removal that failed.
                 ledger.setSaid(m.name, { removeError: undefined, removeUnknown: undefined });
@@ -401,6 +411,7 @@ export async function initAccountStatus({ onRequestAnswered } = {}) {
                 if (parked.get(m.name) === form) sayParked();
                 const btn = emailBtnOf(m.name);
                 if (btn) btn.disabled = false;
+                if (hadFocus && focusWasHere(document.activeElement)) (unknown ? input : saveBtn).focus({ preventScroll: true });
             }
         });
 
@@ -427,7 +438,7 @@ export async function initAccountStatus({ onRequestAnswered } = {}) {
         try {
             await withSlowSaveNotice(deleteStaffContact(m.name));
             ledger.setBusy(m.name, 'remove', false);
-            emailWrites++;
+            contacts.wrote();
             emailMap.delete(m.name);
             const was = document.activeElement;
             redrawMember(m.name);
@@ -436,8 +447,7 @@ export async function initAccountStatus({ onRequestAnswered } = {}) {
         } catch (e) {
             console.error('[AccountStatus] email remove failed', e);
             ledger.setBusy(m.name, 'remove', false);
-            // Never silent: KEPT in the ledger, so the row says it however often it is redrawn, or when the grade
-            // filter shows it again.
+            // Never silent: KEPT in the ledger, so the row says it whenever it is next drawn.
             const row = rowOf(m.name);
             tell(m.name, { unseen: !row, removeUnknown: isUnknownOutcome(e),
                 removeError: writeFailureLine(e, { failed: 'Couldn’t remove', what: 'this removal', whereToCheck: 'this list' }) });
@@ -458,8 +468,7 @@ export async function initAccountStatus({ onRequestAnswered } = {}) {
     };
 
     /**
-     * Tell the admin what became of a reset or a code, AFTER it. One button, "OK": a "Cancel" would read as a way to
-     * undo it.
+     * Tell the admin what became of a reset or a code, AFTER it. "OK" alone: a "Cancel" would read as a way to undo it.
      * @param {string} name @param {{ title?: string, message: string }} note
      */
     const report = (name, note) => confirmDialog({ ...note, confirmLabel: 'OK', cancelLabel: null })
@@ -500,13 +509,12 @@ export async function initAccountStatus({ onRequestAnswered } = {}) {
     }
 
     /**
-     * Read the password statuses again for one member's row. Best-effort: if it fails, never show "Try again" (a
-     * redundant second go).
+     * Read the password statuses again for one member's row. Best-effort: a failure never shows "Try again".
      * @param {'code'|'reset'} what @param {string} name @param {HTMLButtonElement} btn
      */
     async function rereadRow(what, name, btn) {
         try {
-            takeStatuses(await withClaimRetry(getAllPasswordStatus));
+            await statuses.read();
             // Focus that was on this button, or had fallen to the page from it, follows the row.
             const follow = document.activeElement === btn || document.activeElement === document.body;
             redrawMember(name);   // this row alone: another may hold a form being typed in
@@ -516,9 +524,19 @@ export async function initAccountStatus({ onRequestAnswered } = {}) {
         }
     }
 
+    /** Whose phone the last question was told is lost. The next one (the Reset instead of a code, "Try again") starts with that
+     *  tick: missed, it would send the reset notice to that phone. Cancel, or an answer, starts afresh. @type {Set<string>} */
+    const lostPhones = new Set();
+    /** Ask, and keep the tick for the next question. @param {string} name @param {ReturnType<typeof codeQuestion>|ReturnType<typeof resetQuestion>} question */
+    const askAbout = async (name, question) => {
+        const answer = await confirmWithOption(question);
+        if (answer.option) lostPhones.add(name); else lostPhones.delete(name);
+        return answer;
+    };
+
     async function giveCode(/** @type {string} */ name, /** @type {HTMLButtonElement} */ btn) {
         if (nextAct(name, ledger) === 'reset') return doReset(name, btn);   // "Try again" after a reset that failed
-        const { confirmed, option: lostDevice, other } = await confirmWithOption(codeQuestion(name));
+        const { confirmed, option: lostDevice, other } = await askAbout(name, codeQuestion(name, lostPhones.has(name)));
         if (other) return doReset(name, btn);
         if (!confirmed) return;
         started('code', name, btn);
@@ -537,6 +555,7 @@ export async function initAccountStatus({ onRequestAnswered } = {}) {
             failed('code', name, codeFailure(name, null, { lostDevice }));
             return;
         }
+        lostPhones.delete(name);
         // SHOWN FIRST: it is the only copy, and nothing after it may stand in its way.
         showCode(result.code, codeGiven(name, result, { lostDevice })).then(() => focusCodeBtn(name));
         onRequestAnswered?.();
@@ -545,8 +564,14 @@ export async function initAccountStatus({ onRequestAnswered } = {}) {
 
     async function doReset(/** @type {string} */ name, /** @type {HTMLButtonElement} */ btn) {
         // Every word about a reset is operations-reset.js's, beside the reasoning for what each may claim.
-        const { confirmed, option: lostDevice } = await confirmWithOption(resetQuestion(name));
-        if (!confirmed) return;
+        const { confirmed, option: lostDevice } = await askAbout(name, resetQuestion(name, lostPhones.has(name)));
+        if (!confirmed) {
+            // "Try again" turned down: the button offers a code again, or this person could not be given one until a reload.
+            if (ledger.said(name).reset === 'retry') ledger.setSaid(name, { reset: undefined });
+            const live = codeBtnOf(name);
+            if (live) paintCode(live, name, ledger);
+            return;
+        }
         started('reset', name, btn);
         /** @type {any} */ let result;
         try {
@@ -554,9 +579,10 @@ export async function initAccountStatus({ onRequestAnswered } = {}) {
         } catch (e) {
             console.warn('[Operations] resetMemberPassword failed:', e);
             // A timeout or a refusal offers no Retry: one may have landed, the other cannot change.
-            failed('reset', name, resetFailure(name, e));
+            failed('reset', name, resetFailure(name, e, { lostDevice }));
             return;
         }
+        lostPhones.delete(name);
         // Null when the row's own receipt says it all.
         const outcome = resetOutcome(name, result, { lostDevice });
         if (outcome) {
@@ -584,12 +610,7 @@ export async function initAccountStatus({ onRequestAnswered } = {}) {
 
     try {
         await sessionReady;
-        const [contacts, statuses] = await Promise.all([
-            withClaimRetry(getAllStaffContacts),
-            withClaimRetry(getAllPasswordStatus),
-        ]);
-        takeContacts(contacts);
-        takeStatuses(statuses);
+        await Promise.all([contacts.read(), statuses.read()]);
         content.removeAttribute('aria-busy');
 
         content.innerHTML = '';
@@ -627,11 +648,8 @@ export async function initAccountStatus({ onRequestAnswered } = {}) {
         filterSelect.addEventListener('change', () => renderForGrade(filterSelect.value));
         renderForGrade('');
         refreshDrawnStatus = async () => {
-            const before = emailWrites;
             try {
-                const [contacts, statuses] = await Promise.all([withClaimRetry(getAllStaffContacts), withClaimRetry(getAllPasswordStatus)]);
-                takeStatuses(statuses);
-                if (before === emailWrites) takeContacts(contacts);
+                await Promise.all([contacts.read(), statuses.read()]);
                 behind = true;
                 catchUp();
             } catch (e) {
@@ -662,14 +680,12 @@ export function createResetRequests({ attention, card: resetRequestsCard }) {
     let _rrLoading = false;
     let _rrReloadPending = false;
     let _rrPendingOpen = false;   // a queued reload inherits the strongest ask it stood in for
-    let _rrRefocus = false;       // a Clear landed: the redraw takes its button away, and focus with it
+    let _rrRefocus = false;       // a Clear landed: the redraw it asked for takes its button away, and focus with it
     /**
      * Focus the next Clear, or the list when none is left — only where the redraw dropped it.
      * @param {HTMLElement} content
      */
     const refocus = (content) => {
-        if (!_rrRefocus) return;
-        _rrRefocus = false;
         if (document.activeElement && document.activeElement !== document.body) return;
         const next = /** @type {HTMLElement|null} */ (content.querySelector('.btn-rr-clear:not([disabled])'));
         if (!next) content.tabIndex = -1;
@@ -684,6 +700,10 @@ export function createResetRequests({ attention, card: resetRequestsCard }) {
         // AFTER the last Clear, or an older snapshot repaints a cleared row as a ghost.
         if (_rrLoading) { _rrReloadPending = true; _rrPendingOpen = _rrPendingOpen || autoOpen; return; }
         _rrLoading = true;
+        // THE PLACE A CLEAR HANDS ON IS ITS OWN READ'S: not one already out, whose list still holds the row, nor one an hour
+        // later should its own have failed.
+        const afterClear = _rrRefocus;
+        _rrRefocus = false;
         content.setAttribute('aria-busy', 'true');
         try {
             await sessionReady;
@@ -694,15 +714,14 @@ export function createResetRequests({ attention, card: resetRequestsCard }) {
             if (!requests.length) {
                 // The same "all clear" as the Error Log's: a quieter one reads as "not loaded yet".
                 content.innerHTML = '<p class="email-count-done"><span aria-hidden="true">✓</span> No outstanding requests.</p>';
-                refocus(content);
+                if (afterClear) refocus(content);
                 return;
             }
             // Open when there IS a request: somebody is locked out right now, and this card is collapsed by default.
             if (autoOpen) resetRequestsCard.setOpen(true);
             const putBack = keepPlace(content);   // a re-read on return to the tab must not take the keyboard out of its row
             content.innerHTML = `<div class="rr-list">${requests.map(r => {
-                // Escaped although the writer is server-validated: a crafted name could break out of data-member and
-                // retarget Clear.
+                // Escaped although the writer is server-validated: a crafted name could retarget Clear.
                 const safeName = escapeHtml(r.memberName);
                 const when = r.requestedAt?.toDate?.() ? relativeTime(r.requestedAt.toDate()) : 'recently';
                 const again = (Number(r.count) || 1) > 1 ? ` · asked ${Number(r.count)} times` : '';
@@ -725,7 +744,7 @@ export function createResetRequests({ attention, card: resetRequestsCard }) {
             }).join('')}</div>`;
             content.querySelectorAll('.btn-rr-clear').forEach(btn => {
                 btn.addEventListener('click', async () => {
-                    const name = /** @type {HTMLElement} */ (btn).dataset.member || '';
+                    const name = /** @type {HTMLElement} */ (btn).dataset.member || '', hadFocus = document.activeElement === btn;
                     /** @type {HTMLButtonElement} */ (btn).disabled = true;
                     const row = btn.closest('.rr-row');
                     row?.querySelector('.rr-error')?.remove();
@@ -743,13 +762,13 @@ export function createResetRequests({ attention, card: resetRequestsCard }) {
                         if (live && live !== row && unknown) /** @type {HTMLButtonElement|null} */ (live.querySelector('.btn-rr-clear'))?.setAttribute('disabled', '');
                         live?.querySelector('.rr-error')?.remove();
                         live?.append(msg);
+                        if (hadFocus && !unknown && focusWasHere(document.activeElement)) /** @type {HTMLElement|null|undefined} */ (live?.querySelector('.btn-rr-clear'))?.focus({ preventScroll: true });
                     }
                 });
             });
             putBack();
-            refocus(content);
+            if (afterClear) refocus(content);
         } catch (e) {
-            _rrRefocus = false;   // the Clear this was for is over, and the next good read is not its answer
             console.error('[ResetRequests] could not be loaded', e);
             content.removeAttribute('aria-busy');
             if (chip) chip.textContent = '';   // a stale count above an error panel

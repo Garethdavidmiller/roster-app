@@ -60,9 +60,6 @@ body { font-size: var(--type-body); color: var(--text-dark); }
 }
 .btn-contact-remove { padding: 0; cursor: pointer; line-height: 1.4; position: relative; touch-action: manipulation; }   /* its look is the Satin block's */
 .btn-contact-remove[hidden] { display: none; }   /* the companion page-visibility-parity.test.mjs asks for */
-@media (hover: hover) and (pointer: fine) {
-    .btn-contact-remove:hover { opacity: 0.75; }
-}
 .contact-feedback {
     min-height: 18px;
     font-size: var(--type-small);
@@ -274,9 +271,9 @@ body { font-size: var(--type-body); color: var(--text-dark); }
     .card-explainer, .install-note {
       color: var(--text-dark); font-size: var(--type-label); margin: 0 0 12px; max-width: none;
     }
-    .install-note { margin-bottom: 8px; }   
+    .install-note { margin-bottom: 8px; }
     .card-explainer strong { color: var(--primary-blue); }
-    :is(.field-eyebrow, .contact-label) {   /* colour, size and weight: Admin's ONE FIELD LABEL rule */
+    :is(.field-eyebrow, .contact-label):not(.dialog-lb-content *) {   /* a dialog spaces its own; colour, size and weight: Admin's ONE FIELD LABEL rule */
       display: block; margin: 12px 0 4px; letter-spacing: 0; text-transform: none;
     }
     :is(.pw-help, .pw-forgot) { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
@@ -289,18 +286,14 @@ body { font-size: var(--type-body); color: var(--text-dark); }
       color: var(--text-dark); font-size: var(--type-small); line-height: 1.4;
     }
     .pw-nudge:not([hidden])::before { content: '⚠ '; content: '⚠ ' / ''; color: var(--orange-text); font-weight: 700; }
-    /* What a save says: the green tile; a refusal the error's. The box is shared-cards.css's receipt. */
+    /* What a save says: the box and its colours are shared-cards.css's receipt. */
     .contact-feedback:not(:empty) { margin: 10px 0 0; color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; }
-    .contact-feedback:is(.ok, .err):not(:empty) { padding: 10px 12px; }
-    .contact-feedback.ok:not(:empty) {
-      background: color-mix(in oklab, var(--green) 9%, white); color: var(--success-text);
-    }
-    .contact-feedback.err:not(:empty) { color: var(--error-text); }
     /* Removing a saved email destroys a record: the error's ink, a full-width act with its reach. */
     .btn-contact-remove:not([hidden]) {
       display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 8px 0 0;
-      background: none; border: 0; color: var(--error-text); font-size: var(--type-body); font-weight: 600; text-decoration: none;
+      background: none; border: 0; border-radius: var(--radius-button); color: var(--error-text); font-size: var(--type-body); font-weight: 600; text-decoration: none;
     }
+    @media (hover: hover) and (pointer: fine) { .btn-contact-remove:not([hidden]):hover { background: color-mix(in oklab, var(--error-red) 7%, white); } }
     /* WHAT NOTIFICATIONS BRING: an emoji and a name each, in plain words (owner, 27 Dec 2026): in a pill they looked like
        buttons. The words come from the kind's `data-kind` and its emoji from `data-e` (settings.html). The span's own
        text ("Daily Huddle ·", punctuated by notif-card.js → punctuateKinds) stays for a screen reader, drawn at

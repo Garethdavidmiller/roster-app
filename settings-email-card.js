@@ -152,7 +152,7 @@ export function initEmailCard({ member, reportSetting, cardHandles }) {
     let readSays = 'Checking for a saved email…';
     setFeedback(readSays, '');
     const saveHasSpoken = () => feedback.textContent !== readSays;
-    const sayRead = (/** @type {string} */ msg, /** @type {string} */ state) => { if (!saveHasSpoken()) setFeedback(readSays = msg, state); };
+    const sayRead = (/** @type {string} */ msg, /** @type {string} */ state) => { if (msg !== readSays && !saveHasSpoken()) setFeedback(readSays = msg, state); };   // written again, it is read out again
     /** @type {ReturnType<typeof setTimeout>|undefined} */ let again;
     /** @param {Awaited<ReturnType<typeof getStaffContact>>} data */
     const landed = (data) => {

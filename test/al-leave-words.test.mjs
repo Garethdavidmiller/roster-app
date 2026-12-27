@@ -261,9 +261,10 @@ test('the carry-over is explained, and only what it does not explain is an allow
     assert.equal(part[2], 'The sheet allows 33 (32, plus 1 carried forward), and the app 32.');
     // Where the choice is, for the January days themselves (owner, 22 Dec 2026): here before they are saved, in
     // Admin once the app holds them.
-    const placing = (/** @type {string} */ state, date = '2027-01-04') => personNotes(person({ sheet: { ...person().sheet, carriedForward: 3 },
-        days: [day({ kind: 'leave', state, date })] }), 2027)[0];
+    const placing = (/** @type {string} */ state, date = '2027-01-04', o = {}) => personNotes(person({ sheet: { ...person().sheet, carriedForward: 3 },
+        days: [day({ kind: 'leave', state, date })] }), 2027, o)[0];
     assert.match(placing('not-in-app'), /tick them under “January leave” below\.$/);
+    assert.match(placing('not-in-app', undefined, { checkOnly: true }), /which days they pay for\.$/);   // no such fold is drawn on a copy only checked
     assert.match(placing('match'), /move them on the Admin page, under “Which year’s allowance”\.$/);
     // Only a January day can be last year's, so with none on the sheet there is nowhere to send the reader.
     for (const state of ['not-in-app', 'match']) {

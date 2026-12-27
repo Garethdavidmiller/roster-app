@@ -1,38 +1,16 @@
 // @lane hygiene
 /**
  * runner-parity.test.mjs — AN OPT-IN SPEC MUST NOT RUN IN THE BEHAVIOURAL LANES.
- * Run: node scripts/run-tests.mjs test/runner-parity.test.mjs   (part of `npm run test:hygiene`)
  *
- * ── WHY THIS FILE EXISTS ────────────────────────────────────────────────────────────────────────
+ * `playwright.config.mjs` runs everything in `e2e/` but what `testIgnore` names, and `playwright.webkit.mjs` inherits that, so
+ * one opt-in spec left off the list leaks into three lanes at once, two of them gates. It is badly disguised, too:
+ * `visual-webkit.spec.js` in the wrong lane reported screenshot mismatches, which send the next person to regenerate
+ * pictures that were never wrong.
  *
- * `playwright.config.mjs` points at `./e2e` and runs EVERYTHING in it except what `testIgnore`
- * names. Some specs are opt-in and have their own config — the CSP proof, the offline proof, the
- * live health check, the pixel suites and the signed-in journeys — and each one is kept out of the default run by a
- * entry in that single list — hand-typed until 4 Dec 2026, written by `npm run generate:copies` since.
- *
- * `playwright.webkit.mjs` spreads the base config, so it inherits the same list. **One omission
- * therefore leaks into three lanes at once**, and two of them are gates.
- *
- * That is not a hypothetical. `visual-webkit.spec.js` was added at v23.71 and not listed:
- * `smoke` and both `mobile-safari` shards each picked up its six baselines, compared them against
- * the wrong engine's committed PNGs, and failed twelve tests apiece. The suite itself was correct
- * and passing in its own lane the whole time — `visual-webkit` was green on the same run.
- *
- * The failure is also badly disguised. A pixel spec run in the wrong lane does not error with
- * anything resembling "this should not be here"; it reports a screenshot mismatch, which reads
- * like a genuine visual regression and sends the next person to regenerate baselines that were
- * never wrong.
- *
- * ── THE LIST IS WRITTEN, NOT CHECKED (4 Dec 2026) ───────────────────────────────────────────────
- *
- * Until 4 Dec 2026 this file read every opt-in config's `testMatch` and failed when the base
- * `testIgnore` missed one, or held one no config claimed (a spec that runs NOWHERE). Now
- * `npm run generate:copies` (scripts/generate-copies.mjs → playwright-ignore) WRITES `testIgnore`
- * from those same `testMatch` lists, so the two cannot disagree in either direction, and
- * generated-copies.test.mjs fails when the committed line is stale. What stays here is the reader's
- * one subtle rule — a `testMatch` inside `projects:` narrows a lane and is not a lane of its own —
- * and the two rules that are not copies: no lane can be quietly focused, and a second tab of the
- * app carries the suite's routes.
+ * `npm run generate:copies` (→ playwright-ignore) WRITES `testIgnore` from every opt-in config's `testMatch`, and
+ * generated-copies.test.mjs fails when the committed line is stale. What stays here is the reader's one subtle rule — a
+ * `testMatch` inside `projects:` narrows a lane and is not a lane of its own — and the two rules that are not copies: no
+ * lane can be quietly focused, and a second tab of the app carries the suite's routes.
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';

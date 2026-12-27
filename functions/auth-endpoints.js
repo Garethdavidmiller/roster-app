@@ -16,8 +16,7 @@ const { onRequest } = require('firebase-functions/v2/https');
 const { getAuth } = require('firebase-admin/auth');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { nameToEmail, nameToPassword } = require('./auth-identity');
-const { buildPushPayload } = require('./push-notices');
-const { PASSWORD_RESET_BODY } = require('./push-notices');
+const { buildPushPayload, PASSWORD_RESET_BODY } = require('./push-notices');
 const {
     parseSetupActionFlags,
     resolveRosterAuthConfig,
@@ -33,6 +32,7 @@ const { buildAccountReadEndpoints, listAllUsers } = require('./account-reads');
 const { passwordWriteRefused, unwrittenResetAnswer, elevatedClaimsLost, disabledLeaverUids, sweepAgainstPreview } = require('./account-lifecycle');
 const { fieldsOf } = require('./caught');
 const { REGION } = require('./region');
+const rosterMembers = require('./roster-members.json');
 
 /**
  * Stamp `passwordStatus/{member}.resetAt`, against which a device's SILENT sign-in is refused
@@ -91,7 +91,6 @@ async function writeStampedPassword(user, member, patch, { tag, by }) {
         return unwrittenResetAnswer(member, writeErr, { restored });
     }
 }
-const rosterMembers = require('./roster-members.json');
 
 // ── Set up accounts, a member at a time ──
 

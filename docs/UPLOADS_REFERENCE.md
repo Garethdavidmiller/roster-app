@@ -1,5 +1,3 @@
-
-
 # Uploads Reference — how the Huddle, the roster and the documents get in
 
 *Not version-stamped; not a runtime asset.*
@@ -10,7 +8,6 @@ answers, and what happens to a file after it. Uploading one is each card's own s
 ---
 
 ## Huddle ingest — full detail
-
 
 ### Firebase Storage
 
@@ -360,5 +357,6 @@ first:
 3. The latest document is read, and a signed URL requested from `getDocumentUrl` in parallel, against an 8 s budget
    (`DOC_FETCH_BUDGET_MS`). The tab goes to the signed URL, or to the stored `storageUrl` when none came or it names
    a different file (`resolveDocumentOpenUrl`); a `.docx` through Microsoft's Office Online viewer
-   (`officeViewerUrl`). With no document, or a failed read, the tab closes and a lightbox says so.
+   (`officeViewerUrl`). With no document, or a failed read, the tab closes and a lightbox says so. A phone that gives no
+   tab back (the installed iPhone app, or a pop-up blocker) is handed to the Calendar's own viewer instead, by its hash.
 4. Repeat taps on a row are ignored while its own fetch is in flight; the other rows stay live.

@@ -35,12 +35,14 @@ import { initBulkBar, updateBulkSelCount, resetBulkPills } from './admin-bulk-ba
 import { initTimeInputs } from './admin-time-inputs.js';
 import { previewChanges, gridPreviewHtml, stagedCountWords, nowShows } from './admin-day-change.js';
 import { scrollMotion } from './card-collapse.js';
+import { STILL_SAVING_LINE } from './slow-save.js';
+import { noteOpened } from './overlay-tap.js';
 
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 /** @typedef {Parameters<typeof prefillRow>[1]} OverrideRow  a saved change, as the store keeps it */
 
-/** What a member still signed in after leaving the roster is told, on every card (admin-app.js). */
-export const NOT_ON_ROSTER_LINE = 'Your account is no longer on the roster — please contact the admin.';
+/** What a member still signed in after leaving the roster is told, once, in place of their week. */
+const NOT_ON_ROSTER_LINE = 'Your account is no longer on the roster — please contact the admin.';
 
 let _canPickMember = false;   // admin or manager
 /** Whose day it is, to the reader: their colleague's, or their own. */
@@ -81,18 +83,6 @@ export function _hasStagedEdits() {
     const weekGrid = document.getElementById('weekGrid');
     if (!weekGrid) return false;
     return [...weekGrid.querySelectorAll('.day-row')].some(r => isStagedRow(/** @type {HTMLElement} */ (r)));
-}
-
-/** Return every row to its unstaged state, after a save. @returns {void} */
-export function resetStagedRows() {
-    document.getElementById('weekGrid')?.querySelectorAll('.day-row').forEach(rowEl => {
-        const row      = /** @type {HTMLElement} */ (rowEl);
-        const checkbox = /** @type {HTMLInputElement|null} */ (row.querySelector('.day-cb'));
-        const pills    = row.querySelectorAll('.type-pill-btn');
-        const s        = /** @type {HTMLInputElement|null} */ (row.querySelector('.day-start'));
-        const e        = /** @type {HTMLInputElement|null} */ (row.querySelector('.day-end'));
-        if (checkbox) _deactivateRow(row, checkbox, pills, s, e);
-    });
 }
 
 /**
@@ -315,6 +305,8 @@ function wireRow(row, { existing, baseShift }) {
         // new ones did nothing at all.
         startEl.select();
     };
+    // A DOUBLE TAP IS ONE GESTURE (overlay-tap.js, which hears the pills itself): the second half took the day's tick off again.
+    row.addEventListener('click', e => { if (/** @type {Element} */ (e.target).closest('input[type="checkbox"]')) noteOpened(); });
     pills.forEach(pill => pill.addEventListener('click', () => {
         const type = pill.dataset.type ?? '', turnsOn = !pill.classList.contains('active');
         edited(() => pick(pill, type));
@@ -328,6 +320,7 @@ function wireRow(row, { existing, baseShift }) {
             // UNTICKING NEVER DELETES A SAVED CHANGE (owner decision): a saved day goes back to its record; any other
             // is cleared. Removal is its type selected again, or ✕ in Saved Changes.
             const hadStaged = isStagedRow(row);
+            answered();   // a refused day let go of takes its refusal with it
             if (existing) prefillRow(row, existing); else _deactivateRow(row, checkbox, pills, startEl, endEl);
             if (hadStaged) _markChanged();
         }
@@ -487,12 +480,12 @@ let _weekHeld = false;
 export function setSaveInFlight(on, { grid = false, sending = null } = {}) {
     _saveInFlight = !!on;
     _weekHeld = _saveInFlight && grid;
-    if (_saveInFlight) { _sending = sending; _outcomeUnknown = false; } else if (!_outcomeUnknown) _sending = null;
+    if (!_outcomeUnknown) _sending = _saveInFlight ? sending : null;
     _syncInert();
     updateSaveBtn();
 }
 /** The save stopped with its OUTCOME UNKNOWN (signed out mid-save): what it sent may still land, so a draft kept now must
- *  say so, or the next load offers the member their own saved change back as a colleague's. Until the next save. */
+ *  say so, or the next load offers the member their own saved change back as a colleague's. For good: no later save here can start (write-gate.js). */
 export function keepSending() { _outcomeUnknown = true; }
 let _outcomeUnknown = false;
 /** Neither the week nor its many-days panel can be used while the week's own save sends, nor the panel with no week. */
@@ -501,8 +494,19 @@ function _syncInert() {
     if (weekGrid) weekGrid.inert = _weekHeld;
     if (bulkBar)  bulkBar.inert  = _weekHeld || !_weekDrawn;
 }
-/** Is any override write on this page still sending? One lock for the grid AND the range cards. @returns {boolean} */
+/** Is any override write on this page still sending? One lock for the grid, the range cards and `sendAlone`. @returns {boolean} */
 export function isSaveInFlight() { return _saveInFlight; }
+/**
+ * ONE WRITE AT A TIME ON THIS PAGE, for the writes a tap makes at once: a delete, or a leave day moved to another year.
+ * Two together are each checked without the other, so a delete could go under the save replacing the same day, and a move
+ * and a booking take a year past its allowance unasked. Refused while one is out: `line` is what to show.
+ * @template T @param {() => Promise<T>} write @returns {Promise<T>}
+ */
+export async function sendAlone(write) {
+    if (_saveInFlight) throw Object.assign(new Error('another write is out'), { line: STILL_SAVING_LINE });
+    setSaveInFlight(true);
+    try { return await write(); } finally { setSaveInFlight(false); }
+}
 /** What the week's save in flight is sending, or null: kept with a draft taken mid-save (unsaved-draft.js rule 6).
  *  @returns {null|import('./admin-week-row-state.js').SendingDay[]} */
 export function sendingDays() { return _sending; }
@@ -547,9 +551,12 @@ export function updateSaveBtn() {
     saveBtn.disabled = total === 0 || _saveInFlight;
     // The unsaved banner's "Discard and continue" too: a landing save would reset the NEW view's rows.
     for (const id of ['stagedSaveBtn', 'stagedDiscardBtn', 'unsavedDiscardBtn']) { const b = /** @type {HTMLButtonElement|null} */ (document.getElementById(id)); if (b) b.disabled = _saveInFlight; }
-    // …and the banner says what happens next in place of its question, which has no answer to give until the save is back.
+    // …and the banner says what happens next in place of its question. Only this WEEK's save leaves nothing staged, and moves on.
     const wait = document.getElementById('unsavedBannerWait'), question = document.getElementById('unsavedBannerMsg');
-    if (wait) wait.hidden = !_saveInFlight;
+    if (wait) {
+        wait.hidden = !_saveInFlight;
+        wait.textContent = _weekHeld ? 'Still saving. You’ll move on as soon as it’s done.' : 'Another change is still saving. You can discard these once it’s done.';
+    }
     if (question) question.hidden = _saveInFlight;
 
     // The save's own plan, asked ONCE, so the bar and the preview count from one answer.

@@ -104,7 +104,7 @@ All five guide pages share one chrome for consistent behaviour on iOS, Android, 
 It lives in **`guide-shell.css`** (linked by every guide, before each page's CSS) — edit it there once,
 do not re-inline it. `guide-shell.css` defines the whole shared guide palette in its own `:root` —
 the brand tokens (`--navy`, `--navy-dark`, `--gold`), the status fills and borders, the
-greys, `--white` and `--shadow-card` — with the Railcard guide's values (owner, 22 Nov 2026), plus the
+greys and `--white` — with the Railcard guide's values (owner, 22 Nov 2026), plus the
 source banner (`.source-banner`, `.draft-title`). Guide pages do not redefine them; the two document
 guides keep their own four greys on purpose, and `--bg` means the page background on every guide. Each
 "ONE …" rule below has its reasoning in the matching `guide-shell.css` block.
@@ -331,7 +331,7 @@ this mid-transaction and get the right answer fast?"
 - **"For dummies" clarity over completeness.** Plain language; no jargon. If adding a fact makes the page harder to scan, leave it out.
 - **Glanceable card layout.** One card per railcard. Rows: Save / When / Class, and Card or Who only where genuinely needed.
 - **A card's colour = its Mon–Fri time rule only.** Green = any time. Amber = morning restriction. Red = Network (strictest). Navy = no Railcard time of its own (GroupSave, and Jobcentre Plus, whose source publishes none — green would assert "any time", which nobody has sourced; audit, 16 Dec 2026). Do not repurpose these colours. On screen Satin draws the colour as a tint over the whole card; on paper it is the 4px stripe (`railcard-guide.css` → the card).
-- **The quick check's colours mark the KIND of rule, a card's colour its own rule** (owner's call O4, 16 Dec 2026). So Two Together and the Gold Card sit in the red "Fixed Railcard cutoff" group while their cards are amber: the group says what kind of rule to apply, the ⊘ token and the words carry it, and the card says how strict. Do not recolour either to match the other. `guide-sources.test.mjs` → "the quick check lists each card under the kind its own When row shows" holds the group to each card's When token.
+- **The quick check's colours mark the KIND of rule, a card's colour its own rule** (owner's call O4, 16 Dec 2026). So Two Together and the Gold Card sit in the red "Fixed Railcard cut-off" group while their cards are amber: the group says what kind of rule to apply, the ⊘ token and the words carry it, and the card says how strict. Do not recolour either to match the other. `guide-sources.test.mjs` → "the quick check lists each card under the kind its own When row shows" holds the group to each card's When token.
 - **£ / ⊘ tokens in the When row.** £ = the discount still applies, subject to a minimum fare. ⊘ = the discount is not available yet. Both symbols are defined in the key strip (with ↳, follows the ticket's own Off-Peak rule) — keep both.
 - **Weekend banner is deliberately simple.** Morning/min-fare limits usually don't apply at weekends — it does NOT say all restrictions lift. Do not broaden it back.
 - **Chiltern-specific callouts** (`rc-chiltern`) are amber banners inside the card — keep them.
@@ -412,9 +412,8 @@ the index as the boundary, taking the area to Birmingham, was wrong; the owner's
 
 ### Facts that are pinned — do not reintroduce the old claims
 
-- **The 16-17 Saver exists in physical form too.** The real constraint is that it is **not sold at stations**, which now rests on
-  an omission: no current page says it outright (`rc-1617` lists what was read, 16 Dec 2026). Re-source it before the February
-  review, or reword it to what the sources say.
+- **The 16-17 Saver exists in physical form too.** The real constraint is that it is **not sold at stations**: the Railcard's own
+  help page says so, read 27 Dec 2026, though one line of the Saver's page reads the other way (`rc-1617` has both).
 - **No 28-day deadline for a forgotten Railcard.** Chiltern's Charter allows one claim per 12 months
   and states no deadline.
 - **Network easements do not apply here.** The railcard's list of origin stations that may use the

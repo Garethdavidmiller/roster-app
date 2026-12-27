@@ -124,7 +124,7 @@ every period's result and breakdown line simply agrees with the payslip.**
   combined figure would destroy: typed-0 means "salary-sacrifice opt-out", and
   saved-value-equal-to-default self-heals to null so era changes propagate. A member
   entering pension+BRASS combined would fight the self-heal on every era step and lose the
-  opt-out signal. Most of the historic money defects in paycalc-form-data.js's header came from
+  opt-out signal. Half of the money defects paycalc-form-data.js's header names came from
   that field — this would be another.
 - **Member-level storage under `pcPrefix()`** (a new `SK.brass` in paycalc-migrations.js): per
   member on shared devices, swept into the backup/restore file by `selectBackupKeys` with zero
@@ -152,7 +152,7 @@ April 2029 £2,000 NI cap will revisit it. Do not scatter the assumption.
    entry: two sentences on what BRASS is, the tax-free-cash sentence, "leave blank if you don't
    pay BRASS", and — if Q2.1 says sacrifice — "changes only in the annual window").
 2. **Result breakdown**: a `BRASS top-up −£X` row (paycalc-breakdown.js, pure, tested), rendered
-   only when brass > 0 — so "Check against your payslip" works line-for-line.
+   only when brass > 0 — and a line of its own in **Check Your Payslip**, by the name Q1's payslip prints.
 3. **Year to Date summary**: `computeYearSoFar` re-runs saved periods with the SAME member-level
    brass. Known approximation: a member who changes their BRASS amount mid-year gets historic
    periods re-priced at the new figure. Accepted for phase 1 (changes are annual-window rare) and
@@ -172,9 +172,10 @@ April 2029 £2,000 NI cap will revisit it. Do not scatter the assumption.
 | `paycalc-calc.js` | `BRASS_SACRIFICE` constant + the one-line base change per Q1 |
 | `paycalc-price-and-paint.js` · `paycalc-year-card.js` | read the setting in `calculate()` and pass it to the breakdown; the year card passes it to the year summary |
 | `paycalc-breakdown.js` | the conditional row |
+| `paycalc-check.js` | the payslip's own line in `LINES` and its figure in `checkFigures`, so the check does not blame the difference on something else |
 | `paycalc-year-summary.js` | accept `brass` in the per-payslip re-run |
 | `paycalc-help.js` | HELP_CONTENT entry |
-| Tests | `paycalc-calc.test.mjs` (both wirings' arithmetic, the chosen one against the Q1 payslip's real figures); `paycalc-breakdown.test.mjs` (row present iff brass > 0); key-parity + help-shape guards pick the rest up |
+| Tests | `paycalc-calc.test.mjs` (both wirings' arithmetic, the chosen one against the Q1 payslip's real figures); `paycalc-breakdown.test.mjs` (row present iff brass > 0); `paycalc-check.test.mjs` (the line); key-parity + help-shape guards pick the rest up |
 | Docs | `docs/PAYCALC_REFERENCE.md` one row; a `VALIDATION_REGISTER.md` entry **only if** shipped before Q1 is fully settled (it should not be) |
 
 No new modules, so no FILE_INDEX module obligations; ~1 version bump; no Firestore, rules,

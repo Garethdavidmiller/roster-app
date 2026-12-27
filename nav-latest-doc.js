@@ -74,9 +74,9 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
         /** Open the Calendar's in-app viewer instead: on the Calendar a hash change after the drawer's Back echo;
          *  elsewhere a navigation, and the drawer's entry goes with the page. */
         const _handOverToViewer = () => {
-            if (panel.isConnected === false || (!newTab && _lastTapped !== docId)) {
-                // The drawer the tap came from has been rebuilt; or no tab opens here, so the one page is the later
-                // tap's. Where each row opens its own tab, this tap's was closed for the viewer: it is still owed it.
+            if (panel.isConnected === false || (!newTab && (_lastTapped !== docId || !menuStands(isPanelOpen)))) {
+                // The drawer has been rebuilt; or no tab opens here, so THIS page would go: to the later tap's document, and
+                // nowhere once the menu is closed. Where each row opens its own tab, this tap's is still owed the viewer.
             } else {
                 // THROUGH THE DRAWER'S OWN LINK PATH (`_followNav`, nav-panel.js), on the Calendar too: `location.href` would skip the unsaved-work question, which
                 // watches `.nav-panel a[href]` (page-session.js).

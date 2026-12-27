@@ -206,6 +206,7 @@ for (const [state, acts, chosen] of /** @type {[string, string[], string[]?][]} 
     ['selector-year', ['.yr-open']],
     ['ops-review', ['.roster-choice-btn--enter', '.roster-tick:not(.off)']],
     ['hard-accounts', ['.email-filter-row > .fieldpick']],
+    ['moved', ['.mm-go']], ['moved-pay', ['.mm-go', '.mm-pay-go']],
     ['hard-al-sheet', ['.al-sheet-group-head', '.al-sheet-person-head:not(.al-sheet-person-head--plain)']],
 ])) test(`${state}: ${acts.join(', ')} answer the pointer`, async ({ page }) => {
     await STATES[state](page);

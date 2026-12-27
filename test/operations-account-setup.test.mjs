@@ -409,6 +409,13 @@ describe('the leaver confirm is tied to the preview the admin read', () => {
         assert.deepEqual(_setupSent[1].confirmUids, []);
     });
 
+    test('a name the server sends is drawn as text, never as markup', async () => {
+        const text = await previewThenConfirm([{ ...PREVIEW, created: ['<b>N. Ew</b>'], orphansToDisable: ['<i>X. Gone</i>', 'Y. Gone'] },
+            { created: [], skipped: [], disabled: ['<i>X. Gone</i>'] }]);
+        assert.doesNotMatch(text, /<[bi]>/);
+        assert.equal(text.split('&lt;i&gt;X. Gone').length - 1, 2, 'on the preview, and on the report of the Confirm');
+    });
+
     test('an older server\'s confirm answer — neither list — reads as it always did', async () => {
         const text = await previewThenConfirm([PREVIEW, { created: [], skipped: [], disabled: ['X. Gone', 'Y. Gone'] }]);
         assert.match(text, /🚫 Disabled leavers \(2\): X\. Gone, Y\. Gone/);
@@ -664,7 +671,7 @@ describe('a run tells the page, and a failed one says why in words', () => {
         const pressed = els.authSetupBtn.fire('click');
         await drain();
         assert.equal(_setupSent.length, 1, 'premise: the request went');
-        assert.ok(workHeld().some(w => w.name === 'account setup' && w.state === 'saving'), 'its report is on this card alone: an update\'s reload waits for it');
+        assert.ok(workHeld().some(w => w.name === 'account setup' && w.state === 'server'), 'its report is on this card alone: an update\'s reload waits for it');
         t.mock.timers.tick(130_000);   // the card's own bound (fetchWithTimeout's real timer)
         await pressed;
         await drain();

@@ -198,7 +198,7 @@ test('new CEA link — ordinary browser Print', async ({ page }) => {
 });
 
 // ── The four pages Satin's paper did not cover at first (owner, 11 Dec 2026: "the rest of the printouts") ─────────
-for (const [view, name] of [['selectorViewYear', 'links-selector-year'], ['selectorViewCompare', 'links-selector-compare'], ['selectorViewMine', 'links-selector-mine']]) {
+for (const [view, name] of [['selectorViewYear', 'links-selector-year'], ['selectorViewMine', 'links-selector-mine']]) {
     test(`links selector — ${name.replace('links-selector-', '')} view (P key)`, async ({ page }) => {
         await prepDevice(page, { width: 1280, height: 900 });
         await recordPrints(page);

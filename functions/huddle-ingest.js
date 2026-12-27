@@ -2,9 +2,9 @@
  * functions/huddle-ingest.js — ingestHuddle, the Daily Huddle upload from Power Automate, server to server (bearer
  * HUDDLE_SECRET). ./documents.js builds it; index.js re-exports it under the same name.
  *
- * A factory, as documents.js is. `isLatestOfKind` and `sendHuddlePushNotifications` arrive as arguments and stay in
- * documents.js beside HUDDLE_PUSH_PAUSED: one send, one switch, whichever door the Huddle came in by. The prune and
- * what it may delete: ./huddle-retention.js.
+ * A factory, as documents.js is. `isLatestOfKind` and `announceHuddle` arrive as arguments and stay in documents.js
+ * beside HUDDLE_PUSH_PAUSED: one send, one switch, whichever door the Huddle came in by. The prune and what it may
+ * delete: ./huddle-retention.js.
  */
 
 const { onRequest } = require('firebase-functions/v2/https');
@@ -125,11 +125,11 @@ function isNewArrival({ existed, replacedBy }) {
  * @param {number}   deps.MAX_FILE_BYTES
  * @param {number}   deps.MAX_HUDDLE_HTML_CHARS
  * @param {(collectionName: string, date: string) => Promise<boolean>} deps.isLatestOfKind
- * @param {(huddleDate: string, vapidPrivate: any) => Promise<number>} deps.sendHuddlePushNotifications
+ * @param {(huddleDate: string) => Promise<number>} deps.announceHuddle  never throws: the upload is safe already
  */
 function buildIngestHuddle({
     HUDDLE_SECRET, VAPID_PRIVATE_KEY, readRawBody, nowInLondon,
-    MAX_FILE_BYTES, MAX_HUDDLE_HTML_CHARS, isLatestOfKind, sendHuddlePushNotifications,
+    MAX_FILE_BYTES, MAX_HUDDLE_HTML_CHARS, isLatestOfKind, announceHuddle,
 }) {
 
     // The largest .docx converted to HTML (`docxToHtml`). An ordinary Huddle is tens of kilobytes.
@@ -339,13 +339,7 @@ const ingestHuddle = onRequest(
 
             // Before res.json(), or Cloud Run may reclaim the container mid fan-out. onHuddleCreated skips this flow's
             // uploads, so this is their only notice.
-            if (await worthAnnouncing(date, written)) {
-                try {
-                    await sendHuddlePushNotifications(date, VAPID_PRIVATE_KEY);
-                } catch (pushErr) {
-                    console.warn('[ingestHuddle] Push notifications failed (non-fatal):', fieldsOf(pushErr).message);
-                }
-            }
+            if (await worthAnnouncing(date, written)) await announceHuddle(date);
 
             // Awaited for the same reason; a failure never blocks success.
             try {

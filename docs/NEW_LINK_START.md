@@ -2,8 +2,8 @@
 
 *Not version-stamped; not a runtime asset.*
 
-Needed once: when the new link starts (January 2027, the day not yet set). Its date is a row in `MAINTENANCE_CALENDAR.md`; retire this
-file with the page.
+Needed once: when the new link starts (January 2027, the day not yet agreed; the code holds Sunday 17 January as a stand-in). Its
+date is a row in `MAINTENANCE_CALENDAR.md`; retire this file with the page.
 
 ---
 
@@ -22,7 +22,7 @@ the last day for one: moving the day moves the Calendar's notice too (its row in
 
 **Who is in charge is part of the wording.** The contact leads the change (`CONTACT_ROLE`, owner, 4 Nov 2026); the admin
 built the page and the tooling and decides neither, so **no line may name the admin as deciding, recommending or
-collecting views**, and how the choice is made stays deliberately vague (`newlink-config.test.mjs`,
+collecting views**, and how the choice is made stays deliberately vague (`newlink-render.test.mjs`,
 `e2e/newlink.spec.js`). The process is recorded in DECISIONS.md → The new CEA link, not in anything colleagues read.
 
 **Who it is for: everyone on the normal CEA contract, and the managers; a CEA bilingual contract keeps its own links**
@@ -80,8 +80,8 @@ colleague onto each of the 26 lines: no day before the move changes, and every d
    Resources' agreement to the extra days first.
 
 **Rehearsed on 26 Dec 2026** on a private copy, every normal-contract CEA on an invented line. The app needed no change. Tests that
-had borrowed a colleague who had never moved now use an invented one (`inventedAtWorkOn`, `line-move-fixture.js`), and the quick
-tests passed on 17 January, 15 February, 7 April and 27 December 2027 as well.
+had borrowed a colleague who had never moved now use an invented one (`inventedAtWorkOn`, `test-fixtures/invented-members.mjs`),
+and the quick tests passed on 17 January, 15 February, 7 April and 27 December 2027 as well.
 
 ## Booked leave on a new line
 

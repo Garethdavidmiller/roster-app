@@ -9,11 +9,12 @@
 //   finishes 23:00+ and Saturdays a year — per person, averaged over the whole link; cover weeks add none
 //
 //   node docs/links-26/tooling/summary-sheet.mjs   → docs/links-26/links-26-summary.pdf
+import './record.mjs';   // FIRST: the pack is a record, so this script stops here
 import { fileURLToPath } from 'node:url';
 import { LINES, COVER_WEEKS, DAYS_CEILING, CONTRACT_MINUTES, daysAYear, monSatMinutes, longDates } from './link.mjs';
 import { kindBlocks, blockText } from './blocks.mjs';
 import { folderStats, today, assess, sheetRules as currentRules, dutyMinutes, startMinutes, endMinutes } from './report-data.mjs';
-import { chromium } from '../../../node_modules/playwright/index.mjs';
+const { chromium } = await import('../../../node_modules/playwright/index.mjs');   // at the call, so the stop above it says its piece where nothing is installed
 import fs from 'node:fs';
 import { waivedRows, WAIVERS, waiveShort, SHORTLIST } from './fresh.mjs';
 import { scoreOrder } from '../maths/link-designer-adjacency.js';

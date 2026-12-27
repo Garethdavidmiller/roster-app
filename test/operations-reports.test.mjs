@@ -97,7 +97,7 @@ test('"Try again" pressed from the keyboard moves the focus to the card before t
     cardLoadError(content, 'Couldn’t load the usage figures — check your connection.', () => { retried++; });
     const [msg, btn] = content.children;
     assert.equal(msg.textContent, 'Couldn’t load the usage figures — check your connection.');
-    // The error's colour is the stylesheet's `.card-load-error` (operations-accounts.css), never an inline style.
+    // Its colour is the stylesheet's `.card-load-error` (operations-accounts.css), never an inline style.
     assert.match(msg.className, /\bcard-load-error\b/);
     assert.deepEqual(msg.style, {}, 'no inline style: the class carries the colour');
     btn.focus();

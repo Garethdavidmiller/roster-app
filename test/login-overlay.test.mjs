@@ -100,6 +100,7 @@ mock.module('../perf-reporter.js', { namedExports: { markLoginStart: () => {}, c
 const { runNamedSignIn, signInDeps, isAboutLinkAllowed, dismissLoginOverlay, resetRequestFailureLine, initLoginOverlay } = await import('../login-overlay.js');
 const { PW_FORCE_PENDING_PREFIX } = await import('../storage-keys.js');
 const { getMembersForGrade, CONFIG, teamMembers } = await import('../roster-data.js');
+const { inventedRow, serveInventedRows } = await import('../test-fixtures/invented-members.mjs');
 
 // The card's DOM-free rules live in login-core.js (Nov 2026) and are re-exported here: the SAME
 // functions, so every test below that reaches them through login-overlay.js tests the real ones.
@@ -532,8 +533,9 @@ describe('resetRequestFailureLine — what a failed reset request says', () => {
 // the card paints nothing on it. The real card, the real sign-in core and the real session.js, on a
 // fake DOM just wide enough for them; only the Firebase SDK is faked (above), and held by `signInGate`.
 describe('the sign-in card — a sign-in in flight belongs to the person it was for', () => {
-    const grade = CONFIG.GRADE_ORDER.find((/** @type {string} */ g) => getMembersForGrade(g).length >= 2);
-    const [A, B] = getMembersForGrade(grade).map((/** @type {any} */ m) => m.name);
+    // Two INVENTED colleagues, on the roster before a card draws its names: a failure prints whose password was refused.
+    const grade = 'CEA', [A, B] = ['A. Haexample', 'B. Toexample'];
+    serveInventedRows(teamMembers, [inventedRow({ name: A }), inventedRow({ name: B, currentWeek: 2 })]);
 
     /** @type {any} */ let savedWindow;
     /** Puts back the globals the last mounted card's DOM replaced. @type {(() => void)|null} */
