@@ -6,12 +6,8 @@
         /* The overrides body manages its own internal spacing */
         #overridesBody { padding: 0; }
 
-        /* ONE BAND, NOT FOUR THINGS. The toolbar held a count, a checkbox label, a button
-           and a select at four different heights — 15, 16, 26 and 36px — in 370px of phone. It read
-           as a row that had failed to line up rather than as a set of controls. The select's height
-           is the floor and cannot move (16px minimum font, or iOS zooms the viewport on focus), so
-           the other two rise to meet it, and on a phone the count takes its own line rather than
-           competing for width with three controls. */
+        /* ONE BAND, NOT FOUR THINGS: a count, a tick, a button and a select, the controls all as tall as the select, which
+           cannot shrink (16px text, or an iPhone zooms the page on focus). */
         .list-toolbar {
             gap: 10px;
             align-items: center;
@@ -41,10 +37,7 @@
         }
 
         /* Saved Changes — discrete cards (matches the day-card / roster-review row treatment):
-           each recorded change is a flat --surface card, hairline border, 12px radius, in a
-           gapped stack. Replaces the old 7-column horizontal-scroll table that was cramped at
-           375px. Interactive class names (.row-select/.btn-edit/.btn-delete/.list-type-pill)
-           are unchanged, so the delegated listeners keep working. */
+           each recorded change is a card of its own, in a gapped stack (its look: admin.css). */
         /* INSET FROM THE CARD: the body has no padding (its toolbar and feedback run edge to edge), and these are cards IN a
            card, like the week grid's day rows. */
         .override-cards { display: flex; flex-direction: column; padding: 12px 14px 14px; }

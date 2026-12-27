@@ -204,7 +204,8 @@ body { font-size: var(--type-body); color: var(--text-dark); }
 .nl-film-words { display: grid; min-width: 0; line-height: 1.3; }
 .nl-film-words b { font-size: var(--type-medium); font-weight: 700; letter-spacing: -0.01em; }
 .nl-film-words span { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
-.nl-film-play:focus-visible, .nl-film video:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+/* INSIDE the film's box, which clips whatever stands outside its corner. */
+.nl-film-play:focus-visible, .nl-film video:focus-visible { outline: var(--focus-outline); outline-offset: -6px; }
 .nl-film > .note-box { margin: 8px 0 0; }
 /* THE FILM'S PARTS, a line and its stops: green gets better, orange gets harder (the two panels' colours below). */
 .nl-line { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 4px 0 0; padding: 0; list-style: none; }
@@ -282,7 +283,7 @@ body { font-size: var(--type-body); color: var(--text-dark); }
 }
 
 /* TWO GRIDS SIDE BY SIDE ONLY WHERE THEY FIT: the new link's weeks in two halves, and the record's two proposals. A
-   wide WINDOW is not a wide card: from 1280px the menu stays open beside the page and a computer's text steps up a size. So
+   wide WINDOW is not a wide card: from 1200px the menu stays open beside the page and a computer's text steps up a size. So
    the CARD is asked: two grids at their floor (above), their frames' padding and the gap, in the card's own em — and until
    then one under the other, or one at a time under its tabs. An engine that cannot read the query keeps the phone's. */
 #nlDifferBody > .card-body, #nlWeeksBody > .card-body { container: nl-weeks / inline-size; }
@@ -444,8 +445,6 @@ body { font-size: var(--type-body); color: var(--text-dark); }
     .nl-files > li + li { box-shadow: inset 0 1px 0 var(--border-light); }
     #nlDifferList > .nl-files { margin-top: 12px; }
     .nl-weeks-one > .nl-onward { margin: 12px 0 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
-    #nlPackList > .nl-sub { margin: 16px 0 6px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; }
-    #nlPackList > .nl-sub:first-child { margin-top: 2px; }
 }
 /* Both screen and paper: the words and the tinted cards. */
 .nl-lead, .nl-gist { color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; margin: 0 0 10px; }
@@ -615,9 +614,15 @@ body[data-app-page="newlink"] .nl-count--cover { background: color-mix(in oklab,
    away too (native-surface-parity.test.mjs contract 14).
    - The three counts and the new shift times: each is a box drawn by its fill and an inset shadow.
    - The viewer's ✕ and zoom buttons, and its two Try again buttons: the theme repaints a button's fill as ButtonFace, the
-     same as the panel around it. */
+     same as the panel around it.
+   - The film's Play triangle and its line of parts are fills alone, so they opt out and take the theme's ink: a part still to
+     come is a ring, one played a full dot. */
 @media (forced-colors: active) {
     :is(.nl-count, .nl-time) { border: 1px solid CanvasText; }
+    :is(.nl-film-card, .nl-film-mark) { border: 1px solid ButtonText; }
+    :is(.nl-film-mark, .nl-stop)::before { forced-color-adjust: none; background: ButtonText; }
+    .nl-stop::after { forced-color-adjust: none; background: Canvas; box-shadow: inset 0 0 0 3px ButtonText; }
+    .nl-stop.is-reached::after { background: ButtonText; }
     body[data-app-page="newlink"] :is(.nl-tile, .nl-tab, .nl-back, .pdf-viewer-close, .pdf-viewer-zoom-btn, .pdf-viewer-retry, .pdf-viewer-page-retry) { border: 1px solid ButtonText; }
 }
 

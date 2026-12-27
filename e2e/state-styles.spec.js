@@ -27,7 +27,7 @@ const STATES = [
         html: '<div class="dp-grid dp-week"><button class="dp-day dp-hoverweek">9</button></div>', want: 'background-color: var(--sp-dp-band); border-top-left-radius: 0' },
     { what: 'the Christmas card: scrolled, its ✕ sits on a disc', url: '/', at: '.lb-close',
         html: '<div class="lb-content notice-lb-content notice-lb-content--season notice-lb-content--christmas is-scrolled"><button class="lb-close lb-close--pinned">✕</button></div>',
-        want: 'background-color: var(--want-disc); border-top-left-radius: 50%' },
+        want: 'background-color: var(--christmas-ground); border-top-left-radius: 50%' },
     { what: 'Record Annual Leave: the day under the pointer is a disc on the 1st too', url: '/admin.html', at: '.rp-preview-end',
         html: '<div class="rp-grid"><button class="rp-day rp-preview-end">1</button></div>',
         want: 'background-image: radial-gradient(circle closest-side, color-mix(in oklch, var(--page-accent) 30%, white) 95%, transparent 100%)' },
@@ -61,6 +61,18 @@ const STATES = [
         html: '<div class="roster-day-row"><span class="roster-day-chip roster-day-chip--bhOt">Bank Holiday Overtime</span></div>', want: 'background-color: color-mix(in oklab, var(--al) 10%, white); color: var(--al-text)' },
     { what: 'Calendar: the strip’s ✕ is a circle', url: '/', size: PHONE, at: '.top-prompt-dismiss',
         html: '<div class="top-prompt"><button class="top-prompt-dismiss">✕</button></div>', want: 'width: 36px; height: 36px; border-top-left-radius: 50%' },
+    { what: 'Admin: a kind of Other day a Sunday cannot take is struck through, not faded', url: '/admin.html', at: '.other-flavour-btn',
+        html: '<button class="other-flavour-btn" disabled>Training</button>', want: 'opacity: 1; text-decoration-line: line-through; outline-style: dashed; color: var(--text-light); background-color: transparent' },
+    { what: 'the roster review: a kind the day cannot take is struck through, as Admin’s is', url: '/operations.html', at: '.roster-entry-pill',
+        html: '<button class="roster-entry-pill" data-entry-type="annual_leave" disabled>AL</button>', want: 'opacity: 1; text-decoration-line: line-through; outline-style: dashed; color: var(--text-light); background-color: transparent' },
+    { what: 'the roster review: a skipped day’s tag loses the colour of what it will not do', url: '/operations.html', at: '.roster-act',
+        html: '<div class="roster-change-row roster-change-diff is-skipped"><span class="roster-act act-update">Update</span></div>', want: 'background-color: white; color: var(--text-mid)' },
+    { what: 'Pay: a pay award not on a payslip yet is the orange warning, not a yellow banner', url: '/paycalc.html', at: '.payslip-note',
+        html: '<div id="resultRateNotice" class="payslip-note">The award is not on payslips yet.</div>', want: 'background-color: color-mix(in oklab, var(--orange) 10%, white); color: var(--text-dark); border-top-style: none; padding-left: 12px' },
+    { what: 'Settings: a save’s answer is the app’s one receipt', url: '/settings.html', at: '.contact-feedback',
+        html: '<div class="contact-feedback ok">Saved.</div>', want: 'background-color: var(--green-light); color: var(--success-text); padding-left: 14px' },
+    { what: 'Saved Changes: a delete’s answer is the app’s one receipt', url: '/admin.html', at: '.list-feedback',
+        html: '<div class="list-feedback error">Not deleted.</div>', want: 'background-color: var(--error-bg); color: var(--error-text); padding-left: 14px; border-top-style: none; border-top-left-radius: 10px' },
     { what: 'Staff Guide: a heading first in its column on a phone has its hairline too', url: '/staff-guide.html', size: PHONE, at: 'h2',
         html: '<div class="cols"><div></div><div><h2>x</h2></div></div>', want: 'border-top-width: 1px; border-top-style: solid' },
 ];
@@ -76,8 +88,7 @@ for (const { what, url, html, at, want, size } of STATES) test(what, async ({ pa
         const el = /** @type {HTMLElement} */ (host.querySelector(at));
         // The same place in the tree, so a token set on an ancestor means the same thing to both.
         const probe = document.createElement('div');
-        probe.style.setProperty('--want-disc', getComputedStyle(el).getPropertyValue('--lb-close-disc') || 'white');
-        probe.style.cssText += want;
+        probe.style.cssText = want;
         (el.parentElement?.closest('div') ?? host).append(probe);
         const props = want.split(/;\s*/).map(d => d.split(':')[0].trim());
         const read = (/** @type {Element} */ e) => Object.fromEntries(props.map(p => [p, getComputedStyle(e).getPropertyValue(p)]));

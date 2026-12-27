@@ -164,4 +164,38 @@ describe('a touch-only style reaches every touch device', () => {
             'gate a touch block on `(pointer: coarse)` alone — `hover: none` drops every touch device '
           + 'that reports hover:\n  ' + offenders.join('\n  '));
     });
+
+    // …AND THE OTHER WAY ROUND: a hover's COLOUR outside `(hover: hover)` reaches a finger, whose phone leaves the last thing
+    // tapped hovered, so it would look chosen until the next tap. `transform: none` and the like recolour nothing.
+    /** Rules that put a look BACK under the pointer, so left behind by a tap they change nothing: selector → why. @type {Record<string, string>} */
+    const RESTORES = {
+        '.rp-day.rp-today:not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):hover': 'today keeps its disc (admin.css)',
+        '.dp-grid:not(.dp-week) .dp-day.dp-today:not(.dp-off):not(.dp-sel):hover': 'today keeps its disc (shared-cards.css)',
+        'input[type="checkbox"]:not(:checked):not(:disabled):hover, input[type="radio"]:not(:checked):not(:disabled):hover': 'inside the forced-colours block (shared-base.css)',
+    };
+
+    /** Each innermost rule with its selector and the at-rules round it. @param {string} css @returns {Array<{sel: string, at: string, body: string}>} */
+    const innerRules = css => {
+        /** @type {string[]} */ const open = [];
+        /** @type {Array<{sel: string, at: string, body: string}>} */ const out = [];
+        for (const m of css.matchAll(/([^{}]*)([{}])/g)) {
+            if (m[2] === '{') { open.push((m[1].split(';').pop() ?? '').trim().replace(/\s+/g, ' ')); continue; }
+            const sel = open.pop() ?? '';
+            if (m[1].trim() && !sel.startsWith('@')) out.push({ sel, at: open.filter(o => o.startsWith('@')).join(' '), body: m[1] });
+        }
+        return out;
+    };
+    /** The rules that recolour what a mouse is on without asking for one. @param {string} css */
+    const stickyHovers = css => innerRules(css)
+        .filter(r => /:hover/.test(r.sel.replace(/:not\([^()]*:hover[^()]*\)/g, '')) && !/\(\s*hover:\s*hover\s*\)/.test(r.at)
+            && !/:-webkit-autofill/.test(r.sel) && /(?:^|[\s;])(?:background|color|border|box-shadow|opacity|outline|text-decoration|filter)[a-z-]*\s*:/.test(r.body))
+        .map(r => r.sel);
+
+    test('a hover that recolours is asked of a mouse alone', () => {
+        assert.deepEqual(stickyHovers('.a:hover { color: red } @media (hover: hover) and (pointer: fine) { .b:hover { color: red } } .c:not(:hover) { color: red } .d:hover { transform: none }'), ['.a:hover'], 'the scan itself');
+        const found = sheets.flatMap(([f, css]) => stickyHovers(css).map(sel => ({ f, sel })));
+        assert.deepEqual(found.filter(x => !(x.sel in RESTORES)).map(x => `${x.f}: ${x.sel}`), [],
+            'put a hover that changes a colour inside `@media (hover: hover) and (pointer: fine)`');
+        assert.deepEqual(Object.keys(RESTORES).filter(sel => !found.some(x => x.sel === sel)), [], 'an exemption whose rule has gone');
+    });
 });

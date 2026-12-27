@@ -71,8 +71,8 @@
 }
 @media print { .guide-disc-list li { color: var(--mid); font-size: 10px; margin-bottom: 1px; } }
 .guide-disc-list li::before {
-    content: ""; position: absolute; left: 3px; top: 8px;
-    width: 5px; height: 5px; border-radius: 50%; background: var(--gold);
+    content: ""; position: absolute; left: 3px; top: 8px;   /* navy: gold is only "now" (SATIN_DESIGN_LANGUAGE.md §3); edged, for a theme that drops fills */
+    width: 5px; height: 5px; border-radius: 50%; border: 2px solid var(--navy); background: var(--navy);
 }
 .guide-disc-list li strong { color: var(--text); }
 

@@ -144,7 +144,7 @@ h2:first-of-type { margin-top: 4px; }
 
 /* ── Table ───────────────────────────────────────────── */
 table { width: 100%; border-collapse: collapse; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--border), 0 2px 8px rgba(0, 30, 60, 0.05); margin-bottom: 10px; }
-/* The margin keeps a following paragraph off the table's shadow; a following h2's own 22px wins. */
+/* The margin keeps a following paragraph off the table's shadow; a following h2 sets its own. */
 thead th {
     background: var(--navy);
     color: white;

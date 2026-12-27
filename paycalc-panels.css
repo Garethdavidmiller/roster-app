@@ -93,7 +93,7 @@
   }
   .ty-tab:active { transform: scale(var(--press-scale)); }
   @media (hover: hover) and (pointer: fine) {
-    .ty-tab:not(.active):hover { background: var(--bg-faint); }
+    .ty-tab:not(.active):hover { background: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); }
   }
 
   /* ── SL SKIP + OTHER ADJ FIELDS ── */

@@ -258,7 +258,9 @@
     margin-bottom: 16px;
     font-size: var(--type-label);
     cursor: pointer;
+    position: relative;
 }
+.auth-orphans-label::before { content: ''; position: absolute; inset: -12px 0; }   /* one line of words, 44px of reach */
 /* Never `display: none`: a live region put on the page with its words already in it is not read out. */
 #authSetupResult       { margin-top: 14px; font-size: var(--type-label); }
 #authSetupResult:empty { margin-top: 0; }

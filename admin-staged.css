@@ -144,9 +144,8 @@
             cursor: pointer;
             transition: background var(--dur-med), color var(--dur-med);
         }
-        /* A chip a Sunday or Boxing Day refuses: there the Other pill offers Spare alone (admin-day-pills.js).
-           Inert the way a disabled type pill is, and the row's note says why in words. */
-        .other-flavour-btn:disabled { opacity: 0.35; cursor: not-allowed; text-decoration: line-through; }
+        /* A chip a Sunday or Boxing Day refuses: there the Other pill offers Spare alone (admin-day-pills.js). Drawn as a
+           refused type pill is (shared-header.css → "A KIND THIS DAY CANNOT TAKE"). */
         /* Spare has no RDW tick, no times, and no "pick a type / times optional" hint — hide them. */
         .day-row.other-spare .other-rdw-label,
         .day-row.other-spare .other-rdw-auto,
@@ -215,7 +214,7 @@
     }
     /* WINDOWS HIGH CONTRAST (audit, 22 Dec 2026): the theme drops every fill and shadow, and those were these controls' only edge.
        1px, so a chosen pill's 2px Highlight ring (shared-base.css) still reads as the choice. Theme colours only
-       (native-surface-parity contract 14); e2e/forced-colors.spec.js → "Admin and Settings". */
+       (native-surface-parity contract 14); e2e/forced-colors.spec.js → "Admin: …" and "Settings: …". */
     @media (forced-colors: active) {
         :is(.btn-bulk-select, .btn-bulk-apply, .btn-bulk-delete, .type-pill-btn, .btn-edit, .btn-delete, .btn-period-delete, .btn-show-all-overrides, .staged-save-btn, .staged-discard-btn, .rp-chip, .rp-nav-btn, .other-flavour-btn, .al-swap-btn, .al-year-chip, #prevWeekBtn, #nextWeekBtn, #fieldMemberTrigger) { border: 1px solid ButtonText; }
         .rp-day.rp-today:not(.rp-from, .rp-to, .rp-in-range, .rp-preview) { border: 2px solid CanvasText; border-radius: 50%; }   /* today's navy disc, which this mode does not draw */

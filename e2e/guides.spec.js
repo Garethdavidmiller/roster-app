@@ -1643,6 +1643,18 @@ test('railcard: under the largest text no word is cut or runs past a phone @layo
     }
 });
 
+// THE TICKET WORDS STACK WHEN THEIR BOX IS NARROW FOR ITS TEXT: "Start here" draws the cards' own rows with a wider label
+// column, and that rule came after the one that stacks them, so under larger text the words kept a column of a few letters.
+test('railcard: the ticket words stack above their meanings under larger text, as the cards\' rows do @layout', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/railcard-guide.html');
+    await page.evaluate(() => document.fonts.ready);
+    const columns = () => page.evaluate(() => ['.rc-words .rc-layer', '.rc .rc-layer'].map(s => getComputedStyle(/** @type {Element} */ (document.querySelector(s))).gridTemplateColumns.split(' ').length));
+    expect(await columns(), 'premise: two columns at the ordinary size').toEqual([2, 2]);
+    await scaleText(page, 1.5);
+    expect(await columns(), 'one column each').toEqual([1, 1]);
+});
+
 // The Railcard quick check on a desktop (owner, Nov 2026: LARGER TEXT, not a narrower card). Its
 // note keeps the 64ch measure above, and at 12.5px that stopped about 200px short of a ~700px card —
 // each card measured ~30% empty on its right here, ~20% on CI's slightly wider render. One factor

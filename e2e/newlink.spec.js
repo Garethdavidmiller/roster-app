@@ -522,6 +522,10 @@ test.describe('new link', () => {
         await expect(said).toBeVisible();
         await expect(play).toBeVisible();
         await expect(play).toBeFocused();
+        // The film's box clips what stands outside it, so the ring is drawn inside: outside, a keyboard could not see it.
+        const ring = await play.evaluate(e => { e.blur(); e.focus({ focusVisible: true }); const s = getComputedStyle(e); return { style: s.outlineStyle, reach: parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth), clips: getComputedStyle(/** @type {Element} */ (e.parentElement)).overflow }; });
+        expect(ring.clips, 'premise: the box clips').toBe('clip');
+        expect([ring.style, ring.reach <= 0], `the ring reaches ${ring.reach}px past the box`).toEqual(['solid', true]);
     });
 
     // It can fail long after it was pressed, by when the reader has gone on down the page (27 Dec 2026).

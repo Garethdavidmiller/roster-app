@@ -169,7 +169,7 @@
     }
     /* Cap the measure on card descriptions and note prose so they don't run ~105ch in the
        wide (~664px) right column. Forms, tables and data-viz keep the full column width. */
-    .card .hint, .auth-desc, .usage-note, .speed-note { max-width: 64ch; }
+    .card .hint, .auth-desc { max-width: 64ch; }
     /* …and a capped hint does not leave one word alone on its second line. */
     .card .hint { text-wrap: var(--wrap-prose); }
     .card-header .hint { max-width: none; }   /* a header's hint has its row's width: capped, three ended on one or two words */

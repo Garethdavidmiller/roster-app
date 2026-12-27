@@ -331,7 +331,7 @@
     #attentionStrip .attn-items li { margin: 0; }
     #attentionStrip .attn-items li + li { border-top: 1px solid color-mix(in oklab, var(--orange) 26%, white); }
     #attentionStrip .attn-item { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-inline: -8px; padding: 0 8px; border: 0; border-radius: 10px; background: none; box-shadow: none; transform: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
-    #attentionStrip .attn-item::after { content: '›'; color: var(--orange-text); font-size: var(--type-title); font-weight: 600; line-height: 1; }
+    #attentionStrip .attn-item::after { content: '›'; content: '›' / ''; color: var(--orange-text); font-size: var(--type-title); font-weight: 600; line-height: 1; }
     #attentionStrip .attn-count { margin: 0 0 0 auto; padding: 0 7px; line-height: var(--ops-pill-lh); border: 0; border-radius: var(--radius-pill); box-shadow: none; background: color-mix(in oklab, var(--orange) 16%, white); color: var(--orange-text); font-size: var(--type-small); font-weight: 700; }
     #attentionStrip .attn-count--unchecked { background: var(--surface-sunken); color: var(--text-mid); }
     .btn-rr-clear, .roster-skip-all-btn { position: relative; min-height: 30px; padding: 0 12px; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; line-height: max(30px, 1.3em); }
@@ -434,6 +434,7 @@
     .roster-change-row .shift-badge:not(.badge-rest) { background: white; }
     .roster-change-diff .roster-day-abbr { color: var(--primary-blue); }
     .roster-change-diff:not(.is-skipped) .roster-act.act-update { background: white; }
+    body[data-app-page="operations"] .is-skipped .roster-act[class] { background: white; color: var(--text-mid); }
     #resetRequestsCard:has(.email-count-done) .card-header h2 > span[aria-hidden="true"], #errorLogCard:has(.email-count-done) .card-header h2 > span[aria-hidden="true"], #authSetupCard:has(.auth-gap-ok) .card-header h2 > span[aria-hidden="true"], #lineMoveCard[data-found="done"] .card-header h2 > span[aria-hidden="true"] { --k: var(--green); --fill: 16%; --edge: 46%; }
     #resetRequestsCard:has(#resetRequestsCountChip:not(:empty)) .card-header h2 > span[aria-hidden="true"], #errorLogCard:has(#errorLogCountChip:not(:empty)) .card-header h2 > span[aria-hidden="true"], #authSetupCard:has(.auth-gap-fix) .card-header h2 > span[aria-hidden="true"], #lineMoveCard[data-found="todo"] .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); --fill: 16%; --edge: 46%; }
     body:has(.attn-item[href="#reset-requests"] .attn-count--unchecked) #resetRequestsCard .card-header h2 > span[aria-hidden="true"], body:has(.attn-item[href="#error-log"] .attn-count--unchecked) #errorLogCard .card-header h2 > span[aria-hidden="true"], #authSetupCard:has(.auth-gap-unknown) .card-header h2 > span[aria-hidden="true"] { --k: var(--text-mid); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
