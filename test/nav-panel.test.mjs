@@ -1497,6 +1497,7 @@ describe('the drawer on a real page', () => {
         const seen = () => [...did, ...(p.location.hash ? [p.location.hash] : [])];
         for (const [row, opens_] of [['#navPanelBrand', 'About'], ['#navSignOutBtn', 'asked'], ['.nav-panel-link--huddle', '#huddle'], ['.nav-panel-link--travel', null], ['.nav-panel-link--notices', 'notice']]) {
             settling = []; did.length = 0; p.location.hash = '';
+            const sheets = travelSheetOpens;
             p.tap(p.burger);
             p.tap(p.$(/** @type {string} */ (row)));
             if (opens_ === 'notice') { p.tap(p.$('#navNoticesLightbox .notices-item-more')); t.mock.timers.tick(500); }
@@ -1504,6 +1505,11 @@ describe('the drawer on a real page', () => {
             settling.splice(0).forEach(fn => fn());
             for (let i = 0; i < 5; i++) await Promise.resolve();
             assert.deepEqual(seen(), opens_ ? [opens_] : [], `${row}: never opened`);
+            // The sheet's own file is still being read: waited for, or it lands in the next test (it did, on a busy machine).
+            if (row === '.nav-panel-link--travel') {
+                for (const until = Date.now() + 5_000; Date.now() < until && travelSheetOpens === sheets;) await new Promise(r => setImmediate(r));
+                assert.equal(travelSheetOpens, sheets + 1, 'the Travel sheet never opened');
+            }
         }
     });
 
