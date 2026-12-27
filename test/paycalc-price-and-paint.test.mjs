@@ -29,7 +29,7 @@ mock.module('../paycalc-roster-suggestions.js', {
 
 const BODY = /<body[^>]*>([\s\S]*)<\/body>/.exec(readFileSync(new URL('../paycalc.html', import.meta.url), 'utf8'))?.[1] ?? '';
 const { createCalculate } = await import('../paycalc-price-and-paint.js');
-const { SK, periodKey, ytdSrcKey, hppActualKey, hppIncKey } = await import('../paycalc-migrations.js');
+const { SK, periodKey, ytdSrcKey, hppActualKey, hppEstKey, hppIncKey } = await import('../paycalc-migrations.js');
 const { TAX_YEARS, firstPNumOf } = await import('../paycalc-calc.js');
 const { teamMembers } = await import('../roster-member-data.js');
 const { setUnread, unreadNow } = await import('../paycalc-store.js');
@@ -170,7 +170,7 @@ describe('what the payslip check is handed', () => {
         const show = (/** @type {number} */ num) => { /** @type {HTMLElement} */ (doc.getElementById('periodSelect')).innerHTML = `<option value="${num}" selected>x</option>`; };
         show(60);
         assert.equal(calculate(), true);
-        assert.deepEqual([check.inHand, check.due, check.last], [false, false, { num: 59, day: '18 Dec' }]);
+        assert.deepEqual([check.inHand, check.due, check.last], [false, false, { num: 59, day: '18 Dec', ask: [] }]);
         show(59); calculate();
         assert.deepEqual([check.inHand, check.due, check.last], [true, true, null], 'on its own page it is the one to check');
         show(58); calculate();
@@ -182,6 +182,11 @@ describe('what the payslip check is handed', () => {
         assert.equal(check.last, null, 'checked: nothing to offer');
         _ls.set(periodKey(59), JSON.stringify({ actualGross: 3000 })); calculate();
         assert.equal(check.last, null, 'its pay before tax alone is an answer too');
+        // Checked or not, what is still to be asked about is said here until the week is out (owner, 27 Dec 2026).
+        const kept = (/** @type {object} */ o) => { _ls.set(periodKey(59), JSON.stringify({ actualNet: 2000, askAbout: 'hours rdw:0 ot:300', ...o })); calculate(); return check.last?.ask ?? null; };
+        assert.deepEqual(kept({ rdwH: 8, otH: 5, otM: 0 }), ['rdw'], 'the overtime on that page is the payslip’s own now');
+        assert.equal(kept({ otH: 5 }), null, 'and with both put right there is nothing left to say');
+        assert.equal(kept({ askAbout: 'hpp:0' }), null, 'nor is a premium asked about where none is due');
     });
     test('one worked in a grade with no rates is never offered: there is no check to go to', (t) => {
         t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 18, 15) });
@@ -194,19 +199,42 @@ describe('what the payslip check is handed', () => {
             assert.equal(check.last, null, 'sent to a payslip this page cannot price');
             delete joined.roleHistory;
             assert.equal(calculate(), true);
-            assert.deepEqual(check.last, { num: 59, day: '18 Dec' }, 'premise: a payslip with rates is offered');
+            assert.deepEqual(check.last, { num: 59, day: '18 Dec', ask: [] }, 'premise: a payslip with rates is offered');
         } finally { takeOut(); who.signOut(); }
     });
     test('the January payslip asks for the premium it has no figure for, until the member records what it paid — £0 included', () => {
         /** @type {HTMLElement} */ (doc.getElementById('periodSelect')).innerHTML = '<option value="60" selected>x</option>';
         assert.equal(calculate(), true);
-        assert.deepEqual(check.lumps, [{ k: 'hpp', amount: null }], 'no figure yet: the card is where to go');
+        assert.deepEqual([check.premium, check.lumps], [{ estimate: 0, actual: null }, []], 'no figure yet: asked for, with nothing to add');
+        for (let n = firstPNumOf(TY25); n < firstPNumOf(TY26); n++) _ls.set(periodKey(n), JSON.stringify({ otH: 10, otM: 0 }));
+        calculate();
+        const est = Number(_ls.get(hppEstKey(TY25)));
+        assert.ok(est > 10, `premise: a year of overtime has a premium: ${est}`);
+        assert.deepEqual([check.premium, check.lumps], [{ estimate: est, actual: null }, []], 'an estimate is said as one, and never offered as the payslip’s own');
+        _ls.set(hppIncKey(TY25), '1'); calculate();
+        const [on, off] = [check.figuresOn({}), check.figuresOn({ hpp: 0 })];
+        assert.deepEqual([on.money.hpp, off.money.hpp], [est, 0], 'said not to be on the payslip, it is priced without');
+        assert.equal(Math.round((on.money.total - off.money.total) * 100), Math.round(est * 100));
+        _ls.delete(hppIncKey(TY25));
         _ls.set(hppActualKey(TY25), '0.00'); calculate();
+        assert.deepEqual(check.premium, { estimate: 0, actual: 0 }, 'what it paid is no estimate');
         assert.deepEqual(check.lumps, [], 'told a premium was missing, on a payslip they have said paid none');
         _ls.set(hppActualKey(TY25), '843.00'); calculate();
+        assert.deepEqual(check.premium, { estimate: 0, actual: 843 });
         assert.deepEqual(check.lumps, [{ k: 'hpp', amount: 843 }], 'a figure not ticked in is offered, by its amount');
         _ls.set(hppIncKey(TY25), '1'); calculate();
         assert.deepEqual(check.lumps, [], 'ticked in: the estimate has it');
+    });
+    test('the tax is rough without Year to Date figures: after payday too, but never for a year’s first payslip, a code they cannot move, or with them in use', (t) => {
+        const at = (/** @type {number} */ num, code = '1257L', when = new Date(2026, 11, 14, 9)) => {
+            t.mock.timers.reset(); t.mock.timers.enable({ apis: ['Date'], now: when });
+            /** @type {HTMLElement} */ (doc.getElementById('periodSelect')).innerHTML = `<option value="${num}" selected>x</option>`; type({ taxCode: code });
+            assert.equal(calculate(), true); return check.rough;
+        };
+        assert.deepEqual([at(59), at(59, '1257L', new Date(2026, 11, 19, 9)), at(firstPNumOf(TY26)), at(59, 'BR'), at(59, '1257L M1')], [true, true, false, false, false]);
+        _ls.set(ytdSrcKey(TY26), '58'); type({ ytdPay: '25200.00', ytdTax: '3298.00' });
+        assert.equal(at(59), false, 'premise: they fit the code and are used');
+        type({ ytdPay: '', ytdTax: '' });
     });
     test('no figure, no check: nothing is handed over while anything is unread', () => {
         setUnread('entries');

@@ -366,7 +366,7 @@ test('paycalc: a payslip checked with no hours on it is saved, and the receipt n
     await btn.click();
     await expect.poll(() => stored(page)).toBeNull();
     await walkCheck(page, 'S');
-    await expect.poll(async () => (await stored(page))?.actualNet).toBeGreaterThan(0);
+    await expect.poll(async () => (await stored(page))?.actualGross).toBeGreaterThan(0);
     await expect(page.locator('#saveStatus'), 'saved, and named as the check it is').toHaveText('✓ Payslip check saved');
     await page.reload();
     await expect(page.locator('#saveStatus')).toHaveText(/^✓ Payslip check saved\b/);

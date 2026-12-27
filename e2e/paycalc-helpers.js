@@ -135,6 +135,12 @@ export async function openInvented(page, { name, clock, payday, size, setup = tr
     return pc;
 }
 
+/** Year to Date figures in use on the 18 Dec 2026 payslip, off the one before and fitting 1257L: without any, the payslip check asks for the pay
+ *  before tax first (paycalc-check.js rule 2). */
+export const YTD_18_DEC = { ytd_pay_2026_27: '25200.00', ytd_tax_2026_27: '3298.00', ytd_src_2026_27: '58' };
+/** …and on the 15 Jan 2027 payslip. */
+export const YTD_15_JAN = { ytd_pay_2026_27: '28000.00', ytd_tax_2026_27: '3664.60', ytd_src_2026_27: '59' };
+
 /** Open the check's folded card, if it is shut. @param {import('@playwright/test').Page} page */
 export async function openCheck(page) {
     const chevron = page.locator('#payCheckChevron');
@@ -145,7 +151,7 @@ export async function openCheck(page) {
 /**
  * Answer the payslip check as a member would, on the question in hand: `S` the same, `D` different, `=8.25` types in the
  * box, and any other word presses the act of that name ("theirs", "mine", "none", "next", "codeyes"…) or the missing line
- * ("+ot"). Letters may run together: "DDSS =7 mine". Asked which of the two payslips it is, an answer goes on with the one that has an Hours
+ * ("+ot"), or the kind of work missing from both ("!rdw"). Letters may run together: "DDSS =7 mine". Asked which of the two payslips it is, an answer goes on with the one that has an Hours
  * column; say "plain" for the other: "D plain DSS".
  * @param {import('@playwright/test').Page} page @param {string} taps
  */
@@ -156,6 +162,7 @@ export async function walkCheck(page, taps) {
         if (/^[SD]+$/.test(word)) for (const a of word) { if (await page.locator('#payCheck .pck-pair [data-do="plain"]').count()) await press('[data-do="hours"]'); await press(`.pck-line--now [data-say="${a === 'S' ? 'same' : 'diff'}"]`); }
         else if (word.startsWith('=')) await page.locator('#payCheckIn').fill(word.slice(1));
         else if (word.startsWith('+')) await press(`[data-extra="${word.slice(1)}"]`);
+        else if (word.startsWith('!')) await press(`[data-missing="${word.slice(1)}"]`);
         else await press(`[data-do="${word}"]`);
     }
 }

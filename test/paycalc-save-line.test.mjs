@@ -194,8 +194,8 @@ describe('saveStatusWords — what the status line says about a payslip', () => 
     });
 
     test('only payslip figures are named as the comparison they are', () => {
-        for (const f of ['actualNet', 'actualGross', 'actualTax', 'actualNi', 'actualPension']) {
-            assert.equal(saveStatusWords({ failure: null, saved: saved({ [f]: 0 }), defaultPension: DEF }).text, '✓ Payslip check saved', f);
+        for (const o of [{ actualNet: 0 }, { actualGross: 0 }, { actualTax: 0 }, { actualNi: 0 }, { actualPension: 0 }, { askAbout: 'hpp:0' }]) {
+            assert.equal(saveStatusWords({ failure: null, saved: saved(o), defaultPension: DEF }).text, '✓ Payslip check saved', Object.keys(o)[0]);
         }
     });
 

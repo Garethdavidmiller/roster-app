@@ -4,7 +4,7 @@
 // sizes.spec.mjs). A new page state joins here (SATIN_DESIGN_LANGUAGE.md §0.4).
 import { withRosterRows, withInventedMember, withManagers, withOtherStaff } from './fixtures.js';
 import { alSheetFixture, AL_SHEET_PEOPLE } from './al-sheet-fixture.js';
-import { openInvented, savedPayslips, savedHours, walkCheck } from './paycalc-helpers.js';
+import { openInvented, savedPayslips, variedPayslips, savedHours, walkCheck, YTD_18_DEC, YTD_15_JAN } from './paycalc-helpers.js';
 import { lineMoveFixture, MOVE_TODAY } from './line-move-fixture.js';
 import { CONFIG } from '../roster-data.js';
 import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, stubPerfReads, stubUsageReads, openRosterReview, asMirrorGate } from './helpers.js';
@@ -92,12 +92,19 @@ const alSheet = async (/** @type {Page} */ p) => {
     await p.locator('#alSheetResult').scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
 };
 /** The payslip check on the 18 Dec 2026 payslip, in hand, walked as far as `taps` (paycalc-helpers.js → walkCheck).
- *  @param {string|null} taps null: the card left folded @param {Record<string, unknown>} [hours] */
-const check = (taps, hours = {}) => async (/** @type {Page} */ p) => {
+ *  @param {string|null} taps null: the card left folded @param {Record<string, unknown>} [hours] @param {Record<string, string>} [ytd] none: its tax is rough, so the pay before tax is asked first */
+const check = (taps, hours = {}, ytd = YTD_18_DEC) => async (/** @type {Page} */ p) => {
     await openInvented(p, { name: 'C. Checkexample', clock: '2026-12-19T09:00:00Z', payday: '2026-12-18',
-        seed: { p59: savedHours({ satH: 0, otH: 6, otM: 30, rdwH: 0, ...hours }) },   // Saturday, Sunday and the rest day worked are the calendar's
+        seed: { p59: savedHours({ satH: 0, otH: 6, otM: 30, rdwH: 0, ...hours }), ...ytd },   // Saturday, Sunday and the rest day worked are the calendar's
         docs: [{ id: 'o1', memberName: 'C. Checkexample', date: '2026-12-03', type: 'rdw', value: '07:00-15:00', source: 'manual' }] });
     if (taps !== null) await walkCheck(p, taps);
+};
+/** …and on the 15 January payslip, which carries the 2025/26 premium. @param {string} taps */
+const january = taps => async (/** @type {Page} */ p) => {
+    await openInvented(p, { name: 'C. Checkexample', clock: '2027-01-12T09:00:00Z', payday: '2027-01-15',
+        seed: { ...variedPayslips(37, 49), p60: savedHours({ satH: 0, otH: 6, otM: 30, rdwH: 0 }), ...YTD_15_JAN },
+        docs: [{ id: 'o1', memberName: 'C. Checkexample', date: '2026-12-29', type: 'rdw', value: '07:00-15:00', source: 'manual' }] });
+    await walkCheck(p, taps);
 };
 /** The longest names a roster could hold, a Boxing Day and a busy week, for the harder half of each page. */
 const LONG = 'W. Featherstonehaugh-Marchbanks';
@@ -179,6 +186,14 @@ export const STATES = {
     'pay-check-end': check('DDSSSSSS', { otH: 0, otM: 0 }),
     'pay-check-tax': check('DS D codeyes'),
     'pay-check-match': check('S'),
+    'pay-check-total': check('', {}, {}),
+    'pay-check-half': check('S', {}, {}),
+    'pay-check-missing': check('S more'),
+    'pay-check-missing-box': check('S more !rdw =8'),
+    'pay-check-missing-ask': check('S more !rdw =8 add-missing'),
+    'pay-check-premium': january('=240'),
+    'pay-check-premium-in': january('=240 premium'),
+    'pay-check-premium-ask': january('nohpp S'),
     'pay-replace-question': async p => {
         await pay(p); await openCard(p, 'payTransferCard'); await tap(p, '#ptPasteFold summary');
         await p.locator('#ptPaste').fill(JSON.stringify({ format: 'myb-paycalc-backup', version: 1, member: ME, slug: ME.toLowerCase().replace(/[^a-z]/g, ''), data: { [`myb_pc_${ME.toLowerCase().replace(/[^a-z]/g, '')}_p20`]: '{"satH":1,"satM":0}' } }));
