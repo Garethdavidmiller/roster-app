@@ -14,7 +14,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession } from './helpers.js';
-import { STEADY_CES, poundsOf, openInvented, savedPayslips } from './paycalc-helpers.js';
+import { STEADY_CES, poundsOf, openInvented, payPageReady, savedPayslips } from './paycalc-helpers.js';
 import { memberSlug } from '../paycalc-migrations.js';
 
 const KEY = 'myb_pc_gmiller_p57';
@@ -613,6 +613,7 @@ test('paycalc: a premium read that fails while re-pricing, not at the load, is t
     await openOctober(page, { myb_pc_gmiller_hpp_est_2025_26: '1700.00', [inc]: '1', myb_pc_gmiller_hpp_mode_2025_26: JSON.stringify({ mode: 'exact', exact: '1700' }) }, [],
         { url: '/paycalc.html?payday=2027-01-15', day: new Date('2027-01-16T10:00:00Z') });
     await expect(page.locator('#hppBannerText')).toContainText('Includes estimated Holiday Pay Premium of £1,700.00');
+    await payPageReady(page);   // or the calendar's own refresh re-prices first, meets the failure below, and the boxes are locked before the 2 is typed
     await page.evaluate((k) => {   // the re-price reads the tick twice — before the premium card, then for the take-home — and the second fails
         const get = Storage.prototype.getItem;
         let n = 0;
