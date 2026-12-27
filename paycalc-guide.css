@@ -29,8 +29,8 @@
    `.rate-badge` and its `.badge-*` colours — the kind's colour as a 10% tint, a 1px inset ring of it at
    40%, and its darker words, on a 7px corner. A worked Sunday and Boxing Day wear Rest Day Working's raspberry there.
    The guides load none of the app's tokens, so each badge's three colours are restated as the values the Pay page
-   resolves to, and e2e/guides.spec.js compares them with the real badges. The ring is a shadow, so it takes no room
-   and prints (print-color-adjust); with no modifier the badge falls back to the page's own card colours. */
+   resolves to, and e2e/guides.spec.js compares them with the real badges. The ring is a shadow, so it takes no room;
+   with no modifier the badge falls back to the page's own card colours. */
 .pay-rate {
     display: inline-block;
     margin-left: 3px;
@@ -43,7 +43,6 @@
     font-weight: 700;
     line-height: 1.5;
     white-space: nowrap;
-    -webkit-print-color-adjust: exact; print-color-adjust: exact;
 }
 .pay-rate--sat  { --rate-fill: #fff5ec; --rate-ink: #8f3000; --rate-edge: #ffd8b1; }   /* .badge-sat: Saturday's orange */
 .pay-rate--sun  { --rate-fill: #fceaed; --rate-ink: #880e4f; --rate-edge: #f0acba; }   /* .badge-sun: RDW's raspberry */
@@ -78,10 +77,15 @@
 .guide-disc-list li strong { color: var(--text); }
 
 @media print {
-    /* The bullet is a background, and paper drops backgrounds unless told otherwise — the same list
-       guide-doc.css keeps for its own fills (`.steps li::before` among them). 6px centres it on the
-       10px print line, as 8px does on the 14px screen line. */
-    .guide-disc-list li::before { top: 6px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    /* ONE FLOW OF TWO COLUMNS: as a grid, the longer half ran on alone to a fifth sheet holding five lines, whatever the
+       other had room for. Flowing, each sheet is read down its left side and then its right, and the footer follows on: across
+       both columns, it took a sheet of its own. */
+    .cols { display: block; }
+    .cols p { line-height: 1.5; }   /* 1.55 on screen, 1.5 in the boxes already */
+    .guide-header { column-span: all; }
+    .guide-footer { text-align: left; break-inside: avoid; }
+    .page { columns: 2; column-gap: 18px; padding: 0 1px 0 0; }   /* the sheet's own margin is enough, and the width saves a sheet; the 1px is fip-guide.css's `.content` */
+    .guide-disc-list li::before { top: 6px; }   /* centred on the 10px print line, as 8px is on the 14px screen line */
 }
 
 /* ── ON SCREEN, THE GUIDES' THREE TEXT SIZES ──────────────────────────────────────────────────────

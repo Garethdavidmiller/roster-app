@@ -60,7 +60,7 @@ buttons with overtime, Rest Day Working and Saturdays all grey, on a page that d
 | Same · Different · matches · ask your manager | done · needs you · good news · a warning | green ✓ · orange ! · green tile · orange tile | §3.4, Status |
 | The folded card itself | to do, on the days there is one · done | its tile orange · green, as Your Settings' | §3.4, rule 7 |
 
-That is the payslip check's plan. **Yours goes in the PR** (its template asks). A row that says "nothing" is an answer; a row left out is
+That is the payslip check's plan. **Yours goes in the PR** (its template asks). "Nothing" is an answer; a row left out is
 not. `e2e/satin-colour.js` then fails the build on any kind of day or pay whose row wears none of its colour, in every state (§10).
 
 **AND ASK HOW OFTEN IT IS USED, AND WHEN — that decides where it goes** (owner, 26 Dec 2026, of the same check: "used one day a month, but
@@ -1103,26 +1103,27 @@ The Link Designer's own parts. The page left the app on 23 Dec 2026 (`docs/DECIS
 
 ### 6.12 Paper — every printout one family
 
-Satin decides how a printout LOOKS, never WHAT prints: each page's own print stylesheet still decides what is hidden, where it breaks and the paper
+Satin decides how a printout LOOKS; each page's own print stylesheet decides what is hidden, where it breaks and the paper
 (owner, 11 Dec 2026). Every rule is `@media print` under a body class (§0). The masthead, and the note three pages print, are in the shared Satin
 block; each page's paper closes its own sheet (the Calendar's `index-loading.css`, Pay's `paycalc-paper.css`, the guides' `guide-shell.css`).
 
 | On paper | Is |
 |---|---|
 | The ground | white paper; nothing from the screen's frame — no navy canvas, rounded cards, shadows, bars, menu, `?`, ▾, "Show more" or empty field |
-| The masthead (every app printout) | `print-masthead.js` → `startPrintMasthead`, started by `page-shell.js`: "Marylebone Roster · <tool>" and the printed time; the title (the member, the week, "Pay estimate", the proposal) 18pt navy; the context line (roster weeks, grade, pay period, proposal code) 10pt; a 2pt navy rule. Every word is one the page already stamps for its printout. Built at load and kept current, because AirPrint fires no `beforeprint`. The page's own printed header steps aside for it |
+| The masthead (every app printout) | `print-masthead.js` → `startPrintMasthead`, started by `page-shell.js`: "Marylebone Roster · <tool>" and the printed time; the title (the member, the week, "Pay estimate", the proposal) 18pt navy; the context line (roster weeks, grade, pay period, proposal code) 10pt; a 2pt navy rule. Every word is the page's own. Built at load and kept current: AirPrint fires no `beforeprint` |
 | A section | 11pt/700 navy over a hairline; no filled bar |
 | A table | navy column heads over a navy rule; hairline rows (86% grey: lighter vanishes on a laser printer); figures tabular, right-aligned |
 | A kind of day | its tile (14% tint, 58% edge, its ink) AND its written name, so greyscale keeps the meaning; Rest paper, outlined; today the 2.5pt gold ring |
 | The month | the whole A4 sheet: 34mm days (six weeks and the key fit), the times 13pt, start over finish; the member the title, the month heading the grid |
 | Team week | one landscape sheet, rows 6mm; today's column a gold head and gold rules |
-| The pay estimate | a ledger: the take-home in Pay's green tile at 28pt; then every earnings line, Total pay under a navy rule, the deductions (minus signs, error ink), the take-home under a double rule; under the earnings, one quiet "Left empty: …" line naming the Hours rows the payslip offered that hold nothing; settings a record; the hours one row each, never split across sheets. Its fullest case is two sheets (`e2e/paycalc-print.spec.js` reads the A4 PDF back) |
+| The pay estimate | a ledger: the take-home in Pay's green tile at 28pt; then every earnings line, Total pay under a navy rule, the deductions (minus signs, error ink), the take-home under a double rule; under the earnings, one quiet "Left empty: …" line naming the Hours rows the payslip offered that hold nothing; settings a record, the grade the one THIS payslip is priced at; the hours one row each, never split across sheets. Its fullest case is two sheets (`e2e/paycalc-print.spec.js` reads the A4 PDF back) |
 | New CEA Link | three sheets: what the link is and its weeks, in two halves, on the first; the tinted cards as on screen. The files never print (a row to press), nor the two proposals not chosen unless their card was opened |
 | The guides | colour only from the shared sheet — each guide sets its own spacing, measured to the pixel (the Staff Guide's two sheets, the Rangers guide's whole cards), and the shift badges are the screen's tints: the banner navy words on white over a navy rule, navy heading marks (gold is "now"), table heads navy words over a navy rule with no fill, a tip the navy information box |
 | The Links Selector | the totals in the key's recipe (a figure in its kind's ink, no pill); the year view's names over a navy rule and its days as tiles; the comparison's week heads navy words over a navy rule. The masthead names the view and the context line the rest |
-| Admin · Settings · Operations | they are worked, not read, so they print a NOTE, not the page: under the masthead, one card — the page's icon on its accent tile, "This is an interactive page", what the page is for, and, on Admin, where to print your shifts instead. Ctrl+P / ⌘P there opens the same words as a dialog (`print-notice.js`). The browser's own Print menu still prints the note — it cannot be refused |
-| The sheet itself | **full, and whole**: no sheet half empty because one card would not break, no card or heading cut from its words, nothing on it only a finger could use (a row to press, an unticked box, "pick one"). Print it and count the sheets |
-| Every edge | a real border (on the guides an inset shadow, which takes no room); every fill forced, so "Background graphics" off prints the same |
+| Admin · Settings · Operations | worked, not read, so they print a NOTE, signed out too: under the masthead, one card — the page's icon on its accent tile, "This is an interactive page", what the page is for, and, on Admin, where to print your shifts. Ctrl+P / ⌘P there opens the same words as a dialog (`print-notice.js`). The browser's Print menu cannot be refused |
+| The sheet itself | **full, and whole**: no sheet half empty because one card would not break, no card or heading cut from its words, nothing on it only a finger could use (a row to press, an unticked box, "pick one"). Two columns FLOW (`columns: 2`), or the last sheet is one column's leftovers. Print it and count the sheets |
+| Every edge | a real border (on the guides an inset shadow, which takes no room), 1px in from the sheet's right: a printer clips the last part-pixel |
+| Every fill | forced, so "Background graphics" off prints the same: for the guides once, on `html` (`guide-shell.css`) |
 
 Held by `e2e/print.spec.js` → "satin paper".
 

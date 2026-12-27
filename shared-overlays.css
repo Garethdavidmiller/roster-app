@@ -46,13 +46,14 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 /* PAPER HAS NO SCROLL TO LOCK: a fixed body prints ONE sheet, so on paper the body flows and lightboxes go.
    NOT under a sign-in sheet, whose card prints ALONE — every other body child leaves the paper, or the page it
    holds back is in the PDF's text (a name, Pay's figures). A page's notice is the body's `::before`, so it
-   prints. (No `:has()`: both rules drop, and the lock stays.) */
+   prints. (No `:has()`: both rules drop, and the lock stays.) The printed note stays too: Admin, Settings and Operations hide the
+   card themselves, so signed out they printed a blank sheet. */
 @media print {
     body.lb-open:not(:has(#loginOverlay.visible:not(.login-overlay--inline), #pwForceOverlay.visible)) {
         position: static; top: auto; left: auto; right: auto; width: auto; overflow: visible;
     }
     .lb-overlay { display: none !important; }
-    body:has(#loginOverlay.visible:not(.login-overlay--inline), #pwForceOverlay.visible) > :not(#loginOverlay):not(#pwForceOverlay) { display: none !important; }
+    body:has(#loginOverlay.visible:not(.login-overlay--inline), #pwForceOverlay.visible) > :not(#loginOverlay):not(#pwForceOverlay):not(.print-notice) { display: none !important; }
 }
 
 /* PAPER IS WHITE BEHIND EVERYTHING: `html` is the navy canvas, and a page printing `print-color-adjust: exact`

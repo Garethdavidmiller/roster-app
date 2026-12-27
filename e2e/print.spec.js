@@ -121,16 +121,15 @@ test('a collapsed Settings card still prints its values @print', async ({ page }
 
     const h = await inPrint(page, () => {
         const b = document.getElementById('settingsBody');
-        const grade = document.getElementById("gradeSelect");
-        const face = document.getElementById('gradeSelectTrigger');
+        const grade = document.getElementById('gradeLabel');
         return { body: Math.round(b.getBoundingClientRect().height),
-                 gradeVisible: !!(grade && grade.getBoundingClientRect().height > 0),
-                 painted: !!face && getComputedStyle(face).visibility === 'visible',
+                 grade: getComputedStyle(grade, '::after').content,
+                 painted: getComputedStyle(grade).visibility === 'visible',
                  unticked: [...b.querySelectorAll('.toggle-row')].filter(r => r.getBoundingClientRect().height > 0).length };
     });
     expect(h.body, 'the Settings body has height on paper even when collapsed on screen')
         .toBeGreaterThan(100);
-    expect(h.gradeVisible, 'the grade field itself reaches the paper').toBe(true);
+    expect(h.grade, 'the grade itself, never "From the roster", which names none').toBe('"CEA"');
     // PAINTED, not only laid out (desktop audit, 7 Nov 2026): a shut body is `visibility: hidden` on
     // screen, which keeps its controls out of the Tab order, and a box with height but no paint would
     // pass both checks above. Read at once, because a delayed transition would hold it hidden for 0.3s.
@@ -636,7 +635,10 @@ test('a sign-in box left focused prints as it does unfocused @print', async ({ p
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/paycalc.html');
     await expect(page.locator('#loginCard')).toBeVisible();
-    const look = (/** @type {string} */ id) => page.locator(`#${id}`).evaluate(e => { const s = getComputedStyle(e);
+    // Two frames first: read in the frame a style changes, a colour is still the one it is changing FROM, reduced motion or not.
+    const look = (/** @type {string} */ id) => page.locator(`#${id}`).evaluate(async e => {
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const s = getComputedStyle(e);
         return [s.outlineStyle, s.boxShadow, s.borderTopColor, s.backgroundColor].join(' | '); });
     // A BUTTON given focus by a script wears no ring in Safari, which asks for the keyboard; a text box always does.
     for (const id of browserName === 'webkit' ? ['loginPassword'] : ['loginGradeTrigger', 'loginPassword']) {
@@ -1174,6 +1176,69 @@ test('New CEA Link: the new link and all its weeks are on the first of three she
 });
 
 // A card cut across two sheets reads as two tickets, one of them with no name (the same audit).
+// ── WHAT EVERY SHEET MUST HOLD, MEASURED ON ALL OF THEM (print audit, 27 Dec 2026) ─────────────────────────────────────
+// Each fault was on many sheets and in no test: a box as wide as the page lost its right-hand line (a printer clips the
+// last part-pixel) on all 31 sheets of the FIP guide; the tip boxes printed white with "Background graphics" unticked, as
+// browsers leave it; the Pay guide's fifth sheet held five lines, and the FIP guide's first was half empty.
+/** The width A4 less 12mm each side leaves, in CSS pixels. */
+const A4_COLUMN = 703;
+for (const [name, url, sheets] of /** @type {Array<[string, string, number]>} */ ([...GUIDE_PAGES.map(p => [p.file, '/' + p.file, { 'paycalc-guide.html': 4, 'staff-guide.html': 2 }[p.file] ?? 0]), ['the pay estimate', '/paycalc.html', 0]])) {
+    test(`${name} on paper: every box keeps its right-hand edge, and every fill prints unasked @print`, async ({ page, browserName }) => {
+        await page.setViewportSize({ width: A4_COLUMN, height: 900 });
+        await seedSession(page, 'G. Miller');
+        await page.goto(url);
+        if (url === '/paycalc.html') await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+        await page.evaluate(() => document.fonts.ready);
+        const found = await inPrint(page, () => {
+            document.querySelectorAll('details').forEach(d => { d.open = true; });
+            const clear = 'rgba(0, 0, 0, 0)', cut = [], faint = [];
+            let boxes = 0;
+            for (const el of document.querySelectorAll('body *')) {
+                const s = getComputedStyle(el), r = el.getBoundingClientRect();
+                if (!r.width || !r.height || s.visibility === 'hidden') continue;
+                const words = `${el.tagName.toLowerCase()}.${el.className} "${(el.textContent ?? '').trim().slice(0, 30)}"`;
+                if (parseFloat(s.borderRightWidth) > 0 && s.borderRightStyle !== 'none' && s.borderRightColor !== clear) {
+                    boxes++;
+                    if (r.right > innerWidth - 0.9) cut.push(words);
+                }
+                const kept = s.getPropertyValue('print-color-adjust') || s.getPropertyValue('-webkit-print-color-adjust');
+                if (s.backgroundColor !== clear && s.backgroundColor !== 'rgb(255, 255, 255)' && kept !== 'exact') faint.push(words);
+            }
+            return { boxes, cut, faint };
+        });
+        expect(found.boxes, 'premise: there are boxes with a right-hand edge').toBeGreaterThan(0);
+        expect(found.cut, 'boxes that reach the clipped edge of the sheet').toEqual([]);
+        expect(found.faint, 'fills a browser drops with "Background graphics" unticked').toEqual([]);
+        if (browserName === 'chromium' && sheets) expect(sheetCount(await page.pdf({ preferCSSPageSize: true, printBackground: true })), 'sheets, none of them for a few lines').toBe(sheets);
+    });
+}
+test('the FIP guide\'s first sheet is full: "What you get" starts on it @print', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
+    await page.goto('/fip-guide.html');
+    await page.emulateMedia({ media: 'print' });
+    await expect.poll(() => page.locator('details[id^="country-"] > summary').first().evaluate(s => getComputedStyle(s).backgroundColor),   // polled: it fades
+        { message: 'a filled heading covered the card\'s rounded corners' }).toBe('rgba(0, 0, 0, 0)');
+    await page.emulateMedia({ media: null });
+    await page.evaluate(() => document.fonts.ready);
+    const [first] = await sheetWords(await page.pdf({ preferCSSPageSize: true, printBackground: true }));
+    expect(first.replace(/\s+/g, ' '), 'kept whole, the pair left the first sheet half empty').toMatch(/What you get.*FIP coupon — free travel.*Where it works/);
+});
+// The rows of the grade a payslip is PRICED at, whatever the Grade box shows: it holds the latest choice, so an acting-up
+// payslip printed "CEA" over a CES rate. And no list of what is still to be filled in.
+test('an acting-up payslip prints the grade it is priced at @print', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-20T09:00:00Z'));
+    await seedSession(page, 'G. Miller');
+    await page.addInitScript(() => { for (const [k, v] of [['ns_migrated', '1'], ['gmiller_setup', '1'], ['gmiller_grade', 'cea'], ['gmiller_grade_from', '59|ces@57']]) localStorage.setItem(`myb_pc_${k}`, v); });
+    for (const [payday, grade, rate] of [['2026-11-20', 'CES', '22.60'], ['2026-12-18', 'CEA', '21.49']]) {
+        await page.goto(`/paycalc.html?payday=${payday}`);
+        await expect(page.locator('#hourlyRate')).toHaveValue(rate);
+        const paper = await inPrint(page, () => ({ grade: getComputedStyle(/** @type {Element} */ (document.getElementById('gradeLabel')), '::after').content,
+            box: document.getElementById('gradeSelectTrigger')?.getBoundingClientRect().height, from: document.getElementById('gradeFromField')?.getBoundingClientRect().height,
+            toFill: document.getElementById('ytdYearSoFar')?.getBoundingClientRect().height }));
+        expect(paper, `the ${payday} payslip`).toEqual({ grade: `"${grade}"`, box: 0, from: 0, toFill: 0 });
+    }
+});
+
 test('Rangers guide: every ticket\'s card is whole on one sheet, the first of them on the first @print', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
     await page.goto('/rangers-guide.html');
@@ -1360,6 +1425,13 @@ for (const [file, name] of /** @type {const} */ ([['admin.html', 'Admin'], ['set
         expect(paper, 'the note as a card under the masthead, and the page itself nowhere').toEqual({ display: 'grid', mastInside: true, main: 'none', card: 'solid' });
         await page.evaluate(() => document.fonts.ready);
         expect(sheetCount(await page.pdf({ preferCSSPageSize: true, printBackground: true })), 'one sheet').toBe(1);
+    });
+    // Signed out, its print rules hid the sign-in card and the card's hid the note: a blank sheet.
+    test(`satin paper: ${name} prints the same note signed out, not a blank sheet @print`, async ({ page }) => {
+        await page.goto('/' + file);
+        await expect(page.locator('#loginOverlay')).toBeVisible();
+        expect(await inPrint(page, () => [getComputedStyle(/** @type {Element} */ (document.querySelector('.print-notice'))).display,
+            getComputedStyle(/** @type {Element} */ (document.getElementById('loginOverlay'))).display])).toEqual(['grid', 'none']);
     });
 }
 

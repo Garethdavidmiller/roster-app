@@ -12,7 +12,7 @@
 import { GRADES, taxYearForPeriod, getRateForPeriod, isPreAwardPeriod, awardRatesFor, awardFromForYear, lastPNumOf } from './paycalc-calc.js';
 import { CONFIG, getPeriods, currentPeriodNum, periodByNum, todaysPeriodNum, taxYearBegun, offerRecordedPayslip } from './paycalc-periods.js';
 import { SK, periodKey, ytdPayKey, ytdTaxKey, pcPrefix, markNotLegacy, setupYearsKey, parseSavedPeriod, taxYearSlug } from './paycalc-migrations.js';
-import { byDays, chosenGrade, gradeSplitLine, otherGradeLine, windowGrade } from './paycalc-grade.js';
+import { byDays, chosenGrade, gradeSplitLine, otherGradeLine, printedGrade, windowGrade } from './paycalc-grade.js';
 import { awardWindow } from './paycalc-backpay-accrual.js';
 import {
   getGradeSetting, gradeDaysFor, getLoggedMember, holdPageMember, saveGradeSetting, loadGradeSetting, isPeriodPriced,
@@ -147,6 +147,9 @@ export function updateRateForPeriod(ty, p) {
   const lbl = document.getElementById('rateYearLabel');
   if (lbl) lbl.textContent = `${ty.label} · ${rate == null ? 'no rate' : preAward ? 'pre-rise rate'
     : preUnknown || (from && !_isNow) ? 'post-rise rate' : 'current rate'}`;
+  // On paper, the grade it is priced at (paycalc-paper.css), whatever the Grade box shows.
+  const gradeName = document.getElementById('gradeLabel');
+  if (gradeName?.dataset) gradeName.dataset.printed = printedGrade(parts);
   // Pre- vs post-rise in plain words (owner), and the two rates and days behind a payslip spanning a change of grade.
   const note = document.getElementById('rateStepNote');
   if (note) {

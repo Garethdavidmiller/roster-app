@@ -24,7 +24,7 @@ import { COMMENT_SCOPES, scopeCommentLines, commentCapFor, commentLines, servedS
 const CAPS = {
     'served code': 34_230,   // ← 27 Dec 2026, raised from 34,145: five files left the longest Pay modules, each with its header. From 34,110: a second hand-chosen grade’s own start, how one key holds both, and what a press may not re-price. From 34,040: the Pay audit's fixes — what is held, for whom and until when, beside the line that would lose it. 33,867 before the payslip check, line by line
                              // ← 26 Dec 2026, raised from 33,500: one-time codes, whose public endpoint changes a password, then their two screens' files
-    'the tests':   47_610,   // ← 27 Dec 2026, raised from 47,594: the payslip's saving, now testable outside a browser. ← 26 Dec 2026, raised from 47,570: GitHub's own scripts for "everything passed" and the site watch, driven
+    'the tests':   47_620,   // ← 27 Dec 2026, raised from 47,594: the payslip's saving, now testable outside a browser, and what every printed sheet must hold. ← 26 Dec 2026, raised from 47,570: GitHub's own scripts for "everything passed" and the site watch, driven
                              // ← 26 Dec 2026, raised from 47,520: the one-time codes' four `@guards` tags, and why
                              // ← 25 Dec 2026, raised from 47,500: the list of page states moved in from experiments/ with its 26 notes
 };

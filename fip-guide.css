@@ -676,7 +676,9 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
         font-size: 13px;
     }
 
-    .content { max-width: 100%; padding: 0 0 16px; }
+    /* 1px on the right: a printer clips the sheet's last part-pixel, and every full-width box lost its right-hand line. */
+    .content { max-width: 100%; padding: 0 1px 16px 0; }
+    .page-intro { margin-top: 12px; }   /* clear of the source banner; the screen's space is .content's own padding */
 
     /* Expand every <details> the reader can see — and only those. The ⤓ PDF prints what is on
        screen (fip-guide.js), and an author `display` outranks the browser's own [hidden] rule, so
@@ -685,14 +687,8 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     .detail-body { display: block !important; }
 
     /* EVERY CARD IS NAMED ON PAPER. The summary is the only place a card says which country it is, so it prints as the card's heading; the chevron, a disclosure affordance, does not. */
-    summary { display: block !important; padding: 7px 12px 5px; font-size: 14px; }
+    summary { display: block !important; padding: 7px 12px 5px; font-size: 14px; background: none; }   /* no fill: a white one covered the card's rounded corners */
     summary .chevron { display: none; }
-
-    /* Keep tag/box colours — they carry semantic meaning in a reference doc */
-    .tag-yes, .tag-no, .tag-warn, .tag-note,
-    .box-yellow, .box-red, .box-blue, .fip-unresolved, .source-banner {
-        -webkit-print-color-adjust: exact; print-color-adjust: exact;
-    }
 
     /* Ensure expanded details don't clip content in print engines */
     details { overflow: visible; break-inside: auto; }
@@ -710,6 +706,9 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     .country-reviewed { break-before: avoid; }
     /* "How it works" may break between its steps: kept whole, it left two-thirds of the second sheet blank. */
     .card:has(> .steps) { break-inside: auto; }
+    /* …and so may the "What you get" pair, between two answers: kept whole, it left the FIRST sheet half empty. */
+    .two-up .card { break-inside: auto; }
+    .two-up .detail-row, .coupon-peek { break-inside: avoid; }
     .steps li { break-inside: avoid; }
     p, li { orphans: 2; widows: 2; }
 

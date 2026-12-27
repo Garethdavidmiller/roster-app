@@ -139,7 +139,6 @@ h2:first-of-type { margin-top: 4px; }
 /* ── Shift-badge chip — its tint, corner and ink are guide-shell.css's ── */
 .sb {
     display: inline-flex; align-items: center; gap: 4px; font-weight: 700; white-space: nowrap; text-transform: uppercase;
-    -webkit-print-color-adjust: exact; print-color-adjust: exact;
 }
 @media print { .sb { font-size: 10.5px; } }
 
@@ -206,10 +205,6 @@ code { padding: 1px 5px; font-family: inherit; font-variant-numeric: tabular-num
     table { font-size: 9.5px; box-shadow: none; }
     tbody td { padding: 3px 7px; }
     .cols { gap: 18px; }
-    thead th, .guide-header, .steps li::before, .sb {
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-    }
 }
 
 /* ── ON SCREEN, THE GUIDES' THREE TEXT SIZES ──────────────────────────────────────────────────────

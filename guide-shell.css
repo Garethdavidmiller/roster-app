@@ -429,8 +429,7 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
 
 /* ── Print ──────────────────────────────────────────────────────────────────
    railcard/rangers/fip print the sticky header itself as the page's title banner (its `.sp-gprint`
-   copy of the title block); print-color-adjust keeps any fill it is given. The staff and
-   pay-calculator guides mark .page-header .no-print and print their own in-document
+   copy of the title block). The staff and pay-calculator guides mark .page-header .no-print and print their own in-document
    banner, so these rules are inert there. Hiding the buttons + chip-bar is safe everywhere. */
 /* Satin's door (`.sp-gdoor`, each guide's markup: the guide's tile, title and question) is screen furniture: printed, it
    pushes the Staff & Admin Guide onto a third sheet. Paper keeps the guide's own printed banner. */
@@ -439,6 +438,10 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
    block, which each guide's markup keeps as a copy (`.sp-gprint`, hidden on screen), not the app's name and icon. */
 .sp-gprint { display: none; }
 @media print {
+    /* EVERY FILL PRINTS, "Background graphics" ticked or not: browsers leave it unticked, and drop a fill unless told. Once,
+       here, for all five guides, because it is inherited: each kept a list of its own, and the tip boxes were in none. The
+       prefixed twin is what Safari, and Chromium before 136, reads. */
+    html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .page-header .sp-gprint { display: block; }
     .page-header .sp-gbrand { display: none !important; }
 }
@@ -447,8 +450,6 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
         gap: 10px;
         border-bottom: 3px solid var(--gold);
         position: static;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
     }
     .btn-back, .btn-pdf, .chip-bar, .guide-back-link, .print-unavailable { display: none !important; }
 }

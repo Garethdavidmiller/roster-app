@@ -400,14 +400,8 @@ h2.section { margin: 0 0 10px; }
     body { background: #fff; font-size: 10.5pt; line-height: 1.38; }
     main { max-width: none; padding: 0; }
     .chip-bar { display: none !important; }   /* and the footer back link: guide-shell.css */
-    /* The prefixed twin as well, as every other guide stylesheet writes it: Chromium read only
-       `-webkit-print-color-adjust` until 136, and dropped these fills on paper without it. */
-    .source-banner { border-bottom: 2pt solid var(--amber); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .rr-card, .rr-no-item, .check-item, .gotcha, .quick, .rr-notes {
-        break-inside: avoid;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-    }
+    .source-banner { border-bottom: 2pt solid var(--amber); }
+    .rr-card, .rr-no-item, .check-item, .gotcha, .quick, .rr-notes { break-inside: avoid; }
     /* On paper a card's state is its pill, which is text. */
     .rr-card--draft, .rr-card--conflict { background: #fff; }
     h2.section { break-after: avoid; margin-top: 14px; }
