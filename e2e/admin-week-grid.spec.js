@@ -1126,13 +1126,16 @@ for (const [width, height] of [[320, 568], [375, 667], [667, 375]]) {
         // The box just above the bar, as working down the week leaves it.
         await start.evaluate(el => window.scrollBy(0, el.getBoundingClientRect().bottom - (/** @type {HTMLElement} */ (document.getElementById('stagedBar')).getBoundingClientRect().top - 8)));
         await start.fill('25:00');
+        // The premise is read in the task that opens the message: the page brings it clear 300ms on, sooner than a slow machine asks.
+        await row.evaluate(r => document.addEventListener('focusout', () => { /** @type {any} */ (window).__coveredAsItOpened =
+            /** @type {HTMLElement} */ (r.querySelector('.time-error-msg')).getBoundingClientRect().bottom > /** @type {HTMLElement} */ (document.getElementById('stagedBar')).getBoundingClientRect().top; }, { once: true }));
         await start.press('Tab');
         await expect(msg).toBeVisible();
         const seen = () => msg.evaluate(el => {
             const m = el.getBoundingClientRect(), bar = /** @type {HTMLElement} */ (document.getElementById('stagedBar')).getBoundingClientRect(), head = /** @type {HTMLElement} */ (document.querySelector('.selectors')).getBoundingClientRect();
             return { clearOfBar: m.bottom <= bar.top, belowTheWeek: m.top >= head.bottom };
         });
-        expect((await seen()).clearOfBar, 'premise: where it opens, the bar covers it').toBe(false);
+        expect(await page.evaluate(() => /** @type {any} */ (window).__coveredAsItOpened), 'premise: where it opens, the bar covers it').toBe(true);
         await expect.poll(seen).toEqual({ clearOfBar: true, belowTheWeek: true });
         await expect(row.locator('.day-end'), 'and the box the reader moved to keeps the focus').toBeFocused();
     });

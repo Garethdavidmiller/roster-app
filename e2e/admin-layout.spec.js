@@ -140,6 +140,7 @@ test('admin: the "Removing" badge on a saved day staged for removal is readable'
     const save = page.locator('#saveBtn');
     await expect(save).toBeEnabled();
     await save.scrollIntoViewIfNeeded();
+    await page.mouse.move(0, 0);   // the page moved under the mouse, and Save under it is its hover navy
     await expect(save).toHaveCSS('background-color', await page.evaluate(() => { const p = document.body.appendChild(document.createElement('i')); p.style.color = 'var(--primary-blue)'; const c = getComputedStyle(p).color; p.remove(); return c; }));
 });
 
