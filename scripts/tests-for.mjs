@@ -20,14 +20,16 @@
  * runs every test, so a wrong answer here costs one red run.
  *
  * IT ERRS TOWARDS MORE. A spec counts as opening each page its code, or a helper it calls, names (its test fails for a spec
- * that names none). A served file no page can be seen to load asks for everything. Two changes ask for nothing: a file no
- * test and no page reads, and the version number alone, which every release writes into two files every page loads.
+ * that names none). A served file no page can be seen to load asks for everything. Three changes ask for nothing: a file no
+ * test and no page reads; the version number alone, which every release writes into two files every page loads; and comments
+ * alone, which are taken out of what is published (strip-comments.mjs).
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { posix } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { APP_PAGES, GUIDE_PAGES, NOTICE_PAGES, REDIRECT_PAGES } from './app-pages.mjs';
+import { stripFile, stripHtml } from './strip-comments.mjs';
 import { filesInLane } from './test-lanes.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -65,7 +67,7 @@ const code = src => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\
  * @param {string} [root]
  */
 export function reader(root = ROOT) {
-    const has = once(f => existsSync(root + f)), read = once(f => (has(f) ? readFileSync(root + f, 'utf8') : '')), text = once(f => code(read(f)));
+    const has = once(f => existsSync(root + f)), read = once(f => (has(f) ? readFileSync(root + f, 'utf8') : '')), text = once(f => code(f.endsWith('.html') ? stripHtml(read(f)) : read(f)));
 
     /** The local files `file` imports or requires. Inside a browser test `./x.js` may be the page's own, at the root. */
     const imports = once(file => [...text(file).matchAll(/\b(?:from|import|require)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g)].map(m => {
@@ -190,30 +192,40 @@ export function versionOnly(diff) {
     return lines.length > 0 && lines.every(l => /const APP_VERSION = '/.test(l));
 }
 
+/** Are its comments all that differs between two copies of a served file? @param {string} file @param {string} was @param {string} now
+ *  @param {import('./strip-comments.mjs').Parse} parse acorn's: handed in, so this loads with nothing installed */
+export function commentsOnly(file, was, now, parse) {
+    const said = (/** @type {string} */ src) => stripFile(file, src, parse).replace(/^\s*\n/gm, '');
+    return was !== now && said(was) === said(now);
+}
+
 /** What the branch changed since main, or `given`: each file, with its changed lines (a file with none is given whole).
- *  @param {string[]} given @returns {{ changed: Map<string, string>, version: string[] }} */
-function changes(given) {
+ *  @param {string[]} given @param {import('./strip-comments.mjs').Parse} parse
+ *  @returns {{ changed: Map<string, string>, version: string[], comments: string[] }} */
+function changes(given, parse) {
     const git = (/** @type {string[]} */ ...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
     let base = 'HEAD';
     try { base = git('merge-base', 'origin/main', 'HEAD').trim(); } catch { console.error('No origin/main here: only work not yet committed is counted.'); }
     const files = given.length ? given : [...new Set([...git('diff', '--name-only', '-z', base).split('\0'), ...git('ls-files', '-z', '--others', '--exclude-standard').split('\0')])].filter(Boolean).sort();
-    /** @type {Map<string, string>} */ const changed = new Map(), version = [];
+    /** @type {Map<string, string>} */ const changed = new Map(), version = [], comments = [];
+    const before = new Set(git('ls-tree', '--name-only', '-z', base).split('\0'));   // the root alone, where what is served lives
     for (const f of files) {
         const diff = git('diff', base, '--', f);
         if (!given.length && /^(?:roster-data|service-worker)\.js$/.test(f) && versionOnly(diff)) version.push(f);
+        else if (!given.length && before.has(f) && existsSync(ROOT + f) && /\.(?:css|js|html)$/.test(f) && commentsOnly(f, git('show', `${base}:${f}`), readFileSync(ROOT + f, 'utf8'), parse)) comments.push(f);
         else changed.set(f, diff ? diff.slice(diff.indexOf('\n@@')).replace(/^@@.*$/gm, '').replace(/^[-+ ]/gm, '') : existsSync(ROOT + f) ? readFileSync(ROOT + f, 'utf8') : '');
     }
-    return { changed, version };
+    return { changed, version, comments };
 }
 
 /** @param {string[]} argv */
-function main(argv) {
+async function main(argv) {
     const given = argv.filter(a => !a.startsWith('--')), missing = given.filter(f => !existsSync(ROOT + f));
     if (missing.length) { console.error(`Not in this repository: ${missing.join(', ')}. Give each file's path from its root.`); process.exit(2); }
-    const { changed, version } = changes(given);
+    const { changed, version, comments } = changes(given, (await import('acorn')).parse);
     const { own, first, rest, lanes, pages } = testsFor(changed), command = (/** @type {string[]} */ specs, near = pages) => `${near.length && near.length < PAGES.length ? `E2E_PAGES=${near.join(',')} ` : ''}npx playwright test ${specs.join(' ')}`;
     if (argv.includes('--first')) { if (first.length) console.log(command(first)); return; }
-    console.log(`${changed.size} file${changed.size === 1 ? '' : 's'} changed${version.length ? `, and the version number in ${version.join(' and ')}` : ''}.\n`);
+    console.log(`${changed.size} file${changed.size === 1 ? '' : 's'} changed${version.length ? `, and the version number in ${version.join(' and ')}` : ''}${comments.length ? `, and comments alone in ${comments.join(', ')}` : ''}.\n`);
     console.log('Always:   npm run check');
     for (const [run, why] of lanes) console.log(`Also:     npm run ${run}   (${why})`);
     if (own.length) console.log(`Changed:  ${command(own, [])}`);
@@ -223,4 +235,4 @@ function main(argv) {
     console.log(`\nEach command runs at a computer's size AND a phone's: keep both.${pages.length ? ` The change reaches ${pages.length < PAGES.length ? pages.join(', ') : 'every page'}.` : ''}\nSafari's engine is on GitHub alone, which runs every test.`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2));
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main(process.argv.slice(2));

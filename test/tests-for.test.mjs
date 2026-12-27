@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { APP_PAGES, GUIDE_PAGES } from '../scripts/app-pages.mjs';
-import { areaHolds, reader, testsFor, versionOnly } from '../scripts/tests-for.mjs';
+import { areaHolds, commentsOnly, reader, testsFor, versionOnly } from '../scripts/tests-for.mjs';
 import { leavesOut } from '../e2e/changed-pages.js';
 import { read } from './lib/source-scan.mjs';
 
@@ -28,6 +28,7 @@ test('the fault that asked for this: two Calendar stylesheets changed, and the p
 test('one page\'s own file reaches that page, a shared one every page, and a file nothing loads none', () => {
     assert.deepEqual(ask({ 'settings.css': '.x-y {}' }).pages, ['settings.html']);
     assert.ok(APP_PAGES.every(p => ask({ 'shared-base.css': '' }).pages.includes(p.file)));
+    assert.deepEqual(ask({ 'scripts/app-pages.mjs': '' }).pages, [], 'a page\'s comment names it, and loads nothing');
     assert.deepEqual(ask({ 'guide-doc.css': '' }).pages, ['staff-guide.html', 'paycalc-guide.html']);
     const none = ask({ 'docs/DECISIONS.md': 'the day-detail panel' });
     assert.deepEqual([none.own, none.first, none.rest, [...none.lanes]], [[], [], [], []]);
@@ -65,6 +66,16 @@ test('every spec names a page this can read, and every page loads its own files'
     for (const p of GUIDE_PAGES) assert.ok(app.pagesLoading('guide-shell.css').includes(p.file));
     assert.ok(app.pagesOpened('e2e/every-page.spec.js').has('newlink.html'), 'pages it opens by looping over a list');
     assert.ok([...app.pagesOpened('e2e/satin-pages.spec.js')].length >= 10 && !app.pagesOpened('e2e/calendar-period.spec.js').has('settings.html'));
+});
+
+test('comments alone reach no page, and a rule changed beside one does', () => {
+    const none = () => { throw new Error('no script here to read'); }, was = '/* One. */\n.a { color: red; }\n';
+    assert.equal(commentsOnly('a.css', was, '/* Two,\n   longer. */\n.a { color: red; }   /* why */\n', none), true);
+    assert.equal(commentsOnly('a.css', '/* One. */\n\n.a { color: red; }\n', '.a { color: red; }\n', none), true, 'a comment taken out with the empty line under it');
+    assert.equal(commentsOnly('a.css', was, '/* Two. */\n.a { color: blue; }\n', none), false);
+    assert.equal(commentsOnly('a.html', '<p>x</p><!-- a -->\n', '<p>x</p><!-- b -->\n', none), true);
+    assert.equal(commentsOnly('a.css', was, was, none), false, 'nothing changed is not a changed comment');
+    assert.match(read('scripts/tests-for.mjs'), /commentsOnly\(f, .*comments\.push\(f\)/, 'the run asks it of each served file');
 });
 
 test('E2E_PAGES stops a test at a page the change cannot reach, unless the test goes on to one it can', () => {
