@@ -16,7 +16,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { foldWords, tokeniseText, searchGuideIndex } from '../guide-search.js';
+import { foldWords, tokeniseText, searchGuideIndex, ALSO_MEANS } from '../guide-search.js';
 
 /** Small hand-built index — shapes mirror the generator's output exactly. */
 const UNIT = (over) => ({ page: 'railcard-guide.html', id: 'x', t: 'X', tt: '', k: '', e: [], p: null, ...over });
@@ -113,6 +113,20 @@ test('no tokens (empty, whitespace, all-short) → no results, no throw', () => 
     assert.deepEqual(searchGuideIndex(IDX, ''), []);
     assert.deepEqual(searchGuideIndex(IDX, '  ! '), []);
     assert.deepEqual(searchGuideIndex(/** @type {any} */ (null), 'gold'), []);
+});
+
+// The guides audit, 27 Dec 2026: "sick" and "logout" found nothing, because the guides keep to the app's words.
+test('a colleague’s own word finds what the guides call something else', async () => {
+    const { GUIDE_INDEX } = await import('../guide-index.js');
+    const found = (/** @type {string} */ q) => searchGuideIndex(GUIDE_INDEX, q).map(r => r.title);
+    for (const q of ['sick', 'sic', 'off sick', 'bereavement']) assert.equal(found(q)[0], 'Leave & absence', q);
+    for (const q of ['log in', 'logout', 'locked out', 'forgot password', 'recovery code']) assert.ok(found(q).includes('Signing in'), q);
+    const words = new Set(GUIDE_INDEX.flatMap(u => `${u.tt} ${u.k}`.split(' ')));
+    for (const [typed, means] of Object.entries(ALSO_MEANS)) {
+        assert.ok(found(typed).length, `"${typed}" still finds nothing`);
+        for (const w of means.split(' ')) assert.ok(words.has(w), `no guide says "${w}"`);
+    }
+    assert.deepEqual(found('sick zebra'), [], 'every word typed still has to be met');
 });
 
 test('limit caps results after suppression, not before', () => {

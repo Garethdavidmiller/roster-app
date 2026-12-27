@@ -111,6 +111,65 @@ test('an answer that never came may have set the password: the next refusal trie
     expect((await signIns(page)).at(-1).password).toBe(PASSWORD);
 });
 
+// The sign-in audit, 27 Dec 2026: the second look read every failure as "the code was wrong", and the password's face said
+// both "Your new password is set" and "Password not recognised".
+for (const [code, says] of /** @type {const} */ ([['auth/invalid-credential', 'That code didn’t work'], ['auth/network-request-failed', 'password changed. Check your connection'], ['auth/too-many-requests', 'password changed. Wait a few minutes']])) {
+    test(`that second look fails with ${code}: what is known is said, and nothing more`, async ({ page }) => {
+        await page.addInitScript(c => { /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, { failSignIn: true, failSignInCode: c }); }, code);
+        const sent = await redeemAnswers(page, ['drop', refusal('code'), refusal('code')]);
+        await page.goto('/settings.html');
+        await fillCode(page);
+        await page.locator('#loginCodeSubmit').click();
+        await expect(page.locator('#loginCodeError')).toContainText('couldn’t confirm');
+        await page.locator('#loginCodeSubmit').click();
+        await expect.poll(() => sent.length).toBe(2);
+        await expect(page.locator('#loginCodeSubmit')).toHaveText('Set password and sign in →');
+        await expect(page.locator('#loginCodeError')).toContainText(says, { timeout: 15_000 });
+        await expect(page.locator('#loginNewPw'), 'everything typed stays').toHaveValue(PASSWORD);
+        await expect(page.locator('#loginResetRequest')).toBeVisible({ visible: code === 'auth/invalid-credential' });
+        if (code !== 'auth/invalid-credential') {   // still unknown, so the next press looks again
+            await page.evaluate(() => { /** @type {any} */ (window).__E2E.failSignIn = false; });
+            await page.locator('#loginCodeSubmit').click();
+            await expect(page.locator('#loginOverlay')).toBeHidden();
+            return;
+        }
+        await page.locator('#loginUsePassword').click();
+        await expect(page.locator('#loginError')).not.toHaveClass(/visible/);
+        await expect(page.locator('#loginResetStatus'), 'nobody said a password was set').toBeEmpty();
+    });
+}
+
+test('a code that is no use offers the way to another, and the receipt is read where it was asked for', async ({ page }) => {
+    await redeemAnswers(page, [refusal('code')]);
+    await page.route('**/requestPasswordReset', r => r.fulfill({ status: r.request().method() === 'POST' ? 200 : 204, contentType: 'application/json', headers: H, body: '{"ok":true}' }));
+    await page.goto('/settings.html');
+    await fillCode(page);
+    await expect(page.locator('#loginResetRequest'), 'not before').toBeHidden();
+    await page.locator('#loginCodeSubmit').click();
+    await expect(page.locator('#loginCodeError')).toContainText('ask the admin below');
+    await page.locator('#loginResetRequest').press('Enter');
+    await expect(page.locator('#loginResetStatus')).toContainText('Request sent');
+    await expect(page.locator('#loginCode'), 'still the code’s face, and the keyboard in it').toBeFocused();
+    await page.locator('#loginUsePassword').click();
+    await page.locator('#loginUseCode').click();
+    await expect(page.locator('#loginResetStatus'), 'a fresh start').toBeHidden();
+});
+
+test('Next moves to the next box, and a password set with no sign-in after it keeps the keyboard', async ({ page }) => {
+    await page.addInitScript(() => { /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, { failSignIn: true, failSignInCode: 'auth/too-many-requests' }); });
+    const sent = await redeemAnswers(page, [[200, { ok: true, member: NAME, revoked: true, stamped: true }]]);
+    await page.goto('/settings.html');
+    await fillCode(page);
+    await page.locator('#loginCode').press('Enter');
+    await expect(page.locator('#loginNewPw')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#loginConfirmPw')).toBeFocused();
+    expect(sent, 'nothing sent by Next').toEqual([]);
+    await page.keyboard.press('Enter');   // Go: the box hidden with the keyboard in it keeps it until the page next draws
+    await expect(page.locator('#loginResetStatus')).toHaveText('Your new password is set, so use it from now on.', { timeout: 15_000 });
+    await expect(page.locator('#loginSubmit')).toBeFocused();
+});
+
 test('that second look is for that person and that password alone', async ({ page }) => {
     await redeemAnswers(page, ['drop', refusal('code'), 'drop', refusal('code')]);
     await page.goto('/settings.html');

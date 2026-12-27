@@ -3001,3 +3001,25 @@ for (const [target, widths] of /** @type {Array<[string, number[]]>} */ ([
     });
 }
 });
+
+// The guides audit, 27 Dec 2026: going back, a country's row stopped wholly behind the bar (WCAG 2.2 2.4.11).
+test('guides: what the keyboard reaches going back is never under the bar', async ({ page }) => {
+    for (const [guide, last] of [['fip-guide', 'main summary'], ['staff-guide', 'main a[href]']]) {
+        await page.goto(`/${guide}.html`);
+        await page.waitForFunction(() => document.fonts.status === 'loaded');
+        await settleFrames(page);
+        const under = await page.evaluate(async (what) => {
+            const all = /** @type {HTMLElement[]} */ ([...document.querySelectorAll(what)]).filter(el => el.offsetHeight && !el.closest('details:not([open]) > :not(summary)'));
+            const bar = /** @type {HTMLElement} */ (document.querySelector('.chip-bar'));
+            window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+            /** @type {string[]} */ const hidden = [];
+            for (const el of all.reverse()) {
+                el.focus(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));   // WebKit scrolls to it on a timer
+                if (el.getBoundingClientRect().top < bar.getBoundingClientRect().bottom - 1) hidden.push(`${(el.textContent ?? '').trim().slice(0, 30)} at ${Math.round(el.getBoundingClientRect().top)}px`);
+            }
+            return { hidden, tried: all.length };
+        }, last);
+        expect(under.tried, `premise: ${guide} has some to go back through`).toBeGreaterThan(4);
+        expect(under.hidden, `${guide}: focused behind the bar`).toEqual([]);
+    }
+});

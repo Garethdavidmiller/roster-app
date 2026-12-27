@@ -39,13 +39,13 @@ const unknownPassword = () => randomBytes(32).toString('base64url');
 
 /**
  * What somebody typed, as the code it means — or null when it cannot be one, so a slip costs no try. Case, spaces and
- * dashes are ignored, and the letters the alphabet leaves out are read as the digits they look like.
+ * dashes are ignored, and the letters the alphabet leaves out are read as what they look like: O as 0, I and L as 1, U as V.
  * @param {unknown} typed
  * @returns {string|null}
  */
 function readCode(typed) {
     if (typeof typed !== 'string' || typed.length > 64) return null;
-    const code = typed.toUpperCase().replace(/[\s\-\u2010-\u2015\u2212]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+    const code = typed.toUpperCase().replace(/[\s\-\u2010-\u2015\u2212]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1').replace(/U/g, 'V');
     return code.length === CODE_LENGTH && [...code].every((c) => CODE_ALPHABET.includes(c)) ? code : null;
 }
 
