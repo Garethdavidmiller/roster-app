@@ -30,14 +30,13 @@ import { sessionReady, reconcileExpiredIdentity } from './session.js';
 import { signOutAndLeave, onReturnToPage } from './page-session.js';
 import { startPage } from './page-start.js';
 import { navGatesFor, rolesFor } from './auth-policy.js';
-import { initCardCollapse } from './overlay.js';
+import { initCardCollapse, isPlainClick } from './overlay.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { initTipsLightbox } from './tips-lightbox.js';
 import { CARD_TIPS } from './newlink-tips.js';
 import { registerServiceWorker } from './sw-register.js';
 import { markPageReady, clearLoginStart } from './perf-reporter.js';
 import { initPdfViewer } from './pdf-viewer.js';
-import { isPlainClick } from './pdf-viewer-core.js';
 import { PROPOSALS } from './newlink-proposals.js';
 import { COLUMNS, DIFFERS, DIFFER_RULE, PERSONAS as ALL_PERSONAS, NOTES, PACK } from './newlink-data.js';
 import { CHANGES, TODAY_TIMES, guidePersonas, newShiftTimes } from './newlink-guide.js';
@@ -178,7 +177,7 @@ function wirePack(hush) {
     if (!viewer) return;
     for (const list of ['nlDifferList', 'nlPackList', 'nlOtherPack'].map(id => document.getElementById(id))) {
         list?.addEventListener('click', (e) => {
-            if (!isPlainClick(e)) return;
+            if (e.defaultPrevented || !isPlainClick(e)) return;
             const link = /** @type {HTMLAnchorElement|null} */ (/** @type {Element} */ (e.target).closest('a.nl-file'));
             const file = link && PACK.find(f => f.path === link.dataset.file);
             if (!link || !file) return;
@@ -241,11 +240,13 @@ function wireFilm() {
     // Back to the picture and its button, so pressing again tries again.
     video.addEventListener('error', () => {
         if (!video.hasAttribute('src')) return;
+        const here = box.contains(document.activeElement);
         video.removeAttribute('src');
         video.load();
         showing(false);
         failed.hidden = false;
-        play.focus();
+        // It can fail minutes later: a reader who has gone on is neither moved nor scrolled back.
+        if (here) play.focus({ preventScroll: true });
     });
     return () => video.pause();
 }

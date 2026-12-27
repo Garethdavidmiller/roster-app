@@ -1195,6 +1195,15 @@ test('rangers: absence from the page is never presented as invalidity', () => {
 // a reader takes away, never the prose, which must stay free to improve.
 /** …and `.keep-range` gone, which only holds a range on one line: a test reads the range. */
 const unheld = (/** @type {string} */ html) => html.replace(/<span class="keep-range">([^<]*)<\/span>/g, '$1');
+
+// A blind replace once held a held range again, "1<span>6–17</span>" (27 Dec 2026): it looks right, but the drawer's search read
+// "6" and "17", and every test here that reads a range past `unheld` read it broken.
+test('a held range is held once, whole', () => {
+    for (const file of GUIDE_OF_FILE.keys()) {
+        const split = [...rendered(file).matchAll(/<span class="keep-range">[^<]*<span class="keep-range">[^<]*<\/span>|\d<span class="keep-range">\d/g)].map(m => m[0]);
+        assert.deepEqual(split, [], `${file}: a range held inside another splits its figures`);
+    }
+});
 const RC_HTML = unheld(rendered('railcard-guide.html'));   // comments gone: see `rendered`
 
 /** Visible text of a fragment: no comments, no tags, every entity the page uses read as its character — a banned

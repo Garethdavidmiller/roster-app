@@ -267,8 +267,9 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
 @media print { .source-banner p { font-size: 13px; } }
 /* A month range ("August–November") is one unit: an en dash is a break opportunity, and a phone or the footer's
    measure broke it after the dash, leaving "August–" at a line's end (5 Dec 2026). The range only; its year may
-   still take the next line, as a month and its year do elsewhere only by `&nbsp;`. */
-.keep-range { white-space: nowrap; }
+   still take the next line, as a month and its year do elsewhere only by `&nbsp;`. One too long for the whole line
+   ("November–December 2026" on a 320px phone at double text) breaks, rather than running off the page. */
+.keep-range { display: inline-block; max-width: 100%; }
 
 /* ── Footer back link (shared) ─────────────────────────────────────────────────────────────────
    The last thing on the railcard, rangers and FIP guides: "← Back to calendar", pointing at `./`

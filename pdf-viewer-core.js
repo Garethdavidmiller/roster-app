@@ -107,15 +107,6 @@ export function canOpenOutside({ fileUrl, pageUrl, standalone }) {
 }
 
 /**
- * A click the viewer should take over: the main button with no modifier. The rest keep the browser's own meaning (a new
- * tab or window).
- * @param {{ button?: number, metaKey?: boolean, ctrlKey?: boolean, shiftKey?: boolean, altKey?: boolean, defaultPrevented?: boolean }} e
- */
-export function isPlainClick(e) {
-    return (e.button ?? 0) === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && !e.defaultPrevented;
-}
-
-/**
  * What went wrong, in the three kinds a reader can act on differently.
  *  - `connection`: no signal, or the file took too long to arrive.
  *  - `gone`: the address answered 404. The page's list and the pack can be a release apart, either way round, so the

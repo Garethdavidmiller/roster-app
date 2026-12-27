@@ -22,7 +22,7 @@ the last day for one: moving the day moves the Calendar's notice too (its row in
 
 **Who is in charge is part of the wording.** The contact leads the change (`CONTACT_ROLE`, owner, 4 Nov 2026); the admin
 built the page and the tooling and decides neither, so **no line may name the admin as deciding, recommending or
-collecting views**, and how the choice is made stays deliberately vague (`newlink-config.test.mjs`,
+collecting views**, and how the choice is made stays deliberately vague (`newlink-render.test.mjs`,
 `e2e/newlink.spec.js`). The process is recorded in DECISIONS.md → The new CEA link, not in anything colleagues read.
 
 **Who it is for: everyone on the normal CEA contract, and the managers; a CEA bilingual contract keeps its own links**

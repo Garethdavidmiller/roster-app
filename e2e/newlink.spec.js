@@ -524,6 +524,24 @@ test.describe('new link', () => {
         await expect(play).toBeFocused();
     });
 
+    // It can fail long after it was pressed, by when the reader has gone on down the page (27 Dec 2026).
+    test('a film that fails late leaves the reader where they are', async ({ page }) => {
+        /** @type {() => void} */ let fail = () => {};
+        await page.route('**/Balanced-V6-film.mp4', r => { fail = () => { r.abort(); }; });
+        await seedSession(page, 'G. Miller');
+        await page.goto('/newlink.html');
+        const asked = page.waitForRequest('**/Balanced-V6-film.mp4');
+        await page.locator('#nlFilmPlay').click();
+        await asked;
+        const card = page.locator('#nlPackList');
+        await card.evaluate(e => e.scrollIntoView({ behavior: 'instant' }));
+        const at = await page.evaluate(() => window.scrollY);
+        expect(at, 'premise: the page scrolls').toBeGreaterThan(400);
+        fail();
+        await expect(page.locator('#nlFilmFailed')).toBeVisible();
+        expect(await page.evaluate(() => window.scrollY), 'the page went back to the film').toBeGreaterThan(at - 100);
+    });
+
     // A ROW PUTS ITS TAG UNDER ITS NAME (29 Nov 2026 polish): beside it at 320px, "PDF · 15 pages" left "The" alone on the
     // name's first line. Satin's file row (Satin only since 2.3) is a tile, the name, and the tag under it at every width.
     for (const width of [320, 390]) {

@@ -363,7 +363,7 @@ export const filmRow = (film, base) => `<li><a class="nl-file" href="${esc(base 
  * Some of the pack's files: one list where they are one design's, or a group per proposal, A to Z, then what
  * applies to all. Each OPENS ON THIS PAGE in the app's PDF viewer: as a link, an installed app can show the PDF in
  * its own window, where an iPhone has no way back (owner decision).
- * @param {ReadonlyArray<PackFile>} pack @param {string} base where docs/links-26/ is served
+ * @param {ReadonlyArray<PackFile>} pack @param {string} base where the pack is served (newlink-config.js → PACK_BASE)
  * @param {{ label: string, meta: string, file: string }|null} [film] first in one design's own list
  */
 export function renderPack(pack, base, film = null) {
