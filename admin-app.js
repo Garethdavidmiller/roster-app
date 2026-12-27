@@ -857,7 +857,11 @@ export function init() {
         // Loads the SELECTED MEMBER only. Drawn FIRST, so the week says "Loading…" while it reads.
         renderWeekGrid();
         loadOverrides().then(_offerDraft).catch((err) => console.error('[Admin] The unsaved-changes offer failed:', err))
-            .finally(() => { showLeaveNotice({ member: currentUser, openLeaveCard: () => _landOn('#book-annual-leave') }); });   // last
+            .finally(() => { showLeaveNotice({ member: currentUser, openLeaveCard: () => {
+                // It asks about the reader's OWN leave; an admin's card opens on whoever they last chose.
+                if (currentUser && fieldMember.value !== currentUser) showInChangeAShift(currentUser, fieldDate.value);
+                _landOn('#book-annual-leave');
+            } }); });   // last
         // An installed app stays open for days. Back after five minutes away, with nothing staged or sending, the
         // week is read again.
         onReturnToPage(5 * 60_000, () => { if (!_busy()) loadOverrides(); });
