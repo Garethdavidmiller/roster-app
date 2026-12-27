@@ -10,7 +10,7 @@
  *    look different to most people. A January payslip's premium comes before either: an estimate of it is rarely within £2.
  * 3. AN ANSWER BELONGS TO THE FIGURE IT WAS GIVEN FOR: a line whose figure moves is asked again; the rest stand.
  * 4. AN ANSWER IS KEPT AS WHAT IT WAS. "Same" is a JUDGEMENT, near enough: `MATCH_FIELD` keeps the figure it was said of, and no word
- *    calls that figure theirs. Only an amount typed off the payslip goes in the five fields it always had (`KEPT_FIELD`); until v31.49
+ *    calls that figure theirs. Only an amount typed off the payslip goes in the five fields it always had (`KEPT_FIELD`); until v31.50
  *    "Same" went there too, so one found there is never called theirs either. WHAT IS TO BE ASKED ABOUT is kept in `ASK_FIELD`, with no £
  *    (`askText`). The hours lines' other answers last until the page is left.
  * 5. IT COULD BE EITHER, AND THE MEMBER SAYS WHICH (owner): a shift missed or wrong in the calendar or on this page, or a mistake

@@ -287,7 +287,7 @@ test('paycalc: Undo stands until the box it would put back is changed by hand, w
 
 test('paycalc: a take-home typed before the check was built answers its first question', async ({ page }) => {
     await open(page, { actualNet: 1000, actualPension: 151.86 });
-    await expect(check(page), 'said for what it is: until v31.49 this field held “Same” as well').toContainText('£1,000.00 when you last checked');
+    await expect(check(page), 'said for what it is: until v31.50 this field held “Same” as well').toContainText('£1,000.00 when you last checked');
     await walkCheck(page, 'D');
     await expect(page.locator('#payCheck .pck-line--same .pck-name'), 'and the pension typed with it is proved right').toHaveText(['Smart RPS CR Scheme']);
 });
