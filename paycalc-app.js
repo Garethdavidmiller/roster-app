@@ -328,7 +328,7 @@ export function init() {
       _base = { raw: json };
       _line.stored();
       _applyFromDisk(data, fromDisk);
-      recordCalendarFigures(pNum);   // gold pairs at the values just saved
+      recordCalendarFigures(pNum, _touchedSinceFetch);   // gold pairs at the values just saved, and the rows emptied
       updateSaveStatus(pNum);
       return true;
     }

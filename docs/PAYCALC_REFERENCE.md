@@ -202,13 +202,12 @@ the page on desktop — `e2e/paycalc-grades.spec.js`.
 
 ## The roster-assist hint bar
 
-It pre-fills Sat/Sun/BH/Boxing Day/RDW and both overtime rows' hours from the base roster + Firestore overrides. Standard weekday hours are not
-pre-filled. Pre-filled fields turn gold.
+It pre-fills every special-rate row's hours, in gold, from the base roster + Firestore overrides. Never standard weekday hours.
 - **Viewing never persists:** the background fetch's auto-apply is DISPLAY-ONLY — the suggestion shows gold and feeds the live
   estimate (`_applyRosterSuggestion` + `calculate()`, no `autosave()`), but is NOT written to the period blob, nor to its
   calendar snapshot (invariant 11; the next save records the gold pairs it saved, `recordCalendarFigures`). Persistence needs an
   explicit action: typing anything into the period (autosave picks up the gold values too — implicit acceptance) or the "Fill
-  from calendar" buttons — or merely VIEWING a period would mark it "entered" for HPP, year-so-far and back-pay counts.
+  from calendar" buttons, or VIEWING a period would mark it "entered" for HPP, year-so-far and back-pay counts.
 - **Only the server's answer is "recorded changes loaded":** offline, the persistent cache answers instead of throwing, so
   `fetchOverridesForPeriod` returns `'cached'`, treated as `base-only` (⚠ badge). On any answer but `'loaded'` the refresh and
   the single Fill replace and clear nothing of the member's (`_rowsToKeep`): blank rows only, and for a Fill a suggestion not
@@ -218,10 +217,11 @@ pre-filled. Pre-filled fields turn gold.
   `paycalc-roster-hint.js`), or a record that moves box (the Saturday and bank holiday rules, under Premium days below) would
   count the same hours twice. A pair the calendar filled and nobody touched (every filled box gold) is cleared when the
   calendar's answer for it is now nothing, in any category and on the background refresh too (display-only there). A hand-typed
-  figure is never gold, so `CLEARABLE_CATS` still guards it. `e2e/paycalc-calendar-fill.spec.js` → "a calendar figure that moves
-  box".
-- **The single Fill re-checks that the payslip on screen is still the one it fetched for** before writing (the comment after its
-  await in `paycalc-roster-hint.js`).
+  figure is never gold, so `CLEARABLE_CATS` still guards it.
+- **A row the member emptied stays empty** next visit. A 0 or a cleared box saves as the same 0 an untouched row does, so the snapshot's
+  `none` keeps the minutes the calendar gave it; the refresh leaves the row alone until the calendar's own figure for it changes
+  (`_stillEmptied`). Any Fill, or selecting its row, brings it back.
+- **The single Fill re-checks that the payslip on screen is still the one it fetched for** before writing.
 - **A payslip with no special-rate hours is entered when it says so**, because one that saves only zeros reads as empty.
   `noSpecialHours` in the period blob counts as entered (`isDataEmpty`), set by the Hours card's "No special-rate hours on this
   payslip" tick or by "Fill these from your calendar" on the calendar's COMPLETE answer (`'loaded'` only, never cached, base-only
@@ -553,31 +553,31 @@ extrapolates. Rendered by `renderYearCard` (`paycalc-year-card.js`) after every 
 corrupt periods surface a "may be too low" warning (no silent caps).
 
 **Provenance chips:** `#provChips` on the result hero names what fed THIS number (listed in `buildProvChips`'s doc comment,
-`paycalc-breakdown.js`): cumulative tax a neutral chip, a lump ADDED the money-added chip (`.prov-chip--add`). EMPTY (`:empty`
-hides the row) on a normal payslip. The back-pay/HPP *banners* remain the opt-in OFFER surfaces; a chip is the receipt once a
-figure is IN.
+`paycalc-breakdown.js`): cumulative tax a neutral chip, a lump ADDED the money-added chip (`.prov-chip--add`). EMPTY on a
+normal payslip. The back-pay and premium *banners* are the opt-in OFFER; a chip is the receipt once a figure is IN.
 
 **"Check Your Payslip"** (owner, 26 Dec 2026): a folded card between the payslip's dates and the hours, where the app says what each line of the
 payslip should be and the member answers Same or Different. The rules are `paycalc-check.js`'s header, the words
 `paycalc-check-html.js`, the taps and writes `paycalc-check-card.js`.
-- **It appears from the payslip's CUT-OFF**, not its payday — `payslipMayBeInHand` in `paycalc-periods.js`, the same rule the
-  Year to Date picker uses, because a payslip arrives before it pays.
-- **It is near the top, folded, because it is used one day a month and wanted at once that day** (owner). Under the take-home it was two
-  and a half screens down a phone. And the page moves on to the next payslip at MIDDAY ON PAYDAY (the grid's dates sit at noon), so from
-  then until a week after payday the next payslip's page shows the card for the last one (`payslipToCheck`), and opening it goes there; once
-  its take-home is kept, it is gone.
-- **A lump the estimate leaves out is offered before the first question**, by its green note's own tick: until it is in, the two cannot match.
+- **It appears from the payslip's CUT-OFF**, not its payday (`payslipMayBeInHand`, the Year to Date picker's rule too), because a payslip
+  arrives before it pays.
+- **Near the top, folded: it is used one day a month and wanted at once that day** (owner). From midday on payday, when the page moves on,
+  until a week after it, the next payslip's page shows the card for the last one (`payslipToCheck`), and opening it goes there; once its
+  take-home is kept, it is gone.
+- **A lump the estimate leaves out is offered before the first question**, by its green note's own tick.
 - **The bank, then the totals, then one half**: "Credited to Bank" the same ends it; different, "Pay And Allowance Totals" says whether
   the pay lines or the deductions are walked. An answer stands only for the figure it was given for.
 - **Which is right is the member's to say.** The payslip's hours change the Hours card; the member's own are kept, the payslip is priced on
   its hours, and the end writes a note to their manager with no £ in it. A £ line with no box (Basic Pay, London Allowance, one this page
-  has no name for) moves "Any other payslip adjustment". Which line that money is for is NOT saved, so after a reload or Start again the check
-  asks before moving more, or one difference would be taken twice.
-- **An hours line is one a week on the payslip**, dated the Saturday the week ended, so the calendar's days are listed that way where they
-  add up to the hours on the page.
+  has no name for) moves "Any other payslip adjustment". Which line that is for is NOT saved, so after a reload the check asks before moving
+  more, or one difference would be taken twice.
+- **An hours line is one a week on the payslip**, dated its Saturday, so the calendar's days are listed that way where they add up.
+- **What the pay half found is always in the ending**: hours kept against the payslip end on "Ask your manager about…" with the note, even
+  where the tax differs too, and a line still out by more than pence says "Your pay before tax matches", never "right".
+- **A few pence out is rounding, and the page says so**: a payslip rounds each week's line on its own. `PENCE` (5p) is the room.
 - **The tax code goes before the Year to Date advice deliberately** (with a wrong code those figures make the next estimate WORSE: £23.20
   out without them, £207.60 with them), and a code the engine does not recognise is never quoted as applied.
 - **What the payslip says is kept in the five `actual*` fields**, answered or typed in the older box: £2 of room on the take-home and the tax
   (payroll's rounding), 5p on the totals and National Insurance, none on the pension: to the penny.
-- **"Entered" is `isDataEmpty` everywhere, "Entries saved" too** (owner,
-  18 Dec 2026): it, or the payslip's own pension, alone is saved, not entered.
+- **"Entered" is `isDataEmpty` everywhere, "Entries saved" too** (owner, 18 Dec 2026): the payslip's own figures, or
+  pension, alone are saved, not entered.

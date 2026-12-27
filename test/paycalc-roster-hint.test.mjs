@@ -746,6 +746,52 @@ describe('the background refresh never moves the snapshot of a saved figure', ()
     });
 });
 
+// A ROW THE MEMBER EMPTIED STAYS EMPTY (the pay audit, 27 Dec 2026). A typed 0 or a cleared box saves as 0, what a row
+// nobody touched saves too, so the next visit put the calendar's hours back: £65 on the estimate for one Saturday.
+describe('a row the member emptied is still empty on the next visit', () => {
+    const CAL = { satH: 16, satM: 50, sunH: 17, sunM: 25 };
+    /** The next visit to payslip `pNum`, its calendar answering `cal`: Saturday's and Sunday's boxes. */
+    async function next(/** @type {number} */ pNum, /** @type {any} */ cal, state = 'loaded') {
+        setupDom(String(pNum));
+        for (const id of HM_IDS) _els[id] = input();
+        _suggestion = () => cal; _fetchState = state; _stateByNum.clear();
+        const done = refreshFromCalendarInBackground(/** @type {any} */ ({ num: pNum }), 'A', { calculate: () => {}, touchedSinceFetch: () => [], loadWasCorrupt: () => false });
+        _resolveFetch(state);
+        await done;
+        return [_els.satH.value, _els.sunH.value];
+    }
+    /** Saturday emptied and saved, Sunday left as the calendar gave it. */
+    function emptySaturday(state = 'loaded', touched = ['sat']) {
+        setupDom('58');
+        for (const id of HM_IDS) _els[id] = input();
+        _suggestion = () => CAL; _fetchState = state; _stateByNum.clear();
+        _store.set(periodKey(58), JSON.stringify({ satH: 0, satM: 0, sunH: 0, sunM: 0 }));
+        recordCalendarFigures(58, touched);
+    }
+    test('emptied: left empty, and the rows nobody touched still fill', async () => {
+        emptySaturday();
+        assert.deepEqual(await next(58, CAL), ['', '17']);
+        recordCalendarFigures(58);                                          // a later save, Saturday not touched again
+        assert.deepEqual(await next(58, CAL), ['', '17'], 'a save of another row forgot it');
+    });
+    test('the calendar’s own figure for it changes: that is news, and is shown', async () => {
+        emptySaturday();
+        assert.deepEqual(await next(58, { ...CAL, satH: 8, satM: 0 }), ['8', '17']);
+    });
+    test('an answer without the recorded changes is no change; one emptied before they came has nothing to compare', async () => {
+        emptySaturday();
+        assert.equal((await next(58, { ...CAL, satH: 8, satM: 0 }, 'base-only'))[0], '');
+        emptySaturday('base-only');
+        assert.equal((await next(58, CAL))[0], '');
+    });
+    test('hours in it again, or a row the calendar gave nothing for, leave no mark', async () => {
+        emptySaturday();
+        _store.set(periodKey(58), JSON.stringify({ satH: 8, satM: 0 }));
+        recordCalendarFigures(58, ['sat', 'rdw']);
+        assert.equal(JSON.parse(String(localStorage.getItem(snapKey(58)))).none, undefined);
+    });
+});
+
 // THE CARD AND THE FILL ASK ABOUT THEIR OWN PAYSLIP (the paycalc-2-8 lead)
 // While the year fill runs, the suggestion module's last fetch is another payslip's — so a bare
 // "loaded" was THAT payslip's answer. The payslip on screen then skipped its own fetch, priced itself

@@ -1372,7 +1372,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-card-inputs.js` — `wireBackPayInputs` · `wireHppInputs`
 - `paycalc-check-card.js` — `createPayslipCheck`
 - `paycalc-check-html.js` — `noteText` · `EXTRA_LINE` · `lumpAdded` · `TO_CHECK` · `headOf` · `checkHtml` · `moveBy` · `minsOf` · `unreadHtml` · `whichHtml`
-- `paycalc-check.js` — `LINES` · `lineOf` · `KEPT_FIELD` · `checkFigures` · `newCheck` · `answerFor` · `dropStale` · `asShown` · `checkView` · `calendarWeeks` · `hoursFields` · `hoursAsSlip`
+- `paycalc-check.js` — `LINES` · `lineOf` · `KEPT_FIELD` · `PENCE` · `checkFigures` · `newCheck` · `answerFor` · `dropStale` · `asShown` · `checkView` · `calendarWeeks` · `hoursFields` · `hoursAsSlip`
 - `paycalc-clear-confirm.js` — `createClearConfirm`
 - `paycalc-disclosures.js` — `setDisclosure` · `toggleHoursExtra` · `toggleHppNote` · `toggleBD` · `toggleBpBreakdown` · `toggleDisclaimer`
 - `paycalc-fill-year.js` — `FETCH_TIMEOUT_MS` · `answerWithin` · `fillablePeriods` · `fillYearFromCalendar` · `fillYearReceipt`

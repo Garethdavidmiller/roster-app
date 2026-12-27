@@ -336,6 +336,17 @@ test('paycalc: January’s own payslip offers its premium, and picking it, a but
     expect(errors).toHaveLength(0);
 });
 
+// The pay audit, 27 Dec 2026: this ended on "Your pay is right" and dropped the 8h, with every test above green.
+test('paycalc: hours kept against the payslip are still asked about when the tax differs too', async ({ page }) => {
+    await open(page);
+    await walkCheck(page, 'DDSSSS D none mine DS D codeyes next S');
+    await expect(check(page)).toContainText('You worked 8h, and your payslip shows none.');
+    await expect(check(page)).toContainText('The only other difference is the tax.');
+    await expect(check(page)).not.toContainText('Your pay is right');
+    await expect(page.locator('#payCheckHint')).toHaveText('Ask your manager about Rest Day Working');
+    await expect(page.locator('#payCheckNote')).toContainText('Could you look into it, please?');
+});
+
 test('paycalc: Basic Pay off by an amount is shown as the payslip’s, in the one adjustment; cleared, nothing of the check is left', async ({ page }) => {
     const { net, stored } = await open(page);
     const basic = await (async () => { await walkCheck(page, 'DD'); return checkFigure(page, 'Basic Pay'); })();

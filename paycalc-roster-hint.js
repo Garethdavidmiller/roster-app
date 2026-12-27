@@ -140,18 +140,38 @@ function _mergeRosterSnap(pNum, pairs) {
  * Call it straight after a period is saved: an edit saves every box, gold ones included (implicit acceptance —
  * paycalc.md), and a pair the member typed over drops out, so it is never taken for the calendar's later. Read back
  * from storage, so a save that failed changes nothing here.
- * @param {number} pNum
+ *
+ * AND WHICH ROWS THE MEMBER EMPTIED (`none`): a 0, or a cleared box, saves as 0, which is what a row nobody touched saves
+ * too. Unrecorded, the next visit put the calendar's hours back and the estimate with them (£65 for one Saturday).
+ * @param {number} pNum @param {Iterable<string>} [touched] the rows typed in or cleared on this visit
  */
-export function recordCalendarFigures(pNum) {
+export function recordCalendarFigures(pNum, touched = []) {
   const { data } = readSavedPeriod(pNum);
   if (!data) return;
-  /** @type {Record<string, any>} */ const snap = {};
-  for (const { hId, mId } of HM_PAIRS) {
+  const p = periodByNum(pNum), s = p ? getRosterSuggestion(p, getLoggedMember()) : null, emptied = new Set(touched), was = _emptied(pNum);
+  /** @type {Record<string, any>} */ const snap = {}, /** @type {Record<string, number|null>} */ none = {};
+  for (const { cat, hId, mId } of HM_PAIRS) {
     const gold = [hId, mId].some(id => document.getElementById(id)?.classList.contains('roster-suggested'));
     if (gold) { snap[hId] = data[hId] ?? 0; snap[mId] = data[mId] ?? 0; }
+    if (data[hId] || data[mId]) continue;
+    if (emptied.has(cat) && _given(s, cat)) none[cat] = p && getOverridesFetchState(p) === 'loaded' ? _given(s, cat) : null;
+    else if (cat in was) none[cat] = was[cat];
   }
+  if (Object.keys(none).length) snap.none = none;
   paySet(snapKey(pNum), JSON.stringify(snap));
 }
+
+/** The rows the member emptied, each with the minutes the calendar gave it then (null: its recorded changes were not in).
+ *  @param {number} pNum @returns {Record<string, number|null>} */
+function _emptied(pNum) {
+  try { return JSON.parse(lsGet(snapKey(pNum)) || '{}').none ?? {}; } catch { return {}; }
+}
+/** The minutes the calendar gives a row. @param {Record<string, unknown>|null} s @param {string} cat */
+const _given = (s, cat) => (Number(s?.[cat + 'H']) || 0) * 60 + (Number(s?.[cat + 'M']) || 0);
+/** …and stays empty until the calendar's own figure for it changes, which is news. An answer that is not complete is no
+ *  change. @param {number} pNum @param {Record<string, unknown>|null} s @param {boolean} complete */
+const _stillEmptied = (pNum, s, complete) => Object.entries(_emptied(pNum))
+  .filter(([cat, was]) => !_hasEntry(cat) && (!complete || was === null || was === _given(s, cat))).map(([cat]) => cat);
 
 /** Mark as the calendar's every field whose value still matches the last snapshot. Called straight after
  *  writeFormData, so `_suggestIfBlank` can update those fields when Firestore answers.
@@ -594,8 +614,8 @@ export function refreshFromCalendarInBackground(p, memberName, { calculate, touc
     // clearZeros on the server's complete answer only, so a record that moved category is not counted twice. On any
     // other answer only blank rows are filled (`_rowsToKeep`).
     const complete = status === 'loaded';
-    // A row emptied meanwhile is left empty, or a cleared auto-fill would be silently reinstated.
-    const keep = new Set([...touchedSinceFetch(), ...(complete ? [] : _rowsToKeep(fetchedPNum))]);
+    // A row emptied, now or on an earlier visit, is left empty, or a cleared auto-fill would be silently reinstated.
+    const keep = new Set([...touchedSinceFetch(), ..._stillEmptied(fetchedPNum, s, complete), ...(complete ? [] : _rowsToKeep(fetchedPNum))]);
     if (s) { _applyRosterSuggestion(s, false, { clearZeros: complete, keep }); calculate(); updateRosterHint(); }   // the hint again AFTER the fill
   });
 }
