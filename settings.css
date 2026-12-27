@@ -100,7 +100,7 @@ body { font-size: var(--type-body); color: var(--text-dark); }
 /* The install steps have no width cap: one stops them short of every other line in the section, on the right only.
    Their look is the Satin block's, which shows them only `:not([hidden])` (page-visibility-parity.test.mjs). */
 
-/* An address on any domain (an Other Staff login) has no suffix: settings-app.js removes it, and the field, now the
+/* An address on any domain (an Other Staff login) has no suffix: settings-email-card.js removes it, and the field, now the
    row's last child, takes all four corners back. */
 .contact-email-row .contact-email-input:last-child { border-radius: var(--radius-field); }
 
@@ -236,7 +236,7 @@ body { font-size: var(--type-body); color: var(--text-dark); }
     .settings-summary-items li { margin: 0; }
     .settings-summary-items li + li { border-top: 1px solid color-mix(in oklab, var(--orange) 26%, white); }
     body[data-app-page="settings"] .settings-summary-items a {
-      display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0;
+      display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 10px 0;   /* a name on two lines stands clear of the hairlines */
       color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none;
     }
     .settings-summary-items a::after {

@@ -28,7 +28,7 @@ import { initDatePickers } from './date-picker.js';
 import { initSelectSheets } from './select-sheet.js';
 import { initNavPanel } from './nav-panel.js';
 import { getSession, sessionReady, getFirebaseAuthError, restoreFirstAuthUser, reconcileExpiredIdentity } from './session.js';
-import { signOutAndLeave, askBeforeSignOut, leaveAfterAsking, warnOnUnload, askBeforeLeavingByDrawer } from './page-session.js';
+import { signOutAndLeave, askBeforeSignOut, leaveAfterAsking, warnOnUnload, askBeforeLeavingByLink } from './page-session.js';
 import { startPage } from './page-start.js';
 import { navGatesFor } from './auth-policy.js';
 import { initCardCollapse, confirmDialog, createLightbox, registerPopInterceptor, suppressNextPop, whenHistorySettled } from './overlay.js';
@@ -41,7 +41,7 @@ import { writesInFlight } from './slow-save.js';
 import { docUploadInFlight } from './doc-upload.js';
 import { initStatusChips } from './operations-status-chips.js';
 import { reportWork, workAtRisk } from './unsaved-work.js';
-import { scrollMotion } from './card-collapse.js';
+import { goToCard } from './card-collapse.js';
 
 // The cards whose modules own no page are reported here; the email editor reports itself (operations-accounts.js). A
 // document upload and a Document links run are lost for good by leaving: neither goes on without the page.
@@ -102,7 +102,7 @@ export function init() {
     // The other ways off the page: the tab, and a drawer or About link (a phone never shows the browser's own
     // question).
     warnOnUnload(workAtRisk);
-    askBeforeLeavingByDrawer(workAtRisk);
+    askBeforeLeavingByLink(workAtRisk);
 
     // Each folded section's state on its row.
     const chips = initStatusChips({ ready: sessionReady,
@@ -161,10 +161,7 @@ export function init() {
         const [card, cardId] = target;
         // Only ever OPENS: a repeat tap must not toggle the card.
         card.setOpen(true);
-        const el = document.getElementById(cardId);
-        el?.scrollIntoView({ block: 'start', behavior: scrollMotion() });
-        // The keyboard and a screen reader follow the eye: the card's own open-and-close button.
-        /** @type {HTMLElement|null|undefined} */ (el?.querySelector('[aria-expanded]'))?.focus({ preventScroll: true });
+        goToCard(document.getElementById(cardId));
     }
     /**
      * Once its card is open the hash is STRIPPED, so a second tap on the same notification is a hash CHANGE again. A

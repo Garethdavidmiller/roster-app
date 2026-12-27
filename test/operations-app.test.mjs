@@ -64,7 +64,7 @@ mock.module('../page-session.js', { namedExports: {
     askBeforeSignOut: (/** @type {() => boolean} */ isDirty) => { record('askBeforeSignOut')(isDirty); return noop; },
     leaveAfterAsking: record('leaveAfterAsking'),
     warnOnUnload: record('warnOnUnload'),
-    askBeforeLeavingByDrawer: record('askBeforeLeavingByDrawer'),
+    askBeforeLeavingByLink: record('askBeforeLeavingByLink'),
 } });
 // What the page ASKS to start as is the access decision, so it is kept — and the answer is the test's to give.
 mock.module('../page-start.js', { namedExports: { startPage: (/** @type {any} */ o) => { record('startPage')(o); return state.admitted; } } });
@@ -121,7 +121,7 @@ test('workAtRisk answers for a card that reports its own work — the email edit
 
 // Each seam is handed `workAtRisk` itself, so this also pins that the leave sheet and the roster card report into it.
 test('every way off the page is handed the one question — sign-out, the logo, a drawer link, the unload', () => {
-    for (const seam of ['askBeforeSignOut', 'warnOnUnload', 'askBeforeLeavingByDrawer', 'leaveAfterAsking']) {
+    for (const seam of ['askBeforeSignOut', 'warnOnUnload', 'askBeforeLeavingByLink', 'leaveAfterAsking']) {
         if (seam === 'leaveAfterAsking') {
             const [[go]] = /** @type {any} */ (seen.wireHeaderLogo);
             go();   // a tap on the header logo

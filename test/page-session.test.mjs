@@ -737,13 +737,13 @@ describe('back/forward cache', () => {
 // A phone never shows the browser's "Leave site?", so these are the only question an iPhone gets.
 // The About panel's links joined the drawer's: Admin's "Calendar" link (once "View staff roster") left staged edits behind
 // without one, because the guard looked for `.nav-panel` alone.
-describe('leaving by a drawer or About-panel link (askBeforeLeavingByDrawer)', () => {
+describe('leaving by a drawer or About-panel link (askBeforeLeavingByLink)', () => {
     /** A tap on a link at `href`, inside `zone` ('.nav-panel', '#iconLightbox', or neither). `click`
      *  holds what a real click carries — `button` and the modifier keys — when a test needs them.
-     *  @param {{ href: string, zone?: string, target?: string, click?: Record<string, any> }} o */
-    function tapOn({ href, zone = '#iconLightbox', target = '', click = {} }) {
+     *  @param {{ href: string, zone?: string, target?: string, download?: string, click?: Record<string, any> }} o */
+    function tapOn({ href, zone = '#iconLightbox', target = '', download = '', click = {} }) {
         /** @type {any} */ const link = {
-            target,
+            target, download,
             classList: { contains: () => false },   // never the drawer's Daily Huddle row (e2e/calendar-documents.spec.js has it)
             getAttribute: (/** @type {string} */ n) => (n === 'href' ? href : null),
             closest: (/** @type {string} */ sel) => (sel === 'a[href]' ? link : sel === zone ? {} : null),
@@ -768,7 +768,7 @@ describe('leaving by a drawer or About-panel link (askBeforeLeavingByDrawer)', (
 
     test('an About-panel link asks first — Cancel stays, Leave follows the link', async () => {
         const fresh = await import('../page-session.js?about-link');
-        fresh.askBeforeLeavingByDrawer(() => true);
+        fresh.askBeforeLeavingByLink(() => true);
         confirmAnswer = false;
         const held = tapOn({ href: './' });
         assert.equal(held.prevented, true, 'held while the question is open');
@@ -786,7 +786,7 @@ describe('leaving by a drawer or About-panel link (askBeforeLeavingByDrawer)', (
     // 2026): somebody who left to be rid of a change could find it saved.
     test('while a save is still sending, the question says it may land — by a link and by a page\'s own control', async () => {
         const fresh = await import('../page-session.js?mid-save');
-        fresh.askBeforeLeavingByDrawer(() => true);
+        fresh.askBeforeLeavingByLink(() => true);
         confirmAnswer = false; inFlight = 1;
         tapOn({ href: './' });
         await answered();
@@ -800,15 +800,25 @@ describe('leaving by a drawer or About-panel link (askBeforeLeavingByDrawer)', (
 
     test('the drawer\'s links still ask', async () => {
         const fresh = await import('../page-session.js?drawer-link');
-        fresh.askBeforeLeavingByDrawer(() => true);
+        fresh.askBeforeLeavingByLink(() => true);
         assert.equal(tapOn({ href: './', zone: '.nav-panel' }).prevented, true);
         await answered();
         assert.deepEqual(log, ['confirm', 'follow:./']);
     });
 
+    // Settings' "Move Your Pay Data →" stands on the page itself, and took a typed work email with it (27 Dec 2026).
+    test('a link on the page itself asks too; a file being saved from it does not', async () => {
+        const fresh = await import('../page-session.js?page-link');
+        fresh.askBeforeLeavingByLink(() => true);
+        assert.equal(tapOn({ href: './paycalc.html#payTransferCard', zone: 'main' }).prevented, true);
+        await answered();
+        assert.equal(tapOn({ href: 'blob:https://x/1', zone: 'main', download: 'roster.pdf' }).prevented, false);
+        assert.equal(tapOn({ href: './', zone: '.login-card' }).prevented, false, 'nothing to lose on the sign-in card');
+    });
+
     test('Report a bug never asks: "#" until About opens it, mail after — nor does a new tab', async () => {
         const fresh = await import('../page-session.js?not-leaving');
-        fresh.askBeforeLeavingByDrawer(() => true);
+        fresh.askBeforeLeavingByLink(() => true);
         for (const t of [{ href: '#' }, { href: 'mailto:help@example.test?subject=Bug' }, { href: 'MAILTO:x@example.test' },
             { href: 'https://www.nationalrail.co.uk/', target: '_blank' }]) {
             assert.equal(tapOn(t).prevented, false, `${t.href} leaves the page where it is`);
@@ -822,7 +832,7 @@ describe('leaving by a drawer or About-panel link (askBeforeLeavingByDrawer)', (
         // then re-clicked the link with no modifier — so THIS tab went, and the work with it (seen in
         // Chromium, Nov 2026). A new tab, a new window or a download leaves the page where it is.
         const fresh = await import('../page-session.js?new-tab');
-        fresh.askBeforeLeavingByDrawer(() => true);
+        fresh.askBeforeLeavingByLink(() => true);
         for (const click of [{ button: 0, ctrlKey: true }, { button: 0, metaKey: true }, { button: 0, shiftKey: true },
             { button: 0, altKey: true }, { button: 1 }]) {
             assert.equal(tapOn({ href: './', zone: '.nav-panel', click }).prevented, false, JSON.stringify(click));
@@ -840,7 +850,7 @@ describe('leaving by a drawer or About-panel link (askBeforeLeavingByDrawer)', (
     test('a link anywhere else on the page, or a page with nothing unsaved, is not asked about', async () => {
         const fresh = await import('../page-session.js?elsewhere');
         let dirty = true;
-        fresh.askBeforeLeavingByDrawer(() => dirty);
+        fresh.askBeforeLeavingByLink(() => dirty);
         assert.equal(tapOn({ href: './', zone: '#somewhereElse' }).prevented, false, 'the page\'s own links have their own questions');
         dirty = false;
         assert.equal(tapOn({ href: './' }).prevented, false, 'clean: nothing to ask about');
@@ -968,7 +978,7 @@ describe('keepDraftWhenHidden — the trigger for unsaved-draft.js', () => {
 
         const left = await import('../page-session.js?draft-left');
         listeners = {}; docListeners = {};
-        left.askBeforeLeavingByDrawer(() => true);
+        left.askBeforeLeavingByLink(() => true);
         left.keepDraftWhenHidden(() => true, slot);
         /** @type {any} */ const link = { target: '', classList: { contains: () => false }, getAttribute: () => './', closest: (/** @type {string} */ s) => (s === 'a[href]' ? link : s === '.nav-panel' ? {} : null), click() {} };
         fireDoc('click', { target: { closest: (/** @type {string} */ s) => link.closest(s) }, preventDefault() {}, stopPropagation() {} });

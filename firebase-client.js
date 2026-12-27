@@ -389,12 +389,15 @@ export async function deletePushSubscription(endpoint) {
 /**
  * A staff member's contact record; null if there is none.
  * @param {string} memberName
- * @returns {Promise<{memberName: string, workEmail: string, updatedAt?: import('firebase/firestore').Timestamp}|null>}
+ * @returns {Promise<{memberName: string, workEmail: string, updatedAt?: import('firebase/firestore').Timestamp, pending: boolean}|null>}
  */
 export async function getStaffContact(memberName) {
     const snap = await getDoc(doc(db, COLLECTIONS.staffContact, memberName));
-    // The rules hold a staffContact record to these fields (`hasOnly`), which the SDK cannot know.
-    return snap.exists() ? /** @type {{memberName: string, workEmail: string, updatedAt?: import('firebase/firestore').Timestamp}} */ (snap.data()) : null;
+    if (!snap.exists()) return null;
+    // The rules hold a staffContact record to these fields (`hasOnly`), which the SDK cannot know. `pending`: an address
+    // saved on this device that the server has not taken yet.
+    const data = /** @type {{memberName: string, workEmail: string, updatedAt?: import('firebase/firestore').Timestamp}} */ (snap.data());
+    return { ...data, pending: !!snap.metadata?.hasPendingWrites };
 }
 
 /**

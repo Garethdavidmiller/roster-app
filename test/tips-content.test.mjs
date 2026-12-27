@@ -600,3 +600,25 @@ describe('operations-tips.js — the leave sheet panel says what the Save never 
         assert.doesNotMatch(items.join(' '), /never writes over a shift/, 'no line may say a shift is never written over');
     });
 });
+
+// EACH READER'S OWN PANELS (settings-tips.js → `cardTipsFor`). The Install panel talked of Pay Calculator figures to people with no
+// Pay Calculator (27 Dec 2026), and the Work Email one names Chiltern's domain only to those held to it.
+describe('settings-tips.js — what each reader is told', () => {
+    const says = (/** @type {any} */ panel) => JSON.stringify(panel.sections);
+    test('no Pay Calculator: nothing about pay figures in the Install panel, and every other line kept', async () => {
+        const { CARD_TIPS, cardTipsFor } = await import('../settings-tips.js');
+        const tips = cardTipsFor({ anyDomainEmail: false, payFigures: false });
+        assert.match(says(CARD_TIPS.install), /Pay Calculator/, 'premise: the panel does talk about pay');
+        assert.doesNotMatch(says(tips.install), /pay/i);
+        assert.equal(tips.install.sections[0].items.length, CARD_TIPS.install.sections[0].items.length - 1);
+        assert.equal(tips['work-email'], CARD_TIPS['work-email']);
+    });
+    test('an address on any domain, and nothing different for everybody else', async () => {
+        const { CARD_TIPS, cardTipsFor } = await import('../settings-tips.js');
+        const tips = cardTipsFor({ anyDomainEmail: true, payFigures: true });
+        assert.match(says(tips['work-email']), /whole work email address/);
+        assert.doesNotMatch(says(tips['work-email']), /Chiltern work email/);
+        assert.equal(tips.install, CARD_TIPS.install);
+        assert.equal(cardTipsFor({ anyDomainEmail: false, payFigures: true }), CARD_TIPS);
+    });
+});

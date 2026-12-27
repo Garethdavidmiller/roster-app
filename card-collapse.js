@@ -147,6 +147,16 @@ export function markFoldedRows(root = document) {
 const DEEP_LINK_WATCH_MS = 4000;
 
 /**
+ * Take the reader to a card somebody else has opened (a to-do, a notification's link): into view, with the keyboard and
+ * a screen reader on its own open-and-close button.
+ * @param {HTMLElement|null} card
+ */
+export function goToCard(card) {
+    card?.scrollIntoView({ block: 'start', behavior: scrollMotion() });
+    /** @type {HTMLElement|null|undefined} */ (card?.querySelector('[aria-expanded]'))?.focus({ preventScroll: true });
+}
+
+/**
  * Open a collapsed card and bring it into view. Through its header's own click, so `initCardCollapse` keeps ARIA and
  * the chevron in step and the card's own opening work runs. An open card is only scrolled to. The ONE way a link or
  * button elsewhere on a page opens a card.

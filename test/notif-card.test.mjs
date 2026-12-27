@@ -56,7 +56,9 @@ mock.module('../notif.js', { namedExports: {
     },
     disableNotifications: async () => { env.disables++; if (env.disableFails) return announce('on'); env.state = 'off-default'; env.offByChoice = true; return announce('off-default'); },
 } });
-mock.module('../overlay.js', { namedExports: { initCardCollapse: () => ({ setOpen() {} }) } });
+/** How often the card said "a new control is under the finger" (overlay-tap.js). */
+let turned = 0;
+mock.module('../overlay.js', { namedExports: { initCardCollapse: () => ({ setOpen() {} }), noteOpened: () => { turned++; } } });
 
 // ── The page: settings.html's own body, with a Home Screen name no page ships ───────────────────
 const PAGE = /<body[^>]*>([\s\S]*)<\/body>/.exec(readFileSync(new URL('../settings.html', import.meta.url), 'utf8'))?.[1] ?? '';
@@ -158,12 +160,32 @@ describe('Enable and Disable, through the real card — and it hears myb:notif-c
         assert.deepEqual([shown(els.notifDisableBtn), els.notifDisableBtn.disabled], [true, false]);
         assert.deepEqual(lastReport(), ['ok', '✓ On', undefined]);
     });
-    test('blocked: the steps for THIS device are shown — an Android tab\'s as text, a computer\'s with its route kept whole', async () => {
+    // "Turn off" becomes "Turn on" in the same place, so the second half of a double tap turned them straight back on
+    // (27 Dec 2026). overlay-tap.js decides which tap that is; the card's part is to say its button has turned, once the
+    // answer has landed and not before.
+    test('each answer says a new button is under the finger, a failed one too', async () => {
+        await openCard();
+        turned = 0;
+        /** @type {() => void} */ let land = () => {};
+        env.enableHold = new Promise(r => { land = () => r(undefined); });
+        await els.notifEnableBtn.click();
+        await settle();
+        assert.equal(turned, 0, 'premise: still turning on');
+        land();
+        await settle();
+        assert.equal(turned, 1);
+        env.disableFails = true;
+        await els.notifDisableBtn.click();
+        await settle();
+        assert.equal(turned, 2);
+    });
+    test('blocked: the steps for THIS device are shown, with the route kept whole — an Android tab\'s, and a computer\'s', async () => {
         env.state = 'denied';
         await openCard();
         assert.equal(els.notifDeniedMsg.hidden, false, 'the steps stayed hidden');
         assert.equal(els.notifDeniedMsg.textContent,
-            'On Android: tap the icon at the left of the address bar (a padlock or two sliders) →\u00a0Site settings →\u00a0Notifications →\u00a0Allow. Then come back to this page — it updates by itself.');
+            'On Android: tap the icon at the left of the address bar (a padlock or two sliders)\u00a0→ Site settings →\u00a0Notifications →\u00a0Allow. Then come back to this page — it updates by itself.');
+        assert.equal(els.notifDeniedMsg.querySelector('.nav-path')?.textContent, 'Site settings →\u00a0Notifications →\u00a0Allow');
         assert.ok(!shown(els.notifEnableBtn) && !shown(els.notifDisableBtn), 'a blocked device is offered no button');
         drawPage();
         /** @type {any} */ (globalThis.navigator).userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)';
@@ -336,6 +358,14 @@ describe('after Turn on or Turn off, focus goes to the button the card now shows
         await els.notifDisableBtn.click();
         await settle();
         assert.equal(document.activeElement, els.notifEnableBtn);
+    });
+    // SAFARI leaves focus ON a button that is disabled and hidden, where the others drop it to the page (27 Dec 2026).
+    test('focus left on the hidden button goes to the one now shown', async () => {
+        await openCard();
+        els.notifEnableBtn.focus();
+        await els.notifEnableBtn.click();
+        await settle();
+        assert.equal(document.activeElement, els.notifDisableBtn, 'the keyboard was left on a button nobody can see');
     });
     test('a member who has moved focus on keeps their place', async () => {
         await openCard();

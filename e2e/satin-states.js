@@ -135,6 +135,9 @@ export const STATES = {
     'settings': settings,
     'settings-all-open': async p => { await settings(p); for (const id of await p.locator('.card[id]').evaluateAll(cs => cs.map(c => c.id))) await openCard(p, id); await p.waitForTimeout(500); },
     'settings-password-error': async p => { await settings(p); await openCard(p, 'passwordCard'); await p.waitForTimeout(400); await p.locator('#pwCurrent').fill('Exampleold1'); await p.locator('#pwNew').fill('Trainspotter9'); await p.locator('#pwConfirm').fill('Trainspotter8'); await p.locator('#pwSaveBtn').click({ timeout: 2000 }).catch(() => {}); await p.waitForTimeout(400); },
+    'settings-couldnt-check': async p => { await p.addInitScript(() => { /** @type {any} */ (window).__E2E = { failGetDoc: true }; }); await settings(p); },
+    'settings-email-waiting': async p => { await p.addInitScript(() => { /** @type {any} */ (window).__E2E = { getDocData: { 'staffContact/': { workEmail: 'q.example@chilternrailways.co.uk', __pendingWrite: true }, 'passwordStatus/': { passwordSetAt: Date.parse('2026-08-01') } } }; }); await settings(p); },
+    'settings-blocked': async p => { await p.addInitScript(() => { if (!('PushManager' in window)) Object.defineProperty(window, 'PushManager', { value: function () {}, configurable: true }); Object.defineProperty(window, 'Notification', { value: { permission: 'denied' }, configurable: true }); }); await settings(p); },
     'settings-signin': async p => { await on(p); await p.goto('/settings.html'); await p.locator('#loginCard').waitFor(); },
     'settings-signin-code': async p => { await on(p); await p.goto('/settings.html'); await tap(p, '#loginUseCode'); await p.locator('#loginCode').waitFor(); },
     // ── Pay ──

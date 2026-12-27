@@ -30,7 +30,7 @@ import { notifSupported, peekNotifState, getNotifState, enableNotifications, dis
 import { isIOS, isStandalone } from './display-mode.js';
 import { notifCardWords, homeScreenLabel, punctuateKinds,
     STILL_ASKING_LINE, ENABLE_FAILED_LINE, DISABLE_FAILED_LINE } from './notif-card-core.js';
-import { initCardCollapse } from './overlay.js';
+import { initCardCollapse, noteOpened } from './overlay.js';
 
 /**
  * Wire the Notifications card (settings.html, for all staff).
@@ -130,11 +130,13 @@ export function initNotificationsCard({ onState, payReminders = false, adminNoti
 
     /**
      * FOCUS STAYS ON THE CARD (owner decision). The button pressed is disabled and then hidden, which drops focus to
-     * `<body>`. Only then does it go to whichever button now shows: a member who has moved on keeps their place. A card
-     * with neither (blocked) leaves it; the status line, a live region, says what happened.
+     * `<body>`, or in Safari leaves it on the hidden button. Only then does it go to whichever button now shows: a
+     * member who has moved on keeps their place. A card with neither (blocked) leaves it; the status line, a live
+     * region, says what happened.
      */
     function keepFocus() {
-        if (document.activeElement && document.activeElement !== document.body) return;
+        const at = document.activeElement;
+        if (at && at !== document.body && at !== _enableBtn && at !== _disableBtn) return;
         const next = [_disableBtn, _enableBtn].find(b => !b.hidden && !b.disabled);
         next?.focus();
     }
@@ -180,6 +182,7 @@ export function initNotificationsCard({ onState, payReminders = false, adminNoti
         await safeRefresh();
         // A failed subscribe must not leave the card as it was, as if the tap had not landed.
         if (result === 'off-lapsed') _statusMsg.textContent = ENABLE_FAILED_LINE;
+        noteOpened();   // the other button now stands where this one did: a double tap is one answer (overlay-tap.js)
         keepFocus();
     });
 
@@ -191,6 +194,7 @@ export function initNotificationsCard({ onState, payReminders = false, adminNoti
         _busy = false;
         await safeRefresh();
         if (result === 'on') _statusMsg.textContent = DISABLE_FAILED_LINE;
+        noteOpened();
         keepFocus();
     });
 

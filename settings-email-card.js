@@ -13,12 +13,17 @@ import { formatDayMonthYear } from './date-format.js';
 import { getStaffContact, saveStaffContact, deleteStaffContact, withClaimRetry } from './firebase-client.js';
 import { sessionReady } from './session.js';
 import { initCardCollapse, confirmDialog } from './overlay.js';
-import { setStatus, markFault } from './status-text.js';
-import { isUnknownOutcome, writeFailureLine } from './claim-retry.js';
+import { setStatus, markFault, offerReload } from './status-text.js';
+import { isUnknownOutcome, isAccessFailure, failureAdvice, writeFailureLine } from './claim-retry.js';
 import { watchTyping } from './typed-since.js';
 import { reportWork } from './unsaved-work.js';
 import { focusStillWith } from './two-tap.js';
 import { withSlowSaveNotice } from './slow-save.js';
+
+/** An address saved with no signal: held on this device, and not the server's yet. */
+const NOT_SENT_YET = 'This address is waiting for signal. It is held on this device and sends by itself.';
+/** …and how soon the card asks again whether it has gone. */
+const PENDING_AGAIN_MS = 10_000;
 
 /**
  * Wire the Work Email card.
@@ -27,6 +32,7 @@ import { withSlowSaveNotice } from './slow-save.js';
  * @param {(id: string, state: import('./settings-status.js').CardState, chip?: string) => void} deps.reportSetting
  * @param {Record<string, { setOpen(open: boolean): void }>} deps.cardHandles the page's collapse handles; this card
  *   adds its own, so a report can open it
+ * @returns {(() => void)|undefined} read the saved address again, for a page whose first read failed
  */
 export function initEmailCard({ member, reportSetting, cardHandles }) {
     const emailInput = /** @type {HTMLInputElement} */ (document.getElementById('workEmailInput'));
@@ -52,14 +58,14 @@ export function initEmailCard({ member, reportSetting, cardHandles }) {
     // The domain, beside the field rather than appended in silence on blur. Removed, not hidden, for an address
     // on any domain, so the field is the row's last child and takes back its own right corners.
     const domainEl = document.getElementById('workEmailDomain');
-    if (domainEl && anyDomain) domainEl.remove();
+    if (domainEl && anyDomain) { domainEl.remove(); emailInput.removeAttribute('aria-describedby'); }
     else if (domainEl) domainEl.textContent = '@' + CONFIG.WORK_EMAIL_DOMAIN;
     if (anyDomain) emailInput.placeholder = 'name@yourcompany.co.uk';
 
     // Guard against a slow Firestore load overwriting typed text. Both events: Chrome on Android can fire
     // 'change' but not 'input' when autofilling.
     let userHasTyped = false;
-    let userSaved    = false;   // a completed save outranks the slow initial load
+    let written      = false;   // a save or a removal that landed outranks every read
     const markUserTyped = () => { userHasTyped = true; };
     emailInput.addEventListener('input',  markUserTyped);
     emailInput.addEventListener('change', markUserTyped);
@@ -79,13 +85,22 @@ export function initEmailCard({ member, reportSetting, cardHandles }) {
     // Only what the MEMBER typed: the box is also filled from what is saved, and emptied by a removal.
     reportWork('your work email', () => (!userHasTyped || boxIsSaved() ? null : sent && boxHolds(sent.email) ? sent.state : 'editing'));
     emailInput.addEventListener('input', () => {
-        if (feedback.classList.contains('ok') && !boxIsSaved()) setFeedback('', '');
+        if (!boxIsSaved() && (feedback.classList.contains('ok') || feedback.textContent === NOT_SENT_YET)) setFeedback('', '');
         // …and "not saved yet" is untrue once the box is typed back to the saved address.
         else if (feedback.classList.contains('pending') && boxIsSaved()) setFeedback('', '');
     });
 
+    // BACK CAN PUT A TYPED ADDRESS BACK AFTER THIS CARD HAS FILLED THE BOX, and sends no event: it stood under "✓ Saved", and
+    // signing out lost it without asking. (Put back before the read lands, the read finds it: below.)
+    let filled = '';   // what this card last wrote in the box
+    const fill = (/** @type {string} */ v) => { emailInput.value = filled = v; };
+    window.addEventListener('pageshow', () => setTimeout(() => {
+        if (!userHasTyped && savedEmail && emailInput.value !== filled && !boxIsSaved()) emailInput.dispatchEvent(new Event('input'));
+    }, 0), { once: true });
+
     function setFeedback(/** @type {string} */ msg, /** @type {string} */ state, /** @type {HTMLElement|null} */ at = null) {
         setStatus(feedback, msg);   // a leading ✓ is decoration, not a word to announce (status-text.js)
+        offerReload(feedback);      // …and one that asks for a reload carries the button
         feedback.className   = `contact-feedback${state ? ' ' + state : ''}`;
         markFault([emailInput], 'contactFeedback', at);   // the box says it is at fault too
     }
@@ -106,20 +121,20 @@ export function initEmailCard({ member, reportSetting, cardHandles }) {
     // Takes the FULL address explicitly: the field holds only the local part, so reading it back would put a
     // half-address on the collapsed card.
     function showSavedState(/** @type {string|null} */ dateStr, /** @type {string} */ fullEmail) {
-        userSaved = true;
         setFeedback(dateStr ? `✓ Saved — last updated ${dateStr}` : '✓ Saved', 'ok');
         markSaved(fullEmail);
     }
 
     /**
      * An address IS saved: the card offers to remove it, its subtitle names it, and the summary counts it done.
-     * @param {string} fullEmail
+     * Unless it is only on this device so far: neither done nor a thing to do again.
+     * @param {string} fullEmail @param {boolean} [waiting]
      */
-    function markSaved(fullEmail) {
+    function markSaved(fullEmail, waiting = false) {
         savedEmail = fullEmail || '';
         if (removeBtn) removeBtn.hidden = false;
         if (hintEl && fullEmail) hintEl.textContent = fullEmail;
-        reportSetting('work-email', 'ok', '✓ Saved');
+        if (waiting) reportSetting('work-email', 'error', 'Not sent yet'); else reportSetting('work-email', 'ok', '✓ Saved');
     }
 
     /** Nothing is saved. @param {boolean} [quiet] leave the feedback line as it is */
@@ -131,37 +146,58 @@ export function initEmailCard({ member, reportSetting, cardHandles }) {
         reportSetting('work-email', 'action', 'Not saved');
     }
 
-    const CHECKING = 'Checking for a saved email…';
-    setFeedback(CHECKING, '');
-    // THE ANSWER TO A SAVE OUTRANKS THIS READ'S: a Save pressed while it is out has put its own words on the line (why it
-    // was refused, or that its outcome is not known), and the read landing must not wipe them.
-    const saveHasSpoken = () => feedback.textContent !== CHECKING;
-    // Through the claim retry: a token minted before this member's `name` claim existed is refused until it
-    // refreshes, which would say "Couldn’t check" for a saved email.
-    sessionReady.then(() => withClaimRetry(() => getStaffContact(member))).then(data => {
-        // A save can beat this slow initial load, whose stale result must not wipe "✓ Saved" or re-hide the
-        // Remove button.
-        if (userSaved) return;
-        if (data?.workEmail && !userHasTyped) {
-            emailInput.value = shown(data.workEmail);
-            showSavedState(formatDate(data.updatedAt), data.workEmail);
-        } else if (data?.workEmail && userHasTyped) {
-            // Typing began before the load finished: keep it, and give no "✓ Saved", which would answer a Save
-            // they have not pressed. But an address IS saved, so the card says which and offers Remove.
-            if (!saveHasSpoken()) setFeedback('', '');
-            markSaved(data.workEmail);
+    // THE ANSWER TO A SAVE OUTRANKS A READ'S: a Save pressed while one is out has put its own words on the line (why it
+    // was refused, or that its outcome is not known), and the read landing must not wipe them. So a read replaces only
+    // words a read put there.
+    let readSays = 'Checking for a saved email…';
+    setFeedback(readSays, '');
+    const saveHasSpoken = () => feedback.textContent !== readSays;
+    const sayRead = (/** @type {string} */ msg, /** @type {string} */ state) => { if (!saveHasSpoken()) setFeedback(readSays = msg, state); };
+    /** @type {ReturnType<typeof setTimeout>|undefined} */ let again;
+    /** @param {Awaited<ReturnType<typeof getStaffContact>>} data */
+    const landed = (data) => {
+        // A save can beat a slow read, whose stale result must not wipe "✓ Saved" or re-hide the Remove button.
+        if (written) return;
+        const email = data?.workEmail ?? '';
+        // Something in the box that this card did not put there: a reload put it back (see `filled`).
+        if (emailInput.value.trim() && !boxIsSaved() && !boxHolds(email)) userHasTyped = true;
+        if (!email) return clearSavedState(saveHasSpoken());
+        if (!userHasTyped) fill(shown(email));
+        if (data?.pending) {   // a save made with no signal
+            sayRead(NOT_SENT_YET, 'pending');
+            markSaved(email, true);
+            again = setTimeout(read, PENDING_AGAIN_MS);
+        } else if (!userHasTyped) {
+            if (saveHasSpoken()) markSaved(email); else showSavedState(formatDate(data?.updatedAt), email);
         } else {
-            clearSavedState(saveHasSpoken());
+            // Typing began before the read landed: keep it, and give no "✓ Saved", which would answer a Save they have not
+            // pressed. But an address IS saved, so the card says which and offers Remove.
+            sayRead('', '');
+            markSaved(email);
         }
-    }).catch(err => {
-        console.warn('[staffContact] Load failed:', err);
-        // As above: a save made while this read was out is newer than its failure.
-        if (userSaved) return;
-        if (!saveHasSpoken()) setFeedback('Couldn’t check your saved email — check your connection.', 'err');
-        // NOT 'action': nothing was learnt, so it is neither a to-do nor done. `error` opens the card and holds
-        // back "all set".
-        reportSetting('work-email', 'error', 'Couldn’t check');
-    });
+    };
+    function read() {
+        clearTimeout(again);
+        // Through the claim retry: a token minted before this member's `name` claim existed is refused until it
+        // refreshes, which would say "Couldn’t check" for a saved email.
+        sessionReady.then(() => withClaimRetry(() => getStaffContact(member))).then(landed).catch(err => {
+            console.warn('[staffContact] Load failed:', err);
+            // As above: a save made while this read was out is newer than its failure.
+            if (written) return;
+            sayRead(`Couldn’t check your saved email — ${isAccessFailure(err) ? failureAdvice(err) : 'check your connection.'}`, 'err');
+            // NOT 'action': nothing was learnt, so it is neither a to-do nor done. `error` opens the card and holds
+            // back "all set".
+            reportSetting('work-email', 'error', 'Couldn’t check');
+        });
+    }
+    read();
+
+    /**
+     * ONE WRITE AT A TIME: a Save and a Remove out together left the card saying whichever answered last, not which the
+     * server took last.
+     * @param {boolean} on
+     */
+    const hold = (on) => { saveBtn.disabled = on; if (removeBtn) removeBtn.disabled = on; };
 
     emailInput.addEventListener('keydown', e => {   // not the Enter that accepts an input method's suggestion, which would save half-typed text
         if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); saveBtn.click(); }
@@ -180,7 +216,7 @@ export function initEmailCard({ member, reportSetting, cardHandles }) {
             emailInput.focus(); return;
         }
 
-        saveBtn.disabled    = true;
+        hold(true);
         saveBtn.textContent = 'Saving…';
         sent = { email, state: 'saving' };
         // A CORRECTION TYPED WHILE THE SAVE IS OUT IS KEPT, never overwritten by the saved address under "✓
@@ -193,7 +229,8 @@ export function initEmailCard({ member, reportSetting, cardHandles }) {
             await withSlowSaveNotice(saveStaffContact(member, email));
             const today = formatDayMonthYear(new Date());
             const kept = typedSince(now => full(now).toLowerCase() === email.toLowerCase());
-            if (!kept) emailInput.value = shown(email);
+            written = true;
+            if (!kept) fill(shown(email));
             showSavedState(today, email);
             if (kept) setFeedback(`Saved ${email}. The change you made since is not saved yet — select Save email to save it.`, 'pending');
         } catch (err) {
@@ -205,7 +242,7 @@ export function initEmailCard({ member, reportSetting, cardHandles }) {
             sent = saveUnknown ? { email, state: 'unconfirmed' } : null;
             // A write whose outcome is unknown keeps the control off until reload (AUTH_AND_SESSIONS 22): pressed
             // again, it could only be refused.
-            saveBtn.disabled    = saveUnknown;
+            hold(saveUnknown);
             saveBtn.textContent = 'Save email';
             // Disabling it dropped the focus; back to it, unless the member has moved on.
             if (pressedFromKeys && focusStillWith(saveBtn)) saveBtn.focus();
@@ -218,23 +255,26 @@ export function initEmailCard({ member, reportSetting, cardHandles }) {
             const pressedFromKeys = document.activeElement === removeBtn;
             if (!await confirmDialog({ title: 'Remove your work email?', message: 'Only you and the admins can see it. You can save it again at any time.',
                 confirmLabel: 'Remove', danger: true })) return;
-            removeBtn.disabled = true;
+            hold(true);
             const typedSince = watchTyping(emailInput);   // a replacement typed meanwhile is kept; an emptied box is nothing new
             try {
                 await sessionReady;
                 await withSlowSaveNotice(deleteStaffContact(member));
-                const kept = typedSince(now => now.trim() === '');
-                if (!kept) emailInput.value = '';
+                // …and so is one typed BEFORE the press: only the address removed goes from the box.
+                const kept = typedSince(now => now.trim() === '') || (!!emailInput.value.trim() && !boxIsSaved());
+                written = true;
+                if (!kept) fill('');
                 clearSavedState();
-                if (kept) setFeedback('Your saved email is removed. The address you typed since is not saved yet — select Save email to save it.', 'pending');
+                if (kept) setFeedback('Your saved email is removed. The address in the box is not saved yet — select Save email to save it.', 'pending');
             } catch (err) {
                 console.warn('[staffContact] Remove failed:', err);
                 removeUnknown = isUnknownOutcome(err);
                 setFeedback(writeFailureLine(err, { failed: 'Couldn’t remove', what: 'the removal', whereToCheck: 'it is gone' }), 'err');
             } finally {
-                removeBtn.disabled = removeUnknown;
+                hold(removeUnknown);
                 if (pressedFromKeys && focusStillWith(removeBtn)) (removeBtn.offsetParent ? removeBtn : emailInput).focus();   // a removal hides its own button
             }
         });
     }
+    return read;
 }

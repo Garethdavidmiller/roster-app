@@ -79,11 +79,11 @@ export function shouldOpen(state) {
  * THE CHIP IS DECIDED HERE TOO: its words come with the state, which is also its colour (settings-app.js →
  * reportSetting), so no second rule can disagree.
  * @param {{ ios: boolean, installed: boolean }} device
- * @returns {{ state: CardState, steps: boolean, chip: string }} `steps`: whether the card states the taps
- *   (there is no install button to press); `chip` is the card header's words.
+ * @returns {{ state: CardState, steps: boolean, chip?: string }} `steps`: whether the card states the taps
+ *   (there is no install button to press); `chip` is the card header's words. None once installed: there is no card.
  */
 export function installNeed({ ios, installed }) {
-    if (installed) return { state: 'n/a', steps: false, chip: 'Installed' };
+    if (installed) return { state: 'n/a', steps: false };
     if (!ios) return { state: 'n/a', steps: false, chip: 'Not installed' };
     return { state: 'action', steps: true, chip: 'Not installed' };
 }

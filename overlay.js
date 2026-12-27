@@ -23,7 +23,7 @@ import { fadeOutOverlay } from './overlay-fade.js';
 import { noteOpened, noticeArriving, closeOnBackdropTap } from './overlay-tap.js';
 export { pushEntry, _pushOverlayState, _isTopOverlay, _clearOverlayHistory, registerPopInterceptor, suppressNextPop, whenHistorySettled, followLinkOutOf } from './overlay-history.js';
 export { trapFocus } from './overlay-focus.js';
-export { closeOnBackdropTap } from './overlay-tap.js';
+export { closeOnBackdropTap, noteOpened } from './overlay-tap.js';
 export { watchScrollFade, pinCloseButton } from './overlay-panel-scroll.js';
 
 /** The phone-sheet breakpoint (shared-overlays.css → BOTTOM SHEETS ON A PHONE). @type {string} */

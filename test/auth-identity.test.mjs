@@ -213,7 +213,7 @@ describe('validateNewPassword', () => {
     // typed it twice yet looking for a difference. Blank after trimming counts as empty; a short new
     // password still gets the length line first.
     test('an empty Confirm box asks for the password again, rather than calling it a mismatch', () => {
-        const ask = 'Type your new password again in the second box to confirm it.';
+        const ask = 'Type your new password again in “Confirm new password”.';
         assert.equal(validateNewPassword('G. Miller', 'longenough1', ''), ask);
         assert.equal(validateNewPassword('G. Miller', 'longenough1', '   '), ask);
         assert.match(String(validateNewPassword('G. Miller', 'short', '')), /at least/);
@@ -275,7 +275,7 @@ describe('newPasswordProblemField — the caret follows the refusal', () => {
         test(`"${next}" / "${confirm}"`, () => {
             const message = validateNewPassword(NAME, next, confirm);
             assert.ok(message, 'fixture check: every case is refused');
-            const expected = /match|confirm it/.test(message) ? 'confirm' : 'new';
+            const expected = /match|again in/.test(message) ? 'confirm' : 'new';
             assert.equal(newPasswordProblemField(next, confirm), expected, message);
         });
     }

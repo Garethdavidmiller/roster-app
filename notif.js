@@ -109,10 +109,14 @@ async function saveRecord(sub) {
     if (uid) lsSet(SUB_OWNER_KEY, uid);
 }
 
-/** Subscribe via the service worker, persist to Firestore, record the VAPID fingerprint. */
+/**
+ * Subscribe via the service worker, persist to Firestore, record the VAPID fingerprint. The browser asks its own push
+ * service for the subscription, which can go unanswered, so that has the save's limit too. One made after it is kept:
+ * the member asked for it, and the next `getNotifState` saves its record.
+ */
 async function subscribe() {
     const reg  = await swReady();
-    const sub  = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKey() });
+    const sub  = /** @type {PushSubscription} */ (await within(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKey() }), SAVE_LIMIT_MS, 'push/subscribe-timeout'));
     try {
         await saveRecord(sub);
     } catch (err) {
@@ -194,7 +198,7 @@ export async function getNotifState() {
         return sub ? 'on' : 'off-lapsed';
     } catch (err) {
         console.warn('[Notifications] State check failed:', /** @type {{ message?: string }} */ (err).message);
-        return 'off-lapsed';
+        return noSubState();   // never "have stopped" to a device that never had them
     }
 }
 
@@ -222,7 +226,7 @@ export async function peekNotifState() {
         return 'on';
     } catch (err) {
         console.warn('[Notifications] State peek failed:', /** @type {{ message?: string }} */ (err).message);
-        return 'off-lapsed';
+        return noSubState();
     }
 }
 
