@@ -116,14 +116,14 @@ describe('rule 1 — never a period with entered data', () => {
 });
 
 describe('rule 2 — a corrupt period is never written', () => {
-    test('an unreadable save is skipped, counted, and reaches the receipt', async () => {
+    test('an unreadable save is skipped, and NAMED on the receipt', async () => {
         const { deps, writes } = makeDeps(
             { 1: { data: null, error: new Error('bad json') } },
             { suggestions: { 1: { satH: 4 }, 2: { satH: 2 }, 3: null } });
         const r = await fillYearFromCalendar({ periods: PERIODS, member: { name: 'G. Miller' }, now: NOW, deps });
         assert.ok(!writes.some(w => w.pNum === 1), 'the corrupt period must not be written');
         assert.deepEqual(r.corrupt.map(p => p.num), [1]);
-        assert.match(fillYearReceipt(r, d => String(d.getDate())).join(' '), /couldn’t be read and was left untouched/);
+        assert.match(fillYearReceipt(r, d => String(d.getDate())).join(' '), /Left alone: 10 — what’s saved there couldn’t be read\./);
     });
 });
 

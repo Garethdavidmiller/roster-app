@@ -889,13 +889,16 @@ describe('computeTax', () => {
     for (const c of ['1257L', 'S1257L', 'C1257L', '1182M', 'BR', 'SBR', 'CBR', 'D0', 'SD1', 'SD3', 'NT', '0T', 'C0T', 'K500', 'SK500', '1257LW1', '1257LX'])
       assert.equal(computeTax(2000, c, T25).recognised, true, `${c} is one the engine prices`);
     const asDefault = computeTax(2000, '1257L', T25).tax;
-    // The last four hold a real code INSIDE them: none is read as that code (break-it report, 25 Dec 2026).
-    for (const c of ['OT', 'DO', '1182', '1182LCUM', 'D2', 'SNT', 'K', 'L', 'XK500', 'X1000L', 'K500L', '1257CL']) {
+    // XK500 to 1257CL hold a real code INSIDE them: none is read as that code (break-it report, 25 Dec 2026). The rest have a digit
+    // too many: 12257L was £122,570 of tax-free pay, so no tax and £435 too much take-home, with nothing said (27 Dec 2026).
+    for (const c of ['OT', 'DO', '1182', '1182LCUM', 'D2', 'SNT', 'K', 'L', 'XK500', 'X1000L', 'K500L', '1257CL', '12257L', '12570L', 'K12570', 'S12257L']) {
       const r = computeTax(2000, c, T25);
       assert.equal(r.recognised, false, `${c} is not a code the engine knows`);
       assert.equal(r.code, c, `${c} is reported as typed — it is what the member must correct`);
       if (!c.startsWith('S')) assert.equal(r.tax, asDefault, `${c} falls back to the default allowance (the fallback this flag reports)`);
     }
+    // …nor is it let off, as a K code is, Year to Date figures that fall short of the 1257L it is priced on.
+    assert.ok(computeTax(2000, 'K12570', T25, { ytdPay: 20000, ytdTax: 100, periodN: 8 }).ytdMisfit, 'a K code it cannot read');
   });
 
   test('every RECOGNISED shape is priced on its own terms, not merely recognised', () => {

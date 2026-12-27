@@ -984,6 +984,9 @@ describe('what replacing would do, in a member’s words', () => {
         assert.match(ask({ changes: { same: false, empty: false, lost: ['A'], changed: [] } }), /You would lose[^•]*• A\n\nThe copy holds/);
         assert.match(ask({ changes: { same: false, empty: false, lost: [], changed: ['H'] } }), /close the app\.\n\nThese would change[^•]*• H\n\nThe copy holds/);
         assert.match(ask({ exportedAt: 'rubbish' }), /^This copy replaces what is on this device,/);
+        // A payslip typed and then emptied is still saved, so a copy can hold nothing: a heading over no list was all it said.
+        const none = /** @type {any} */ (validateBackup(makeBlob({ data: { [`${PREFIX}p52`]: JSON.stringify({ satH: 0, satM: 0 }) } }), { currentSlug: SLUG }));
+        assert.match(ask({ inventory: none.inventory }), /\n\nThe copy holds no figures\.$/);
     });
 
     test('the receipt counts the payslips and names the copy, and holds none of its own', () => {

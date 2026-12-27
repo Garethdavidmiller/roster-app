@@ -359,7 +359,7 @@ test('paycalc: a total that could not read a payslip says to open it to load it 
     await page.locator('#sunH').fill('2');   // re-prices the year so far, the premium and back pay
     // October's payslip is not paid yet, so the year so far has nothing it could read to total.
     await expect(page.locator('#ytdYearSoFar')).toContainText(
-        "Couldn’t read 1 saved payslip, so there is nothing to total yet — open that payslip above to load it again.");
+        "Couldn’t read 1 saved payslip (3 Jul), so there is nothing to total yet — open that payslip above to load it again.");
     // 2026/27's premium is the block after the lead (2025/26's, paid next January): its own basis says it.
     await expect(page.locator('#hppNextBasis')).toContainText("Couldn’t read 1 saved payslip (3 Jul), so this may be too low — open that payslip above to load it again.");
     await expect(page.locator('#backPayNotice')).toContainText('so this total may be too low. Open that payslip on the calculator to load it again, then check again.');
@@ -370,7 +370,7 @@ test('paycalc: a damaged saved payslip still says to enter its hours again', asy
     await openOctober(page, { [KEY]: JSON.stringify(SAVED), myb_pc_gmiller_p56: 'not json{' }, []);
     await expect(page.locator('#hppNextBasis')).toContainText("Couldn’t read 1 saved payslip (25 Sep), so this may be too low — open that payslip above and enter the hours again.");
     await expect(page.locator('#ytdYearSoFar')).toContainText(
-        "Couldn’t read 1 saved payslip, so there is nothing to total yet — open that payslip above and enter the hours again.");
+        "Couldn’t read 1 saved payslip (25 Sep), so there is nothing to total yet — open that payslip above and enter the hours again.");
 });
 
 // The one-time conversion of a member set up before each tax year was confirmed on its own: a refused

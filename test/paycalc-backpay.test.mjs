@@ -891,7 +891,7 @@ describe('a figure typed from the payslip keeps the estimate beside it (C6)', ()
         assert.ok(gap > 0, 'premise: the typed figure is below the estimate');
         assert.equal(els.bpLedgerDiff.textContent, `${fmt2(gap)} less`);
         assert.equal(els.bpLedgerHint.textContent,
-            `Your payslip’s back pay is ${fmt2(gap)} less than the estimate. If yours is lower, check you added every back-pay line.`
+            `Your payslip’s back pay is ${fmt2(gap)} less than the estimate. Check you added every back-pay line. If you did, and the gap is more than a few pounds, ask Resources or your manager.`
             + ` ${WINDOW.length} payslips have no hours saved, so the estimate counts only the rise on their basic pay and London Allowance, and may be low.`);
         assert.match(els.bpManualHint.textContent, /^Add together every back-pay line on your 28 August 2026 payslip\. It may be split across basic pay, overtime, RDW and London Allowance\.$/);
         assert.equal(els.backPayRows.innerHTML, '', 'compute-mode breakdown rows lingered under a typed figure');
@@ -947,7 +947,7 @@ describe('a figure typed from the payslip keeps the estimate beside it (C6)', ()
     test('the difference in words — never a bare minus sign', () => {
         assert.deepEqual(bpDifference(551.21, 402.75)?.short, '£148.46 less');
         assert.equal(bpDifference(400, 412)?.short, '£12.00 more');
-        assert.doesNotMatch(/** @type {any} */ (bpDifference(400, 412)).sentence, /check you added/, 'only a lower figure suggests a missed line');
+        assert.doesNotMatch(/** @type {any} */ (bpDifference(400, 412)).sentence, /Check you added|Resources/, 'only a lower figure suggests a missed line');
         assert.equal(bpDifference(400, 400.004)?.short, 'the same');
         assert.equal(bpDifference(null, 400), null);
         assert.equal(bpDifference(0, 400), null);
@@ -1526,6 +1526,16 @@ describe('the lump\'s non-premium share is the card\'s lump to the penny, with n
         assert.equal(awardLumpNonPremium({ ...a, auth: { oldRate: 21, newRateInput: 20, oldLondon: 270, newLondon: 280 } }), null);
         assert.equal(awardLumpNonPremium({ ...a, auth: { oldRate: 20, newRateInput: 21, oldLondon: 280, newLondon: 270 } }), null);
         assert.ok(Number(awardLumpNonPremium({ ...a, auth: { oldRate: 20, newRateInput: 21, oldLondon: 270, newLondon: 270 } })) > 0, 'London left as it was is not the wrong way round');
+    });
+
+    // The premium and the year so far leave such a payslip out; back pay alone priced hours saved on it (27 Dec 2026).
+    test('hours saved on a payslip from before the member started are owed no back pay', () => {
+        const [before, first] = WINDOW;
+        const run = (/** @type {any[]} */ window) => accrueAwardWindow({ window, rateDiff: 1, londonDiff: 0, backdate: null, proRateFactor: p => (p === before ? 0 : 1), priced: () => true,
+            read: () => ({ data: { sunH: 8, sunM: 0 } }), effContr: p => (p === before ? 0 : 140), hours: () => ({ sunHrs: 8 }), now: new Date(2099, 0, 1) });
+        const both = run([before, first]), one = run([first]);
+        assert.ok(one.total > 0, 'premise: the employed payslip accrues');
+        assert.deepEqual([both.total, both.rows.length, both.entered, both.employed, both.inWindow], [one.total, 1, 1, 1, 2]);
     });
 
     test('a payslip that cannot be priced is NAMED, and one storage refused is told apart from a damaged one', () => {

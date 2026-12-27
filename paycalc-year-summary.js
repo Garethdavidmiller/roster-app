@@ -8,7 +8,7 @@
  * match), or persistence.
  *
  * Estimates are NON-CUMULATIVE per period, so the summed tax can drift ~£1/period from payroll's cumulative figure —
- * fine for an overview labelled rough. Unreadable periods are counted for the caller to say, never silently dropped.
+ * fine for an overview labelled rough. Unreadable periods are handed to the caller to name, never silently dropped.
  */
 
 import {
@@ -37,13 +37,14 @@ import { isDataEmpty } from './paycalc-format.js';
  *   ONCE, never extrapolated, one on a payslip not yet paid or with no hours saved included (owner decision).
  *   `slPaidOffFromP` is the first payslip without a loan deduction (0/absent = still repaying).
  * @returns {{ entered: number, paid: number, total: number, employed: number, taxable: number, tax: number,
- *             ni: number, sl: number, net: number, projectedNet: number, skipped: number, unread: number,
+ *             ni: number, sl: number, net: number, projectedNet: number, skipped: Date[], unread: number,
  *             missing: Date[], unpriced: number }}
  *   entered — paid payslips with saved hours; paid — payslips paid AND that the member was employed for;
  *   total — the year's payslip count; employed — those the member works, which the projection extrapolates over;
  *   money fields — sums over `entered`;
  *   projectedNet — (recurring net ÷ entered) × employed + each ticked lump at its own net; 0 when nothing is entered;
- *   skipped — periods left out, `unread` of them intact (a refused read, or one that would not price), the rest damaged;
+ *   skipped — paydays of the payslips left out, `unread` of them intact (a refused read, or one that would not price), the
+ *   rest damaged: NAMED by the caller, or the member must open every payslip of the year to find it;
  *   missing — paydays of PAID payslips with no saved hours;
  *   unpriced — payslips worked under a role with no rates, which are in none of the counts above.
  *
@@ -69,10 +70,10 @@ export function computeYearSoFar(ty, opts) {
     ? (hppPaidInTaxYear(ty, allPeriods, TAX_YEARS)?.payslip.num ?? 0)
     : 0;
 
-  let entered = 0, taxable = 0, tax = 0, ni = 0, sl = 0, net = 0, skipped = 0, unread = 0;
+  let entered = 0, taxable = 0, tax = 0, ni = 0, sl = 0, net = 0, unread = 0;
   // The hours-only take-home drives the projection; the one-off lumps are added ONCE below.
   let netRecurring = 0, lumpNet = 0;
-  const missing = /** @type {Date[]} */ ([]);
+  const missing = /** @type {Date[]} */ ([]), skipped = /** @type {Date[]} */ ([]);
   /** The payslips the first loop ENTERED: their lumps are already in `lumpNet`. */
   const enteredNums = new Set();
 
@@ -111,7 +112,7 @@ export function computeYearSoFar(ty, opts) {
   for (const p of paidPeriods) {
     try {
       const parsed = readSavedPeriod(p.num);
-      if (parsed.error) { skipped++; if (parsed.unread) unread++; console.warn('[PayCalc] Year-so-far unreadable period', p.num); continue; }
+      if (parsed.error) { skipped.push(p.payday); if (parsed.unread) unread++; console.warn('[PayCalc] Year-so-far unreadable period', p.num); continue; }
       if (!parsed.data || isDataEmpty(parsed.data)) { missing.push(p.payday); continue; }   // not entered — not an error
       const { base, full } = priceSaved(p, parsed.data, lumpGrossFor(p));
 
@@ -126,7 +127,7 @@ export function computeYearSoFar(ty, opts) {
       netRecurring += base.pNet;
       lumpNet      += full.pNet - base.pNet;
     } catch (e) {
-      skipped++; unread++;   // it was READ: never "enter the hours again" over hours that are intact
+      skipped.push(p.payday); unread++;   // it was READ: never "enter the hours again" over hours that are intact
       console.warn('[PayCalc] Year-so-far skipped period', p.num, e);
     }
   }

@@ -271,7 +271,7 @@ This is how each works.
   (`bands[4]`), `SD3`→top 48% (`bands[5]`). rUK has no D2/D3.
 - **A week 1 / month 1 code is read however a payslip prints it.** `readTaxCode` is the ONE reader of a tax code — `computeTax`
   prices with it and the Year to Date rules in `paycalc-ytd-source.js` ask it — and it takes HMRC's W1, M1 or X and a payslip's Wk1,
-  Mth1, "Week 1/Month 1", a slash or brackets. "NC" is not HMRC's marker and is not guessed at: it stays unrecognised. The Tax
+  Mth1, "Week 1/Month 1", a slash or brackets. "NC" is not HMRC's marker, five digits a slip ("12257L"): both stay unrecognised. The Tax
   Code box's hint asks for the marker and says what it means.
 - **Year to Date figures must FIT the code, or they are not used** (owner, 15 and 21 Nov 2026; invariant 18). `computeTax`
   checks first that the Tax Paid is what the code takes on the Taxable Pay by the payslip the figures came from (period N − 1) —

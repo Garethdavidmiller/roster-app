@@ -29,12 +29,13 @@ mock.module('../paycalc-roster-suggestions.js', {
 
 const BODY = /<body[^>]*>([\s\S]*)<\/body>/.exec(readFileSync(new URL('../paycalc.html', import.meta.url), 'utf8'))?.[1] ?? '';
 const { createCalculate } = await import('../paycalc-price-and-paint.js');
-const { SK, periodKey, ytdSrcKey } = await import('../paycalc-migrations.js');
+const { SK, periodKey, ytdSrcKey, hppActualKey, hppIncKey } = await import('../paycalc-migrations.js');
 const { TAX_YEARS, firstPNumOf } = await import('../paycalc-calc.js');
 const { teamMembers } = await import('../roster-member-data.js');
 const { setUnread, unreadNow } = await import('../paycalc-store.js');
 
 const TY26 = /** @type {any} */ (TAX_YEARS.find((/** @type {any} */ t) => t.label === '2026/27'));
+const TY25 = /** @type {any} */ (TAX_YEARS.find((/** @type {any} */ t) => t.label === '2025/26'));
 /** @type {Document} */ let doc;
 /** @type {() => void} */ let restore;
 /** @type {string[]} */ let unread;
@@ -181,6 +182,31 @@ describe('what the payslip check is handed', () => {
         assert.equal(check.last, null, 'checked: nothing to offer');
         _ls.set(periodKey(59), JSON.stringify({ actualGross: 3000 })); calculate();
         assert.equal(check.last, null, 'its pay before tax alone is an answer too');
+    });
+    test('one worked in a grade with no rates is never offered: there is no check to go to', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 18, 15) });
+        /** @type {HTMLElement} */ (doc.getElementById('periodSelect')).innerHTML = '<option value="60" selected>x</option>';
+        // A Dispatcher to 12 Dec 2026, the cut-off of the 18 Dec payslip, and a CEA since; then the same colleague, a CEA throughout.
+        const joined = inventedRow({ name: 'I. Nvented', roleHistory: [{ role: 'Dispatcher', until: new Date(2026, 11, 12) }] });
+        const takeOut = serveInventedRows(teamMembers, [joined]); who.signInAs(joined.name);
+        try {
+            assert.equal(calculate(), true);
+            assert.equal(check.last, null, 'sent to a payslip this page cannot price');
+            delete joined.roleHistory;
+            assert.equal(calculate(), true);
+            assert.deepEqual(check.last, { num: 59, day: '18 Dec' }, 'premise: a payslip with rates is offered');
+        } finally { takeOut(); who.signOut(); }
+    });
+    test('the January payslip asks for the premium it has no figure for, until the member records what it paid — £0 included', () => {
+        /** @type {HTMLElement} */ (doc.getElementById('periodSelect')).innerHTML = '<option value="60" selected>x</option>';
+        assert.equal(calculate(), true);
+        assert.deepEqual(check.lumps, [{ k: 'hpp', amount: null }], 'no figure yet: the card is where to go');
+        _ls.set(hppActualKey(TY25), '0.00'); calculate();
+        assert.deepEqual(check.lumps, [], 'told a premium was missing, on a payslip they have said paid none');
+        _ls.set(hppActualKey(TY25), '843.00'); calculate();
+        assert.deepEqual(check.lumps, [{ k: 'hpp', amount: 843 }], 'a figure not ticked in is offered, by its amount');
+        _ls.set(hppIncKey(TY25), '1'); calculate();
+        assert.deepEqual(check.lumps, [], 'ticked in: the estimate has it');
     });
     test('no figure, no check: nothing is handed over while anything is unread', () => {
         setUnread('entries');

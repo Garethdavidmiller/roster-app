@@ -251,13 +251,14 @@ describe('the control that fixes the emptiness', () => {
         assert.equal(_block.hidden, false);
         assert.doesNotMatch(_block.innerHTML, /yearso-row/);
         assert.doesNotMatch(_block.innerHTML, /If the rest of/);
-        assert.match(_block.innerHTML, /Couldn’t read 1 saved payslip, so there is nothing to total yet/);
+        // NAMED, or "open that payslip" sends the member through every payslip of the year (whole-app check, 27 Dec 2026).
+        assert.match(_block.innerHTML, /Couldn’t read 1 saved payslip \(11\u00a0Apr\), so there is nothing to total yet — open that payslip above and enter the hours again\.</);
         assert.doesNotMatch(_block.innerHTML, SPOKEN_GLYPH, 'the ⚠️ is drawn, never read out');
         // …and with EVERY payslip unreadable, nothing is missing — the block must still say so.
         for (const p of TY_PERIODS) localStorage.setItem(periodKey(p.num), '{corrupt');
         render();
         assert.equal(_block.hidden, false, 'a year of unreadable payslips hid the block that says so');
-        assert.match(_block.innerHTML, /Couldn’t read 13 saved payslips/);
+        assert.match(_block.innerHTML, /Couldn’t read 13 saved payslips \(11\u00a0Apr, 9\u00a0May, 6\u00a0Jun, 4\u00a0Jul and 9\u00a0more\)/);
     });
 
     // …and beside totals that DO exist, the same payslip is said too (test audit, 22 Dec 2026): the totals leave
@@ -267,7 +268,11 @@ describe('the control that fixes the emptiness', () => {
         localStorage.setItem(periodKey(TY_PERIODS[1].num), '{corrupt');
         render();
         assert.match(_block.innerHTML, /yearso-row/, 'premise: there are totals');
-        assert.match(_block.innerHTML, /Couldn’t read 1 saved payslip, so these totals may be too low\./);
+        assert.match(_block.innerHTML, /Couldn’t read 1 saved payslip \(9\u00a0May\), so these totals may be too low — open that payslip above and enter the hours again\.</);
+        localStorage.setItem(periodKey(TY_PERIODS[1].num), JSON.stringify(emptyPeriodData()));
+        _refuseRead.add(periodKey(TY_PERIODS[1].num));
+        try { render(); } finally { _refuseRead.clear(); }
+        assert.match(_block.innerHTML, /\(9\u00a0May\), so these totals may be too low — open that payslip above to load it again\.</, 'intact in storage: never told to enter it again');
         assert.doesNotMatch(_block.innerHTML, SPOKEN_GLYPH);
     });
 
