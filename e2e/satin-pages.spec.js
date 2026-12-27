@@ -2973,6 +2973,7 @@ test('satin pages: the masthead\'s name is two words, spoken and copied — and 
 test('satin pages: New CEA Link\'s head says which proposal was chosen, and from when', async ({ page }, info) => {
     onPhone(info);
     const decided = 'Balanced V6 is the new link from January 2027.';
+    await page.clock.setFixedTime(new Date('2027-01-10T09:00:00Z'));   // from February, with no day agreed, it says that instead
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/newlink.html');
     await expect(page.locator('.sp-page-head .sp-door-line')).toHaveText(decided.replace(/ (\S+)$/, '\u00a0$1'));

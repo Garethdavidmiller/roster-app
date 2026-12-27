@@ -98,7 +98,10 @@ test.describe('new link', () => {
         await expect(page.locator('#nlStatus')).toContainText(/It starts on \d+\s\w+ 20\d\d\./);
         await expect(page.locator('#nlWeeksKey')).toContainText('Who starts on which week is decided later.');
         await expect(page.locator(`.nl-weeks-one[data-weeks="${WON.id}"] .nl-flag`)).toHaveText(/The new link — not on your roster yet/);
+        await expect(page.locator('#nlCommonHint')).toHaveText('Today’s link against the new one, over a year');
         await page.clock.runFor(2 * 60 * 1000);
+        for (const id of ['nlCommonHint', 'nlMeansHint'])   // "today" is the link before it now, and each card that says it explains it
+            await expect(page.locator(`#${id}`)).toContainText(/“today” here|“Today” here means the link before this one/);
         await expect(page.locator('#nlStatus')).toContainText(/It started on \d+\s\w+ 20\d\d\./);
         await expect(page.locator('#nlWeeksKey')).not.toContainText('decided later');
         await expect(page.locator('#nlStatus')).not.toContainText(/starts (on|in)|carries on until then/);
@@ -1115,6 +1118,6 @@ test('a session lost mid-visit brings the standard card: the reason, the name ke
     const card = page.locator('#loginOverlay');
     await expect(card).toBeVisible({ timeout: 8000 });
     await expect(card.locator('#loginNotice')).toHaveText('You’ve been signed out on this device. Sign in again to carry on.');   // page-session.js SIGNED_OUT_NOTICE
-    await expect(card.locator('.login-about-line').first()).toHaveText(`${NAME} is the new link from January 2027.`);
+    await expect(card.locator('.login-about-line').first()).toContainText(`${NAME} is the new link`);
     await expect(card).toContainText('G. Miller');
 });

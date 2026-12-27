@@ -16,5 +16,5 @@ export const EXAMPLE_START = '2027-01-17';
 export async function withExampleStart(agreed = false) {
     const real = await import(new URL('../newlink-config.js?real', import.meta.url).href);
     return { ...real, START_DAY: EXAMPLE_START, START_DAY_CONFIRMED: agreed, STARTS: agreed ? EXAMPLE_START : EXAMPLE_START.slice(0, 7),
-        startQualifier: (/** @type {boolean} */ confirmed = agreed) => real.startQualifier(confirmed) };
+        startQualifier: (/** @type {boolean} */ confirmed = agreed, /** @type {string|undefined} */ today = undefined) => real.startQualifier(confirmed, today) };
 }
