@@ -237,6 +237,23 @@ test('the times typed on the bar go into every row it applies a timed type to, a
     assert.deepEqual([rows[0].dataset.type, rows[0]._start.value, rows[0]._end.value], ['annual_leave', '', '']);
 });
 
+// 25:00 typed on the bar went onto every ticked day, and Save then refused each in turn (Admin audit, 27 Dec 2026).
+test('half a time, or none there is, holds Apply and says why; both blank is each day\'s own to fill in', () => {
+    rows = [row(TUESDAY, true)];
+    arm('rdw');
+    const say = (/** @type {string} */ s, /** @type {string} */ e) => {
+        byId.get('bulkStart').value = s; byId.get('bulkEnd').value = e;
+        updateBulkSelCount();
+        return [byId.get('bulkApplyBtn').disabled, byId.get('bulkApplyHint').textContent];
+    };
+    const held = [true, 'Finish both times (00:00 to 23:59), or leave both blank and fill in each day below'];
+    for (const [s, e] of [['25:00', '15:00'], ['07:00', ''], ['', '15:00'], ['07', '15:00']]) assert.deepEqual(say(s, e), held, `${s}–${e}`);
+    assert.deepEqual(say('07:00', '15:00'), [false, '']);
+    assert.deepEqual(say('', ''), [false, '']);
+    arm('annual_leave');
+    assert.deepEqual(say('25:00', ''), [false, ''], 'a type with no times asks for none');
+});
+
 test('the label names the type armed, and a second press of its pill disarms the bar', () => {
     const pill = arm('sick');
     assert.equal(byId.get('bulkApplyLabel').textContent, 'Apply “Absent” to ticked days');
@@ -269,11 +286,11 @@ test('Absent names each day it passes over for what it is: before the start, a r
         assert.equal(byId.get('bulkFeedback').textContent, '1 day set below, not saved yet.\n2 January 2027 skipped: a rest day on the base roster, so nothing is recorded.\n'
             + '22 December 2026 skipped: set as a rest day by a saved change, so nothing is recorded.\n'
             + '25 December 2026 skipped: the station is closed, so nothing is recorded.\n'
-            + '18 December 2026 skipped: before the start date, so nothing is recorded.');
+            + '18 December 2026 skipped: before their start date, so nothing is recorded.');
         // Before the start date no type is recorded at all, a shift included.
         rows = [row(FRI_BEFORE, true)];
         arm('shift');
-        assert.equal(byId.get('bulkApplyHint').textContent, 'Nothing is recorded before the start date — tick a later day');
+        assert.equal(byId.get('bulkApplyHint').textContent, 'Nothing is recorded before their start date — tick a later day');
         apply();
         assert.equal(rows[0].dataset.type, undefined);
     } finally { teamMembers.splice(teamMembers.indexOf(starter), 1); }

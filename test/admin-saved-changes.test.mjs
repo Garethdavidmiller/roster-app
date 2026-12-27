@@ -369,6 +369,7 @@ describe('1. stuck after SUCCESS — the shipped defect', () => {
     test('and it is left usable even when the delete emptied the list', async () => {
         // The worst presentation: `renderTable()` takes its `!rows.length` early return BEFORE the
         // line that hides the button, so a dead "Deleting 1…" sits above "No recorded changes yet".
+        selectMember('G. Miller');
         await bulkDelete(['only-row']);
         assert.match(el('overrideTableBody').innerHTML, /No recorded changes yet/,
             'this test is not exercising the empty-list branch it was written for');
@@ -935,11 +936,12 @@ describe('10. the list is newest first, whatever order the cache is in', () => {
         assert.deepEqual(renderedDates(), ['2026-11-20', '2026-10-01', '2026-09-02', '2026-01-05']);
     });
 
-    test('everybody\'s rows on one date are in name order, and the cache itself is not reordered', () => {
-        setup({ isAdmin: false, isManager: false });
+    test('everybody\'s rows on one date are in name order, and the cache itself is not reordered', async () => {
+        setup({ isAdmin: true });
+        selectMember('G. Miller');
         _rows = [change('S. Siexample', '2026-09-01'), change('A. Adams', '2026-09-01'), change('G. Miller', '2026-09-03')];
         const before = _rows.map(o => o.id);
-        renderTable();   // no member selected: everyone's rows
+        await fire('showAllOverridesBtn', 'click');
         assert.deepEqual(renderedDates(), ['2026-09-03', '2026-09-01', '2026-09-01']);
         assert.match(el('overrideTableBody')._kids[1].innerHTML, /A\. Adams/);
         assert.deepEqual(_rows.map(o => o.id), before, 'sorting the cache in place would reorder every other reader');
@@ -948,6 +950,7 @@ describe('10. the list is newest first, whatever order the cache is in', () => {
 
 describe('11. the toolbar starts again with every render', () => {
     test('an emptying bulk delete leaves no live "Delete selected" and no ticked "Select all"', async () => {
+        selectMember('G. Miller');
         el('bulkDeleteBtn').style.display = 'inline-block';   // shown, as ticking rows shows it
         el('selectAllOverrides').checked = true;
         await bulkDelete(['only-row']);
@@ -1314,4 +1317,24 @@ describe('19. the edit button, Select all, and where the keyboard goes', () => {
         await bulkDelete(['a', 'b']);
         assert.equal(/** @type {any} */ (fakeDocument).activeElement, el('listFeedback'), 'Delete selected has gone from the screen');
     });
+});
+
+// A manager's page opens on nobody (Admin audit, 27 Dec 2026), and the list then said "No recorded changes yet", which it
+// had not looked for, or stood on "Loading…" for ever.
+describe('13. nobody chosen is not "no changes"', () => {
+    for (const [who, opts, words] of /** @type {Array<[string, any, RegExp]>} */ ([
+        ['a manager is told to choose a name', { isManager: true }, /Choose a name in Change a Shift first\./],
+        ['a member no longer on the roster, who cannot, is not', { isAdmin: false, isManager: false }, /Not available for this account\./],
+    ])) {
+        test(who, () => {
+            setup(opts);
+            selectMember('');
+            _rows = [...MINE, ...THEIRS];
+            renderTable();
+            assert.match(el('overrideTableBody').innerHTML, words);
+            assert.deepEqual([el('listCount').textContent, el('overridesCountChip').textContent], ['', ''], 'a count of what was never asked for');
+            assert.equal(renderedDates().length, 0, 'everybody\'s changes, listed under nobody\'s name');
+            assert.equal(el('showAllOverridesBtn').hidden, true);
+        });
+    }
 });

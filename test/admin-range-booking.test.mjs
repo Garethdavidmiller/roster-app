@@ -164,8 +164,6 @@ mock.module('../admin-override-store.js', { namedExports: { loadFailedFor: (/** 
 const { getDateRange: realGetDateRange } = await import('../admin-rangepicker.js?real');
 /** Set by a test that needs to observe the picker being reset after a successful save. */
 let _pickerResets = 0;
-/** What each `reset` was asked to keep — a save keeps the month on screen (block K). @type {any[]} */
-let _resetArgs = [];
 /** The options the factory built its picker with (`dayKinds`, block U), and how often it was redrawn. */
 /** @type {any} */ let _pickerOpts = null;
 let _pickerRefreshes = 0;
@@ -178,7 +176,7 @@ mock.module('../admin-rangepicker.js', {
         buildRangePicker: (/** @type {string} */ _prefix, /** @type {any} */ opts) => {
             _pickerOpts = opts;
             return {
-                reset: (/** @type {any} */ o) => { _pickerResets++; _resetArgs.push(o); el('alFrom').value = ''; el('alTo').value = ''; },
+                reset: () => { _pickerResets++; el('alFrom').value = ''; el('alTo').value = ''; },
                 // v28.49: the preview redraws the grid so each day wears its kind for the member on screen.
                 refresh: () => { _pickerRefreshes++; },
             };
@@ -219,6 +217,8 @@ function wire(/** @type {any} */ over = {}) {
         savingLabel: 'Record Annual Leave',
         logLabel: 'AL',
         validateRange: () => null,
+        // What each card's own projection answers, at its plainest: every day that is not a rest day is written.
+        project: (/** @type {any} */ { dates }) => ({ writing: dates.filter((/** @type {string} */ d) => !_restDays.has(d)) }),
         renderReady: () => '<p>ready</p>',
         successFeedback: (/** @type {number} */ n, /** @type {string} */ m) => `✓ Recorded ${n} days for ${m}`,
         successToast: (/** @type {number} */ n, /** @type {string} */ m) => `Recorded ${n} days for ${m}`,
@@ -252,7 +252,6 @@ beforeEach(() => {
     _ovMap = new Map();
     _allOv = [];
     _pickerResets = 0;
-    _resetArgs = [];
     _pickerOpts = null;
     _pickerRefreshes = 0;
     _mapBuilds = 0;
@@ -999,14 +998,17 @@ describe('J. a refused write is worded as the week grid words it', () => {
     });
 });
 
-// K. A SAVE CLEARS THE RANGE AND KEEPS THE MONTH (owner's decided default, 10 Nov 2026), so the
-// banner above stays on the year just booked rather than switching under "✓ Recorded".
-describe('K. a save keeps the picker on the month it was showing', () => {
-    test('the reset after a save keeps the view', async () => {
-        const { section } = wire();
-        setRange(section, '2026-10-05', '2026-10-06');
+// K. WHAT THE CARD HANDS ON AFTER A SAVE: the days written, so the recorded list can let go of a year chosen before the
+// booking that would hide them (Admin audit, 27 Dec 2026). (The picker keeps its month: admin-rangepicker.test.mjs.)
+describe('K. a save hands on the days it wrote', () => {
+    test('the days written, never the days picked', async () => {
+        /** @type {any[]} */ const handed = [];
+        const { section } = wire({ cfg: { afterSave: (/** @type {string[]} */ days) => { handed.push(days); } } });
+        _restDays = new Set(['2026-10-06']);
+        setRange(section, '2026-10-05', '2026-10-07');
         await save();
-        assert.deepEqual(_resetArgs, [{ keepView: true }]);
+        assert.deepEqual(handed, [['2026-10-05', '2026-10-07']]);
+        assert.equal(_pickerResets, 1, 'and the range is cleared');
     });
 });
 
@@ -1632,6 +1634,48 @@ describe('S. the leave card’s preview and receipt name the same skipped days, 
         const isoOf = (/** @type {string} */ shown) => W.days.find((/** @type {string} */ d) => fmtPeriodDate(d) === shown);
         for (const d of bare.map(isoOf)) assert.ok(said.includes(`${d} — rest day — no leave needed, nothing to record`), `${d} not in the receipt: ${said}`);
         assert.ok(said.includes(`${W.freeLeave} — rest day — the leave already recorded here stays`), said);
+    });
+});
+
+// S2. A SUNDAY THE PERSON IS RECORDED AS WORKING IS NOT A REST DAY (Admin audit, 27 Dec 2026). A range leaves the turn as it
+// is (owner decision), and both cards then called the day a rest day: "nothing recorded" of a day the Calendar goes on
+// showing as Rest Day Working, and the Pay Calculator goes on offering. Both REAL cards; the member is invented.
+describe('S2. both range cards name a Sunday left worked, and say what to do about it', () => {
+    beforeEach(() => { _realWorkingDate = true; });
+    const QW = inventedCea(m => works(m, '2026-10-05') && isRestShift(getBaseShift(m, parseISODate('2026-10-04'))));
+    onRosterForEachTest(QW);
+    const SUN = '2026-10-04', MON = '2026-10-05';
+    /** @param {'al'|'sick'} prefix @param {{ type: string, value: string }} held @returns {string} the preview's words */
+    const card = (prefix, held) => {
+        const turn = { id: 's2', memberName: QW.name, date: SUN, source: 'roster_import', ...held };
+        _ovMap = new Map([[SUN, turn]]); _allOv = [turn];
+        for (const id of ['From', 'To', 'Preview', 'SaveBtn', 'Feedback']) el(prefix + id);
+        const deps = { syncMemberDisplay() {}, syncSickMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null, updateALBanner() {}, updateALBookedBox() {},
+            updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin', showALConfirm() {}, hideALConfirm() {},
+            showInChangeAShift() {}, showSuccess() {} };
+        if (prefix === 'al') initALSection(/** @type {any} */ ({ ...deps, alMember: memberSelect(QW.name) }));
+        else initSickSection(/** @type {any} */ ({ ...deps, sickMember: memberSelect(QW.name) }));
+        el(prefix + 'From').value = SUN; el(prefix + 'To').value = MON;
+        for (const fn of el(prefix + 'To')._on.change ?? []) fn();
+        return el(prefix + 'Preview').innerHTML.replace(/<[^>]+>/g, '');
+    };
+    for (const prefix of /** @type {Array<'al'|'sick'>} */ (['al', 'sick'])) {
+        test(`${prefix === 'al' ? 'leave' : 'absence'}: named in the preview and the receipt, and never as a rest day`, async () => {
+            const said = card(prefix, { type: 'rdw', value: '09:00-17:00' });
+            assert.ok(said.includes(`${fmtPeriodDate(SUN)} still shows Rest Day Working: change it in Change a Shift if it won’t be worked`), said);
+            assert.doesNotMatch(said, /rest days? (skipped|not counted)/);
+            _record = async () => ({ workingCount: 1, sundayCount: 0 });
+            for (const fn of el(prefix + 'SaveBtn')._on.click ?? []) await fn({});
+            const receipt = el(prefix + 'Feedback').textContent;
+            assert.ok(receipt.includes('still shows Rest Day Working: change it in Change a Shift if it won’t be worked'), receipt);
+            assert.doesNotMatch(receipt, /rest day —/, receipt);
+        });
+    }
+    test('a Spare turn is called one, and a Sunday resting by a record is a rest day as before', () => {
+        assert.match(card('sick', { type: 'spare_shift', value: 'SPARE' }), /still shows a Spare turn:/);
+        const rest = card('al', { type: 'correction', value: 'RD' });
+        assert.match(rest, /1 rest day not counted/);
+        assert.doesNotMatch(rest, /still shows/);
     });
 });
 

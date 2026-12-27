@@ -5,7 +5,7 @@
  * What more than one admin-*.spec.js file needs is in admin-helpers.js. The tests that span pages, and the shared
  * drawer, dialogs and sheets, are in pages.spec.js.
  */
-import { test, expect, withInventedMember, withSecondAdmin } from './fixtures.js';
+import { test, expect, withInventedMember, withSecondAdmin, withManagers } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
 import { seedSession, seedMember, chooseType, clickInView, isTouchProject } from './helpers.js';
 import { SUNDAY_FORBIDDEN_TYPES, isRestShift } from '../override-utils.js';
@@ -696,19 +696,19 @@ test('admin: a day before the start date takes no change — the pills say why, 
     for (const t of ['annual_leave', 'shift', 'rdw', 'sick', 'correction', 'other']) {
         await expect(mon.locator(`.type-pill-btn[data-type="${t}"]`), `${t} before the start date`).toBeDisabled();
     }
-    await expect(mon.locator('.col-pills')).toContainText('Before the start date (3 June 2026)');
+    await expect(mon.locator('.col-pills')).toContainText('Before their start date (3 June 2026)');
     await expect(page.locator('.day-row[data-date="2026-06-03"] .type-pill-btn[data-type="shift"]'), 'the start date itself is a working day').toBeEnabled();
 
     await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
     await page.locator('#bulkSelMonFri').click();
     await page.locator('#bulkTypePills .pill-correction').click();
     await page.locator('#bulkApplyBtn').click();
-    await expect(page.locator('#bulkFeedback')).toContainText('3 days set below, not saved yet. 1 June 2026 and 2 June 2026 skipped: before the start date, so nothing is recorded.');
+    await expect(page.locator('#bulkFeedback')).toContainText('3 days set below, not saved yet. 1 June 2026 and 2 June 2026 skipped: before their start date, so nothing is recorded.');
     await expect(mon).not.toHaveAttribute('data-type', /./);
 
     await mon.evaluate((r) => { /** @type {HTMLElement} */ (r).dataset.type = 'correction'; });   // reaching Save another way
     await page.locator('#saveBtn').click();
-    await expect(page.locator('#formFeedback')).toContainText('1 June 2026: before the start date, so a change here would never show on the Calendar');
+    await expect(page.locator('#formFeedback')).toContainText('1 June 2026: before their start date, so a change here would never show on the Calendar');
     expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length), 'nothing written').toBe(0);
 });
 
@@ -1798,4 +1798,108 @@ test('admin: with nobody saved, an admin\'s week card opens on themselves, never
     await page.goto('/admin.html');
     await expect(page.locator('.day-row').first()).toBeVisible();
     for (const id of ['fieldMember', 'alMember', 'sickMember']) await expect(page.locator(`#${id}`), id).toHaveValue('G. Miller');
+});
+
+// …AND A MANAGER, WHO HAS NO LINE OF THEIR OWN, ON NOBODY (Admin audit, 27 Dec 2026): theirs opened on the first name in the
+// list, ready to edit, on all three cards. The likeliest way to change the wrong person.
+test('admin: with nobody saved, a manager\'s page opens on nobody, says so on every card, and works once somebody is chosen', async ({ page }) => {
+    const colleague = await withInventedMember(page, { name: 'Q. Example', currentWeek: 3 });
+    await withManagers(page, ['M. Samplemanager']);
+    await seedSession(page, 'M. Samplemanager');
+    await page.addInitScript(() => {
+        localStorage.removeItem('myb_roster_selected_member');
+        /** @type {any} */ (window).__E2E = { .../** @type {any} */ (window).__E2E, authUser: true };
+    });
+    await page.goto('/admin.html');
+    await expect(page.locator('#weekGrid')).toHaveText('Choose a name and a week above to see their days.');
+    await expect(page.locator('#saveBtnHint'), 'told to tick a day, with none there').toHaveText('');
+    for (const id of ['fieldMember', 'alMember', 'sickMember']) await expect(page.locator(`#${id}`), id).toHaveValue('');
+    await expect(page.locator('#fieldMemberTrigger'), 'the box still shows a name').toContainText('Choose a name');
+    for (const id of ['alMemberFor', 'sickMemberFor']) await expect(page.locator(`#${id}`), '"Recording for" nobody').toBeHidden();
+    await expect(page.locator('#overrideTableBody')).toHaveText('Choose a name in Change a Shift first.');
+    await expect(page.locator('#alPreview')).toHaveText('Choose a name in Change a Shift first.');
+    await page.locator('#fieldMember').selectOption(colleague);
+    await expect(page.locator('.day-row')).toHaveCount(7);
+    await expect(page.locator('#alMemberForName')).toHaveText(colleague);
+    await expect(page.locator('#overrideTableBody')).toContainText('No recorded changes yet for Q. Example.');
+});
+
+// SHIFT FILLS IN THE USUAL HOURS, AND THE NEW ONES ARE TYPED OVER THEM (Admin audit, 27 Dec 2026). A full box takes no digit,
+// so the four keys did nothing and Save offered the old hours. And hours nobody typed do not follow onto an Other day.
+test('admin: after Shift, the new times are typed straight over the usual ones; hours nobody typed do not follow onto Other', async ({ page }) => {
+    await page.clock.setFixedTime(ORDINARY_WEEK);
+    const colleague = await withInventedMember(page, { name: 'Q. Example', currentWeek: 4 });
+    await seedSession(page, 'G. Miller');
+    await page.addInitScript(n => localStorage.setItem('myb_roster_selected_member', n), colleague);
+    await page.goto('/admin.html');
+    const row = page.locator('.day-row[data-date="2026-11-10"]');   // a worked Tuesday on this line
+    await expect(row).toHaveAttribute('data-base-shift', /-/);
+    const usual = String(await row.getAttribute('data-base-shift')).split('-');
+    const boxes = [row.locator('.day-start'), row.locator('.day-end')];
+    await chooseType(row, 'shift');
+    await expect(boxes[0], 'premise: the usual hours are filled in').toHaveValue(usual[0]);
+    await page.keyboard.type('0905');
+    await page.keyboard.type('1710');
+    await expect(boxes[0]).toHaveValue('09:05');
+    await expect(boxes[1]).toHaveValue('17:10');
+    await chooseType(row, 'other');
+    await expect(boxes[0], 'times somebody typed are kept').toHaveValue('09:05');
+    await chooseType(row, 'other');   // off again
+    await chooseType(row, 'shift');
+    await expect(boxes[0]).toHaveValue(usual[0]);
+    await chooseType(row, 'other');
+    await expect(boxes[0], 'a Meeting at the shift\'s hours, which nobody gave it').toHaveValue('');
+    await expect(boxes[1]).toHaveValue('');
+});
+
+// A REFUSED DAY PUT RIGHT IS NOT STILL REFUSED (Admin audit, 27 Dec 2026): it stayed red under "Can’t save…", beside "You’re
+// about to change 1 day". And a type pressed again closes the row over its own pills, which dropped the keyboard's place.
+test('admin: a refusal goes when its day is put right; taking a change off leaves the keyboard on that day', async ({ page }) => {
+    await page.clock.setFixedTime(ORDINARY_WEEK);
+    const colleague = await withInventedMember(page, { name: 'Q. Example', currentWeek: 4 });
+    await seedSession(page, 'G. Miller');
+    await page.addInitScript(n => localStorage.setItem('myb_roster_selected_member', n), colleague);
+    await page.goto('/admin.html');
+    const row = page.locator('.day-row[data-date="2026-11-10"]');   // a worked Tuesday on this line
+    await expect(row).toHaveAttribute('data-base-shift', /-/);
+    await chooseType(row, 'shift');
+    await row.locator('.day-start').fill('05:00');
+    await row.locator('.day-end').fill('21:00');
+    await page.locator('#saveBtn').click();
+    await expect(row).toHaveClass(/row-error/);
+    await expect(page.locator('#formFeedback')).toContainText('the longest allowed is');
+    await row.locator('.day-end').fill('');
+    await row.locator('.day-end').pressSequentially('1300');
+    await expect(row).not.toHaveClass(/row-error/);
+    await expect(page.locator('#formFeedback'), 'the sentence stood over a day it no longer described').toHaveText('');
+    await row.locator('.type-pill-btn[data-type="shift"]').focus();
+    await page.keyboard.press('Enter');
+    await expect(row).not.toHaveClass(/active/);
+    await expect(row.locator('.day-cb')).toBeFocused();
+});
+
+// THE NEXT WEEK, ASKED FOR WHILE THIS ONE IS SAVING (Admin audit, 27 Dec 2026): the question came up with Discard greyed out
+// and no reason, and stayed after the save had landed, still saying the changes would be lost.
+test('admin: a week asked for mid-save says it is waiting, and is shown once the save lands', async ({ page }) => {
+    await page.clock.setFixedTime(ORDINARY_WEEK);
+    const colleague = await withInventedMember(page, { name: 'Q. Example', currentWeek: 4 });
+    await seedSession(page, 'G. Miller');
+    await page.addInitScript(n => localStorage.setItem('myb_roster_selected_member', n), colleague);
+    await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { .../** @type {any} */ (window).__E2E, authUser: true, holdCommits: true }; });
+    await page.goto('/admin.html');
+    const row = page.locator('.day-row[data-date="2026-11-10"]');   // a worked Tuesday on this line
+    await expect(row).toHaveAttribute('data-base-shift', /-/);
+    await chooseType(row, 'annual_leave');
+    await page.locator('#saveBtn').click();
+    await expect(page.locator('#saveBtn')).toHaveText('Saving 1 change…');
+    const week = await page.locator('#weekNavLabel').textContent();
+    await page.locator('#nextWeekBtn').click();
+    await expect(page.locator('#unsavedBanner')).toBeVisible();
+    await expect(page.locator('#unsavedDiscardBtn')).toBeDisabled();
+    await expect(page.locator('#unsavedBannerWait')).toHaveText('Still saving. You’ll move on as soon as it’s done.');
+    await expect(page.locator('#unsavedBannerMsg'), 'a question with no answer to give').toBeHidden();
+    await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.holdCommits = false; e.releaseCommits?.(); });
+    await expect(page.locator('#unsavedBanner')).toBeHidden();
+    await expect(page.locator('#weekNavLabel')).not.toHaveText(String(week));
+    await expect(page.locator('#formFeedback'), 'the receipt for the week just left').toContainText('1 change saved');
 });

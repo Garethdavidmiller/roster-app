@@ -13,7 +13,7 @@ import { parseISODate } from './date-format.js';
 import { winnersByDate, buildOverrideWrite, buildOverrideCacheRecord, nextLeaveYear, chunkByWrites } from './override-utils.js';
 import { manualOverrideId } from './override-id.js';
 import { db, doc, serverTimestamp, auth, writeWithClaimRetry, COLLECTIONS } from './firebase-client.js';
-import { saveFailureMessage, SIGNED_OUT_LINE } from './claim-retry.js';
+import { saveFailureMessage, SIGNED_OUT_LINE, isUnknownOutcome } from './claim-retry.js';
 import { sessionReady } from './session.js';
 import { replacedTypeOnWrite, rangeWriteDates } from './al-swapped-days.js';
 import { rangeSundayCorrections } from './admin-al-projection.js';
@@ -28,7 +28,7 @@ import { unreadLine } from './admin-override-coverage.js';
 import { asksReload } from './status-text.js';
 import { initSavedChanges, renderTable, resetTableMemberFilter } from './admin-saved-changes.js';
 import { initWeekEditor, renderWeekGrid, buildWeekGridInto, updateWeekNavLabel, updateSaveBtn,
-         resetStagedRows, _hasStagedEdits, setSaveInFlight, isSaveInFlight, sendingDays } from './admin-week-editor.js';
+         resetStagedRows, _hasStagedEdits, setSaveInFlight, keepSending, isSaveInFlight, sendingDays } from './admin-week-editor.js';
 import { resetBulkPills, bulkWorkOnScreen } from './admin-bulk-bar.js';
 import { stagedDayChanges } from './admin-day-change.js';
 export { PILL_TYPES, renderTable, resetTableMemberFilter,
@@ -74,18 +74,19 @@ export { isWorkingDate } from './al-entitlement.js';
  * @param {(msg: string) => void} opts.showError
  * @param {() => void} opts.onAfterSave called after any write; redraws the AL and absence views
  * @param {() => void} opts.markChanged marks the week grid as having unsaved changes
+ * @param {() => void} [opts.clearRefusal] takes down the line that said why a save was refused
  * @param {(e: MouseEvent) => void} opts.onEditRow admin-app.js's handleEdit
  * @param {(q: { msg: string, sub: string, yes?: string, resume: () => void, recheck: () => ({ headline: string, detail: string }|null) }) => void}
  *   [opts.showALConfirm] the over-allowance bar, which a Saved Changes delete raises when it lowers an allowance
  */
 export function initOverrides({ currentUser, currentIsAdmin, currentIsManager = false, showSuccess, showError,
-                                 onAfterSave, markChanged, onEditRow, showALConfirm }) {
+                                 onAfterSave, markChanged, clearRefusal, onEditRow, showALConfirm }) {
     _currentUser    = currentUser;
     _showSuccess    = showSuccess;
     // Injected, not imported back, or the graph has a cycle (import-graph.test.mjs).
     initWeekEditor({
         canPickMember: currentIsAdmin || currentIsManager,
-        markChanged: () => _markChanged(),
+        markChanged: () => _markChanged(), clearRefusal,
         memberDateMap: buildMemberDateMap,
     });
     // Any work on the week keeps a background redraw off it: staged rows, or the bulk bar's ticks and type.
@@ -253,6 +254,7 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
 
     } catch (err) {
         console.error('[Admin] Save failed:', err);
+        if (isUnknownOutcome(err)) keepSending();
         _showError(saveFailureMessage(err));
     } finally {
         if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save changes'; }

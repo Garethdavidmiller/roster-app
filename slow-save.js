@@ -22,6 +22,9 @@
 
 import { hasUnconfirmedWrite, backgroundWritesInFlight, watchOwnWritesWaits } from './claim-retry.js';
 
+/** A second save asked for while one is out: a page sends one at a time (`isSaveInFlight`, admin-week-editor.js). */
+export const STILL_SAVING_LINE = 'Another change is still saving — try again when it has finished.';
+
 /** How long a write may wait for the server before the app says why. */
 export const SLOW_SAVE_MS = 8000;
 

@@ -11,8 +11,8 @@
 // IT LEAVES A REST DAY'S RDW OR FREE LEAVE AS IT IS. The Calendar shows an absence on a rest day only where it
 // replaced contracted work, so one written over Rest Day Working, or over leave that cost nothing, would hide a
 // record that showed and be counted as an absence day. Such a day is not written (`absenceHiddenDates`,
-// al-swapped-days.js) unless that work earned a day in lieu; the preview and the receipt name it by date, to deal
-// with in Change a Shift, and a range with nothing else in it cannot be saved.
+// al-swapped-days.js), except on Christmas Day or Boxing Day, whose work an absence always takes away; the preview and the
+// receipt name it by date, to deal with in Change a Shift, and a range with nothing else in it cannot be saved.
 //
 // Writes go through admin-overrides.js; admin-app.js's handles arrive through initSickSection(deps), avoiding a
 // cycle.
@@ -68,6 +68,7 @@ function leftAloneLine(date, ov) {
  * @param {Function} deps.updateSickBookedBox
  * @param {() => void} deps.refreshLeaveViews Redraws every view of the member's leave and absence, once an absence is
  *   saved
+ * @param {(written: string[]) => void} [deps.showBooked] Lets go of a year chosen in the recorded list that would hide them
  * @param {() => (string|null)} deps.getCurrentUser For changedBy. A getter, so an in-place sign-in is seen at write
  *   time
  * @param {Function} deps.showInChangeAShift
@@ -80,7 +81,7 @@ function leftAloneLine(date, ov) {
 export function initSickSection({
     sickMember,
     syncSickMemberDisplay, populateMemberDropdown, lastMember,
-    updateSickBookedBox, refreshLeaveViews, getCurrentUser, showInChangeAShift, showSuccess,
+    updateSickBookedBox, refreshLeaveViews, showBooked, getCurrentUser, showInChangeAShift, showSuccess,
     showALConfirm, hideALConfirm, allowance,
 }) {
     const section = createRangeBookingSection({
@@ -106,11 +107,11 @@ export function initSickSection({
         project: ({ member, dates, memberObj, ovByDate }) => {
             return projectAbsenceRange({ member: memberObj, memberName: member, overrides: getAllOverrides(), ovByDate, dates, ...figuresTrust(allowance) });
         },
-        renderReady: ({ member, dates, memberObj, memberOvByDate, rangeStr, projection: absence, sundays = [], sundayNote = '' }) => {
+        renderReady: ({ member, dates, memberObj, memberOvByDate, rangeStr, projection: absence, sundays = [], sundayNotes = [] }) => {
             // The count and the days left alone are read from the writer's own rule, never recounted here.
             const written  = absence.writing.length;
             const label    = written === 1 ? '1 absence day' : `${written} absence days`;
-            // EVERY DAY LEFT ALONE IS NAMED FOR WHAT IT IS: a worked Sunday is set as a rest day, not skipped;
+            // EVERY DAY LEFT ALONE IS NAMED FOR WHAT IT IS: a Sunday with a shift is set as a rest day, or still shows it;
             // Christmas Day and Boxing Day are themselves, as the Calendar may show them as leave; a day before the
             // start date is not a rest day; a rest day holding RDW or leave is named by date.
             const kept     = /** @type {string[]} */ (absence.leftAlone);
@@ -125,7 +126,7 @@ export function initSickSection({
                 .map((/** @type {string} */ d) => `${christmasDayName(d)} goes back to ${isChristmasLeaveDay(memberObj, parseISODate(d)) ? 'Annual Leave' : 'a rest day'}`);
             const parts    = [...replaced.map(w => keepWholeHtml(w)), ...back, ...(rest > 0 ? [`${rest} rest day${rest > 1 ? 's' : ''} skipped`] : []),
                 ...(early > 0 ? [`${early} day${early > 1 ? 's' : ''} skipped before their start date`] : []),
-                ...(sundayNote ? [sundayNote] : []), ...(days.length ? [`${days.join(' and ')} skipped`] : []),
+                ...sundayNotes, ...(days.length ? [`${days.join(' and ')} skipped`] : []),
                 ...restDayHeldWords(kept, memberOvByDate),
                 ...(absence.lieuLost.length ? [lieuGoesWords(absence.lieuLost, 'absent')] : [])];
             const restNote = alsoNote(parts);
@@ -140,7 +141,7 @@ export function initSickSection({
         beforePreview: () => hideALConfirm?.(),
         afterDateChange: () => { updateSickBookedBox(); },
         // An absence can overwrite AL days, so every view of leave is redrawn.
-        afterSave: () => refreshLeaveViews(),
+        afterSave: (written) => { showBooked?.(written); refreshLeaveViews(); },
         allowance, showALConfirm,
         overageFor: ({ projection }) => projection.overage,
     });

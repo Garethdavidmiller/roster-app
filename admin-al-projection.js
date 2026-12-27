@@ -16,13 +16,13 @@ import { projectAnnualLeaveOverage, getBaseShift } from './roster-data.js';
 import { parseISODate, isSunday } from './date-format.js';
 import { isRestShift, isBeforeMemberStart, nextLeaveYear, winnersByDate, christmasDayName, isRosterImport } from './override-utils.js';
 import { TYPES, WORKED_OVERRIDE_TYPES } from './admin-shift-types.js';
-import { swapDecisionDates, restDayLeaveDates, rangeWriteDates, absenceHiddenDates, replacedTypeOnWrite } from './al-swapped-days.js';
+import { ABSENT, swapDecisionDates, restDayLeaveDates, rangeWriteDates, absenceHiddenDates, replacedTypeOnWrite } from './al-swapped-days.js';
 import { consumesEntitlement, countedAlDates, entitlementFor, isWorkingDate, winningEntriesOfType, lowersAllowance,
     spareWeekDays, allowanceYearsReached } from './al-entitlement.js';
 import { isChristmasClosureDate } from './christmas-leave.js';
 import { carriedFrom, leaveYearOf } from './leave-year.js';
 import { dayWords } from './admin-save-receipt.js';
-import { namedDays } from './admin-period-dates.js';
+import { namedDays, formatDisplay } from './admin-period-dates.js';
 
 /**
  * What a booking of `dates` for `member` will actually do. The sets are apart because a preview that merges them is
@@ -210,7 +210,8 @@ export function bookingTally(projection) {
  *   `keptLeave` — the subset of `rest` and `christmas` already holding leave: skipping never deletes, so say so;
  *   `christmas` — Christmas Day and Boxing Day, never counted;
  *   `beforeStart` — days before the member's start date, never written.
- * The worked Sundays the save SETS as rest (`rangeSundayCorrections`) are none of these: they are changed.
+ * The worked Sundays the save SETS as rest (`rangeSundayCorrections`), and those it leaves worked (`rangeWorkedSundays`),
+ * are none of these: the caller passes both as `sundays`.
  * @param {{ projection: any, member: any, sundays?: string[], ovByDate?: Map<string, any>|null }} args
  * @returns {{ rest: string[], keptLeave: string[], christmas: string[], beforeStart: string[] }}
  */
@@ -263,6 +264,39 @@ export function rangeSundayCorrections({ dates, memberObj, ovByDate = null }) {
 }
 
 /**
+ * The Sundays a RANGE leaves WORKED: one holding a turn, from the roster upload or by hand, which `rangeSundayCorrections`
+ * never erases (owner decision). It is not a rest day, and the app goes on showing the turn, so each card names it and
+ * says what to do. Christmas Day, Boxing Day and a day before the start date have words of their own.
+ * @param {{ dates: string[], memberObj: any, ovByDate?: Map<string, any>|null }} args
+ * @returns {string[]} the Sundays, in the order given
+ */
+export function rangeWorkedSundays({ dates, memberObj, ovByDate = null }) {
+    if (!memberObj || !Array.isArray(dates)) return [];
+    return dates.filter(d => {
+        const ov = isSunday(d) && !isChristmasClosureDate(d) ? ovByDate?.get?.(d) : null;
+        return !!ov && WORKED_OVERRIDE_TYPES.has(ov.type) && !isBeforeMemberStart(memberObj, parseISODate(d));
+    });
+}
+
+/** What such a Sunday goes on showing, in the app's words. @param {{ type?: string }|null|undefined} ov */
+const turnOn = (ov) => (ov?.type === 'rdw' ? TYPES.rdw.label : ov?.type === 'spare_shift' ? 'a Spare turn' : 'a shift');
+
+/** The preview's words for them, a phrase per kind. Said of the DAY, so it is as true of the reader's own as of a
+ *  colleague's. @param {string[]} dates @param {Map<string, any>|null|undefined} ovByDate @returns {string[]} */
+export function workedSundayWords(dates, ovByDate) {
+    /** @type {Map<string, string[]>} */ const by = new Map();
+    for (const d of dates) { const turn = turnOn(ovByDate?.get(d)); by.set(turn, [...(by.get(turn) ?? []), d]); }
+    return [...by].map(([turn, ds]) => ds.length === 1
+        ? `${namedDays(ds)} still shows ${turn}: change it in Change a Shift if it won’t be worked`
+        : `${namedDays(ds)} still show ${turn}: change them in Change a Shift if they won’t be worked`);
+}
+
+/** The receipt's line for one of them, in the week grid's receipt form.
+ *  @param {string} date @param {{ type?: string }|null|undefined} ov */
+export const workedSundayLine = (date, ov) =>
+    `${formatDisplay(date)} — still shows ${turnOn(ov)}: change it in Change a Shift if it won’t be worked`;
+
+/**
  * What an ABSENCE range does to the ALLOWANCE. It spends no leave, but over a day whose WORK earned a day in lieu (a
  * worked Boxing Day) it takes that day back, and must say so. Built from the writer's own dates and
  * `projectAlOverage` given nothing spent, so no rule is copied.
@@ -283,13 +317,12 @@ export function rangeSundayCorrections({ dates, memberObj, ovByDate = null }) {
 export function projectAbsenceRange({ member, memberName, overrides, ovByDate = null, dates, figuresUnchecked = false, figuresLastChecked = false }) {
     if (!member || !Array.isArray(dates)) return { writing: [], lieuLost: [], leftAlone: [], overage: null };
     const ov = ovByDate ?? new Map();
-    const absent = { type: 'sick', value: 'SICK' };
-    const writing = rangeWriteDates({ type: absent.type, dates, memberObj: member, ovByDate: ov });
+    const writing = rangeWriteDates({ type: ABSENT.type, dates, memberObj: member, ovByDate: ov });
     const leftAlone = absenceHiddenDates({ dates, memberObj: member, ovByDate: ov });
     if (!writing.length) return { writing, lieuLost: [], leftAlone, overage: null };
-    const writes = [...writing.map(date => ({ date, ...absent })),
+    const writes = [...writing.map(date => ({ date, ...ABSENT })),
         ...rangeSundayCorrections({ dates, memberObj: member, ovByDate: ov }).map(date => ({ date, type: 'correction', value: 'RD' }))];
-    const lieuLost = writing.filter(date => lowersAllowance(member, date, ov, absent));
+    const lieuLost = writing.filter(date => lowersAllowance(member, date, ov, ABSENT));
     const overage = projectAlOverage({ member, memberName, overrides, consuming: [],
         after: overridesAfterSave(overrides, { memberName, writes }), figuresUnchecked, figuresLastChecked });
     return { writing, lieuLost, leftAlone,

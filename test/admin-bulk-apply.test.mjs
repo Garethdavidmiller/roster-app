@@ -63,7 +63,7 @@ describe('the days Apply leaves alone beyond Sunday — greyed out when they are
     });
 
     test('only days before the start date, or a mix of reasons', () => {
-        assert.equal(bulkApplyWaitingFor([MON, TUE], 'shift', () => 'start'), 'Nothing is recorded before the start date — tick a later day');
+        assert.equal(bulkApplyWaitingFor([MON, TUE], 'shift', () => 'start'), 'Nothing is recorded before their start date — tick a later day');
         assert.equal(bulkApplyWaitingFor([MON, TUE], 'sick', d => (d === MON ? 'rest' : 'start')),
             'None of the ticked days can take it — tick a working day');
     });
@@ -117,6 +117,6 @@ describe('bulkAppliedLine — the line Apply leaves names every day it left alon
 
     test('three days take commas and an "and"; a day before the start date says so', () => {
         assert.equal(bulkAppliedLine(2, ['2026-07-13', '2026-07-14', '2026-07-15'].map(date => ({ date, why: /** @type {'start'} */ ('start') })), fmt),
-            '2 days set below, not saved yet.\n2026-07-13, 2026-07-14 and 2026-07-15 skipped: before the start date, so nothing is recorded.');
+            '2 days set below, not saved yet.\n2026-07-13, 2026-07-14 and 2026-07-15 skipped: before their start date, so nothing is recorded.');
     });
 });

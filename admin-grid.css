@@ -232,7 +232,7 @@
         .al-swap-btn:active { scale: var(--press-scale); }
 
         /* "Has override" badge — shown when a day already has a saved override: "✓ Saved" while untouched,
-           "Updating" once changed, "⚠ Removing" once unticked. Its colours are Satin's (admin.css). */
+           "⚠ Updating" once changed, "⚠ Removing" once its type is taken off. Its colours are Satin's (admin.css). */
         .overwrite-badge {
             border: none;
             margin-left: 4px;

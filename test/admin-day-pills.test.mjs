@@ -199,14 +199,14 @@ describe('before the start date: nothing at all', () => {
             restrictDayPills(row, { dateISO: sunday ? SUNDAY : WEEKDAY, member: starter });
             for (const t of PILL_TYPES) {
                 assert.equal(pill(row, t).disabled, true, t);
-                assert.match(pill(row, t).getAttribute('aria-label'), /before the start date$/, t);
+                assert.match(pill(row, t).getAttribute('aria-label'), /before their start date$/, t);
             }
         }
     });
 });
 
 // WCAG 2.5.3 LABEL IN NAME, FOR A PILL TURNED OFF TOO (drawing audit, 16 Dec 2026): "Annual Leave — unavailable on
-// Sundays" and "Rest Day Working — unavailable before the start date" dropped the "AL" and "RDW" the pill shows, so a
+// Sundays" and "Rest Day Working — unavailable before their start date" dropped the "AL" and "RDW" the pill shows, so a
 // voice user saying what they see reached nothing. Every name a day gives a pill starts as the enabled pill's does.
 describe('a pill turned off keeps what it shows in its name', () => {
     const days = /** @type {const} */ ([['a Sunday', sundayRow],

@@ -225,7 +225,7 @@ describe('the leave card', () => {
         assert.deepEqual(projection.writing, [WORK], 'only the working day is written');
         assert.deepEqual(projection.answeredFree, [REST], 'the rest day is skipped, as the receipt names it');
         const html = cfg.renderReady({ member: 'F. Fixture', dates: [WORK, REST], memberObj: fixedCea, memberOvByDate: new Map(),
-            rangeStr: '4 – 5 Dec', projection, sundays: [], sundayNote: '' });
+            rangeStr: '4 – 5 Dec', projection, sundays: [], sundayNotes: [] });
         assert.match(html, /<strong>1 day<\/strong> of Annual Leave/);
         assert.match(html, /1 rest day not counted, nothing recorded: <span class="keep-whole">Sat 5 Dec<\/span>/);
     });

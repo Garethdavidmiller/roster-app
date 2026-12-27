@@ -538,15 +538,31 @@ function drawUnread(tableBody, everyone, member) {
     if (tableBody && !(reread && tableBody.querySelector?.('.row-select:checked'))) tableBody.innerHTML = unreadListHtml('');
 }
 
+/** The list says its read failed, with a way to try again.
+ *  @param {HTMLElement|null} tableBody @param {LoadFailure} failed @param {boolean} everyone */
+function drawListFailed(tableBody, failed, everyone) {
+    const listCount = document.getElementById('listCount');
+    if (listCount) listCount.textContent = 'Error';
+    if (!tableBody) return;
+    // RETRY, NOT RELOAD, which re-runs sign-in and every card and discards staged edits. It asks again for what THIS read
+    // asked for: a capped "All staff" read never covers a member, and would fail for ever.
+    tableBody.innerHTML = unreadListHtml(failed, everyone);
+    if (failed !== 'offline') return;
+    // Back online, it tries again by itself. ONE retry waits, the latest, not one per failed load.
+    if (_onlineRetry) window.removeEventListener('online', _onlineRetry);
+    _onlineRetry = () => { _onlineRetry = null; loadOverrides({ everyone }); };
+    _onlineRetryEveryone = everyone;
+    window.addEventListener('online', _onlineRetry, { once: true });
+}
+
 /** @param {{ everyone: boolean, member: string }} opts @returns {Promise<void>} */
 async function _loadOverridesInner(opts) {
     const member = opts.member ?? '';
     const everyone = opts.everyone ?? false;
     const tableBody = document.getElementById('overrideTableBody');
-    const listCount = document.getElementById('listCount');
     const fieldMember = /** @type {HTMLSelectElement|null} */ (document.getElementById('fieldMember'));
     // Nothing to query, and claiming a load would grant authority over a member never read.
-    if (!everyone && !member) { _resolveOverridesReady(); return; }
+    if (!everyone && !member) { _renderTable(); _resolveOverridesReady(); return; }   // …so the list says nobody is chosen
     // THE ALLOWANCES FROM THE CLERKS' SHEET (owner decision; al-contract.js), every member's, waited for only briefly
     // (header); a late answer redraws the banners and re-checks a bar already up.
     const figures = readAllowances(ADMIN_SCOPE, { waitMs: allowanceFiguresHeld() ? 0 : 1500, onLate: () => _onAfterLoad() });
@@ -609,19 +625,8 @@ async function _loadOverridesInner(opts) {
         // A range preview waiting on this member then says the read failed (admin-range-booking.js asks
         // `loadFailedFor`).
         _onAfterLoad();
-        if (tableBody) {
-            // RETRY, NOT RELOAD, which re-runs sign-in and every card and discards staged edits. It asks again for what
-            // THIS read asked for: a capped "All staff" read never covers a member, and would fail for ever.
-            tableBody.innerHTML = unreadListHtml(failed, everyone);
-            // Back online, it tries again by itself. ONE retry waits, the latest, not one per failed load.
-            if (failed === 'offline') {
-                if (_onlineRetry) window.removeEventListener('online', _onlineRetry);
-                _onlineRetry = () => { _onlineRetry = null; loadOverrides({ everyone }); };
-                _onlineRetryEveryone = everyone;
-                window.addEventListener('online', _onlineRetry, { once: true });
-            }
-        }
-        if (listCount) listCount.textContent = 'Error';
+        // THE LIST IS THE PERSON ON SCREEN'S: a read that fails for somebody they have since moved off says nothing in it.
+        if (everyone || member === (fieldMember?.value ?? '')) drawListFailed(tableBody, failed, everyone);
     } finally {
         // The first read has settled, either way (later calls are a no-op).
         _resolveOverridesReady();

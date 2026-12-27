@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * admin-saved-changes-render.js — PURE: the Saved Changes list's words and markup: each change's card, the count
- * line, and the three states with no rows (not read yet, could not be read, nothing saved).
+ * line, and the four states with no rows (nobody chosen, not read yet, could not be read, nothing saved).
  *
  * admin-saved-changes.js decides WHICH rows are listed, and deletes them. Everything here is an escaped string from
  * its arguments. Tests: admin-saved-changes-render.test.mjs.
@@ -66,6 +66,14 @@ export function emptyListHtml(member) {
     const who = member ? ` for ${escapeHtml(member)}` : '';
     return `<div class="override-state">No recorded changes yet${who}. Leave, absences and shift changes show here once recorded.</div>`;
 }
+
+/**
+ * Nobody is chosen: a manager has yet to pick a name, or the signed-in member is no longer on the roster.
+ * @param {boolean} mayPick
+ * @returns {string}
+ */
+export const nobodyChosenHtml = (mayPick) =>
+    `<div class="override-state">${mayPick ? 'Choose a name in Change a Shift first.' : 'Not available for this account.'}</div>`;
 
 /**
  * The count line. No silent caps: a capped load says it lists only the most recent.

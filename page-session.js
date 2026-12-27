@@ -68,6 +68,18 @@ export const LEAVE_QUESTION = Object.freeze({
 });
 
 /**
+ * …and while a save is still SENDING, which leaving does not stop: somebody who left to be rid of a change would find it
+ * saved. (Sign-out has its own, `askBeforeSignOut`: that can lose the save.)
+ */
+export const LEAVE_MID_SAVE_QUESTION = Object.freeze({
+    ...LEAVE_QUESTION,
+    title: 'Leave now?',
+    message: 'A change is still saving, and may be saved even if you leave. Anything you haven’t saved will be lost.',
+    confirmLabel: 'Leave now',
+});
+const leaveQuestion = () => (writesInFlight() > 0 ? LEAVE_MID_SAVE_QUESTION : LEAVE_QUESTION);
+
+/**
  * What a move WITHIN a page asks when it would throw unsaved work away (Admin: another week, member or date). The
  * member stays and only the changes go, so it names what is lost; the safe answer keeps the leave question's word and
  * place.
@@ -129,7 +141,7 @@ export function askBeforeLeavingByDrawer(isDirty) {
         if (!link || !LEAVING_ZONES.some(zone => link.closest(zone)) || !leavesPage(link)) return;
         e.preventDefault();
         e.stopPropagation();
-        confirmDialog({ ...LEAVE_QUESTION })
+        confirmDialog({ ...leaveQuestion() })
             .then((ok) => {
                 if (!ok) return;
                 _leaving = true;
@@ -145,7 +157,7 @@ export function askBeforeLeavingByDrawer(isDirty) {
  * @returns {Promise<void>}
  */
 export async function leaveAfterAsking(isDirty, go) {
-    if (isDirty() && !(await confirmDialog({ ...LEAVE_QUESTION }))) return;
+    if (isDirty() && !(await confirmDialog({ ...leaveQuestion() }))) return;
     leaveNow(go);
 }
 
