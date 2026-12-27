@@ -513,8 +513,8 @@ test('the new link is the only proposal: a link naming another opens it and says
 test('the ask for a preferred week names who and by when, and ends with its last day', () => {
     const ask = 'Prefer a week? Message Howard at Resources by Mon\u00a028\u00a0Dec.';
     assert.equal(preferenceAsk(new Date(2026, 11, 22, 9)), ask);
-    assert.equal(preferenceAsk(new Date(2026, 11, 28, 23, 59)), ask, 'the whole of the last day');
-    assert.equal(preferenceAsk(new Date(2026, 11, 29, 0, 0)), '');
+    assert.equal(preferenceAsk(new Date('2026-12-28T23:59:00Z')), ask, 'the whole of the last day');
+    assert.equal(preferenceAsk(new Date('2026-12-29T00:00:00Z')), '');
     assert.equal(preferenceAsk(new Date(2027, 0, 17)), '');
     assert.ok(`${WEEK_WHY} ${ask}`.split(/\s+/).length <= 24, 'two lines on a phone');
 });
@@ -533,11 +533,11 @@ test('…London’s last day, on a phone anywhere', () => {
 
 // An installed app stays open for days, so the ? panel is written as it opens, not as the page loads.
 test('the ? panel, opened on a page left open, no longer asks for a week after the last day, nor says "not yet" once it has started', async (t) => {
-    t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 28, 12) });
+    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-28T12:00:00Z') });
     const { CARD_TIPS } = await import('../links-selector-tips.js');
     const said = () => tipWords(CARD_TIPS);
     assert.match(said(), /Prefer a week\? Message/);
-    t.mock.timers.setTime(+new Date(2026, 11, 29, 0, 1));
+    t.mock.timers.setTime(Date.parse('2026-12-29T00:01:00Z'));
     assert.doesNotMatch(said(), /Prefer a week/, 'the day after the last');
     assert.match(said(), /Not on your roster yet/);
     t.mock.timers.setTime(+new Date(2027, 5, 1));

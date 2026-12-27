@@ -116,9 +116,9 @@ describe('dayHasPassed', () => {
         }
     });
     test('a day is not over until its last minute has gone', () => {
-        mock.timers.enable({ apis: ['Date'], now: new Date(2026, 9, 31, 23, 59, 59) });
+        mock.timers.enable({ apis: ['Date'], now: new Date('2026-10-31T23:59:59Z') });
         assert.equal(dayHasPassed('31 Oct 2026'), false, 'still offered a second before midnight');
-        mock.timers.setTime(new Date(2026, 10, 1, 0, 0, 1).getTime());
+        mock.timers.setTime(Date.parse('2026-11-01T00:00:01Z'));
         assert.equal(dayHasPassed('31 Oct 2026'), true, 'gone a second after it');
     });
     // A notice can carry a deadline, so its last day is London's wherever the phone is (an outside review of v31.37).
@@ -272,9 +272,9 @@ describe('a record with a last day of its own (`until`) leaves App Notices after
         archiveNotice(xmas);
         archiveNotice(notice('other'));
         assert.equal(readArchive().find(n => n.id === 'christmas-2026')?.until, '27 Dec 2026', 'stored with the record');
-        mock.timers.setTime(new Date(2026, 11, 27, 23, 59).getTime());
+        mock.timers.setTime(Date.parse('2026-12-27T23:59:00Z'));
         assert.deepEqual(ids(readArchivedNotices()), ['other', 'christmas-2026'], 'still listed late on the 27th');
-        mock.timers.setTime(new Date(2026, 11, 28, 0, 1).getTime());
+        mock.timers.setTime(Date.parse('2026-12-28T00:01:00Z'));
         assert.deepEqual(ids(readArchivedNotices()), ['other'], 'gone on the 28th, with nothing written since');
     });
 
