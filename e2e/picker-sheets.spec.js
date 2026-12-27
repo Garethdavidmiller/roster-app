@@ -452,27 +452,29 @@ test('picker sheet: a long list’s "more below" fade is the sheet’s own colou
 });
 
 // ── THE KEYS A NATIVE LIST ANSWERS TO (laptop and desktop audit, 27 Dec 2026): the app draws its own, and only Tab moved in it ──
+/** The row the keyboard is on, of how many, and whether it is whole between the heading that stays and the panel's foot. @param {import('@playwright/test').Page} page */
+const rowAt = (page) => page.evaluate(() => {
+    const a = /** @type {HTMLElement} */ (document.activeElement), rows = [...document.querySelectorAll('.picker-opt')], r = a.getBoundingClientRect();
+    const [head, panel] = ['.picker-top', '.picker-sheet'].map(s => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect());
+    return { row: rows.indexOf(a), of: rows.length, clear: r.top >= head.bottom - 1 && r.bottom <= panel.bottom + 1 };
+});
 test('picker sheet: by keyboard alone ↓ opens a list, arrows, Home and End move in it, a letter searches it and Enter picks', async ({ page }) => {
     const invented = await withInventedMember(page, { name: 'Q. Quillfeather' });
     await pickerNamed('a dropdown list').go(page);
     await page.setViewportSize({ width: 640, height: 325 });   // 200% zoom on a small laptop: the panel is hardly taller than its heading
-    const at = () => page.evaluate(() => {
-        const a = /** @type {HTMLElement} */ (document.activeElement), rows = [...document.querySelectorAll('.picker-opt')], r = a.getBoundingClientRect();
-        const [head, panel] = ['.picker-top', '.picker-sheet'].map(s => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect());
-        return { row: rows.indexOf(a), of: rows.length, clear: r.top >= head.bottom - 1 && r.bottom <= panel.bottom + 1 };
-    });
     await page.locator('#teamMemberSelectTrigger').focus();
     await page.keyboard.press('ArrowDown');
     await expect(page.locator('.picker-sheet-overlay.open')).toBeVisible();
     await atRest(page);
-    const lands = async (/** @type {string} */ key, /** @type {number} */ row, why = key) => { await page.keyboard.press(key); await expect.poll(at, { message: why }).toEqual({ row, of, clear: true }); };   // polled: Safari scrolls to a newly focused row on a timer of its own, after the key
+    const lands = async (/** @type {string} */ key, /** @type {number} */ row, why = key) => { await page.keyboard.press(key); await expect.poll(() => rowAt(page), { message: why }).toEqual({ row, of, clear: true }); };   // polled: Safari scrolls to a newly focused row on a timer of its own, after the key
     const chosen = page.locator('.picker-opt.is-current');
     expect(await chosen.evaluate(r => r.getBoundingClientRect().top - /** @type {Element} */ (document.querySelector('.picker-top')).getBoundingClientRect().bottom), 'the chosen row opens under the heading').toBeGreaterThanOrEqual(0);
-    const first = await chosen.evaluate(r => [...document.querySelectorAll('.picker-opt')].indexOf(r)), { of } = await at();
+    const first = await chosen.evaluate(r => [...document.querySelectorAll('.picker-opt')].indexOf(r)), { of } = await rowAt(page);
     await lands('ArrowDown', first + 1, '↓ goes on from the chosen row');
     await lands('ArrowUp', first);
     await lands('End', of - 1);
     await lands('ArrowDown', of - 1, 'the last row is the last');
+    for (const up of [2, 3, 4, 5]) await lands('ArrowUp', of - up, 'a row reached from below clears the heading');
     await lands('Home', 0);
     await page.keyboard.type('quill');
     await expect(page.locator('.picker-sheet .picker-search-input'), 'the first letter was lost, or did not reach the box').toHaveValue('quill');
@@ -497,4 +499,10 @@ test('picker sheet: in a short list, with no search box, a letter goes to the ne
     await expect(page.locator('.picker-opt').nth(D)).toBeFocused();
     await page.keyboard.press('z');
     await expect(page.locator('.picker-opt').nth(D), 'no such row: it stays').toBeFocused();
+    const C = names.flatMap((n, i) => n.startsWith('C') ? [i] : []);
+    expect(C.length, 'premise: two rows start with C').toBe(2);
+    for (const row of [...C, C[0]]) { await page.keyboard.press('c'); await expect(page.locator('.picker-opt').nth(row), 'the letter again goes to the next, and round').toBeFocused(); }
+    await page.setViewportSize({ width: 640, height: 200 });
+    await page.keyboard.press('End');
+    for (let row = names.length - 2; row >= 0; row--) { await page.keyboard.press('ArrowUp'); await expect.poll(() => rowAt(page), 'a row reached from below clears the heading').toEqual({ row, of: names.length, clear: true }); }
 });

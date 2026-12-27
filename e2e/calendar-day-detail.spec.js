@@ -1332,6 +1332,36 @@ test('day detail: at 2× text a marker\'s chip is as tall as its words', async (
     expect(big.line, `${big.size}px words on a ${big.line}px line`).toBeGreaterThanOrEqual(big.size * 1.2);
 });
 
+// THE CUT-OFF IS TWO ROWS ACROSS THE PANEL (owner, 27 Dec 2026: "Seems to leave white space on the right"). It was a sentence
+// under a chip of the same name, on `balance`, which stopped every line three quarters of the way over.
+for (const [width, k] of [[360, 1], [360, 1.3], [320, 2]]) {
+    test(`day detail: a pay cut-off is two rows from edge to edge, at ${width}px and ${k}× text`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 780 });
+        await page.clock.setFixedTime(new Date('2026-12-27T12:00:00Z'));
+        await page.goto('/');
+        await expect(page.locator('.calendar-day').first()).toBeVisible();
+        await page.locator('.calendar-day:not(.other-month)[data-detail-iso="2026-12-12"]').click();
+        const rows = page.locator('#dayDetailCutoff');
+        await expect(rows).toHaveText(/Pay cut-off\s+Shifts on or before this day\s*Paid Fri 18 December\s+Shifts after this day\s*Paid Fri 15 January/);
+        expect((await page.locator('#dayDetailContent').innerText()).match(/Pay cut-off/g), 'its name is said once').toHaveLength(1);
+        if (k !== 1) await scaleText(page, k);
+        const g = await rows.evaluate(el => {
+            const words = (/** @type {Element} */ x) => { const r = document.createRange(); r.selectNodeContents(x); return r.getBoundingClientRect(); };
+            const box = el.getBoundingClientRect();
+            return [...el.querySelectorAll('dl > div')].map(row => {
+                const [w, d] = [...row.children].map(words);
+                return { left: w.left - box.left, right: box.right - d.right, beside: d.top < w.bottom - 2, overlap: d.top < w.bottom - 2 && d.left < w.right, over: d.right - box.right };
+            });
+        });
+        for (const r of g) {
+            expect(r.left, 'the words start at the panel\'s edge').toBeLessThanOrEqual(1);
+            expect(r.over, 'a date runs past the panel').toBeLessThanOrEqual(1);
+            expect(r.overlap, 'a date is drawn over its words').toBe(false);
+            if (k < 2) expect([r.beside, r.right <= 1], 'the date ends at the panel\'s other edge, beside its words').toEqual([true, true]);
+        }
+    });
+}
+
 // THE PANEL IS READ WHILE A READ IS OUT (Calendar audit, 27 Dec 2026). It kept the words it opened with, so a shift changed
 // meanwhile still read as the old one with "✓ As rostered" beside it, over a cell that had moved on.
 test('day detail: a day that changes behind the open panel changes in the panel', async ({ page }) => {

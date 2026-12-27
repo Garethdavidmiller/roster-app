@@ -381,8 +381,15 @@
             <!-- WHAT IS TRUE OF THE DATE, as the calendar's own icons: this panel is where a member asks what the ⭐ on a cell means
                  (`dayMarkers`, calendar-renderer.js). -->
             <div class="day-detail-markers" id="dayDetailExtras" hidden></div>
-            <!-- WHAT A PAY CUT-OFF IS, on the day that carries the ✂️: nothing else on the Calendar says. -->
-            <div class="day-detail-leaveyear" id="dayDetailCutoff" hidden></div>
+            <!-- WHAT A PAY CUT-OFF IS, on the day that carries the ✂️: nothing else on the Calendar says. A row for each side
+                 of it, across the whole panel (owner, 27 Dec 2026); "Paid" reads true before the payday and after. -->
+            <div class="day-detail-cutoff" id="dayDetailCutoff" hidden>
+                <p class="ddk-name"><span aria-hidden="true">✂️</span> Pay cut-off</p>
+                <dl>
+                    <div><dt>Shifts on or before this day</dt><dd id="dayDetailCutoffPaid"></dd></div>
+                    <div><dt>Shifts after this day</dt><dd id="dayDetailCutoffNext"></dd></div>
+                </dl>
+            </div>
             <!-- THE ACTIONS, each only on a day it is true for, and the first four only on the reader's OWN calendar. The box
                  hides itself when every one is hidden (index-panels.css, `:has()`), or an ordinary day ends in an empty gap;
                  pinned both ways by e2e/calendar-day-detail.spec.js. -->
