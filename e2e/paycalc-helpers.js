@@ -67,9 +67,8 @@ export async function payPageReady(page) {
     await calendarAnswered(page);
 }
 
-/** The calendar's read has answered, and the refresh it brings has re-priced the page: a test that plants ONE failed read
- *  waits for it, or on a busy machine that refresh meets the failure first (two tests, 27 Dec 2026).
- *  @param {import('@playwright/test').Page} page */
+/** The calendar has answered and its refresh re-priced the page. A test that plants ONE failed read waits for it, or that
+ *  refresh meets the failure first (two tests, 27 Dec 2026). @param {import('@playwright/test').Page} page */
 export async function calendarAnswered(page) {
     await expect.poll(() => page.evaluate(async () =>
         // @ts-expect-error -- this runs IN THE PAGE, where './' is the site root; the checker resolves it from e2e/

@@ -94,9 +94,7 @@ function _mergeRosterSnap(pNum, pairs) {
  * Call it straight after a period is saved: an edit saves every box, gold ones included (implicit acceptance —
  * paycalc.md), and a pair the member typed over drops out, so it is never taken for the calendar's later. Read back
  * from storage, so a save that failed changes nothing here.
- *
- * AND WHICH ROWS THE MEMBER EMPTIED (`none`): a 0, or a cleared box, saves as 0, which is what a row nobody touched saves
- * too. Unrecorded, the next visit put the calendar's hours back and the estimate with them (£65 for one Saturday).
+ * AND THE ROWS THE MEMBER EMPTIED (`none`): their 0 saves as an untouched row's does, and the next visit filled them again.
  * @param {number} pNum @param {Iterable<string>} [touched] the rows typed in or cleared on this visit
  */
 export function recordCalendarFigures(pNum, touched = []) {

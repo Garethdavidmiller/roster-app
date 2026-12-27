@@ -747,8 +747,7 @@ describe('the background refresh never moves the snapshot of a saved figure', ()
     });
 });
 
-// A ROW THE MEMBER EMPTIED STAYS EMPTY (the pay audit, 27 Dec 2026). A typed 0 or a cleared box saves as 0, what a row
-// nobody touched saves too, so the next visit put the calendar's hours back: £65 on the estimate for one Saturday.
+// The pay audit, 27 Dec 2026: an emptied row saves the 0 an untouched one does, so the next visit put £65 of Saturday back.
 describe('a row the member emptied is still empty on the next visit', () => {
     const CAL = { satH: 16, satM: 50, sunH: 17, sunM: 25 };
     /** The next visit to payslip `pNum`, its calendar answering `cal`: Saturday's and Sunday's boxes. */
