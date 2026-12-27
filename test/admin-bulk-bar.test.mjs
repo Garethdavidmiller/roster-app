@@ -228,8 +228,11 @@ test('the times typed on the bar go into every row it applies a timed type to, a
     rows = [row(TUESDAY, true), row(WEDNESDAY, true)];
     arm('rdw');
     byId.get('bulkStart').value = '07:00'; byId.get('bulkEnd').value = '15:00';   // typed once the pill has shown the boxes
+    rows[0].dataset.timesFromBase = '1';   // a Shift picked on the row first filled in the usual hours
     apply();
     assert.deepEqual(rows.map(r => [r.dataset.type, r._start.value, r._end.value]), [['rdw', '07:00', '15:00'], ['rdw', '07:00', '15:00']]);
+    // …and they are TYPED times now: left marked as the usual hours, picking Other on the row dropped them unsaid (27 Dec 2026).
+    assert.equal(rows[0].dataset.timesFromBase, undefined);
     rows = [row(TUESDAY, true)];
     arm('annual_leave');
     byId.get('bulkStart').value = '07:00'; byId.get('bulkEnd').value = '15:00';

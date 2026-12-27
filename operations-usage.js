@@ -73,8 +73,7 @@ async function initUsageCard() {
                 const pct   = count > 0 ? Math.max(4, Math.round((count / max) * 100)) : 0;
                 const row = document.createElement('div');
                 row.className = 'usage-bar-row';
-                // An attribute, never markup: Satin draws the bar in that page's drawer colour
-                // (operations-reports.css).
+                // An attribute, never markup: Satin draws the bar in that page's drawer colour (operations-reports.css).
                 row.dataset.page = page;
                 // So Satin quietens a page nobody opened by the NUMBER, not by matching the fill's inline width as
                 // text.
@@ -180,8 +179,7 @@ function _appendPeopleSection(content, chip) {
     nums.append(...boxes);
     const note = document.createElement('p');
     note.className = 'usage-note';
-    // Close in length to the sentence that replaces it, so the section does not change height
-    // (e2e/operations-reports.spec.js, "holds its place").
+    // As long as the sentence that replaces it, so the section does not change height (e2e/operations-reports.spec.js).
     note.textContent = 'Each person counted once, however many devices they use.';
     // Its own small block, so a missing pair removes only itself.
     const notif = document.createElement('div');
@@ -218,7 +216,7 @@ function _appendPeopleSection(content, chip) {
         } else {
             notif.remove();
         }
-        if (chip) chip.textContent = `${Number(s.active30).toLocaleString('en-GB')} people active`;
+        if (chip) chip.textContent = `${Number(s.active30).toLocaleString('en-GB')} ${s.active30 === 1 ? 'person' : 'people'} active`;
         wrap.removeAttribute('aria-busy');
     }).catch(e => {
         // Silent by design (the docstring); logged for the developer only.

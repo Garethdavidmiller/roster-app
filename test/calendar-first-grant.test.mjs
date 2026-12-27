@@ -18,7 +18,7 @@ let stepDue = true;
 /** What the step's `ready` settled to. @type {any} */ let ready = null;
 /** @type {() => Promise<boolean>} */ let runStep = async () => true;
 
-const who = fakeSession(mock, { log: calls, name: 'G. Miller' });
+const who = fakeSession(mock, { log: calls, name: 'Q. Example' });
 mock.module('../password-force.js', { namedExports: {
     passwordStepMayBeDue: (/** @type {string} */ n) => { calls.push(`due? ${n}`); return stepDue; },
     initPasswordForce: async (/** @type {string} */ n, /** @type {any} */ o) => {
@@ -39,7 +39,7 @@ describe('createFirstGrant', () => {
         const g = createFirstGrant({ accessType: () => 'named' });
         g.onFirstGrant();
         assert.equal(await g.passwordForceSettled, true);
-        assert.deepEqual(calls, [`refreshClaimsIfStale:${CONFIG.CLAIM_EPOCH}`, 'due? G. Miller', 'ensureNamedSession:G. Miller', 'step G. Miller']);
+        assert.deepEqual(calls, [`refreshClaimsIfStale:${CONFIG.CLAIM_EPOCH}`, 'due? Q. Example', 'ensureNamedSession:Q. Example', 'step Q. Example']);
         assert.equal(ready, true);
     });
 
@@ -66,7 +66,7 @@ describe('createFirstGrant', () => {
         const g = createFirstGrant({ accessType: () => 'named' });
         g.onFirstGrant();
         assert.equal(await g.passwordForceSettled, false);
-        assert.deepEqual(calls, [`refreshClaimsIfStale:${CONFIG.CLAIM_EPOCH}`, 'due? G. Miller']);
+        assert.deepEqual(calls, [`refreshClaimsIfStale:${CONFIG.CLAIM_EPOCH}`, 'due? Q. Example']);
     });
 
     test('a step that throws fails OPEN: the promise resolves false, never rejects', async () => {

@@ -47,7 +47,7 @@ const { fieldsOf } = require('./caught');
 const GRID_COLUMNS = 9;
 
 /** Row names that are the table's own furniture, never a member. */
-const FURNITURE_NAME = /^(Sunday|Weekly|MARYLEBONE|Marylebone|Week|Print Date)/i;
+const FURNITURE_NAME = /^(Sunday|Week|Marylebone|Print Date)/i;
 /** A shift's times in a NAME cell. pdfjs joins two text runs printed almost touching, so a long name can carry its own
  * Sunday shift with it, leaving a Sunday cell that looks empty — and an empty Sunday is a rest day. */
 const NAME_WITH_TIMES = /\d{1,2}[:.]?\d{2}\s*[-–]\s*\d{1,2}[:.]?\d{2}/;
@@ -61,8 +61,7 @@ const FOOTER_CELL = /\bPage\s+\d+\s+of\s+\d+\b/i;
  * read no rule at all — every roster `no-grid`, silently — so the real-pdfjs test pins these to the installed library.
  */
 const PATH_OP = Object.freeze({ moveTo: 0, lineTo: 1, curveTo: 2, quadraticCurveTo: 3, closePath: 4 });
-/** How many numbers follow each code. A code missing here cannot be stepped over safely. */
-/** @type {Readonly<Record<number, number>>} */
+/** How many numbers follow each code. A code missing here cannot be stepped over safely. @type {Readonly<Record<number, number>>} */
 const PATH_OPERANDS = Object.freeze({ 0: 2, 1: 2, 2: 6, 3: 4, 4: 0 });
 
 /**
@@ -592,7 +591,8 @@ function applyGeometryWitness(safeEntries, geometry, dates, choices = {}) {
             // what it holds.
             const printed = String(/** @type {any} */ (row).cells?.[i] ?? '').trim();
             const cell = printed && printsNothing(printed) ? `holds only "${printed}"` : 'is empty';
-            console.warn(`[parseRosterPDF] ${entry.memberName} ${d}: "${v}" was read for ${DAY_LABELS[i]}, but the PDF's ${DAY_LABELS[i]} cell on that row is EMPTY — refused (the row is probably a day out)`);
+            // Never the value, here as in `holdToCells`: it can be an absence.
+            console.warn(`[parseRosterPDF] ${entry.memberName} ${d}: something was read for ${DAY_LABELS[i]}, but the PDF's ${DAY_LABELS[i]} cell on that row is EMPTY — refused (the row is probably a day out)`);
             entry.shifts[d] = `UNKNOWN|${reviewLabel(v)} was read here, but this cell ${cell} on the PDF — the row may be a day out`;
             refusedDates.push(d);
         }

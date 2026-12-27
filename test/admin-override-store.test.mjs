@@ -140,6 +140,7 @@ async function freshStore() {
 }
 
 beforeEach(() => {
+    _allowanceHandler = async () => [];
     _els = {};
     fs.reset();
     _handler = async () => [];
@@ -542,6 +543,19 @@ describe('4 · the screen says something untrue', () => {
         tryAgain(store);
         await store.whenLoadSettled();
         assert.deepEqual(reads().map(r => r.member), ['A. One', 'B. Two']);
+    });
+
+    // THE LIST IS THE PERSON ON SCREEN'S (27 Dec 2026). A read that STARTED for somebody they had moved off drew its
+    // skeleton over the list on screen, and when it failed nothing drew that list again: "Loading saved changes…" for good.
+    test('a read for somebody no longer on screen leaves the list on screen alone, whether it lands or fails', async () => {
+        for (const fails of [false, true]) {
+            const { store } = await freshStore();
+            el('fieldMember').value = 'A. One';
+            el('overrideTableBody').innerHTML = 'A. One’s changes';
+            _handler = async () => { if (fails) throw new Error('network'); return []; };
+            await store.loadOverrides({ everyone: false, member: 'B. Two' });
+            assert.equal(el('overrideTableBody').innerHTML, 'A. One’s changes', fails ? 'the read failed' : 'the read landed');
+        }
     });
 
     // A MANUAL RETRY THAT WORKED ANSWERS THE AUTOMATIC ONE (external review of v26.79). Offline, a failed
@@ -1346,6 +1360,23 @@ describe('deleteFailureLine — one wording for every failed delete', () => {
         const { store } = await freshStore();
         const err = Object.assign(new Error('x'), { code: store.DELETE_REFUSED, line: 'Someone else has changed Mon 2 Nov since your list loaded, so nothing was deleted.' });
         assert.equal(line(err, 'Couldn’t delete'), '⚠ Someone else has changed Mon 2 Nov since your list loaded, so nothing was deleted.');
+    });
+
+    test('a write refused in words of its own says them; the LINE NUMBER Safari gives every Error is not words (27 Dec 2026)', () => {
+        assert.equal(line(Object.assign(new Error('x'), { line: 'Another change is still saving — try again when it has finished.' }), 'Couldn’t delete'),
+            '⚠ Another change is still saving — try again when it has finished.');
+        assert.equal(line(Object.assign(new Error('network'), { line: 354 }), 'Couldn’t delete'), '⚠ Couldn’t delete — check your connection and try again.');
+    });
+
+    test('whose it was is said once somebody else is chosen at the top, and not before (27 Dec 2026)', () => {
+        const real = global.document;
+        try {
+            for (const [chosen, said] of /** @type {Array<[any, string]>} */ ([['Q. One', '⚠ '], ['Q. Two', '⚠ Q. One: '], ['', '⚠ Q. One: ']])) {
+                global.document = /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => (id === 'fieldMember' ? { value: chosen } : null) });
+                assert.equal(/** @type {any} */ (line)(new Error('network'), 'Couldn’t delete', 'Q. One'), `${said}Couldn’t delete — check your connection and try again.`);
+                assert.equal(/** @type {any} */ (line)({ code: 'unavailable' }, 'Couldn’t delete', 'Q. One'), `${said}You appear to be offline — reconnect and try again.`);
+            }
+        } finally { global.document = real; }
     });
 
     test('offline is offline, never blamed on anything else', () => {

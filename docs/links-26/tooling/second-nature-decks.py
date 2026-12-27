@@ -7,6 +7,7 @@
 #   python3 docs/links-26/tooling/second-nature-decks.py && node docs/links-26/tooling/deck-check.mjs
 # A shape is addressed by its index in the slide (every <p:sp>/<p:graphicFrame>, in document order), and an edit
 # refuses to apply when the shape does not hold the text it expects, so a changed template fails loudly.
+if __name__ == '__main__': import record   # the pack is a record, so running this stops here; read as a library, it does not
 import re, shutil, zipfile, tempfile, os, io
 from xml.sax.saxutils import escape
 import openpyxl

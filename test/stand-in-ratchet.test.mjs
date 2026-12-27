@@ -18,7 +18,7 @@ const TEST_DIR = new URL('./', import.meta.url);
 /** Module → the shared stand-in to use, and how many test files still write their own. */
 const CAPS = {
     'firebase-client.js': { use: 'fakeFirestore or quietFirebase (test/lib/)', cap: 31 },
-    'session.js': { use: 'fakeSession (test/lib/fake-session.mjs)', cap: 26 },
+    'session.js': { use: 'fakeSession (test/lib/fake-session.mjs)', cap: 22 },
 };
 const sources = readdirSync(TEST_DIR).filter(f => f.endsWith('.test.mjs') && f !== 'stand-in-ratchet.test.mjs')
     .map(f => /** @type {[string, string]} */ ([f, readFileSync(new URL(f, TEST_DIR), 'utf8')]));

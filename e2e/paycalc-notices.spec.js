@@ -341,7 +341,7 @@ test('paycalc: on a shared phone, the premium notice a joiner cannot use still r
 });
 
 for (const { when, day, opens, flag } of [
-    { when: 'the evening before it was posted', day: new Date('2026-12-23T21:00:00Z'), opens: false, flag: null },
+    { when: 'the evening before it was posted', day: new Date('2026-12-24T21:00:00Z'), opens: false, flag: null },
     { when: 'its last day, 15 January',         day: new Date('2027-01-15T20:00:00Z'), opens: true,  flag: null },
     { when: 'the morning after its last day',   day: new Date('2027-01-16T09:00:00Z'), opens: false, flag: '1' },
 ]) {

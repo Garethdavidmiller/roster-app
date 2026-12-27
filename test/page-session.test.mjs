@@ -17,6 +17,7 @@ import { readFileSync } from 'node:fs';
 import { domFrom } from './fake-dom.mjs';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 import { overlayHtml } from '../login-markup.js';
+import { isPlainClick } from '../overlay-tap.js';   // a leaf: the real rule of which click leaves the page
 import { localName } from './lib/source-scan.mjs';
 import { fakeSession } from './lib/fake-session.mjs';
 
@@ -89,7 +90,7 @@ let lastConfirm = '';
 /** The whole of the last question asked — title, buttons and danger as well as the message. @type {any} */
 let lastAsked = null;
 let inFlight = 0;
-mock.module('../overlay.js', { namedExports: { confirmDialog: async (/** @type {any} */ o) => { log.push('confirm'); lastConfirm = o.message; lastAsked = o; return confirmAnswer; }, whenHistorySettled: (/** @type {() => void} */ fn) => { log.push('historySettled'); fn(); } } });
+mock.module('../overlay.js', { namedExports: { isPlainClick, confirmDialog: async (/** @type {any} */ o) => { log.push('confirm'); lastConfirm = o.message; lastAsked = o; return confirmAnswer; }, whenHistorySettled: (/** @type {() => void} */ fn) => { log.push('historySettled'); fn(); } } });
 mock.module('../slow-save.js', { namedExports: { writesInFlight: () => inFlight } });
 /** What the shared sign-in was last opened with — RECORDED, so a test can say what the card was told. @type {any} */
 let lastLoginOpts = null;
@@ -140,15 +141,14 @@ const setVisibility = (/** @type {'hidden'|'visible'} */ state) => {
 const { store: ls } = installMemoryStorage();
 
 const ps = await import('../page-session.js');
+const { reportWork, _resetUnsavedWorkForTest } = await import('../unsaved-work.js');
 
-/** Let the on-demand import of the sign-in land (a dynamic import takes more than one tick). POLLED, not
- *  a fixed 50ms: a full unit lane on a busy machine overran that once (48-hour review, Nov 2026). Every
- *  caller expects the sign-in to show, so a bounded wait for it adds nothing a test could pass on. */
+/** Let the on-demand import of the sign-in land: polled, as a dynamic import takes more than one tick. */
 const settle = async () => {
     for (let i = 0; i < 100 && !log.some(e => e.startsWith('login:')); i++) await new Promise(r => setTimeout(r, 20));
 };
 
-beforeEach(() => { loginBreaks = false; lastLoginOpts = null; ss.clear(); ls.clear(); docListeners = {}; /** @type {any} */ (global.document).visibilityState = 'visible'; authCb = null; inFlight = 0; lastConfirm = ''; lastAsked = null; who.reset(); decision = 'allow'; currentUser = { uid: 'u1' }; confirmAnswer = true; watchArgs = null; });
+beforeEach(() => { _resetUnsavedWorkForTest(); loginBreaks = false; lastLoginOpts = null; ss.clear(); ls.clear(); docListeners = {}; /** @type {any} */ (global.document).visibilityState = 'visible'; authCb = null; inFlight = 0; lastConfirm = ''; lastAsked = null; who.reset(); decision = 'allow'; currentUser = { uid: 'u1' }; confirmAnswer = true; watchArgs = null; });
 
 describe('guardNamedSession', () => {
     // @guards relogin-releases-push
@@ -535,6 +535,47 @@ describe('signing out', () => {
         assert.equal(lastAsked.cancelLabel, 'Keep editing');
     });
 
+    // It was asked about as unsaved work that "will be lost", and was done all the same.
+    test('a Cloud Function at work: it carries on, and what is lost is the answer', async () => {
+        const off = reportWork('a one-time code', () => 'server');
+        await ps.askBeforeSignOut(() => true)();
+        assert.deepEqual({ ...lastAsked }, { title: 'Sign out now?', message: 'A change is still being made. It carries on if you sign out, but you won’t see whether it worked.',
+            confirmLabel: 'Sign out', cancelLabel: 'Stay signed in', danger: true });
+        reportWork('a work email', () => 'editing');
+        await ps.askBeforeSignOut(() => true)();
+        assert.match(lastConfirm, /whether it worked\. Your unsaved changes on this page will be lost\.$/, 'with both, both are said');
+        assert.equal(lastAsked.cancelLabel, 'Keep editing');
+        off();
+        await ps.askBeforeSignOut(() => true)();
+        assert.equal(lastAsked.title, 'Sign out without saving?', 'answered: the ordinary question again');
+    });
+
+    test('what is only on its way is not also called unsaved, for a page whose parts report', async () => {
+        inFlight = 1;
+        const off = reportWork('a document upload', () => 'saving');
+        await ps.askBeforeSignOut(() => true)();
+        assert.doesNotMatch(lastConfirm, /unsaved/, 'one change, called both saving and unsaved');
+        assert.equal(lastAsked.cancelLabel, 'Stay signed in');
+        off();
+        for (const state of /** @type {const} */ (['editing', 'failed'])) {
+            const gone = reportWork('a work email', () => state);
+            await ps.askBeforeSignOut(() => true)();
+            assert.match(lastConfirm, /Your unsaved changes on this page will be lost too/, state);
+            gone();
+        }
+    });
+
+    test('a page whose save starts before its first write says so itself', async () => {
+        let saving = true;
+        const ask = ps.askBeforeSignOut(() => false, () => saving);
+        confirmAnswer = false;
+        assert.equal(await ask(), false);
+        assert.match(lastConfirm, /A change is still saving/);
+        saving = false; log.length = 0;
+        assert.equal(await ask(), true);
+        assert.deepEqual(log, []);
+    });
+
     test('the browser\'s "Leave site?" asks only while there is unsaved work', async () => {
         const fresh = await import('../page-session.js?asks-while-dirty');   // `ps` has reloaded for an identity by now, which stands it down
         listeners = {};
@@ -555,10 +596,7 @@ describe('signing out', () => {
     });
 
     test('the browser\'s "Leave site?" stands down once a sign-out has been answered', async () => {
-        // A fresh copy of the module, signed out HERE. This test used to rely on running after the
-        // one above (signOutAndLeave marks the page as leaving in module state), and failed when run
-        // on its own (test audit, 7 Nov 2026). Asking first proves it is the sign-out that stands
-        // the warning down, not a warning that never asks.
+        // A fresh copy of the module, signed out HERE; asking first proves it is the sign-out that stands the warning down.
         const fresh = await import('../page-session.js?leave-answered');
         listeners = {};
         fresh.warnOnUnload(() => true);
@@ -796,6 +834,10 @@ describe('leaving by a drawer or About-panel link (askBeforeLeavingByLink)', () 
         lastAsked = null;
         await fresh.leaveAfterAsking(() => true, () => log.push('go'));
         assert.deepEqual({ ...lastAsked }, asked);
+        inFlight = 0; lastAsked = null;
+        reportWork('a password reset', () => 'server');
+        await fresh.leaveAfterAsking(() => true, () => log.push('go'));
+        assert.deepEqual({ ...lastAsked }, asked);
     });
 
     test('the drawer\'s links still ask', async () => {
@@ -828,9 +870,7 @@ describe('leaving by a drawer or About-panel link (askBeforeLeavingByLink)', () 
     });
 
     test('a click that opens the link in a new tab or window is not asked about — "Leave" could not honour it (routed from shared-ui)', async () => {
-        // Ctrl/Cmd-click on a drawer pill with staged edits asked "Leave this page anyway?", and Leave
-        // then re-clicked the link with no modifier — so THIS tab went, and the work with it (seen in
-        // Chromium, Nov 2026). A new tab, a new window or a download leaves the page where it is.
+        // It asked, and Leave re-clicked the link with no modifier: THIS tab went, and the work with it.
         const fresh = await import('../page-session.js?new-tab');
         fresh.askBeforeLeavingByLink(() => true);
         for (const click of [{ button: 0, ctrlKey: true }, { button: 0, metaKey: true }, { button: 0, shiftKey: true },

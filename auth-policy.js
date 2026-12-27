@@ -133,8 +133,7 @@ export function rolesFor(member) {
         // The CONTRACT, not the line, and never a CEA bilingual contract, whose holders keep their own links (owner
         // decision). A normal-contract colleague who spent a fortnight on the bilingual link is on the new link.
         newlinkAudience: !!m && (isNormalCeaContract(m) || (CONFIG.MANAGER_NAMES || []).includes(m)),
-        // Who else may see the New link page, by name. The page reads nothing from the
-        // server, so a claim would protect nothing.
+        // Who else may see the New link page, by name. It reads nothing from the server, so a claim would protect nothing.
         newlinkPreview: !!m && (CONFIG.NEWLINK_PREVIEW || []).includes(m),
         // Every CONFIG list is defaulted, so this fail-closed helper never throws if one is absent.
         admin:    !!m && (CONFIG.ADMIN_NAMES || []).includes(m),

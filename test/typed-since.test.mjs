@@ -8,17 +8,17 @@ import assert from 'node:assert/strict';
 import { watchTyping } from '../typed-since.js';
 
 test('a correction typed while the write was out is news, and is kept', () => {
-    const box = { value: 'g.miller' };
+    const box = { value: 'g.sample' };
     const typedSince = watchTyping(box);
-    box.value = 'gareth.miller';
+    box.value = 'gail.sample';
     assert.equal(typedSince(), true);
 });
 
 test('a change the caller calls "nothing new" is not kept — the same address retyped, or an emptied box', () => {
-    const box = { value: 'g.miller' };
+    const box = { value: 'g.sample' };
     const typedSince = watchTyping(box);
-    box.value = 'G.MILLER';
-    assert.equal(typedSince(now => now.toLowerCase() === 'g.miller'), false, 'the address just saved, in capitals');
+    box.value = 'G.SAMPLE';
+    assert.equal(typedSince(now => now.toLowerCase() === 'g.sample'), false, 'the address just saved, in capitals');
     box.value = '   ';
     assert.equal(typedSince(now => now.trim() === ''), false, 'emptied after a removal');
     box.value = 'someone.else';

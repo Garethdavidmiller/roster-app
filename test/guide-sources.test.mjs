@@ -1195,6 +1195,15 @@ test('rangers: absence from the page is never presented as invalidity', () => {
 // a reader takes away, never the prose, which must stay free to improve.
 /** …and `.keep-range` gone, which only holds a range on one line: a test reads the range. */
 const unheld = (/** @type {string} */ html) => html.replace(/<span class="keep-range">([^<]*)<\/span>/g, '$1');
+
+// A blind replace once held a held range again, "1<span>6–17</span>" (27 Dec 2026): it looks right, but the drawer's search read
+// "6" and "17", and every test here that reads a range past `unheld` read it broken.
+test('a held range is held once, whole', () => {
+    for (const file of GUIDE_OF_FILE.keys()) {
+        const split = [...rendered(file).matchAll(/<span class="keep-range">[^<]*<span class="keep-range">[^<]*<\/span>|\d<span class="keep-range">\d/g)].map(m => m[0]);
+        assert.deepEqual(split, [], `${file}: a range held inside another splits its figures`);
+    }
+});
 const RC_HTML = unheld(rendered('railcard-guide.html'));   // comments gone: see `rendered`
 
 /** Visible text of a fragment: no comments, no tags, every entity the page uses read as its character — a banned
@@ -1512,15 +1521,16 @@ for (const [guide, file] of /** @type {const} */ ([['railcard', 'railcard-guide.
         const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
         const reviewed = rows.filter(r => r.Guide === guide).map(r => r.Reviewed).sort();
         const [first, last] = [reviewed[0], reviewed.at(-1)];
-        assert.equal(first.slice(0, 4), last.slice(0, 4), `the ${guide} rows span ${first} to ${last} — the banner states one year; reword it and this test`);
-        const range = `${MONTHS[Number(first.slice(5)) - 1]}–${MONTHS[Number(last.slice(5)) - 1]}`;
-        const said = [...rendered(file).matchAll(/<span class="keep-range">([^<]+)<\/span> (\d{4})/g)].map(m => `${m[1]} ${m[2]}`);
+        const [from, to] = [first, last].map(r => ({ month: MONTHS[Number(r.slice(5)) - 1], year: r.slice(0, 4) }));
+        // One year is said once, after the months; a range across New Year says both ("November 2026–February 2027").
+        const range = from.year === to.year ? `${from.month}–${to.month} ${to.year}` : `${from.month} ${from.year}–${to.month} ${to.year}`;
+        const said = [...rendered(file).matchAll(/<span class="keep-range">([^<]+)<\/span>( \d{4})?/g)].map(m => m[1] + (m[2] ?? '')).filter(s => / \d{4}$/.test(s));
         assert.equal(said.length, 2, `premise: the banner and the footer each state a range (found ${said.length})`);
-        for (const s of said) assert.equal(s, `${range} ${first.slice(0, 4)}`, `the page says "Sources checked ${s}"; the ${guide} rows were reviewed ${first} to ${last}`);
+        for (const s of said) assert.equal(s, range, `the page says "Sources checked ${s}"; the ${guide} rows were reviewed ${first} to ${last}`);
         // The head comment is the one thing here that IS a comment, so it is read from the file itself.
         const head = readFileSync(new URL(`./${file}`, REPO_ROOT_URL), 'utf8').slice(0, 400);
         assert.match(head, /^<!DOCTYPE html>\s*<!--/i, 'premise: the page opens with its head comment');
-        assert.ok(head.includes(`${range} ${first.slice(0, 4)}`), 'the head comment states a different range from the page');
+        assert.ok(head.includes(range), 'the head comment states a different range from the page');
     });
 }
 

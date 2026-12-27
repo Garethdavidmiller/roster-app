@@ -399,7 +399,6 @@ h2.section { margin: 0 0 10px; }
     @page { size: A4 portrait; margin: 13mm 12mm; }
     body { background: #fff; font-size: 10.5pt; line-height: 1.38; }
     main { max-width: none; padding: 0; }
-    .chip-bar { display: none !important; }   /* and the footer back link: guide-shell.css */
     .source-banner { border-bottom: 2pt solid var(--amber); }
     .rr-card, .rr-no-item, .check-item, .gotcha, .quick, .rr-notes { break-inside: avoid; }
     /* On paper a card's state is its pill, which is text. */

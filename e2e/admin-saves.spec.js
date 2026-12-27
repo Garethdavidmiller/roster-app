@@ -5,7 +5,7 @@
  * What more than one admin-*.spec.js file needs is in admin-helpers.js; the tests that span pages, and
  * the shared drawer, dialogs and sheets, are in pages.spec.js.
  */
-import { test, expect, withInventedMember, withManagers } from './fixtures.js';
+import { test, expect, withInventedMember, withManagers, withSecondAdmin } from './fixtures.js';
 import { seedSession, chooseType, clickInView, seedMemberSession, waitForReadsToLand, pastDoubleTap } from './helpers.js';
 import { isRestShift } from '../override-utils.js';
 import { manualOverrideId } from '../override-id.js';
@@ -623,6 +623,10 @@ test('admin: saving a day a colleague has saved since the page loaded is refused
         { timeout: 10000 });
     expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length), "the colleague's day was overwritten").toBe(0);
     await expect(row.locator('.type-pill-btn[data-type="annual_leave"]'), 'the staged change stays, to re-apply after a reload').toHaveAttribute('aria-pressed', 'true');
+    // Marked as every refused day is, and let go of, its line goes with it (27 Dec 2026).
+    await expect(row).toHaveClass(/row-error/);
+    await row.locator('.day-cb').click();
+    await expect(page.locator('#formFeedback')).toHaveText('');
 });
 
 // …COMPARED WITH THE ROW AS IT WAS DRAWN (v25.90), as a removal has been since v25.89: a read landing under
@@ -1263,8 +1267,8 @@ test('admin: a member who is neither admin nor manager is locked to their own na
 
 test('admin: ✏️ on a hidden member\'s Saved Changes row refuses, and the week stays on the member it was on', async ({ page }) => {
     const leaver = await withInventedMember(page, { name: 'L. Eaverexample', hidden: true });
-    // The last admin on the list: only the master admin can put somebody back, so anybody else is sent to them.
-    const by = CONFIG.ADMIN_NAMES[CONFIG.ADMIN_NAMES.length - 1];
+    // An invented second admin: only the master admin can put somebody back, so anybody else is sent to them.
+    const by = await withSecondAdmin(page);
     await page.clock.setFixedTime(new Date('2026-08-27T09:00:00Z'));
     await seedMemberSession(page, by);
     await page.addInitScript((name) => {
@@ -1282,8 +1286,151 @@ test('admin: ✏️ on a hidden member\'s Saved Changes row refuses, and the wee
     await clickInView(page.locator(`.btn-edit[data-member="${leaver}"]`).first());
     await expect(page.locator('#unsavedBanner'), 'asked to discard for a move that cannot happen').toBeHidden();
     await expect(page.locator('#formFeedback')).toContainText(`${leaver} isn’t on the roster any more`);
-    await expect(page.locator('#formFeedback')).toContainText(by === CONFIG.MASTER_ADMIN ? 'or put them back on the roster first' : `or ask ${CONFIG.MASTER_ADMIN} to put them back on the roster`);
+    await expect(page.locator('#formFeedback')).toContainText(`or ask ${CONFIG.MASTER_ADMIN} to put them back on the roster`);
     await expect(page.locator('#fieldMember'), 'the ✏️ went on to edit whoever was selected').toHaveValue('G. Miller');
     await page.locator('#nextWeekBtn').click();
     await expect(page.locator('#unsavedBanner'), 'the staged day is still guarded').toBeVisible();
+});
+
+/** How many of this page's writes are held out by the stub. @param {import('@playwright/test').Page} page */
+const heldWrites = (page) => page.evaluate(() => (/** @type {any} */ (window).__E2E._held || []).length);
+/** A range put on a leave or absence card as its picker puts it. @param {import('@playwright/test').Page} page
+ *  @param {'al'|'sick'} card @param {string} from @param {string} [to] */
+const pickRange = (page, card, from, to = from) => page.evaluate((days) => {
+    for (const [id, v] of days) {
+        const el = /** @type {HTMLInputElement} */ (document.getElementById(id)); el.value = v; el.dispatchEvent(new Event('change'));
+    }
+}, [[`${card}From`, from], [`${card}To`, to]]);
+
+// ONE WRITE AT A TIME ON THIS PAGE, DELETES INCLUDED (27 Dec 2026): `sendAlone`, whose wiring only a page shows.
+test('admin: a delete pressed while a booking is still saving is refused, from both lists, and deletes nothing', async ({ page }) => {
+    await page.clock.setFixedTime(LEAVE_LIST_DAY);
+    const name = await withInventedMember(page, { currentWeek: 1 });
+    await seedMemberSession(page, 'G. Miller');
+    await page.addInitScript((who) => {
+        const w = /** @type {any} */ (window);
+        w.__E2E = { ...(w.__E2E || {}), holdCommits: true, docs: [{ id: 'a1', memberName: who, date: '2026-11-09', type: 'annual_leave', value: 'AL', note: '', source: 'manual' }] };
+    }, name);
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    await page.locator('#fieldMember').selectOption(name);
+    await page.locator('#sickToggleHeader').click();
+    await pickRange(page, 'sick', '2026-11-09');
+    await clickInView(page.locator('#sickSaveBtn'));
+    await expect.poll(() => heldWrites(page), { message: 'premise: the absence is sending' }).toBe(1);
+    const STILL = 'Another change is still saving — try again when it has finished.';
+    for (const [card, fold, btn, line] of [['#alToggleHeader', '#alBookedToggle', '#alBookedBody .btn-period-delete', '#alFeedback'], ['#overridesToggleHeader', '', '#overrideTableBody .btn-delete', '#listFeedback']]) {
+        await clickInView(page.locator(card));
+        if (fold) await clickInView(page.locator(fold));
+        await clickInView(page.locator(btn).first());
+        await pastDoubleTap(page);
+        await clickInView(page.locator(btn).first());
+        await expect(page.locator(line)).toHaveText(new RegExp(STILL));
+    }
+    expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.deletedPaths || []).length)).toBe(0);
+    await page.evaluate(() => /** @type {any} */ (window).__E2E.releaseCommits());
+    await expect(page.locator('#sickFeedback')).toContainText('Recorded 1 absence day');
+});
+
+// A REFUSAL GOES WITH WHAT WAS REFUSED (27 Dec 2026): it names nobody, and stood beside the next person's own preview.
+test('admin: a refusal goes with the person, and with the days let go of', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-08-27T09:00:00Z'));
+    const name = await withInventedMember(page, { currentWeek: 1 });
+    await seedMemberSession(page, 'G. Miller');
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    await page.locator('#fieldMember').selectOption(name);
+    // A day refused at Save: RDW with half a time.
+    const day = page.locator('.week-panel .day-row[data-date="2026-08-26"]');
+    const refuse = async () => {
+        await chooseType(day, 'rdw');
+        await day.locator('.day-start').fill('09:00');
+        await day.locator('.day-end').fill('');
+        await clickInView(page.locator('#saveBtn'));
+        await expect(page.locator('#formFeedback')).toContainText('Can’t save');
+    };
+    await refuse();
+    await day.locator('.day-cb').click();                          // unticked: the refused day is let go of
+    await expect(page.locator('#formFeedback')).toHaveText('');
+    await refuse();
+    await clickInView(page.locator('#stagedDiscardBtn'));
+    await expect(page.locator('#formFeedback')).toHaveText('');
+    await refuse();
+    await clickInView(page.locator('#nextWeekBtn'));
+    await page.locator('#unsavedDiscardBtn').click();
+    await expect(page.locator('#formFeedback')).toHaveText('');
+    // An absence refused by the server, then somebody else chosen.
+    await clickInView(page.locator('#sickToggleHeader'));
+    await pickRange(page, 'sick', '2026-09-08');
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.txDocs = [{ id: 'm_2026-09-08_Q.%20Example', memberName: 'Q. Example', date: '2026-09-08', type: 'annual_leave', value: 'AL', note: '', source: 'manual' }]; });
+    await clickInView(page.locator('#sickSaveBtn'));
+    await expect(page.locator('#sickFeedback')).toContainText('Someone else has changed Tue 8 Sep');
+    await page.locator('#fieldMember').selectOption('G. Miller');
+    await expect(page.locator('#sickFeedback')).toHaveText('');
+});
+
+// A BOOKING LANDING LATE DOES NOT TAKE THE PLACE OF A MOVE ALREADY ASKED ABOUT (27 Dec 2026).
+test('admin: a booking that lands while the unsaved banner is up leaves the move it is asking about', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-08-27T09:00:00Z'));
+    const name = await withInventedMember(page, { currentWeek: 1 });
+    await seedMemberSession(page, 'G. Miller');
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    await page.locator('#fieldMember').selectOption(name);
+    await page.locator('#sickToggleHeader').click();
+    await pickRange(page, 'sick', '2026-09-22');
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.holdCommits = true; });
+    await chooseType(page.locator('.week-panel .day-row[data-date="2026-08-26"]'), 'correction');
+    await clickInView(page.locator('#sickSaveBtn'));
+    await expect.poll(() => heldWrites(page), { message: 'premise: the absence is sending' }).toBe(1);
+    await clickInView(page.locator('#nextWeekBtn'));
+    await expect(page.locator('#unsavedBannerWait')).toHaveText('Another change is still saving. You can discard these once it’s done.');
+    await page.evaluate(() => /** @type {any} */ (window).__E2E.releaseCommits());
+    await expect(page.locator('#sickFeedback')).toContainText('Recorded 1 absence day');
+    await page.locator('#unsavedDiscardBtn').click();
+    await expect(page.locator('#fieldDate')).toHaveValue('2026-09-03');
+});
+
+test('admin: a member is told of their own days', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-08-27T09:00:00Z'));
+    const name = await withInventedMember(page, { currentWeek: 1, startDate: new Date(2026, 7, 26) });
+    await seedMemberSession(page, name);
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    for (const p of /** @type {const} */ (['al', 'sick'])) {
+        await clickInView(page.locator(`#${p}ToggleHeader`));
+        await pickRange(page, p, '2026-08-24', '2026-08-28');
+        await expect(page.locator(`#${p}Preview`)).toContainText('2 days skipped before your start date');
+    }
+});
+
+// A DOUBLE TAP IS ONE GESTURE (27 Dec 2026): each of these turns into its own opposite, or moves, so the second half undid it.
+test('admin: a double tap stages the day once, and a second tap later still takes it off', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-08-27T09:00:00Z'));
+    const name = await withInventedMember(page, { currentWeek: 1 });
+    await seedMemberSession(page, 'G. Miller');
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    await page.locator('#fieldMember').selectOption(name);
+    const day = page.locator('.week-panel .day-row[data-date="2026-08-26"]'), pill = day.locator('.type-pill-btn[data-type="sick"]');
+    await day.locator('.day-cb').dblclick();
+    await expect(day.locator('.day-cb')).toBeChecked();
+    await expect(page.locator('.week-panel .day-cb:checked'), 'the day beside it moved under the second tap').toHaveCount(1);
+    await pill.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));   // clear of the staged bar, which takes the second tap
+    await pill.dblclick();
+    await expect(pill).toHaveAttribute('aria-pressed', 'true');
+    await pastDoubleTap(page);
+    await pill.click();
+    await expect(pill).toHaveAttribute('aria-pressed', 'false');
+    await unfoldBulkBar(page);
+    const many = page.locator('#bulkTypePills .type-pill-btn').first();
+    await many.dblclick();
+    await expect(many).toHaveAttribute('aria-pressed', 'true');
+    await clickInView(page.locator('#overridesToggleHeader'));
+    await page.locator('#showAllOverridesBtn').dblclick();
+    await expect(page.locator('#showAllOverridesBtn')).toHaveText('This person only');
+    await clickInView(page.locator('#sickToggleHeader'));
+    await page.locator('#sickRangePicker [data-iso="2026-08-26"]').click();
+    await page.locator('#sickRangePicker [data-iso="2026-08-28"]').dblclick();
+    expect(await page.evaluate(() => ['sickFrom', 'sickTo'].map(id => /** @type {HTMLInputElement} */ (document.getElementById(id)).value))).toEqual(['2026-08-26', '2026-08-28']);
 });

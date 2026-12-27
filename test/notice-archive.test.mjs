@@ -3,58 +3,50 @@
  * notice-archive.test.mjs — the App Notices archive read and written as storage, with no drawer.
  * Run: node scripts/run-tests.mjs test/notice-archive.test.mjs   (part of `npm run test:hygiene`)
  *
- * Everything about the archive is here, and the pages import it from here: when a day is over
- * (`dayHasPassed`), the write rules (dedupe, the 180-day prune, the legacy migration, the cap), what
- * the drawer's panel READS (`readArchivedNotices`) and the round trip between the two halves. The write
- * rules and the window lived in nav-panel.test.mjs, through a re-export nothing uses any more (Nov 2026).
- * No module mocks: `ls.js` is real, over an in-memory `localStorage`, so a storage that throws is the real
- * wrapper's case too; `mock.timers` fixes the clock where a test needs one.
+ * Everything about the archive: when a day is over (`dayHasPassed`), the write rules (dedupe, the 180-day prune, the legacy
+ * migration, the cap), what the drawer's panel READS (`readArchivedNotices`) and the round trip between the two halves.
+ * No module mocks: `ls.js` is real, over an in-memory `localStorage`, so a storage that throws is the real wrapper's case
+ * too; `mock.timers` fixes the clock where a test needs one.
  */
 import { test, describe, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
 const KEY = 'myb_app_notices';
-/** @type {Map<string, string>} */
-const store = new Map();
-let storageThrows = false;
-const g = /** @type {any} */ (globalThis);
-g.localStorage = {
-    getItem: (/** @type {string} */ k) => { if (storageThrows) throw new Error('SecurityError'); return store.has(k) ? store.get(k) : null; },
-    setItem: (/** @type {string} */ k, /** @type {string} */ v) => { if (storageThrows) throw new Error('SecurityError'); store.set(k, String(v)); },
-    removeItem: (/** @type {string} */ k) => { store.delete(k); },
-};
+const { store, refuse, log } = installMemoryStorage();
+/** A device whose storage throws on every access (iOS private mode). */
+const refuseAll = () => { refuse.read.add(KEY); refuse.write.add(KEY); };
 
 const { readArchivedNotices, archiveNotice, dayHasPassed, noticeDateInFull, reviseArchivedNotice, READ_AGAIN_IDS, noticeReadsAgain, READ_AGAIN_PARAM, readAgainHref } = await import('../notice-archive.js');
 
-const NOTICES_KEY = KEY;
 const DAY = 86_400_000;
+/** When a record archived this many days ago was archived. @param {number} days */
+const ago = (days) => new Date(Date.now() - days * DAY).toISOString();
+/** Leave these records in storage, whatever they are. @param {unknown} records */
+const stored = (records) => store.set(KEY, JSON.stringify(records));
 /** The stored archive, as written — the write rules are about what reaches storage. @returns {any[]} */
-function readArchive() {
-    return JSON.parse(store.get(NOTICES_KEY) || '[]');
-}
+const readArchive = () => JSON.parse(store.get(KEY) || '[]');
+const ids = (/** @type {any[]} */ list) => list.map(n => n.id);
+beforeEach(() => { store.clear(); log.length = 0; refuse.read.clear(); refuse.write.clear(); });
+afterEach(() => mock.timers.reset());
 
 const notice = (/** @type {string} */ id) => ({ id, title: `Title ${id}`, section: 'Pay', date: '1 Nov 2026', body: `Body ${id}` });
 
 describe('readArchivedNotices — what the App Notices panel lists', () => {
-    beforeEach(() => { store.clear(); storageThrows = false; });
-
     test('an archive never written reads as empty', () => {
         assert.deepEqual(readArchivedNotices(), []);
     });
 
-    test('a notice archived more than 180 days ago is not listed, though nothing has been written since (review, 21 Nov 2026)', () => {
-        const ago = (/** @type {number} */ days) => new Date(Date.now() - days * 86_400_000).toISOString();
-        store.set(KEY, JSON.stringify([{ ...notice('recent'), archivedAt: ago(10) }, { ...notice('old'), archivedAt: ago(300) },
-                                       { ...notice('legacy') }]));
-        assert.deepEqual(readArchivedNotices().map(n => n.id), ['recent', 'legacy'],
-            'the 300-day-old one goes; a legacy record with no date is kept, as the next write stamps it');
+    test('a notice archived more than 180 days ago is not listed, though nothing has been written since; one with no date is', () => {
+        stored([{ ...notice('recent'), archivedAt: ago(179) }, { ...notice('old'), archivedAt: ago(181) }, notice('legacy')]);
+        assert.deepEqual(ids(readArchivedNotices()), ['recent', 'legacy']);
     });
 
-    test('read and write agree on a record whose archivedAt cannot be read: neither keeps it (24-hour check)', () => {
-        store.set(KEY, JSON.stringify([{ ...notice('kept'), archivedAt: new Date().toISOString() }, { ...notice('garbled'), archivedAt: 'not a date' }]));
-        assert.deepEqual(readArchivedNotices().map(n => n.id), ['kept'], 'the panel listed a record the next write drops');
+    test('read and write agree on a record whose archivedAt cannot be read: neither keeps it', () => {
+        stored([{ ...notice('kept'), archivedAt: ago(0) }, { ...notice('garbled'), archivedAt: 'not a date' }]);
+        assert.deepEqual(ids(readArchivedNotices()), ['kept'], 'the panel listed a record the next write drops');
         archiveNotice(notice('new'));
-        assert.deepEqual(readArchivedNotices().map(n => n.id), ['new', 'kept'], 'premise: the write drops it too');
+        assert.deepEqual(ids(readArchivedNotices()), ['new', 'kept'], 'premise: the write drops it too');
     });
 
     test('unreadable storage reads as empty rather than throwing into the panel', () => {
@@ -63,19 +55,17 @@ describe('readArchivedNotices — what the App Notices panel lists', () => {
     });
 
     test('valid JSON that is not a list reads as empty — the panel\'s forEach must never meet `{}`', () => {
-        store.set(KEY, JSON.stringify({ not: 'a list' }));
-        assert.deepEqual(readArchivedNotices(), []);
-        store.set(KEY, 'null');
-        assert.deepEqual(readArchivedNotices(), []);
+        for (const held of [{ not: 'a list' }, null]) { stored(held); assert.deepEqual(readArchivedNotices(), []); }
     });
 
     test('a null or bare value inside the list is left out, so the panel never reads a field off it', () => {
-        store.set(KEY, JSON.stringify([null, notice('kept'), 7, 'text', notice('also')]));
-        assert.deepEqual(readArchivedNotices().map(n => n.id), ['kept', 'also']);
+        stored([null, notice('kept'), 7, 'text', notice('also')]);
+        assert.deepEqual(ids(readArchivedNotices()), ['kept', 'also']);
     });
 
     test('a device whose storage throws on every access (iOS private mode) reads as empty, and archiving is silent', () => {
-        storageThrows = true;
+        stored([notice('kept')]);
+        refuseAll();
         assert.deepEqual(readArchivedNotices(), []);
         assert.doesNotThrow(() => archiveNotice(notice('a')));
     });
@@ -85,29 +75,21 @@ describe('readArchivedNotices — what the App Notices panel lists', () => {
         archiveNotice(notice('newer'));
         archiveNotice(notice('older'));   // seen again on another page load
         const listed = readArchivedNotices();
-        assert.deepEqual(listed.map(n => n.id), ['newer', 'older']);
+        assert.deepEqual(ids(listed), ['newer', 'older']);
         assert.equal(listed[0].body, 'Body newer');
         assert.ok(listed.every(n => typeof n.archivedAt === 'string'), 'every record carries when it was archived');
     });
 });
 
-describe('a RE-POSTED notice replaces its old record (routed from paycalc-3, whole-app review 10 Nov 2026)', () => {
-    // The Pay Calculator's Year to Date notice ran twice under ONE archive id, `ytd_2627`: 6 Apr 2026,
-    // and again from 28 Aug on a new done key. A device that dismissed both kept the FIRST record —
-    // App Notices said "6 Apr 2026", and the record aged out 180 days after the first dismissal,
-    // about forty days after the second. Same id, a different date, is a re-post.
-    beforeEach(() => { store.clear(); storageThrows = false; });
-    const DAY = 86_400_000;
+describe('a RE-POSTED notice — the same id, a different date — replaces its old record', () => {
     const RUN_1 = { id: 'ytd_2627', title: 'Enter your Year to Date figures', section: 'Pay', date: '6 Apr 2026', body: 'Run one.' };
     const RUN_2 = { ...RUN_1, date: '28 Aug 2026', body: 'Run two.' };
 
     test('the re-post\'s record takes the old one\'s place: its date and words, a fresh archivedAt, at the top', () => {
-        const longAgo = new Date(Date.now() - 140 * DAY).toISOString();
-        store.set(KEY, JSON.stringify([{ ...notice('other'), archivedAt: new Date(Date.now() - DAY).toISOString() },
-                                       { ...RUN_1, archivedAt: longAgo }]));
+        stored([{ ...notice('other'), archivedAt: ago(1) }, { ...RUN_1, archivedAt: ago(140) }]);
         archiveNotice(RUN_2);
         const listed = readArchivedNotices();
-        assert.deepEqual(listed.map(n => n.id), ['ytd_2627', 'other'], 'one record for the id, and it is the newest');
+        assert.deepEqual(ids(listed), ['ytd_2627', 'other'], 'one record for the id, and it is the newest');
         assert.equal(listed[0].date, '28 Aug 2026');
         assert.equal(listed[0].body, 'Run two.');
         assert.ok(Date.now() - new Date(listed[0].archivedAt).getTime() < 60_000,
@@ -115,24 +97,19 @@ describe('a RE-POSTED notice replaces its old record (routed from paycalc-3, who
     });
 
     test('the same id with the SAME date is still idempotent — a notice that archives on every showing is not refreshed by it', () => {
-        const then = new Date(Date.now() - 10 * DAY).toISOString();
-        store.set(KEY, JSON.stringify([{ ...notice('other'), archivedAt: new Date(Date.now() - DAY).toISOString() },
-                                       { ...RUN_2, archivedAt: then }]));
+        const then = ago(10);
+        stored([{ ...notice('other'), archivedAt: ago(1) }, { ...RUN_2, archivedAt: then }]);
         archiveNotice({ ...RUN_2 });
         const listed = readArchivedNotices();
-        assert.deepEqual(listed.map(n => n.id), ['other', 'ytd_2627'], 'not moved');
+        assert.deepEqual(ids(listed), ['other', 'ytd_2627'], 'not moved');
         assert.equal(listed[1].archivedAt, then, 'and not re-stamped');
     });
 });
-
-// ── dayHasPassed ──────────────────────────────────────────────────────────────
 
 describe('dayHasPassed', () => {
     test('a date it cannot read is not over (fail-open)', () => {
         assert.equal(dayHasPassed('not a date'), false);
     });
-    // NOT A STRING IS NOT A THROW (calendar audit D7, 16 Dec 2026). `_parseNoticeDate` called `.trim()` on whatever it
-    // was handed, so a notice whose date was left out threw; `noticeDateInFull` already guarded.
     test('a date that is not a string is not expired, and does not throw', () => {
         for (const v of [undefined, null, 20261216, {}, ['16 Dec 2026']]) {
             assert.equal(dayHasPassed(/** @type {any} */ (v)), false, `${JSON.stringify(v)}`);
@@ -140,28 +117,24 @@ describe('dayHasPassed', () => {
     });
     test('a day is not over until its last minute has gone', () => {
         mock.timers.enable({ apis: ['Date'], now: new Date(2026, 9, 31, 23, 59, 59) });
-        try {
-            assert.equal(dayHasPassed('31 Oct 2026'), false, 'still offered a second before midnight');
-            mock.timers.setTime(new Date(2026, 10, 1, 0, 0, 1).getTime());
-            assert.equal(dayHasPassed('31 Oct 2026'), true, 'gone a second after it');
-        } finally { mock.timers.reset(); }
+        assert.equal(dayHasPassed('31 Oct 2026'), false, 'still offered a second before midnight');
+        mock.timers.setTime(new Date(2026, 10, 1, 0, 0, 1).getTime());
+        assert.equal(dayHasPassed('31 Oct 2026'), true, 'gone a second after it');
     });
-    // …AND ON THE DAY THE CLOCKS CHANGE (docs-notifs-20). That day is 25 hours long in October and 23 in March, so a
-    // last day counted as 24 hours from its midnight ended at 23:00 on 25 Oct 2026 and at 01:00 after 28 Mar 2027.
+    // The day the clocks change is 25 hours long in October and 23 in March: a last day is not 24 hours from its midnight.
     test('a last day on the day the clocks change is still the whole of that day, in London', () => {
         const realTZ = process.env.TZ;
         process.env.TZ = 'Europe/London';
+        mock.timers.enable({ apis: ['Date'] });
         try {
             for (const [day, lastMinute, nextMinute] of /** @type {Array<[string, Date, Date]>} */ ([
                 ['25 Oct 2026', new Date(2026, 9, 25, 23, 30), new Date(2026, 9, 26, 0, 0, 1)],   // the clocks go back
                 ['28 Mar 2027', new Date(2027, 2, 28, 23, 30), new Date(2027, 2, 29, 0, 30)],     // the clocks go forward
             ])) {
-                mock.timers.enable({ apis: ['Date'], now: lastMinute });
-                try {
-                    assert.equal(dayHasPassed(day), false, `${day}: gone before its last day ended`);
-                    mock.timers.setTime(nextMinute.getTime());
-                    assert.equal(dayHasPassed(day), true, `${day}: still offered the next day`);
-                } finally { mock.timers.reset(); }
+                mock.timers.setTime(lastMinute.getTime());
+                assert.equal(dayHasPassed(day), false, `${day}: gone before its last day ended`);
+                mock.timers.setTime(nextMinute.getTime());
+                assert.equal(dayHasPassed(day), true, `${day}: still offered the next day`);
             }
         } finally {
             if (realTZ === undefined) delete process.env.TZ; else process.env.TZ = realTZ;
@@ -169,101 +142,45 @@ describe('dayHasPassed', () => {
     });
 });
 
-// ── archiveNotice ─────────────────────────────────────────────────────────────
-
 describe('archiveNotice', () => {
-    beforeEach(() => { store.clear(); storageThrows = false; });
-
     const NEW = { id: 'new', title: 'New', section: 'General', date: '22 Jun 2026', body: 'b' };
 
-    test('legacy record without archivedAt is preserved, not wiped', () => {
-        store.set(NOTICES_KEY, JSON.stringify([
-            { id: 'old', title: 'Old', section: 'General', date: '1 Jan 2026', body: 'x' },
-        ]));
-        archiveNotice(NEW);
-        const ids = readArchive().map(n => n.id);
-        assert.ok(ids.includes('old'), 'legacy entry should survive the migration');
-        assert.ok(ids.includes('new'), 'new entry should be added');
+    test('a legacy record with no archivedAt is kept, and stamped now — when a notice is added, and when it was there already', () => {
+        for (const before of [[notice('old')], [notice('old'), { ...NEW, archivedAt: ago(0) }]]) {
+            stored(before);
+            archiveNotice(NEW);
+            assert.deepEqual(ids(readArchive()).sort(), ['new', 'old'], 'both, once each');
+            const old = readArchive().find(n => n.id === 'old');
+            assert.ok(Date.now() - new Date(old.archivedAt).getTime() < 60_000, `stamped ${old.archivedAt}`);
+        }
     });
 
-    test('migrated legacy record gains an archivedAt stamp', () => {
-        store.set(NOTICES_KEY, JSON.stringify([{ id: 'old', title: 'Old', section: 'G', date: '1 Jan 2026', body: 'x' }]));
+    test('a record is kept for 180 days from its archiving, and the next write after that drops it', () => {
+        stored([{ ...notice('in'), archivedAt: ago(179) }, { ...notice('out'), archivedAt: ago(181) }]);
         archiveNotice(NEW);
-        const old = readArchive().find(n => n.id === 'old');
-        assert.ok(old.archivedAt, 'migrated record must carry archivedAt');
-        assert.ok(Number.isFinite(new Date(old.archivedAt).getTime()));
+        assert.deepEqual(ids(readArchive()), ['new', 'in']);
     });
 
-    test('179-day-old archive entry is retained', () => {
-        const ts = new Date(Date.now() - 179 * DAY).toISOString();
-        store.set(NOTICES_KEY, JSON.stringify([{ id: 'old', title: 'O', section: 'G', date: '1 Jan 2026', body: 'x', archivedAt: ts }]));
-        archiveNotice(NEW);
-        assert.ok(readArchive().some(n => n.id === 'old'), '179-day entry should be kept');
+    // Or one bad value ends archiving on the device: the throw is caught, so nothing is written, this notice or any later one.
+    test('whatever is stored — not JSON, not a list, a null or a bare value in it — the new notice is saved and good records stay', () => {
+        const kept = { ...notice('kept'), archivedAt: ago(0) };
+        for (const [held, want] of /** @type {Array<[string, string[]]>} */ ([['not json at all', ['new']], [JSON.stringify({ not: 'a list' }), ['new']],
+            [JSON.stringify([null, kept, 7, 'text']), ['new', 'kept']]])) {
+            store.set(KEY, held);
+            archiveNotice(NEW);
+            assert.deepEqual(ids(readArchive()), want, held);
+        }
     });
 
-    test('181-day-old archive entry is pruned', () => {
-        const ts = new Date(Date.now() - 181 * DAY).toISOString();
-        store.set(NOTICES_KEY, JSON.stringify([{ id: 'stale', title: 'S', section: 'G', date: '1 Jan 2026', body: 'x', archivedAt: ts }]));
+    test('archive is capped at 50 entries, the newest kept', () => {
+        stored(Array.from({ length: 60 }, (_, i) => ({ ...notice(`n${i}`), archivedAt: ago(0) })));
         archiveNotice(NEW);
-        assert.ok(!readArchive().some(n => n.id === 'stale'), '181-day entry should be removed');
-    });
-
-    test('malformed stored data does not prevent saving a new notice', () => {
-        store.set(NOTICES_KEY, 'not json at all');
-        archiveNotice(NEW);
-        const arr = readArchive();
-        assert.ok(Array.isArray(arr));
-        assert.ok(arr.some(n => n.id === 'new'));
-    });
-
-    // ONE NULL DOES NOT END ARCHIVING ON THE DEVICE (calendar audit T1, 16 Dec 2026). Without the object filter,
-    // `n.archivedAt` throws on the null; the throw is caught, so nothing is written — this notice or any later one.
-    test('a null or bare value in the stored list is dropped, and the new notice is still saved', () => {
-        const kept = { id: 'kept', title: 'K', section: 'G', date: '1 Jan 2026', body: 'x', archivedAt: new Date().toISOString() };
-        store.set(NOTICES_KEY, JSON.stringify([null, kept, 7, 'text']));
-        archiveNotice(NEW);
-        assert.deepEqual(readArchive().map(n => n.id), ['new', 'kept'], 'the new record first, the old one kept, the junk gone');
-    });
-
-    test('non-array stored data is treated as empty', () => {
-        store.set(NOTICES_KEY, JSON.stringify({ not: 'an array' }));
-        archiveNotice(NEW);
-        const arr = readArchive();
-        assert.deepEqual(arr.map(n => n.id), ['new']);
-    });
-
-    test('archiving the same id is idempotent (no duplicate)', () => {
-        archiveNotice(NEW);
-        archiveNotice(NEW);
-        assert.equal(readArchive().filter(n => n.id === 'new').length, 1);
-    });
-
-    test('idempotent re-archive still persists migration of legacy entries', () => {
-        store.set(NOTICES_KEY, JSON.stringify([
-            { id: 'old', title: 'Old', section: 'G', date: '1 Jan 2026', body: 'x' }, // legacy, no archivedAt
-            { id: 'new', title: 'New', section: 'G', date: '22 Jun 2026', body: 'b', archivedAt: new Date().toISOString() },
-        ]));
-        archiveNotice(NEW); // 'new' already present → idempotent path
-        const old = readArchive().find(n => n.id === 'old');
-        assert.ok(old, 'legacy entry should survive even on the idempotent path');
-        assert.ok(old.archivedAt, 'legacy entry should be migrated (archivedAt stamped) and persisted');
-    });
-
-    test('archive is capped at 50 entries', () => {
-        const many = Array.from({ length: 60 }, (_, i) => ({
-            id: `n${i}`, title: 't', section: 'G', date: '1 Jan 2026', body: 'x',
-            archivedAt: new Date().toISOString(),
-        }));
-        store.set(NOTICES_KEY, JSON.stringify(many));
-        archiveNotice(NEW);
-        const kept = readArchive();
-        assert.equal(kept.length, 50);
-        assert.deepEqual([kept[0].id, kept[1].id, kept[49].id], ['new', 'n0', 'n48'], 'the newest are the ones kept — the notice just seen first');
+        assert.deepEqual(ids(readArchive()), ['new', ...Array.from({ length: 49 }, (_, i) => `n${i}`)]);
     });
 });
 
-describe('a posting date shown in full, and a record corrected in place (App Notices review, 24 Nov 2026)', () => {
-    beforeEach(() => { store.clear(); storageThrows = false; });
+describe('a posting date shown in full, and a record corrected in place', () => {
+    const FIX = { id: 'tt', date: '16 Nov 2026', title: 'New title', body: 'runs from Sunday' };
 
     test('the month is written in full for the reader, and only for the reader', () => {
         assert.equal(noticeDateInFull('22 Oct 2026'), '22 October 2026');
@@ -280,47 +197,36 @@ describe('a posting date shown in full, and a record corrected in place (App Not
     });
     test('a record already archived takes the corrected words, and keeps its place and its age', () => {
         const at = '2026-11-20T09:00:00.000Z';
-        store.set(KEY, JSON.stringify([
-            { id: 'a', title: 'A', section: 'G', date: '1 Nov 2026', body: 'a', archivedAt: at },
-            { id: 'tt', title: 'Old title', section: 'Trains', date: '16 Nov 2026', body: 'starts on Sunday', archivedAt: at },
-        ]));
-        reviseArchivedNotice({ id: 'tt', date: '16 Nov 2026', title: 'New title', body: 'runs from Sunday' });
+        stored([{ ...notice('a'), archivedAt: at }, { id: 'tt', title: 'Old title', section: 'Trains', date: '16 Nov 2026', body: 'starts on Sunday', archivedAt: at }]);
+        reviseArchivedNotice(FIX);
         const after = readArchive();
-        assert.deepEqual(after.map(n => n.id), ['a', 'tt'], 'same place');
-        assert.equal(after[1].title, 'New title');
-        assert.equal(after[1].body, 'runs from Sunday');
-        assert.equal(after[1].archivedAt, at, 'same age: it is not a new showing');
-        assert.equal(after[0].body, 'a', 'nothing else touched');
+        assert.deepEqual(after[1], { ...FIX, section: 'Trains', archivedAt: at }, 'same place, same age: it is not a new showing');
+        assert.deepEqual(after[0], { ...notice('a'), archivedAt: at }, 'nothing else touched');
     });
     test('another date under the same id is a different run, and is left alone', () => {
-        store.set(KEY, JSON.stringify([{ id: 'tt', title: 'T', section: 'G', date: '1 Oct 2026', body: 'old run', archivedAt: new Date().toISOString() }]));
-        reviseArchivedNotice({ id: 'tt', date: '16 Nov 2026', title: 'X', body: 'Y' });
+        stored([{ ...FIX, date: '1 Oct 2026', body: 'old run', archivedAt: ago(0) }]);
+        reviseArchivedNotice(FIX);
         assert.equal(readArchive()[0].body, 'old run');
     });
     test('a device that never archived it gets nothing, and one already correct is not written', () => {
-        reviseArchivedNotice({ id: 'tt', date: '16 Nov 2026', title: 'X', body: 'Y' });
+        reviseArchivedNotice(FIX);
         assert.equal(store.has(KEY), false, 'no archive was invented');
-        const json = JSON.stringify([{ id: 'tt', title: 'X', section: 'G', date: '16 Nov 2026', body: 'Y', archivedAt: '2026-11-20T09:00:00.000Z' }]);
-        store.set(KEY, json);
-        let writes = 0;
-        const set = g.localStorage.setItem;
-        g.localStorage.setItem = (/** @type {string} */ k, /** @type {string} */ v) => { writes++; set(k, v); };
-        try { reviseArchivedNotice({ id: 'tt', date: '16 Nov 2026', title: 'X', body: 'Y' }); }
-        finally { g.localStorage.setItem = set; }
-        assert.equal(writes, 0);
+        stored([{ ...FIX, section: 'G', archivedAt: ago(4) }]);
+        reviseArchivedNotice(FIX);
+        assert.deepEqual(log.filter(([op]) => op === 'set'), []);
     });
     test('storage that throws, or holds nonsense, never makes it throw', () => {
         store.set(KEY, '{not json');
-        assert.doesNotThrow(() => reviseArchivedNotice({ id: 'tt', date: '16 Nov 2026', title: 'X', body: 'Y' }));
-        store.set(KEY, JSON.stringify([null, 3, { id: 'tt', date: '16 Nov 2026', title: 'T', body: 'B' }]));
-        reviseArchivedNotice({ id: 'tt', date: '16 Nov 2026', title: 'X', body: 'Y' });
-        assert.equal(readArchive()[2].body, 'Y', 'a null or bare member beside it does not stop the correction');
-        storageThrows = true;
-        assert.doesNotThrow(() => reviseArchivedNotice({ id: 'tt', date: '16 Nov 2026', title: 'X', body: 'Y' }));
+        assert.doesNotThrow(() => reviseArchivedNotice(FIX));
+        stored([null, 3, { ...FIX, body: 'B' }]);
+        reviseArchivedNotice(FIX);
+        assert.equal(readArchive()[2].body, FIX.body, 'a null or bare member beside it does not stop the correction');
+        refuseAll();
+        assert.doesNotThrow(() => reviseArchivedNotice(FIX));
     });
 });
 
-describe('"Read in full": which records App Notices shows again, and where it asks for one (owner, 4 Dec 2026)', () => {
+describe('"Read in full": which records App Notices shows again, and where it asks for one (owner decision)', () => {
     test('only the history notices, Valentine’s Day’s story and the two that explain a part of the app — never one that dates or acts', () => {
         assert.deepEqual([...READ_AGAIN_IDS].sort(), ['adrian-shooter-2026', 'baker-street-bank-2026', 'balcombe-street-2026', 'beatles-2026', 'christmas-carol-2026', 'great-central-2026', 'links-selector-2026', 'marylebone-closure-2026', 'marylebone-platforms-2026', 'marylebone-revamp-2026', 'project-evergreen-2026', 'team-view-2026', 'valentines-2027', 'watkins-tower-2026', 'west-hampstead-2026']);
         assert.ok(Object.isFrozen(READ_AGAIN_IDS), 'a list no page can add to at run time');
@@ -339,12 +245,9 @@ describe('"Read in full": which records App Notices shows again, and where it as
     });
 });
 
-describe('a record with a last day of its own (`until`) leaves App Notices after it — the Christmas message (owner, 5 Dec 2026)', () => {
-    // What a wrong answer costs: "A thought for Christmas" still in the menu in March — the owner's own ask was that it
-    // expire on 27 December. The whole of that day is still offered (as `dayHasPassed(day)` counts it); from the
-    // next midnight the list stops showing it on EVERY page, whether or not anything is archived again.
-    beforeEach(() => { store.clear(); storageThrows = false; });
-    afterEach(() => mock.timers.reset());
+describe('a record with a last day of its own (`until`) leaves App Notices after it', () => {
+    // The whole of that day is still offered; from the next midnight the list stops showing it on EVERY page, whether or not
+    // anything is archived again.
     const xmas = { id: 'christmas-2026', title: 'A thought for Christmas', section: 'General', date: '22 Dec 2026', body: 'Body', until: '27 Dec 2026' };
 
     test('archived with its last day, listed through the whole of 27 December, gone from midnight on the 28th', () => {
@@ -353,9 +256,9 @@ describe('a record with a last day of its own (`until`) leaves App Notices after
         archiveNotice(notice('other'));
         assert.equal(readArchive().find(n => n.id === 'christmas-2026')?.until, '27 Dec 2026', 'stored with the record');
         mock.timers.setTime(new Date(2026, 11, 27, 23, 59).getTime());
-        assert.deepEqual(readArchivedNotices().map(n => n.id), ['other', 'christmas-2026'], 'still listed late on the 27th');
+        assert.deepEqual(ids(readArchivedNotices()), ['other', 'christmas-2026'], 'still listed late on the 27th');
         mock.timers.setTime(new Date(2026, 11, 28, 0, 1).getTime());
-        assert.deepEqual(readArchivedNotices().map(n => n.id), ['other'], 'gone on the 28th, with nothing written since');
+        assert.deepEqual(ids(readArchivedNotices()), ['other'], 'gone on the 28th, with nothing written since');
     });
 
     test('the next write after its last day removes it from storage too, and leaves a record without one alone', () => {
@@ -364,7 +267,7 @@ describe('a record with a last day of its own (`until`) leaves App Notices after
         archiveNotice(notice('other'));
         mock.timers.setTime(new Date(2027, 0, 2, 9, 0).getTime());
         archiveNotice(notice('later'));
-        assert.deepEqual(readArchive().map(n => n.id), ['later', 'other']);
+        assert.deepEqual(ids(readArchive()), ['later', 'other']);
         assert.ok(!('until' in readArchive()[0]), 'a record given no last day is stored without one');
     });
 });

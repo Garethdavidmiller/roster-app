@@ -31,8 +31,7 @@
  *
  * ── AN UPDATE WAITS FOR THE ANSWER ──
  * A run can take minutes, and its report is the only record of what it did. So while a check or a run waits, from the
- * token to the answer, `docLinksRequestInFlight()` is work the page would lose (operations-app.js): an update waits, and
- * leaving asks.
+ * token to the answer, `docLinksRequestInFlight()` holds an update, and leaving asks (operations-app.js).
  *
  * The wording and the request are pure, and tested in Node (operations-doc-links.test.mjs).
  */

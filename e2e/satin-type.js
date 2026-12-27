@@ -16,11 +16,11 @@ export function typeCensus() {
         return `${e.tagName.toLowerCase()}${id}${cls}`;
     };
     const where = (/** @type {Element} */ e) => {
-        const sec = e.closest('section[id], .card[id], .ops-card[id], [id$="Card"], .lb-overlay[id], .sp-sheet[id], nav[id], header[id], [role="dialog"][id]');
+        const sec = e.closest('section[id], .card[id], [id$="Card"], .lb-overlay[id], .sp-sheet[id], nav[id], header[id], [role="dialog"][id]');
         return sec ? name(sec) : (e.closest('main') ? 'main' : 'page');
     };
     const titleOf = (/** @type {Element} */ e) => {
-        const sec = e.closest('.card, .ops-card, [id$="Card"], section');
+        const sec = e.closest('.card, [id$="Card"], section');
         const h = sec?.querySelector('.card-header h2, .card-header-toggle h2, h2');
         return h && h !== e && h.checkVisibility() ? parseFloat(getComputedStyle(h).fontSize) : null;
     };
@@ -44,9 +44,9 @@ export function typeCensus() {
     // Heading → body: the section's title row, then the first visible words after it.
     /** @type {TypeGap[]} */
     const gaps = [];
-    for (const head of document.querySelectorAll('.card-header, .card-header-toggle, .ops-card-header')) {
+    for (const head of document.querySelectorAll('.card-header, .card-header-toggle')) {
         if (!head.checkVisibility()) continue;
-        const card = head.closest('.card, .ops-card, [id$="Card"], section');
+        const card = head.closest('.card, [id$="Card"], section');
         if (!card) continue;
         const words = [...head.querySelectorAll('*')].filter(x => x.checkVisibility() && [...x.childNodes].some(n => n.nodeType === 3 && (n.textContent ?? "").trim()));
         if (!words.length) continue;

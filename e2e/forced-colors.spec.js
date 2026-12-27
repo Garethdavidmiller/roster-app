@@ -255,8 +255,8 @@ test.describe('Windows High Contrast — a chosen control shows its choice', () 
     });
 
     // A GUIDE'S CHOSEN SECTION (bug and regression check, 13 Nov 2026). The guides load none of shared.css, so
-    // the app's ring never reached their one chosen control: the chip a tap, a link or the scroll lights gold,
-    // and the theme repaints gold as Canvas. guide-shell.css states the ring for them. Every guide wears the
+    // the app's ring never reached their one chosen control: the chip a tap, a link or the scroll lights,
+    // by a fill the theme repaints as Canvas. guide-shell.css states the ring for them. Every guide wears the
     // shell's chip, so one guide stands for five. The unchosen chip is the one after the chosen one, so on a
     // phone, where the bar scrolls and centres the chosen chip, both are in the bar's view.
     // The theme is on BEFORE the page loads, as it is for a reader who uses one. Switched on mid-jump it reflows the
@@ -403,17 +403,24 @@ test.describe('Windows High Contrast — a filled button keeps its shape', () =>
 // card, box and pill lost its edge, the cards running into each other. guide-shell.css now gives each a thin border in the
 // theme's own colours. Counted as the filled buttons above are: the control's outer band against the colour just outside.
 test.describe('Windows High Contrast — a guide keeps its edges', () => {
-    test('the Rangers guide\'s key, its steps and its notes are boxes: a hairline on screen, an edge under a theme', async ({ page }) => {
-        // Their shadow was their only edge, and Satin sets it to none: white on a 98% white page, on screen as well as here.
+    // A white box that is not a card: its shadow was its only edge, and Satin sets it to none, so it was white on a 98% white
+    // page, on screen as well as here.
+    for (const [guide, url, sels] of /** @type {Array<[string, string, string[]]>} */ ([
+        ['Rangers', '/rangers-guide.html', ['.key', '.check-steps', '.rr-notes']],
+        ['Railcard', '/railcard-guide.html', ['.gotchas', 'div.check', '.digital']],
+        ['FIP', '/fip-guide.html', ['#country-ro']],
+    ])) test(`the ${guide} guide's white boxes that are not cards: a hairline on screen, an edge under a theme`, async ({ page }) => {
         await seedSession(page);
-        await page.goto('/rangers-guide.html');
-        for (const sel of ['.key', '.check-steps', '.rr-notes']) {
+        await page.goto(url);
+        for (const sel of sels) {
             const box = page.locator(sel).first();
             expect(await box.evaluate(el => getComputedStyle(el).boxShadow), `${sel}: no hairline`).toContain('inset');
+            // …and nothing inside paints over it.
+            expect(await box.evaluate(el => getComputedStyle(/** @type {Element} */ (el.firstElementChild)).backgroundColor), `${sel}: what is in it covers the hairline`).toBe('rgba(0, 0, 0, 0)');
         }
         await page.emulateMedia({ forcedColors: 'active' });
         await expectForced(page);
-        for (const sel of ['.key', '.check-steps', '.rr-notes']) {
+        for (const sel of sels) {
             const box = page.locator(sel).first();
             await stillPage(page);
             const n = await edgePixels(page, box);
@@ -728,6 +735,20 @@ test.describe('Windows High Contrast — Pay\'s states keep their edges', () => 
             const edge = await drawnBy(page, loc, `${sel} { border-style: none !important; }`);
             expect(edge, `${what} has ${edge} px of edge under forced colours — loose words on the page`).toBeGreaterThan(40);
         }
+
+        // WHERE EACH POUND GOES: the bar's parts were fills alone, so it and its key drew nothing. A pattern each, the key's square
+        // the same one, so no two parts look alike.
+        const parts = await page.locator('#payBreakLegend .pbl-dot').evaluateAll(dots => dots.map(d => [...d.classList].find(c => c.startsWith('pbb-')) ?? ''));
+        expect(parts, 'premise: a payslip with four parts').toEqual(['pbb-pension', 'pbb-tax', 'pbb-ni', 'pbb-net']);
+        await page.locator('#payBreakLegend').scrollIntoViewIfNeeded();
+        await stillPage(page);
+        const looks = [];
+        for (const part of parts) looks.push(colourCounts(await page.locator(`#payBreakLegend .${part}`).screenshot({ scale: 'css' })).all);
+        expect(new Set(looks).size, `the key's squares: ${looks.join(' | ')}`).toBe(4);
+        for (const part of parts) {
+            const drawn = await drawnBy(page, page.locator('#payBreakBar'), `#payBreakBar .${part} { visibility: hidden !important; }`);
+            expect(drawn, `${part} has ${drawn} px on the bar under forced colours`).toBeGreaterThan(40);
+        }
     });
 });
 
@@ -851,6 +872,24 @@ test.describe('Windows High Contrast — the card pages keep their buttons', () 
         await expectEdges(page, ['.nl-tile[aria-pressed="false"]', '.nl-back']);
         await page.setViewportSize({ width: 700, height: 1000 });   // one proposal's weeks at a time, so its tabs
         await expectEdges(page, ['.nl-tab[aria-pressed="false"]']);
+    });
+
+    test('New CEA Link: the film\'s Play triangle, and the line of parts beneath it', async ({ page }) => {
+        await seedSession(page);
+        await page.goto('/newlink.html');
+        await expect(page.locator('#nlFilmPlay')).toBeVisible();
+        await expect(page.locator('.nl-stop')).toHaveCount(6);
+        await expectForced(page);
+        await expectEdges(page, ['.nl-film-card']);
+        const triangle = await drawnBy(page, page.locator('.nl-film-mark'), '.nl-film-mark::before { visibility: hidden !important; }');
+        expect(triangle, `the Play triangle has ${triangle} px under forced colours`).toBeGreaterThan(40);
+        const stop = page.locator('.nl-stop').nth(2);
+        const dot = await drawnBy(page, stop, '.nl-stop::after { visibility: hidden !important; }');
+        expect(dot, `a part's dot has ${dot} px under forced colours`).toBeGreaterThan(40);
+        const line = await drawnBy(page, stop, '.nl-stop::before { visibility: hidden !important; }');
+        expect(line, `the line between the parts has ${line} px under forced colours`).toBeGreaterThan(40);
+        const played = await drawnBy(page, stop, '.nl-stop::after { background: ButtonText !important; }');
+        expect(played, 'a part still to come is a ring, not the full dot of one played').toBeGreaterThan(8);
     });
 
     test('the Calendar: the month\'s arrows, the leave panel\'s, and Team View\'s', async ({ page }) => {

@@ -41,8 +41,8 @@
                than dragging the plan sideways. The table cells below keep `break-word` (their comment says why). */
             overflow-wrap: anywhere;
         }
-        /* On a laptop the Huddle sits in every page's band, not 1504px across;
-           the padded box still scrolls, so the scrollbar keeps the edge. The centred loading line is left out. */
+        /* On a computer its prose keeps a reading measure inside the 760px sheet (shared-cards.css); a table takes the
+           sheet's whole width. */
         @media screen and (min-width: 1024px) {
             #huddleViewerBody > :is(p, ul, ol, h1, h2, h3):not(#huddleViewerLoading) { max-width: 68ch; }
         }
@@ -85,7 +85,7 @@
         /* Notification auto-open of a PDF/DOCX Huddle: an explicit tap is required
            so window.open() runs from a real gesture (avoids the pop-up block) and
            opens a Custom Tab over the intact standalone PWA. */
-        .huddle-open-btn {
+        .huddle-open-btn, .doc-open-btn {
             align-items: center;
             gap: 8px;
             border: none;
@@ -94,7 +94,7 @@
             touch-action: manipulation;
             transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
         }
-        .huddle-open-btn:active { transform: scale(var(--press-scale)); }   /* one press for both viewers' buttons (.doc-open-btn) */
+        :is(.huddle-open-btn, .doc-open-btn):active { transform: scale(var(--press-scale)); }
 
         /* ---- Circular / Newsletter viewer (#docViewer) ---- */
         /* .lb-content is structural only — the card theme lives here in the ID, per the lightbox convention.
@@ -102,27 +102,16 @@
         #docViewerContent {
             margin: auto;
             /* CAPPED (lightbox review R1-5): it had no cap, so large text on a phone on its side could put
-               its ✕ off the screen with no way to scroll to it. Its ✕ is the light one, `.lb-close`'s own. */
+               its ✕ off the screen with no way to scroll to it. */
             max-height: var(--modal-max-h);
         }
         .doc-viewer-title {
             font-weight: 700;
             color: var(--primary-blue);
-            /* ON THE ✕ LINE, NOT UNDER IT (owner-approved) — the day panel's shape. The side padding
-               keeps the title off the ✕'s 34px reach: 40px leaves a 6px floor, on BOTH sides because the
-               text is centred. A long name wraps (`balance`): a wrap is legible, an overlap a fault. */
+            /* ON THE ✕ LINE, NOT UNDER IT (owner-approved), its right side kept clear of the ✕ (shared-cards.css). A long
+               name wraps (`balance`): a wrap is legible, an overlap a fault. */
             text-wrap: balance;
         }
-        .doc-open-btn {
-            align-items: center;
-            gap: 8px;
-            border: none;
-            font-family: inherit;   /* a <button> does not inherit the page font — it rendered in Arial */
-            cursor: pointer;
-            touch-action: manipulation;
-            transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
-        }
-        .doc-open-btn:active { transform: scale(var(--press-scale)); }
 
         /* ---- Month/year jump picker overlay ---- */
         /* #monthJumpOverlay uses .lb-overlay, in the lightbox band like every dialog (a literal 7000 put it

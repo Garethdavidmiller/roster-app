@@ -97,7 +97,7 @@ test('back pay (S3): the four parts on the award payslip — April’s days, the
     await expect(page.locator('#bpLedgerPayslip')).toHaveText('£402.75');
     await expect(page.locator('#bpLedgerDiff')).toHaveText(`${money(gap)} less`);
     await expect(page.locator('#bpLedgerHint')).toHaveText(`Your payslip’s back pay is ${money(gap)} less than the estimate. `
-        + 'If yours is lower, check you added every back-pay line.');
+        + 'Check you added every back-pay line. If you did, and the gap is more than a few pounds, ask Resources or your manager.');
     // The tile is the typed figure, no longer "roughly"; the breakdown belongs to compute mode.
     await expect(page.locator('#backPayTotalAmt')).toHaveText('£402.75');
     await expect(page.locator('#backPayTotalQ')).toBeHidden();

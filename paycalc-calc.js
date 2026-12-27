@@ -503,7 +503,8 @@ const NON_CUMULATIVE_MARKER = new RegExp(`[/-]?\\(?(?:${WEEK_OR_MONTH_1}(?:[/-]?
  *   code — upper case, spaces removed, 1257L when blank: what the member is told was used;
  *   base — the code without its marker or a Welsh C; marker — the week 1 / month 1 text, or '';
  *   recognised — a shape this engine prices on its own terms. An unknown one is priced on the DEFAULT allowance, so
- *   `code` is then what was typed, not what was priced.
+ *   `code` is then what was typed, not what was priced. FOUR DIGITS AT MOST: five is £100,000 of tax-free pay, so a digit
+ *   typed twice ("12257L"), which took no tax at all and said nothing.
  */
 export function readTaxCode(taxCode) {
   const code = String(taxCode ?? '').toUpperCase().replace(/\s+/g, '') || '1257L';
@@ -513,7 +514,7 @@ export function readTaxCode(taxCode) {
   return {
     code, base, marker, nonCumulative: !!found, scottish: /^S/.test(base),
     // Mirrors computeTax's branches.
-    recognised: /^(NT|S?BR|S?D[01]|SD[23]|S?0T|S?K\d+|S?\d+[LMNT])$/.test(base),
+    recognised: /^(NT|S?BR|S?D[01]|SD[23]|S?0T|S?K\d{1,4}|S?\d{1,4}[LMNT])$/.test(base),
   };
 }
 
@@ -555,10 +556,10 @@ export function computeTax(sacGross, taxCode, t, { ytdPay = null, ytdTax = null,
     // table routines, 4.3.1). Added on the CUMULATIVE path and for a week 1 / month 1 code, which 8.1 works as a year's first payslip; NEVER to the
     // one-payslip estimate of a cumulative code: MEASURED against the thirteen real 2025/26 payslips, and "consistent" fails them (paycalc.md).
     const top = cumulative || isNonCum ? 9 : 0;
-    const km = baseCode.match(/^S?K(\d+)$/);
+    const km = baseCode.match(/^S?K(\d{1,4})$/);
     if (km) return -((parseInt(km[1]) * 10 + top) / P_YR); // K code: negative allowance
     // L, M, N and T all encode the allowance as code number × 10; the suffix only says WHY.
-    const nm = baseCode.match(/^S?(\d+)[LMNT]$/);
+    const nm = baseCode.match(/^S?(\d{1,4})[LMNT]$/);
     if (nm) return (parseInt(nm[1]) * 10 + top) / P_YR;
     return pa;
   }
@@ -594,7 +595,7 @@ export function computeTax(sacGross, taxCode, t, { ytdPay = null, ytdTax = null,
   // valid; null = not provided): ytdTax defaulting to 0 would massively overstate tax.
   // HMRC's "overriding limit" (PAYE Regs, reg 23): tax DEDUCTED may never exceed 50% of the period's taxable payment. It
   // stands for every code, but only a K code's own working can reach it; figures that fit any other code cannot, and one that does not is bounded by the pay. Next period's cumulative working collects the rest, so this caps the deduction, not the liability.
-  const isKCode = /^S?K\d+$/.test(baseCode);
+  const isKCode = /^S?K\d{1,4}$/.test(baseCode);
   const overridingLimit = isKCode ? Math.max(0, sacGross) * 0.5 : Infinity;
   /** This payslip on its own: the estimate without Year to Date figures. */
   const standard = () => ({ tax: taxPennies(Math.min(taxOnAmount(sacGross, null), overridingLimit)), usingCumulative: false,

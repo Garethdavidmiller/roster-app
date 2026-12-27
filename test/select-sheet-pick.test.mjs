@@ -1,26 +1,17 @@
 // @ts-check
 // @lane hygiene
 /**
- * WHEN A PICK IS APPLIED — organised by what a wrong answer COSTS.
+ * select-sheet-pick.test.mjs — WHEN A PICK IS APPLIED. Two failures, not alike:
  *
- * `openOptionSheet` reports a tapped row to its caller, and the WHEN is a rule with two failure
- * directions that are not symmetrical:
+ *   TOO EARLY is dangerous and intermittent. The sheet's close issues a `history.back()` whose popstate arrives later; a
+ *   caller that opens a dialog before that echo pushes an entry the traversal then pops, so the dialog closes the instant it
+ *   opened. It depends on how fast the browser answers, so it does not reproduce on demand.
  *
- *   TOO EARLY is the dangerous one and it is intermittent. The sheet's close issues a
- *   `history.back()` whose popstate arrives later; a caller that opens a dialog before that echo
- *   pushes an entry the traversal then pops, so the dialog closes itself the instant it opened.
- *   The Link Designer grid editor opens `promptDialog` from exactly this callback. Nothing errors, and it
- *   depends on how fast the browser answers, so it does not reproduce on demand.
+ *   TOO LATE only costs time: a fixed 320 ms on every pick, once.
  *
- *   TOO LATE only costs time — but it cost every pick in the app 320 ms for six releases, a fixed
- *   timer standing in for two events the overlay already reports (v23.61 replaced it).
- *
- * So the contract pinned here is ORDER, not duration: the caller's preview fires on the tap, the
- * pick fires when — and only when — the lightbox's close() promise has resolved, and a dismissed
- * sheet fires neither. The lightbox is a fake with a hand-held promise, because the moment being
- * tested is the gap between two events, and a real fade would close it before an assertion ran.
- *
- * Part of test:hygiene. Run: node scripts/run-tests.mjs test/select-sheet-pick.test.mjs
+ * So what is held is ORDER, not duration: the caller's preview fires on the tap, the pick when, and only when, the lightbox's
+ * close() promise has resolved, and a dismissed sheet fires neither. The lightbox is a fake with a hand-held promise,
+ * because what is tested is the gap between two events.
  */
 import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';

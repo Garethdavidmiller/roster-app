@@ -5,7 +5,7 @@
  * What more than one calendar-*.spec.js file needs is in calendar-helpers.js.
  */
 import { test, expect } from './fixtures.js';
-import { seedMember, seedCalendarMember, seedMemberSession, isTouchProject } from './helpers.js';
+import { seedMember, seedCalendarMember, seedMemberSession, isTouchProject, pageTimePasses } from './helpers.js';
 
 // Calendar access
 // The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026; from
@@ -15,14 +15,6 @@ import { seedMember, seedCalendarMember, seedMemberSession, isTouchProject } fro
 // (`seedCalendarMember`) — the member's own calendar. The gate itself is calendar-access.spec.js.
 test.beforeEach(async ({ page }) => { await seedCalendarMember(page); });
 
-/**
- * Let `ms` pass ON THE PAGE'S OWN CLOCK, for a wait that proves an ABSENCE and so has nothing to wait for (test audit,
- * 22 Dec 2026). A sleep counted out here in the test says nothing about the page: on a starved machine the page may not
- * have run its own timers yet, and "nothing happened" is then true of any code. A timer set in the page fires after
- * every timer the page had already set for sooner — the redraw's 60ms polls among them — however slow the machine is.
- * @param {import('@playwright/test').Page} page @param {number} ms
- */
-const pageTimePasses = (page, ms) => page.evaluate((n) => new Promise(resolve => setTimeout(resolve, n)), ms);
 
 // Swipe helper — a real pointer drag across the grid. Left drag = next month, right = previous.
 //

@@ -1,23 +1,12 @@
 // @lane hygiene
 /**
- * Unit tests for the overlay layer's Android-Back history STACK (overlay-history.js, reached through
- * overlay.js's re-exports: _pushOverlayState /
- * _clearOverlayHistory + the popstate listener).
+ * The overlay layer's Android-Back history STACK (overlay-history.js, through overlay.js's re-exports).
  * Run with: node scripts/run-tests.mjs test/overlay-history.test.mjs
  *
- * The existing overlay.test.mjs stubs window.addEventListener as a no-op, so it can't
- * dispatch popstate. This suite installs a capturing harness (records the popstate
- * handler + counts history.pushState/back) BEFORE importing overlay.js, and re-imports
- * a FRESH module instance per test (query-string cache-bust) so the module-level stack
- * state never leaks between tests.
- *
- * Model:
- *   - history.pushState()  → pushCount++
- *   - history.back()       → backCount++, then fires the captured popstate handler
- *                            (the "echo" the real browser sends after a programmatic back)
- *   - pressBack()          → fires the popstate handler WITHOUT a history.back() call —
- *                            models a hardware/Android Back press (the browser popped the
- *                            entry itself; our code must not double-pop).
+ * It records the popstate handler and counts pushState/back BEFORE importing overlay.js, and imports a FRESH module per test,
+ * so the module-level stack never leaks between tests. `history.back()` counts, then fires the handler: the ECHO a browser
+ * sends after a programmatic back. `pressBack()` fires it WITHOUT one: a hardware Back, whose entry the browser has already
+ * popped, so our code must not pop again.
  */
 
 import { test, describe, beforeEach, afterEach } from 'node:test';
@@ -55,11 +44,9 @@ global.document = /** @type {any} */ ({
 /** Fire a hardware/Android Back press: the browser already popped the entry. */
 function pressBack() { popstateHandler?.(); }
 
-// A FRESH overlay.js IS NOT ENOUGH SINCE THE STACK LEFT IT (25 Nov 2026). The stack's state and its
-// popstate listener live in overlay-history.js, which overlay.js imports and re-exports; a cache-busted
-// overlay.js alone would re-link the SAME overlay-history.js, whose listener registered once, on the
-// first test, and never again. So a module loaded under a `?history-test=N` query hands the same query to
-// every relative import it makes: each test gets the whole overlay layer fresh, as it did when it was one file.
+// A FRESH overlay.js IS NOT ENOUGH: a cache-busted one re-links the SAME overlay-history.js, whose listener registered once,
+// on the first test. So a module loaded under a `?history-test=N` query hands the same query to every relative import it
+// makes, and each test gets the whole overlay layer fresh.
 registerHooks({
     resolve(specifier, context, nextResolve) {
         const resolved = nextResolve(specifier, context);
@@ -75,68 +62,178 @@ let _seq = 0;
  *  (fresh module-level stack + popstate registration). */
 async function freshOverlay() {
     pushCount = 0; backCount = 0; popstateHandler = null;
-    document.body.classList.remove('notice-arriving');   // an earlier test's notice, still within its half second
+    document.body.classList.remove('overlay-arriving');   // an earlier test's notice, still within its half second
     return import('../overlay.js?history-test=' + (_seq++));
 }
 
-// A reload with the menu or a lightbox open comes back closed, standing on the entry that had pushed: the next Back did
-// nothing (menu audit, 27 Dec 2026). The app reloads itself for an update while the phone is put away.
+// AN ENTRY NOTHING ANSWERS IS NEVER STOOD ON (menu audit, 27 Dec 2026). A reload with the menu or a lightbox open comes back
+// closed, standing on the entry that had pushed; a notification tapped with one open leaves its entry beneath the tap's; and
+// Forward leads to a closed thing's. Each was a Back that did nothing.
 // It steps off only once LOADED, for a browser answers `history.back()` no sooner; what opens before then takes the entry
 // over. Stepping at once let a notice push over the step on its way, and closing the notice left the app (v31.31's CI).
-describe('a page that starts on an entry left by a reload', () => {
-    const w = /** @type {any} */ (globalThis), h = /** @type {any} */ (history), wasAdd = w.window.addEventListener;
+// The history here is a real one: a list and a place in it, whose moves land LATER, as a browser's do.
+describe('an entry nothing answers is never stood on', () => {
+    const w = /** @type {any} */ (globalThis), h = /** @type {any} */ (history);
+    const was = { add: w.window.addEventListener, push: h.pushState, back: h.back };
+    const BOX = { mybOverlay: true }, MENU = { mybNavPanel: 1234.5 };
     /** @type {(() => void)|null} */ let load = null;
-    /** @type {object[]} */ let took = [];
+    /** @type {any[]} */ let entries = [];
+    let at = 0, backs = 0;
+    const here = () => { h.state = entries[at]; };
+    /** The browser moves, and says so once it has. @param {number} n @param {number} [ms] */
+    const go = (n, ms = 1) => { setTimeout(() => { if (entries[at + n] === undefined) return; at += n; here(); popstateHandler?.(); }, ms); };
+    /** The page comes up on the last of these entries. @param {any[]} states */
+    const startsOn = (states) => { entries = [...states]; at = states.length - 1; here(); };
+    /** A notification tapped: its `#link` is an entry of its own, and fires a popstate. */
+    const tap = () => { entries.splice(at + 1); entries.push(null); at += 1; here(); popstateHandler?.(); };
+    /** Turns, not one long wait: each lets a step take its own, so a machine that stalls cannot end the wait between two of them. */
+    const settled = async () => { for (let turn = 0; turn < 12; turn++) await new Promise(r => setTimeout(r, 2)); };
+    const loaded = () => { w.document.readyState = 'complete'; load?.(); return settled(); };
     beforeEach(() => {
-        load = null; took = [];
+        load = null; backs = 0;
         w.document.readyState = 'loading';
-        w.window.addEventListener = (/** @type {string} */ type, /** @type {any} */ fn) => { if (type === 'load') load = fn; else wasAdd(type, fn); };
-        h.replaceState = (/** @type {object} */ s) => { took.push(s); h.state = s; };
+        w.window.addEventListener = (/** @type {string} */ type, /** @type {any} */ fn) => { if (type === 'load') load = fn; else was.add(type, fn); };
+        h.pushState = (/** @type {any} */ s) => { entries.splice(at + 1); entries.push(s); at += 1; here(); };
+        h.replaceState = (/** @type {any} */ s) => { entries[at] = s; here(); };
+        h.back = () => { backs += 1; go(-1); };
     });
-    afterEach(() => { h.state = undefined; delete h.replaceState; delete w.document.readyState; w.window.addEventListener = wasAdd; });
-    const loaded = () => { load?.(); return new Promise(r => setTimeout(r, 1)); };
+    afterEach(() => {
+        w.window.addEventListener = was.add; h.pushState = was.push; h.back = was.back; h.state = undefined;
+        delete h.replaceState; delete w.document.readyState;
+    });
 
-    for (const [left, state, steps] of /** @type {Array<[string, any, number]>} */ ([
-        ['a lightbox', { mybOverlay: true }, 1], ['the menu', { mybNavPanel: 1234.5 }, 1],
-        ['nothing', null, 0], ['a guide\'s own mark', { mybGuideLanding: true }, 0],
+    for (const [left, states, stands] of /** @type {Array<[string, any[], number]>} */ ([
+        ['a lightbox', [null, BOX], 0], ['the menu', [null, MENU], 0], ['two things, one over the other', [null, MENU, BOX], 0],
+        ['nothing', [null], 0], ['a guide\'s own mark', [null, { mybGuideLanding: true }], 1],
     ])) {
-        test(`${left}: ${steps} step${steps === 1 ? '' : 's'} once loaded, and never before`, async () => {
-            h.state = state;
+        test(`a reload with ${left} open: once loaded, and never before, the page stands on its own entry`, async () => {
+            startsOn(states);
             const { _pushOverlayState } = await freshOverlay();
-            assert.equal(backCount, 0, 'a step asked for mid-load lands after whatever opens next');
+            await settled();
+            assert.equal(at, states.length - 1, 'a step asked for mid-load lands after whatever opens next');
             await loaded();
-            assert.equal(backCount, steps);
-            h.state = null;   // where the step landed
+            assert.deepEqual([at, entries[at]], [stands, states[stands]]);
             const calls = /** @type {string[]} */ ([]);
             _pushOverlayState(() => calls.push('A'));
-            assert.equal(pushCount, 1, 'an entry of its own');
-            pressBack();
-            assert.deepEqual(calls, ['A'], 'the next Back is a Back again');
+            assert.equal(at, stands + 1, 'an entry of its own');
+            go(-1); await settled();
+            assert.deepEqual([calls, at], [['A'], stands], 'the next Back is a Back again');
         });
     }
 
-    test('what opens before the load takes the entry over: none is added, none stepped off, and its close takes it away', async () => {
-        h.state = { mybNavPanel: 1234.5 };
-        const { _pushOverlayState, _clearOverlayHistory, pushEntry } = await freshOverlay();
+    test('what opens before the load takes the entry over, and its close leaves neither it nor the one beneath', async () => {
+        startsOn([null, BOX, MENU]);
+        const { _pushOverlayState, _clearOverlayHistory } = await freshOverlay();
         const close = () => {};
         _pushOverlayState(close);
-        assert.deepEqual([pushCount, took], [0, [{ mybOverlay: true }]]);
-        pushEntry({ mybNavPanel: 5 });
-        assert.equal(pushCount, 1, 'one entry can be taken over once');
+        assert.deepEqual([at, entries.length], [2, 3], 'an entry was added over the one nobody answers');
         await loaded();
-        assert.equal(backCount, 0, 'the entry is somebody\'s now');
-        _clearOverlayHistory(close);
-        assert.equal(backCount, 1);
+        assert.equal(at, 2, 'the entry is somebody\'s now');
+        _clearOverlayHistory(close); await settled();
+        assert.equal(at, 0, 'the next Back would do nothing');
     });
 
-    test('a tapped #link, which stands on an entry of its own, is neither taken over nor stepped off', async () => {
-        h.state = { mybOverlay: true };
-        const { _pushOverlayState } = await freshOverlay();
-        h.state = null;   // the tap's entry, above the one left behind
+    // The first flag for this was set at the start and never put down when Back was pressed mid-load.
+    test('Back pressed while the page loads, then two things opened and closed: the page is still there', async () => {
+        startsOn([null, null, BOX, MENU]);
+        const { _pushOverlayState, _clearOverlayHistory } = await freshOverlay();
+        go(-1); await settled();
+        assert.equal(at, 2, 'stepped mid-load, onto whatever opens next');
         await loaded();
-        assert.equal(backCount, 0);
-        _pushOverlayState(() => {});
-        assert.deepEqual([pushCount, took], [1, []]);
+        assert.equal(at, 1);
+        const first = () => {}, second = () => {};
+        _pushOverlayState(first); _pushOverlayState(second);
+        assert.equal(at, 3, 'the second took the first one\'s entry');
+        _clearOverlayHistory(second); await settled();
+        _clearOverlayHistory(first); await settled();
+        assert.equal(at, 1, 'closing both left the page');
+    });
+
+    test('a notification tapped with a lightbox open: it closes, the tap\'s own entry stands, and one Back leaves nothing to press twice', async () => {
+        startsOn([null]);
+        const { _pushOverlayState } = await freshOverlay();
+        await loaded();
+        const calls = /** @type {string[]} */ ([]);
+        _pushOverlayState(() => calls.push('closed'));
+        tap(); await settled();
+        assert.deepEqual([calls, at], [['closed'], 2], 'a tapped link stands on its own entry, and is not stepped off');
+        go(-1); await settled();
+        assert.equal(at, 0, 'Back landed on the closed lightbox\'s entry, and did nothing');
+    });
+
+    test('a tap\'s entry taken back off by the page, with a viewer opened as that lands: the viewer takes the dead entry over', async () => {
+        startsOn([null]);
+        const o = await freshOverlay();
+        await loaded();
+        let held = false;   // the drawer: it lets go as the tap's pop reaches it
+        o.registerPopInterceptor(() => { const mine = held && h.state !== MENU; held = false; return mine; }, () => held);
+        o.pushEntry(MENU); held = true;
+        tap(); await settled();
+        const close = () => {};
+        h.back(); o.suppressNextPop(); o.whenHistorySettled(() => o._pushOverlayState(close));   // doc-viewer-common.js
+        await settled();
+        assert.deepEqual([at, entries[at]], [1, BOX], 'the viewer stood on an entry above the drawer\'s dead one');
+        o._clearOverlayHistory(close); await settled();
+        assert.equal(at, 0);
+    });
+
+    test('two closed in one breath: the first Back lands with the second on its way, and no third is asked for', async () => {
+        startsOn([null, null]);
+        const { _pushOverlayState, _clearOverlayHistory } = await freshOverlay();
+        await loaded();
+        const lower = () => {}, upper = () => {};
+        _pushOverlayState(lower); _pushOverlayState(upper);
+        h.back = () => { backs += 1; go(-1, backs * 10); };
+        _clearOverlayHistory(upper); _clearOverlayHistory(lower);
+        await settled(); await settled();
+        assert.equal(at, 1, 'one Back too many left the page');
+    });
+
+    test('Forward onto a closed thing\'s entry comes straight back', async () => {
+        startsOn([null]);
+        const { _pushOverlayState, _clearOverlayHistory } = await freshOverlay();
+        await loaded();
+        const close = () => {};
+        _pushOverlayState(close); _clearOverlayHistory(close); await settled();
+        go(1); await settled();
+        assert.equal(at, 0);
+    });
+
+    test('an entry the drawer HOLDS is never stepped off as a question over it closes; once it lets go, it is', async () => {
+        startsOn([null]);
+        const o = await freshOverlay();
+        await loaded();
+        let held = true;
+        o.pushEntry(MENU);
+        o.registerPopInterceptor(() => held && h.state !== MENU, () => held);
+        const question = () => {};
+        o._pushOverlayState(question);
+        assert.equal(at, 2, 'the question took the open menu\'s entry');
+        o._clearOverlayHistory(question); await settled();
+        assert.equal(at, 1, 'the menu is open, and its entry was taken from under it');
+        o._pushOverlayState(question); held = false;
+        o._clearOverlayHistory(question); await settled();
+        assert.equal(at, 0);
+    });
+
+    // With reduced motion a question has gone as its Back lands, so "Leave" follows the link in that same moment: the entry
+    // is let go of, to be replaced, and a step back there cancelled the page change (Chromium drops a load a Back overtakes).
+    test('"Leave" on a question over a lightbox follows the link, and no step back cancels it', async () => {
+        startsOn([null]);
+        const o = await freshOverlay();
+        await loaded();
+        const about = () => {}, question = () => {};
+        o._pushOverlayState(about); o._pushOverlayState(question);
+        /** @type {string[]} */ const left = [];
+        const wasLocation = w.location;
+        w.location = { href: 'https://example.test/admin.html', origin: 'https://example.test', pathname: '/admin.html', search: '', replace: (/** @type {string} */ to) => left.push(to) };
+        try {
+            const link = { href: 'https://example.test/', target: '', getAttribute: () => './', hasAttribute: () => false };
+            o._clearOverlayHistory(question);
+            o.whenHistorySettled(() => o.followLinkOutOf({ close: about }, /** @type {any} */ ({ target: { closest: () => link }, preventDefault() {} })));
+            await settled();
+            assert.deepEqual([left, at, backs], [['https://example.test/'], 1, 1], 'the page was stepped back as it was leaving');
+        } finally { w.location = wasLocation; }
     });
 });
 
@@ -334,16 +431,18 @@ describe('whenHistorySettled — the popstate echo, not a timer', () => {
         assert.equal(ran, 1);
     });
 
-    test('an outstanding echo → waits for it, then runs exactly once', async () => {
+    test('an outstanding echo → waits for it, then runs exactly once, whatever the one before it did', async (t) => {
         const { _pushOverlayState, _clearOverlayHistory, whenHistorySettled } = await freshOverlay();
+        const said = t.mock.method(console, 'error', () => {});
         silentBack();
         _pushOverlayState(() => {});
         _clearOverlayHistory();                 // history.back() issued, echo NOT yet arrived
         let ran = 0;
+        whenHistorySettled(() => { throw new Error('one caller\'s fault'); });
         whenHistorySettled(() => { ran++; });
         assert.equal(ran, 0, 'the echo is outstanding — a dialog opened now would be popped');
         pressBack();                            // the echo lands
-        assert.equal(ran, 1, 'and the waiter runs on it');
+        assert.deepEqual([ran, said.mock.callCount()], [1, 1], 'and both waiters run on it');
         pressBack();                            // a later, unrelated pop
         assert.equal(ran, 1, 'once');
     });
@@ -553,14 +652,16 @@ describe('confirmDialog — a dismissal, a button, and a second tap during the f
     });
 
     /** Open the real dialog. Reduced motion closes it at once; otherwise the fade waits for `settle()`.
-     *  @param {any} opts @param {{ fade?: boolean }} [how] */
-    async function open(opts, { fade = false } = {}) {
+     *  Its first half second, when an offer takes no taps, is over unless `arriving` is asked for.
+     *  @param {any} opts @param {{ fade?: boolean, arriving?: boolean }} [how] */
+    async function open(opts, { fade = false, arriving = false } = {}) {
         const { confirmDialog } = await freshOverlay();
         /** @type {any} */ (global.window).matchMedia = () => ({ matches: !fade });
         let value = /** @type {any} */ ('pending');
         const p = confirmDialog({ message: 'Restore your unsaved changes from 14:20?', confirmLabel: 'Restore', cancelLabel: 'Discard', ...opts });
         p.then((/** @type {any} */ v) => { value = v; });
         const overlay = /** @type {any} */ (global.document.body).children.at(-1);
+        if (!arriving) global.document.body.classList.remove('overlay-arriving');
         return {
             overlay, confirm: find(overlay, 'dialog-btn-confirm'), cancel: find(overlay, 'dialog-btn-cancel'),
             escape: () => keydown.slice().forEach(fn => fn({ key: 'Escape', preventDefault() {} })),
@@ -591,6 +692,26 @@ describe('confirmDialog — a dismissal, a button, and a second tap during the f
         const restore = await open({ dismissResult: null });
         restore.confirm.fire('click');
         assert.equal(await restore.result(), true);
+    });
+
+    // Only a question the app asks unprompted (its dismissal is NOT its Cancel) holds taps: its "Discard" deletes kept work.
+    test('an offer that opens by itself takes no tap for its first half second; a question somebody asked for does at once', async () => {
+        const held = () => global.document.body.classList.contains('overlay-arriving');
+        const offer = await open({ dismissResult: null }, { arriving: true });
+        assert.ok(held(), 'a tap already on its way could land on Discard');
+        offer.overlay.fire('click');
+        assert.equal(await offer.result(), 'pending', 'a tap meant for the page dismissed the offer');
+        offer.escape();
+        assert.equal(await offer.result(), null, 'a key is an answer at once');
+        global.document.body.classList.remove('overlay-arriving');
+        const report = await open({ cancelLabel: null }, { arriving: true });
+        assert.ok(held(), 'a report comes when its work is done, and a tap already on its way dismissed it unread');
+        report.escape();
+        global.document.body.classList.remove('overlay-arriving');
+        const asked = await open({}, { arriving: true });
+        assert.equal(held(), false, 'the reader pressed something to get this one: it answers at once');
+        asked.overlay.fire('click');
+        assert.equal(await asked.result(), false);
     });
 
     test('a second tap during the fade changes nothing — the first answer stands', async () => {
@@ -671,6 +792,8 @@ describe('confirmDialog — a dismissal, a button, and a second tap during the f
         lost.box.checked = true;
         lost.confirm.fire('click');
         assert.deepEqual(await lost.result(), { confirmed: true, option: true });
+        const carried = await openWithOption({ option: { ...OPTION, checked: true } });
+        assert.equal(carried.box.checked, true, 'the question before this one was answered with it ticked');
     });
 
     for (const [how, decline] of /** @type {Array<[string, (d: any) => void]>} */ ([
@@ -688,17 +811,31 @@ describe('confirmDialog — a dismissal, a button, and a second tap during the f
         });
     }
 
-    test('a second choice confirms nothing: it says it was the one pressed, never the box, and a dismissal never says it', async () => {
+    // The box was thrown away by the second choice, so a reset asked for a LOST phone told that phone (27 Dec 2026).
+    test('a second choice confirms nothing: it says it was the one pressed and how the box stood, and a dismissal says neither', async () => {
         const asked = await openWithOption({ other: { label: 'Reset to their surname instead' } });
         const other = find(asked.overlay, 'dialog-other');
         assert.equal(other.textContent, 'Reset to their surname instead');
         asked.box.checked = true;
         other.fire('click');
-        assert.deepEqual(await asked.result(), { confirmed: false, option: false, other: true });
+        assert.deepEqual(await asked.result(), { confirmed: false, option: true, other: true });
+        const unticked = await openWithOption({ other: { label: 'x' } });
+        find(unticked.overlay, 'dialog-other').fire('click');
+        assert.deepEqual(await unticked.result(), { confirmed: false, option: false, other: true });
         const left = await openWithOption({ other: { label: 'x' } });
         left.escape();
         assert.deepEqual(await left.result(), { confirmed: false, option: false });
         assert.equal(find((await openWithOption()).overlay, 'dialog-other'), null, 'a question with none has no spare button');
+    });
+
+    test('a box the caller hands back ticked starts ticked, and still counts for nothing on Cancel', async () => {
+        const again = await openWithOption({ option: { ...OPTION, checked: true } });
+        assert.equal(again.box.checked, true);
+        again.cancel.fire('click');
+        assert.deepEqual(await again.result(), { confirmed: false, option: false });
+        const kept = await openWithOption({ option: { ...OPTION, checked: true } });
+        kept.confirm.fire('click');
+        assert.deepEqual(await kept.result(), { confirmed: true, option: true });
     });
 
     test('the box is named by its label, described by its hint, ticked by its whole row, and takes the first focus', async () => {
@@ -958,9 +1095,9 @@ describe('followLinkOutOf — the link\'s page takes the lightbox\'s history ent
     test('a lightbox closed by then (Back during its fade, the card still tappable) has no entry left: the link is followed as a push', async () => {
         const { mod, lb, overlay } = await openOne();
         pressBack();                                          // Back closed it; the browser took its entry
-        mod.followLinkOutOf(lb, /** @type {any} */ (click('./settings.html')));
+        mod.followLinkOutOf(lb, /** @type {any} */ (click('./?again=1')));   // this page's address with a query is another page
         assert.deepEqual(went.replaced, [], 'replacing would overwrite the PAGE\'s own entry, losing it from Back');
-        assert.deepEqual(went.assigned, ['https://example.test/settings.html']);
+        assert.deepEqual(went.assigned, ['https://example.test/?again=1']);
         overlay.fade();
     });
 

@@ -38,16 +38,6 @@
     margin-top: 4px;
   }
 
-  #resultRateNotice {
-    background: var(--al-confirm-bg);
-    border: 1px solid var(--accent-gold);
-    border-radius: var(--radius-sm);
-    padding: 10px 12px;
-    margin-top: 8px;
-    font-size: var(--type-small);
-    color: var(--primary-blue);
-  }
-
   .adj-controls { display: flex; gap: 5px; align-items: center; flex-shrink: 0; }
 
   /* An inline `display:none` in paycalc.html stays only where the script writes `style.display`. An element

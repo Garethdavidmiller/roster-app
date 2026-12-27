@@ -22,9 +22,9 @@ export function isRestShift(shift) {
 //   value := FLAVOUR [" RDW"] [" HH:MM-HH:MM"]
 //   FLAVOUR := "TRG" | "IND" | "ASSESS" | "TEAM" | "UNION" | "MEET"
 //
-// " RDW" marks a rest day; the optional range is the ACTUAL hours, entered by the admin — or, for a MEETING only,
-// printed on the roster ("10:00-14:00 MTG" imports as 'MEET 10:00-14:00'). The RECOGNITION grammar (OTHER_DAY_ALIASES
-// and BARE_OTHER_DAY) has a deliberate CommonJS duplicate in functions/roster-other-days.js: if the grammar changes,
+// " RDW" marks a rest day; the optional range is the ACTUAL hours, entered by the admin or printed on the roster beside
+// any of the six ("10:00-14:00 MTG" imports as 'MEET 10:00-14:00'). The RECOGNITION grammar (OTHER_DAY_ALIASES and
+// BARE_OTHER_DAY) has a deliberate CommonJS duplicate in functions/roster-other-days.js: if the grammar changes,
 // update both.
 
 /**

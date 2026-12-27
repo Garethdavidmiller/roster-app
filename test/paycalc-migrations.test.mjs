@@ -65,15 +65,23 @@ describe('memberSlug — one namespace per member', () => {
     });
 });
 
-// localStorage stub
+/** THE ONE STORAGE THIS FILE FAKES. Every write that lands is logged in `writes`, and reads, writes, removals and
+ *  enumeration can each be made to fail by predicate: `ctl.get(k, present)` throws a read; `ctl.set` throws a write;
+ *  `ctl.silentSet` and `ctl.silentDel` drop one without a word; `ctl.del` throws a removal; `ctl.enumerate()` throws
+ *  `length`/`key()`. */
 function makeLocalStorage(initial = {}) {
     const store = new Map(Object.entries(initial));
+    /** @type {string[]} */ const writes = [];
+    const never = () => false;
+    const ctl = { get: never, set: never, silentSet: never, del: never, silentDel: never, enumerate: never };
+    const boom = (/** @type {string} */ what) => { const e = new Error(`${what} refused`); e.name = 'SecurityError'; throw e; };
     return {
-        getItem(k)    { return store.has(k) ? store.get(k) : null; },
-        setItem(k, v) { store.set(k, String(v)); },
-        removeItem(k) { store.delete(k); },
-        key(i)        { return Array.from(store.keys())[i] ?? null; },
-        get length()  { return store.size; },
+        ctl, writes,
+        getItem(k)    { if (ctl.get(k, store.has(k))) boom('read'); return store.has(k) ? store.get(k) : null; },
+        setItem(k, v) { if (ctl.set(k)) boom('write'); if (!ctl.silentSet(k)) { writes.push(k); store.set(k, String(v)); } },
+        removeItem(k) { if (ctl.del(k)) boom('removal'); if (!ctl.silentDel(k)) store.delete(k); },
+        key(i)        { if (ctl.enumerate()) boom('key'); return Array.from(store.keys())[i] ?? null; },
+        get length()  { if (ctl.enumerate()) boom('length'); return store.size; },
         dump()        { return Object.fromEntries(store); },
     };
 }
@@ -480,23 +488,11 @@ describe('back-pay per-year migration (v17.86)', () => {
 //   · setItem THROWS — quota exceeded, private mode.
 //   · setItem silently does nothing — the shape a read-back catches and a try/catch does not.
 
-/** A localStorage stub where writes to keys matching `failOn` fail in the given way. */
+/** Writes to keys matching `failOn` fail in the given way. */
 function makeFailingStorage(initial = {}, failOn = () => false, mode = 'throw') {
-    const store = new Map(Object.entries(initial));
-    return {
-        getItem(k)    { return store.has(k) ? store.get(k) : null; },
-        setItem(k, v) {
-            if (failOn(k)) {
-                if (mode === 'throw') { const e = new Error('QuotaExceededError'); e.name = 'QuotaExceededError'; throw e; }
-                return;                       // silent no-op — the nastier shape
-            }
-            store.set(k, String(v));
-        },
-        removeItem(k) { store.delete(k); },
-        key(i)        { return Array.from(store.keys())[i] ?? null; },
-        get length()  { return store.size; },
-        dump()        { return Object.fromEntries(store); },
-    };
+    const ls = makeLocalStorage(initial);
+    ls.ctl[mode === 'throw' ? 'set' : 'silentSet'] = failOn;
+    return ls;
 }
 
 describe('a migration that cannot write does not delete', () => {
@@ -611,25 +607,11 @@ describe('a migration that cannot write does not delete', () => {
 // The one test that reached a retry turned removal back ON before it, so neither branch was ever run
 // with the refusal still in force. These keep it refused across loads, and record every write.
 
-/** A storage whose removals are refused for keys `ctl.refuse` names, for as long as it says so, and
- *  whose writes throw for keys `ctl.failSet` names. Every successful write is logged in `writes`. */
+/** A storage no key can be removed from, until `ctl.silentDel` says otherwise. */
 function makeStubbornStorage(initial = {}) {
-    const store = new Map(Object.entries(initial));
-    /** @type {string[]} */
-    const writes = [];
-    const ctl = { refuse: (/** @type {string} */ _k) => true, failSet: (/** @type {string} */ _k) => false };
-    return {
-        ctl, writes,
-        getItem(k)    { return store.has(k) ? store.get(k) : null; },
-        setItem(k, v) {
-            if (ctl.failSet(k)) { const e = new Error('QuotaExceededError'); e.name = 'QuotaExceededError'; throw e; }
-            writes.push(k); store.set(k, String(v));
-        },
-        removeItem(k) { if (!ctl.refuse(k)) store.delete(k); },
-        key(i)        { return Array.from(store.keys())[i] ?? null; },
-        get length()  { return store.size; },
-        dump()        { return Object.fromEntries(store); },
-    };
+    const ls = makeLocalStorage(initial);
+    ls.ctl.silentDel = () => true;
+    return ls;
 }
 
 /** One page load: a fresh module namespace, then the real migrations. */
@@ -679,7 +661,7 @@ describe('a legacy source that will not be removed, load after load', () => {
                 ? { cea_code: '1257L' }
                 : { cea_code: '1257L', myb_pc_code: '1257L' };   // copied by v26.95, flag withheld
             const ls = makeStubbornStorage(initial);
-            ls.ctl.refuse = k => k.startsWith('cea_');           // only the CEA source is stuck
+            ls.ctl.silentDel = k => k.startsWith('cea_');           // only the CEA source is stuck
             global.localStorage = ls;
             load(A);
             assert.equal(hasPendingLegacyMigration(A.name), true, 'premise: the renamed code is offered');
@@ -714,7 +696,7 @@ describe('a legacy source that will not be removed, load after load', () => {
         ls.setItem(`${nsOf(A)}code`, '1263L');               // A corrects the code before the next load
 
         const before = ls.writes.length;
-        ls.ctl.refuse = () => false;                         // storage behaves again
+        ls.ctl.silentDel = () => false;                         // storage behaves again
         load(A);
         const after = ls.dump();
         for (const k of ['cea_code', 'myb_pc_code', 'myb_pc_p43']) assert.equal(after[k], undefined, `${k} was not tidied`);
@@ -739,7 +721,7 @@ describe('a legacy source that will not be removed, load after load', () => {
         load(B);
         assert.equal(hasPendingLegacyMigration(B.name), false, 'B was offered data A said to delete');
 
-        ls.ctl.refuse = () => false;
+        ls.ctl.silentDel = () => false;
         load(B);
         assert.equal(ls.getItem('myb_pc_code'), null, 'the refused delete was never tried again');
         assert.equal(ls.getItem('myb_pc_p43'), null);
@@ -748,7 +730,7 @@ describe('a legacy source that will not be removed, load after load', () => {
 
     test('a COPY that fails still withholds the flag and loses nothing — even beside a source that will not go', () => {
         const ls = makeStubbornStorage({ ...FLAGS, ...LEGACY });
-        ls.ctl.failSet = k => k === `${nsOf(A)}code`;        // quota: the tax code cannot be written
+        ls.ctl.set = k => k === `${nsOf(A)}code`;        // quota: the tax code cannot be written
         global.localStorage = ls;
         load(A);
         resolveLegacyMigration(A.name, 'mine');
@@ -758,8 +740,8 @@ describe('a legacy source that will not be removed, load after load', () => {
         assert.equal(after.myb_pc_p43, '{"std":140}', 'the payslip that DID copy kept its source too');
         // A answered: A is not asked again — the copy is carried forward on A's next load instead.
         assert.equal(hasPendingLegacyMigration(A.name), false, 'A was asked a question A had already answered');
-        ls.ctl.failSet = () => false;
-        ls.ctl.refuse = () => false;
+        ls.ctl.set = () => false;
+        ls.ctl.silentDel = () => false;
         load(A);
         assert.equal(ls.getItem(`${nsOf(A)}code`), '1257L', "A's next load finishes the copy");
         assert.equal(ls.getItem('myb_pc_code'), null, 'and removes the source');
@@ -767,13 +749,13 @@ describe('a legacy source that will not be removed, load after load', () => {
 
         // CEA: one copy fails, another lands beside a source that will not go — still deferred.
         const cea = makeStubbornStorage({ cea_code: '1257L', cea_grade: 'cea' });
-        cea.ctl.failSet = k => k === 'myb_pc_code';
+        cea.ctl.set = k => k === 'myb_pc_code';
         global.localStorage = cea;
         load(A);
         after = cea.dump();
         assert.equal(after.myb_pc_cea_migrated, undefined, 'the CEA rename was recorded as done with a value missing');
         assert.equal(after.cea_code, '1257L', 'the tax code was lost');
-        cea.ctl.failSet = () => false;
+        cea.ctl.set = () => false;
         load(A);
         assert.equal(cea.getItem('myb_pc_code'), '1257L', 'the retry copies what did not land');
         assert.ok(cea.getItem('myb_pc_cea_migrated'), 'and only then is it recorded');
@@ -786,7 +768,7 @@ describe('a legacy source that will not be removed, load after load', () => {
             cea_code: 'x', myb_pc_p43: 'y', myb_pc_p44: 'later',
             [`${nsOf(A)}code`]: 'A', [`${nsOf(B)}code`]: 'B', myb_pc_pension_v882_migrated: '1',
         });
-        ls.ctl.refuse = () => false;
+        ls.ctl.silentDel = () => false;
         global.localStorage = ls;
         load(A);
         const after = ls.dump();
@@ -809,25 +791,6 @@ describe('a legacy source that will not be removed, load after load', () => {
 // And a READ that failed is not an ABSENT value: one transient failure deleted the only copy,
 // overwrote a newer value with an older one, or closed the question over keys nothing enumerated.
 
-/** A storage whose reads, writes, removals and enumeration can each be made to fail by predicate.
- *  `ctl.get(k, present)` throws a read; `ctl.set` throws a write; `ctl.silentSet` drops one without a
- *  word; `ctl.del` throws a removal; `ctl.enumerate()` throws `length`/`key()`. */
-function makeFaultStorage(initial = {}) {
-    const store = new Map(Object.entries(initial));
-    const never = () => false;
-    const ctl = { get: never, set: never, silentSet: never, del: never, enumerate: never };
-    const boom = (/** @type {string} */ what) => { const e = new Error(`${what} refused`); e.name = 'SecurityError'; throw e; };
-    return {
-        ctl,
-        getItem(k)    { if (ctl.get(k, store.has(k))) boom('read'); return store.has(k) ? store.get(k) : null; },
-        setItem(k, v) { if (ctl.set(k)) boom('write'); if (!ctl.silentSet(k)) store.set(k, String(v)); },
-        removeItem(k) { if (ctl.del(k)) boom('removal'); store.delete(k); },
-        key(i)        { if (ctl.enumerate()) boom('key'); return Array.from(store.keys())[i] ?? null; },
-        get length()  { if (ctl.enumerate()) boom('length'); return store.size; },
-        dump()        { return Object.fromEntries(store); },
-    };
-}
-
 /** A predicate that answers true the first time `pred` does, and never again. */
 const once = (/** @type {(...a: any[]) => boolean} */ pred) => {
     let fired = false;
@@ -846,7 +809,7 @@ describe('a "mine" that does not finish stays the claimant\'s', () => {
     });
 
     test('A → a partial failure → B → A: B is never asked and never receives A\'s figures; A finishes without being asked', () => {
-        const ls = makeFaultStorage({ ...FLAGS, myb_pc_code: 'A-code', myb_pc_sl: 'A-loan' });
+        const ls = makeLocalStorage({ ...FLAGS, myb_pc_code: 'A-code', myb_pc_sl: 'A-loan' });
         global.localStorage = ls;
         load(A);
         assert.equal(hasPendingLegacyMigration(A.name), true, 'premise: A is asked');
@@ -894,7 +857,7 @@ describe('a "mine" that does not finish stays the claimant\'s', () => {
     });
 
     test('a legacy key made AFTER the answer (the Year to Date re-home) joins the claim, never left behind', () => {
-        const ls = makeFaultStorage({ ...FLAGS, myb_pc_code: 'A-code' });
+        const ls = makeLocalStorage({ ...FLAGS, myb_pc_code: 'A-code' });
         global.localStorage = ls;
         load(A);
         ls.ctl.set = k => k === `${nsOf(A)}code`;              // the copy fails: the claim stands
@@ -909,7 +872,7 @@ describe('a "mine" that does not finish stays the claimant\'s', () => {
     });
 
     test('the claim outlives a closing flag that did not land, so B is still never asked', () => {
-        const ls = makeFaultStorage({ ...FLAGS, myb_pc_code: 'A-code' });
+        const ls = makeLocalStorage({ ...FLAGS, myb_pc_code: 'A-code' });
         global.localStorage = ls;
         load(A);
         ls.ctl.silentSet = k => k === 'myb_pc_ns_migrated';   // the copy works; the answer will not stay
@@ -931,7 +894,7 @@ describe('a "mine" that does not finish stays the claimant\'s', () => {
         'the read-back fails':  (/** @type {any} */ ls) => { ls.ctl.get = once((/** @type {string} */ k, /** @type {boolean} */ present) => k === 'myb_pc_ns_claim' && present); },
     })) test(`a claim that cannot be recorded (${label}) changes nothing, and A is asked again`, () => {
         const seed = { ...FLAGS, myb_pc_code: 'A-code', myb_pc_sl: 'A-loan' };
-        const ls = makeFaultStorage(seed);
+        const ls = makeLocalStorage(seed);
         global.localStorage = ls;
         load(A);
         arm(ls);
@@ -946,7 +909,7 @@ describe('a "mine" that does not finish stays the claimant\'s', () => {
 
     test('a claim record that cannot be READ asks nobody and moves nothing; once it can be read, A finishes', () => {
         const seed = { ...FLAGS, myb_pc_code: 'A-code', myb_pc_ns_claim: JSON.stringify({ by: memberSlug(A.name), keys: ['myb_pc_code'] }) };
-        const ls = makeFaultStorage(seed);
+        const ls = makeLocalStorage(seed);
         ls.ctl.get = k => k === 'myb_pc_ns_claim';
         global.localStorage = ls;
         load(B);
@@ -962,7 +925,7 @@ describe('a "mine" that does not finish stays the claimant\'s', () => {
 
     test('a claim record that will not parse blocks everybody and resumes for nobody', () => {
         const seed = { ...FLAGS, myb_pc_code: 'A-code', myb_pc_ns_claim: '{not json' };
-        const ls = makeFaultStorage(seed);
+        const ls = makeLocalStorage(seed);
         global.localStorage = ls;
         for (const m of [A, B]) {
             load(m);
@@ -973,7 +936,7 @@ describe('a "mine" that does not finish stays the claimant\'s', () => {
     });
 
     test('a claim left beside a closed question is tidied away, and copies nothing', () => {
-        const ls = makeFaultStorage({ ...FLAGS, myb_pc_ns_migrated: '1', myb_pc_code: 'later',
+        const ls = makeLocalStorage({ ...FLAGS, myb_pc_ns_migrated: '1', myb_pc_code: 'later',
             myb_pc_ns_claim: JSON.stringify({ by: memberSlug(A.name), keys: ['myb_pc_code'] }) });
         global.localStorage = ls;
         load(A);
@@ -984,7 +947,7 @@ describe('a "mine" that does not finish stays the claimant\'s', () => {
 
     // an unreadable value is not an absent one
     test('a source read that fails once: the only copy is kept, and the question is not closed', () => {
-        const ls = makeFaultStorage({ ...FLAGS, myb_pc_code: '1257L' });
+        const ls = makeLocalStorage({ ...FLAGS, myb_pc_code: '1257L' });
         global.localStorage = ls;
         load(A);
         ls.ctl.get = once(k => k === 'myb_pc_code');
@@ -998,7 +961,7 @@ describe('a "mine" that does not finish stays the claimant\'s', () => {
     });
 
     test('a destination read that fails once: the member\'s newer value is never overwritten', () => {
-        const ls = makeFaultStorage({ ...FLAGS, myb_pc_code: 'OLD', [`${nsOf(A)}code`]: 'NEWER' });
+        const ls = makeLocalStorage({ ...FLAGS, myb_pc_code: 'OLD', [`${nsOf(A)}code`]: 'NEWER' });
         global.localStorage = ls;
         load(A);
         ls.ctl.get = once(k => k === `${nsOf(A)}code`);
@@ -1015,7 +978,7 @@ describe('a "mine" that does not finish stays the claimant\'s', () => {
     for (const choice of /** @type {const} */ (['mine', 'fresh'])) {
         test(`an enumeration that fails ("${choice}"): nothing changes and the question stays open`, () => {
             const seed = { ...FLAGS, myb_pc_code: '1257L' };
-            const ls = makeFaultStorage(seed);
+            const ls = makeLocalStorage(seed);
             global.localStorage = ls;
             load(A);
             ls.ctl.enumerate = once(() => true);
@@ -1027,7 +990,7 @@ describe('a "mine" that does not finish stays the claimant\'s', () => {
 
     test('an answered question that cannot be read is not reopened for anybody', () => {
         const seed = { ...FLAGS, myb_pc_ns_migrated: JSON.stringify(['myb_pc_code']), myb_pc_code: 'A-code', [`${nsOf(A)}code`]: 'A-code' };
-        const ls = makeFaultStorage(seed);
+        const ls = makeLocalStorage(seed);
         ls.ctl.get = k => k === 'myb_pc_ns_migrated';
         global.localStorage = ls;
         load(B);
@@ -1042,14 +1005,14 @@ describe('the other migrations: a read that fails decides nothing', () => {
 
     test('CEA rename: an unreadable source or destination waits — nothing lost, nothing overwritten', () => {
         const L = legacy();
-        let ls = makeFaultStorage({ cea_code: '1257L' });
+        let ls = makeLocalStorage({ cea_code: '1257L' });
         ls.ctl.get = once(k => k === 'cea_code');
         global.localStorage = ls;
         load(MEMBER);
         assert.equal(ls.getItem('cea_code'), '1257L');
         assert.equal(ls.getItem('myb_pc_cea_migrated'), null, 'the rename closed over a value it never read');
 
-        ls = makeFaultStorage({ cea_code: 'OLD', [L.code]: 'NEWER' });
+        ls = makeLocalStorage({ cea_code: 'OLD', [L.code]: 'NEWER' });
         ls.ctl.get = once(k => k === L.code);
         global.localStorage = ls;
         load(MEMBER);
@@ -1065,7 +1028,7 @@ describe('the other migrations: a read that fails decides nothing', () => {
         const L = legacy();
         const payKey = ytdPayKey({ label: '2025/26' });
         const hppKey = hppActualKey({ label: '2025/26' });
-        const ls = makeFaultStorage({ myb_pc_cea_migrated: '1', myb_pc_pension_v882_migrated: '1',
+        const ls = makeLocalStorage({ myb_pc_cea_migrated: '1', myb_pc_pension_v882_migrated: '1',
             [L.ytdPay]: '100.00', [payKey]: '9999.00', cea_hpp_actual: '12.00', [hppKey]: '345.00' });
         ls.ctl.get = (k) => k === payKey || k === hppKey;
         global.localStorage = ls;
@@ -1091,7 +1054,7 @@ describe('the other migrations: a read that fails decides nothing', () => {
         const L = legacy();
         const payKey = ytdPayKey({ label: '2025/26' });
         const taxKey = ytdTaxKey({ label: '2025/26' });
-        const ls = makeFaultStorage({ myb_pc_cea_migrated: '1', myb_pc_pension_v882_migrated: '1',
+        const ls = makeLocalStorage({ myb_pc_cea_migrated: '1', myb_pc_pension_v882_migrated: '1',
             [L.ytdPay]: '12345.67', [L.ytdTax]: '2345.67' });
         ls.ctl.get = once(k => k === L.ytdPay);
         global.localStorage = ls;
@@ -1106,7 +1069,7 @@ describe('the other migrations: a read that fails decides nothing', () => {
 
     test('pension patch: a payslip that could not be read keeps the marker waiting', () => {
         const P = { num: 60, payday: new Date(2026, 5, 5), start: new Date(2026, 4, 1), cutoff: new Date(2026, 4, 28) };
-        const ls = makeFaultStorage({ myb_pc_cea_migrated: '1', myb_pc_ns_migrated: '1', myb_pc_p60: '{"pension":154.77}' });
+        const ls = makeLocalStorage({ myb_pc_cea_migrated: '1', myb_pc_ns_migrated: '1', myb_pc_p60: '{"pension":154.77}' });
         ls.ctl.get = once(k => k === 'myb_pc_p60');
         global.localStorage = ls;
         const d = { getPeriods: () => [P], getLoggedMember: () => null, getPensionDefault: () => 147.36 };
@@ -1120,7 +1083,7 @@ describe('the other migrations: a read that fails decides nothing', () => {
     test('back pay: an unreadable year key is never written over by the old blob', () => {
         const ns = `myb_pc_${memberSlug(MEMBER.name)}_`;
         const old = JSON.stringify({ year: '2026/27', newR: 'OLD' });
-        const ls = makeFaultStorage({ myb_pc_cea_migrated: '1', myb_pc_pension_v882_migrated: '1', myb_pc_ns_migrated: '1',
+        const ls = makeLocalStorage({ myb_pc_cea_migrated: '1', myb_pc_pension_v882_migrated: '1', myb_pc_ns_migrated: '1',
             [`${ns}bp_state`]: old, [`${ns}bp_state_2026_27`]: JSON.stringify({ year: '2026/27', newR: 'NEWER' }) });
         ls.ctl.get = once(k => k === `${ns}bp_state_2026_27`);
         global.localStorage = ls;
@@ -1137,7 +1100,7 @@ describe('the other migrations: a read that fails decides nothing', () => {
 describe('payslip actuals — saved and cleared only when storage confirms it', () => {
     const MAP = { '2025-04-11': { gross: 1, tax: 2, ni: 3, net: 4 } };
     test('a write that reads back is a save; a clear that reads back empty is a clear', () => {
-        const ls = makeFaultStorage();
+        const ls = makeLocalStorage();
         global.localStorage = ls;
         assert.equal(writePayslipActuals(MAP), true);
         assert.deepEqual(readPayslipActuals(), MAP);
@@ -1210,7 +1173,7 @@ describe('"No — delete it" keeps its promise when a delete fails (storage audi
 
     test('a listed Year to Date figure is never copied to a new name — while removal is refused, and after', () => {
         const ls = makeStubbornStorage({ ...FLAGS, myb_pc_ytd_pay: '9999.99' });
-        ls.ctl.refuse = k => k === 'myb_pc_ytd_pay';
+        ls.ctl.silentDel = k => k === 'myb_pc_ytd_pay';
         global.localStorage = ls;
         setPaycalcNamespace(undefined);
         resolveLegacyMigration(A.name, 'fresh');
@@ -1222,7 +1185,7 @@ describe('"No — delete it" keeps its promise when a delete fails (storage audi
         assert.equal(ls.getItem(`myb_pc_${memberSlug(A.name)}_ytd_pay_2025_26`), null);
         assert.equal(hasPendingLegacyMigration(A.name), false);
 
-        ls.ctl.refuse = () => false;               // storage behaves again
+        ls.ctl.silentDel = () => false;               // storage behaves again
         load(A);
         assert.equal(ls.getItem('myb_pc_ytd_pay'), null, 'the listed figure was not removed');
         assert.equal(ls.getItem('myb_pc_ytd_pay_2025_26'), null, 'the discarded figure survived under a new name');
@@ -1230,7 +1193,7 @@ describe('"No — delete it" keeps its promise when a delete fails (storage audi
     });
 
     test('an answered question that cannot be read moves no Year to Date figure this load', () => {
-        const ls = makeFaultStorage({ ...FLAGS, myb_pc_ns_migrated: JSON.stringify(['myb_pc_ytd_pay']), myb_pc_ytd_pay: '9999.99' });
+        const ls = makeLocalStorage({ ...FLAGS, myb_pc_ns_migrated: JSON.stringify(['myb_pc_ytd_pay']), myb_pc_ytd_pay: '9999.99' });
         ls.ctl.get = once(k => k === 'myb_pc_ns_migrated');
         global.localStorage = ls;
         load(A);
@@ -1249,7 +1212,7 @@ describe('a claim moves only what is legacy, and keeps its list short (storage a
 
     test('a claim record naming a device flag or another member\'s key moves neither', () => {
         const claim = { by: memberSlug(A.name), keys: ['myb_pc_code', 'myb_pc_ytd_notice_2_shown', `${nsOf(B)}code`] };
-        const ls = makeFaultStorage({ ...FLAGS, myb_pc_ns_claim: JSON.stringify(claim), myb_pc_code: 'A-code',
+        const ls = makeLocalStorage({ ...FLAGS, myb_pc_ns_claim: JSON.stringify(claim), myb_pc_code: 'A-code',
             myb_pc_ytd_notice_2_shown: '1', [`${nsOf(B)}code`]: 'B-code' });
         global.localStorage = ls;
         load(A);
@@ -1261,7 +1224,7 @@ describe('a claim moves only what is legacy, and keeps its list short (storage a
     });
 
     test('a part-finished claim is rewritten to list only what is still to move', () => {
-        const ls = makeFaultStorage({ ...FLAGS, myb_pc_code: 'A-code', myb_pc_sl: 'A-loan' });
+        const ls = makeLocalStorage({ ...FLAGS, myb_pc_code: 'A-code', myb_pc_sl: 'A-loan' });
         global.localStorage = ls;
         load(A);
         ls.ctl.set = k => k === `${nsOf(A)}sl`;                // the loan setting cannot be written

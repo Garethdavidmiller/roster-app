@@ -60,7 +60,9 @@ export function monSatMinutes(p) {
  *  "&nbsp;" ("8&nbsp;Nov 2026"), and this matched only a typed space or no-break space, so from 6 Nov every proposal sheet
  *  kept "Prepared 8 Nov 2026", "Created 7 Nov 2026" and four dates in its text, under summary sheets reading "Prepared
  *  8 November 2026", and nothing said so. The separator now takes the entity as well, and a short date left in the text
- *  after the change is refused. */
+ *  after the change is refused.
+ *  BOTH OF ITS THROWS ARE DELIBERATE, AND NEITHER IS WHAT STOPS A SHEET NOW (the whole-app check, Dec 2026): the pack is a
+ *  record since the vote, so every script that called this stops first, at record.mjs. */
 const MONTHS = { Jan: 'January', Feb: 'February', Mar: 'March', Apr: 'April', Jun: 'June', Jul: 'July', Aug: 'August',
   Sep: 'September', Oct: 'October', Nov: 'November', Dec: 'December' };
 const START_DAY = /\b(?:from|starts?(?: on)?|follows(?: from)?) (\d{1,2}(?:st|nd|rd|th)? Jan(?:uary)? 2027)\b|\b(January 1st)\b/gi;

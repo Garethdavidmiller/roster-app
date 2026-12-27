@@ -1,13 +1,7 @@
 // @lane hygiene
 /**
- * Unit tests for overlay.js: trapFocus, initCardCollapse, lockBodyScroll,
- * and unlockBodyScroll.
- * Run with: node scripts/run-tests.mjs test/overlay.test.mjs
- *
- * overlay.js imports five modules and re-exports four — card-collapse.js (so initCardCollapse is tested
- * here through it), overlay-history.js, overlay-focus.js (so trapFocus is too) and overlay-panel-scroll.js;
- * overlay-fade.js it only uses — none of which imports anything; otherwise only browser globals. A minimal stub is provided before the
- * import so the modules load cleanly in Node.
+ * Unit tests for overlay.js and what it re-exports (trapFocus, initCardCollapse), over a minimal stub of the browser's
+ * globals, set before the import. Run with: node scripts/run-tests.mjs test/overlay.test.mjs
  */
 
 import { test, describe, beforeEach, afterEach, mock } from 'node:test';
@@ -50,7 +44,7 @@ global.requestAnimationFrame = fn => fn();
 
 const {
     lockBodyScroll, unlockBodyScroll,
-    trapFocus, initCardCollapse, createLightbox, dismissOverlay,
+    trapFocus, initCardCollapse, createLightbox, dismissOverlay, _pushOverlayState, _clearOverlayHistory,
 } = await import('../overlay.js');
 
 // Helpers
@@ -159,6 +153,25 @@ describe('unlockBodyScroll', () => {
         unlockBodyScroll();
         assert.equal(_lastScrollTo.y, 100);
     });
+});
+
+test('what closes uncovers the page: the second half of a double tap on its ✕ is not a tap on what lay beneath', async () => {
+    const { isSameGesture, notePress } = await import('../overlay-tap.js');
+    notePress({ pointerType: 'touch' });
+    const tap = (/** @type {number} */ at) => isSameGesture({ detail: 1, timeStamp: at, clientX: 300, clientY: 80 });
+    _drainLock();
+    lockBodyScroll();
+    assert.equal(tap(90_000), false, 'premise: the tap on the ✕ counts');
+    unlockBodyScroll();
+    assert.equal(tap(90_260), true, 'it opened the day under the ✕');
+    unlockBodyScroll();   // nothing was open: nothing is uncovered
+    assert.deepEqual([tap(95_000), tap(95_200)], [false, false], 'two quick taps on the page are two taps');
+    // Team View locks no scroll: its button turns into "Month" under the finger, and back.
+    const close = () => {};
+    _pushOverlayState(close);
+    assert.deepEqual([tap(95_400), tap(97_000)], [true, false], 'opened, and shut again by the same double tap');
+    _clearOverlayHistory(close);
+    assert.equal(tap(97_200), true, 'shut, and opened again');
 });
 
 describe('lockBodyScroll — nesting (depth counter, v16.16)', () => {
@@ -1097,6 +1110,7 @@ describe('overlay.js is the one door to the overlay layer (the split of 25 Nov 2
             'overlay-history.js': ['_pushOverlayState', '_isTopOverlay', '_clearOverlayHistory', 'registerPopInterceptor',
                 'suppressNextPop', 'whenHistorySettled', 'followLinkOutOf'],
             'overlay-focus.js': ['trapFocus'],
+            'overlay-tap.js': ['closeOnBackdropTap', 'noteOpened', 'arriving', 'isPlainClick'],
             'overlay-panel-scroll.js': ['watchScrollFade', 'pinCloseButton'],
             'card-collapse.js': ['initCardCollapse', 'openCardNamedByHash'],
         };

@@ -212,7 +212,7 @@ describe('a pill turned off keeps what it shows in its name', () => {
     const days = /** @type {const} */ ([['a Sunday', sundayRow],
         ['before the start date', { dateISO: WEEKDAY, member: starter }],
         ['Christmas Day', { dateISO: CHRISTMAS_WEEKDAY, member }],
-        ['a Christmas Sunday', { dateISO: BOXING_SUNDAY, member }]]);
+        ['a Boxing Day Sunday', { dateISO: BOXING_SUNDAY, member }]]);
     for (const [what, day] of days) {
         test(what, () => {
             const row = drawRow();

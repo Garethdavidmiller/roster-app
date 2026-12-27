@@ -234,3 +234,31 @@ describe('DOMPurify — the vendored sanitiser is the release it says it is', ()
             + 'recipe and record the new version and sha256 above; if it is not, the sanitiser was edited.');
     });
 });
+
+describe('the fonts we serve keep their licences', () => {
+    // Both are under the SIL Open Font License, whose second condition is that every copy carries the copyright notice and the
+    // licence. Noto Emoji's stood beside it from the start; Inter was served from both addresses with none (whole-app check, 27
+    // December 2026). The file is the text of @fontsource-variable/inter 5.2.8, whose inter-latin-wght-normal.woff2 is this
+    // font, byte for byte: the digest below is that file's, so a new font is a new source to name here.
+    /** @type {[string, string, RegExp][]} */
+    const FONTS = [
+        ['fonts/', 'OFL-inter.txt', /^Copyright 2016 The Inter Project Authors/],
+        ['fonts/noto-emoji/', 'OFL.txt', /^Copyright 2021 Google Inc\./],
+    ];
+
+    test('beside each font: whose it is, and the whole licence', () => {
+        const folders = readdirSync(new URL('./fonts/', REPO_ROOT_URL), { recursive: true }).map(String)
+            .filter(f => f.endsWith('.woff2')).map(f => `fonts/${f.replace(/\\/g, '/').replace(/[^/]*$/, '')}`);
+        assert.deepEqual([...new Set(folders)].sort(), FONTS.map(([dir]) => dir).sort(), 'a font folder this list does not name: put its licence beside it');
+        for (const [dir, file, whose] of FONTS) {
+            const text = read(`./${dir}${file}`);
+            assert.match(text, whose, `${dir}${file} does not say whose the font is`);
+            assert.match(text, /SIL OPEN FONT LICENSE Version 1\.1[\s\S]*PERMISSION & CONDITIONS[\s\S]*TERMINATION[\s\S]*DISCLAIMER/, `${dir}${file} is not the whole licence`);
+        }
+    });
+
+    test('and Inter is the font that licence came with', () => {
+        const sha = createHash('sha256').update(readFileSync(new URL('./fonts/inter-latin.woff2', REPO_ROOT_URL))).digest('hex');
+        assert.equal(sha, '3100e775e8616cd2611beecfa23a4263d7037586789b43f035236a2e6fbd4c62', 'fonts/inter-latin.woff2 is another file: check its licence, then name its source above');
+    });
+});

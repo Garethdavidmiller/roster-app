@@ -383,9 +383,6 @@ function buildSafeEntries(parsedMembers, columnHeaders, dates) {
     return safeEntries;
 }
 
-// ── Sunday scan post-processing: functions/roster-sunday-repair.js ──
-
-
 // ── Column-scan cross-check (the general day-shift defence) ──
 
 // Scan tokens that read as a rest day on ANY day: the empty-cell words and the two printed rest codes.
@@ -481,7 +478,7 @@ function settleRdwMarkers(entry, colRead) {
         const rowV = entry.shifts[d];
         if (!isRead(rowV)) continue;
         if (colRead[d] === `RDW|${rowV}`) {
-            console.warn(`[parseRosterPDF] ${entry.memberName} ${d}: column scan kept an RDW marker the row read dropped — upgraded to "${colRead[d]}"`);
+            console.warn(`[parseRosterPDF] ${entry.memberName} ${d}: column scan kept an RDW marker the row read dropped — put back`);
             entry.shifts[d] = colRead[d];
         } else if (rowV === `RDW|${colRead[d]}`) {
             colRead[d] = rowV;   // row kept the marker the scan dropped — align the comparison
@@ -583,11 +580,11 @@ function applyColumnScanCrossCheck(safeEntries, columnScan, columnHeaders, dates
             // to be working), a false one is visible and correctable, and an absence code is not hallucinated on a
             // blank cell. Not on Sunday. The SICK moves with the row if applySundayScanCorrections shifts it.
             if (d !== dates[0] && isRestAgainstAbsence(rowV, colV)) {
-                console.warn(`[parseRosterPDF] ${entry.memberName} ${d}: row/column read disagreed Rest↔Absent — recorded as Absent (an absence code was read on one pass; never silently drop an absence)`);
+                console.warn(`[parseRosterPDF] ${entry.memberName} ${d}: row and column reads disagreed — settled by rule, not asked`);   // never the values: beside a name and a date, an absence is its own reason
                 entry.shifts[d] = 'SICK';
                 continue;
             }
-            console.warn(`[parseRosterPDF] ${entry.memberName} ${d}: row read "${rowV}" ≠ column scan "${colV}" — flagged for review`);
+            console.warn(`[parseRosterPDF] ${entry.memberName} ${d}: row and column reads disagreed — flagged for review`);
             entry.shifts[d] = `UNKNOWN|${reviewLabel(rowV)} or ${reviewLabel(colV)}? (PDF unclear)`;
             // Both readings as VALUES, for the review's pick: row read first, column scan second.
             stats.choices[`${entry.memberName}|${d}`] = [rowV, colV];
@@ -607,8 +604,6 @@ function applyColumnScanCrossCheck(safeEntries, columnScan, columnHeaders, dates
 function parseStrictIsoDate(str) {
     return isValidIsoDate(str) ? new Date(str + 'T12:00:00Z') : null;
 }
-
-// Nothing is re-exported from another module, so no name has two homes.
 
 module.exports = {
     normaliseShift,

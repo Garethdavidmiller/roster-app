@@ -75,7 +75,7 @@ const unknown = argv.filter(a => a.startsWith('--') && !VALUED.includes(a) && !F
 const value = (/** @type {string} */ name) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
 if (unknown.length || !scripts.length) {
     console.error(unknown.length ? `break-report: unknown argument ${unknown.join(' ')}` : 'break-report: name at least one script, e.g. paycalc-calc.js');
-    console.error('  use: <script.js …> [--tests a,b] [--elsewhere | --others a,b] [--from folder] [--compare folder] [--out folder] [--jobs n] [--classes logic,guard,statement,text] [--max n] [--list] [--missed]');
+    console.error('  use: <script.js …> [--tests a,b] [--elsewhere | --others a,b] [--from folder] [--compare folder] [--out folder] [--jobs n] [--classes logic,guard,pattern,statement,text] [--max n] [--list] [--missed]');
     process.exit(2);
 }
 

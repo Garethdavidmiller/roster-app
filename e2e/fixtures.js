@@ -129,6 +129,14 @@ async function routeAppPage(page) {
         route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ idToken: 'e2e-probe' }) }));
     await page.route('https://firestore.googleapis.com/**/documents/passwordStatus/**', route =>
         route.fulfill({ status: 404, contentType: 'application/json', body: '{}' }));
+    // NOR ARE THE DEPLOYED FUNCTIONS CALLED (27 Dec 2026): a card nobody had given an answer asked the live server on every run,
+    // which turned it away, and where that cannot be reached Safari also calls the failure an uncaught error. A spec that
+    // needs an answer routes it itself (newest route wins). A route answers a page that is OFFLINE too, so that is refused here
+    // as the browser would refuse it.
+    await page.route('https://europe-west2-myb-roster.cloudfunctions.net/**', async route => {
+        if (!await page.evaluate(() => navigator.onLine).catch(() => true)) return route.abort('internetdisconnected');
+        return route.fulfill({ status: 503, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' });
+    });
 
     await page.route('**/roster-data.js', async route => {
         const res = await route.fetch();
@@ -250,10 +258,16 @@ export async function withRosterRows(page, rows) {
  */
 export async function withInventedMember(page, fields = {}) {
     const row = inventedRow(fields);
-    // Written as source, so a date field (`startDate`) arrives as a Date, as the roster file declares one; a date nested
-    // deeper (a `rosterChanges` entry) is not supported.
-    const value = (/** @type {unknown} */ v) => (v instanceof Date ? `new Date(${v.getFullYear()}, ${v.getMonth()}, ${v.getDate()})` : JSON.stringify(v));
-    await withRosterRows(page, [`{ ${Object.entries(row).map(([k, v]) => `${k}: ${value(v)}`).join(', ')} }`]);
+    // Written as source, so every date arrives as a Date, as the roster file declares one: a field's own (`startDate`)
+    // and one inside a list (a `roleHistory` or `rosterChanges` entry), which JSON would turn into text.
+    /** @type {(v: unknown) => string} */
+    const source = (v) => {
+        if (v instanceof Date) return `new Date(${v.getFullYear()}, ${v.getMonth()}, ${v.getDate()})`;
+        if (Array.isArray(v)) return `[${v.map(source).join(', ')}]`;
+        if (v && typeof v === 'object') return `{ ${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${source(x)}`).join(', ')} }`;
+        return JSON.stringify(v);
+    };
+    await withRosterRows(page, [source(row)]);
     return /** @type {string} */ (row.name);
 }
 

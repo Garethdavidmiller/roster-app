@@ -17,10 +17,11 @@
 //
 // Run it after deck-polish.py and what-it-means-sheet.mjs, as the data module reads the decks back:
 //   node docs/links-26/tooling/glance-sheet.mjs   → docs/links-26/links-26-shortlist-at-a-glance.pdf
+import './record.mjs';   // FIRST: the pack is a record, so this script stops here
 import { writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
-import { chromium } from '../../../node_modules/playwright/index.mjs';
+const { chromium } = await import('../../../node_modules/playwright/index.mjs');   // at the call, so the stop above it says its piece where nothing is installed
 import { DAYS as GRID_DAYS } from '../maths/link-designer-design.js';
 import { TC, C, BV, LC, MG, RATE, H, Hmax, first, hm, perYear, mins, claim, tidyText } from './what-it-means-data.mjs';
 import { folderStats } from './report-data.mjs';

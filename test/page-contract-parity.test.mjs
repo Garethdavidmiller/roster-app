@@ -1,31 +1,13 @@
 // @lane hygiene
 /**
  * page-contract-parity.test.mjs — a new app page joins EVERY contract, or fails here.
- * Run: node scripts/run-tests.mjs test/page-contract-parity.test.mjs   (part of `npm run test:hygiene`)
  *
- * WHY THIS EXISTS
+ * A hand-maintained list quietly stops covering what arrives later, and its silence looks like success: the first page added
+ * after the parity suites were written passed the CSP, card-header, borrowed-class and tips checks by not being looked at.
  *
- * Adding `overtime.html` was the first new app page since the parity suites were written, and it
- * revealed that most of them carry a HAND-MAINTAINED page list:
- *
- *   csp-meta-parity   SERVED_HTML = ['index.html', … ]
- *   card-header-parity PAGES      = ['admin.html', … ]
- *   page-css-parity   PAGES       = { 'admin.html': 'admin.css', … }
- *   tips-content      PAGES       = [ { js, html }, … ]
- *
- * Every one of them went green against the new page — by not looking at it. The page had no
- * mirrored CSP meta check, no card-header check, no borrowed-class check and no tips-shape check,
- * and nothing said so. That is the same defect the deploy workflow had at v20.55, where a
- * hand-listed `node --check functions/index.js functions/roster-parse-helpers.js` stopped covering
- * three modules that arrived after it: **a hand-maintained list quietly stops covering what arrives
- * later, and its silence is indistinguishable from success.**
- *
- * So this file checks the CHECKERS. It enumerates the served app pages from the filesystem — the one
- * source that cannot fall behind — and asserts each is named in every suite that should be reading
- * it, plus the handful of contracts that live in the app's own files rather than in a test.
- *
- * It deliberately does NOT re-implement any of those checks. It asserts they are POINTED at the
- * page; the suites themselves say whether the page passes.
+ * So this file checks the CHECKERS. It takes the served app pages from the filesystem, the one source that cannot fall
+ * behind, and asserts each is named in every suite that should be reading it, plus the handful of contracts that live in
+ * the app's own files. It re-implements none of them: it asserts they are POINTED at the page, and they say whether it passes.
  */
 
 import { test } from 'node:test';
@@ -440,35 +422,18 @@ function sessionStepOf(code) {
 }
 
 // The after-auth wiring: the calls whose failure is INVISIBLE
-// Three writers run once per page from its coordinator, and all three are fire-and-forget writes to
-// Firestore collections whose rules ask for a claim (AUTH_AND_SESSIONS.md 9). Called before an identity
-// exists, every write is silently rejected — so the ERROR LOG LOOKS HEALTHY BECAUSE IT IS BROKEN,
-// the Usage card simply under-reports, and the latency samples thin out. None of those failures
-// raises anything, appears in the UI, or turns a test red. CLAUDE.md gives `initErrorReporter` its
-// own architecture row saying "never call it bare"; AUTH_AND_SESSIONS.md makes it invariant 13.
-//
-// NOTHING CHECKED ANY OF IT until this block. Measured, not assumed (16 Sep 2026): deleting
-// `initErrorReporter();` from `calendar-app.js` left the whole unit estate green, and every chromium
-// test in `e2e/calendar.spec.js` (now the calendar-*.spec.js files) with it. e2e cannot see it — the page renders identically whether
-// the reporter is installed or not, which is the entire problem.
-//
-// So this pins two things: that each coordinator calls all three, and that the call sits INSIDE
-// that page's auth barrier rather than at module scope. The second half is what makes it a wiring
-// test and not a spelling test — moving the call one line above the barrier keeps the string
-// present and breaks the behaviour, which is the shape every defect in this area has taken.
+// Three writers run once per page from its coordinator, fire-and-forget, into collections whose rules ask for a claim
+// (AUTH_AND_SESSIONS.md 9 and 13). Called before an identity exists, every write is silently refused, so the ERROR LOG LOOKS
+// HEALTHY BECAUSE IT IS BROKEN, Usage under-reports and the latency samples thin out. The page looks the same either way, so
+// no browser test can see it. Held here: each coordinator calls all three, INSIDE that page's auth barrier. One line above it
+// keeps the string and breaks the behaviour.
 const WIRED_AFTER_AUTH = ['initErrorReporter', 'recordUsage', 'recordPageLatency'];
 
 /**
- * The promise each page hangs that wiring on. Written down per page rather than inferred, because
- * "some promise" is exactly the assertion that would pass on the wrong one — and the pages really
- * do differ. Most use `sessionReady`; the Calendar has no Auth session of its own and uses
- * `calendarAuthReady` (NOT `calendarAccessReady` — they were different instants in the anonymous
- * `open` mode, retired v24.34, where gating on access alone fired the writes into a window with no
- * token: the v20.22 bug. Every grant now holds a real user, so the two coincide, but the write gate
- * is still the promise a writer waits on — calendar-access.js says why).
- *
- * `paycalc.html` is the one `soft` page: it owns its auth chain locally and has no `sessionReady`, so its barrier is
- * the closure `ensureNamedSession(...).finally()` invokes, and `barrierIn` finds it there.
+ * The promise each page hangs that wiring on, written down per page: "some promise" would pass on the wrong one. Most use
+ * `sessionReady`; the Calendar has no Auth session of its own and uses `calendarAuthReady`, the promise a WRITER waits on
+ * (calendar-access.js says why it is not `calendarAccessReady`). `paycalc.html`, the one `soft` page, owns its auth chain, so
+ * its barrier is the closure `ensureNamedSession(...).finally()` invokes, and `barrierIn` finds it there.
  */
 /** Declared per page in scripts/app-pages.mjs (`authBarrier`) since v24.52. @type {Record<string, string>} */
 const COORDINATOR_AUTH_BARRIER = Object.fromEntries(APP_PAGE_ENTRIES.map(p => [p.file, p.authBarrier]));
@@ -678,18 +643,9 @@ test('every app page records its own usage under an id the rules allow', () => {
 });
 
 test('every app page has a name and an emoji on the Operations reporting cards', async () => {
-    // The counter working and the counter being READABLE are two different things, and only the
-    // first has ever been checked. `PAGE_META` in operations-reports.js drives BOTH the Usage card
-    // and the App Speed card, and both fall back to the raw page id plus a generic 📄 when a page
-    // is missing from it — so `overtime` sat lower-case among six title-case names from v20.59 to
-    // v20.85.
-    //
-    // What makes it worth a guard rather than a fix is the DELAY. A new page has almost no traffic,
-    // so it sorts to the bottom of a bar chart or off it entirely; the defect only becomes visible
-    // once the page is used enough to matter, by which point nobody connects it to the release that
-    // added it. Nothing errors, and the number itself is right the whole time.
-    // Since 26 Nov 2026 the table is READ from the drawer's pills (operations-reports.js), so this asks
-    // the real table rather than its source text.
+    // Usage and App Speed both fall back to the raw page id and a generic 📄 for a page they do not know, so one sat lower-case
+    // among six proper names: a new page has too little traffic to show on a bar chart, and by the time it has,
+    // nobody connects the two. The names are READ from the drawer's pills (operations-reports.js), so the real table is asked.
     const { PAGE_META } = await import('../operations-reports.js');
     for (const page of APP_PAGES) {
         const id = pageIdOf(page);
@@ -739,21 +695,10 @@ function optionsObjectsAfter(src, marker) {
 
 
 test("a pill's GATE and the page policy's ROLE agree — in both directions", () => {
-    // Two lists answer "may this person use this page": the `NAV_PAGES` gate decides whether the
-    // pill is DRAWN, and `PAGE_POLICIES.role` decides whether the page lets them STAY. Nothing has
-    // ever checked they say the same thing, and the two ways they can disagree are not equally
-    // visible:
-    //
-    //   pill shown, policy forbids  → the member taps and is bounced. Annoying, and obvious.
-    //   pill HIDDEN, policy allows  → the feature is reachable by typing its URL and by nothing
-    //                                 else. Silent, and it has already happened once in this app
-    //                                 (the Overtime pill, by a different mechanism — see the
-    //                                 reachability test above). Nobody reports a page they do not
-    //                                 know exists.
-    //
-    // Deliberately checks the CORRESPONDENCE, not the values: which role maps to which gate is a
-    // product decision that changes, but "role-gated
-    // page ⇔ gated pill" is the invariant underneath it and does not.
+    // The `NAV_PAGES` gate decides whether the pill is DRAWN, and `PAGE_POLICIES.role` whether the page lets them STAY. A pill
+    // shown and the page forbidden is a tap and a bounce: obvious. A pill HIDDEN and the page allowed is a feature reachable
+    // only by typing its URL: silent, and nobody reports a page they do not know exists. The CORRESPONDENCE is checked, not
+    // the values: which role maps to which gate is a product decision.
     // Page ids that carry a role in PAGE_POLICIES — i.e. not every named member may be there.
     const roleGated = new Set(Object.keys(PAGE_POLICIES).filter(id => PAGE_POLICIES[id].role?.length));
     assert.ok(roleGated.size >= 3,
@@ -814,23 +759,10 @@ test('every app page marks itself USABLE, so the App Speed figure covers all of 
 });
 
 test('every app page can be returned to from a guide', () => {
-    /**
-     * The guides navigate in the SAME TAB (v18.81), so their visible ← is the only way back in an
-     * installed iOS PWA — there is no browser chrome. `nav-panel.js` appends `?from=<this page>`
-     * and `guide-back.js` retargets the arrow, but only for pages in its ALLOWLIST.
-     * `npm run generate:copies` writes that list (from scripts/app-pages.mjs and the drawer's page
-     * names — scripts/generate-copies.mjs), and this holds the written list to the pages, both ways.
-     *
-     * `overtime.html` was missing from it from the day the page shipped (found in the v22.47
-     * external review). It had the drawer like every other page, so it sent `?from=overtime.html`
-     * and the arrow silently kept its authored default — a reviewer who opened a guide from
-     * Overtime was returned to the calendar. NOTHING FAILS on an unrecognised `from`, deliberately:
-     * that is what stops a crafted value becoming the back arrow, and it is also what made a
-     * legitimate omission invisible.
-     *
-     * The allowlist cannot be derived at RUN time without giving up that protection, so it is a
-     * fixed list in the file, pinned from out here against the page list.
-     */
+    // The guides open in the SAME TAB, so their visible ← is the only way back in an installed iPhone app. The drawer adds
+    // `?from=<this page>` and guide-back.js retargets the arrow, only for a page in its ALLOWLIST. An unrecognised `from`
+    // fails nothing, on purpose, as that is what stops a crafted value becoming the arrow; it also hid a page left off the
+    // list, whose readers went back to the Calendar. `npm run generate:copies` writes the list; this holds it to the pages.
     const back = read('./guide-back.js');
     const listed = new Set([...back.matchAll(/^\s*'([a-z-]+\.html)':\s*\{/gm)].map(m => m[1]));
 
@@ -859,21 +791,10 @@ test('every app page can be returned to from a guide', () => {
 });
 
 test('every guide has a chip bar, driven by the one shared script, whose chips all lead somewhere (v25.80)', () => {
-    /**
-     * Since v25.80 all five guides carry the "Jump to section" bar, and nothing else measures a guide's
-     * sticky stack: guide-back.js's header-only measurement went with the last guide that had no bar.
-     * So a guide without a bar, or with a bar and no script, lands every search result under its
-     * header. ONE script drives every bar, guide-chips.js, loaded once: twice would bind every chip
-     * twice — two scrolls, two focus moves, two observers writing the margins.
-     *
-     * The FIP guide also loads its own page script, a module, AFTER the shared one (Nov 2026). That script used
-     * to carry its own copy of the bar, held to this one by four exact strings; it now carries none,
-     * and the second half of this check keeps it so — a copy that came back would bind every chip
-     * twice on that page.
-     *
-     * And a chip whose target id is missing is not an error anywhere: the script quietly leaves it out
-     * of the scrollspy and its click does nothing, so a mistyped id ships as a dead button.
-     */
+    // Nothing but the chip bar measures a guide's sticky stack, so a guide without one, or with a bar and no script, lands
+    // every search result under its header. ONE script drives every bar, loaded once: twice would bind every chip twice, and
+    // so would a copy of it in the FIP guide's own page script, which once had one. A chip whose target id is missing is an
+    // error nowhere: its click does nothing, a dead button.
     const PAGE_SCRIPT = { 'fip-guide.html': './fip-guide.js' };
     assert.ok(GUIDE_PAGES.length >= 5, 'premise: the guides are listed');
     for (const { file } of GUIDE_PAGES) {
@@ -940,22 +861,13 @@ test('the chip bar is written once: the FIP guide\'s script keeps no copy, and t
 });
 
 test('a legacy redirect page is a redirect, and points somewhere real', () => {
-    /**
-     * The category above is an EXEMPTION from the app contract, and an exemption nobody checks
-     * becomes an exemption to everything — this repo has written that sentence about the Huddle
-     * viewer's lightbox and about hand-maintained page lists. So the redirects owe their own rules.
-     *
-     * Five of them, and each is the way this file could quietly stop working:
-     *   1. it actually redirects, in the HTML — a Firebase 301 would leave the mirror on a 404;
-     *   2. the destination EXISTS, so a second rename cannot leave a redirect pointing at nothing;
-     *   3. the URL is RELATIVE, or it breaks under the mirror's `/roster-app/` sub-path — the one
-     *      origin the file is written for;
-     *   4. it stays a stub: no stylesheet links, and nothing that gives it a module graph and an
-     *      opinion. The moment one grows those it is an app page wearing an exemption.
-     *   5. ONE script, and only the shared one (owner, 10 Nov 2026): `legacy-redirect.js`, which
-     *      carries the #fragment and the ?query the meta refresh drops. A classic script, after the
-     *      canonical link it reads, so it has run before the page finishes and the refresh fires.
-     */
+    // Exempt from the app contract, so they owe rules of their own, or the exemption is to everything:
+    //   1. it redirects in the HTML: a Firebase 301 would leave the mirror on a 404;
+    //   2. the destination EXISTS, or a second rename leaves it pointing at nothing;
+    //   3. the URL is RELATIVE, or it breaks under the mirror's `/roster-app/`, the one address the file is for;
+    //   4. it stays a stub, with no stylesheet links or module graph, or it is an app page wearing an exemption;
+    //   5. ONE script, the shared `legacy-redirect.js` (owner, 10 Nov 2026), which carries the #fragment and the ?query the
+    //      meta refresh drops: classic, after the canonical link it reads, so it has run before the refresh fires.
     assert.ok(LEGACY_REDIRECTS.size > 0, 'no legacy redirects declared — drop the category too');
 
     for (const page of LEGACY_REDIRECTS) {

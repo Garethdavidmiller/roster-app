@@ -12,12 +12,11 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { teamMembers, getBaseShift, isOtherStaff } from '../roster-data.js';
+import { getBaseShift, CONFIG } from '../roster-data.js';
 import { START_DAY as REAL_START } from '../newlink-config.js?real';
 import { withExampleStart } from '../test-fixtures/new-link-start.mjs';
 import { inventedRow } from '../test-fixtures/invented-members.mjs';
-import { PROPOSALS, proposalDisplayName } from '../newlink-proposals.js';
-import { DAYS, ROTATING_LINES } from '../newlink-proposals.js';
+import { PROPOSALS, proposalDisplayName, DAYS, ROTATING_LINES } from '../newlink-proposals.js';
 import { formatISO } from '../date-format.js';
 
 // The arithmetic, on an example start: the real day is a setting, and moving it is not a fault here.
@@ -31,6 +30,10 @@ const { FIRST_MONTH, LAST_MONTH, startDate, lineOn, dayOn, isCoverLine, lineOpti
 const day = (/** @type {number} */ y, /** @type {number} */ m, /** @type {number} */ d) => new Date(y, m - 1, d);
 /** The new link, as the page reads it. */
 const WON = chosenProposal();
+/** A count of proposals typed in words: the shortlist is PROPOSALS, so no page's words may say how many. */
+const NUMBER = /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:other\s+)?proposals?\b/i;
+/** Every word of the ? panel, written as it opens. @param {any} tips */
+const tipWords = (tips) => tips.selector.sections.flatMap((/** @type {any} */ s) => s.items).map((/** @type {any} */ i) => i.html).join(' ');
 
 test('the start is a Sunday, the one setting the New CEA Link page reads too', () => {
     const [y, m, d] = REAL_START.split('-').map(Number);
@@ -196,7 +199,6 @@ test('a shared link that named nothing here says so, and what is shown instead',
 });
 
 test('the refusal card, on this page and on New CEA Link, tells each reader what is true for them — never "not yet" to somebody it will never admit', () => {
-    const NUMBER = /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+proposals?\b/i;   // the shortlist is PROPOSALS
     for (const [page, does] of [['The Links Selector', 'It shows'], ['The new link', 'It is']]) for (const otherStaff of [true, false]) {
         const { title, why } = refusalWords({ page, does, otherStaff });
         assert.equal(title, otherStaff ? `${page} is for the CEA roster` : `${page} doesn’t apply to your contract`);
@@ -207,15 +209,13 @@ test('the refusal card, on this page and on New CEA Link, tells each reader what
     }
 });
 
-test('the ? panel types no count of proposals — rule 2 of links-selector-tips.js, as the refusal card\'s', () => {
-    const tips = readFileSync(new URL('../links-selector-tips.js', import.meta.url), 'utf8');
-    const NUMBER = /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:other\s+)?proposals?\b/i;
-    assert.doesNotMatch(tips, NUMBER);
+test('the ? panel says no count of proposals, as the refusal card does not', async () => {
+    const { CARD_TIPS } = await import('../links-selector-tips.js');
+    assert.ok(tipWords(CARD_TIPS).length > 200, 'premise: the panel has its words');
+    assert.doesNotMatch(tipWords(CARD_TIPS), NUMBER);
 });
 
-// THE TWO WAYS BETWEEN THE PAGES (owner, 28 Nov 2026: "a link from New CEA Link to Links Selector and vice versa"). Each page
-// names the other in the other's own address words, and draws the way across as the same row — so these hold the words and
-// the recipe to one another: rename a parameter, or restyle one row, and this fails until both agree.
+// Each page names the other in the other's own address words, so rename a parameter and this fails until both agree.
 test('New CEA Link and the Links Selector send each other the new link in the other\'s own words', async () => {
     const { selectorHref, SELECTOR_URL } = await import('../newlink-render.js');
     const href = selectorHref(WON);
@@ -233,9 +233,6 @@ test('New CEA Link and the Links Selector send each other the new link in the ot
 });
 
 test('the way to New CEA Link is at the top, beside the week picker, with that page\'s own tile', () => {
-    // Owner, 28 Nov 2026: the bar under the key was "badly positioned and worded" — "Add it as a button at the top". It stands
-    // beside the week picker (22 Dec 2026), so the month and its key are never between a colleague and it, and carries New
-    // CEA Link's own tile, as the drawer does.
     const html = readFileSync(new URL('../links-selector.html', import.meta.url), 'utf8');
     const box = html.slice(html.indexOf('<div class="sp-choice">'), html.indexOf('</a>', html.indexOf('<div class="sp-choice">')));
     assert.match(box, /id="selectorLine"[\s\S]*id="selectorOnward"/, 'in the choice\'s row, after the picker');
@@ -244,7 +241,7 @@ test('the way to New CEA Link is at the top, beside the week picker, with that p
     assert.match(box, /class="selector-onward-icon sp-ptile" aria-hidden="true" data-page="newlink"/, 'New CEA Link\'s own tile');
 });
 
-// ── THE VIEWS (owner, 28 Nov 2026: "not as the default view") ─────────────────────────────────────────────────────
+// ── THE VIEWS ──
 
 test('Neither the Year nor With mine is where the page opens by itself: only an address that asks, and this device never keeps one', () => {
     assert.equal(initialChoice('', null).view, MONTH_VIEW, 'a first visit opens on the month');
@@ -262,10 +259,7 @@ test('Neither the Year nor With mine is where the page opens by itself: only an 
     for (const v of [MONTH_VIEW, YEAR_VIEW, MINE_VIEW]) assert.equal(initialChoice(choiceQuery(WON, 4, v), null).view, v);
 });
 
-// ── THE MONTH IN THE ADDRESS (review, 30 Nov 2026) ───────────────────────────────────────────────────────────────────
-// "Balanced v6", from week 5, a side-by-side view, moved to February 2027 and the address reopened: it showed January.
-// The proposal, week and view were right, so the wrong month was easy to miss — and colleagues send these links to talk
-// about a particular run of shifts. The address now names the month on screen; one that names none opens as before.
+// ── THE MONTH IN THE ADDRESS: colleagues send these links to talk about a particular run of shifts ──
 
 test('the month\'s address word: written as YYYY-MM, read back to the same month, the year\'s ends included', () => {
     assert.equal(MONTH_PARAM, 'month');
@@ -289,7 +283,6 @@ test('a month the page cannot show, or a spelling it does not write, is no month
 });
 
 test('the opening month: the address\'s when it names one the page shows, else none — so every link already sent opens as before', () => {
-    // the reviewer's address, as the page now writes it
     const p = WON;
     const sent = choiceQuery(p, 5, MINE_VIEW, { year: 2027, month: 1 });
     assert.equal(sent, `?proposal=${p.code}&line=5&${VIEW_PARAM}=${MINE_VIEW}&${MONTH_PARAM}=2027-02`);
@@ -312,18 +305,17 @@ test('the opening month: the address\'s when it names one the page shows, else n
 
 test('"Your roster today" is the member\'s base roster by the Calendar\'s own rules — the pattern, and Christmas leave on top — and nothing recorded', async () => {
     const { isChristmasLeaveDay } = await import('../christmas-leave.js');
-    const members = teamMembers.filter(m => !m.hidden && !isOtherStaff(m)).slice(0, 12);
-    assert.ok(members.length >= 5, 'premise: real members to ask');
+    const members = [1, 5, 9, 13].flatMap(currentWeek => [inventedRow({ currentWeek }), inventedRow({ currentWeek: currentWeek % CONFIG.CES_ROSTER_WEEKS + 1, rosterType: 'ces', role: 'CES' }),
+        inventedRow({ currentWeek: currentWeek % CONFIG.BILINGUAL_ROSTER_WEEKS + 1, rosterType: 'bilingual' })]);
     let christmasSeen = 0;
     for (const m of members) for (const [y, mo, d] of [[2027, 0, 17], [2027, 1, 3], [2027, 6, 14], [2027, 11, 25], [2027, 11, 26], [2028, 11, 25], [2028, 4, 29]]) {
         const date = new Date(y, mo, d);
         const day = rosterDayOn(m, date);
         assert.equal(day.blank, false, 'a roster has every day');
-        const today = { ...m, rosterChanges: m.rosterChanges?.filter((/** @type {any} */ c) => c.from < startDate()) };   // the next test
-        const xmas = isChristmasLeaveDay(today, date);
+        const xmas = isChristmasLeaveDay(m, date);
         if (xmas) christmasSeen++;
         assert.equal(day.christmasLeave, xmas);
-        assert.equal(day.shift, xmas ? 'AL' : getBaseShift(today, date), `${m.name} ${date.toDateString()}: the Calendar's base day`);
+        assert.equal(day.shift, xmas ? 'AL' : getBaseShift(m, date), `${m.rosterType} week ${m.currentWeek}, ${date.toDateString()}: the Calendar's base day`);
     }
     assert.ok(christmasSeen > 0, 'premise: some member is due at work on a Christmas date, so the leave rule was exercised');
     // Nothing recorded can reach it: the module reads no Firestore and no override.
@@ -346,7 +338,7 @@ test('With mine: "your roster today" stays today\'s link once the move onto the 
     // A move that has already happened, or comes before the new link, is theirs.
     const earlier = { ...m, rosterChanges: [{ from: before, rosterType: other, currentWeek: 1 }, moved.rosterChanges[0]] };
     assert.ok(days.some(d => rosterDayOn(earlier, d).shift !== rosterDayOn(m, d).shift), 'an earlier move was dropped too');
-    // …AND THE COLUMN IS NAMED FOR WHAT IT IS: that column went on being called "Your roster today" once they had left it.
+    // …and the column is named for what it is: once they have left that roster it is their old one.
     const eve = new Date(start.getFullYear(), start.getMonth(), start.getDate() - 1, 23, 59);
     assert.equal(mineName(moved, eve), 'Your roster today', 'the night before, it still is');
     assert.equal(mineName({ ...moved, rosterChanges: [{ ...moved.rosterChanges[0], from: new Date(+start + 12 * 3600_000) }] }, start), 'Your old roster', 'from the first minute of the day');
@@ -357,7 +349,7 @@ test('With mine: "your roster today" stays today\'s link once the move onto the 
 test('a step: a month moves by one; a year lands in every year the page shows, however late in it the page begins', () => {
     assert.deepEqual(stepMonth({ year: 2027, month: 11 }, 1, false), { year: 2028, month: 0 });
     assert.deepEqual(stepMonth({ year: 2028, month: 0 }, -1, false), { year: 2027, month: 11 });
-    // A start in March: the year before it was refused from January and February of the next, so the first year could not be reached.
+    // A start in March: the year before is still reached from January and February of the next.
     const march = { year: 2027, month: 2 }, last = { year: 2028, month: 9 };
     assert.deepEqual(stepMonth({ year: 2028, month: 0 }, -1, true, march, last), march);
     assert.deepEqual(stepMonth({ year: 2027, month: 11 }, 1, true, march, last), last);
@@ -406,13 +398,11 @@ test('the Year\'s key names what any month of the year has — and only that, in
     }
 });
 
-// ── WHAT A MONTH ADDS UP TO (owner, 28 Nov 2026: "Do your suggestions") ─────────────────────────────────────────────
+// ── WHAT A MONTH ADDS UP TO ──
 
 /** A made-up day-by-day source: a map of ISO date → shift; anything absent is a rest day. */
-const fromMap = (/** @type {Record<string, string>} */ map) => (/** @type {Date} */ d) => {
-    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    return { blank: false, shift: map[iso] ?? 'RD', line: 1, christmasLeave: false };
-};
+const fromMap = (/** @type {Record<string, string>} */ map) => (/** @type {Date} */ d) =>
+    ({ blank: false, shift: map[formatISO(d)] ?? 'RD', line: 1, christmasLeave: false });
 
 test('the counted days start at the link\'s start — January 2027 from the 17th — and run to the month\'s end', () => {
     const jan = countedDates(2027, 0);
@@ -471,7 +461,6 @@ test('a roster\'s OFF day is a rest day, and a Saturday and Sunday OFF a weekend
     assert.equal(t.weekendsOff, 1);
 });
 
-
 test('a blank day is never counted, and Christmas leave is its own count', () => {
     const p = PROPOSALS[0];
     const blank = dayTotals(d => dayOn(p, 1, d), [day(2027, 1, 10)]);
@@ -496,9 +485,7 @@ test('side by side, a row per count and a number per column; a count any column 
     assert.deepEqual(rows.find(r => r.key === 'early')?.counts, [7, 9]);
 });
 
-// ── THE NEW LINK ALONE (owner, 6 Dec 2026: "Winner only") ─────────────────────────────────────────────────────────────
-// newlink-config.js → `chosenProposal` hands the page the winner; the rules take it, so they are driven for EACH of the
-// three, as the setting could name any.
+// `chosenProposal` hands the page the winner; the rules take it, so they are driven for EACH, as the setting could name any.
 test('the new link is the only proposal: a link naming another opens it and says so; this device keeps only a week', () => {
     for (const won of PROPOSALS) {
         const name = proposalDisplayName(won);
@@ -515,8 +502,7 @@ test('the new link is the only proposal: a link naming another opens it and says
     }
 });
 
-// WHY A WEEK, AND WHO TO (owner, 22 Dec 2026: "in the fewest words possible"). Asked through the whole of its last day,
-// by the reader's own clock, and never after it: the reason stays, because the choice does.
+// Asked through the whole of its last day, by the reader's own clock: the reason stays after it, because the choice does.
 test('the ask for a preferred week names who and by when, and ends with its last day', () => {
     const ask = 'Prefer a week? Message Howard at Resources by Mon\u00a028\u00a0Dec.';
     assert.equal(preferenceAsk(new Date(2026, 11, 22, 9)), ask);
@@ -530,7 +516,7 @@ test('the ask for a preferred week names who and by when, and ends with its last
 test('the ? panel, opened on a page left open, no longer asks for a week after the last day, nor says "not yet" once it has started', async (t) => {
     t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 28, 12) });
     const { CARD_TIPS } = await import('../links-selector-tips.js');
-    const said = () => CARD_TIPS.selector.sections.flatMap(s => s.items).map(i => i.html).join(' ');
+    const said = () => tipWords(CARD_TIPS);
     assert.match(said(), /Prefer a week\? Message/);
     t.mock.timers.setTime(+new Date(2026, 11, 29, 0, 1));
     assert.doesNotMatch(said(), /Prefer a week/, 'the day after the last');
@@ -540,7 +526,7 @@ test('the ? panel, opened on a page left open, no longer asks for a week after t
     provisional.restore();
     mock.module('../newlink-config.js', { namedExports: await withExampleStart(true) });
     const agreed = await import(new URL('../links-selector-tips.js?agreed', import.meta.url).href);
-    const now = () => agreed.CARD_TIPS.selector.sections.flatMap((/** @type {any} */ s) => s.items).map((/** @type {any} */ i) => i.html).join(' ');
+    const now = () => tipWords(agreed.CARD_TIPS);
     t.mock.timers.setTime(+new Date(2027, 0, 16));
     assert.match(now(), /Not on your roster yet/, 'the day before an agreed start');
     assert.match(now(), /puts your roster today beside the new link/);

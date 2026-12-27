@@ -28,7 +28,8 @@ mock.module('../overlay.js', { namedExports: { confirmDialog: async (/** @type {
 const BODY = /<body[^>]*>([\s\S]*)<\/body>/.exec(readFileSync(new URL('../paycalc.html', import.meta.url), 'utf8'))?.[1] ?? '';
 const { createPayslipSaving } = await import('../paycalc-payslip-saving.js');
 const { createAdjSign } = await import('../paycalc-hours-inputs.js');
-const { SK, periodKey, ytdPayKey, ytdTaxKey, ytdSrcKey } = await import('../paycalc-migrations.js');
+const { snapKey } = await import('../paycalc-roster-hint.js');
+const { SK, bpKey, periodKey, ytdPayKey, ytdTaxKey, ytdSrcKey } = await import('../paycalc-migrations.js');
 const { TAX_YEARS, firstPNumOf } = await import('../paycalc-calc.js');
 const { periodByNum } = await import('../paycalc-periods.js');
 const { setUnread, unreadNow } = await import('../paycalc-store.js');
@@ -119,6 +120,28 @@ describe('another tab on the same payslip', () => {
         assert.equal(box('satH').value, says === false ? '5' : '9');
     });
 
+    test('changed a third time while it asks: asked afresh, never written over; and unread then, nothing is', async () => {
+        elsewhere({ satH: 5 }); answer = true;
+        type({ satH: '9' });
+        elsewhere({ satH: 6 });
+        await settle(); await settle();
+        assert.deepEqual([asked.length, kept(OCT, 'satH')], [2, '9'], 'the 6 was written over with no question of its own');
+        elsewhere({ satH: 5 });
+        type({ satH: '8' });
+        refuse.read.add(periodKey(OCT));
+        await settle();
+        assert.deepEqual([kept(OCT, 'satH'), status(), box('satH').value], ['5', '⚠ Not saved — try again', '8']);
+    });
+
+    test('its Clear empties this screen too, or an old figure is saved back; a read refused then is not a Clear', () => {
+        const hear = () => win.dispatchEvent(Object.assign(new NodeEvent('storage'), { key: periodKey(OCT) }));
+        refuse.read.add(periodKey(OCT)); hear();
+        assert.equal(box('satH').value, '7');
+        refuse.read.clear(); _ls.delete(periodKey(OCT)); hear();
+        assert.equal(box('satH').value, '');
+        assert.equal(asked.length, 0);
+    });
+
     test('its save alone, heard as a storage event, is brought up to date here', () => {
         elsewhere({ satH: 5 });
         win.dispatchEvent(Object.assign(new NodeEvent('storage'), { key: periodKey(OCT) }));
@@ -126,8 +149,19 @@ describe('another tab on the same payslip', () => {
     });
 });
 
+test('another tab’s write elsewhere, and a Back Pay card that will not be read back, is said: no tick here would be kept', () => {
+    const hear = () => win.dispatchEvent(Object.assign(new NodeEvent('storage'), { key: periodKey(NOV) }));
+    hear();
+    assert.equal(unreadNow(), null);
+    refuse.read.add(bpKey(TY26));
+    hear();
+    assert.equal(unreadNow(), 'backpay');
+    assert.match(status(), /Pay Rise Back Pay/);
+});
+
 test('Clear, confirmed, deletes the entries, empties the form and tells the page whose rows those now are', (t) => {
     type({ satH: '7' });
+    _ls.set(snapKey(OCT), JSON.stringify({ satH: 7, satM: 0 }));
     const clear = /** @type {HTMLElement} */ (doc.getElementById('clearBtn'));
     clear.click();
     assert.equal(kept(OCT, 'satH'), '7', 'one tap only asks');
@@ -136,6 +170,7 @@ test('Clear, confirmed, deletes the entries, empties the form and tells the page
     clear.click();
     assert.equal(_ls.has(periodKey(OCT)), false);
     assert.equal(box('satH').value, '');
+    assert.equal(_ls.has(snapKey(OCT)), false, 'the same hours typed by hand later would come back gold, as the calendar’s');
     assert.ok(touched.includes('sat'), 'a late calendar answer would refill the row');
     assert.equal(forgot, 1);
 });
@@ -163,6 +198,27 @@ test('leaving a payslip that could not be read, the next may record where its Ye
     show(NOV);
     assert.equal(unreadNow(), null);
     assert.equal(_ls.has(ytdSrcKey(TY26)), true);
+});
+
+test('each payslip opens on its own pension: the figure saved with it, or its own default', () => {
+    const own = box('pensionAmt').value;
+    assert.ok(Number(own) > 0, 'premise');
+    type({ pensionAmt: '99.99' });
+    show(NOV);
+    assert.equal(box('pensionAmt').value, own, 'October’s figure was taken off November’s pay');
+    show(OCT);
+    assert.equal(box('pensionAmt').value, '99.99');
+});
+
+test('a setting the device refused says so, and stays said until that field is stored', () => {
+    type({ satH: '7' });
+    refuse.write.add(periodKey(OCT));
+    box('slSkipCheck').checked = true;
+    form.persistSetting(['slSkip'])();
+    assert.equal(status(), '⚠ Not saved — try again');
+    refuse.write.clear();
+    form.persistSetting(['pension'])();
+    assert.deepEqual([kept(OCT, 'slSkip'), form.busy()], ['true', false], 'the next setting carries the refused one');
 });
 
 test('a setting saves only its own field, never the calendar’s suggestion on screen', () => {

@@ -26,6 +26,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
+import { payKeyTails } from './lib/source-scan.mjs';
 import {
     classifyPayKey, inventoryOf, keysWithFigures, inventoryLines, inventorySummary, damagedEntries, describePayKey,
     isSavedPeriodShape, isAppsOwn, SETUP_YEARS_MARKED,
@@ -47,10 +48,7 @@ function builtKeyTails() {
     /** @type {Map<string,string>} */
     const found = new Map();
     for (const f of files) {
-        const src = readFileSync(f, 'utf8');
-        const call = `${/\bpcPrefix\s+as\s+([\w$]+)/.exec(src)?.[1] ?? 'pcPrefix'}\\(\\s*\\)`;   // under the name it is imported by
-        const held = [...src.matchAll(new RegExp(`([\\w$]+)\\s*=\\s*${call}`, 'g'))].map(m => m[1]);
-        for (const m of src.matchAll(new RegExp(`\`\\$\\{\\s*(?:${[call, ...held].join('|')})\\s*\\}([^\`]*)\``, 'g'))) found.set(m[1], f);
+        for (const tail of payKeyTails(readFileSync(f, 'utf8'))) found.set(tail, f);
     }
     return found;
 }

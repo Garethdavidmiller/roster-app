@@ -1,7 +1,7 @@
 # OTHER_DAYS.md — the "Other" day family (Training / Induction / Assessment / Team Day / Union / Meeting)
 
-*Not version-stamped; not a runtime asset. **BUILT + SHIPPED** — a record and a how-to, not a plan
-(renamed from `OTHER_PLAN.md`). The pay and grammar single source is `other-day.js`, re-exported by
+*Not version-stamped; not a runtime asset. **BUILT + SHIPPED** — a record and a how-to, not a plan.
+The pay and grammar single source is `other-day.js`, re-exported by
 `override-utils.js`. What remains here: the **design decisions** (cited from code as "OTHER_DAYS.md
 decision N"), the **Evolution** record of the Other family, and the **Phase B** checklist for adding
 a flavour.*
@@ -29,7 +29,7 @@ one for review without writing it (`christmas-other`). One saved there before is
 | Icon | **🏷️ label/tag** (replaces 🎓 — a tag says "day labelled as something else"; the badge word IS the label). Chosen over 📌 (weaker metaphor) |
 | Badge | 🏷️ + SHORT flavour word (Train / Ind / Assess / Team — later Meet / Union). Confirmed: badge never literally reads "Other" |
 | Colour | **Leaf green `oklch(46% 0.115 136°)`** (`--other`, on a pale tint of it). NOT the original bronze — bronze (65°) was hue-identical to Early's orange (64.1°): indistinguishable at tint level and literally the same colour under red-green colour-blindness. Green 136° is the only empty band (46° from AL teal 183°); under deutan vision it keeps a yellow-olive cast while teal stays blue-grey, so it separates BETTER for colour-blind staff. "Reassess down the line" (owner) |
-| Manual UX | One **"Other"** pill → previously-hidden submenu with **full-word** flavour chips (generated from `OTHER_FLAVOURS`), the pre-ticked-on-rest-day RDW tick, optional times. **A flavour must be chosen — no default:** a Training pre-select silently mis-categorised an unnoticed induction/assessment/team day, so the save errors until a flavour is tapped. New kinds become chips, never new pills. **Spare also lives here:** a 📋 purple chip demoted from a top pill — but it is NOT a training flavour; picking it writes a `spare_shift`/'SPARE' (not an 'other' day) and hides the RDW tick + times |
+| Manual UX | One **"Other"** pill → previously-hidden submenu with **full-word** flavour chips (generated from `OTHER_FLAVOURS`), the RDW tick (ticked and fixed on a rest day), optional times. **A flavour must be chosen — no default:** a Training pre-select silently mis-categorised an unnoticed induction/assessment/team day, so the save errors until a flavour is tapped. New kinds become chips, never new pills. **Spare also lives here:** a 📋 purple chip demoted from a top pill — but it is NOT a training flavour; picking it writes a `spare_shift`/'SPARE' (not an 'other' day) and hides the RDW tick + times |
 | In a base pattern | A **bare** flavour, Monday to Saturday only. `fixedRoster[3]` is `TRG` Mon–Fri, a starter's training weeks shown as training with no times (owner, 6 Nov 2026). A pattern may not carry times (the hours slot is filled only by an override, so the cell would hide them while the day panel printed them), an `RDW` marker (shown, never paid — the pay engine reads Other days from overrides) or a Sunday; `validateRosterPatterns` refuses all three. Pay is unchanged: a weekday pays as contracted basic either way |
 | Namespace note | The legacy unknown-value fallback classes were renamed `other-day`→`unknown-day`, `badge-other`→`badge-unknown` so the Other family owns the `other-*`/`--other` names coherently with `type: 'other'` |
 
@@ -93,7 +93,7 @@ and the current one stated, with Evolution above as the authority; elsewhere rea
 | 5 | Pay on a rostered day | Base hours at **that day's rate** (basic / Sat 1.25× / BH), automatic; never less |
 | 6 | Pay on a training rest-day (TRG RDW) | **Default 8h → RDW bucket**, manually adjusted afterwards (member in pay calc, or admin by entering real times) |
 | 7 | Over-run | Excess beyond the base shift → the existing **Overtime** bucket (BH over-run → BH-overtime bucket, matching the payslip). RDW days are never split — all hours stay RDW |
-| 8 | How RDW-ness is decided | **Explicitly marked on the roster** ("TRG RDW"). Manual entry gets an RDW tick, **pre-ticked** when the day's base is a rest day. Engine belt-and-braces: base RD/OFF ⇒ treat as RDW even if the flag is missing |
+| 8 | How RDW-ness is decided | **Explicitly marked on the roster** ("TRG RDW"). Manual entry gets an RDW tick, **ticked and fixed** when the day's base is a rest day. Engine belt-and-braces: base RD/OFF ⇒ treat as RDW even if the flag is missing |
 | 9 | Sunday | **Blocked** — a Sunday can never be a training day (same enforcement-layer treatment as AL/Absent; the layers are enumerated in CLAUDE.md) |
 | 10 | Admin manual entry | Yes — **one** ~~"Training"~~ → **"Other"** pill in Change a Shift; picking it reveals the flavour chips (one must be chosen) + RDW tick + **optional** time boxes (blank = defaults) — Evolution → Manual UX |
 | 11 | Times storage | Optional, on the override value itself (the value grammar is `_OTHER_RE`, built from `OTHER_FLAVOURS` in `other-day.js`). Roster upload keeps the times printed with ANY of the six (`"10:30-22:30 TRG"` imports as `TRG 10:30-22:30` — `functions/roster-other-days.js`; owner, 24 Dec 2026) |

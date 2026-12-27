@@ -40,8 +40,11 @@ const args = expandLanes(process.argv.slice(2));
 // `--test-reporter=tap` is not optional either (v25.30): from Node 23 a PIPED stdout gets the `spec`
 // reporter by default, which prints no `not ok` lines, so on Node 24 the check below would read
 // nothing and say nothing. Node 22 already chose TAP here; stating it keeps both the same.
+// NODE_TEST_CONTEXT is dropped: a `node --test` that inherits it (this wrapper started from inside a test, or by a
+// tool a test runs) reports to that parent in a private format, prints no TAP, and EXITS 0 with a test failing.
+const { NODE_TEST_CONTEXT: _, ...env } = process.env;
 const child = spawn(process.execPath, [...process.execArgv, '--test', '--test-reporter=tap', ...args],
-    { stdio: ['inherit', 'pipe', 'inherit'] });
+    { stdio: ['inherit', 'pipe', 'inherit'], env });
 
 let out = '';
 child.stdout.on('data', (b) => { out += b; process.stdout.write(b); });

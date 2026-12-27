@@ -228,7 +228,7 @@ input[type="checkbox"]:disabled:indeterminate { background-color: var(--check-fi
 /* ============================================================
    A CHOSEN CONTROL IN A FORCED-COLOURS THEME
    ============================================================
-   Every chosen fill in this app is a BACKGROUND (shared.css → "CHOSEN = THE PAGE'S COLOUR"), and a
+   Every chosen fill in this app is a BACKGROUND (shared.css → "HOW A CHOICE IS DRAWN"), and a
    forced-colours theme (Windows High Contrast; the station PC is Windows) repaints backgrounds as
    `Canvas`, so a chosen control painted like the ones beside it. One OUTLINE in the theme's
    `Highlight` states the choice everywhere — an outline is no element's layout, so it cannot fight a
@@ -416,13 +416,15 @@ body, p { text-wrap: var(--wrap-prose); }
 /* A FIELD AT FAULT, one look on every page: the error's edge and tint on the box itself, so the eye finds the box the words
    are about. The attribute is the hook because a screen reader needs it anyway (`markFault`, status-text.js; Admin's times;
    Pay's money boxes): a page marks the box and gets both. `!important`: every page's own field rule is more specific.
-   Focused, it keeps the ring every field wears. */
-:is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, .fieldpick)[aria-invalid="true"] {
+   Focused, it keeps the ring every field wears. FILLED IN BY THE BROWSER, its tint is a shadow too (`--fault-fill`): the
+   browser's own pale blue answers to nothing else ("AUTOFILL REPAINTS", above), and this shadow outranks the cover that hides it. */
+:is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, .fieldpick, .date-trigger)[aria-invalid="true"] {
     border-color: var(--error-red) !important;
     background-color: var(--error-bg) !important;
-    box-shadow: inset 0 0 0 1px var(--error-red) !important;
+    box-shadow: inset 0 0 0 1px var(--error-red), var(--fault-fill, 0 0 transparent) !important;
 }
-:is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, .fieldpick)[aria-invalid="true"]:focus-visible { box-shadow: inset 0 0 0 1px var(--error-red), var(--focus-ring) !important; }
+:is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, .fieldpick, .date-trigger)[aria-invalid="true"]:focus-visible { box-shadow: inset 0 0 0 1px var(--error-red), var(--focus-ring), var(--fault-fill, 0 0 transparent) !important; }
+input[aria-invalid="true"]:-webkit-autofill { --fault-fill: inset 0 0 0 100px var(--error-bg); }
 
 /* A HIDDEN USERNAME IS STILL A FIELD: the password manager's `autocomplete="username"` field on the sign-in
    card, the forced password overlay and Settings. The iPhone keyboard's ‹ › step through it whatever its

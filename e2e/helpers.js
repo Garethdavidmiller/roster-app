@@ -77,12 +77,12 @@ function seedDevice(page, device) {
  * Links Selector say the link has started only of an agreed day. Before the first `goto`.
  * @param {import('@playwright/test').Page} page
  */
-export function agreeStartDay(page) {
+export function agreeStartDay(page, agreed = true) {
     return page.route('**/newlink-config.js', async route => {
         const res = await route.fetch();
         const src = await res.text(), setting = /export const START_DAY_CONFIRMED = \w+;/;
         if (!setting.test(src)) throw new Error('agreeStartDay: newlink-config.js no longer says START_DAY_CONFIRMED that way — re-anchor it');
-        await route.fulfill({ response: res, body: src.replace(setting, 'export const START_DAY_CONFIRMED = true;'), contentType: 'text/javascript' });
+        await route.fulfill({ response: res, body: src.replace(setting, `export const START_DAY_CONFIRMED = ${agreed};`), contentType: 'text/javascript' });
     });
 }
 
@@ -466,7 +466,7 @@ export async function chooseType(row, type) {
  * @param {import('@playwright/test').Page} page
  * @param {string} [selector]  the button to press — defaults to the confirm/primary action
  * @param {{ optional?: boolean, timeout?: number }} [opts]  `timeout`: how long a required dialog may take to arrive
- * @returns {Promise<boolean>} whether a dialog was found and clicked (always true unless `optional`)
+ * @returns {Promise<boolean>} whether a dialog was found and clicked: false when `optional` and none is open, or when its button went before the press
  */
 export async function clickDialogConfirm(page, selector = '.dialog-btn-confirm', { optional = false, timeout = 10_000 } = {}) {
     // OPTIONAL: A COUNT IS A SNAPSHOT, and only a caller that may get no dialog accepts one. Under load the count and
@@ -494,7 +494,8 @@ export async function clickDialogConfirm(page, selector = '.dialog-btn-confirm',
     await page.waitForFunction((sel) => {
         const all = [...document.querySelectorAll(sel)];
         const el = all.find(e => e.closest('.lb-overlay.open, .dialog-overlay.open')) ?? all[0];
-        if (!el) return false;
+        // One that opened by itself is deaf for half a second, and a forced click would be thrown away (overlay-tap.js).
+        if (!el || document.body.classList.contains('overlay-arriving')) return false;
         const now = el.getBoundingClientRect();
         const prev = /** @type {any} */ (window).__dlgBox;
         /** @type {any} */ (window).__dlgBox = { x: now.x, y: now.y };
@@ -973,10 +974,13 @@ export async function waitForOverlayAtRest(inside) {
  * @param {import('@playwright/test').Page} page
  */
 export async function waitForPageAtRest(page) {
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));   // the page's own placing (a pill beside its title)
     await expect.poll(() => page.evaluate(() => document.getAnimations()
         .filter(a => a.playState === 'running' && a.effect?.getComputedTiming().endTime !== Infinity).length),
     { message: 'the page never came to rest' }).toBe(0);
 }
+/** The same, by its short name. */
+export const atRest = waitForPageAtRest;
 
 /**
  * Press a section's ?, opening the section first if it is folded: a folded section is one row, and its ? comes when it
@@ -1038,14 +1042,6 @@ export async function paintedContrast(page, one, other) {
     return (hi + 0.05) / (lo + 0.05);
 }
 
-/** At rest: two frames for the page's own placing (a pill beside its title), then every finite animation and transition
- *  ended. Not a fixed wait "for Satin's class": every page carries its classes in its markup since Part 2.
- *  @param {import('@playwright/test').Page} page */
-export const atRest = async page => {
-    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-    await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity));
-};
-
 /**
  * Put every notice card of a page into it, closed, for a test that looks at the cards themselves: each is built only when it
  * opens (notice-card.js), and its dates and its reader are other tests'. The install notice is an iPhone's, its longest.
@@ -1079,3 +1075,18 @@ export async function wearsQuietTint(button) {
         return same;
     });
 }
+
+/**
+ * Let `ms` pass ON THE PAGE'S OWN CLOCK, for a wait that proves an ABSENCE and so has nothing to wait for (test audit,
+ * 22 Dec 2026). A sleep counted out in the test says nothing about the page: on a starved machine the page may not
+ * have run its own timers yet, and "nothing happened" is then true of any code. A timer set in the page fires after
+ * every timer the page had already set for sooner, however slow the machine is. Not under `page.clock.install`, whose
+ * timers run only when the test moves them: use `runFor` there.
+ * @param {import('@playwright/test').Page} page @param {number} ms
+ */
+export const pageTimePasses = (page, ms) => page.evaluate((n) => new Promise(resolve => setTimeout(resolve, n)), ms);
+
+/** The names of every App Speed sample the page has written so far. @param {import('@playwright/test').Page} page @returns {Promise<string[]>} */
+export const perfKeys = (page) => page.evaluate(() => (/** @type {any} */ (window).__E2E?.setWrites || [])
+    .filter((/** @type {any} */ w) => String(w.path || '').includes('perf_'))
+    .flatMap((/** @type {any} */ w) => Object.keys(w.data?.samples || {})));

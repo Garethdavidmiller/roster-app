@@ -836,7 +836,7 @@ test('admin: the week-grid header and its rows share ONE column template, at eve
 });
 
 test('admin: every base-roster badge in a week shares one left edge', async ({ page }) => {
-    await withInventedMember(page, { name: 'C. Reexample', rosterType: 'fixed' });
+    await withInventedMember(page, { name: 'Q. Fixedexample', rosterType: 'fixed' });
     // The badges are right-aligned, so a variable width gives a ragged LEFT edge down the column —
     // measured at three different values over one seven-row week (654 / 615 / 613 at 1280px),
     // because `REST` is short, a time is long, and 🦉 is wider than ☀️. One width fixes it by
@@ -852,7 +852,7 @@ test('admin: every base-roster badge in a week shares one left edge', async ({ p
         await page.setViewportSize({ width, height: 1200 });
         await seedSession(page);
         await page.goto('/admin.html');
-        await page.locator('#fieldMember').selectOption('C. Reexample');
+        await page.locator('#fieldMember').selectOption('Q. Fixedexample');
         await page.waitForSelector('.day-row', { timeout: 10000 });
         const badges = await page.evaluate(() => [...document.querySelectorAll('.day-row .col-base .shift-badge')]
             .map(b => ({ left: Math.round(b.getBoundingClientRect().left),
@@ -867,7 +867,7 @@ test('admin: every base-roster badge in a week shares one left edge', async ({ p
 });
 
 test('admin: the BASE ROSTER column shows the time, not just Early/Late', async ({ page }) => {
-    await withInventedMember(page, { name: 'C. Reexample', rosterType: 'fixed' });
+    await withInventedMember(page, { name: 'Q. Fixedexample', rosterType: 'fixed' });
     // Owner report with a screenshot: "you can't see the default shift time as reference, only
     // early or late." The badge was the only thing on an untouched row, so the question an admin is
     // there to answer — what is this person rostered to work? — had no answer on screen.
@@ -881,7 +881,7 @@ test('admin: the BASE ROSTER column shows the time, not just Early/Late', async 
     // below was true four weeks in five and false the fifth, with nothing anywhere saying so: on
     // 6 Sep 2026 the rotation reached one and the suite went red on every engine at once, with no
     // code change behind it, which is indistinguishable from a real regression until you look.
-    // `C. Reexample` is `rosterType: 'fixed'` with no `rosterChanges` and no `startDate`, so their week
+    // `Q. Fixedexample` is `rosterType: 'fixed'` with no `rosterChanges` and no `startDate`, so their week
     // is the same seven days for ever — five 12:00-19:00 and two rest days. That is what lets the
     // count below be EXACT rather than a floor, and a floor is what hid the problem: `> 2` also
     // passes on the week that has three.
@@ -894,7 +894,7 @@ test('admin: the BASE ROSTER column shows the time, not just Early/Late', async 
     await page.setViewportSize({ width: 390, height: 900 });
     await seedSession(page);
     await page.goto('/admin.html');
-    await page.locator('#fieldMember').selectOption('C. Reexample');
+    await page.locator('#fieldMember').selectOption('Q. Fixedexample');
     await page.waitForSelector('.day-row', { timeout: 10000 });
 
     const rows = await page.evaluate(() => [...document.querySelectorAll('.day-row')]
@@ -907,7 +907,7 @@ test('admin: the BASE ROSTER column shows the time, not just Early/Late', async 
         }));
 
     const timed = rows.filter(x => /\d{2}:\d{2}-\d{2}:\d{2}/.test(x.text));
-    expect(timed.length, 'C. Reexample works Mon–Fri on a fixed line — five timed days, every week')
+    expect(timed.length, 'Q. Fixedexample works Mon–Fri on a fixed line — five timed days, every week')
         .toBe(5);
     for (const b of timed) {
         expect(b.aria, 'the classification moves into the accessible name, it is not dropped')
@@ -1126,13 +1126,16 @@ for (const [width, height] of [[320, 568], [375, 667], [667, 375]]) {
         // The box just above the bar, as working down the week leaves it.
         await start.evaluate(el => window.scrollBy(0, el.getBoundingClientRect().bottom - (/** @type {HTMLElement} */ (document.getElementById('stagedBar')).getBoundingClientRect().top - 8)));
         await start.fill('25:00');
+        // The premise is read in the task that opens the message: the page brings it clear 300ms on, sooner than a slow machine asks.
+        await row.evaluate(r => document.addEventListener('focusout', () => { /** @type {any} */ (window).__coveredAsItOpened =
+            /** @type {HTMLElement} */ (r.querySelector('.time-error-msg')).getBoundingClientRect().bottom > /** @type {HTMLElement} */ (document.getElementById('stagedBar')).getBoundingClientRect().top; }, { once: true }));
         await start.press('Tab');
         await expect(msg).toBeVisible();
         const seen = () => msg.evaluate(el => {
             const m = el.getBoundingClientRect(), bar = /** @type {HTMLElement} */ (document.getElementById('stagedBar')).getBoundingClientRect(), head = /** @type {HTMLElement} */ (document.querySelector('.selectors')).getBoundingClientRect();
             return { clearOfBar: m.bottom <= bar.top, belowTheWeek: m.top >= head.bottom };
         });
-        expect((await seen()).clearOfBar, 'premise: where it opens, the bar covers it').toBe(false);
+        expect(await page.evaluate(() => /** @type {any} */ (window).__coveredAsItOpened), 'premise: where it opens, the bar covers it').toBe(true);
         await expect.poll(seen).toEqual({ clearOfBar: true, belowTheWeek: true });
         await expect(row.locator('.day-end'), 'and the box the reader moved to keeps the focus').toBeFocused();
     });
@@ -1604,7 +1607,8 @@ test('admin: an absence picked on Christmas Day is refused at Save, and nothing 
 // ways in, for somebody due in on Boxing Day and somebody not: the absence is saved, and the receipt says what the day goes back to.
 for (const due of [true, false]) test(`admin: an absence over a worked Boxing Day is saved, and the day goes back to ${due ? 'leave' : 'rest'}`, async ({ page }) => {
     let week = 0;
-    for (let w = 1; !week; w++) if (isChristmasLeaveDay(inventedCea(w), new Date(2026, 11, 26, 12)) === due) week = w;
+    for (let w = 1; w <= CONFIG.MAIN_ROSTER_WEEKS && !week; w++) if (isChristmasLeaveDay(inventedCea(w), new Date(2026, 11, 26, 12)) === due) week = w;
+    expect(week, 'premise: a week of the main line fits').toBeGreaterThan(0);
     const who = inventedCea(week);
     await serveInventedMember(page, who);
     await page.addInitScript(name => {
@@ -1629,7 +1633,8 @@ for (const due of [true, false]) test(`admin: an absence over a worked Boxing Da
 // with them dropped from that call the page said "0 changes saved for …" over a day it had deliberately left.
 test('admin: a save of only Christmas leave writes nothing and names the day, never "0 changes saved"', async ({ page }) => {
     let week = 0;
-    for (let w = 1; !week; w++) if (isChristmasLeaveDay(inventedCea(w), new Date(2026, 11, 25, 12))) week = w;
+    for (let w = 1; w <= CONFIG.MAIN_ROSTER_WEEKS && !week; w++) if (isChristmasLeaveDay(inventedCea(w), new Date(2026, 11, 25, 12))) week = w;
+    expect(week, 'premise: a week of the main line fits').toBeGreaterThan(0);
     const who = inventedCea(week);
     await serveInventedMember(page, who);
     await adminOnWeek(page, who.name, '2026-12-21');
@@ -1715,7 +1720,7 @@ test('admin: too little rest and 17 days in a row — the admin is asked, Cancel
     await yes.click();
     await expect(page.locator('#formFeedback')).toContainText('1 change saved for G. Miller');
     await expect(bar).not.toHaveClass(/visible/);
-    expect(await writes()).toBeGreaterThan(0);
+    expect(await writes()).toBe(1);
 });
 // ANOTHER ADMIN IS REFUSED TOO (owner, 24 Dec 2026: "I remain master admin"): theirs is every member's week, and not this.
 for (const [name, seat] of /** @type {const} */ ([['a colleague', withInventedMember], ['another admin', withSecondAdmin]])) test(`admin: ${name} is refused the same save, offered no override, and told who can`, async ({ page }) => {
@@ -1759,7 +1764,7 @@ for (const [what, admin, end] of /** @type {const} */ ([['the owner is asked and
     expect(await writes(), 'nothing until it is overridden').toBe(0);
     await page.locator('#alConfirmSaveBtn').click();
     await expect(said).toContainText('1 change saved for G. Miller');
-    expect(await writes()).toBeGreaterThan(0);
+    expect(await writes()).toBe(1);
 });
 
 // THE LINE BESIDE SAVE COUNTS THE TIME AS SHAPED (drawing audit, 16 Dec 2026). The row counted the line from its own

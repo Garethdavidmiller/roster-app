@@ -349,7 +349,7 @@ const bullets = (items) => [...items.slice(0, 5), ...(items.length > 5 ? [`and $
  *           damagedNote: string, undoable: boolean }} o @returns {string}
  */
 export function replaceQuestion({ changes, exportedAt, inventory, damagedNote, undoable }) {
-    const { lost, changed } = changes, when = savedOn(exportedAt);
+    const { lost, changed } = changes, when = savedOn(exportedAt), held = inventoryLines(inventory);
     return [
         `This copy${when ? ` was ${when}. It` : ''} replaces what is on this device${undoable
             ? ', and you can undo it until you close the app.'
@@ -358,7 +358,7 @@ export function replaceQuestion({ changes, exportedAt, inventory, damagedNote, u
         damagedNote.trim(),
         changed.length ? `These would change to what the copy says:\n${bullets(changed)}` : '',
         lost.length || changed.length ? '' : 'Nothing you have entered here would be lost.',
-        `The copy holds:\n${inventoryLines(inventory).map(l => `• ${l}`).join('\n')}`,
+        held.length ? `The copy holds:\n${held.map(l => `• ${l}`).join('\n')}` : 'The copy holds no figures.',
     ].filter(Boolean).join('\n\n');
 }
 

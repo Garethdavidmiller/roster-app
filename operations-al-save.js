@@ -79,9 +79,11 @@ import { confirmDialog } from './overlay.js';
 import { unconfirmedWriteLine } from './claim-retry.js';
 
 /**
- * What the card lends the review: its status line, a lock on every control while a Save or Undo runs, a fresh check
- * of the file on screen (given the records already read again, when there are), and London's day now.
- * @typedef {{ say: (lines: string[], tone: 'ok'|'warn'|'note'|'err'|'working', action?: HTMLElement|null) => void,
+ * What the card lends the review: its status line, the way to it (`toLine`: the Save button is below forty people), a lock
+ * on every control while a Save or Undo runs, a fresh check of the file on screen (given the records already read again,
+ * when there are), and London's day now.
+ * @typedef {{ say: (lines: string[], tone: 'ok'|'warn'|'note'|'err'|'working') => void,
+ *             toLine: () => void,
  *             lock: (on: boolean) => void,
  *             recheck: (o: { receipt: string[], tone: 'ok'|'warn'|'note'|'err', records?: Map<string, any[]>|null }) => Promise<void>,
  *             today: () => string }} CardHooks
@@ -320,8 +322,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
     };
 
     /**
-     * A person's January days (header). A box is made once per date, so a tick keeps its focus while the rest changes
-     * around it.
+     * A person's January days (header). A box is made once per date, so a tick keeps its focus as the rest changes.
      * @param {import('./al-leave-compare.js').PersonComparison} p
      */
     const januaryFold = p => {
@@ -549,6 +550,7 @@ async function runSave(ctx) {
         _lastStart = startedAt.getTime();
         const { days: total, allowances: setting } = saveTotals(chosen);
         hooks.say([savingWords(0, total, setting)], 'working');
+        hooks.toLine();
         /** @type {Awaited<ReturnType<typeof saveLeavePlans>>} */ let out;
         try {
             out = await saveLeavePlans(chosen, { uploadId: id,
@@ -600,6 +602,7 @@ async function runSave(ctx) {
         hooks.say(receipt, tone);
         _working = false;
         hooks.lock(false);
+        hooks.toLine();   // last: Safari drops the glide begun above when the line and the card change under it
         return;
     }
     // Locked until the fresh check has drawn: the old controls were planned from a check this Save made wrong.
@@ -653,6 +656,7 @@ async function runUndo({ me, hooks }, log) {
     _working = true;
     hooks.lock(true);
     hooks.say([SAVE_WORDS.undoing], 'working');
+    hooks.toLine();
     /** @type {string[]} */ let receipt = [];
     let tone = /** @type {'ok'|'warn'|'note'|'err'} */ ('ok');
     let sentNothing = false;
@@ -692,6 +696,7 @@ async function runUndo({ me, hooks }, log) {
         hooks.say(receipt, tone);
         _working = false;
         hooks.lock(false);
+        hooks.toLine();
         return;
     }
     try { await hooks.recheck({ receipt, tone }); }

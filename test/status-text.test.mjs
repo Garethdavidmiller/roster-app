@@ -1,29 +1,14 @@
 // @lane hygiene
 /**
- * status-text.test.mjs — the decorative-glyph rule, from both sides.
+ * status-text.test.mjs — the decorative-glyph rule, from both sides. Nothing else can see it: the page looks the same,
+ * `textContent` reads back the original string, and axe has no rule for a glyph that should have been hidden.
  *
- * Run: node scripts/run-tests.mjs test/status-text.test.mjs   (part of `npm run test:hygiene`)
+ * TOO EAGER hides a glyph that was carrying the meaning, so a screen-reader user is told less: silent, and the one that
+ * removes information. TOO TIMID leaves it announced: noise. And a converted call site must read back identically, or ~50
+ * assertions elsewhere fail for a reason that is not theirs.
  *
- * This is the ONLY thing that can see this module working. The change it makes is invisible to
- * every other kind of test in the repo by construction: rendering is unchanged so the visual
- * baselines are identical, `textContent` reads back the original string so the e2e assertions are
- * identical, and axe has no rule for "a decorative glyph that was not hidden" — that is a judgement
- * about meaning, which is exactly why the finding sat open in A11Y_BASELINE.md rather than being
- * caught by the gate.
- *
- * Organised by the two ways it can be wrong, which cost different things:
- *   · **Too EAGER** — hiding a glyph that was carrying the meaning, so a screen-reader user is told
- *     less than a sighted one. Silent, and the direction that actually removes information.
- *   · **Too TIMID** — leaving the glyph announced, i.e. the original defect, which is noise rather
- *     than loss.
- * And one block for the property the whole migration rests on: that a converted call site reads
- * back identically, because if it does not, ~50 assertions elsewhere start failing for a reason
- * that has nothing to do with what they test.
- *
- * The last block is the module's second job, `speakAfterMount`: WHEN a line in a new live region is
- * written. Its callers' own tests drive it through real cards (calendar-access.test.mjs,
- * session.test.mjs, e2e/calendar-access.spec.js); this pins the timing rule itself — after a frame AND
- * a task, never inside the task that mounted the region, and never into a region off the page.
+ * The last blocks are the module's other jobs. `speakAfterMount` is WHEN a line in a new live region is written: after a frame
+ * AND a task, never inside the task that mounted the region, and never into a region off the page.
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';

@@ -655,7 +655,7 @@ export function laneHead(src) {
 /** The opt-in configs: every `playwright.*.mjs` but the base, at the root or in e2e/ (where the
  *  signed-in lane's lives, because a new ROOT file would be served). Sorted, so the list is stable.
  *  The one listing this script makes: `read` takes a path, and a new config has no path to give it.
- *  githooks/pre-commit copies `e2e/playwright.*.mjs` out of the index so this works on its tree too.
+ *  githooks/pre-commit writes the whole staged tree out, so this works on that too.
  *  @param {string} [root] @returns {string[]} */
 export function optInConfigs(root = ROOT) {
     const isConfig = (/** @type {string} */ f) => /^playwright\..*\.mjs$/.test(f);

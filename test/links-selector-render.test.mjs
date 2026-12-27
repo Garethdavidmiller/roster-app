@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { domFrom, installDom } from './fake-dom.mjs';
 import { withExampleStart } from '../test-fixtures/new-link-start.mjs';
+import { inventedRow } from '../test-fixtures/invented-members.mjs';
 
 // The Firebase client pulls the SDK from gstatic, which cannot load in Node; nothing drawn here reads or signs in. Every
 // name it and the session module export is stood in for, so an importer of any of them links.
@@ -30,11 +31,10 @@ installDom(document, window);
 const { buildSelectorMonth, buildSelectorTable, buildSelectorYear } = await import('../links-selector-render.js');
 const { dayOn, rosterDayOn, isCoverLine, totalsWords } = await import('../links-selector-core.js');
 const { PROPOSALS, proposalDisplayName } = await import('../newlink-proposals.js');
-const { teamMembers } = await import('../roster-data.js');
 
 const v6 = /** @type {any} */ (PROPOSALS.find(p => p.code === 'MB-26-V6'));
-/** A member whose January 2027 has a roster before the 17th: the page draws it, quietly, on those days. */
-const member = /** @type {any} */ (teamMembers.find(m => !m.hidden && !m.managerOnly && !m.otherStaff && m.rosterType === 'main'));
+/** On week 1 of the main line: the page draws that roster, quietly, on the days before the new link. */
+const member = /** @type {any} */ (inventedRow());
 
 test('a month before the link starts: no proposal day, the reader\'s own day said and shown quietly, and a stop for the keys', () => {
     const month = buildSelectorMonth(v6, 'Balanced V6', 7, 2027, 0, { today: new Date(2026, 10, 27), mine: member });
@@ -75,11 +75,10 @@ test('a month after the start: every day the proposal\'s own, with its week and 
 
 test('December 2027 in all three views, written out by hand from the two rosters: a Sunday, Christmas leave, a cover week', () => {
     const XMAS = 'Annual Leave (Christmas, not counted)', today = new Date(2026, 10, 27);
-    // [your roster today on a week 1 main line, the new link from week 4]
+    // [your roster today, the new link from week 4]
     const said = /** @type {Record<number, [string, string]>} */ ({ 12: ['Spare day', 'Late shift 14:30-22:30, overtime'], 19: ['Late shift 13:00-21:00, overtime', 'Late shift 15:15-23:25, overtime'],
         24: ['Early shift 06:20-14:20', 'Late shift 15:45-23:55'], 25: [XMAS, XMAS], 26: ['Rest day', 'Rest day'], 27: ['Rest day', 'Spare, a cover week'] });
-    const me = /** @type {any} */ ({ name: 'Q. Example', role: 'CEA', rosterType: 'main', currentWeek: 1 });
-    const table = buildSelectorTable([{ name: 'Mine', kind: 'mine', dayAt: (d) => rosterDayOn(me, d) },
+    const table = buildSelectorTable([{ name: 'Mine', kind: 'mine', dayAt: (d) => rosterDayOn(member, d) },
         { name: 'New', kind: 'proposal', chosen: true, dayAt: (d) => dayOn(v6, 4, d), isCover: (n) => isCoverLine(v6, n) }], 4, 2027, 11, { today, caption: 'x', weeksOf: 'New' });
     const rows = [...table.querySelectorAll('tbody:not(.cmp-totals) tr:not(.cmp-week)')];
     const year = [...buildSelectorYear(v6, 4, 2027, { today }).querySelectorAll('.yr-month')][11];
@@ -115,15 +114,14 @@ test('the table\'s heading names whose weeks they are, and a day carries its hol
     assert.equal(mine.querySelectorAll('tbody:not(.cmp-totals) tr:not(.cmp-week)').length, 28);
     const jan = buildSelectorTable(cols, 2, 2027, 0, { today: new Date(2026, 10, 27), caption: 'x', weeksOf: 'Balanced V6' });
     assert.equal(jan.querySelectorAll('tr.cmp-before').length, 1);
-    // the month's holiday marks, which no lane read (test audit, 22 Dec 2026): Good Friday and Easter Monday, and Easter Sunday between
+    // the month's holiday marks: Good Friday and Easter Monday, and Easter Sunday between
     const march = buildSelectorTable(cols, 2, 2027, 2, { today: new Date(2026, 10, 27), caption: 'x', weeksOf: 'Balanced V6' }).innerHTML;
     assert.deepEqual([', bank holiday</span>', ', Easter Sunday</span>', ', Christmas Day</span>'].map(mark => march.split(mark).length - 1), [2, 1, 0]);
 });
 
 test('a night turn is counted as a night, in a row of its own beside the new link\'s none', () => {
-    // No proposal has a night, so nothing drew this row or counted into it, and a roster that works nights is exactly the
-    // reader With mine is for: turning the count's test round (`kind !== 'night-shift'`) passed every lane (gap check, 22 Dec
-    // 2026). A made-up roster, never a colleague's: February 2027's 20 weekdays each a night, its weekends rest.
+    // No proposal has a night, and a roster that works nights is the reader With mine is for. A made-up roster: February
+    // 2027's 20 weekdays each a night, its weekends rest.
     const nights = (/** @type {Date} */ d) => ({ blank: false, shift: d.getDay() === 0 || d.getDay() === 6 ? 'RD' : '22:30-07:00', line: 0, christmasLeave: false });
     const table = buildSelectorTable(/** @type {any[]} */ ([{ name: 'Your roster today', kind: 'mine', dayAt: nights },
         { name: 'Balanced V6', kind: 'proposal', chosen: true, dayAt: (/** @type {Date} */ d) => dayOn(v6, 2, d) }]),
@@ -136,9 +134,8 @@ test('a night turn is counted as a night, in a row of its own beside the new lin
 });
 
 test('a tap opens a day of the new link and nothing else: not a weekday\'s name, a neighbouring month\'s day or a day before the start', () => {
-    // The grid's one click listener decides what a tap is on. With its first test turned round (`!cell && …`) a tap on a
-    // weekday's name threw in the listener and a neighbouring month's day was handed to the day panel, and every lane
-    // passed (gap check, 22 Dec 2026). January 2027: fillers before Friday the 1st, 1 to 16 before the start, 17 to 31 the link's.
+    // The grid's one click listener decides what a tap is on. January 2027: fillers before Friday the 1st, 1 to 16 before the
+    // start, 17 to 31 the link's.
     /** @type {Array<string|null>} */
     const opened = [];
     const month = buildSelectorMonth(v6, 'Balanced V6', 7, 2027, 0,

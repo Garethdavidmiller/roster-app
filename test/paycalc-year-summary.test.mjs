@@ -145,7 +145,7 @@ describe('computeYearSoFar', () => {
         assert.equal(y.entered, 2, 'P60 + P61 (P62 never saved, P63 future)');
         assert.equal(y.paid, 3, 'paydays on/before now: P60–P62');
         assert.equal(y.total, 4);
-        assert.equal(y.skipped, 0);
+        assert.deepEqual(y.skipped, []);
         assert.deepEqual(y.missing, [P62.payday], 'the paid-but-empty payslip is NAMED (item 2); the future one is not "missing"');
         const m60 = mirror({ oHrs: 4 });
         const m61 = mirror({ sHrs: 6, pension: 100 });
@@ -310,11 +310,11 @@ describe('computeYearSoFar', () => {
     // negative pension, priced at the default, are held to the penny by the grid at the foot of this file ("every grade, pension
     // state, loan, stop and tax code"), which fails on each of them deleted (test audit, 21 Dec 2026, by mutate.mjs);
     // the four single cases that stood here restated it.
-    test('corrupt saved period → counted in skipped, never aborts the rest', () => {
+    test('corrupt saved period → named in skipped by its payday, never aborts the rest', () => {
         _ls.set('myb_pc_p60', 'not json{');
         _ls.set('myb_pc_p61', JSON.stringify({ otH: 4, otM: 0 }));
         const y = computeYearSoFar(TY, OPTS);
-        assert.equal(y.skipped, 1);
+        assert.deepEqual(y.skipped, [P60.payday]);
         assert.equal(y.unread, 0, 'damaged, not refused: its hours need entering again');
         assert.equal(y.entered, 1, 'the readable payslip still counts');
     });
@@ -324,7 +324,7 @@ describe('computeYearSoFar', () => {
         _ls.set('myb_pc_p61', JSON.stringify({ otH: 4, otM: 0 }));
         _fail.add('myb_pc_p60');
         const y = computeYearSoFar(TY, OPTS);
-        assert.equal(y.skipped, 1);
+        assert.deepEqual(y.skipped, [P60.payday]);
         assert.equal(y.unread, 1);
         assert.equal(y.entered, 1);
         // One READ and then not priced is intact too: counted as damaged, the card said to enter its hours again.
@@ -332,7 +332,7 @@ describe('computeYearSoFar', () => {
         _hasBh = p => { if (p.num === 60) throw new Error('will not price'); return false; };
         try {
             const z = computeYearSoFar(TY, OPTS);
-            assert.deepEqual([z.skipped, z.unread, z.entered], [1, 1, 1]);
+            assert.deepEqual([z.skipped, z.unread, z.entered], [[P60.payday], 1, 1]);
         } finally { _hasBh = () => false; }
     });
 

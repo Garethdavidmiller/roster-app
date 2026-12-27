@@ -150,7 +150,7 @@ function modelFailure(err, outOfTime) {
     // A REFUSAL IS NOT AN OUTAGE: a retired model id, a rejected setting or a bad key fails identically every time, so
     // "try again in a moment" cannot work. 408/409/429 are the 4xx the SDK retries.
     if (typeof status === 'number' && Number.isInteger(status) && status >= 400 && status < 500 && ![408, 409, 429].includes(status)) {
-        return `The AI service refused the request (HTTP ${status}), so trying again will not help — the function log says why`;
+        return `The AI service refused the request (HTTP ${status}), so trying again will not help. Tell whoever looks after the app’s code.`;
     }
     return 'Could not reach the AI service — please try again in a moment';
 }
@@ -478,5 +478,3 @@ exports.parseRosterPDF = onRequest(
 Object.assign(exports, buildAuthEndpoints({
     VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, STAFF_SITE_URL, ADMIN_FUNCTION_ORIGINS,
 }));
-
-

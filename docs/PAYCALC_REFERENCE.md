@@ -212,9 +212,8 @@ It pre-fills every special-rate row's hours, in gold, from the base roster + Fir
   from calendar" buttons, or VIEWING a period would mark it "entered" for HPP, year-so-far and back-pay counts.
 - **Only the server's answer is "recorded changes loaded":** offline, the persistent cache answers instead of throwing, so
   `fetchOverridesForPeriod` returns `'cached'`, treated as `base-only` (⚠ badge). On any answer but `'loaded'` the refresh and
-  the single Fill replace and clear nothing of the member's (`_rowsToKeep`): blank rows only, and for a Fill a suggestion not
-  saved yet. A row typed in while either waited stays, and the others fill. The year fill names the period
-  unreached; a fetch gets 15s.
+  the single Fill replace and clear nothing of the member's (`_rowsToKeep`): blank rows only, and an unsaved suggestion. A row typed in while either waited stays. The year fill names the period
+  unreached; a fetch gets 15s. It asks again after five minutes away.
 - **A gold figure the calendar no longer gives is taken off, on COMPLETE data only** (`_calendarOwns`,
   `paycalc-roster-hint.js`), or a record that moves box (the Saturday and bank holiday rules, under Premium days below) would
   count the same hours twice. A pair the calendar filled and nobody touched (every filled box gold) is cleared when the
@@ -271,7 +270,7 @@ This is how each works.
   (`bands[4]`), `SD3`→top 48% (`bands[5]`). rUK has no D2/D3.
 - **A week 1 / month 1 code is read however a payslip prints it.** `readTaxCode` is the ONE reader of a tax code — `computeTax`
   prices with it and the Year to Date rules in `paycalc-ytd-source.js` ask it — and it takes HMRC's W1, M1 or X and a payslip's Wk1,
-  Mth1, "Week 1/Month 1", a slash or brackets. "NC" is not HMRC's marker and is not guessed at: it stays unrecognised. The Tax
+  Mth1, "Week 1/Month 1", a slash or brackets. "NC" is not HMRC's marker, five digits a slip ("12257L"): both stay unrecognised. The Tax
   Code box's hint asks for the marker and says what it means.
 - **Year to Date figures must FIT the code, or they are not used** (owner, 15 and 21 Nov 2026; invariant 18). `computeTax`
   checks first that the Tax Paid is what the code takes on the Taxable Pay by the payslip the figures came from (period N − 1) —

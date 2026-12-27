@@ -1270,7 +1270,7 @@ test('no two rows hold one rotating line, except a leaver\'s line taken after th
         ...(m.rosterChanges ?? []).map((/** @type {any} */ c) => midnight(c.from)).filter((/** @type {number} */ f) => f <= midnight(day)));
     /** @type {Map<string, string>} */
     const shared = new Map();
-    for (let day = new Date(2024, 0, 1, 12); day <= new Date(2027, 11, 31, 12); day.setDate(day.getDate() + 1)) {
+    for (let day = new Date(2024, 0, 1, 12); day <= new Date(CONFIG.MAX_YEAR, 11, 31, 12); day.setDate(day.getDate() + 1)) {
         /** @type {Map<string, any[]>} */
         const lines = new Map();
         for (const m of teamMembers) {
@@ -1463,11 +1463,8 @@ const byName = (/** @type {string} */ n) => /** @type {any} */ (teamMembers.find
 
 test('22 Nov 2026: K. Jedlinski takes W. Cummings\'s CES line, between M. Bowler and S. Horsman', () => {
     const k = byName('K. Jedlinski');
-    const w = byName('W. Cummings');
-    assert.ok(k && w, 'both rows are on the roster');
-    // W. Cummings's base fields ARE that line: the row keeps them so the weeks worked on it still read right.
-    assert.deepEqual([w.rosterType, w.currentWeek], ['ces', 9]);
-    const cummingsLine = { name: 'W. Cummings', role: 'CES', rosterType: w.rosterType, currentWeek: w.currentWeek };
+    // The line itself, week 9 of the CES roster, not W. Cummings's row: a manager's row is removed when they leave.
+    const cummingsLine = { name: 'W. Cummings', role: 'CES', rosterType: 'ces', currentWeek: 9 };
     const len = CONFIG.CES_ROSTER_WEEKS;
     for (let i = 0; i < 7 * len * 2; i++) {
         const d = new Date(2026, 10, 22 + i);
@@ -1500,26 +1497,21 @@ test('22 Nov 2026: M. Campbell takes the main CEA line K. Jedlinski leaves, betw
     }
 });
 
-// A GRADE HAS NO DATE, so these hold from the release on: every list reads the grade as of today. The server's
-// copy (functions/roster-members.json) is what the roster import reads its names from and what Set up accounts
-// trusts; sw-asset-check.test.mjs holds it to the generator, and this says what it must contain.
-test('22 Nov 2026: each list holds the right three — the CES and CEA imports, the managers, and the active accounts', () => {
-    const w = byName('W. Cummings');
-    assert.equal(w.role, 'Management');
-    assert.equal(w.managerOnly, true, 'off every staff list, like every other manager');
-    assert.equal(w.hidden, true, 'and hidden, which keeps the row off the Calendar\'s member list');
-    assert.ok(CONFIG.MANAGER_NAMES.includes('W. Cummings'), 'manager access — granted when Set up accounts is next run');
-    const grade = (/** @type {string} */ g) => getMembersForGrade(g).map(x => x.name);
-    assert.ok(grade('CES').includes('K. Jedlinski') && !grade('CES').includes('W. Cummings'));
-    assert.ok(!grade('CEA').includes('K. Jedlinski') && grade('CEA').includes('M. Campbell'));
-    assert.ok(grade('Management').includes('W. Cummings'));
-    const server = JSON.parse(readFileSync(new URL('./functions/roster-members.json', REPO_ROOT_URL), 'utf8'));
-    assert.ok(server.ces.includes('K. Jedlinski') && !server.ces.includes('W. Cummings'),
-        'the CES import reads K. Jedlinski\'s row, and does not report W. Cummings missing');
-    assert.ok(!server.cea.includes('K. Jedlinski') && server.cea.includes('M. Campbell'), 'the CEA import reads M. Campbell');
-    assert.ok(server.roles.manager.includes('W. Cummings'));
-    // Left out of activeMembers, Set up accounts would treat the login as an orphan and disable it.
-    assert.ok(server.activeMembers.includes('W. Cummings'), 'W. Cummings keeps a working login');
+test('10 Jan 2027: S. Fayombo takes the bilingual line below T. Gherbi, and every day before it is as it was', () => {
+    const m = byName('S. Fayombo'), len = CONFIG.BILINGUAL_ROSTER_WEEKS;
+    const asItWas = { ...m, rosterChanges: undefined };
+    for (let d = new Date(2026, 11, 14); d <= new Date(2027, 0, 9); d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+        assert.equal(getBaseShift(m, d), getBaseShift(asItWas, d), `unmoved, ${d.toDateString()}`);
+    }
+    const { rosterChanges: _later, ...gherbi } = byName('T. Gherbi');   // a later move is another line's
+    const moved = { ...m, rosterChanges: m.rosterChanges.slice(0, 1) };
+    for (let w = 0; w < len * 2; w++) {
+        const d = new Date(2027, 0, 10 + 7 * w);
+        assert.equal(getWeekNumberForDate(d, moved), getWeekNumberForDate(d, gherbi) % len + 1, `one row after T. Gherbi, ${d.toDateString()}`);
+    }
+    // The first week, off the row itself: a wrong anchor moves every day of it.
+    assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(i => getBaseShift(m, new Date(2027, 0, 10 + i))),
+        ['07:55-15:55', '15:00-23:30', '15:00-23:30', 'RD', '08:00-17:00', '07:00-16:00', '08:30-17:00']);
 });
 
 // The leave each one keeps across that change. Selected by SHAPE, not by name — a leave test the Pages
@@ -1570,9 +1562,9 @@ test('roleHistory: every entry is a known grade with a midnight last day, oldest
     }
 });
 
-test('roleOn: K. Jedlinski is a CEA up to and including Sat 21 Nov 2026, a CES from Sun 22 Nov; W. Cummings a CES, then a manager', () => {
+test('roleOn: K. Jedlinski is a CEA up to and including Sat 21 Nov 2026, a CES from Sun 22 Nov; a CES made a manager that day likewise', () => {
     const k = byName('K. Jedlinski');
-    const w = byName('W. Cummings');
+    const w = { role: 'Management', roleHistory: [{ role: 'CES', until: new Date(2026, 10, 21) }] };
     assert.equal(roleOn(k, new Date(2026, 5, 3)), 'CEA', 'the day K. Jedlinski started');
     assert.equal(roleOn(k, new Date(2026, 10, 21)), 'CEA', 'the last CEA day');
     assert.equal(roleOn(k, new Date(2026, 10, 21, 23, 30)), 'CEA', 'late on the last CEA day is still that day');

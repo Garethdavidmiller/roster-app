@@ -166,7 +166,7 @@ export const PERF_DIMENSIONS = {
     version: {
         label: 'By app version',
         labels: {},
-        order: null,   // newest first, computed — versions are not a fixed set
+        order: [],   // its rows are `_bucketVersions`': ranges, newest first
     },
     device: {
         label: 'By device',
@@ -208,17 +208,15 @@ export function summarisePerfBy(samples, { page, metric = 'domReady', dimension,
     if (dimension === 'version') return { total, rows: _bucketVersions(groups, minSamples, splitAt) };
 
     const keys = Object.keys(groups);
-    const order = /** @type {string[]|null} */ (dim.order);
-    const ordered = order
-        // Declared order first, then anything unrecognised, so a value the table has never heard of still appears.
-        ? [...order.filter(k => keys.includes(k)), ...keys.filter(k => !order.includes(k)).sort()]
-        : keys.sort(_compareVersionsDesc);
+    const order = /** @type {string[]} */ (dim.order);
+    // Declared order first, then anything unrecognised, so a value the table has never heard of still appears.
+    const ordered = [...order.filter(k => keys.includes(k)), ...keys.filter(k => !order.includes(k)).sort()];
     return {
         total,
         rows: ordered.map(v => ({
             value: v,
             // Own keys only: a written `__proto__` or `constructor` would label its row with an inherited value.
-            label: (Object.hasOwn(dim.labels, v) && /** @type {Record<string,string>} */ (dim.labels)[v]) || _versionLabel(v, dimension),
+            label: (Object.hasOwn(dim.labels, v) && /** @type {Record<string,string>} */ (dim.labels)[v]) || v,
             ...withPct(groups[v]),
         })),
     };
@@ -272,11 +270,6 @@ function _bucketVersions(groups, minSamples, splitAt = '') {
  */
 function _versionText(value) {
     return 'v' + String(value).replace(/^v/i, '').replace(/_/g, '.');
-}
-
-/** @param {string} value @param {string} dimension */
-function _versionLabel(value, dimension) {
-    return dimension === 'version' ? _versionText(value) : String(value);
 }
 
 /** Newest version first. @param {string} a @param {string} b */
@@ -483,22 +476,11 @@ function _summariseMetricRows(samples, page, wanted) {
 }
 
 /**
- * Verdict copy per journey: 'login' signing in · 'fcp' first appearing · 'pages' the CODE finishing
- * (DOMContentLoaded), which is not "usable" · 'ready' the page's own content on screen. `ok` is a wide band, so
- * `perfVerdict` picks from several sentences; `momentSlow` mentions slower loads only when there were some. `none`
- * and `thin` name no month: the headline also renders for a finished one.
+ * Verdict copy for the card's two panels: 'login' signing in · 'ready' the page's own content on screen. `ok` is a wide
+ * band, so `perfVerdict` picks from several sentences; `momentSlow` mentions slower loads only when there were some.
+ * `none` and `thin` name no month: the headline also renders for a finished one.
  */
 const VERDICT_TEXT = {
-    pages: {
-        good: 'The app\u2019s code loads quickly for staff.',
-        ok:   'The app\u2019s code mostly loads quickly, with some slower loads.',
-        moment:     'The app\u2019s code most often takes a moment to load.',
-        momentSlow: 'The app\u2019s code most often takes a moment to load, and sometimes longer.',
-        bad:  'The app\u2019s code is taking too long to load for some staff.',
-        mixed:      'The app\u2019s code loads quickly on under half of opens; the rest take a moment or longer.',
-        none: 'No page opens recorded for this period.',
-        thin: 'Too few page opens to read as a trend.',
-    },
     ready: {
         good: 'Pages become usable quickly for staff.',
         ok:   'Pages mostly become usable quickly, with some slower loads.',
@@ -508,16 +490,6 @@ const VERDICT_TEXT = {
         mixed:      'Pages are usable quickly on under half of opens; the rest take a moment or longer.',
         // A no-break space before the dash, so a phone never starts a line with it.
         none: 'No usable-page timings for this period\u00a0\u2014 an open that stopped for a sign-in is not counted here.',
-        thin: 'Too few page opens to read as a trend.',
-    },
-    fcp: {
-        good: 'Pages appear on screen almost instantly.',
-        ok:   'Pages mostly appear quickly, with some slower first paints.',
-        moment:     'Pages most often take a moment to appear.',
-        momentSlow: 'Pages most often take a moment to appear, and some take longer.',
-        bad:  'Some staff wait too long before anything appears on screen.',
-        mixed:      'Pages appear quickly on under half of opens; the rest take a moment or longer.',
-        none: 'No page opens recorded for this period.',
         thin: 'Too few page opens to read as a trend.',
     },
     login: {
@@ -547,11 +519,11 @@ export const THIN_SAMPLE = 20;
  * Raw counts decide the bands (rounded percentages can tie). Empty → `none`. Below `THIN_SAMPLE` → `thin` before any
  * of those: a verdict is a claim, and the percentage still shows.
  * @param {ReturnType<typeof withPct>} overall
- * @param {'pages'|'login'|'fcp'|'ready'} [kind]  which journey the copy describes
+ * @param {'login'|'ready'} [kind]  which panel the copy is for
  * @returns {{ tone: 'good'|'ok'|'bad'|'none'|'thin', text: string }}
  */
-export function perfVerdict(overall, kind = 'pages') {
-    const text = VERDICT_TEXT[kind] || VERDICT_TEXT.pages;
+export function perfVerdict(overall, kind = 'ready') {
+    const text = VERDICT_TEXT[kind];
     if (!overall || !overall.total) return { tone: 'none', text: text.none };
     if (overall.total < THIN_SAMPLE) return { tone: 'thin', text: text.thin };
     if (overall.pctSlow >= 20) return { tone: 'bad', text: text.bad };

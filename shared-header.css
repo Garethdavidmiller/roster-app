@@ -171,6 +171,13 @@
     .pay-check [data-line="ot"] { --k: var(--ot); --ink: var(--ot-text); }   /* a shift typed in Admin or the roster review: no kind until it is saved */
 .calendar-day.unknown-day, #dayDetailContent[data-kind="unknown"], .ddc-badge.badge-unknown, body.card-page .shift-badge.badge-unknown { --k: var(--text-light); --ink: var(--text-mid); }
 
+/* A KIND THIS DAY CANNOT TAKE (leave on a Sunday), in Admin and the roster review: a dashed outline and struck words, never a
+   fade (SATIN_DESIGN_LANGUAGE.md §6). The row's note says why. */
+body.card-page :is(.type-pill-btn, .other-flavour-btn, .roster-entry-pill):disabled {
+    background: none; box-shadow: none; outline: 1px dashed var(--border-mid); outline-offset: -1px;
+    color: var(--text-light); text-decoration: line-through; opacity: 1; cursor: not-allowed;
+}
+
 /* BADGE COLOURS ON PAPER. Without "Background graphics" the fill drops and the white word vanishes; only
    `print-color-adjust: exact` stops it — set here, not trusted to each page's `*` rule.
    badge-night keeps its screen style (white bg + dark border), which reads better on black-and-white. */

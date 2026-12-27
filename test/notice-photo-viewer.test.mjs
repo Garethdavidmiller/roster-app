@@ -30,8 +30,10 @@ const textNode = (text) => ({ text, cloneNode: () => ({ text, cloned: true }) })
 /** An element with what the module touches. @param {string} id */
 function el(id) {
     /** @type {Record<string, Function>} */ const on = {};
+    /** @type {Record<string, string>} */ const vars = {};
     return {
         id, src: '', alt: '', attrs: /** @type {Record<string, string>} */ ({}), children: /** @type {any[]} */ ([]),
+        style: { setProperty(/** @type {string} */ k, /** @type {string} */ v) { vars[k] = v; } }, vars,
         addEventListener(/** @type {string} */ t, /** @type {Function} */ fn) { on[t] = fn; },
         fire(/** @type {string} */ t, /** @type {any} */ e) { on[t]?.(e); },
         setAttribute(/** @type {string} */ k, /** @type {string} */ v) { this.attrs[k] = v; },
@@ -47,9 +49,9 @@ g.document = {
     addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { if (t === 'click') _docClick = fn; },
 };
 
-/** A notice's photo as the markup builds it: the button, its <img>, and the figure's credit. */
-function noticePhoto({ src, alt, credit }) {
-    const img = { src, currentSrc: src, alt };
+/** A notice's photo as the markup builds it: the button, its <img>, and the figure's credit. It has a size once downloaded. */
+function noticePhoto({ src, alt, credit, width = 0, height = 0 }) {
+    const img = { src, currentSrc: src, alt, naturalWidth: width, naturalHeight: height };
     const figure = { querySelector: (/** @type {string} */ s) => s === '.notice-photo-credit' ? { childNodes: credit.map(textNode) } : null };
     const button = {
         closest: (/** @type {string} */ s) => s === '.notice-photo-open' ? button : s === '.notice-photo' ? figure : null,
@@ -91,6 +93,15 @@ describe('the one viewer, filled from the photo that was tapped', () => {
         assert.equal(_byId.photoViewerImg.alt, 'A steam engine');
         assert.deepEqual(_byId.photoViewerCaption.children.map((/** @type {any} */ n) => n.text), ['Marylebone, 1961 · ', 'Ben Brooksbank'], 'and its own credit');
         assert.equal(_lightboxes[0].opens, 2);
+    });
+
+    test('the paper takes the photo\'s shape; one not downloaded yet leaves the shape alone', async () => {
+        const mod = await load();
+        mod.initNoticePhotoViewer();
+        noticePhoto({ src: 'a.webp', alt: 'A', credit: [], width: 680, height: 400 }).tap();
+        assert.equal(_byId.photoViewerContent.vars['--photo-ratio'], '1.7000');
+        noticePhoto({ src: 'b.webp', alt: 'B', credit: [] }).tap();
+        assert.equal(_byId.photoViewerContent.vars['--photo-ratio'], '1.7000', 'not a number is no shape');
     });
 
     test('a tap anywhere else does nothing; a tap on the photo in the viewer closes it', async () => {

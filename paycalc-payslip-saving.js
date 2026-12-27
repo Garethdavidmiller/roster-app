@@ -10,7 +10,7 @@
  *
  * ORDER MATTERS, AND IS THE CALLER'S. A payslip opens `leave` → `readFor` → `load` → `bringBack`: what is typed is kept
  * before the form is repainted, and the write gate is set for the payslip arriving before anything may write.
- * Tests: e2e/paycalc-saving.spec.js, -unread, -calendar-fill; the rules' own files hold theirs.
+ * Tests: test/paycalc-payslip-saving.test.mjs; e2e/paycalc-saving.spec.js, -unread, -calendar-fill; the rules' own files hold theirs.
  */
 
 import { taxYearForPeriod } from './paycalc-calc.js';
@@ -227,7 +227,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
     if (reread === 'all') { _loadSettingsAgain(); showPayslip(); return; }
     if (reread) _rereadSettingsAround(p, ty);
     if (key !== null && key !== periodKey(pNum)) {
-      if (!reread && key.startsWith(pcPrefix()) && !unreadNow() && syncBackPayForViewedYear()) calculate();
+      if (!reread && key.startsWith(pcPrefix()) && !unreadNow()) { if (syncBackPayForViewedYear()) calculate(); else _becomeUnread('backpay'); }
       return;
     }
     if (_asking) return;   // the answer reads the payslip again itself
@@ -373,9 +373,9 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
   const _clearConfirm = createClearConfirm(document.getElementById('clearBtn'), clearPeriod);
   // Retry runs the write that failed again: the last edit, the setting, or the clear.
   document.getElementById('saveRetryBtn')?.addEventListener('click', () => _line.retry?.());
-  // On hide: disarm "Select again to confirm" (iOS fires a suspended timer at once on resume: an accidental wipe),
-  // and commit the field in hand, so a figure that commits only on `change` survives a page that never returns.
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { _clearConfirm.reset(); commitFocusedField(); } });
+  // On hide, commit the field in hand, so a figure that commits only on `change` survives a page that never returns.
+  // (An armed Clear disarms itself then: two-tap.js → whenLeft.)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) commitFocusedField(); });
 
   /** Clear the payslip on screen: the confirmed second tap. */
   function clearPeriod() {

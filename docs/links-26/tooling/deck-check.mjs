@@ -14,7 +14,7 @@
 // A label it does not know is listed as UNCHECKED, never passed silently: a new row on a slide needs a line in ROWS
 // below before this script can vouch for it. Run it after any change to a rota or to a deck, before the decks go out.
 import { fileURLToPath } from 'node:url';
-import { execFileSync } from 'node:child_process';
+import { unzip } from './unzip.mjs';
 import { readFileSync } from 'node:fs';
 import { assess, folderStats, today, sheetRules, h55Worst, endMinutes, startMinutes } from './report-data.mjs';
 import { personal, weekendGap } from './plain.mjs';
@@ -191,9 +191,9 @@ for (const [file, name] of DECKS) { const dir = DIR;
   const f = stats.find(s => s.name === name); if (!f) throw new Error(`deck-check: no proposal called ${name}`);
   const j = JSON.parse(readFileSync(f.url, 'utf8')), p = j.patterns ?? j;
   const PF = figures(p, LINES, TA);
-  const slides = execFileSync('unzip', ['-Z1', dir + file], { encoding: 'utf8' }).split('\n').filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n));
+  const slides = unzip(['-Z1', dir + file]).split('\n').filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n));
   for (const s of slides) {
-    const xml = execFileSync('unzip', ['-p', dir + file, s], { encoding: 'utf8' }), it = slideItems(xml), n = s.match(/\d+/)[0];
+    const xml = unzip(['-p', dir + file, s]), it = slideItems(xml), n = s.match(/\d+/)[0];
     for (const w of marksWrong(xml)) { bad++; console.log(`MARK ${file} slide ${n}: ${w} — run deck-marks.py last`); }
     // a header row "Today | <name>" marks a comparison table; each row after it is label, today, proposal
     const h = it.findIndex((x, i) => x === 'Today' && it[i + 1] === name); if (h < 0) continue;

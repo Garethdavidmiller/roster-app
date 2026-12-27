@@ -35,13 +35,22 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const __dir = fileURLToPath(REPO_ROOT_URL);
 
+/** An Other Staff login who exists only here: the list in the rules is the live one, and empty the day the last of them leaves. */
+const OTHER_STAFF = 'Q. Otherexample';
+/** @param {string} rules */
+function withInventedOtherStaff(rules) {
+    const out = rules.replace(/(function otherStaffNames\(\) \{\s*return \[)([^\]]*)\]/, (_m, head, names) => `${head}${[names, `'${OTHER_STAFF}'`].filter(Boolean).join(', ')}]`);
+    assert.notEqual(out, rules, 'otherStaffNames() was not found in firestore.rules');
+    return out;
+}
+
 let testEnv;
 
 before(async () => {
     testEnv = await initializeTestEnvironment({
         projectId: 'demo-myb-roster',
         firestore: {
-            rules: readFileSync(join(__dir, 'firestore.rules'), 'utf8'),
+            rules: withInventedOtherStaff(readFileSync(join(__dir, 'firestore.rules'), 'utf8')),
         },
     });
 });
@@ -393,7 +402,7 @@ describe('overrides', () => {
 
     // Free text about a named colleague that every member could read. No writer sends anything but '' (25 Dec 2026).
     test('a note may only be empty, for the admin and a manager as for a member', async () => {
-        for (const db of [namedDb('G. Miller'), managerDb('S. Stewart'), adminDb()]) {
+        for (const db of [namedDb('G. Miller'), managerDb('M. Mgrexample'), adminDb()]) {
             for (const note of ['x', ' ', [], null]) await assertFails(setDoc(doc(db, 'overrides', uid()), { ...VALID_OVERRIDE(), note }));
         }
     });
@@ -480,7 +489,7 @@ describe('overrides — leaveYear (v25.18)', () => {
         await assertSucceeds(setDoc(doc(namedDb('G. Miller'), 'overrides', uid()), JAN()));
     });
     test('a manager CAN do it on anyone\'s, and so can the admin', async () => {
-        await assertSucceeds(setDoc(doc(managerDb('S. Stewart'), 'overrides', uid()), JAN()));
+        await assertSucceeds(setDoc(doc(managerDb('M. Mgrexample'), 'overrides', uid()), JAN()));
         await assertSucceeds(setDoc(doc(adminDb(), 'overrides', uid()), JAN()));
     });
     test('a member CANNOT do it on a colleague\'s leave', async () => {
@@ -532,7 +541,7 @@ describe('overrides — the real builder, and provenance the writer cannot forge
         await assertSucceeds(setDoc(fixed(namedDb('G. Miller')), build({ type: 'annual_leave', value: 'AL', replacedType: 'shift' })));
     });
     test('a manager on behalf, stamping their OWN name', async () => {
-        await assertSucceeds(setDoc(fixed(managerDb('S. Stewart')), build({ changedBy: 'S. Stewart' })));
+        await assertSucceeds(setDoc(fixed(managerDb('M. Mgrexample')), build({ changedBy: 'M. Mgrexample' })));
     });
     test('a member moving their own January leave day between allowances, as the builder writes it (v25.18)', async () => {
         const JAN = '2027-01-05';
@@ -547,7 +556,7 @@ describe('overrides — the real builder, and provenance the writer cannot forge
         await assertSucceeds(setDoc(doc(namedAdminDb(), 'overrides', uid()), build({ source: 'roster_import' })));
     });
     test('changedBy naming somebody else is REFUSED — "Last saved by" cannot be forged', async () => {
-        await assertFails(setDoc(fixed(namedDb('G. Miller')), build({ changedBy: 'S. Stewart' })));
+        await assertFails(setDoc(fixed(namedDb('G. Miller')), build({ changedBy: 'M. Mgrexample' })));
     });
     test('changedBy null from an admin token with no bound name is REFUSED — null must not match null', async () => {
         // memberName() is null for this token, so without `is string` a null changedBy equalled it.
@@ -560,7 +569,7 @@ describe('overrides — the real builder, and provenance the writer cannot forge
     });
     test('source roster_import from anyone but the admin is REFUSED', async () => {
         await assertFails(setDoc(doc(namedDb('G. Miller'), 'overrides', uid()), build({ source: 'roster_import' })));
-        await assertFails(setDoc(doc(managerDb('S. Stewart'), 'overrides', uid()), build({ source: 'roster_import', changedBy: 'S. Stewart' })));
+        await assertFails(setDoc(doc(managerDb('M. Mgrexample'), 'overrides', uid()), build({ source: 'roster_import', changedBy: 'M. Mgrexample' })));
     });
     // Two lines no test reached (test audit, Dec 2026): with either deleted from the rules, every test of this
     // collection passed. Both are asked of the ADMIN, the one writer no other line of the rule would have stopped.
@@ -609,10 +618,10 @@ describe('overrides — the real builder, and provenance the writer cannot forge
 
         test('only the admin may write one — never a member on their own leave, never a manager on behalf', async () => {
             await assertFails(setDoc(fixed(namedDb('G. Miller')), marked({ memberName: 'G. Miller', changedBy: 'G. Miller' })));
-            await assertFails(setDoc(fixed(managerDb('S. Stewart'), 'S. Boyexample'), marked({ changedBy: 'S. Stewart' })));
+            await assertFails(setDoc(fixed(managerDb('M. Mgrexample'), 'S. Boyexample'), marked({ changedBy: 'M. Mgrexample' })));
             // Guard the guard: the same writes without the mark are the ordinary saves, and pass.
             await assertSucceeds(setDoc(fixed(namedDb('G. Miller')), build({ ...LEAVE, memberName: 'G. Miller', changedBy: 'G. Miller' })));
-            await assertSucceeds(setDoc(fixed(managerDb('S. Stewart'), 'S. Boyexample'), build({ ...LEAVE, changedBy: 'S. Stewart' })));
+            await assertSucceeds(setDoc(fixed(managerDb('M. Mgrexample'), 'S. Boyexample'), build({ ...LEAVE, changedBy: 'M. Mgrexample' })));
         });
 
         test('only on manual annual leave — the Save writes nothing else', async () => {
@@ -661,7 +670,7 @@ describe('overrides — the real builder, and provenance the writer cannot forge
     test('every identity that saves may READ a day with no record yet, then write it, in one transaction (v25.90)', async () => {
         const cases = [
             { db: namedDb('G. Miller'), member: 'G. Miller', changedBy: 'G. Miller', who: 'a member, their own day' },
-            { db: managerDb('S. Stewart'), member: 'G. Miller', changedBy: 'S. Stewart', who: 'a manager, on behalf' },
+            { db: managerDb('M. Mgrexample'), member: 'G. Miller', changedBy: 'M. Mgrexample', who: 'a manager, on behalf' },
             { db: namedAdminDb(), member: 'S. Boyexample', changedBy: 'G. Miller', who: 'the admin, on behalf' },
         ];
         for (const [i, c] of cases.entries()) {
@@ -691,7 +700,7 @@ describe('overrides — per-member isolation (STRICT, B3)', () => {
         await assertSucceeds(setDoc(doc(adminDb(), 'overrides', uid()), OWN('G. Miller')));
     });
     test('manager CAN write another member\'s override (on-behalf bypass)', async () => {
-        await assertSucceeds(setDoc(doc(managerDb('S. Stewart'), 'overrides', uid()), OWN('G. Miller')));
+        await assertSucceeds(setDoc(doc(managerDb('M. Mgrexample'), 'overrides', uid()), OWN('G. Miller')));
     });
     test('admin roster_import write for another member still saves', async () => {
         await assertSucceeds(setDoc(doc(adminDb(), 'overrides', uid()),
@@ -724,7 +733,7 @@ describe('overrides — per-member isolation (STRICT, B3)', () => {
     test('manager CAN update another member\'s existing override (on-behalf)', async () => {
         const id = uid();
         await setDoc(doc(namedDb('G. Miller'), 'overrides', id), OWN('G. Miller'));
-        await assertSucceeds(setDoc(doc(managerDb('S. Stewart'), 'overrides', id),
+        await assertSucceeds(setDoc(doc(managerDb('M. Mgrexample'), 'overrides', id),
             { ...OWN('G. Miller'), type: 'shift', value: '07:00-15:00' }));
     });
 
@@ -744,7 +753,7 @@ describe('overrides — per-member isolation (STRICT, B3)', () => {
     test('a member, a manager and the admin CAN write the fixed id that names the record', async () => {
         const d = VALID_OVERRIDE().date;
         await assertSucceeds(setDoc(doc(namedDb('S. Boyexample'), 'overrides', mId('S. Boyexample', d)), OWN('S. Boyexample')));
-        await assertSucceeds(setDoc(doc(managerDb('S. Stewart'), 'overrides', mId('G. Miller', d)), OWN('G. Miller')));
+        await assertSucceeds(setDoc(doc(managerDb('M. Mgrexample'), 'overrides', mId('G. Miller', d)), OWN('G. Miller')));
         await assertSucceeds(setDoc(doc(adminDb(), 'overrides', mId('S. Siexample', d)), OWN('S. Siexample')));
     });
     test('even the admin cannot file a record under a fixed id naming somebody else', async () => {
@@ -774,7 +783,7 @@ describe('overrides — per-member isolation (STRICT, B3)', () => {
     test('manager CAN delete another member\'s override', async () => {
         const id = uid();
         await setDoc(doc(adminDb(), 'overrides', id), OWN('G. Miller'));
-        await assertSucceeds(deleteDoc(doc(managerDb('S. Stewart'), 'overrides', id)));
+        await assertSucceeds(deleteDoc(doc(managerDb('M. Mgrexample'), 'overrides', id)));
     });
     test('admin CAN delete another member\'s override', async () => {
         const id = uid();
@@ -819,19 +828,19 @@ describe('huddles / circulars / newsletters — who reads, who writes, and the r
             }
             const day = dayId();
             const { storagePath: _p, ...noPath } = make(day);
-            await assertSucceeds(setDoc(doc(adminDb(), coll, day), noPath), 'no storagePath');
+            await assertSucceeds(setDoc(doc(adminDb(), coll, day), noPath));
         });
 
         test(`${coll}: a missing link, a fileType outside pdf/docx, a non-string uploadedBy or an unknown field is refused`, async () => {
             const day = dayId();
             const { storageUrl: _s, ...missing } = make(day);
-            await assertFails(setDoc(doc(adminDb(), coll, day), missing), 'missing storageUrl');
+            await mustRefuse(setDoc(doc(adminDb(), coll, day), missing), 'missing storageUrl');
             // A MIME type (the old fixture value) is not a fileType.
             for (const fileType of ['application/pdf', 'txt', 'pdf2']) {
                 await assertFails(setDoc(...dayDoc(adminDb(), coll, make, { fileType })), fileType);
             }
-            await assertFails(setDoc(...dayDoc(adminDb(), coll, make, { uploadedBy: 12345 })), 'uploadedBy');
-            await assertFails(setDoc(...dayDoc(adminDb(), coll, make, { extra: 'field' })), 'hasOnly');
+            await mustRefuse(setDoc(...dayDoc(adminDb(), coll, make, { uploadedBy: 12345 })), 'uploadedBy');
+            await mustRefuse(setDoc(...dayDoc(adminDb(), coll, make, { extra: 'field' })), 'hasOnly');
         });
 
         test(`${coll}: uploadedAt is the server's clock — never one of the admin's choosing, nor a string`, async () => {
@@ -849,12 +858,12 @@ describe('huddles / circulars / newsletters — who reads, who writes, and the r
         test(`${coll}: the record is dated as its id, in YYYY-MM-DD, on a real month`, async () => {
             const day = dayId();
             await assertSucceeds(setDoc(doc(adminDb(), coll, day), make(day)));
-            await assertFails(setDoc(doc(adminDb(), coll, dayId()), make(day)), 'dated a day before its id');
-            await assertFails(setDoc(doc(adminDb(), coll, `${day}-x`), make(day)), 'an id that only starts with the date');
+            await mustRefuse(setDoc(doc(adminDb(), coll, dayId()), make(day)), 'dated a day before its id');
+            await mustRefuse(setDoc(doc(adminDb(), coll, `${day}-x`), make(day)), 'an id that only starts with the date');
             for (const bad of ['2026-6-5', '2026-6-25', '2026-13-01']) {
                 await assertFails(setDoc(doc(adminDb(), coll, bad), make(bad)), bad);
             }
-            await assertFails(setDoc(...dayDoc(adminDb(), coll, make, { date: '2026/06/25' })), 'slashes');
+            await mustRefuse(setDoc(...dayDoc(adminDb(), coll, make, { date: '2026/06/25' })), 'slashes');
         });
 
         // storagePath is bound to its OWN collection (v24.18). `getDocumentUrl` signs whatever path it reads,
@@ -882,9 +891,9 @@ describe('huddles / circulars / newsletters — who reads, who writes, and the r
     test('huddles alone carry a DOCX Huddle\'s converted text: optional, a string, at most 250 KB', async () => {
         await assertSucceeds(setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { htmlContent: '<p>Hello</p>' })));
         await assertSucceeds(setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { htmlContent: 'x'.repeat(250_000) })));
-        await assertFails(setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { htmlContent: 'x'.repeat(250_001) })), 'over the cap');
-        await assertFails(setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { htmlContent: 12345 })), 'a non-string');
-        await assertFails(setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { htmlContent: ['<p>'] })), 'a list, which has a size too');
+        await mustRefuse(setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { htmlContent: 'x'.repeat(250_001) })), 'over the cap');
+        await mustRefuse(setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { htmlContent: 12345 })), 'a non-string');
+        await mustRefuse(setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { htmlContent: ['<p>'] })), 'a list, which has a size too');
         for (const coll of ['circulars', 'newsletters']) {
             await assertFails(setDoc(...dayDoc(adminDb(), coll, VALID_CIRCULAR, { htmlContent: '<p>' })), coll);
         }
@@ -989,9 +998,7 @@ describe('staffContact', () => {
     // RECORD, so the admin saving on their behalf is answered the same; a rostered member, and the admin
     // on a rostered member's behalf, are still held to Chiltern's.
     test('an Other Staff record alone may save an address on another domain', async () => {
-        // Read from the table, not named: an Other Staff login who joins the roster leaves the rules' list.
-        const OTHER = teamMembers.find(m => m.otherStaff === true)?.name ?? '';
-        assert.ok(OTHER, 'premise: an `otherStaff: true` row of teamMembers');
+        const OTHER = OTHER_STAFF;
         const save = (/** @type {any} */ db, /** @type {string} */ who, /** @type {string} */ workEmail) =>
             setDoc(doc(db, 'staffContact', who), { memberName: who, workEmail, updatedAt: serverTimestamp() });
         await assertSucceeds(save(namedDb(OTHER), OTHER, 'someone@gmail.com'));
@@ -2105,7 +2112,7 @@ describe('pushSubscriptions', () => {
         const id = uid();
         await testEnv.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), 'pushSubscriptions', id), { endpoint: 'https://push.example/x' }); });
         const adminNamed = testEnv.authenticatedContext('uid_admin_push', memberClaims('G. Miller', { admin: true })).firestore();
-        for (const [who, db] of /** @type {Array<[string, any]>} */ ([['the admin', adminDb()], ['the admin, signed in by name', adminNamed], ['a manager', managerDb('S. Stewart')]])) {
+        for (const [who, db] of /** @type {Array<[string, any]>} */ ([['the admin', adminDb()], ['the admin, signed in by name', adminNamed], ['a manager', managerDb('M. Mgrexample')]])) {
             await assertFails(getDocs(collection(db, 'pushSubscriptions')), who);
             await assertFails(getDoc(doc(db, 'pushSubscriptions', id)), who);
         }

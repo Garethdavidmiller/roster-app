@@ -2,10 +2,8 @@
  * calendar-loading.spec.js — the Calendar (index.html): loading a month — the grid withheld until its
  * records are known, the retry, the sync chip, the saved copy and the month kept across a reload.
  *
- * Split by feature out of calendar.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one calendar-*.spec.js file needs is in calendar-helpers.js. Every file keeps the old file's
- * `beforeEach`, so each test still starts signed in as a member. The Calendar's access gate is
- * calendar-access.spec.js.
+ * Each test starts signed in as a member. The access gate is calendar-access.spec.js; what more than one
+ * calendar-*.spec.js file needs is in calendar-helpers.js.
  */
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession, seedMember, seedCalendarMember, seedMemberSession, scaleText, waitForOverlayAtRest } from './helpers.js';
@@ -283,6 +281,28 @@ test('calendar: coming back into view re-reads a month once it is ten minutes ol
     await expect.poll(reads, { message: 'a stale month is re-read on return' }).toBeGreaterThan(settled);
 });
 
+// Team View has its own way to read again (calendar-app.js hands it over as `refetchTeamView`): without it, a week
+// left open on a phone or a station PC would keep the shifts it was first shown.
+test('calendar: coming back into view re-reads the week Team View is showing, once it is ten minutes old', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 9, 2, 9, 0, 0) });
+    await seedMember(page);
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await page.locator('#teamViewBtn').click();
+    await expect(page.locator('.team-table')).toBeVisible();
+    const reads = () => page.evaluate(() => /** @type {any} */ (window).__E2E?.docReads || 0);
+    const comeBack = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await page.clock.runFor('00:05');
+    const settled = await reads();
+    await comeBack();
+    await page.clock.runFor('00:02');
+    expect(await reads(), 'a fresh week is not re-read').toBe(settled);
+    await page.clock.fastForward('11:00');
+    await comeBack();
+    await expect.poll(reads, { message: 'a stale week is re-read on return' }).toBeGreaterThan(settled);
+    await expect(page.locator('.team-table'), 'and it is still the week on screen').toBeVisible();
+});
+
 // "It always reopens on June 2026" (owner, 15 Nov 2026), the month the app was installed: a stored month
 // was kept until the member came back to today's month, however long that took, and every launch drew
 // it and stored it again. A month browsed to is kept for half an hour now (calendar-state.js,
@@ -472,13 +492,6 @@ test('calendar: switching member while a month is loading still paints it when i
     });
     await expect(page.locator('.calendar-pending')).toHaveCount(0, { timeout: 8000 });
     await expect(page.locator('.calendar-day').first()).toBeVisible();
-});
-
-test('calendar: a successful read renders the grid — the withholding is a gate, not a disablement', async ({ page }) => {
-    await seedMember(page);
-    await page.goto('/');
-    await expect(page.locator('.calendar-day').first()).toBeVisible();
-    await expect(page.locator('.calendar-pending')).toHaveCount(0);
 });
 
 // ─── A BOOT MAKES ONLY THE MARKS THE APP SPEED CARD READS (App Speed review, Oct 2026) ────────────

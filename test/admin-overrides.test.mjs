@@ -89,17 +89,16 @@ const openGetDocsGate = () => fs.holdReads({ collection: 'overrides' });
 mock.module('../session.js', { namedExports: { sessionReady: Promise.resolve(true) } });
 
 // THE COLLEAGUES HERE ARE INVENTED (test-fixtures/invented-members.mjs), served on the roster before any module reads it:
-// C. Reexample on the Mon–Fri fixed line (weekdays 12:00-19:00, weekends RD), and two main-line CEAs.
+// Q. Fixedexample on the Mon–Fri fixed line (weekdays 12:00-19:00, weekends RD), and two main-line CEAs.
 const { teamMembers } = await import('../roster-data.js');
 const { serveInventedRows, inventedRow } = await import('../test-fixtures/invented-members.mjs');
-serveInventedRows(teamMembers, [inventedRow({ name: 'C. Reexample', rosterType: 'fixed' }),
+serveInventedRows(teamMembers, [inventedRow({ name: 'Q. Fixedexample', rosterType: 'fixed' }),
     inventedRow({ name: 'S. Siexample', currentWeek: 17 }), inventedRow({ name: 'M. Roexample', currentWeek: 4 })]);
 
 const {
     getEffectiveShift,
     validateShiftRules,
     buildMemberDateMap,
-    isWorkingDate,
     getAllOverrides,
     recordRangeOverrides,
     executeSave,
@@ -110,7 +109,7 @@ const {
 // Test seams the app never asks, so they are imported from their own module, not the Change-a-Shift surface.
 const { setAllOverrides: _setCacheOnly } = await import('../admin-override-store.js');
 const { isOverrideCacheLoaded, withManualDuplicates, landWrite } = await import('../admin-override-store.js');
-const { winningEntriesOfType } = await import('../al-entitlement.js');
+const { winningEntriesOfType, isWorkingDate } = await import('../al-entitlement.js');
 
 /**
  * Seed the page's cache — and the SERVER with the same records wherever it holds no version of its own
@@ -788,23 +787,39 @@ describe('getEffectiveShift', () => {
 
     test('override for a different member is not returned', () => {
         setAllOverrides([{ memberName: 'G. Miller', date: '2026-06-15', value: '07:00-15:00' }]);
-        // C. Reexample's base roster on 2026-06-15 (Monday) is 12:00-19:00
-        assert.equal(getEffectiveShift('C. Reexample', '2026-06-15', []), '12:00-19:00');
+        // Q. Fixedexample's base roster on 2026-06-15 (Monday) is 12:00-19:00
+        assert.equal(getEffectiveShift('Q. Fixedexample', '2026-06-15', []), '12:00-19:00');
     });
 
     test('returns RD on the base roster\'s Sunday, and for a member name not in teamMembers', () => {
         // 2026-06-14 is Sunday.
-        assert.equal(getEffectiveShift('C. Reexample', '2026-06-14', []), 'RD', 'falls back to base roster — C. Reexample Sunday returns RD');
+        assert.equal(getEffectiveShift('Q. Fixedexample', '2026-06-14', []), 'RD', 'falls back to base roster — Q. Fixedexample Sunday returns RD');
         assert.equal(getEffectiveShift('Imaginary Person', '2026-06-15', []), 'RD', 'returns RD for a member name not in teamMembers');
     });
 
+    // The rest and days-in-a-row rules ask what is WORKED (27 Dec 2026): an old Other day on Boxing Day refused the turn next
+    // to it for want of rest nobody was losing, and old leave on a Sunday hid the turn the pattern works there.
+    test('a record the Calendar does not draw is not what the day holds', async () => {
+        const memberName = 'S. Siexample', member = teamMembers.find(m => m.name === memberName);
+        const other = { memberName, type: 'other', value: 'TRG 14:00-22:00' };
+        setAllOverrides([{ ...other, id: 'o1', date: '2026-12-26' }, { ...other, id: 'o2', date: '2026-12-22' }]);
+        assert.equal(getEffectiveShift(memberName, '2026-12-26', []), 'RD');
+        assert.equal(getEffectiveShift(memberName, '2026-12-22', []), 'TRG 14:00-22:00', 'CONTROL: the same record where it shows');
+        const sunday = Array.from({ length: rosterConfig.MAIN_ROSTER_WEEKS }, (_, i) => new Date(2026, 5, 7 + 7 * i)).find(d => baseShiftOf(member, d).includes(':'));
+        assert.ok(sunday, 'premise: the main line works a Sunday');
+        const { formatISO } = await import('../date-format.js');
+        const iso = formatISO(sunday);
+        setAllOverrides([{ id: 'l1', memberName, date: iso, type: 'annual_leave', value: 'AL' }]);
+        assert.equal(getEffectiveShift(memberName, iso, []), baseShiftOf(member, sunday));
+    });
+
     test('an override being DELETED in the same save is ignored', () => {
-        // C. Reexample Monday base is 12:00-19:00. An override says 20:00-04:00, but this save deletes it.
-        setAllOverrides([{ id: 'del-me', memberName: 'C. Reexample', date: '2026-06-15', value: '20:00-04:00' }]);
+        // Q. Fixedexample Monday base is 12:00-19:00. An override says 20:00-04:00, but this save deletes it.
+        setAllOverrides([{ id: 'del-me', memberName: 'Q. Fixedexample', date: '2026-06-15', value: '20:00-04:00' }]);
         // Without the toDelete skip this returns the override; with it, it falls back to base roster.
-        assert.equal(getEffectiveShift('C. Reexample', '2026-06-15', [], ['del-me']), '12:00-19:00');
+        assert.equal(getEffectiveShift('Q. Fixedexample', '2026-06-15', [], ['del-me']), '12:00-19:00');
         // A delete list that doesn't match still returns the override.
-        assert.equal(getEffectiveShift('C. Reexample', '2026-06-15', [], ['other-id']), '20:00-04:00');
+        assert.equal(getEffectiveShift('Q. Fixedexample', '2026-06-15', [], ['other-id']), '20:00-04:00');
     });
 });
 
@@ -815,14 +830,14 @@ describe('buildMemberDateMap', () => {
     beforeEach(() => setAllOverrides([]));
 
     test('returns empty Map when overrides exist only for other members', () => {
-        setAllOverrides([{ memberName: 'C. Reexample', date: '2026-06-15', value: '12:00-19:00' }]);
+        setAllOverrides([{ memberName: 'Q. Fixedexample', date: '2026-06-15', value: '12:00-19:00' }]);
         assert.equal(buildMemberDateMap('G. Miller').size, 0);
     });
 
     test('includes only overrides for the target member', () => {
         setAllOverrides([
             { memberName: 'G. Miller', date: '2026-06-15', value: '07:00-15:00' },
-            { memberName: 'C. Reexample',   date: '2026-06-15', value: '12:00-19:00' },
+            { memberName: 'Q. Fixedexample',   date: '2026-06-15', value: '12:00-19:00' },
         ]);
         const map = buildMemberDateMap('G. Miller');
         assert.equal(map.size, 1);
@@ -1022,7 +1037,7 @@ describe('recordRangeOverrides — stale-claim retry', () => {
         // Mon 15 Jun 2026 — G. Miller Week 1 is SPARE (worked), so one AL override is written.
         const result = await recordRangeOverrides({
             type: 'annual_leave', value: 'AL',
-            memberName: 'G. Miller', dates: ['2026-06-15'], changedBy: 'S. Stewart',
+            memberName: 'G. Miller', dates: ['2026-06-15'], changedBy: 'M. Mgrexample',
         });
 
         assert.deepEqual(refreshCalls, [true], 'getIdToken(true) called exactly once, forced');
@@ -1043,7 +1058,7 @@ describe('recordRangeOverrides — stale-claim retry', () => {
         await assert.rejects(
             () => recordRangeOverrides({
                 type: 'annual_leave', value: 'AL',
-                memberName: 'G. Miller', dates: ['2026-06-15'], changedBy: 'S. Stewart',
+                memberName: 'G. Miller', dates: ['2026-06-15'], changedBy: 'M. Mgrexample',
             }),
             /** @param {any} err */ err => err?.code === 'permission-denied',
         );
@@ -1066,7 +1081,7 @@ describe('recordRangeOverrides — stale-claim retry', () => {
         await assert.rejects(
             () => recordRangeOverrides({
                 type: 'annual_leave', value: 'AL',
-                memberName: 'G. Miller', dates: ['2026-06-15'], changedBy: 'S. Stewart',
+                memberName: 'G. Miller', dates: ['2026-06-15'], changedBy: 'M. Mgrexample',
             }),
             /** @param {any} err */ err => err?.code === 'permission-denied' && !/network/.test(err?.message ?? ''),
         );
@@ -1398,7 +1413,7 @@ describe('two editors saving the same day', () => {
 // ── BATCHES SIZED BY WRITES ─────────────────────────────────────────────────────────────────────
 describe('recordRangeOverrides — batches sized by WRITES (Firestore refuses more than 500)', () => {
     test('a long absence over days carrying older manual duplicates saves every day', async () => {
-        // C. Reexample works every weekday (fixed pattern). Each weekday here carries TWO older manual
+        // Q. Fixedexample works every weekday (fixed pattern). Each weekday here carries TWO older manual
         // records with auto ids — the pre-v24.48 duplicates — so replacing it is two deletes plus the
         // new record: three writes. Batched by DATES (200 a batch, two writes assumed) that is 600
         // writes in the first batch, which Firestore rejects whole and the booking is lost.
@@ -1408,12 +1423,12 @@ describe('recordRangeOverrides — batches sized by WRITES (Firestore refuses mo
             if (dow !== 0 && dow !== 6) days.push(d.toISOString().slice(0, 10));
         }
         const dup = (/** @type {string} */ date, /** @type {string} */ tag, /** @type {number} */ secs) =>
-            ({ id: `${tag}-${date}`, memberName: 'C. Reexample', date, type: 'shift', value: '12:00-19:00', source: 'manual', createdAt: { seconds: secs } });
+            ({ id: `${tag}-${date}`, memberName: 'Q. Fixedexample', date, type: 'shift', value: '12:00-19:00', source: 'manual', createdAt: { seconds: secs } });
         setAllOverrides(days.flatMap(date => [dup(date, 'dupA', 100), dup(date, 'dupB', 200)]));
         auth.currentUser = /** @type {any} */ ({ uid: 'admin' });
         try {
-            const res = await recordRangeOverrides({ type: 'sick', value: 'SICK', memberName: 'C. Reexample', dates: days, changedBy: 'G. Miller' });
-            assert.equal(res.workingCount, days.length, 'premise: every weekday is a working day for C. Reexample');
+            const res = await recordRangeOverrides({ type: 'sick', value: 'SICK', memberName: 'Q. Fixedexample', dates: days, changedBy: 'G. Miller' });
+            assert.equal(res.workingCount, days.length, 'premise: every weekday is a working day for Q. Fixedexample');
         } finally { auth.currentUser = null; }
         assert.ok(commitSizes().length >= 2, 'a range this long needs more than one batch');
         assert.ok(commitSizes().every(n => n <= 500), `a batch carried ${Math.max(...commitSizes())} writes`);
@@ -1431,16 +1446,16 @@ describe('recordRangeOverrides — batches sized by WRITES (Firestore refuses mo
             if (dow !== 0 && dow !== 6) days.push(d.toISOString().slice(0, 10));
         }
         const dup = (/** @type {string} */ date, /** @type {string} */ tag, /** @type {number} */ secs) =>
-            ({ id: `${tag}-${date}`, memberName: 'C. Reexample', date, type: 'shift', value: '12:00-19:00', source: 'manual', createdAt: { seconds: secs } });
+            ({ id: `${tag}-${date}`, memberName: 'Q. Fixedexample', date, type: 'shift', value: '12:00-19:00', source: 'manual', createdAt: { seconds: secs } });
         setAllOverrides(days.flatMap(date => [dup(date, 'dupA', 100), dup(date, 'dupB', 200)]));   // the cache claims everybody
         commitsThatLand(1);
         auth.currentUser = /** @type {any} */ ({ uid: 'admin', getIdToken: async () => {} });
         /** @type {any} */ let err;
         try {
-            await recordRangeOverrides({ type: 'sick', value: 'SICK', memberName: 'C. Reexample', dates: days, changedBy: 'G. Miller' });
+            await recordRangeOverrides({ type: 'sick', value: 'SICK', memberName: 'Q. Fixedexample', dates: days, changedBy: 'G. Miller' });
         } catch (e) { err = e; } finally { auth.currentUser = null; fs.failCommits(null); }
         assert.equal(err?.partialCommit, true, 'premise: the first batch landed and a later one did not');
-        assert.deepEqual(fs.queries.flatMap(q => q.wheres.filter(w => w.field === 'memberName').map(w => w.value)), ['C. Reexample'], 'the resync reads the booked member');
+        assert.deepEqual(fs.queries.flatMap(q => q.wheres.filter(w => w.field === 'memberName').map(w => w.value)), ['Q. Fixedexample'], 'the resync reads the booked member');
     });
 });
 
@@ -1492,17 +1507,17 @@ describe('recordRangeOverrides — the Sunday correction is provably the booking
 
 // ── isWorkingDate (single-source AL/absence working-day rule) ────────────────────
 describe('isWorkingDate', () => {
-    const reexample   = teamMembers.find(m => m.name === 'C. Reexample');   // fixed roster: weekdays 12:00-19:00, weekends RD
+    const fixedexample   = teamMembers.find(m => m.name === 'Q. Fixedexample');   // fixed roster: weekdays 12:00-19:00, weekends RD
     const miller = teamMembers.find(m => m.name === 'G. Miller');
     const NO_OV = new Map();
 
     test('the working-day rule, case by case', () => {
         for (const [member, date, overrides, want, why] of /** @type {[any, string, Map<string, any>, boolean, string][]} */ ([
             [miller, '2026-06-15', NO_OV, true, 'a worked base day (Mon) with no override is a working day'],
-            [reexample, '2026-06-13', NO_OV, false, 'a base rest day (Sat, non-Sunday) with no override is NOT a working day'],
-            [reexample, '2026-06-14', new Map([['2026-06-14', { value: '06:00-14:00' }]]), false, 'a Sunday is never a working day, even with a worked override'],
+            [fixedexample, '2026-06-13', NO_OV, false, 'a base rest day (Sat, non-Sunday) with no override is NOT a working day'],
+            [fixedexample, '2026-06-14', new Map([['2026-06-14', { value: '06:00-14:00' }]]), false, 'a Sunday is never a working day, even with a worked override'],
             // The previews once counted this as a rest day while the booking counted it as worked.
-            [reexample, '2026-06-13', new Map([['2026-06-13', { value: '06:00-14:00' }]]), true, 'a base-RD day with a NON-rest override (RDW) IS a working day'],
+            [fixedexample, '2026-06-13', new Map([['2026-06-13', { value: '06:00-14:00' }]]), true, 'a base-RD day with a NON-rest override (RDW) IS a working day'],
             [miller, '2026-06-15', new Map([['2026-06-15', { value: 'RD' }]]), false, 'a rest override (RD) on a worked base day makes it NOT a working day'],
         ])) assert.equal(isWorkingDate(member, date, overrides), want, why);
     });
@@ -1857,21 +1872,21 @@ describe('the week grid follows a range booking and a leave-year move', () => {
     });
 
     test('a booking that stops part way brings the days that DID land into the week — even when the re-read fails', async () => {
-        // C. Reexample works Mon–Fri; 230 weekdays, each already holding two shift records, need more than one commit.
+        // Q. Fixedexample works Mon–Fri; 230 weekdays, each already holding two shift records, need more than one commit.
         const range = [];
         for (let d = new Date(Date.UTC(2026, 1, 2)); range.length < 230; d.setUTCDate(d.getUTCDate() + 1)) {
             const dow = d.getUTCDay();
             if (dow !== 0 && dow !== 6) range.push(d.toISOString().slice(0, 10));
         }
         const dup = (/** @type {string} */ date, /** @type {string} */ tag, /** @type {number} */ secs) =>
-            ({ id: `${tag}-${date}`, memberName: 'C. Reexample', date, type: 'shift', value: '12:00-19:00', source: 'manual', createdAt: { seconds: secs } });
+            ({ id: `${tag}-${date}`, memberName: 'Q. Fixedexample', date, type: 'shift', value: '12:00-19:00', source: 'manual', createdAt: { seconds: secs } });
         setAllOverrides(range.flatMap(date => [dup(date, 'dupA', 100), dup(date, 'dupB', 200)]));
-        showWeek('C. Reexample', range.slice(0, 5));                       // the first week, inside the first commit
+        showWeek('Q. Fixedexample', range.slice(0, 5));                       // the first week, inside the first commit
         stage(range[1], 'annual_leave');
         commitsThatLand(1); failNextGetDocs(1);                   // the second commit refused, and the re-read fails too
         /** @type {any} */ let err;
         const realError = console.error; console.error = () => {};
-        try { await recordRangeOverrides({ type: 'sick', value: 'SICK', memberName: 'C. Reexample', dates: range, changedBy: 'G. Miller' }); }
+        try { await recordRangeOverrides({ type: 'sick', value: 'SICK', memberName: 'Q. Fixedexample', dates: range, changedBy: 'G. Miller' }); }
         catch (e) { err = e; } finally { console.error = realError; }
         assert.equal(err?.partialCommit, true, 'premise: the first commit landed and a later one did not');
         assert.deepEqual(err.cleared, [range[1]], 'the error carries the day whose staged change it cleared, for the card to name');
@@ -1932,6 +1947,7 @@ describe('a save with no signed-in user writes nothing and says so', () => {
     /** @type {string[]} */ const successes = [];
     /** The last success's per-day lines. @type {string[]} */ let receipt = [];
     /** Whether it was drawn as nothing done, never as a green tick. */ let nothing = false;
+    /** How often the page was told a save had settled. */ let afterSaves = 0;
 
     beforeEach(async () => {
         const { initOverrides } = await import('../admin-overrides.js');
@@ -1941,10 +1957,10 @@ describe('a save with no signed-in user writes nothing and says so', () => {
         try {
             initOverrides({ currentUser: MEMBER, currentIsAdmin: false, currentIsManager: false,
                 showSuccess: (/** @type {string} */ m, /** @type {string[]} */ lines, /** @type {any} */ o) => { successes.push(m); receipt = lines ?? []; nothing = !!o?.nothing; }, showError: (/** @type {string} */ m) => { errors.push(m); },
-                onAfterSave: () => {}, markChanged: () => {}, onEditRow: () => {} });
+                onAfterSave: () => { afterSaves++; }, markChanged: () => {}, onEditRow: () => {} });
         } finally { global.document = bare; }
         global.document.getElementById = (/** @type {string} */ id) => (id === 'fieldMember' ? { value: MEMBER } : null);   // whose week it is
-        errors.length = 0; successes.length = 0; receipt = [];
+        errors.length = 0; successes.length = 0; receipt = []; afterSaves = 0;
         setAllOverrides([]);
         mockAuth.currentUser = null;
     });
@@ -1992,6 +2008,8 @@ describe('a save with no signed-in user writes nothing and says so', () => {
         assert.deepEqual([successes, receipt], [[`Nothing to record for ${MEMBER}`], ['25 December 2026 — Christmas Day, never counted: nothing to record']]);
         assert.deepEqual([errors, batchWrites()], [[], []]);
         assert.equal(nothing, true, 'nothing was saved, so it is not drawn as a save');
+        // …and the page hears of it, or a move asked for while it checked waits on "You’ll move on" for ever (27 Dec 2026).
+        assert.equal(afterSaves, 1);
     });
 
     test('a member whose records were not read is refused, and why: retry the read, or reconnect when there is no signal', async () => {
@@ -2007,8 +2025,9 @@ describe('a save with no signed-in user writes nothing and says so', () => {
         fs.cacheReads({ collection: 'overrides', times: 1, empty: true });   // their own read, answered by no server
         await loadOverrides({ everyone: false, member: 'N. Unread' });
         await executeSave(day);
-        assert.deepEqual(errors, ['Couldn’t load this person’s saved changes — open Saved Changes and select Try again.',
-            'You’re offline, so this person’s saved changes can’t be checked — reconnect, then save.']);
+        // "your": the page above was opened by a member, to whom "this person" is nobody (27 Dec 2026).
+        assert.deepEqual(errors, ['Couldn’t load your saved changes — open Saved Changes and select Try again.',
+            'You’re offline, so your saved changes can’t be checked — reconnect, then save.']);
         assert.deepEqual([successes, batchWrites()], [[], []]);
     });
 

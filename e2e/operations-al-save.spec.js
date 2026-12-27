@@ -756,6 +756,9 @@ test('operations annual leave sheet: offline, the Save writes nothing, says so, 
     await page.locator('#alSheetSaveBtn').click();
     const feedback = page.locator('#alSheetFeedback');
     await expect(feedback).toContainText(SAVE_WORDS.offlineNow);
+    // The button is at the foot of the list and the line above it: on a phone the press looked as if nothing had happened.
+    await expect(feedback, 'said off the screen').toBeInViewport();
+    await expect(feedback).toBeFocused();
     expect(await writtenTo(page, 'overrides')).toEqual([]);
     expect(await writtenTo(page, 'alUploads')).toEqual([]);
     await expect(page.locator('#alSheetResult'), 'the review stays on screen').toBeVisible();
@@ -787,6 +790,8 @@ test('operations annual leave sheet: while a Save or an Undo is on its way the c
         expect(await alSheetCardBusy(page), `${why}: an update waits`).toBe(true);
         expect(await tapIsHeld(page), `${why}: a notification tap waits`).toBe(true);
         expect(await saveWorking(), `${why}: the Save's own flag`).toBe(true);
+        // @ts-expect-error -- the module as the page serves it; the checker cannot resolve a served address
+        expect(await page.evaluate(async () => (await import('/operations-al-sheet.js')).alSheetUnsaved()), `${why}: itself on its way, never "unsaved" beside it`).toBe('saving');
     };
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.txHold = true; });
     await page.locator('#alSheetSaveBtn').click();
@@ -1318,6 +1323,7 @@ test('operations annual leave sheet: an Undo that cannot read the records takes 
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsFromCache = true; });
     await undo();
     await expect(feedback).toContainText(SAVE_WORDS.undoOffline);
+    await expect(feedback, 'said off the screen').toBeInViewport();
     expect(await deleted(), 'offline, nothing was taken back').toEqual([]);
     await expect(page.locator('#alSheetResult'), 'the review stays on screen').toBeVisible();
     await expect(page.locator('.al-sheet-undo'), 'and its Undo').toBeVisible();

@@ -136,6 +136,12 @@ test('admin: the "Removing" badge on a saved day staged for removal is readable'
     await badge.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));   // its fill eases between states
     const ratio = await badge.evaluate(textContrast);
     expect(ratio, 'the "Removing" badge is under the 4.5:1 text floor').toBeGreaterThanOrEqual(4.5);
+    // …and Save, switched on below the screen, is navy once reached: Safari held its switched-off colour there (27 Dec 2026).
+    const save = page.locator('#saveBtn');
+    await expect(save).toBeEnabled();
+    await save.scrollIntoViewIfNeeded();
+    await page.mouse.move(0, 0);   // the page moved under the mouse, and Save under it is its hover navy
+    await expect(save).toHaveCSS('background-color', await page.evaluate(() => { const p = document.body.appendChild(document.createElement('i')); p.style.color = 'var(--primary-blue)'; const c = getComputedStyle(p).color; p.remove(); return c; }));
 });
 
 // A failed read shows two Retries at once — Saved Changes' and the week grid's, the second added

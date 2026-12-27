@@ -126,7 +126,7 @@ runs:
         "### Why this needs looking at rather than ignoring" \
         "" \
         "The app is offline-first, so **installed phones keep working from cache** and will show no" \
-        "sign of this. Checking your own phone proves nothing — CLAUDE.md → *\"The installed PWA" \
+        "sign of this. Checking your own phone proves nothing — KNOWN_LIMITATIONS.md → *\"The installed PWA" \
         "masks live-site breakage\"*." \
         "" \
         "It also does **not** fix itself: a commit that does not touch this target's files will not" \

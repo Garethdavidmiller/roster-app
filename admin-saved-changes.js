@@ -36,6 +36,7 @@ import { withClearedDays } from './admin-own-write.js';
 // Shared with the Recorded-dates lists.
 import { twoTap, disarmConfirm, focusStillWith } from './two-tap.js';
 import { holdFeedback, fadeFeedback } from './feedback-line.js';
+import { noteOpened } from './overlay-tap.js';
 
 const BULK_DELETE_CHUNK = 200;   // per transaction, under Firestore's 500
 
@@ -61,11 +62,11 @@ const _newestFirst = (a, b) => (b.date || '').localeCompare(a.date || '')
 const PART_REFUSED = asksReload('Someone else has changed one of them since your list loaded. Reload the page to see the latest.');
 let _currentIsAdmin   = false;
 let _currentIsManager = false;
-/** @type {(msg: string) => void} */          let _showError      = () => {};
 /** @type {(e: MouseEvent) => void} */        let _onEditRow      = () => {};
 /** @type {() => void} */                     let _onAfterSave    = () => {};
 /** @type {(rows: any[]) => string[]} */      let _onOwnWrite     = () => [];
 /** @type {(iso: string) => string} */        let formatDisplay   = (s) => s;
+/** @type {<T>(write: () => Promise<T>) => Promise<T>} */ let _sendAlone = (write) => write();
 /** The page's over-allowance bar; without it a delete asks nothing. `resume` is what "Save anyway" runs, `recheck` the
  *  question asked again on new figures (admin-confirm-bar.js).
  *  @type {((q: { msg: string, sub: string, yes?: string, resume: () => void, recheck: () => ({ headline: string, detail: string }|null) }) => void)|null} */
@@ -78,22 +79,22 @@ let _wired = false;
  * @param {object} deps
  * @param {boolean} deps.currentIsAdmin
  * @param {boolean} deps.currentIsManager
- * @param {(msg: string) => void} deps.showError
  * @param {(e: MouseEvent) => void} deps.onEditRow
  * @param {() => void} deps.onAfterSave
  * @param {(rows: any[]) => string[]} deps.onOwnWrite `syncWeekAfterOwnWrite`: the days whose staged change it cleared
  * @param {(iso: string) => string} deps.formatDate
+ * @param {typeof _sendAlone} deps.sendAlone the page's one write at a time (admin-week-editor.js)
  * @param {typeof _showALConfirm} [deps.showALConfirm]
  * @returns {void}
  */
 export function initSavedChanges(deps) {
     _currentIsAdmin   = deps.currentIsAdmin;
     _currentIsManager = deps.currentIsManager;
-    _showError        = deps.showError;
     _onEditRow        = deps.onEditRow;
     _onAfterSave      = deps.onAfterSave;
     _onOwnWrite       = deps.onOwnWrite;
     formatDisplay     = deps.formatDate;
+    _sendAlone        = deps.sendAlone ?? _sendAlone;
     _showALConfirm    = deps.showALConfirm ?? null;
     // Deps every time; wiring once: a second attach would make one tap of the two-tap Delete arm AND execute.
     if (_wired) return;
@@ -117,14 +118,13 @@ let _tableShowAllOverrides = false;
 
 const _mayViewAll = () => _currentIsAdmin || _currentIsManager;   // every member's rows, never self-service
 
-/** The "All staff" button: whether it is there, and what a tap would do.
+/** The "All staff" button, for whoever may view all, with NOBODY chosen too: it is the only way there and back.
  *  @param {string|undefined} selectedMember @param {boolean} showAll */
 function _drawAllStaffButton(selectedMember, showAll) {
     const showAllBtn = document.getElementById('showAllOverridesBtn');
     if (!showAllBtn) return;
-    // Never on selectedMember alone, which self-service has.
-    showAllBtn.hidden = !selectedMember || !_mayViewAll();
-    showAllBtn.textContent = showAll ? 'This person only' : 'All staff';
+    showAllBtn.hidden = !_mayViewAll();
+    showAllBtn.textContent = !showAll ? 'All staff' : selectedMember ? 'This person only' : 'Close all staff';
 }
 
 /** The months these rows fall in, newest first, the chosen one kept, or the role's default on a new list.
@@ -183,6 +183,7 @@ export function renderTable() {
     const showAll      = _tableShowAllOverrides && coversAllStaff();
     // NOBODY CHOSEN IS NOT "NO CHANGES": a manager's page opens so (applyPermissions, admin-app.js).
     if (!showAll && !selectedMember) {
+        _drawAllStaffButton(selectedMember, false);
         say('listCount', ''); say('overridesCountChip', '');
         drawNoRows(nobodyChosenHtml(_mayViewAll()));
         return;
@@ -301,7 +302,7 @@ async function _deleteRow(btn, confirmed, atPress) {
     btn.textContent = '…';
     try {
         // Compared and deleted in ONE transaction, so a colleague's edit cannot land between.
-        await withSlowSaveNotice(writeWithClaimRetry(() => deleteIfUnchanged(shown)), { held: false });
+        await _sendAlone(() => withSlowSaveNotice(writeWithClaimRetry(() => deleteIfUnchanged(shown)), { held: false }));
         const cleared = _landDelete(ids, shown);
         const what = deleted ? `: ${deleted.memberName} — ${formatDisplay(deleted.date)} (${TYPES[deleted.type]?.label ?? deleted.type})` : '';
         _sayList(withClearedDays(`✓ Deleted${what}${_olderCopies(ids.length - 1)}`, cleared),
@@ -312,7 +313,7 @@ async function _deleteRow(btn, confirmed, atPress) {
         btn.disabled = false;
         disarmConfirm(btn, '✕');
         if (hadFocus && focusStillWith(btn)) btn.focus();
-        _sayList(deleteFailureLine(err, 'Couldn’t delete'), 'error');
+        _sayList(deleteFailureLine(err, 'Couldn’t delete', deleted?.memberName), 'error');
     }
 }
 
@@ -388,14 +389,14 @@ function _initOverridesTable() {
         try {
             // Re-runnable, resuming after the chunks committed. Each chunk is ONE transaction, and several are first
             // checked WHOLE, so only an edit racing the chunks can leave it part done.
-            await withSlowSaveNotice(writeWithClaimRetry(async () => {
+            await _sendAlone(() => withSlowSaveNotice(writeWithClaimRetry(async () => {
                 const stale = chunks.length > 1 && !landed ? await staleDeleteVerdict([...shown.values()]) : null;
                 if (stale) throw Object.assign(new Error(stale), { code: DELETE_REFUSED, line: stale });
                 for (const chunk of chunks.slice(landed)) {
                     await deleteIfUnchanged(chunk.map(id => shown.get(id)));
                     committed.push(...chunk); landed++;
                 }
-            }), { batched: chunks.length > 1, held: false });
+            }), { batched: chunks.length > 1, held: false }));
             const cleared = _landDelete(ids, [...shown.values()]);
             const older = ids.filter(id => !picked.includes(id)).map(id => shown.get(id));
             _sayList(withClearedDays(`✓ Deleted ${picked.length} saved change${picked.length !== 1 ? 's' : ''}${_olderCopies(older.length,
@@ -407,12 +408,12 @@ function _initOverridesTable() {
             /** @type {string[]} */ let cleared = [];   // the week follows what did land
             if (committed.length) cleared = _landDelete(committed, committed.map(id => shown.get(id)));
             const refused = /** @type {{ code?: string }|null|undefined} */ (err)?.code === DELETE_REFUSED, cause = refused ? PART_REFUSED : failureAdvice(err);   // said for where the fix is (claim-retry.js)
-            const unsure = unconfirmedWriteLine(err, 'this delete', 'Saved Changes');
+            const unsure = unconfirmedWriteLine(err, 'this delete', 'Saved Changes'), people = new Set([...shown.values()].map(r => r?.memberName));
             // AN UNKNOWN OUTCOME FIRST (it may still land), then PART DONE (a refusal says "nothing was deleted"),
             // then the wording every delete shares.
             _sayList(withClearedDays(committed.length && !unsure
                 ? `⚠ Deleted ${picked.filter(id => committed.includes(id)).length} of ${picked.length} before it stopped — the rest are still listed. ${cause[0].toUpperCase()}${cause.slice(1)}`
-                : deleteFailureLine(err, 'Couldn’t delete those changes'), cleared), 'error');
+                : deleteFailureLine(err, 'Couldn’t delete those changes', people.size === 1 ? [...people][0] : ''), cleared), 'error');
             refocus = committed.length ? document.getElementById('listFeedback') : bulkDeleteBtn;
         } finally {
             // RESTORE THE LABEL ON EVERY PATH: no re-render replaces this button. Its VISIBILITY is renderTable's.
@@ -422,12 +423,11 @@ function _initOverridesTable() {
         if (hadFocus && focusStillWith(bulkDeleteBtn)) refocus?.focus();
     }
 
-    if (overridesMonthFilter) {
-        overridesMonthFilter.addEventListener('change', renderTable);
-    }
+    overridesMonthFilter?.addEventListener('change', renderTable);
 
     document.getElementById('showAllOverridesBtn')?.addEventListener('click', () => {
         if (!_mayViewAll()) return;  // defence-in-depth: self-service can't view all staff
+        noteOpened();   // it now does the opposite: a double tap is one answer (overlay-tap.js)
         // Flip the state the button SHOWS, never the flag alone: a failed or unfinished all-staff read leaves the
         // flag on under an "All staff" label, and the manager's first tap would do nothing.
         const showingAll = _tableShowAllOverrides && coversAllStaff();

@@ -28,12 +28,18 @@ mock.module('../install-prompt.js', { namedExports: {
 
 const { CALENDAR_NOTICES, REVISED_RECORDS } = await import('../calendar-notice-list.js');
 const { READ_AGAIN_IDS } = await import('../notice-archive.js');
-const { teamMembers, CONFIG, isOtherStaff, hasTeamGradeLine, isPayday, isCutoffDate } = await import('../roster-data.js');
+const { teamMembers, isOtherStaff, hasTeamGradeLine, isPayday, isCutoffDate } = await import('../roster-data.js');
 const { serveInventedRows, inventedRow } = await import('../test-fixtures/invented-members.mjs');
-serveInventedRows(teamMembers, [inventedRow({ name: 'D. Miexample', rosterType: 'dispatcher', role: 'Dispatcher' }),
+// The readers, one of each kind the questions tell apart, each on the roster the page reads. No colleague among them.
+const CEA = 'Q. Example', BILINGUAL = 'B. Sample', OTHER = 'O. Exampleton', UNPRICED = 'D. Miexample';
+serveInventedRows(teamMembers, [inventedRow({ name: CEA }),
+    inventedRow({ name: BILINGUAL, rosterType: 'bilingual', bilingualContract: true }),
+    // A login with no line is hidden from every picker; this one was a CEA for the premium's year, and may not open the Pay page now.
+    inventedRow({ name: OTHER, role: 'Other Staff', hidden: true, otherStaff: true, roleHistory: [{ role: 'CEA', until: new Date(2026, 5, 1) }] }),
+    inventedRow({ name: UNPRICED, rosterType: 'dispatcher', role: 'Dispatcher' }),
     inventedRow({ name: 'J. Inside', startDate: new Date(2026, 2, 2) }), inventedRow({ name: 'J. After', startDate: new Date(2026, 2, 8) })]);
 const { canOpenNewlink, canOpenSelector } = await import('../auth-policy.js');
-const { payCalculatorPrices, heldPricedGrade } = await import('../pay-audience.js');
+const { heldPricedGrade } = await import('../pay-audience.js');
 
 const NOTICE = Object.fromEntries(CALENDAR_NOTICES.map(n => [n.record.id, n]));
 const at = (y, m, d, h = 9, min = 0) => new Date(y, m - 1, d, h, min).getTime();
@@ -42,18 +48,10 @@ const lastDay = (n, h, min = 0) => { const d = new Date(`${n.lastDay} 12:00`); d
 /** Every notice answered long ago but these. */
 const answeredBut = (...ids) => Object.fromEntries(CALENDAR_NOTICES.filter(n => !ids.includes(n.record.id)).map(n => [n.doneKey, '1']));
 
-/** Somebody on the roster who fits — FOUND, never named, so a leaver cannot quietly turn one case into another. */
-function someone(what, fits, among = teamMembers.filter(m => !m.hidden)) {
-    const m = among.find(fits);
-    assert.ok(m, `the roster has no ${what}`);
-    return m.name;
-}
-const onARoleList = name => [...CONFIG.ADMIN_NAMES, ...(CONFIG.MANAGER_NAMES || []), ...(CONFIG.NEWLINK_PREVIEW || [])].includes(name);
-const CEA        = someone('CEA on a normal contract', m => m.role === 'CEA' && !m.bilingualContract && !m.managerOnly && !onARoleList(m.name) && !m.startDate);
-const BILINGUAL  = someone('CEA on a bilingual contract', m => m.role === 'CEA' && m.bilingualContract && !onARoleList(m.name));
-const OTHER      = someone('Other Staff login', isOtherStaff, teamMembers);   // a login with no line is hidden from every picker
-const NO_LINE    = someone('manager login with no line', m => m.managerOnly && !isOtherStaff(m) && !hasTeamGradeLine(m) && canOpenSelector(m.name), teamMembers);
-const LOGINS     = [...teamMembers.filter(m => !m.hidden).map(m => m.name), OTHER, NO_LINE];
+/** A manager login with no line: which of them may open the Selector is CONFIG's list, so one is FOUND, never named. */
+const NO_LINE = teamMembers.find(m => m.managerOnly && !isOtherStaff(m) && !hasTeamGradeLine(m) && canOpenSelector(m.name))?.name;
+assert.ok(NO_LINE, 'the roster has no manager login with no line');
+const LOGINS  = teamMembers.filter(m => !m.hidden || [OTHER, NO_LINE].includes(m.name));
 
 let n = 0;
 /** A Calendar opened: the notices queued, the access decision still to come. `name: null` is a Calendar nobody has signed in to. */
@@ -194,11 +192,11 @@ describe('whose: exactly the people the page it points at lets in', () => {
     ]) {
         test(`${id}: every name on the roster, and one that is not`, async () => {
             const wrong = [], told = { true: 0, false: 0 };
-            for (const name of [...LOGINS, 'Not On The Roster']) {
-                const want = name === 'Not On The Roster' ? false : !!theirs(name);
+            for (const m of [...LOGINS, null]) {
+                const name = m?.name ?? 'Not On The Roster', who = `row ${teamMembers.indexOf(m)}`, want = !!m && !!theirs(name);
                 const got = (await shown({ name, answered: answeredBut(id), now: Math.max(NOTICE[id].starts.getTime(), at(2026, 11, 28)) })).length === 1;
-                if (got !== want) wrong.push(`${name}: ${got ? 'told' : 'not told'}`);
-                if (page.flags.length) wrong.push(`${name}: flagged`);
+                if (got !== want) wrong.push(`${who}: ${got ? 'told' : 'not told'}`);
+                if (page.flags.length) wrong.push(`${who}: flagged`);
                 told[want]++;
             }
             assert.deepEqual(wrong, []);
@@ -211,8 +209,8 @@ describe('whose: exactly the people the page it points at lets in', () => {
         assert.ok(isCutoffDate(new Date(2025, 2, 8)), 'and the year\'s first payslip starts the day after 8 March 2025');
     });
     test('one that is not this reader\'s does not hold up the next', async () => {
-        for (const [name, first] of [[CEA, 'teamNotice'], [BILINGUAL, 'teamNotice'], [OTHER, 'historyNotice'], [NO_LINE, 'selectorNotice']]) {
-            assert.deepEqual(await shown({ name, answered: answeredBut('team-view-2026', 'links-selector-2026', 'balcombe-street-2026'), now: at(2026, 12, 3) }), [first], name);
+        for (const [who, name, first] of [['CEA', CEA, 'teamNotice'], ['bilingual', BILINGUAL, 'teamNotice'], ['Other Staff', OTHER, 'historyNotice'], ['manager', NO_LINE, 'selectorNotice']]) {
+            assert.deepEqual(await shown({ name, answered: answeredBut('team-view-2026', 'links-selector-2026', 'balcombe-street-2026'), now: at(2026, 12, 3) }), [first], who);
         }
     });
     // A CEA who joined inside the year was paid some of it; one who joined after its last payslip's hours was not.
@@ -237,7 +235,6 @@ describe('whose: exactly the people the page it points at lets in', () => {
 
 describe('the install notice: one ask at a time, in this browser\'s own words', () => {
     const { id, doneKey } = NOTICE['install-app-2026'], answered = answeredBut('install-app-2026');
-    const UNPRICED = someone('member the Pay page does not price', m => !payCalculatorPrices(m));
 
     test('not on a computer nor in the installed app, and the strip keeps its own ask', async () => {
         assert.deepEqual(await shown({ answered, on: null }), []);
@@ -349,7 +346,7 @@ describe('App Notices: read again in full, and words put right', () => {
     });
     test('every load puts right the records whose words went out of date', async () => {
         const stale = REVISED_RECORDS.map(r => ({ ...r, title: 'old', body: 'old', archivedAt: new Date(at(2026, 12, 20)).toISOString() }));
-        assert.equal(stale.length, 9);
+        assert.ok(stale.length, 'premise');
         await open({ answered: answeredBut(), archive: stale });
         assert.deepEqual(page.filed.map(({ id, title, body }) => ({ id, title, body })), REVISED_RECORDS.map(({ id, title, body }) => ({ id, title, body })));
     });

@@ -87,18 +87,16 @@
        These defaults are the Calendar's gold; the Calendar declares nothing. Every card page
        declares all three, Admin included (page-identity-parity.test.mjs).
 
-       CHOSEN = THE PAGE'S COLOUR. Whatever you have chosen — a tab, a segment, a chip, a
-       toggle that is on — fills with --page-accent, its text --page-accent-ink, and nothing else:
-       no gold underline, no darker edge, so one page never shows two colours for one idea (owner,
-       with screenshots; css-tokens.md has the account). Three things are NOT this, on purpose:
-         · NAVY IS FOR A BUTTON THAT DOES SOMETHING (Save, View, Answer), never a choice.
+       HOW A CHOICE IS DRAWN. A chosen tab or segment is RAISED WHITE PAPER with navy words, a chosen row
+       a breath of navy (Satin; SATIN_DESIGN_LANGUAGE.md §6), so no page shows two colours for one idea.
+       Only Admin's range picker fills with --page-accent, its text --page-accent-ink: there the accent is
+       the colour of what is being recorded. Three things keep a look of their own, on purpose:
+         · SOLID NAVY IS FOR A BUTTON THAT DOES SOMETHING (Save, View, Answer), never a choice.
          · A CHOICE WITH A MEANING keeps its meaning's colour: the shift types, yes and no, enter and
-           skip. That colour is information; the page's colour would erase it.
+           skip. That colour is information.
          · A tick box, a radio and the row built round one keep the app-drawn recipe, whose own
            mark carries the state.
-       Every pair measured, ink on accent: 5.2:1 (New link, the lowest) to 10.5:1 (gold) — AA
-       throughout. page-identity-parity.test.mjs refuses a chosen fill that does not read
-       --page-accent, and names each exception with its reason. */
+       page-identity-parity.test.mjs refuses any other chosen fill, and names each with its reason. */
     --page-accent:      var(--accent-gold);
     --page-accent-ink:  var(--primary-blue);
     --page-accent-text: var(--gold-text);
@@ -136,7 +134,7 @@
     /* Spare / standby */
     --purple:       oklch(45.3% 0.1988 313.0deg);
 
-    /* Team view toggle */
+    /* The Trains heading in App Notices (shared-cards.css), and nothing else */
     --raspberry:       oklch(51.0% 0.2180 357.0deg);
 
     /* RDW — Rest Day Working */

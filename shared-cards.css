@@ -89,12 +89,12 @@
 
 /* ── THE RECEIPT under a pressed button, one box on every page; each page keeps its element and spacing. A page
    clears a line by emptying it, so the tint is `:not(:empty)` or an empty coloured box is left behind. */
-:is(.feedback.success, .contact-feedback.ok, .settings-save-feedback.is-ok, .pt-status--ok,
-    .feedback.error, .contact-feedback.err, .settings-save-feedback.is-warn, .pt-status--warn):not(:empty) {
+:is(.feedback.success, .list-feedback.success, .contact-feedback.ok, .settings-save-feedback.is-ok, .pt-status--ok,
+    .feedback.error, .list-feedback.error, .contact-feedback.err, .settings-save-feedback.is-warn, .pt-status--warn):not(:empty) {
     padding: 10px 14px; border-radius: 10px; font-size: var(--type-label); font-weight: 600; line-height: 1.4; text-align: left;
 }
-:is(.feedback.success, .contact-feedback.ok, .settings-save-feedback.is-ok, .pt-status--ok):not(:empty) { background: var(--green-light); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
-:is(.feedback.error, .contact-feedback.err, .settings-save-feedback.is-warn, .pt-status--warn):not(:empty) { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
+:is(.feedback.success, .list-feedback.success, .contact-feedback.ok, .settings-save-feedback.is-ok, .pt-status--ok):not(:empty) { background: var(--green-light); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
+:is(.feedback.error, .list-feedback.error, .contact-feedback.err, .settings-save-feedback.is-warn, .pt-status--warn):not(:empty) { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); }
 
 /* The mark a line carries beside its colour. Pay's settings line, Admin's and Settings' good news write their own. */
 :is(.contact-feedback.err, .pt-status--warn):not(:empty)::before { content: '⚠ '; content: '⚠ ' / ''; }
@@ -221,7 +221,7 @@ label.field-eyebrow { display: block; }
 }
 :where(body.card-page .container) input[type="date"] { min-height: 44px; }   /* iOS collapses a date input whose native face is gone */
 /* The arrow `appearance: none` took away: 12px on a 16px field, in em so it grows with the phone's text. */
-:where(body.card-page .container) select, :where(body.card-page .container) .fieldpick {
+:where(body.card-page .container) select, :where(body.card-page .container, .dialog-lb-content) .fieldpick {
     background-image: var(--caret-chevron-small);
     background-repeat: no-repeat;
     background-size: 0.75em auto;
@@ -475,7 +475,7 @@ label.field-eyebrow { display: block; }
     .notice-actions > * { width: 100%; }
     /* About is a COLUMN, its logo placed absolutely beside the name: a grid panel cannot pin its ✕ (overlay-panel-scroll.js →
        pinCloseButton), so on a short phone the ✕ scrolled away (2.10). The name and version share the logo's 44px, centred. */
-        #lightboxAppIcon { position: absolute; top: 20px; left: 18px; width: 44px; height: 44px; border-radius: 10px; margin: 0; box-shadow: 0 0 0 1px var(--border-light), 0 2px 6px color-mix(in srgb, black 18%, transparent); }
+    #lightboxAppIcon { position: absolute; top: 20px; left: 18px; width: 44px; height: 44px; border-radius: 10px; margin: 0; box-shadow: 0 0 0 1px var(--border-light), 0 2px 6px color-mix(in srgb, black 18%, transparent); }
     #iconLightboxContent > .lightbox-app-name { margin: max(0px, calc((42px - 1.2 * var(--type-large) - 1.2 * var(--type-label)) / 2)) 0 0 56px; line-height: 1.2; color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; text-align: left; }
     #iconLightboxContent > .lightbox-app-name .sp-w2 { color: var(--text-mid); font-weight: 600; }
     #iconLightboxContent > .lightbox-version { margin: 0 0 max(0px, calc((42px - 1.2 * var(--type-large) - 1.2 * var(--type-label)) / 2)) 56px; line-height: 1.2; }
@@ -562,7 +562,7 @@ label.field-eyebrow { display: block; }
     .sp-door-head.sp-door-head--lone > * { grid-row: 1 / span 2; align-self: center; }
     .sp-ptile[data-page="step"] { --k: var(--primary-blue); }
     #pwForceContent > .login-subtitle, .role-card-why, #loginCard .login-about-line, .role-card .login-about-line { margin: 0; color: var(--text-dark); font-size: var(--type-body); font-weight: 400; line-height: 1.4; text-align: left; }
-    #pwForceContent > .login-subtitle, .role-card-why, #loginCard .login-about, .role-card .login-about { margin-top: 14px; }
+    #pwForceContent > .login-subtitle, .role-card-why, #loginCard .login-about { margin-top: 14px; }
     body.roster-page.calendar-locked .sp-bar { display: none; }
     .cal-lock-card > .login-hint { margin: 14px 0 0; color: var(--text-dark); font-size: var(--type-body) !important; line-height: 1.4; text-align: left; }
     #loginCard .login-about, .role-card .login-about { padding: 0; background: none; border-radius: 0; }
@@ -633,7 +633,6 @@ label.field-eyebrow { display: block; }
         #huddleViewer { align-items: center; padding-bottom: 24px; }
         body #huddleViewerHeader, body #huddleViewerBody { width: min(760px, calc(100% - 48px)); box-sizing: border-box; padding-inline: 28px; }
         body #huddleViewerBody { border-radius: 0 0 var(--radius-panel) var(--radius-panel); padding-bottom: 24px; }
-        #huddleViewerBody > p, #huddleViewerBody > ul, #huddleViewerBody > ol, #huddleViewerBody > h1, #huddleViewerBody > h2, #huddleViewerBody > h3 { max-width: none; }
     }
     #docViewer { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
     #docViewerContent { background: var(--surface); border-radius: var(--radius-panel); padding: 20px 18px 18px; text-align: left; width: min(var(--modal-standard), var(--modal-cap)); box-shadow: var(--shadow-3); }
@@ -772,8 +771,10 @@ label.field-eyebrow { display: block; }
     /* An act on ONE THING IN A LIST: 30px drawn, 44 to touch. */
     .btn-action.btn-small { position: relative; flex: 0 0 auto; width: auto; min-height: 30px; margin: 0; padding: 0 10px; border-radius: 10px; font-size: var(--type-label); line-height: max(30px, 1.3em); }
     .btn-action.btn-small::before { content: ''; position: absolute; inset: -7px -3px; }
-    /* One disabled face for every card page's act: Settings had none, so "Still saving…" stood there in full navy. */
-    body.card-page .btn-action:is(.btn-primary, .btn-secondary):disabled { opacity: 1; background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); cursor: default; }
+    /* ONE FACE FOR AN ACT THAT CANNOT BE USED YET, wherever it stands on paper (§6.14): never a fade, which took white on navy
+       to 4.4:1 while "Signing in…" was the one thing to read. */
+    body.card-page :is(.btn-action:is(.btn-primary, .btn-secondary), .email-set-save, .btn-rr-clear, .fill-roster-btn):disabled,
+    :is(#loginSubmit, #loginCodeSubmit, #pwfSave, #calLockSubmit, #loginOverlay .login-reset-request, .dialog-btn-confirm):disabled { opacity: 1; background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); cursor: default; }
     body.card-page .shift-badge.badge-unknown { border: 0; }
     /* ── A COMPUTER: the rail, and the page beside it ── */
     @media (min-width: 600px) {
@@ -921,7 +922,6 @@ label.field-eyebrow { display: block; }
         .cal-boot-grid .cal-boot-cell { aspect-ratio: 1 / 1; }   /* the skeleton draws the days it stands in for (index-loading.css) */
     }
     @media (min-width: 1024px) {
-        .team-table th.tv-name-col { max-width: none; }
         /* Room for every name in full (on a phone a long one ends in "…": index-team.css). */
         body.roster-page .team-table tbody th.tv-name-col { font-size: var(--type-body); width: auto; min-width: 72px; white-space: nowrap; }
     }

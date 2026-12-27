@@ -4,7 +4,7 @@
 import { test, expect, withOtherStaff, withInventedMember } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
 import { seedSession, seedMember, isTouchProject, pastDoubleTap, openCardTips } from './helpers.js';
-import { teamMembers, signInMembers } from '../roster-data.js';
+import { teamMembers } from '../roster-data.js';
 import { LOST_PHONE } from '../operations-reset.js';
 
 // A WORK EMAIL IS READ WHOLE, AT EVERY WIDTH (Nov 2026). The card is where an admin checks an address
@@ -12,6 +12,11 @@ import { LOST_PHONE } from '../operations-reset.js';
 // where the one-line row of the desktop audit left the address ~130px at every width — a typical one cut
 // at 1366, and at 1024 not even "No work email" fitted. An invented address, longer than any real one.
 const LONG_EMAIL = 'firstname.considerablylongersurname@chilternrailways.co.uk';
+
+/** An invented CEA on the served roster, for a test that presses a row's buttons: a failure prints their name beside a
+ *  reset, a code or an address, and nobody real had one. Call before page.goto().
+ *  @param {import('@playwright/test').Page} page */
+const inventedCea = page => withInventedMember(page, { name: 'A. Haexample', currentWeek: 2 });
 
 /** Open somebody's row to its buttons, as an admin does. @param {import('@playwright/test').Locator} row */
 async function openAccount(row) {
@@ -26,14 +31,14 @@ async function openAccounts(page, ...names) {
     for (const name of names) await openAccount(page.locator(`.acct-row[data-member="${name}"]`));
 }
 
-/** Serve the account cards one stored address — LONG_EMAIL, for the first member the card lists.
+/** Serve the account cards one stored address — LONG_EMAIL, for an invented CEA the card lists.
  *  @param {import('@playwright/test').Page} page */
 async function seedLongEmail(page) {
-    const first = /** @type {any} */ (signInMembers()[0])?.name;   // the card lists everybody who can sign in, in the sign-in's order
+    const who = await inventedCea(page);
     await page.addInitScript(([name, email]) => {
         /** @type {any} */ (window).__E2E = { authUser: true, docs: [], docsByPath: {
             staffContact: [{ id: name, memberName: name, workEmail: email }], passwordStatus: [], resetRequests: [] } };
-    }, [first, LONG_EMAIL]);
+    }, [who, LONG_EMAIL]);
 }
 
 /** The row with the long address, opened, and how the address is drawn: whole (no ellipsis, nothing scrolled away, no
@@ -477,6 +482,8 @@ test('operations account status: the email box is held while its save is out, an
     await input.fill('a.b');
     await row.locator('.email-set-save').click();
     await expect(input, 'nothing can be typed under a save that is out').toHaveJSProperty('readOnly', true);
+    await input.press('Escape');
+    await expect(input, 'Escape put away a save whose answer has still to be said').toHaveCount(1);
     await context.setOffline(false);
     await expect(row).toContainText('a.b@chilternrailways.co.uk');
 });
@@ -516,6 +523,7 @@ test('operations account status: a save landing on one row leaves another row\'s
 // All grades the address was gone and nothing said it had not saved. The form is now parked while its row is hidden —
 // its save still answers into it — a note under the counts says whose is waiting, and it comes back with the row.
 test('operations account status: an email form hidden by the grade filter keeps its address and its failure, whatever else is opened', async ({ page, context }) => {
+    const name = await inventedCea(page);   // a CEA, so the CES grade does not list them
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [], passwordStatus: [], resetRequests: [] } };
     });
@@ -527,12 +535,6 @@ test('operations account status: an email form hidden by the grade filter keeps 
     const choose = (/** @type {string} */ v) => filter.evaluate((el, val) => {
         /** @type {HTMLSelectElement} */ (el).value = val; el.dispatchEvent(new Event('change'));
     }, v);
-    // A grade, and a colleague it does not list.
-    await choose('CES');
-    const ces = new Set(await page.locator('.acct-row').evaluateAll(rs => rs.map(r => /** @type {HTMLElement} */ (r).dataset.member)));
-    await choose('');
-    const name = await page.locator('.acct-row').evaluateAll((rs, inCes) => rs.map(r => /** @type {HTMLElement} */ (r).dataset.member)
-        .find(n => !inCes.includes(n)), [...ces]);
     const row = page.locator(`.acct-row[data-member="${name}"]`);
     await openAccount(row);
     await row.locator('.email-set-btn').first().click();
@@ -587,6 +589,7 @@ test('operations account status: the Enter that accepts an input method\'s sugge
 // grade filter at the top of the card, so the page jumped up a long list. It goes back to the member's own button
 // (`focusEmailBtnOf`).
 test('operations account status: after a work email is saved and removed, focus is on that member’s row, and the page stays put', async ({ page }) => {
+    const name = await inventedCea(page);   // well down a long list
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [], passwordStatus: [], resetRequests: [] } };
     });
@@ -595,8 +598,7 @@ test('operations account status: after a work email is saved and removed, focus 
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
     await openAccounts(page);
-    const row = page.locator('.acct-row').nth(8);
-    const name = await row.getAttribute('data-member');
+    const row = page.locator(`.acct-row[data-member="${name}"]`);
     await openAccount(row);
     await row.locator('.email-set-btn').first().click();
     await row.locator('.email-set-form input').fill('test.person');
@@ -822,6 +824,7 @@ test('operations account status: Escape out of the email form returns focus to i
 });
 
 test('operations account status: a reset that lands keeps focus on that row\'s button', async ({ page }) => {
+    const name = await inventedCea(page);
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [], passwordStatus: [], resetRequests: [] } };
     });
@@ -832,9 +835,8 @@ test('operations account status: a reset that lands keeps focus on that row\'s b
     }));
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await openAccounts(page);
-    const row = page.locator('.acct-row').nth(1);
-    const name = await row.getAttribute('data-member');
+    await openAccounts(page, name);
+    const row = page.locator(`.acct-row[data-member="${name}"]`);
     await askReset(page, row);
     await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
     const again = page.locator(`.acct-row[data-member="${name}"] .btn-acct-code`);
@@ -846,6 +848,7 @@ test('operations account status: a reset that lands keeps focus on that row\'s b
 // rebuilds every row; a reset out at the time came back with Reset ready to press again — a second reset — and its
 // failure then said "Try again" on a button that had gone, so nothing on screen said it had failed.
 test('operations account status: a reset out during a redraw stays "Resetting…", and its failure is said on the row', async ({ page }) => {
+    const name = await inventedCea(page);
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [], passwordStatus: [], resetRequests: [] } };
     });
@@ -854,8 +857,7 @@ test('operations account status: a reset out during a redraw stays "Resetting…
     await page.route('**/resetMemberPassword', route => { fail = () => route.abort('failed'); });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await openAccounts(page);
-    const name = await page.locator('.acct-row').nth(1).getAttribute('data-member');
+    await openAccounts(page, name);
     const reset = page.locator(`.acct-row[data-member="${name}"] .btn-acct-code`);
     await askReset(page, page.locator(`.acct-row[data-member="${name}"]`));
     await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
@@ -875,6 +877,7 @@ test('operations account status: a reset out during a redraw stays "Resetting…
 // if nothing had been pressed. The answer is kept by member (operations-account-row.js → createRowLedger): the note
 // under the counts says whose answer is waiting, and the row says it when it is back.
 test('operations account status: a reset that fails while the filter hides the member says so when the row is back', async ({ page }) => {
+    const name = await inventedCea(page);   // a CEA, so the CES grade does not list them
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [], passwordStatus: [], resetRequests: [] } };
     });
@@ -883,18 +886,12 @@ test('operations account status: a reset that fails while the filter hides the m
     await page.route('**/resetMemberPassword', route => { fail = () => route.abort('failed'); });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await openAccounts(page);
+    await openAccounts(page, name);
     const filter = page.locator('#acctGradeFilter');
     /** The grade filter chosen as its sheet chooses it: the value, then `change`. @param {string} grade */
     const choose = (grade) => filter.evaluate((el, g) => {
         /** @type {HTMLSelectElement} */ (el).value = g; el.dispatchEvent(new Event('change'));
     }, grade);
-    await choose('CES');
-    const ces = await page.locator('.acct-row').evaluateAll(rs => rs.map(r => /** @type {HTMLElement} */ (r).dataset.member));
-    await choose('');
-    const name = await page.locator('.acct-row').evaluateAll((rs, inCes) => rs.map(r => /** @type {HTMLElement} */ (r).dataset.member)
-        .find(n => !inCes.includes(n)), ces);
-    expect(name, 'premise: somebody All grades lists and CES does not').toBeTruthy();
     const reset = page.locator(`.acct-row[data-member="${name}"] .btn-acct-code`);
     await askReset(page, page.locator(`.acct-row[data-member="${name}"]`));
     await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
@@ -1009,6 +1006,7 @@ for (const [label, o, says, button] of /** @type {Array<[string, any, string[], 
 /** Operations with the reset endpoint answering `answer` (as JSON) or `body` (as a page), recording each body sent.
  *  @param {import('@playwright/test').Page} page @param {{ status?: number, answer?: any, body?: string }} o */
 async function openForReset(page, { status = 200, answer = {}, body } = {}) {
+    const name = await inventedCea(page);
     /** @type {any[]} */ const sent = [];
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [], passwordStatus: [], resetRequests: [] } };
@@ -1021,9 +1019,8 @@ async function openForReset(page, { status = 200, answer = {}, body } = {}) {
     });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await openAccounts(page);
-    const row = page.locator('.acct-row').first();
-    return { sent, row, name: String(await row.getAttribute('data-member')) };
+    await openAccounts(page, name);
+    return { sent, row: page.locator(`.acct-row[data-member="${name}"]`), name };
 }
 /** Open a row's question and take its second choice, which leaves the Reset's own question open.
  *  @param {import('@playwright/test').Page} page @param {import('@playwright/test').Locator} row */
@@ -1059,8 +1056,11 @@ test('operations: a code is asked for by name, shown once in groups, and only a 
     const dialog = page.locator('.lb-overlay.open');
     await expect(dialog.locator('.dialog-title')).toHaveText(`Give ${name} a one-time code?`);
     await expect(dialog.getByRole('checkbox', { name: LOST_PHONE.label })).not.toBeChecked();
-    await expect(dialog.locator('.dialog-btn-danger')).toHaveCount(0);
+    await expect(dialog.locator('.dialog-btn-confirm'), 'giving a code destroys nothing').not.toHaveClass(/\bdanger\b/);
+    // It answers when the server does, so a tap already on its way must not press Done on the only copy (overlay-tap.js).
+    const held = page.waitForFunction(() => !!document.querySelector('.give-code-value') && document.body.classList.contains('overlay-arriving'), null, { polling: 'raf' });
     await dialog.getByRole('button', { name: 'Give a code' }).click();
+    await held;
     await expect(dialog.locator('.give-code-value')).toHaveText(CODE);
     expect(sent).toEqual([{ member: name }]);
     await expect(dialog, 'a screen reader spells it').toContainText('The code is J 7 K M, 4 2 P X, Q T.');
@@ -1100,6 +1100,28 @@ test('operations: a code that could not be made says why, and Try again asks for
     await expect(row.locator('.btn-acct-code')).toHaveText('Try again');
     await row.locator('.btn-acct-code').click();
     await expect(dialog.locator('.dialog-title')).toContainText('one-time code?');
+});
+
+// A code lands seconds after the press. Under a list the admin had opened meanwhile, it was covered and held the keyboard, so
+// one Escape, meant for the list, threw away the only copy.
+test('operations: a code that lands under an open list is drawn over it', async ({ page }) => {
+    const { row } = await openForReset(page);
+    /** @type {() => void} */ let land = () => {};
+    await page.route('**/issueRecoveryCode', route => { land = () => { void route.fulfill(CODE_ANSWER()); }; });
+    await row.locator('.btn-acct-code').click();
+    await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
+    await expect(page.locator('.lb-overlay.open')).toHaveCount(0);
+    await page.locator('#acctGradeFilterTrigger').click();
+    await expect(page.locator('.picker-sheet-overlay.open')).toBeVisible();
+    land();
+    const code = page.locator('.give-code-value');
+    await expect(code).toHaveText(CODE);
+    await expect.poll(() => code.evaluate(v => { const r = v.getBoundingClientRect();
+        return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('.lb-overlay') === v.closest('.lb-overlay'); }),
+        'the list was drawn over the code').toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(code).toHaveCount(0);
+    await expect(page.locator('.picker-sheet-overlay.open'), 'one press, one pop-up').toBeVisible();
 });
 
 
@@ -1257,6 +1279,7 @@ for (const [what, o, shown] of /** @type {Array<[string, any, boolean]>} */ ([
 // Only a browser can see this: the message is composed in firebase-client.js (and was correct
 // throughout), and the defect was the coordinator discarding it into a console warning.
 test('operations: a reset whose server never answers is not reported as a failure', async ({ page }) => {
+    const name = await inventedCea(page);
     await page.clock.install();
     await page.addInitScript(() => {
         const w = /** @type {any} */ (window);
@@ -1267,10 +1290,9 @@ test('operations: a reset whose server never answers is not reported as a failur
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
     await page.clock.runFor(3000);
-    await openAccounts(page);
+    await openAccounts(page, name);
 
-    const row = page.locator('.acct-row').first();
-    const name = await row.getAttribute('data-member');
+    const row = page.locator(`.acct-row[data-member="${name}"]`);
     await row.locator('.btn-acct-code').click();
     await page.locator('.dialog-other').click();
     await page.clock.runFor(1000);

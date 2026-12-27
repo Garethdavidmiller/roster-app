@@ -18,7 +18,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const read = (/** @type {string} */ f) => readFileSync(new URL(`./${f}`, REPO_ROOT_URL), 'utf8');
@@ -26,7 +25,7 @@ const read = (/** @type {string} */ f) => readFileSync(new URL(`./${f}`, REPO_RO
 /** Every root module the app serves — the service worker's own list, so a module added to a page is in it by itself. */
 const SERVED = (read('service-worker.js').match(/'[\w.-]+\.js'/g) ?? []).map(f => f.slice(1, -1)).filter(f => existsSync(new URL(`./${f}`, REPO_ROOT_URL)));
 
-/** A page's own modules, by the name they share — never a hand-kept list, which missed newlink-tips.js (audit, 18 Dec 2026). */
+/** A page's own modules, by the name they share — never a hand-kept list. */
 const pageModules = (/** @type {string} */ prefix) => SERVED.filter(f => f.startsWith(prefix));
 
 /** Every root module a module can load, by relative static or dynamic import, followed to the end. @param {string} entry */
@@ -43,7 +42,7 @@ function reach(entry) {
     return seen;
 }
 
-/** The proposals, and everything that exists only to show them — the Links Selector's modules too (27 Nov 2026), which put a
+/** The proposals, and everything that exists only to show them — the Links Selector's modules too, which put a
  *  proposal on DATES and so are the likelier of the two to be mistaken for a roster if one ever reached a roster page. */
 const PROPOSAL_MODULES = [...pageModules('newlink'), ...pageModules('links-selector')];
 
@@ -52,8 +51,7 @@ const ROSTER_PAGES = {
     'calendar-app.js': ['calendar-renderer.js', 'calendar-team-view.js', 'calendar-al-lightbox.js'],   // the month, Team Week, the day panel
     'paycalc-app.js': ['paycalc-roster-suggestions.js'],                                                 // the calculator's "from your calendar"
     'admin-app.js': ['admin-week-editor.js'],                                                            // Change a Shift
-    // and the other page that reads a member's roster (the 22 Nov 2026 review: it reaches no proposal today, but an import
-    // added there would have passed this file unseen)
+    // and the other page that reads a member's roster
     'operations-app.js': ['operations-al-sheet.js'],                                                     // the leave sheet read against the roster
 };
 
@@ -77,9 +75,9 @@ test('the page\'s own modules are loaded by the page alone', () => {
         const src = read(file);
         for (const m of own) if (file !== m && new RegExp(`['"]\\./${m.replace('.', '\\.')}['"]`).test(src)) (importers[m] ??= []).push(file);
     }
-    // THE SHARED DECISIONS (6 and 18 Dec 2026): which proposal was chosen (newlink-config.js → `chosenProposal`) and the day
-    // it starts (`START_DAY`, `startQualifier`) are read by the Links Selector too, so the two pages cannot disagree about them — and that page is behind this same boundary (the
-    // walks above). Its settings and the proposals alone: the page's words, figures and coordinator stay its own.
+    // THE SHARED DECISIONS: which proposal was chosen (newlink-config.js → `chosenProposal`) and the day it starts are read by
+    // the Links Selector too, so the two pages cannot disagree, and that page is behind this same boundary. Its settings and
+    // the proposals alone: the page's words, figures and coordinator stay its own.
     const shared = (/** @type {string} */ f, /** @type {string} */ m) => ['newlink-config.js', 'newlink-proposals.js'].includes(m) && f.startsWith('links-selector');
     const strangers = Object.entries(importers).flatMap(([m, fs]) => fs.filter(f => !f.startsWith('newlink') && !shared(f, m)).map(f => `${f} → ${m}`));
     assert.deepEqual(strangers, [], 'only the new link page may load its modules (and the Links Selector its settings and the proposals)');

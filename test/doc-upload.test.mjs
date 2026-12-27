@@ -202,6 +202,23 @@ describe('one upload at a time, per card (cal-docs-4, whole-app review 10 Nov 20
         assert.deepEqual([u.els.label.textContent, u.els.label.classList.contains('visible')], ['', false], 'and still named beside it');
     });
 
+    // The button is disabled while the upload is out, which drops a keyboard onto the page.
+    test('the keyboard goes back to Upload after a failure, on to the picker once the file has gone, and never out of another box', async (t) => {
+        t.mock.method(console, 'error', () => {});
+        for (const [uploadFn, elsewhere, want] of /** @type {Array<[() => Promise<any>, boolean, string|null]>} */ ([
+            [async () => { throw new Error('no'); }, false, 'btn'], [async () => 'url', false, 'file'], [async () => 'url', true, null]])) {
+            const els = card({ uploadFn }), page = /** @type {any} */ (globalThis).document, body = {};
+            /** @type {string[]} */ const focused = [];
+            for (const x of /** @type {any[]} */ ([els.btn, els.file])) Object.assign(x, { ownerDocument: page, focus: () => focused.push(x.id) });
+            Object.assign(page, { body, activeElement: els.btn });
+            await pick(els, pdf());
+            const pressed = els.btn.fire('click');
+            page.activeElement = elsewhere ? {} : body;
+            await pressed;
+            assert.deepEqual(focused, want ? [want] : []);
+        }
+    });
+
     test('a pick that reaches the card mid-upload changes nothing — Upload stays shut, the label keeps the file in flight', async () => {
         const u = await inFlight();
         assert.equal(u.els.btn.disabled, true);

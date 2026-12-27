@@ -18,7 +18,7 @@
  *   · a control too small to hit — under 24px both ways, the WCAG 2.2 minimum, unless it is a link inside a sentence;
  *   · a field whose text is under 16px, which makes Safari zoom the page on focus and leave it zoomed;
  *   · an opened sheet that runs off the screen, or whose close is out of reach.
- * Every finding names the page, the size, the design and the element, so a failure reads as the defect.
+ * Every finding names the page, the size and the element, so a failure reads as the defect.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
 import { seedMemberSession, seedSession, waitForPageAtRest } from './helpers.js';
@@ -144,49 +144,47 @@ async function settled(page, sel) {
     await page.evaluate(() => { /** @type {any} */ (window).__settle = undefined; });
 }
 
-{
-    const design = 'Satin';
-    for (const p of SCREENS) {
-        const sizes = [...IPHONES, ...(ON_ITS_SIDE.includes(p.id) ? [LANDSCAPE] : [])];
-        test(`iPhone audit: ${p.label} in ${design} — no sideways scroll, no cut-off words, nothing too small, no zooming field, every sheet on screen`, async ({ page }, info) => {
-            test.setTimeout(120_000);
-            await withInventedMember(page, { name: STAFF, currentWeek: 8 });
-            if (p.admin) await seedSession(page, ADMIN); else await seedMemberSession(page, STAFF);
-            await page.addInitScript((keys) => { try { for (const f of keys) localStorage.setItem(f, '1'); } catch { /* */ } }, ['myb_pc_ns_migrated', `myb_pc_${memberSlug(STAFF)}_setup`, SELECTOR_WELCOME_SEEN]);
-            /** @type {string[]} */ const findings = [];
-            for (const size of sizes) {
-                await page.setViewportSize({ width: size.width, height: size.height });
-                await showScreen(page, p);
-                // Fonts in, two frames for the page's own placing, and nothing still moving: awaited, where a 400ms sleep
-                // guessed it (test audit, 22 Dec 2026) — on a loaded runner a guess reads a page half way through a slide.
-                await page.evaluate(() => document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))));
-                await waitForPageAtRest(page);
-                for (const f of await page.evaluate(readFindings, null)) findings.push(`${size.name}: ${f}`);
-                const drawer = { name: 'the drawer', open: async (/** @type {import('@playwright/test').Page} */ pg) => { await pg.locator('#navMenuBtn').click(); }, sheet: '#navPanel', close: '#navPanelClose' };
-                for (const o of [drawer, ...(OPENS[p.id] ?? [])]) {
-                    // A guide has no drawer. Every other page's burger must be THERE at a phone's size: skipped whenever it
-                    // was not visible, a page that lost its burger passed with its drawer unread (test audit, 22 Dec 2026).
-                    if (o === drawer) {
-                        if (p.kind === 'guide') continue;
-                        await expect(page.locator('#navMenuBtn'), `premise: ${p.label} at ${size.name} has its burger`).toBeVisible();
-                    }
-                    await o.open(page);
-                    // Until the sheet has stopped moving, not a fixed time: on CI's WebKit the slide outlasted 450ms, and the
-                    // drawer read as off the screen's side and each sheet's close as below it (10 Dec 2026).
-                    await settled(page, o.sheet);
-                    for (const f of await page.evaluate(readSheet, /** @type {[string, string]} */ ([o.sheet, o.close]))) findings.push(`${size.name}, ${o.name}: ${f}`);
-                    // Only the opened sheet: the page behind it was read above, and is under the sheet's dimmer now.
-                    for (const f of await page.evaluate(readFindings, o.sheet)) findings.push(`${size.name}, ${o.name} open: ${f}`);
-                    await page.keyboard.press('Escape');
-                    // Closed and still before the next one opens: the sheet's box at rest, then the page (not a 350ms sleep).
-                    await settled(page, o.sheet);
-                    await waitForPageAtRest(page);
+for (const p of SCREENS) {
+    const sizes = [...IPHONES, ...(ON_ITS_SIDE.includes(p.id) ? [LANDSCAPE] : [])];
+    test(`iPhone audit: ${p.label} — no sideways scroll, no cut-off words, nothing too small, no zooming field, every sheet on screen`, async ({ page }, info) => {
+        test.setTimeout(120_000);
+        await withInventedMember(page, { name: STAFF, currentWeek: 8 });
+        if (p.admin) await seedSession(page, ADMIN); else await seedMemberSession(page, STAFF);
+        await page.addInitScript((keys) => { try { for (const f of keys) localStorage.setItem(f, '1'); } catch { /* */ } }, ['myb_pc_ns_migrated', `myb_pc_${memberSlug(STAFF)}_setup`, SELECTOR_WELCOME_SEEN]);
+        /** @type {string[]} */ const findings = [];
+        for (const size of sizes) {
+            await page.setViewportSize({ width: size.width, height: size.height });
+            await showScreen(page, p);
+            // Fonts in, two frames for the page's own placing, and nothing still moving: awaited, where a 400ms sleep
+            // guessed it (test audit, 22 Dec 2026) — on a loaded runner a guess reads a page half way through a slide.
+            await page.evaluate(() => document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))));
+            await waitForPageAtRest(page);
+            for (const f of await page.evaluate(readFindings, null)) findings.push(`${size.name}: ${f}`);
+            const drawer = { name: 'the drawer', open: async (/** @type {import('@playwright/test').Page} */ pg) => { await pg.locator('#navMenuBtn').click(); }, sheet: '#navPanel', close: '#navPanelClose' };
+            for (const o of [drawer, ...(OPENS[p.id] ?? [])]) {
+                // A guide has no drawer. Every other page's burger must be THERE at a phone's size: skipped whenever it
+                // was not visible, a page that lost its burger passed with its drawer unread (test audit, 22 Dec 2026).
+                if (o === drawer) {
+                    if (p.kind === 'guide') continue;
+                    await expect(page.locator('#navMenuBtn'), `premise: ${p.label} at ${size.name} has its burger`).toBeVisible();
                 }
+                await o.open(page);
+                await expect(page.locator(o.sheet), `${p.label} at ${size.name}: ${o.name} opened`).toBeVisible();
+                // Until the sheet has stopped moving, not a fixed time: on CI's WebKit the slide outlasted 450ms, and the
+                // drawer read as off the screen's side and each sheet's close as below it (10 Dec 2026).
+                await settled(page, o.sheet);
+                for (const f of await page.evaluate(readSheet, /** @type {[string, string]} */ ([o.sheet, o.close]))) findings.push(`${size.name}, ${o.name}: ${f}`);
+                // Only the opened sheet: the page behind it was read above, and is under the sheet's dimmer now.
+                for (const f of await page.evaluate(readFindings, o.sheet)) findings.push(`${size.name}, ${o.name} open: ${f}`);
+                await page.keyboard.press('Escape');
+                // Closed and still before the next one opens: the sheet's box at rest, then the page (not a 350ms sleep).
+                await settled(page, o.sheet);
+                await waitForPageAtRest(page);
             }
-            await info.attach(`${p.label} — ${design}`, { body: findings.join('\n') || 'nothing found', contentType: 'text/plain' });
-            expect(findings, `${p.label} in ${design} on an iPhone`).toEqual([]);
-        });
-    }
+        }
+        await info.attach(`${p.label}`, { body: findings.join('\n') || 'nothing found', contentType: 'text/plain' });
+        expect(findings, `${p.label} on an iPhone`).toEqual([]);
+    });
 }
 
 // WHAT A THUMB CAN ACTUALLY HIT, asked of the screen and not of a box's size (test audit, 22 Dec 2026). The rule above

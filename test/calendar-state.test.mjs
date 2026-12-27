@@ -25,8 +25,7 @@ store.set('myb_roster_year',  '2025');
 store.set('myb_roster_month_at', String(Date.now()));
 
 const {
-    getDisplayMonth, getDisplayYear,
-    setDisplayMonth, setDisplayYear,
+    getDisplayMonth, getDisplayYear, setDisplayMonth, setDisplayYear,
     changeDisplay, persistViewedMonth, addMonths, watchLocalDate, BROWSED_MONTH_KEPT_MS,
 } = await import('../calendar-state.js');
 
@@ -35,31 +34,24 @@ const {
 const importedMonth = getDisplayMonth();
 const importedYear  = getDisplayYear();
 
-// ── restoreViewedMonth (runs at import time) ──────────────────────────────────
-// The restore is an IIFE, so one import can only ever exercise ONE seeded state. Everything below
-// the first case therefore re-imports under a fresh query string — the same trick
-// `perf-reporter.test.mjs` uses — which re-evaluates the module against a newly seeded store while
-// the mocks above still apply (they key on the resolved specifier of `./ls.js`, which is unchanged).
-//
-// Organised by what a wrong answer costs. A month is kept for HALF AN HOUR, ahead of today's or behind
-// it (owner decision), and two failures are silent:
-//
-//   · DROPPING A MONTH STORED A MINUTE AGO. Somebody swipes to December, goes to Trains and comes
-//     back through the drawer — a fresh load — and is put on November. From August 2026 until
-//     18 Nov 2026 a month AHEAD of today was refused for exactly that, so that somebody who browsed
-//     ahead to plan leave would not open the app at their next shift on a month they are not
-//     working. The half hour answers that reason itself, and the refusal only made a
-//     reload disagree with a resume, which kept the month.
-//   · KEEPING A MONTH LONGER THAN THE HALF HOUR — the June that reopened for months (below).
-//
-// ON A PINNED CLOCK. The cases below re-derived "today" from the real
-// clock against a MAX_YEAR pinned at 2030, so the earlier-month case would have started failing in
-// 2031. The restore reads `new Date()` once, at import, so each re-import runs at a written-out date.
-//
-// THE MAX_YEAR BOUND IS NOW THE ONLY THING REFUSING A STORED YEAR PAST THE LAST ROSTER YEAR. While a
-// month ahead was refused, a stored 2031 was a FUTURE year on any clock before 2031, so that refusal
-// came first and the bound could be deleted with this file green. So the
-// year-bounds case below asks it on today's pinned clock as well as on one after 2030.
+/** The month on screen, as [month, year]. */
+const onScreen = () => [getDisplayMonth(), getDisplayYear()];
+/** @param {number} month @param {number} year */
+const display = (month, year) => { setDisplayMonth(month); setDisplayYear(year); };
+/** What is stored: the month, the year and when. */
+const stored = () => ['myb_roster_month', 'myb_roster_year', 'myb_roster_month_at'].map(k => store.get(k));
+/** With the address and history a browser has, opened on `url`. @param {string} url @param {(replaced: string[]) => Promise<void>} fn */
+async function openedAt(url, fn) {
+    const g = /** @type {any} */ (globalThis), replaced = /** @type {string[]} */ ([]);
+    g.location = { search: new URL(url).search, href: url };
+    g.history = { state: null, replaceState: (/** @type {any} */ _s, /** @type {any} */ _t, /** @type {any} */ u) => { replaced.push(String(u)); } };
+    try { await fn(replaced); } finally { delete g.location; delete g.history; }
+}
+
+// The restore is an IIFE, so one import exercises ONE seeded state: everything below the first case re-imports under a fresh
+// query string, on a pinned clock. A month is kept for HALF AN HOUR, ahead of today's or behind it (owner decision). Two
+// failures are silent: dropping a month stored a minute ago (somebody swipes to December, goes to another page and comes
+// back to November), and keeping one longer (a month browsed to once, reopened for months).
 describe('restoreViewedMonth', () => {
     test('restores a valid past month and year from localStorage on module load', () => {
         assert.equal(importedMonth, 3);
@@ -83,124 +75,54 @@ describe('restoreViewedMonth', () => {
         } finally { mock.timers.reset(); }
     }
 
-    // AHEAD OF TODAY IS KEPT TOO (owner decision). These two pinned the refusal until then.
-    test('a LATER MONTH of this year, stored within the half hour, IS restored', async () => {
-        assert.deepEqual(await restoreWith(7, 2026, 'next-month'), { month: 7, year: 2026 },
-            'a month the member moved ahead to a minute ago was thrown away on a reload');
+    const HOURS = 60 * 60_000, NEW_YEAR = new Date(2027, 0, 10, 12);
+    for (const [title, month, year, now, ago, want] of /** @type {Array<[string, number, number, Date, number|null, [number, number]]>} */ ([
+        ['a LATER month of this year, stored a minute ago, is restored', 7, 2026, TODAY, 60_000, [7, 2026]],
+        ['a month in a LATER YEAR is restored, both fields', 0, 2027, TODAY, 60_000, [0, 2027]],
+        ['an EARLIER month of this year is restored', 5, 2026, TODAY, 60_000, [5, 2026]],
+        ['in January, last December is restored', 11, 2026, NEW_YEAR, 60_000, [11, 2026]],
+        ['in January, next February is restored', 1, 2027, NEW_YEAR, 60_000, [1, 2027]],
+        ['stored exactly half an hour ago it is kept', 5, 2026, TODAY, BROWSED_MONTH_KEPT_MS, [5, 2026]],
+        ['a millisecond more and today opens', 5, 2026, TODAY, BROWSED_MONTH_KEPT_MS + 1, [6, 2026]],
+        ['a month AHEAD stored longer ago than that is not restored either', 7, 2026, TODAY, BROWSED_MONTH_KEPT_MS + 1, [6, 2026]],
+        ['nor one in a later year, hours ago', 0, 2027, TODAY, 3 * HOURS, [6, 2026]],
+        ['nor an earlier one, hours ago', 5, 2026, TODAY, 3 * HOURS, [6, 2026]],
+        ['a month stored with NO time opens on today', 5, 2026, TODAY, null, [6, 2026]],
+        ['a time AHEAD of the clock is not trusted: the clock was put back since', 5, 2026, TODAY, -60_000, [6, 2026]],
+        ['a month that is no month is dropped', 12, 2026, TODAY, 60_000, [6, 2026]],
+        ['a year before MIN_YEAR is dropped', 5, 2023, TODAY, 60_000, [6, 2026]],
+        ['a year after MAX_YEAR is dropped', 5, 2031, TODAY, 60_000, [6, 2026]],
+        ['…and on a device whose app has outlived its last roster year, where it is in the past', 5, 2031, new Date(2032, 2, 15, 12), 60_000, [2, 2032]],
+    ])) test(title, async () => {
+        const got = await restoreWith(month, year, title.replace(/\W+/g, '-'), now, ago);
+        assert.deepEqual([got.month, got.year], want);
     });
 
-    test('a month in a LATER YEAR, stored within the half hour, IS restored — both fields', async () => {
-        // The month AND the year: a restore that kept one and dropped the other would open on a
-        // month the member never looked at.
-        assert.deepEqual(await restoreWith(0, 2027, 'future-year'), { month: 0, year: 2027 },
-            'a month the member moved ahead to a minute ago was thrown away on a reload');
-    });
+    test('the half hour is the owner\'s figure', () => assert.equal(BROWSED_MONTH_KEPT_MS, 30 * 60 * 1000));
 
-    test('a month AHEAD stored more than the half hour ago is not restored — today opens', async () => {
-        assert.deepEqual(await restoreWith(7, 2026, 'ahead-stale', TODAY, BROWSED_MONTH_KEPT_MS + 1), { month: 6, year: 2026 },
-            'a month browsed ahead to over half an hour ago was restored over today');
-        assert.deepEqual(await restoreWith(0, 2027, 'ahead-stale-year', TODAY, 3 * 60 * 60 * 1000), { month: 6, year: 2026 });
-    });
-
-    test('an EARLIER month of this year is restored', async () => {
-        // The other direction. Without this, the stale cases would pass on a restore that had simply
-        // stopped reading localStorage at all.
-        const got = await restoreWith(5, 2026, 'last-month');
-        assert.deepEqual(got, { month: 5, year: 2026 },
-            'a month the member was last looking at was thrown away');
-    });
-
-    // KEPT FOR HALF AN HOUR (owner decision): "It always reopens on June 2026", the month the app was
-    // installed — stored then, when every render stored the month on screen. A past month was restored
-    // on every launch and stored again each time it was drawn, until the member came back to today's.
-    test('a month stored more than half an hour ago opens on today — the June that stayed for months', async () => {
-        assert.deepEqual(await restoreWith(5, 2026, 'stale', TODAY, 3 * 60 * 60 * 1000), { month: 6, year: 2026 },
-            'a month somebody looked at hours ago was restored over today');
-    });
-
-    test('the half hour is the boundary: stored exactly that long ago it is kept, a millisecond more it is not', async () => {
-        // The figure is the owner's; the tests below are relative to it, so it is pinned here once.
-        assert.equal(BROWSED_MONTH_KEPT_MS, 30 * 60 * 1000, 'the owner chose half an hour (15 Nov 2026)');
-        assert.deepEqual(await restoreWith(5, 2026, 'edge-in', TODAY, BROWSED_MONTH_KEPT_MS), { month: 5, year: 2026 });
-        assert.deepEqual(await restoreWith(5, 2026, 'edge-out', TODAY, BROWSED_MONTH_KEPT_MS + 1), { month: 6, year: 2026 });
-    });
-
-    test('a month stored with NO time — every one stored before v26.19 — opens on today', async () => {
-        assert.deepEqual(await restoreWith(5, 2026, 'no-time', TODAY, null), { month: 6, year: 2026 },
-            'an untimed month was restored: the June on the owner\'s phone would have stayed');
-    });
-
-    test('a time AHEAD of the clock is not trusted — the clock was put back since', async () => {
-        assert.deepEqual(await restoreWith(5, 2026, 'ahead', TODAY, -60_000), { month: 6, year: 2026 });
-    });
-
-    test('in JANUARY, last December and next February are both kept — across the year, either way', async () => {
-        // The year boundary, which the real clock only crossed when the suite ran in January.
-        const newYear = new Date(2027, 0, 10, 12);
-        assert.deepEqual(await restoreWith(11, 2026, 'jan-last-december', newYear), { month: 11, year: 2026 },
-            'last December was refused in January');
-        assert.deepEqual(await restoreWith(1, 2027, 'jan-next-february', newYear), { month: 1, year: 2027 },
-            'next February was refused in January');
-    });
-
-    // A LINK THAT NAMES A DATE WINS, future months included (whole-app review, Oct 2026). The Pay
-    // Calculator's "View on your calendar" and Admin's Calendar pill both pass
-    // ?date=, and nothing read it. Honoured once: the parameter comes off the address.
+    // Honoured once: the parameter comes off the address.
     test('?date= opens that month, a future one included, and is taken off the address', async () => {
-        const replaced = /** @type {string[]} */ ([]);
-        /** @type {any} */ (globalThis).location = { search: '?date=2029-03-10', href: 'https://x.test/?date=2029-03-10#huddle' };
-        /** @type {any} */ (globalThis).history = { state: null, replaceState: (/** @type {any} */ _s, /** @type {any} */ _t, /** @type {any} */ u) => { replaced.push(String(u)); } };
-        try {
+        await openedAt('https://x.test/?date=2029-03-10#huddle', async (replaced) => {
             const m = await import('../calendar-state.js?restore=date-param');
-            assert.deepEqual({ month: m.getDisplayMonth(), year: m.getDisplayYear() }, { month: 2, year: 2029 },
-                'the month the link named must open, even though it is in the future');
+            assert.deepEqual([m.getDisplayMonth(), m.getDisplayYear()], [2, 2029], 'the month the link named must open, even in the future');
             assert.deepEqual(m.getLinkedDate(), new Date(2029, 2, 10), 'and the day, for Team View\'s week');
             assert.deepEqual(replaced, ['https://x.test/#huddle'], 'the parameter is honoured once, and only it is removed');
-        } finally {
-            delete /** @type {any} */ (globalThis).location;
-            delete /** @type {any} */ (globalThis).history;
-        }
+        });
     });
 
-    test('a year outside MIN_YEAR..MAX_YEAR is dropped whichever side it falls', async () => {
-        const belowMin = await restoreWith(5, 2023, 'below-min');   // MIN_YEAR is 2024 here
-        assert.deepEqual(belowMin, { month: 6, year: 2026 });
-        // Above MAX_YEAR (2030 here), on today's clock: the case the retired future-month refusal
-        // used to answer before the bound was reached. The bound alone refuses it now.
-        assert.deepEqual(await restoreWith(5, 2031, 'above-max-today'), { month: 6, year: 2026 },
-            'a stored month beyond the last roster year was restored');
-        // And read in March 2032 — a device whose app has outlived its last roster year — where
-        // June 2031 is in the PAST.
-        const aboveMax = await restoreWith(5, 2031, 'above-max', new Date(2032, 2, 15, 12));
-        assert.deepEqual(aboveMax, { month: 2, year: 2032 },
-            'a stored month beyond the last roster year was restored');
-    });
-
-    // A day that does not exist is refused WHOLE (audit, 25 Dec 2026): 31 February opened February with the linked date
-    // on 3 March, so a restored Team View stood on the wrong week.
+    // A day that does not exist is refused WHOLE, or 31 February opens February with the linked date on 3 March.
     test('a ?date= outside MIN_YEAR..MAX_YEAR, or not a real day, is refused, and the stored month opens instead — the first and last day are inside', async () => {
-        // The link path honours FUTURE months, so its own bounds are the only thing that can refuse
-        // one — and neither was tested: deleting either left the file green.
         for (const [date, tag, month, year] of /** @type {[string, string, number, number][]} */ ([['2031-03-10', 'date-above-max', 5, 2026], ['2023-03-10', 'date-below-min', 5, 2026],
             ['2027-02-31', 'date-31-february', 5, 2026], ['2027-02-00', 'date-day-0', 5, 2026],
             ['2030-12-31', 'date-last', 11, 2030], ['2024-01-01', 'date-first', 0, 2024]])) {
-            /** @type {any} */ (globalThis).location = { search: `?date=${date}`, href: `https://x.test/?date=${date}` };
-            /** @type {any} */ (globalThis).history = { state: null, replaceState() {} };
-            try {
+            await openedAt(`https://x.test/?date=${date}`, async () => {
                 assert.deepEqual(await restoreWith(5, 2026, tag), { month, year }, `?date=${date} opened the wrong month`);
-            } finally {
-                delete /** @type {any} */ (globalThis).location;
-                delete /** @type {any} */ (globalThis).history;
-            }
+            });
         }
     });
 });
 
-// ── persistViewedMonth ────────────────────────────────────────────────────────
-
 describe('persistViewedMonth', () => {
-    // ON A PINNED CLOCK, because the rule now compares against TODAY: on the real clock a fixed month
-    // below becomes the current one some day, and the case silently changes meaning.
     /** @param {Date} now @param {() => void} fn */
     function at(now, fn) {
         mock.timers.enable({ apis: ['Date'], now });
@@ -209,47 +131,36 @@ describe('persistViewedMonth', () => {
     const MID_JULY_2026 = new Date(2026, 6, 15, 12);
 
     test('writes current display position to localStorage', () => at(MID_JULY_2026, () => {
-        setDisplayMonth(8);
-        setDisplayYear(2027);
+        display(8, 2027);
         persistViewedMonth();
-        assert.equal(store.get('myb_roster_month'), '8');
-        assert.equal(store.get('myb_roster_year'),  '2027');
-        assert.equal(store.get('myb_roster_month_at'), String(MID_JULY_2026.getTime()), 'stored without the time it was stored');
+        assert.deepEqual(stored(), ['8', '2027', String(MID_JULY_2026.getTime())]);
     }));
 
-    // cal-data-1. Every render saves, so a member who simply had TODAY's month open
-    // saved it — and once that month ended it was a past month like any other, restored on every
-    // launch until somebody navigated. Today's month is the default, so it is cleared, not stored.
+    // Every render saves, so today's month stored would be a past month like any other once it ended. It is the default: cleared.
     test('the CURRENT month is not stored — it clears a month stored before it', () => at(MID_JULY_2026, () => {
-        setDisplayMonth(3); setDisplayYear(2026);   // April, browsed back to: stored
+        display(3, 2026);   // April, browsed back to: stored
         persistViewedMonth();
-        assert.equal(store.get('myb_roster_month'), '3', 'precondition: a browsed month is stored');
-        setDisplayMonth(6); setDisplayYear(2026);   // back on July — today's month
+        assert.equal(store.get('myb_roster_month'), '3', 'premise: a browsed month is stored');
+        display(6, 2026);   // back on July — today's month
         persistViewedMonth();
-        assert.equal(store.get('myb_roster_month'), undefined, 'today\'s month was stored, so it would be restored after it ended');
-        assert.equal(store.get('myb_roster_year'),  undefined);
-        assert.equal(store.get('myb_roster_month_at'), undefined);
+        assert.deepEqual(stored(), [undefined, undefined, undefined], 'today\'s month was stored, so it would be restored after it ended');
     }));
 
-    // v26.19: what the member is LOOKING at, or nothing. A copy in the background — a second tab, or the
-    // app behind another one — still redraws when the date turns or a read lands, and kept its month,
-    // and its time, fresh for the next launch.
+    // A second tab, or the app behind another one, still redraws when the date turns or a read lands.
     test('a page out of sight stores nothing — not a month, and not a clear either', () => at(MID_JULY_2026, () => {
         store.set('myb_roster_month', '3'); store.set('myb_roster_year', '2026'); store.set('myb_roster_month_at', '1');
         /** @type {any} */ (globalThis).document = { visibilityState: 'hidden' };
         try {
-            setDisplayMonth(4); setDisplayYear(2026);   // May, browsed
+            display(4, 2026);   // May, browsed
             persistViewedMonth();
-            setDisplayMonth(6); setDisplayYear(2026);   // July, today
+            display(6, 2026);   // July, today
             persistViewedMonth();
         } finally { delete /** @type {any} */ (globalThis).document; }
-        assert.deepEqual([store.get('myb_roster_month'), store.get('myb_roster_year'), store.get('myb_roster_month_at')], ['3', '2026', '1']);
+        assert.deepEqual(stored(), ['3', '2026', '1']);
     }));
 });
 
-// ── The month on screen when it was current, once it has ended (cal-data-1) ─────────────────────
-// The two halves above joined: a render saves, the next LAUNCH restores. Each launch below is a
-// fresh import on its own pinned clock, rendering (saving) once, as `renderCalendar` does.
+// The two halves above joined: each launch is a fresh import on its own pinned clock, rendering (saving) once.
 describe('a launch after the month on screen has ended', () => {
     /** Open the Calendar at `now`: a fresh module, one render's save. @returns {Promise<string>} "month/year" opened on */
     async function launchAt(/** @type {Date} */ now, /** @type {string} */ tag, /** @type {((m: any) => void)|null} */ navigate = null) {
@@ -273,9 +184,6 @@ describe('a launch after the month on screen has ended', () => {
     });
 
     test('a month the member BROWSED back to is restored for half an hour — and not the next day', async () => {
-        // The other direction. Within the half hour (the app reloaded behind another one, a trip to
-        // another page and back) the member's own month comes back; the next day it is today's again
-        // (owner, 15 Nov 2026 — before, it stayed until somebody came back to today's month).
         store.clear();
         await launchAt(new Date(2026, 10, 15, 12), 'browse', m => { m.setDisplayMonth(9); m.setDisplayYear(2026); });
         assert.equal(await launchAt(new Date(2026, 10, 15, 12, 20), 'browse-soon'), '9/2026',
@@ -285,33 +193,16 @@ describe('a launch after the month on screen has ended', () => {
     });
 });
 
-// ── changeDisplay ─────────────────────────────────────────────────────────────
-
-describe('changeDisplay', () => {
-    beforeEach(() => {
-        setDisplayMonth(5);    // June
-        setDisplayYear(2026);
-    });
-
-    // [month, year, delta, expected month, expected year, label]
-    for (const [month, year, delta, wantMonth, wantYear, label] of /** @type {Array<[number, number, number, number, number, string]>} */ ([
-        [11, 2026, 1, 0, 2027, 'December + 1 wraps to January of the next year'],
-        [0, 2026, -1, 11, 2025, 'January - 1 wraps to December of the previous year'],
-        [11, 2030, 1, 11, 2030, 'clamps at MAX_YEAR December — does not advance past it'],
-        [0, 2024, -1, 0, 2024, 'clamps at MIN_YEAR January — does not go back past it'],
-    ])) {
-        test(label, () => {
-            setDisplayMonth(month);
-            setDisplayYear(year);
-            changeDisplay(delta);
-            assert.equal(getDisplayMonth(), wantMonth);
-            assert.equal(getDisplayYear(), wantYear);
-        });
-    }
-
+test('changeDisplay moves the month on screen as addMonths does, the year with it', () => {
+    display(11, 2026); changeDisplay(1);
+    assert.deepEqual(onScreen(), [0, 2027]);
+    changeDisplay(-1);
+    assert.deepEqual(onScreen(), [11, 2026]);
+    display(11, 2030); changeDisplay(1);
+    assert.deepEqual(onScreen(), [11, 2030], 'and stops where the roster does');
 });
 
-// ── addMonths (the pure shared rollover, also used by calendar-swipe) ──────────
+// The pure shared rollover, also used by calendar-swipe.
 describe('addMonths', () => {
     test('rolls the year at December↔January, clamps at the year limits, and rolls a delta beyond ±1', () => {
         const cases = { 'rolls the year forward/back across the December↔January boundary': [[11, 2026, 1, 0, 2027], [0, 2026, -1, 11, 2025]],
@@ -353,169 +244,95 @@ describe('watchLocalDate', () => {
         };
     }
 
-    test('resuming on the SAME day does nothing — no re-render for a date that did not change', () => {
-        const r = rig('2026-09-26T09:00:00');
-        let calls = 0;
-        watchLocalDate(() => { calls++; }, r.env);
+    /** The page watching the date from `start`, `month` of `year` on screen. @param {string} start @param {[number, number]} shown */
+    function watching(start, shown, more = {}) {
+        const r = rig(start), changes = /** @type {any[]} */ ([]);
+        display(...shown);
+        watchLocalDate((change) => { changes.push({ ...change, drawn: onScreen() }); }, { ...r.env, ...more });
+        return { ...r, changes };
+    }
+
+    test('a page back in view redraws once for a new day, and not at all for the same one, nor for one that went out of sight', () => {
+        const r = watching('2026-09-26T09:00:00', [8, 2026]);
         r.set('2026-09-26T23:59:00'); r.resume();
-        assert.equal(calls, 0);
-    });
-
-    test('resuming on the NEXT day fires once, and only once for that day', () => {
-        const r = rig('2026-09-26T22:00:00');
-        let calls = 0;
-        watchLocalDate(() => { calls++; }, r.env);
-        r.set('2026-09-27T07:30:00'); r.resume();
-        assert.equal(calls, 1, 'a Calendar resumed the next morning still highlighted yesterday');
+        assert.equal(r.changes.length, 0, 'the same day');
+        r.set('2026-09-27T07:30:00');
+        r.hide();
+        assert.equal(r.changes.length, 0, 'a hidden page\'s visibilitychange is not a resume');
+        r.show();
+        assert.equal(r.changes.length, 1, 'a Calendar resumed the next morning still highlighted yesterday');
         r.resume();
-        assert.equal(calls, 1);
-    });
-
-    test('a hidden page\'s visibilitychange is not a resume', () => {
-        const r = rig('2026-09-26T22:00:00');
-        let calls = 0;
-        watchLocalDate(() => { calls++; }, r.env);
-        r.set('2026-09-27T07:30:00'); r.doc.visibilityState = 'hidden'; r.resume();
-        assert.equal(calls, 0);
+        assert.equal(r.changes.length, 1, 'once for that day');
     });
 
     test('an open page rolls over at local midnight — the timer is armed for it', () => {
-        const r = rig('2026-09-26T23:59:00');
-        let calls = 0;
-        watchLocalDate(() => { calls++; }, r.env);
-        const armed = r.timer();
-        assert.equal(armed?.ms, 61_000, 'one second past the coming midnight, never a second from now and again');
+        const r = watching('2026-09-26T23:59:00', [8, 2026]);
+        assert.equal(r.timer()?.ms, 61_000, 'one second past the coming midnight, never a second from now and again');
         r.set('2026-09-27T00:00:01'); r.fireTimer();
-        assert.equal(calls, 1);
+        assert.equal(r.changes.length, 1);
         assert.ok(r.timer(), 'the timer re-arms for the following midnight');
     });
 
-    // cal-data-1: the repaint kept the MONTH, so a page on November at midnight on the
-    // 30th — or a phone resumed on 1 December — showed November with no today in it, and saved it.
     test('across a month end, a display on the month that was current moves to the new one BEFORE the repaint', () => {
-        const r = rig('2026-11-30T23:59:00');
-        setDisplayMonth(10); setDisplayYear(2026);
-        /** @type {number[]|null} */ let drawn = null;
-        watchLocalDate(() => { drawn = [getDisplayMonth(), getDisplayYear()]; }, r.env);
+        const r = watching('2026-11-30T23:59:00', [10, 2026]);
         r.set('2026-12-01T00:00:01'); r.fireTimer();
-        assert.deepEqual(drawn, [11, 2026], 'the repaint drew November on 1 December');
+        assert.deepEqual(r.changes[0].drawn, [11, 2026], 'the repaint drew November on 1 December');
     });
 
-    test('…and a phone resumed the next morning, across the year end', () => {
-        const r = rig('2026-12-31T22:00:00');
-        setDisplayMonth(11); setDisplayYear(2026);
-        watchLocalDate(() => {}, r.env);
-        r.set('2027-01-01T07:30:00'); r.resume();
-        assert.deepEqual([getDisplayMonth(), getDisplayYear()], [0, 2027]);
-    });
-
-    test('…and a page left open across TWO month ends follows both — each from the date it last saw', () => {
-        const r = rig('2026-11-30T22:00:00');
-        setDisplayMonth(10); setDisplayYear(2026);
-        watchLocalDate(() => {}, r.env);
-        r.set('2026-12-01T07:30:00'); r.resume();
-        r.set('2026-12-15T07:30:00'); r.resume();
-        r.set('2027-01-01T07:30:00'); r.resume();
-        assert.deepEqual([getDisplayMonth(), getDisplayYear()], [0, 2027],
-            'the second month end compared the display with the date the page OPENED on, and kept December');
+    test('…and a page left open across TWO month ends, the second the year\'s, follows both — each from the date it last saw', () => {
+        const r = watching('2026-11-30T22:00:00', [10, 2026]);
+        for (const day of ['2026-12-01', '2026-12-15', '2027-01-01']) { r.set(`${day}T07:30:00`); r.resume(); }
+        assert.deepEqual(onScreen(), [0, 2027], 'the second month end compared the display with the date the page OPENED on, and kept December');
     });
 
     test('a month the member browsed to is left where it is when they are back within half an hour — across midnight too', () => {
-        const r = rig('2026-11-30T23:50:00');
-        setDisplayMonth(9); setDisplayYear(2026);   // October, browsed back to
-        let calls = 0;
-        watchLocalDate(() => { calls++; }, r.env);
+        const r = watching('2026-11-30T23:50:00', [9, 2026]);   // October, browsed back to
         r.hide();
         r.set('2026-12-01T00:10:00'); r.show();
-        assert.deepEqual([getDisplayMonth(), getDisplayYear()], [9, 2026],
-            'the date turning took the member off a month they had chosen');
-        assert.equal(calls, 1, 'the date turned, so Today has to be redrawn');
+        assert.deepEqual(onScreen(), [9, 2026], 'the date turning took the member off a month they had chosen');
+        assert.equal(r.changes.length, 1, 'the date turned, so Today has to be redrawn');
     });
 
-    // v26.19 (owner decision): "It always reopens on June 2026." An app left in memory is not
-    // reloaded when it is opened again — it is just shown — so the restore's half-hour rule only held
-    // when the phone had happened to close it. Back after longer than that: today's month.
-    test('back after more than half an hour, a browsed month returns to today\'s — and repaints on the same day', () => {
-        const r = rig('2026-11-15T12:00:00');
-        setDisplayMonth(5); setDisplayYear(2026);   // June, browsed back to
-        let calls = 0;
-        watchLocalDate(() => { calls++; }, r.env);
-        r.hide();
-        r.set('2026-11-15T12:31:00'); r.show();
-        assert.deepEqual([getDisplayMonth(), getDisplayYear()], [10, 2026], 'opened again after half an hour, still on June');
-        assert.equal(calls, 1, 'the month moved but nothing redrew it');
-    });
-
-    test('back after EXACTLY half an hour it stays — the boundary is the restore\'s', () => {
-        const r = rig('2026-11-15T12:00:00');
-        setDisplayMonth(5); setDisplayYear(2026);
-        let calls = 0;
-        watchLocalDate(() => { calls++; }, r.env);
-        r.hide();
-        r.set('2026-11-15T12:30:00'); r.show();
-        assert.deepEqual([getDisplayMonth(), getDisplayYear()], [5, 2026]);
-        assert.equal(calls, 0);
+    // An app left in memory is not reloaded when it is opened again, just shown, so the restore's half hour is held here too.
+    test('back after more than half an hour, a browsed month returns to today\'s, redrawn; after exactly that it stays', () => {
+        for (const [back, shown, draws] of /** @type {Array<[string, [number, number], number]>} */ ([['12:30', [5, 2026], 0], ['12:31', [10, 2026], 1]])) {
+            const r = watching('2026-11-15T12:00:00', [5, 2026]);   // June, browsed back to
+            r.hide();
+            r.set(`2026-11-15T${back}:00`); r.show();
+            assert.deepEqual([onScreen(), r.changes.length], [shown, draws], back);
+        }
     });
 
     test('the time away counts from the FIRST time the page went out of sight', () => {
-        const r = rig('2026-11-15T12:00:00');
-        setDisplayMonth(5); setDisplayYear(2026);
-        watchLocalDate(() => {}, r.env);
+        const r = watching('2026-11-15T12:00:00', [5, 2026]);
         r.hide();
         r.set('2026-11-15T12:20:00'); r.hide();   // a second "hidden" with no "visible" between
         r.set('2026-11-15T12:40:00'); r.show();
-        assert.deepEqual([getDisplayMonth(), getDisplayYear()], [10, 2026],
-            'the second hidden event restarted the clock: forty minutes away counted as twenty');
+        assert.deepEqual(onScreen(), [10, 2026], 'the second hidden event restarted the clock: forty minutes away counted as twenty');
     });
 
     test('two short trips away are not added together', () => {
-        const r = rig('2026-11-15T12:00:00');
-        setDisplayMonth(5); setDisplayYear(2026);
-        watchLocalDate(() => {}, r.env);
+        const r = watching('2026-11-15T12:00:00', [5, 2026]);
         r.hide(); r.set('2026-11-15T12:20:00'); r.show();   // twenty minutes away
         r.set('2026-11-15T12:25:00'); r.hide();
         r.set('2026-11-15T12:45:00'); r.show();             // and twenty more
-        assert.deepEqual([getDisplayMonth(), getDisplayYear()], [5, 2026],
-            'the first absence was still counted when the second ended: two short trips took the member off June');
+        assert.deepEqual(onScreen(), [5, 2026], 'the first absence was still counted when the second ended');
     });
 
-    // TEAM VIEW: its week is not this module's, so the listener is told what changed and
-    // the watcher is told when Team View is off this week — or a long absence on today's month redrew
-    // nothing, and a Team View left on a browsed week stayed there.
-    test('the listener is told the date it last saw, the date now, and whether the page was away', () => {
-        const r = rig('2026-11-14T22:00:00');
-        setDisplayMonth(10); setDisplayYear(2026);
-        /** @type {any[]} */ const seen = [];
-        watchLocalDate((change) => { seen.push(change); }, r.env);
+    // Team View's week is not this module's, so the listener is told what changed, and the watcher when Team View is off this week.
+    test('the listener is told the date it last saw, the date now, and whether the page was away; long away on today\'s month tells it nothing', () => {
+        const r = watching('2026-11-14T22:00:00', [10, 2026]);
         r.set('2026-11-15T07:30:00'); r.resume();
-        assert.equal(seen.length, 1);
-        assert.equal(seen[0].was.getDate(), 14);
-        assert.equal(seen[0].now.getDate(), 15);
-        assert.equal(seen[0].away, false);
+        assert.deepEqual(r.changes.map(c => [c.was.getDate(), c.now.getDate(), c.away]), [[14, 15, false]]);
         r.hide(); r.set('2026-11-15T09:00:00'); r.show();
-        assert.equal(seen.length, 1, 'premise: on today\'s month with nothing off today, a long absence redraws nothing');
+        assert.equal(r.changes.length, 1, 'a page already on today repainted for nothing');
     });
 
     test('long away on today\'s month, with Team View OFF this week, repaints — and says it was away', () => {
-        const r = rig('2026-11-15T12:00:00');
-        setDisplayMonth(10); setDisplayYear(2026);
-        /** @type {any[]} */ const seen = [];
-        let off = true;
-        watchLocalDate((change) => { seen.push(change); off = false; }, { ...r.env, offToday: () => off });
+        const r = watching('2026-11-15T12:00:00', [10, 2026], { offToday: () => true });
         r.hide(); r.set('2026-11-15T12:20:00'); r.show();
-        assert.equal(seen.length, 0, 'twenty minutes away: the browsed week stays');
+        assert.equal(r.changes.length, 0, 'twenty minutes away: the browsed week stays');
         r.hide(); r.set('2026-11-15T13:00:00'); r.show();
-        assert.equal(seen.length, 1, 'forty minutes away on a browsed week, and nothing redrew it');
-        assert.equal(seen[0].away, true);
-    });
-
-    test('long away on TODAY\'s month, on the same day, redraws nothing', () => {
-        const r = rig('2026-11-15T12:00:00');
-        setDisplayMonth(10); setDisplayYear(2026);  // November — today's month
-        let calls = 0;
-        watchLocalDate(() => { calls++; }, r.env);
-        r.hide();
-        r.set('2026-11-15T15:00:00'); r.show();
-        assert.equal(calls, 0, 'a page already on today repainted for nothing');
+        assert.deepEqual(r.changes.map(c => c.away), [true], 'forty minutes away on a browsed week, and nothing redrew it');
     });
 });

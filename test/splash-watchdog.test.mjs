@@ -1,30 +1,14 @@
 // @ts-check
 // @lane hygiene
-// splash-watchdog.test.mjs — the RECOVERY CONDITION inside splash-watchdog.js.
-// WHY THIS FILE EXISTS AT ALL
-// The watchdog is the app's last line: it fires when the ES-module graph never runs, which is
-// precisely when nothing else can report a fault. It had no test, and until v20.80 that was
-// tolerable because its condition was one line — "is the splash still up?".
+// splash-watchdog.test.mjs — when the app's last line steps in, and what it does.
 //
-// It is not one line any more, and the reason is a real hole rather than a refactor. `calendar-app.js`
-// dismisses the splash at module-execution time (deliberately — a locked visitor must not be trapped
-// behind a loading screen), while the ACCESS DECISION resolves later and asynchronously. So the page
-// can reach a state the old condition called healthy — splash gone — while showing nothing at all.
-// The watchdog retired at exactly the moment the risky window opened. MEASURED with the auth restore
-// held at 3s: splash down at ~700ms, the unlock card at ~3.6s.
+// The watchdog fires when the module graph never ran, which is when nothing else can report a fault. "Is the splash still
+// up?" is not enough: calendar-app.js takes the splash down as it runs, and the ACCESS DECISION comes later, so the page can
+// be past its splash and showing nothing at all. Every failure is silent: too strict and a healthy page is reloaded from
+// under somebody reading it; too loose and it watches nothing.
 //
-// The condition is now a judgement with four inputs, and every one of its failure modes is silent in
-// the same direction: too strict and the watchdog reloads a healthy page out from under somebody
-// mid-read; too loose and it goes back to watching nothing. Both are invisible without assertions.
-//
-// splash-watchdog.js is a CLASSIC (non-module) IIFE — it cannot be imported, and nothing inside it is
-// reachable from outside. So every test here evaluates the WHOLE file, as `<script defer>` does,
-// against a fake page, and judges what it DID: whether it stood down, reloaded or drew its panel, and
-// what the panel's Reset button removed. Until 25 Nov 2026 `pageIsUsable` and `resetApp` were sliced
-// out of the source by brace-matching and run on their own — a copy, which broke on any move of code
-// and could not see how the file calls them.
-//
-// Part of test:hygiene (no mocks).
+// It is a CLASSIC script, so nothing in it can be imported: each test evaluates the WHOLE file against a fake page, and
+// judges what it DID: stood down, reloaded, or drew its panel, and what the panel's Reset removed.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';

@@ -6,11 +6,12 @@
  * part REPORTS its own work here, the moment it is built, and the page asks this module.
  *
  * A part reports a STATE, not a yes/no: 'editing' (typed, not yet sent), 'saving' (sent, no answer yet), 'failed'
- * (refused: the work is still only on screen) or 'unconfirmed' (the answer never came: it may have saved, and only
- * the screen says what was sent). Every one of them is lost by leaving. A part with nothing at risk answers null.
+ * (refused: the work is still only on screen), 'unconfirmed' (the answer never came: it may have saved, and only the
+ * screen says what was sent) or 'server' (a CLOUD FUNCTION is at work: leaving, or signing out, loses only its answer,
+ * and the questions say so, page-session.js). Leaving loses every other. A part with nothing at risk answers null.
  */
 
-/** @typedef {'editing'|'saving'|'failed'|'unconfirmed'} WorkState */
+/** @typedef {'editing'|'saving'|'failed'|'unconfirmed'|'server'} WorkState */
 
 /** Each part's report, by its name. @type {Map<string, () => WorkState|null>} */
 const parts = new Map();
@@ -46,6 +47,11 @@ export function workHeld() {
 /** Would leaving this page lose anything? @returns {boolean} */
 export function workAtRisk() {
     return workHeld().length > 0;
+}
+
+/** Is a Cloud Function still at work for this page? `writesInFlight` (slow-save.js) counts only Firestore's. @returns {boolean} */
+export function serverAtWork() {
+    return workHeld().some(w => w.state === 'server');
 }
 
 /**

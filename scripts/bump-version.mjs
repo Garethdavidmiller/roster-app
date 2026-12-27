@@ -55,7 +55,8 @@ function refuse(msg) {
     process.exit(1);
 }
 
-if (!requested || (!WANTS_NEXT && !/^\d+\.\d{2}$/.test(requested))) {
+// One word and no more: a second was ignored, so `bump next 31.90` took a number the reader had not asked for.
+if (!requested || process.argv.length > 3 || (!WANTS_NEXT && !/^\d+\.\d{2}$/.test(requested))) {
     console.error('Usage: npm run bump next  (the next free number), or npm run bump <version>  e.g. 13.48 —'
         + ' exactly two decimals: 25.70, never 25.7 (the service worker would order that as 25.07).');
     process.exit(1);

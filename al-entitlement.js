@@ -21,7 +21,7 @@ import { getBaseShift, isChristmasRD } from './roster-data.js';
 import { isSunday, parseISODate } from './date-format.js';
 import { getALEntitlement, dispatcherBaseAL, allowanceRole, gradeAllowance } from './al-contract.js';
 import { storedAllowance } from './al-allowance-figures.js';
-import { isRestShift, isContractedWorkOverride, contractEvidence, isBeforeMemberStart, shiftISODate, winnersByDate } from './override-utils.js';
+import { isRestShift, isOtherValue, isContractedWorkOverride, contractEvidence, isBeforeMemberStart, shiftISODate, winnersByDate } from './override-utils.js';
 import { leaveYearOf, offeredJanuaries } from './leave-year.js';
 import { isChristmasClosureDate, boxingDayLieuDays, boxingDayForAllowance, allowanceYearsOf } from './christmas-leave.js';
 import { roleOn } from './roster-roles.js';
@@ -522,8 +522,8 @@ export function isWorkingDate(memberObj, dateStr, ovByDate = null) {
     // days this calls worked (through `rangeWriteDates`), so neither is written on a Sunday.
     if (isSunday(dateStr)) return false;
     const ov = ovByDate && typeof ovByDate.get === 'function' ? ovByDate.get(dateStr) : null;
-    // A Spare turn saved on 25 or 26 December is not work: the two days can never be spare days, in any year
+    // A Spare turn or an Other day saved on 25 or 26 December is not work: neither is ever drawn there, in any year
     // (owner decision), so it is the rest day underneath.
-    if (ov) return !isRestShift(ov.value) && !(ov.value === 'SPARE' && isChristmasRD(parseISODate(dateStr)));
+    if (ov) return !isRestShift(ov.value) && !((ov.value === 'SPARE' || isOtherValue(ov.value)) && isChristmasRD(parseISODate(dateStr)));
     return !isRestShift(getBaseShift(memberObj, parseISODate(dateStr)));
 }

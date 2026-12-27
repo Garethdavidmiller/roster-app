@@ -50,9 +50,10 @@ let _huddleFromCache = false;
 /** Set when a waiting tap's deadline passed with no word from the server; cleared by its next answer. While set, a
  *  cached Huddle is shown at once, labelled a saved copy — see `_mustWaitForServer`. */
 let _serverWaitExpired = false;
-/** Whether the current subscription has been ATTACHED, so the server asked. A deadline that passes while still waiting
- *  for a session proves nothing about the server, and must not set `_serverWaitExpired`. */
+/** The subscription is ATTACHED, so the server was asked: a deadline before that must not set `_serverWaitExpired`. */
 let _serverAsked = false;
+/** Out of sight since the server last answered: a phone freezes the listener there, so its Huddle may be yesterday's. */
+let _awaySinceAnswer = false;
 /** The file a Huddle record names: its STORAGE PATH, never its url. Operations → Document links → Replace gives the
  *  same file a new url, and that is not a new Huddle. The url stands in only for a record with no path.
  *  @param {any} h */
@@ -561,9 +562,13 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
             _docTiming = startDocTiming('huddle', getSession()?.name ?? null);
             // Locked: say so, and keep `_autoOpen` armed so the grant that follows finishes the tap.
             if (!docAccess.has()) { showLockedMessage(); return; }
+            // Put away since that answer, a kept app is a COLD START: what it holds is a saved copy, so ask again.
+            const putAway = _awaySinceAnswer && _huddleState === 'ready' && !_huddleFromCache;
+            if (putAway) _huddleFromCache = true;
             if (_huddleState === 'ready' && _huddleData && !_mustWaitForServer()) _triggerAutoOpen(_huddleData);
             else if (_huddleState === 'none' || _huddleState === 'error') showStateMessage(_huddleState);
             else showLoading();   // no answer yet, or only the cache's
+            if (putAway) _startHuddleSubscriptionSafe();
         });
     });
 
@@ -607,6 +612,7 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
                 if (!fromCache) {
                     // The server has answered: a label saying it could not be asked comes down.
                     _serverWaitExpired = false;
+                    _awaySinceAnswer = document.hidden;
                     _savedNote?.remove(); _savedNote = null;
                 }
                 if (!huddle) {
@@ -680,10 +686,10 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
             if (cold && !_viewerOpen) showLockedMessage();
         });
 
-    // Re-subscribe on return if the tab was discarded mid-load or the subscription errored: an onSnapshot error
-    // terminates the listener. startHuddleSubscription unsubscribes any prior listener first, so this cannot stack.
+    // Back in sight mid-load, or after an error (which ends an onSnapshot listener): subscribe again. Never stacks.
     document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && docAccess.has() && (_huddleState === 'loading' || _huddleState === 'error')) {
+        if (document.hidden) _awaySinceAnswer = true;
+        else if (docAccess.has() && (_huddleState === 'loading' || _huddleState === 'error')) {
             _startHuddleSubscriptionSafe();
         }
     });

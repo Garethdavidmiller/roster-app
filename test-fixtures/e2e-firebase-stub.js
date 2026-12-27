@@ -362,8 +362,8 @@ export const getDoc = (/** @type {any} */ ref) => {
   if (e2e.getDocHold && !e2e._getDocGate) e2e._getDocGate = new Promise(r => { e2e.releaseGetDoc = r; });
   return _counted(Promise.resolve(e2e.getDocHold ? e2e._getDocGate : null).then(answer));
 };
-// The SERVER-only single read, which documents-client.js asks after an upload write is refused.
-export const getDocFromServer = getDoc;
+// The SERVER-only single read, which documents-client.js asks after an upload write is refused: a cached row is no answer to it.
+export const getDocFromServer = (/** @type {any} */ ref) => (_offlineNow() ? _counted(Promise.reject(_refusal('unavailable'))) : getDoc(ref));
 // COUNTED (snapshotSubs), like getDocs: a locked Calendar must attach no listener at all — the local cache would answer
 // one. It is answered from docsByQuery, and as a collection with nothing in it when that names none; huddleDoc, huddleEmpty ('cache' for the local cache's own empty
 // answer, which the SDK raises offline), huddleError and huddleSilent (no answer at all) say otherwise. A listener that has been dropped hears nothing.
@@ -531,7 +531,8 @@ export const waitForPendingWrites = () => {
 };
 
 // ---- auth ----
-export const getAuth = () => ({ get currentUser() { return _user(); }, authStateReady: () => Promise.resolve() });
+const _untilRestored = () => new Promise(r => setTimeout(r, Math.max(0, A.restoreDue - Date.now()) + 1));   // a timer can come a moment before the clock agrees
+export const getAuth = () => ({ get currentUser() { return _user(); }, authStateReady: () => (_restored() ? Promise.resolve() : _untilRestored()) });
 // firebase-client.js initialises Auth WITHOUT the popup/redirect resolver; same instance shape.
 export const initializeAuth = getAuth;
 // The first emission says who is signed in once the restore has finished; after it a listener hears every change of account
@@ -539,7 +540,7 @@ export const initializeAuth = getAuth;
 export const onAuthStateChanged = (/** @type {any} */ _auth, /** @type {any} */ cb) => {
   const sub = { cb };
   const first = () => { if (sub.cb) { A.subs.add(sub); sub.cb(_user()); } };
-  if (_restored()) queueMicrotask(first); else setTimeout(first, Math.max(0, A.restoreDue - Date.now()));
+  if (_restored()) queueMicrotask(first); else void _untilRestored().then(first);
   return () => { sub.cb = null; A.subs.delete(sub); };
 };
 // Every sign-in is RECORDED in window.__E2E.signIns as { email, password }: a stub that ignored its arguments let the

@@ -37,7 +37,7 @@ const NOT_THIS_MEMBER = 'myb/account-mismatch';
  * @param {{ credential: (email: string, password: string) => any }} deps.EmailAuthProvider
  * @param {(user: any, password: string) => Promise<void>} deps.updatePassword
  * @param {(memberName: string) => Promise<void>} deps.savePasswordSetAt  the migration stamp
- * @param {<T>(p: Promise<T>) => Promise<T>} deps.trackBackgroundWrite  counts a write no page started (claim-retry.js)
+ * @param {<T>(p: Promise<T>) => Promise<T>} deps.trackBackgroundWrite  counts a write no page started (write-gate.js)
  */
 export function buildPasswordClient({ auth, reauthenticateWithCredential, EmailAuthProvider, updatePassword, savePasswordSetAt, trackBackgroundWrite }) {
     /**
@@ -152,6 +152,8 @@ export function settleOrTimeout(promise, ms) {
  *     and sign-out question can see it.
  *   · A failure carries `reauthed`, the STAGE it came from: a write refused after the current password was accepted
  *     must never read "Current password incorrect" (`passwordChangeFailure`).
+ *     Nor may a change that LANDED WITHOUT AN ANSWER, sent again: the old one is refused by then. So the same new
+ *     password is tried first as the current one (`unanswered`).
  * @param {object} a
  * @param {string} a.member
  * @param {string|null} a.current the typed current password, or null to skip re-authentication (the forced change
@@ -160,15 +162,26 @@ export function settleOrTimeout(promise, ms) {
  * @param {(member: string, typed: string) => Promise<void>} a.reauthenticate
  * @param {(member: string, next: string) => Promise<any>} a.change
  * @param {<T>(p: Promise<T>) => Promise<T>} a.track
+ * @param {{ next: string|null }} [a.unanswered]  the caller's own note, one for each form: the new password nobody answered for
  * @param {number} [a.ms]
  * @returns {Promise<{status:'ok', value:any}|{status:'failed', error:any, reauthed:boolean}|{status:'pending', settled:Promise<{status:'ok', value?:any, error?:any}|{status:'failed', value?:any, error:any}>}>}
  */
-export async function runPasswordSave({ member, current, next, reauthenticate, change, track, ms = SAVE_TIMEOUT_MS }) {
+export async function runPasswordSave({ member, current, next, reauthenticate, change, track, unanswered = { next: null }, ms = SAVE_TIMEOUT_MS }) {
     let reauthed = false;
     try {
-        if (current !== null) await withTimeout(reauthenticate(member, current), ms);
+        let landed = false;
+        if (unanswered.next === next) {
+            landed = await withTimeout(reauthenticate(member, next), ms).then(() => true, e => { if (isCredentialRejection(e?.code)) return false; throw e; });
+            if (!landed) unanswered.next = null;
+        }
+        if (current !== null && !landed) await withTimeout(reauthenticate(member, current), ms);
         reauthed = true;
         const res = await settleOrTimeout(track(change(member, next)), ms);
+        const heard = (/** @type {{ status: string, error?: any }} */ r) => {   // a dropped connection is no answer
+            unanswered.next = r.status === 'pending' || r.error?.code === 'auth/network-request-failed' ? next : null;
+        };
+        heard(res);
+        if (res.status === 'pending') res.settled.then(heard);
         return res.status === 'failed' ? { ...res, reauthed } : res;
     } catch (error) {
         return { status: 'failed', error, reauthed };

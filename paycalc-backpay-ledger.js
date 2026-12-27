@@ -28,7 +28,7 @@ export function bpDifference(estimate, payslip) {
   const short = gapInWords(estimate, payslip);
   if (!short) return null;
   if (short === 'the same') return { short, sentence: 'Your payslip’s back pay matches the estimate.' };
-  const check = short.endsWith('less') ? ' If yours is lower, check you added every back-pay line.' : '';
+  const check = short.endsWith('less') ? ' Check you added every back-pay line. If you did, and the gap is more than a few pounds, ask Resources or your manager.' : '';
   return { short, sentence: `Your payslip’s back pay is ${short} than the estimate.${check}` };
 }
 

@@ -58,7 +58,7 @@ mock.module('../operations-account-setup.js', { namedExports: {
 mock.module('../date-picker.js', { namedExports: { initDatePickers: noop } });
 mock.module('../select-sheet.js', { namedExports: { initSelectSheets: noop } });
 mock.module('../nav-panel.js', { namedExports: { initNavPanel: record('initNavPanel') } });
-fakeSession(mock, { name: 'An Admin' });
+const session = fakeSession(mock, { name: 'An Admin' });
 mock.module('../page-session.js', { namedExports: {
     signOutAndLeave: noop,
     askBeforeSignOut: (/** @type {() => boolean} */ isDirty) => { record('askBeforeSignOut')(isDirty); return noop; },
@@ -95,7 +95,7 @@ const anyEl = () => ({ classList: { add: noop }, prepend: noop, scrollIntoView: 
 /** @type {any} */ (globalThis).history = { state: null, replaceState: noop };
 
 const { init } = await import('../operations-app.js');
-const { reportWork, workAtRisk } = await import('../unsaved-work.js');
+const { reportWork, workAtRisk, workHeld } = await import('../unsaved-work.js');
 init();
 await new Promise(r => setTimeout(r, 0));
 
@@ -141,6 +141,17 @@ test('every way off the page is handed the one question — sign-out, the logo, 
         clear();
         assert.equal(isDirty(), false, `${seam} asks with nothing to lose`);
     }
+});
+
+// What is lost BESIDE a save still sending is page-session.js's to say, from the same reports (`notSentYet`): here, each card's
+// report must be the state it is in, or that question calls one change both saving and unsaved.
+test('each card reports the state its work is in: sending, at the server, or not sent at all', () => {
+    const states = () => workHeld().map(w => w.state);
+    for (const [held, said] of /** @type {const} */ ([['roster', 'saving'], ['upload', 'saving'], ['docLinks', 'server'], ['al', 'editing'], ['move', 'editing']])) {
+        clear(); state[held] = true;
+        assert.deepEqual(states(), [said], held);
+    }
+    clear();
 });
 
 test('an update reload and a tap wait for roster work, asked of the roster module', () => {
@@ -248,4 +259,16 @@ test('a start-up that is refused builds nothing: no card is read, and no drawer 
     assert.equal(seen.startPage.length, 2, 'premise: the second start-up was asked about');
     assert.deepEqual(Object.fromEntries(CARDS.map(seam => [seam, seen[seam].length])), before,
         'a page refused its start-up went on to read the cards that name colleagues');
+});
+
+// Every tool here writes as the admin, so a sign-in that could not be confirmed is said before any of them is used.
+// Last: it runs `init()` again.
+test('an admin sign-in that could not be confirmed is said at the top of the page', async () => {
+    /** @type {any[]} */ const said = [];
+    const doc = /** @type {any} */ (globalThis).document, { querySelector, createElement } = doc;
+    doc.querySelector = (/** @type {string} */ q) => (/^\.container$/.test(q) ? { prepend: (/** @type {any} */ el) => said.push(el) } : null);
+    doc.createElement = () => ({ className: '', textContent: '' });
+    session.answer('getFirebaseAuthError', 'auth/user-disabled');
+    try { init(); await new Promise(r => setTimeout(r, 0)); } finally { session.answer('getFirebaseAuthError', null); Object.assign(doc, { querySelector, createElement }); }
+    assert.deepEqual(said.map(el => el.textContent), ['We couldn’t confirm your admin sign-in. Please sign out and back in before using these tools.']);
 });

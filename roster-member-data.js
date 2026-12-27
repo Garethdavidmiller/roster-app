@@ -23,7 +23,7 @@
 // Member object shape:
 //   name           {string}  Display name
 //   currentWeek    {number}  Week number this member is on as of the reference date for their rosterType
-//   rosterType     {string}  'main' | 'bilingual' | 'fixed' | 'ces' | 'dispatcher'
+//   rosterType     {string}  'main' | 'cea2027' | 'bilingual' | 'fixed' | 'ces' | 'dispatcher'
 //   role           {string}  'CEA' | 'CES' | 'Dispatcher' | 'Management' | 'Other Staff' — the grade NOW; controls dropdown grouping
 //   roleHistory    {Array}   Optional. Earlier grades, oldest first: { role, until: Date } — `until` is the
 //                            LAST day (midnight, inclusive). Read through roleOn/rolesInRange
@@ -103,7 +103,8 @@ export const teamMembers = [
     { name: 'T. Nsuala',               currentWeek: 20, rosterType: 'main',       role: 'CEA' },
     { name: 'D. Irvine',               currentWeek: 3,  rosterType: 'bilingual',  role: 'CEA', bilingualContract: true },
     { name: 'T. Gherbi',               currentWeek: 6,  rosterType: 'bilingual',  role: 'CEA', bilingualContract: true },
-    { name: 'S. Fayombo',              currentWeek: 1,  rosterType: 'bilingual',  role: 'CEA', startDate: new Date(2026, 11, 21), proRatedAL: { 2026: 0 } },
+    { name: 'S. Fayombo',              currentWeek: 1,  rosterType: 'bilingual',  role: 'CEA', startDate: new Date(2026, 11, 21), proRatedAL: { 2026: 0 },
+      rosterChanges: [{ from: new Date(2027, 0, 10), rosterType: 'bilingual', currentWeek: 7 }] }, // REFERENCE-ANCHORED: T. Gherbi's 6, plus one
     { name: 'C. Reen',                 currentWeek: 1,  rosterType: 'fixed',      role: 'CEA' },
     // K. Jedlinski's row is with the CES, below.
 

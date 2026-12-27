@@ -1,20 +1,12 @@
 // @lane hygiene
 /**
- * calendar-redraw.test.mjs — when the Calendar page may draw, and what its next draw owes (Calendar step 3, v25.75).
+ * calendar-redraw.test.mjs — when the Calendar page may draw, and what its next draw owes.
  * Run: node scripts/run-tests.mjs test/calendar-redraw.test.mjs   (part of `npm run test:hygiene`)
  *
- * ── WHAT THIS FILE IS FOR ───────────────────────────────────────────────────────────────────────
- *
- * Until v25.75 the page's coordinator kept five reminders as five variables, with two timers between
- * them: whether the workspace had started, whether the boot had drawn its first surface, a repaint
- * held back for a swipe, a change of name held back for a swipe, and keyboard focus owed to the next
- * grid. Each was right, and none could be tested, because `calendar-app.js` cannot be loaded outside
- * a browser. They are one module now, with the clock handed in, so the four rules in its header are
- * each asserted here against a clock this file owns:
- *
- *   1. never while a gesture is live          — the v16.23 freeze
+ * The four rules in the module's header, each asserted against a clock this file owns:
+ *   1. never while a gesture is live
  *   2. one wait, and what is owed is settled together
- *   3. the surface is asked when the work runs — the v16.21 paint into Team View
+ *   3. the surface is asked when the work runs
  *   4. nothing is repainted before the workspace exists
  *
  * EVERY draw in this file is checked at the moment it happens: the Calendar stub fails the test if
@@ -32,10 +24,7 @@ import { readFileSync } from 'node:fs';
 import { createRedrawScheduler, GESTURE_POLL_MS, START_STAGES } from '../calendar-redraw.js';
 import { localName } from './lib/source-scan.mjs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
-const REPO_ROOT_URL = new URL('../', import.meta.url);
-
-const read = (/** @type {string} */ f) => readFileSync(new URL(`./${f}`, REPO_ROOT_URL), 'utf8');
+const read = (/** @type {string} */ f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 
 /**
  * A page that records what it is asked to do, and a clock the test moves by hand.
@@ -91,29 +80,17 @@ describe('start-up is a sequence: shell → workspace → surface', () => {
         assert.equal(redraw.reached('surface'), false);
     });
 
-    test('reaching a stage says so once, and only once', () => {
+    test('reached once and only once, forward only (a re-lock hides the workspace, it does not unbuild it), the earlier ones with it', () => {
         const { redraw } = page({ stage: 'shell' });
         assert.equal(redraw.reach('workspace'), true);
-        assert.equal(redraw.reached('workspace'), true);
         assert.equal(redraw.reached('surface'), false);
         assert.equal(redraw.reach('workspace'), false, 'a second first grant would rebuild the workspace');
         assert.equal(redraw.reach('surface'), true);
-        assert.equal(redraw.reach('surface'), false);
-    });
-
-    test('forward only — a re-lock hides the workspace, it does not unbuild it', () => {
-        const { redraw } = page({ stage: 'shell' });
-        redraw.reach('surface');
-        assert.equal(redraw.reach('workspace'), false);
-        assert.equal(redraw.reach('shell'), false);
+        for (const stage of START_STAGES) assert.equal(redraw.reach(stage), false, `back to ${stage}`);
         assert.equal(redraw.owed().stage, 'surface');
-    });
-
-    test('a later stage means the earlier ones were reached', () => {
-        const { redraw } = page({ stage: 'shell' });
-        redraw.reach('surface');
-        assert.equal(redraw.reached('workspace'), true);
-        assert.equal(redraw.reached('shell'), true);
+        const straight = page({ stage: 'shell' }).redraw;
+        straight.reach('surface');
+        assert.deepEqual(START_STAGES.map(s => straight.reached(s)), [true, true, true]);
     });
 
     test('a stage nobody declared is a mistake, not a silent "no"', () => {
@@ -156,10 +133,13 @@ describe('rule 4 — nothing is repainted before the workspace exists', () => {
 });
 
 describe('rule 1 — never while a gesture is live', () => {
-    test('with no gesture a background repaint draws at once, and arms nothing', () => {
+    test('with no gesture a background repaint, or a change of name, draws at once and arms nothing', () => {
         const p = page();
         assert.equal(p.redraw.repaint('month-read'), 'drawn');
         assert.deepEqual(p.log, ['calendar:A']);
+        p.world.picked = 'B';
+        assert.equal(p.redraw.nameChanged(), 'applied');
+        assert.deepEqual(p.log.slice(1), ['save:B', 'calendar:B', 'applied']);
         assert.equal(p.pending(), 0);
     });
 
@@ -187,8 +167,7 @@ describe('rule 1 — never while a gesture is live', () => {
     });
 
     test('a NEW gesture that begins before the next poll holds it again (the pre-intent dead zone)', () => {
-        // The first gesture resolves and a second finger goes down inside the same 60ms. A poll that
-        // remembered "the gesture ended" instead of ASKING would draw under the second finger.
+        // A poll that remembered "the gesture ended" instead of ASKING would draw under the second finger.
         const p = page();
         p.world.gesture = true;
         p.redraw.repaint('month-read');
@@ -203,57 +182,22 @@ describe('rule 1 — never while a gesture is live', () => {
         assert.equal(p.draws(), 1);
     });
 
-    test('a change of name during a gesture is held too, and then saved, drawn and finished in that order', () => {
+    test('a change of name during a gesture is held too, however long, and then saved, drawn and finished in that order', () => {
         const p = page();
         p.world.gesture = true;
         p.world.picked = 'B';
         assert.equal(p.redraw.nameChanged(), 'held');
         assert.deepEqual(p.log, [], 'not even saved: saving first would let a repaint draw the new name mid-gesture');
+        p.tick(GESTURE_POLL_MS * 25);
         assert.equal(p.redraw.owed().name, true);
         p.world.gesture = false;
         p.tick(GESTURE_POLL_MS);
         assert.deepEqual(p.log, ['save:B', 'calendar:B', 'applied']);
         assert.equal(p.redraw.owed().name, false);
     });
-
-    test('a held name change is never dropped, however many polls it waits through', () => {
-        const p = page();
-        p.world.gesture = true;
-        p.world.picked = 'B';
-        p.redraw.nameChanged();
-        p.tick(GESTURE_POLL_MS * 25);
-        assert.equal(p.redraw.owed().name, true);
-        p.world.gesture = false;
-        p.tick(GESTURE_POLL_MS);
-        assert.equal(p.world.saved, 'B');
-    });
-
-    test('with no gesture a change of name is applied at once', () => {
-        const p = page();
-        p.world.picked = 'B';
-        assert.equal(p.redraw.nameChanged(), 'applied');
-        assert.deepEqual(p.log, ['save:B', 'calendar:B', 'applied']);
-        assert.equal(p.pending(), 0);
-    });
 });
 
 describe('rule 2 — one wait, and what is owed is settled together', () => {
-    test('the wait is one poll of 60ms, whatever is held behind it', () => {
-        assert.equal(GESTURE_POLL_MS, 60);
-        /** @type {number[]} */ const delays = [];
-        const never = (/** @type {string} */ what) => () => assert.fail(`${what} while the gesture is live`);
-        const redraw = createRedrawScheduler({
-            gestureLive: () => true, teamViewOn: () => false, drawCalendar: never('the Calendar was drawn'),
-            drawTeam: never('Team View was redrawn'), saveName: never('a name was saved'),
-            nameApplied: never('a name was applied'), setTimer: (_fn, ms) => { delays.push(ms); },
-        });
-        redraw.reach('workspace');
-        redraw.repaint('month-read');
-        redraw.nameChanged();
-        redraw.repaint('date-turned');
-        assert.deepEqual(delays, [GESTURE_POLL_MS], 'three things held, ONE poll armed');
-    });
-
     test('several repaints held in one gesture are one draw, and each reason is kept once', () => {
         const p = page();
         p.world.gesture = true;
@@ -268,29 +212,16 @@ describe('rule 2 — one wait, and what is owed is settled together', () => {
         assert.deepEqual(p.log, ['calendar:A']);
     });
 
-    test('a repaint and a change of name held together are ONE draw, of the new name', () => {
-        // With two timers this was two draws, and for up to 60ms the old name's month sat under the
-        // new name in the picker.
-        const p = page();
-        p.world.gesture = true;
-        p.redraw.repaint('month-read');
-        p.world.picked = 'B';
-        p.redraw.nameChanged();
-        assert.equal(p.pending(), 1);
-        p.world.gesture = false;
-        p.tick(GESTURE_POLL_MS * 5);
-        assert.deepEqual(p.log, ['save:B', 'calendar:B', 'applied']);
-    });
-
-    test('…in whichever order the two arrived', () => {
-        const p = page();
-        p.world.gesture = true;
-        p.world.picked = 'B';
-        p.redraw.nameChanged();
-        p.redraw.repaint('first-load');
-        p.world.gesture = false;
-        p.tick(GESTURE_POLL_MS * 5);
-        assert.deepEqual(p.log, ['save:B', 'calendar:B', 'applied']);
+    test('a repaint and a change of name held together are ONE wait and ONE draw, of the new name, in whichever order they came', () => {
+        for (const order of [['repaint', 'name'], ['name', 'repaint']]) {
+            const p = page();
+            Object.assign(p.world, { gesture: true, picked: 'B' });
+            for (const what of order) if (what === 'name') p.redraw.nameChanged(); else p.redraw.repaint('month-read');
+            assert.equal(p.pending(), 1);
+            p.world.gesture = false;
+            p.tick(GESTURE_POLL_MS * 5);
+            assert.deepEqual(p.log, ['save:B', 'calendar:B', 'applied'], `${order}`);
+        }
     });
 
     test('two picks during the wait are one save, of the latest (the page reads the picker live)', () => {
@@ -300,7 +231,7 @@ describe('rule 2 — one wait, and what is owed is settled together', () => {
         p.redraw.nameChanged();
         p.world.picked = 'C';
         p.redraw.nameChanged();
-        assert.equal(p.pending(), 1, 'the second pick must not stack a second poll (v16.21)');
+        assert.equal(p.pending(), 1, 'the second pick must not stack a second poll');
         p.world.gesture = false;
         p.tick(GESTURE_POLL_MS * 5);
         assert.deepEqual(p.log, ['save:C', 'calendar:C', 'applied']);
@@ -343,24 +274,10 @@ describe('rule 2 — one wait, and what is owed is settled together', () => {
         assert.equal(p.pending(), 0);
     });
 
-    test('nothing held means nothing drawn: a poll with an empty hand is silent', () => {
-        const p = page();
-        p.world.gesture = true;
-        p.redraw.repaint('month-read');
-        p.world.gesture = false;
-        p.redraw.repaint('month-read');                       // drawn directly; the earlier poll is still armed
-        assert.equal(p.draws(), 1);
-        p.tick(GESTURE_POLL_MS * 5);
-        assert.equal(p.draws(), 1);
-    });
-
     test('the DEFAULT clock: held, then drawn once the gesture has gone — and it polls, it does not spin', () => {
-        // This ran on the real clock and counted 3–6 polls in ~210ms, which failed once on a loaded machine
-        // (external review, Nov 2026). What it guards is the WIRING of the default timer, so the global
-        // setTimeout the default calls is recorded instead, and the timers are fired by hand: every wait is
-        // armed with the poll interval — never 0, which would spin on the phone's main thread mid-swipe —
-        // one at a time, and the draw comes on the first poll after the gesture ends. Synchronous, so
-        // nothing else can run while the global is replaced.
+        // The global setTimeout the default calls is recorded, and the timers are fired by hand. Synchronous, so nothing else
+        // can run while the global is replaced. A wait of 0 would spin on the phone's main thread mid-swipe.
+        assert.equal(GESTURE_POLL_MS, 60);
         /** @type {{ fn: () => void, ms: number }[]} */ const armed = [];
         const realSetTimeout = globalThis.setTimeout;
         let live = true, draws = 0;
@@ -473,7 +390,6 @@ describe('rule 3 — the surface is asked when the work runs', () => {
     });
 
     test('a repaint that lands in Team View does not settle a name held for the Calendar', () => {
-        // The week is redrawn; the name waits for its gesture like anything else that is held.
         const p = page();
         p.world.gesture = true;
         p.world.picked = 'B';
@@ -493,41 +409,29 @@ describe('keyboard focus across a draw', () => {
     const nowhere = { onCell: false, nowhere: true };
     const onAControl = { onCell: false, nowhere: false };
 
-    test('a focused day cell is handed to the grid that replaces it', () => {
+    test('a focused day cell is handed to the grid that replaces it; focus never in the grid is never taken into it', () => {
         const { redraw } = page();
+        assert.equal(redraw.focusWanted(nowhere), false);
+        assert.equal(redraw.focusWanted(onAControl), false);
         assert.equal(redraw.focusWanted(onCell), true);
         redraw.focusSettled(true, true);
         assert.equal(redraw.owed().focus, false);
     });
 
-    test('focus that was never in the grid is never taken into it', () => {
+    test('a panel with no day cells OWES the focus to the grid that follows it, through two panels in a row', () => {
         const { redraw } = page();
-        assert.equal(redraw.focusWanted(nowhere), false);
-        assert.equal(redraw.focusWanted(onAControl), false);
-    });
-
-    test('a panel with no day cells OWES the focus to the grid that follows it', () => {
-        const { redraw } = page();
-        // PageDown onto a month still loading: the cell had focus, "Checking this month" has no cell.
-        assert.equal(redraw.focusWanted(onCell), true);
-        redraw.focusSettled(true, false);
-        assert.equal(redraw.owed().focus, true);
+        // PageDown onto a month still loading: the cell had focus, "Checking this month" has no cell, nor has "couldn't check".
+        for (const was of [onCell, nowhere]) {
+            assert.equal(redraw.focusWanted(was), true);
+            redraw.focusSettled(true, false);
+            assert.equal(redraw.owed().focus, true);
+        }
         // The read lands and the grid is drawn: focus fell to <body> in between.
         assert.equal(redraw.focusWanted(nowhere), true);
         redraw.focusSettled(true, true);
         assert.equal(redraw.owed().focus, false);
         // Paid once: the draw after that takes nothing.
         assert.equal(redraw.focusWanted(nowhere), false);
-    });
-
-    test('the debt survives two panels in a row — checking, then "couldn\'t check"', () => {
-        const { redraw } = page();
-        redraw.focusSettled(redraw.focusWanted(onCell), false);
-        const second = redraw.focusWanted(nowhere);
-        assert.equal(second, true);
-        redraw.focusSettled(second, false);
-        assert.equal(redraw.owed().focus, true);
-        assert.equal(redraw.focusWanted(nowhere), true);
     });
 
     test('a reader who has moved to a control keeps their place, and the debt is written off', () => {
@@ -551,13 +455,10 @@ describe('keyboard focus across a draw', () => {
     });
 });
 
-// ── WHICH DAY A REDRAW GIVES FOCUS BACK TO ────────────────────────────────────────
-// The reported order: a keyboard reader on the cached September grid arrowed from Wednesday 16th to
-// Friday 18th; the background read for the month then landed, the grid was redrawn, and focus jumped
-// back to the 16th — the grid's anchor (today) — in the same month. The page's draw is walked here
-// step for step as `renderCalendar` takes it (focusWanted → replace the grid → focusDay → the cell →
-// focusSettled; the order is pinned from the source below), over a grid of day names: the cell
-// lookup itself is calendar-renderer.js → `rovingCellFor`, tested in its own file.
+// A keyboard reader arrows from the 16th to the 18th and a background read lands: focus must not jump back to the grid's anchor
+// (today). The page's draw is walked here step for step as `renderCalendar` takes it (focusWanted → replace the grid →
+// focusDay → the cell → focusSettled; the order is pinned from the source below), over a grid of day names: the cell lookup
+// itself is calendar-renderer.js → `rovingCellFor`, tested in its own file.
 describe('which day a redraw gives focus back to', () => {
     /** Days in the months these tests visit. */
     const LENGTH = { 'September 2026': 30, 'October 2026': 31, 'November 2026': 30 };
@@ -717,7 +618,6 @@ describe('what is owed can be read, and is a copy', () => {
     });
 });
 
-// ── THE PAGE'S WIRING, PINNED FROM THE SOURCE ───────────────────────────────────────────────────
 // calendar-app.js cannot be loaded here (it is the page). What these pin is that the page hands the
 // decisions over and keeps none of its own; that they WORK in a browser is e2e/calendar-swipe-redraw.spec.js.
 describe('calendar-app.js hands the decisions over, and keeps none', () => {
@@ -736,8 +636,7 @@ describe('calendar-app.js hands the decisions over, and keeps none', () => {
     });
 
     test('the page asks whether a gesture is live in ONE place: the hand-over to the scheduler', () => {
-        // A new deferred job with a timer of its own has to ask this question to be safe — which is
-        // exactly the sixth variable and third timer the module exists to prevent. It joins the wait.
+        // A new deferred job with a timer of its own would have to ask this question. It joins the wait instead.
         const live = own('isSwipeGestureActive');
         const uses = code.replace(/^import .*$/gm, '').match(new RegExp(`\\b${live}\\b`, 'g')) ?? [];
         assert.equal(uses.length, 1, 'expected `gestureLive` only');

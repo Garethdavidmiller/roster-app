@@ -10,7 +10,7 @@
  *  1. NEVER A PERIOD WITH ENTERED DATA. Eligibility is the EXACT test the "Not entered yet" list uses (priced + paid +
  *     employed + isDataEmpty), so the button fills precisely what that line names. PRICED too: a payslip under a role
  *     with no rates must not be filled when no surface will ever price it.
- *  2. A CORRUPT PERIOD IS NEVER WRITTEN: overwriting it destroys whatever it held. It is skipped and counted.
+ *  2. A CORRUPT PERIOD IS NEVER WRITTEN: overwriting it destroys whatever it held. It is skipped and named.
  *  3. NO BASE-ONLY FILLS. The single fill may fall back to the base roster because its result lands under the member's
  *     eyes with a badge saying so; a bulk fill lands in periods nobody is looking at. A period whose recorded-changes
  *     fetch fails is SKIPPED and named.
@@ -167,7 +167,7 @@ export function fillYearReceipt(r, fd) {
             + 'Select Try again, then fill these again.');
     }
     if (r.typed?.length) lines.push(`Left alone: ${list(r.typed)} — what you typed there isn’t saved yet.`);
-    if (r.corrupt.length) lines.push(`${r.corrupt.length} saved payslip${r.corrupt.length === 1 ? '' : 's'} couldn’t be read and ${r.corrupt.length === 1 ? 'was' : 'were'} left untouched.`);
+    if (r.corrupt.length) lines.push(`Left alone: ${list(r.corrupt)} — what’s saved there couldn’t be read.`);
     if (!lines.length) lines.push('Every paid payslip already has entries — nothing to fill.');
     return lines;
 }

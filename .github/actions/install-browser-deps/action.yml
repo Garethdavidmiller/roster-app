@@ -34,11 +34,12 @@ description: >
 #     after a cut-off the first mirror on the runner's list is dropped and the next attempt fetches
 #     from the next one, while one serving the whole archive remains. install.sh says how.
 #
-# The budget fits inside the calling step's `timeout-minutes: 8`, which stays as the backstop:
-# three attempts of 30 s at the index and three of 90 s at the download, each cut-off costing up to
+# The budget is install.sh's own defaults, and fits inside 8 minutes: live-health.yml's step has exactly
+# that as its backstop, and the shared set-up (.github/actions/browser-ready) counts it into its call's 20.
+# Three attempts of 30 s at the index and three of 90 s at the download, each cut-off costing up to
 # 8 s more (the kill grace and the pause), plus the dry run and the install from cache, is under 8
-# minutes even when every attempt stalls. workflow-hygiene.test.mjs holds the calling steps to that
-# limit and this action to that budget.
+# minutes even when every attempt stalls. workflow-hygiene.test.mjs holds the calling steps to those
+# limits and the script to that budget.
 #
 # Two trades worth knowing. The index phase's 30 s cannot finish a FULL set of package lists at the
 # measured 85 KB/s trickle (about 12 MB on a stale image) — three such attempts fail by name in about
@@ -50,14 +51,6 @@ inputs:
   browser:
     description: 'chromium or webkit — what `npx playwright install-deps` is asked for.'
     required: true
-  attempts:
-    description: 'Bounded attempts at each network phase before the step fails.'
-    required: false
-    default: '3'
-  attempt-seconds:
-    description: 'The cap on ONE download attempt, in seconds. The defaults fit inside the calling step limit of 8 minutes.'
-    required: false
-    default: '90'
 
 runs:
   using: composite
@@ -66,6 +59,4 @@ runs:
       shell: bash
       env:
         BROWSER: ${{ inputs.browser }}
-        ATTEMPTS: ${{ inputs.attempts }}
-        ATTEMPT_SECONDS: ${{ inputs.attempt-seconds }}
       run: bash "${{ github.action_path }}/install.sh"

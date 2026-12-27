@@ -9,7 +9,7 @@
 //     experiments/livery/popups.spec.mjs --reporter=line
 import { test } from '../../e2e/fixtures.js';
 import { CONFIG } from '../../roster-data.js';
-import { seedSession, seedCalendarMember, suppressCalendarNotices } from '../../e2e/helpers.js';
+import { seedSession, seedCalendarMember, suppressCalendarNotices, mountNotices } from '../../e2e/helpers.js';
 import { deadSpace } from '../../e2e/satin-space.js';
 import { legacyResidue } from '../../e2e/satin-residue.js';
 import { colourCensus, colourTokens, summarise } from './colour-census.mjs';
@@ -37,6 +37,7 @@ for (const url of PAGES) {
         await seedCalendarMember(page, ADMIN); await suppressCalendarNotices(page); await seedSession(page, ADMIN);
         await page.goto(url);
         await page.waitForTimeout(2500);
+        await mountNotices(page, url === '/' ? 'index.html' : url.slice(1).split('?')[0]);   // each is built only when it opens (notice-card.js), so none was here to photograph
         const ids = await page.locator('.lb-overlay[id]').evaluateAll(os => os.filter(o => !o.classList.contains('visible')).map(o => o.id));
         const before = new Set((await legacyResidue(page)).map(f => `${f.kind} ${f.box}`));
         const name = url.replace(/[/?=&.]+/g, '-').replace(/^-|-$/g, '') || 'calendar';

@@ -67,7 +67,6 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
 @media print { .card {
     background: var(--white);
     border-radius: 12px;
-    /* Remove box shadows throughout */
     box-shadow: none;
     border: 1px solid var(--border);
 } }
@@ -304,10 +303,13 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
 details {
     background: var(--white);
     border-radius: 12px;
-    box-shadow: var(--shadow-card);
     margin-bottom: 8px;
     overflow: hidden;
 }
+/* A country is a white box that is not a card, so it takes the card's hairline and corner here (white on a 98% white page has
+   no edge of its own); its row has no fill, which would cover the line. Paper keeps its own border (below). */
+@media screen { details { border-radius: 14px; box-shadow: inset 0 0 0 1px var(--border); } }
+@media (forced-colors: active) { details { border: 1px solid CanvasText; } }
 summary {
     display: flex;
     justify-content: space-between;
@@ -319,7 +321,6 @@ summary {
     list-style: none;
     user-select: none;
     -webkit-user-select: none;
-    background: var(--white);
     transition: background 0.15s;
 }
 summary::-webkit-details-marker { display: none; }
@@ -347,8 +348,8 @@ details[open] > summary { border-bottom: 1px solid var(--border); }
 /* The ring is drawn INSIDE the row: the card's `overflow: hidden` clips anything outside it, which
    left the browser's own ring a hairline with its corners cut off. While ringed, the row takes the
    card's corners (the top two only, once open), so the ring's corners are not cut either. */
-summary:focus-visible { outline: 2px solid var(--navy); outline-offset: -3px; border-radius: 12px; }
-details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
+summary:focus-visible { outline: 2px solid var(--navy); outline-offset: -3px; border-radius: 14px; }
+details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
 
 .detail-body {
     padding: 14px;
@@ -683,11 +684,11 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     /* Expand every <details> the reader can see — and only those. The ⤓ PDF prints what is on
        screen (fip-guide.js), and an author `display` outranks the browser's own [hidden] rule, so
        without :not([hidden]) a filtered guide would print every country. */
-    details:not([hidden]) { display: block !important; box-shadow: none; border: 1px solid var(--border); }
+    details:not([hidden]) { display: block !important; border: 1px solid var(--border); }
     .detail-body { display: block !important; }
 
     /* EVERY CARD IS NAMED ON PAPER. The summary is the only place a card says which country it is, so it prints as the card's heading; the chevron, a disclosure affordance, does not. */
-    summary { display: block !important; padding: 7px 12px 5px; font-size: 14px; background: none; }   /* no fill: a white one covered the card's rounded corners */
+    summary { display: block !important; padding: 7px 12px 5px; font-size: 14px; }
     summary .chevron { display: none; }
 
     /* Ensure expanded details don't clip content in print engines */
@@ -710,7 +711,6 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     .two-up .card { break-inside: auto; }
     .two-up .detail-row, .coupon-peek { break-inside: avoid; }
     .steps li { break-inside: avoid; }
-    p, li { orphans: 2; widows: 2; }
 
     /* Section headings start a new block but don't orphan */
     .section-label, .section-label + p { break-after: avoid; }

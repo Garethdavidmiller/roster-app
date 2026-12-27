@@ -41,7 +41,7 @@ import { releaseDevicePush } from './notif.js';
 import { getLatestCircular, getLatestNewsletter, getLatestHuddle } from './firebase-client.js';
 import { newsletterInMenu, DOC_DATES_CHANGED } from './newsletter-recency.js';
 import { docDateLabel, huddleOpensAsFile } from './doc-dates.js';
-import { lockBodyScroll, unlockBodyScroll, pushEntry, suppressNextPop, registerPopInterceptor, whenHistorySettled, watchScrollFade } from './overlay.js';
+import { lockBodyScroll, unlockBodyScroll, pushEntry, suppressNextPop, registerPopInterceptor, whenHistorySettled, watchScrollFade, isPlainClick, confirmDialog } from './overlay.js';
 import { recordOpen } from './usage-reporter.js';
 import { injectNavPanel } from './nav-panel-markup.js';
 import { createDrawerLightboxes, FOCUS_DELAY_MS } from './nav-drawer-lightboxes.js';
@@ -73,37 +73,20 @@ let _historyPushed  = false;
  *  drawer stays. Per opening, so a leftover from before a reload never passes for it. */
 let _navEntry = 0;
 const _landedOnOwnEntry = () => history.state?.mybNavPanel === _navEntry;
-/** This page's address, read where the module may run without one (the unit tests' fake window). */
-const _hereHref = () => String(globalThis.location?.href ?? '');
-/** The address the drawer's entry was pushed at, which the entry BENEATH it has too, so a Back lands there. */
-let _entryHref = '';
 /** Push the drawer's ONE entry, with a fresh marker. */
 function _pushDrawerEntry() {
     _navEntry = Date.now() + Math.random();
-    _entryHref = _hereHref();
     pushEntry({ mybNavPanel: _navEntry });
     _historyPushed = true;
 }
 
-// ── A NOTIFICATION TAPPED WITH THE DRAWER OPEN ──
-// A tap is a hash navigation pushed ON TOP of the drawer's entry; its popstate closes the drawer, but the entry stays
-// beneath, and a later Back on it does nothing. A Back lands at the address the drawer was pushed at, a tap somewhere
-// else: so a pop at another address marks the entry LEFT BEHIND, and a pop that later lands on it steps off it again.
-/** The marker of a drawer entry a tap left in the history beneath it, or 0. */
-let _leftBehind = 0;
-/** Step off the drawer's left-behind entry when a pop lands on it, and never off any other entry. */
-function _stepOffLeftBehind() {
-    if (!_leftBehind || history.state?.mybNavPanel !== _leftBehind) return;
-    _leftBehind = 0;
-    suppressNextPop();
-    history.back();
-}
 let _infoOpen = false;
 let _noticesOpen    = false;
 
 // Claim the drawer's live entry with overlay.js's shared popstate handler, or Back also pops an UNRELATED overlay
 // handler — unless the pop LANDED on the drawer's own entry: then a dialog above it was popped, which owns that Back.
-registerPopInterceptor(() => _historyPushed && !_landedOnOwnEntry());
+// Its second answer says the drawer HOLDS one: an entry it has let go of is stepped off (overlay-history.js).
+registerPopInterceptor(() => _historyPushed && !_landedOnOwnEntry(), () => _historyPushed);
 // Held so resetNavPanel() can remove them: a stale copy would consume the shared flags against a detached panel.
 /** @type {any} */ let _docKeydownHandler = null;
 /** The live rows' refresh, held so a reset can take its listeners away (`initNavPanel`). @type {(() => void)|null} */ let _liveRowsHandler = null;
@@ -164,9 +147,6 @@ function opensOverFor(target) {
     const kind = /** @type {HTMLElement|null} */ (target.closest('[data-opens-over]'))?.dataset.opensOver ?? '';
     return Object.hasOwn(OPENS_OVER, kind) ? OPENS_OVER[kind] : null;
 }
-
-/** A click that follows a link here, not into a new tab or window. @param {MouseEvent} e */
-const _isPlainClick = e => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 
 /**
  * Initialise the navigation panel for the current page.
@@ -347,7 +327,12 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         const openOver = opensOverFor(target);
         if (openOver) {
             closePanel();
-            whenHistorySettled(() => { openOver(authReady).catch(err => console.error('[nav-panel] opening over the page:', err)); });
+            whenHistorySettled(() => {
+                openOver(authReady).catch(err => {   // its file did not arrive: the menu has gone, so say why nothing came
+                    console.error('[nav-panel] opening over the page:', err);
+                    void confirmDialog({ title: 'Couldn’t open that', message: 'Check your connection, then try again.', cancelLabel: null });
+                });
+            });
             return;
         }
         if (on('.nav-panel-link--notices')) { _closePanelVisualOnly(); _openNotices(); return; }
@@ -367,7 +352,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         // reach the LOCAL queue. Counted when the navigation COMMITS, by `data-open-id`, never the href.
         const { openId } = guideLink.dataset;
         const _countGuideOpen = () => { if (openId) recordOpen(openId, _usageId); };
-        const plainClick = _isPlainClick(e);
+        const plainClick = isPlainClick(e);
         // Only this page's filename, which the guide allowlists (guide-back.js).
         const dest = new URL(guideLink.href);
         dest.searchParams.set('from', _currentPageFile());
@@ -406,7 +391,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
     function _followNav(e, navTarget) {
         const anchor  = navTarget.tagName === 'A' ? /** @type {HTMLAnchorElement} */ (navTarget) : null;
         const rawHref = anchor?.getAttribute('href') || '';
-        const navigatesHere = !!anchor && !!rawHref && _isPlainClick(e) && anchor.target !== '_blank';
+        const navigatesHere = !!anchor && !!rawHref && isPlainClick(e) && anchor.target !== '_blank';
         if (navigatesHere && rawHref.startsWith('./#') && _onCalendarPage()) {
             e.preventDefault();
             if (_panelOpen) closePanel();
@@ -501,13 +486,10 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
 
     // Android Back closes whichever is open — the two lightboxes first, as they share the entry.
     _popstateHandler = () => {
-        if (!_historyPushed) { _stepOffLeftBehind(); return; }
+        if (!_historyPushed) return;
         // What was popped sat ABOVE the drawer's entry — a dialog's Back, or the echo of its Cancel, which overlay.js
         // absorbs but cannot stop reaching this listener. Not ours.
         if (_landedOnOwnEntry()) return;
-        // Not at the address the entry was pushed at: a tap's hash navigation sits above it, so the entry is still
-        // there beneath. The drawer closes all the same, and steps off the entry later.
-        if (_hereHref() !== _entryHref) _leftBehind = _navEntry;
         if (_infoOpen) { infoLb.closeFromBack(); return; }
         if (_noticesOpen)   { noticesLb.closeFromBack(); return; }
         closePanelFromBack();

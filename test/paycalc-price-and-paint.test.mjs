@@ -14,13 +14,14 @@ import { test, describe, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
+import { inventedRow, serveInventedRows } from '../test-fixtures/invented-members.mjs';
+import { fakeSession } from './lib/fake-session.mjs';
 import { domFrom, installDom } from './fake-dom.mjs';
 
 const { store: _ls, refuse: { read: _failRead } } = installMemoryStorage();
 // session.js and paycalc-roster-suggestions.js reach firebase-client.js, which Node cannot load (paycalc-year-card.test.mjs).
 /** How often the pass asked who is signed in. */ let _whoAsked = 0;
-/** @type {{ name: string }|null} */ let _who = null;
-mock.module('../session.js', { namedExports: { getSession: () => { _whoAsked++; return _who; } } });
+const who = fakeSession(mock, { answers: { getSession: () => { _whoAsked++; return who.session; } } });
 mock.module('../paycalc-roster-suggestions.js', {
     namedExports: { getOverridesFetchState: () => 'loaded', resetOverrides: () => {}, getRosterSuggestion: () => null,
         fetchOverridesForPeriod: async () => 'loaded' },
@@ -28,12 +29,13 @@ mock.module('../paycalc-roster-suggestions.js', {
 
 const BODY = /<body[^>]*>([\s\S]*)<\/body>/.exec(readFileSync(new URL('../paycalc.html', import.meta.url), 'utf8'))?.[1] ?? '';
 const { createCalculate } = await import('../paycalc-price-and-paint.js');
-const { SK, periodKey, ytdSrcKey } = await import('../paycalc-migrations.js');
+const { SK, periodKey, ytdSrcKey, hppActualKey, hppIncKey } = await import('../paycalc-migrations.js');
 const { TAX_YEARS, firstPNumOf } = await import('../paycalc-calc.js');
 const { teamMembers } = await import('../roster-member-data.js');
 const { setUnread, unreadNow } = await import('../paycalc-store.js');
 
 const TY26 = /** @type {any} */ (TAX_YEARS.find((/** @type {any} */ t) => t.label === '2026/27'));
+const TY25 = /** @type {any} */ (TAX_YEARS.find((/** @type {any} */ t) => t.label === '2025/26'));
 /** @type {Document} */ let doc;
 /** @type {() => void} */ let restore;
 /** @type {string[]} */ let unread;
@@ -128,14 +130,13 @@ describe('the pass prices what is on the form, for the payslip on screen and the
     });
 
     test('somebody who started on the Monday halfway through the payslip is priced on half of it', () => {
-        const joiner = { ...teamMembers[0], name: 'I. Nvented', role: 'CEA', startDate: new Date(2026, 10, 30), rosterChanges: undefined };
-        teamMembers.push(/** @type {any} */ (joiner)); _who = { name: joiner.name };
+        const joiner = inventedRow({ name: 'I. Nvented', startDate: new Date(2026, 10, 30) });
+        const takeOut = serveInventedRows(teamMembers, [joiner]); who.signInAs(joiner.name);
         try {
-            _ls.set(`myb_pc_${joiner.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_grade`, 'cea');
             show(9);
             assert.equal(calculate(), true);
             assert.equal(grossShown(), '£1,647.35');   // 14 days of 28 (calcProRateFactor)
-        } finally { teamMembers.pop(); _who = null; }
+        } finally { takeOut(); who.signOut(); }
     });
 });
 
@@ -179,6 +180,33 @@ describe('what the payslip check is handed', () => {
         _ls.set(periodKey(59), JSON.stringify({ actualNet: 2000 }));
         show(60); calculate();
         assert.equal(check.last, null, 'checked: nothing to offer');
+        _ls.set(periodKey(59), JSON.stringify({ actualGross: 3000 })); calculate();
+        assert.equal(check.last, null, 'its pay before tax alone is an answer too');
+    });
+    test('one worked in a grade with no rates is never offered: there is no check to go to', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 18, 15) });
+        /** @type {HTMLElement} */ (doc.getElementById('periodSelect')).innerHTML = '<option value="60" selected>x</option>';
+        // A Dispatcher to 12 Dec 2026, the cut-off of the 18 Dec payslip, and a CEA since; then the same colleague, a CEA throughout.
+        const joined = inventedRow({ name: 'I. Nvented', roleHistory: [{ role: 'Dispatcher', until: new Date(2026, 11, 12) }] });
+        const takeOut = serveInventedRows(teamMembers, [joined]); who.signInAs(joined.name);
+        try {
+            assert.equal(calculate(), true);
+            assert.equal(check.last, null, 'sent to a payslip this page cannot price');
+            delete joined.roleHistory;
+            assert.equal(calculate(), true);
+            assert.deepEqual(check.last, { num: 59, day: '18 Dec' }, 'premise: a payslip with rates is offered');
+        } finally { takeOut(); who.signOut(); }
+    });
+    test('the January payslip asks for the premium it has no figure for, until the member records what it paid — £0 included', () => {
+        /** @type {HTMLElement} */ (doc.getElementById('periodSelect')).innerHTML = '<option value="60" selected>x</option>';
+        assert.equal(calculate(), true);
+        assert.deepEqual(check.lumps, [{ k: 'hpp', amount: null }], 'no figure yet: the card is where to go');
+        _ls.set(hppActualKey(TY25), '0.00'); calculate();
+        assert.deepEqual(check.lumps, [], 'told a premium was missing, on a payslip they have said paid none');
+        _ls.set(hppActualKey(TY25), '843.00'); calculate();
+        assert.deepEqual(check.lumps, [{ k: 'hpp', amount: 843 }], 'a figure not ticked in is offered, by its amount');
+        _ls.set(hppIncKey(TY25), '1'); calculate();
+        assert.deepEqual(check.lumps, [], 'ticked in: the estimate has it');
     });
     test('no figure, no check: nothing is handed over while anything is unread', () => {
         setUnread('entries');

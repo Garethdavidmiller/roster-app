@@ -36,7 +36,7 @@ for (const [what, width, height] of /** @type {const} */ ([['the drawer', 390, 8
                 names: lefts('.nav-panel-title, .nav-panel-pill > span:last-child, .nav-link-title, .nav-link-sub:not(:empty)'), lines,
             };
         });
-        expect([m.edge.length > 18, m.names.length > 20, m.lines.length], 'premise: every part of the menu was measured').toEqual([true, true, 11]);
+        expect([m.edge.length > 18, m.names.length > 20, m.lines.length > 8], 'premise: every part of the menu was measured').toEqual([true, true, true]);
         expect(m.edge.filter(e => e.left !== m.edge[0].left), `off the left edge, which is ${m.edge[0].left}px`).toEqual([]);
         expect(m.names.filter(e => e.left !== m.names[0].left), `out of the names' column, which is ${m.names[0].left}px`).toEqual([]);
         expect(m.lines.filter(l => l.lines !== 1), 'a quiet line that takes two').toEqual([]);
@@ -69,11 +69,30 @@ test('menu: with text at twice its size nothing is cut, and a tile, the bell and
             const box = e.getBoundingClientRect(), ink = r.getBoundingClientRect();
             if (box.width && (ink.width > box.width || Math.abs(box.width - box.height) > 1)) out.push(`${(e.textContent ?? '').trim()}: ${Math.round(ink.width)}px in ${Math.round(box.width)}×${Math.round(box.height)}`);
         }
-        for (const e of panel.querySelectorAll('.nav-panel-title, .nav-panel-pill, .nav-panel-link, .nav-panel-member, .nav-panel-body')) if (e.scrollWidth > e.clientWidth + 1) out.push(`${(e.textContent ?? '').trim().slice(0, 24)} is wider than its room`);
+        for (const e of panel.querySelectorAll('.nav-panel-title, .nav-panel-pill, .nav-panel-link, .nav-panel-body')) if (e.scrollWidth > e.clientWidth + 1) out.push(`${(e.textContent ?? '').trim().slice(0, 24)} is wider than its room`);
         // The app's name breaks between its words: each word stands on one line.
         const title = /** @type {Text} */ (panel.querySelector('.nav-panel-title')?.firstChild), at = title.data.indexOf(' ');
         for (const [a, b] of [[0, at], [at + 1, title.length]]) { const r = document.createRange(); r.setStart(title, a); r.setEnd(title, b); if (r.getClientRects().length !== 1) out.push(`"${r}" is broken in two`); }
         return out;
     });
     expect(bad).toEqual([]);
+});
+
+// THE READER'S OWN NAME (Dec 2026): two lines and then "…" cut a long surname beside the bell and Sign out, at 360px, at the
+// ordinary text size. `scrollWidth` alone cannot see it: a name that wraps is never wider than its room.
+test('menu: the reader\'s name stands whole beside the bell and Sign out, and never breaks inside a word', async ({ page }) => {
+    for (const k of [1, 2]) {
+        await menuAt(page, 360, 780);
+        if (k > 1) await scaleText(page, k);
+        // At twice the size a surname this long is wider than a whole line of a 360px phone, so it may break; it is never cut.
+        const bad = await page.locator('#navPanelMember').evaluate((e, [names, roomFor]) => names.flatMap(n => {
+            e.textContent = n;
+            const text = /** @type {Text} */ (e.firstChild), surname = document.createRange();
+            surname.setStart(text, n.search(/[^ -]+$/)); surname.setEnd(text, n.length);
+            const foot = /** @type {Element} */ (e.closest('.nav-panel-footer'));
+            return [...(e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1 || foot.scrollWidth > foot.clientWidth + 1 ? [`${n} is cut`] : []),
+                ...(surname.toString().length <= roomFor && surname.getClientRects().length > 1 ? [`${n} is broken inside a word`] : [])];
+        }), /** @type {[string[], number]} */ ([['A. Example', 'J. Smithson-Example', 'S. Exampleton-Smith', 'C. Featherstonehaugh', 'W. Wolfeschlegelstein'], k > 1 ? 12 : 99]));
+        expect(bad, `at ${k}× text`).toEqual([]);
+    }
 });

@@ -172,8 +172,7 @@ const _isManualOn = (o, m, d) => o.memberName === m && o.date === d && !isRoster
  * The documents a MANUAL write of this member's date replaces: every hand-made record of it, older duplicates
  * included — never the fixed id the write lands on, which it overwrites.
  * A ROSTER PDF'S ENTRY IS NEVER ONE OF THEM: it STANDS UNDER the change, which outranks it (`shouldReplaceOverride`),
- * so deleting the change brings back the turn the roster printed. Deleted with it, as it was until v31.05, the day fell
- * back to the base pattern: a turn nobody was rostered for, until that week was uploaded again.
+ * so deleting the change brings back the turn the roster printed, not the base pattern nobody was rostered for.
  * @param {string} memberName @param {string} date @returns {string[]}
  */
 export function idsReplacedBy(memberName, date) {
@@ -341,21 +340,22 @@ export const DELETE_REFUSED = 'overrides/delete-refused';
 
 /**
  * What a FAILED DELETE says on every Admin surface that deletes. It NEVER says "Couldn't save". In order:
- *   · REFUSED (`DELETE_REFUSED`) — nothing deleted; the refusal's line names the days;
+ *   · REFUSED, with words of its own (`DELETE_REFUSED`, or another write still out: `sendAlone`) — nothing deleted;
  *   · OFFLINE (`unavailable`) — never blamed on anything else;
  *   · UNKNOWN OUTCOME (`unconfirmedWriteLine`) — it may still land, so never called a failure;
  *   · anything else — "<what> — " and the fix; a refusal of access is a sign-in, not a poor signal.
  * The ⚠ is part of the line (status-text.js keeps it from screen readers).
  * @param {any} err
  * @param {string} what the lead of the last branch: 'Couldn’t delete', 'Couldn’t delete those changes'
+ * @param {string} [whose] whose records they are, NAMED once somebody else is chosen: a delete can fail late
  * @returns {string}
  */
-export function deleteFailureLine(err, what) {
-    if (err?.code === DELETE_REFUSED) return '⚠ ' + err.line;
-    if (err?.code === 'unavailable') return '⚠ You appear to be offline — reconnect and try again.';
-    const unsure = unconfirmedWriteLine(err, 'this delete', 'Saved Changes');
-    if (unsure) return '⚠ ' + unsure;
-    return `⚠ ${what} — ${failureAdvice(err)}`;
+export function deleteFailureLine(err, what, whose = '') {
+    const chosen = /** @type {HTMLSelectElement|null|undefined} */ (globalThis.document?.getElementById?.('fieldMember'))?.value;
+    const lead = `⚠ ${whose && chosen !== undefined && chosen !== whose ? `${whose}: ` : ''}`;
+    if (typeof err?.line === 'string') return lead + err.line;   // a string: Safari gives every Error a line NUMBER
+    if (err?.code === 'unavailable') return lead + 'You appear to be offline — reconnect and try again.';
+    return lead + (unconfirmedWriteLine(err, 'this delete', 'Saved Changes') ?? `${what} — ${failureAdvice(err)}`);
 }
 
 /**
@@ -530,10 +530,11 @@ export async function commitChecked(write, { shownFor, removed = [], line, holdO
 
 export const LEAVE_YEAR_CHANGED_LINE = asksReload('This day has changed since the page loaded, so nothing was saved. Reload the page to see the latest, then try again.');
 
-/** The list's loading skeleton for a member not yet read — never over ticked rows of a list already read:
- *  `renderTable` ticks them again only if it can still see them.
- *  @param {HTMLElement|null} tableBody @param {boolean} everyone @param {string} member */
-function drawUnread(tableBody, everyone, member) {
+/** The list's loading skeleton for a member not yet read — never over ticked rows of a list already read, which `renderTable`
+ *  must still see; nor for somebody no longer on screen, whose failed read draws nothing here: it would load for ever.
+ *  @param {HTMLElement|null} tableBody @param {boolean} everyone @param {string} member @param {string} onScreen */
+function drawUnread(tableBody, everyone, member, onScreen) {
+    if (!everyone && member !== onScreen) return;
     const reread = everyone ? coversEveryone(_coverage) : hasAuthorityFor(_coverage, member);
     if (tableBody && !(reread && tableBody.querySelector?.('.row-select:checked'))) tableBody.innerHTML = unreadListHtml('');
 }
@@ -566,7 +567,7 @@ async function _loadOverridesInner(opts) {
     // THE ALLOWANCES FROM THE CLERKS' SHEET (owner decision; al-contract.js), every member's, waited for only briefly
     // (header); a late answer redraws the banners and re-checks a bar already up.
     const figures = readAllowances(ADMIN_SCOPE, { waitMs: allowanceFiguresHeld() ? 0 : 1500, onLate: () => _onAfterLoad() });
-    drawUnread(tableBody, everyone, member);
+    drawUnread(tableBody, everyone, member, fieldMember?.value ?? member);
     try {
         if (everyone) {
             // CAP+1, so "more than CAP exist" is told apart from "exactly CAP".

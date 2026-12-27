@@ -3,40 +3,24 @@
  * admin-range-booking.test.mjs — THE SHARED SAVE PATH BEHIND ANNUAL LEAVE AND ABSENCE.
  * Run with: node --experimental-test-module-mocks scripts/run-tests.mjs test/admin-range-booking.test.mjs
  *
- * WHY THIS FILE EXISTS. `admin-range-booking.js` is the factory BOTH date-range booking sections are built from — the
- * Annual Leave card and the Absence card, with different config — and neither it nor either wrapper had a test. It
- * decides which member and which dates reach `recordRangeOverrides`, and it owns every word an admin is shown when
- * that write does not land.
- * That is the repo's named blind spot — "the rule tested, the wiring not". `recordRangeOverrides` is well covered
- * next door, including both Sunday rules; what NOTHING covered is the 90 lines that collect the arguments and
- * interpret the outcome. A perfect writer called with the wrong member writes a perfectly valid override onto the
- * wrong person.
+ * `admin-range-booking.js` is the factory BOTH date-range cards are built from. It decides which member and which dates
+ * reach `recordRangeOverrides` (tested next door), and owns every word shown when that write does not land: a perfect
+ * writer called with the wrong member writes a perfectly valid override onto the wrong person.
  *
- * ORGANISED BY WHAT A WRONG ANSWER COSTS, not by function: every function here is trivially right in isolation and
- * the failures are all in what gets passed or what happens afterwards.
- *   A. WRITING THE WRONG DAYS. The expensive direction, and silent: an override is a valid document whatever it says,
- *      the card shows a tick, and the error surfaces weeks later as somebody's leave balance or a shift nobody is
- *      covering. The over-allowance check belongs here too — the AL over-entitlement gate: a veto that stops vetoing
+ * BY WHAT A WRONG ANSWER COSTS:
+ *   A. WRITING THE WRONG DAYS: silent, as an override is a valid document whatever it says, and it surfaces weeks later as
+ *      somebody's leave balance or a shift nobody is covering. The over-allowance check too: a veto that stops vetoing
  *      books leave nobody has, with the confirm bar never shown.
- *   B. A CONTROL THAT NEVER COMES BACK. The defect `admin-saved-changes.test.mjs` was written for, one card up: a
- *      button that disables and relabels itself, and restores both somewhere that does not always run. Here the
- *      restore is in a `finally` — the fix, pinned before somebody "simplifies" it back into the `catch`.
- *   C. WHAT THE ADMIN IS TOLD. Five outcomes, five different real situations, NOT interchangeable. The one that
- *      matters most is `partialCommit`: a long range that failed part-way after earlier chunks committed. Reporting
- *      that as a plain failure tells an admin to retry a write that has already half-landed — a failure must never
- *      claim it did not happen (`fetch-timeout.js` states the same rule).
+ *   B. A CONTROL THAT NEVER COMES BACK. The restore is in a `finally`, pinned before somebody moves it into the `catch`.
+ *   C. WHAT THE ADMIN IS TOLD. The outcomes are NOT interchangeable. The one that matters most is `partialCommit`, a long
+ *      range that failed after earlier chunks committed: a failure must never claim that did not happen.
  *
- * THE HARNESS. `admin-overrides.js` is mocked only because it imports the gstatic Firebase SDK and cannot load in
- * Node. Everything else is REAL:
- *   · `roster-data.js`, so `teamMembers` is the real roster. The save looks a member up by name to pass `memberObj`
- *     into the allowance check; a fixture roster would let that lookup silently start failing.
- *   · `getDateRange`, reached past its own mock via `?real`: it decides which dates the write receives, the
- *     load-bearing half of this module. Only `buildRangePicker` — the widget, which needs `window.matchMedia` and a
- *     month grid — is stubbed.
- *   · `status-text.js`, so `setStatus`'s glyph split is exercised rather than assumed, and the fake element composes
- *     `textContent` over appended children the way the platform does.
- * The save handler is reached by FIRING THE REAL LISTENER the factory attaches. It is not exported, and the point is
- * the wiring.
+ * THE HARNESS. `admin-overrides.js` is mocked only because it imports the gstatic Firebase SDK. Everything else is REAL:
+ *   · `roster-data.js`: the save looks a member up by name for the allowance check, which a fixture roster could fail unseen.
+ *   · `getDateRange`, reached past its own mock via `?real`: it decides which dates the write receives. Only
+ *     `buildRangePicker`, the widget, is stubbed.
+ *   · `status-text.js`, so `setStatus`'s glyph split is exercised; the fake element composes `textContent` as the platform does.
+ * The save handler is reached by FIRING THE REAL LISTENER the factory attaches: the point is the wiring.
  *
  * TEETH: mutation-verified; each mutation and what caught it is recorded beside the case it belongs to.
  */
@@ -185,10 +169,15 @@ mock.module('../admin-rangepicker.js', {
 });
 
 const { createRangeBookingSection } = await import('../admin-range-booking.js');
-const { teamMembers } = await import('../roster-data.js');
+const { teamMembers, CONFIG } = await import('../roster-data.js');
+const { inventedRow, serveInventedRows } = await import('../test-fixtures/invented-members.mjs');
 
-/** A real, visible member — looked up rather than hardcoded, so a roster edit moves the case. */
-const MEMBER = /** @type {any} */ (teamMembers.find(m => !m.hidden && !m.managerOnly)).name;
+/** INVENTED members on the real roster for the whole file, one on each week of the main line, and one who joins in October
+ *  2026: a failing assertion prints the receipt, which names the member beside their leave or absence. */
+const LINE = Array.from({ length: CONFIG.MAIN_ROSTER_WEEKS }, (_, i) => inventedRow({ name: `Q. Example ${i + 1}`, currentWeek: i + 1 }));
+const JOINER = inventedRow({ name: 'J. Oinerexample', startDate: new Date(2026, 9, 5) });
+serveInventedRows(teamMembers, [...LINE, JOINER]);
+const MEMBER = LINE[0].name;
 
 /** The member `<select>` the factory is handed. Not looked up by id — it is injected. */
 function memberSelect(/** @type {string} */ value) {
@@ -210,7 +199,6 @@ function wire(/** @type {any} */ over = {}) {
         memberSelect: sel,
         syncMemberDisplay: () => {},
         populateMemberDropdown: () => {},
-        lastMember: null,
         previewClass: 'al-preview',
         overrideType: 'annual_leave',
         overrideValue: 'AL',
@@ -889,7 +877,7 @@ describe('H. the Sunday a range sets as a rest day is named in the preview and t
     beforeEach(() => { _realWorkingDate = true; });   // the cards' own rest-day count, Sundays included
     /** A Saturday and Monday worked either side of a worked Sunday, found from the roster. */
     const weekend = (() => {
-        for (const m of teamMembers.filter(x => !x.hidden && !x.managerOnly)) {
+        for (const m of LINE) {
             for (let i = 0; i < 365; i++) {
                 const sun = new Date(2026, 9, 4 + i);
                 if (sun.getDay() !== 0) continue;
@@ -903,7 +891,7 @@ describe('H. the Sunday a range sets as a rest day is named in the preview and t
     /** The page's own deps for both cards, inert where a test does not read them. */
     const deps = (/** @type {string} */ name) => ({
         alMember: memberSelect(name), sickMember: memberSelect(name),
-        syncMemberDisplay() {}, syncSickMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
+        syncMemberDisplay() {}, syncSickMemberDisplay() {}, populateMemberDropdown() {},
         updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {},
         getCurrentUser: () => 'A. Admin', showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {},
     });
@@ -1019,7 +1007,7 @@ describe('L. days that already hold leave are counted apart from the new ones', 
     beforeEach(() => { _realWorkingDate = true; });
     /** A member and five days in a row that they work, none a Sunday — found from the roster. */
     const run = (() => {
-        for (const m of teamMembers.filter(x => !x.hidden && !x.managerOnly && !x.startDate)) {
+        for (const m of LINE) {
             /** @type {string[]} */ const days = [];
             for (let i = 0; i < 25 && days.length < 5; i++) {
                 const d = new Date(2027, 2, 1 + i);   // March 2027, before Easter: no bank holiday in reach
@@ -1032,7 +1020,7 @@ describe('L. days that already hold leave are counted apart from the new ones', 
     })();
     /** @type {string[]} */ let toasts = [];
     const deps = (/** @type {string} */ name) => ({
-        alMember: memberSelect(name), syncMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
+        alMember: memberSelect(name), syncMemberDisplay() {}, populateMemberDropdown() {},
         updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {},
         getCurrentUser: () => 'A. Admin', showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {},
         showSuccess: (/** @type {string} */ t) => { toasts.push(t); },
@@ -1084,7 +1072,7 @@ describe('L. days that already hold leave are counted apart from the new ones', 
 describe('M. the Absence card names a day before the start date and the Christmas days as themselves', () => {
     beforeEach(() => { _realWorkingDate = true; });
     const deps = (/** @type {string} */ name) => ({
-        sickMember: memberSelect(name), syncSickMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
+        sickMember: memberSelect(name), syncSickMemberDisplay() {}, populateMemberDropdown() {},
         updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, getCurrentUser: () => 'A. Admin',
         showInChangeAShift() {}, showSuccess() {}, showALConfirm() {}, hideALConfirm() {},
     });
@@ -1096,12 +1084,22 @@ describe('M. the Absence card names a day before the start date and the Christma
         for (const fn of el('sickTo')._on.change ?? []) fn();
         return el('sickPreview').innerHTML;
     };
-    const joiner = teamMembers.find(m => !m.hidden && !m.managerOnly && m.startDate instanceof Date);
+    const joiner = JOINER;
 
     test('Christmas Day and Boxing Day are named, never counted as rest days', () => {
         const html = preview(MEMBER, '2026-12-25', '2026-12-26');
         assert.match(html, /Also: Christmas Day and Boxing Day skipped/);
         assert.doesNotMatch(html, /rest day/);
+    });
+
+    test('a week of absence counts its working days, says how many rest days it skips, and names both ends of the range', () => {
+        const days = Array.from({ length: 6 }, (_, i) => iso10(new Date(2026, 9, 12 + i)));   // Mon 12 to Sat 17 October
+        const who = /** @type {any} */ (LINE.find(m => days.filter(d => !works(m, d)).length > 1));
+        const off = days.filter(d => !works(who, d)).length;
+        const html = preview(who.name, days[0], days[5]);
+        assert.match(html, new RegExp(`<strong>${6 - off} absence days</strong>`));
+        assert.match(html, new RegExp(`Also: ${off} rest days skipped`));
+        assert.match(html.replace(/<[^>]*>/g, ''), new RegExp(`${days[0]} – ${days[5]}`));
     });
 
     test('days before the start date are named as that, never as rest days', () => {
@@ -1121,7 +1119,7 @@ describe('M. the Absence card names a day before the start date and the Christma
         const off = (/** @type {number} */ n) => iso10(new Date(s.getFullYear(), s.getMonth(), s.getDate() + n));
         _allOv = []; _ovMap = new Map();
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
-        initALSection(/** @type {any} */ ({ alMember: memberSelect(/** @type {any} */ (joiner).name), syncMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
+        initALSection(/** @type {any} */ ({ alMember: memberSelect(/** @type {any} */ (joiner).name), syncMemberDisplay() {}, populateMemberDropdown() {},
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
             showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
         el('alFrom').value = off(-2); el('alTo').value = off(6);
@@ -1138,7 +1136,7 @@ describe('M. the Absence card names a day before the start date and the Christma
 // the next ORDINARY Save went past the allowance question unasked — a booking over the allowance, never asked about.
 // The REAL cards and the real allowance rules; the writer is the mock. The member is INVENTED (below).
 const { entitlementFor } = await import('../al-entitlement.js');
-const { isBankHoliday, getPatternShift, CONFIG } = await import('../roster-data.js');
+const { isBankHoliday, getPatternShift } = await import('../roster-data.js');
 /** An invented main-line CEA, on the first week of the line that `fits` — never a colleague, because a failing
  *  assertion prints the receipt, and the receipt names the member beside their leave or absence.
  *  @param {(m: any) => boolean} [fits] */
@@ -1187,7 +1185,7 @@ describe('N. "Save anyway" answers the press it is given, and no later one', () 
         _ovMap = new Map([[rest, swapped]]);
         /** @type {any[]} */ const confirms = [];
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
-        const card = initALSection(/** @type {any} */ ({ alMember: memberSelect(m.name), syncMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
+        const card = initALSection(/** @type {any} */ ({ alMember: memberSelect(m.name), syncMemberDisplay() {}, populateMemberDropdown() {},
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
             showALConfirm: (/** @type {any} */ q) => { confirms.push(q); }, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
         el('alFrom').value = work; el('alTo').value = rest;
@@ -1229,7 +1227,7 @@ describe('N. "Save anyway" answers the press it is given, and no later one', () 
         const [day] = workdays(m, new Date(2027, 5, 1), 1);
         /** @type {any[]} */ const confirms = [];
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
-        initALSection(/** @type {any} */ ({ alMember: memberSelect(m.name), syncMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
+        initALSection(/** @type {any} */ ({ alMember: memberSelect(m.name), syncMemberDisplay() {}, populateMemberDropdown() {},
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
             showALConfirm: (/** @type {any} */ q) => { confirms.push(q); }, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
         el('alFrom').value = day; el('alTo').value = day;
@@ -1255,7 +1253,7 @@ describe('N. "Save anyway" answers the press it is given, and no later one', () 
         const [day] = workdays(m, new Date(2027, 5, 1), 1);
         let refreshed = 0;
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
-        initALSection(/** @type {any} */ ({ alMember: memberSelect(m.name), syncMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
+        initALSection(/** @type {any} */ ({ alMember: memberSelect(m.name), syncMemberDisplay() {}, populateMemberDropdown() {},
             updateALBanner() {}, updateALBookedBox() {}, refreshLeaveViews() { refreshed++; }, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
             showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
         el('alFrom').value = day; el('alTo').value = day;
@@ -1266,7 +1264,7 @@ describe('N. "Save anyway" answers the press it is given, and no later one', () 
 
         _writes.length = 0; refreshed = 0;
         for (const id of ['sickFrom', 'sickTo', 'sickPreview', 'sickSaveBtn', 'sickFeedback']) el(id);
-        initSickSection(/** @type {any} */ ({ sickMember: memberSelect(m.name), syncSickMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
+        initSickSection(/** @type {any} */ ({ sickMember: memberSelect(m.name), syncSickMemberDisplay() {}, populateMemberDropdown() {},
             updateSickBookedBox() {}, refreshLeaveViews() { refreshed++; }, getCurrentUser: () => 'A. Admin', showInChangeAShift() {},
             showSuccess() {}, showALConfirm() {}, hideALConfirm() {} }));
         const [absent] = workdays(m, new Date(2027, 6, 1), 1);
@@ -1285,7 +1283,7 @@ describe('N. "Save anyway" answers the press it is given, and no later one', () 
         _ovMap = new Map([[worked.date, worked]]);
         /** @type {any[]} */ const confirms = [];
         for (const id of ['sickFrom', 'sickTo', 'sickPreview', 'sickSaveBtn', 'sickFeedback']) el(id);
-        initSickSection(/** @type {any} */ ({ sickMember: memberSelect(p.name), syncSickMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
+        initSickSection(/** @type {any} */ ({ sickMember: memberSelect(p.name), syncSickMemberDisplay() {}, populateMemberDropdown() {},
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, getCurrentUser: () => 'A. Admin', showInChangeAShift() {},
             showSuccess() {}, showALConfirm: (/** @type {any} */ q) => { confirms.push(q); }, hideALConfirm() {} }));
         el('sickFrom').value = worked.date; el('sickTo').value = worked.date;
@@ -1326,13 +1324,13 @@ describe('O. the Absence card names a rest day it leaves as it is, and records n
     const QX = inventedCea(m => pairOf(m) !== null);
     const found = { m: QX, ...pairOf(QX) };
     onRosterForEachTest(QX);
-    /** The real card for `found.m`, with the rest day holding Rest Day Working, and `from`–`to` on screen. */
-    const card = (/** @type {string} */ from, /** @type {string} */ to) => {
+    /** The real card for `found.m`, with the rest day holding Rest Day Working (or `over`), and `from`–`to` on screen. */
+    const card = (/** @type {string} */ from, /** @type {string} */ to, over = { type: 'rdw', value: '07:00-15:00' }) => {
         const { m, rest } = /** @type {any} */ (found);
-        const rdw = { id: 'o-rdw', memberName: m.name, date: rest, type: 'rdw', value: '07:00-15:00', source: 'manual' };
+        const rdw = { id: 'o-rdw', memberName: m.name, date: rest, source: 'manual', ...over };
         _ovMap = new Map([[rest, rdw]]); _allOv = [rdw];
         for (const id of ['sickFrom', 'sickTo', 'sickPreview', 'sickSaveBtn', 'sickFeedback']) el(id);
-        initSickSection(/** @type {any} */ ({ sickMember: memberSelect(m.name), syncSickMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
+        initSickSection(/** @type {any} */ ({ sickMember: memberSelect(m.name), syncSickMemberDisplay() {}, populateMemberDropdown() {},
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, getCurrentUser: () => 'A. Admin', showInChangeAShift() {},
             showSuccess() {}, showALConfirm() {}, hideALConfirm() {} }));
         el('sickFrom').value = from; el('sickTo').value = to;
@@ -1348,6 +1346,15 @@ describe('O. the Absence card names a rest day it leaves as it is, and records n
         assert.match(html, /<strong>1 absence day<\/strong>/);
         assert.ok(html.includes(`${fmtPeriodDate(rest)} left as it is: Rest Day Working on a rest day, where an absence would not show`), html);
         assert.doesNotMatch(html, /rest days? (skipped|not counted)/, 'not a bare rest day: something is recorded there');
+    });
+
+    test('LEAVE on the rest day is called leave, in the preview and the receipt, with the pill that removes it', async () => {
+        const { work, rest } = /** @type {any} */ (found);
+        const html = card(work, rest, { type: 'annual_leave', value: 'AL' });
+        assert.ok(html.includes(`${fmtPeriodDate(rest)} left as it is: leave on a rest day, where an absence would not show`), html);
+        _record = async () => ({ workingCount: 1, sundayCount: 0 });
+        for (const fn of el('sickSaveBtn')._on.click ?? []) await fn({});
+        assert.match(el('sickFeedback').textContent, /rest day; the leave recorded here was left as it is.*\(to remove it, select AL on the day in Change a Shift\)/);
     });
 
     test('a range of only that day records nothing, so Save is off', () => {
@@ -1410,7 +1417,7 @@ describe('P. the Spare line and the receipt say what the booking charges', () =>
     const card = (/** @type {string} */ from, /** @type {string} */ to, saved) => {
         _allOv = saved; _ovMap = new Map(saved.map(o => [o.date, o]));
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
-        initALSection(/** @type {any} */ ({ alMember: memberSelect(QS.name), syncMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
+        initALSection(/** @type {any} */ ({ alMember: memberSelect(QS.name), syncMemberDisplay() {}, populateMemberDropdown() {},
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
             showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
         el('alFrom').value = from; el('alTo').value = to;
@@ -1483,7 +1490,7 @@ describe('Q. the Spare line follows the grade held on the booked days', () => {
 
     test('a Spare week booked whole while a CEA says the cap, whatever the grade today', () => {
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
-        initALSection(/** @type {any} */ ({ alMember: memberSelect(QD.name), syncMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
+        initALSection(/** @type {any} */ ({ alMember: memberSelect(QD.name), syncMemberDisplay() {}, populateMemberDropdown() {},
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
             showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
         el('alFrom').value = week[0]; el('alTo').value = week[5];
@@ -1506,11 +1513,11 @@ describe('Q. leave over a worked Boxing Day: the receipt gives the preview’s c
     onRosterForEachTest(QB);
 
     /** Book `from`–`to` on the real card over the Boxing Day RDW; the preview's HTML and the receipt's text. */
-    async function book(/** @type {string} */ from, /** @type {string} */ to, /** @type {number} */ written) {
+    async function book(/** @type {string} */ from, /** @type {string} */ to, /** @type {number} */ written, /** @type {any[]} */ also = []) {
         const rdw = { id: 'q-box', memberName: QB.name, date: BOX, type: 'rdw', value: '06:00-14:00', source: 'manual', createdAt: { seconds: 1_790_000_000 } };
-        _allOv = [rdw]; _ovMap = new Map([[BOX, rdw]]);
+        _allOv = [rdw, ...also]; _ovMap = new Map(_allOv.map(o => [o.date, o]));
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
-        initALSection(/** @type {any} */ ({ alMember: memberSelect(QB.name), syncMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
+        initALSection(/** @type {any} */ ({ alMember: memberSelect(QB.name), syncMemberDisplay() {}, populateMemberDropdown() {},
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
             showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
         el('alFrom').value = from; el('alTo').value = to;
@@ -1528,6 +1535,12 @@ describe('Q. leave over a worked Boxing Day: the receipt gives the preview’s c
         assert.match(preview, /day of leave in lieu earned by working it is taken back/, 'premise: the preview says the day in lieu goes');
         assert.doesNotMatch(said, /Recorded 0 days/, said);
         assert.ok(said.includes(`No days of Annual Leave charged for ${QB.name} — Boxing Day recorded as leave, so the day of leave in lieu earned by working it is taken back`), said);
+    });
+
+    test('Boxing Day with a Monday already booked: nothing new is charged, and the receipt says the Monday was already booked', async () => {
+        const held = { id: 'q-mon', memberName: QB.name, date: MON, type: 'annual_leave', value: 'AL', source: 'manual', createdAt: { seconds: 1_790_000_000 } };
+        const { said } = await book(BOX, MON, 2, [held]);
+        assert.ok(said.includes(`No new days of Annual Leave charged for ${QB.name} (1 already booked) — Boxing Day recorded as leave`), said);
     });
 
     test('Boxing Day and the Monday: "Recorded 1 day", as the preview says, the Boxing Day named apart — never "Recorded 2 days"', async () => {
@@ -1560,7 +1573,7 @@ describe("R. a Dispatcher’s worked bank holiday: the receipt counts the day on
     test('the receipt is "Recorded 1 day", with no day in lieu named — never "Recorded 2 days"', async () => {
         _allOv = []; _ovMap = new Map();
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
-        initALSection(/** @type {any} */ ({ alMember: memberSelect(QR.name), syncMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
+        initALSection(/** @type {any} */ ({ alMember: memberSelect(QR.name), syncMemberDisplay() {}, populateMemberDropdown() {},
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
             showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
         el('alFrom').value = BH; el('alTo').value = BH;
@@ -1612,7 +1625,7 @@ describe('S. the leave card’s preview and receipt name the same skipped days, 
         _allOv = [setRest, freeLeave];
         _ovMap = new Map([[W.setRest, setRest], [W.freeLeave, freeLeave]]);
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
-        initALSection(/** @type {any} */ ({ alMember: memberSelect(QS.name), syncMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
+        initALSection(/** @type {any} */ ({ alMember: memberSelect(QS.name), syncMemberDisplay() {}, populateMemberDropdown() {},
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
             showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
         el('alFrom').value = W.days[0]; el('alTo').value = W.days[6];
@@ -1650,7 +1663,7 @@ describe('S2. both range cards name a Sunday left worked, and say what to do abo
         const turn = { id: 's2', memberName: QW.name, date: SUN, source: 'roster_import', ...held };
         _ovMap = new Map([[SUN, turn]]); _allOv = [turn];
         for (const id of ['From', 'To', 'Preview', 'SaveBtn', 'Feedback']) el(prefix + id);
-        const deps = { syncMemberDisplay() {}, syncSickMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null, updateALBanner() {}, updateALBookedBox() {},
+        const deps = { syncMemberDisplay() {}, syncSickMemberDisplay() {}, populateMemberDropdown() {}, updateALBanner() {}, updateALBookedBox() {},
             updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin', showALConfirm() {}, hideALConfirm() {},
             showInChangeAShift() {}, showSuccess() {} };
         if (prefix === 'al') initALSection(/** @type {any} */ ({ ...deps, alMember: memberSelect(QW.name) }));
@@ -1698,7 +1711,7 @@ describe('T. the leave card on an allowance the page has not got', () => {
         _allOv = []; _ovMap = new Map();
         /** @type {any[]} */ const asks = [];
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
-        initALSection(/** @type {any} */ ({ alMember: memberSelect(QT.name), syncMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
+        initALSection(/** @type {any} */ ({ alMember: memberSelect(QT.name), syncMemberDisplay() {}, populateMemberDropdown() {},
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
             showALConfirm: (/** @type {any} */ q) => { asks.push(q); }, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {}, allowance }));
         el('alFrom').value = day; el('alTo').value = day;
@@ -1792,8 +1805,8 @@ describe('T. the leave card on an allowance the page has not got', () => {
     });
 });
 
-// U. ADMIN AUDIT, 16 DEC 2026 — the picker's day kinds, the wait for the clerks' figures, and the remembered member.
-describe('U. the picker, the wait and the remembered member', () => {
+// U. ADMIN AUDIT, 16 DEC 2026 — the picker's day kinds, and the wait for the clerks' figures.
+describe('U. the picker and the wait', () => {
     test('the day kinds are drawn from READ records only — an unread member gets none, as the preview refuses figures', () => {
         // Teeth: dropping `|| !hasOverrideAuthorityFor(member)` paints a day already holding leave as the roster's
         // shift until the read lands.
@@ -1866,7 +1879,7 @@ describe('U. the picker, the wait and the remembered member', () => {
     test('a range with nothing to book sets no Sunday as a rest day — a correction is written only beside a booking', () => {
         // Teeth (G8): dropping `toWrite > 0 ?` names a worked Sunday the writer will never touch.
         const pick = () => {
-            for (const m of teamMembers.filter(x => !x.hidden && !x.managerOnly)) {
+            for (const m of LINE) {
                 for (let i = 0; i < 365; i++) {
                     const sun = new Date(2026, 9, 4 + i);
                     if (sun.getDay() === 0 && works(m, iso10(sun))) {
@@ -1880,28 +1893,15 @@ describe('U. the picker, the wait and the remembered member', () => {
         assert.ok(found, 'premise: some member works a Sunday');
         const { m, dates } = /** @type {any} */ (found);
         /** @type {any[]} */ const drawn = [];
-        const renderReady = (/** @type {any} */ ctx) => { drawn.push(ctx.sundays); return ''; };
+        const renderReady = (/** @type {any} */ ctx) => { drawn.push([ctx.sundays, ...ctx.sundayNotes.map((/** @type {string} */ w) => w.replace(/<[^>]+>/g, ''))]); return ''; };
         _restDays = new Set(dates);   // every day a rest day: nothing to book
         const { section } = wire({ member: m.name, cfg: { renderReady } });
         setRange(section, dates[0], dates[2]);
-        assert.deepEqual(drawn.at(-1), []);
+        // …so the shift STAYS, and is said to: called a rest day, somebody asking for that Sunday off was told they had it (27 Dec 2026).
+        assert.deepEqual(drawn.at(-1), [[dates[1]], `${fmtPeriodDate(dates[1])} still shows a shift: change it in Change a Shift if it won’t be worked`]);
         _restDays = new Set([dates[0], dates[2]]);   // CONTROL: the Sunday itself booked → named
         section.updatePreview();
-        assert.deepEqual(drawn.at(-1), [dates[1]]);
-    });
-
-    test('the remembered member is chosen through the options — one no longer listed leaves the choice as it was', () => {
-        // Teeth (G8): `memberSelect.value = lastMember` empties a real <select> when the name is not an option.
-        for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
-        const opts = [{ value: 'A. One', selected: true }, { value: 'B. Two', selected: false }];
-        const base = { prefix: 'al', syncMemberDisplay() {}, populateMemberDropdown() {}, previewClass: 'al-preview',
-            overrideType: 'annual_leave', overrideValue: 'AL', savingLabel: 'Record', logLabel: 'AL', validateRange: () => null,
-            renderReady: () => '', successFeedback: () => '', successToast: () => '', getCurrentUser: () => 'A. Admin' };
-        const select = /** @type {any} */ ({ value: 'A. One', options: opts });
-        createRangeBookingSection(/** @type {any} */ ({ ...base, memberSelect: select, lastMember: 'Gone. Person' }));
-        assert.deepEqual([select.value, opts.map(o => o.selected)], ['A. One', [true, false]]);
-        createRangeBookingSection(/** @type {any} */ ({ ...base, memberSelect: select, lastMember: 'B. Two' }));
-        assert.equal(opts[1].selected, true);
+        assert.deepEqual(drawn.at(-1), [[dates[1]], '1 Sunday shift set as a rest day (Sundays aren’t contracted)']);
     });
 });
 
@@ -1912,7 +1912,7 @@ describe('V. the real cards, when the range or the month on show changes', () =>
     /** @type {string[]} */ let did = [];
     const note = (/** @type {string} */ what) => (/** @type {any[]} */ ...a) => { did.push([what, ...a].join(' ')); };
     const deps = () => ({ alMember: memberSelect(MEMBER), sickMember: memberSelect(MEMBER), syncMemberDisplay() {}, syncSickMemberDisplay() {},
-        populateMemberDropdown() {}, lastMember: null, updateALBanner: note('banner'), updateALBookedBox: note('leave list'),
+        populateMemberDropdown() {}, updateALBanner: note('banner'), updateALBookedBox: note('leave list'),
         updateSickBookedBox: note('absence list'), refreshLeaveViews: note('everything'), setALPickerYear: note('year'), getCurrentUser: () => 'A. Admin',
         showALConfirm() {}, hideALConfirm: note('hide'), showInChangeAShift() {}, showSuccess() {} });
     const wired = (/** @type {string} */ prefix, /** @type {(d: any) => any} */ init) => {
@@ -1943,7 +1943,9 @@ describe('V. the real cards, when the range or the month on show changes', () =>
 // W. WHAT ELSE A BOOKING DOES AND SAYS (24 Dec 2026). Each of these could go with this file green.
 describe('W. a range that is refused, a save that lands late, and a staged change it cleared', () => {
     test('a range the card refuses says why, and cannot be saved', () => {
-        const { section } = wire({ cfg: { validateRange: () => 'Maximum range is 1 year.' } });
+        const { section } = wire({ cfg: { validateRange: (/** @type {string[]} */ dates) => (dates.length > 366 ? 'Maximum range is 1 year.' : null) } });
+        setRange(section, '2026-10-05', '2026-10-06');
+        assert.equal(el('alSaveBtn').disabled, false, 'premise: a range it takes can be saved');
         setRange(section, '2026-10-05', '2027-12-05');
         assert.deepEqual([el('alPreview').className, el('alPreview').textContent, el('alSaveBtn').disabled],
             ['al-preview error', 'Maximum range is 1 year.', true]);
@@ -1996,7 +1998,7 @@ describe('X. the leave card names Christmas, and says what each year pays for a 
     const card = (/** @type {string} */ from, /** @type {string} */ to, /** @type {any[]} */ saved) => {
         _allOv = saved; _ovMap = new Map(saved.map(o => [o.date, o]));
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
-        initALSection(/** @type {any} */ ({ alMember: memberSelect(QN.name), syncMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
+        initALSection(/** @type {any} */ ({ alMember: memberSelect(QN.name), syncMemberDisplay() {}, populateMemberDropdown() {},
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
             showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
         el('alFrom').value = from; el('alTo').value = to;
@@ -2019,5 +2021,75 @@ describe('X. the leave card names Christmas, and says what each year pays for a 
         _record = async () => ({ workingCount: 1, sundayCount: 0 });
         await save();
         assert.equal(el('alFeedback').textContent, `✓ Recorded 1 day of Annual Leave for ${QN.name} — 1 day from 2026, 1 day back to 2027`);
+    });
+});
+
+// W. A REFUSAL GOES WITH WHAT WAS REFUSED (27 Dec 2026): it stood beside other dates' preview, and a late one beside
+// somebody else's with no name in it.
+describe('W. a refused booking’s line', () => {
+    /** The dates changed as the picker changes them: the inputs, then the event it fires. */
+    const pickDates = (/** @type {string} */ from, /** @type {string} */ to) => { el('alFrom').value = from; el('alTo').value = to; for (const fn of el('alTo')._on.change) fn({}); };
+    const refuse = () => { _record = async () => { throw new Error('network'); }; };
+
+    test('it goes when the dates change, and not when the page merely redraws', async () => {
+        const { section } = wire();
+        setRange(section, '2026-10-05', '2026-10-07');
+        refuse(); await save();
+        assert.equal(el('alFeedback').textContent, '⚠ Couldn’t save — check your connection and try again.');
+        section.updatePreview();
+        assert.match(el('alFeedback').textContent, /Couldn’t save/, 'a redraw is not a new choice');
+        pickDates('2026-11-02', '2026-11-03');
+        assert.deepEqual([el('alFeedback').textContent, el('alFeedback').className], ['', 'feedback']);
+    });
+
+    test('a delete’s line on the same element, and a receipt, are not this card’s to clear', async () => {
+        const { section } = wire();
+        setRange(section, '2026-10-05', '2026-10-07');
+        refuse(); await save();
+        el('alFeedback').textContent = '⚠ Couldn’t delete — check your connection and try again.';   // the list below, since
+        pickDates('2026-11-02', '2026-11-03');
+        assert.match(el('alFeedback').textContent, /Couldn’t delete/);
+        _record = async () => ({ workingCount: 2 });
+        await save();
+        pickDates('2026-11-09', '2026-11-10');
+        assert.match(el('alFeedback').textContent, /Recorded 2 days/);
+    });
+
+    test('one that comes late names the person and the days, and only then', async () => {
+        const { section, sel } = wire();
+        for (const [move, said] of /** @type {Array<[() => void, string]>} */ ([
+            [() => {}, '⚠ Couldn’t save — check your connection and try again.'],
+            [() => { sel.value = 'S. Siexample'; }, `⚠ ${MEMBER}, Mon 5 – Wed 7 Oct: Couldn’t save — check your connection and try again.`],
+            [() => { sel.value = MEMBER; el('alTo').value = '2026-10-06'; }, `⚠ ${MEMBER}, Mon 5 – Wed 7 Oct: Couldn’t save — check your connection and try again.`],
+        ])) {
+            sel.value = MEMBER;
+            setRange(section, '2026-10-05', '2026-10-07');
+            _record = async () => { move(); throw new Error('network'); };
+            await save();
+            assert.equal(el('alFeedback').textContent, said);
+        }
+    });
+});
+
+// X. "YOUR", NOT "THIS PERSON’S", TO A MEMBER (27 Dec 2026): both cards said it of the reader's own days.
+describe('X. whose days they are', () => {
+    test('a member is told of their own saved changes, a manager of somebody’s', async () => {
+        for (const [whose, words] of /** @type {const} */ ([['your', 'your'], ['their', 'this person’s']])) {
+            _authority = true; _loadFailed = false;
+            const { section } = wire({ cfg: { whose: () => whose } });
+            _authority = false;
+            setRange(section, '2026-10-05', '2026-10-07');
+            assert.equal(el('alPreview').textContent, `Loading ${words} saved changes…`);
+            _loadFailed = 'error';
+            await save();
+            assert.equal(el('alFeedback').textContent, `⚠ Couldn’t load ${words} saved changes — open Saved Changes and select Try again.`);
+        }
+    });
+
+    test('with nobody on the card, only somebody who may choose is told to', () => {
+        wire({ member: '', cfg: { whose: () => 'your' } });
+        assert.equal(el('alPreview').textContent, 'Not available for this account.');
+        wire({ member: '', cfg: { whose: () => 'their' } });
+        assert.equal(el('alPreview').textContent, 'Choose a name in Change a Shift first.');
     });
 });

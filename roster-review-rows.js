@@ -126,8 +126,10 @@ function unreadableParts(a, enterIdle) {
     const { key, s, date } = a;
     const entered = s.chosen === 'entered';
     const tag = unreadableTag(s);
+    const unanswered = tag.cls === 'act-read';
     return {
-        cls: tag.cls === 'act-read' ? ['roster-change-unreadable'] : [],
+        unanswered,
+        cls: unanswered ? ['roster-change-unreadable'] : [],
         tag: `<span class="roster-act ${tag.cls}">${tag.text}</span>`,
         // THE SAVED RECORD AN ANSWER REPLACES IS SHOWN, whoever wrote it: Save deletes an earlier upload's entry too.
         saved: holdsRecord(s) ? `<div class="roster-cb-opt">
@@ -149,7 +151,7 @@ function readingsRow(a, options) {
     const { key, s, date, shiftDisplay } = a;
     const parts = unreadableParts(a, 'Neither — enter it');
     const picked = typeof s.chosen === 'number' ? s.chosen : -1;
-    const skipping = picked < 0 && s.chosen !== 'entered';
+    const skipping = parts.unanswered;
     return { cls: parts.cls, html: `
             <div class="roster-choicebox">
                 <div class="roster-cb-day">

@@ -1229,6 +1229,33 @@ describe('a sign-in on a card grants in place, or reloads', () => {
         assert.deepEqual(seen, ['onEveryGrant', 'onGranted'], 'the first grant\'s steps ran twice');
     });
 
+    for (const which of ['the boot\'s attempt', 'a quiet try']) test(`…but ${which} landing under the form's own sign-in waits for it to settle`, async (t) => {
+        const seen = [];
+        sessionValue = { name: 'G. Miller' };
+        let release = () => {};
+        const hold = () => { silentGate = new Promise(r => { release = /** @type {any} */ (r); }); silentReauthSucceeds = true; };
+        if (which === 'a quiet try') {
+            silentNoAnswer = true;
+            assert.equal(await initCalendarAccess(hooks(seen)), 'none');
+            silentNoAnswer = false;
+            hold();
+            fireWindow('online');
+            await waitFor(() => ops.filter(o => o === 'ensureNamedSession:G. Miller').length === 2, 'the quiet try', 2000);
+        } else { hold(); await bootPastTheBound(t, hooks(seen)); }
+        document.getElementById('calNoConnSignIn')._listeners.get('click')();
+        await waitFor(() => !!document.getElementById('calLockSubmit'), 'the come-back card', 2000);
+        await document.getElementById('calLockSubmit')._listeners.get('click')();
+        loginBusy = true;                                     // Sign in pressed…
+        const answers = silentAnswers;
+        release();                                            // …and the silent success lands under it
+        await waitFor(() => silentAnswers > answers, 'the late silent answer');
+        await drainTurns();
+        assert.deepEqual([getAccessType(), seen], ['none', []], 'granted under the form, before its marker was written');
+        loginBusy = false;
+        await waitFor(() => getAccessType() === 'named', 'the grant once the form had settled', 2000);
+        assert.deepEqual(seen, ['onEveryGrant', 'onGranted']);
+    });
+
     test('…and when the late answer is NO, the no-connection card gives way to the member\'s own sign-in', async (t) => {
         sessionValue = { name: 'G. Miller' };
         /** @type {(v?: any) => void} */ let release = () => {};
@@ -1673,7 +1700,10 @@ describe('a sign-in on a card grants in place, or reloads', () => {
         emitAuth({ uid: 'member-1', isAnonymous: false, email: MILLER_EMAIL });    // the restore lands and is granted
         assert.equal(getAccessType(), 'named', 'premise: granted by the watcher');
         handleAccessLost();                                   // …and lost
+        const answers = silentAnswers;
         release();                                            // the silent attempt succeeds, late
+        for (const end = Date.now() + 60_000; silentAnswers === answers && Date.now() < end;) await flush();   // a count of turns missed it
+        assert.equal(silentAnswers, answers + 1, 'premise: the late answer came');
         await flush();
         assert.equal(getAccessType(), 'none', 'the late silent success re-granted a page whose access had just been refused');
         assert.deepEqual(seen, ['onEveryGrant', 'onGranted']);

@@ -43,8 +43,8 @@ export const blockCommentsOut = (src, blank = () => '') => (IS_PAGE.test(src) ? 
 // block comment goes, and a line comment, a string, a template (with one more inside its `${}`) or a regular expression is
 // stepped over whole, whatever it holds. Counting the quotes before it on its line, as this once did, took the apostrophe
 // of `// don't route 'https://a/**'` for a string's end, and lost the code after it.
-// `blockCommentsOut` above was not simply switched over: fourteen served modules have such a line, and each scan would
-// need looking at. FOR A SCAN OF THE BROWSER SPECS, THE SCRIPTS OR eslint.config.js, USE THIS ONE: those are the files with globs.
+// No served module holds such a string, so `blockCommentsOut` above keeps the bare pattern. FOR A SCAN OF THE BROWSER SPECS,
+// THE SCRIPTS OR eslint.config.js, USE THIS ONE: those are the files with globs.
 const COMMENT = String.raw`\/\*[\s\S]*?\*\/`, SINGLE = String.raw`'(?:[^'\\\n]|\\[\s\S])*'`, DOUBLE = String.raw`"(?:[^"\\\n]|\\[\s\S])*"`;
 const INSIDE = '`(?:[^`\\\\]|\\\\[\\s\\S])*`';   // a template inside another's `${}`
 const HOLE = String.raw`\$\{(?:${COMMENT}|${SINGLE}|${DOUBLE}|${INSIDE}|\{[^{}]*\}|[^{}])*?\}`;
@@ -55,6 +55,15 @@ const TOKEN = new RegExp([COMMENT, SINGLE, DOUBLE, `\`(?:[^\`\\\\$]|\\\\[\\s\\S]
 /** @param {string} s @returns {string} */
 export const blockCommentsOutsideStrings = (s) => s.replace(TOKEN, t => (t.startsWith('/*') ? ''
     : t[0] === '`' ? t.replace(HOLES, hole => '${' + blockCommentsOutsideStrings(hole.slice(2))) : t));
+
+/** What follows the member's prefix in every key `src` builds on `pcPrefix()` (paycalc-migrations.js): called in place, or held
+ *  in a variable first, under whatever name it is imported by. Each runs to the end of its template, `${…}` holes included.
+ *  @param {string} src @returns {string[]} */
+export function payKeyTails(src) {
+    const call = `${/\bpcPrefix\s+as\s+([\w$]+)/.exec(src)?.[1] ?? 'pcPrefix'}\\(\\s*\\)`;
+    const held = [...src.matchAll(new RegExp(`([\\w$]+)\\s*=\\s*${call}`, 'g'))].map(m => m[1]);
+    return [...src.matchAll(new RegExp(`\\$\\{\\s*(?:${[call, ...held].join('|')})\\s*\\}([^\`]*)`, 'g'))].map(m => m[1]);
+}
 
 /** What `src` calls `name`, something it imports: the name after `as`, or the export's own.
  *  @param {string} src @param {string} name @returns {string} */

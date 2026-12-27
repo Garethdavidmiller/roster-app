@@ -9,7 +9,7 @@
  *  copy (`normaliseSurname` in the browser). @param {string} fullName @returns {string} */
 function surnameCore(fullName) { return fullName.split(' ').slice(1).join('').toLowerCase().replace(/[^a-z]/g, ''); }
 
-/** The Firebase Auth email for a teamMembers name ("G. Miller" → "g.miller@myb-roster.local"). `memberEmailFor` in
+/** The Firebase Auth email for a teamMembers name ("A. Example" → "a.example@myb-roster.local"). `memberEmailFor` in
  *  firestore.rules is a third copy: a mismatch with it locks that member out. @param {string} fullName */
 function nameToEmail(fullName) {
     const initial = fullName.split(' ')[0].replace(/[^a-zA-Z]/g, '').toLowerCase();
@@ -17,7 +17,7 @@ function nameToEmail(fullName) {
 }
 
 /** The default password for a teamMembers name. Firebase requires 6 characters, so a short surname is padded by repeating
- *  itself ("N. Tuck" → "tucktu"). @param {string} fullName */
+ *  itself ("A. Exam" → "examex"). @param {string} fullName */
 function nameToPassword(fullName) {
     const surname = surnameCore(fullName);
     // An empty surname cannot be padded: a clear error rather than '' sent to Firebase.

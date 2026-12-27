@@ -465,6 +465,10 @@ test('buildBreakdownRows: SL-skip note only with an active plan; cumulative + bp
     assert.ok(extras.includes('bd-extra'));
     assert.ok(extras.includes('Back pay lump sum (pay award) (estimated)</span><span class="b-val">+£500.00</span>'));
     assert.ok(extras.includes('Holiday Pay Premium (estimated)</span><span class="b-val">+£120.00</span>'));
+    // Read off the payslip, neither is an estimate, and neither row may say so.
+    const paid = buildBreakdownRows({ ...BD_BASE, _bpThisPeriod: 500, _hppForPeriod: 120 });
+    assert.ok(paid.includes('Back pay lump sum (pay award)</span><span class="b-val">+£500.00</span>'));
+    assert.ok(paid.includes('Holiday Pay Premium</span><span class="b-val">+£120.00</span>'));
 });
 
 test('buildBreakdownRows: SL stopped-deducting note (v18.41) — active plan only, outranks the skip', () => {

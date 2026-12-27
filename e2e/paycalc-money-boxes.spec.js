@@ -10,16 +10,12 @@
  * The member is invented (test-fixtures/invented-members.mjs); `__E2E.docs` is empty, so the calendar's suggestions
  * are the base roster's alone. Figures invented.
  */
-import { test, expect, withInventedMember } from './fixtures.js';
-import { collectFatalErrors, seedSession } from './helpers.js';
-import { openInvented, poundsOf, PT_QUIET, payPageReady } from './paycalc-helpers.js';
-import { memberSlug } from '../paycalc-migrations.js';
+import { test, expect } from './fixtures.js';
+import { collectFatalErrors } from './helpers.js';
+import { openInvented, poundsOf, savedPayslips, variedPayslips } from './paycalc-helpers.js';
 
-/** A saved payslip with some premium hours. @param {number} n */
-const hours = n => JSON.stringify({ satH: n % 3 === 0 ? 7 : 0, satM: 0, sunH: 0, sunM: 0, bhH: 0, bhM: 0, bhOtH: 0, bhOtM: 0,
-    otH: 2, otM: 0, rdwH: n % 2 ? 8 : 0, rdwM: 0, boxH: 0, boxM: 0, peer: 0, slSkip: false, otherAdj: 0, noSpecialHours: false, actualNet: null });
-/** @param {number} from @param {number} to */
-const payslips = (from, to) => Object.fromEntries(Array.from({ length: to - from + 1 }, (_, i) => [`p${from + i}`, hours(from + i)]));
+/** Saved payslips with some premium hours and no Sundays. @param {number} from @param {number} to */
+const payslips = (from, to) => variedPayslips(from, to, { sunH: 0 });
 const SIZE = { width: 1366, height: 768 };
 const WARN = 'Type an amount in pounds and pence, for example 1,234.56';
 
@@ -315,16 +311,7 @@ test('money boxes: back pay — the payslip’s figure', async ({ page }) => {
 
 test('money boxes: back pay’s old hourly rate — the one box a CES 2025/26 award needs typed', async ({ page }) => {
     const errors = collectFatalErrors(page);
-    const name = await withInventedMember(page, { name: 'M. Moneyexample', currentWeek: 1, rosterType: 'main', role: 'CES' });
-    const pc = `myb_pc_${memberSlug(name)}_`;
-    await page.setViewportSize(SIZE);
-    await page.clock.setFixedTime(new Date('2025-10-28T09:00:00Z'));
-    await seedSession(page, name);
-    await page.addInitScript(PT_QUIET);
-    await page.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); },
-        Object.fromEntries(Object.entries({ setup: '1', setup_2025_26: '1', code: '1257L', ...payslips(37, 43) }).map(([k, v]) => [`${pc}${k}`, v])));
-    await page.goto('/paycalc.html?payday=2025-10-24');
-    await payPageReady(page);
+    await openInvented(page, { name: 'M. Moneyexample', clock: '2025-10-28T09:00:00Z', payday: '2025-10-24', size: SIZE, fields: { role: 'CES' }, seed: payslips(37, 43) });
     await openCard(page, 'backPayCardToggle', 'backPayBody');
     await expect(page.locator('#bpAwardScope'), 'premise: the old rate is not on record').toContainText('Fill in both hourly rates');
     await type(page, 'oldRate', '20.50abc');
@@ -338,6 +325,14 @@ test('money boxes: back pay’s old hourly rate — the one box a CES 2025/26 aw
     await expect(page.locator('#oldRateUnreadable')).toBeHidden();
     await expect(page.locator('#backPayTotalAmt'), 'a whole rate works the lump out').toHaveText(/^£\d/);
     expect(errors).toHaveLength(0);
+});
+
+test('back pay: one award year’s old rate never fills the box another year asks for', async ({ page }) => {
+    await openInvented(page, { name: 'M. Moneyexample', clock: '2026-08-29T09:00:00Z', payday: '2026-08-28', fields: { role: 'CES' }, seed: savedPayslips(37, 55) });
+    await expect(page.locator('#oldRate'), 'premise: 2026/27’s old rate is on record').toHaveValue('21.81');
+    await page.locator('#tyTab0').click();
+    await expect(page.locator('#newRateInput'), 'premise: 2025/26 is on screen').toHaveValue('21.81');
+    await expect(page.locator('#oldRate'), 'not on record, so blank for the member to fill in').toHaveValue('');
 });
 
 // Its two sisters, the premium off the payslip and back pay's, keep the last figure; this one lost it (audit, 26 Dec 2026).

@@ -29,9 +29,9 @@
 }
 .lb-overlay.visible { display: flex; }
 .lb-overlay.open    { opacity: 1; }
-/* A notice that has just opened by itself takes no taps for half a second: one already on its way was aimed at the page
-   (overlay-tap.js → `noticeArriving`). The tap lands on the overlay, which ignores it, never on the page beneath. */
-.notice-arriving .lb-content { pointer-events: none; }
+/* What has just opened by itself takes no taps for half a second: one already on its way was aimed at the page
+   (overlay-tap.js → `arriving`). The tap lands on the overlay, which ignores it, never on the page beneath. */
+.overlay-arriving .lb-content { pointer-events: none; }
 
 /* iOS Safari ignores overflow:hidden on body — position:fixed is required to prevent
    the page from scrolling behind an open lightbox. */
@@ -142,8 +142,8 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 }
 /* THE ✕ STAYS WHILE A LONG PANEL SCROLLS (iOS has no system Back). STICKY, NOT ABSOLUTE: `pinCloseButton`
    (overlay.js) adds this class with lengths MEASURED on the panel (`--lb-pin-y`/`-x`/`-after`), so at rest
-   nothing moves. The ✕ alone, not the title (a masthead a fifth of a phone tall); scrolled, it takes a disc
-   of its panel's colour (`.is-scrolled`). */
+   nothing moves. The ✕ alone, not the title (a masthead a fifth of a phone tall). It is a disc already on
+   every panel but the occasion cards, whose own takes one once scrolled (index-panels.css). */
 .lb-close.lb-close--pinned {
     position: sticky;
     top: var(--lb-pin-y);
@@ -157,8 +157,6 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     border-radius: 50%;
     transition: color var(--dur-med) var(--ease-standard), background-color var(--dur-med) var(--ease-standard);
 }
-/* The two occasion cards alone: every other ✕ is a disc already. */
-.notice-lb-content--season.is-scrolled > .lb-close--pinned { background-color: var(--lb-close-disc, white); }
 @media (prefers-reduced-motion: reduce) { .lb-close.lb-close--pinned { transition: none; } }
 
 /* BOTTOM SHEETS ON A PHONE (owner, 29 Nov 2026): `.lb-sheet` on an overlay — the Calendar's day, leave and month
@@ -166,7 +164,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
    panel rises from the bottom edge under a pointer-only handle, `.lb-sheet-grab`, whose drag closes it
    (sheet-drag.js, which asks `--lb-sheet`, never a width: this query is the breakpoint, and index.css's own sheet
    rules ask the same, sheet-drag.test.mjs). Wider, and on paper, nothing here applies. The page is DIMMED, NOT
-   BLURRED. Each panel keeps its own surface and names its ground (`--sheet-ground`, behind a scrolled handle and ✕),
+   BLURRED. Each panel keeps its own surface and names its ground (`--sheet-ground`, behind a scrolled handle),
    its handle's colour (`--sheet-grab`) and its side padding (`--sheet-pad-x`, which the handle spans). The slide
    is a class-level PAIR (lightbox-transform-parity.test.mjs). `:not(#lb-sheet)` lends the shape an id's weight,
    so a panel themed by its id (the Calendar's three) takes it without restating it. */
@@ -204,8 +202,9 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
         border-radius: var(--radius-pill); background: var(--sheet-grab);
     }
     .lb-sheet .lb-content.is-scrolled .lb-sheet-grab { background: var(--sheet-ground); }
-    /* The ✕ level with the first line under the handle, on every sheet (a title's 6px below the bar meets it). */
-    .lb-sheet .lb-content > .lb-close:not(#lb-sheet) { top: 23px; --lb-close-disc: var(--sheet-ground); }
+    /* The ✕ level with the first line under the handle, on every sheet (a title's 6px below the bar meets it), and over the
+       handle's strip, which crosses the top of its 44px. */
+    .lb-sheet .lb-content > .lb-close:not(#lb-sheet) { top: 23px; z-index: 2; }
     .lb-sheet .picker-top { top: 0; margin-top: 0; padding-top: 0; }   /* a sheet has no top padding to cover */
     .lb-sheet .picker-top > .lb-close { top: 23px; }
     .lb-sheet .picker-head { padding-top: 6px; }
@@ -250,7 +249,8 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     font-size: var(--type-body);
     line-height: 1.4;
 }
-.dialog-input {
+/* The date's button stands in for its field (date-picker.js) and does not take the field's class, as a dropdown's does. */
+.dialog-input, .dialog-lb-content .date-trigger {
     font-size: var(--type-medium);   /* >=16px — never trip iOS focus-zoom on a focusable field */
     padding: 10px 12px;
     width: 100%; min-height: 44px;
@@ -261,6 +261,10 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     box-shadow: inset 0 0 0 1px var(--border-control);
     color: var(--primary-blue);
 }
+.dialog-lb-content :is(.date-trigger--empty, .fieldpick:has(+ select > option[value=""]:checked)) { color: var(--text-light); }   /* nothing chosen yet */
+/* The one line under a field at fault (SATIN_DESIGN_LANGUAGE.md §0.3 A): in the markup and empty until there is one. */
+.dialog-lb-content .field-error { margin: 0; color: var(--error-text); font-size: var(--type-small); line-height: 1.4; }
+.dialog-lb-content .field-error:not(:empty) { margin-top: 4px; }
 /* A dialog's one option (overlay.js `confirmWithOption`): the shared drawn box, its whole row the label and the target. */
 .dialog-option { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; color: var(--text-dark); line-height: 1.4; }
 .dialog-option-text { display: grid; gap: 2px; font-size: var(--type-body); font-weight: 600; }
@@ -303,8 +307,8 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 /* ── THE `-confirm`/`-cancel` MODIFIERS ARE ALSO AN IDENTITY, NOT ONLY A COLOUR ─────────────────
    `confirmDialog`/`promptDialog` BUILD their dialog and remove it on close, so at any moment at
    most one `.dialog-btn-confirm` exists — which is what lets a caller (and every e2e spec) mean
-   "the affirmative of the dialog that is open" by it. Static markup wearing the same class breaks
-   that permanently (the selector then resolves to a button inside a CLOSED lightbox). */
+   "the affirmative of the dialog that is open" by it. A page with a static form wearing the same class
+   must say `.dialog-overlay .dialog-btn-confirm` in its specs (Satin §0.3 A), or they find a CLOSED one's button. */
 
 /* ============================================================
    ABOUT LIGHTBOX (#iconLightbox) — every app page; about-lightbox.js.
@@ -406,7 +410,6 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
    `text-decoration: inherit` is load-bearing: a decoration does not PROPAGATE into an atomic inline. */
 .login-reset-clause { display: inline-block; text-decoration: inherit; }
 .login-reset-request[hidden] { display: none; }
-.login-reset-request:disabled { opacity: 0.6; cursor: default; }
 /* Two credential failures in a row: the member is not mistyping, they are locked out. The link does
    not MOVE or change wording — only its weight — because a control that relocates at the moment of
    frustration is harder to use, not easier. Colour only would be too weak at this size on white. */

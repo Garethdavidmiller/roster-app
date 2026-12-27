@@ -61,7 +61,7 @@ for (const [what, err, asked, want] of /** @type {Array<[string, unknown, object
         { retry: true, title: 'Couldn’t get the code', says: /No answer came back/, never: /Bad gateway/ }],
     ['an answer with no code in it', null, {}, { retry: true, title: 'Couldn’t get the code', says: /no code to show/ }],
     ['no answer in time, for a lost phone', timedOut(), { lostDevice: true },
-        { retry: true, title: 'Couldn’t get the code', says: /old password may already have stopped working[\s\S]*tick the box again/ }],
+        { retry: true, title: 'Couldn’t get the code', says: /old password may already have stopped working[\s\S]*Try again\. The box will still be ticked\.$/ }],
 ])) {
     test(`no code came back: ${what}`, () => {
         const { retry, note } = codeFailure(NAME, err, asked);

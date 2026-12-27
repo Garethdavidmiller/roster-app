@@ -64,7 +64,8 @@ jobs:
 
       - name: Crashes during the tests
         if: ${{ !cancelled() }}
-        run: coredumpctl list --no-pager 2>/dev/null | tail -15 || echo "No crashes recorded."
+        run: |
+          coredumpctl list --no-pager 2>/dev/null | tail -15 | grep . || echo "No crashes recorded."
 
       - name: Upload Playwright report on failure
         if: failure()

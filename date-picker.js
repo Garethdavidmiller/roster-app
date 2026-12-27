@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * date-picker.js — brand-styled single-date picker for the Operations date fields, Admin's week jump and Team View's
- * week jump. Its CSS (`.dp-*`, `.date-trigger`) is in shared.css because three pages use it.
+ * week jump. Its CSS (`.dp-*`, `.date-trigger`) is in shared-overlays.css because three pages use it.
  *
  * WHY: a native `<input type="date">`'s glyph and popup are drawn by the browser and can't be themed. This puts a
  * styled trigger button in its place that opens a modal month calendar, built on `createLightbox`.
@@ -11,7 +11,7 @@
  * non-Saturday forward on `change`). The picker only SETS `input.value` and dispatches `input`+`change`; a per-input
  * `change` listener then re-reads the (possibly consumer-normalised) value into the trigger label.
  *
- * ON A PHONE THE CALENDAR RISES FROM THE BOTTOM EDGE (owner decision), by shared.css's `.lb-sheet`, under a
+ * ON A PHONE THE CALENDAR RISES FROM THE BOTTOM EDGE (owner decision), by the shared `.lb-sheet`, under a
  * pointer-only handle whose drag closes it through the lightbox's own close (sheet-drag.js): a dismissal, so no date is
  * written. Wider, a centred dialog.
  *
@@ -296,7 +296,7 @@ function _ensurePicker() {
             const cur = input.value ? parseISODate(input.value) : new Date();
             _yr = cur.getFullYear();
             _mo = cur.getMonth();
-            titleEl.textContent = _pendingTitle || input.getAttribute('aria-label') || 'Choose a date';
+            titleEl.textContent = _pendingTitle || _nameOf(input) || 'Choose a date';
             _render();
             _renderQuick();
         },
@@ -316,6 +316,10 @@ function _ensurePicker() {
     return _picker;
 }
 
+/** What a date field is called: its own `aria-label`, or the words of the `<label>` over it.
+ *  @param {HTMLInputElement} input @returns {string} */
+const _nameOf = (input) => input.getAttribute('aria-label') || input.labels?.[0]?.textContent?.trim() || '';
+
 /**
  * Progressively enhance each `<input type="date">` named in `inputIds` (header). Call once, after the owning cards have
  * set their defaults, so the first label is right; missing ids are skipped. `shortMonth`: `shortLabel`.
@@ -334,7 +338,7 @@ export function initDatePickers(inputIds, { shortMonth = false } = {}) {
         const trigger = document.createElement('button');
         trigger.type = 'button';
         trigger.className = 'date-trigger';
-        const label = input.getAttribute('aria-label') || 'Date';
+        const label = _nameOf(input) || 'Date';
 
         /** Reflect the input's CURRENT value, and whether it may be changed, into the trigger. */
         const _sync = () => {

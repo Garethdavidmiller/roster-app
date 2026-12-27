@@ -12,7 +12,7 @@
  *                          period; the GRID, the tax years and `payslipMayBeInHand` are the REAL ones
  *                          (loaded through `?real`), so a date a test pins is the app's own date
  *   paycalc-settings.js  — mocked: getEffectiveContr→140, a controllable pro-rate, grade and rate
- *   ls.js / roster-data.js — mocked (no Firebase transitive deps)
+ *   roster-data.js       — mocked (no Firebase transitive deps); ls.js is the real one, over memory storage
  *   paycalc-calc.js / paycalc-migrations.js / paycalc-hpp-schedule.js — imported real (pure)
  */
 import { test, describe, mock, beforeEach } from 'node:test';
@@ -1412,6 +1412,13 @@ describe('the rough 2025/26 premium names last January\'s premium, which no reco
         runYtd(t, 61, '60', 45000);                           // covering the 15 Jan 2027 payslip
         assert.match(blockEl('basis').textContent, /^Rough estimate/, 'premise: the estimate is drawn');
         assert.doesNotMatch(blockEl('basis').textContent, /too high/);
+        // …and it did come out: with £0 recorded for that payslip the same pay earns £300's worth more.
+        const amount = () => Number(blockEl('amount').textContent.replace(/[£,]/g, ''));
+        const taken = amount();
+        _ls.set(hppModeKey(TY25), JSON.stringify({ mode: 'exact', exact: '0' })); _ls.set(hppActualKey(TY25), '0.00');
+        _resetDom(); t.mock.timers.reset();
+        runYtd(t, 61, '60', 45000);
+        assert.ok(Math.abs(amount() - taken - 300 * HPP_FRACTION) < 0.011, 'last year’s premium was priced as this year’s premium pay');
     });
 
     test('2026/27\'s January premium with NO 2025/26 figure stored is said — never read as £0', (t) => {

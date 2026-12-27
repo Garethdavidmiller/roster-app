@@ -109,12 +109,13 @@ test('every file the script’s usage line names is one .gitignore excludes', { 
     for (const name of named) assert.notEqual(git(['check-ignore', '-q', '--no-index', '--', name]), null, `git would track ${name}`);
 });
 
+// Built from the constant, so neither needle is written out in this file; one pair, for the scan and for the test of it.
+const marker = new RegExp(`"format"\\s*:\\s*"${LEAVE_FILE_FORMAT.replace(/[-]/g, '\\-')}"`);
+const seal = new RegExp(['"digest"', '\\s*:\\s*', '"sha256:[0-9a-f]{64}"'].join(''));
+
 test('no TRACKED file is a real leave file', () => {
     const tracked = repoFiles(ROOT);
     assert.ok(tracked.length > 200, `only ${tracked.length} tracked files listed — the listing is broken`);
-    // Built from the constant, so neither needle is written out in this file.
-    const marker = new RegExp(`"format"\\s*:\\s*"${LEAVE_FILE_FORMAT.replace(/[-]/g, '\\-')}"`);
-    const seal = new RegExp(['"digest"', '\\s*:\\s*', '"sha256:[0-9a-f]{64}"'].join(''));
     const BINARY = new Set(['.png', '.jpg', '.jpeg', '.ico', '.gif', '.webp', '.woff', '.woff2', '.pdf', '.zip', '.gz', '.xlsx', '.mp4']);
     const offenders = [];
     for (const f of tracked) {
@@ -132,8 +133,6 @@ test('no TRACKED file is a real leave file', () => {
 });
 
 test('the needles still find a real leave file — guard the guard', () => {
-    const marker = new RegExp(`"format"\\s*:\\s*"${LEAVE_FILE_FORMAT.replace(/[-]/g, '\\-')}"`);
-    const seal = new RegExp(['"digest"', '\\s*:\\s*', '"sha256:[0-9a-f]{64}"'].join(''));
     const real = JSON.stringify({ format: LEAVE_FILE_FORMAT, version: 1, digest: `sha256:${'c'.repeat(64)}` }, null, 1);
     assert.ok(marker.test(real) && seal.test(real));
     // …and not a plan's example, whose seal is elided.

@@ -158,6 +158,15 @@ describe('the e2e Firebase stub', () => {
         assert.deepEqual([heard[0], heard.at(-1), stub.getAuth().currentUser.email], ['nobody', 'c.example@myb-roster.local', 'c.example@myb-roster.local']);
     });
 
+    test('while the kept sign-in is being restored nobody is signed in, and authStateReady waits for whoever it is', async () => {
+        signedInAs(MEMBER);
+        G.__E2E_AUTH.restoreDue = Date.now() + 30;
+        const auth = stub.getAuth();
+        assert.equal(auth.currentUser, null);
+        await auth.authStateReady();
+        assert.equal(auth.currentUser?.email, nameToEmail(MEMBER));
+    });
+
     test('a document listener is answered from its collection, and one that has been dropped hears nothing', async () => {
         signedInAs(MEMBER, { docsByQuery: { huddles: [{ id: 'a', date: '2026-12-01' }, { id: 'b', date: '2026-12-02' }] } });
         /** @type {string[]} */ const heard = [], newest = stub.query(stub.collection({}, 'huddles'), stub.orderBy('date', 'desc'), stub.limit(1));
@@ -182,6 +191,9 @@ describe('the e2e Firebase stub', () => {
         assert.deepEqual([answer, G.__E2E.setWrites.length, (await stub.getDocFromCache(ref)).metadata.hasPendingWrites, (await all('overrides')).metadata.fromCache], ['waiting', 1, true, true]);
         await assert.rejects(stub.runTransaction({}, async () => {}), { code: 'unavailable' });
         await assert.rejects(stub.getDoc(at('staffContact', MEMBER)), { code: 'unavailable' });
+        G.__E2E.docsByPath = { huddles: [{ id: 'a' }] };
+        assert.equal((await stub.getDoc(at('huddles', 'a'))).exists(), true, 'premise: this device holds it');
+        await assert.rejects(stub.getDocFromServer(at('huddles', 'a')), { code: 'unavailable' }, 'the server was not asked');
         for (const needsServer of [() => user.getIdToken(true), () => stub.signInWithEmailAndPassword({}, 'a@b.c', 'pw')]) await assert.rejects(needsServer(), { code: 'auth/network-request-failed' });
         wire.navigator.onLine = true;
         for (const f of online) f();

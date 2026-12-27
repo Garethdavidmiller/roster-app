@@ -5,9 +5,8 @@
 //
 // Owns: element lookup by prefix, the preview's guard chain (no member / no dates / bad range), and the whole save → feedback → refresh flow, with each kind of failure worded.
 // …and when a booking stops at the over-allowance bar (`stopsAtTheBar`), the same for both cards.
-// Does NOT own: the AL entitlement maths, the Spare note or which rest days are skipped — admin-al.js injects them
-// (overageFor / renderReady / project). NEITHER CARD ASKS ABOUT A REST DAY (owner decision):
-// the leave card skips each one, and its preview and receipt name them.
+// Does NOT own: the AL entitlement maths, the Spare note or which rest days are skipped — admin-al.js injects them (overageFor /
+// renderReady / project). NEITHER CARD ASKS ABOUT A REST DAY (owner decision): the leave card skips each, and names it.
 //
 // ── ONE PICTURE OF THE MEMBER, AND THE SAVE ACTS ON THE ONE ON SCREEN NOW ──
 // What a save will do is decided by `_plan`, and the preview draws it. The Save click decides AGAIN, and refuses
@@ -21,7 +20,7 @@ import { recordRangeOverrides, formatDisplay, buildMemberDateMap, isSaveInFlight
          hasOverrideAuthorityFor, getAllOverrides } from './admin-overrides.js';
 import { loadFailedFor, DELETE_REFUSED } from './admin-override-store.js';
 import { unreadLine } from './admin-override-coverage.js';
-import { keepWholeHtml, receiptListNode, tuckStops } from './admin-period-dates.js';
+import { keepWholeHtml, receiptListNode, tuckStops, fmtPeriodDate, fmtPeriodRange } from './admin-period-dates.js';
 import { buildRangePicker, getDateRange } from './admin-rangepicker.js';
 import { buildSaveReceipt } from './admin-save-receipt.js';
 import { rangeSundayCorrections, rangeWorkedSundays, yearShiftWords, sundayShiftWords, workedSundayWords, workedSundayLine, bookingTally,
@@ -33,20 +32,21 @@ import { unconfirmedWriteLine, saveFailureMessage, signedOutLine, SIGNED_OUT_COD
 import { scrollMotion } from './card-collapse.js';
 import { STILL_SAVING_LINE } from './slow-save.js';
 
-/** What a failed save says, by what went wrong. @param {unknown} err @returns {string} */
-function rangeFailureLine(err) {
+/** What a failed save says. @param {unknown} err @param {string} [about] whose and which days, once the card shows others @returns {string} */
+function rangeFailureLine(err, about = '') {
+    const warn = `⚠ ${about}`;
     const e = /** @type {{ partialCommit?: boolean, code?: string, message?: string }} */ (err ?? {});
     // Signed out while a chunk waited, said of THIS BOOKING, or of the rest of it once a part landed; or refused
     // because an earlier write on this page is unconfirmed.
     const unsure = unconfirmedWriteLine(err, 'this booking', 'Saved Changes');
-    if (unsure) return '⚠ ' + (e.partialCommit && e.code === SIGNED_OUT_CODE ? signedOutLine('the rest of this booking', 'Saved Changes') : unsure);
+    if (unsure) return warn + (e.partialCommit && e.code === SIGNED_OUT_CODE ? signedOutLine('the rest of this booking', 'Saved Changes') : unsure);
     // A long range failed after earlier chunks committed; Saved Changes has already been resynced. A later part
     // REFUSED because a colleague had changed a day is said as that, not as the connection.
     if (e.partialCommit) return e.code === DELETE_REFUSED
-        ? '⚠ Someone else has changed a day in this range, so it stopped part-way — some days are saved. The saved changes list has been refreshed; check it before trying again.'
-        : '⚠ The connection dropped part-way — some days may already be saved. The saved changes list has been refreshed; check it before trying again.';
+        ? warn + 'Someone else has changed a day in this range, so it stopped part-way — some days are saved. The saved changes list has been refreshed; check it before trying again.'
+        : warn + 'The connection dropped part-way — some days may already be saved. The saved changes list has been refreshed; check it before trying again.';
     // The week grid's own wording: a refusal's own words, or `permission-denied` as a sign-in problem, not the connection.
-    return '⚠ ' + saveFailureMessage(err);
+    return warn + saveFailureMessage(err);
 }
 
 /**
@@ -100,7 +100,7 @@ function writtenLines(receipt, planned, { sundayCount, cleared = [] }) {
  * @param {HTMLSelectElement} cfg.memberSelect The (hidden) member dropdown for this section.
  * @param {Function} cfg.syncMemberDisplay
  * @param {Function} cfg.populateMemberDropdown
- * @param {string|null} cfg.lastMember Last-used member name from localStorage.
+ * @param {() => 'their'|'your'} [cfg.whose] Whose days they are to the reader, asked live: a colleague's, or their own.
  * @param {string} cfg.previewClass Base class of the preview element (' empty'/' error'/' ready' is appended).
  * @param {string} cfg.overrideType 'annual_leave' | 'sick'
  * @param {string} cfg.overrideValue 'AL' | 'SICK'
@@ -108,7 +108,7 @@ function writtenLines(receipt, planned, { sundayCount, cleared = [] }) {
  * @param {string} cfg.logLabel console.error prefix.
  * @param {(dates: string[]) => (string|null)} cfg.validateRange Range-length rule → error message or null.
  * @param {(ctx: { member: string, dates: string[], memberObj: any, memberOvByDate: Map<string, any>|null,
- *   rangeStr: string, projection: any, sundays: string[], sundayNotes: string[] }) => string} cfg.renderReady
+ *   rangeStr: string, whose: 'their'|'your', projection: any, sundays: string[], sundayNotes: string[] }) => string} cfg.renderReady
  *   Ready-state innerHTML. `sundays` are the ones with a shift on them, which are not rest days: those this save will set
  *   as rest, and those it leaves worked. `sundayNotes` says so in words, for each kind there is.
  * @param {(recorded: number, member: string, alreadyBooked: number, free: number, capFreed: number, shift?: string,
@@ -150,14 +150,10 @@ export function createRangeBookingSection(cfg) {
     const feedbackEl = /** @type {HTMLElement} */ (document.getElementById(cfg.prefix + 'Feedback'));
 
     cfg.populateMemberDropdown(cfg.memberSelect);
-    // Through the options: a remembered member no longer listed leaves the dropdown as it was, where `.value` would
-    // empty it.
-    if (cfg.lastMember) {
-        for (const o of cfg.memberSelect.options) if (o.value === cfg.lastMember) { o.selected = true; break; }
-    }
     cfg.syncMemberDisplay();
+    const whose = () => cfg.whose?.() ?? 'their';
 
-    // The dropdown is hidden and kept in sync by admin-app.js, so it needs no change handler.
+    // The dropdown is hidden; admin-app.js sets it at sign-in and keeps it in sync, so it needs no change handler.
 
     /** The raw range; updatePreview validates it. @returns {string[]|null} */
     function getDates() {
@@ -165,6 +161,7 @@ export function createRangeBookingSection(cfg) {
     }
 
     let saving = false;
+    let refusal = '';   // this card's own, by its words: the list below reports its deletes on the same line
 
     /**
      * Every write to this card's feedback line goes through here, so an earlier message's fade can never hide a later
@@ -175,6 +172,7 @@ export function createRangeBookingSection(cfg) {
         holdFeedback(feedbackEl);
         feedbackEl.className = kind ? `feedback ${kind}` : 'feedback';
         if (text !== undefined) { setStatus(feedbackEl, text); offerReload(feedbackEl); }
+        refusal = kind === 'error' ? feedbackEl.textContent ?? '' : '';
     }
 
     function _setEmpty(/** @type {string} */ msg) {
@@ -198,9 +196,10 @@ export function createRangeBookingSection(cfg) {
         const ovByDate = memberObj ? buildMemberDateMap(memberObj.name) : null;
         const projection = cfg.project({ member, dates, memberObj, ovByDate });
         const toWrite = projection.writing.length;
-        // Only ever alongside a day of the booking.
-        const sundays = toWrite > 0 ? rangeSundayCorrections({ dates, memberObj, ovByDate }) : [];
-        const workedSundays = rangeWorkedSundays({ dates, memberObj, ovByDate });
+        // Rest days only alongside a day of the booking: with none, a Sunday the BASE roster works goes on showing its shift.
+        const rostered = rangeSundayCorrections({ dates, memberObj, ovByDate });
+        const sundays = toWrite > 0 ? rostered : [];
+        const workedSundays = [...rangeWorkedSundays({ dates, memberObj, ovByDate }), ...(toWrite > 0 ? [] : rostered)].sort();
         // For Change a Shift to show once saved: a range can start on a rest day the week before.
         const firstWritten = projection.writing[0] ?? dates[0];
         return { memberObj, ovByDate, projection, toWrite, sundays, workedSundays, firstWritten };
@@ -210,7 +209,8 @@ export function createRangeBookingSection(cfg) {
         const member = cfg.memberSelect.value;
         const dates  = getDates();
 
-        if (!member)                         { _setEmpty('Choose a name in Change a Shift first.'); return; }
+        // Nobody, for a member, is somebody who has left the roster: there is no name for them to choose.
+        if (!member)                         { _setEmpty(whose() === 'your' ? 'Not available for this account.' : 'Choose a name in Change a Shift first.'); return; }
         if (!fromInput.value || !toInput.value) { _setEmpty('Select a date range to see a preview.'); return; }
         if (dates === null)                  { _setError('The end date must be on or after the start date.'); return; }
 
@@ -218,7 +218,7 @@ export function createRangeBookingSection(cfg) {
         if (rangeErr) { _setError(rangeErr); return; }
         // NO FIGURES FROM RECORDS THAT HAVE NOT BEEN READ (admin-override-coverage.js): an unread member's empty
         // slice would count no leave taken and skip a swapped-in day. The Save click refuses in the same state.
-        if (!hasOverrideAuthorityFor(member)) { _setEmpty(unreadLine(loadFailedFor(member), { preview: true })); return; }
+        if (!hasOverrideAuthorityFor(member)) { _setEmpty(unreadLine(loadFailedFor(member), { preview: true, whose: whose() })); return; }
 
         const fromDisp = formatDisplay(dates[0]);
         const toDisp   = formatDisplay(dates[dates.length - 1]);
@@ -228,9 +228,9 @@ export function createRangeBookingSection(cfg) {
         const p = _plan(member, dates);
         previewEl.className = cfg.previewClass + ' ready';
         previewEl.innerHTML = tuckStops(cfg.renderReady({
-            member, dates, memberObj: p.memberObj, memberOvByDate: p.ovByDate, rangeStr,
+            member, dates, memberObj: p.memberObj, memberOvByDate: p.ovByDate, rangeStr, whose: whose(),
             projection: p.projection, sundays: [...p.sundays, ...p.workedSundays],
-            sundayNotes: [sundayShiftWords(p.sundays.length), ...workedSundayWords(p.workedSundays, p.ovByDate).map(w => keepWholeHtml(w))].filter(Boolean),
+            sundayNotes: [sundayShiftWords(p.sundays.length), ...workedSundayWords(p.workedSundays, p.ovByDate, p.memberObj).map(w => keepWholeHtml(w))].filter(Boolean),
         }));
 
         // `saving` first: this also runs on a date change and a redraw, so while a held save waits it would re-arm
@@ -294,6 +294,8 @@ export function createRangeBookingSection(cfg) {
 
     function onDateChange() {
         cfg.beforePreview?.();
+        // A refusal is about the days it refused (`dropRefusals`, admin-app.js).
+        if (refusal && feedbackEl.textContent === refusal) _say('', '');
         updatePreview();
         cfg.afterDateChange?.();
         // A whole range picked: the next step is the Record button.
@@ -410,7 +412,7 @@ export function createRangeBookingSection(cfg) {
         if (!member || !dates || !dates.length) return;
 
         // Not on a record that has not been read (header).
-        if (!hasOverrideAuthorityFor(member)) { _say('error', `⚠ ${unreadLine(loadFailedFor(member))}`); return; }
+        if (!hasOverrideAuthorityFor(member)) { _say('error', `⚠ ${unreadLine(loadFailedFor(member), { whose: whose() })}`); return; }
         // NOR ON AN ALLOWANCE STILL BEING READ, which can arrive after the records: wait, bounded, locked as a save
         // is, then go on only for the member and range still on screen.
         const waited = cfg.allowance?.state() === 'checking';
@@ -448,8 +450,9 @@ export function createRangeBookingSection(cfg) {
             _onWritten(written, member, dates, plan, receipt);
         } catch (err) {
             console.error(`[Admin] ${cfg.logLabel} save failed:`, err);
-            // A change staged on a day that DID land was cleared, and is named.
-            _say('error', withClearedDays(rangeFailureLine(err), /** @type {{ cleared?: any[] }} */ (err ?? {}).cleared ?? []));
+            // A change staged on a day that DID land was cleared, and is named; so is whose booking it was, once the card has moved on.
+            const about = _stillOn(member, dates) ? '' : `${member}, ${dates.length === 1 ? fmtPeriodDate(dates[0]) : fmtPeriodRange(dates[0], dates[dates.length - 1])}: `;
+            _say('error', withClearedDays(rangeFailureLine(err, about), /** @type {{ cleared?: any[] }} */ (err ?? {}).cleared ?? []));
         } finally {
             // Only the LABEL: updatePreview() governs the disabled state, right for both outcomes. Forcing
             // disabled=false would leave Record clickable with nothing selected.

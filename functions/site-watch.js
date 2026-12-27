@@ -8,12 +8,12 @@
  *
  *   1. TWO LOOKS, HALF A MINUTE APART, before anybody is told: a blip mends itself.
  *   2. ONE NOTICE WHEN IT STOPS, one more each six hours it lasts, and one when it is back.
- *   3. ONLY A NOTICE THAT REACHED A DEVICE COUNTS: any other is tried again at the next check, and "loading again" goes
- *      only to somebody who was told it had stopped.
+ *   3. ONLY A NOTICE THAT REACHED A DEVICE COUNTS: any other is tried again at the next check, the news that it is back
+ *      for six hours and then left unsaid. "Loading again" goes only to somebody who was told it had stopped.
  *   4. THE MASTER ADMIN ONLY (roster-members.json `roles.master`): ./admin-recipients.js.
  *
- * THE RECORD, errorLogNotice/siteWatch, is there only while the site is not loading (docs/DATA_MODEL.md), in the
- * collection firestore.rules already closes to every client. No transaction: one instance, half an hour apart.
+ * THE RECORD, errorLogNotice/siteWatch (docs/DATA_MODEL.md), is there while the site is not loading, and until the news
+ * that it is back is heard or left unsaid. No client may read it. No transaction: one run at a time, half an hour apart.
  */
 
 const { setTimeout: sleep } = require('node:timers/promises');
@@ -33,6 +33,7 @@ const ANSWER_WITHIN_MS = 10_000;
 const SECOND_LOOK_AFTER_MS = 30_000;
 /** Rule 2's six hours, counted in checks: a little under, so it is the TWELFTH check after a notice and not the next. */
 const REPEAT_AFTER_MS = 5.75 * 60 * 60 * 1000;
+const BACK_TRIED_FOR_MS = 6 * 60 * 60 * 1000;   // rule 3
 
 const LONDON = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
@@ -75,7 +76,7 @@ function siteWatchWords(downSinceMs, backAtMs) {
 /** One check.
  * @param {{ vapidPrivate: import('firebase-functions/params').SecretParam, vapidPublic: string, STAFF_SITE_URL: string,
  *   roster: Parameters<typeof resolveRosterAuthConfig>[0], now?: () => number, get?: typeof fetch, pause?: (ms: number) => Promise<unknown> }} o
- * @returns {Promise<{ outcome: 'loading'|'told'|'unreached'|'told already'|'back' }>}
+ * @returns {Promise<{ outcome: 'loading'|'told'|'unreached'|'told already'|'back'|'back unreached' }>}
  */
 async function checkSite({ vapidPrivate, vapidPublic, STAFF_SITE_URL, roster, now = Date.now, get = fetch, pause = sleep }) {
     let wrong = await lookAtSite(STAFF_SITE_URL, get);
@@ -86,7 +87,8 @@ async function checkSite({ vapidPrivate, vapidPublic, STAFF_SITE_URL, roster, no
     }
 
     const ref = getFirestore().collection('errorLogNotice').doc('siteWatch');
-    const record = (await ref.get()).data();
+    const kept = (await ref.get()).data();
+    const record = wrong.length > 0 && kept?.backAt ? undefined : kept;   // down again before anybody heard it was back: a new outage
     const downSinceMs = record ? record.downSince.toMillis() : now();
     const toldAtMs = record && record.toldAt ? record.toldAt.toMillis() : null;
 
@@ -102,9 +104,21 @@ async function checkSite({ vapidPrivate, vapidPublic, STAFF_SITE_URL, roster, no
 
     if (wrong.length === 0) {
         if (!record) return { outcome: 'loading' };
-        // The record goes first: a send that fails must not leave the site marked as down.
+        const backAtMs = record.backAt ? record.backAt.toMillis() : now();
+        let how = 'nobody had been told';
+        if (toldAtMs !== null && now() - backAtMs >= BACK_TRIED_FOR_MS) how = 'too long ago now to say so';
+        else if (toldAtMs !== null) {
+            // Marked first: a send that fails must not leave the site marked as down.
+            if (!record.backAt) await ref.update({ backAt: FieldValue.serverTimestamp() });
+            const accepted = await tell(backAtMs);
+            if (accepted === 0) {
+                console.warn('[siteWatch] loading again, but the notice reached no device: it is tried again at the next check');
+                return { outcome: 'back unreached' };
+            }
+            how = `${accepted} device(s) accepted`;
+        }
         await ref.delete();
-        console.log(`[siteWatch] loading again; ${toldAtMs === null ? 'nobody had been told' : `${await tell(now())} device(s) accepted`}`);
+        console.log(`[siteWatch] loading again; ${how}`);
         return { outcome: 'back' };
     }
 
@@ -119,4 +133,4 @@ async function checkSite({ vapidPrivate, vapidPublic, STAFF_SITE_URL, roster, no
     return { outcome: 'told' };
 }
 
-module.exports = { checkSite, siteWatchWords, PAGES, SECOND_LOOK_AFTER_MS };
+module.exports = { checkSite, siteWatchWords };

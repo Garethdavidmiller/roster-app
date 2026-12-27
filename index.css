@@ -187,7 +187,6 @@
         .controls .fieldpick { justify-items: start; align-content: center; padding-right: 4px; }   /* its chevron follows the name (index-loading.css) */
 
         .swipe-hint {
-            /* On the navy body canvas — on-navy (light) text, not the card greys. */ opacity: 1;
             transition: color var(--dur-slower) var(--ease-standard);   /* calendar-swipe-hint.js reads this back (`dismissSwipeHint`), and hides the line once it has run */
             pointer-events: none; -webkit-user-select: none; user-select: none;
         }

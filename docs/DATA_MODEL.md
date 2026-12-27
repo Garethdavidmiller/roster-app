@@ -171,7 +171,7 @@ codeStopped  true — they did not ask: their one-time code had too many wrong t
 ```
 Read and delete: the admin (`getResetRequests` / `clearResetRequest`, `firebase-client.js`). Create and update: no client,
 the admin included; the writers are the `requestPasswordReset` function and, for `codeStopped`, `redeemRecoveryCode`. Giving or
-using a one-time code deletes the row. Why, and the admin's push: `AUTH_AND_SESSIONS.md` → "The reset-request queue".
+using a one-time code deletes the row, and so does a reset that worked. Why, and the admin's push: `AUTH_AND_SESSIONS.md` → "The reset-request queue".
 
 **recoveryCodes** (`AUTH_AND_SESSIONS.md` → "One-time codes") — one document per member given a code, by name
 ```
@@ -213,10 +213,11 @@ cleanup can't be locked out; orphans left by a uid change are swept server-side 
 cleanup), OR the doc is **already gone** — a no-op, so a second sign-out is not read as a refusal that
 drops the browser subscription. An identity that merely knows a doc id cannot delete somebody else's
 subscription.
-Also deleted: on the drawer's Sign out (`releaseDevicePush`, `notif.js`); and server-side, every record an
+Also deleted: on the drawer's Sign out (`releaseDevicePush`, `notif.js`), and when a member's hold on the device ends
+without one (`releasePushForEndingHold`, `session.js`); and server-side, every record an
 account owns (`releasePushForOwner`, `functions/push.js`) — for a confirmed leaver by `setupRosterAuth`'s
-sweep, when Set up accounts re-enables a disabled account, and by a lost-or-stolen-phone reset
-(`resetMemberPassword` with `lostDevice`). Why each exists:
+sweep, when Set up accounts re-enables a disabled account, and by a lost-or-stolen-phone reset or code
+(`resetMemberPassword`, `issueRecoveryCode`, with `lostDevice`). Why each exists:
 `.claude/rules/notifications.md`.
 
 **clientErrors**
@@ -251,15 +252,17 @@ lastAttemptAt     when a notice was last attempted, sent or not — the hour bet
 ```
 **Server-only: `allow read, write: if false`**, the admin included. The only writer is the scheduled
 `sendErrorLogNotification` (`functions/error-log-notify.js`) via the Admin SDK: a client that could
-write it could move the line past entries nobody has been told about, or hold the hourly gap shut.
+write it could move the line past entries nobody has been told about, or hold the hourly gap shut. Holds no entry, name
+or message — two timestamps. The first check after a deploy creates it with the line at that moment, so the existing
+backlog is never announced. The rules: `functions/error-log-notice.js`.
 
-`siteWatch`, the website notice's (`functions/site-watch.js`) — **there only while the website is not loading**:
+`siteWatch`, the website notice's (`functions/site-watch.js`) — **there while the website is not loading, and after it
+until the news that it is back has reached a phone or six hours have gone**:
 ```
 downSince  when a check first found it not loading
 toldAt     when a notice last reached a device, or null; the next one is six hours after it
+backAt     when it was found loading again; absent while it is down
 ```
-Holds no entry, name or message — two timestamps. The first check after a deploy creates it with the
-line at that moment, so the existing backlog is never announced. The rules: `functions/error-log-notice.js`.
 
 **oneOffPushes** (a dated one-off notification's send record) — one document per one-off push; the first is
 `newlink-vote-2026`
@@ -415,7 +418,8 @@ bare id and a generic 📄; `page-contract-parity.test.mjs` fails on either omis
 incremented by `recordOpen(itemId, signedIn)` in `usage-reporter.js` at the real "opened" moments
 (Huddle viewer auto-open in `calendar-huddle-viewer.js`; the nav-drawer Circular/Newsletter open in `nav-latest-doc.js`, the
 guide-link taps in `nav-panel.js` — the static guides have no Firebase, so their only in-app route is
-where the open is counted; the notification-tap doc viewer's Open button in `calendar-doc-viewer.js`).
+where the open is counted; the Travel sheet and its links in `travel-sheet.js`; the in-app doc viewer's Open button in
+`calendar-doc-viewer.js`).
 Same write-time admin exclusion as page views; no dedup — every open counts. **The guide id lives on its
 `NAV_GUIDES` entry and is stamped onto the link as `data-open-id`** — never matched from the href,
 because `'./paycalc-guide.html'.includes('guide.html')` is TRUE and a substring test would count every
@@ -436,7 +440,7 @@ reads Firebase Auth's own records — nothing new is stored and no identity retu
 (`lastRefreshTime`), which every open after an hour away renews. A sign-in date alone missed anyone who stays signed in.
 There is no month-over-month history (only the LATEST date is stored). Both figures are shown, each labelled with what it
 measures. `neverSignedIn` is the actionable number: accounts provisioned by Set up accounts that have never been used.
-Write: a signed-in member or the admin (`isKnownIdentity`) — an ANONYMOUS token is refused, because the anonymous provider is still enabled on the project and anyone holding the public API key could mint one. A `pv_`/`perf_` document is accepted only for the present month or one either side, by the server's UTC clock, so no session can create documents for months nobody is in. Nothing in the app signs in anonymously. The same identity is required to write `clientErrors` and `pushSubscriptions`. Values aren't individually validatable (Firestore can't restrict to increment-only) — App Check is the eventual integrity control; the data is non-sensitive aggregate counts. On UPDATE a non-admin write may not remove an existing key (the anti-wipe guard); the moved count's `-1` is an ordinary write the guard allows, because it removes no key (`firestore.rules.test.mjs` writes the real payload as a member, and is refused it as a leftover PIN session). No client delete.
+Write: a signed-in member or the admin (`isKnownIdentity`) — an ANONYMOUS token is refused, because the anonymous provider is still enabled on the project and anyone holding the public API key could mint one. A `pv_`/`perf_` document is accepted only for the present month or one either side, by the server's UTC clock, so no session can create documents for months nobody is in. Nothing in the app signs in anonymously. The same identity is required to write `clientErrors` and `pushSubscriptions`. A page count must be a whole number, but no rule can hold a write to an increment — App Check is the eventual integrity control; the data is non-sensitive aggregate counts. On UPDATE a non-admin write may not remove an existing key (the anti-wipe guard); the moved count's `-1` is an ordinary write the guard allows, because it removes no key (`firestore.rules.test.mjs` writes the real payload as a member, and is refused it as a leftover PIN session). No client delete.
 Read: admin only (`isAdmin()`).
 Written by: `recordPageView` / `recordActiveAccount` in `analytics-client.js`, called from `usage-reporter.js` (`recordUsage`) on every page. Read by: `getUsageStats` in `analytics-client.js`, which also prunes daily buckets older than `DAILY_RETENTION_DAYS` (usage-stats.js) by the same server-proved clock, never the device's, called from the Usage card in `operations-usage.js`. The aggregation maths is the pure `usage-stats.js`.
 The `perf_<YYYY-MM>` doc: `recordPageLatency(page, identity?)` in `perf-reporter.js` records the metrics above and calls `recordPerfSample` (analytics-client.js), batched into one merged write per open; the key dimensions are non-identifying — no member, no raw ms. The Operations "App speed" card (`getPerfStats` → `initPageSpeedCard`, `operations-speed.js`) reads THIS month + LAST month (what it shows: its own header). The maths is the pure `perf-stats.js`: `THIN_SAMPLE` governs the whole card, a value that is not a whole-number count is refused when read (any signed-in session writes the values), and the three percentages always add to 100. Versions roll up into ranges (`v20.10–v20.19`) for the reason in `perf-stats.js`'s header, and no range crosses v24.98, where the way of timing changed.
@@ -460,13 +464,13 @@ announceClaim As for huddles: the create trigger's mark that this document has b
 ```
 Read: a bound member identity (`isMember()` — AUTH_AND_SESSIONS.md invariant 19) or `admin` (matches the Huddle model). Write: admin only (Storage rules also enforce PDF-or-DOCX, ≤20 MB).
 Written by: `uploadCircular(date, file, uploadedBy)` in `firebase-client.js`, called from `operations-doc-uploads.js` (the card's settings for `doc-upload.js`).
-Read by: `getLatestCircular()` in `firebase-client.js`, called from **`nav-panel.js`** (☰ → Weekly Retail Circular — opens **directly** in a new tab, one tap: a PDF by its URL, a Word doc via the Office Online viewer; the URL is a short-lived one from `getDocumentUrl` when the server grants it, else the stored `storageUrl`) and from **`calendar-doc-viewer.js`** (the `#circular` in-app viewer used by **notification taps only**, which have no user gesture to open the file directly).
+Read by: `getLatestCircular()` in `firebase-client.js`, called from **`nav-panel.js`** (☰ → Weekly Retail Circular — opens **directly** in a new tab, one tap: a PDF by its URL, a Word doc via the Office Online viewer; the URL is a short-lived one from `getDocumentUrl` when the server grants it, else the stored `storageUrl`) and from **`calendar-doc-viewer.js`** (the `#circular` in-app viewer: for a **notification tap**, which has no user gesture to open the file directly, and for a drawer tap on a phone that gives no new tab).
 Also read once per Calendar load, for the latest issue's `date` only (`checkLatest`, `doc-dates.js`; kept as `myb_circular_latest`).
 Auto-prunes: documents older than 6 months are deleted (Firestore doc + Storage file) fire-and-forget on every upload via `pruneOldDocs()` in `doc-retention.js`.
 
 **newsletters** — the same fields, rules and retention as **circulars**, under `newsletters/`.
 Written by: `uploadNewsletter(date, file, uploadedBy)` in `firebase-client.js`, called from `operations-doc-uploads.js`.
-Read by: `getLatestNewsletter()` in `firebase-client.js`, called from **`nav-panel.js`** (☰ → Marylebone Newsletter, opened as the Circular is) and from **`calendar-doc-viewer.js`** (the `#newsletter` in-app viewer, **notification taps only**).
+Read by: `getLatestNewsletter()` in `firebase-client.js`, called from **`nav-panel.js`** (☰ → Marylebone Newsletter, opened as the Circular is) and from **`calendar-doc-viewer.js`** (the `#newsletter` in-app viewer, for the same two taps).
 Also read once per Calendar load, for the latest issue's `date` only (`checkLatest`, `doc-dates.js`; the date and the six-week rule are `newsletter-recency.js`'s): the ☰ button shows while it is under six weeks old, and the date is kept on the device (localStorage `myb_newsletter_latest`, `''` once the server has said there is none) for every page's drawer to read.
 
 ### Authentication — what the rules above depend on

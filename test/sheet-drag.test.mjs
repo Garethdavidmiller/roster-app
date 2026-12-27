@@ -12,7 +12,7 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { sheetFiles } from '../scripts/app-pages.mjs';
 import { dragOutcome, wireSheetDrag, isSheet, SHEET_CLOSE_FRACTION } from '../sheet-drag.js';
 import { publicNames } from './lib/source-scan.mjs';
@@ -279,24 +279,34 @@ describe('every sheet is shaped, has its handle, and is wired', () => {
     /** A module's CODE. The wiring was matched in the raw file, so the call commented out (`// wireSheetDrag({ handle: …`)
      *  still read as wired (test audit, 22 Dec 2026). @param {string} f */
     const code = f => publicNames(read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, ''));
-    const html = read('index.html');
-    /** The Calendar's sheets in its markup: the overlay, its panel's opening, and the module that wires them. */
-    const marked = [...html.matchAll(/<div id="(\w+)" class="lb-overlay lb-sheet"[^>]*>\s*<div id="(\w+)" class="lb-content">([\s\S]*?)<\/div>/g)]
-        .map(m => ({ overlay: m[1], panel: m[2], head: m[3] }));
-    const WIRER = /** @type {Record<string, string>} */ ({ alLightbox: 'calendar-al-lightbox.js', dayDetailLightbox: 'calendar-al-lightbox.js', monthJumpOverlay: 'calendar-month-jump.js' });
-    test('premise: the day, leave and month panels are the Calendar’s marked-up sheets', () => {
-        assert.deepEqual(marked.map(s => s.overlay).sort(), ['alLightbox', 'dayDetailLightbox', 'monthJumpOverlay']);
+    /** Every sheet written into a page: the page, the overlay, its panel, its panel's opening, and the module that wires it there. */
+    const WIRER = /** @type {Record<string, string>} */ ({
+        'index.html#alLightbox': 'calendar-al-lightbox.js', 'index.html#dayDetailLightbox': 'calendar-al-lightbox.js',
+        'index.html#monthJumpOverlay': 'calendar-month-jump.js',
+        'links-selector.html#dayDetailLightbox': 'links-selector-app.js', 'links-selector.html#monthJumpOverlay': 'calendar-month-jump.js',
+    });
+    const pages = readdirSync(root).filter(f => f.endsWith('.html'));
+    const marked = pages.flatMap(page => [...read(page).matchAll(/<div id="(\w+)" class="lb-overlay lb-sheet"[^>]*>\s*<div id="(\w+)" class="lb-content">([\s\S]*?)<\/div>/g)]
+        .map(m => ({ at: `${page}#${m[1]}`, panel: m[2], head: m[3] })));
+    test('premise: every `.lb-sheet` a page writes was read, and each has the module that wires it', () => {
+        const written = pages.reduce((n, page) => n + (read(page).match(/class="[^"]*\blb-sheet\b(?!-)/g) ?? []).length, 0);
+        assert.equal(marked.length, written, 'a sheet is written in a shape this does not read');
+        assert.deepEqual(marked.map(s => s.at).sort(), Object.keys(WIRER).sort());
     });
     for (const s of marked) {
-        test(`${s.overlay}: a pointer-only handle at its top, wired to the drag`, () => {
+        test(`${s.at}: a pointer-only handle at its top, wired to the drag`, () => {
             const grab = /<button id="(\w+)" class="lb-sheet-grab" type="button" tabindex="-1" aria-hidden="true"><\/button>/.exec(s.head)?.[1];
             assert.ok(grab, `#${s.panel} has no pointer-only handle (aria-hidden, tabindex -1) at its top`);
-            assert.match(code(WIRER[s.overlay]), new RegExp(`wireSheetDrag\\(\\{ handle: document\\.getElementById\\('${grab}'\\)`), `#${grab} is never handed to wireSheetDrag`);
+            assert.match(code(WIRER[s.at]), new RegExp(`wireSheetDrag\\(\\{ handle: (?:document\\.getElementById|el)\\('${grab}'\\)`), `#${grab} is never handed to wireSheetDrag`);
         });
     }
     // The three built in JS: that the module builds a sheet and wires its handle. Their gestures, end to end, are
     // e2e/picker-sheets.spec.js's (a drag away is a dismissal, focus home, no Back entry left).
-    for (const f of ['select-sheet.js', 'date-picker.js', 'travel-sheet.js']) {
+    const BUILT = ['date-picker.js', 'select-sheet.js', 'travel-sheet.js'];
+    test('premise: these are every module that builds one', () => {
+        assert.deepEqual(readdirSync(root).filter(f => f.endsWith('.js') && /\blb-overlay\b[^'"`\n]*\blb-sheet\b(?!-)/.test(code(f))).sort(), BUILT);
+    });
+    for (const f of BUILT) {
         test(`${f}: builds an \`.lb-sheet\` overlay and hands its handle to wireSheetDrag`, () => {
             const js = code(f);
             assert.match(js, /lb-overlay [\w-]+ lb-sheet|lb-overlay lb-sheet/, `${f} no longer builds its overlay as an .lb-sheet`);

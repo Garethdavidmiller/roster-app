@@ -105,7 +105,7 @@ function _mount() {
             </div>
             <div class="login-field" id="pwfCurrentWrap" hidden>
                 <label for="pwfCurrent">Current password</label>
-                <input type="password" id="pwfCurrent" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+                <input type="password" id="pwfCurrent" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
                 <div class="login-hint">Your surname, unless you’ve set your own since the admin last reset it.</div>
             </div>
             <div aria-live="polite"><div id="pwfError" class="login-error"></div></div>
@@ -146,7 +146,12 @@ function _show(member, { askCurrent = false } = {}) {
     if (userEl) userEl.value = member;
     // On an ordinary open the last sign-in may be weeks old: ask for the current password from the start rather than
     // after a refusal.
-    curWrap.hidden = !askCurrent;
+    if (askCurrent) showCurrent();
+    /** The last box to fill, so Confirm's key says Next, and does it (`keydown`, below). */
+    function showCurrent() {
+        curWrap.hidden = false;
+        confEl.setAttribute('enterkeyhint', 'next');
+    }
 
     // Hide a login overlay still mounted behind from assistive tech.
     const loginOverlay = document.getElementById('loginOverlay');
@@ -156,6 +161,8 @@ function _show(member, { askCurrent = false } = {}) {
         let failures = 0;
         /** True while a password write has passed its deadline but may still be in flight. */
         let _indeterminate = false;
+        /** The new password no answer came back for (own-password.js). @type {{ next: string|null }} */
+        const unanswered = { next: null };
         let closed   = false;
 
         function close() {
@@ -187,12 +194,13 @@ function _show(member, { askCurrent = false } = {}) {
         // The Go key is wired explicitly, because the form deliberately has no submit button; it is submitted only
         // once the write is CONFIRMED. FROM THE FIELDS ONLY: on the whole overlay it would also catch Enter on
         // "Continue for now" and re-submit the write (property 3). The key does what the keyboard LABELS it: "next"
-        // moves to Confirm, "go" saves.
+        // moves on, "go" saves.
         overlay.addEventListener('keydown', e => {
             // Not the Enter that confirms an input method's composition.
             if (e.key !== 'Enter' || e.isComposing || saveBtn.disabled || ![newEl, confEl, curEl].includes(/** @type {any} */ (e.target))) return;
             e.preventDefault();
-            if (e.target === newEl) confEl.focus(); else saveBtn.click();
+            const next = e.target === newEl ? confEl : e.target === confEl && !curWrap.hidden && !curEl.value ? curEl : null;
+            if (next) next.focus(); else saveBtn.click();
         });
 
         // A plain button, not a toggle (login-overlay.js `setPasswordShown` says why).
@@ -227,7 +235,7 @@ function _show(member, { askCurrent = false } = {}) {
                 // may come back PENDING — "we don't know", never "it failed" — and it is COUNTED while it runs, so a
                 // release's reload waits for it.
                 const res = await runPasswordSave({ member, current: curWrap.hidden ? null : curEl.value, next,
-                    reauthenticate: reauthenticateWithPassword, change: changeOwnPassword, track: trackBackgroundWrite });
+                    reauthenticate: reauthenticateWithPassword, change: changeOwnPassword, track: trackBackgroundWrite, unanswered });
                 if (res.status === 'pending') { onIndeterminate(res.settled); return; }
                 // The password IS changed. A missing migration stamp is never a failure — do not re-prompt.
                 if (res.status === 'ok') { onWriteConfirmed(); return; }
@@ -236,7 +244,7 @@ function _show(member, { askCurrent = false } = {}) {
                 const code = /** @type {any} */ (res.error)?.code || '';
                 if (code === 'auth/requires-recent-login') {
                     // Not recent enough after all: ask for the current password rather than dead-ending.
-                    curWrap.hidden = false;
+                    showCurrent();
                     setError('For your security, confirm your current password as well.', curEl);
                     refocus = curEl;
                 } else {
@@ -294,6 +302,9 @@ function _show(member, { askCurrent = false } = {}) {
             saveBtn.textContent = 'Still saving…';
             setError(PASSWORD_UNCONFIRMED);
             offerEscape();
+            // Save is held, so the keyboard goes to the way out, unless the member has moved on.
+            const here = document.activeElement;
+            if (!here || here === document.body || here === saveBtn) escBtn.focus();
             settled.then(late => {
                 // "Continue for now" only hides this step, so a late success is still recorded.
                 if (late.status === 'ok') {

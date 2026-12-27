@@ -13,10 +13,11 @@
 //
 //   node docs/links-26/tooling/rules-sheet.mjs      → docs/links-26/links-26-rules.pdf
 // A full `regenerate.mjs` run renders it too, after every sheet.
+import './record.mjs';   // FIRST: the pack is a record, so this script stops here
 import { fileURLToPath } from 'node:url';
 import { LINES, COVER_WEEKS, WORKING_LINES, CONTRACT_MINUTES, DAYS_CEILING, COVER_LINES, daysAYear, longDates } from './link.mjs';
 import { writeFileSync, readFileSync } from 'node:fs';
-import { chromium } from '../../../node_modules/playwright/index.mjs';
+const { chromium } = await import('../../../node_modules/playwright/index.mjs');   // at the call, so the stop above it says its piece where nothing is installed
 import { today, assess, sheetRules as currentRules, flexibleRules, folderStats, OFFICE, OFFICE_HELP_TEXT, demand, MAX_CONSECUTIVE_WORKED_DAYS } from './report-data.mjs';
 import { assessFatigue } from '../maths/link-designer-fatigue.js';
 import { sheetFiles } from '../../../scripts/app-pages.mjs';   // shared.css is seven files (STYLESHEET_PARTS)

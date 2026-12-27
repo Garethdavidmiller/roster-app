@@ -353,7 +353,7 @@ test('paycalc: a back-pay lump typed from the payslip is not told to fill in hou
 // Every other test in this file checks that the figure MOVES, or that it agrees with itself on a
 // second look. None said what it should BE, so `calculate()` could assemble the pieces wrongly with
 // every lane green: charging NI on the pay before the pension comes off cost about £12 a payslip and
-// failed nothing. `calculate()` cannot be reached from a unit test, so this reads what the page is
+// failed nothing. This reads what the page is
 // showing — the hours, the tax code — composes it with the pure engine in paycalc-calc.js, and
 // requires the page's £ to equal that, to the penny. The rate, the London Allowance and the pension
 // come from the tables, not from the page, so a wrong one on screen cannot pass by agreement.

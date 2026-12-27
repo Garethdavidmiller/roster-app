@@ -15,9 +15,9 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { teamMembers, getBaseShift, getPatternShift, isWorkedShift, getBankHolidays, CONFIG } from '../roster-data.js';
+import { getBaseShift, getPatternShift, isWorkedShift, getBankHolidays, CONFIG } from '../roster-data.js';
 import { formatISO } from '../date-format.js';
-import { inventedAtWorkOn } from '../test-fixtures/invented-members.mjs';
+import { inventedAtWorkOn, inventedRow } from '../test-fixtures/invented-members.mjs';
 import { planAlLeave, planAlWeekSave, planAlDelete } from '../admin-al-week-save.js';
 import { isChristmasLeaveDay } from '../christmas-leave.js';
 // The cross-layer block at the foot needs the surfaces the review named, not just the planner:
@@ -36,6 +36,18 @@ const NO_OV = new Map();
 
 const al = (/** @type {string} */ date, /** @type {any} */ extra = {}) =>
     ({ memberName: 'F. Fixture', date, type: 'annual_leave', value: 'AL', note: '', ...extra });
+
+/** An invented Dispatcher, and a 2026 bank holiday (no Sunday, not Christmas) their own pattern works, or rests. */
+const dispatcherOnBankHoliday = (works = true) => {
+    const noon = (/** @type {string} */ iso) => new Date(`${iso}T12:00:00`);
+    for (let currentWeek = 1; currentWeek <= CONFIG.DISPATCHER_ROSTER_WEEKS; currentWeek++) {
+        const disp = inventedRow({ name: 'D. Example', role: 'Dispatcher', rosterType: 'dispatcher', currentWeek });
+        const bh = getBankHolidays(2026).map(formatISO).find(iso => noon(iso).getMonth() < 11 && noon(iso).getDay() !== 0
+            && isWorkedShift(getBaseShift(disp, noon(iso))) === works);
+        if (bh) return { disp, bh };
+    }
+    throw new Error('no week of the Dispatcher line fits the case');
+};
 
 /** 31 recorded days against a 32-day entitlement: one left. */
 const oneDayLeft = (() => {
@@ -518,12 +530,7 @@ describe('a save that moves the Boxing Day day in lieu is costed against the all
     });
 
     test("a Dispatcher's RDW on a rest-day bank holiday moves no allowance — no bar for one already over (owner, 29 Nov 2026)", () => {
-        const disp = teamMembers.find(m => m.role === 'Dispatcher' && !m.hidden && !m.startDate && !m.proRatedAL && !m.rosterChanges);
-        assert.ok(disp, 'a plain Dispatcher on the roster');
-        const at = (/** @type {string} */ iso) => new Date(`${iso}T12:00:00`);
-        const bh = getBankHolidays(2026).map(formatISO)
-            .find(iso => at(iso).getMonth() < 11 && at(iso).getDay() !== 0 && !isWorkedShift(getBaseShift(disp, at(iso))));
-        assert.ok(bh, 'a 2026 bank holiday the Dispatcher rests on by pattern');
+        const { disp, bh } = dispatcherOnBankHoliday(false);
         const allowance = /** @type {number} */ (entitlementFor(disp, '2026', []));
         /** @type {any[]} */ const recs = [];
         // TWO over. Until 29 Nov 2026 the RDW earned a day in lieu and the allowance rose; a Dispatcher's

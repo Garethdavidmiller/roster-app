@@ -101,8 +101,9 @@ mock.module('../doc-dates.js', { namedExports: {
 // still a real one, so it supplies the asynchronous gap the real first load of DOMPurify has — the gap
 // every race in the inline-render block below is about. It records the options it was handed.
 /** @type {any[]} */ let sanitizeOptions = [];
+let sanitiserFails = false;
 mock.module('../purify.es.mjs', {
-    defaultExport: { sanitize: (/** @type {string} */ html, /** @type {any} */ opts) => { sanitizeOptions.push(opts); return html; } },
+    defaultExport: { sanitize: (/** @type {string} */ html, /** @type {any} */ opts) => { sanitizeOptions.push(opts); if (sanitiserFails) throw new Error('the sanitiser failed'); return html; } },
 });
 
 let _instance = 0;
@@ -225,7 +226,7 @@ const huddle = (/** @type {string} */ n) => ({ storageUrl: `https://firebasestor
 beforeEach(() => {
     listeners = []; historyCalls = []; interceptors = []; pendingFinishes = []; fadeCloses = false;
     opens = []; sanitizeOptions = []; isTop = true; dismissals = 0; docDates = []; forms = [];
-    signedFor = () => null; session = null;
+    signedFor = () => null; session = null; sanitiserFails = false;
     resolveOpen = () => ({ url: 'https://firebasestorage.googleapis.com/v0/b/x/o/huddle.pdf' });
     setupDOM();
 });
@@ -960,6 +961,66 @@ describe('a waiting tap opens on the server\'s answer, not on the cache\'s', () 
         assert.match(shown(), SAVED);
     });
 
+    describe('an app put away since the server answered, its listener frozen, is a cold start', () => {
+        const putAway = () => { for (const away of [true, false]) { document.hidden = away; (docListeners.visibilitychange || []).forEach(fn => fn()); } };
+        const answered = async (/** @type {boolean} */ hiddenLoad = false) => {   // hidden: loaded behind the lock screen
+            resolveOpen = (a) => ({ url: a.stored });
+            document.hidden = hiddenLoad;
+            await startViewer({ docAccess: makeGate(true) });
+            await settle();
+            listeners[0].onData(huddle('YESTERDAY'), false);
+        };
+
+        test('the tap waits for the server, asked afresh, and Open opens the Huddle the notification was for', async (t) => {
+            t.mock.timers.enable({ apis: ['setTimeout'] });
+            setOnline(true);
+            for (const hiddenLoad of [false, true]) {
+                listeners = []; setupDOM();
+                await answered(hiddenLoad);
+                if (hiddenLoad) { document.hidden = false; (docListeners.visibilitychange || []).forEach(fn => fn()); } else putAway();
+                tapHuddle();
+                await settle();
+                assert.doesNotMatch(body.innerHTML, /ready/, `yesterday's Huddle was offered as the latest (loaded hidden: ${hiddenLoad})`);
+                assert.deepEqual(listeners.map(l => l.detached), [true, false], 'the frozen listener is replaced');
+                listeners[1].onData(huddle('YESTERDAY'), true);
+                await settle();
+                assert.doesNotMatch(body.innerHTML, /ready/, 'the cache answers first, as on a cold start');
+                listeners[1].onData(huddle('TODAY'), false);
+                await settle();
+                assert.match(pressOpen(), /TODAY\.pdf$/);
+            }
+        });
+
+        test('no answer: the copy held is shown at the deadline, labelled — and offline at once', async (t) => {
+            t.mock.timers.enable({ apis: ['setTimeout'] });
+            for (const online of [true, false]) {
+                listeners = []; setupDOM();
+                setOnline(online);
+                await answered();
+                putAway();
+                tapHuddle();
+                await settle();
+                if (online) { assert.doesNotMatch(body.innerHTML, /ready/); t.mock.timers.tick(8000); await settle(); }
+                assert.ok(body.innerHTML.includes(READY), `never shown (online: ${online})`);
+                assert.match(shown(), SAVED);
+            }
+        });
+
+        test('in sight since, or answered since, the tap opens at once', async (t) => {
+            t.mock.timers.enable({ apis: ['setTimeout'] });
+            setOnline(true);
+            for (const away of [false, true]) {
+                listeners = []; setupDOM();
+                await answered();
+                if (away) { putAway(); listeners[0].onData(huddle('YESTERDAY'), false); }
+                tapHuddle();
+                await settle();
+                assert.ok(body.innerHTML.includes(READY));
+                assert.equal(listeners.length, 1);
+            }
+        });
+    });
+
     test('the documents client asks the SDK for metadata changes, so the server merely agreeing is an answer', async () => {
         const { buildDocumentClient } = await import('../documents-client.js');
         /** @type {any[]} */ let args = [];
@@ -1305,5 +1366,70 @@ describe('calendar audit T6–T10 · the guards that survived their mutations', 
         await sanitised(2);
         assert.equal(sanitizeOptions.length, 2, 'the memo the lock should have dropped was served after it');
         assert.match(body.innerHTML, /HUDDLE-monday/);
+    });
+});
+
+describe('what no test held (whole-app check, 27 Dec 2026)', () => {
+    test('Open on a Huddle whose link the app will not open says so, on screen and aloud — never a dead tap', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        resolveOpen = () => null;
+        await startViewer({ docAccess: makeGate(true) });
+        await settle();
+        listeners[0].onData(huddle('MON'), false);
+        tapHuddle();
+        await settle();
+        openFileBtn._listeners.click.at(-1)();
+        assert.deepEqual(windowOpens, []);
+        assert.match(body.innerHTML, /The latest Daily Huddle can’t be opened — please tell the admin\./);
+        assert.equal(statusLine.textContent, 'The latest Daily Huddle can’t be opened — please tell the admin.');
+    });
+
+    test('a Word Huddle the sanitiser cannot draw is offered as its file, never left on nothing', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        sanitiserFails = true;
+        await startViewer({ docAccess: makeGate(true) });
+        await settle();
+        listeners[0].onData(docx('MON'), false);
+        tapHuddle();
+        await sanitised(1);
+        assert.doesNotMatch(body.innerHTML, /HUDDLE-MON/, 'unsanitised HTML was drawn');
+        assert.ok(viewer.classList.contains('visible') && body.innerHTML.includes(READY), 'the tap was left unanswered');
+    });
+
+    test('locked while a tap still says "Loading…": closing the message to sign in keeps the tap, and the grant opens the Huddle', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const gate = makeGate(true);
+        await startViewer({ docAccess: gate });
+        await settle();
+        tapHuddle();
+        assert.match(body.innerHTML, /Loading…/, 'premise');
+        gate.set(false);
+        assert.ok(body.innerHTML.includes(LOCKED), 'premise');
+        closeTap();                                              // to reach the sign-in form
+        gate.set(true);
+        await settle();
+        listeners.at(-1)?.onData(huddle('MON'), false);
+        await settle();
+        assert.ok(viewer.classList.contains('visible') && body.innerHTML.includes(READY), 'the sign-in it asked for brought nothing');
+    });
+
+    test('a Huddle read and CLOSED before a lock is over: no message, nothing carried, nothing opened by the grant', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const gate = makeGate(true);
+        await startViewer({ docAccess: gate });
+        await settle();
+        listeners[0].onData(huddle('MON'), false);
+        tapHuddle();
+        await settle();
+        closeTap();
+        gate.set(false);
+        assert.equal(viewer.classList.contains('visible'), false, 'the lock re-opened a viewer the reader had closed');
+        winListeners.pagehide.forEach(fn => fn());
+        assert.equal(tabStore.has(HELD), false);
+        gate.set(true);
+        await settle();
+        listeners.at(-1)?.onData(huddle('MON'), false);
+        await settle();
+        assert.equal(viewer.classList.contains('visible'), false, 'the sign-in opened a Huddle nobody had asked for');
     });
 });

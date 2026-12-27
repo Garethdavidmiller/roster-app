@@ -9,13 +9,13 @@
 // → out/laptop/<phase>/<page>-<w>x<h>[@zoom].png (the first screen, nothing scrolled; colleagues' names replaced) and
 //   out/laptop/<phase>/metrics.json, which laptop-audit.py reads.
 import { test, appTab } from '../../e2e/fixtures.js';
-import { teamMembers } from '../../roster-data.js';
+import { mountNotices } from '../../e2e/helpers.js';
+import { anonymise } from './anonymise.mjs';
 import * as O from './openers.mjs';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 
 const PHASE = process.env.PHASE || 'before';
 const OUT = new URL(`./out/laptop/${PHASE}/`, import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
-const ADMIN = O.ADMIN;
 test.use({ isMobile: false, hasTouch: false });
 
 /** [label, css width, css height, device scale] — the window, or the window at a zoom (the CSS viewport shrinks by it). */
@@ -41,13 +41,6 @@ const PAGES = /** @type {Array<[string, string, string]>} */ ([
     ['frontdoor', '/', 'main'],
 ]);
 const only = process.env.PG?.split(',');
-
-const anonymise = (/** @type {Page} */ page) => page.evaluate(names => {
-    const map = new Map(names.map((n, i) => [n, `Colleague ${i + 1}`]));
-    const re = new RegExp(names.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).sort((a, b) => b.length - a.length).join('|'), 'g');
-    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    for (let n = walk.nextNode(); n; n = walk.nextNode()) if (re.test(n.textContent ?? '')) { re.lastIndex = 0; n.textContent = (n.textContent ?? '').replace(re, m => map.get(m) ?? m); }
-}, teamMembers.map(m => m.name).filter(n => n !== ADMIN));
 
 /** Open a page the way its own e2e opens it (openers.mjs), signed in as that page needs. @param {Page} page @param {string} name */
 async function open(page, name) {
@@ -230,6 +223,7 @@ for (const [label, w, h, dpr] of /** @type {const} */ ([['1280x650', 1280, 650, 
         const res = {};
         for (const url of ['calendar', 'pay', 'admin', 'operations', 'settings']) {
             await open(page, url);
+            await mountNotices(page, { calendar: 'index.html', pay: 'paycalc.html' }[url] ?? `${url}.html`);   // built only when it opens (notice-card.js)
             const ids = await page.locator('.lb-overlay[id]').evaluateAll(os => os.filter(o => !o.classList.contains('visible')).map(o => o.id));
             for (const id of ids) {
                 await page.evaluate(i => { const o = document.getElementById(i); o?.classList.add('visible', 'open'); document.body.classList.add('lb-open'); }, id);

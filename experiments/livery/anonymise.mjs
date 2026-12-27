@@ -1,6 +1,6 @@
 // anonymise.mjs — every colleague's name on the page replaced by "Colleague N" before a photograph, so a review pack
 // can be shared (owner, 9 Dec 2026: "an anonymised screenshot zip of every page/state"). The owner's own name stays;
-// option text is rewritten too, so a picker's face and its list agree. Moved here from desk.spec.mjs, which had it alone.
+// option text is rewritten too, so a picker's face and its list agree.
 import { CONFIG, teamMembers } from '../../roster-data.js';
 
 const OWNER = CONFIG.ADMIN_NAMES[0];

@@ -16,15 +16,18 @@
  * by the next one. A LOST PHONE'S shuts the account out first, so an answer that never came may hide a password that
  * has already stopped working, and the words say so.
  */
-import { createLightbox } from './overlay.js';
+import { createLightbox, arriving } from './overlay.js';
 import { isFetchTimeout, serverRefusal, serverAnswer } from './fetch-timeout.js';
 import { RESET_NOT_SENT } from './account-calls.js';
 import { LOST_PHONE, isMarkup, endpointSentence, isSignInRefusal } from './operations-reset.js';
 import { londonClock, londonDate, formatWeekdayDate } from './date-format.js';
 import { HAVE_CODE_LABEL } from './login-markup.js';
 
-/** @param {string} name */
-export function codeQuestion(name) {
+/** How many codes this page has shown, for their titles' ids. */
+let _shownCodes = 0;
+
+/** @param {string} name @param {boolean} [lostDevice]  the box starts ticked: the last question's own answer (operations-accounts.js) */
+export function codeQuestion(name, lostDevice = false) {
     return {
         title: `Give ${name} a one-time code?`,
         message: 'They type it on the sign-in card and choose their own password. It works once, and lasts 24 hours. Their current password still works until they use it.',
@@ -32,6 +35,7 @@ export function codeQuestion(name) {
         option: {
             label: LOST_PHONE.label,
             hint: 'Their password stops working now, they are signed out everywhere, and their notifications stop on every device.',
+            checked: lostDevice,
         },
         other: { label: 'Reset to their surname instead' },
     };
@@ -73,7 +77,7 @@ export function codeFailure(name, err, { lostDevice = false } = {}) {
             isFetchTimeout(threw?.cause) ? 'The server didn’t answer in time, so there is no code to show.' : 'No answer came back that this page can read, so there is no code to show.',
             'One may have been made, but nobody has seen it, and the next one replaces it.',
             ...(lostDevice ? [`\n\n${name}’s old password may already have stopped working, and they may already be signed out everywhere.`] : []),
-            `\n\nCheck the connection, then select Try again${lostDevice ? ', and tick the box again' : ''}.`,
+            `\n\nCheck the connection, then select Try again${lostDevice ? '. The box will still be ticked' : ''}.`,
         ].join(' ').replace(/ \n/g, '\n'),
     } };
 }
@@ -106,13 +110,15 @@ export function codeGiven(name, result, { lostDevice: askedLost = false } = {}) 
 }
 
 /**
- * Show a code, once (header). Resolves when the pop-up has closed and landed.
+ * Show a code, once (header). Resolves when the pop-up has closed and landed. ABOVE EVERY OTHER LAYER: it can land under a
+ * list opened since the press, and Escape would throw away a code nobody had seen.
  * @param {string} code  as the server grouped it
  * @param {ReturnType<typeof codeGiven>} words
  * @returns {Promise<void>}
  */
 export function showCode(code, words) {
     return new Promise(resolve => {
+        const titleId = `giveCodeTitle${++_shownCodes}`;
         /** @param {string} tag @param {string} cls @param {string} [text] */
         const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
         const button = (/** @type {string} */ cls, /** @type {string} */ text) => { const b = /** @type {HTMLButtonElement} */ (el('button', `dialog-btn ${cls}`, text)); b.type = 'button'; return b; };
@@ -120,10 +126,11 @@ export function showCode(code, words) {
         const overlay = el('div', 'lb-overlay dialog-overlay');
         overlay.setAttribute('role', 'dialog');
         overlay.setAttribute('aria-modal', 'true');
-        overlay.setAttribute('aria-labelledby', 'giveCodeTitle');
+        overlay.setAttribute('aria-labelledby', titleId);
+        overlay.style.zIndex = 'calc(var(--z-picker) + 1)';
         const content = el('div', 'lb-content dialog-lb-content');
         const title = el('h2', 'dialog-title', words.title);
-        title.id = 'giveCodeTitle';
+        title.id = titleId;
 
         // Drawn for the eye, and spelt letter by letter for a screen reader, which would otherwise read it as a word.
         const well = el('div', 'give-code');
@@ -154,5 +161,6 @@ export function showCode(code, words) {
             onClose: () => { setTimeout(() => overlay.remove(), 500); },
             afterClose: () => resolve() });
         lb.open();
+        arriving();   // up to a minute behind the tap that asked: one on its way elsewhere must not press Done on the only copy
     });
 }

@@ -94,21 +94,23 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
     const receiptHtml = (_receipt && _receipt.tyLabel === ty.label)
         ? `<div class="yearso-receipt" role="status" tabindex="-1">${_receipt.lines.map(l => `<div>${l}</div>`).join('')}</div>`
         : '';
-    const plural = (/** @type {number} */ n) => (n > 1 ? 's' : '');
+    /** Paydays in words; a date never breaks across a line: no-break spaces. @param {Date[]} days */
+    const named = days => fdList(days).replace(/(\d) /g, '$1\u00a0');
+    /** The payslips no figure here could count, NAMED with what to do, as the premium card names them; '' for none. @param {string} so what it means here */
+    const leftOut = so => (y.skipped.length ? `<div class="yearso-proj pay-skip-warn"><span aria-hidden="true">⚠</span> Couldn’t read ${y.skipped.length} saved payslip${y.skipped.length > 1 ? 's' : ''} (${named(y.skipped)}), ${so} — ${skippedAdvice({ unread: y.unread, damaged: y.skipped.length - y.unread })}.</div>` : '');
     const hadFocus = _focusHeld(el);
     // THE QUIET LINE — never a £, so the totals above it are exactly the figures they were.
     const line = `<div class="yearso-proj yearso-line">${y.entered} of ${y.paid} paid payslip${y.paid !== 1 ? 's' : ''} entered.`
-        // A date never breaks across a line: no-break spaces.
-        + (y.missing.length ? ` Not entered yet: ${fdList(y.missing).replace(/(\d) /g, '$1\u00a0')}.` : '') + fillControl + '</div>';
+        + (y.missing.length ? ` Not entered yet: ${named(y.missing)}.` : '') + fillControl + '</div>';
 
     // FROM-ZERO: nothing READABLE entered, but paid periods are waiting. A year holding only UNREADABLE payslips lands
     // here too, rather than drawing £0.00 totals about pay nobody could read.
     if (!y.entered) {
-        if (!y.missing.length && !receiptHtml && !y.skipped) { el.hidden = true; setHtml(el, ''); return; }
+        if (!y.missing.length && !receiptHtml && !y.skipped.length) { el.hidden = true; setHtml(el, ''); return; }
         el.hidden = false;
         setHtml(el,
             '<div class="yearso-head">This tax year so far</div>' + line +
-            (y.skipped ? `<div class="yearso-proj pay-skip-warn"><span aria-hidden="true">⚠</span> Couldn’t read ${y.skipped} saved payslip${plural(y.skipped)}, so there is nothing to total yet — ${skippedAdvice({ unread: y.unread, damaged: y.skipped - y.unread })}.</div>` : '') +
+            leftOut('so there is nothing to total yet') +
             receiptHtml);
         _restoreFocus(el, hadFocus);
         return;
@@ -131,7 +133,7 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
         (y.entered < y.employed
             ? `<div class="yearso-proj" data-row="yso-projected">If the rest of ${ty.label} looks similar: take-home ≈ <strong>${fmt(y.projectedNet)}</strong> for the year (rough — based on your entered payslips).</div>`
             : '') +
-        (y.skipped ? `<div class="yearso-proj pay-skip-warn"><span aria-hidden="true">⚠</span> Couldn’t read ${y.skipped} saved payslip${plural(y.skipped)}, so these totals may be too low.</div>` : '') +
+        leftOut('so these totals may be too low') +
         (hppUnread ? '<div class="yearso-proj pay-skip-warn"><span aria-hidden="true">⚠</span> Couldn’t read your January payslip’s Holiday Pay Premium, so these figures may leave it out.</div>' : '') +
         // Payslips under a role with no rates are in none of the figures — said, not hidden. No tax year beside the
         // count: "4 2026/27 payslips" reads as two numbers.

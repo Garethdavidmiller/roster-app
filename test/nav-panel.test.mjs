@@ -16,6 +16,7 @@ import { isSafeStorageUrl, officeViewerUrl, resolveDocumentOpenUrl } from '../st
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 import { domFrom, installDom } from './fake-dom.mjs';
 import { NAV_GUIDES } from '../nav-destinations.js';
+import { isPlainClick } from '../overlay-tap.js';   // a leaf: the real rule of which click leaves the page
 
 // Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -42,7 +43,7 @@ mock.module('../firebase-client.js', {
         // is the state the app ships in (no IAM grant), and is what these tests exercise — the
         // stored url must still open, exactly as it did before the endpoint existed.
         fetchSignedDocumentUrl: () => signedDocumentUrl(),
-        currentUserAfterBoot: async () => ({ uid: 'u1' }),   // the drawer bell asks (v25.06)
+        currentUserAfterBoot: async () => ({ uid: 'u1' }), auth: {}, onAuthStateChanged: () => () => {},   // the drawer bell asks
     },
 });
 /** Whether this browser has push at all: only the test that reads the bell turns it on. */
@@ -71,11 +72,18 @@ let popsSuppressed = 0;
 let settling = null;
 /** The drawer's claim on a popstate, which overlay.js asks before it pops its own stack. @type {Array<() => boolean>} */
 const popInterceptors = [];
+/** …and whether it holds an entry of its own now, which overlay.js asks before it steps off one. @type {() => boolean} */
+let holdsEntry = () => false;
+/** What opened by itself, and so took no taps at first. */
+let arrivals = 0;
+/** What the drawer asked over the page, in the app's own dialog. @type {any[]} */
+const asked = [];
 mock.module('../overlay.js', {
     namedExports: {
         lockBodyScroll: () => { scrollLocks += 1; }, unlockBodyScroll: () => { scrollUnlocks += 1; },
         pushEntry: (/** @type {any} */ state) => history.pushState(state, ''),
-        suppressNextPop: () => { popsSuppressed += 1; }, registerPopInterceptor: (/** @type {() => boolean} */ fn) => { popInterceptors.push(fn); },   // v16.23 pop-ownership hooks
+        suppressNextPop: () => { popsSuppressed += 1; }, registerPopInterceptor: (/** @type {() => boolean} */ claims, /** @type {() => boolean} */ holds) => { popInterceptors.push(claims); holdsEntry = holds; },   // v16.23 pop-ownership hooks
+        isPlainClick, arriving: () => { arrivals += 1; }, confirmDialog: async (/** @type {any} */ o) => { asked.push(o); return true; },
         whenHistorySettled: (/** @type {() => void} */ fn) => { if (settling) settling.push(fn); else fn(); },
         watchScrollFade: () => () => {},   // the body's "more below" fade — decoration; e2e/pages.spec.js tests it
         pinCloseButton: () => {},          // the info panel’s ✕ kept in reach as it scrolls — layout; e2e/pages.spec.js tests it
@@ -99,7 +107,9 @@ mock.module('../usage-reporter.js', {
 let travelSheetOpens = 0;
 /** @type {any} What the drawer handed the sheet when it last opened it. */
 let travelSheetOpts = null;
-mock.module('../travel-sheet.js', { namedExports: { openTravelSheet: (/** @type {any} */ o) => { travelSheetOpens += 1; travelSheetOpts = o; } } });
+/** The sheet's own opening fails, as an import does with no signal. */
+let travelSheetBreaks = false;
+mock.module('../travel-sheet.js', { namedExports: { openTravelSheet: (/** @type {any} */ o) => { if (travelSheetBreaks) throw new Error('no signal'); travelSheetOpens += 1; travelSheetOpts = o; } } });
 const { initNavPanel, resetNavPanel } = await import('../nav-panel.js');
 const { createDrawerLightboxes } = await import('../nav-drawer-lightboxes.js');
 const { setNavRail } = await import('../nav-rail.js');
@@ -477,7 +487,7 @@ function mountLive(opts = {}) {
         scrollUnlocks = 0;
         scrollLocks = 0;
     };
-    return { $, press, openFromDrawer, page, els };
+    return { $, press, openFromDrawer, page, els, keys: () => keydown.length };
 }
 
 // The info panel (`#navInfoLightbox`) is reached by a document tap the drawer answers in place: here
@@ -486,6 +496,29 @@ const LIGHTBOXES = [
     { name: 'App Notices', link: '.nav-panel-link--notices',  box: 'navNoticesLightbox',    close: 'navNoticesClose',    opener: 'openNotices',    handle: 'noticesLb', opts: {} },
     { name: 'info panel',  link: '.nav-panel-link--circular', box: 'navInfoLightbox', close: 'navInfoClose', opener: 'openInfo', handle: 'infoLb',      opts: { canReadDocuments: () => false } },
 ];
+
+// A browser refuses to focus what is still hidden, as the drawer is until its first frame: asked once, focus stayed behind it.
+test('the menu takes the keyboard when the browser refuses it at first, and stops asking once it has closed', () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+        for (const closes of [false, true]) {
+            const { $, press } = mountLive();
+            const close = /** @type {any} */ ($('navPanelClose')), take = close.focus.bind(close);
+            /** @type {Function[]} */ const frames = [];
+            global.requestAnimationFrame = /** @type {any} */ ((/** @type {Function} */ fn) => { frames.push(fn); return 0; });
+            let asks = 0;
+            close.focus = () => { asks += 1; if (asks > 2) take(); };
+            /** @type {any} */ ($('navMenuBtn')).fire('click');
+            frames.splice(0).forEach(fn => fn());
+            mock.timers.tick(1_000);
+            assert.equal(asks, 1, 'premise: asked, and refused');
+            if (closes) press('Escape');
+            for (let i = 0; i < 5; i++) frames.splice(0).forEach(fn => fn());
+            assert.equal(asks, closes ? 1 : 3);
+            assert.equal(document.activeElement === close, !closes);
+        }
+    } finally { mock.timers.reset(); }
+});
 
 describe('the drawer\'s hand-made lightboxes keep the shared lifecycle\'s promises', () => {
     beforeEach(() => mock.timers.enable({ apis: ['setTimeout'] }));
@@ -499,6 +532,15 @@ describe('the drawer\'s hand-made lightboxes keep the shared lifecycle\'s promis
             press('Escape');
             assert.equal($(lb.box).classList.contains('open'), false, 'Escape did nothing — a keyboard user cannot leave');
             assert.equal(page.backs, 1, 'the shared history entry was not popped');
+        });
+
+        test(`${lb.name}: a drawer rebuilt with it open (a sign-in in place) frees the page and takes its keys away`, () => {
+            const { openFromDrawer, keys } = mountLive(lb.opts);
+            openFromDrawer(lb.link);
+            assert.ok(keys() > 0, 'premise: it is listening');
+            resetNavPanel();
+            assert.equal(scrollUnlocks, 1, 'the page behind stayed locked, with nothing over it');
+            assert.equal(keys(), 0, 'Escape and Tab still go to a lightbox that is gone');
         });
 
         test(`${lb.name}: a close whose transitionend never comes still finishes at 500 ms`, () => {
@@ -655,55 +697,17 @@ test('the menu opens once, however often ☰ is pressed, and one close frees the
 });
 
 // ── A NOTIFICATION TAPPED WITH THE DRAWER OPEN (18 Nov 2026) ─────────────────────────────────────────────
-// A tap is a hash navigation of the page, pushed ON TOP of the drawer's entry, and it fires popstate. The drawer
-// took that for Back and closed, leaving its entry beneath the tap's; the page then took the tap's entry back off,
-// so the reader was left ON the drawer's entry, and after the viewer closed one Back did nothing. Driven through
-// the drawer's own popstate listener: `land` makes an entry current at an address, as the browser does, and pops.
-describe('a notification tapped with the drawer open leaves no dead Back', () => {
-    const HOME = 'https://example.test/';
-    /** The drawer opened on the Calendar; `entry` is the state of the history entry it pushed. */
-    function openOnCalendar() {
-        const live = mountLive();
-        /** @type {any} */ (global).location = { href: HOME, pathname: '/', hash: '' };
-        /** @type {any} */ (live.$('navMenuBtn')).fire('click');
-        live.page.backs = 0;
-        return { ...live, entry: history.state };
-    }
-    /** @param {ReturnType<typeof openOnCalendar>} live @param {any} state @param {string} href */
-    const land = (live, state, href) => {
-        /** @type {any} */ (history).state = state;
-        /** @type {any} */ (global.location).href = href;
-        live.page.popstate();
-    };
-
-    test('the tap closes the drawer, and when the page\'s Back lands on the drawer\'s entry the drawer steps off it', () => {
-        const live = openOnCalendar();
-        assert.ok(live.entry?.mybNavPanel, 'premise: the drawer pushed its own entry');
-        land(live, null, `${HOME}#circular`);                    // the tap: a hash pushed above the drawer's entry
-        assert.equal(live.$('navPanel').classList.contains('open'), false, 'the tap closes the drawer, as before');
-        assert.equal(live.page.backs, 0, 'nothing is stepped on the tap itself: the page takes the tap\'s entry off');
-        land(live, live.entry, HOME);                            // the page's Back lands on the drawer's entry
-        assert.equal(live.page.backs, 1, 'left there, the next Back press would do nothing');
-        land(live, null, HOME);                                  // the step lands
-        assert.equal(live.page.backs, 1, 'one step, once');
-    });
-
-    test('a viewer the page opened above the entry keeps its own Back: the drawer\'s entry goes when the viewer closes', () => {
-        const live = openOnCalendar();
-        land(live, null, `${HOME}#huddle`);
-        land(live, { mybOverlay: true }, HOME);                  // the page's Back landed, and its viewer pushed at once
-        assert.equal(live.page.backs, 0, 'a step now would close the viewer the page has just opened');
-        land(live, live.entry, HOME);                            // the viewer closes: its Back lands on the drawer's entry
-        assert.equal(live.page.backs, 1);
-    });
-
-    test('a real Back with the drawer open closes it and leaves nothing to step off', () => {
-        const live = openOnCalendar();
-        land(live, null, HOME);                                  // Back: the entry beneath, at the address it was pushed at
-        assert.equal(live.$('navPanel').classList.contains('open'), false);
-        land(live, live.entry, HOME);                            // Forward onto the entry Back took
-        assert.equal(live.page.backs, 0, 'an entry Back already took is never stepped off');
-    });
+// A tap is a hash navigation, pushed ON TOP of the drawer's entry, and it fires popstate. The drawer closes and lets go of its
+// entry; the step off it is overlay-history.js's (overlay-history.test.mjs), told by the drawer whether it still HOLDS one.
+test('a notification tapped with the drawer open closes it, and the drawer no longer holds an entry', () => {
+    const live = mountLive();
+    /** @type {any} */ (live.$('navMenuBtn')).fire('click');
+    assert.ok(history.state?.mybNavPanel, 'premise: the drawer pushed its own entry');
+    assert.equal(holdsEntry(), true);
+    /** @type {any} */ (history).state = null;   // the tap's entry, above the drawer's
+    live.page.popstate();
+    assert.equal(live.$('navPanel').classList.contains('open'), false);
+    assert.equal(holdsEntry(), false);
 });
 
 // ── A CLOSE BEFORE THE FIRST FRAME (15 Nov 2026) ─────────────────────────────────────────────────────
@@ -806,7 +810,7 @@ describe('opening the latest Circular stays inside its 8-second budget', () => {
         const { $ } = mountLive();
         /** @type {string[]} */ const opened = [];
         /** @type {any} */ (global.window).open = () => ({ opener: null, close() {}, location: { set href(/** @type {string} */ v) { opened.push(String(v)); } } });
-        latestCircular = async () => ({ storageUrl: STORED, fileType: 'pdf', storagePath: 'circulars/x.pdf' });
+        latestCircular = async () => ({ date: '2026-12-25', storageUrl: STORED, fileType: 'pdf', storagePath: 'circulars/x.pdf' });
         signedDocumentUrl = () => new Promise(r => setTimeout(() => r(null), 30_000));   // a token refresh stuck on a weak signal
         /** @type {any} */ ($('navMenuBtn')).fire('click');
         const link = liveEl(['nav-panel-link', 'nav-panel-link--circular']);
@@ -821,6 +825,7 @@ describe('opening the latest Circular stays inside its 8-second budget', () => {
         // Counted once, as the Circular, against the SIGNED-IN name (the open counters' admin exclusion reads it —
         // usage-reporter.js), and only now that the document has genuinely opened.
         assert.deepEqual(opens, [['circular', 'A. Test']], 'the open is counted once, against the session');
+        assert.equal(store.get('myb_circular_latest'), '2026-12-25', 'and the menu says which issue it was');
     });
 
     // AN UPLOADED DOCUMENT WHOSE LINK THE APP REFUSES IS NOT "NONE UPLOADED" (whole-app check, 17 Nov 2026).
@@ -1061,8 +1066,8 @@ describe('a refusal from the server asks for a sign-in, and never for a PIN, on 
     for (const pathname of ['/', '/index.html', '/settings.html']) {   // the Calendar, by both names, and a page that is not it
         test(`on ${pathname}`, async () => {
             const { $ } = mountLive();
-            /** @type {any} */ (global.window).location = { pathname };
-            /** @type {any} */ (global.window).open = () => ({ opener: null, close() {}, location: {} });
+            let closed = 0;
+            Object.assign(global.window, { location: { pathname }, open: () => ({ opener: null, close() { closed++; }, location: {} }) });
             latestCircular = async () => { throw Object.assign(new Error('refused'), { code: 'permission-denied' }); };
             /** @type {any} */ ($('navMenuBtn')).fire('click');
             const link = liveEl(['nav-panel-link', 'nav-panel-link--circular']);
@@ -1073,6 +1078,7 @@ describe('a refusal from the server asks for a sign-in, and never for a PIN, on 
             assert.match(said, /may have ended/, 'premise: an access refusal');
             assert.match(said, /Sign in again/);
             assert.doesNotMatch(said, /PIN|on the Calendar/, 'the drawer sent its reader to the retired staff PIN');
+            assert.equal(closed, 1, 'a blank tab was left over the words that say why');
         });
     }
 });
@@ -1115,6 +1121,46 @@ describe('nav-latest-doc.js — a late answer acts only while the drawer is the 
         answer.circular(); await flush();
         assert.deepEqual(went, tab ? [STORED + 'newsletter', STORED + 'circular'] : ['./#newsletter'], 'the earlier tap took the page from the later one');
         assert.equal(closes, tab ? 1 : 0);
+    });
+
+    // Where no tab opens, showing the document means taking THIS page away, and the answer can be eight seconds behind the tap.
+    // Where one does, closing a menu already closed takes back the entry, and the page's hold, of whatever was opened since.
+    test('a reader who has closed the menu and gone on keeps the page they are on, and what they opened there', async () => {
+        const { createLatestDocOpener } = await import('../nav-latest-doc.js');
+        for (const [stays, tab] of [[true, false], [false, false], [false, true]]) {
+            /** @type {string[]} */ const went = [];
+            let open = true, closes = 0;
+            global.window = /** @type {any} */ ({ open: () => (tab ? { opener: null, close() {}, location: {} } : null) });
+            const handoff = { setAttribute() {}, href: '', click() { went.push(this.href); } };
+            const opener = createLatestDocOpener({
+                panel: /** @type {any} */ ({ isConnected: true, querySelector: () => handoff }), isPanelOpen: () => open,
+                closePanel() { closes++; }, _closePanelVisualOnly() {}, _openInfo() {},
+                canReadDocuments: () => true, authReady: Promise.resolve(), _usageId: null,
+            });
+            const row = liveEl(['nav-panel-link']);
+            opener(row, async () => ({ storageUrl: 'https://firebasestorage.googleapis.com/v0/b/myb-roster.appspot.com/o/x.pdf?alt=media&token=x', fileType: 'pdf', storagePath: 'circulars/x.pdf' }), 'circular');
+            open = stays;
+            for (let i = 0; i < 20; i++) await Promise.resolve();
+            assert.deepEqual(went, stays ? ['./#circular'] : [], stays ? 'the document the reader is waiting for' : 'the page was taken from under them');
+            assert.equal(closes, 0);
+            assert.equal(row.classList.contains('nav-panel-link--loading'), false);
+        }
+    });
+
+    test('a session that never settles holds the read two seconds, and a read that never answers holds the tab and the row eight', async () => {
+        const { createLatestDocOpener } = await import('../nav-latest-doc.js');
+        let reads = 0, closed = 0;
+        /** @type {any[]} */ const said = [];
+        global.window = /** @type {any} */ ({ open: () => ({ opener: null, close() { closed++; }, location: {} }) });
+        const row = liveEl(['nav-panel-link']);
+        createLatestDocOpener({
+            panel: /** @type {any} */ ({ isConnected: true }), isPanelOpen: () => true, closePanel() {}, _closePanelVisualOnly() {},
+            _openInfo: (/** @type {any} */ _t, /** @type {any} */ body) => said.push(body),
+            canReadDocuments: () => true, authReady: new Promise(() => {}), _usageId: null,
+        })(row, () => { reads++; return new Promise(() => {}); }, 'circular');
+        const after = async (/** @type {number} */ ms) => { mock.timers.tick(ms); for (let i = 0; i < 20; i++) await Promise.resolve(); return [reads, closed, row.classList.contains('nav-panel-link--loading')]; };
+        assert.deepEqual([await after(1_999), await after(1), await after(5_999), await after(1)], [[0, 0, true], [1, 0, true], [1, 0, true], [1, 1, false]]);
+        assert.deepEqual(said, ['Couldn’t connect — check your connection and try again.']);
     });
 
     test('a refused gate explains itself in the info panel, through the drawer\'s own two calls, and opens no tab', async () => {
@@ -1172,6 +1218,13 @@ describe('nav-drawer-lightboxes.js — the two lightboxes share the drawer\'s ON
         els.get('navInfoClose').on.click();   // a second tap during the fade
         assert.deepEqual(log, ['forget', 'back', 'burger focus'], 'one close, one Back');
         assert.equal(isOpen(), false);
+    });
+
+    test('the info panel takes no taps at first: it can come seconds after its tap, under a finger on its way elsewhere', async () => {
+        const { lbs } = await build({ pushed: true });
+        arrivals = 0;
+        lbs.openInfo(undefined, 'Couldn’t connect');
+        assert.equal(arrivals, 1);
     });
 
     test('with no entry it pushes one; Back closes it without popping another', async () => {
@@ -1436,6 +1489,29 @@ describe('the drawer on a real page', () => {
         assert.deepEqual([p.went.assigned, p.went.backs], [[], 0]);
     });
 
+    // "Read in full" is offered only where the Calendar can show the notice: one it still holds, and storage that writes
+    // (with a full quota it wires no notice at all, so the button would lead to a Calendar that opens nothing).
+    test('App Notices offers “Read in full” only on a notice the Calendar can open again, and never where storage will not write', (t) => {
+        const add = (/** @type {string} */ id, /** @type {string} */ title) => archiveNotice({ id, title, section: 'Calendar', date: '2026-12-01', body: 'Its words.' });
+        add(READ_AGAIN_IDS[0], 'Still held');
+        add('long-gone-2020', 'Only its record is left');
+        const p = realPage(t);
+        const offered = () => {
+            p.tap(p.burger);
+            p.tap(p.$('.nav-panel-link--notices'));
+            const said = [...p.document.querySelectorAll('#navNoticesLightbox .notices-item')]
+                .map((/** @type {any} */ i) => [i.querySelector('.notices-item-title').textContent, !!i.querySelector('.notices-item-more')]);
+            p.tap(p.$('#navNoticesClose'));
+            t.mock.timers.tick(1000);
+            return Object.fromEntries(said);
+        };
+        assert.deepEqual(offered(), { 'Still held': true, 'Only its record is left': false });
+        const storage = /** @type {any} */ (global.localStorage), write = storage.setItem;
+        t.after(() => { storage.setItem = write; });
+        storage.setItem = () => { throw new Error('QuotaExceededError'); };
+        assert.deepEqual(offered(), { 'Still held': false, 'Only its record is left': false });
+    });
+
     // The Daily Huddle opens in one tap when it is a file — for somebody who may read it. Anyone else follows the row's
     // link to the viewer, which says why it is locked; a one-tap open would be a refusal with no viewer to explain it.
     for (const may of [false, true]) {
@@ -1464,6 +1540,7 @@ describe('the drawer on a real page', () => {
         const seen = () => [...did, ...(p.location.hash ? [p.location.hash] : [])];
         for (const [row, opens_] of [['#navPanelBrand', 'About'], ['#navSignOutBtn', 'asked'], ['.nav-panel-link--huddle', '#huddle'], ['.nav-panel-link--travel', null], ['.nav-panel-link--notices', 'notice']]) {
             settling = []; did.length = 0; p.location.hash = '';
+            const sheets = travelSheetOpens;
             p.tap(p.burger);
             p.tap(p.$(/** @type {string} */ (row)));
             if (opens_ === 'notice') { p.tap(p.$('#navNoticesLightbox .notices-item-more')); t.mock.timers.tick(500); }
@@ -1471,7 +1548,25 @@ describe('the drawer on a real page', () => {
             settling.splice(0).forEach(fn => fn());
             for (let i = 0; i < 5; i++) await Promise.resolve();
             assert.deepEqual(seen(), opens_ ? [opens_] : [], `${row}: never opened`);
+            // The sheet's own file is still being read: waited for, or it lands in the next test (it did, on a busy machine).
+            if (row === '.nav-panel-link--travel') {
+                for (const until = Date.now() + 5_000; Date.now() < until && travelSheetOpens === sheets;) await new Promise(r => setImmediate(r));
+                assert.equal(travelSheetOpens, sheets + 1, 'the Travel sheet never opened');
+            }
         }
+    });
+
+    test('a row whose sheet could not be fetched says so, in place of the menu that has gone', async (t) => {
+        t.mock.method(console, 'error', () => {});
+        const p = realPage(t);
+        p.tap(p.burger);
+        travelSheetBreaks = true; asked.length = 0;
+        try {
+            p.tap(p.$('.nav-panel-link--travel'));
+            for (const until = Date.now() + 5_000; Date.now() < until && !asked.length;) await new Promise(r => setImmediate(r));
+            assert.deepEqual(asked.map(a => [a.title, a.cancelLabel]), [['Couldn’t open that', null]]);
+            assert.deepEqual(p.drawer(), SHUT);
+        } finally { travelSheetBreaks = false; }
     });
 });
 
@@ -1481,6 +1576,7 @@ describe('nav-latest-doc.js — a Huddle read in the app', () => {
     test('a Huddle that must be read in the app still opens there when another row was tapped since, wherever each row has its own tab', async () => {
         const { createLatestDocOpener } = await import('../nav-latest-doc.js');
         for (const tab of [true, false]) {
+            store.delete(HUDDLE_FORM_KEY);
             /** @type {string[]} */ const went = [];
             global.window = /** @type {any} */ ({ open: () => (tab ? { opener: null, close() { went.push('tab closed'); }, location: { href: '' } } : null) });
             const handoff = { setAttribute() {}, href: '', click() { went.push(this.href); } };
@@ -1493,6 +1589,7 @@ describe('nav-latest-doc.js — a Huddle read in the app', () => {
             opener(liveEl(['nav-panel-link']), () => new Promise(() => {}), 'circular');
             for (let i = 0; i < 20; i++) await Promise.resolve();
             assert.deepEqual(went, tab ? ['tab closed', './#huddle'] : [], tab ? 'the Huddle\'s tab closed and nothing opened' : 'the page is the later tap\'s');
+            assert.equal(store.get(HUDDLE_FORM_KEY), 'page', 'the next tap would open a tab for it again');
         }
     });
 });

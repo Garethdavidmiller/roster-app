@@ -75,6 +75,9 @@ describe('admitting a member it cannot price at all', () => {
             roleHistory: [{ role: 'CES', until: new Date(2026, 10, 21) }] };
         assert.equal(heldPricedGrade(joiner, P_BEFORE.start, P_ACROSS.cutoff), false, 'every CES day predates the start');
         assert.equal(heldPricedGrade({ ...joiner, noProRate: true }, P_BEFORE.start, P_ACROSS.cutoff), true);
+        // A start LONG BEFORE the span never widens it: this one's CES days all ended before the first payslip.
+        assert.equal(heldPricedGrade({ ...joiner, startDate: new Date(2020, 0, 6), roleHistory: [{ role: 'CES', until: new Date(2026, 9, 17) }] },
+            P_BEFORE.start, P_ACROSS.cutoff), false);
     });
     test('a name the roster does not hold is never priced', () => {
         assert.equal(payCalculatorPrices(null, { periods: PAGE }), false);

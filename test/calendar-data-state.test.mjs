@@ -1,18 +1,11 @@
 // @lane hygiene
 // calendar-data-state.test.mjs — the Calendar's override-knowledge model.
 //
-// Organised around the two failure directions rather than around the functions, because a
-// per-function suite would pass on exactly the code that produced the v20.32 bug:
-//
-//   showing too much  — a base roster presented as current when nobody has read the overrides.
-//                       This is the shipped defect. A member on annual leave sees the shift they
-//                       are not working, drawn in the app's own style with nothing to suggest
-//                       anything is outstanding.
-//
-//   showing too little — a grid hidden behind a wait state that never clears, on a device holding
-//                       perfectly good cached data. This is the failure a hasty fix produces, and
-//                       it is why `cached` exists as its own state rather than being lumped in
-//                       with `unknown`.
+// Organised around the two failure directions, not the functions:
+//   showing too much   — a base roster presented as current when nobody has read the overrides: a member on annual leave sees
+//                        the shift they are not working, with nothing to suggest anything is outstanding.
+//   showing too little — a grid hidden behind a wait that never clears, on a device holding perfectly good cached data. It is
+//                        why `cached` is a state of its own, not lumped in with `unknown`.
 //
 // Pure module: no DOM, no Firebase, no mocks. Part of test:hygiene.
 
@@ -82,8 +75,7 @@ describe('knowledge is monotonic, because these fetches race', () => {
     });
 
     test('forget is a legitimate downgrade, and it is explicit', () => {
-        // Used when access is lost: continuing to show a roster the session may no longer read is
-        // worse than showing nothing. (One of two since 10 Nov 2026 — `noteCheckFailed` is below.)
+        // Used when access is lost: a roster the session may no longer read is worse than nothing.
         noteKnowledge(JAN, 'authoritative');
         forget(JAN);
         assert.equal(knowledgeOf(JAN), 'unknown');
@@ -96,10 +88,8 @@ describe('knowledge is monotonic, because these fetches race', () => {
     });
 });
 
-// ── THE NEWEST CHECK FAILED (10 Nov 2026, external review F1) ────────────────────────────────────
-// A month read in the morning and re-checked in the afternoon with no signal stayed `authoritative`:
-// the failure could not be recorded, so the grid went on being drawn as current. `noteCheckFailed`
-// is the narrow downgrade for that — and narrow is the point, in both directions.
+// A month read in the morning and re-checked in the afternoon with no signal is not current any more. The downgrade is narrow,
+// in both directions.
 describe('a newer check that fails takes "current" away, and nothing else', () => {
     test('authoritative becomes cached: the grid stays, labelled, and is no longer "current"', () => {
         noteKnowledge(JAN, 'authoritative');
@@ -205,7 +195,6 @@ describe('showsRoster — is an actual roster on screen?', () => {
     });
 });
 
-// Team View's was a line of grey italics (the Calendar's audit, 25 Dec 2026).
 test('withheldWords — the month\'s and the week\'s are one card: a wait, or what could not be loaded and why that withholds it', () => {
     for (const what of /** @type {const} */ (['month', 'week'])) {
         assert.match(withheldWords('loading', what), new RegExp(`<h2>Checking this ${what}</h2>`));

@@ -1,19 +1,16 @@
 // @ts-check
 // @lane hygiene
-// sw-fetch-doc.test.mjs — the service worker's DOCUMENT branch, run as the real worker script (Oct 2026
-// external review: "add a SW no-cache-fallback navigation test").
+// sw-fetch-doc.test.mjs — the service worker's DOCUMENT branch, run as the real worker script.
 //
-// WHY A SANDBOX AND NOT THE OFFLINE LANE. The path this pins — a navigation with NOTHING cached —
-// cannot be held in a real browser (e2e/offline.spec.js says why: `context.setOffline` cuts the page's
-// network but not the worker's, and an online worker refills an emptied Cache Storage within
-// milliseconds). So this file evaluates the WHOLE of service-worker.js in a vm context whose `caches`,
-// `fetch` and `self` are stand-ins the test controls, captures the real `fetch` listener, and dispatches
-// navigation events at it. Nothing is copied out of the worker: rename or reshape the branch and these
-// fail, which is the point.
+// WHY A SANDBOX AND NOT THE OFFLINE LANE. A navigation with NOTHING cached cannot be held in a real browser
+// (e2e/offline.spec.js says why: `context.setOffline` cuts the page's network but not the worker's, and an online worker
+// refills an emptied Cache Storage within milliseconds). So this file evaluates the WHOLE of service-worker.js in a vm
+// context whose `caches`, `fetch` and `self` are stand-ins the test controls, captures the real `fetch` listener, and
+// dispatches requests at it. Nothing is copied out of the worker.
 //
 // What it pins (each is a way a member has been, or would be, shown the wrong page):
 //   1. Nothing cached + a SLOW but working network → the real page, never the synthesised "Offline"
-//      page (v24.61, iOS audit B3: the 2s race used to serve "Offline" to an online member).
+//      page: a member online is never told they are offline.
 //   2. Nothing cached + no network → the synthesised page, naming the page asked for, never cached.
 //   3. Nothing cached + a 4xx/5xx → the SERVER's answer, not "Offline" about a device that is online.
 //   4. A page that answered inside the 2s race → all of it, not cut off while it is still arriving.
@@ -26,16 +23,10 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
 import vm from 'node:vm';
 import { GUIDE_PAGES, REDIRECT_PAGES, RETIRED_REDIRECTS } from '../scripts/app-pages.mjs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
-const REPO_ROOT_URL = new URL('../', import.meta.url);
-
-const ROOT = fileURLToPath(REPO_ROOT_URL);
-const SW_SRC = readFileSync(join(ROOT, 'service-worker.js'), 'utf8');
+const SW_SRC = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
 const ORIGIN = 'https://myb-roster.web.app';
 const SCOPE = `${ORIGIN}/`;
 const VERSION = /const APP_VERSION = '([^']+)'/.exec(SW_SRC)?.[1];
@@ -95,7 +86,42 @@ const OLDER_CACHE = 'myb-roster-v1.00';
 const RECENT_CACHE = 'myb-roster-v2.00';
 
 /**
- * Boot the real worker in a sandbox and send it one navigation. `older` seeds an older release's cache,
+ * Boot the real worker over these caches and this network, and send it one request.
+ * @param {any} api the caches @param {(req: Request, signal?: AbortSignal) => Promise<Response>} network
+ * @param {any} request @param {string} [scope]
+ * @returns {{ responded: Promise<Response>|null, fetches: string[], fetchModes: string[], waits: Promise<any>[] }}
+ */
+function ask(api, network, request, scope = SCOPE) {
+    /** @type {Record<string, Function>} */
+    const listeners = {};
+    const got = { responded: /** @type {Promise<Response>|null} */ (null), fetches: /** @type {string[]} */ ([]), fetchModes: /** @type {string[]} */ ([]), waits: /** @type {Promise<any>[]} */ ([]) };
+    const ctx = {
+        self: {
+            registration: { scope, navigationPreload: null },
+            location: { origin: new URL(scope).origin },
+            addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { listeners[t] = fn; },
+            skipWaiting() {}, clients: { claim: async () => {} },
+        },
+        caches: api,
+        fetch: (/** @type {Request} */ req) => { got.fetches.push(req.url); got.fetchModes.push(req.cache); return network(req, req.signal); },
+        setTimeout: (/** @type {Function} */ fn, /** @type {number} */ ms) => setTimeout(fn, (ms || 0) / SPEED),
+        clearTimeout,
+        console: { log() {}, warn() {}, error() {} },
+        Request, Response, Headers, URL, AbortController, Promise,
+    };
+    vm.createContext(ctx);
+    vm.runInContext(SW_SRC, ctx, { filename: 'service-worker.js' });
+    assert.equal(typeof listeners.fetch, 'function', 'the worker registers a fetch listener');
+    listeners.fetch({
+        request,
+        respondWith: (/** @type {Promise<Response>} */ p) => { got.responded = p; },
+        waitUntil: (/** @type {Promise<any>} */ p) => { got.waits.push(p); },
+    });
+    return got;
+}
+
+/**
+ * Send the real worker one navigation. `older` seeds an older release's cache,
  * and `recent` a second, more recent one, created AFTER it (as a device that has been through two releases
  * holds them — so an oldest-first lookup finds `older`'s copy first); `brokenCache` makes THIS release's
  * cache refuse to open. `scope` installs it under another scope (the Pages mirror's sub-path); `unanswered`
@@ -113,42 +139,20 @@ async function navigate(o) {
         ...(o.recent ? { [RECENT_CACHE]: o.recent } : {}),
         [CACHE]: { './__precache-complete': 'ok', ...(o.cached || {}) },
     }, new Set(o.brokenCache ? [CACHE] : []));
-    /** @type {Record<string, Function>} */
-    const listeners = {};
-    const fetches = /** @type {string[]} */ ([]);
-    const fetchModes = /** @type {string[]} */ ([]);
     const scope = o.scope ?? SCOPE;
-    const origin = new URL(scope).origin;
-    const ctx = {
-        self: {
-            registration: { scope, navigationPreload: null },
-            location: { origin },
-            addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { listeners[t] = fn; },
-            skipWaiting() {}, clients: { claim: async () => {} },
-        },
-        caches: api,
-        fetch: (/** @type {Request} */ req) => { fetches.push(req.url); fetchModes.push(req.cache); return o.network(req, req.signal); },
-        setTimeout: (/** @type {Function} */ fn, /** @type {number} */ ms) => setTimeout(fn, (ms || 0) / SPEED),
-        clearTimeout,
-        console: { log() {}, warn() {}, error() {} },
-        Request, Response, Headers, URL, AbortController, Promise,
-    };
-    vm.createContext(ctx);
-    vm.runInContext(SW_SRC, ctx, { filename: 'service-worker.js' });
-    assert.equal(typeof listeners.fetch, 'function', 'the worker registers a fetch listener');
-
-    /** @type {Promise<Response>|null} */
-    let responded = null;
-    const waits = /** @type {Promise<any>[]} */ ([]);
-    listeners.fetch({
-        request: { url: `${origin}${o.path}`, method: o.method ?? 'GET', headers: new Headers(), mode: o.mode ?? 'navigate', destination: o.destination ?? 'document', credentials: 'same-origin' },
-        respondWith: (/** @type {Promise<Response>} */ p) => { responded = p; },
-        waitUntil: (/** @type {Promise<any>} */ p) => { waits.push(p); },
-    });
+    const { responded, fetches, fetchModes, waits } = ask(api, o.network, { url: `${new URL(scope).origin}${o.path}`, method: o.method ?? 'GET', headers: new Headers(),
+        mode: o.mode ?? 'navigate', destination: o.destination ?? 'document', credentials: 'same-origin' }, scope);
     if (!responded && o.unanswered) return { answered: false, fetches, stores };
     assert.ok(responded, 'a navigation is always answered by the worker');
-    const res = await /** @type {Promise<Response>} */ (responded);
-    return { res, body: await res.clone().text(), fetches, fetchModes, stores, settle: () => Promise.allSettled(waits) };
+    const res = await responded;
+    /** What this release's cache holds once everything the worker began has finished: path → body. */
+    const kept = async () => {
+        await Promise.allSettled(waits);
+        await after(20, () => {});
+        const held = [.../** @type {Map<string, Response>} */ (stores.get(CACHE))].filter(([k]) => !k.endsWith('__precache-complete'));
+        return Object.fromEntries(await Promise.all(held.map(async ([k, r]) => [k.slice(new URL(scope).href.length), await r.clone().text()])));
+    };
+    return { res, body: await res.clone().text(), fetches, fetchModes, kept };
 }
 
 const SDK_VERSION = /const FIREBASE_SDK_VERSION = '([^']+)'/.exec(SW_SRC)?.[1];
@@ -162,57 +166,37 @@ const SDK_MODULE = `https://www.gstatic.com/firebasejs/${SDK_VERSION}/firebase-a
  */
 async function fetchSdkModule(o) {
     const { stores, api } = makeCaches({ [CACHE]: { './__precache-complete': 'ok' }, [SDK_CACHE]: o.held ? { [SDK_MODULE]: o.held } : {} });
-    /** @type {Record<string, Function>} */
-    const listeners = {};
-    const fetches = /** @type {string[]} */ ([]);
-    const ctx = {
-        self: {
-            registration: { scope: SCOPE, navigationPreload: null },
-            location: { origin: ORIGIN },
-            addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { listeners[t] = fn; },
-            skipWaiting() {}, clients: { claim: async () => {} },
-        },
-        caches: api,
-        fetch: (/** @type {Request} */ req) => { fetches.push(req.url); return o.network(); },
-        setTimeout: (/** @type {Function} */ fn, /** @type {number} */ ms) => setTimeout(fn, (ms || 0) / SPEED),
-        clearTimeout,
-        console: { log() {}, warn() {}, error() {} },
-        Request, Response, Headers, URL, AbortController, Promise,
-    };
-    vm.createContext(ctx);
-    vm.runInContext(SW_SRC, ctx, { filename: 'service-worker.js' });
-    /** @type {Promise<Response>|null} */
-    let responded = null;
-    listeners.fetch({
-        request: new Request(SDK_MODULE),
-        respondWith: (/** @type {Promise<Response>} */ p) => { responded = p; },
-        waitUntil() {},
-    });
+    const { responded, fetches } = ask(api, o.network, new Request(SDK_MODULE));
     assert.ok(responded, 'the worker answers a request for the pinned SDK');
-    const res = await /** @type {Promise<Response>} */ (responded);
+    const res = await responded;
     const body = await res.clone().text();
     await after(20, () => {});   // the store is not awaited by the answer
     return { res, body, fetches, sdkCache: /** @type {Map<string, Response>} */ (stores.get(SDK_CACHE)) };
 }
 
 const ok = (/** @type {string} */ body) => new Response(body, { status: 200, headers: { 'content-type': 'text/html' } });
+const js = (/** @type {string} */ t) => new Response(t, { status: 200, headers: { 'content-type': 'text/javascript' } });
+const json = (/** @type {string} */ t) => new Response(t, { status: 200, headers: { 'content-type': 'application/manifest+json' } });
+const pdf = (/** @type {string} */ body) => new Response(body, { status: 200, headers: { 'content-type': 'application/pdf' } });
 const after = (/** @type {number} */ ms, /** @type {() => any} */ fn) => new Promise((r, j) => setTimeout(() => { try { r(fn()); } catch (e) { j(e); } }, ms));
+/** No network at all. */
+const OFFLINE = () => Promise.reject(new TypeError('Failed to fetch'));
+/** A slow but working network: 3 s of worker time, well past the 2 s race. @param {string} body */
+const slow = (body) => () => after(3000 / SPEED, () => ok(body));
+/** A network that never answers, until the worker gives it up. @param {Request} _req @param {AbortSignal} [signal] */
+const hung = (_req, signal) => /** @type {Promise<Response>} */ (new Promise((_r, j) => signal?.addEventListener('abort', () => j(new Error('aborted')))));
 
-// ── THE FIREBASE SDK (test audit, Dec 2026) ──────────────────────────────────────────────────────
-// No test in any lane sent the worker a request for the SDK: the branch that answers it could store a Wi-Fi
-// sign-in page as `firebase-auth.js`, and — being cache-first with no expiry short of an SDK bump — serve it to
-// every later open, which is an app that never signs anybody in again on that device.
+// ── THE FIREBASE SDK ── the branch is cache-first with no expiry short of an SDK bump, so a Wi-Fi sign-in page stored as
+// `firebase-auth.js` is an app that never signs anybody in again on that device.
 describe('service worker — the pinned Firebase SDK is cache-first, and only a script is kept as one', () => {
-    const script = (/** @type {string} */ body) => new Response(body, { status: 200, headers: { 'content-type': 'text/javascript' } });
-
     test('a module the device holds is served from it, with no request made', async () => {
-        const { body, fetches } = await fetchSdkModule({ held: 'export const held = 1;', network: async () => script('export const fresh = 1;') });
+        const { body, fetches } = await fetchSdkModule({ held: 'export const held = 1;', network: async () => js('export const fresh = 1;') });
         assert.equal(body, 'export const held = 1;');
         assert.deepEqual(fetches, [], 'a held SDK module was fetched again');
     });
 
     test('a module it does not hold is fetched once, answered, and kept for the next open', async () => {
-        const { body, fetches, sdkCache } = await fetchSdkModule({ network: async () => script('export const fresh = 1;') });
+        const { body, fetches, sdkCache } = await fetchSdkModule({ network: async () => js('export const fresh = 1;') });
         assert.equal(body, 'export const fresh = 1;');
         assert.deepEqual(fetches, [SDK_MODULE]);
         assert.equal(await sdkCache.get(SDK_MODULE)?.clone().text(), 'export const fresh = 1;', 'the module was not kept');
@@ -232,8 +216,6 @@ describe('service worker — the pinned Firebase SDK is cache-first, and only a 
     });
 });
 
-// ── WHAT THE WORKER LEAVES ALONE, AND WHAT IT WILL NOT KEEP (test audit, Dec 2026) ───────────────
-// Three lines of the fetch handler that no test ran: each could be deleted with every Node lane green.
 describe('service worker — only a GET is answered, and only the right kind of file is kept under a name', () => {
     test('a POST to a page the device holds is left to the browser — never answered from the cache', async () => {
         const post = await navigate({ path: '/paycalc.html', method: 'POST', cached: { './paycalc.html': '<h1>Pay Calculator</h1>' },
@@ -242,38 +224,32 @@ describe('service worker — only a GET is answered, and only the right kind of 
         assert.deepEqual(post.fetches, [], 'and the worker made no request of its own for it');
     });
 
-    test('a 200 that is not a web page is passed on for a navigation, but not KEPT as the page', async () => {
-        const pdf = () => new Response('%PDF-1.7', { status: 200, headers: { 'content-type': 'application/pdf' } });
-        const { res, stores, settle } = await navigate({ path: '/paycalc.html', network: async () => pdf() });
-        await settle();
-        await after(20, () => {});
-        assert.equal(res.status, 200, 'premise: the answer reached the browser');
-        assert.equal(/** @type {Map<string, Response>} */ (stores.get(CACHE)).has(`${ORIGIN}/paycalc.html`), false, 'a PDF was kept as paycalc.html');
+    test('a 200 that is not a web page — a PDF, a JSON error — is passed on for a navigation, but not KEPT as the page', async () => {
+        for (const answer of [() => pdf('%PDF-1.7'), () => new Response('{"error":1}', { status: 200, headers: { 'content-type': 'application/json' } })]) {
+            const { res, kept } = await navigate({ path: '/paycalc.html', network: async () => answer() });
+            assert.equal(res.status, 200, 'premise: the answer reached the browser');
+            assert.deepEqual(await kept(), {});
+        }
         // The control: the same request answered with a page IS kept (the "cached under its BARE path" test below).
     });
 
     test('a web page answering 200 for one of the app\'s scripts — a Wi-Fi sign-in page — is not KEPT as the script', async () => {
         const script = { path: '/session.js', mode: 'cors', destination: 'script' };
-        const portal = await navigate({ ...script, network: async () => ok('<html>Sign in to this Wi-Fi</html>') });
-        await after(20, () => {});
-        assert.equal(/** @type {Map<string, Response>} */ (portal.stores.get(CACHE)).has(`${ORIGIN}/session.js`), false, 'a sign-in page was kept as session.js');
-        const real = await navigate({ ...script, network: async () => new Response('export {};', { status: 200, headers: { 'content-type': 'text/javascript' } }) });
-        await after(20, () => {});
-        assert.equal(/** @type {Map<string, Response>} */ (real.stores.get(CACHE)).has(`${ORIGIN}/session.js`), true, 'the control: the script itself is kept');
+        assert.deepEqual(await (await navigate({ ...script, network: async () => ok('<html>Sign in to this Wi-Fi</html>') })).kept(), {});
+        assert.deepEqual(await (await navigate({ ...script, network: async () => js('export {};') })).kept(), { 'session.js': 'export {};' }, 'the control: the script itself is kept');
     });
 });
 
-describe('service worker — a navigation with NOTHING cached (v24.61)', () => {
+describe('service worker — a navigation with NOTHING cached', () => {
     test('a slow but working network is WAITED for — the member gets the page, not "Offline"', async () => {
-        // 3 s of worker time: well past the 2 s race that used to serve the synthesised page.
-        const { res, body } = await navigate({ path: '/paycalc.html', network: () => after(3000 / SPEED, () => ok('<h1>Pay Calculator</h1>')) });
+        const { res, body } = await navigate({ path: '/paycalc.html', network: slow('<h1>Pay Calculator</h1>') });
         assert.equal(res.status, 200);
         assert.match(body, /Pay Calculator/);
         assert.doesNotMatch(body, /hasn’t been saved on this device yet/);
     });
 
     test('no network at all → the synthesised page, naming the page asked for, and never cached', async () => {
-        const { res, body } = await navigate({ path: '/paycalc.html?payday=2026-10-28', network: () => Promise.reject(new TypeError('Failed to fetch')) });
+        const { res, body } = await navigate({ path: '/paycalc.html?payday=2026-10-28', network: OFFLINE });
         assert.equal(res.status, 200, 'a 5xx body can be suppressed by the browser — it must be 200');
         assert.equal(res.headers.get('cache-control'), 'no-store');
         assert.match(body, /Pay Calculator hasn’t been saved on this device yet/);
@@ -281,7 +257,7 @@ describe('service worker — a navigation with NOTHING cached (v24.61)', () => {
     });
 
     test('the root with no network names the roster', async () => {
-        const { body } = await navigate({ path: '/', network: () => Promise.reject(new TypeError('Failed to fetch')) });
+        const { body } = await navigate({ path: '/', network: OFFLINE });
         assert.match(body, /The Calendar hasn’t been saved on this device yet/);
     });
 
@@ -291,33 +267,15 @@ describe('service worker — a navigation with NOTHING cached (v24.61)', () => {
         assert.equal(body, 'down');
     });
 
-    // …but only a NAVIGATION is given the page that says so. A script fetching a page's address must be told the
-    // fetch failed, not handed "Offline" HTML with a 200 as though it were the file (test audit, Dec 2026: the line
-    // that tells the two apart could go with every lane green).
     test('a script\'s own fetch of a page, with no network and nothing held, FAILS — it is not handed the "Offline" page', async () => {
-        const { res, body } = await navigate({ path: '/paycalc.html', mode: 'cors', destination: '', network: () => Promise.reject(new TypeError('Failed to fetch')) });
+        const { res, body } = await navigate({ path: '/paycalc.html', mode: 'cors', destination: '', network: OFFLINE });
         assert.equal(res.type, 'error', `answered ${res.status} with: ${body.slice(0, 60)}`);
     });
 
     test('a page fetched on a miss is cached under its BARE path, for the next open', async () => {
-        const { stores, settle, fetchModes } = await navigate({ path: '/paycalc.html?payday=2026-10-28', network: async () => ok('<h1>Pay</h1>') });
-        await settle();
+        const { kept, fetchModes } = await navigate({ path: '/paycalc.html?payday=2026-10-28', network: async () => ok('<h1>Pay</h1>') });
         assert.deepEqual(fetchModes, ['no-cache'], 'past the HTTP cache, which can hold last release\'s page');
-        await after(20, () => {});
-        const keys = [.../** @type {Map<string, Response>} */ (stores.get(CACHE)).keys()];
-        assert.ok(keys.includes(`${ORIGIN}/paycalc.html`), `cached keys: ${keys.join(', ')}`);
-        assert.ok(!keys.some(k => k.includes('payday=')), 'never one entry per query string');
-    });
-});
-
-describe('service worker — a MISS whose fresh fetch is not a page', () => {
-    test('a 200 that is not HTML (an interstitial, a JSON error) is never stored under the page', async () => {
-        const { stores, settle } = await navigate({
-            path: '/settings.html',
-            network: async () => new Response('{"error":1}', { status: 200, headers: { 'content-type': 'application/json' } }),
-        });
-        await settle();
-        assert.equal(stores.get(CACHE)?.has(`${ORIGIN}/settings.html`), false);
+        assert.deepEqual(await kept(), { 'paycalc.html': '<h1>Pay</h1>' }, 'never one entry per query string');
     });
 });
 
@@ -330,7 +288,7 @@ describe('service worker — a navigation with a FALLBACK cached', () => {
             // the transition fallback, served at the race rather than after a hung network.
             path: '/settings.html',
             older: { './settings.html': '<h1>cached settings</h1>' },
-            network: (_req, signal) => new Promise((_r, j) => signal?.addEventListener('abort', () => { aborted = true; j(new Error('aborted')); })),
+            network: (req, signal) => hung(req, signal).catch(e => { aborted = true; throw e; }),
         });
         assert.match(body, /cached settings/);
         assert.equal(res.status, 200);
@@ -352,9 +310,7 @@ describe('service worker — a navigation with a FALLBACK cached', () => {
         assert.equal(body, '<h1>Settings, whole</h1>');
     });
 
-    // The path a tap takes when the site is DOWN but the phone is online (test audit, Dec 2026). Only the weekly
-    // offline lane reached it, in a real browser (offline.spec.js, step 6); with the branch removed every Node lane
-    // passed, and a member with the app on their phone was shown the server's error page instead of the app.
+    // The path a tap takes when the site is DOWN but the phone is online: the app, not the server's error page.
     test('the server answers 404 or 503 for a navigation, and a copy is held → the held copy, not the server\'s error', async () => {
         for (const status of [404, 503]) {
             const own = await navigate({ path: '/paycalc.html?payday=2026-10-28', cached: { './index.html': '<h1>Calendar</h1>' },
@@ -373,7 +329,7 @@ describe('service worker — a navigation with a FALLBACK cached', () => {
         const { body } = await navigate({
             path: '/no-such-page.html',
             cached: { './index.html': '<h1>cached roster</h1>' },
-            network: (_req, signal) => new Promise((_r, j) => signal?.addEventListener('abort', () => j(new Error('aborted')))),
+            network: hung,
         });
         assert.match(body, /cached roster/);
     });
@@ -381,26 +337,23 @@ describe('service worker — a navigation with a FALLBACK cached', () => {
     test('a network that FAILS outright serves the fallback at once, not after the race', async () => {
         const t0 = Date.now();
         const { body } = await navigate({
-            path: '/admin.html?member=G.%20Miller',
+            path: '/admin.html?member=Q.%20Example',
             cached: { './admin.html': '<h1>cached admin</h1>', './index.html': '<h1>root</h1>' },
-            network: () => Promise.reject(new TypeError('Failed to fetch')),
+            network: OFFLINE,
         });
         // The PAGE's own copy (matched ignoring the query), not the root's — and no 2 s wait.
         assert.match(body, /cached admin/);
         assert.ok(Date.now() - t0 < 2000 / SPEED, 'a failed fetch does not wait out the race');
     });
 
-    // ── A GUIDE NEVER GETS THE CALENDAR (Nov 2026, the owner's decision) ─────────────────────────
-    // A first install's warm-up reaches the guides last, and a guide had no entry in the [keyword,
-    // page] table — so its fallback was the Calendar, and on a slow but WORKING connection the race
-    // served the Calendar under the guide's address: the drawer link appeared to do nothing. Every
-    // guide, and each legacy stub, is checked from the page list the suites share.
+    // A GUIDE NEVER GETS THE CALENDAR (owner decision): a first install's warm-up reaches the guides last, and on a slow but
+    // working connection the drawer link would appear to do nothing.
     for (const { file } of GUIDE_PAGES) {
         test(`${file} missing from the cache waits for a slow network — never the Calendar in its place`, async () => {
             const { body } = await navigate({
                 path: `/${file}`,
                 cached: { './index.html': '<h1>cached roster</h1>' },
-                network: () => after(3000 / SPEED, () => ok(`<h1>${file}</h1>`)),
+                network: slow(`<h1>${file}</h1>`),
             });
             assert.doesNotMatch(body, /cached roster/, 'the Calendar was served under a guide\'s address');
             assert.match(body, new RegExp(file.replace('.', '\\.')));
@@ -411,11 +364,10 @@ describe('service worker — a navigation with a FALLBACK cached', () => {
         const { body } = await navigate({
             path: '/fip-guide.html',
             cached: { './index.html': '<h1>cached roster</h1>' },
-            network: () => Promise.reject(new TypeError('Failed to fetch')),
+            network: OFFLINE,
         });
         assert.match(body, /The FIP Travel Guide hasn’t been saved on this device yet/);
     });
-
 
     test('a page whose own fallback is missing does NOT borrow another page\'s', async () => {
         // paycalc.html with only index.html cached: no fallback, so it waits for the network
@@ -423,17 +375,14 @@ describe('service worker — a navigation with a FALLBACK cached', () => {
         const { body } = await navigate({
             path: '/paycalc.html',
             cached: { './index.html': '<h1>root</h1>' },
-            network: () => after(3000 / SPEED, () => ok('<h1>Pay Calculator</h1>')),
+            network: slow('<h1>Pay Calculator</h1>'),
         });
         assert.match(body, /Pay Calculator/);
     });
 });
 
-// ── 8. AN OLD ADDRESS IS REDIRECTED FIRST (21 Dec 2026) ─────────────────────────────────────────────────────────
-// The warm-up used to fetch each old address, and Firebase's 301 stored a whole second copy of the page it leads to
-// (two of the Calendar and one of the Link Designer). Now the worker answers one with a redirect before reading a
-// cache, online or offline — so an OLDER release's copy of a retired page (the Trains page, whose modules are gone) is
-// never served under it either.
+// The worker answers an old address with a redirect before reading a cache, online or offline, so an OLDER release's copy of
+// a retired page (whose modules are gone) is never served under it.
 describe('service worker — an old address is redirected to where its page lives now', () => {
     const OLD = [...REDIRECT_PAGES, ...RETIRED_REDIRECTS];
     test('premise: the Trains, Overtime and Link Designer addresses are among them', () => {
@@ -444,7 +393,7 @@ describe('service worker — an old address is redirected to where its page live
             const { res, fetches } = await navigate({
                 path: `/${file}?from=settings.html`,
                 older: { [`./${file}`]: '<h1>the retired page, last release</h1>' },
-                network: () => Promise.reject(new TypeError('Failed to fetch')),
+                network: OFFLINE,
             });
             assert.equal(res.status, 301);
             assert.equal(res.headers.get('location'), `${new URL(to.replace(/^\//, './'), SCOPE).href}?from=settings.html`);
@@ -453,7 +402,7 @@ describe('service worker — an old address is redirected to where its page live
     }
     test('under the Pages mirror\'s sub-path, the redirect stays inside it', async () => {
         const scope = 'https://garethdavidmiller.github.io/roster-app/';
-        const { res } = await navigate({ path: '/roster-app/trains.html', scope, network: () => Promise.reject(new TypeError('offline')) });
+        const { res } = await navigate({ path: '/roster-app/trains.html', scope, network: OFFLINE });
         assert.equal(res.headers.get('location'), scope);
     });
     test('only a navigation: a script fetching the old address is not redirected', async () => {
@@ -468,40 +417,24 @@ describe('service worker — an old address is redirected to where its page live
 });
 
 describe('service worker — the page itself cached', () => {
-    test('served at once, and a network copy NEVER rewrites it (Oct 2026 production review)', async () => {
-        // The background rewrite was how a previous release got into the new cache (the Pages mirror sends
-        // max-age=600), and how a new release got into an old worker's cache. Within a version the page cannot change.
-        const { body, settle, stores } = await navigate({
+    test('served at once, with no request of the worker\'s own, and never rewritten', async () => {
+        // A network copy written over it is how a previous release got into the new cache, and a new one into an old worker's.
+        const { body, fetches, kept } = await navigate({
             path: '/settings.html',
             cached: { './settings.html': '<h1>this release</h1>' },
             network: async () => ok('<h1>some other release</h1>'),
         });
         assert.match(body, /this release/);
-        await settle();
-        await after(20, () => {});
-        const all = await Promise.all([.../** @type {Map<string, Response>} */ (stores.get(CACHE)).values()].map(r => r.clone().text()));
-        assert.ok(!all.some(t => /some other release/.test(t)), 'the cached page was rewritten');
-    });
-
-    // ── …AND NOT FETCHED AT ALL (Nov 2026) ─────────────────────────────────────────────────────
-    // A hit still sent a no-cache request for the page and threw the answer away — one request per
-    // open on mobile data — and waited on it, holding the worker alive until the network replied.
-    test('a held page costs no network request — the worker fetches nothing of its own', async () => {
-        const { body, fetches } = await navigate({
-            path: '/settings.html',
-            cached: { './settings.html': '<h1>this release</h1>' },
-            network: async () => ok('<h1>some other release</h1>'),
-        });
-        assert.match(body, /this release/);
-        assert.deepEqual(fetches, [], 'its JS/CSS twin fetches nothing on a hit; neither does the page');
+        assert.deepEqual(await kept(), { 'settings.html': '<h1>this release</h1>' });
+        assert.deepEqual(fetches, [], 'one request per open on mobile data, for an answer thrown away');
     });
 });
 
-describe('service worker — a JS module (Oct 2026 production review)', () => {
-    const js = (/** @type {string} */ t) => new Response(t, { status: 200, headers: { 'content-type': 'text/javascript' } });
+describe('service worker — a JS module', () => {
+    const MODULE = { path: '/calendar-app.js', destination: 'script', mode: 'cors' };
     test('a cached module is served and NOT fetched at all', async () => {
         const { body, fetches } = await navigate({
-            path: '/calendar-app.js', destination: 'script', mode: 'cors',
+            ...MODULE,
             cached: { './calendar-app.js': 'export const v = "this release";' },
             network: async () => js('export const v = "other";'),
         });
@@ -510,37 +443,27 @@ describe('service worker — a JS module (Oct 2026 production review)', () => {
     });
 
     test('a MISS is fetched past the browser HTTP cache, and stored', async () => {
-        const { body, fetchModes, stores, settle } = await navigate({
-            path: '/calendar-app.js', destination: 'script', mode: 'cors',
-            network: async () => js('export const v = "fresh";'),
-        });
-        assert.match(body, /fresh/);
+        const { fetchModes, kept } = await navigate({ ...MODULE, network: async () => js('export const v = "fresh";') });
         assert.deepEqual(fetchModes, ['no-cache'], 'the default mode returns a previous release from the HTTP cache');
-        await settle(); await after(20, () => {});
-        const keys = [.../** @type {Map<string, Response>} */ (stores.get(CACHE)).keys()];
-        assert.ok(keys.some(k => k.endsWith('/calendar-app.js')));
+        assert.deepEqual(await kept(), { 'calendar-app.js': 'export const v = "fresh";' });
     });
 
-    // ── THE NEWEST OLDER COPY, NEVER THE OLDEST (pwa.md; whole-app check, Dec 2026) ─────────────────
-    // A bare caches.match() searches the caches in the order they were made, so it answers the OLDEST
-    // release's module — under a page of a newer one. With ONE older cache the oldest IS the newest, so
-    // these hold two, and a revert of the fallback to caches.match() serves the wrong one.
-    // A Wi-Fi sign-in page under a 200 was SERVED in the older copy's place, though never kept: the browser refuses it
-    // as a script or a stylesheet, and the page stays dead (31.04 check).
+    // THE NEWEST OLDER COPY, NEVER THE OLDEST (pwa.md). A bare caches.match() searches the caches in the order they were made, so
+    // it answers the OLDEST release's module under a page of a newer one: two older caches, or the two are the same. And a
+    // sign-in page under a 200 is refused by the browser as a script or a stylesheet, so served, the page stays dead.
     for (const [what, answer] of /** @type {[string, () => Response][]} */ ([
         ['502', () => new Response('Bad Gateway', { status: 502 })],
         ['with a Wi-Fi sign-in page under a 200', () => ok('<h1>Sign in to the Wi-Fi</h1>')],
     ])) test(`a MISS the network answers ${what} → the NEWEST older release’s copy, not the oldest`, async () => {
         for (const [path, destination] of [['/calendar-app.js', 'script'], ['/index.css', 'style']]) {
-            const { body, stores, settle } = await navigate({
+            const { body, kept } = await navigate({
                 path, destination, mode: 'cors',
                 older: { [`.${path}`]: 'oldest release' },
                 recent: { [`.${path}`]: 'recent release' },
                 network: async () => answer(),
             });
             assert.equal(body, 'recent release', `${path} must fall back to the newest older copy`);
-            await settle(); await after(20, () => {});
-            assert.ok(![.../** @type {Map<string, Response>} */ (stores.get(CACHE)).keys()].some(k => k.endsWith(path)), `${path}: the bad answer was kept`);
+            assert.deepEqual(await kept(), {}, `${path}: the bad answer was kept`);
             assert.equal((await navigate({ path, destination, mode: 'cors', network: async () => answer() })).res.type, 'error',
                 `${path}: with nothing older, a failed load, never a page under a script’s name`);
         }
@@ -550,7 +473,7 @@ describe('service worker — a JS module (Oct 2026 production review)', () => {
         // The broken-storage backstop: with a bare caches.match() it served the oldest release's module to an
         // ONLINE device without asking the network at all.
         const { body } = await navigate({
-            path: '/calendar-app.js', destination: 'script', mode: 'cors', brokenCache: true,
+            ...MODULE, brokenCache: true,
             older: { './calendar-app.js': 'export const v = "oldest release";' },
             recent: { './calendar-app.js': 'export const v = "recent release";' },
             network: async () => js('export const v = "fresh";'),
@@ -559,74 +482,36 @@ describe('service worker — a JS module (Oct 2026 production review)', () => {
     });
 });
 
-// ── THE CACHE-FIRST BRANCH: icons, fonts, manifest.json (28 Nov 2026) ─────────────────────────────
-// manifest.json is precached in EVERY release's cache, and this branch used a bare caches.match(), which
-// searches in creation order — so mid-transition it answered the OLDEST release's manifest, and a miss
-// was fetched with the page's cache mode (the HTTP cache's previous copy, stored in the NEW cache).
+// The cache-first branch. manifest.json is precached in EVERY release's cache, so which copy answers is the whole question.
 describe('service worker — an icon, font or manifest.json', () => {
-    const json = (/** @type {string} */ t) => new Response(t, { status: 200, headers: { 'content-type': 'application/manifest+json' } });
-    test('held by this release AND an older one → this release’s copy, not the oldest', async () => {
-        const { body, fetches } = await navigate({
-            path: '/manifest.json', destination: 'manifest', mode: 'cors',
-            older: { './manifest.json': '{"v":"older release"}' },
-            cached: { './manifest.json': '{"v":"this release"}' },
-            network: async () => json('{"v":"network"}'),
-        });
-        assert.match(body, /this release/);
-        assert.deepEqual(fetches, [], 'a hit needs no network');
-    });
-
-    test('held only by an older release → that copy, with no fetch', async () => {
-        const { body, fetches } = await navigate({
-            path: '/manifest.json', destination: 'manifest', mode: 'cors',
-            older: { './manifest.json': '{"v":"older release"}' },
-            network: async () => json('{"v":"network"}'),
-        });
-        assert.match(body, /older release/);
-        assert.deepEqual(fetches, []);
-    });
-
-    test('held by TWO older releases → the newest older copy, not the oldest', async () => {
-        const { body } = await navigate({
-            path: '/manifest.json', destination: 'manifest', mode: 'cors',
-            older: { './manifest.json': '{"v":"oldest release"}' },
-            recent: { './manifest.json': '{"v":"recent release"}' },
-            network: async () => json('{"v":"network"}'),
-        });
-        assert.match(body, /recent release/);
-    });
-
-    test('this release’s cache will not open → the network, never the oldest release’s copy', async () => {
-        const { body } = await navigate({
-            path: '/manifest.json', destination: 'manifest', mode: 'cors', brokenCache: true,
-            older: { './manifest.json': '{"v":"oldest release"}' },
-            recent: { './manifest.json': '{"v":"recent release"}' },
-            network: async () => json('{"v":"fresh"}'),
-        });
-        assert.match(body, /fresh/);
+    const MANIFEST = { path: '/manifest.json', destination: 'manifest', mode: 'cors', network: async () => json('network') };
+    for (const [what, held, want] of /** @type {Array<[string, any, string]>} */ ([
+        ['held by this release AND an older one → this release’s copy', { older: { './manifest.json': 'older' }, cached: { './manifest.json': 'this' } }, 'this'],
+        ['held only by an older release → that copy', { older: { './manifest.json': 'older' } }, 'older'],
+        ['held by TWO older releases → the newest of them, not the oldest', { older: { './manifest.json': 'older' }, recent: { './manifest.json': 'recent' } }, 'recent'],
+        ['this release’s cache will not open → the network, never the oldest release’s copy', { brokenCache: true, older: { './manifest.json': 'older' }, recent: { './manifest.json': 'recent' } }, 'network'],
+    ])) test(what, async () => {
+        const { body, fetches } = await navigate({ ...MANIFEST, ...held });
+        assert.equal(body, want);
+        assert.equal(fetches.length, want === 'network' ? 1 : 0, 'a hit needs no network');
     });
 
     test('a MISS is fetched past the browser HTTP cache, and stored in this release’s cache', async () => {
-        const { body, fetchModes, stores, settle } = await navigate({
-            path: '/manifest.json', destination: 'manifest', mode: 'cors',
-            network: async () => json('{"v":"fresh"}'),
-        });
-        assert.match(body, /fresh/);
+        const { fetchModes, kept } = await navigate(MANIFEST);
         assert.deepEqual(fetchModes, ['no-cache'], 'the default mode can return a previous release from the HTTP cache');
-        await settle(); await after(20, () => {});
-        const keys = [.../** @type {Map<string, Response>} */ (stores.get(CACHE)).keys()];
-        assert.ok(keys.some(k => k.endsWith('/manifest.json')));
+        assert.deepEqual(await kept(), { 'manifest.json': 'network' });
+    });
+
+    test('a Wi-Fi sign-in page under a 200, or a 404, is not kept as an icon or the manifest', async () => {
+        for (const request of [MANIFEST, { path: '/icon-192.png', destination: 'image', mode: 'no-cors' }]) for (const answer of [() => ok('<html>Sign in</html>'), () => new Response(null, { status: 404 })]) {
+            assert.deepEqual(await (await navigate({ ...request, network: async () => answer() })).kept(), {}, request.path);
+        }
     });
 });
 
-// ── THE PACK UNDER docs/ AND newlink-pack/ IS LEFT TO THE NETWORK (v25.67) ─────────────────────────────
-// The New link pack's PDFs (read by the in-app PDF viewer, pdf-viewer.js) were answered by the worker's
-// cache-first branch — and kept for the life of the release, so a pack file updated under the same name
-// stayed old on that phone until the next version. A whole-app check (Nov 2026) found the same through a
-// navigation. They are documents, not the app: the worker does not answer them at all. The viewer's OWN
-// files (pdfjs/<version>/) are app assets and stay with the worker. One check in the worker answers both.
+// Documents, not the app: kept for the life of a release, a pack file updated under the same name would stay old on that
+// phone. The PDF viewer's OWN files (pdfjs/<version>/) are app assets and stay with the worker.
 describe('service worker — a document under docs/ or newlink-pack/ is never kept in the app\'s cache', () => {
-    const pdf = (/** @type {string} */ body) => new Response(body, { status: 200, headers: { 'content-type': 'application/pdf' } });
     const MIRROR = 'https://garethdavidmiller.github.io/roster-app/';
     /** Send the real worker one request; true when it answered rather than leaving it to the browser.
      *  @param {{ path: string, scope?: string, mode?: string, destination?: string }} o */
@@ -648,7 +533,7 @@ describe('service worker — a document under docs/ or newlink-pack/ is never ke
         }
     });
 
-    test('nor the pack where it is served since 20 Dec 2026, newlink-pack/ — on its own address, and fetched from another', async () => {
+    test('nor the pack where it is served, newlink-pack/ — on its own address, and fetched from another', async () => {
         assert.equal(await answers({ path: '/newlink-pack/links-26-rules.pdf' }), false, 'kept for a release, an updated file stays old');
         assert.equal(await answers({ scope: MIRROR, path: '/roster-app/newlink-pack/presentations/x.pdf' }), false);
         assert.equal(await answers({ path: '/newlink-pack-notes.png', destination: 'image' }), true, 'the folder, not the prefix');

@@ -92,9 +92,6 @@ only worth keeping if an unrun check looks different from a passed one.
 Install via Share → Add to Home Screen. **Reinstall if the manifest changed this release**:
 `name`, `short_name`, `start_url` and the shortcuts only reach an existing install on reinstall.
 
-- [ ] **Not an iPhone check: the launch splash that draws `name` in the device's own font.** That is
-      Chrome's splash on Android before 12 (`.claude/rules/pwa.md` → `manifest.json` `name` — keep it short and
-      ASCII) — Android B checks it.
 - [ ] **There is no system Back.** So every overlay must close on its own ✕ or backdrop: the day
       panel, the About panel, the nav drawer, a one-time notice, the Huddle viewer. Open two at
       once and confirm closing the top one leaves the one beneath.
@@ -191,14 +188,14 @@ Install via Share → Add to Home Screen. **Reinstall if the manifest changed th
 
 ### Android B · Installed from Chrome — the things a tab cannot have
 
-Install from the strip, or from Chrome's ⋮ menu → *Install app* (some versions: *Add to Home
-screen* → *Install*) — never *Create shortcut*, which opens an ordinary tab and makes every check
+Install from the strip, or from Chrome's ⋮ menu → *Install and create shortcut* (an older one: *Add to
+Home screen*) → *Install* — never *Create shortcut*, which opens an ordinary tab and makes every check
 below a tab check. **Reinstall if the manifest changed this release**: a change to `name`,
 `short_name`, `start_url` or the shortcuts may not reach an existing install until it is reinstalled
 (`.claude/rules/pwa.md`), and an old copy would fail checks the release passes.
 
-- [ ] **The launch splash** (Android 11 and earlier only — newer phones show the icon alone): the
-      name reads "Marylebone Roster" in the phone's own font, with no odd characters.
+- [ ] **The launch splash** (Android 11 and earlier only — newer phones show the icon alone): the name
+      reads "Marylebone Roster" in the phone's own font, with no odd characters (`.claude/rules/pwa.md` → `name`).
 - [ ] **It opens in its own window**, with no address bar.
 - [ ] **Press and hold the icon:** Calendar, Pay and Admin are offered (`manifest.json` →
       `shortcuts`), and each opens its own page in the app's window.

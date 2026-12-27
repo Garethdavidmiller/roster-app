@@ -42,6 +42,9 @@ jobs:
         with:
           node-version: '24'
           cache: 'npm'
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
 
       # The emulators `npm run test:rules` starts need Java 25.
       - name: Install Java 25 (Firebase emulators)

@@ -47,7 +47,7 @@ retired one is struck through in place, never renumbered.
 | 19 | **A `name` is believed only from the member's own account.** Firebase fills a token's `name` from the account's DISPLAY NAME, which any session may set for itself — so a bare `name` proves nothing. It counts only on a PASSWORD sign-in whose email is the one that name derives to (`nameToEmail`), and only alongside `member`, a custom claim only the server sets (stamped by Set up accounts, which also takes back any account at a roster email it never stamped). An account registered from outside at any derived address passes the email binding and still believes nothing (KNOWN_LIMITATIONS.md → "The member claim"). | `firestore.rules` (`isMember`/`memberName`) · `functions/member-identity.js` · `member-identity.test.mjs` · the rules suite's whole-roster test |
 | 20 | **`calendarViewer` is believed on no session at all.** The rules and `getDocumentUrl` grant the retired staff PIN's claim nothing, however the session signed in. | `firestore.rules` · `functions/doc-url-core.js` · `firestore.rules.test.mjs` · `doc-url-core.test.mjs` · `calendar-viewer-parity.test.mjs` |
 | 21 | **No write waits on an account that has gone.** A refused token refresh (after an admin reset, a password change on another device, or an account taken back) makes Firebase Auth sign the account out, and Firestore then never settles that account's pending batched commit: it keeps it for when the same member signs in again. (A transaction — every online save — is never kept: it commits or fails, but its answer can be lost just the same, so it is reported the same way.) So every `withClaimRetry` request stops waiting when the signed-in account changes while an attempt is on its way, and rejects with `SIGNED_OUT_CODE`. **Only then**: the refresh between two attempts sends nothing, so a write the rules have already REFUSED stays that refusal when the refresh signs the account out — and when ANOTHER account signed in during the refresh, no retry is sent as it. Every write surface reports `SIGNED_OUT_CODE` UNCONFIRMED, never failed or lost, because it may still send (`signedOutLine`). Admin, Settings, Operations, New link and the Links Selector then offer their sign-in (`watchIdentityLoss`, through `page-session.js`'s `guardNamedSession`) — only when NOBODY is signed in and it has lasted, never because another account arrived: Firebase shares one account across a browser's tabs. | `claim-retry.js` (`abandonOnSignOut`, `runWatchedClaimRetry`, `watchIdentityLoss`) · `page-session.js` · `firebase-client.js` (`withClaimRetry`) · `claim-retry.test.mjs` · `firebase-client.test.mjs` · `e2e/admin-saves.spec.js` (revoked mid-save) · `e2e/signed-in.spec.js` (a renewal the real Auth emulator refuses, mid-save) |
-| 22 | **A write whose outcome is unknown is never treated as a write that failed.** Ending the wait does not cancel the write. So every write surface reports it UNCONFIRMED; after one, the page refuses any new write until reload (`runGatedWrite`), because a retry that mints fresh ids writes a second copy; the roster import closes its review on it even on the first batch; a document upload goes through the same gate, keeps the sign-out as its own code (worded by `unconfirmedWriteLine`, never as a dropped connection) and keeps the new file; and the service worker does not reload the page while it stands — every page whose busy check guards work counts it, Admin, Settings and Operations through `writesInFlight`. | `write-gate.js` (`runGatedWrite`) · `firebase-client.js` (`writeWithClaimRetry`, `guardCommit`, `savePushSubscription`) · `documents-client.js` · `doc-upload.js` · `slow-save.js` · `doc-upload.test.mjs` · `claim-retry.test.mjs` · `page-contract-parity.test.mjs` (the wiring, on every page) · `e2e/admin-saves.spec.js` |
+| 22 | **A write whose outcome is unknown is never treated as a write that failed.** Ending the wait does not cancel the write. So every write surface reports it UNCONFIRMED; after one, the page refuses any new write until reload (`runGatedWrite`), because a retry that mints fresh ids writes a second copy; the roster import closes its review on it even on the first batch; a document upload goes through the same gate, keeps the sign-out as its own code (worded by `unconfirmedWriteLine`, never as a dropped connection) and keeps the new file; and the service worker does not reload the page while it stands — every page whose busy check guards work counts it, Admin, Settings and Operations through `writesInFlight`. **A Cloud Function still at work is not unsaved work** (`'server'`, `unsaved-work.js`): it finishes whoever leaves, so the question says only its answer is missed. | `write-gate.js` (`runGatedWrite`) · `firebase-client.js` (`writeWithClaimRetry`, `guardCommit`, `savePushSubscription`) · `documents-client.js` · `doc-upload.js` · `slow-save.js` · `doc-upload.test.mjs` · `claim-retry.test.mjs` · `page-contract-parity.test.mjs` (the wiring, on every page) · `e2e/admin-saves.spec.js` |
 | 23 | **An admin reset signs every device OUT, and they stay out.** A reset puts the password back to the surname default and revokes refresh tokens — and a device still holding the 60-day local session would re-sign itself in with that same surname. So a silent sign-in is refused, and the local session ended, when the session began before the server's `resetAt`. **The stamp lands first**: every path that puts an account on its surname default — a reset, a take-back, a re-enable, and a NEW account — writes `resetAt` before the password changes, and changes nothing if it cannot. **On an admin reset, a password write the service REFUSED puts the stamp back** (only while the record is as that stamp left it); one whose outcome is UNKNOWN keeps it, the safe direction — a stale stamp costs one typed sign-in, a missing one would let an old device back in. Set up accounts never puts its stamp back. **The check runs BEFORE the sign-in**: the SDK announces and stores a user the instant it signs in, so a check made afterwards lets the Calendar's late-identity watcher grant the device first, and a reload mid-check skips it. An unknown `resetAt` holds the silent sign-in but destroys nothing — it ends `TRANSIENT` (`terminalAuthEvent`), not `NONE`, so a write page keeps the 60-day session. A TYPED sign-in is never refused by it. A token from before the stamp may still be inside its hour, so the rules refuse it a push record and a `passwordSetAt`. | `firestore.rules` (`signedInSince`) · `auth-identity.js` (`sessionPredatesReset`, `resetAtFromRestDoc`) · `session.js` (`ensureFirebaseSession`) · `firebase-client.js` (`probeResetAtMs`) · `functions/auth-endpoints.js` (`stampResetAt`, `restoreResetAt`) · `functions/account-lifecycle.js` (`passwordWriteRefused`) · `session.test.mjs` · `e2e/signed-in.spec.js` (a real reset, the phone opened again) · `e2e/calendar*.spec.js` (the Calendar's access spec) |
 | 24 | ~~**The staff PIN is kept only where the policy admits it: the Calendar, and Trains.**~~ Retired with the staff PIN (23 Nov 2026): every page that needs a sign-in asks for a named one. | — |
 | 25 | **An account carrying this app's claims is in the leaver sweep and the account check whatever its address.** What an account may do is its claims, and only the server sets those. | `functions/account-rules.js` (`computeOrphanLabels`) · `auth-endpoints.test.mjs` |
@@ -183,8 +183,8 @@ sign-in (`ensureNamedSession(name, { password })` → `ensureFirebaseSession`) a
 1. **The raw typed value**, trimmed of outer whitespace and otherwise un-normalised — a chosen password has case, digits and
    symbols.
 2. **The derived padded surname — ONLY IF the typed value normalises to the member's surname.** The gate is load-bearing: an
-   ungated fallback would sign anybody typing anything into an un-migrated account. Gated, it covers only capitals ("Miller")
-   and the padding of a surname under six letters ("bibi" → "bibibi"). When the two are the same string they are one attempt.
+   ungated fallback would sign anybody typing anything into an un-migrated account. Gated, it covers only capitals ("Example")
+   and the padding of a surname under six letters ("exam" → "examex"). When the two are the same string they are one attempt.
 3. **When the gate opens, the surname goes FIRST**: `validateNewPassword` refuses a chosen password that spells the surname,
    so raw-first would log a wrong password at Google on every such sign-in (`auth-identity.test.mjs` ties the order to the
    refusal).
@@ -242,8 +242,9 @@ with a short cap, the pattern `password-force.js` follows.
 - **`passwordSetAt` is written only after `updatePassword` resolves.**
 - **A timed-out password write is INDETERMINATE, not failed.** A state-changing call never uses a timeout that reports
   failure: `settleOrTimeout` (`own-password.js`) answers `ok` / `failed` / `pending`, and on `pending` the page says the
-  result is unconfirmed and to try the new password first, and keeps Save disabled. A revealed password is re-masked after a
-  save.
+  result is unconfirmed and to try the new password first, and keeps Save disabled until an answer comes. **Sent again, the
+  same new password is tried first as the CURRENT one** (`unanswered`), because the change may have landed. A revealed
+  password is re-masked after a save.
 - **Not verified** (no live Firebase): whether a change on one device signs the member's other devices out. The copy is right
   either way; confirm it before writing anything more specific.
 
@@ -287,7 +288,8 @@ the surname password" (26 Nov 2026).
   the admin ticks "Their phone is lost or stolen"**: then nothing is sent, because it would land on that phone, and every push
   record the account owns is deleted. The password is still the surname afterwards, so Operations asks the admin to have them
   sign in elsewhere promptly. Every word the Reset says is `operations-reset.js`.
-- **Which admin did it is in the Functions log**, by sign-in address: every reset, Set up accounts run, leaver disabled and link rotation.
+- **Which admin did it is in the Functions log**, by sign-in address: every reset, one-time code given, Set up accounts run,
+  leaver disabled and link rotation.
 - **Nothing else overwrites a chosen password.** `setupRosterAuth` sets one only when it creates an account (stamping
   `resetAt` first, so a recreated account never inherits an old `passwordSetAt`) and otherwise only enables and disables —
   with two take-backs, each stamped first: an account at a roster email carrying no custom claims (registered from outside) is
@@ -334,8 +336,9 @@ the member's own client, and by the server when a one-time code is used.
   device clock cannot fake the order against the server's `resetAt`; never deleted.
 - **Accepted**: `passwordSetAt` is client-written, so a member could mark themselves migrated while staying on the surname — a
   compliance gap rather than an escalation.
-- Operations' **Account status** card (Email ✓/✗ · Password ✓/✗, "N/M own password" per grade) is the rollout's dashboard and
-  C5's metric. **Read the C5 figure off `passwordStatus`**, never off a `staffContact.verified` field — none exists.
+- Operations' **Account status** card (each member's work email, and their password as "✓ Own" or "Default"; "N/M own password"
+  for the grade chosen) is the rollout's dashboard and C5's metric. **Read the C5 figure off `passwordStatus`**, never off a
+  `staffContact.verified` field — none exists.
 
 ### The reset-request queue
 
@@ -345,17 +348,17 @@ push. A doorbell, not a recovery mechanism.
 - **A Cloud Function**, because the person who needs it has no Firebase identity. In `resetRequests` no client may create or
   change a row; the admin alone may read and clear one.
 - **It never resets a password.** An unauthenticated caller who could put a member back on the surname would undo their
-  migration and sign them out everywhere. The admin performs the reset: the human authenticates the ACTION.
+  migration and sign them out everywhere. The admin acts on it: the human authenticates the ACTION.
 - **How a public endpoint is bounded** (each reason is in `functions/reset-request.js`): the document id is the member name,
   so the collection can never exceed the roster; the name must be on the server-owned roster; no free text is stored; repeats
   within ten minutes are absorbed (`shouldRecordResetRequest`, which fails OPEN on a junk timestamp); `maxInstances: 3`; every
-  roster name gets the same answer, no sooner than three seconds. `provisioned` tells the admin whether to Reset or run Set up
-  accounts; a stale `provisioned: false` can last the throttle window.
+  roster name gets the same answer, no sooner than three seconds. `provisioned` tells the admin whether to give a code or run
+  Set up accounts; a stale `provisioned: false` can last the throttle window.
 - **The link is always visible** under Sign in: a spurious request costs a row the admin clears, while a hidden link costs a
   member their access.
 - **Accepted, not fixed: a request proves nothing about who sent it.** Anybody can file valid requests for every member, and
-  acting on one puts a member back on the surname and signs them out — a downgrade attack with the admin as proxy. The card
-  and its Tips say requests are unverified and to confirm with the member first. **Treat the queue as a notification, never as
+  acting on one with the older reset puts a member back on the surname and signs them out — the admin as an attacker's proxy.
+  The card and its Tips say requests are unverified and to confirm with the member first. **Treat the queue as a notification, never as
   evidence** — `count` included — and a request is not proof of urgency. The real fix is App Check (Track D), or a server
   token only a genuine credential failure can obtain.
 - **`CONFIG.PASSWORD_RESET_REQUESTS` only hides the link.** The endpoint's own switch is `RESET_REQUESTS_ENABLED` in
@@ -392,8 +395,7 @@ locks out the middle tier.
   admin-only collections the tier exists to deny. A manager's token carries `manager` only after Set up accounts and a
   token refresh.
 - **The server-owned lists carry all three tiers** (`functions/roster-members.json`, generated from `roster-data.js` — B4), so
-  a tampered client payload cannot promote itself. Count tiers from that file: managers carry `hidden: true`, so the visible
-  sign-in list reads lower.
+  a tampered client payload cannot promote itself. Count tiers from that file: managers are `hidden` from the sign-in list.
 - **The risk sits in the privileged accounts**: a guessed staff password reaches only that member's own overrides; an admin's
   or a manager's reaches everybody's.
 
@@ -418,8 +420,7 @@ locks out the middle tier.
   - **Rollback: never re-add the `!('name' in request.auth.token)` escape, and never revert `overrides` to `request.auth !=
     null`** — Anonymous sign-in is still enabled in the project, so either re-admits anonymous writes to every member's
     record. A lockout after a claims change is a CLAIM problem: run Set up accounts, then let tokens refresh. A bad rules
-    deploy rolls back only to the immediately previous version — **never past v24.23**, the member-claim binding (v24.23
-    believes a `name` only on a password sign-in at its derived email, v24.24 stamps `member`, v24.27 requires it).
+    deploy rolls back only to the immediately previous version — **never past v24.23**, the member-claim binding (19).
 - **No switch turns enforcement off, on purpose.** Once the rules refuse the sessions it would restore, flipping one produces
   silently failing saves. Rollback is reverting a release.
 - **A5 — push subscriptions are per owner**: `savePushSubscription` stamps `owner = auth.currentUser.uid`; delete needs a
@@ -489,7 +490,7 @@ Pages mirror serves no headers and a `robots.txt` cannot reach it (honoured only
 - **No user-facing path may await auth without a deadline, and every failure state needs a control, not just text.** Each path
   waits a bounded moment, then reads anyway and fails into something retryable.
 - **Once access is granted the Calendar paints from its cache at once**, and never puts a sign-in round trip in front of data
-  the device already holds; the server read follows.
+  the device already holds.
   1. `reconcileRangeIntoCache` takes an `authoritative` flag (`override-utils.js`). A cache snapshot is a possibly stale
      subset, so it merges additively and evicts nothing — **the load-bearing detail**.
   2. `fetchOverridesForRangeFromCache` (`calendar-overrides.js`) reads with `getDocsFromCache`, is itself gated on Calendar
@@ -503,8 +504,8 @@ Pages mirror serves no headers and a `robots.txt` cannot reach it (honoured only
   invocation, because an `onSnapshot` that hits `permission-denied` is terminated, not retried; the document viewer awaits
   auth inside `openDoc()`; the drawer takes an `authReady` option (`calendarAuthReady` on the Calendar, `sessionReady`
   elsewhere). The viewers also wait on `calendar-doc-access.js` (`CALENDAR_DATA.md` 15).
-- **Guarded in `npm test`**: `calendar-initial-fetch.test.mjs` injects an auth promise that never resolves and asserts the
-  cache read still paints; `override-utils.test.mjs` holds the additive and authoritative modes apart.
+- **Guarded by** `calendar-initial-fetch.test.mjs` (auth never resolves, and the cache read still paints) and
+  `override-utils.test.mjs` (additive or authoritative).
 
 ### The local cache does not ask the rules
 
@@ -512,7 +513,7 @@ Pages mirror serves no headers and a `robots.txt` cannot reach it (honoured only
 cached `overrides` survive a reload, a browser restart, a rules tightening and the loss of the network, while the server read
 of the same query is refused. A listener under denied rules emits the cached snapshot first and only then errors, and **a
 denied listen does not evict the cache**. After a browser restart a cache read can return nothing, with no error, for two to
-three seconds. Measured on SDK 12.16.0 and not since: re-run it from git before resting a new design on it.
+three seconds. Measured on SDK 12.16.0: re-run it from git before resting a new design on it.
 
 So **closing a read rule protects the devices that had not already cached the data, and nothing else** — which is what
 `calendar-overrides.js`'s own access gate exists for. And the 60-day expiry is this app's own construct (`SESSION_MS`), not
@@ -535,9 +536,8 @@ permanent one keeps access until the object is deleted or rewritten.
   and a partial prune ORPHANS the object (Firestore first, then Storage, because the reverse leaves a broken link), still
   serving its bearer URL.
 - **A third party fetches these documents.** A Word document opens through Microsoft's Office Online viewer
-  (`officeViewerUrl`, `storage-utils.js`), which fetches it server-side, so an authenticated `getBlob` would break `.docx`
-  viewing outright, and "the documents are behind authentication" cannot be claimed while this
-  path exists.
+  (`officeViewerUrl`, `storage-utils.js`), which fetches it server-side: an authenticated `getBlob` would break `.docx`
+  viewing outright, and nobody can claim "the documents are behind authentication".
 - **Decided 19 Sep 2026 (owner): the Office viewer stays and is handed a 15-minute signed link.** `getDocumentUrl`
   (`functions/documents.js`; the rules in `functions/doc-url-core.js`) signs a read URL for the latest document of a named
   KIND. **Converting `.docx` to HTML was refused** (it degrades a designed Circular) **and so was requiring PDF** (a manual

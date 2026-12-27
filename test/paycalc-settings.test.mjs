@@ -1,15 +1,10 @@
 // @lane unit
 /**
- * Unit tests for the money-critical grade lookups in paycalc-settings.js:
- *   gradeForRole (roster-data.js: which pay grade a member's ROLE is — its own block follows gradeToOffer's),
- *   settledRate / settledRateFor (the hourly rate for a tax year, by grade and by a payslip's
- *   grade days) and getPensionDefault (the period's
- *   default pension). These were previously ONLY ever mocked (paycalc-hpp/-year-summary tests
- *   mock the whole module), so a regression in the wrapper — e.g. delegating to the wrong grade,
- *   or losing the award/period lookup — would ship green. The underlying maths (AWARD_RATES,
- *   awardRatesFor, getPensionForPeriod, PENSION_STEPS) is covered by paycalc-calc.test.mjs; here we
- *   assert the WRAPPERS delegate to it correctly (compared against the real functions, not magic
- *   numbers, so award/pension figure changes don't churn this file).
+ * paycalc-settings.test.mjs — the Pay Calculator's Settings (paycalc-settings.js and the modules it is built from).
+ *
+ * What is here, in order: the grade, rate and pension look-ups the pricing reads, compared with the real tables rather
+ * than typed numbers; a joining payslip's share of hours and pension; the card loaded and saved, storage that refuses
+ * included; the pension controls; and the notices each tax year brings. The maths under them is paycalc-calc.test.mjs's.
  *
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/paycalc-settings.test.mjs
  * Mock strategy mirrors paycalc-periods.test.mjs (firebase-client / session / ls / roster-data /
@@ -18,6 +13,7 @@
 import { test, describe, before, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeSession, quietFirebase } from './lib/fake-session.mjs';
+import { classes, fakeOptgroup, fakeOption, fakeSelect } from './lib/fake-select.mjs';
 
 const _ls = new Map();
 /** Keys whose write the fake storage REFUSES (the write throws or is dropped): `lsSetVerified` answers false. */
@@ -805,14 +801,27 @@ describe('confirmSettings — the pension it writes into the viewed payslip obey
         assert.deepEqual(opens, [false], 'folded in the tap itself, not on a timer');
         assert.equal(els.settingsSaveFeedback.textContent, '');
     });
+    test('a card folded over the box in use hands the keyboard to its chevron, without scrolling', async () => {
+        await saveWatched();
+        const { confirmSettings } = await import('../paycalc-settings.js');
+        /** @type {any[]} */ const went = [], box = makeEl();
+        els.settingsBody = { ...makeEl(), contains: (/** @type {any} */ el) => el === box };
+        els.settingsChevron = { ...makeEl(), focus: (/** @type {any} */ o) => { went.push(o); } };
+        /** @type {any} */ (global.document).activeElement = box;
+        assert.equal(confirmSettings(() => {}, { foldOnSaved: true }).outcome, 'saved', 'premise');
+        assert.deepEqual(went, [{ preventScroll: true }], 'focus was left inside a shut card');
+    });
     test('the welcome\'s save that is not whole leaves the card open under its warning', async () => {
         fresh();
         const p = postAward();
         const { confirmSettings } = await import('../paycalc-settings.js');
         await saveRefusing(p, []);
+        /** @type {boolean[]} */ const opens = [];
+        els.settingsBody = { ...makeEl(), contains: () => false, classList: { ...makeEl().classList, toggle: (/** @type {string} */ _c, /** @type {boolean} */ on) => { opens.push(on); } } };
         _refuse.add(periodKey(p.num));
         try { assert.equal(confirmSettings(() => {}, { foldOnSaved: true }).outcome, 'partial'); } finally { _refuse.clear(); }
         assert.match(els.settingsSaveFeedback.textContent, /pension figure couldn\u2019t be updated/);
+        assert.deepEqual(opens, [], 'the card folded over the warning it asks the member to act on');
     });
     test('an edit that keeps ends "Settings saved", so the next Save is seen to answer; one refused says so', async () => {
         await saveWatched();
@@ -844,56 +853,7 @@ describe('confirmSettings — the pension it writes into the viewed payslip obey
     });
 });
 
-// ── A FAKE SETTINGS CARD, FOR THE BLOCKS BELOW THAT DRIVE loadSettings / saveSettings ─────────────
-// A <select> with the two HTML rules these depend on: setting `.value` to a value no option carries
-// selects NOTHING (value '' and selectedIndex -1), and a dropdown that gains options while nothing
-// has been chosen shows its first one. Everything else is the plain input the module reads.
-const classes = () => {
-    const s = new Set();
-    return {
-        add: (/** @type {string} */ x) => s.add(x), remove: (/** @type {string} */ x) => s.delete(x),
-        contains: (/** @type {string} */ x) => s.has(x),
-        toggle(/** @type {string} */ x, /** @type {boolean} [on] */ on) { (on === undefined ? !s.has(x) : on) ? s.add(x) : s.delete(x); return s.has(x); },
-    };
-};
-const fakeOption = (/** @type {string} */ value = '', /** @type {string} */ text = '') =>
-    ({ tagName: 'OPTION', value, textContent: text, disabled: false });
-const fakeOptgroup = () => ({ tagName: 'OPTGROUP', label: '', /** @type {any[]} */ children: [],
-    appendChild(/** @type {any} */ c) { this.children.push(c); return c; } });
-function fakeSelect() {
-    /** @type {any} */ const sel = {
-        tagName: 'SELECT', /** @type {any[]} */ children: [], classList: classes(),
-        _chosen: /** @type {any} */ (null), _cleared: false,
-        get options() { return this.children.flatMap((/** @type {any} */ c) => c.tagName === 'OPTGROUP' ? c.children : [c]); },
-        get selectedIndex() {
-            const opts = this.options;
-            if (this._chosen && opts.includes(this._chosen)) return opts.indexOf(this._chosen);
-            return this._cleared || !opts.length ? -1 : 0;
-        },
-        get value() { const i = this.selectedIndex; return i === -1 ? '' : this.options[i].value; },
-        set value(v) {
-            this._chosen = this.options.find((/** @type {any} */ o) => o.value === String(v)) ?? null;
-            this._cleared = !this._chosen;
-        },
-        set innerHTML(_v) { this.children = []; this._chosen = null; this._cleared = false; },
-        get innerHTML() { return ''; },
-        appendChild(/** @type {any} */ c) { this.children.push(c); this._cleared = false; return c; },
-        insertBefore(/** @type {any} */ c, /** @type {any} */ ref) {
-            const nodes = c.nodeType === 11 ? c.children.splice(0) : [c];   // a fragment moves its children
-            const i = ref ? this.children.indexOf(ref) : -1;
-            if (i === -1) this.children.push(...nodes); else this.children.splice(i, 0, ...nodes);
-            this._cleared = false;
-            return c;
-        },
-        querySelector(/** @type {string} */ q) {
-            return q === 'optgroup' ? (this.children.find((/** @type {any} */ c) => c.tagName === 'OPTGROUP') ?? null) : null;
-        },
-        /** @type {Record<string, Function[]>} */ listeners: {},
-        addEventListener(/** @type {string} */ t, /** @type {Function} */ f) { (this.listeners[t] ||= []).push(f); },
-        fire(/** @type {string} */ t) { for (const f of this.listeners[t] || []) f({ target: this }); },
-    };
-    return sel;
-}
+// ── A FAKE SETTINGS CARD, FOR THE BLOCKS BELOW THAT DRIVE loadSettings / saveSettings (its <select>: lib/fake-select.mjs) ──
 /** An <input>: `value` is always a string, as the page's is. */
 const fakeInput = () => {
     let v = '';
@@ -1017,6 +977,11 @@ describe('a payslip on record that the list no longer offers is kept (paycalc-3-
         S.saveSettings();
         assert.equal(_ls.get(SK.slPaidOff), String(RECORDED), 'a blank select erased the loan stop');
         assert.equal(_ls.get(SK.pensionTimeline), timeline, 'a blank select moved the opt-out start');
+        // Unticked with nothing chosen: back in from the payslip on screen, and the payslips already out stay out.
+        const now = P.todaysPeriodNum();
+        card.pensionOptOutCheck.checked = false;
+        S.saveSettings();
+        assert.equal(_ls.get(SK.pensionTimeline), JSON.stringify([{ from: RECORDED, out: true }, { from: now, out: false }]));
     });
 
     test('CONTROL: a payslip the member PICKS is still saved, and "No — still deducted" still clears', async () => {
@@ -1515,6 +1480,7 @@ describe('paintSettingsForYear — the hint, the setup banner and the "New tax y
         assert.equal(page.settingsHint.textContent, 'Grade, tax code and pension', 'the checked year\'s rate is left over this payslip');
         assert.equal(page.setupBanner.classList.contains('hidden'), false);
         assert.match(page.setupBannerYear.textContent, /2026\/27/);
+        assert.equal(page.settingsCard.dataset.checked, 'no', 'the tile is orange until the member checks the year');
     });
 
     // NEXT YEAR'S PAYSLIPS ARE OFFERED BEFORE IT BEGINS (2027/28, owner, 23 Dec 2026), and its tax codes are not out until

@@ -13,6 +13,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildAnalyticsClient } from '../analytics-client.js';
 import { monthKey, prevMonthKey, recentDayKeys, dayKey } from '../usage-stats.js';
+import { perfSampleKey } from '../perf-stats.js';
 
 const DAY = 86_400_000;
 const ts = (ms) => ({ toMillis: () => ms });
@@ -146,6 +147,30 @@ describe('no identity in a counter', () => {
         await new Promise(r => setTimeout(r, 0));
         assert.match(writes[0].path, /^analytics\/pv_\d{4}-\d{2}$/);
         assert.deepEqual(Object.keys(writes[0].data.counts), ['paycalc']);
+    });
+});
+
+describe('a speed sample', () => {
+    const sample = { page: 'calendar', metric: 'ready', bucket: 'lt500ms', mode: 'browser', device: 'phone' };
+    const counted = { [perfSampleKey({ version: '24.64', ...sample })]: { inc: 1 } };
+
+    test('is counted under the version of the app that took it, which is how the card splits them', () => {
+        const { client, writes } = harness();
+        client.recordPerfSample({ ...sample, flush: true });
+        assert.deepEqual(writes.map(w => [w.path, w.data.samples]), [[`analytics/perf_${monthKey(new Date())}`, counted]]);
+    });
+
+    test('still waiting is sent as the page goes', () => {
+        const g = /** @type {any} */ (globalThis), had = g.addEventListener;
+        /** @type {Record<string, () => void>} */ const on = {};
+        g.addEventListener = (type, fn) => { on[type] = fn; };
+        try {
+            const { client, writes } = harness();
+            client.recordPerfSample(sample);
+            assert.equal(writes.length, 0, 'premise: it waits for the page to be quiet');
+            on.pagehide();
+            assert.deepEqual(writes.map(w => w.data.samples), [counted]);
+        } finally { g.addEventListener = had; }
     });
 });
 

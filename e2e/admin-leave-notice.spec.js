@@ -6,7 +6,7 @@
  * nothing; opened over something the page must ask first, it is flagged by somebody who never read it; and a button that
  * lands nowhere leaves the reader no better off than before.
  */
-import { test, expect, withRosterRows } from './fixtures.js';
+import { test, expect, withRosterRows, withSecondAdmin } from './fixtures.js';
 import { collectFatalErrors, seedMemberSession } from './helpers.js';
 import { inventedRow } from '../test-fixtures/invented-members.mjs';
 
@@ -47,6 +47,23 @@ test('admin: a colleague moving to the new link is asked to record their leave, 
     const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('myb_app_notices') ?? '[]'));
     expect(kept.map((/** @type {any} */ n) => [n.id, n.section])).toContainEqual(['leave-2027', 'Admin']);
     expect(errors, errors.join(', ')).toHaveLength(0);
+});
+
+test('admin: the notice opens the reader’s own leave, not the colleague an admin last chose', async ({ page }) => {
+    await page.clock.setFixedTime(DAY);
+    await withRosterRows(page, [inventedRow({ name: 'R. Sample' })]);
+    const reader = await withSecondAdmin(page);
+    await seedMemberSession(page, reader);
+    await page.addInitScript(({ name, done }) => {
+        localStorage.setItem(`myb_pw_own_known_${name}`, '1');
+        localStorage.setItem('myb_roster_selected_member', 'R. Sample');
+        localStorage.removeItem(done);
+    }, { name: reader, done: DONE });
+    await page.goto('/admin.html');
+    await expect(page.locator('#fieldMember'), 'premise: the page opened on the colleague').toHaveValue('R. Sample');
+    await page.locator('#leaveNoticeGo').click();
+    await expect(page.locator('#alBody')).toHaveClass(/open/);
+    await expect(page.locator('#fieldMember')).toHaveValue(reader);
 });
 
 for (const [who, row] of /** @type {Array<[string, Record<string, unknown>]>} */ ([

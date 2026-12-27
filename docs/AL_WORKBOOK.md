@@ -21,8 +21,8 @@ so that §0 is read BEFORE an answer is given.
 facts, NOT confirmed by the owner. **[unknown]** = neither, and stated as unknown rather than guessed. **[owner]** = the
 owner's word. Row numbers are the 2026 file's unless a date says otherwise, and **rows move between copies**.
 
-**This file names nobody** (§12). Every example is "a member" or a workbook ROW number, and must stay that way: `docs/` is
-served publicly by the GitHub Pages mirror.
+**This file names nobody** (§12). Every example is "a member" or a workbook ROW number, and must stay that way: this
+repository is public.
 
 ---
 
@@ -571,9 +571,9 @@ the clerks' leave sheet against the app".
 ## 12 · What has been learnt, and when
 
 **THE LOG LIVES OUTSIDE THIS REPOSITORY, in `docs/AL_WORKBOOK.local.md` (gitignored).** It is the running record of every
-reconciliation pass, and a personal-data file: it names colleagues against their leave. `docs/` is served by the GitHub Pages
-mirror, so it cannot live in the tree — the rule `payroll-anonymity.test.mjs` holds for payslips: **keep the arithmetic, drop
-the attribution**.
+reconciliation pass, and a personal-data file: it names colleagues against their leave. This repository is public, so it
+cannot live in the tree — the rule `payroll-anonymity.test.mjs` holds for payslips: **keep the arithmetic, drop the
+attribution**.
 
 **So this file names nobody**: only the figures a rule needs, and no reason for any absence. The guard reads the workbook's
 spelling (`Surname . I`, any initial, the hyphen-shortened form) as well as the app's `I. Surname`. A fresh checkout starts

@@ -314,7 +314,7 @@ describe('colours come from tokens, not from literals typed into a rule', () => 
             assert.ok(MODULES.includes(file), `${file} is exempted but no longer exists`);
             assert.ok(reason.length > 40 && / /.test(reason),
                 `${file}'s exemption is a placeholder, not a reason`);
-            assert.match(readFileSync(file, 'utf8'), HEX,
+            assert.ok(readFileSync(file, 'utf8').search(HEX) >= 0,
                 `${file} no longer contains a hex literal — drop the exemption rather than leaving `
                 + 'a licence nobody is using');
         }

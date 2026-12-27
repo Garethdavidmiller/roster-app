@@ -1,6 +1,5 @@
 /**
- * satin-calendar.spec.js — Satin, the Calendar's only design,
- * 15 Dec 2026). It began as a switch in Settings (7 Dec 2026), was on by default from v28.77, and from 2.0 was on every
+ * satin-calendar.spec.js — Satin, the Calendar's only design (15 Dec 2026). It began as a switch in Settings (7 Dec 2026), was on by default from v28.77, and from 2.0 was on every
  * device with no switch; at 2.11 the page began to draw itself in Satin — its markup, its own rules, its render code —
  * and the dress that restyled it after it was drawn went.
  *
@@ -50,10 +49,10 @@ test('satin: an Other Staff login\'s first visit shows the name picker it asks f
 // at the cell's foot; Satin's cell has none, so the tree sat on "17:00" on a phone and on a tall computer screen. The
 // tree takes the corner on a worked 25 December (index-loading.css, the Calendar's Satin rules). Measured as the tree's box (placed from its
 // computed `top` and `font-size`: a pseudo-element's own box cannot be read) against the finish time's.
-for (const size of [null, { width: 1440, height: 1000 }]) {
-    test(`satin: a worked Christmas Day's finish time stays clear of the 🎄${size ? ` at ${size.width}×${size.height}` : ''}`, async ({ page }, info) => {
-        if (size) test.skip(isTouchProject(info), 'a tall computer screen'); else onPhone(info);
-        if (size) await page.setViewportSize(size);
+{   // a phone's is calendar-phone-layout.spec.js
+    test('satin: a worked Christmas Day\'s finish time stays clear of the 🎄 on a tall computer screen', async ({ page }, info) => {
+        test.skip(isTouchProject(info), 'a tall computer screen');
+        await page.setViewportSize({ width: 1440, height: 1000 });
         await page.clock.setFixedTime(new Date('2026-12-10T09:00:00Z'));
         await seedMemberSession(page, 'G. Miller');
         await page.addInitScript(() => {
@@ -352,7 +351,7 @@ test('satin: Team Week View\'s head is a ruled edge the rows pass under, with no
 // and where that cannot be (a 320px phone, the longest name) the weeks stand under the name, centred, with no dot.
 test('satin: a long name keeps its weeks beside it, and where it cannot, they stack cleanly without the dot', async ({ page }, info) => {
     onPhone(info);
-    const longest = /** @type {string} */ (teamMembers.filter(m => !m.hidden && m.role === 'CEA').map(m => m.name).sort((a, b) => b.length - a.length)[0]);
+    const longest = /** @type {string} */ (teamMembers.filter(m => !m.hidden && m.role === 'CEA' && m.rosterType !== 'fixed').map(m => m.name).sort((a, b) => b.length - a.length)[0]);   // a fixed line has no week
     await page.clock.setFixedTime(new Date('2026-12-09T09:00:00Z'));
     await seedCalendarMember(page, longest);
     const line = () => page.evaluate(() => {

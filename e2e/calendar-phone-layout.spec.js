@@ -132,7 +132,7 @@ for (const [width, k] of [[320, 1], [333, 1], [360, 1], [375, 1], [412, 1], [320
 // (calendar-month-head.js). Until this release the test still measured the old nav row — which no
 // longer held the arrows, so it measured nothing (whole-app check, Dec 2026). The longest name on the
 // roster and the longest month's name, as the OS scales text (`scaleText`).
-const LONGEST_NAME = /** @type {string} */ (teamMembers.filter(m => !m.hidden && m.role === 'CEA')
+const LONGEST_NAME = /** @type {string} */ (teamMembers.filter(m => !m.hidden && m.role === 'CEA' && m.rosterType !== 'fixed')   // a fixed line has no week
     .map(m => m.name).sort((a, b) => b.length - a.length)[0]);
 for (const [width, k] of [[320, 1], [360, 1], [360, 1.3], [360, 1.5], [390, 1], [412, 1.5], [320, 2]]) {
     test(`calendar: the month arrows stay clear of the month and the name, and answer every tap, at ${width}px under ${k}× text`, async ({ page }) => {

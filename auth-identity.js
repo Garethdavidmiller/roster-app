@@ -27,8 +27,8 @@ function lettersOnly(s) {
 /**
  * A display name's surname for Firebase Auth: everything after the first space, letters only. The ≥6-char password
  * padding is NOT applied here but by the password builders (`surnamePassword`; `nameToPassword` in functions/).
- *   "G. Miller"            → "miller"
- *   "C. Francisco-Charles" → "franciscocharles"
+ *   "A. Example"        → "example"
+ *   "Q. Double-Example" → "doubleexample"
  * @param {string} fullName
  * @returns {string}
  */
@@ -38,8 +38,8 @@ export function normaliseSurname(fullName) {
 
 /**
  * A stable synthetic Firebase Auth email from a display name (never used for delivery):
- *   "G. Miller"            → "g.miller@myb-roster.local"
- *   "C. Francisco-Charles" → "c.franciscocharles@myb-roster.local"
+ *   "A. Example"        → "a.example@myb-roster.local"
+ *   "Q. Double-Example" → "q.doubleexample@myb-roster.local"
  * Distinct user-not-found / invalid-credential codes could reveal that an account exists unless email-enumeration
  * protection folds them; the sign-in copy is written for that (AUTH_AND_SESSIONS.md → "Sign-in error copy").
  * @param {string} fullName - Display name exactly as stored in teamMembers
@@ -56,7 +56,7 @@ export function nameToEmail(fullName) {
  * The padded surname password — the account's INITIAL / admin-reset credential, and the SINGLE client source for the
  * padding. Firebase Auth requires ≥6 chars, so a short surname is repeated; an empty one becomes a run of 'x', which
  * matches no real account (the client never throws here, unlike `nameToPassword` in functions/).
- *   "G. Miller" → "miller"   ·   "A. Tuck" → "tucktu"   ·   "Madonna" (no surname) → "xxxxxx"
+ *   "A. Example" → "example"   ·   "A. Exam" → "examex"   ·   "Example" (no surname) → "xxxxxx"
  * @param {string} fullName
  * @returns {string}
  */
@@ -70,8 +70,8 @@ export function surnamePassword(fullName) {
  * "The gated dual-attempt"). At most two, deduped; empty → none:
  *   · the RAW typed value, trimmed; and
  *   · the derived surname — ONLY when the typed value NORMALISES to it. This GATE is load-bearing: ungated, ANYTHING
- *     typed would sign into an un-migrated account. It covers only caps ("Miller") and the <6-char padding ("bibi" →
- *     "bibibi").
+ *     typed would sign into an un-migrated account. It covers only caps ("Example") and the <6-char padding ("exam" →
+ *     "examex").
  * WHEN THE GATE OPENS, THE SURNAME GOES FIRST: the raw value cannot then be the password (`validateNewPassword`
  * refuses a chosen one that spells the surname), so raw-first would log a wrong password on every such sign-in. Raw
  * stays second, for an account whose password was set another way.
@@ -126,7 +126,7 @@ export function validateNewPassword(fullName, next, confirm) {
     // Refuse the surname, or "migrated ✓" is a lie. The `surname &&` guard matters: a single-word display name gives
     // '', and without it ANY all-digits/symbols password (letters also '') would be refused as "your surname".
     const surname = normaliseSurname(fullName || '');
-    // LETTERS only, so "Miller2026!" is refused too — and the sentence says so.
+    // LETTERS only, so "Example2026!" is refused too — and the sentence says so.
     if (surname && lettersOnly(n) === surname) return 'Your new password can’t be your surname, even with numbers or symbols added.';
     return null;
 }

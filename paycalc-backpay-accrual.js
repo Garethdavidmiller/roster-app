@@ -138,7 +138,7 @@ export function _accrueBackPayPeriod(i) {
  *
  * Every payslip in the window counts, even one never opened: a contracted week is owed the rise whether worked or on
  * leave (owner decision). One with no hours saved accrues the contracted part and London only, and is NAMED in
- * `missing`, unless it is from before a joiner started or not yet PAID at `now` (its hours cannot all be in). One
+ * `missing`, unless it is not yet PAID at `now` (its hours cannot all be in). One from before a joiner started counts for nothing. One
  * whose hours cannot be read is NAMED in `skipped`, never dropped silently. One with a day under a role with no rates is
  * owed nothing this can work out (invariant 13), so it is left out and counted.
  * @param {{ window: Period[], rateDiff: number, londonDiff: number, backdate: Date|null,
@@ -154,7 +154,8 @@ export function accrueAwardWindow({ window, rateDiff, londonDiff, backdate, read
     if (!priced(p)) { out.unpriced++; continue; }
     try {
       out.inWindow++;
-      if (proRateFactor(p) > 0) out.employed++;
+      if (!(proRateFactor(p) > 0)) continue;   // before the member started: none of its hours are theirs, whatever is saved there
+      out.employed++;
       const parsed = read(p);
       if (parsed.error) {
         out.skipped.push(p.payday);
@@ -163,9 +164,7 @@ export function accrueAwardWindow({ window, rateDiff, londonDiff, backdate, read
         continue;
       }
       const d = parsed.data || {};
-      if (proRateFactor(p) !== 0) {
-        if (parsed.data && !isDataEmpty(d)) out.entered++; else if (p.payday <= now) out.missing.push(p.payday);
-      }
+      if (parsed.data && !isDataEmpty(d)) out.entered++; else if (p.payday <= now) out.missing.push(p.payday);
       const { backPay } = _accrueBackPayPeriod({
         effContr: effContr(p), proRateFactor: proRateFactor(p),
         // Only the first period of the window is a fraction (invariant 14).

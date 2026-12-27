@@ -1695,5 +1695,10 @@ describe('leave named only in a comment on a closed slot (AL_WORKBOOK.md §5; ow
         const { file, questions } = build(buf);
         assert.deepEqual(questions, []);
         assert.deepEqual(found(file), []);
+        // Nor when only the ANSWER names them: taken twice, the whole file would be refused.
+        const nick = build(leaveWorkbook({ calendarCells: { [`${col}${rowOf(held)}`]: 'N/A' }, slotNotes: { [`${col}${rowOf(held)}`]: 'Bee AL' } }),
+            { answers: { ...ANSWERS, slots: { [key(held, 'Bee AL')]: 'B. Sample' } } });
+        assert.deepEqual(nick.questions, []);
+        assert.ok(nick.notes.includes(`${held}: a comment on a closed slot names somebody the sheet already has that day (kept once)`));
     });
 });

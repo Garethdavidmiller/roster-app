@@ -1,35 +1,15 @@
 // @lane hygiene
 /**
  * page-css-parity.test.mjs — a page may only use classes its OWN stylesheets define (v20.09).
- * Run: node scripts/run-tests.mjs test/page-css-parity.test.mjs   (part of `npm run test:hygiene`)
  *
- * ── THE BUG THIS EXISTS FOR ─────────────────────────────────────────────────────────────────────
+ * `settings.html` carried `<p class="card-explainer">` for nine releases, a class defined in paycalc.css, which it does not
+ * load: the card's one explanatory paragraph was drawn at the browser's own size and colour. An absent class throws nothing
+ * and fails no behavioural test, and a first reference picture calls whatever it finds correct.
  *
- * `settings.html` carried `<p class="card-explainer">` from v19.16 to v20.08. That class was defined
- * in **paycalc.css**, which settings.html does not load — so the Pay Calculator Data card's one
- * explanatory paragraph rendered at browser-default size and colour, with no line-height and the
- * wrong margin, for nine releases.
- *
- * **Nothing could have caught it.** An absent class does not throw, does not warn, and does not fail
- * a behavioural test — the paragraph is still present and still readable, just not styled. The
- * visual suite does not baseline settings at desktop, and even where it does, a first baseline
- * captures whatever renders and calls it correct. It was found by looking at a screenshot.
- *
- * This is the same failure `link-designer-analysis.test.mjs` guards inside one module (v19.48: ~15 rows
- * shipped on `check-info`, a class no stylesheet defined) — one level up, and across files rather
- * than within one.
- *
- * ── WHY IT IS SCOPED TO CROSS-PAGE BORROWING, NOT "EVERY CLASS EXISTS" ──────────────────────────
- *
- * A general "every class in this HTML is defined somewhere" test would be mostly false positives:
- * state classes are added by JS (`.open`, `.visible`), some classes are hooks with no styling at
- * all, and third-party/utility names come and go. It would need an allowlist long enough to hide
- * the one case that matters.
- *
- * The case that matters is narrow and precisely detectable: a class that IS defined, in exactly one
- * PAGE-SPECIFIC stylesheet, used by a page that does not load that stylesheet. That is always a
- * mistake — either the class belongs in `shared.css`, or the markup belongs on the other page.
- * There is no legitimate third reading, which is what makes the test cheap and quiet.
+ * WHY ONLY BORROWING ACROSS PAGES, NOT "EVERY CLASS EXISTS": state classes are added by JS and some classes are hooks with
+ * no styling, so that would need an allowlist long enough to hide the case that matters. A class defined in exactly one
+ * PAGE-SPECIFIC sheet and used by a page that does not load it is always a mistake: either the class belongs in shared.css,
+ * or the markup on the other page.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

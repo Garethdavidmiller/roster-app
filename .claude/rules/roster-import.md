@@ -18,7 +18,7 @@ paths:
 # Weekly roster import — the parse, and every defence against a wrong week
 
 **This is the authoritative contract for the roster PDF import.** `CLAUDE.md` keeps the pipeline in
-four lines and points here.
+a few lines and points here.
 
 > **The `paths:` globs are not the safety net.** Whether the matcher reads a `functions/` file by its
 > path or its basename has never been exercised here, and a miss is SILENT: the contract simply never
@@ -283,7 +283,8 @@ notes, sent to the review.
   (`/SC`, `*SC*`, `[AL]`: `NAMES_A_STATUS`), never dropped as a duty code: over the same base shift no row would show it.
 - **An empty cell keeps the day's rule**: rest on a Sunday, a question Monday to Saturday.
 - **Text printed across two days' cells is a question on each** (`ACROSS_DAYS`), never the day it starts in.
-- **The log counts cells and never quotes one**: beside a name and a date, an absence's code is its reason.
+- **The log counts unread cells and never quotes one, on either read**: beside a name, a cell can be an absence's
+  reason (every log line in `functions/`).
 
 **The day is the column's POSITION, so the column order is read, never assumed.** Every roster
 measured prints Sunday first, but a template printed Monday first would hand every row over a day
@@ -341,7 +342,7 @@ as `geometryRefused`, which `roster-alignment.js` treats exactly like a base-ros
 and counted toward the breaker). Zero false refusals on the corpus. It fails open everywhere and says
 so (`geometry.status`).
 
-`pdfjs-dist@6.5.438` is a dependency of `functions/` (server-side; the fourth vetted library — the
+`pdfjs-dist@6.5.438` is a dependency of `functions/` (server-side; the
 owner's call to keep: without it every sheet goes back to the AI). Never pin it below 6.5.438, and run the real-pdfjs
 tests before moving it: the module header of `functions/roster-geometry.js` says why for both. **6.x
 was proven on synthetic pages only**, and on the three drawings it cannot tell from a `re` (named in `isRectangleOp`) it reads no grid rather than a

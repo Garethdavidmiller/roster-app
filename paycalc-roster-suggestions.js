@@ -73,7 +73,7 @@ export function resetOverrides(/** @type {string} */ newState) {
 }
 
 /**
- * The fetch state for THAT payslip: 'loaded' only when its own recorded changes are in hand, 'base-only' when its own
+ * The fetch state for THAT payslip: 'loaded' only when its own recorded changes are in hand, 'base-only' when its only
  * fetch failed, otherwise what the last reset said. With no payslip, the last fetch's state (`_overridesFetchState`),
  * which the page never asks for.
  * @param {{ start: Date, cutoff: Date }} [p]
@@ -111,6 +111,9 @@ function _spanMins(range) {
 const _fmtOt = (/** @type {number} */ m) => { const h = Math.floor(m / 60), mm = m % 60; return `+${h}h${mm ? ' ' + mm + 'm' : ''}`; };
 
 // ── FIRESTORE FETCH ──
+/** No answer for that payslip — but one already in hand stands: a page read again on return, with no signal, would lose
+ *  the changes it is showing. @param {{ start: Date, cutoff: Date }} p */
+const _noAnswer = p => { if (!_byPayslip.get(_payslipKey(p))) _byPayslip.set(_payslipKey(p), null); };
 /**
  * Fetch the member's override documents for the payslip's window into `_byPayslip`. Non-work values (AL, RD, SICK,
  * SPARE) are kept: getRosterSuggestion needs them to skip the base shift on that day. Touches no DOM.
@@ -143,7 +146,7 @@ export async function fetchOverridesForPeriod(p, memberName) {
     // CLEAR on it, and the year fill names the period unreached.
     if (snap?.metadata?.fromCache) {
       _overridesFetchState = 'base-only';
-      _byPayslip.set(_payslipKey(p), null);
+      _noAnswer(p);
       return 'cached';
     }
     const map = new Map();
@@ -162,7 +165,7 @@ export async function fetchOverridesForPeriod(p, memberName) {
     if (thisToken !== _overrideFetchToken) return 'cancelled';
     console.warn('[paycalc-roster-suggestions] fetchOverridesForPeriod failed — using base roster only:', (/** @type {{ message?: string }|null|undefined} */ (err))?.message ?? err);
     _overridesFetchState = 'base-only';
-    _byPayslip.set(_payslipKey(p), null);
+    _noAnswer(p);
     return 'base-only';
   }
 }

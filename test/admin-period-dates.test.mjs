@@ -27,11 +27,12 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { addDays, isRestGap, fmtPeriodRange, namedDays, keepWholeParts, keepWholeHtml, tuckStops } from '../admin-period-dates.js';
-import { teamMembers, getBaseShift } from '../roster-data.js';
+import { getBaseShift } from '../roster-data.js';
+import { inventedRow } from '../test-fixtures/invented-members.mjs';
 import { isSunday, parseISODate } from '../date-format.js';
 import { isRestShift } from '../override-utils.js';
 
-const member = teamMembers.find(m => !m.hidden && !m.managerOnly && m.rosterType === 'main');
+const member = inventedRow();
 
 /** Find a real date in 2026 whose BASE shift satisfies `pred`, skipping Sundays (they have their
  *  own rule). Scanning beats a literal: a roster edit moves the pattern, and a hardcoded date would

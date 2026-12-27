@@ -2,20 +2,17 @@
 // @lane hygiene
 // sw-lifecycle.test.mjs — the service worker's UPDATE steps, run as the real worker script.
 //
-// WHY THIS EXISTS (test audit, 7 Nov 2026). Six mutations of the update path left every suite that
-// reads the worker green — 449 tests across 18 files — because no test ever fired `install` or
-// `activate`, and every harness set up exactly one cache in which every fetch succeeded:
-//   1. install waiting for the whole precache          (the v15.41 "updates with a lot of lag" bug)
+// What a broken update step costs, and nothing else sees (the weekly offline lane has one fresh cache and every fetch
+// succeeds):
+//   1. install waiting for the whole precache          (every update held behind it)
 //   2. the precache moved inside activate's waitUntil  (every request of the reloaded page queued)
 //   3. old caches deleted after a PARTIAL warm-up      (the transition fallback thrown away)
 //   4. the completion marker written after a partial   (the missing files are never retried)
 //   5. a page served from ANY version's cache          (an old release's HTML over new modules)
 //   6. the fallback looked up oldest-first             (the same, on the offline path)
-// The weekly offline lane cannot see them either: it has one fresh cache and every asset succeeds.
 //
-// The method is sw-fetch-doc.test.mjs's: evaluate the WHOLE of service-worker.js in a vm context
-// whose `self`, `caches` and `fetch` are stand-ins this file controls. Nothing is copied out of the
-// worker. Part of test:hygiene (no mocks, nothing installed).
+// The WHOLE of service-worker.js is evaluated in a vm context whose `self`, `caches` and `fetch` this file controls, as
+// sw-fetch-doc.test.mjs does. Nothing is copied out of the worker.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -99,10 +96,11 @@ const never = () => new Promise(() => {});
 /**
  * Boot the real worker. `network` answers every fetch the worker makes, and is handed the request's
  * abort signal. `readBodies`: see makeCaches.
- * @param {{ seed: Record<string, Record<string, string>>, network: (url: string, signal?: AbortSignal) => Promise<Response>, readBodies?: boolean, navigationPreload?: any, scope?: string, pushManager?: any }} o
+ * @param {{ seed: Record<string, Record<string, string>>, network: (url: string, signal?: AbortSignal) => Promise<Response>, readBodies?: boolean, navigationPreload?: any, scope?: string, pushManager?: any, failFirstOpen?: boolean }} o
  */
 function boot(o) {
     const { stores, api } = makeCaches(o.seed, o.readBodies);
+    if (o.failFirstOpen) { const real = api.open; api.open = async () => { api.open = real; throw new Error('storage is not ready'); }; }
     /** @type {Record<string, Function>} */
     const listeners = {};
     const fetched = /** @type {string[]} */ ([]);
@@ -207,6 +205,24 @@ describe('service worker — install and activate never wait for the precache (v
         const r = await fire(w.listeners.activate);
         assert.equal(r.settled, true);
         assert.deepEqual(calls, ['disable']);
+    });
+
+    test('a request made while the warm-up runs keeps the worker alive for it', async () => {
+        // The warm-up is detached, so nothing else holds it: an idle worker is stopped with its cache half filled.
+        const w = boot({ seed: { [CACHE]: {} }, network: never });
+        await new Promise(r => setTimeout(r, 20));
+        const waits = /** @type {any[]} */ ([]);
+        w.listeners.fetch({ request: { url: SCOPE, method: 'POST' }, waitUntil: (/** @type {any} */ p) => waits.push(p) });
+        assert.equal(waits.length, 1);
+    });
+
+    test('storage that would not open once is asked again, not taken as broken for the worker\'s life', async () => {
+        const w = boot({ seed: { [CACHE]: {} }, network: () => Promise.resolve(okAsset()), failFirstOpen: true });
+        await new Promise(r => setTimeout(r, 20));
+        assert.equal(w.fetched.length, 0, 'premise: the start-up warm-up met the failure');
+        await fire(w.listeners.activate);
+        await warmupDone(w);
+        assert.equal(w.stores.get(CACHE)?.has(MARKER), true);
     });
 
     test('a page that asks which release is in charge is told this worker\'s version; one that says take over is obeyed', () => {

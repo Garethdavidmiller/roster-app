@@ -391,7 +391,8 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
 /* It sets no display, but `hidden` stays honest if a rule ever does. */
 .nav-panel-footer[hidden] { display: none; }
 .nav-panel-footer-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.nav-panel-member-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 7em; }
+/* Beside the bell and Sign out while its longest word fits there, else on a line of its own above them. */
+.nav-panel-member-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 min-content; }
 /* The initials badge keeps its size; the name gives way. */
 .nav-panel-avatar {
     flex-shrink: 0;
@@ -407,16 +408,11 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     -webkit-user-select: none;
     user-select: none;
 }
-/* TWO LINES, then an ellipsis: two at 1.25 fit the 44px row. It breaks at a hyphen or a space first, and inside a word only
-   when one alone is too long. */
+/* THE READER'S OWN NAME IS NEVER CUT: it breaks at a space or a hyphen, and inside a word only where a whole line is too
+   short for it. */
 .nav-panel-member {
     min-width: 0;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    overflow: hidden;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     font-size: var(--type-label);
     font-weight: 600;
     line-height: 1.25;

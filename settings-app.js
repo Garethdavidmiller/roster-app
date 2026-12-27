@@ -24,7 +24,7 @@ import { initPasswordCard, passwordTyped } from './settings-password-card.js';
 import { captureInstallOffer, initDeviceCard } from './settings-install-card.js';
 import { initPayDataCard, seesPayData } from './settings-pay-data-card.js';
 import { setStatus } from './status-text.js';
-import { workAtRisk, workHeld } from './unsaved-work.js';
+import { workAtRisk } from './unsaved-work.js';
 import { signOutAndLeave, askBeforeSignOut, askBeforeLeavingByLink, leaveAfterAsking, warnOnUnload } from './page-session.js';
 import { watch } from './page-shell.js';
 import { writesInFlight } from './slow-save.js';
@@ -80,6 +80,7 @@ export function init() {
      *   notifications "Off" a member chose: `ok` to the summary, but no green.
      */
     function reportSetting(id, state, chip, tone = state) {
+        const news = _states[id] !== state;
         _states[id] = state;
         if (chip !== undefined) {
             const el = document.getElementById(_CHIP_IDS[id]);
@@ -92,8 +93,8 @@ export function init() {
             }
         }
         // Opening is one-way: a card must not shut under a member who may be typing in it because a later report
-        // improved.
-        if (shouldOpen(state)) _cardHandles[id]?.setOpen(true);
+        // improved. And only for NEWS: the same answer, asked again, may not reopen a card the member has put away.
+        if (news && shouldOpen(state)) _cardHandles[id]?.setOpen(true);
         _paintSummary();
     }
 
@@ -151,11 +152,11 @@ export function init() {
             onLogoClick: () => openAboutLightbox?.(),
             onSignOut:   () => signOutAndLeave({ to: './' }),
             // A SAVE ON ITS WAY IS ASKED ABOUT FIRST: `writesInFlight` counts the email's write and the password's
-            // change, and the password's re-authentication, before anything is written, is reported as work. It
-            // asks "without saving?" only until the change is sent: after that "still saving" is the whole truth of
-            // what was SENT. A work email typed and not sent is asked about too (owner), beside another save on its
-            // way as well. A half-typed password is not: there is nothing in it to keep.
-            beforeSignOut: askBeforeSignOut(() => (writesInFlight() > 0 ? workHeld().some(w => w.state === 'editing') : workAtRisk())),
+            // change, and the password's re-authentication, before anything is written, is reported as work, so it
+            // asks "without saving?" only until the change is sent. A work email typed and not sent is asked about too
+            // (owner), beside another save on its way as well. A half-typed password is not: there is nothing in it to
+            // keep.
+            beforeSignOut: askBeforeSignOut(workAtRisk),
         });
     }
 

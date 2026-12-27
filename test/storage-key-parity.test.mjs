@@ -1,46 +1,19 @@
 // @ts-check
 // @lane hygiene
 /**
- * storage-key-parity.test.mjs — a cross-file storage key has ONE spelling, and it is in
- * `storage-keys.js` (v23.46).
+ * storage-key-parity.test.mjs — a cross-file storage key has ONE spelling, and it is in `storage-keys.js` (v23.46).
  *
- * `storage-keys.js` has stated its rule since v16.81 — *"Only keys shared by more than one module
- * live here … a one-character key typo silently loses staff data with no error, so every shared key
- * having ONE spelling is a real safety property, not just tidiness"* — and nothing checked it. Two
- * keys were in breach when this was written, both found by reading rather than by a failure:
- * `myb_team_view` was three bare literals in three modules, `myb_notif_prompt_done` four in two.
- * Neither had drifted. That is the whole problem with catching this by eye: the state a reviewer
- * sees is the state before the bug, and the bug is a rename in one file.
+ * THE FAILURE IS SILENT IN BOTH DIRECTIONS. `lsGet` on a key nobody writes returns null, so a drifted reader does not throw,
+ * it answers NO: renamed in the writer alone, `myb_team_view` would send every Team View member back to the month grid.
  *
- * **The failure is silent in both directions, and the second one is worse than lost data.**
- * `lsGet` on a key nobody writes returns `null`; `null === '1'` is `false`; so a drifted reader does
- * not throw, it answers NO. For `myb_team_view` the reader is `calendar-app.js`, which decides at
- * boot whether to build Team View; a rename in the writer would silently return every Team View
- * member to the month grid on their next open.
+ * THREE CONTRACTS: a key literal in two or more modules is declared in `storage-keys.js`; one declared there is a bare
+ * literal in no other module (two modules importing it and a third keeping its literal satisfies the first); and one
+ * declared there is genuinely cross-file.
  *
- * THREE CONTRACTS:
- *   1. a key literal in two or more source modules is declared in `storage-keys.js`
- *   2. a key `storage-keys.js` declares appears as a bare literal in no other module
- *   3. a key declared there is genuinely cross-file — it earns its place
- *
- * Contract 2 is not implied by contract 1: the half-migration (two modules import the constant, a
- * third keeps its literal) satisfies 1 and is exactly the state `myb_notif_prompt_done` was in.
- *
- * **SCOPE, and why the exclusions are deliberate rather than convenient.**
- *   · The paycalc namespace is exempt BY THE FILE'S OWN INSTRUCTION — every `myb_pc_…` key is built
- *     by `pcPrefix()` in paycalc-migrations.js, which is already a single source, and storage-keys.js
- *     says in as many words: *"do NOT add those here"*.
- *   · Tests and e2e specs are exempt, and this is the load-bearing exclusion. The e2e specs
- *     hardcode `'myb_team_view'`, and they SHOULD: a test that imported the constant would follow a
- *     rename and stay green through it, which is the drift it exists to catch. An independent
- *     restatement in a test is a pin, not a copy.
- *   · Comments are stripped first. Half the matches in this tree are prose ABOUT a key — including
- *     three that name a declared key correctly — and a guard that fired on them would acquire an
- *     exemption list and stop guarding, the failure mode `hosting-ignore-parity` and
- *     `app-name-parity` both record.
- *   · `functions/` is out of scope: no localStorage on a server.
- *
- * Part of `npm run test:hygiene`. Teeth-verified — see the guard-the-guard test at the foot.
+ * OUT OF SCOPE: the paycalc namespace, built by `pcPrefix()` (paycalc-migrations.js), which storage-keys.js says not to add;
+ * `functions/`, which has no localStorage; and THE TESTS, on purpose. A spec that imported the constant would follow a
+ * rename and stay green through it: its own `'myb_team_view'` is a pin, not a copy. Comments are stripped first, as half the
+ * matches in the tree are prose about a key.
  */
 
 import { test } from 'node:test';

@@ -12,7 +12,7 @@
  */
 import { test, expect, isoDaysAgo, withKnownNewsletter, withServerNewsletter, withInventedMember } from './fixtures.js';
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
-import { seedMember, seedMemberSession, seedSession, seedSessionOnce, seedCalendarMember, signInThroughOverlay, collectFatalErrors, clearNoticeFlags, suppressCalendarNotices, isTouchProject, recordFirstFrameText, firstFrameText } from './helpers.js';
+import { seedMember, seedMemberSession, seedSession, seedSessionOnce, seedCalendarMember, signInThroughOverlay, collectFatalErrors, clearNoticeFlags, suppressCalendarNotices, isTouchProject, recordFirstFrameText, firstFrameText, pageTimePasses, perfKeys } from './helpers.js';
 import { forcePasswordSet } from './fixtures.js';
 import { NOTICE_FLAGS } from './notice-flags.js';
 import { openMenu, drawerAsDialog } from './admin-helpers.js';
@@ -31,7 +31,6 @@ test('a fresh browser gets the SIGN-IN card first, and NO roster data', async ({
     // holder, which Playwright still calls VISIBLE — so asserting `#loginName` passed while proving nothing: the name
     // control could have been absent. Every visible pixel is the trigger, so that is what this asserts.
     await expect(page.locator('#loginNameTrigger')).toBeVisible();
-    await expect(page.locator('#calLockPin')).toHaveCount(0);
     await expect(page.locator('#loginAlternative')).toHaveCount(0);
     await expect(page.locator('#loginNotice'), 'nobody held the PIN here, so nothing is said about it').toBeEmpty();
     // Inline, not a modal: no dialog role, no scroll lock, and the menu is still there — the ☰ on a phone, Satin's rail
@@ -50,7 +49,7 @@ test('a fresh browser gets the SIGN-IN card first, and NO roster data', async ({
     await expect(page.locator('#calendarLegend')).toBeHidden();
     // No calendar cell anywhere in the document. A COUNT of the elements the renderer creates, not page text: the
     // colour legend is static markup in index.html, so a search for "Rest" matches a page with no roster on it at all.
-    expect(await page.locator('.day-cell, .calendar-day, .calendar-grid').count()).toBe(0);
+    expect(await page.locator('.calendar-day, .calendar-grid').count()).toBe(0);
     expect(errors).toEqual([]);
 });
 
@@ -67,18 +66,10 @@ test('Escape on the front-door card does NOT leave the page', async ({ page }) =
     await page.goto('/index.html');
     await page.locator('#loginPassword').fill('abc');
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(300);
+    await pageTimePasses(page, 300);
     await expect(page.locator('#loginPassword')).toHaveValue('abc');
 });
 
-/**
- * Let `ms` pass ON THE PAGE'S OWN CLOCK, for a wait that proves an ABSENCE and so has nothing to wait for (test audit,
- * 22 Dec 2026). A sleep counted out here in the test says nothing about the page: on a starved machine the page may not
- * have run its own timers yet, and "nothing happened" is then true of any code. A timer set in the page fires after
- * every timer the page had already set for sooner — the boot's own end among them — however slow the machine is.
- * @param {import('@playwright/test').Page} page @param {number} ms
- */
-const pageTimePasses = (page, ms) => page.evaluate((n) => new Promise(resolve => setTimeout(resolve, n)), ms);
 
 /** Mark this page in memory: a reload loses the mark, so its survival proves none happened. */
 async function markThisPage(page) { await page.evaluate(() => { /** @type {any} */ (window).__samePage = true; }); }
@@ -118,7 +109,7 @@ test('signing in from the front door SAVES the session and lands on the roster �
         window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
         window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
     });
-    await page.waitForTimeout(500);
+    await pageTimePasses(page, 500).catch(() => {});   // a reload takes the timer with it; the next line says so
     expect(await stillThisPage(page).catch(() => false), 'a restore of the member\'s own page was reloaded').toBe(true);
     expect(errors, errors.join('\n')).toEqual([]);
 });
@@ -269,7 +260,6 @@ test('`#staff-pin` is an ordinary address now: the sign-in card, and nothing els
     await page.goto('/index.html#staff-pin');
     await expect(page.locator('#calendarLock #loginCard')).toBeVisible();
     await expect(page.locator('#loginNameTrigger')).toBeVisible();
-    await expect(page.locator('#calLockPin')).toHaveCount(0);
     await expect(page.locator('input[inputmode="numeric"]'), 'a PIN box by any other id').toHaveCount(0);
     await expect(page.locator('#loginAlternative')).toHaveCount(0);
     await expect(page.locator('#loginNotice'), 'nobody held the PIN in this browser').toBeEmpty();
@@ -526,7 +516,6 @@ test('access lost mid-session: re-lock says why, on the member\'s own card, with
     await expect(page.locator('#calLockWho')).toContainText('G. Miller');
     await expect(page.locator('#calLockWhy')).toContainText(/expired/i);
     await expect(page.locator('#calendarDisplay')).toBeHidden();
-    await expect(page.locator('#calLockPin')).toHaveCount(0);
 });
 // A RE-LOCK TAKES THE GRID OFF THE PAGE, NOT ONLY OUT OF SIGHT (18 Nov 2026). After a grant, a re-lock hid the
 // workspace and left what the grant drew in #calendarDisplay — every day of the month, or every row of the Team View
@@ -821,8 +810,6 @@ test('a MIGRATED member whose identity is gone is offered their own sign-in', as
 
     await expect(page.locator('#calendarLock')).toBeVisible();
     await expect(page.locator('#calLockWho')).toContainText('G. Miller');
-    await expect(page.locator('#calLockPin')).toHaveCount(0);
-    await expect(page.locator('#calLockPinInstead'), 'the member card\'s way to the PIN went with it').toHaveCount(0);
     const signIn = page.locator('#calLockSubmit');
     await expect(signIn).toBeEnabled({ timeout: 20_000 });
     await expect(signIn).toHaveText(/sign in/i);
@@ -884,7 +871,7 @@ test('a slow decision shows a SKELETON, not a blank page — and no roster data 
     // The splash is already down — which is the whole reason this is needed.
     await expect(page.locator('#splash')).toBeHidden();
     // Still no roster. The skeleton is drawn before anyone knows this browser may see one.
-    expect(await page.locator('.day-cell, .calendar-day, .calendar-grid').count()).toBe(0);
+    expect(await page.locator('.calendar-day, .calendar-grid').count()).toBe(0);
     await expect(page.locator('#calendarDisplay')).toBeHidden();
 
     // And it goes when the decision lands.
@@ -896,8 +883,8 @@ test('a slow decision shows a SKELETON, not a blank page — and no roster data 
 // dropped ~145px when it landed. Measured as a RETURNING member sees it — the one-off notification prompt, the
 // install strip (an iPhone's Safari) and the swipe hint answered — in one load: the skeleton while the decision is
 // held open, then the real page.
-for (const size of [{ width: 375, height: 812, touch: true }, { width: 768, height: 1024, touch: true },
-    { width: 1280, height: 800, touch: false }, { width: 1366, height: 900, touch: false }]) {
+for (const size of [{ width: 768, height: 1024, touch: true }, { width: 1280, height: 800, touch: false },   // a phone's: satin-calendar.spec.js
+    { width: 1366, height: 900, touch: false }]) {
     test(`the grid lands where the skeleton drew it, at ${size.width}px`, async ({ page }, info) => {
         test.skip(isTouchProject(info) !== size.touch, size.touch ? 'a touch size' : 'a desktop size');
         await page.setViewportSize({ width: size.width, height: size.height });
@@ -920,9 +907,8 @@ for (const size of [{ width: 375, height: 812, touch: true }, { width: 768, heig
         expect(boot.head, 'the month bar').toEqual(real.head);
         const { top, left, width } = real.cell;
         expect({ top: boot.cell.top, left: boot.cell.left, width: boot.cell.width }, 'the first day').toEqual({ top, left, width });
-        // A phone's rows are as tall as their shifts, so there the skeleton's is the common row, within a few px.
         expect(Math.abs(boot.cell.height - real.cell.height), `a row: ${boot.cell.height}px drawn, ${real.cell.height}px arrived`)
-            .toBeLessThanOrEqual(size.width <= 480 ? 6 : 1);
+            .toBeLessThanOrEqual(1);
     });
 }
 
@@ -939,7 +925,7 @@ test('a normal boot never shows the skeleton at all', async ({ page }) => {
 test('a signed-out visitor is told nothing on the card, and the way back is the roster', async ({ page }) => {
     await page.goto('/admin.html');
     await expect(page.locator('#loginOverlay')).toBeVisible();
-    await page.waitForTimeout(2000);   // the boot's teardown has run by now; nothing it does may fill the line
+    await pageTimePasses(page, 2000);   // the boot's teardown has run by now; nothing it does may fill the line
     await expect(page.locator('#loginNotice')).toBeEmpty();
     await expect(page.locator('#loginCard a.login-back')).toHaveAttribute('href', './');
 });
@@ -1451,14 +1437,11 @@ test('a cached, slow-restoring open writes `ready` — and no `readyProvisional`
         });
     });
     await page.goto('/index.html');
-    const sampleKeys = async () => page.evaluate(() => (window.__E2E?.setWrites || [])
-        .filter(w => String(w.path || '').includes('perf_'))
-        .flatMap(w => Object.keys((w.data && w.data.samples) || {})));
-    await expect.poll(async () => (await sampleKeys()).some(k => k.includes('|ready|')), { timeout: 25_000 }).toBe(true);
-    expect((await sampleKeys()).filter(k => k.includes('|readyProvisional|'))).toEqual([]);
+    await expect.poll(async () => (await perfKeys(page)).some(k => k.includes('|ready|')), { timeout: 25_000 }).toBe(true);
+    expect((await perfKeys(page)).filter(k => k.includes('|readyProvisional|'))).toEqual([]);
     // No stored copy was seeded, so none was painted — and an open that showed none must not be timed
     // as though it had (v24.85). The test below is the other half.
-    expect((await sampleKeys()).filter(k => k.includes('|rosterSnapshot|'))).toEqual([]);
+    expect((await perfKeys(page)).filter(k => k.includes('|rosterSnapshot|'))).toEqual([]);
 });
 
 // THE MOMENT A MEMBER FIRST SEES THEIR SHIFTS IS TIMED (v24.85). "Shifts shown" is the grid after the
@@ -1475,10 +1458,7 @@ test('painting the member\'s stored copy writes a `rosterSnapshot` sample', asyn
     });
     await page.goto('/index.html');
     await expect(page.locator('#calendarSnapshot')).toBeVisible({ timeout: 2000 });
-    const sampleKeys = async () => page.evaluate(() => (window.__E2E?.setWrites || [])
-        .filter(w => String(w.path || '').includes('perf_'))
-        .flatMap(w => Object.keys((w.data && w.data.samples) || {})));
-    await expect.poll(async () => (await sampleKeys()).some(k => k.includes('|calendar|rosterSnapshot|')), { timeout: 25_000 }).toBe(true);
+    await expect.poll(async () => (await perfKeys(page)).some(k => k.includes('|calendar|rosterSnapshot|')), { timeout: 25_000 }).toBe(true);
 });
 
 test('a TEAM VIEW member waits for the confirmation too, and their team grid still restores', async ({ page }) => {

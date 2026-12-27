@@ -7,8 +7,8 @@
  * ── THE LOST PHONE ──
  * A reset tells the member on their own devices (notifications.md). For a lost or stolen phone that notice lands on
  * the lock screen of the very phone, while the sign-in card's hint says the default password is the surname. So the
- * dialog asks, with a box that starts UNTICKED (`LOST_PHONE`), and a ticked box sends `lostDevice: true`: no notice,
- * and every push record the member owns deleted. An answer WITHOUT `lostDevice: true` after the box was ticked came
+ * dialog asks, with a box that starts UNTICKED (`LOST_PHONE`) unless the last question about this person was answered
+ * with it ticked, and a ticked box sends `lostDevice: true`: no notice, and every push record the member owns deleted. An answer WITHOUT `lostDevice: true` after the box was ticked came
  * from a server too old to know the step: the reset happened, the lost-phone step did not, and the admin is told to
  * reset again. No notice means the member was not told, so the admin always is.
  *
@@ -55,15 +55,15 @@ export const LOST_PHONE = Object.freeze({
  * member's own devices. So it never tells the admin to "tell them"; `resetOutcome` says when a notice did not arrive.
  * The message tracks `CONFIG.FORCE_PASSWORD_SET`: a reset member is made to choose a new password at their next
  * sign-in.
- * @param {string} name
+ * @param {string} name @param {boolean} [lostDevice]  the box starts ticked: the last question's own answer
  */
-export function resetQuestion(name) {
+export function resetQuestion(name, lostDevice = false) {
     return {
         title: 'Reset password?',
         message: `Reset ${name}’s password to their surname and sign them out on every device? Their current password stops working straight away. Unless you tick the box below, a notice goes to their devices, and when they sign in with their surname the app asks them to choose a new password.`,
         confirmLabel: 'Reset password',
         danger: true,
-        option: LOST_PHONE,
+        option: lostDevice ? { ...LOST_PHONE, checked: true } : LOST_PHONE,
     };
 }
 
@@ -99,21 +99,23 @@ export function answeredLine(err) {
 const MAY_HAVE_LANDED = 'It may still have gone through — their password may already be their surname, and they may already be signed out on every device.';
 
 /**
- * The note for a reset whose outcome is not known (header).
- * @param {string} name @param {string} lead  what is known of the request @returns {ResetNote}
+ * The note for a reset whose outcome is not known (header). A reload forgets the box, so for a lost phone it says to tick it.
+ * @param {string} name @param {string} lead  what is known of the request @param {boolean} lostDevice @returns {ResetNote}
  */
-const unconfirmed = (name, lead) => ({
+const unconfirmed = (name, lead, lostDevice) => ({
     title: 'Couldn’t confirm the reset',
-    message: `${lead} ${MAY_HAVE_LANDED}\n\nReload this page and check ${name}’s row before resetting again. Resetting again is safe.`,
+    message: `${lead} ${MAY_HAVE_LANDED}\n\nReload this page and check ${name}’s row before resetting again. Resetting again is safe${
+        lostDevice ? ', with the box ticked so that no notice goes to the lost phone' : ''}.`,
 });
 
 /**
  * What the admin is told when the request THREW, and whether the row's button may offer Retry (header).
  * @param {string} name
  * @param {any} err  what `resetMemberPassword` threw
+ * @param {{ lostDevice?: boolean }} [asked]  what the dialog asked for
  * @returns {{ retry: boolean, note: ResetNote }}
  */
-export function resetFailure(name, err) {
+export function resetFailure(name, err, { lostDevice = false } = {}) {
     // Another tab signed out: no signal is not the cause, and Retry would fail the same way.
     if (err?.code === RESET_NOT_SENT && err?.signedOut) {
         return { retry: false, note: {
@@ -128,7 +130,7 @@ export function resetFailure(name, err) {
         } };
     }
     if (isFetchTimeout(err?.cause)) {
-        return { retry: false, note: unconfirmed(name, `The reset for ${name} was sent, but the server didn’t answer in time.`) };
+        return { retry: false, note: unconfirmed(name, `The reset for ${name} was sent, but the server didn’t answer in time.`, lostDevice) };
     }
     const refused = serverRefusal(err);
     if (isSignInRefusal(refused)) {
@@ -147,7 +149,7 @@ export function resetFailure(name, err) {
     }
     // Nobody knows; Retry, because resetting again is harmless (header; owner decision).
     return { retry: true, note: unconfirmed(name,
-        `The reset for ${name} may have reached the server, but no answer came back that this page can read — the connection may have dropped, or the server ran into a problem.`) };
+        `The reset for ${name} may have reached the server, but no answer came back that this page can read — the connection may have dropped, or the server ran into a problem.`, lostDevice) };
 }
 
 /**

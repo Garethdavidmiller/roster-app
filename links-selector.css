@@ -46,7 +46,7 @@
 .cmp-table { min-width: 0; table-layout: fixed; }
 .cmp-table thead th { vertical-align: middle; }
 @media print { .cmp-table thead th { white-space: normal; text-wrap: balance; line-height: 1.25; } }
-/* …and never past 31vw: at larger text it took the room "Balanced" needs, and cut its last letter. */
+/* …and never past 27vw: at larger text it took the room "Balanced" needs, and cut its last letter. */
 .cmp-table th.tv-name-col { width: max(72px, min(8.6em, 27vw)); min-width: 0; max-width: none; }
 .cmp-table .tv-cell { white-space: normal; padding: 5px 3px; }
 @media print { .cmp-table .tv-cell { line-height: 1.3; } }
@@ -199,9 +199,7 @@ body.selector-year-active .selector-marker-key > :not(#selectorLegendToday) { di
     .calendar-day.selector-was[data-kind="late"] { border-color: color-mix(in oklab, var(--blue-sky) 62%, white); }
     .calendar-day.selector-was[data-kind="night"] { border-color: color-mix(in oklab, var(--night) 62%, white); }
     .calendar-day.selector-was[data-kind="spare"] { border-color: color-mix(in oklab, var(--purple) 62%, white); }
-    .calendar-day.selector-was[data-kind="rdw"] { border-color: color-mix(in oklab, var(--rdw) 62%, white); }
     .calendar-day.selector-was[data-kind="al"] { border-color: color-mix(in oklab, var(--al) 62%, white); }
-    .calendar-day.selector-was[data-kind="sick"] { border-color: color-mix(in oklab, var(--absence) 62%, white); }
     .calendar-day.selector-was[data-kind="other"] { border-color: color-mix(in oklab, var(--other) 62%, white); }
     .calendar-day.selector-was .selector-was-time { display: block; margin-top: calc(7px + 1em); color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
     /* The Calendar's own caps (index-loading.css): a time is 2.80 of its size across, the widest word 3.39. */
@@ -212,7 +210,7 @@ body.selector-year-active .selector-marker-key > :not(#selectorLegendToday) { di
     @media (max-width: 359px) { .sel-totals { margin-inline: -8px; } }
     .sel-totals-head strong { display: inline; color: var(--text-dark); font-size: var(--type-label); letter-spacing: -0.01em; }
     .sel-totals-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; justify-content: stretch; }
-    .sel-total { --k: var(--border-mid); --ink: var(--text-dark); display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 6px; padding: 7px 9px 8px; border-radius: 10px; background: color-mix(in oklab, var(--k) 12%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 40%, white); font-size: var(--type-small); line-height: 1.25; }
+    .sel-total { --k: var(--border-mid); --ink: var(--text-dark); display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 6px; padding: 7px 9px 8px; border-radius: 10px; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); font-size: var(--type-small); line-height: 1.25; }
     :is(.sel-total--rest, .sel-total--weekendsOff) { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); }
     .sel-total-ico { grid-row: 1; grid-column: 1; font-size: var(--type-label); line-height: 1; }
     .sel-total > .sp-split { display: contents; }
@@ -276,9 +274,6 @@ body.selector-year-active .selector-marker-key > :not(#selectorLegendToday) { di
     }
     .selector-year .calendar-header { margin-bottom: 14px; }
     .week-info { font-size: var(--type-label); }
-    /* `hidden` still hides, beside the display rule above that a reader of this file might copy without its :not([hidden])
-       (page-visibility-parity.test.mjs holds every such companion). */
-    .selector-link-note[hidden] { display: none; }
 }
 
 /* The Links Selector on paper: its totals, the reader's own days before the start, the Year view and the With mine table,

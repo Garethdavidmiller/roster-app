@@ -28,7 +28,7 @@ on:
     - cron: '12 6 * * 1'
   workflow_dispatch:
 
-# Nothing at the workflow level: the job asks for its own (17 Nov 2026). A Google sign-in granted here
+# Nothing at the workflow level: each job asks for its own (17 Nov 2026). A Google sign-in granted here
 # would reach every job added to this file later, whatever it ran; held by the job, it reaches only the
 # steps written for it — the rule the deploy workflows keep (workflow-hygiene.test.mjs).
 permissions: {}
@@ -41,6 +41,8 @@ jobs:
       contents: read
       id-token: write        # the Workload Identity Federation exchange
       issues: write          # to say so, once, on the thread the other checks already use
+    outputs:
+      verdict: ${{ steps.ask.outputs.verdict }}   # for `report`: this job has already said so when it is 'absent'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -150,7 +152,7 @@ jobs:
 
       # ONLY ON THE ANSWER IT EXISTS TO REPORT (whole-app review, Oct 2026). `failure()` alone
       # also fired when the SIGN-IN failed — and the comment it posts says a backup is off, which an
-      # authentication error is no evidence of. A red run says that one.
+      # authentication error is no evidence of. `report`, below, says that one.
       - name: Say so, once, in an issue
         if: failure() && steps.ask.outputs.verdict == 'absent'
         shell: bash
@@ -197,3 +199,22 @@ jobs:
             gh issue create --title "⚠️ A Firestore backup is switched off" --label "$LABEL" --body "$BODY" \
               || echo "::warning::Could not open an issue — the finding is above."
           fi
+
+  # A CHECK THAT COULD NOT ASK IS SAID TOO (whole-app check, 27 Dec 2026). A sign-in refused, or a run stopped at its time
+  # limit, was a red run and nothing else, so the weekly question could go unasked for months. Its own words and its own
+  # issue: it is not evidence that a backup is off. report-failure.yml says why it is a job of its own.
+  report:
+    needs: backups
+    if: (failure() || contains(needs.*.result, 'cancelled')) && needs.backups.outputs.verdict != 'absent'
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/report-failure.yml
+    with:
+      label: backup-check-failure
+      title: The weekly backup check could not run
+      what: |
+        **The weekly check of the Firestore backups failed before it had an answer.**
+
+        This does not say a backup is off. It says nobody looked: the sign-in to Google Cloud failed, or the check ran out of
+        time. The run says which. RECOVERY_RUNBOOK.md → "The deploy identity" has the account it asks as.

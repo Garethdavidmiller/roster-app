@@ -133,16 +133,16 @@ discussion" decisions that bind only that area. A decision that binds more than 
 |---|---|---|
 | `calendar.md` | the Calendar page | `index.html` · `index-*.css` · `calendar-*` · `e2e/calendar*.spec.js` |
 | `admin.md` | the Admin page, Change a Shift, leave on a rest day | `admin.*` · `admin-*` · `al-contract` · `al-entitlement*` · `al-swapped-days*` · `e2e/admin*.spec.js` |
-| `nav-drawer.md` | the drawer, About, sign-out, the bell, Android Back, the topmost overlay | `nav-*.js` · `overlay*.js` · `drawer-drag.js` · `about-lightbox.js` and their tests |
+| `nav-drawer.md` | the drawer, About, sign-out, the bell, Android Back, the topmost overlay | `nav-*.js` · `overlay*.js` · `drawer-drag.js` · `about-lightbox.js` · `travel-sheet.js` · `notice-archive.js` |
 | `pwa.md` | the service worker's caching and update lifecycle, the manifest, Firestore's local cache | `service-worker.js` · `sw-register.js` · `sw-*.test.mjs` · `manifest.json` · `firebase-client.js` · the offline lane |
 | `sessions.md` | one local session, re-establishing Firebase on load, write isolation, the claim tiers | the session, sign-in and auth modules · `firestore.rules` · the functions' auth and identity files |
 | `roster-data.md` | the member fields, `rosterChanges`, the cycles and fixed patterns | `roster-data.js` · `roster-cycle-data.js` · `roster-member-data.js` · `roster-roles.js` |
 | `roster-import.md` | the weekly roster import, and every defence against a week on the wrong days | the import modules and `functions/roster-*` |
-| `paycalc.md` | the Pay Calculator | `paycalc*` |
+| `paycalc.md` | the Pay Calculator | `paycalc*` · `pay-audience.js` |
 | `css-tokens.md` | surfaces, colour, type, motion, spacing, focus, the app-drawn controls | every `*.css` |
 | `guide-pages.md` | the guide pages | the guide pages |
 | `notifications.md` | the push notification language and the single builder | the push senders, `notif.js`, `notif-card*.js`, `service-worker.js` |
-| `operations.md` | the Operations page | `operations*` · `al-leave-*` · `al-line-move*` · `e2e/operations*.spec.js` |
+| `operations.md` | the Operations page | `operations*` · `doc-upload.js` · `huddle.js` · `al-leave-*` · `al-line-move*` · `e2e/operations*.spec.js` |
 | `staff-copy.md` | the owner's standard for words that teach, and the reasons behind the wording conventions below | every page's HTML · `*-words.js` · `*-tips.js` · `*-render.js` · the notices |
 
 **Any UI change — a screen, pop-up, control or style: read `design/satin/SATIN_DESIGN_LANGUAGE.md` §0 BEFORE building, and write its COLOUR PLAN first** (then the token, class and component for each role) **and finish with its §0.4 definition of done** (screenshots against the nearest example, and on the 360px reference phone at 1.15× and 1.3× text for the SPACE it spends — §0.4 step 5). Its rules live there alone.
@@ -262,7 +262,7 @@ These bind more than one area. A decision that binds only one area is in that ar
 | Per-member paycalc localStorage namespacing | On a shared device two staff must not read each other's pay data: **never a paycalc key without `pcPrefix()`/`SK`** — `.claude/rules/paycalc.md` invariant 3. |
 | Text clock boxes — `clock-input.js` | **What is left of a time is never re-read as a new one** (`"22:3"` stays). A screen shapes with `shapeClockBoxInPlace` and reads with `readClockBox`, never `settleClockBox` itself. The rules and their incidents: the module header. |
 | **Calendar access: a named session only** | The staff PIN is RETIRED (owner, 23 Nov 2026): the Calendar opens only to a person signed in by name, and somebody with no roster gets an **Other Staff** login. **Anonymous grants nothing** — ask for a CLAIM, never a session. The invariants: `CALENDAR_DATA.md` 3/4/11/17 and `AUTH_AND_SESSIONS.md` 9/17/19; the releases: DECISIONS.md → "The staff PIN retired". |
-| `cors: ADMIN_FUNCTION_ORIGINS` on every endpoint the browser calls | The explicit origin allowlist in `functions/index.js` — defence-in-depth on top of each endpoint's own check. Add any new hosting domain to it with the API key allowlist (Project identity). `ingestHuddle` keeps `cors: false` (server-to-server). |
+| `cors: ADMIN_FUNCTION_ORIGINS` on every endpoint the browser calls | The explicit origin allowlist in `functions/index.js` — defence-in-depth on top of each endpoint's own check. A new hosting domain: see Project identity. `ingestHuddle` keeps `cors: false` (server-to-server). |
 | Canonical lightbox lifecycle | Every `.lb-overlay` lightbox is built with **`createLightbox` in `overlay.js`** — never a hand-written lifecycle (focus, scroll lock, Android Back, Escape, the Tab trap, the `transitionend` fallback). Close controls are `<button class="lb-close">`. **A one-time notice opens through `openNoticeIfClear(lightbox)`**, and **a link out of a lightbox goes through `followLinkOutOf(lightbox, click)`**. The three exceptions: `createLightbox`'s JSDoc. `.claude/rules/nav-drawer.md`. |
 | Page chrome — the header and the drawer | Every app page has the burger `#navMenuBtn` and the shared drawer (`initNavPanel`, its pill gates from `navGatesFor`). Sign-out lives only in the drawer footer; a sub-page's header logo goes back to the calendar (`wireHeaderLogo`), and the Calendar's opens About. `.claude/rules/nav-drawer.md`. |
 | Huddle notification → `#huddle` hash pattern | The documents' viewers open **only** via their hash (`#huddle`, `#circular`, `#newsletter`). `.claude/rules/calendar.md` → "The document viewers open by hash". |
@@ -324,7 +324,7 @@ added on top (owner decision; `al-contract.js` says why). **A figure the clerks'
 | CEA, every other contract (main, fixed) | 32/year |
 | CES (`ces`) | 34/year |
 | Dispatcher | 22 + the days in lieu the clerks credit (`lieuDays`) — a joining year's `proRatedAL` replaces the **22** |
-| anything else, an unresolved member, or a year before the member joined | **`null`** — never a guessed figure; `getALEntitlement`'s comments say which case is reachable today. **Callers must TEST for null and refuse to render**: `null - taken - booked` is a NUMBER, not NaN. |
+| anything else, an unresolved member, or a year before the member joined | **`null`** — never a guessed figure. **Callers must TEST for null and refuse to render**: `null - taken - booked` is a NUMBER, not NaN. |
 
 ### Firestore collections
 

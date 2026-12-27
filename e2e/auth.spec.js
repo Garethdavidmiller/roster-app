@@ -1,7 +1,7 @@
 import { test, expect, forcePasswordSet, withOtherStaff, withInventedMember, withManagers } from './fixtures.js';
 import { APP_PAGES } from '../scripts/app-pages.mjs';
 import { openMenu } from './admin-helpers.js';
-import { collectFatalErrors, seedSession, seedMember, seedMemberSession, armEnforcementWithFailingSignIn, signInThroughOverlay } from './helpers.js';
+import { collectFatalErrors, seedSession, seedMember, seedMemberSession, armEnforcementWithFailingSignIn, signInThroughOverlay, pageTimePasses, perfKeys } from './helpers.js';
 import { nameToEmail } from '../auth-identity.js';
 
 // (Each page's signed-out card being built at all — its grade list, nothing thrown — is held for every page at once,
@@ -281,13 +281,10 @@ test('in-place sign-in on Settings is timed as a sign-in, and writes no "Usable"
     await page.goto('/settings.html');
     await signInThroughOverlay(page, 'S. Siexample');
     await expect(page.locator('#loginOverlay')).toHaveCount(0);
-    const sampleKeys = async () => page.evaluate(() => (window.__E2E?.setWrites || [])
-        .filter(w => String(w.path || '').includes('perf_'))
-        .flatMap(w => Object.keys((w.data && w.data.samples) || {})));
-    await expect.poll(async () => (await sampleKeys()).some(k => k.includes('|login|loginTotal|')),
+    await expect.poll(async () => (await perfKeys(page)).some(k => k.includes('|login|loginTotal|')),
         { timeout: 25_000, message: 'the sign-in is timed, ending when the page is usable' }).toBe(true);
-    await page.waitForTimeout(3000);   // a "Usable" sample, if one were written, would follow within a batch
-    expect((await sampleKeys()).filter(k => k.includes('|settings|ready|'))).toEqual([]);
+    await pageTimePasses(page, 3000);   // a "Usable" sample, if one were written, would follow within a batch
+    expect((await perfKeys(page)).filter(k => k.includes('|settings|ready|'))).toEqual([]);
 });
 
 test('in-place sign-in: paycalc initialises (period selector built) without a reload', async ({ page }) => {
@@ -1495,6 +1492,11 @@ test.describe('an Other Staff login — the Calendar and Settings, under their o
         await expect(page.locator('.first-run-prompt h2')).toHaveText('Choose whose roster to see');
         await expect(page.locator('.calendar-grid')).toHaveCount(0);
         await expect(page.locator('#teamMemberSelect')).toHaveValue('');
+        const asks = await page.title();   // Team View puts its week in the browser's tab, and the prompt has no month
+        await page.locator('#teamViewBtn').click();
+        await expect(page).toHaveTitle(/^Team week /);
+        await page.locator('#teamViewBtn').click();
+        await expect(page).toHaveTitle(asks);
         await page.locator('#alBtn').click();
         await expect(page.locator('#alLightboxContent')).toContainText('Choose a name first to see that person’s leave.');
         await page.keyboard.press('Escape');

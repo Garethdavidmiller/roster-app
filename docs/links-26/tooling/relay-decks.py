@@ -32,6 +32,7 @@
 #   soffice --headless --convert-to pdf --outdir docs/links-26/presentations docs/links-26/presentations/<Name>-for-*.pptx
 #   node docs/links-26/tooling/deck-check.mjs
 # Slide 10's picture is rota-strip.mjs's, which launches Chromium through Playwright.
+if __name__ == '__main__': import record   # the pack is a record, so running this stops here; read as a library, it does not
 import html, importlib.util, os, re, shutil, struct, subprocess, sys, tempfile, zipfile
 import openpyxl
 

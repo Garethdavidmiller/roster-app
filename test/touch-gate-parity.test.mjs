@@ -1,32 +1,16 @@
 // @lane hygiene
 /**
- * touch-gate-parity.test.mjs — A TOUCH-ONLY TEST MUST RUN ON EVERY TOUCH ENGINE.
+ * touch-gate-parity.test.mjs — A TOUCH-ONLY TEST MUST RUN ON EVERY TOUCH ENGINE, and a touch-only style reach every touch
+ * device.
  *
- * The failure this exists for is the quietest kind there is: a test that does not run reports as
- * SKIPPED, and a skip is green. Nine day-panel tests were gated to `mobile-chrome` ALONE, so the
- * app's only touch route to what a day IS never once ran on the engine every iPhone uses — while
- * `mobile-safari` sat in CI the whole time as a full, paid-for job. Nothing failed, nothing warned,
- * and the suite looked complete.
+ * A test that does not run reports as SKIPPED, and a skip is green. Nine day-panel tests were gated to `mobile-chrome`
+ * alone, so the app's only touch route to what a day IS never ran on the engine every iPhone uses, while `mobile-safari` sat
+ * in CI as a full job. It had happened once before, and widening that one gate had not stopped the next nine.
  *
- * It had already happened once and been fixed once: v22.12 found exactly the same shape in the
- * 16px-focusable-field rule — *"the guard for an iOS behaviour never once ran on the iOS engine"* —
- * and widened that one gate. What it did not do was stop the next one, and there were nine.
- *
- * ── WHAT IS ACTUALLY CHECKED ───────────────────────────────────────────────────────────────────
- *
- * Not "every test runs everywhere", which is false and would be noise. The rule is narrower: a test
- * that gates ITSELF on being a touch device must use the shared list, so it cannot name one engine
- * and quietly mean both. A test with a genuinely engine-neutral reason to stay narrow (WCAG tap
- * targets are a standard, not a rendering behaviour) keeps its gate and says so HERE, by name —
- * the `NO_INDICATOR_EXEMPT` idiom from focus-ring-parity, which makes a narrow gate a decision
- * somebody made rather than a line somebody typed.
- *
- * Contract 3 is the one that will catch the next instance rather than this one: `TOUCH_PROJECTS` is
- * checked against the mobile projects the Playwright configs actually declare. Adding a third
- * mobile engine and forgetting the list is the same bug again, and it would otherwise be invisible
- * until somebody counted skips.
- *
- * Part of test:hygiene — static, no browser, nothing installed.
+ * So a test that gates ITSELF on being a touch device must use the shared list, and cannot name one engine and quietly mean
+ * both. One with an engine-neutral reason to stay narrow (tap targets are a standard, not a rendering behaviour) says so
+ * HERE, by name. And `TOUCH_PROJECTS` is checked against the mobile projects the Playwright configs declare: a third engine
+ * added and the list forgotten is the same fault again.
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -163,5 +147,39 @@ describe('a touch-only style reaches every touch device', () => {
         assert.deepEqual(offenders, [],
             'gate a touch block on `(pointer: coarse)` alone — `hover: none` drops every touch device '
           + 'that reports hover:\n  ' + offenders.join('\n  '));
+    });
+
+    // …AND THE OTHER WAY ROUND: a hover's COLOUR outside `(hover: hover)` reaches a finger, whose phone leaves the last thing
+    // tapped hovered, so it would look chosen until the next tap. `transform: none` and the like recolour nothing.
+    /** Rules that put a look BACK under the pointer, so left behind by a tap they change nothing: selector → why. @type {Record<string, string>} */
+    const RESTORES = {
+        '.rp-day.rp-today:not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):hover': 'today keeps its disc (admin.css)',
+        '.dp-grid:not(.dp-week) .dp-day.dp-today:not(.dp-off):not(.dp-sel):hover': 'today keeps its disc (shared-cards.css)',
+        'input[type="checkbox"]:not(:checked):not(:disabled):hover, input[type="radio"]:not(:checked):not(:disabled):hover': 'inside the forced-colours block (shared-base.css)',
+    };
+
+    /** Each innermost rule with its selector and the at-rules round it. @param {string} css @returns {Array<{sel: string, at: string, body: string}>} */
+    const innerRules = css => {
+        /** @type {string[]} */ const open = [];
+        /** @type {Array<{sel: string, at: string, body: string}>} */ const out = [];
+        for (const m of css.matchAll(/([^{}]*)([{}])/g)) {
+            if (m[2] === '{') { open.push((m[1].split(';').pop() ?? '').trim().replace(/\s+/g, ' ')); continue; }
+            const sel = open.pop() ?? '';
+            if (m[1].trim() && !sel.startsWith('@')) out.push({ sel, at: open.filter(o => o.startsWith('@')).join(' '), body: m[1] });
+        }
+        return out;
+    };
+    /** The rules that recolour what a mouse is on without asking for one. @param {string} css */
+    const stickyHovers = css => innerRules(css)
+        .filter(r => /:hover/.test(r.sel.replace(/:not\([^()]*:hover[^()]*\)/g, '')) && !/\(\s*hover:\s*hover\s*\)/.test(r.at)
+            && !/:-webkit-autofill/.test(r.sel) && /(?:^|[\s;])(?:background|color|border|box-shadow|opacity|outline|text-decoration|filter)[a-z-]*\s*:/.test(r.body))
+        .map(r => r.sel);
+
+    test('a hover that recolours is asked of a mouse alone', () => {
+        assert.deepEqual(stickyHovers('.a:hover { color: red } @media (hover: hover) and (pointer: fine) { .b:hover { color: red } } .c:not(:hover) { color: red } .d:hover { transform: none }'), ['.a:hover'], 'the scan itself');
+        const found = sheets.flatMap(([f, css]) => stickyHovers(css).map(sel => ({ f, sel })));
+        assert.deepEqual(found.filter(x => !(x.sel in RESTORES)).map(x => `${x.f}: ${x.sel}`), [],
+            'put a hover that changes a colour inside `@media (hover: hover) and (pointer: fine)`');
+        assert.deepEqual(Object.keys(RESTORES).filter(sel => !found.some(x => x.sel === sel)), [], 'an exemption whose rule has gone');
     });
 });

@@ -4,7 +4,7 @@ paths:
   - "paycalc-*.js"
   - "paycalc.css"
   - "paycalc-*.css"
-  - "test/paycalc-calc.test.mjs"
+  - "pay-audience.js"
   - "test/paycalc-*.test.mjs"
   - "e2e/paycalc*.spec.js"
   - "e2e/paycalc-helpers.js"
