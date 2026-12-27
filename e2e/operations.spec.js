@@ -259,8 +259,10 @@ test('operations: outstanding resets and errors surface in the strip, and an ite
 
     // The jump: the error-log card is collapsed by default; the strip item must open it.
     await expect(page.locator('#errorLogBody')).not.toHaveClass(/open/);
-    await page.locator('#attentionStrip a[href="#error-log"]').click();
+    await page.locator('#attentionStrip a[href="#error-log"]').press('Enter');
     await expect(page.locator('#errorLogBody')).toHaveClass(/open/);
+    // The page scrolled to the card and the keyboard stayed in the strip, screens above it.
+    await expect(page.locator('#errorLogCard [aria-expanded]').first()).toBeFocused();
     // …and a REPEAT tap after the admin closes the card still works (same hash, no hashchange).
     await page.locator('#errorLogToggleHeader').click();
     await expect(page.locator('#errorLogBody')).not.toHaveClass(/open/);

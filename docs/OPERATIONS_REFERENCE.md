@@ -172,7 +172,7 @@ Design and accepted risks: `AUTH_AND_SESSIONS.md` → "The reset-request queue".
 3. **Admin push** — a recorded request (never a throttled repeat) sends `🙋 Reset requests — N waiting` to the
    **admin's devices only**, opening `operations.html#reset-requests`. A burst within five minutes rings once. The
    push is a courtesy; the row is the doorbell.
-4. **Admin** acts in Operations → Account status (Give a code, which clears the row; or **Set up accounts** where the row
+4. **Admin** acts in Operations → Account status (Give a code or the older Reset, either of which clears the row; or **Set up accounts** where the row
    says *No account yet* or *Account disabled*). *Their code was stopped* means five wrong tries: ask if that was them. **A request proves nothing about who sent it** — confirm
    with the member first.
 5. **The member is told, on their own devices** (above), opening `settings.html` at the Password card. In the

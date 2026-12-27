@@ -39,7 +39,7 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 function makeEl(tag = 'div', id = '') {
     /** @type {any} */
     const el = {
-        tag, id, hidden: false, disabled: false, type: '', checked: false,
+        tag, id, get ownerDocument() { return global.document; }, hidden: false, disabled: false, type: '', checked: false,
         className: '', style: {}, attrs: /** @type {Record<string, string>} */ ({}),
         children: /** @type {any[]} */ ([]), listeners: /** @type {Record<string, Function[]>} */ ({}),
         _text: '',
@@ -50,7 +50,7 @@ function makeEl(tag = 'div', id = '') {
         set innerHTML(v) { this._text = String(v); this.children = []; },
         get innerHTML() { return this.textContent; },
         append(...kids) { for (const k of kids) if (k && typeof k === 'object') k._parent = this; this.children.push(...kids); },
-        appendChild(k) { k._parent = this; this.children.push(k); return k; },
+        appendChild(k) { if (typeof k === 'object') k._parent = this; this.children.push(k); return k; },
         /** Out of its parent. */
         remove() { if (this._parent) this._parent.children = this._parent.children.filter((/** @type {any} */ c) => c !== this); },
         /** A single-class selector — all a card here asks. @param {string} sel */
@@ -85,6 +85,7 @@ function makeEl(tag = 'div', id = '') {
 global.document = /** @type {any} */ ({
     getElementById: (/** @type {string} */ id) => els[id] ?? null,
     createElement: (/** @type {string} */ tag) => makeEl(tag),
+    createTextNode: (/** @type {string} */ text) => text,
 });
 
 // THE REST OF THE APP
@@ -367,7 +368,6 @@ describe('the leaver confirm is tied to the preview the admin read', () => {
 
     test('the confirm carries the previewed uids', async () => {
         await previewThenConfirm([PREVIEW, { created: [], skipped: [], disabled: ['X. Gone', 'Y. Gone'] }]);
-        assert.ok(els.authSetupResult.classList.contains('visible'), 'the preview and its Confirm are display: none until marked visible');
         assert.deepEqual(_setupSent, [{ removeOrphans: true },
             { removeOrphans: true, confirmOrphanRemoval: true, confirmUids: ['u1', 'u2'] }]);
     });
@@ -416,6 +416,32 @@ describe('the leaver confirm is tied to the preview the admin read', () => {
     });
 });
 
+// Pressed again while the Confirm was out, the card wiped its own answer: the first run's landed first, and the second's
+// report was drawn over it. And a Confirm that failed twice kept both failures, the older one contradicting the newer.
+test('while a Confirm is out nothing else on the card can start, and a second try takes the last failure away', async () => {
+    await wire(CLEAN);
+    els.authSetupOrphans.checked = true;
+    const PREVIEW = { created: ['N. Ew'], skipped: [], orphanDryRun: true, orphansToDisable: ['X. Gone'], orphanUids: ['u1'] };
+    const failed = { status: 500, body: '{"error":"Could not list the accounts"}' };
+    _setupReply = [PREVIEW, failed, new TypeError('Load failed'), { created: [], skipped: [], disabled: ['X. Gone'] }];
+    const errors = () => els.authSetupResult.children.filter((/** @type {any} */ c) => c.className === 'auth-result-error').map((/** @type {any} */ c) => c.textContent);
+    await els.authSetupBtn.fire('click'); await drain();
+    const confirm = confirmButton();
+    let pressed = confirm.fire('click');
+    assert.deepEqual([els.authSetupBtn.disabled, els.authSetupOrphans.disabled], [true, true], 'a second run could start under the first');
+    await pressed; await drain();
+    assert.deepEqual([els.authSetupBtn.disabled, els.authSetupOrphans.disabled], [false, false], 'the card stayed shut');
+    assert.equal(errors().length, 1);
+    pressed = confirm.fire('click');
+    assert.deepEqual(errors(), [], 'the last try\'s failure stands over the new one');
+    await pressed; await drain();
+    assert.equal(errors().length, 1);
+    assert.match(errors()[0], /may still have run/);
+    await confirm.fire('click'); await drain();
+    assert.deepEqual(errors(), []);
+    assert.match(els.authSetupResult.textContent, /Created \(1\): N\. Ew.*Disabled leavers \(1\): X\. Gone/, 'the first run\'s report went');
+});
+
 // The Firebase console cannot set a custom claim (review D2, Nov 2026): the card sent the admin there.
 test('a missing admin claim points at the runbook, never at the console, and sends nothing', async () => {
     await wire(CLEAN);
@@ -423,7 +449,6 @@ test('a missing admin claim points at the runbook, never at the console, and sen
     await els.authSetupBtn.fire('click');
     await drain();
     const text = els.authSetupResult.textContent;
-    assert.ok(els.authSetupResult.classList.contains('visible'), 'the result is display: none until marked visible');
     assert.match(text, /Sign out, sign back in and try again\. If it still says this, tell G\. Miller: the way back is “Restoring a lost admin claim” in RECOVERY_RUNBOOK\.md/);
     assert.doesNotMatch(text, /Set the admin claim in the Firebase console/);
     assert.deepEqual(_setupSent, [], 'the call would only be refused');
@@ -610,7 +635,6 @@ describe('a run tells the page, and a failed one says why in words', () => {
         await els.authSetupBtn.fire('click');
         await drain();
         const text = els.authSetupResult.textContent;
-        assert.ok(els.authSetupResult.classList.contains('visible'), 'a failure written where nobody sees it');
         assert.match(text, /Couldn’t set up the accounts: Server roster config has no admin — refusing to run\./);
         assert.doesNotMatch(text, /Server responded|\{"error"/);
     });
@@ -695,7 +719,7 @@ describe('a run nobody knows the end of says it may have run, in words', () => {
         await confirm.fire('click'); await drain();
         const text = els.authSetupResult.textContent;
         // Its next step is to LOOK, alone: "press Confirm to try again" beside it said the opposite (18 Dec 2026).
-        assert.match(text, /<span aria-hidden="true">⚠️<\/span> The connection dropped — account setup may still have run\. Reload the page and read the check at the top of this card before you run it again\.<\/p>$/);
+        assert.match(text, /⚠️ The connection dropped — account setup may still have run\. Reload the page and read the check at the top of this card before you run it again\.(Reload the page)?$/);
         assert.doesNotMatch(text, /Load failed|\.\s*—|Confirm to try again/);
         assert.equal(confirm.disabled, false);
         assert.equal(confirm.textContent, 'Confirm — disable 1 leaver');
@@ -736,14 +760,15 @@ test('a confirm that fails asks Account status for nothing', async () => {
     await confirmButton().fire('click'); await drain();
     assert.equal(runs.length, 1);
     // Answered, so nothing ran: pressing again is the next step.
-    assert.match(els.authSetupResult.textContent, /<span aria-hidden="true">⚠️<\/span> Couldn’t set up the accounts: x\. Select Confirm to try again\.<\/p>$/);
+    assert.match(els.authSetupResult.textContent, /⚠️ Couldn’t set up the accounts: x\. Select Confirm to try again\.$/);
 });
 
 describe('a check that could not answer says why, and blames the connection only when it was', () => {
     for (const [what, err, line] of /** @type {Array<[string, Error|null, string]>} */ ([
-        ['a lost admin claim', new Error('Server responded 403: {"error":"Admin only."}'), 'Couldn’t check the accounts: Admin only.'],
-        ['a refusal with a page for a body', new Error('Server responded 404: <!doctype html><title>Not Found</title>'), 'Couldn’t check the accounts: the server answered 404.'],
+        ['a lost admin claim', new Error('Server responded 403: {"error":"Forbidden — admin claim required"}'), 'Couldn’t check the accounts: this page is no longer signed in as the admin. Sign out, sign back in, then try again.'],
+        ['a refusal with a page for a body', new Error('Server responded 404: <!doctype html><title>Not Found</title>'), 'Couldn’t check the accounts: the server answered 404. Try again in a few minutes.'],
         ['a 500 in a sentence', new Error('Server responded 500: {"error":"Could not list the accounts"}'), 'Couldn’t check the accounts: Could not list the accounts.'],
+        ['a refusal in a sentence', new Error('Server responded 409: {"error":"The staff list is being replaced."}'), 'Couldn’t check the accounts: The staff list is being replaced.'],
         ['a 500 with no sentence', new Error('Server responded 500: <html>Internal error</html>'), 'Couldn’t check the accounts: the server answered 500. Try again in a few minutes.'],
         ['a dropped connection', new TypeError('Failed to fetch'), 'Couldn’t check the accounts — check your connection.'],
         // No Firebase user here at all (18 Dec 2026): it said "check your connection".

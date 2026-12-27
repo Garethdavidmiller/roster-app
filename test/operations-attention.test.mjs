@@ -103,10 +103,10 @@ test('every catalogue entry carries what a row needs — a half-declared id cann
 
 // ── the DOM half, against a minimal fake document ───────────────────────────────────────────────
 // Enough DOM for render(): createElement with append/insertBefore/remove/textContent/setAttribute,
-// sibling and parent links (render inserts in catalogue order), and `hidden`.
+// sibling and parent links (render inserts in catalogue order).
 function fakeDocument() {
     const el = (tag) => ({
-        tag, children: /** @type {any[]} */ ([]), attrs: {}, className: '', hidden: false, parent: null,
+        tag, children: /** @type {any[]} */ ([]), attrs: {}, className: '', parent: null,
         _text: '',
         set textContent(v) { this._text = v; this.children = []; },
         get textContent() { return this._text + this.children.map(c => typeof c === 'string' ? c : c.textContent).join(''); },
@@ -160,6 +160,8 @@ test('a report keeps the SAME link for an item it keeps, and inserts a new one i
     assert.equal(container.children.filter((c) => c.tag === 'h2').length, 1, 'one heading, however many reports');
 });
 
+// "Empty" is what takes no room, and the box is never `hidden`: a live region put on the page with its words already in it
+// is not read out (operations-attention.js).
 test('report(): an unknown id THROWS — a typo cannot report into the void', async (t) => {
     const doc = fakeDocument();
     const container = doc._el('section');
@@ -170,18 +172,18 @@ test('report(): an unknown id THROWS — a typo cannot report into the void', as
     assert.throws(() => strip.report('reset', 2), /unknown id/);          // singular typo of 'resets'
     // …and a KNOWN id renders, then a zero re-report hides the strip again
     strip.report('resets', 2);
-    assert.equal(container.hidden, false);
+    assert.notEqual(container.children.length, 0);
     assert.equal(container.attrs['data-tone'], 'todo', 'something to do wears the status strip\'s amber, as Settings does');
     assert.match(container.textContent, /Password resets/);
     assert.match(container.textContent, /2/);
     strip.report('resets', 0);
-    assert.equal(container.hidden, true, 'back to clean → back to absent');
+    assert.equal(container.children.length, 0, 'back to clean → back to absent');
     // A FAILED RELOAD TAKES ITS COUNT BACK (whole-app review, Oct 2026). The reset queue cleared its own
     // chip when a refresh failed and left the strip claiming the old number, over a card showing an error.
     strip.report('resets', 3);
-    assert.equal(container.hidden, false);
+    assert.notEqual(container.children.length, 0);
     strip.withdraw('resets');
-    assert.equal(container.hidden, true, 'withdraw(): the stale 3 must not outlive the failed reload');
+    assert.equal(container.children.length, 0, 'withdraw(): the stale 3 must not outlive the failed reload');
 });
 
 // The reset queue's failed load (owner, 10 Nov 2026): the item STAYS, says it couldn't check, and
@@ -201,7 +203,7 @@ test('unchecked(): the item stays and says "couldn’t check" in neutral; a good
     assert.deepEqual(count().className.split(/\s+/).filter(Boolean).sort(), ['attn-count', 'card-year-chip']);
 
     strip.unchecked('resets');
-    assert.equal(container.hidden, false, 'a failed check must not look like a clean queue');
+    assert.notEqual(container.children.length, 0, 'a failed check must not look like a clean queue');
     assert.equal(linksOf(container)[0], link, 'the same link — a focused one is not destroyed');
     assert.equal(link.attrs['aria-label'], 'Password resets: couldn’t check');
     assert.equal(count().textContent, 'couldn’t check', 'the stale 3 is gone from the pill');
@@ -212,7 +214,7 @@ test('unchecked(): the item stays and says "couldn’t check" in neutral; a good
     assert.equal(count().classList.contains('attn-count--unchecked'), false, 'the count is back, and its colour with it');
     strip.unchecked('resets');
     strip.report('resets', 0);
-    assert.equal(container.hidden, true, 'a good read of an empty queue is clean again');
+    assert.equal(container.children.length, 0, 'a good read of an empty queue is clean again');
     assert.throws(() => strip.unchecked('reset'), /unknown id/, 'a typo cannot report into the void here either');
 });
 
@@ -236,7 +238,7 @@ test('allClear: every item reported a zero — and nothing less will do', () => 
 // tap is a real click on the strip's own link, found as the strip finds it.
 test('a tap on a strip link hands its card\'s hash to onJump; a tap anywhere else hands nothing', async (t) => {
     const { domFrom, installDom } = await import('./fake-dom.mjs');
-    const { document, window } = domFrom('<section id="attentionStrip" hidden></section>');
+    const { document, window } = domFrom('<section id="attentionStrip"></section>');
     t.after(installDom(document, window));
     const { createAttentionStrip } = await import('../operations-attention.js');
     /** @type {string[]} */ const jumps = [];

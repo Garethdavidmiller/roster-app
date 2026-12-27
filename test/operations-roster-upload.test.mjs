@@ -1512,9 +1512,9 @@ describe('reviewOutcome — what the summary and the Save button say', () => {
 
     test('the summary words: one line per kind, the hint only when something saves, nothing when empty', async () => {
         const { reviewOutcome, outcomeHtml } = await import('../roster-review-states.js');
-        const zero = { blocked: false, updates: 0, clears: 0, conflictsTotal: 0, conflictsSwitched: 0, unreadable: 0, heldBack: 0, anySuspect: false };
+        const zero = { blocked: false, updates: 0, clears: 0, conflictsTotal: 0, conflictsSwitched: 0, unreadable: 0, heldBack: 0, ticked: 0, anySuspect: false };
         assert.equal(outcomeHtml(zero), '', 'nothing to say is no summary at all');
-        const html = outcomeHtml({ ...zero, updates: 1, clears: 2, conflictsTotal: 2, conflictsSwitched: 1, unreadable: 1, heldBack: 3, anySuspect: true });
+        const html = outcomeHtml({ ...zero, updates: 1, clears: 2, conflictsTotal: 2, conflictsSwitched: 1, unreadable: 1, heldBack: 3, ticked: 1, anySuspect: true });
         for (const words of ['<strong>1</strong> day will be updated', '<strong>2</strong> old entries will be cleared',
             '<strong>2</strong> days need your choice — 1 switched to the new roster, 1 kept as saved',
             '<strong>1</strong> day couldn’t be read — nothing is saved for it unless you enter it below',
@@ -1527,7 +1527,12 @@ describe('reviewOutcome — what the summary and the Save button say', () => {
         assert.ok(!outcomeHtml({ ...zero, unreadable: 2 }).includes('Ticked rows will save'), 'no hint when nothing saves');
         assert.match(outcomeHtml(reviewOutcome(states([{ state: 'DIFF', chosen: true, parsedShift: '07:00-15:00' }]))),
             /<strong>1<\/strong> day will be updated.*Ticked rows will save/, 'through the counts, one day alone included');
-        assert.match(outcomeHtml({ ...zero, clears: 1 }), /<strong>1<\/strong> old entry will be cleared.*Ticked rows will save/);
+        assert.match(outcomeHtml({ ...zero, clears: 1, ticked: 1 }), /<strong>1<\/strong> old entry will be cleared.*Ticked rows will save/);
+        // Only an ANSWER to save: "select a ✓ to skip that row" pointed at a ✓ that was not there.
+        const answered = reviewOutcome(states([{ state: 'CONFLICT', chosen: 'pdf', parsedShift: '07:00-15:00', savedId: 'h1' }]));
+        assert.deepEqual([answered.updates, answered.ticked], [1, 0]);
+        assert.doesNotMatch(outcomeHtml(answered), /Ticked rows/);
+        assert.equal(reviewOutcome(states([{ state: 'DIFF', chosen: false, parsedShift: '07:00-15:00' }])).ticked, 0);
     });
 });
 
@@ -2348,7 +2353,7 @@ describe('a row the PDF\'s own grid refused fails closed the same way', () => {
         test('a partial run states the arithmetic, which no row can state for itself', () => {
             const c = geometryCopy({ status: 'partial', checked: 12, total: 15 });
             assert.match(c, /12 of 15/);
-            assert.match(c, /not checked/);
+            assert.match(c, /can\u2019t say which it missed, so compare every change below/, 'told to compare "those", and never which');
             // Never a bare "3 rows" — the admin has to know which side the number is on.
             assert.doesNotMatch(c, /couldn\u2019t run/);
         });
@@ -2371,6 +2376,16 @@ describe('a row the PDF\'s own grid refused fails closed the same way', () => {
             assert.match(driftCopy(d, 'X'), /nothing here is selected/, d);
             assert.match(driftCopy(d, 'X'), /read the roster again/, d);
         }
+    });
+
+    // Where the PDF's own table placed every day, no column was skipped and a second read says the same: the admin was
+    // sent round that loop. Still refused, or still unticked; only the reason and the next step change.
+    test('a read the PDF’s own table placed never blames a skipped column, nor sends the admin to read it again', () => {
+        const left = driftCopy('left', 'X', true);
+        assert.match(left, /nothing here is selected.*shifted a day earlier, though each day was read from the PDF’s own table, so it may be a real change\. Check each day against the PDF and tick only what you have confirmed\.$/);
+        const stop = stopCopy({ direction: 'left', suspects: ['A', 'B', 'C'], geometryRefused: [] }, 'A, B, C', true);
+        assert.match(stop, /3 staff line up .*reading it again will say the same\. Check the PDF against this week by hand/);
+        for (const said of [left, stop]) assert.doesNotMatch(said, /skipped|Read the roster again|read the roster again/);
     });
 
     test('the stop banner with NO direction speaks of the PDF\'s own table, not of a shift', () => {
@@ -3605,6 +3620,20 @@ describe('B5 / O3 — a review value is drawn dated, and "from" is what the day 
         assert.match(savedShiftDisplay({ savedValue: '08:30-16:30', savedType: 'shift' }, '2026-06-14'), /badge-rdw/);
     });
 
+    // An absence printed on a rest day counts as rest. The row said only "Rest" (or "this roster shows the normal day"), so
+    // the admin looked on the paper for a rest day that was not there.
+    test('a printed absence or leave the guards read as rest is named, on every row that shows the rest day in its place', () => {
+        const guarded = { baseShift: 'RD', parsedShift: 'SICK', displayShift: 'RD', guarded: 'rest-day', savedId: 'x', savedValue: '10:00-18:00', savedType: 'rdw' };
+        const mon = '2026-06-15';
+        assert.match(draw({ ...guarded, state: 'CONFLICT', chosen: null, savedSource: 'manual' }, mon), /The roster says Absent\. It’s a rest day on the base roster, so it counts as rest/);
+        const clear = draw({ ...guarded, state: 'REMOVE_IMPORT', chosen: true, savedSource: 'roster_import' }, mon);
+        assert.match(clear, /Earlier upload’s entry\. The roster says Absent/);
+        assert.doesNotMatch(clear, /shows the normal day/);
+        assert.match(draw({ ...guarded, state: 'DIFF', chosen: true, baseShift: '08:30-16:30', parsedShift: 'AL', guarded: 'sunday', savedSource: 'roster_import' }),
+            /Replaces an earlier upload’s entry\. The roster says AL\. Sundays aren’t contracted, so it counts as rest/);
+        assert.doesNotMatch(draw({ ...guarded, state: 'CONFLICT', chosen: null, savedSource: 'manual', parsedShift: 'RD', guarded: null }, mon), /The roster says/, 'a printed rest day is what it says');
+    });
+
     test('a change over an EARLIER UPLOAD shows that upload’s entry as "from", and says it is replaced', () => {
         const html = draw({ state: 'DIFF', chosen: true, baseShift: '06:00-14:00', parsedShift: '09:00-17:00', displayShift: '09:00-17:00',
             savedId: 'imp', savedValue: '08:00-16:00', savedType: 'shift', savedSource: 'roster_import' }, '2026-06-15');
@@ -3831,7 +3860,7 @@ describe('the Weekly Roster card: rosterUploadWork, a failed Save (B6), and a st
             insertAdjacentHTML: (/** @type {string} */ _w, /** @type {string} */ h) => { node.innerHTML += h; },
             cloneNode: () => { const c = el(); c.innerHTML = node.innerHTML; c.children = [...node.children]; return c; },
             replaceChild: (/** @type {any} */ n) => { n.parentNode = node; },
-            replaceChildren: () => {}, setAttribute: () => {}, removeAttribute: () => {}, focus: () => {},
+            replaceChildren: () => {}, setAttribute: () => {}, removeAttribute: () => {}, focus: () => {}, scrollIntoView: () => {},
             dispatchEvent: (/** @type {{ type: string }} */ ev) => { for (const fn of on[ev.type] ?? []) fn(ev); return true; },
             fire: async (/** @type {string} */ t) => { for (const fn of on[t] ?? []) await fn({ type: t }); },
             click: () => node.fire('click'),

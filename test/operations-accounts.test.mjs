@@ -379,6 +379,37 @@ describe('Account status is read again on demand, so a reset member stops readin
         assert.equal(root.querySelectorAll('.email-set-form').length, 1, 'the redraw dropped (or doubled) the open form');
     });
 
+    // It read the passwords again and not the emails, and a re-read that met an open form was never drawn at all.
+    test('a work email saved elsewhere is drawn too — at once, or as the last open form closes', async () => {
+        const card = await initAccountStatus();
+        contacts = [{ memberName: WHO, workEmail: 'moved.on@chilternrailways.co.uk' }];
+        await card.refresh();
+        assert.match(root.textContent, /moved\.on@/, 'the row kept the address the page opened with');
+        const editor = rowOf().querySelector('.email-set-btn');
+        await editor.fire('click');
+        contacts = [{ memberName: WHO, workEmail: 'again@chilternrailways.co.uk' }];
+        await card.refresh();
+        assert.doesNotMatch(root.textContent, /again@/, 'premise: nothing is redrawn under an open form');
+        await editor.fire('click');   // Cancel
+        await new Promise(r => setTimeout(r, 1));
+        assert.match(root.textContent, /again@/, 'what was read meanwhile never reached the page');
+    });
+
+    test('an address saved while the re-read was out is not put back to the old one', async () => {
+        const card = await initAccountStatus();
+        const old = deferred(), asked = contacts;
+        contacts = /** @type {any} */ (old.promise);
+        const reading = card.refresh();
+        await drain();
+        await rowOf().querySelector('.email-set-btn').fire('click');
+        rowOf().querySelector('.email-set-form').querySelector('input').value = 'brand.new@chilternrailways.co.uk';
+        await rowOf().querySelector('.email-set-save').fire('click');
+        await drain();
+        old.resolve(asked);   // read before the save landed
+        await reading; await drain();
+        assert.match(root.textContent, /brand\.new@/, 'the page went back to the address the save had replaced');
+    });
+
     test('after a failed load, the handle reaches the card a Try again draws', async () => {
         statuses = new Error('offline');
         const said = [], error = console.error; console.error = (...a) => { said.push(a); };
@@ -449,6 +480,24 @@ describe('an email form whose save failed', () => {
         await rowOf().querySelector('.email-set-btn').fire('click');                // Cancel: the admin's own word
         assert.equal(rowOf().querySelector('.email-set-form'), null, 'Cancel did not close it');
         assert.ok(rowOf(other).querySelector('.email-set-form'), 'and the other form is left alone');
+    });
+
+    test('an address half typed is not thrown away because another colleague\'s form was opened; one left as it was goes', async () => {
+        await initAccountStatus();
+        const other = signInMembers().find(m => m.name !== WHO && !getMembersForGrade(OTHER_GRADE).some(g => g.name === m.name))?.name;
+        const open = (/** @type {any} */ who) => rowOf(who).querySelector('.email-set-btn').fire('click');
+        await open(WHO);
+        await open(other);
+        assert.equal(rowOf().querySelector('.email-set-form'), null, 'premise: nothing was typed in it');
+        rowOf(other).querySelector('.email-set-form').querySelector('input').value = 'half.typed@chilternrailways.co.uk';
+        await open(WHO);
+        assert.equal(rowOf(other).querySelector('.email-set-form')?.querySelector('input').value, 'half.typed@chilternrailways.co.uk');
+        assert.ok(rowOf().querySelector('.email-set-form'));
+        // …nor where the grade filter hides it.
+        await chooseGrade(OTHER_GRADE);
+        await open(NEXT());
+        await chooseGrade('');
+        assert.equal(rowOf(other).querySelector('.email-set-form')?.querySelector('input').value, 'half.typed@chilternrailways.co.uk');
     });
 
     // AN UNKNOWN OUTCOME IS NOT A FAILURE (an outside review of v29.65, 17 Dec 2026): signed out while the save was out,
@@ -537,7 +586,7 @@ describe('Give a code', () => {
     test('it is asked for the member on the row, shown once, and said on the row; the page checks its other card again', async () => {
         let told = 0;
         statuses = OWN;
-        await initAccountStatus({ onCodeGiven: () => { told += 1; } });
+        await initAccountStatus({ onRequestAnswered: () => { told += 1; } });
         assert.equal(btn().textContent, 'Give a code');
         codeNext = deferred();
         const pressed = press();
@@ -567,6 +616,38 @@ describe('Give a code', () => {
         codeAnswer = { confirmed: true, option: true };
         await press(); await drain();
         assert.deepEqual(written, [['code', WHO, { lostDevice: true }]]);
+    });
+
+    test('a Reset answers a request too, so the queue is read again; one that failed does not', async () => {
+        let told = 0;
+        await initAccountStatus({ onRequestAnswered: () => { told += 1; } });
+        codeAnswer = TO_RESET;
+        resetNext = deferred(); resetNext.reject(new TypeError('Failed to fetch'));
+        const warn = console.warn; console.warn = () => {};
+        try { await press(); await drain(); } finally { console.warn = warn; }
+        assert.equal(told, 0);
+        resetNext = null;
+        await press(); await drain();
+        assert.equal(told, 1, 'their request stayed on the card after the reset it asked for');
+    });
+
+    // The account is shut out before the code is made, so a failure after that leaves "Own" untrue.
+    test('a lost phone\'s code that failed half way reads the row again; an ordinary one has nothing to read', async () => {
+        const warn = console.warn; console.warn = () => {};
+        try {
+            for (const [option, reads] of /** @type {Array<[boolean, number]>} */ ([[false, 0], [true, 1]])) {
+                statuses = OWN;
+                await initAccountStatus();
+                const before = statusReads;
+                codeAnswer = { confirmed: true, option };
+                codeNext = deferred(); codeNext.reject(new Error('Server responded 503: {"error":"The code could not be saved."}'));
+                statuses = RESET;
+                await press(); await drain();
+                assert.equal(statusReads - before, reads);
+                assert.equal(/Own/.test(rowOf().querySelector('.acct-pw').textContent), !option);
+                assert.equal(btn().textContent, 'Try again');
+            }
+        } finally { console.warn = warn; }
     });
 
     test('a failure is told in words, and Try again gives a CODE; after a failed Reset it goes back to the Reset', async () => {
@@ -717,6 +798,16 @@ describe('the reset-request queue', () => {
         await make()({ autoOpen: false });
         assert.deepEqual(reported, [['resets', 1]], 'premise: the request was found');
         assert.deepEqual(opened, [], 'a refresh re-opened a card the admin had closed');
+    });
+
+    test('a re-read keeps the keyboard in the row it was in', async () => {
+        requestsNext = [{ memberName: 'C. Ready', provisioned: true }];
+        const load = make();
+        await load();
+        _place.length = 0;
+        await load({ autoOpen: false });
+        assert.equal(_place.length, 1, 'a return to the tab took the keyboard off Clear');
+        assert.match(content.innerHTML, /class="rr-row" data-row="C\. Ready"/, 'what the row is found again by');
     });
 
     test('a name is escaped, in the text and in the Clear it targets', async () => {

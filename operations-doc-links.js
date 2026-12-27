@@ -31,13 +31,15 @@
  *
  * ── AN UPDATE WAITS FOR THE ANSWER ──
  * A run can take minutes, and its report is the only record of what it did. So while a check or a run waits, from the
- * token to the answer, `docLinksRequestInFlight()` holds an update's reload (operations-app.js `_opsBusy`).
+ * token to the answer, `docLinksRequestInFlight()` is work the page would lose (operations-app.js): an update waits, and
+ * leaving asks.
  *
  * The wording and the request are pure, and tested in Node (operations-doc-links.test.mjs).
  */
 import { fetchWithTimeout, serverError, serverAnswer, serverRefusal } from './fetch-timeout.js';
-import { endpointSentence, isMarkup } from './operations-reset.js';
+import { answeredLine } from './operations-reset.js';
 import { functionUrl } from './function-url.js';
+import { focusStillWith } from './two-tap.js';
 
 /** A preview unless the body says `rotate: true`. */
 export const ROTATE_LINKS_URL = functionUrl('rotateDocumentLinks');
@@ -60,8 +62,8 @@ const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
  * @param {number} n
  */
 const heldLine = (n) => (n === 1
-    ? '1 file is left as it is, old link and all: a document’s link this can’t read may open it.'
-    : `${n} files are left as they are, old links and all: documents’ links this can’t read may open them.`);
+    ? '1 file keeps its old link. A document has a link this can’t read, and it may be the one that opens this file.'
+    : `${n} files keep their old links. Some documents have links this can’t read, and they may be the ones that open these files.`);
 
 /**
  * Unused files from the last day keep their links: an upload may still be saving the document that names one.
@@ -83,6 +85,8 @@ const mendedLine = (n) => (n === 1
 
 /** What `requestLinkRotation` throws when the request never left. */
 const NOT_SENT = 'doc-links/not-sent';
+/** Its cause when no admin is signed in on this device, which no signal would mend. */
+const NOBODY_HERE = new Error('Not signed in');
 
 /**
  * Ask the server for a preview, or for a run. A token that cannot be had is thrown as NOT_SENT: a run cannot have
@@ -224,27 +228,23 @@ function answerOf(err) {
 }
 
 /**
- * A refusal's reason, fit to show: the platform's (a 404 before the function is deployed, say) is a web page, not a
- * reason.
- * @param {{ status: number, reason: string }} refused
- */
-const reasonOf = (refused) => (isMarkup(refused.reason) ? `the server answered ${refused.status}` : refused.reason);
-
-/**
  * Why a CHECK failed. The connection is named only when no answer came at all — never for a 500 or the endpoint's own
  * 503.
  * @param {any} err
  */
 export function checkFailure(err) {
-    const refused = serverRefusal(err);
-    if (refused) return `Couldn’t check the links: ${reasonOf(refused)}`;
-    const answered = serverAnswer(err);
-    if (!answered) return 'Couldn’t check the links — check your connection and try again.';
+    if (isNotSent(err)) return `Couldn’t check the links: ${notSentLine(err)}`;
     if (answerOf(err).body?.changed === false) return 'Couldn’t check the links: the server couldn’t read the documents. Try again in a minute.';
-    const line = endpointSentence(answered.body);
-    return line ? `Couldn’t check the links: ${line.replace(/[.\s]+$/, '')}. Try again in a few minutes.`
-        : `Couldn’t check the links: the server answered ${answered.status}. Try again in a few minutes.`;
+    const answered = answeredLine(err);
+    return answered ? `Couldn’t check the links: ${answered}` : 'Couldn’t check the links — check your connection and try again.';
 }
+
+/** @param {{ code?: unknown }|null|undefined} err */
+const isNotSent = (err) => err?.code === NOT_SENT;
+/** The token could not be had: nobody is signed in here, or this device could not renew it. @param {{ cause?: unknown }} err */
+const notSentLine = (err) => (err?.cause === NOBODY_HERE
+    ? 'your admin sign-in couldn’t be confirmed on this device. Sign out, sign back in, then try again.'
+    : 'the request was never sent. Check your connection and try again.');
 
 const UNKNOWN = 'It isn’t known whether it finished. Select Replace the links again to make sure — running it twice is safe.';
 
@@ -254,15 +254,12 @@ const UNKNOWN = 'It isn’t known whether it finished. Select Replace the links 
  * @param {any} err
  */
 export function runFailure(err) {
-    if (err && err.code === NOT_SENT) {
-        return 'Couldn’t replace the links: the request was never sent, so nothing was changed. Check your connection and try again.';
-    }
+    if (isNotSent(err)) return `Couldn’t replace the links, so nothing was changed: ${notSentLine(err)}`;
     const { status, body } = answerOf(err);
     if (status === 503 && body && body.changed === false) {
         return 'Couldn’t read the documents, so nothing was changed. Try again in a minute.';
     }
-    const refused = serverRefusal(err);
-    if (refused) return `Couldn’t replace the links: ${reasonOf(refused)}. Nothing was changed.`;
+    if (serverRefusal(err)) return `Couldn’t replace the links, so nothing was changed: ${answeredLine(err)}`;
     return UNKNOWN;
 }
 
@@ -270,17 +267,18 @@ export function runFailure(err) {
  * Wire the card, once. `askToConfirm` is overlay.js's `confirmDialog`, passed in because overlay.js touches `window`
  * as it loads. Replace stays after a run that failed on a file or whose answer was lost, so the retry is one press
  * away; otherwise it goes.
- * @param {{ auth: any, askToConfirm: (opts: any) => Promise<boolean>, fetchFn?: typeof fetchWithTimeout }} deps
+ * @param {{ whoIsHere: () => Promise<{ getIdTokenResult(force: boolean): Promise<{ token: string }> }|null>, askToConfirm: (opts: any) => Promise<boolean>, fetchFn?: typeof fetchWithTimeout }} deps
+ *   `whoIsHere` — the Firebase user once the page's session has settled, or null: a press as the page opens waits for it
  */
-export function initDocLinksCard({ auth, askToConfirm, fetchFn }) {
+export function initDocLinksCard({ whoIsHere, askToConfirm, fetchFn }) {
     const checkBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('docLinksCheckBtn'));
     const replaceBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('docLinksReplaceBtn'));
     const out = document.getElementById('docLinksResult');
     if (!checkBtn || !replaceBtn || !out) return;
 
     const getToken = async () => {
-        const user = auth.currentUser;
-        if (!user) throw new Error('Not signed in');
+        const user = await whoIsHere();
+        if (!user) throw NOBODY_HERE;
         return (await user.getIdTokenResult(/* forceRefresh */ true)).token;
     };
     /** Counted from the token to the answer. @param {boolean} rotate */
@@ -305,6 +303,7 @@ export function initDocLinksCard({ auth, askToConfirm, fetchFn }) {
     let toReplace = 0;
 
     checkBtn.addEventListener('click', async () => {
+        const hadFocus = document.activeElement === checkBtn;   // a disabled button lets go of the keyboard
         checkBtn.disabled = true;
         replaceBtn.hidden = true;
         show(['Checking the links…'], 'working');
@@ -321,6 +320,7 @@ export function initDocLinksCard({ auth, askToConfirm, fetchFn }) {
             show([checkFailure(err)], 'err');
         } finally {
             checkBtn.disabled = false;
+            if (hadFocus && focusStillWith(checkBtn)) checkBtn.focus({ preventScroll: true });
         }
     });
 
@@ -348,6 +348,8 @@ export function initDocLinksCard({ auth, askToConfirm, fetchFn }) {
         } finally {
             checkBtn.disabled = false;
             replaceBtn.disabled = false;
+            // The press lost the keyboard as the button was disabled; Replace may have gone.
+            if (focusStillWith(replaceBtn)) (replaceBtn.hidden ? checkBtn : replaceBtn).focus({ preventScroll: true });
         }
     });
 }

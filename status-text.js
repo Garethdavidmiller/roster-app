@@ -118,6 +118,9 @@ export function speakAfterMount(region, write) {
     else later();
 }
 
+/** A list in a sentence: "a, b and c". @param {string[]} xs */
+export const andList = xs => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+
 /** ONE function, so a box marked again and again (a picker's button, where `input` never fires) holds one listener.
  *  @param {Event} e */
 const unmark = e => { /** @type {Element} */ (e.currentTarget).removeAttribute('aria-invalid'); };

@@ -102,7 +102,7 @@ const ANY_CEILINGS = {
     'nav-panel.js':                       3,
     'notice-archive.js':                  2,
     'operations-account-setup.js':        4,
-    'operations-accounts.js':             7,
+    'operations-accounts.js':             3,
     'operations-al-save.js':              3,
     'operations-app.js':                  1,
     'operations-doc-links.js':            7,

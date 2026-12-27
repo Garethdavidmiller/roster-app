@@ -134,7 +134,9 @@ export function withdrawLoginAccounts(strip) {
 const UNCHECKED = 'couldn’t check';
 
 /**
- * Wire the strip. `container` stays `hidden` until an item exists or every item has reported zero (`allClear`).
+ * Wire the strip. `container` stays EMPTY until an item exists or every item has reported zero (`allClear`), and an empty
+ * one takes no room (operations-reports.css). Never `hidden`: a live region put on the page with its words already in it
+ * is not read out, and the first item is the one that matters.
  * @param {{container: HTMLElement|null, onJump?: (hash: string) => void}} cfg
  * @returns {{report: (id: string, count: number, extra?: {truncated?: boolean}) => void, withdraw: (id: string) => void, unchecked: (id: string) => void}}
  */
@@ -181,8 +183,7 @@ export function createAttentionStrip({ container, onJump }) {
                     host.append(clearLine);
                 }
                 host.setAttribute('data-tone', 'all-set');
-                host.hidden = false;
-            } else { clearLine?.remove(); clearLine = null; host.hidden = true; }
+            } else { clearLine?.remove(); clearLine = null; }
             return;
         }
         clearLine?.remove(); clearLine = null;
@@ -228,7 +229,6 @@ export function createAttentionStrip({ container, onJump }) {
             prev = row;
         }
         host.setAttribute('data-tone', 'todo');
-        host.hidden = false;
     }
 
     return {

@@ -23,6 +23,7 @@ import { isChristmasClosureDate } from './christmas-leave.js';
 import { carriedFrom, leaveYearOf } from './leave-year.js';
 import { dayWords } from './admin-save-receipt.js';
 import { namedDays, formatDisplay } from './admin-period-dates.js';
+import { andList } from './status-text.js';
 
 /**
  * What a booking of `dates` for `member` will actually do. The sets are apart because a preview that merges them is
@@ -336,8 +337,7 @@ export function projectAbsenceRange({ member, memberName, overrides, ovByDate = 
  */
 export function lieuGoesWords(dates, as = 'leave') {
     const name = (/** @type {string} */ d) => christmasDayName(d) ?? parseISODate(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
-    const names = dates.map(name);
-    const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : (names[0] ?? '');
+    const list = andList(dates.map(name));
     return dates.length > 1
         ? `${list} recorded as ${as}, so the days of leave in lieu earned by working them are taken back`
         : `${list} recorded as ${as}, so the day of leave in lieu earned by working it is taken back`;

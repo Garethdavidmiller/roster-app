@@ -88,7 +88,7 @@ function checkSheetWeek(geometry, weekEnding) {
     }
     const message = weeks.length === 1
         ? `This roster is for the week ending ${longDate(weeks[0])}, but you chose the week ending ${longDate(weekEnding)}. `
-            + 'Choose the week this roster is for and upload it again.'
+            + 'Choose the week this roster is for, then select Read roster again.'
         : `This PDF holds rosters for more than one week — the weeks ending ${weeks.map(longDate).join(' and ')}. `
             + 'Upload one week’s roster at a time.';
     return { status: 'mismatch', sheetWeek: weeks[0], message,

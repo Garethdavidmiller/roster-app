@@ -95,7 +95,7 @@ const _BUCKET_GROUP = (() => {
  * the points left over to the bands that lost most (ties to the faster band, so the order is stable).
  * @param {{quick:number, ok:number, slow:number}} g
  */
-function _withPct(g) {
+export function withPct(g) {
     const total = g.quick + g.ok + g.slow;
     const pcts = [0, 0, 0];
     if (total) {
@@ -125,7 +125,7 @@ function _count(raw) {
  * metric. Malformed and zero counts are skipped.
  * @param {Record<string, number>} samples
  * @param {{ metric?: string }} [opts]
- * @returns {{ total: number, overall: ReturnType<typeof _withPct>, byPage: Array<{ page: string } & ReturnType<typeof _withPct>> }}
+ * @returns {{ total: number, overall: ReturnType<typeof withPct>, byPage: Array<{ page: string } & ReturnType<typeof withPct>> }}
  */
 export function summarisePerf(samples, { metric = 'domReady' } = {}) {
     const overall = { quick: 0, ok: 0, slow: 0 };
@@ -147,9 +147,9 @@ export function summarisePerf(samples, { metric = 'domReady' } = {}) {
         total += n;
     }
     const byPage = Object.keys(pages)
-        .map(p => ({ page: p, ..._withPct(pages[p]) }))
+        .map(p => ({ page: p, ...withPct(pages[p]) }))
         .sort((a, b) => b.total - a.total || a.page.localeCompare(b.page));
-    return { total, overall: _withPct(overall), byPage };
+    return { total, overall: withPct(overall), byPage };
 }
 
 // ── WHY a page is slow, not just THAT it is ──
@@ -181,7 +181,7 @@ export const PERF_DIMENSIONS = {
  * @param {Record<string, number>} samples raw `analytics/perf_<month>.samples`
  * @param {{ page: string, metric?: string, dimension: 'mode'|'version'|'device', minSamples?: number, splitAt?: string }} opts
  *   `minSamples` and `splitAt` only affect `version` — see `_bucketVersions`.
- * @returns {{ total: number, rows: Array<{ value: string, label: string, afterSplit?: boolean } & ReturnType<typeof _withPct>> }}
+ * @returns {{ total: number, rows: Array<{ value: string, label: string, afterSplit?: boolean } & ReturnType<typeof withPct>> }}
  */
 export function summarisePerfBy(samples, { page, metric = 'domReady', dimension, minSamples = 0, splitAt = '' }) {
     const dim = PERF_DIMENSIONS[dimension];
@@ -219,7 +219,7 @@ export function summarisePerfBy(samples, { page, metric = 'domReady', dimension,
             value: v,
             // Own keys only: a written `__proto__` or `constructor` would label its row with an inherited value.
             label: (Object.hasOwn(dim.labels, v) && /** @type {Record<string,string>} */ (dim.labels)[v]) || _versionLabel(v, dimension),
-            ..._withPct(groups[v]),
+            ...withPct(groups[v]),
         })),
     };
 }
@@ -261,7 +261,7 @@ function _bucketVersions(groups, minSamples, splitAt = '') {
         value: b.newest,
         label: b.newest === b.oldest ? _versionText(b.newest) : `${_versionText(b.oldest)}–${_versionText(b.newest)}`,
         ...(floor > 0 ? { afterSplit: after(b.newest) } : {}),
-        ..._withPct(b),
+        ...withPct(b),
     }));
 }
 
@@ -425,11 +425,11 @@ export const DOC_KINDS = NAV_INFORMATION.map(d => ({ kind: d.id, label: d.label 
  * row, with how many failed and how many were closed or left before either. A document nobody opened has no row. Only
  * the three known ids are read: the page slot is writable by any signed-in session.
  * @param {Record<string, number>} samples
- * @returns {{ rows: Array<ReturnType<typeof _withPct> & { kind: string, label: string, failed: number, left: number }>, shown: number, failed: number, left: number }}
+ * @returns {{ rows: Array<ReturnType<typeof withPct> & { kind: string, label: string, failed: number, left: number }>, shown: number, failed: number, left: number }}
  */
 export function summariseDocOpens(samples) {
     const rows = DOC_KINDS.map(({ kind, label }) => ({
-        ..._withPct(_pageRow(samples, kind, 'docOpen') ?? { quick: 0, ok: 0, slow: 0 }), kind, label,
+        ...withPct(_pageRow(samples, kind, 'docOpen') ?? { quick: 0, ok: 0, slow: 0 }), kind, label,
         failed: _pageRow(samples, kind, 'docFailed')?.total ?? 0, left: _pageRow(samples, kind, 'docLeft')?.total ?? 0,
     })).filter(r => r.total || r.failed || r.left);
     const sum = (/** @type {'total'|'failed'|'left'} */ f) => rows.reduce((n, r) => n + r[f], 0);
@@ -546,7 +546,7 @@ export const THIN_SAMPLE = 20;
  * · `moment` when "a moment" is at least as common as quick.
  * Raw counts decide the bands (rounded percentages can tie). Empty → `none`. Below `THIN_SAMPLE` → `thin` before any
  * of those: a verdict is a claim, and the percentage still shows.
- * @param {ReturnType<typeof _withPct>} overall
+ * @param {ReturnType<typeof withPct>} overall
  * @param {'pages'|'login'|'fcp'|'ready'} [kind]  which journey the copy describes
  * @returns {{ tone: 'good'|'ok'|'bad'|'none'|'thin', text: string }}
  */

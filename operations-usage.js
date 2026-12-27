@@ -45,7 +45,8 @@ async function initUsageCard() {
         content.appendChild(accounts);
         content.appendChild(Object.assign(document.createElement('p'), { className: 'usage-note', textContent: 'One person’s phone and laptop count as two.' }));
         // The folded row's chip says this until the exact count of people arrives and replaces it.
-        if (chip) chip.textContent = `${storedCount(stats.accountsThisMonth).toLocaleString('en-GB')} this month`;
+        const devices = storedCount(stats.accountsThisMonth);
+        if (chip) chip.textContent = `${devices.toLocaleString('en-GB')} ${devices === 1 ? 'device' : 'devices'} this month`;
 
         /** @type {'this'|'last'} */ let popActive = 'this';
         const heading = reportHeading(4, '\u{1F440}', 'Page popularity', { rule: true });

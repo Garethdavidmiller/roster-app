@@ -22,6 +22,7 @@ import { escapeHtml } from './html-utils.js';
 import { isRestShift } from './override-utils.js';
 import { WORKED_OVERRIDE_TYPES } from './admin-shift-types.js';
 import { formatDayMonthYear, formatWeekdayDate, formatISO, isSunday, parseISODate } from './date-format.js';
+import { andList } from './status-text.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /**
@@ -82,7 +83,7 @@ export function namedDays(dates) {
     const named = dates.map(fmtPeriodDate);
     if (!named.length) return 'a day in this save';
     if (named.length > 3) return `${named[0]}, ${named[1]} and ${named.length - 2} other days`;
-    return named.length === 1 ? named[0] : `${named.slice(0, -1).join(', ')} and ${named[named.length - 1]}`;
+    return andList(named);
 }
 
 // ── A DATE, A PAIR OF TIMES OR A NAME IS NEVER SPLIT ACROSS TWO LINES ──

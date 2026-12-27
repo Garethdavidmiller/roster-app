@@ -13,6 +13,7 @@ import { initErrorLog } from './operations-errors.js';
 import { createAttentionStrip, reportLoginAccounts, withdrawLoginAccounts } from './operations-attention.js';
 import { initUsageCard } from './operations-usage.js';
 import { initPageSpeedCard } from './operations-speed.js';
+import { retryIfFailed } from './operations-reports.js';
 import { markPageReady } from './perf-reporter.js';
 import { initRosterUpload, rosterUploadWork } from './operations-roster-upload.js';
 import { functionUrl } from './function-url.js';
@@ -26,7 +27,7 @@ import { initAuthSetup } from './operations-account-setup.js';
 import { initDatePickers } from './date-picker.js';
 import { initSelectSheets } from './select-sheet.js';
 import { initNavPanel } from './nav-panel.js';
-import { getSession, sessionReady, getFirebaseAuthError, reconcileExpiredIdentity } from './session.js';
+import { getSession, sessionReady, getFirebaseAuthError, restoreFirstAuthUser, reconcileExpiredIdentity } from './session.js';
 import { signOutAndLeave, askBeforeSignOut, leaveAfterAsking, warnOnUnload, askBeforeLeavingByDrawer } from './page-session.js';
 import { startPage } from './page-start.js';
 import { navGatesFor } from './auth-policy.js';
@@ -42,10 +43,13 @@ import { initStatusChips } from './operations-status-chips.js';
 import { reportWork, workAtRisk } from './unsaved-work.js';
 import { scrollMotion } from './card-collapse.js';
 
-// Three cards whose modules own no page are reported here; the email editor reports itself (operations-accounts.js).
+// The cards whose modules own no page are reported here; the email editor reports itself (operations-accounts.js). A
+// document upload and a Document links run are lost for good by leaving: neither goes on without the page.
 reportWork('the Annual Leave sheet', () => (alSheetUnsaved() ? 'editing' : null));
 reportWork('booked leave on a new line', () => (lineMoveUnsaved() ? 'editing' : null));
 reportWork('the roster upload', rosterUploadWork);
+reportWork('a document upload', () => (docUploadInFlight() ? 'saving' : null));
+reportWork('Document links', () => (docLinksRequestInFlight() ? 'saving' : null));
 
 // WOULD LEAVING THIS PAGE LOSE WORK? `workAtRisk` (unsaved-work.js): whatever a card REPORTS. Every way off the page
 // asks it — sign-out, the logo, the drawer, the unload question, an update's reload. Never a hand-kept list: a card
@@ -58,10 +62,10 @@ reportWork('the roster upload', rosterUploadWork);
 export function init() {
     // Register the service worker UNCONDITIONALLY, before the access gate: a signed-out or non-admin visit returns
     // early below and would otherwise never update it. An update's reload waits, asked at the moment of reloading,
-    // for what it would lose: reported work, a document UPLOAD, any WRITE on its way (`writesInFlight`, an UNKNOWN
-    // outcome included — AUTH_AND_SESSIONS 22) and a Document links run, whose report is its only record. An Annual
-    // Leave sheet or new-line check on screen also holds an UPDATE; a tap is the reader's own choice.
-    const _opsBusy = () => workAtRisk() || docUploadInFlight() || writesInFlight() > 0 || docLinksRequestInFlight();
+    // for what it would lose: reported work, and any WRITE on its way (`writesInFlight`, an UNKNOWN outcome included —
+    // AUTH_AND_SESSIONS 22). An Annual Leave sheet or new-line check on screen also holds an UPDATE; a tap is the
+    // reader's own choice.
+    const _opsBusy = () => workAtRisk() || writesInFlight() > 0;
     registerServiceWorker({ beforeReload: () => reloadWhenNotBusy(() => _opsBusy() || alSheetBusy() || lineMoveBusy()), isBusy: _opsBusy });
     // A deep link must not keep an expired session's admin credential live. Fire-and-forget and login-safe.
     reconcileExpiredIdentity().catch(() => {});   // it logs its own failures
@@ -105,7 +109,7 @@ export function init() {
         fetchLatest: { huddle: getLatestHuddle, circular: getLatestCircular, newsletter: getLatestNewsletter } });
     initHuddleUpload({ currentUser, afterUpload: () => chips.uploaded('huddle'), askToConfirm: confirmDialog });
     initDocumentUploadCards({ currentUser, afterUpload: kind => chips.uploaded(kind) });
-    initDocLinksCard({ auth, askToConfirm: confirmDialog });
+    initDocLinksCard({ whoIsHere: async () => { await sessionReady; return auth.currentUser ?? restoreFirstAuthUser(); }, askToConfirm: confirmDialog });
     initAlSheetCard();
     initLineMoveCard();
 
@@ -157,10 +161,10 @@ export function init() {
         const [card, cardId] = target;
         // Only ever OPENS: a repeat tap must not toggle the card.
         card.setOpen(true);
-        document.getElementById(cardId)?.scrollIntoView({
-            block: 'start',
-            behavior: scrollMotion(),
-        });
+        const el = document.getElementById(cardId);
+        el?.scrollIntoView({ block: 'start', behavior: scrollMotion() });
+        // The keyboard and a screen reader follow the eye: the card's own open-and-close button.
+        /** @type {HTMLElement|null|undefined} */ (el?.querySelector('[aria-expanded]'))?.focus({ preventScroll: true });
     }
     /**
      * Once its card is open the hash is STRIPPED, so a second tap on the same notification is a hash CHANGE again. A
@@ -211,6 +215,8 @@ export function init() {
         // Its reads are sequenced, so this cannot paint over a newer one (operations-errors.js, `_loadSeq`).
         void initErrorLog(errorLogOpts);
         chips.refresh().catch(() => {});   // each chip logs its own failed read
+        // The rest are read once. One showing "Couldn't load" asks again, for the signal is often what came back.
+        for (const id of ['accountStatusContent', 'usageContent', 'pageSpeedContent']) retryIfFailed(id);
     });
 
     // An index the cards feed; it runs no reads of its own (operations-attention.js).
@@ -232,7 +238,7 @@ export function init() {
 
     // Its collapse is wired ONCE above, not in the card: a retry re-runs the card, and initCardCollapse has no
     // idempotency guard (an even number of retries → a dead toggle).
-    const accountStatus = initAccountStatus({ onCodeGiven: () => { initResetRequests({ autoOpen: false }); } });
+    const accountStatus = initAccountStatus({ onRequestAnswered: () => { initResetRequests({ autoOpen: false }); } });
 
     const initResetRequests = createResetRequests({ attention, card: resetRequestsCard });
     initResetRequests();

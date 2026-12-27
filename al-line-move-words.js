@@ -6,7 +6,8 @@
  * The clerks' list is the one text that leaves the app: names and dates, and nothing about why anybody is off.
  */
 import { formatWeekdayDate, parseISODate } from './date-format.js';
-import { leftWords, dayLabel, andList } from './al-leave-words.js';
+import { leftWords, dayLabel } from './al-leave-words.js';
+import { andList } from './status-text.js';
 
 /** @typedef {import('./al-line-move.js').LineMove} LineMove */
 /** @typedef {import('./al-line-move-save.js').MoveRecord} MoveRecord */

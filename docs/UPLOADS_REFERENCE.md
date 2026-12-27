@@ -274,7 +274,7 @@ Body:
   `pdfjs-dist` absent, or nobody matched).
 - **`geometryRefused`** — names whose rows the witness refused (a claim in an empty cell). Such a row starts
   unticked and counts toward the three-member breaker; its cells are already `UNKNOWN|…` in `parsed`.
-- **A sheet for another week** — `409 { "error": "This roster is for the week ending Saturday 12 September 2026, but you chose the week ending Saturday 5 September 2026. Choose the week this roster is for and upload it again.", "sheetWeekEnding": "2026-09-12" }`,
+- **A sheet for another week** — `409 { "error": "This roster is for the week ending Saturday 12 September 2026, but you chose the week ending Saturday 5 September 2026. Choose the week this roster is for, then select Read roster again.", "sheetWeekEnding": "2026-09-12" }`,
   shown after "Couldn't read the roster:". A PDF printing two different weeks is refused with "Upload one week's
   roster at a time." No heading read refuses nothing: `sheetWeek` is `"unread"`, and the log says "the sheet's own week was not
   checked: …".
@@ -299,7 +299,7 @@ becomes, and why: `.claude/rules/roster-import.md`.
    | CONFLICT | a manual record differs from the PDF | "Keep saved" (the default) writes nothing; "Use new roster" replaces it |
    | REMOVE_IMPORT | an earlier import whose day now matches the base | DELETES it ("Back to normal") and writes nothing, so a later base change is not masked |
    | GUARDED | the app's rules refuse to record what is printed | shown, never written. An absence on a base rest day ASKS "Was it a swapped working day?": only "Swapped — record it" writes; "Rest day — leave it" clears an earlier upload's record; unanswered writes nothing |
-   | UNREADABLE | the cell could not be read (`UNKNOWN\|`) | nothing until the admin picks one of two readings, or enters the shift (`roster-entry-control.js`) under the same guards as a parsed value |
+   | UNREADABLE | the cell could not be read (`UNKNOWN\|`) | nothing until the admin picks one of two readings, or enters the shift (`roster-entry-control.js`) under the same guards as a parsed value; "Rest day — leave it" there clears an earlier upload's record too |
 
 2. **`renderReviewTable`** draws a card per person under a plain-language summary of what Save will do. **The
    original PDF is offered as a DOWNLOAD, not a new tab**: a blob: document inherits the page's CSP, whose

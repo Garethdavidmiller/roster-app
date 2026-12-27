@@ -16,7 +16,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { domFrom } from './fake-dom.mjs';
+import { domFrom, installDom } from './fake-dom.mjs';
 
 /** A stand-in element with the little the helpers use. @param {string} tag */
 function fakeEl(tag) {
@@ -34,6 +34,7 @@ function fakeEl(tag) {
         addEventListener(/** @type {string} */ _t, /** @type {Function} */ fn) { el.listeners.push(fn); },
         click() { el.listeners.forEach((/** @type {Function} */ fn) => fn()); },
         focus() { doc.activeElement = el; },
+        contains(/** @type {any} */ n) { return n === el || el.children.includes(n); },
     };
     return el;
 }
@@ -42,7 +43,7 @@ const doc = { body: { tagName: 'BODY' }, activeElement: null, createElement: fak
 doc.activeElement = doc.body;
 /** @type {any} */ (globalThis).document = doc;
 
-const { reportHeading, metaFor, OPEN_META, PAGE_META, monthLabel, cardLoadError, keepPlace } = await import('../operations-reports.js');
+const { reportHeading, metaFor, OPEN_META, PAGE_META, monthLabel, cardLoadError, retryIfFailed, keepPlace } = await import('../operations-reports.js');
 const { NAV_INFORMATION, NAV_GUIDES, NAV_TRAVEL_SITES } = await import('../nav-destinations.js');
 
 test('a heading is the rank the caller states, with the class that rank wears', () => {
@@ -116,6 +117,28 @@ test('"Try again" tapped with the focus elsewhere moves nobody\'s focus', () => 
     content.children[1].click();
     assert.equal(doc.activeElement, elsewhere);
     assert.equal(content.tabIndex, 0);
+});
+
+// A card that failed stayed failed until its button was pressed, though the signal had come back with the reader.
+test('retryIfFailed asks again for a card showing its failure, once, and leaves the keyboard on its button; a card that loaded is not read again', () => {
+    const { document, window } = domFrom('<div id="usage"></div><div id="speed"><p>12 opens</p></div>');
+    const off = installDom(document, window);
+    try {
+        const usage = /** @type {any} */ (document.getElementById('usage'));
+        let asked = 0;
+        const fail = () => cardLoadError(usage, 'Couldn’t load.', () => { asked++; });
+        fail();
+        usage.querySelector('button').focus();
+        retryIfFailed('usage'); retryIfFailed('usage');
+        assert.equal(asked, 1, 'a second return to the tab asked twice at once');
+        assert.equal(usage.getAttribute('aria-busy'), 'true');
+        fail();   // still no signal
+        assert.equal(document.activeElement, usage.querySelector('button'), 'the redraw took the keyboard off Try again');
+        retryIfFailed('usage');
+        assert.equal(asked, 2);
+        retryIfFailed('speed'); retryIfFailed('nowhere');
+        assert.equal(asked, 2);
+    } finally { off(); }
 });
 
 // Over a redraw nobody asked for (a return to the tab), the reader keeps their place.

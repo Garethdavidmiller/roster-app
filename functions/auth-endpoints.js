@@ -559,6 +559,12 @@ const resetMemberPassword = onRequest(
                 console.error('[resetMemberPassword] push release failed (password WAS reset) for', member,
                               fieldsOf(releaseErr).code, releaseErr);
             }
+            // THEIR REQUEST HAS BEEN ANSWERED, as a one-time code answers it (recovery-codes.js), so it leaves the queue.
+            // Not a taken-back account's: Set up accounts has still to run before they can use it.
+            if (!takeBack) try { await getFirestore().collection('resetRequests').doc(member).delete(); } catch (clearErr) {
+                console.error('[resetMemberPassword] the request could not be cleared (password WAS reset) for', member,
+                              fieldsOf(clearErr).code, clearErr);
+            }
             res.json({
                 ok: true, member, revoked, notified,
                 ...(!revoked ? { revokeFailed: true } : {}),

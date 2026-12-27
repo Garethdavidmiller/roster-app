@@ -1511,8 +1511,8 @@ test('operations: an audit that could not run reports NOTHING, rather than a cle
     // The card says so — a silent failure would read exactly like a tick.
     await expect(page.locator('#authSetupGaps')).toContainText('Couldn’t check');
     // …and the strip stays away. Reporting a zero here would put "nothing needs attention" on the
-    // page on the authority of a request that never completed.
-    await expect(page.locator('#attentionStrip')).toBeHidden();
+    // page on the authority of a request that never completed. (Empty, never `hidden`: the test below.)
+    await expect(page.locator('#attentionStrip')).toBeEmpty();
 });
 
 test('operations: a fully provisioned roster says so, and still adds no strip item', async ({ page }) => {
@@ -1549,7 +1549,54 @@ test('operations: a re-audit that cannot answer takes the account counts off the
     await page.locator('#authSetupToggleHeader').click();
     await page.locator('#authSetupBtn').click();   // the run re-audits, and this time nothing answers
     await expect(page.locator('#authSetupGaps')).toContainText('Couldn’t check');
-    await expect(strip, 'the strip still stood behind counts the card can no longer vouch for').toBeHidden();
+    await expect(strip, 'the strip still stood behind counts the card can no longer vouch for').toBeEmpty();
+});
+
+// PRESSED WITH THE KEYBOARD, a button that disables itself, or goes, drops the focus on the page: the next Tab starts from
+// the top. Both answers are drawn in a box on the card, which holds the focus instead.
+test('operations: Set up accounts, its Confirm and "Try again" keep the keyboard on the card', async ({ page }) => {
+    await seedSession(page);
+    await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true }; });
+    let gaps = 0;
+    await page.route(GAPS_URL, route => (++gaps === 1 ? route.abort('failed') : route.fulfill({ status: 200, contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ setUp: [], leavers: ['B. Khexample'] }) })));
+    let runs = 0;
+    await page.route('**/setupRosterAuth', route => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify(++runs === 1 ? { created: [], orphanDryRun: true, orphansToDisable: ['B. Khexample'], orphanUids: ['u1'] } : { created: [], disabled: ['B. Khexample'] }) }));
+    await page.goto('/operations.html');
+    await page.locator('#authSetupToggleHeader').click();
+    const at = () => page.evaluate(() => document.activeElement?.id || document.activeElement?.textContent);
+    await page.locator('#authSetupGaps').getByRole('button', { name: 'Try again' }).press('Enter');
+    await expect(page.locator('#authSetupGaps')).toContainText('leaver can still sign in');
+    expect(await at()).toBe('authSetupGaps');
+    await expect(page.locator('#authSetupGaps'), 'the last step of taking a login away was left out').toContainText('check the names, then select Confirm');
+
+    await page.locator('#authSetupOrphans').check();
+    await page.locator('#authSetupBtn').press('Enter');
+    await expect(confirmLeavers(page)).toBeVisible();
+    await expect(page.locator('#authSetupBtn')).toBeFocused();
+    await confirmLeavers(page).press('Enter');
+    await expect(page.locator('#authSetupResult')).toContainText('Disabled leavers (1)');
+    expect(await at()).toBe('authSetupResult');
+});
+
+// A live region put on the page with its words already in it is not read out: both of these were `display: none` until
+// they had something to say.
+test('operations: the strip and the accounts report are on the page before they say anything, and take no room', async ({ page }) => {
+    await seedSession(page);
+    await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true }; });
+    await page.route(GAPS_URL, route => route.abort('failed'));
+    await page.goto('/operations.html');
+    await expect(page.locator('#authSetupGaps')).toContainText('Couldn’t check');
+    await page.locator('#authSetupToggleHeader').click();
+    await expect(page.locator('#authSetupBody')).toHaveClass(/open/);
+    for (const id of ['attentionStrip', 'authSetupResult']) {
+        const box = await page.locator(`#${id}`).evaluate(el => { const s = getComputedStyle(el), r = el.getBoundingClientRect();
+            return { live: el.getAttribute('role'), shown: s.display !== 'none' && s.visibility === 'visible' && !el.closest('[hidden]'),
+                height: Math.round(r.height), gap: s.position === 'absolute' ? 0 : parseFloat(s.marginTop), words: el.textContent }; });
+        expect(box, id).toMatchObject({ live: 'status', shown: true, words: '', gap: 0 });
+        expect(box.height, id).toBeLessThanOrEqual(1);
+    }
 });
 
 /** The leaver sweep's Confirm. It has no id since the audit of 16 Dec 2026: the handler holds the button it built, so no

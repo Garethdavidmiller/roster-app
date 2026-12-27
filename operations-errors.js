@@ -11,8 +11,9 @@ import { cardLoadError, relativeTime, PAGE_META, metaFor, keepPlace } from './op
 import { setStatus } from './status-text.js';
 import { isDiagnosticEntry, DIAGNOSTIC_PREFIX, groupClientErrors, groupSeenLine, errorPageId, deviceLabel, parseErrorContext } from './client-errors.js';
 import { attentionBadge } from './operations-attention.js';
-import { unconfirmedWriteLine } from './claim-retry.js';
+import { unconfirmedWriteLine, failureAdvice } from './claim-retry.js';
 import { withSlowSaveNotice } from './slow-save.js';
+import { focusStillWith } from './two-tap.js';
 
 /** A line under a control that says what became of its write. @param {string} text @returns {HTMLSpanElement} */
 function writeLine(text) {
@@ -95,7 +96,9 @@ function rowHead(g, diagnostic, pageMeta) {
     );
     const who = make('span', 'error-who');
     who.append(make('span', 'error-member', memberWords(err)));
-    if (g.count > 1) who.append(make('span', 'error-others', ` and ${g.count - 1} more`));
+    // OTHER PEOPLE, never other reports: one person who met it twice is one person.
+    const others = g.people + g.unnamed - 1;
+    if (others > 0) who.append(make('span', 'error-others', ` and ${others} more`));
     const head = make('div', 'error-head');
     head.append(make('span', 'error-msg', rowTitle(err, diagnostic)), meta, who);
     const summary = make('div', 'error-summary');
@@ -262,6 +265,7 @@ async function initErrorLog(opts = {}) {
             let held = false;
             _syncResolveAllBtn = () => {
                 _setCountChip();
+                sayOpenCount();
                 if (held) return;
                 allBtn.textContent = unresolvedShown.length
                     ? `✓ Resolve all shown (${unresolvedShown.length})`
@@ -269,6 +273,7 @@ async function initErrorLog(opts = {}) {
                 allBtn.disabled = unresolvedShown.length === 0;
             };
             allBtn.addEventListener('click', async () => {
+                const hadFocus = document.activeElement === allBtn;   // a disabled button lets go of the keyboard
                 held = true;
                 allBtn.disabled = true;
                 allBtn.textContent = 'Resolving…';
@@ -290,18 +295,22 @@ async function initErrorLog(opts = {}) {
                     unresolvedShown = failedItems;
                     const ok = new Set(batch.filter((_, i) => results[i].status === 'fulfilled').map(e => e.id));
                     for (const settle of settleOpenRows) settle(ok);
-                    // This path sets its own button text, so it bypasses `_syncResolveAllBtn` and must set the chip
-                    // itself.
-                    _setCountChip();
                     held = !!unknown;
-                    allBtn.disabled = held;
-                    allBtn.textContent = unknown ? `${failedItems.length} not confirmed` : `✗ ${failedItems.length} didn’t resolve — try again`;
-                    if (unknown) bar.append(writeLine(unknown));
-                    errStatus.textContent = `${succeeded} resolved, ${failedItems.length} ${unknown ? 'not confirmed' : 'failed'}`;
+                    _syncResolveAllBtn();
+                    if (unknown) allBtn.textContent = `${failedItems.length} not confirmed`;
+                    const why = /** @type {PromiseRejectedResult} */ (results.find(r => r.status === 'rejected')).reason;
+                    bar.append(writeLine(unknown ?? `${succeeded ? `${succeeded} resolved. ` : ''}${failedItems.length} didn’t resolve — ${failureAdvice(why)}`));
+                    if (held) bar.tabIndex = -1;
+                    if (hadFocus && focusStillWith(allBtn)) (held ? bar : allBtn).focus({ preventScroll: true });
                     return;   // the failed rows stay, to be retried
                 }
                 content.setAttribute('aria-busy', 'true');
                 await initErrorLog(opts);   // pulls the next batch
+                if (hadFocus && focusStillWith(allBtn)) {
+                    const next = /** @type {HTMLElement|null} */ (content.querySelector('.error-resolve-all-btn'));
+                    if (!next) content.tabIndex = -1;
+                    (next ?? content).focus({ preventScroll: true });
+                }
                 // On the FRESH live region, after aria-busy cleared: set before the refresh, a screen reader heard
                 // nothing. A slow-save diagnostic is not called an error.
                 const freshStatus = content.querySelector('[role="status"]');
@@ -334,14 +343,19 @@ async function initErrorLog(opts = {}) {
         // copy (groupClientErrors). A resolved fault that comes back is a new row: "it came back" is the finding.
         /** The heading over each run of rows. */
         let labelled = '';
-        /** "Waiting on you · N", kept, so a row resolved here takes its count down at once. */
+        /** The open rows' heading, kept, so a row resolved here takes its count down at once. */
         /** @type {HTMLElement|null} */ let openLabel = null;
         let openCount = 0;
+        /** "Waiting on you · 2 (5 reports)": rows, and what the count on the card and on Resolve all is of where they differ. */
+        const sayOpenCount = () => {
+            const reports = unresolvedShown.length;
+            if (openLabel) openLabel.textContent = `Waiting on you · ${openCount}${reports > openCount && openCount ? ` (${reports} reports)` : ''}`;
+        };
         const sayLabel = (/** @type {'open'|'resolved'} */ state, /** @type {number} */ n) => {
             const h = document.createElement('p');
             h.className = `error-group-label error-group-label--${state}`;
-            h.textContent = state === 'open' ? `Waiting on you · ${n}` : `Resolved recently · ${n}`;
-            if (state === 'open') { openLabel = h; openCount = n; }
+            if (state === 'open') { openLabel = h; openCount = n; sayOpenCount(); }
+            else h.textContent = `Resolved recently · ${n}`;
             content.appendChild(h);
             labelled = state;
         };
@@ -361,7 +375,7 @@ async function initErrorLog(opts = {}) {
                 row.classList.add('error-row--resolved');
                 tile.textContent = '✓';
                 openCount = Math.max(0, openCount - 1);
-                if (openLabel) openLabel.textContent = `Waiting on you · ${openCount}`;
+                sayOpenCount();
             };
             settleOpenRows.push(ok => {
                 if (rowResolved) return;
@@ -374,6 +388,7 @@ async function initErrorLog(opts = {}) {
                 // Read BEFORE the button is disabled: disabling a focused control drops the focus to <body>.
                 const hadFocus = document.activeElement === resolveBtn;
                 resolveBtn.disabled = true;
+                actions.querySelector('.email-set-error')?.remove();   // the last try's
                 // The list is taken ONCE: "Resolve all shown", landing during the wait, replaces `g.ids`, and the
                 // answers below are matched by position.
                 const ids = g.ids;
@@ -386,7 +401,7 @@ async function initErrorLog(opts = {}) {
                 if (!failed.length) {
                     markResolved();
                     // Focus moves on BEFORE the button goes, so a keyboard user carries on from here.
-                    if (hadFocus && focusDropped(resolveBtn)) focusAfterResolve(content, row);
+                    if (hadFocus && focusStillWith(resolveBtn)) focusAfterResolve(content, row);
                     resolveBtn.remove();
                     errStatus.textContent = resolvedLine({ count: g.count, diagnostic, name: namedMember(g.first) });
                     return;
@@ -398,9 +413,9 @@ async function initErrorLog(opts = {}) {
                 if (unknown) { actions.append(writeLine(unknown)); return; }
                 g.ids = g.ids.filter(id => !okIds.includes(id));
                 resolveBtn.disabled = false;
-                if (hadFocus && focusDropped(resolveBtn)) resolveBtn.focus();
-                resolveBtn.textContent = '✗ Failed — try again';
-                setTimeout(() => { resolveBtn.textContent = labelFor(g.ids.length); }, 3000);
+                resolveBtn.textContent = labelFor(g.ids.length);
+                actions.append(writeLine(`Couldn’t resolve ${g.ids.length > 1 ? 'these' : 'this'} — ${failureAdvice(reason)}`));
+                if (hadFocus && focusStillWith(resolveBtn)) resolveBtn.focus();
             });
             actions.appendChild(resolveBtn);
         };
@@ -473,15 +488,6 @@ function resolvedLine({ count, diagnostic, name }) {
 }
 
 /**
- * Has a just-disabled control lost the focus to nowhere? Anywhere else, the admin moved it, and it is theirs.
- * @param {HTMLElement} btn
- */
-function focusDropped(btn) {
-    const at = document.activeElement;
-    return !at || at === btn || at === document.body;
-}
-
-/**
  * After a row's Resolve: the next Resolve still waiting, else the list itself (focusable from code only).
  * @param {HTMLElement} content @param {HTMLElement} row the row just resolved
  */
@@ -512,7 +518,7 @@ function _formatForClaude(/** @type {any} */ err, /** @type {{ count: number, pe
         `Device:      ${err.userAgent ?? '—'}`,
         ...(err.context ? [`Context:     ${err.context}`] : []),
         // How widespread, without whom (the test pins it nameless).
-        ...(g && g.count > 1 ? [`Seen:        ${g.count} times, ${g.people + g.unnamed} ${g.people + g.unnamed === 1 ? 'session' : 'sessions'}, versions ${[...new Set(g.entries.map(e => e.appVersion))].join(', ')}`] : []),
+        ...(g && g.count > 1 ? [`Seen:        ${g.count} times, ${g.people} ${g.people === 1 ? 'person' : 'people'}${g.unnamed ? `, ${g.unnamed} unnamed` : ''}, versions ${[...new Set(g.entries.map(e => e.appVersion))].join(', ')}`] : []),
         '',
         `Error: ${err.message ?? '—'}`,
         '',

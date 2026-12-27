@@ -174,10 +174,10 @@ describe('describePreview — what a run would touch, and only from an answer it
         assert.ok(onlyHeld);
         assert.equal(onlyHeld.canReplace, false);
         assert.equal(onlyHeld.lines[0], 'There is nothing this can safely replace.');
-        assert.ok(onlyHeld.lines.includes('1 file is left as it is, old link and all: a document’s link this can’t read may open it.'));
+        assert.ok(onlyHeld.lines.includes('1 file keeps its old link. A document has a link this can’t read, and it may be the one that opens this file.'));
         const some = describePreview(report({ files: 3, linked: 1, held: 2, recordsUnreadable: 2 }));
         assert.equal(some?.canReplace, true, 'a held file does not stop the others');
-        assert.ok(some?.lines.includes('2 files are left as they are, old links and all: documents’ links this can’t read may open them.'));
+        assert.ok(some?.lines.includes('2 files keep their old links. Some documents have links this can’t read, and they may be the ones that open these files.'));
     });
 
     test('records it will leave alone, and files it could not check, are named — not hidden', () => {
@@ -328,7 +328,7 @@ describe('describeResult — "Done." only for what was done', () => {
         assert.equal(r?.ok, true);
         assert.ok(r?.lines.includes('1 file changed while this ran — a new upload, perhaps — so it was left alone. Check the links again to finish it.'));
         const held = describeResult(report({ rotate: true, rotated: 1, held: 1 }));
-        assert.ok(held?.lines.includes('1 file is left as it is, old link and all: a document’s link this can’t read may open it.'),
+        assert.ok(held?.lines.includes('1 file keeps its old link. A document has a link this can’t read, and it may be the one that opens this file.'),
             'a run must not let the admin believe a held file was replaced');
         assert.deepEqual(describeResult(report({ rotate: true })), { ok: true, lines: ['Nothing needed changing.'] });
     });
@@ -366,15 +366,15 @@ describe('runFailure — "nothing was changed" only where the endpoint said so',
             .then(() => null, (/** @type {any} */ e) => e);
         assert.equal(calls.length, 0, 'a request left');
         assert.equal(runFailure(err),
-            'Couldn’t replace the links: the request was never sent, so nothing was changed. Check your connection and try again.');
-        assert.equal(checkFailure(err), 'Couldn’t check the links — check your connection and try again.');
+            'Couldn’t replace the links, so nothing was changed: the request was never sent. Check your connection and try again.');
+        assert.equal(checkFailure(err), 'Couldn’t check the links: the request was never sent. Check your connection and try again.');
         // A request that DID leave and then failed may have finished: still unknown.
         assert.match(runFailure(new TypeError('Failed to fetch')), UNKNOWN);
     });
 
     test('a check that fails changes nothing either way, so it only says what to do', () => {
         assert.equal(checkFailure(answered(403, '{"error":"Forbidden — admin claim required"}')),
-            'Couldn’t check the links: Forbidden — admin claim required');
+            'Couldn’t check the links: this page is no longer signed in as the admin. Sign out, sign back in, then try again.');
         assert.equal(checkFailure(new TypeError('Failed to fetch')),
             'Couldn’t check the links — check your connection and try again.');
     });
@@ -384,7 +384,7 @@ describe('runFailure — "nothing was changed" only where the endpoint said so',
         // Through requestLinkRotation, so the error is the one the card really catches.
         const fetchFn = /** @type {any} */ (async () => ({ ok: false, status: 500, text: async () => '{"error":"Could not list the files"}' }));
         const err = await requestLinkRotation({ rotate: false, getToken: async () => 't', fetchFn }).then(() => null, (/** @type {any} */ e) => e);
-        assert.equal(checkFailure(err), 'Couldn’t check the links: Could not list the files. Try again in a few minutes.');
+        assert.equal(checkFailure(err), 'Couldn’t check the links: Could not list the files.');
         assert.equal(checkFailure(answered(503, '{"error":"Couldn’t read the documents, so nothing was changed","changed":false}')),
             'Couldn’t check the links: the server couldn’t read the documents. Try again in a minute.');
         for (const body of ['', '<html><body>Bad gateway</body></html>']) {
@@ -394,13 +394,13 @@ describe('runFailure — "nothing was changed" only where the endpoint said so',
 
     test('a platform page is not read out as a reason — its status is', () => {
         const page = answered(404, '<html><head><title>404 Page not found</title></head><body>Not Found</body></html>');
-        assert.equal(checkFailure(page), 'Couldn’t check the links: the server answered 404');
-        assert.equal(runFailure(page), 'Couldn’t replace the links: the server answered 404. Nothing was changed.');
+        assert.equal(checkFailure(page), 'Couldn’t check the links: the server answered 404. Try again in a few minutes.');
+        assert.equal(runFailure(page), 'Couldn’t replace the links, so nothing was changed: the server answered 404. Try again in a few minutes.');
     });
 });
 
 // ── AN UPDATE WAITS FOR THE ANSWER (an audit, 16 Dec 2026) ─────────────────────────────────────────
-// `docLinksRequestInFlight()` is what Operations holds an update's reload on (operations-app.js `_opsBusy`). Nothing
+// `docLinksRequestInFlight()` is what Operations holds an update's reload, and a way off the page, on. Nothing
 // anywhere named it: a lost `_inFlight--` would hold every update reload for good after one Check, and a lost `++`
 // would let a release reload the page mid-run, under the only report of what the run did. Through the real card, with
 // a fake page and a fetch the test answers by hand.
@@ -409,16 +409,17 @@ describe('initDocLinksCard — the page is busy exactly while an answer is out',
     const fakeEl = () => ({ disabled: false, hidden: false, className: '', textContent: '', children: /** @type {any[]} */ ([]),
         listeners: /** @type {Function[]} */ ([]), append(/** @type {any} */ c) { this.children.push(c); },
         addEventListener(/** @type {string} */ _ev, /** @type {Function} */ fn) { this.listeners.push(fn); },
-        fire() { return Promise.all(this.listeners.map(fn => fn())); } });
+        focus() {}, fire() { return Promise.all(this.listeners.map(fn => fn())); } });
 
-    /** Wire the card; `answer` is what each request does. @param {(settle: { ok: (r: any) => void, fail: (e: any) => void }) => void} onRequest */
-    function wire(onRequest) {
+    const ADMIN = { getIdTokenResult: async () => ({ token: 't' }) };
+    /** Wire the card; `answer` is what each request does. @param {(settle: { ok: (r: any) => void, fail: (e: any) => void }) => void} onRequest @param {() => Promise<any>} [whoIsHere] */
+    function wire(onRequest, whoIsHere = async () => ADMIN) {
         const els = { docLinksCheckBtn: fakeEl(), docLinksReplaceBtn: fakeEl(), docLinksResult: fakeEl() };
         const saved = globalThis.document;
         globalThis.document = /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => /** @type {any} */ (els)[id] ?? null, createElement: fakeEl });
         const fetchFn = /** @type {any} */ (() => new Promise((ok, fail) => onRequest({
             ok: (r) => ok({ ok: true, json: async () => r, text: async () => '' }), fail })));
-        initDocLinksCard({ auth: { currentUser: { getIdTokenResult: async () => ({ token: 't' }) } }, askToConfirm: async () => true, fetchFn });
+        initDocLinksCard({ whoIsHere, askToConfirm: async () => true, fetchFn });
         return { els, restore: () => { globalThis.document = saved; } };
     }
     const drain = async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); };
@@ -444,5 +445,27 @@ describe('initDocLinksCard — the page is busy exactly while an answer is out',
             await ran;
             assert.equal(docLinksRequestInFlight(), false, 'a run that threw left the page busy');
         } finally { console.warn = warn; restore(); }
+    });
+
+    // Pressed as the page opened, it read the sign-in before Firebase had restored it and blamed the connection.
+    test('a press waits for the sign-in, and one with nobody signed in says that, not the connection', async () => {
+        for (const [who, asks, says] of /** @type {Array<[any, number, RegExp|null]>} */ ([
+            [ADMIN, 1, null],
+            [null, 0, /^Couldn’t check the links: your admin sign-in couldn’t be confirmed on this device\. Sign out, sign back in, then try again\.$/],
+        ])) {
+            /** @type {(u: any) => void} */ let restored = () => {};
+            let requests = 0;
+            const { els, restore } = wire(s => { requests++; s.ok(report({ files: 0 })); }, () => new Promise(r => { restored = r; }));
+            const warn = console.warn; console.warn = () => {};
+            try {
+                const checked = els.docLinksCheckBtn.fire();
+                await drain();
+                assert.equal(requests, 0, 'asked before it knew who was asking');
+                restored(who);
+                await checked;
+                assert.equal(requests, asks);
+                if (says) assert.match(els.docLinksResult.children.at(-1).textContent, says);
+            } finally { console.warn = warn; restore(); }
+        }
     });
 });

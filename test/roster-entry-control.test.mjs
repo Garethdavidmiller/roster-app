@@ -337,12 +337,62 @@ describe('an absence answered "Swapped", then "Rest day — leave it"', () => {
         entryClick(el('yes'), s);
         assert.equal(s.chosen, 'entered', 'premise');
         entryClick(el('no'), s);
-        assert.equal(s.chosen, null, 'the row still read as entered with nothing entered');
+        assert.equal(s.entered, null, 'the row still read as entered with nothing entered');
+        assert.equal(s.chosen, 'free', 'an answer, as the same button is on a row the roster printed an absence on');
         assert.deepEqual(writes(s), []);
         const rowEl = drawRow(s);
         assert.equal(rowEl.querySelector('.roster-choice-btn--enter')?.getAttribute('aria-pressed'), 'false');
         assert.equal(rowEl.querySelector('.roster-act')?.textContent, 'Not recorded');
     });
+
+    // The same button cleared an earlier upload's shift where the roster printed the absence, and left it standing where
+    // the cell could not be read: the person was still down to work a day the admin had just called a rest day.
+    test('takes off what an EARLIER UPLOAD put on the day, and says so; a hand-made entry stays, and so does its tag', () => {
+        for (const [savedSource, clears] of /** @type {Array<[string, boolean]>} */ ([['roster_import', true], ['manual', false]])) {
+            const s = cell({ baseShift: 'RD', savedId: 'old', savedValue: WORKED, savedSource, draft: { type: 'sick', from: '', to: '', open: true, swap: 'no' } });
+            commitEntry(s);
+            const sent = collectRosterWrites(new Map([[KEY, s]]));
+            assert.deepEqual(sent.map((/** @type {any} */ w) => [w.replaceId, w.value, w.deleteOnly]), clears ? [['old', null, true]] : [], savedSource);
+            const rowEl = drawRow(s);
+            assert.equal(rowEl.querySelector('.roster-act')?.textContent, clears ? 'Will clear' : 'Not recorded');
+            assert.equal(/The entry saved there now is cleared/.test(rowEl.querySelector('.roster-entry-hint')?.textContent ?? ''), clears);
+            restore();
+        }
+    });
+
+    // Two readings, one picked, then "Neither — enter it", Absent, "Rest day — leave it": the row said "Not recorded" and
+    // Save wrote the reading.
+    test('un-picks a reading chosen before it: "Not recorded" is what Save does', () => {
+        const s = cell({ baseShift: 'RD', options: [{ value: WORKED, display: WORKED, guarded: null }], chosen: 0,
+            draft: { type: 'sick', from: '', to: '', open: true, swap: 'no' } });
+        commitEntry(s);
+        assert.deepEqual(writes(s), []);
+        const xmas = cell({ date: '2026-12-25', christmas: true, baseShift: 'RD', options: [{ value: WORKED, display: WORKED, guarded: null }], chosen: 0,
+            draft: { type: 'sick', from: '', to: '', open: true } });
+        commitEntry(xmas);
+        assert.deepEqual(writes(xmas), [], 'Christmas Day decides itself, so the pick goes there too');
+    });
+
+    test('until it is answered the pick stands, and the hint says that rather than "nothing is saved"', () => {
+        const at = (/** @type {any} */ chosen) => cell({ baseShift: 'RD', options: [{ value: WORKED, display: WORKED, guarded: null }], chosen,
+            draft: { type: 'sick', from: '', to: '', open: true } });
+        assert.match(entryControlHtml(KEY, at(0), TUE), /until you do, the reading you chose is what will be saved/);
+        assert.match(entryControlHtml(KEY, at(null), TUE), /nothing is saved for this day until you do/);
+    });
+
+    test('a kind that needs times takes the answer back, and so does a finished shift', () => {
+        const s = cell({ baseShift: 'RD', savedId: 'old', savedSource: 'roster_import', draft: { type: 'sick', from: '', to: '', open: true, swap: 'no' } });
+        commitEntry(s);
+        s.draft = { type: 'rdw', from: '', to: '', open: true };
+        commitEntry(s);
+        assert.equal(s.chosen, null, 'half typed, and Save would still clear the day');
+    });
+});
+
+test('an entry the same as the base roster says what becomes of the one saved there now', () => {
+    const on = (/** @type {string|null} */ savedId) => entryControlHtml(KEY, cell({ baseShift: 'RD', savedId, savedSource: 'manual', draft: { type: 'correction', from: '', to: '', open: true } }), TUE);
+    assert.match(on('old'), /nothing new is recorded for this day\. The entry saved there now is cleared\./);
+    assert.doesNotMatch(on(null), /is cleared/);
 });
 
 describe('commitEntry: a half-finished entry is nothing, and never un-picks a reading', () => {

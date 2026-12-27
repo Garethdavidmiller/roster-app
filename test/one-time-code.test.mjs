@@ -47,6 +47,8 @@ for (const [what, err, asked, want] of /** @type {Array<[string, unknown, object
         { retry: false, title: 'No code was made', says: /no longer signed in as the admin[\s\S]*sign in again/, never: /signal|Try again/ }],
     ['a refusal, in the server\'s words', answered(404, { error: 'A. Member has no account yet. Run Set up accounts first.' }), {},
         { retry: false, title: 'No code was made', says: /^A\. Member has no account yet\. Run Set up accounts first\.$/ }],
+    ['a refusal of the sign-in itself', answered(403, { error: 'Forbidden — admin claim required' }), {},
+        { retry: false, title: 'No code was made', says: /no longer signed in as the admin, so nothing has changed for A\. Member[\s\S]*sign back in/, never: /claim|Forbidden/ }],
     ['a refusal that is a web page', answered(404, '<!doctype html><title>Not Found</title>'), {},
         { retry: false, title: 'No code was made', says: /answered 404 without a reason/, never: /</ }],
     ['a fault the endpoint put into words', answered(503, { error: 'The code could not be saved, so there is none to give. Try again.' }), {},

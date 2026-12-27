@@ -13,25 +13,14 @@ import { CONFIG } from './roster-data.js';
 import { escapeHtml } from './html-utils.js';
 import { auth, getAccountSetupGaps } from './firebase-client.js';
 import { sessionReady, getFirebaseAuthError, restoreFirstAuthUser } from './session.js';
-import { fetchWithTimeout, isFetchTimeout, serverRefusal, serverAnswer } from './fetch-timeout.js';
-import { endpointSentence, isMarkup } from './operations-reset.js';
+import { fetchWithTimeout, isFetchTimeout, serverError } from './fetch-timeout.js';
+import { endpointSentence, answeredLine } from './operations-reset.js';
 import { functionUrl } from './function-url.js';
 import { reportWork } from './unsaved-work.js';
-import { asksReload, offerReload } from './status-text.js';
-import { andList } from './al-leave-words.js';
+import { asksReload, offerReload, setStatus, andList } from './status-text.js';
+import { focusStillWith } from './two-tap.js';
 
 const SETUP_AUTH_URL = functionUrl('setupRosterAuth');
-
-/**
- * The sentence for a run the server ANSWERED with an error: the endpoint's own `{ error }`, or, for a body with none
- * or a proxy's markup, the status and a next step.
- * @param {number} status @param {string} body @returns {string}
- */
-function setupFailureLine(status, body) {
-    const line = endpointSentence(body);
-    if (line) return `Couldn’t set up the accounts: ${line.replace(/[.\s]+$/, '')}.`;
-    return `Couldn’t set up the accounts: the server answered ${status}. Try again in a few minutes.`;
-}
 
 /** No Firebase user even after the restore: the sign-in is the cause, never the connection. */
 const SIGN_IN_UNCONFIRMED = 'Your admin sign-in couldn’t be confirmed on this device. Sign out, sign back in, then try again.';
@@ -47,15 +36,8 @@ const NO_ADMIN_HERE = new Error('No Firebase user on this device');
  */
 function gapsFailureLine(err) {
     if (err === NO_ADMIN_HERE) return 'Couldn’t check the accounts — your admin sign-in couldn’t be confirmed on this device. Sign out, sign back in, then try again.';
-    const refused = serverRefusal(err);
-    if (refused) return `Couldn’t check the accounts: ${isMarkup(refused.reason) ? `the server answered ${refused.status}` : refused.reason.trim().replace(/[.\s]+$/, '')}.`;
-    const answered = serverAnswer(err);
-    if (answered) {
-        const line = endpointSentence(answered.body);
-        return line ? `Couldn’t check the accounts: ${line.replace(/[.\s]+$/, '')}.`
-            : `Couldn’t check the accounts: the server answered ${answered.status}. Try again in a few minutes.`;
-    }
-    return 'Couldn’t check the accounts — check your connection.';
+    const answered = answeredLine(err);
+    return answered ? `Couldn’t check the accounts: ${answered}` : 'Couldn’t check the accounts — check your connection.';
 }
 
 /** An error's message as one sentence, so a next step can follow it. @param {unknown} err */
@@ -170,6 +152,19 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
 
 
     // The member and role lists are SERVER-OWNED (roster-members.json); the client only asks.
+
+    /**
+     * A disabled button lets go of the keyboard, and a removed one takes it: so a press inside a box that will hold the
+     * answer hands the focus to the box first.
+     * @param {HTMLElement} box @param {HTMLElement} pressed
+     */
+    const holdFocus = (box, pressed) => {
+        if (document.activeElement !== pressed) return;
+        box.tabIndex = -1;
+        box.focus({ preventScroll: true });
+    };
+    /** While a run is out the card starts no other: a second would clear the first one's report as it landed. @param {boolean} on */
+    const holdCard = (on) => { /** @type {HTMLButtonElement} */ (btn).disabled = on; /** @type {HTMLInputElement} */ (orphansCb).disabled = on; };
 
     // ── What is actually wrong right now ──
     // A skipped run of Set up accounts leaves no trace: a member looks correct everywhere until they try to sign in,
@@ -291,7 +286,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                 gapsEl.append(gapLine('auth-gap-line auth-gap-line--leaver',
                     leavers.length === 1 ? 'leaver can still sign in' : 'leavers can still sign in',
                     leavers,
-                    ['Tick the leavers box below, then select Set up accounts.']));
+                    ['Tick the leavers box below and select Set up accounts. It names who would be switched off: check the names, then select Confirm.']));
             }
         }
         gapsEl.hidden = false;
@@ -310,7 +305,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
         retryBtn.type = 'button';
         retryBtn.className = 'btn-action btn-secondary card-retry-btn';
         retryBtn.textContent = 'Try again';
-        retryBtn.addEventListener('click', () => { retryBtn.disabled = true; loadGaps(); });
+        retryBtn.addEventListener('click', () => { holdFocus(gapsEl, retryBtn); retryBtn.disabled = true; loadGaps(); });
         gapsEl.append(p, retryBtn);
         gapsEl.hidden = false;
     }
@@ -318,9 +313,10 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
     sessionReady.then(loadGaps).catch(() => {});   // loadGaps shows its own failures
 
     btn.addEventListener('click', async () => {
-        /** @type {HTMLButtonElement} */ (btn).disabled    = true;
+        const hadFocus = document.activeElement === btn;
+        holdCard(true);
         btn.textContent = 'Working…';
-        resultEl.classList.remove('visible');
+        resultEl.textContent = '';   // the box itself stays, so the answer is heard (operations-accounts.css)
 
         try {
             // An admin may press before the background sign-in completes.
@@ -345,7 +341,6 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
             // Firebase console CANNOT set one — RECOVERY_RUNBOOK.md → "Restoring a lost admin claim". Say so plainly.
             if (!tokenResult.claims.admin) {
                 resultEl.innerHTML = `<p class="auth-result-info"><span aria-hidden="true">⚠️</span> Your sign-in on this device doesn’t have admin access, so nothing was sent. Sign out, sign back in and try again. If it still says this, tell ${CONFIG.MASTER_ADMIN}: the way back is “Restoring a lost admin claim” in RECOVERY_RUNBOOK.md.</p>`;
-                resultEl.classList.add('visible');
                 return;   // or the fetch below 403s and the catch overwrites this guidance
             }
 
@@ -373,7 +368,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                     if (!r.ok) {
                         const e = await r.text();
                         const ours = r.status < 500 || !!endpointSentence(e);
-                        throw Object.assign(new Error(ours ? setupFailureLine(r.status, e) : `${RUN_UNKNOWN.gateway} ${RUN_UNKNOWN.next}`),
+                        throw Object.assign(new Error(ours ? `Couldn’t set up the accounts: ${answeredLine(serverError(r.status, e))}` : `${RUN_UNKNOWN.gateway} ${RUN_UNKNOWN.next}`),
                             ours ? { answered: true } : { answered: true, unknown: true });
                     }
                     return await r.json();
@@ -408,9 +403,13 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                 const confirmLabel = `Confirm — disable ${n} leaver${n !== 1 ? 's' : ''}`;
                 confirmBtn.textContent = confirmLabel;
                 resultEl.append(confirmBtn);
+                /** @type {HTMLElement|null} */ let lastFailure = null;
                 confirmBtn.addEventListener('click', async () => {
+                    holdFocus(resultEl, confirmBtn);
+                    holdCard(true);
                     confirmBtn.disabled = true;
                     confirmBtn.textContent = 'Disabling…';
+                    lastFailure?.remove();
                     try {
                         renderResult(await doSetup({ removeOrphans: true, confirmOrphanRemoval: true, confirmUids: previewedUids }), confirmBtn);
                         // The confirm provisions too, before the sweep, so it can reset somebody: Account status must
@@ -422,10 +421,15 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                         // only when nothing ran: after a run nobody knows the end of, the line's own next step is to
                         // look first.
                         const again = /** @type {{ unknown?: boolean }} */ (e)?.unknown ? '' : ' Select Confirm to try again.';
-                        resultEl.insertAdjacentHTML('beforeend', `<p class="auth-result-error"><span aria-hidden="true">⚠️</span> ${escapeHtml(sentenceOf(e))}${again}</p>`);
-                        offerReload(resultEl.lastElementChild);
+                        lastFailure = Object.assign(document.createElement('p'), { className: 'auth-result-error' });
+                        setStatus(lastFailure, `⚠️ ${sentenceOf(e)}${again}`);
+                        offerReload(lastFailure);
+                        resultEl.append(lastFailure);
                         confirmBtn.disabled = false;
                         confirmBtn.textContent = confirmLabel;
+                        if (document.activeElement === resultEl) confirmBtn.focus({ preventScroll: true });
+                    } finally {
+                        holdCard(false);
                     }
                 });
             };
@@ -452,7 +456,6 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                         resultEl.insertAdjacentHTML('beforeend', '<p class="auth-result-line">✓ No leaver accounts to disable.</p>');
                     }
                 }
-                resultEl.classList.add('visible');
             };
 
             // The leavers box makes this a DRY-RUN preview.
@@ -463,11 +466,11 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
         } catch (err) {
             resultEl.innerHTML = `<p class="auth-result-error"><span aria-hidden="true">⚠️</span> ${escapeHtml(sentenceOf(err))}</p>`;
             offerReload(resultEl.lastElementChild);
-            resultEl.classList.add('visible');
             console.error('[authSetup]', err);
         } finally {
-            /** @type {HTMLButtonElement} */ (btn).disabled    = false;
+            holdCard(false);
             btn.textContent = 'Set up accounts';
+            if (hadFocus && focusStillWith(btn)) btn.focus({ preventScroll: true });
         }
     });
 

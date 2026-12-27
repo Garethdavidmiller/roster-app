@@ -48,6 +48,7 @@ import { sameOverrideRecord } from './override-compare.js';
 import { replacedTypeOnWrite, replacedTypeForSwap } from './al-swapped-days.js';
 import { shiftValueToOverrideType, isZeroLengthRange, stripRdw } from './roster-cell-rules.js';
 import { formatWeekdayDate, parseISODate } from './date-format.js';
+import { andList } from './status-text.js';
 import { withSlowSaveNotice } from './slow-save.js';
 import { NO_SERVER_CODES as NO_SERVER } from './claim-retry.js';
 
@@ -234,8 +235,7 @@ export function refusalLine(days, { savedEarlier = false, redrawn = false, left 
         `${d.memberName} on ${formatWeekdayDate(parseISODate(d.date))}`;
     const shown = days.slice(0, 4).map(name);
     const more = days.length - shown.length;
-    const list = more > 0 ? `${shown.join(', ')} and ${more} more`
-        : shown.length > 1 ? `${shown.slice(0, -1).join(', ')} and ${shown[shown.length - 1]}` : (shown[0] ?? 'a day');
+    const list = (more > 0 ? `${shown.join(', ')} and ${more} more` : andList(shown)) || 'a day';
     const one = days.length <= 1;
     const lead = savedEarlier ? 'Part of the roster was saved, but not the rest' : 'Nothing was saved';
     return `${lead}: ${list} changed after the roster was read. `

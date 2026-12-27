@@ -108,8 +108,8 @@ conflict would show "AL" on both sides, so its cost is asked by the leave sheet 
   writes the roster's own `SICK` stamped `replacedType` via `replacedTypeForSwap`, because
   without that stamp `isOverrideDisplaySuppressed` hides an absence on a rest-day base. Leave asks
   nothing (above), and so does entering it in the review's entry control.
-- **"Rest day — leave it" writes nothing new, but removes an earlier record on that day**, because the
-  PDF now says it is not a working day (`guardedWrites`, `deleteOnly`) — an UPLOAD's record, never a hand-made one.
+- **"Rest day — leave it" writes nothing new, but removes an earlier UPLOAD's record on that day**
+  (`restClearsUpload`), never a hand-made one; so does the same answer to an unreadable cell.
 - **Over leave or a rest day entered BY HAND, or an earlier upload's rest day, the absence is asked the same way**
   (owner, 23 Dec 2026). Only "swapped" replaces a hand-made entry.
 - **Unanswered writes nothing** — asked, never defaulted — and **Skip all takes an answer back** (an

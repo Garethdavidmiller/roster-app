@@ -19,7 +19,7 @@
 import { createLightbox } from './overlay.js';
 import { isFetchTimeout, serverRefusal, serverAnswer } from './fetch-timeout.js';
 import { RESET_NOT_SENT } from './account-calls.js';
-import { LOST_PHONE, isMarkup, endpointSentence } from './operations-reset.js';
+import { LOST_PHONE, isMarkup, endpointSentence, isSignInRefusal } from './operations-reset.js';
 import { londonClock, londonDate, formatWeekdayDate } from './date-format.js';
 import { HAVE_CODE_LABEL } from './login-markup.js';
 
@@ -55,6 +55,10 @@ export function codeFailure(name, err, { lostDevice = false } = {}) {
                 message: `This device couldn’t renew your admin sign-in — usually because there is no signal — so nothing was sent and nothing has changed for ${name}.\n\nCheck the connection, then select Try again.` } };
     }
     const refused = serverRefusal(threw);
+    if (isSignInRefusal(refused)) {
+        return { retry: false, note: { title: 'No code was made',
+            message: `This page is no longer signed in as the admin, so nothing has changed for ${name}.\n\nSign out, sign back in, then give ${name} a code.` } };
+    }
     if (refused) {
         return { retry: false, note: { title: 'No code was made', message: isMarkup(refused.reason)
             ? `The server answered ${refused.status} without a reason this page can show. Nothing has changed for ${name}.` : refused.reason } };
