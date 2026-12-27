@@ -420,7 +420,7 @@ export const SAVE_WORDS = Object.freeze({
     // "Remove this leave?" over a swapped or changed day (REPLACED_ANSWERS).
     removeReplaced: 'Yes, remove it',
     keepReplaced: 'No, keep it',
-    intro: 'Only the people you confirm are saved. For each of them, leave on the sheet that the app is missing is added, and leave in the app that the sheet doesn’t have is removed, where the line under it says so. Each day is checked again as it is written, and a day somebody has changed since this check is left as it is.',
+    intro: 'Only the people you confirm are saved. For each of them, leave on the sheet that the app is missing is added, leave in the app that the sheet doesn’t have is removed, and an allowance that differs is set to the sheet’s figure, where the line about it says so. Each day is checked again as it is written, and a day somebody has changed since this check is left as it is.',
     removedSince: 'Removed in the app since this sheet was last saved here, so the Save will not put it back. If it should be there, add it in Admin.',
     // A day an earlier Save brought into line that now holds a shift or an absence.
     changedSince: 'Changed in the app since this sheet was last saved here, so the Save will not write over it. If it should be leave, use Change a Shift on the Admin page.',

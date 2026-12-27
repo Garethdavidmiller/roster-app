@@ -1021,27 +1021,6 @@ test('App Notices: an empty archive shows its message, with no empty list left i
         'an empty group is still offered to a screen reader').toHaveCount(0);
 });
 
-// …and the other half of the same rule: a list that is NOT hidden is still drawn, so the companion above can only ever
-// take an empty archive's list away.
-test('App Notices: an archive with a notice in it lists it', async ({ page }) => {
-    await page.setViewportSize({ width: 1366, height: 900 });
-    await seedSession(page);
-    await page.addInitScript(() => localStorage.setItem('myb_app_notices', JSON.stringify([{
-        id: 'e2e-filled', title: 'A notice you have read', section: 'Calendar', date: '2026-11-01',
-        body: 'Its words.', archivedAt: new Date().toISOString(),
-    }])));
-    await page.goto(CARD_HOST);
-    await openMenu(page);
-    const toggle = page.locator('#navGuidesToggle');
-    if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
-    await page.locator('.nav-panel-link--notices').click();
-    await expect(page.locator('#navNoticesLightbox')).toBeVisible();
-    await expect(page.locator('#navNoticesList .notices-item'), 'the read notice is listed').toHaveCount(1);
-    await expect(page.locator('#navNoticesList .notices-item-title')).toHaveText('A notice you have read');
-    await expect(page.locator('#navNoticesList'), 'the list is drawn').toBeVisible();
-    await expect(page.locator('#navNoticesEmpty'), 'no "nothing here" beside a notice').toBeHidden();
-});
-
 // WHAT A RECORD HOLDS IS SHOWN AS TEXT, NEVER RUN AS MARKUP, AND ITS DATE IS WRITTEN IN FULL (App Notices review, 24 Nov
 // 2026). The archive is this device's storage, which any script on the origin can write: the drawer sets every field
 // with textContent, and a refactor to innerHTML would run a stored <img onerror>. The date is stored short because it is
@@ -1060,7 +1039,12 @@ test('App Notices: a stored record is shown as text, never run, and its date in 
     if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
     await page.locator('.nav-panel-link--notices').click();
     await expect(page.locator('#navNoticesLightbox')).toBeVisible();
-    await expect(page.locator('#navNoticesList .notices-item-title')).toHaveText('<img src=x onerror="window.__ran=1">A title');
+    // …and the other half of the test above: a list that is NOT hidden is drawn, one record in it, and nothing says it is empty.
+    await expect(page.locator('#navNoticesList .notices-item')).toHaveCount(1);
+    await expect(page.locator('#navNoticesList'), 'the list is drawn').toBeVisible();
+    await expect(page.locator('#navNoticesEmpty'), 'no "nothing here" beside a notice').toBeHidden();
+    await expect(page.locator('#navNoticesLightbox').getByRole('heading', { level: 2 })).toHaveText(/App Notices/);
+    await expect(page.locator('#navNoticesList').getByRole('heading', { level: 3 }), 'a list gone through by its titles').toHaveText('<img src=x onerror="window.__ran=1">A title');
     await expect(page.locator('#navNoticesList .notices-item-body')).toHaveText('<script>window.__ran=1</script>Its words.');
     await expect(page.locator('#navNoticesList img, #navNoticesList script, #navNoticesList b')).toHaveCount(0);
     expect(await page.evaluate(() => /** @type {any} */ (window).__ran ?? null)).toBeNull();

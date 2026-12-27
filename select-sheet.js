@@ -394,7 +394,8 @@ export function enhanceSelect(select, opts = {}) {
             drawName: opts.drawName,
             focusOnPick: opts.focusOnPick,
             onPick: value => {
-                if (select.value === value) return;
+                // …nor one a rebuild took out from under the open sheet: setting it would leave the control empty.
+                if (select.value === value || !Array.from(select.options).some(o => /** @type {HTMLOptionElement} */ (o).value === value)) return;
                 select.value = value;
                 select.dispatchEvent(new Event('input',  { bubbles: true }));
                 select.dispatchEvent(new Event('change', { bubbles: true }));

@@ -276,8 +276,8 @@ const MEANING = {
         // Admin's own (a shift type, the edited row, leave's answers, the leave year) left with its rules for admin.css at 2.9.
     },
     'links-selector.css': {
-        'Satin: the view you are on, in the NAVY BAR — raised on the bar, its tile in its own colour mixed into the bar\'s navy, as the Calendar\'s bar draws every tile': [
-            '.sp-selbar .selector-view-btn[aria-pressed="true"]', '.sp-selbar .selector-view-btn[aria-pressed="true"] .btn-ico',
+        'Satin: the view you are on, in the NAVY BAR — raised on the bar; its tile is every other tile\'s (owner, 27 Dec 2026)': [
+            '.sp-selbar .selector-view-btn[aria-pressed="true"]',
         ],
         'Satin: the view you are on, ON A COMPUTER, where the bar is a row in the page — RAISED PAPER in a sunken track, as the grade tabs (owner, 10 Dec 2026: "Do it")': [
             'body .sp-selbar--inpage .selector-view-btn[aria-pressed="true"]',
@@ -335,27 +335,6 @@ function navyTintOnly(fill) {
     return all.length > 0 && tints.length === all.length && tints.every(m => Number(m[1]) <= NAVY_TINT_MAX);
 }
 
-/**
- * A tile IN THE NAVY BAR (Satin's `.sp-bar`) is drawn as its own colour mixed into the bar's navy — on a navy ground
- * the navy is the ground showing through, not "a button that acts". The one other form a named exception may take:
- * `color-mix(in oklab, var(--k) N%, var(--primary-blue))`, in a selector under `.sp-bar` or `.sp-selbar`, and no
- * other navy in the fill.
- * @param {string} sel @param {string} fill
- */
-function onTheNavyBar(sel, fill) {
-    const all = fill.match(/var\(--primary-blue[\w-]*\)/g) ?? [];
-    const mixes = [...fill.matchAll(/color-mix\(in oklab,\s*var\(--k\)\s+\d+(?:\.\d+)?%,\s*var\(--primary-blue\)\)/g)];
-    return /\.sp-(?:sel)?bar\b/.test(sel) && all.length > 0 && mixes.length === all.length;
-}
-
-test('a tile on the navy bar may be its colour mixed into the bar\'s navy — and nothing else may', () => {
-    const mix = 'color-mix(in oklab, var(--k) 48%, var(--primary-blue))';
-    assert.equal(onTheNavyBar('.sp-selbar .x[aria-pressed="true"] .btn-ico', mix), true);
-    assert.equal(onTheNavyBar('.day-row.active', mix), false, 'off the bar');
-    assert.equal(onTheNavyBar('.sp-selbar .x.active', 'var(--primary-blue)'), false, 'solid navy on the bar');
-    assert.equal(onTheNavyBar('.sp-selbar .x.active', `${mix}, var(--primary-blue)`), false, 'a mix beside solid navy');
-});
-
 test('the navy a named exception may wear is a pale tint, never navy itself', () => {
     assert.equal(navyTintOnly('color-mix(in oklab, var(--primary-blue) 7%, white)'), true);
     assert.equal(navyTintOnly('radial-gradient(closest-side, color-mix(in oklab, var(--primary-blue) 22%, white) 62%, transparent 66%)'), true);
@@ -386,7 +365,7 @@ test('a chosen control fills with its page\'s colour — or is a choice with a m
                 // even a solid blue"). An unnamed rule gets no navy at all, tint or not.
                 if (/var\(--primary-blue/.test(fill[1])) {
                     const named = Object.values(MEANING[sheet] ?? {}).some(list => list.includes(sel));
-                    if (named && (navyTintOnly(fill[1]) || onTheNavyBar(sel, fill[1]))) { seen.add(`${sheet} ${sel}`); continue; }
+                    if (named && navyTintOnly(fill[1])) { seen.add(`${sheet} ${sel}`); continue; }
                     offenders.push(`${sheet}: ${sel} → ${fill[1].trim()} (navy)`); continue;
                 }
                 if (/var\(--page-accent\)/.test(fill[1])) { accented++; continue; }

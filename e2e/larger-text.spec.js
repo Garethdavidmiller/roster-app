@@ -11,6 +11,7 @@
  */
 import { test, expect, withInventedMember } from './fixtures.js';
 import { crowdedText, isTouchProject, mountNotices, openRosterReview, scaleText, seedCalendarMember, seedMemberSession, seedSession, stubUsageReads, waitForPageSettled, atRest } from './helpers.js';
+import { STATES } from './satin-states.js';
 import { APP_PAGES, GUIDE_PAGES } from '../scripts/app-pages.mjs';
 import { CONFIG, isCutoffDate, teamMembers } from '../roster-data.js';
 import { sundayOf } from '../date-format.js';
@@ -58,26 +59,21 @@ for (const p of [...APP_PAGES, ...GUIDE_PAGES]) {
     });
 }
 
-test('larger text: the Calendar\'s Team View, About and the menu', async ({ page }) => {
+test('larger text: the Calendar\'s Team View', async ({ page }) => {
     await seedCalendarMember(page);
     await page.goto('/');
     await page.locator('#teamViewBtn').click();
     await expect(page.locator('#teamHelpBtn')).toBeVisible();
     await readable(page, 'Team View');
-    await page.reload();
-    await page.locator('.header img').click();
-    await expect(page.locator('#iconLightbox')).toHaveClass(/visible/);
-    await readable(page, 'About', '#iconLightbox');
-    await page.reload();
-    await page.locator('#navMenuBtn').click();
-    await expect(page.locator('#navPanel')).toHaveClass(/open/);
-    await readable(page, 'the menu', '#navPanel');
 });
 
 test('larger text: signing in, the roster upload\'s review, and the Links Selector beside your own', async ({ page }) => {
     await page.goto('/admin.html');
     await expect(page.locator('#loginOverlay')).toBeVisible();
     await readable(page, 'the sign-in card');
+    // The name over it takes a second line at this size, and the card, which stood a fixed way down, covered it.
+    expect(await page.evaluate(() => ['.app-header', '#loginCard'].map(s => Math.round(/** @type {Element} */ (document.querySelector(s)).getBoundingClientRect()[s === '#loginCard' ? 'top' : 'bottom']))).then(([foot, top]) => top - foot),
+        'the card starts under the app\'s name').toBeGreaterThanOrEqual(0);
     await seedSession(page, CONFIG.ADMIN_NAMES[0]);
     await openRosterReview(page);
     await readable(page, 'the roster review');
@@ -85,6 +81,56 @@ test('larger text: signing in, the roster upload\'s review, and the Links Select
     await expect(page.locator('.cmp-table')).toBeVisible();
     await readable(page, 'With mine');
 });
+
+// THE WINDOWS THE PAGES SHARE (windows audit, 27 Dec 2026): six faults at once, in windows nothing had opened with larger text. What
+// `crowdedText` cannot see: words under a button (About's ✕, a question's tick box), a second choice cut by its card, a list that slides
+// sideways (it calls that reachable), a choice wider than its box ("December"), a squashed arrow, and a sample code broken in two.
+/** @param {Element} box */
+const windowFaults = (box) => {
+    /** @type {string[]} */ const out = [];
+    const shown = (/** @type {string} */ sel) => [...box.querySelectorAll(sel)].filter(e => e.checkVisibility() && e.clientWidth > 2);
+    const buttons = shown('button'), walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        const words = n.textContent?.trim(), on = n.parentElement;
+        if (!words || !on?.checkVisibility() || on.closest('option') || getComputedStyle(on).pointerEvents === 'none') continue;   // About's line under Print is part of its row
+        const range = document.createRange(); range.selectNodeContents(n);
+        const foot = (on.closest('.dialog-words') ?? on.closest('.dialog-message'))?.getBoundingClientRect().bottom ?? Infinity;   // these scroll above their buttons
+        const lines = [...range.getClientRects()].filter(r => r.top < foot);
+        const under = buttons.find(b => !b.contains(n) && (x => lines.some(r => Math.min(r.right, x.right) - Math.max(r.left, x.left) > 5 && Math.min(r.bottom, x.bottom, foot) - Math.max(r.top, x.top) > 4))(b.getBoundingClientRect()));
+        if (under) out.push(`"${words}" runs under ${under.getAttribute('aria-label') ?? under.textContent}`);
+        if (/^[A-Z0-9]{4}-/.test(words) && lines.length > 1) out.push(`${words} is broken in two`);
+    }
+    for (const e of shown('*')) if (/auto|scroll/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 1) out.push(`${e.id || e.className} slides sideways`);
+    for (const b of shown('.dialog-other')) if (b.scrollHeight > b.clientHeight + 1 || b.getBoundingClientRect().bottom > box.getBoundingClientRect().bottom) out.push(`"${b.textContent}" is cut by the card`);
+    for (const b of shown('.dialog-btn')) if (b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().left < box.getBoundingClientRect().left + 8) out.push(`"${b.textContent}" is wider than the card`);
+    for (const e of shown('.dialog-words, .dialog-message')) if (/auto/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 2 && !e.classList.contains('has-more')) out.push(`${e.className} is cut with nothing to say there is more`);
+    for (const b of shown('.dp-nav-btn')) if (b.clientWidth < b.clientHeight - 1) out.push(`${b.getAttribute('aria-label')} is squashed`);
+    for (const s of /** @type {HTMLSelectElement[]} */ (shown('select'))) {
+        const cs = getComputedStyle(s), pen = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d'));
+        pen.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const room = s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        for (const o of s.options) if (pen.measureText(o.text).width > room + 1) out.push(`"${o.text}" is cut in its box`);
+    }
+    return out;
+};
+const RECORD = [{ id: 'greatCentralNotice', title: 'The Great Central Railway', section: 'Calendar', date: '15 Sep 2026', body: 'Some words about the station.' }];
+for (const [what, state, root] of [['About', 'calendar-about', '#iconLightbox'], ['App Notices', 'menu-notices', '#navNoticesLightbox'],
+    ['the week chooser', 'admin-week-picker', '#datePickerLightbox'], ['the month chooser', 'calendar-month-sheet', '#monthJumpOverlay'],
+    ['Travel', 'calendar-travel', '#travelSheet'], ['a ? panel', 'admin-tips', '#tipsLightbox'], ['signing in with a code', 'settings-signin-code', '#loginOverlay'],
+    ['a question with a tick box', 'ops-code-question', '.dialog-lb-content'], ['a question with a long list', 'pay-replace-question', '.dialog-lb-content']]) {   // the menu at 2×: nav-drawer-look.spec.js
+    test(`larger text: ${what}, whole and clear of its buttons`, async ({ page }) => {
+        await page.clock.setFixedTime(new Date(2026, 8, 20, 9, 0));   // inside the record's six months
+        await page.addInitScript(r => localStorage.setItem('myb_app_notices', JSON.stringify(r)), RECORD);
+        await STATES[state](page);
+        await expect(page.locator(root)).toBeVisible();
+        if (state === 'menu-notices') await expect(page.locator('.notices-item-date'), 'premise: the record is listed').toHaveText('15 September 2026');
+        for (const [k, by] of [[1.3, 1.3], [2, 2 / 1.3]]) {
+            await scaleText(page, by);
+            await atRest(page);
+            expect([...await crowdedText(page, root), ...await page.locator(root).evaluate(windowFaults)], `${what} at ${k}× text`).toEqual([]);
+        }
+    });
+}
 
 // Two states a page reaches only with something in it. The month that could not be checked drew its card over the
 // month's own name and arrows, and cut "Try again" off its foot, so the one way on was the part a reader could not see.
@@ -142,6 +188,7 @@ for (const [file, url] of [['index.html', '/'], ['admin.html', '/admin.html'], [
             if (id === ids[0]) await scaleText(page, 2);   // once: every notice is in the page
             await atRest(page);
             expect(await crowdedText(page, `#${id}`), `${id} at 2× text`).toEqual([]);
+            expect(await page.locator(`#${id}`).evaluate(e => e.scrollWidth - e.clientWidth), `${id} at 2× text: past its card's side`).toBeLessThanOrEqual(1);   // cut where the card scrolls, so `crowdedText` never sees it
             await show(false);
         }
     });

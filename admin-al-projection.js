@@ -354,10 +354,10 @@ export function alsoNote(parts) {
     return said.length ? `. <span class="preview-also">Also: ${said.join('; <br>')}</span>` : '';
 }
 
-/** The worked Sundays a range sets as rest days, as its preview names them; '' for none.
+/** The Sundays a range sets as rest days — a shift, or a Spare day, on the base roster — as its preview names them; '' for none.
  *  @param {number} n @returns {string} */
 export function sundayShiftWords(n) {
-    return n ? `${n === 1 ? '1 Sunday shift set as a rest day' : `${n} Sunday shifts set as rest days`} (Sundays aren’t contracted)` : '';
+    return n ? `${n === 1 ? '1 rostered Sunday set as a rest day' : `${n} rostered Sundays set as rest days`} (Sundays aren’t contracted)` : '';
 }
 
 /**

@@ -179,6 +179,10 @@ export const STATES = {
     'pay-check-end': check('DDSSSSSS', { otH: 0, otM: 0 }),
     'pay-check-tax': check('DS D codeyes'),
     'pay-check-match': check('S'),
+    'pay-replace-question': async p => {
+        await pay(p); await openCard(p, 'payTransferCard'); await tap(p, '#ptPasteFold summary');
+        await p.locator('#ptPaste').fill(JSON.stringify({ format: 'myb-paycalc-backup', version: 1, member: ME, slug: ME.toLowerCase().replace(/[^a-z]/g, ''), data: { [`myb_pc_${ME.toLowerCase().replace(/[^a-z]/g, '')}_p20`]: '{"satH":1,"satM":0}' } }));
+        await tap(p, '#ptPasteGo'); await p.locator('.dialog-overlay.visible').waitFor(); },
     'pay-signin': async p => { await on(p); await p.goto('/paycalc.html'); await p.locator('#loginCard').waitFor(); },
     // ── The Links Selector ──
     'selector-month': selector,
@@ -225,4 +229,5 @@ export const STATES = {
     'hard-accounts': async p => { await p.addInitScript(n => { const w = /** @type {any} */ (window); w.__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [{ id: n, memberName: n, workEmail: 'wilhelmina.featherstonehaugh-marchbanks@chilternrailways.co.uk' }], passwordStatus: [], resetRequests: [] } }; }, ADMIN);
         await seedSession(p, ADMIN); await on(p); await p.goto('/operations.html'); await tap(p, '#accountStatusChevron'); await tap(p, `[data-member="${ADMIN}"] .acct-row-head`);   // one person with an email, open…
         await tap(p, '.acct-row-head'); await tap(p, '.acct-row .email-set-btn'); },   // …and one without, being given one
+    'ops-code-question': async p => { await STATES['hard-accounts'](p); await tap(p, `[data-member="${ADMIN}"] .btn-acct-code`); },
 };

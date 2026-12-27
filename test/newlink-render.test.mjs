@@ -383,6 +383,8 @@ test('the start, once it has come, is said as it now stands', () => {
 test('the weeks key explains a night only where a proposal has one, and the note under the grid names the printed sheets\' "line" and "SP"', () => {
     assert.doesNotMatch(renderWeeksKey(PROPOSALS), /Night/, 'none of the three has a night');
     assert.match(renderWeeksKey(PROPOSALS), /Late — starts at 11:00 or after/);
+    const rows = [...renderWeeksKey(PROPOSALS).matchAll(/<\/span>([^<]+?) — /g)].map(m => m[1]), tip = CARD_TIPS.weeks.sections[0].items.find(i => /in the key/.test(i.html))?.html ?? '';
+    assert.deepEqual([rows, rows.filter(r => !tip.includes(r))], [['Early', 'Late', 'RD', 'Cover week'], []], 'the ? panel names every row of the key');
     const withNight = { ...PROPOSALS[0], patterns: { ...PROPOSALS[0].patterns, 2: { ...PROPOSALS[0].patterns[2], mon: '21:30-05:30' } } };
     const key = renderWeeksKey([withNight]);
     assert.match(key, /nl-d--night[\s\S]*Night — starts at 21:00 or after, or before 04:00/);

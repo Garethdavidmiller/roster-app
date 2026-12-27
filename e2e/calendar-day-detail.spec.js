@@ -857,10 +857,6 @@ for (const who of /** @type {const} */ (['member', 'manager'])) {
 // panel on every pointer type (v23.59), so the only way a pointer reaches the calculator is
 // `#dayDetailPayBtn`, which `personalActionsAllowed` governs. What these tests watch is the thing
 // that has broken before: the button appearing, or not appearing, for the wrong person.
-// ONE MUTATION IN THE KEYBOARD TEST PROVABLY CANNOT FAIL: making `navigateToPaycalc` return `true`
-// after a REFUSAL is caught, but making it return `false` after a SUCCESSFUL jump changes nothing
-// observable — `window.location` is already leaving the page, so the panel it would then open is
-// torn down before it can be seen.
 
 test('calendar: a click on a pay day opens the panel and offers no jump from a colleague’s month', async ({ page }) => {
     await withInventedMember(page, { name: 'S. Siexample', currentWeek: 17 });
@@ -887,63 +883,29 @@ test('calendar: a click on a pay day opens the panel and offers no jump from a c
 // (Your OWN pay day, through the panel to the calculator on its own payslip: "YOUR OWN pay-marked day still offers the pay
 // estimate", above. A second test of it here asked only that the address held some date, until 24 Dec 2026.)
 
-test('calendar: a refused Enter opens the day panel rather than doing nothing', async ({ page }, info) => {
+// BY KEYBOARD TOO, ON YOUR OWN CALENDAR AND A COLLEAGUE'S (owner, 27 Dec 2026). Enter jumped to Pay from your own pay cells until
+// then, so a keyboard never reached that day's panel, nor "Your period in numbers" in it. Both kinds of cell, each chosen by its mark.
+test('calendar: Enter on a payday or a cut-off opens that day’s panel, with Pay one press further on your own', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'Enter on a focused cell is the keyboard route');
     await withInventedMember(page, { name: 'S. Siexample', currentWeek: 17 });
-    // THE DIRECTION A CARELESS FIX GETS WRONG, and the one route v23.59 deliberately left alone:
-    // the keyboard still jumps straight to the calculator from a pay cell, because it has neither a
-    // hover tooltip nor a visible button to aim at. Refusing the jump is right; refusing it and
-    // returning would leave Enter dead on exactly those days. So the refusal has to HAND OVER.
-    // BOTH BRANCHES, SEPARATELY SELECTED: the Enter handler treats a PAYDAY and a CUT-OFF differently
-    // (a cut-off resolves to its own payday first). The first cut of this test picked "the first
-    // pay-marked day in the month" — the CUT-OFF — so a mutation that broke the payday branch outright
-    // sailed through it. Measured, not reasoned.
-    await seedMemberSession(page, 'G. Miller');
-    await page.addInitScript(() => localStorage.setItem('myb_roster_selected_member', 'S. Siexample'));
-    await page.goto('/');
-    await expect(page.locator('.calendar-day').first()).toBeVisible();
-
-    for (const kind of ['paydayIso', 'cutoffIso']) {
-        const idx = await page.evaluate((k) => [...document.querySelectorAll('.calendar-day:not(.other-month)')]
-            .findIndex(c => c.dataset[k]), kind);
-        expect(idx, `the month has no ${kind} day to focus`).toBeGreaterThan(-1);
-        await page.locator('.calendar-day:not(.other-month)').nth(idx)
-            .evaluate(el => /** @type {HTMLElement} */ (el).focus());
-        await page.keyboard.press('Enter');
-        await expect(page.locator('#dayDetailLightbox'), `${kind}: Enter must hand over to the panel`)
-            .toBeVisible();
-        expect(page.url(), `${kind}: and it must not have jumped`).not.toContain('paycalc');
-        // …and the panel it opened carries no personal action either, on the same colleague's day.
-        await expect(page.locator('#dayDetailPayBtn')).toBeHidden();
-        await page.locator('#dayDetailClose').click();
-        await expect(page.locator('#dayDetailLightbox')).toBeHidden();
-    }
-});
-
-// …AND ON YOUR OWN CALENDAR ENTER GOES STRAIGHT TO THE PAYSLIP THAT DAY BELONGS TO (test audit, 22 Dec 2026). The test
-// above holds the refusal; nothing held the jump itself. A cut-off resolves to its own payday first (calendar-keyboard.js),
-// and with Enter on a cut-off day opening the calculator on the cut-off's own date — no payday at all — the unit suite
-// and every browser test passed. Both kinds, each chosen by its own mark, in a pinned month that has one of each.
-test('calendar: Enter on YOUR OWN payday or cut-off opens the calculator on that payslip', async ({ page }, info) => {
-    test.skip(isTouchProject(info), 'Enter on a focused cell is the keyboard route');
     await page.clock.setFixedTime(new Date('2026-11-16T09:00:00Z'));
     await seedMemberSession(page, 'G. Miller');
-    for (const kind of /** @type {const} */ (['cutoffIso', 'paydayIso'])) {
+    for (const shown of ['G. Miller', 'S. Siexample']) {
+        await page.addInitScript(name => localStorage.setItem('myb_roster_selected_member', name), shown);
         await page.goto('/');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
-        const marked = await page.evaluate((k) => {
-            const cells = [...document.querySelectorAll('.calendar-day:not(.other-month)')];
-            const at = cells.findIndex(c => /** @type {HTMLElement} */ (c).dataset[k]);
-            return { at, iso: at === -1 ? '' : /** @type {HTMLElement} */ (cells[at]).dataset[k] ?? '' };
-        }, kind);
-        expect(marked.at, `the month has no ${kind} day to focus`).toBeGreaterThan(-1);
-        const payday = kind === 'paydayIso' ? marked.iso : paydayForCutoff(marked.iso);
-        expect(payday, `premise: ${marked.iso} has a payday`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-        if (kind === 'cutoffIso') expect(payday, 'premise: a cut-off is not its own payday').not.toBe(marked.iso);
-        await page.locator('.calendar-day:not(.other-month)').nth(marked.at).evaluate(el => /** @type {HTMLElement} */ (el).focus());
-        await page.keyboard.press('Enter');
-        await page.waitForURL(/paycalc\.html\?payday=/);
-        expect(new URL(page.url()).searchParams.get('payday'), `${kind} ${marked.iso}: Enter opened the calculator on another payslip`).toBe(payday);
+        for (const kind of ['paydayIso', 'cutoffIso']) {
+            const idx = await page.evaluate(k => [...document.querySelectorAll('.calendar-day:not(.other-month)')]
+                .findIndex(c => /** @type {HTMLElement} */ (c).dataset[k]), kind);
+            expect(idx, `the month has no ${kind} day to focus`).toBeGreaterThan(-1);
+            await page.locator('.calendar-day:not(.other-month)').nth(idx).evaluate(el => /** @type {HTMLElement} */ (el).focus());
+            await page.keyboard.press('Enter');
+            await expect(page.locator('#dayDetailLightbox'), `${shown}, ${kind}: Enter did not open the panel`).toBeVisible();
+            for (const id of ['#dayDetailPayBtn', '#dayDetailPeriodBtn']) await expect(page.locator(id)).toBeVisible({ visible: shown === 'G. Miller' });
+            await page.keyboard.press('Escape');
+            await expect(page.locator('#dayDetailLightbox')).toBeHidden();
+        }
+        expect(page.url(), 'Enter opened the calculator').not.toContain('paycalc');
     }
 });
 

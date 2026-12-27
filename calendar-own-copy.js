@@ -109,7 +109,7 @@ export function createOwnCopy(deps) {
             if (!days) return false;
             const card = mountLockCard({ id: 'calendarSnapshot', className: 'cal-snapshot' });
             card?.appendChild(deps.buildCalendarContainer(getDisplayMonth(), getDisplayYear(), { member, snapshot: days }));
-            // A "Jump to month" button only on the live grid, which holds its handlers: here Enter would do
+            // A "Jump to a month" button only on the live grid, which holds its handlers: here Enter would do
             // nothing.
             const heading = card?.querySelector('.month-year');
             if (heading) for (const attr of ['role', 'tabindex', 'aria-label']) heading.removeAttribute(attr);

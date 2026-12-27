@@ -129,13 +129,15 @@
 
         .month-jump-selects {
             display: flex;
+            flex-wrap: wrap;
             margin-bottom: 18px;
         }
 
-        /* Two halves, over the buttons' two, at every width: at their own widths they stood narrower, centred over them. */
+        /* Two halves, over the buttons' two, at every width: at their own widths they stood narrower, centred over them. Never
+           narrower than the longest month: at 200% text "November" read "Novem", so there one stands above the other. */
         .month-jump-selects select {
-            flex: 1 1 50%;
-            min-width: 0;
+            flex: 1 1 0;
+            min-width: min-content;
             padding: 8px 10px;
             font-family: inherit;
             cursor: pointer;

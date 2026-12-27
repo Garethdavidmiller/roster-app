@@ -183,6 +183,8 @@ export function createDrawerLightboxes({ burger, entry, info, notices: noticesFl
                 header.appendChild(dateEl);
                 const titleEl = document.createElement('div');
                 titleEl.className = 'notices-item-title';
+                titleEl.setAttribute('role', 'heading');   // a list that can run to fifty is gone through by its titles
+                titleEl.setAttribute('aria-level', '3');
                 titleEl.textContent = n.title || '';
                 const bodyEl  = document.createElement('div');
                 bodyEl.className = 'notices-item-body';

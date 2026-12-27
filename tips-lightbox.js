@@ -76,6 +76,9 @@ export function initTipsLightbox(cardTips, { getIsAdmin, trigger = { selector: '
     if (!lb || !titleEl || !bodyEl) return null;
 
     const lightbox = createLightbox({ overlay: lb, content: content ?? undefined, closeBtn: closeBtn ?? undefined });
+    // Headings, this and each section's: a screen reader goes by them through the glossary's forty lines.
+    titleEl.setAttribute('role', 'heading');
+    titleEl.setAttribute('aria-level', '2');
 
     /**
      * @param {any} tips
@@ -86,7 +89,7 @@ export function initTipsLightbox(cardTips, { getIsAdmin, trigger = { selector: '
         for (const section of tips.sections) {
             if (section.adminOnly && !isAdmin) continue;
             if (section.staffOnly &&  isAdmin) continue;
-            if (section.heading) html += `<div class="tips-lb-section">${escapeHtml(section.heading)}</div>`;
+            if (section.heading) html += `<div class="tips-lb-section" role="heading" aria-level="3">${escapeHtml(section.heading)}</div>`;
             for (const item of section.items) {
                 if (item.adminOnly && !isAdmin) continue;
                 if (item.staffOnly &&  isAdmin) continue;

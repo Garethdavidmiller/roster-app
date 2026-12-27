@@ -27,16 +27,15 @@ const _curTy  = currentTaxYear();
 const _prevTy = TAX_YEARS[TAX_YEARS.indexOf(_curTy) - 1] ?? null;
 const HPP_WHEN_TIP = 'It is paid as a <strong>single lump sum on the first January payslip after the tax year ends</strong> — '
     + 'it doesn’t appear on any other payslip. '
-    + (_prevTy ? `So your January ${_prevTy.hppPaidJan} payslip carries the premium for ${_prevTy.label}, if you worked here then, and the premium for ${_curTy.label} comes on your January ${_curTy.hppPaidJan} payslip. `
-               : `So the premium for ${_curTy.label} comes on your January ${_curTy.hppPaidJan} payslip. `)
-    + 'The estimate builds up across the payslips you’ve entered for that tax year.';
+    + (_prevTy ? `So your January ${_prevTy.hppPaidJan} payslip carries the premium for ${_prevTy.label}, if you worked here then, and the premium for ${_curTy.label} comes on your January ${_curTy.hppPaidJan} payslip.`
+               : `So the premium for ${_curTy.label} comes on your January ${_curTy.hppPaidJan} payslip.`);
 
 /** @typedef {{ icon: string, html: string }} HelpItem */
 /** @typedef {{ heading?: string, items: HelpItem[] }} HelpSection */
 /** @type {Record<string, { title: string, sections: HelpSection[] }>} */
 export const HELP_CONTENT = {
   hours: {
-    title: 'Your Hours — how it works',
+    title: 'Your Hours This Period',
     sections: [
       { heading: 'What to enter', items: [
         { icon: '📄', html: CONTRACT_TIP },
@@ -44,12 +43,12 @@ export const HELP_CONTENT = {
         { icon: '☑️', html: '<strong>None of those on a payslip?</strong> A payslip with only ordinary weekday shifts has nothing to type, because your basic pay is worked out already. Tick <strong>No special-rate hours on this payslip</strong> under the rows, so the payslip counts as entered in <strong>This tax year so far</strong> and your Holiday Pay Premium. <strong>Fill these from your calendar</strong> ticks it for you on any payslip whose calendar has none. Type hours in later and the tick goes.' },
       ]},
       { heading: 'Sundays, bank holidays and Boxing Day', items: [
-        { icon: '☀️', html: 'A Sunday you worked goes in <strong>Sunday Working</strong>, never in Rest Day Working — Sunday is uncontracted, so every Sunday hour is 1.5× whether or not it was in your roster. Your payslip calls it “RDW&nbsp;Sun&nbsp;1.5”, which is the one place the two look alike.' },
+        { icon: '☀️', html: 'A Sunday you worked goes in <strong>Sunday Working</strong>, never in Rest Day Working — Sunday is uncontracted, so every Sunday hour is 1.5× whether or not it was in your roster, except on 26 December, which is Boxing Day Working. Your payslip calls it “RDW&nbsp;Sun&nbsp;1.5”, which is the one place the two look alike.' },
         { icon: '🏛️', html: '<strong>Bank holiday rows</strong> appear automatically on a payslip whose dates include one. “Bank Holiday Rostered” is for contracted shifts on a bank holiday; “Bank Holiday Overtime” is for hours beyond your rostered shift on a bank holiday, or for a rest day on one worked as extra. A bank holiday swapped for a weekday is “Bank Holiday Rostered”.' },
-        { icon: '🎁', html: 'Boxing Day rows only appear on the January payslip — they’re hidden the rest of the time. Boxing Day 3× is for shifts worked on 26 December itself, whatever day of the week it falls on. A substitute bank holiday — the weekday given in place of a Christmas Day or Boxing Day that falls at a weekend — is an ordinary bank holiday: Bank Holiday Rostered if you were rostered, Bank Holiday Overtime if you worked it as extra. Never Boxing Day.' },
+        { icon: '🎁', html: 'The <strong>Boxing Day Working</strong> row only appears on the January payslip — it’s hidden the rest of the time. Boxing Day 3× is for shifts worked on 26 December itself, whatever day of the week it falls on. A substitute bank holiday — the weekday given in place of a Christmas Day or Boxing Day that falls at a weekend — is an ordinary bank holiday: Bank Holiday Rostered if you were rostered, Bank Holiday Overtime if you worked it as extra. Never Boxing Day.' },
       ]},
       { heading: 'Filling from your calendar', items: [
-        { icon: '🗓️', html: 'If your name is in the roster, a hint card at the top of this section shows your special shifts for the payslip — Saturday, Sunday, bank holiday, Bank Holiday Overtime, overtime, Rest Day Working (RDW) and Boxing Day. Its figures appear in the boxes in gold and count in this estimate straight away, but they are <strong>not saved</strong> yet — <strong>Suggested, not saved</strong> marks them. <strong>Fill from calendar</strong>, selecting one of its rows, or typing anything on the payslip saves them, and only saved figures count in <strong>This tax year so far</strong>, the Holiday Pay Premium and back pay. Once you’ve entered or saved values, the button reads <strong>Replace with calendar values</strong> as a reminder it will overwrite them, which can’t be undone.' },
+        { icon: '🗓️', html: 'If your name is in the roster, the <strong>From your calendar</strong> box at the top of this card shows your special shifts for the payslip — Saturday, Sunday, bank holiday, Bank Holiday Overtime, overtime, Rest Day Working (RDW) and Boxing Day. Its figures appear in the boxes in gold and count in this estimate straight away, but they are <strong>not saved</strong> yet — <strong>Suggested, not saved</strong> marks them. <strong>Fill from calendar</strong>, selecting one of its rows, or typing anything on the payslip saves them, and only saved figures count in <strong>This tax year so far</strong>, the Holiday Pay Premium and back pay. Once you’ve entered or saved values, the button reads <strong>Replace with calendar values</strong> as a reminder it will overwrite them, which can’t be undone.' },
         // A weekday rest day recorded as an ordinary shift is the ONE swap never guessed; a Saturday or bank holiday
         // swap is predicted, and weekday RDW records are counted (invariant 11).
         { icon: '🔍', html: 'When you’re online, the counts include the shift changes on your calendar — from the weekly roster, or recorded on the Admin page — not just your usual shift pattern. If the card says <strong>⚠ Usual pattern only</strong>, those changes haven’t loaded: the button then fills empty rows only, and leaves figures you’ve entered or saved as they are. A Saturday or bank holiday recorded as an ordinary shift on a rest day — a weekday swapped for it — counts as rostered (Rostered Saturday, Bank Holiday Rostered); one recorded as Rest Day Working counts as RDW or Bank Holiday Overtime. One thing it will not guess: a weekday rest day recorded as an ordinary shift. That is usually a swap, which needs nothing here — but if you came in as extra work, enter the hours in Rest Day Working yourself. It is deliberately cautious, and never invents a figure.' },
@@ -62,11 +61,12 @@ export const HELP_CONTENT = {
       { heading: 'Good to know', items: [
         { icon: '✂️', html: 'The <strong>cut-off date</strong> is the last shift date counted on this payslip — shifts <em>on</em> it count. Only shifts <strong>after</strong> it go on the next payslip.' },
         { icon: '⚡', html: 'Each entry updates the estimate and saves as you type. Hours as a decimal are fine: type 7.5 and it becomes 7h 30m.' },
+        { icon: '🧾', html: 'When the payslip arrives, the <strong>Check Your Payslip</strong> card compares it with this page. If what went into your bank is different, it goes down the lines with you, in your payslip’s own words, until you find the one that differs. There are two kinds of payslip, one with an Hours column and one without, and it asks which is yours.' },
       ]},
     ],
   },
   settings: {
-    title: 'Your Settings — what everything means',
+    title: 'Your Settings',
     sections: [
       { heading: 'Your pay', items: [
         // How a promotion is priced is read here, on demand (invariant 17).
@@ -75,17 +75,17 @@ export const HELP_CONTENT = {
         { icon: '🏙️', html: `<strong>London Allowance (£${_curTy.londonAllow.toFixed(2)} a payslip):</strong> a supplement paid alongside your hourly pay, included automatically — you don’t need to enter it. The figure shown is the current one; like your hourly rate it <strong>steps when a pay award lands</strong>, and a past payslip keeps the allowance you were actually paid then.` },
       ]},
       { heading: 'Deductions', items: [
-        { icon: '🧾', html: '<strong>Tax code:</strong> in the middle of your payslip, under Tax Details, or near the top on the right if yours has no Hours column (for example, 1257L). HMRC sets it, and it tells payroll how much of your pay is tax-free. The number is your tax-free pay for the year without its last digit — 1257L is about £12,570. BR taxes all of this job’s pay at 20%, usually because your tax-free pay is used by another job. A K code means tax owed from elsewhere is collected through this job. An S in front means Scottish rates. Most Marylebone staff are on 1257L. If you’re unsure, check your payslip or contact payroll. If W1, M1 or X comes after the code, type that too — it means each payslip is taxed on its own, and Year to Date figures are then not used.' },
+        { icon: '🧾', html: '<strong>Tax code:</strong> in the middle of your payslip, under Tax Details, or near the top on the right if yours has no Hours column (for example, 1257L). HMRC sets it, and it tells payroll how much of your pay is tax-free. The number is your tax-free pay for the year without its last digit — 1257L is about £12,570. BR taxes all of this job’s pay at 20%, usually because your tax-free pay is used by another job. A K code means tax owed from elsewhere is collected through this job. An S in front means Scottish rates. Most Marylebone staff are on 1257L. If you’re unsure, check your payslip, or ask Resources or your manager. If W1, M1 or X comes after the code, type that too — it means each payslip is taxed on its own, and Year to Date figures are then not used.' },
         // A typed figure does NOT carry forward: every other payslip takes its own default from PENSION_STEPS.
         { icon: '🏦', html: '<strong>Pension contribution:</strong> your payslip calls this “Smart RPS CR Scheme” — it’s the same thing. <strong>Pension is saved separately for each payslip</strong>: the app fills in the usual amount for each payslip and moves it by itself when a pay award changes it. If a payslip shows a different figure, type it in while viewing that payslip — it changes that payslip only, so repeat it on each one that differs. The label next to the field shows which payslip you’re editing.' },
         { icon: '🚫', html: '<strong>Not in the pension scheme:</strong> tick this if you have opted out of or left the Railways Pension Scheme (RPS), then pick the <strong>first payslip with no pension deduction</strong>. That date is the whole point of the control — earlier payslips keep the pension they were actually paid with, so they still match. If you rejoin later, untick it while viewing the first payslip that has a deduction again.' },
-        { icon: '🎓', html: '<strong>Student loan:</strong> only set a plan if you see a student loan deduction line on your payslip. If you repay by direct debit (not through your wages), leave this as None. The plan number is printed on your payslip next to the deduction — choose the matching one. If you can’t find it, the plan follows where your student finance came from and when your course started: from <strong>England</strong>, Plan 2 for a course started September 2012 to July 2023, and Plan 5 from August 2023; from <strong>Wales</strong>, Plan 2 from September 2012; from England or Wales before September 2012, Plan 1; from <strong>Scotland</strong>, Plan 4; from <strong>Northern Ireland</strong>, Plan 1. (Plan 5 repayments only started on 6 April 2026, so it has no effect on 2025/26 payslips.) A plan applies to every payslip — if one payslip didn’t deduct it, tick <strong>Student loan was not deducted on this payslip</strong> under Hours → Unusual deductions or corrections.' },
+        { icon: '🎓', html: '<strong>Student loan:</strong> only set a plan if you see a student loan deduction line on your payslip. If you repay by direct debit (not through your wages), leave this as None. Your payslip calls it “Student Loans”. If it prints a plan number beside it, choose the matching one. If not, the plan follows where your student finance came from and when your course started: from <strong>England</strong>, Plan 2 for a course started September 2012 to July 2023, and Plan 5 from August 2023; from <strong>Wales</strong>, Plan 2 from September 2012; from England or Wales before September 2012, Plan 1; from <strong>Scotland</strong>, Plan 4; from <strong>Northern Ireland</strong>, Plan 1. (Plan 5 repayments only started on 6 April 2026, so it has no effect on 2025/26 payslips.) A plan applies to every payslip — if one payslip didn’t deduct it, tick <strong>Student loan was not deducted on this payslip</strong> under Hours → Unusual deductions or corrections.' },
         { icon: '📚', html: '<strong>Postgraduate Loan:</strong> a separate tick, below the plan. If you have a postgraduate (master’s/doctoral) loan it is repaid on top of any undergraduate plan, so you can have both a plan number selected and this ticked at once.' },
       ]},
     ],
   },
   accuracy: {
-    title: 'Year to Date Figures — why they help',
+    title: 'Year to Date Figures',
     sections: [
       { heading: 'Why they help', items: [
         { icon: '⚖️', html: 'By default, the app divides your tax-free allowance equally across all 13 payslips of the year. This is usually accurate, but can drift if you had an unusually high or low payslip earlier in the year.' },
@@ -102,7 +102,7 @@ export const HELP_CONTENT = {
     ],
   },
   hpp: {
-    title: 'Holiday Pay Premium (HPP) — what it is',
+    title: 'Holiday Pay Premium (HPP)',
     sections: [
       { heading: 'What it is', items: [
         { icon: '🏖️', html: 'When you take annual leave, Chiltern only pays your <strong>basic contracted rate</strong> — you miss out on overtime, Rest Day Working and Sunday pay for those days.' },
@@ -120,7 +120,7 @@ export const HELP_CONTENT = {
     ],
   },
   backpay: {
-    title: 'Pay Rise Back Pay — how it works',
+    title: 'Pay Rise Back Pay',
     sections: [
       { heading: 'How it works', items: [
         { icon: '📈', html: 'Use this when a pay award is <strong>backdated to 1 April</strong>. Chiltern calculate the rate difference across every payslip since April, then pay the total on one payslip.' },
@@ -135,7 +135,7 @@ export const HELP_CONTENT = {
         // Payroll taxes cumulatively, so a lump reaches a higher rate only if the year's pay does (not on a week 1 /
         // month 1 code); without Year to Date figures this calculator prices the payslip on its own.
         { icon: '🧾', html: 'Tax and National Insurance come off the lump like any pay, so you receive less than the figure shown here. On most tax codes payroll works your tax out over the whole year so far, so the lump only reaches a higher tax rate if your pay for the year does; on a week 1 or month 1 code (W1, M1 or X) it is taxed with that payslip alone. With Year to Date figures entered from the payslip before it, this calculator does the same; without them it works that payslip out on its own and may show more tax on the lump than payroll takes.' },
-        { icon: '🧩', html: 'On the payslip itself the back pay may not be one line: it can be spread across several — Basic Pay, Overtime, RDW, the London Allowance and so on — rather than printed as one figure. Add them together and type the total under <strong>Enter the amount from your payslip</strong>: the estimate stays beside it, with the difference.' },
+        { icon: '🧩', html: 'On the payslip itself the back pay may not be one line: it can be spread across several — Basic Pay, Overtime, RDW, the London Allowance and so on — rather than printed as one figure. On a payslip with no Hours column, each of those lines ends in “(Back&nbsp;Pay)”. Add them together and type the total under <strong>Enter the amount from your payslip</strong>: the estimate stays beside it, with the difference.' },
       ]},
     ],
   },

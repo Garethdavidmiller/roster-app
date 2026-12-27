@@ -70,7 +70,7 @@ export function overlayHtml(pageLabel, alternative, about, showBackLink = true) 
         <div class="login-field">
             <label for="loginCode">Your code</label>
             <input type="text" id="loginCode" autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="24" aria-describedby="loginCodeHint">
-            <div id="loginCodeHint" class="login-hint">Ten letters and numbers, like J7KM-42PX-QT.</div>
+            <div id="loginCodeHint" class="login-hint">Ten letters and numbers, like <span>J7KM-42PX-QT</span>.</div>
         </div>
         <div class="login-field">
             <label for="loginNewPw">New password</label>

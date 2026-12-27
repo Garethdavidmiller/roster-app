@@ -198,7 +198,7 @@
     /* Fill colours for the speed bands. --warning-amber is a dark TEXT amber (low lightness); as a
     swatch/bar fill it reads brown, so brighten it toward the brand gold for an obvious "amber". */
     --speed-good: var(--success-green);
-    --speed-ok:   color-mix(in oklch, var(--warning-amber) 42%, var(--accent-gold));
+    --speed-ok:   color-mix(in oklab, var(--warning-amber) 42%, var(--accent-gold));
     --speed-bad:  var(--error-red);
     /* NOT COLOUR ALONE. To red-green colour blindness the green and the
     red bands are close to one colour, and the "By page" bars carry no numbers at all — so the slow

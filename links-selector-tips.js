@@ -54,11 +54,11 @@ function selectorTips(now) {
                     : 'Days before the link starts show your roster today, where you have one, quietly inside a dashed edge: you work it until then.' },
                 { icon: '📋', html: `A <strong>cover week</strong> shows as Spare: ${COVER_WEEK_WORDS}` },
                 { icon: '💼', html: SUNDAY_OVERTIME_WORDS },
-                { icon: '🎄', html: 'On Christmas Day and Boxing Day, a day you’d be due at work is annual leave that doesn’t come off the allowance.' },
+                { icon: '🎄', html: 'On Christmas Day and Boxing Day, a day you’d be due at work is annual leave that doesn’t come off the&nbsp;allowance.' },
                 { icon: '🚫', html: 'No leave, absence or changed shift is shown: only the link itself.' },
             ] },
             { heading: 'The totals', items: [
-                { icon: '🔢', html: 'Under each month, and each year, is what it adds up to: <strong>earlies, lates, rest days and full weekends off</strong>, then nights, spare days and Sunday shifts where there are any. In With mine they are rows at the bottom, one number for each column.' },
+                { icon: '🔢', html: 'Under each month, and each year, is what it adds up to: <strong>earlies, lates, rest days and full weekends off</strong>, then nights, spare days, Sunday shifts and Christmas leave where there are any. In With mine they are rows at the bottom, one number for each column.' },
                 { icon: '🛋️', html: 'A <strong>full weekend off</strong> is a Saturday and the Sunday after it, both rest days.' },
                 { icon: '💼', html: 'Sunday shifts are counted on their own, because they are overtime, not among the earlies and lates.' },
                 { icon: '📋', html: 'Every day of a cover week counts as a spare day, though only four of them become shifts, set nearer the time.' },

@@ -65,6 +65,7 @@ mock.module('../calendar-overrides.js', { namedExports: {
 } });
 const { dayMarkers, weekContext } = await import('../calendar-renderer.js');
 const { shiftWords, shiftExplanation } = await import('../shift-words.js');
+const { GLOSSARY } = await import('../glossary.js');
 
 // THE WORDS FOR A DAY ARE ONE LADDER (shift-words.js), which takes SHIFT_KIND_LABELS from roster-data.js. The
 // renderer imports it, and Team Week View names its cells with it rather than a ladder of its own: its own said
@@ -120,6 +121,11 @@ describe('every marker a CELL can wear, the panel names', () => {
                 'whole failure this file exists to prevent: a symbol shown back to the member ' +
                 'with nothing said about it');
         }
+    });
+
+    test('the Glossary draws a bank holiday and the pay cut-off with the calendar\'s own markers', () => {
+        const icon = Object.fromEntries(dayMarkers({ isBH: true, isCutoff: true }).map(m => [m.label, m.icon]));
+        for (const g of [{ is: 'Bank holiday', term: 'BH' }, { is: 'Pay cut-off', term: 'Pay cut-off' }]) assert.equal(GLOSSARY.find(e => e.term === g.term)?.icon, icon[g.is], g.is);
     });
 
     test('Today is the one marker with no cell emoji, and it still carries a glyph', () => {
@@ -211,6 +217,12 @@ describe('the three kinds whose name does not explain them get a sentence that d
     });
     test('Rest Day Working says it is a rest day worked as extra, paid as overtime', () => {
         assert.equal(shiftExplanation('RDW', false), 'A rest day worked as extra, paid as overtime.');
+        assert.equal(shiftExplanation('RDW', false, new Date(2026, 10, 19)), shiftExplanation('RDW', false), 'a Thursday');
+    });
+    // Both can be a day the roster had a shift on, and the panel says so in its next line (audit, 27 Dec 2026).
+    test('…but a Sunday, or Boxing Day whatever day it falls on, is never called a rest day', () => {
+        assert.equal(shiftExplanation('RDW', false, new Date(2026, 10, 22)), 'A Sunday shift is Rest Day Working, paid as overtime, because Sundays are not part of the contract.');
+        for (const year of [2026, 2027]) assert.equal(shiftExplanation('RDW', false, new Date(year, 11, 26)), 'A shift on Boxing Day is Rest Day Working, paid at the Boxing Day rate.');
     });
     test('every Other flavour says it stands in for the turn, and its rest-day form says how it is paid', () => {
         for (const f of Object.keys(OTHER_FLAVOURS)) {

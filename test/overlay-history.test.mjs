@@ -598,8 +598,9 @@ describe('confirmDialog — a dismissal, a button, and a second tap during the f
                 contains: (/** @type {string} */ c) => cls.has(c), toggle: (/** @type {string} */ c, /** @type {boolean} */ on) => (on ? cls.add(c) : cls.delete(c)) },
             setAttribute: (/** @type {string} */ k, /** @type {any} */ v) => { attrs[k] = String(v); },
             getAttribute: (/** @type {string} */ k) => attrs[k] ?? null, hasAttribute: (/** @type {string} */ k) => k in attrs,
-            appendChild: (/** @type {any} */ c) => { e.children.push(c); return c; }, remove() {},
-            focus() { /** @type {any} */ (global.document).activeElement = e; },
+            appendChild: (/** @type {any} */ c) => { e.children.push(c); c.parent = e; return c; }, remove() {},
+            closest: (/** @type {string} */ sel) => (cls.has(sel.slice(1)) ? e : e.parent?.closest(sel) ?? null),
+            focus(/** @type {any} */ how) { /** @type {any} */ (global.document).activeElement = e; e.focusedWith = how; },
             addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { (listeners[t] ??= []).push(fn); },
             removeEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { listeners[t] = (listeners[t] ?? []).filter(f => f !== fn); },
             fire: (/** @type {string} */ t, /** @type {Record<string, any>} */ event = {}) => (listeners[t] ?? []).slice().forEach(fn => fn({ target: e, preventDefault() {}, ...event })),
@@ -848,8 +849,10 @@ describe('confirmDialog — a dismissal, a button, and a second tap during the f
         assert.equal(described?.textContent, OPTION.hint);
         assert.equal(/** @type {any} */ (global.document).activeElement, d.box,
             'focus opens on the one choice the dialog asks for, so Space ticks it and Tab reaches the buttons');
-        const children = d.overlay.children[0].children;
-        assert.ok(children.indexOf(d.row) < children.indexOf(find(d.overlay, 'dialog-actions')), 'the option reads before the buttons');
+        assert.deepEqual(d.box.focusedWith, { preventScroll: true }, 'the question opens at its first line, not scrolled to its box (larger text)');
+        const words = find(d.overlay, 'dialog-words'), children = d.overlay.children[0].children;
+        assert.deepEqual(words.children, [find(d.overlay, 'dialog-message'), d.row], 'the message and its option scroll as one');
+        assert.ok(children.includes(words) && children.indexOf(words) < children.indexOf(find(d.overlay, 'dialog-actions')), 'and read before the buttons');
     });
 
     test('with no hint the box is described by nothing, rather than by an empty line', async () => {
