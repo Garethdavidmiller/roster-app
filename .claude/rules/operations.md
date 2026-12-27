@@ -4,6 +4,8 @@ paths:
   - "operations.css"
   - "operations-*.css"
   - "operations-*.js"
+  - "doc-upload.js"
+  - "huddle.js"
   - "test/operations-*.test.mjs"
   - "al-leave-*.js"
   - "al-line-move*.js"

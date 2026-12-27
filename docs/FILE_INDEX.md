@@ -217,7 +217,7 @@ roster-app/
 ├── notif.js ← Web Push state, subscribe and unsubscribe; the client's VAPID key
 ├── display-mode.js ← is this an installed app; is it iOS
 ├── select-sheet.js ← the app's OWN dropdown; the native `<select>` stays as the value holder
-├── overlay.js ← the overlay layer's front door: `createLightbox`, scroll lock, dialogs. Import overlay-history, -focus, -panel-scroll and card-collapse from here
+├── overlay.js ← the overlay layer's front door: `createLightbox`, scroll lock, dialogs. Import overlay-history, -focus, -panel-scroll, -tap and card-collapse from here
 ├── overlay-history.js ← the Android Back stack and `followLinkOutOf`
 ├── overlay-focus.js ← the Tab trap and focus guard
 ├── overlay-panel-scroll.js ← a scrolling panel's "more below" fade and pinned ✕
@@ -422,9 +422,9 @@ roster-app/
 ├── paycalc-calc.js ← the pay maths: tax, NI, loans, gross, grades, tax years
 ├── paycalc-price-and-paint.js ← the ONE price-and-paint pass (`createCalculate`)
 ├── paycalc-card-inputs.js ← what each back-pay and premium control re-runs
-├── paycalc-check-card.js ← its taps
-├── paycalc-check-html.js ← its words and markup
-├── paycalc-check.js ← its rules
+├── paycalc-check-card.js ← "Check Your Payslip" on the page: its taps and drawing
+├── paycalc-check-html.js ← "Check Your Payslip": its words and markup
+├── paycalc-check.js ← "Check Your Payslip": its rules
 ├── paycalc-hours-inputs.js ← what typing in the Hours card's boxes does
 ├── paycalc-settings-inputs.js ← what changing a Settings box re-runs
 ├── paycalc-help.js ← the Pay Calculator's `?` words
@@ -461,7 +461,7 @@ roster-app/
 ├── upload-commit.js ← what an AMBIGUOUS commit means after a document upload
 ├── documents-client.js ← the document collections and their upload sequence
 ├── own-password.js ← re-authenticating with, and changing, one's OWN password
-├── account-calls.js ← the browser's side of three account endpoints
+├── account-calls.js ← the browser's side of the account endpoints: codes, resets, the audit
 ├── analytics-client.js ← Firestore I/O for the error log and counters
 ├── doc-retention.js ← the six-month document sweep: the browser's only destructive act on shared data
 ├── index.css / admin.css / paycalc.css / operations.css / settings.css ← each page's stylesheet; its header names its parts

@@ -478,7 +478,7 @@ function settleRdwMarkers(entry, colRead) {
         const rowV = entry.shifts[d];
         if (!isRead(rowV)) continue;
         if (colRead[d] === `RDW|${rowV}`) {
-            console.warn(`[parseRosterPDF] ${entry.memberName} ${d}: column scan kept an RDW marker the row read dropped — upgraded to "${colRead[d]}"`);
+            console.warn(`[parseRosterPDF] ${entry.memberName} ${d}: column scan kept an RDW marker the row read dropped — put back`);
             entry.shifts[d] = colRead[d];
         } else if (rowV === `RDW|${colRead[d]}`) {
             colRead[d] = rowV;   // row kept the marker the scan dropped — align the comparison

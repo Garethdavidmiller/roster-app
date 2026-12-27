@@ -1237,8 +1237,8 @@ What a dialog, a label or a card's inside takes is §0.1. Held by `e2e/satin-sta
   names on one line, a longer one ending in "…", so three days fit beside it on a phone; from 800px every name stands whole (§12: ask
   before changing it). **"Who's on with me" is the other way
   round** (owner, 16 Dec 2026; `index-team.css` → `.tv-onwith-name`): its job is to name them, so a long name takes a second line.
-- **A bar of words and buttons wraps when it runs out of room** (Admin's Unsaved bar: the words keep an `8em` floor, so at the normal size it
-  is one line, and at large text the buttons drop beneath the words).
+- **A bar of words and buttons wraps when it runs out of room** (Admin's Unsaved bar: a `6em` floor under the words, so one
+  line on a 360px phone, two at large text).
 - **Which screen answers which question**: 375 × 667 whether it FITS (the design width, the shortest phone), 320px the narrowest, and
   **360 × 780 what it SPENDS** (§0.4 step 5); ×1.3 text on each, and **2× text**, Android's largest, through `a11y.spec.mjs`.
 
@@ -1263,7 +1263,7 @@ kinds of day, then the marks (today and the corner's emoji), which on a phone ta
 - **A tall portrait screen grows the days, not the month**: from 1024px wide, upright and 1200px tall (an iPad Pro), the days are square and
   their words a step up. On a tall tablet under 1024px, Team's card is as tall as its table, as the month is.
 - **The short laptop's month fits with its key and its dock.** Under 800px tall the days are 2 : 1; under 720px a SIX-week month's are flatter
-  still (9 : 4), its times at the body's size, set close. Under the masthead (1024 to 1199px wide, an iPad Air on its side) a six-week month takes 2 : 1
+  still (56px tall: at 9 : 4 a wide laptop's days pushed the key under the dock), its times at the body's size, set close. Under the masthead (1024 to 1199px wide, an iPad Air on its side) a six-week month takes 2 : 1
   to 899px tall.
 
 **Every page**
@@ -1311,7 +1311,7 @@ The staff copy rules are `.claude/rules/staff-copy.md`. What a DESIGN change add
 
 ## 10. The checks — run them, don't eyeball
 
-**What fails the build.** These run in CI on every push, the browser ones in Chromium and in iPhone WebKit; a change is not done while one is red.
+**What fails the build.** These run in CI on every branch, the browser ones in Chromium and iPhone WebKit; a change is not done while one is red.
 
 | Test | Holds |
 |---|---|

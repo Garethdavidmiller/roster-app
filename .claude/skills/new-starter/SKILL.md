@@ -5,8 +5,8 @@ description: Full checklist for onboarding a new staff member. Invoke this skill
 
 # New starter checklist
 
-Run through the steps in the order they are numbered, and skip only a step whose heading limits it
-to some starters or calls it optional. The order matters most at step 3: the login can be made only
+Run through the steps in the order they are numbered (step 6 waits for their own first sign-in), and
+skip only a step whose heading limits it to some starters or calls it optional. The order matters most at step 3: the login can be made only
 once step 2's functions deploy has finished.
 
 ## Step 1 — `roster-member-data.js` (always required; re-exported by `roster-data.js`)
@@ -74,8 +74,9 @@ reached the server — read it once that deploy has finished, never before. If t
 
 ## Step 6 — Pay calculator verification (mid-year CEA and CES joiners only — the calculator does not open for a Dispatcher or a manager: `gradeForRole` returns null)
 
-- [ ] Log in as the new member, open pay calculator, check the joining period shows the info banner and correct pro-rated contracted hours
-- [ ] Joining period = the pay period whose cutoff is on or after the start date
+- [ ] **On their own device, once they have signed in (so after step 7). Never sign in as them**: the app makes whoever does choose a new password there and then (`password-force.js`), and the surname in their welcome email would no longer let them in
+- [ ] Open the Pay Calculator with them, and check the joining period shows the 📅 “You joined on …” line with the right pro-rated contracted hours
+- [ ] Joining period = the FIRST pay period whose cut-off is on or after the start date
 - [ ] Expected pro-rated hours = `Math.round(140 × daysEmployed / totalDays)`, the two counts as `proRateDays` (`paycalc-calc.js`) computes them — the period's days, and the days from the start date to the cut-off, both inclusive
 
 ## Step 7 — tell them it exists (optional, but nothing else does)

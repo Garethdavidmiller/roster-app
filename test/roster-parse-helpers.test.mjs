@@ -816,6 +816,22 @@ describe('applySundayScanCorrections', () => {
         assert.deepEqual(applySundayScanCorrections(entries, { 'G. Miller': 'blank' }, true, DATES), ['G. Miller']);
         assert.equal(entries[0].shifts[SUN_DATE], '06:00-14:00');
     });
+    test('no line of the log quotes a cell: beside a name it can be the reason for an absence', () => {
+        const [SUN, ...REST] = DATES;
+        const week = (/** @type {string} */ sun, /** @type {string} */ sat) => Object.fromEntries([[SUN, sun], ...REST.map(d => [d, 'RD']), [DATES[6], sat]]);
+        /** @type {string[]} */ const lines = [];
+        const real = console.warn;
+        console.warn = (...a) => lines.push(a.join(' '));
+        try {
+            const name = 'Q. Example';
+            applySundayScanCorrections([{ memberName: name, shifts: week('UNKNOWN|SURGERY', blankCellMeaning(6, 'Sat')) }], { [name]: 'blank' }, true, DATES);
+            applySundayScanCorrections([{ memberName: name, shifts: week('06:00-14:00', 'RD') }], { [name]: 'blank' }, true, DATES);
+            applySundayScanCorrections([{ memberName: name, shifts: week('06:00-14:00', 'RD') }], { [name]: 'RDW 06:00-14:00' }, true, DATES);
+            settleDisputedSundays([{ memberName: name, shifts: week('06:00-14:00', 'RD') }], [name], { ran: false, unmatched: [] }, DATES, { [name]: 'blank' });
+        } finally { console.warn = real; }
+        assert.equal(lines.length, 4, 'each still says what was done');
+        for (const line of lines) assert.doesNotMatch(line, /surgery|06:00|unknown/i, `the log quoted the cell: ${line}`);
+    });
     test('Case A: sundayScan=RD, and OFF — the rest code the CES and bilingual sheets print — trigger it too', () => {
         // Without OFF among the rest codes, a slid CES or bilingual week is taken at face value here.
         for (const off of ['RD', 'OFF', 'Off']) {

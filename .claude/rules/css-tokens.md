@@ -287,7 +287,7 @@ figure …); a token promises its sharers change together, and the one repeated 
 splash word and a statistic — a false coupling. Only a size repeated across genuinely the same element earns
 a token.
 
-## Sentence case, three weights, titles a step larger (owner, 29 Nov 2026)
+## Sentence case, three weights, and the titles (owner, 29 Nov 2026)
 
 - **Sentence case, not capitals.** No label, heading or badge is set in `text-transform: uppercase`;
   its words are sentence case at the source ("Taken", "Tax code"). A short form keeps its capitals (RDW,
@@ -298,13 +298,10 @@ a token.
 - **Three weights: 400, 600, 700** — reading, a quiet label or status, a title or label to scan.
 - **Equal-width figures are NOT set on `body`**: Inter's `tnum` widens the hyphen (7.4 → 10.4px at 16px)
   and brackets. `tabular-nums` stays per rule, by column.
-- **Titles a step larger** *(base)*: the month heading 26px from 480px, 28px from 1024px (a phone keeps 24: at 25
-  the week note dropped beneath the widest month at 375px); the Calendar's header 22px, 20px on a phone
-  (18px under 360px, 16px on its side); every page's header title 20px (15px to 480px, 22px from 768px);
-  the day panel's shift line 21px (17.5px under 360px); the leave panel's title 20px; About's name
-  `--type-large`. **Measured and left:** card titles (above), the overlay title role
-  (`.tips-lb-title`, notices, dialogs — a notice title wrapped at 20px) and the
-  guides' 17px header title (two lines at 18px, 320 and 390px).
+- **Which title takes which step is Satin §5's table**: the Calendar's month `--type-title`; a card page's name, a
+  pop-up's title and the masthead's name `--type-large` (the masthead's 16px under 360px). The day panel's shift
+  line is 21px (17.5px under 360px). **Measured and left:** card titles (above) and the overlay title role (a notice
+  title wrapped at 20px).
 
 ## Self-hosted Inter typeface
 
@@ -620,8 +617,8 @@ quiet grey bars crossed twenty places).
 
 ## Notes, group labels and error words — one recipe each
 
-- **A note inside a card is `.note-box`** (shared.css), with a tone: info (default), `--gold`,
-  `--amber`, `--error`. The tint and its edge carry the tone; the ink stays dark. The page's own class says
+- **A note inside a card is `.note-box`** (shared.css), with a tone: info (default), `--gold` (drawn
+  as info: gold is now, Satin §3.1), `--amber`, `--error`. The tint and its edge carry the tone; the ink stays dark. The page's own class says
   what the note is and keeps only a margin, weight or size; a retone goes through `--note-tone`,
   `--note-wash`, `--note-edge`. (Pay's `.note` is a label's aside, not this.)
 - **A group label is `.group-label`** (an h2; Settings and Operations) — in Satin a quiet label on the sheet.
@@ -747,12 +744,10 @@ control and the one refused-read tick (`docs/A11Y_BASELINE.md`).
 rather than being cut. Beside the rail, from 1200px, the header is clipped out of sight but stays the page's
 banner and `<h1>`. Pinned by `e2e/pages.spec.js` → "every sub-page header keeps the app's name whole".
 
-The Calendar's full-bleed `.header` (`index.css`) is separate, but **from 768px up it draws the same
-header**; only the width differs (`--page-max-width`). *(base)* Below 768px, and on a phone on its side, it keeps
-its own compact header (owner, 8 Nov 2026) — do not re-propose matching it there. In Satin the masthead is one 56px
-recipe on every page and at every width (Satin §7.2).
-Pinned by `e2e/calendar-desktop.spec.js` → "from 768px the Calendar's header is every other page's header",
-which compares the computed metrics with Settings' at 768, 800 and 1366px.
+The Calendar's `.header` (`index.css`) is a rule of its own that draws the same masthead: one 56px recipe on every
+page and at every width, a phone on its side included (Satin §7.2). Only its width differs (`--page-max-width`).
+Pinned by `e2e/calendar-desktop.spec.js` → "from 768px the Calendar's header is every other page's header", which
+compares the computed metrics with Admin's at 768 and 800px, and at 1366px asks that neither page draws one.
 
 ## Touch-only UI, and never gating LAYOUT on hover
 

@@ -34,11 +34,8 @@ paths:
 
 The one app surface rendered by the **OS**, not by our CSS — so it cannot inherit the design system
 and needs its own explicit rules, which every Web Push notification staff receive must follow. They
-are enforced by a single builder, `buildPushPayload` in `functions/push-notices.js`, which the senders
-import (`functions/documents.js`,
-`functions/pay-reminder.js`, `functions/auth-endpoints.js`,
-`functions/reset-request.js`, `functions/recovery-codes.js`, `functions/error-log-notify.js`, `functions/site-watch.js`); the
-service worker renders the result.
+are enforced by a single builder, `buildPushPayload` in `functions/push-notices.js`, which every sender
+imports (they are in this file's `paths:`); the service worker renders the result.
 
 ## The core principle (what ties a notification to the app)
 
@@ -75,18 +72,19 @@ the Huddle is sent the **evening before** for the next day's plan, so **never** 
 | Circular | `📰 Latest Weekly Retail Circular` | `The latest retail update. Tap to read it.` |
 | Newsletter | `🗞️ Latest Marylebone Newsletter` | `News from around Marylebone. Tap to read it.` |
 
-**2. Event reminder** (pay, the reset queue, a password reset) — a
+**2. Event reminder** (pay, the reset queue, a member's password, the Error Log, the website) — a
 time-sensitive event. "Latest" does not apply; lead with the event and its urgency:
 
 - Title: **`<emoji> <Event> — <urgency>`**
-- Body: one plain sentence of fact, then a "Tap to …" action (owner, 26 Nov 2026) — the reset queue,
-  and the password reset keep their words, which carry no tap clause.
+- Body: one plain sentence of fact, then a "Tap to …" action (owner, 26 Nov 2026) — but the reset
+  queue's and the two password notices' words carry none.
 
 | | Title | Body |
 |---|-------|------|
 | Pay | `💷 Pay cut-off today — payday Friday` | `Shifts up to today are paid on 18 December. Tap to open the Pay Calculator.` |
 | Reset request | `🙋 Reset requests — 2 waiting` | `N. Surname asked for a password reset. 1 other waiting.` |
 | Password was reset | `🔑 Password reset — set a new one` | `The admin reset your password. Sign in again, then choose your own.` |
+| A one-time code was used | `🔑 Password changed — was it you?` | `It was changed with a one-time code. If that wasn’t you, tell the admin.` |
 | Error Log | `🐛 Error Log — 3 new` | `1 error and 2 slow saves. Tap to open the Error Log.` |
 | Error Log, a flood | `🐛 Error Log — 100+ new` | `At least 100 new entries. Tap to open the Error Log.` — the count is the UNRESOLVED entries among the first 100, so it can be 1 ("At least 1 new entry"); all resolved sends nothing |
 | Website stopped | `🔧 App website — not loading` | `Pages not loading since Sat 14:30. Tap to open your phone’s saved copy.` |
@@ -99,8 +97,8 @@ to CEA and CES members only, the grades the Pay Calculator prices (owner, 10 Nov
 `functions/pay-reminder.js`; a run that reached no device fails, so Cloud Scheduler tries again), and the rest
 because of what it SAYS:
 
-- **The reset request goes to the admin's devices only** — "N. Surname is locked out" sent to 50
-  people is a leak, not a notification.
+- **The reset request goes to the admin's devices only** — "N. Surname is locked out" sent to
+  everybody is a leak, not a notification.
 - **The Error Log notice goes to the master admin's devices only** (owner, 13 Nov 2026: "only for my login
   the master admin") — `roles.master`, and only an account that is enabled and carries the `admin`
   claim; never another admin or a manager. COUNTS and nothing else — no name, page or
@@ -115,7 +113,7 @@ because of what it SAYS:
 - **`password-reset` goes to the member whose password was reset, on their own devices** — otherwise
   the one person it concerns is the only one not told, and finds out by failing to sign in (their
   credential became the surname default and their other devices were signed out). **Except for a
-  lost or stolen phone**: the admin ticks a box on Reset (`lostDevice: true`), because the notice
+  lost or stolen phone**: the admin ticks a box on Reset or on Give a code (`lostDevice: true`), because the notice
   would land on THAT phone's lock screen and its record would go on receiving the member's targeted
   notices. So none is sent, every record the account owns is deleted (`releasePushForOwner`), and
   Operations tells the admin to tell the member themselves. In the hour its token outlives the reset
@@ -302,7 +300,7 @@ drifted. The builder guarantees the leading emoji, the tag, and the scope-relati
 4. Build the payload with `buildPushPayload` — never a raw literal — and pick the right sender:
    **`fanOutPush`** if every member should see it, **`sendTargetedPush`** if it names or concerns one
    person, or applies only to some members (the pay reminder: CEA and CES). Ask "would I be happy for
-   all 50 staff to read this?" — if not, it is targeted.
+   every member of staff to read this?" — if not, it is targeted.
 5. Confirm against the length budgets and the no-exclamation tone rule. `sw-asset-check.test.mjs`
    checks the deep link's page is allowlisted, for both `hashPath` features and `url:`-at-call-time
    ones — but only when the url is written as a `${STAFF_SITE_URL}/…` template literal. Add it to the
@@ -317,8 +315,9 @@ drifted. The builder guarantees the leading emoji, the tag, and the scope-relati
 (`VAPID_VER_KEY`). On a genuine key change — a NON-NULL stored fingerprint that differs — it silently
 unsubscribes and re-subscribes; an absent or unreadable fingerprint is simply re-recorded. **It is
 also the device's memory of ever having subscribed** (owner, 26 Nov 2026): granted permission with no
-subscription reads as a LAPSE (`off-lapsed`, "have stopped") only when a fingerprint is stored, and as
-plain off (`off-default`) when none is — so nothing may clear the key (`noSubState`).
+subscription reads as a LAPSE (`off-lapsed`, "have stopped") only when a fingerprint is stored and the
+member did not turn them off here (`notifOffByChoice`), and as plain off (`off-default`) otherwise — so nothing may
+clear the key (`noSubState`).
 `fanOutPush` deletes a subscription ONLY on 410/404 (genuinely dead); a 401 is a VAPID-auth failure
 (server misconfiguration) and is logged, NOT deleted — deleting on 401 would wipe the whole
 collection on any VAPID key error (`shouldDeleteSubscription`, `functions/push-guards.js`).
