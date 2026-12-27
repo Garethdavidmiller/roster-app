@@ -193,6 +193,8 @@ describe('the question — plain UK English, naming the row and both figures', (
         assert.ok(PERIOD_UNITS.every(u => u.label), 'every row the question can be about has a name to ask it by');
         assert.deepEqual(PERIOD_UNITS.filter(u => u.kind !== 'hours').map(u => [u.id, unitValueText(u, { [u.fields[0]]: 2 }), unitValueText(u, { [u.fields[0]]: 0 })]),
             [['peer', '2 days', 'none'], ['noSpecialHours', 'ticked', 'not ticked'], ['slSkip', 'ticked', 'not ticked'], ['otherAdj', '£2.00', 'none'],
-                ...['pension', 'actualNet', 'actualGross', 'actualPension', 'actualTax', 'actualNi'].map(id => [id, '£2.00', '£0.00'])]);
+                ...['pension', 'actualNet', 'actualGross', 'actualPension', 'actualTax', 'actualNi'].map(id => [id, '£2.00', '£0.00']), ['askAbout', 'nothing', 'nothing']]);
+        const ask = /** @type {any} */ (PERIOD_UNITS.find(u => u.id === 'askAbout'));
+        assert.deepEqual(['hours rdw:0 ot:300', 'hpp:0', null].map(askAbout => unitValueText(ask, { askAbout })), ['Rest Day Working and Overtime', 'your Holiday Pay Premium', 'nothing']);
     });
 });

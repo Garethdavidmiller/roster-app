@@ -13,7 +13,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { seedSession, seedMemberSession, isTouchProject, waitForPageSettled } from './helpers.js';
-import { walkCheck, openCheck } from './paycalc-helpers.js';
+import { walkCheck, openCheck, YTD_18_DEC } from './paycalc-helpers.js';
 import { SCREENS, showScreen } from './screens.js';
 
 /** Emoji, as a screen reader would read one aloud (the variation selector alone is silent). */
@@ -77,7 +77,7 @@ for (const screen of SCREENS) {
 test('a screen reader hears the payslip check: each question by its line and figure, what an answer changed once, and nothing on a keystroke', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-12-19T09:00:00Z'));   // the 18 Dec payslip is in hand
     await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); });
+    await page.addInitScript(ytd => { localStorage.setItem('myb_pc_ns_migrated', '1'); for (const [k, v] of Object.entries(ytd)) localStorage.setItem(`myb_pc_gmiller_${k}`, v); }, YTD_18_DEC);
     await page.goto('/paycalc.html?payday=2026-12-18');
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     await page.locator('#otH').fill('6');

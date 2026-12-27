@@ -496,7 +496,7 @@
 
   <!-- CHECK YOUR PAYSLIP (paycalc-check-card.js draws it). Folded, on the first screen: used one day a month and wanted
        at once that day (owner, 26 Dec 2026). When it shows: payslipMayBeInHand and payslipToCheck, paycalc-periods.js.
-       The hidden boxes hold what the payslip says, kept with its entries: null when blank, never £0. -->
+       The hidden boxes hold what the payslip says and what is to be asked about, kept with its entries: null when blank, never £0. -->
   <div class="content-card pay-check" id="payCheck" hidden>
     <div class="card-header card-header-toggle" id="payCheckToggle">
       <div>
@@ -511,7 +511,7 @@
       <div id="payCheckBody"></div>
       <span class="visually-hidden" id="payCheckSay" role="status" aria-live="polite"></span>
       <input type="hidden" id="actualNetInput"><input type="hidden" id="actualGrossInput"><input type="hidden" id="actualPensionInput">
-      <input type="hidden" id="actualTaxInput"><input type="hidden" id="actualNiInput">
+      <input type="hidden" id="actualTaxInput"><input type="hidden" id="actualNiInput"><input type="hidden" id="askAboutInput">
     </div>
   </div>
 

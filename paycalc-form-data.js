@@ -31,7 +31,7 @@ import { isSavedPeriodShape } from './paycalc-inventory.js';
 export function emptyPeriodData() {
     return { satH: 0, satM: 0, bhH: 0, bhM: 0, bhOtH: 0, bhOtM: 0, otH: 0, otM: 0, rdwH: 0, rdwM: 0,
              sunH: 0, sunM: 0, boxH: 0, boxM: 0, peer: 0, slSkip: false, otherAdj: 0, noSpecialHours: false,
-             actualNet: null, actualGross: null, actualTax: null, actualNi: null, actualPension: null };
+             actualNet: null, actualGross: null, actualTax: null, actualNi: null, actualPension: null, askAbout: null };
 }
 
 /** Does the form hold any special-rate hours, read as `readFormData` stores them? */
@@ -121,6 +121,7 @@ export function readFormData({ adjNegative = false, periodDefaultPension = null,
         actualTax:     _readActual('actualTaxInput'),
         actualNi:      _readActual('actualNiInput'),
         actualPension: _readActual('actualPensionInput'),
+        askAbout: /** @type {HTMLInputElement|null} */ (document.getElementById('askAboutInput'))?.value || null,   // "Check Your Payslip": what is to be asked about (paycalc-check.js → askText)
     };
 }
 
@@ -203,5 +204,7 @@ export function writeFormData(d, { only } = {}) {
         const _el = /** @type {HTMLInputElement|null} */ (document.getElementById(String(id)));
         if (_el) _el.value = v != null ? String(v) : '';
     }
+    const _ask = /** @type {HTMLInputElement|null} */ (document.getElementById('askAboutInput'));
+    if (_ask && want('askAbout')) _ask.value = d.askAbout ?? '';
     return { adjNegative };
 }
