@@ -528,7 +528,7 @@ export function readTaxCode(taxCode) {
 export function freePayWeek(n) {
   if (n <= 0) return 0;
   const whole = Math.floor((n - 1) / 500);
-  return (Math.ceil(((n - whole * 500) * 10 + 9) * 100 / 52 - 1e-9) + whole * 9616) / 100;
+  return (Math.ceil(((n - whole * 500) * 10 + 9) * 100 / 52) + whole * 9616) / 100;
 }
 
 /**
