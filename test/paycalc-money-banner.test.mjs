@@ -358,10 +358,14 @@ describe('the CALLER passes the added sum, not the available one', () => {
         return keysAt(CODE, at[0]);
     };
 
+    /** The one function that asks takeHomeInputs: its name, the gross, and the premium's tick with what it is unless told otherwise. */
+    const ASKS = /\bconst\s+([\w$]+)\s*=\s*\(\s*([\w$]+)\s*,\s*([\w$]+)\s*=\s*([\w$.]+)\s*\)\s*=>\s*takeHomeInputs\(/;
+    /** What gates `sum` where calculate() asks, with the gross alone. @param {string} sum */
+    const gate = (sum) => { const by = keysAt(handed('takeHomeInputs')[sum], 0).included, [, , , param, given] = ASKS.exec(CODE) ?? []; return by === param ? given : by; };
     /** The names `calculate()` gives what takeHomeInputs returns, by the key each came from. It asks through ONE function of the
      *  gross, which the payslip check asks again on the payslip's own hours. */
     const kept = () => {
-        const asks = /\bconst\s+([\w$]+)\s*=\s*\(\s*([\w$]+)\s*\)\s*=>\s*takeHomeInputs\(/.exec(CODE);
+        const asks = ASKS.exec(CODE);
         assert.ok(asks && handed('takeHomeInputs').gross === asks[2], 'takeHomeInputs is no longer asked through one function of the gross');
         const decl = new RegExp(`\\bconst\\s*(\\{[^{}]*\\})\\s*=\\s*${asks[1]}\\(\\s*gross\\s*\\)`).exec(CODE);
         assert.ok(decl, 'calculate() no longer takes its inputs from takeHomeInputs — re-read this guard');
@@ -419,25 +423,22 @@ describe('the CALLER passes the added sum, not the available one', () => {
             assert.ok(copy.inHand && asked, `${fn} is not told whether its payslip has arrived`);
             assert.equal(passed(asked[1]), handed('takeHomeInputs').p, 'the banners are handed a payslip other than the one priced');
         }
-        // The payslip check's "premium missing" is asked of the premium ADDED, the record it came from, and that record's year.
-        const missing = /^[\w$]+\(\s*([\w$]+)\s*,\s*([\w$]+)\s*,\s*([\w$]+)\s*\)$/.exec(handed('_checkFacts').premiumMissing ?? '');
-        assert.ok(missing, 'the payslip check is not told whether a premium is missing');
-        assert.equal(missing[2], hppAdded);
-        assert.equal(`${missing[3]}.included`, keysAt(handed('takeHomeInputs').premium, 0).included);
-        assert.match(CODE, new RegExp(`(?<![\\w$.])${missing[1]}\\s*=\\s*${missing[3]}\\.ty\\b`));
+        // The payslip check is told of the premium ADDED, and of the record it came from.
+        assert.equal(handed('_checkFacts').premiumIn, hppAdded);
+        assert.equal(`${handed('_checkFacts').hpp}.included`, gate('premium'));
     });
 
     test('2 — and the tick each banner shows is the tick that gated that sum', () => {
         // `included` drives the checkbox, `thisPeriod` drives the sentence. A member who sees a
         // ticked box over "not added to this estimate" has been given two answers to one question.
-        const { passed } = notes(), priced = handed('takeHomeInputs');
+        const { passed } = notes();
         for (const [rootId, sum] of /** @type {const} */ ([['bpActiveBanner', 'backPay'], ['hppActiveBanner', 'premium']])) {
             const tick = /^([\w$]+)\.included$/.exec(painted(rootId).included ?? '');
             assert.ok(tick, `${rootId}: the tick no longer reflects the opt-in state`);
             const record = passed(tick[1]);
             assert.match(record ?? '', /^[\w$]+$/, `${rootId}: its record is not handed over whole`);
             // …and that is the tick takeHomeInputs was handed for the sum.
-            assert.equal(keysAt(priced[sum], 0).included, `${record}.included`, `${sum} is gated on a tick other than the banner's`);
+            assert.equal(gate(sum), `${record}.included`, `${sum} is gated on a tick other than the banner's`);
         }
     });
 

@@ -32,13 +32,15 @@
  * because a tab can miss the event (asleep, discarded, or still loading).
  */
 
-import { HM_PAIRS, HOURS_LABELS, fmt } from './paycalc-format.js';
+import { HM_PAIRS, HOURS_LABELS, fmt, listWords } from './paycalc-format.js';
+import { readAsk } from './paycalc-check.js';
+import { askName } from './paycalc-check-html.js';
 import { emptyPeriodData } from './paycalc-form-data.js';
 import { isSavedPeriodShape } from './paycalc-inventory.js';
 
 /**
  * One merge unit: the saved fields it spans, the row's own title on the page, and how its value is said.
- * @typedef {{ id: string, fields: string[], label: string, kind: 'hours'|'money'|'pension'|'tick'|'days' }} PeriodUnit
+ * @typedef {{ id: string, fields: string[], label: string, kind: 'hours'|'money'|'pension'|'tick'|'days'|'ask' }} PeriodUnit
  */
 
 /**
@@ -58,6 +60,7 @@ export const PERIOD_UNITS = [
     { id: 'actualPension',  fields: ['actualPension'],  label: 'Pension on your payslip',                kind: 'money' },
     { id: 'actualTax',      fields: ['actualTax'],      label: 'Tax on your payslip',                    kind: 'money' },
     { id: 'actualNi',       fields: ['actualNi'],       label: 'National Insurance on your payslip',     kind: 'money' },
+    { id: 'askAbout',       fields: ['askAbout'],       label: 'What to ask about on your payslip',      kind: 'ask' },
 ];
 
 /** What an ABSENT key means — the saved schema itself (`emptyPeriodData`), never a copy, so a new field cannot
@@ -191,6 +194,7 @@ export function unitValueText(u, v) {
     if (u.kind === 'tick') return x ? 'ticked' : 'not ticked';
     if (u.kind === 'days') return +x ? _count(+x, 'day', 'days') : 'none';
     if (u.kind === 'pension' && x === null) return 'the usual amount';
+    if (u.kind === 'ask') return listWords(Object.keys(readAsk(x).slip).map(askName)) || 'nothing';
     if (x === null) return 'blank';
     const n = +x;
     if (u.id === 'otherAdj' && !n) return 'none';

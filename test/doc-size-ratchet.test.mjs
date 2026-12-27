@@ -114,11 +114,11 @@ const CAPS = {
     'docs/OTHER_DAYS.md':                    11_000,
     'docs/OWNER_GUIDE.md':                    7_000,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/PAYCALC_BACKPAY.md':               16_600,   // 29 Nov 2026: split out of PAYCALC_REFERENCE.md, so the next award has room. 19 Dec 2026: the card's four parts and its one accrual (Release 2 of the evolution plan)
-    'docs/PAYCALC_REFERENCE.md':            54_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
+    'docs/PAYCALC_REFERENCE.md':            54_170,   // 27 Dec 2026: raised from 54,000: the payslip check's five fixes (what is asked first and when, what a match does not say, what is kept). 24 Dec 2026: lowered, trimmed to what a reader needs today.
     'docs/RECOVERY_RUNBOOK.md':              37_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
     'docs/ROADMAP.md':                       35_700,   // 26 Dec 2026: raised from 35,000 for the payslip check's further phases (owner asked). Before it, the same day: raised from 34,000 for five entries the owner asked for or is owed (passwords to the payslip decoder), history folded first.
     'docs/SECURITY_RELEASE_PLAN.md':         27_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
-    'docs/VALIDATION_REGISTER.md':           12_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
+    'docs/VALIDATION_REGISTER.md':           12_600,   // 27 Dec 2026: raised from 12,000 for VAL-PAY-014, leave on a rostered Saturday (the owner's question).
 };
 
 test('every document is at or under its cap', () => {

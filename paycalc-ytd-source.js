@@ -218,6 +218,13 @@ export function ytdHelpsNextPayslip(p, ty, taxCode) {
   return !!p && p.num < lastPNumOf(ty) && ytdMovesTax(taxCode);
 }
 
+/** Is `p`'s tax only a rough figure (paycalc-check.js rule 2): a code worked out over the year, and no Year to Date figures in use? Never a tax year's
+ *  first payslip, which needs none. After payday too, when `ytdUpdateFrom` has stopped asking.
+ *  @param {{ p: Period|null|undefined, ty: { first: number }, taxCode: string, inUse: boolean }} a @returns {boolean} */
+export function taxIsRough({ p, ty, taxCode, inUse }) {
+  return !!p && !inUse && p.num > firstPNumOf(ty) && ytdMovesTax(taxCode);
+}
+
 /**
  * The payslip whose Year to Date figures would sharpen `p`'s estimate, or null (owner decision) — asked only where
  * copying them changes THIS estimate:

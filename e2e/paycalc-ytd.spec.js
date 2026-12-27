@@ -26,7 +26,7 @@ test('paycalc: the payslip check is there while the payslip is in hand, and name
     // A code the calculator cannot read is priced on the standard allowance, so it is never quoted as the code in use (v24.89);
     // a blank box is named as what the calculation made of it.
     // The totals stand while only the code changes, so after the first the bank alone is asked again.
-    for (const [typed, taps, says] of [['1182L', 'DS D', 'Is it 1182L?'], ['', 'D D', 'Is it 1257L?'], ['OT', 'D D', 'The Tax Code in Your Settings, OT, isn’t one the calculator recognises']]) {
+    for (const [typed, taps, says] of [['1182L', 'SD D', 'Is it 1182L?'], ['', 'D D', 'Is it 1257L?'], ['OT', 'D D', 'The Tax Code in Your Settings, OT, isn’t one the calculator recognises']]) {
         await page.locator('#taxCode').fill(typed);
         await walkCheck(page, taps);
         await expect(check).toContainText(says);

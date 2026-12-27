@@ -60,7 +60,7 @@ An example, the plan of Pay's "Check Your Payslip", a folded card that asks abou
 
 | The thing | What it means | Its colour | Taken from |
 |---|---|---|---|
-| Credited to Bank | money that is yours | green: its tile, its figure in success ink | Pay's take-home tile and row |
+| Credited to Bank, the Holiday Pay Premium | money that is yours | green: its tile, its figure in success ink | Pay's take-home tile and row |
 | Overtime, RDW, Saturday, bank holiday lines | that rate of pay | the rate's hue: a chip on its row, the tile when it is the one asked | the Hours card's rows |
 | Tax, NI, pension, student loan | that part of the pay | its colour in the share bar | the bar above it |
 | Basic Pay, London Allowance, the totals, which kind of payslip it is | nothing | paper, a breath of navy when asked | — |

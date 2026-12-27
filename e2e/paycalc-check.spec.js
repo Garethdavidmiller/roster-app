@@ -14,15 +14,15 @@
  */
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession, isTouchProject, pastDoubleTap } from './helpers.js';
-import { openInvented, variedPayslips, summaryPounds, savedHours, walkCheck, openCheck, checkFigure, poundsOf } from './paycalc-helpers.js';
+import { openInvented, variedPayslips, summaryPounds, savedHours, walkCheck, openCheck, checkFigure, poundsOf, YTD_18_DEC, YTD_15_JAN } from './paycalc-helpers.js';
 
 const ME = 'C. Checkexample';
 const RDW = { id: 'o1', memberName: ME, date: '2026-12-03', type: 'rdw', value: '07:00-15:00', source: 'manual' };
-/** The 18 Dec 2026 payslip, in hand. @param {import('@playwright/test').Page} page @param {Record<string, unknown>} [hours] @param {{ seed?: Record<string, string>, docs?: any[] }} [more]
+/** The 18 Dec 2026 payslip, in hand, its tax on Year to Date figures unless `ytd` says not. @param {import('@playwright/test').Page} page @param {Record<string, unknown>} [hours] @param {{ seed?: Record<string, string>, docs?: any[], ytd?: boolean }} [more]
  *  @returns {Promise<{ stored: () => Promise<any>, net: () => Promise<number> }>} */
-async function open(page, hours = {}, { seed = {}, docs = [RDW] } = {}) {
+async function open(page, hours = {}, { seed = {}, docs = [RDW], ytd = true } = {}) {
     const pc = await openInvented(page, { name: ME, clock: '2026-12-19T09:00:00Z', payday: '2026-12-18', docs,
-        seed: { p59: savedHours({ satH: 0, otH: 6, otM: 30, rdwH: 0, ...hours }), ...seed } });
+        seed: { p59: savedHours({ satH: 0, otH: 6, otM: 30, rdwH: 0, ...hours }), ...(ytd ? YTD_18_DEC : {}), ...seed } });
     await openCheck(page);
     return { stored: () => page.evaluate(k => JSON.parse(localStorage.getItem(k) ?? 'null'), `${pc}p59`),
         net: async () => poundsOf(await page.locator('#netDisplay').textContent()) };
@@ -75,7 +75,7 @@ test('paycalc: from midday on payday the next payslip’s page offers the last o
     const errors = collectFatalErrors(page);
     const card = check(page), picker = page.locator('#periodSelect'), tile = () => page.locator('#payCheckToggle h2 > span').evaluate(e => getComputedStyle(e).backgroundColor);
     const at = async (/** @type {string} */ clock) => { await page.clock.setFixedTime(new Date(clock)); await page.reload(); await expect(page.locator('#netDisplay')).toHaveText(/£\d/); };
-    await openInvented(page, { name: ME, clock: '2026-12-18T11:00:00Z', seed: { p59: savedHours({ otH: 6 }) } });
+    await openInvented(page, { name: ME, clock: '2026-12-18T11:00:00Z', seed: { p59: savedHours({ otH: 6 }), ...YTD_18_DEC } });
     await page.goto('/paycalc.html');   // no payslip named: the page opens on its own
     await expect(picker).toHaveValue('59');
     await at('2026-12-18T15:00:00Z');
@@ -330,17 +330,130 @@ test('paycalc: a missing premium or pay rise is offered only on the payslip its 
     expect(errors).toHaveLength(0);
 });
 
-test('paycalc: January’s own payslip offers its premium, and picking it, a button and no box, keeps the focus in the check', async ({ page }) => {
+/** The 15 Jan 2027 payslip, in hand: the one that carries the 2025/26 premium. @param {import('@playwright/test').Page} page @param {Record<string, string>} [seed] */
+const openJanuary = (page, seed = {}) => openInvented(page, { name: ME, clock: '2027-01-12T09:00:00Z', payday: '2027-01-15', docs: [{ ...RDW, date: '2026-12-29' }],
+    seed: { ...variedPayslips(37, 49), p60: savedHours({ satH: 0, otH: 6, otM: 30, rdwH: 0 }), ...seed } });
+
+// THE FIRST OF THE FIVE FIXES (owner, 27 Dec 2026): our estimate of it is rarely within £2, so a payslip with nothing wrong took 15 taps.
+test('paycalc: January’s payslip asks for its premium first; typed, it is kept and counted, and a payslip with nothing wrong is one tap from the end', async ({ page }) => {
     const errors = collectFatalErrors(page);
-    const same = page.locator('#payCheck .pck-line--now [data-say="same"]'), chips = page.locator('#payCheck .pck-chips');
-    await openInvented(page, { name: ME, clock: '2027-01-16T09:00:00Z', payday: '2027-01-15', seed: { p60: savedHours() } });
-    await walkCheck(page, 'DD');
-    while (await same.count()) await same.click();
-    await expect(chips.locator('[data-extra="bp"]')).toHaveCount(0);
-    await walkCheck(page, '+hpp');
-    await expect(check(page).locator('[data-do="hpp"]')).toBeVisible();
-    expect(await page.evaluate(() => !!document.activeElement?.closest('#payCheckBody')), 'the focus left the check').toBe(true);
+    const pc = await openJanuary(page, YTD_15_JAN), kept = () => page.evaluate(k => localStorage.getItem(k), `${pc}hpp_actual_2025_26`);
+    await openCheck(page);
+    await expect(check(page)).toContainText('First, your Holiday Pay Premium');
+    await expect(page.locator('#payCheck .pck-seg'), 'nothing is compared before it').toHaveCount(0);
+    const was = poundsOf(await page.locator('#netDisplay').textContent());
+    await walkCheck(page, '=240 premium');
+    await expect(check(page)).toContainText('Your Holiday Pay Premium is £240.00. Undo');
+    await expect(now(page)).toHaveText('Credited to Bank');
+    expect(Number(await kept()), 'kept where its own card keeps it').toBe(240);
+    await expect(page.locator('#hppBannerTick'), 'and counted').toBeChecked();
+    expect(poundsOf(await page.locator('#netDisplay').textContent())).toBeGreaterThan(was);
+    await walkCheck(page, 'undo');
+    await expect(check(page)).toContainText('First, your Holiday Pay Premium');
+    expect(await kept()).toBeNull();
+    expect(poundsOf(await page.locator('#netDisplay').textContent())).toBe(was);
+    await walkCheck(page, '=240 premium S');
+    await expect(check(page)).toContainText('Your payslip matches');
+    await expect(check(page).locator('.pck-had [data-line="hpp"]')).toHaveText('Holiday Pay Premium £240.00');
+    await walkCheck(page, 'restart D');
+    await expect(check(page), 'on record, it is not asked for again').not.toContainText('First, your');
     expect(errors).toHaveLength(0);
+});
+test('paycalc: a premium that is not on January’s payslip is one to ask about, and is still there after a reload; typed after all, it is not', async ({ page }) => {
+    await openJanuary(page, YTD_15_JAN);
+    await walkCheck(page, 'nohpp');
+    await expect(check(page)).toContainText('Your payslip has no Holiday Pay Premium. Undo');
+    await walkCheck(page, 'S');
+    await expect(page.locator('#payCheckNote')).toHaveText('Hello. I’ve checked my 15 January payslip: my Holiday Pay Premium isn’t on it. Could you look into it, please?');
+    await page.reload();
+    await expect(page.locator('#payCheckHint')).toHaveText('Ask Resources or your manager about your Holiday Pay Premium');
+    await openCheck(page);
+    await expect(page.locator('#payCheckNote')).toBeVisible();
+    await walkCheck(page, 'restart =240 premium S');
+    await expect(page.locator('#payCheckHint')).toHaveText('✓ It matches');
+    // Wrong line, noticed in the walk: taken off the record again, and one to ask about.
+    await walkCheck(page, 'restart DD');
+    await page.locator('#payCheck [data-open="hpp"]').click();
+    await walkCheck(page, 'D nohpp undo');
+    await expect(page.locator('#payCheck [data-line="hpp"] .pck-amt'), 'undone, its figure is on record again').toHaveText('£240.00');
+    await walkCheck(page, 'D nohpp S');
+    await expect(page.locator('#payCheckHint')).toHaveText('Ask Resources or your manager about your Holiday Pay Premium');
+});
+
+// THE SECOND: the tax alone made a right January payslip look different to about nine in ten.
+test('paycalc: with no Year to Date figures the pay before tax is asked first, and the same is an answer to stop at', async ({ page }) => {
+    const errors = collectFatalErrors(page), { stored } = await open(page, {}, { ytd: false });
+    await expect(now(page)).toHaveText('Pay And Allowance Totals');
+    await expect(check(page)).toContainText('This page isn’t using Year to Date figures, so its tax is only rough.');
+    await walkCheck(page, 'S');
+    await expect(check(page).locator('.pck-tile--ok')).toContainText('Your pay before tax matches');
+    await expect(page.locator('#payCheckHint')).toHaveText('✓ Your pay before tax matches');
+    await expect(now(page)).toHaveText('Credited to Bank');
+    expect((await stored()).actualGross).not.toBeNull();
+    await page.reload();
+    await expect(page.locator('#payCheckHint'), 'and it is kept').toHaveText('✓ Your pay before tax matches');
+    await openCheck(page);
+    await walkCheck(page, 'D hours');
+    await expect(now(page), 'the bank different leaves only the deductions').toHaveText('Tax');
+    await walkCheck(page, 'restart D');
+    await expect(now(page), 'the pay before tax different goes straight to the pay lines').toHaveText('Basic Pay');
+    await expect(check(page)).not.toContainText('Credited to Bank');
+    expect(errors).toHaveLength(0);
+});
+
+// THE THIRD AND FOURTH: unpaid hours the page has not got either were called a match; and what was found to ask about was lost with the page.
+test('paycalc: hours missing from both are added here and asked about; the note is there after a reload, and on the next payslip’s page', async ({ page }) => {
+    const errors = collectFatalErrors(page), { stored, net } = await open(page);
+    await walkCheck(page, 'S');
+    await expect(check(page).locator('.pck-had .pck-chip')).toHaveText(['Rostered Saturday 16h 50m', 'Sunday Working 17h 25m', 'Overtime 6h 30m', 'Rest Day Working 8h']);
+    await expect(check(page)).not.toContainText('nothing else');
+    const was = await net(), matched = (await stored()).actualNet;
+    await walkCheck(page, 'more !rdw');
+    await expect(check(page)).toContainText('This page has 8h');
+    await walkCheck(page, '=8');
+    await expect(check(page).locator('[data-do="add-missing"]')).toContainText('Add 8h');
+    await walkCheck(page, 'add-missing');
+    await expect(page.locator('#rdwH')).toHaveValue('16');
+    await expect(check(page).locator('.pck-tile--ask'), 'the note is what a screen reader hears next').toBeFocused();
+    expect(await net()).toBeGreaterThan(was);
+    await expect(check(page)).toContainText('Rest Day Working is now 16h on this page. Undo');
+    await expect(check(page)).toContainText('You worked 16h, and your payslip shows 8h.');
+    const note = 'Hello. I’ve checked my 18 December payslip: it pays me for 8h of Rest Day Working, and I worked 16h of Rest Day Working. Could you look into it, please?';
+    await expect(page.locator('#payCheckNote')).toHaveText(note);
+    await expect(check(page)).toContainText('Your calendar still has different hours for Rest Day Working.');
+    const saved = await stored();
+    expect([saved.askAbout, saved.actualNet, saved.rdwH], 'the note as hours, with no £; the payslip’s own bank still matches').toEqual(['rdw:480', matched, 16]);
+    await page.reload();
+    await openCheck(page);
+    await expect(page.locator('#payCheckNote')).toHaveText(note);
+    await page.locator('#nextBtn').click();
+    await expect(check(page)).toHaveAttribute('data-state', 'ask');
+    await expect(page.locator('#payCheckHint')).toHaveText('Ask Resources or your manager about Rest Day Working');
+    await page.locator('#payCheckChevron').click();
+    await expect(page.locator('#payCheckNote'), 'opening it goes back there').toHaveText(note);
+    // The payslip put right, the hours on this page say so: nothing to ask, here or there.
+    await page.locator('#rdwH').fill('8');
+    await expect(page.locator('#payCheckHint')).toHaveText('✓ It matches');
+    await page.locator('#nextBtn').click();
+    await expect(check(page)).toBeHidden();
+    expect(errors).toHaveLength(0);
+});
+test('paycalc: missing hours can be undone, taken back a step, and are forgotten with Start again', async ({ page }) => {
+    const { stored } = await open(page);
+    await walkCheck(page, 'S more !ot');
+    await expect(check(page)).toContainText('How many hours are missing?');
+    await walkCheck(page, 'back');
+    await expect(check(page)).toContainText('What’s missing?');
+    await walkCheck(page, 'back');
+    await expect(check(page)).toContainText('Your payslip matches');
+    await walkCheck(page, 'more !ot =1:30 add-missing');
+    await expect(page.locator('#otH')).toHaveValue('8');
+    await walkCheck(page, 'undo');
+    expect([await page.locator('#otH').inputValue(), await page.locator('#otM').inputValue(), (await stored()).askAbout]).toEqual(['6', '30', null]);
+    await expect(check(page)).toContainText('Your payslip matches');
+    await walkCheck(page, 'more !ot =1:30 add-missing restart');
+    expect((await stored()).askAbout).toBeNull();
+    await expect(now(page)).toHaveText('Credited to Bank');
 });
 
 // The pay audit, 27 Dec 2026: this ended on "Your pay is right" and dropped the 8h, with every test above green.
@@ -349,7 +462,7 @@ test('paycalc: hours kept against the payslip are still asked about when the tax
     await walkCheck(page, 'DDSSSS D none mine DS D codeyes next S');
     await expect(check(page)).toContainText('You worked 8h, and your payslip shows none.');
     await expect(check(page)).toContainText('The only other difference is the tax.');
-    await expect(check(page)).not.toContainText('Your pay is right');
+    await expect(check(page).locator('.pck-tile--ok'), 'nor is any of it called a match').toHaveCount(0);
     await expect(page.locator('#payCheckHint')).toHaveText('Ask Resources or your manager about Rest Day Working');
     await expect(page.locator('#payCheckNote')).toContainText('Could you look into it, please?');
 });
@@ -481,7 +594,7 @@ test('paycalc: a line changed and changed back is no difference at the end; a ch
     await walkCheck(page, 'DDSSSS D =7 theirs DD');
     await page.locator('#payCheck [data-open="rdw"]').click();
     await walkCheck(page, 'D =8 theirs S');
-    await expect(check(page)).toContainText('There’s nothing else to check.');
+    await expect(check(page)).toContainText('Your payslip matches');
     await expect(check(page)).not.toContainText('difference');
     await expect(check(page), 'the calendar says 8h too').not.toContainText('calendar');
     await walkCheck(page, 'restart DS D codeno =C1257L code');
@@ -505,8 +618,8 @@ test('paycalc: picking a missing line keeps the focus in the check, for a finger
 
 test('paycalc: the tax asks for the code first, and changes it in Your Settings; the pension is this payslip’s; either card opens', async ({ page }) => {
     const errors = collectFatalErrors(page);
-    await open(page);
-    await walkCheck(page, 'DS D');
+    await open(page, {}, { ytd: false });
+    await walkCheck(page, 'SD D');
     await expect(check(page)).toContainText('Check the Tax Code first.');
     await walkCheck(page, 'codeno =1190');
     await expect(check(page)).toContainText('That isn’t a tax code this page knows. Most look like 1257L.');
@@ -518,7 +631,7 @@ test('paycalc: the tax asks for the code first, and changes it in Your Settings;
     await walkCheck(page, 'codeyes');
     await expect(check(page)).toContainText('Copy this payslip’s Year to Date figures, and your next estimate will be closer.');
     await walkCheck(page, 'next S');
-    await expect(check(page)).toContainText('Your pay is right');
+    await expect(check(page).locator('.pck-tile--ok')).toContainText('Your pay before tax matches');
     await walkCheck(page, 'ytd');
     await expect(page.locator('#payslipCardBody')).toHaveClass(/open/);
     await expect(page.locator('#ytdPay')).toBeFocused();
@@ -581,7 +694,7 @@ test('paycalc: the check from the keyboard — each answer moves to the next que
 for (const size of [{ width: 375, height: 812 }, { width: 1366, height: 768 }]) {
     test(`paycalc ${size.width}: on a lump's payslip its green note sits under the take-home tile, and the check adds it before it asks`, async ({ page }, info) => {
         const errors = collectFatalErrors(page);
-        await openInvented(page, { name: ME, clock: '2027-01-12T09:00:00Z', payday: '2027-01-15', size, seed: variedPayslips(37, 49) });
+        await openInvented(page, { name: ME, clock: '2027-01-12T09:00:00Z', payday: '2027-01-15', size, seed: { ...variedPayslips(37, 49), ...YTD_15_JAN, hpp_actual_2025_26: '240.00' } });
         await expect(page.locator('#hppActiveBanner'), 'premise: the premium lands on this payslip').toBeVisible();
         const m = await page.evaluate(() => {
             const r = (/** @type {string} */ s) => { const b = /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right }; };

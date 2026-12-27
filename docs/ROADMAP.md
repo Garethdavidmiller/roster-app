@@ -360,16 +360,17 @@ BRASS sets the figure once, and every period agrees with the payslip.
 ### The payslip check — the phases after the first
 **Status:** Conditional · **Owner:** Gareth · **Trigger:** each phase names its own
 
-**Why:** colleagues find the company's payslip confusing: it is not written for somebody new to it. **Phase 1 is built** (v31.24,
+**Why:** colleagues find the company's payslip confusing: it is not written for somebody new to it. **The check itself is built** (v31.24,
 owner, 26 Dec 2026): the Pay Calculator says what each line of the payslip should be, and the member answers Same or Different down to
-the line that differs (`paycalc-check.js`), in the words of whichever of the two payslips is theirs (owner, 27 Dec 2026).
+the line that differs (`paycalc-check.js`), in the words of whichever of the two payslips is theirs. Five fixes followed before January's
+payslip (owner, 27 Dec 2026), and this order for the rest, first to last:
 
 | Phase | What it adds | Waits for |
 |---|---|---|
-| **2 — the lines nobody here has seen** | a CES payslip's, annual leave, a Postgraduate Loan. Each is "a line that isn't here" until then, never a guessed name. Seen on 27 Dec 2026: both payslips a CEA can download, with an absence's lines and back pay's (`.claude/rules/paycalc.md` → Payslip line names) | a sample of each, read for its line NAMES only |
-| **3 — a line that was wrong is remembered** | "Ask Resources or your manager about Rest Day Working" stays with that payslip, and the next one is asked whether it was put right. Today those answers last until the page is left | a month of use: do people come back to it? |
-| **4 — "What's this line?"** | start from the payslip: pick any line on it and read what it is, why it is there and which box it goes in | phase 2's names |
-| **5 — the payslip reads itself** | the member opens their payslip PDF in the app, which answers the lines it can read and asks only about the rest. Colleagues can get theirs as a PDF on their phone (owner, 26 Dec 2026), and the app already opens PDFs | phase 2, and the owner's yes to what it means for privacy: read on the phone, nothing sent, nothing kept but the five figures it keeps now |
+| **1 — it remembers** | what is to be asked about is kept with its payslip already; the NEXT payslip's check asks whether it was put right. Without it, January's missing hours paid in February look like a mistake in February's | nothing. **Ready by 6 Feb 2027**, the cut-off of the payslip that would pay them. Not "a month of use": nothing counts use |
+| **2 — it reads itself** | the member opens their payslip PDF in the app, which answers the lines it can read and asks only about the rest. A new line is read by its own name. Lines that don't add up to its own total are refused, never guessed. Colleagues can get theirs as a PDF on their phone | the owner's yes to what it means for privacy (read on the phone, nothing sent, nothing kept but the figures it keeps now), then a trial on both kinds of payslip |
+| **3 — the missing lines** | a CES payslip's, and a Postgraduate Loan's: "a line that isn't here" until seen, never a guessed name. Phase 2 answers most. Annual leave has none: it is inside `Basic Pay` (owner) | the NAME of a line, which a CES colleague can say. Seen so far: `.claude/rules/paycalc.md` → Payslip line names |
+| **4 — "What's this line?"** | an example payslip in the Pay Calculator Guide: tap a line to read what it is, why it is there and which box it goes in. Nothing is added to the Pay page | phase 3's names |
 
 **Success:** somebody who has never understood their payslip can match every line of it.
 

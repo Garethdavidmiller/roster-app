@@ -350,7 +350,7 @@ normalises to `RD`, not `SICK`) resolves to the BASE shift in the suggestion eng
 at base hours; a weekday contributes nothing extra (basic pay covers it); a base REST day contributes NOTHING — the overpay
 guard for blanket Mon–Fri "OD" weeks marked on long-term sick members (the upload also normalises absence-on-rest-day to RD so
 it is never written, and a re-upload REMOVE_IMPORTs stale ones). Absence can never land on a Sunday. **AL is deliberately NOT
-full-pay-resolved** — it still suppresses the day; leave pay is payroll's own mechanism. **Pay follows what the Calendar shows**
+full-pay-resolved** — its hours stay in basic pay (unconfirmed: VAL-PAY-014). **Pay follows what the Calendar shows**
 (owner, 16 Dec 2026): a record the Calendar does not draw — legacy leave or an Other day on a Sunday, an Other day or a Spare on
 25/26 December — is priced as the day underneath, by the Calendar's own rule (`isOverrideDisplaySuppressed`).
 
@@ -560,23 +560,24 @@ payslip should be and the member answers Same or Different. The rules are `payca
 - **It appears from the payslip's CUT-OFF**, not its payday (`payslipMayBeInHand`, the Year to Date picker's rule too).
 - **Near the top, folded: it is used one day a month and wanted at once that day** (owner). From midday on payday, when the page moves on,
   until a week after it, the next payslip's page shows the card for the last one (`payslipToCheck`), and opening it goes there; once its
-  take-home is kept, it is gone.
-- **A lump the estimate leaves out is offered before the first question**, by its green note's own tick.
+  take-home is kept, with nothing to ask about, it is gone.
+- **January's premium is asked for first**, and a lump the estimate leaves out is offered by its green note's own tick.
 - **Two payslips, two sets of names** (owner, 27 Dec 2026): once the bank differs, it asks whether theirs has an Hours column, and uses that
   one's names and places (`paycalc-check-names.js`); not kept, as anybody can download either. With none, an hours line asks for its £ and
   works the hours back.
-- **The bank, then the totals, then one half**: the same bank ends it; else the total before tax says which half is walked. An answer stands only for the figure it was given for.
+- **The bank, then the totals, then one half**: the same bank ends it; else the total before tax says which half is walked. With no Year to Date figures
+  in use that total is asked first (`taxIsRough`). An answer stands only for the figure it was given for.
+- **A match lists what it counted and asks what is missing**: a shift on neither agrees with itself.
 - **Which is right is the member's to say.** The payslip's hours change the Hours card; or the member's own are kept, it is priced on the
-  payslip's, and the end writes a note with no £. A £ line with no box (Basic Pay, London Allowance, one with no
+  payslip's, and the end writes a note with no £, saved as hours (`askAbout`). A £ line with no box (Basic Pay, London Allowance, one with no
   name here) moves "Any other payslip adjustment". Which line that is for is NOT saved, so after a reload the check asks first, or one
   difference would be taken twice.
 - **Overtime, RDW and Sunday are a line a week on it**, dated its Saturday, so the calendar's days are listed that way where they add up.
 - **What the pay half found is always in the ending**: hours kept against the payslip end on "Ask Resources or your manager about…" with the note, even
-  where the tax differs too; a line still out by more than pence says "matches", never "right".
-- **A few pence out is rounding, and the page says so**: a payslip rounds each week's line. `PENCE` (5p) is the room.
+  where the tax differs too. The good news is "matches", never "right".
 - **The tax code goes before the Year to Date advice deliberately** (with a wrong code those figures make the next estimate WORSE: £23.20
   out without them, £207.60 with them), and a code the engine does not recognise is never quoted as applied.
 - **What the payslip says is kept in the five `actual*` fields**, answered or typed in the older box: £2 of room on the take-home and the tax
-  (payroll's rounding), 5p on the totals and National Insurance, none on the pension: to the penny.
+  (payroll's rounding), 5p (`PENCE`) on the totals and National Insurance, none on the pension: to the penny. A payslip rounds each week's line, and the page says so.
 - **"Entered" is `isDataEmpty` everywhere, "Entries saved" too** (owner, 18 Dec 2026): the payslip's own figures, or
   pension, alone are saved, not entered.
