@@ -68,7 +68,7 @@ beforeEach(() => {
     _ls.set(SK.grade, 'roster'); _ls.set(SK.setup, '1');
     box('periodSelect').innerHTML = `<option value="${OCT}" selected>x</option>`;
     form = createPayslipSaving({ adj: createAdjSign(), calculate: () => {}, showPayslip: () => show(), repaintSheets: () => {},
-        touched: cats => { touched.push(...cats); }, forgetCheck: () => { forgot++; } });
+        touched: cats => { touched.push(...cats); }, touchedRows: () => touched, forgetCheck: () => { forgot++; } });
     loadSettings();
     show(OCT);
 });

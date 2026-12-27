@@ -74,10 +74,10 @@ reached the server — read it once that deploy has finished, never before. If t
 
 ## Step 6 — Pay calculator verification (mid-year CEA and CES joiners only — the calculator does not open for a Dispatcher or a manager: `gradeForRole` returns null)
 
-- [ ] **On their own device, once they have signed in (so after step 7). Never sign in as them**: the app makes whoever does choose a new password there and then (`password-force.js`), and the surname in their welcome email would no longer let them in
+- [ ] **On their own device, once they have signed in (so after step 7). Never sign in as them**: whoever does is made to choose a new password (`password-force.js`), and the surname in the welcome email stops working
 - [ ] Open the Pay Calculator with them, and check the joining period shows the 📅 “You joined on …” line with the right pro-rated contracted hours
 - [ ] Joining period = the FIRST pay period whose cut-off is on or after the start date
-- [ ] Expected pro-rated hours = `Math.round(140 × daysEmployed / totalDays)`, the two counts as `proRateDays` (`paycalc-calc.js`) computes them — the period's days, and the days from the start date to the cut-off, both inclusive
+- [ ] Expected pro-rated hours = `Math.round(140 × daysEmployed / totalDays)`, the two counts as `proRateDays` (`paycalc-calc.js`) computes them. **The second count is ONE MORE than the calendar days with both ends in** (20 April to 2 May is 13 days, and counts 14): it follows a real joiner's payslip
 
 ## Step 7 — tell them it exists (optional, but nothing else does)
 

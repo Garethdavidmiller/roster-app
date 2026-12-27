@@ -38,12 +38,12 @@ import { setDisclosure } from './paycalc-disclosures.js';
 
 /**
  * @param {{ adj: ReturnType<typeof import('./paycalc-hours-inputs.js').createAdjSign>, calculate: () => void, showPayslip: () => void,
- *   repaintSheets: () => void, touched: (cats: string[]) => void, forgetCheck: () => void }} deps
+ *   repaintSheets: () => void, touched: (cats: string[]) => void, touchedRows: () => Iterable<string>, forgetCheck: () => void }} deps
  *   adj — the adjustment's sign; calculate — the page's one pass; showPayslip — paint the payslip chosen, afresh; repaintSheets — the
  *   picker sheets' faces, which a set `value` does not repaint; touched — these hours rows are the member's now, so a
- *   late calendar answer leaves them; forgetCheck — the payslip check's answers go with a Clear
+ *   late calendar answer leaves them; touchedRows — which ones those are, so a row emptied is saved as emptied; forgetCheck — the payslip check's answers go with a Clear
  */
-export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets, touched, forgetCheck }) {
+export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets, touched, touchedRows, forgetCheck }) {
   /** The form on screen, as a save would store it. `diskRaw` is the caller's CHECKED read: while an opt-out locks
    *  the box, its pension is kept, not the lock's £0.00. Never a second, unchecked read: its failure would store
    *  null over it. @param {number} pNum @param {string|null} diskRaw */
@@ -121,7 +121,7 @@ export function createPayslipSaving({ adj, calculate, showPayslip, repaintSheets
     _base = { raw: json };
     _line.stored();
     _applyFromDisk(data, fromDisk);
-    recordCalendarFigures(pNum);   // gold pairs at the values just saved
+    recordCalendarFigures(pNum, touchedRows());   // gold pairs at the values just saved, and the rows emptied
     updateSaveStatus(pNum);
     return true;
   }

@@ -256,6 +256,7 @@ button.pck-row { cursor: pointer; }
 :is(.pck-list, .pck-lead) + .pck-tile { margin-top: 12px; }
 .pck-tile h3 { margin: 0 0 4px; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
 .pay-check .pck-tile > p:last-child { margin: 0; }
+.pay-check .pck-tile > button + p { margin-top: 14px; }
 .pck-tile:is(.pck-tile--ok, [data-line]) { --k: var(--green); --fill: 9%; --edge: 34%; }
 .pck-tile--ok h3 { color: var(--success-text); }
 .pck-tile--ask { --k: var(--orange); --fill: 9%; --edge: 34%; }

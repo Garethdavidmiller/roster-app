@@ -103,7 +103,7 @@ export const rowsTouched = id => HM_PAIRS.filter(p => id === 'noSpecialCheck' ||
  */
 export function wireHoursInputs({ autosave, touched }) {
     // On 'input', so programmatic .value fills never trip it.
-    /** @type {HTMLElement|null} */ (document.getElementById('hoursCard'))?.addEventListener('input', e => touched(rowsTouched(/** @type {HTMLElement} */ (e.target).id)));
+    /** @type {HTMLElement|null} */ (document.getElementById('hoursCard'))?.addEventListener('input', e => touched(rowsTouched(/** @type {HTMLElement} */ (e.target).id)), true);   // CAPTURE: before the box's own autosave, which records the rows emptied
 
     // Saturday: warned as typed, capped when either box is left (onHhMm says why).
     /** @type {HTMLElement} */ (document.getElementById('satH')).addEventListener('input', () => { onHhMm('satH','satM','satWarn', { cap: false }); autosave(); });
