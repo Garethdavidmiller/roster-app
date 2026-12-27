@@ -116,7 +116,11 @@ export function stretchedActs() {
     const filled = e => {
         const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
         if (!c) return false;
+        // The colour it comes to: Safari still gives a button just switched on its old one while it is off the screen (27 Dec 2026).
+        const el = /** @type {HTMLElement} */ (e), held = el.style.transition;
+        el.style.transition = 'none';
         c.fillStyle = getComputedStyle(e).backgroundColor;
+        el.style.transition = held;
         c.fillRect(0, 0, 1, 1);
         const [r, g, b, a] = c.getImageData(0, 0, 1, 1).data;
         return a > 200 && 0.2126 * r + 0.7152 * g + 0.0722 * b < 110;
