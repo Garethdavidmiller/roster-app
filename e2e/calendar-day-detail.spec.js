@@ -1147,7 +1147,7 @@ for (const size of [{ width: 1280, height: 800 }, { width: 768, height: 1024 }])
         await openDayAt(page, 14, size);
         const g = await page.locator('#dayDetailContent').evaluate(el => {
             const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
-            return { cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2, w: r.width, vw: innerWidth, vh: innerHeight,
+            return { cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2, w: r.width, vw: document.documentElement.getBoundingClientRect().width, vh: innerHeight,
                 foot: cs.borderBottomLeftRadius, edge: cs.borderBottomWidth };
         });
         expect(Math.abs(g.cx - g.vw / 2), 'not centred across').toBeLessThanOrEqual(1);

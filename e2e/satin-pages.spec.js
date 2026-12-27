@@ -652,7 +652,7 @@ test('satin pages: a short window keeps the phone\'s layout, centred — a lapto
     await page.setViewportSize({ width: 853, height: 433 });
     await seedSession(page, ADMIN);
     await page.goto('/admin.html');
-    const g = await page.evaluate(() => { const r = /** @type {HTMLElement} */ (document.querySelector('main.container')).getBoundingClientRect(); return { left: r.left, right: innerWidth - r.right }; });
+    const g = await page.evaluate(() => { const r = /** @type {HTMLElement} */ (document.querySelector('main.container')).getBoundingClientRect(); return { left: r.left, right: document.documentElement.getBoundingClientRect().right - r.right }; });
     expect(Math.abs(g.left - g.right), `centred (it stood ${Math.round(g.left)}px from the left and ${Math.round(g.right)}px from the right)`).toBeLessThanOrEqual(2);
 });
 

@@ -14,7 +14,7 @@ import { CONFIG, teamMembers, linkableDate } from './roster-data.js';
 import { formatISO } from './date-format.js';
 import { isRestGap } from './admin-period-dates.js';
 import { auth, writeWithClaimRetry } from './firebase-client.js';
-import { askBeforeSignOut, askBeforeLeavingByLink, signOutAndLeave, warnOnUnload, keepDraftWhenHidden, onReturnToPage, leaveAfterAsking, DISCARD_QUESTION } from './page-session.js';
+import { askBeforeSignOut, askBeforeLeavingByLink, signOutAndLeave, warnOnUnload, keepDraftWhenHidden, onReturnToPage, onNewDay, leaveAfterAsking, DISCARD_QUESTION } from './page-session.js';
 import { startPage } from './page-start.js';
 import { createDraftSlot, weekRestoredLine } from './unsaved-draft.js';
 import { getSession, clearSession, sessionReady, reconcileExpiredIdentity } from './session.js';
@@ -862,9 +862,11 @@ export function init() {
                 if (currentUser && fieldMember.value !== currentUser) showInChangeAShift(currentUser, fieldDate.value);
                 _landOn('#book-annual-leave');
             } }); });   // last
-        // An installed app stays open for days. Back after five minutes away, with nothing staged or sending, the
-        // week is read again.
-        onReturnToPage(5 * 60_000, () => { if (!_busy()) loadOverrides(); });
+        // An installed app stays open for days, and a station PC past midnight. Back after five minutes away, or on a new
+        // day, with nothing staged or sending, the week is read again.
+        const readAgain = () => { if (!_busy()) loadOverrides(); };
+        onReturnToPage(5 * 60_000, readAgain);
+        onNewDay(readAgain);
 
         // Where a hash lands is admin-deep-link.js's decision; this only opens and scrolls, through the one opener
         // that keeps `aria-expanded` in step.

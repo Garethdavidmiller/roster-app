@@ -24,7 +24,7 @@ import { getSession, ensureNamedSession, reconcileExpiredIdentity, getFirebaseAu
 import { requirePage, navGatesFor } from './auth-policy.js';
 import { getAuthSnapshot } from './auth-state.js';
 import { paintRoleCard, PAYCALC_SIGN_IN_ABOUT } from './paycalc-role-card.js';
-import { signOutAndLeave, reloadForIdentity, askBeforeSignOut, askBeforeLeavingByLink, leaveAfterAsking, onReturnToPage } from './page-session.js';
+import { signOutAndLeave, reloadForIdentity, askBeforeSignOut, askBeforeLeavingByLink, leaveAfterAsking, onReturnToPage, onNewDay } from './page-session.js';
 import { startPage } from './page-start.js';
 import {
   getPeriods, currentPeriodNum, periodByNum, viewedPeriod,
@@ -183,6 +183,17 @@ export function init() {
         return _calendarAsked;
     };
     onReturnToPage(5 * 60_000, _readCalendarAgain);
+
+    // A page left open for days: which payslip is "This pay period" (and the list's ●), and which may be in hand, move
+    // with the date. The one on screen stays.
+    onNewDay(() => {
+      const sel = /** @type {HTMLSelectElement} */ (document.getElementById('periodSelect')), pNum = +sel.value, p = periodByNum(pNum);
+      if (!p) return;
+      const today = todaysVisiblePeriodNum();
+      for (const o of sel.options) o.textContent = (+o.value === today ? '● ' : '') + (o.textContent ?? '').replace('● ', '');
+      paintPayslipHeader({ p, pNum, ty: taxYearForPeriod(p), defaultPeriodNum: today });
+      calculate();
+    });
 
     function onPeriodChange() {
       _saving.disarmClear();   // switching payslip disarms a pending two-tap Clear

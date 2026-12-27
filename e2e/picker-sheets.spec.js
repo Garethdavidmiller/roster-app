@@ -14,7 +14,7 @@
  * those (they each carried a copy of these tests until the test audit, 21 Dec 2026); what is theirs alone — the day
  * sheet's lift and orientation, the leave sheet's links and ✕ — stays in calendar-day-detail and calendar-leave-panel.
  */
-import { test, expect, appTab } from './fixtures.js';
+import { test, expect, appTab, withInventedMember } from './fixtures.js';
 import { atRest, seedCalendarMember, seedSession } from './helpers.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 
@@ -229,7 +229,7 @@ for (const p of PICKERS) {
             await openAt(page, p, DESK);
             const g = await page.locator(p.panel).evaluate(el => {
                 const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
-                return { cx: (r.left + r.right) / 2, vw: innerWidth, w: r.width, foot: cs.borderBottomLeftRadius,
+                return { cx: (r.left + r.right) / 2, vw: document.documentElement.getBoundingClientRect().width, w: r.width, foot: cs.borderBottomLeftRadius,
                     sheet: cs.getPropertyValue('--lb-sheet').trim(), veil: getComputedStyle(/** @type {Element} */ (el.parentElement)).backdropFilter };
             });
             expect(Math.abs(g.cx - g.vw / 2), 'not centred across').toBeLessThanOrEqual(1);
@@ -449,4 +449,52 @@ test('picker sheet: a long list’s "more below" fade is the sheet’s own colou
     // layer's move to Satin only. The colour is read off the sheet, so a fade that forks from it fails.
     expect(g.fade.startsWith('linear-gradient(rgba(0, 0, 0, 0), '), `a fade from clear: ${g.fade}`).toBe(true);
     expect(g.fade.endsWith(`, ${g.ground})`), `the fade (${g.fade}) ends in the sheet's ground, ${g.ground}`).toBe(true);
+});
+
+// ── THE KEYS A NATIVE LIST ANSWERS TO (laptop and desktop audit, 27 Dec 2026): the app draws its own, and only Tab moved in it ──
+test('picker sheet: by keyboard alone ↓ opens a list, arrows, Home and End move in it, a letter searches it and Enter picks', async ({ page }) => {
+    const invented = await withInventedMember(page, { name: 'Q. Quillfeather' });
+    await pickerNamed('a dropdown list').go(page);
+    await page.setViewportSize({ width: 640, height: 325 });   // 200% zoom on a small laptop: the panel is hardly taller than its heading
+    const at = () => page.evaluate(() => {
+        const a = /** @type {HTMLElement} */ (document.activeElement), rows = [...document.querySelectorAll('.picker-opt')], r = a.getBoundingClientRect();
+        const [head, panel] = ['.picker-top', '.picker-sheet'].map(s => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect());
+        return { row: rows.indexOf(a), of: rows.length, clear: r.top >= head.bottom - 1 && r.bottom <= panel.bottom + 1 };
+    });
+    await page.locator('#teamMemberSelectTrigger').focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('.picker-sheet-overlay.open')).toBeVisible();
+    await atRest(page);
+    const lands = async (/** @type {string} */ key, /** @type {number} */ row, why = key) => { await page.keyboard.press(key); await expect.poll(at, { message: why }).toEqual({ row, of, clear: true }); };   // polled: Safari scrolls to a newly focused row on a timer of its own, after the key
+    const chosen = page.locator('.picker-opt.is-current');
+    expect(await chosen.evaluate(r => r.getBoundingClientRect().top - /** @type {Element} */ (document.querySelector('.picker-top')).getBoundingClientRect().bottom), 'the chosen row opens under the heading').toBeGreaterThanOrEqual(0);
+    const first = await chosen.evaluate(r => [...document.querySelectorAll('.picker-opt')].indexOf(r)), { of } = await at();
+    await lands('ArrowDown', first + 1, '↓ goes on from the chosen row');
+    await lands('ArrowUp', first);
+    await lands('End', of - 1);
+    await lands('ArrowDown', of - 1, 'the last row is the last');
+    await lands('Home', 0);
+    await page.keyboard.type('quill');
+    await expect(page.locator('.picker-sheet .picker-search-input'), 'the first letter was lost, or did not reach the box').toHaveValue('quill');
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('.picker-opt:focus')).toContainText(invented);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.picker-sheet-overlay.open')).toHaveCount(0);
+    await expect(page.locator('#teamMemberSelect option:checked')).toHaveText(invented);
+    await expect(page.locator('#teamMemberSelectTrigger'), 'the keyboard is back on the box').toBeFocused();
+});
+
+test('picker sheet: in a short list, with no search box, a letter goes to the next row that starts with it', async ({ page }) => {
+    await seedSession(page);
+    await page.goto('/operations.html');
+    await page.locator('#rosterUploadToggleHeader').click();
+    await page.locator('#rosterTypeTrigger').press('ArrowUp');
+    await expect(page.locator('.picker-sheet-overlay.open')).toBeVisible();
+    const names = await page.locator('.picker-opt').allTextContents();
+    const D = names.findIndex(n => n.startsWith('D'));
+    expect(D, 'premise: a row starts with D').toBeGreaterThan(-1);
+    await page.keyboard.press('d');
+    await expect(page.locator('.picker-opt').nth(D)).toBeFocused();
+    await page.keyboard.press('z');
+    await expect(page.locator('.picker-opt').nth(D), 'no such row: it stays').toBeFocused();
 });

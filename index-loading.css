@@ -621,12 +621,12 @@
     .back-now::before { content: ''; position: absolute; inset: -1px -6px -15px; }
     body .team-week-center :is(.back-now, .now-line) { min-height: 22px; }   /* a line of its own here, so no taller than its words need */
     .team-week-center .back-now::before { inset: -1px -6px -21px; }
-    @media (hover: hover) and (pointer: fine) { .back-now:hover { text-decoration: underline; text-underline-offset: 3px; } }
     /* A MOUSE GETS HOVER on the Calendar's own controls: its colour a shade deeper (SATIN_DESIGN_LANGUAGE.md §7.1). A day, the
        month's arrows, the bar and every pop-up's shared parts are shared-cards.css's. Held by e2e/hover.spec.js. */
     @media (hover: hover) and (pointer: fine) {
         :is(.calendar-pending-retry, .huddle-open-btn, .doc-open-btn, .al-lb-actions > .al-lb-link):hover:not(:disabled) { background: var(--primary-blue-dark); }
         .tv-onwith-hide:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+        .calendar-header > .sync-chip.sync-chip-error:hover { background: color-mix(in oklab, var(--error-red) 14%, white); }
     }
     /* ── `hidden` still hides ── */
     body .sp-bar[hidden] { display: none; }

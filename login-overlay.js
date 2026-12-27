@@ -172,9 +172,12 @@ function startingChoice(presetName, offeredGrades) {
  */
 function focusOnceDrawn(control) {
     if (!control) return;
-    control.focus();
+    // The size is read to have the card LAID OUT first: Safari judges a control it has not drawn by the style it last
+    // worked out, so a card it knew as hidden could refuse the second ask and leave the focus on <body>.
+    const ask = () => { void control.offsetWidth; control.focus(); };
+    ask();
     if (document.activeElement === control) return;
-    whenPageDrawn(() => { const at = document.activeElement; if (!at || at === document.body) control.focus(); });
+    whenPageDrawn(() => { const at = document.activeElement; if (!at || at === document.body) ask(); });
 }
 
 /** A device with a real keyboard. */

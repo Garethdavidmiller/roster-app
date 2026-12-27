@@ -237,6 +237,7 @@ test('the controls on a navy surface name a ring drawn for one', () => {
 // decided what focus looks like on it — or be named here as a decoration that is never a Tab stop.
 /** @type {Record<string, string>} selector → why it is not a Tab stop */
 const BASE_OUTLINE_DECORATIONS = {
+    '.card.is-drop-target': 'an upload card while a file is held over it (file-drop.js): a card, never a Tab stop; inside its edge, so nothing moves',
     '.calendar-day.dd-open-day': 'the day the day panel is about (index-loading.css): no Tab reaches the month behind it, and its ring IS `.calendar-day:focus-visible`\'s',
     'body:has(> #dayDetailLightbox.lb-sheet.open) .calendar-day.dd-open-day': 'the day a phone sheet is about, under the open modal (29 Nov 2026): no Tab reaches it while the sheet is up, and its ring IS `.calendar-day:focus-visible`\'s',
     'body.card-page :is(.type-pill-btn, .other-flavour-btn, .roster-entry-pill):disabled': 'a kind the day cannot take (shared-header.css): its dashed edge a decoration — a disabled button is never a Tab stop',

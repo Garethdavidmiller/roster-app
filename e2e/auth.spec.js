@@ -1303,14 +1303,14 @@ test.describe('sign-in pickers', () => {
     });
 
     test('focus lands on the visible trigger, never on the 1px native select', async ({ page }) => {
-        // The native selects are 1px and aria-hidden once enhanced, so `.focus()` on one puts the
-        // caret nowhere and keyboard sign-in silently dies — the shape of the defect the parity
-        // guard's `.focus()` contract was written for, which only a rendered page can confirm.
-        await page.goto('/settings.html');
-        await page.locator('#loginGradeTrigger').waitFor();
+        // `.focus()` on a native select (1px, aria-hidden) puts the caret nowhere and keyboard sign-in dies. On every page with a
+        // loading sheet, read ONCE: a card Safari had not laid out refused the focus for good (login-overlay.js → focusOnceDrawn).
         const focused = () => page.evaluate(() => document.activeElement?.id || '');
-        expect(await focused()).toBe('loginGradeTrigger');
-
+        for (const { file, url } of APP_PAGES.filter(p => p.file !== 'index.html')) {
+            await page.goto(url);
+            await page.locator('#loginGradeTrigger').waitFor();
+            expect(await focused(), `${file}: where the keyboard starts`).toBe('loginGradeTrigger');
+        }
         await page.locator('#loginGrade').selectOption({ index: 1 });
         await expect.poll(focused, { timeout: 3000 }).toBe('loginNameTrigger');
     });

@@ -561,6 +561,11 @@
         body[data-app-page="operations"] .btn-action.btn-acct-code--done:hover:not(:disabled) { background: color-mix(in oklab, var(--green) 16%, white); }
         .acct-fold:not([open]) > .acct-row-head:hover { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
         :is(.huddle-row .huddle-file-label, .huddle-row .date-trigger, #rosterUploadForm > .huddle-row > .fieldpick, .rr-row .btn-rr-clear, .error-actions .btn-action.btn-secondary, .roster-download-pdf):hover:not(:disabled) { background-color: color-mix(in oklab, var(--primary-blue) 4%, white); }
+        .email-filter-row > .fieldpick:hover:not(:disabled) { background-color: color-mix(in oklab, var(--primary-blue) 8%, white); }
+        .roster-choice-btn--enter:not(.is-chosen):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+        .roster-tick:not(.off):hover:not(:disabled) { background: var(--primary-blue-dark); }
+        .roster-tick.off:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 7%, white); }
+        :is(.al-sheet-group-head, .al-sheet-person-head:not(.al-sheet-person-head--plain)):hover { background: color-mix(in oklab, var(--primary-blue) 4%, transparent); }
         .speed-toggle-btn:not(.speed-toggle-btn--on):hover { background: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); color: var(--primary-blue); }
         #attentionStrip[data-tone="todo"] .attn-item:hover { background: color-mix(in oklab, var(--orange) 18%, white); }
         #attentionStrip[data-tone="todo"] .attn-item:hover .attn-count { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }

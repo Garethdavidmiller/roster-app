@@ -6,7 +6,7 @@
 //   Anything under docs/ or newlink-pack/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '31.41';
+const APP_VERSION = '31.42';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: assets, notification icons and URLs resolve against
@@ -249,6 +249,7 @@ const APP_FILES = [
     'feedback-line.js',
     'festive.js',
     'fetch-timeout.js',
+    'file-drop.js',
     'firebase-client.js',
     'function-url.js',
     'glossary.js',
