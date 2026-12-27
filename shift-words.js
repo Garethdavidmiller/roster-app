@@ -39,11 +39,16 @@ export function shiftWords(shift, derivedRdw = false) {
  * Spare day, Rest Day Working and an Other day. Neutral, because the panel shows a colleague's day too.
  * @param {string} shift  the effective value
  * @param {boolean} derivedRdw  an Other day the override ladder derived as rest-day-worked
+ * @param {Date} [date]  the day itself: a Sunday or Boxing Day is Rest Day Working even where the roster had a shift
  * @returns {string}  the sentence, or '' for a kind that needs none
  */
-export function shiftExplanation(shift, derivedRdw) {
+export function shiftExplanation(shift, derivedRdw, date) {
     if (shift === 'SPARE') return 'On standby: the shift to work is given nearer the day.';
-    if (shift === 'RDW')   return 'A rest day worked as extra, paid as overtime.';
+    if (shift === 'RDW') {
+        if (date?.getMonth() === 11 && date.getDate() === 26) return 'A shift on Boxing Day is Rest Day Working, paid at the Boxing Day rate.';
+        if (date?.getDay() === 0) return 'A Sunday shift is Rest Day Working, paid as overtime, because Sundays are not part of the contract.';
+        return 'A rest day worked as extra, paid as overtime.';
+    }
     const other = parseOtherValue(shift);
     if (!other) return '';
     // An Other day pays as the day underneath (OTHER_DAYS.md).

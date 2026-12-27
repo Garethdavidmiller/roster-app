@@ -450,7 +450,8 @@ label.field-eyebrow { display: block; }
     .tips-lb-section:not(:first-child) { border-top: 1px solid var(--border-light); padding-top: 14px; margin-top: 14px; }
     /* A PAYSLIP, DRAWN: the one line to look for, marked in the app's gold, the rest of the slip only suggested. */
     .payslip-peek { margin: 16px 2px; padding: 12px 16px 16px; border-radius: var(--radius-sm); background: white; box-shadow: var(--shadow-2); }
-    .payslip-peek > p { display: flex; justify-content: space-between; align-items: baseline; margin: 0; }
+    .payslip-peek > p { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 8px; margin: 0; }
+    .payslip-peek > p > :last-child { margin-left: auto; }   /* the amount keeps its side where larger text wraps it */
     .payslip-peek-head { padding-bottom: 10px; border-bottom: 1px dashed var(--border-mid); color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
     .payslip-peek-head > :last-child { color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
     .payslip-peek > .payslip-peek-blank { margin: 12px 0; }

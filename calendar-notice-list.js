@@ -108,7 +108,8 @@ export const CALENDAR_NOTICES = Object.freeze([
         words: [
             'The Trains page has closed. In its place, six websites show the trains, and the Tube, as they are running '
             + 'today: the Marylebone Board, Realtime Trains, Disruptions, TfL Line Status, a Journey Planner and a Signal Map. '
-            + 'Open them from <span class="nav-path"><strong>☰</strong>, under <strong>Travel</strong></span>.',
+            + 'Open them from <strong>🚆&nbsp;Travel</strong>, in the bar at the foot of your calendar, or from '
+            + '<span class="nav-path"><strong>☰</strong>, under <strong>Travel</strong></span>.',
             'The page showed the printed timetable. These sites can also see delays, cancellations, engineering work and '
             + 'today’s platforms.',
             'Each opens in a new tab. Close it, or press Back, to come back to the roster.',
@@ -118,7 +119,7 @@ export const CALENDAR_NOTICES = Object.freeze([
             title: 'Live travel, in the menu',
             body: 'The Trains page has closed. In its place, six websites that show the trains, and the Tube, as they are running '
                 + 'today — the Marylebone Board, Realtime Trains, Disruptions, TfL Line Status, a Journey Planner and a Signal Map — '
-                + 'are in the menu (☰), under Travel. They can see delays, cancellations, engineering work and today’s platforms. '
+                + 'open from Travel, in the bar at the foot of your calendar, and from the menu (☰), under Travel. They can see delays, cancellations, engineering work and today’s platforms. '
                 + 'Each opens in a new tab.',
         },
     },

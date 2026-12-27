@@ -52,7 +52,7 @@ export const CARD_TIPS = Object.freeze({
         sections: [
             { items: [
                 { icon: '➡️', html: 'Each row is one week. Next week you move to the row below, and from the last row back to the first.' },
-                { icon: '🎨', html: 'The colours are in the key above the weeks: Early, Late and RD, a rest day.' },
+                { icon: '🎨', html: 'The colours are in the key above the weeks: Early, Late, RD (a rest day) and Cover week.' },
                 { icon: '📋', html: `A <strong>cover week</strong> is a Spare week: ${COVER_WEEK_WORDS}` },
                 { icon: '💼', html: 'A Sunday shift is overtime, worked as RDW, because Sundays are not part of the contract.' },
                 { icon: '🔢', html: 'The weeks are numbered, not dated.' },

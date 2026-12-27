@@ -793,6 +793,11 @@ describe('what a day means travels on its cell', () => {
     test('an ordinary worked day says nothing more', () => {
         assert.equal(noteFor('06:00-14:00'), undefined);
     });
+    test('a rostered Sunday worked is told by its date, not called a rest day', () => {
+        _mockGetBaseShift = () => '07:15-15:45';
+        record('2026-01-04', 'rdw', '07:15-15:45');
+        assert.match(dayOf(4)?.dataset.detailKindNote ?? '', /^A Sunday shift is Rest Day Working/);
+    });
 });
 
 describe('buildCalendarContainer — the base-roster line', () => {

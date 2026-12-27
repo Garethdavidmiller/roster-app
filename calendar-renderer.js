@@ -543,7 +543,7 @@ function panelDetail(day, { markers, shiftLabel, known }) {
         // is a property of the shift, not of "something happened".
         detailShiftValue: shift,
         // What a Spare, Rest Day Working or Other day means.
-        detailKindNote: shiftExplanation(shift, day.derivedRdw) || undefined,
+        detailKindNote: shiftExplanation(shift, day.derivedRdw, date) || undefined,
         // For "Who's on with me" (team-overlap.js), offered only on a day worked WITH times. From the resolved
         // value the cell draws, rdwTime included, or a Training day on the base shift's hours would offer no
         // button.

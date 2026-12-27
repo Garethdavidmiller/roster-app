@@ -695,6 +695,9 @@ test.describe('new link', () => {
         await expect(page.locator('#pdfViewerZoomLevel')).toHaveText('100%');
         await expect(page.locator('#pdfViewerPages'), 'focus fell out of the viewer').toBeFocused();
 
+        // At 200% text the name takes the bar's width, up to the ✕: it broke "present / ation" beside empty paper.
+        await page.setViewportSize({ width: 360, height: 780 }); await scaleText(page, 2);
+        expect(await page.locator('#pdfViewerTitle').evaluate(e => e.clientHeight / parseFloat(getComputedStyle(e).lineHeight)), 'lines of "The presentation"').toBeLessThan(2.5);
         // THE ✕ comes back to the page, with focus where it was.
         await page.locator('#pdfViewerClose').click();
         await expect(viewer).not.toHaveClass(/\bvisible\b/);
