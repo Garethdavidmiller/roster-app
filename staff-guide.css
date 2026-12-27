@@ -163,7 +163,7 @@
 /* ── Install grid ────────────────────────────────────── */
 /* The two cards pair while each has 9em, and stack under larger text. */
 .install-grid { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(9em, (100% - 8px) / 2)), 1fr)); }
-@media print { .install-grid { grid-template-columns: 1fr 1fr; } }
+@media print { .install-grid { grid-template-columns: 2fr 3fr; } }   /* the iPhone and iPad card says more, and the sheet has no line to spare */
 .install-card { padding: 10px 11px; background: var(--card); }
 @media print { .install-card { border: 1px solid var(--border); } }
 .install-os   { font-weight: 700; color: var(--navy); margin-bottom: 4px; font-size: var(--type-small); }

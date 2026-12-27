@@ -74,7 +74,7 @@ export const GLOSSARY = Object.freeze(/** @type {GlossaryEntry[]} */ ([
     { group: 'Pay', term: 'NI', full: 'National Insurance', icon: '\ud83e\uddfe', line: 'A deduction taken with tax from your pay, which counts towards your State Pension.', match: [/\bNI\b/, /\bNational Insurance\b/i] },
     // Taken off first, so tax, NI and student loan are worked out on less (paycalc-help.js).
     { group: 'Pay', term: 'Pension', icon: '\ud83c\udfe6', line: 'Your railway pension, shown on your payslip as Smart RPS CR Scheme; it comes off first, so less of your pay is taxed.', match: [/\bpension\b/i] },
-    { group: 'Pay', term: 'Student loan', icon: '\ud83c\udf93', line: 'Repayments payroll takes from your pay for a student loan; the plan number is printed on that line of your payslip.', match: [/\bstudent loan\b/i] },
+    { group: 'Pay', term: 'Student loan', icon: '\ud83c\udf93', line: 'Repayments payroll takes from your pay for a student loan; your plan depends on where your finance came from and when you started.', match: [/\bstudent loan\b/i] },
     { group: 'Grades and rosters', term: 'CEA', full: 'Customer Experience Ambassador', icon: '\ud83e\udeaa', line: 'A station grade, with its own roster and pay rate.', match: [/\bCEA\b/] },
     { group: 'Grades and rosters', term: 'CES', full: 'Customer Experience Supervisor', icon: '\ud83e\udeaa', line: 'The supervisors\u2019 grade, with its own roster and pay rate.', match: [/\bCES\b/] },
     // The owner's words: "A dispatcher dispatches trains."

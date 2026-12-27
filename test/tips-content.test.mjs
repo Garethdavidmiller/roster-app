@@ -182,9 +182,9 @@ describe('paycalc-help.js — HELP_CONTENT', () => {
 
 // AN iPAD GETS THE iPHONE'S STEPS (`isIOS`, display-mode.js), so words only an iPhone was named in were read on an iPad
 // beside a Notifications card that says "iPhone or iPad" (the pop-up check, 27 Dec 2026).
-test('Settings and Pay name the iPad wherever they speak to an iPhone', () => {
+test('Settings, Pay and their guides name the iPad wherever they speak to an iPhone', () => {
     const spoken = {
-        'settings.html': readFileSync('settings.html', 'utf8').replace(/<!--[^]*?-->/g, ''), 'paycalc.html': readFileSync('paycalc.html', 'utf8').replace(/<!--[^]*?-->/g, ''),
+        ...Object.fromEntries(['settings.html', 'paycalc.html', 'staff-guide.html', 'paycalc-guide.html'].map(f => [f, readFileSync(f, 'utf8').replace(/<!--[^]*?-->/g, '')])),
         'settings-tips.js': JSON.stringify(TIPS['settings-tips.js']), 'paycalc-help.js': JSON.stringify(HELP_CONTENT),
     };
     for (const [file, words] of Object.entries(spoken)) assert.deepEqual(words.replace(/<[^>]+>/g, '').match(/iPhone(?! or iPad).{0,40}/g) ?? [], [], file);
