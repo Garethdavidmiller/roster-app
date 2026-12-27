@@ -28,13 +28,13 @@ export const CARD_TIPS = Object.freeze({
         title: `The new link: ${WON}`,
         sections: [
             { heading: 'What this page is', items: [
-                { icon: '🔁', html: 'A <strong>link</strong> is the set of weeks everyone works through in turn, one week each, then on to the next. The new link replaces today’s for colleagues on a normal CEA contract (not the bilingual contract).' },
+                { icon: '🔁', html: 'A <strong>link</strong> is the set of weeks everyone works through in turn, one week each, then on to the next. The new link takes the place of the one before it, for colleagues on a normal CEA contract (not the bilingual contract).' },
                 { icon: '📋', html: `<strong>${WON}</strong> was chosen as the new link. The other two proposals on the shortlist are kept in a folded card, near the foot of the page.` },
                 { icon: '💬', html: `This page decides nothing: it shows the new link and what it changes. ${CONTACT}, ${CONTACT_ROLE}, is leading the change.` },
                 { icon: '🎬', html: 'The film’s voice is made by computer, from a recording in the <a href="https://datashare.ed.ac.uk/handle/10283/3443" target="_blank" rel="noopener noreferrer">VCTK Corpus</a>, University of Edinburgh (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>), changed to say these words.' },
             ] },
             { heading: 'Your own roster', items: [
-                { icon: '🗓️', html: 'Nothing here changes your roster or your calendar. Until the new link starts, you work today’s.' },
+                { icon: '🗓️', html: 'Nothing here changes your roster or your calendar. Until the new link starts, you work the one you are on.' },
             ] },
         ],
     },
@@ -42,7 +42,7 @@ export const CARD_TIPS = Object.freeze({
         title: 'What it means if you…',
         sections: [
             { items: [
-                { icon: '👆', html: 'Pick the tile most like you. The table then puts today’s link beside the new one, for the things that matter to someone like you.' },
+                { icon: '👆', html: 'Pick the tile most like you. The table then puts today’s link (the one the new link replaces) beside the new one, for the things that matter to someone like you.' },
                 { icon: '📋', html: '“<strong>Up to</strong>” is when a cover week falls in the worst place: its four shifts land as badly as they can, and its Sunday is worked as overtime too.' },
             ] },
         ],
