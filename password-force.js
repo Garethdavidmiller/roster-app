@@ -95,7 +95,7 @@ function _mount() {
                 <label for="pwfNew">New password</label>
                 <div class="login-pw-wrap">
                     <input type="password" id="pwfNew" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="pwfNewHint">
-                    <button type="button" id="pwfToggle" class="login-pw-toggle" aria-label="Show password">Show</button>
+                    <button type="button" id="pwfToggle" class="login-pw-toggle" aria-label="Show passwords">Show</button>
                 </div>
                 <div class="login-hint" id="pwfNewHint">At least ${MIN_PASSWORD_LENGTH} characters, and not your surname — even with numbers added. It replaces your old password everywhere you sign in.</div>
             </div>
@@ -208,7 +208,7 @@ function _show(member, { askCurrent = false } = {}) {
             const show = newEl.type === 'password';
             newEl.type = confEl.type = show ? 'text' : 'password';
             toggle.textContent = show ? 'Hide' : 'Show';
-            toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+            toggle.setAttribute('aria-label', show ? 'Hide passwords' : 'Show passwords');
         });
 
         escBtn.addEventListener('click', close);

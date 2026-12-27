@@ -3,7 +3,7 @@
  */
 import { createHash } from 'node:crypto';
 import { test, expect, forcePasswordSet, withOtherStaff, withInventedMember, withSecondAdmin } from './fixtures.js';
-import { collectFatalErrors, seedSession, seedMemberSession, signInThroughOverlay, isTouchProject, paintedContrast } from './helpers.js';
+import { collectFatalErrors, openCardTips, seedSession, seedMemberSession, signInThroughOverlay, isTouchProject, paintedContrast } from './helpers.js';
 import { CONFIG } from '../roster-data.js';
 
 // ── SETTINGS AS A STATUS PAGE (v22.37, owner review) ────────────────────────────────────────────
@@ -1326,8 +1326,7 @@ test('settings (signed in): card "?" button opens the Tips lightbox, not the car
 
     await expect(page.locator('#tipsLightbox')).toBeHidden();
     await expect(page.locator('#contactBody')).toHaveClass(/\bopen\b/);
-    // …and the summary strip above it has its final size, so the ? is not moved under the press (the
-    // race behind the contrast test's one failure, below).
+    // …and the strip above it has its final size, so the ? is not moved under the press (the contrast test, below).
     await expect(page.locator('#settingsSummary')).toHaveAttribute('data-tone', /^(todo|all-set|error)$/);
 
     await page.locator('.btn-card-tips[data-card="work-email"]').click();
@@ -1403,18 +1402,13 @@ test('settings (signed in): a card that throws while it is set up says so, and e
     await expect(page.locator('#settingsSummary')).toHaveAttribute('data-tone', 'error');
 });
 
-// THE TIPS ✕ IS READ AS TEXT (whole-app review, Nov 2026). It is the panel's only visible way out, and it was
-// black at 35% on white — 2.43:1, under the 3:1 a control's own glyph needs as well as the text floor — with
-// only a mouse's hover ever lifting it. Shared by the six pages with a Tips panel; measured as painted: the
-// ✕'s colour laid over the panel's own, on a canvas, so a translucent colour is judged by what it shows.
+// THE TIPS ✕ IS READ AS TEXT: the panel's only visible way out was black at 35% on white, 2.43:1, under even the 3:1 a
+// control's glyph needs. Measured as painted, on a canvas, so a translucent colour is judged by what it shows.
 test('settings: the Tips panel\'s ✕ clears the text contrast floor on its panel', async ({ page }) => {
     await seedSession(page);
     await page.goto('/settings.html');
-    // Wait for the summary strip ABOVE the Work Email card to settle (failed once in 472 runs, Nov 2026:
-    // the click landed and the panel never opened). The strip reads "Checking your settings…" with no
-    // list until the LAST card has reported, then grows by one line per to-do in one go — which moves
-    // this ? button down at about the moment a click straight after load is aimed at it, so the press
-    // could land on the card header instead. `data-tone` leaving 'checking' is that last answer.
+    // The strip above grows by a line per to-do once the LAST card answers, moving this ? from under a press made sooner
+    // (failed once in 472 runs): `data-tone` leaving 'checking' is that answer.
     await expect(page.locator('#settingsSummary')).toHaveAttribute('data-tone', /^(todo|all-set|error)$/);
     await page.locator('.btn-card-tips[data-card="work-email"]').click();
     await expect(page.locator('#tipsLightbox')).toBeVisible();
@@ -1963,6 +1957,19 @@ test('settings: changing a password a second time folds the form away and keeps 
     await page.locator('#pwChangeBtn').click();
     await expect(page.locator('#pwFeedback'), 'the last change’s answer, not this one’s').toHaveText('');
     await expect(page.locator('#pwCancelBtn')).toBeVisible();
+});
+
+// Password's and Pay Calculator Data's ? were opened by no browser test. A title is its card's name (tips-content.test.mjs).
+test('settings: each of the five ? opens its own panel, and Escape closes it', async ({ page }) => {
+    await openSettings(page, { iphone: true });   // an iPhone, so the Install card shows
+    const panel = page.locator('#tipsLightbox.visible');
+    for (const [key, title] of [['work-email', 'Work Email'], ['password', 'Password'], ['notifications', 'Notifications'], ['install', 'Install on this device'], ['pay-data', 'Pay Calculator Data']]) {
+        await openCardTips(page, key);
+        await expect(panel, key).toHaveAttribute('aria-label', title);
+        expect(await panel.locator('.tips-lb-item').count(), `${key}: its lines are there`).toBeGreaterThan(2);
+        await page.keyboard.press('Escape');
+        await expect(panel, key).toHaveCount(0);
+    }
 });
 
 // SOMEBODY THE PAY CALCULATOR DOES NOT PRICE was told in two places that installing keeps their pay figures.

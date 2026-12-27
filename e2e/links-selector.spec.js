@@ -576,6 +576,9 @@ test.describe('links selector', () => {
         await page.keyboard.press('Enter');
         await expect(page.locator('#monthJumpOverlay')).toBeVisible();
         await expect(page.locator('#monthJumpMonth')).toHaveValue('6');
+        // "November" read "Novem" at 200% text: each select is as wide as its longest name, so there they stand one above the other
+        await page.setViewportSize({ width: 360, height: 780 }); await scaleText(page, 2);
+        expect(await page.evaluate(() => { const [m, y] = ['monthJumpMonth', 'monthJumpYear'].map(id => /** @type {HTMLElement} */ (document.getElementById(id)).getBoundingClientRect()); return y.top - m.bottom; })).toBeGreaterThan(0);
         await page.locator('#monthJumpCancel').click();
         await expect(page.locator('.month-year')).toHaveText('July 2028');
     });

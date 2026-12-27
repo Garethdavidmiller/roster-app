@@ -203,17 +203,15 @@ initSwipeHint({ accessReady: calendarAccessReady, isFirstRun });
 
 
 // THE ONE GATE FOR EVERY ROUTE TO THE CALCULATOR THAT NAMES A DAY: `personalActionsAllowed` (CALENDAR_DATA.md 14), so
-// always call this helper. Returns whether it went, so a refused Enter falls through to the day panel rather than
-// become a dead key (calendar-keyboard.js).
-/** @param {any} paydayStr @returns {boolean} */
+// always call this helper.
+/** @param {any} paydayStr */
 function navigateToPaycalc(paydayStr) {
     if (!personalActionsAllowed({
         accessType:  getAccessType(),
         sessionName: getSession()?.name,
         shownMember: /** @type {any} */ (getCurrentMember())?.name,
-    })) return false;
+    })) return;
     window.location.href = `./paycalc.html?payday=${paydayStr}`;
-    return true;
 }
 
 
@@ -590,7 +588,7 @@ initNotifPrompt({ authReady: calendarAuthReady, getAccessType });
 initInstallPrompt({ accessReady: calendarAuthReady, getAccessType });
 
 initCalendarTooltip();
-initCalendarKeyboard({ navigateToPaycalc, openDayDetail });
+initCalendarKeyboard({ openDayDetail });
 // These WRITE to Firestore (AUTH_AND_SESSIONS.md 13), so they wait for `calendarAuthReady`, the write gate, not
 // `calendarAccessReady`. The cost: a sign-in that FAILS here never reaches the error log.
 calendarAuthReady.finally(() => {

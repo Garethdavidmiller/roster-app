@@ -210,11 +210,8 @@ const NOT_IN_THE_APP = {
     'the sheet stretched down to the bar on a short month': () => named(rulesFor(/^(?:body(?!\.team-view-active)\S*\s+)?(?:\.calendar-container|#calendarDisplay)$/)
         .filter(({ draws }) => /(?:^|[;\s])(?:flex(?:-grow)?:\s*[1-9]|min-height:[^;]*vh)/.test(draws))),
     'a hero figure for Remaining leave: the four are equal': () => named(rulesFor(/#alLb(?:Taken|Booked|Remaining|Entitlement)$/).filter(({ draws }) => /font-size|flex|width|scale/.test(draws))),
-    // ONE IS IN THE APP, since before 24 Dec 2026, and is Gareth's to decide: App Speed's middle band (`--speed-ok`).
-    'two colours mixed in OKLCH': () => named(RULES.filter(({ draws }) => mixes(draws.replace(/--speed-ok:[^;]*;/, ''), 'oklch').some(mix => !/,\s*(?:white|black|transparent)\s*$/.test(mix)))),
-    // ONE IS IN THE APP, since before 24 Dec 2026, and is Gareth's to decide: the chosen view's tile on the Links Selector's bar.
-    'a page\'s colour mixed into navy, as a fill': () => named(RULES.filter(({ selector, draws }) => !selector.startsWith('.sp-selbar .selector-view-btn[aria-pressed="true"]')
-        && [...draws.matchAll(/background(?:-color)?:\s*([^;]+)/g)].some(([, fill]) => mixes(fill, '\\w+').some(mix => /var\(--k\).*,\s*var\(--primary-blue\)/.test(mix))))),
+    'two colours mixed in OKLCH': () => named(RULES.filter(({ draws }) => mixes(draws, 'oklch').some(mix => !/,\s*(?:white|black|transparent)\s*$/.test(mix)))),
+    'a page\'s colour mixed into navy, as a fill': () => named(RULES.filter(({ draws }) => [...draws.matchAll(/background(?:-color)?:\s*([^;]+)/g)].some(([, fill]) => mixes(fill, '\\w+').some(mix => /var\(--k\).*,\s*var\(--primary-blue\)/.test(mix))))),
     'a tile behind a section\'s emoji, but on the pages whose sections show a status (9 Dec 2026)': () => named(rulesFor(/\.card-header h2 > span\S*$/)
         .filter(({ selector, draws, file }) => /background|box-shadow|border/.test(draws) && !/data-app-page="(?:settings|operations|paycalc)"/.test(selector) && !/^(?:settings|operations|paycalc)/.test(file))),
     'the phone\'s saved copy of the rosters wiped at a sign-out (16 Dec 2026)': () => servedModules().filter(file => /clearIndexedDbPersistence|deleteDatabase\(/.test(read(`./${file}`))),

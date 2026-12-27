@@ -262,8 +262,9 @@ export function initDocUploadCard(cfg) {
     const hadFocus = document.activeElement === uploadBtn;   // a disabled button lets go of the keyboard
     uploadBtn.disabled = true;
     _setUploading(true);
-    /** The keyboard back where the next act is: Upload again, or the next file once this one has gone. */
-    const handBack = () => { if (hadFocus && focusStillWith(uploadBtn)) (uploadBtn.disabled ? fileInput : uploadBtn).focus({ preventScroll: true }); };
+    /** The keyboard back where the next act is: Upload again, or the next file once this one has gone. A question just
+     *  answered (`_mayReplace`) still holds it, hidden, and could not return it to a disabled button itself. */
+    const handBack = () => { if (hadFocus && (focusStillWith(uploadBtn) || document.activeElement?.closest?.('.dialog-overlay:not(.visible)'))) (uploadBtn.disabled ? fileInput : uploadBtn).focus({ preventScroll: true }); };
     /** Nothing was sent: say why and open the card again, the file still picked. @param {string} words @param {'err'} [tone] */
     const notSent = (words, tone) => {
       _say(words, tone);

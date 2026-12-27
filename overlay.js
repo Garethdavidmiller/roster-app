@@ -191,7 +191,8 @@ export function createLightbox({ overlay, content, closeBtn, initialFocus, onOpe
             const explicit = /** @type {any} */ (typeof initialFocus === 'function' ? initialFocus() : initialFocus);
             // A NAMED TARGET THAT WILL NOT TAKE FOCUS COUNTS AS NONE. A disabled first row refuses `focus()`, which
             // left focus on the control behind the dialog, where Enter acts on the page.
-            explicit?.focus?.();
+            // A question opens at its first line: in larger text its tick box would scroll the message away.
+            explicit?.focus?.({ preventScroll: !!explicit.closest?.('.dialog-words') });
             if (explicit && document.activeElement === explicit) return;
             // Default focus goes to the dialog PANEL (`tabindex="-1"`), NOT the ✕: Samsung/Android treat a programmatic
             // focus as focus-visible and drew a heavy ring round the ✕. Screen readers are still moved in.
@@ -305,7 +306,11 @@ function _openDialog(o) {
         p.className = 'dialog-message';
         p.id = msgId;
         p.textContent = o.message;   // never innerHTML (message can be arbitrary)
-        content.appendChild(p);
+        // With an option the two scroll as ONE part: the message alone could shrink, so in larger text the option's hint
+        // ran under the buttons and pushed the second choice off the card.
+        const words = o.option ? document.createElement('div') : content;
+        if (o.option) { words.className = 'dialog-words'; content.appendChild(words); }
+        words.appendChild(p);
 
         /** @type {HTMLInputElement|null} */
         let input = null;
@@ -347,7 +352,7 @@ function _openDialog(o) {
             }
             row.appendChild(box);
             row.appendChild(text);
-            content.appendChild(row);
+            words.appendChild(row);
         }
 
         const actions = document.createElement('div');
@@ -383,6 +388,7 @@ function _openDialog(o) {
         // paints one above the highest layer showing, if one outranks it. (Not yet `.visible`, this is not counted.)
         const beneath = _highestOpenLayer();
         if (beneath > _zOf(overlay)) overlay.style.zIndex = String(beneath + 1);
+        const stopFade = watchScrollFade(o.option ? words : p);
 
         let settled = false;
         // Until a button is pressed the dialog is being DISMISSED, which reads as Cancel unless the caller must tell
@@ -412,6 +418,7 @@ function _openDialog(o) {
             afterClose: () => { if (!settled) { settled = true; resolve(result); } },
             onClose: () => {
                 answered = true;   // a dismissal is an answer too: no button may change it during the fade
+                stopFade();
                 // AFTER the fade: detached now, the node sends no transitionend and skips it.
                 setTimeout(() => overlay.remove(), 500);
             },

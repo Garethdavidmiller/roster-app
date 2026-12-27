@@ -1146,7 +1146,7 @@ test('the member\'s own stored roster shows AT ONCE, labelled, while the identit
     await expect(snap.locator('.calendar-snapshot-note')).toHaveText('Checking for changes…');
     await expect(snap.locator('.calendar-day:not(.other-month)').nth(SNAP_DAY - 1)).toContainText('AL');
     await expect(page.locator('#calendarDisplay')).toBeHidden();
-    // Its month's name is text here: the "Jump to month" button works only on the live grid.
+    // Its month's name is text here: the "Jump to a month" button works only on the live grid.
     await expect(snap.locator('.month-year')).not.toHaveAttribute('role', 'button');
     await expect(snap.locator('.month-year')).not.toHaveAttribute('tabindex', /.*/);
 

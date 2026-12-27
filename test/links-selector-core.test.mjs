@@ -485,6 +485,13 @@ test('side by side, a row per count and a number per column; a count any column 
     assert.deepEqual(rows.find(r => r.key === 'early')?.counts, [7, 9]);
 });
 
+test('the ? panel names every count the totals can show', async () => {
+    const { CARD_TIPS } = await import('../links-selector-tips.js');
+    const line = CARD_TIPS.selector.sections.find(s => s.heading === 'The totals')?.items[0].html.toLowerCase() ?? '';
+    const every = { early: 1, late: 1, night: 1, spare: 1, rest: 1, weekendsOff: 1, sunday: 1, christmasLeave: 1 };
+    assert.deepEqual(totalsRows([every]).map(r => r.label.toLowerCase()).filter(l => !line.includes(l)), []);
+});
+
 // `chosenProposal` hands the page the winner; the rules take it, so they are driven for EACH, as the setting could name any.
 test('the new link is the only proposal: a link naming another opens it and says so; this device keeps only a week', () => {
     for (const won of PROPOSALS) {

@@ -23,7 +23,7 @@ export const CARD_TIPS = {
                 heading: 'Moving around',
                 items: [
                     { icon: '↔️', html: 'If the week is wider than your screen, swipe or scroll the table sideways to see all 7 days' },
-                    { icon: '📅', html: 'Select the <strong>arrows</strong> either side of the dates to move between weeks' },
+                    { icon: '📅', html: 'Select the <strong>arrows</strong> either side of the dates to move a week at a time, or the <strong>dates</strong> themselves to choose a week' },
                     { icon: '👥', html: 'Select <strong>CEA</strong>, <strong>CES</strong> or <strong>Dispatcher</strong> to switch grade (CEA: Customer Experience Ambassador · CES: Customer Experience Supervisor)' },
                     { icon: '📍', html: 'On another week, select <strong>📍 Back to this week</strong> under the dates to return' },
                 ],
@@ -47,7 +47,7 @@ export const CARD_TIPS = {
                             + '<span class="team-info-key-item"><span class="tv-key-dot tv-key-dot--late"></span><span aria-hidden="true">🌙</span> Late</span>'
                             + '<span class="team-info-key-item"><span class="tv-key-dot tv-key-dot--night"></span><span aria-hidden="true">🦉</span> Night</span>'
                             + '<span class="team-info-key-item"><span class="tv-key-dot tv-key-dot--al"></span><span aria-hidden="true">🏖️</span> Annual Leave</span>'
-                            + '<span class="team-info-key-item"><span class="tv-key-dot tv-key-dot--rdw"></span><span aria-hidden="true">💼</span> Rest Day Working — overtime on a rest day</span>'
+                            + '<span class="team-info-key-item"><span class="tv-key-dot tv-key-dot--rdw"></span><span aria-hidden="true">💼</span> Rest Day Working — overtime on a rest day or a Sunday</span>'
                             + '<span class="team-info-key-item"><span class="tv-key-dot tv-key-dot--spare"></span><span aria-hidden="true">📋</span> Spare — on standby, no shift given yet</span>'
                             + '<span class="team-info-key-item"><span class="tv-key-dot tv-key-dot--absent"></span><span aria-hidden="true">🪑</span> Absent</span>'
                             + '<span class="team-info-key-item"><span class="tv-key-dot tv-key-dot--other"></span><span aria-hidden="true">🏷️</span> Other — training, induction, an assessment, a team day, a meeting or union duty</span>'

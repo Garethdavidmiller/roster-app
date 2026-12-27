@@ -197,6 +197,11 @@ describe('the words a notice borrows from where it points', () => {
         assert.doesNotMatch(text, /\bvot(?:e|ed|ing)\b|ballot|\bwon\b|\bwinner\b|\badmin\b|\bnothing is decided\b|\bto be (?:decided|chosen)\b|Level Crossing|Middle Ground/i);
         assert.ok(notice.record.body.startsWith(`${CHOSEN} was chosen`));
     });
+    test('the Travel notice, and its place in App Notices, names both ways in: the bar\'s button and the menu', () => {
+        const { words, record } = CALENDAR_NOTICES.find(n => n.id === 'trainSitesNotice');
+        assert.match(read('index.html'), /id="travelBtn"[^>]*><span class="btn-ico" aria-hidden="true">🚆<\/span> Travel<\/button>/);
+        for (const said of [readable(words[0]), record.body]) assert.match(said, /Travel, in the bar at the foot of your calendar, (?:or|and) from (?:the menu \()?☰\)?, under Travel/);
+    });
     test('the Links Selector notice says what that page says', () => {
         assert.match(read('links-selector-tips.js'), /Who starts on which week is decided later/);
         assert.equal(CALENDAR_NOTICES.find(n => n.id === 'selectorNotice').go.href, pill('selector').url);

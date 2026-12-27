@@ -189,7 +189,7 @@ describe('createCalendarHeader', () => {
         [3, 3, 'CEA Week', ['CEA Week 3'], ['CEA Weeks'], 'single week → singular label'],
         [3, 5, 'CEA Week', ['CEA Weeks 3–5'], [], 'multiple weeks → plural label with range'],
         [3, 3, '', [], ['week-info-text'], 'empty weekPrefix → no week-info-text span'],
-        [3, 3, 'CEA Week', ['Jump to month', 'January 2026'], [], 'aria-label on month-year div includes Jump to month and month/year'],
+        [3, 3, 'CEA Week', ['Jump to a month', 'January 2026'], [], 'aria-label on month-year div includes Jump to a month and month/year'],
         [1, 3, 'BL Week', ['BL Weeks 1–3'], [], 'BL Week prefix pluralises correctly → BL Weeks'],
     ])) {
         test(label, () => {
@@ -792,6 +792,11 @@ describe('what a day means travels on its cell', () => {
     });
     test('an ordinary worked day says nothing more', () => {
         assert.equal(noteFor('06:00-14:00'), undefined);
+    });
+    test('a rostered Sunday worked is told by its date, not called a rest day', () => {
+        _mockGetBaseShift = () => '07:15-15:45';
+        record('2026-01-04', 'rdw', '07:15-15:45');
+        assert.match(dayOf(4)?.dataset.detailKindNote ?? '', /^A Sunday shift is Rest Day Working/);
     });
 });
 

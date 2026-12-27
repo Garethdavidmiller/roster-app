@@ -496,6 +496,10 @@ describe('on a real page', () => {
         p.select.innerHTML = '<option value="a">A. Haexample</option>';
         row.click();
         assert.equal(_closes, 1, 'the tap threw on an option that had gone, and left the sheet open');
+        /** @type {string[]} */ const heard = [];
+        p.select.addEventListener('change', () => heard.push(p.select.value));
+        land(); await microtasks();
+        assert.deepEqual([p.select.value, heard], ['a', []], 'a choice no longer in the list was made, and the page told of it');
     });
 
     test('the field a caller names is focused inside the tap, before the pick lands; a callback that throws costs the focus, never the pick', async (t) => {

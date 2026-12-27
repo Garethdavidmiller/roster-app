@@ -128,6 +128,13 @@ function chipsBesideTitlesOnResize() {
     new MutationObserver(again).observe(document.body, { attributes: true, attributeFilter: ['hidden', 'aria-expanded'], subtree: true });
 }
 
+/** The full-page sign-in starts at the masthead's foot (shared-cards.css), which is lower where larger text gives its name a second line. */
+function followMastheadHeight() {
+    const head = /** @type {HTMLElement|null} */ (document.querySelector('.app-header'));
+    if (!head || typeof ResizeObserver !== 'function') return;
+    new ResizeObserver(() => document.documentElement.style.setProperty('--masthead', `${head.offsetHeight}px`)).observe(head);
+}
+
 function dressShared() {
     dressAboutName();
     dressPickers();
@@ -227,6 +234,7 @@ function dressDoorHeads() {
 
 function start() {
     chipsBesideTitlesOnResize();
+    followMastheadHeight();
     railWhenWide();
     startPrintMasthead();
     acceptFileDrops();

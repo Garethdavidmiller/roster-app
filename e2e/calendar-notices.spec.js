@@ -9,7 +9,7 @@
 import { test, expect } from './fixtures.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
 import { CALENDAR_NOTICES } from '../calendar-notice-list.js';
-import { collectFatalErrors, seedSession, seedMember, seedCalendarMember, seedMemberSession, isTouchProject, clearNoticeFlags, waitForOverlayAtRest, pageTimePasses } from './helpers.js';
+import { collectFatalErrors, seedSession, seedMember, seedCalendarMember, seedMemberSession, isTouchProject, clearNoticeFlags, waitForOverlayAtRest, pageTimePasses, scaleText } from './helpers.js';
 import { openMenu } from './admin-helpers.js';
 
 // Calendar access
@@ -438,6 +438,8 @@ test('premium notice: opens on the Calendar, fits, and its link opens the premiu
     await expect(page.locator('#premiumNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
     await waitForOverlayAtRest(page.locator('#premiumNoticeContent'));
     expect(await page.locator('#premiumNoticeContent').evaluate(el => el.scrollHeight - el.clientHeight), 'it fits without scrolling').toBeLessThanOrEqual(0);
+    await page.setViewportSize({ width: 360, height: 780 }); await scaleText(page, 2);   // the payslip it draws ran 24px past the panel's edge
+    expect(await page.locator('#premiumNoticeContent').evaluate(el => el.scrollWidth - el.clientWidth), 'nothing off its side at 200% text').toBeLessThanOrEqual(0);
     await page.evaluate(() => document.addEventListener('click', () => sessionStorage.setItem('__pay', localStorage.getItem('myb_pc_hpp_notice_2526_5_shown') ?? 'unset')));
     await page.locator('#premiumNoticeGo').click();
     await expect(page).toHaveURL(/\/paycalc\.html#hppCard$/);
@@ -935,7 +937,7 @@ test('App Notices with nothing on this device says where notices appear, not tha
     await page.locator('.nav-panel-link--notices').first().click();
     const empty = page.locator('#navNoticesEmpty');
     await expect(empty).toBeVisible();
-    await expect(empty).toHaveText('Nothing here yet. When the app shows you a notice on this phone or computer, it stays here for six months.');
+    await expect(empty).toHaveText('Nothing here yet. When the app shows you a notice on this phone or computer, it stays here for up to six months.');
     await expect(page.locator('#navNoticesIntro'), 'the intro says the same for a list, so it goes with the list').toBeHidden();
     await expect(empty).not.toContainText('No notices');
 });

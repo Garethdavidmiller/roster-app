@@ -32,8 +32,8 @@ const WHERE_BUTTONS_ARE = {
     'calendar-tips.js':       { html: 'calendar-team-view.js', noCardHeading: true },
     // The Links Selector's one ? sits on its note strip, which has no card and so no heading: its title is the panel's own.
     'links-selector-tips.js': { html: 'links-selector.html', noCardHeading: true },
-    // Pay's panels are the same thing under a name of their own (HELP_CONTENT); a title there says more than its card's heading.
-    'paycalc-help.js':        { html: 'paycalc.html', noCardHeading: true },
+    // Pay's panels are the same thing under a name of their own (HELP_CONTENT).
+    'paycalc-help.js':        { html: 'paycalc.html' },
 };
 /** @type {Array<{ js: string, html: string, noCardHeading?: boolean }>} */
 const PAGES = readdirSync(REPO_ROOT_URL).filter(f => /-tips\.js$/.test(f) || f === 'paycalc-help.js').sort()
@@ -138,6 +138,58 @@ describe('paycalc-help.js — HELP_CONTENT', () => {
             } finally { mock.timers.reset(); }
         }
     });
+
+    // THE WORDS AGAINST THE PAGE AND THE PAYSLIP (the pop-up check, 27 Dec 2026). Each of these had drifted from one of them.
+    const tip = (/** @type {string} */ panel, /** @type {RegExp} */ about) => {
+        const found = helpItems(HELP_CONTENT[panel]).map(h => h.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ')).filter(h => about.test(h));
+        assert.equal(found.length, 1, `premise: one ${panel} tip is about ${about}`);
+        return found[0];
+    };
+
+    test('a pay question goes to Resources or your manager, never to "payroll"', () => {
+        const all = Object.values(HELP_CONTENT).flatMap(helpItems).join(' ');
+        assert.doesNotMatch(all, /(contact|ask|call|speak to) payroll/i);
+        assert.match(tip('settings', /^Tax code:/), /ask Resources or your manager/);
+    });
+
+    test('a payslip line is named as the payslip prints it, on both kinds of payslip', async () => {
+        const { nameOf } = await import('../paycalc-check-names.js');
+        for (const kind of /** @type {const} */ (['hours', 'plain'])) {
+            assert.ok(tip('settings', /^Student loan:/).includes(`“${nameOf('sl', kind)}”`), `the student loan tip does not say “${nameOf('sl', kind)}”`);
+        }
+        // Whether a plan number is printed is not on record, so the tip may not promise one.
+        assert.match(tip('settings', /^Student loan:/), /If it prints a plan number/);
+        // With no Hours column nothing else marks a back-pay line.
+        assert.match(tip('backpay', /may not be one line/), /no Hours column, each of those lines ends in “\(Back Pay\)”/);
+    });
+
+    test('the hours panel names the rows, boxes and cards as the page does', () => {
+        const shown = html.replace(/<span aria-hidden="true">[^<]*<\/span>/g, '').replace(/&nbsp;/g, ' ');
+        const said = { 'From your calendar': tip('hours', /special shifts for the payslip/), 'Boxing Day Working': tip('hours', /Boxing Day 3×/), 'Check Your Payslip': tip('hours', /When the payslip arrives/) };
+        for (const [name, words] of Object.entries(said)) {
+            assert.match(shown, new RegExp(`>\\s*${name}<`), `paycalc.html no longer shows “${name}”`);
+            assert.ok(words.includes(name), `the tip does not name “${name}”: ${words.slice(0, 90)}`);
+        }
+        // Sunday's row says so too: 26 December is Boxing Day Working whatever the day, and in 2027 it is a Sunday.
+        assert.match(tip('hours', /^A Sunday you worked/), /except on 26 December, which is Boxing Day Working/);
+    });
+
+    test('the premium panel does not say every estimate comes from the payslips entered', () => {
+        // The rough estimate reads Year to Date pay, and a finished year with no hours entered starts on it.
+        assert.doesNotMatch(helpItems(HELP_CONTENT.hpp).join(' '), /estimate builds up/);
+    });
+});
+
+// AN iPAD GETS THE iPHONE'S STEPS (`isIOS`, display-mode.js), so words only an iPhone was named in were read on an iPad
+// beside a Notifications card that says "iPhone or iPad" (the pop-up check, 27 Dec 2026).
+test('Settings, Pay and their guides name the iPad wherever they speak to an iPhone', () => {
+    const spoken = {
+        ...Object.fromEntries(['settings.html', 'paycalc.html', 'staff-guide.html', 'paycalc-guide.html'].map(f => [f, readFileSync(f, 'utf8').replace(/<!--[^]*?-->/g, '')])),
+        'settings-tips.js': JSON.stringify(TIPS['settings-tips.js']), 'paycalc-help.js': JSON.stringify(HELP_CONTENT),
+    };
+    for (const [file, words] of Object.entries(spoken)) assert.deepEqual(words.replace(/<[^>]+>/g, '').match(/iPhone(?! or iPad).{0,40}/g) ?? [], [], file);
+    assert.match(spoken['settings.html'], /On an iPhone or iPad/);
+    assert.match(spoken['paycalc.html'], /On an iPhone or iPad/);
 });
 
 // WHAT OPERATIONS' RESET QUEUE QUOTES (Nov 2026 review)
@@ -546,7 +598,7 @@ for (const { js, html, noCardHeading } of PAGES) {
             const wrong = [];
             for (const m of page.matchAll(/class="[^"]*btn-card-tips[^"]*"[^>]*data-card="([^"]+)"/g)) {
                 const h2 = [...page.slice(0, m.index).matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g)].pop()?.[1] ?? '';
-                const heading = h2.replace(/<span aria-hidden="true">[^<]*<\/span>/g, '').replace(/<[^>]+>/g, '').trim();
+                const heading = h2.replace(/<span aria-hidden="true">[^<]*<\/span>/g, '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
                 const title = tips[m[1]]?.title ?? '';
                 if (/\p{Extended_Pictographic}/u.test(title) || title !== heading) wrong.push(`${m[1]}: title “${title}”, card “${heading}”`);
             }
@@ -581,6 +633,111 @@ describe('operations-tips.js — the leave sheet panel says what the Save never 
         assert.ok(adds, 'the Save’s first line is there');
         assert.match(adds, /never writes over work recorded there — RDW, an Other day or a Spare turn — and it asks before writing over a shift or an absence/);
         assert.doesNotMatch(items.join(' '), /never writes over a shift/, 'no line may say a shift is never written over');
+    });
+});
+
+// ADMIN'S AND OPERATIONS' PANELS AGAINST THE SCREEN (help audit, 27 Dec 2026). Each line below named a control that is not
+// there, or left out the case a colleague would be looking at. What the app does is read from the app, never restated.
+describe('admin-tips.js and operations-tips.js — each line says what the screen does today', () => {
+    const lines = (/** @type {any} */ panel) => panel.sections.flatMap((/** @type {any} */ s) => s.items.map((/** @type {any} */ i) => i.html));
+    const one = (/** @type {any} */ panel, /** @type {RegExp} */ about) => {
+        const found = lines(panel).filter((/** @type {string} */ h) => about.test(h));
+        assert.equal(found.length, 1, `one line about ${about}`);
+        return found[0];
+    };
+    const admin = TIPS['admin-tips.js'], ops = TIPS['operations-tips.js'];
+    /** A Sunday some member's base roster has as Spare, and one with a shift. */
+    const sundays = async () => {
+        const { teamMembers, getBaseShift } = await import('../roster-data.js');
+        for (const m of teamMembers.filter(t => !t.hidden)) {
+            const all = Array.from({ length: 53 }, (_, i) => new Date(2026, 11, 27 + 7 * i));
+            const spare = all.find(d => getBaseShift(m, d) === 'SPARE'), shift = all.find(d => /\d/.test(getBaseShift(m, d)));
+            if (spare && shift) return { m, spare, shift };
+        }
+        return assert.fail('premise: somebody has both a Spare Sunday and a Sunday shift');
+    };
+
+    test('Several days at once: the folded bar is named before the buttons inside it', () => {
+        const label = />([^<]+)<\/button>/.exec(readFileSync('admin.html', 'utf8').split('id="bulkBarToggle"')[1])?.[1] ?? '';
+        const line = one(admin['change-shift'], /Mon–Fri/);
+        assert.ok(label && line.includes(`<strong>${label}</strong>`), `the bar reads "${label}"; the line is: ${line}`);
+        assert.ok(line.indexOf(label) < line.indexOf('Mon–Fri'));
+    });
+    test('the rest rule: who can save past it, with the button\'s own words, and what nobody can', async () => {
+        const { CONFIG } = await import('../roster-data.js');
+        const { canOverride, LIMIT_WORDS } = await import('../admin-shift-rules.js');
+        const button = /yes: '([^']+)'/.exec(readFileSync('admin-app.js', 'utf8').split('askOverride:')[1])?.[1];
+        const line = one(admin['change-shift'], /anybody else needs to ask/);
+        assert.ok(line.includes(`only ${CONFIG.MASTER_ADMIN} can save it, with <strong>${button}</strong>`), line);
+        assert.equal(canOverride(['length']), false, 'premise: too long by the clock is refused to everybody');
+        assert.ok(line.includes(`longer than <strong>${LIMIT_WORDS.shift}</strong> by the clock can’t be saved by anybody`), line);
+    });
+    test('a rostered Sunday in a range: both cards say it becomes a rest day, a Spare one too', async () => {
+        const { rangeSundayCorrections, sundayShiftWords } = await import('../admin-al-projection.js');
+        const { formatISO } = await import('../date-format.js');
+        const { m, spare, shift } = await sundays();
+        const both = [spare, shift].map(formatISO);
+        assert.deepEqual(rangeSundayCorrections({ dates: both, memberObj: m }), both, 'premise: both are set as rest days');
+        for (const card of ['annual-leave', 'sick-days']) {
+            const line = one(admin[card], /set as a rest day/);
+            assert.match(line, /a shift or a (<strong>)?Spare(<\/strong>)? day on a Sunday/, card);
+            assert.match(line, /already saved as worked/, card);
+        }
+        assert.doesNotMatch(sundayShiftWords(1), /shift/, 'the preview counts Spare Sundays too, so it may not call each one a shift');
+    });
+    test('Christmas leave and the Boxing Day in lieu: not on a Sunday', async () => {
+        const { isChristmasDueByPattern } = await import('../christmas-leave.js');
+        const due = (/** @type {number} */ year) => isChristmasDueByPattern(new Date(year, 11, 26), '08:00-16:30');
+        assert.deepEqual([due(2026), due(2027)], [true, false], 'premise: 26 December 2027 is a Sunday, and nobody is due at work on it');
+        assert.match(one(admin['annual-leave'], /shown on leave there automatically/), /From 2026, unless the day is a Sunday, .* costs nothing\./);
+        assert.match(one(admin['annual-leave'], /earns one day of leave in lieu/), /in lieu, unless the day is a Sunday/);
+    });
+    test('Saved Changes: the leave sheet\'s and the new-line leave are not called hand-entered', () => {
+        for (const f of ['al-leave-plan.js', 'al-line-move.js']) assert.match(readFileSync(f, 'utf8'), /source: 'manual'/, `premise: ${f} writes what the list shows untagged`);
+        const line = one(admin['saved-changes'], /Everything else/);
+        assert.match(line, /by hand, or by the admin in Operations \(leave from the clerks’ sheet, or moved to a new line\)/);
+        assert.match(line, /for the admin to decide/, 'a manager reads this panel and never sees the review');
+    });
+    test('the Weekly Roster line names the button by the word it always carries', () => {
+        // Its label counts: "Save 5 changes" (operations-roster-upload.js).
+        assert.match(readFileSync('operations-roster-upload.js', 'utf8'), /`Save \$\{writes\} change/);
+        const line = one(ops['weekly-roster'], /write the ticked days/);
+        assert.match(line, /<strong>Save<\/strong>/);
+        assert.doesNotMatch(line, /Save changes/);
+    });
+    test('the leave sheet says its Save sets the allowance too, and which people\'s leave it keeps', async () => {
+        const { allowanceSetWords, REMOVAL_WORDS } = await import('../al-leave-words.js');
+        assert.match(allowanceSetWords(/** @type {any} */ ({ year: 2026, sheet: 30, app: 32 })), /the Save sets the app’s figure to the sheet’s/);
+        assert.match(one(ops['annual-leave-sheet'], /the Save also sets/), /sets the app’s figure to the sheet’s/);
+        assert.match(one(ops['annual-leave-sheet'], /<strong>Undo this Save<\/strong>/), /any allowance it set/);
+        assert.ok(REMOVAL_WORDS['no-totals'].startsWith('Kept'));
+        assert.match(one(ops['annual-leave-sheet'], /also <strong>removes<\/strong>/), /no row of totals/);
+    });
+    test('Booked leave on a new line: “To mention” names all three kinds the card draws', async () => {
+        const { movePills } = await import('../al-line-move-words.js');
+        const none = { back: [], add: [], leaving: [], marked: [], held: [], beside: [], costs: [] };
+        for (const kind of ['held', 'beside', 'costs']) assert.equal(movePills(/** @type {any} */ ({ ...none, [kind]: ['2030-03-12'] }))[0]?.text, '1 day to mention', kind);
+        const line = one(ops['line-move'], /<strong>To mention<\/strong>/);
+        for (const kind of [/something else recorded/, /right next to a holiday/, /cost nothing on the old line and costs a day on the new one/]) assert.match(line, kind);
+    });
+    test('the Error Log says one row can be several reports, as its button does', async () => {
+        const { groupClientErrors } = await import('../client-errors.js');
+        assert.equal(groupClientErrors(/** @type {any} */ ([{ id: '1', page: 'p', message: 'm' }, { id: '2', page: 'p', message: 'm' }])).length, 1);
+        assert.match(one(ops['error-log'], /<strong>one row<\/strong>/), /<strong>✓&nbsp;Resolve all 3<\/strong>/);
+    });
+    test('Staff Login and the reset queue name the logins Set up accounts resets (sign-in audit E6, 13 Nov 2026)', () => {
+        assert.match(one(ops['staff-login'], /<strong>resets<\/strong>/), /<strong>disabled<\/strong>.*<strong>no permissions<\/strong>/);
+        assert.match(one(ops['reset-requests'], /“Account disabled”/), /the account is switched off.*their surname as the password/);
+    });
+    test('the three documents are opened from ☰, on whichever page the reader is', () => {
+        for (const card of ['daily-huddle', 'weekly-circular', 'newsletter']) assert.doesNotMatch(one(ops[card], /open it from/), /Calendar/, card);
+    });
+    test('the Newsletter says when ☰ offers an issue, and when it stops (owner, 14 Nov 2026)', () => {
+        assert.match(one(ops.newsletter, /six weeks<\/strong> from its date/), /then hides until the next upload/);
+        assert.match(readFileSync('operations.html', 'utf8'), /id="newsletterUploadHint">PDF or Word — staff open it from ☰ for six weeks after its date</);
+    });
+    test('a file no longer in use loses its link, and gets no new one', () => {
+        assert.match(one(ops['document-links'], /old copies stop working/), /every file in use a new link.*just loses its link/);
     });
 });
 

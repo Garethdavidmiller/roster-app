@@ -3,7 +3,7 @@
  */
 import { test, expect, withOtherStaff, withInventedMember } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
-import { seedSession, seedMember, isTouchProject, pastDoubleTap, openCardTips } from './helpers.js';
+import { seedSession, seedMember, isTouchProject, pastDoubleTap, atRest } from './helpers.js';
 import { teamMembers } from '../roster-data.js';
 import { LOST_PHONE } from '../operations-reset.js';
 
@@ -1057,6 +1057,8 @@ test('operations: a code is asked for by name, shown once in groups, and only a 
     await expect(dialog.locator('.dialog-title')).toHaveText(`Give ${name} a one-time code?`);
     await expect(dialog.getByRole('checkbox', { name: LOST_PHONE.label })).not.toBeChecked();
     await expect(dialog.locator('.dialog-btn-confirm'), 'giving a code destroys nothing').not.toHaveClass(/\bdanger\b/);
+    const axe = async () => { await atRest(page); return (await new AxeBuilder({ page }).include('.lb-overlay.open').analyze()).violations.map(v => v.id); };
+    expect(await axe(), 'axe, the question open').toEqual([]);
     // It answers when the server does, so a tap already on its way must not press Done on the only copy (overlay-tap.js).
     const held = page.waitForFunction(() => !!document.querySelector('.give-code-value') && document.body.classList.contains('overlay-arriving'), null, { polling: 'raf' });
     await dialog.getByRole('button', { name: 'Give a code' }).click();
@@ -1064,6 +1066,7 @@ test('operations: a code is asked for by name, shown once in groups, and only a 
     await expect(dialog.locator('.give-code-value')).toHaveText(CODE);
     expect(sent).toEqual([{ member: name }]);
     await expect(dialog, 'a screen reader spells it').toContainText('The code is J 7 K M, 4 2 P X, Q T.');
+    expect(await axe(), 'axe, the code open').toEqual([]);
     await expect(btn, 'premise: the list has been read again behind it').toHaveText('Code given ✓');
     await expect.poll(() => dialog.evaluate(d => d.contains(document.activeElement)), 'the row took the keyboard back from the code').toBe(true);
     await page.mouse.click(5, 5);
@@ -1456,7 +1459,7 @@ test('operations: a return to the tab asks the account audit again', async ({ pa
 // WHAT PRESSING WILL DO, SAID BEFORE IT IS PRESSED (sign-in audit E6, 13 Nov 2026). Set up accounts takes back an account
 // with no permissions at all and re-enables a disabled one, each on the surname default with every device signed out —
 // and both were listed with "Select Set up accounts below." alone. The card, its ? panel and the reset queue's ? panel
-// now say it; the names are operations-account-setup.test.mjs's to pin, this proves the real page shows them.
+// now say it (tips-content.test.mjs holds the panels); the names are operations-account-setup.test.mjs's to pin, this proves the real page shows them.
 test('operations: the account gaps name who Set up accounts will reset, before it is pressed', async ({ page }) => {
     await seedSession(page);
     await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true }; });
@@ -1473,15 +1476,6 @@ test('operations: the account gaps name who Set up accounts will reset, before i
     await expect(gaps.locator('.auth-gap-fix')).toHaveText(['Select Set up accounts below.',
         'It will reset the passwords of S. Siexample and B. Khexample to their surnames and sign them out — tell them afterwards.']);
     await expect(page.locator('#authSetupBody .auth-desc')).toContainText('Two kinds are put back to the surname and signed out');
-
-    const tips = page.locator('#tipsLightboxContent');
-    await openCardTips(page, 'staff-login');
-    await expect(tips).toContainText('no permissions');
-    await expect(tips).toContainText('disabled');
-    await page.locator('#tipsLightboxClose').click();
-    await expect(page.locator('#tipsLightbox')).toBeHidden();
-    await openCardTips(page, 'reset-requests');
-    await expect(tips).toContainText('A row saying “Account disabled” means the account is switched off');
 });
 
 // The leaver line is the one live access problem on the card, and it was the least legible text on it:

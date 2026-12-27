@@ -421,7 +421,7 @@ describe('whichHtml — what the typed figure can do', () => {
 
 // "NEVER RED" IS THE OWNER'S DECISION (26 Dec 2026; .claude/rules/paycalc.md → Design decisions). Ask Gareth before a difference
 // wears the error red: the payslip or this page may be the wrong one, so it is something to look at, not a fault. NOT covered,
-// because it is no difference: text the box cannot read as a figure keeps the app's own red fault (`unreadHtml`).
+// because it is no difference: text the box cannot read as a figure keeps the app's own red fault (`unreadHtml`; owner, 27 Dec 2026).
 describe('a difference is never red (the owner’s decision)', () => {
     /** Every rule a stylesheet has for the check, its comments gone. */
     const rules = appStylesheetFiles().flatMap(f => [...read(f).replace(/\/\*[\s\S]*?\*\//g, ' ').matchAll(/([^{}]+)\{([^{}]*)\}/g)]

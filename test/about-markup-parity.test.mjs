@@ -56,6 +56,8 @@ test('every app page\'s #iconLightbox carries every id about-lightbox.js reads',
         const panel = aboutPanel(read(file));
         assert.ok(panel, `${file} has no #iconLightbox`);
         for (const id of REQUIRED) if (!panel.includes(`id="${id}"`)) missing.push(`${file}: #${id}`);
+        // Decoration beside the app's name: with words of its own a screen reader said the company's name before the app's.
+        if (!/<img [^>]*id="lightboxAppIcon" alt="">/.test(panel)) missing.push(`${file}: the icon's empty alt`);
     }
     assert.deepEqual(missing, [], 'an About panel missing a part the shared module looks up — that part is silently dead there');
 });

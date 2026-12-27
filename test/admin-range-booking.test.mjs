@@ -909,7 +909,7 @@ describe('H. the Sunday a range sets as a rest day is named in the preview and t
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
         initALSection(/** @type {any} */ (deps(m.name)));
         open('al', dates[0], dates[2]);
-        assert.match(el('alPreview').innerHTML, /1 Sunday shift set as a rest day \(Sundays aren’t contracted\)/);
+        assert.match(el('alPreview').innerHTML, /1 rostered Sunday set as a rest day \(Sundays aren’t contracted\)/);
         assert.doesNotMatch(el('alPreview').innerHTML, /rest days? (skipped|not counted)/);
     });
 
@@ -918,7 +918,7 @@ describe('H. the Sunday a range sets as a rest day is named in the preview and t
         for (const id of ['sickFrom', 'sickTo', 'sickPreview', 'sickSaveBtn', 'sickFeedback']) el(id);
         initSickSection(/** @type {any} */ (deps(m.name)));
         open('sick', dates[0], dates[2]);
-        assert.match(el('sickPreview').innerHTML, /1 Sunday shift set as a rest day \(Sundays aren’t contracted\)/);
+        assert.match(el('sickPreview').innerHTML, /1 rostered Sunday set as a rest day \(Sundays aren’t contracted\)/);
         assert.doesNotMatch(el('sickPreview').innerHTML, /rest days? (skipped|not counted)/);
     });
 
@@ -1901,7 +1901,7 @@ describe('U. the picker and the wait', () => {
         assert.deepEqual(drawn.at(-1), [[dates[1]], `${fmtPeriodDate(dates[1])} still shows a shift: change it in Change a Shift if it won’t be worked`]);
         _restDays = new Set([dates[0], dates[2]]);   // CONTROL: the Sunday itself booked → named
         section.updatePreview();
-        assert.deepEqual(drawn.at(-1), [[dates[1]], '1 Sunday shift set as a rest day (Sundays aren’t contracted)']);
+        assert.deepEqual(drawn.at(-1), [[dates[1]], '1 rostered Sunday set as a rest day (Sundays aren’t contracted)']);
     });
 });
 

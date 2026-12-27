@@ -327,6 +327,12 @@ describe('the Team View tips say what the card says', async () => {
         }
     });
 
+    test('the dates, a button that chooses a week, are named as one; Rest Day Working covers a Sunday, as the Glossary says', () => {
+        const all = CARD_TIPS['team-week'].sections.flatMap(s => s.items).map(i => i.html).join('\n');
+        assert.match(all, /the <strong>dates<\/strong> themselves to choose a week/);
+        assert.match(all, /Rest Day Working — overtime on a rest day or a Sunday</);
+    });
+
     test('it names Boxing Day, which the card is offered for however far ahead, and says "the shift", not "yours"', () => {
         assert.equal(onWithOffered('2027-12-26', new Date(2026, 10, 28, 9, 0)), true, 'premise: Boxing Day is offered beyond the three weeks');
         assert.match(line, /and Boxing Day/);

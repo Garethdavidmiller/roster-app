@@ -292,6 +292,7 @@
             background: var(--ddb);
             border: none;
             text-decoration: none;
+            text-align: left;   /* beside its tile on a second line too */
             font-family: inherit;
             cursor: pointer;
             touch-action: manipulation;

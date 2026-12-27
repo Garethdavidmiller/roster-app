@@ -752,7 +752,7 @@ test('leave the sheet lacks: every verdict has its own line, and only a removal 
     // Flagged, not kept: a week not yet worked says what happens to it instead.
     assert.match(REMOVAL_WORDS['roster-week'], /once the week has been worked/);
     assert.match(REMOVAL_WORDS['no-totals'], /^Kept: .*no totals row/);
-    assert.match(SAVE_WORDS.intro, /removed/);
+    assert.match(SAVE_WORDS.intro, /removed, and an allowance that differs is set to the sheet’s figure/);
 });
 
 // Review, 30 Nov 2026: a roster week not yet worked said "It is removed once the week has been worked" of a day that,

@@ -134,7 +134,7 @@ export function createCalendarHeader(/** @type {any} */ firstWeekNum, /** @type 
     // headings. Its visible name is the month-jump button, which a heading cannot also be.
     return '<span class="sp-slot" data-slot="prev"></span><div class="sp-title">'
         + `<h2 class="visually-hidden">${MONTH_NAMES[month]} ${year}</h2>`
-        + `<div class="month-year" role="button" tabindex="0" aria-label="Jump to month — currently ${MONTH_NAMES[month]} ${year}">${MONTH_NAMES[month]} ${year}</div>`
+        + `<div class="month-year" role="button" tabindex="0" aria-label="Jump to a month — currently ${MONTH_NAMES[month]} ${year}">${MONTH_NAMES[month]} ${year}</div>`
         + `${line}</div><span class="sp-slot" data-slot="next"></span>`;
 }
 
@@ -543,7 +543,7 @@ function panelDetail(day, { markers, shiftLabel, known }) {
         // is a property of the shift, not of "something happened".
         detailShiftValue: shift,
         // What a Spare, Rest Day Working or Other day means.
-        detailKindNote: shiftExplanation(shift, day.derivedRdw) || undefined,
+        detailKindNote: shiftExplanation(shift, day.derivedRdw, date) || undefined,
         // For "Who's on with me" (team-overlap.js), offered only on a day worked WITH times. From the resolved
         // value the cell draws, rdwTime included, or a Training day on the base shift's hours would offer no
         // button.
@@ -643,8 +643,7 @@ export function buildCalendarContainer(month, year, opts = {}) {
         // A filler cell carries no data-detail-*, so it would open a BLANK panel.
         if (!cell || cell.classList.contains('other-month')) return;
         // ONE RULE, EVERY POINTER: a click opens the day panel, a pay-marked day's too (owner: "I want the day detail
-        // lightboxes like mobile on desktop"), so there must be no pointer branch here. THE KEYBOARD IS DELIBERATELY
-        // DIFFERENT: Enter on a focused pay cell jumps, and opens this panel when the jump is refused (calendar-keyboard.js).
+        // lightboxes like mobile on desktop"), so there must be no pointer branch here. Enter does the same (calendar-keyboard.js).
         onDayDetail?.(cell);
     });
 

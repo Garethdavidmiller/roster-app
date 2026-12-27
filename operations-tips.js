@@ -31,7 +31,7 @@ export const CARD_TIPS = {
         title: 'Daily Huddle',
         sections: [{ items: [
             // The three documents need a sign-in (owner decision; calendar-doc-access.js).
-            { icon: '📋', html: 'Upload the day’s Huddle briefing. Staff open it from ☰ →&nbsp;<strong>Daily Huddle</strong> on the Calendar, once they have signed in.' },
+            { icon: '📋', html: 'Upload the day’s Huddle briefing. Staff open it from ☰ →&nbsp;<strong>Daily Huddle</strong>, once they have signed in.' },
             { icon: '📅', html: 'Set the date to the day the Huddle is <strong>for</strong> — tomorrow’s, for one sent the evening before.' },
             { icon: '📄', html: '<strong>PDF</strong> — opens in the browser. <strong>Word (.docx)</strong> — shown inside the app; one too large to convert, or uploaded while the converter couldn’t be reached, opens in Microsoft’s Word viewer instead.' },
             // functions/documents.js: a hand upload notifies on CREATE only, and only when its date is the latest.
@@ -66,7 +66,7 @@ export const CARD_TIPS = {
                 // The review has a per-day ✓ tick, on by default, and Skip all / Restore per person; no per-day Save
                 // or Skip on a changed day (operations-roster-upload.js).
                 { icon: '3️⃣', html: 'Review each person’s days. A day the new roster changes has a <strong>✓</strong> tick and will be saved; select the tick to leave that day as it is. <strong>Skip all</strong> leaves a whole person as they are, and <strong>Restore</strong> brings them back.' },
-                { icon: '4️⃣', html: 'Select <strong>Save changes</strong> to write the ticked days to the roster.' },
+                { icon: '4️⃣', html: 'Select <strong>Save</strong>, under the list, to write the ticked days to the roster. The button says how many changes it will save.' },
             ]},
             { heading: 'Conflicts', items: [
                 { icon: '⚠️', html: 'If a day already has a <strong>recorded change</strong> that differs from the PDF, both are shown. It starts on <strong>Keep saved</strong>; choose <strong>Use new roster</strong> to take the PDF’s instead.' },
@@ -95,7 +95,7 @@ export const CARD_TIPS = {
         sections: [{ items: [
             { icon: '🔗', html: 'Each Huddle, Circular and Newsletter file has a <strong>permanent link</strong>. Whoever has a copy can open the file without signing in — from their browser history, a forwarded message, or Microsoft’s Word viewer.' },
             { icon: '👀', html: '<strong>Check the links</strong> only counts. Nothing changes until you select <strong>Replace the links</strong> and confirm.' },
-            { icon: '🔄', html: '<strong>Replace the links</strong> gives every file a new link, and old copies stop working straight away. Staff notice nothing: the app opens documents with short-lived links of its own.' },
+            { icon: '🔄', html: '<strong>Replace the links</strong> gives every file in use a new link, and old copies stop working straight away. An older file the app no longer uses just loses its link. Staff notice nothing: the app opens documents with short-lived links of its own.' },
             { icon: '🚨', html: 'Use it if a document link has been shared somewhere it shouldn’t be. Running it again is always safe.' },
         ]}],
     },
@@ -105,10 +105,10 @@ export const CARD_TIPS = {
             { heading: 'What it does', items: [
                 { icon: '🔁', html: 'Leave is booked for a date, but which dates are rest days depends on the <strong>line</strong> (the row of the roster somebody works). When they move to a new line, this finds the booked leave the move upsets.' },
                 { icon: '↩️', html: '<strong>To give back</strong> — a booked day that is a rest day on the new line. The leave comes off that day.' },
-                { icon: '🏖️', html: '<strong>To add</strong> — a day inside a holiday that was a rest day and is now a shift. It becomes leave, so the holiday stays whole. The line above says what that does to the leave they have left. <strong>Untick</strong> a day they mean to work: somebody who booked after hearing their new line may have left it out on purpose.' },
+                { icon: '🏖️', html: '<strong>To add</strong> — a day inside a holiday that was a rest day and is now a shift. It becomes leave, so the holiday stays whole. The figures under their name say what that does to the leave they have left. <strong>Untick</strong> a day they mean to work: somebody who booked after hearing their new line may have left it out on purpose.' },
                 { icon: '❓', html: '<strong>To ask about</strong> — leave recorded over a swapped or changed shift. The app can’t tell whether that swap still stands on the new line, so it stays leave unless you tick it.' },
                 { icon: '👌', html: '<strong>Left as it is</strong> — a day you chose not to change. The card remembers, so it won’t ask about that day again. <strong>Undo</strong> brings the question back.' },
-                { icon: '💬', html: '<strong>To mention</strong> — a day the card never changes: a rest day right next to a holiday that is now a shift, or a day with something else recorded on it. Tell the person.' },
+                { icon: '💬', html: '<strong>To mention</strong> — a day the card never changes: a rest day right next to a holiday that is now a shift, a day with something else recorded on it, or leave that cost nothing on the old line and costs a day on the new one. Tell the person.' },
             ]},
             { heading: 'Putting it right', items: [
                 { icon: '👤', html: 'One person at a time: open them, read the days, then select the button that says what it will do. If anything changed since the check, nothing is saved and the card says which day.' },
@@ -143,14 +143,16 @@ export const CARD_TIPS = {
                 { icon: '📅', html: 'The clerks mark some <strong>Sundays</strong> with a tag. A Sunday is never contracted, so it is never leave on either side; each one is listed with what the app has that day.' },
             ]},
             { heading: 'Saving', items: [
-                { icon: '✅', html: 'The Save <strong>adds</strong> leave the app is missing, and only for the people you tick. It never writes over work recorded there — RDW, an Other day or a Spare turn — and it asks before writing over a shift or an absence (below). Anything else is changed in Admin, with <strong>Change a Shift</strong>.' },
-                { icon: '➖', html: 'The clerks’ sheet is the authority, so the Save also <strong>removes</strong> leave the app holds that the sheet doesn’t — where the line under the day says so. It keeps leave booked after the clerks saved their copy, leave charged to another year, and every day of a person whose sheet has over-quota days with no dates, and leaves leave from the weekly roster in a week not yet worked.' },
+                { icon: '✅', html: 'The Save <strong>adds</strong> leave the app is missing, and only for the people you tick. It never writes over work recorded there — RDW, an Other day or a Spare turn — and it asks before writing over a shift or an absence (below). Any other day is changed in Admin, with <strong>Change a Shift</strong>.' },
+                // Owner decision: the clerks’ figure is stored (`allowanceSet`); allowanceSetWords says it, and where it will not.
+                { icon: '🧮', html: 'Where the sheet’s <strong>allowance</strong> for a person differs from the app’s, the Save also sets the app’s figure to the sheet’s. Open the person first: the card gives both figures, and says if it can’t set one.' },
+                { icon: '➖', html: 'The clerks’ sheet is the authority, so the Save also <strong>removes</strong> leave the app holds that the sheet doesn’t — where the line under the day says so. It keeps leave booked after the clerks saved their copy, leave charged to another year, leave from the weekly roster in a week not yet worked, and every day of a person whose sheet has no row of totals, or has over-quota days with no dates.' },
                 { icon: '🔁', html: `Leave the sheet doesn’t have that was recorded over a <strong>swapped or changed day</strong> is asked about, because the sheet can’t show the swap: <strong>${SAVE_WORDS.removeReplaced}</strong> removes it and the day goes back to what the roster has for it (a roster PDF’s entry if there is one, otherwise the usual pattern), <strong>${SAVE_WORDS.keepReplaced}</strong> leaves it. Unanswered, nothing is removed. An Undo puts it back with the swap.` },
                 { icon: '❓', html: `Leave on a <strong>rest day</strong> is asked about: <strong>${SAVE_WORDS.swapped}</strong> books it as a day of leave, <strong>${SAVE_WORDS.free}</strong> leaves it. Unanswered, it is not saved.` },
                 { icon: '🪑', html: `Leave on a day the app shows as an <strong>absence</strong> is asked about too, because only the person who recorded it knows which is right: <strong>${SAVE_WORDS.leave}</strong> writes leave over the absence, <strong>${SAVE_WORDS.absence}</strong> leaves it. Unanswered, it is not saved. An Undo puts the absence back.` },
                 { icon: '🕘', html: `Leave on a day the app shows as a <strong>shift</strong> is asked the same way: <strong>${SAVE_WORDS.leave}</strong> writes leave over the shift, <strong>${SAVE_WORDS.keepShift}</strong> leaves it. Unanswered, it is not saved. A shift from the weekly roster in a week not yet worked is not asked about: change it with <strong>Change a Shift</strong>. An Undo puts the shift back.` },
                 { icon: '🛡️', html: 'Each day is checked again as it is written. If somebody changed it after your check, nothing is saved for that person, your answers are kept, and the card shows what changed.' },
-                { icon: '↩️', html: `<strong>Undo this Save</strong> takes back the leave a Save added and puts back what it removed, except any day changed since. A copy older than one already saved, or more than ${LEAVE_FILE_MAX_AGE_DAYS} days old, can be checked but not saved.` },
+                { icon: '↩️', html: `<strong>Undo this Save</strong> takes back the leave a Save added, and puts back what it removed and any allowance it set, except what has changed since. A copy older than one already saved, or more than ${LEAVE_FILE_MAX_AGE_DAYS} days old, can be checked but not saved.` },
             ]},
             { heading: 'Who is left out', items: [
                 { icon: '👋', html: 'Leavers, managers and anybody with no leave allowance in the app are listed under <strong>On the sheet, not compared</strong>. Anybody in the app that the sheet does not list comes last.' },
@@ -246,6 +248,8 @@ export const CARD_TIPS = {
             { heading: 'What it captures', items: [
                 { icon: '🐛', html: 'Errors the app ran into on <strong>any of its pages</strong> — every page but the guides — across all staff, not just you.' },
                 { icon: '🐢', html: '<strong>Slow save (diagnostic)</strong> entries are not errors: each records a save that waited a long time for the server. They are listed for you to read, and left out of the count on the card.' },
+                // `groupClientErrors` (client-errors.js; owner decision).
+                { icon: '🗂️', html: 'The same error happening again, to one person or several, is <strong>one row</strong>. It says how many times and to how many people, and its button resolves them together, such as <strong>✓&nbsp;Resolve all 3</strong>.' },
                 { icon: '⎘', html: 'Use <strong>⎘ Copy details</strong> on any error to copy what is needed to find its cause — the message, the page, the app version, the device and the time — and send it to whoever looks after the app’s code. It leaves out <strong>the name of the member it happened to</strong>: this card shows it, because unlike the Usage and App Speed cards it is not anonymous, but what you paste somewhere else does not need it.' },
             ]},
             { heading: 'Resolving errors', items: [

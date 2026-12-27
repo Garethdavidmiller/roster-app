@@ -3,35 +3,16 @@
  */
 import { test, expect, isoDaysAgo } from './fixtures.js';
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
-import { seedSession, openCardTips } from './helpers.js';
+import { seedSession, atRest } from './helpers.js';
 import { parseISODate, formatDayMonthYear } from '../date-format.js';
 
 // A date with its year is written with the month IN FULL (owner, 22 Nov 2026 — date-format.js).
 const FULL_MONTH = '(?:January|February|March|April|May|June|July|August|September|October|November|December)';
 
-// The upload receipts printed the date input's raw value — "Circular uploaded for 2026-11-10" — where
-// app copy writes a date in words (CLAUDE.md; Nov 2026 review, cal-docs-18).
-for (const [card, file, words] of [['circularUpload', 'circularFileInput', 'Circular uploaded for'],
-                                   ['newsletterUpload', 'newsletterFileInput', 'Newsletter uploaded for']]) {
-    test(`operations: the ${card.replace('Upload', '')} receipt names its date in words, not as an ISO string`, async ({ page }) => {
-        await seedSession(page, 'G. Miller');
-        await page.goto('/operations.html');
-        await page.evaluate((id) => document.getElementById(`${id}Body`)?.classList.add('open'), card);
-        await page.setInputFiles(`#${file}`, { name: 'doc.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fixture') });
-        await page.locator(`#${card === 'circularUpload' ? 'circular' : 'newsletter'}UploadBtn`).click();
-        const feedback = page.locator(`#${card === 'circularUpload' ? 'circular' : 'newsletter'}Feedback`);
-        await expect(feedback).toContainText(words);
-        await expect(feedback).toHaveText(new RegExp(`${words} \\d{1,2} ${FULL_MONTH} \\d{4} —`));
-        await expect(feedback).not.toHaveText(/\d{4}-\d{2}-\d{2}/);
-    });
-}
-
-// An upload whose account went mid-save may still land, so the admin is sent to LOOK — and told where,
-// as the Huddle card does (whole-app check, 10 Nov 2026; cal-docs NAA 5). It said "…then check whether
-// it saved", with nowhere named.
-// The Newsletter's ☰ button offers an issue for six weeks from its date (newsletter-recency.js, owner,
-// 14 Nov 2026), so an older issue is nowhere on the menu, and the admin is told to upload it again if unsure (below).
-// The date is the one the upload is filed under.
+// An upload whose account went mid-save may still land, so the admin is sent to LOOK — and told where, as the Huddle card
+// does (whole-app check, 10 Nov 2026; cal-docs NAA 5). It said "…then check whether it saved", with nowhere named.
+// The Newsletter's ☰ button offers an issue for six weeks from its date (newsletter-recency.js, owner, 14 Nov 2026), so an
+// older issue is nowhere on the menu, and the admin is told to upload it again if unsure (below). The date is the one filed under.
 /** Set an upload card's (hidden, picker-driven) date field to `iso`. */
 const setUploadDate = (/** @type {import('@playwright/test').Page} */ page, /** @type {string} */ prefix, /** @type {string} */ iso) =>
     page.evaluate(([p, d]) => {
@@ -97,34 +78,49 @@ for (const [prefix, collection, noun] of /** @type {const} */ ([
     });
 }
 
-// ── THE NEWSLETTER CARD STATES THE SIX-WEEK RULE, AND ITS RECEIPT APPLIES IT (owner, 14 Nov 2026) ─────
-// Its header and ? panel say how long the ☰ button offers an issue; the receipt says whether THIS upload
-// will be offered, from the date it was filed under. The words are operations.html and operations-tips.js.
-test('operations: the Newsletter card says staff open it from ☰ for six weeks after its date', async ({ page }) => {
+// THE QUESTION BEFORE A HUDDLE IS REPLACED, ON THE PAGE (help audit, 27 Dec 2026): unit tested in halves (doc-dates, doc-upload), and
+// no browser test had opened it. Upload is disabled while it asks, so Cancel left a keyboard reader at the top of the page.
+test('operations: a Huddle already filed for the date is replaced only when the admin says so, and Cancel goes back to Upload', async ({ page }) => {
+    const date = isoDaysAgo(0);
+    await page.addInitScript((d) => { /** @type {any} */ (window).__E2E = { authUser: true, docs: [],
+        getDocData: { [`huddles/${d}`]: { date: d, fileType: 'pdf', uploadedBy: 'G. Miller', storageUrl: 'https://example.invalid/huddle.pdf' } } }; }, date);
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await expect(page.locator('#newsletterUploadHint')).toHaveText('PDF or Word — staff open it from ☰ for six weeks after its date');
-    await openCardTips(page, 'newsletter');
-    const tips = page.locator('#tipsLightboxContent');
-    await expect(tips).toContainText('staff open it from ☰ → Marylebone Newsletter');
-    await expect(tips).toContainText('The ☰ button offers each issue for six weeks from its date, then hides until the next upload');
-    await expect(tips).toContainText('the six weeks are counted from it');
+    await page.locator('#huddleChevron').click();
+    await setUploadDate(page, 'huddle', date);
+    await page.setInputFiles('#huddleFileInput', { name: 'doc.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fixture') });
+    const upload = page.locator('#huddleUploadBtn'), replace = page.locator('.lb-overlay.open').getByRole('button', { name: 'Replace it' });
+    const filed = () => page.evaluate(() => (/** @type {any} */ (window).__E2E.setWrites || []).filter((/** @type {any} */ w) => String(w.path).startsWith('huddles/')).length);
+    await upload.click();
+    await expect(page.locator('.lb-overlay.open')).toHaveAccessibleName(`Replace the Huddle for ${formatDayMonthYear(parseISODate(date))}?`);
+    await expect(replace).toBeFocused();
+    await atRest(page);   // a question answered while it is still opening gave the keyboard back by luck
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#huddleFeedback')).toContainText('Not uploaded');
+    await expect(upload, 'the file is kept, to upload after all').toBeFocused();
+    expect(await filed(), 'Cancel replaced nothing').toBe(0);
+    await upload.click();
+    await replace.click();
+    await expect.poll(filed).toBe(1);
 });
 
-for (const [label, issue, told] of /** @type {[string, () => string, string][]} */ ([
-    ['today’s issue', () => '', 'staff can open it from ☰ → Marylebone Newsletter'],
-    ['an issue six weeks old', () => isoDaysAgo(42), 'it is six weeks old or more by its date, so the ☰ menu won’t offer it'],
+// ── THE NEWSLETTER'S RECEIPT APPLIES THE SIX-WEEK RULE (owner, 14 Nov 2026) ─────
+// It says whether THIS upload will be offered, from the date it was filed under (guide-app-parity.test.mjs holds the card and its ?
+// panel to the same weeks). Every receipt writes its date in words, never "2026-11-10" (CLAUDE.md; Nov 2026 review, cal-docs-18).
+for (const [kind, noun, label, issue, told] of /** @type {[string, string, string, () => string, string][]} */ ([
+    ['circular', 'Circular', 'today’s Circular', () => '', 'staff can open it from ☰ → Weekly Retail Circular'],
+    ['newsletter', 'Newsletter', 'today’s Newsletter', () => '', 'staff can open it from ☰ → Marylebone Newsletter'],
+    ['newsletter', 'Newsletter', 'a Newsletter six weeks old', () => isoDaysAgo(42), 'it is six weeks old or more by its date, so the ☰ menu won’t offer it'],
 ])) {
-    test(`operations: the Newsletter receipt for ${label} says whether the ☰ menu will offer it`, async ({ page }) => {
+    test(`operations: the receipt for ${label} names its date in words, and says whether the ☰ menu will offer it`, async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.goto('/operations.html');
-        await page.evaluate(() => document.getElementById('newsletterUploadBody')?.classList.add('open'));
-        if (issue()) await setUploadDate(page, 'newsletter', issue());
-        await page.setInputFiles('#newsletterFileInput', { name: 'doc.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fixture') });
-        await page.locator('#newsletterUploadBtn').click();
+        await page.evaluate((k) => document.getElementById(`${k}UploadBody`)?.classList.add('open'), kind);
+        if (issue()) await setUploadDate(page, kind, issue());
+        await page.setInputFiles(`#${kind}FileInput`, { name: 'doc.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fixture') });
+        await page.locator(`#${kind}UploadBtn`).click();
         const toldPattern = told.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s');   // the arrow is held to its page by a no-break space
-        await expect(page.locator('#newsletterFeedback')).toHaveText(
-            new RegExp(`^Newsletter uploaded for \\d{1,2} ${FULL_MONTH} \\d{4} — ${toldPattern}$`));
+        await expect(page.locator(`#${kind}Feedback`)).toHaveText(new RegExp(`^${noun} uploaded for \\d{1,2} ${FULL_MONTH} \\d{4} — ${toldPattern}$`));
     });
 }
 

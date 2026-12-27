@@ -42,7 +42,7 @@ test('each of the three pages says, in the dialog, exactly what its printed note
         const said = noticeWords(/** @type {any} */ (fakeDoc(page(file))));
         assert.ok(said, `${file} carries a .print-notice`);
         assert.equal(said.title, `${name} doesn’t print`);
-        assert.match(said.message, /^This is an interactive page\. [A-Z]/, `${file}: the note's own first words`);
+        assert.match(said.message, /^This is an interactive page\. (Record|It holds) /, `${file}: the note's own first words, then a sentence, never a bare list`);
         assert.equal(said.toCalendar, calendar, `${file}: only Admin offers the Calendar`);
         assert.ok(calendar ? /open the Calendar/.test(said.message) : /There is nothing here to print\.$/.test(said.message), file);
     }
