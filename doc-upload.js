@@ -28,6 +28,7 @@ import { isDocxUpload } from './storage-utils.js';
 import { runGatedWrite, unconfirmedWriteLine, failureAdvice } from './claim-retry.js';
 import { asksReload, offerReload } from './status-text.js';
 import { focusStillWith } from './two-tap.js';
+import { nameChosenFile } from './file-drop.js';
 
 /**
  * THE document upload cap, in MB — edit it here only. `npm run generate:copies` writes it into storage.rules and
@@ -184,10 +185,7 @@ export function initDocUploadCard(cfg) {
   };
 
   /** Name the picked file beside the picker, or put its name away. @param {string|null} name */
-  const _nameFile = (name) => {
-    fileLabel.textContent = name ?? '';
-    if (name) fileLabel.classList.add('visible'); else fileLabel.classList.remove('visible');
-  };
+  const _nameFile = (name) => nameChosenFile(fileLabel, name);
 
   /** @param {string} msg */
   function _reject(msg) {

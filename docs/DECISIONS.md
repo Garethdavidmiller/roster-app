@@ -171,10 +171,10 @@ device.
 
 ## The dropdowns that stay native (8 Sep 2026)
 
-`#monthJumpMonth` / `#monthJumpYear` (on the Calendar and the Links Selector, inside an open lightbox; short familiar lists)
-and `#alMember` / `#sickMember` (hidden value holders — enhancing them made a second operable member picker) stay native. The
-EXEMPTION TABLE in `select-sheet-parity.test.mjs` is where the decision is taken. **Trigger:** the month-jump selects
-reported as wrong on a phone.
+`#alMember` / `#sickMember` (hidden value holders — enhancing them made a second operable member picker) stay native. The
+EXEMPTION TABLE in `select-sheet-parity.test.mjs` is where the decision is taken. **The month jump's two selects stayed native
+until 27 Dec 2026**, when the owner approved one tap instead of four: a year with arrows over its twelve months, in the date
+picker's card (`calendar-month-jump.js`). Two dropdown sheets over a pop-up were not the answer: a pop-up on a pop-up.
 
 ## Tooltips are removed, not rebuilt (9 Sep 2026)
 

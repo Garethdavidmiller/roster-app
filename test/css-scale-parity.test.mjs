@@ -402,7 +402,7 @@ test('the shared pop-ups wear Satin\'s panel corner (the swap did not overreach)
         .map(r => r.body.match(/border-radius\s*:\s*([^;]+)/)?.[1]?.trim()).filter(Boolean);
     const panels = ['.dialog-lb-content', '.picker-sheet', '.dp-content', '#tipsLightboxContent', '#loginCard', '#pwForceContent',
         '.cal-lock-card', '.role-card'];
-    const wrong = panels.concat('#docViewerContent', '#monthJumpCard')   // the Calendar's own two
+    const wrong = panels.concat('#docViewerContent')   // the Calendar's own
         .filter(sel => !corner(sel).includes('var(--radius-panel)'));
     assert.deepEqual(wrong, [], 'a shared pop-up no longer wears Satin\'s panel corner, --radius-panel');
 });

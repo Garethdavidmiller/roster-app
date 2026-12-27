@@ -628,8 +628,8 @@ quiet grey bars crossed twenty places).
 ## The picker chevrons are tokens
 
 `--caret-chevron` in `shared.css :root` is the down-chevron every control that opens a picker wears —
-`.fieldpick` triggers, Team View's and Admin's week labels, the Calendar's month-jump selects, the member
-bars' pickers — and `--caret-chevron-small` is its 12×7, lighter-stroked twin for the plain selects
+`.fieldpick` triggers, Team View's and Admin's week labels, the member bars'
+pickers — and `--caret-chevron-small` is its 12×7, lighter-stroked twin for the plain selects
 (Admin, Operations, the sign-in card). Each is a `url("data:image/svg+xml;…")`, and **the navy lives
 inside the SVG's own `stroke`, where no token can reach it** — which is why each is declared once.
 Never write the SVG inline at a call site; a copy is where one site diverges unnoticed.
@@ -666,7 +666,8 @@ rule below live in `shared-base.css` under "NATIVE CONTROLS THE APP DRAWS". A pa
 The same principle covers three more surfaces: no `title` attributes (DECISIONS.md → Tooltips); no OS
 resize grip on the textareas (`resize: none; field-sizing: content` — the box grows to a cap; Safari,
 with no `field-sizing` yet, keeps its rows and scrolls); and every scrollbar is the app's thin trackless
-bar (`scrollbar-width`/`scrollbar-color` on `*`, plus the `::-webkit-scrollbar` pair for older WebKit,
+bar (`scrollbar-width`/`scrollbar-color` on `*`, plus the `::-webkit-scrollbar` pair for older WebKit
+and, with a mouse, for every pop-up card, whose bar stops short of its round corners,
 which an engine honouring the standard pair ignores).
 
 ## Six more surfaces the OS would draw

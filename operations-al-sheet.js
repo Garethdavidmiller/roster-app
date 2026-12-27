@@ -46,6 +46,7 @@ import { createReview, finishPendingLog, alSaveUnsaved, alSaveWorking, forgetRev
 import { confirmDialog } from './overlay.js';
 import { goToAnswer } from './card-collapse.js';
 import { offerReload } from './status-text.js';
+import { nameChosenFile } from './file-drop.js';
 import { readLeaveFile, describeRefusal, leaveFileAgeDays, LEAVE_FILE_MAX_AGE_DAYS, LEAVE_FILE_MAX_BYTES } from './al-leave-file.js';
 import { compareLeaveFile, leaveRecordability, NEEDS_A_LOOK } from './al-leave-compare.js';
 import { dayLabel, sheetWords, appWords, figuresLine, personNotes, chipsFor, totalsEntries, ageWords, CARD_WORDS,
@@ -131,8 +132,7 @@ export function initAlSheetCard(opts = {}) {
     const dropFile = () => {
         fileText = null;
         fileInput.value = '';
-        fileName.textContent = '';
-        fileName.classList.remove('visible');
+        nameChosenFile(fileName, null);
     };
     // Leaving with unsaved answers is asked ONCE for the whole page, by operations-app.js: wired here as well, a
     // drawer link would open two dialogs.
@@ -145,8 +145,7 @@ export function initAlSheetCard(opts = {}) {
         dropFile();
         if (!f) { sync(); return; }
         paste.value = '';
-        fileName.textContent = f.name;
-        fileName.classList.add('visible');
+        nameChosenFile(fileName, f.name);
         // Refused before it is read into memory.
         if (f.size > LEAVE_FILE_MAX_BYTES) { say([describeRefusal({ code: 'too-large' })], 'err'); sync(); return; }
         sync();

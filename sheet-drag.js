@@ -24,8 +24,8 @@
  *
  * THE HANDLE IS FOR A POINTER ONLY; THE ✕ IS THE CLOSE (owner decision): a second "Close" would be heard twice and stop
  * Tab twice. So every handle is `aria-hidden` and `tabindex="-1"`, and its press takes no focus (`preventDefault` on
- * `pointerdown`), so focus never lands on a control the accessibility tree does not have. The ✕ (the month picker's
- * Cancel) answers Enter, Space and Escape.
+ * `pointerdown`), so focus never lands on a control the accessibility tree does not have. The ✕ answers Enter, Space
+ * and Escape.
  */
 
 /** Past this fraction of the sheet's height, a release closes it. */

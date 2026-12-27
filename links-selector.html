@@ -256,18 +256,18 @@
 <!-- The Calendar's month picker (index.html → #monthJumpOverlay), opened by the month's name and wired by
      calendar-month-jump.js with this page's months: January 2027 to December 2028. A bottom sheet on a phone, as the
      Calendar's is, with the same handle. -->
-<div id="monthJumpOverlay" class="lb-overlay lb-sheet" role="dialog" aria-label="Jump to a month" aria-modal="true">
-    <div id="monthJumpCard" class="lb-content">
+<div id="monthJumpOverlay" class="lb-overlay dp-overlay lb-sheet" role="dialog" aria-labelledby="monthJumpTitle" aria-modal="true">
+    <div id="monthJumpCard" class="lb-content dp-content">
+        <button id="monthJumpClose" class="lb-close" type="button" aria-label="Close">✕</button>
         <button id="monthJumpGrab" class="lb-sheet-grab" type="button" tabindex="-1" aria-hidden="true"></button>
-        <h2>Jump to a month</h2>
-        <div class="month-jump-selects">
-            <select id="monthJumpMonth" aria-label="Month"></select>
-            <select id="monthJumpYear" aria-label="Year"></select>
+        <h2 class="dp-title" id="monthJumpTitle">Jump to a month</h2>
+        <div class="dp-nav">
+            <button class="dp-nav-btn" id="monthJumpPrev" type="button" aria-label="Previous year">‹</button>
+            <span class="dp-month" id="monthJumpYear" aria-live="polite"></span>
+            <button class="dp-nav-btn" id="monthJumpNext" type="button" aria-label="Next year">›</button>
         </div>
-        <div class="month-jump-actions">
-            <button type="button" id="monthJumpCancel">Cancel</button>
-            <button type="button" id="monthJumpConfirm">Go to month</button>
-        </div>
+        <div class="dp-quick"><button class="dp-quick-btn dp-quick-now" id="monthJumpNow" type="button">This month</button></div>
+        <div class="month-jump-grid" id="monthJumpGrid"></div>
     </div>
 </div>
 

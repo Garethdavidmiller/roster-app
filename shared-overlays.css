@@ -102,6 +102,14 @@ body.lb-open #stickyTotal { display: none !important; }
    aggressive browser (Samsung/Android) drawing a box round the programmatically-focused panel. */
 .lb-content:focus,
 .lb-content:focus-visible { outline: none; }
+/* THE SCROLL BAR STOPS SHORT OF THE ROUND CORNERS (27 Dec 2026): run the card's full height, its end stood out past one. The
+   standard pair (shared-base.css) cannot say so, so with a mouse a card takes the `::-webkit-` bar; Firefox keeps its own. */
+@supports selector(::-webkit-scrollbar) {
+    @media (hover: hover) and (pointer: fine) {
+        .lb-content { scrollbar-width: auto; scrollbar-color: auto; }
+        .lb-content::-webkit-scrollbar-track { margin-block: var(--radius-panel); }
+    }
+}
 /* Promote to its own layer only while the lightbox is open — avoids holding
    a permanent compositor layer for an overlay that's hidden 99% of the time. */
 .lb-overlay.open .lb-content { transform: scale(1); will-change: transform; }

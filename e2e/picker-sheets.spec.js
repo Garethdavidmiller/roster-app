@@ -15,7 +15,7 @@
  * sheet's lift and orientation, the leave sheet's links and ✕ — stays in calendar-day-detail and calendar-leave-panel.
  */
 import { test, expect, appTab, withInventedMember } from './fixtures.js';
-import { atRest, seedCalendarMember, seedSession } from './helpers.js';
+import { atRest, isTouchProject, scaleText, seedCalendarMember, seedSession } from './helpers.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 
 const PHONE = { width: 375, height: 812 };
@@ -53,7 +53,7 @@ const PICKERS = [
     },
     {
         name: 'the month picker',
-        panel: '#monthJumpCard', overlay: '#monthJumpOverlay', grab: '#monthJumpGrab', close: '#monthJumpCancel', opener: '.month-year',
+        panel: '#monthJumpCard', overlay: '#monthJumpOverlay', grab: '#monthJumpGrab', close: '#monthJumpClose', opener: '.month-year',
         go: async (page) => {
             await seedCalendarMember(page);
             await page.goto('/');
@@ -105,7 +105,7 @@ const PICKERS = [
     // are the Calendar's sheets there too. Its month opens on January 2027, the link's first month.
     {
         name: 'the Links Selector\'s month picker',
-        panel: '#monthJumpCard', overlay: '#monthJumpOverlay', grab: '#monthJumpGrab', close: '#monthJumpCancel', opener: '.month-year',
+        panel: '#monthJumpCard', overlay: '#monthJumpOverlay', grab: '#monthJumpGrab', close: '#monthJumpClose', opener: '.month-year',
         go: openLinksSelector,
     },
     {
@@ -337,40 +337,60 @@ test('picker sheet: a day picked on the phone date sheet moves Admin’s week, a
     await expect(page.locator('#weekNavLabel')).toContainText('18');
 });
 
-test('picker sheet: Go to month on the phone sheet moves the Calendar to the month chosen', async ({ page }) => {
+test('picker sheet: a month tapped on the phone sheet moves the Calendar there, in one tap', async ({ page }) => {
     await openAt(page, pickerNamed('the month picker'), PHONE);
-    await page.locator('#monthJumpMonth').selectOption('2');
-    await page.locator('#monthJumpYear').selectOption('2027');
-    await page.locator('#monthJumpConfirm').click();
+    await page.locator('#monthJumpNext').click();
+    await page.locator('#monthJumpGrid').getByRole('button', { name: 'March 2027' }).click();
     await expect(page.locator('#monthJumpOverlay')).toBeHidden();
     await expect(page.locator('.month-year')).toContainText('March 2027');
 });
 
-// THE MONTH PICKER'S TWO ROWS ARE A THUMB'S (the 44px rule the day sheet's actions keep): the selects and the buttons
-// each a row of equal halves across the sheet, Cancel first. Centred (Satin's dialog, since the Calendar's move to Satin
-// only, 2.11) every control keeps Satin's 44px target, and the same two halves: at their own widths the selects stood
-// narrower than the buttons under them (design audit, 26 Dec 2026).
-test('picker sheet: the month sheet’s selects and buttons are equal 44px halves across it, centred too', async ({ page }) => {
+// THE YEAR'S TWELVE MONTHS ARE A THUMB'S (27 Dec 2026): 44px each, in even rows that span the sheet inside its 20px sides, three to
+// a row on the 360px phone up to 1.15× text and fewer past it, and never a name wider than its own button or a column that stands out.
+test('picker sheet: the twelve months are equal 44px buttons in even rows, at a phone, a computer and larger text', async ({ page }) => {
     await openAt(page, pickerNamed('the month picker'), PHONE);
     const rows = () => page.evaluate(() => {
-        const box = (/** @type {Element} */ e) => e.getBoundingClientRect();
-        const card = box(/** @type {Element} */ (document.getElementById('monthJumpCard')));
-        const row = (/** @type {string} */ s) => [...document.querySelectorAll(s)].map(e => { const r = box(e); return { l: r.left - card.left, r: card.right - r.right, w: r.width, h: r.height, top: r.top }; });
-        return { selects: row('.month-jump-selects select'), buttons: row('.month-jump-actions button'), ids: [...document.querySelectorAll('.month-jump-actions button')].map(b => b.id) };
+        const card = /** @type {Element} */ (document.getElementById('monthJumpCard')).getBoundingClientRect();
+        /** @type {Map<number, Array<{ l: number, r: number, w: number, h: number, over: number }>>} */ const by = new Map();
+        for (const e of document.querySelectorAll('.month-jump-month')) {
+            const r = e.getBoundingClientRect(), top = Math.round(r.top);
+            by.set(top, [...(by.get(top) ?? []), { l: Math.round(r.left - card.left), r: Math.round(card.right - r.right), w: Math.round(r.width), h: r.height, over: e.scrollWidth - e.clientWidth }]);
+        }
+        return [...by.values()];
     });
-    const g = await rows();
-    expect(g.ids).toEqual(['monthJumpCancel', 'monthJumpConfirm']);
-    for (const set of [g.selects, g.buttons]) {
-        expect(set).toHaveLength(2);
-        for (const c of set) expect(c.h).toBeGreaterThanOrEqual(44);
-        expect(Math.abs(set[0].w - set[1].w), `not equal halves: ${JSON.stringify(set)}`).toBeLessThanOrEqual(1);
-        expect([set[0].l, set[1].r], 'the row does not span the sheet inside its 20px sides').toEqual([20, 20]);
-        expect(set[0].top).toBe(set[1].top);
+    for (const [where, k, size, across] of /** @type {Array<[string, number, { width: number, height: number }, number]>} */ ([
+        ['phone', 1, PHONE, 3], ['phone at 1.15×', 1.15, PHONE, 3], ['small phone', 1, { width: 320, height: 568 }, 3], ['phone at 1.3×', 1.3, PHONE, 2], ['computer', 1, DESK, 3]])) {
+        await page.setViewportSize(size);
+        await openAt(page, pickerNamed('the month picker'), size);
+        if (k !== 1) await scaleText(page, k);
+        for (const row of await rows()) {
+            expect(row.map(c => c.over), `${where}: a name wider than its button`).toEqual(row.map(() => 0));
+            expect(row, `${where}: months to a row`).toHaveLength(across);
+            expect([row[0].l, row[row.length - 1].r], `${where}: the row spans the card`).toEqual([20, 20]);
+            for (const c of row) { expect(c.h).toBeGreaterThanOrEqual(44); expect(Math.abs(c.w - row[0].w), `${where}: uneven`).toBeLessThanOrEqual(1); }
+        }
     }
-    await page.setViewportSize(DESK);
-    const d = await rows();
-    for (const c of [...d.selects, ...d.buttons]) expect(c.h, 'a centred control is under Satin’s 44px target').toBeGreaterThanOrEqual(44);
-    for (const [i, c] of d.selects.entries()) expect([c.l, c.w], 'a centred select is not over its button').toEqual([d.buttons[i].l, d.buttons[i].w]);
+});
+
+// Held sideways the card scrolled to its chosen month, and the ✕ lay on the year's arrow: four across, it fits whole.
+test('picker sheet: on a phone held sideways the month chooser fits without scrolling, its ✕ clear of the year', async ({ page }) => {
+    for (const size of [{ width: 780, height: 360 }, { width: 667, height: 375 }, { width: 568, height: 320 }]) {
+        await openAt(page, pickerNamed('the month picker'), size);
+        expect(await page.evaluate(() => {
+            const card = /** @type {Element} */ (document.getElementById('monthJumpCard')), box = (/** @type {string} */ id) => /** @type {Element} */ (document.getElementById(id)).getBoundingClientRect();
+            return [Math.max(0, card.scrollHeight - card.clientHeight - parseFloat(getComputedStyle(card).paddingBottom)), box('monthJumpNext').top >= box('monthJumpClose').bottom];
+        }), `${size.width}×${size.height}: [hidden, its blank foot aside; the ✕ clear of the arrow]`).toEqual([0, true]);
+    }
+});
+
+// A scroll bar the card's full height stood out past its round corner on a computer (27 Dec 2026): it stops short of both.
+test('picker sheet: with a mouse, a long list\'s scroll bar stops short of the card\'s round corners', async ({ page }) => {
+    test.skip(isTouchProject(test.info()), 'a phone\'s scroll bar is drawn over the list and vanishes');
+    await openAt(page, pickerNamed('a dropdown list'), DESK);
+    expect(await page.locator('.picker-sheet').evaluate(e => {
+        const card = getComputedStyle(e), track = getComputedStyle(e, '::-webkit-scrollbar-track');
+        return [card.scrollbarWidth, track.marginTop, track.marginBottom, parseFloat(track.marginTop) >= parseFloat(card.borderTopRightRadius)];
+    })).toEqual(['auto', '24px', '24px', true]);
 });
 
 // A LONG LIST WITH A SEARCH BOX KEEPS ITS HEIGHT WHILE IT FILTERS (iPhone audit, 7 Nov 2026, carried onto the sheet):
@@ -392,6 +412,7 @@ test('picker sheet: filtering a long list leaves the sheet, and its search box, 
 for (const p of PICKERS) {
     test(`short screen: ${p.name} fades into itself, and the page never shows through its foot`, async ({ page }) => {
         await openAt(page, p, { width: 667, height: 150 });
+        await page.locator(p.panel).evaluate(el => { el.scrollTop = 0; });   // the month chooser opens at its chosen month
         await expect(page.locator(p.panel), 'premise: there is more below').toHaveClass(/\bhas-more\b/);
         await atRest(page);
         // Read as well as painted: one drawn as wide as an icon column passes wherever no words cross the foot.

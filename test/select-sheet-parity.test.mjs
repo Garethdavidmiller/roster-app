@@ -81,17 +81,6 @@ const APP_STYLESHEETS = appStylesheetFiles();   // every FILE, a split sheet's p
  * neither is "nobody asked for it".
  */
 const NATIVE_BY_DECISION = {
-    'index.html#monthJumpMonth':
-        'The month-jump pair sits INSIDE a lightbox. A sheet over a dialog is a second modal layer '
-        + 'for a 12-item list, which is more chrome than the list is worth. DECISIONS.md, 8 Sep 2026.',
-    'index.html#monthJumpYear':
-        'The other half of the month-jump pair, and native for the same reason. DECISIONS.md.',
-    'links-selector.html#monthJumpMonth':
-        'The Calendar\'s month-jump pair, on the Links Selector (owner, 28 Nov 2026): the same picker, native for the '
-        + 'same reason as on index.html.',
-    'links-selector.html#monthJumpYear':
-        'The other half of the Links Selector\'s month-jump pair, native for the same reason.',
-
     // `login-overlay.js#loginGrade` / `#loginName` were held here as an OPEN OWNER DECISION rather
     // than an approval. The decision was taken on 9 Sep 2026 (external review) and they are now
     // ENHANCED, so the exemptions are gone rather than reworded — an exemption that outlives its

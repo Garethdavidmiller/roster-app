@@ -1,12 +1,24 @@
 // @ts-check
 /**
  * file-drop.js — a file DRAGGED onto an upload card is chosen, as if by its button; dropped anywhere else it does nothing.
+ * And the chosen file's name, as every upload card writes it (`nameChosenFile`).
  *
  * WITHOUT THIS THE BROWSER OPENS THE FILE IN PLACE OF THE PAGE, and what was typed there is gone: so every app page starts
  * it (page-shell.js). The file goes INTO the card's own `<input type="file">` and `change` is told, so its type, its size
  * and an upload under way are judged where they always are, and nothing is sent until the button is pressed. A picker the
  * page keeps hidden (Pay's Restore) is not offered: that one asks its question first.
  */
+
+/**
+ * Name the chosen file in its card, or put the name away. A long name breaks after its own `_` or `-` (a `<wbr>`, which a
+ * copy or a screen reader never meets), so a phone no longer parts "revised.p" from "df".
+ * @param {HTMLElement} line the card's `.huddle-filename` @param {string|null} name
+ */
+export function nameChosenFile(line, name) {
+    line.textContent = '';
+    for (const part of (name ?? '').split(/(?<=[_-])/)) line.append(part, document.createElement('wbr'));
+    line.classList.toggle('visible', !!name);
+}
 
 /** Does the drag carry a file? Words dragged into a box are the browser's own. @param {DragEvent} e */
 const carriesFile = e => !!e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files');
