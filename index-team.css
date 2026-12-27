@@ -254,19 +254,22 @@
             font-weight: 700;
             color: var(--primary-blue);
             text-align: center;
-            /* The arrows' 36px at least. A centred flex line box, so a wrapped label grows downward. */
-            display: flex;
-            align-items: center;
+            /* The arrows' 36px at least; a button centres its words in it, and a second line grows it. */
+            display: block;
             min-height: 36px;
             font-size: var(--type-title);
             letter-spacing: -0.02em;
         }
+        /* A SECOND LINE NEVER SPLITS A DATE (`teamWeekLabelPieces`, calendar-team-week.js). */
+        .team-week-text > span { white-space: nowrap; }
         /* THE AFFORDANCE: a phone has no hover underline, so the week jump went undiscovered. A chevron, the
            mark every picker trigger wears (`.fieldpick`) — small and low-contrast, so the label still reads as THE
-           WEEK, not a third control. In `em`, tracking the label under OS text scaling. */
-        .team-week-text::after {
+           WEEK, not a third control. In `em`, tracking the label under OS text scaling. On the last words, so it
+           never stands on a line of its own. */
+        .team-week-text > span:last-child::after {
             content: '';
-            flex: none;
+            display: inline-block;
+            vertical-align: -0.02em;
             width: 0.7em;
             height: 0.7em;
             margin-left: 5px;

@@ -109,22 +109,11 @@
         }
 
         .col-pills {
-            gap: 4px;
+            gap: 12px 4px;
             flex-wrap: wrap;
             /* LEFT AT EVERY WIDTH, the card's one left edge. */
             justify-content: flex-start;
         }
-
-        /* Per-row type pills — sleek capsules: generous horizontal padding + a
-           trimmed height + 1px border so short labels (AL, RDW) read as capsules, not the
-           fat circles a 44px min-height produced. */
-        .col-pills .type-pill-btn {
-            font-size: var(--type-badge);
-            padding: 5px 15px;
-            min-height: 34px;
-        }
-        /* …and the bulk bar's are the same capsules for a mouse. A touch screen keeps its own sizes, below. */
-        @media (pointer: fine) { .bulk-type-group .type-pill-btn { padding: 5px 15px; min-height: 34px; } }
 
         .col-time {
             display: flex;

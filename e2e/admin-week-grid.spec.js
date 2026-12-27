@@ -1167,30 +1167,33 @@ test('admin: "That isn’t a time" clears the Unsaved bar even when the box is l
     await expect.poll(() => row.locator('.time-error-msg').evaluate(el => el.getBoundingClientRect().bottom <= /** @type {HTMLElement} */ (document.getElementById('stagedBar')).getBoundingClientRect().top)).toBe(true);
 });
 
-// THE BULK BAR NEVER LEAVES ONE TYPE PILL ALONE ON A LINE (device audit, Dec 2026). At 375 and 390px they wrapped four
-// and one, "Rest Day" alone. Now all five share a line down to 360px, and at 320px they wrap three and two on purpose;
-// a thumb's 44px is kept throughout.
-test('admin: on a phone the bulk bar\'s five type pills share one line, or wrap three and two — never four and one', async ({ page }, info) => {
-    test.skip(!isTouchProject(info), 'the touch pills are the large ones');
+// NO TYPE PILL STANDS ALONE ON A LINE (device audit, Dec 2026): at 375 and 390px the bulk bar's wrapped four and one. All
+// share a line down to 360px; at 320px the bar's five wrap three and two on purpose, a day's six three and three. Each is a
+// PILL, wider than tall ("AL" was drawn 40×44, an egg, 27 Dec 2026), and still takes a thumb 22px above and below its middle.
+test('admin: on a phone the type pills share one line or wrap evenly, wider than tall, each reaching a thumb\'s 44px', async ({ page }, info) => {
+    test.skip(!isTouchProject(info), 'the thumb\'s reach');
     await seedSession(page);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
     await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
-    const lines = () => page.locator('#bulkTypePills .type-pill-btn').evaluateAll(els => {
+    await page.locator('.day-row label.col-day').nth(3).click();
+    const lines = (/** @type {string} */ row) => page.locator(`${row} .type-pill-btn`).evaluateAll(els => {
+        els[0].closest('.bulk-type-group, .col-pills')?.scrollIntoView({ block: 'center' });
+        const box = (/** @type {Element} */ e) => e.getBoundingClientRect();
         /** @type {Map<number, string[]>} */ const by = new Map();
-        for (const e of els) { const t = Math.round(e.getBoundingClientRect().top); by.set(t, [...(by.get(t) ?? []), e.textContent?.trim() ?? '']); }
+        for (const e of els) { const t = Math.round(box(e).top); by.set(t, [...(by.get(t) ?? []), e.textContent?.trim() ?? '']); }
         return { lines: [...by.entries()].sort((a, b) => a[0] - b[0]).map(([, names]) => names),
-                 tall: els.every(e => e.getBoundingClientRect().height >= 44) };
+                 eggs: els.filter(e => box(e).width <= box(e).height).length,
+                 short: els.filter(e => { const b = box(e); return [-21.5, 21.5].some(d => document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2 + d) !== e); }).length };
     });
-    for (const width of [390, 375, 360]) {
+    for (const [width, bar, day] of /** @type {Array<[number, string[][], string[][]]>} */ ([
+        ...[390, 375, 360].map(w => [w, [['AL', 'Shift', 'RDW', 'Absent', 'Rest Day']], [['AL', 'Shift', 'RDW', 'Absent', 'Rest Day', 'Other']]]),
+        [320, [['AL', 'Shift', 'RDW'], ['Absent', 'Rest Day']], [['AL', 'Shift', 'RDW'], ['Absent', 'Rest Day', 'Other']]]])) {
         await page.setViewportSize({ width, height: 844 });
-        await expect.poll(lines, { message: `at ${width}px the five pills share one line, each 44px tall` })
-            .toEqual({ lines: [['AL', 'Shift', 'RDW', 'Absent', 'Rest Day']], tall: true });
+        await expect.poll(() => lines('#bulkTypePills'), { message: `the bulk bar's at ${width}px` }).toEqual({ lines: bar, eggs: 0, short: 0 });
+        await expect.poll(() => lines('.day-row.selected'), { message: `a day's at ${width}px` }).toEqual({ lines: day, eggs: 0, short: 0 });
     }
-    await page.setViewportSize({ width: 320, height: 844 });
-    await expect.poll(lines, { message: 'at 320px they wrap three and two, in order' })
-        .toEqual({ lines: [['AL', 'Shift', 'RDW'], ['Absent', 'Rest Day']], tall: true });
 });
 
 

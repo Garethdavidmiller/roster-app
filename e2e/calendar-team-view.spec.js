@@ -414,6 +414,13 @@ test('calendar: a Team View week across New Year names both years, shown and spo
     await expect(page.locator('#tvWeekJump'), 'a week inside one year keeps its one year').toHaveText('20–26 Dec 2026');
     await page.locator('#tvNextWeek').click();
     await expect.poll(() => page.locator('#ariaAnnouncer').textContent()).toBe('Week of 27 December 2026–2 January 2027');
+    // TOO LONG FOR A NARROW PHONE'S ONE LINE, IT BREAKS BETWEEN THE DATES ("27 Dec 2026–2" over "Jan 2027", 27 Dec 2026),
+    // its chevron beside the last one and not off by the arrow.
+    await page.setViewportSize({ width: 360, height: 780 });
+    await expect(page.locator('#tvWeekJump')).toHaveText('27 Dec 2026–2 Jan 2027');
+    expect(await page.locator('#tvWeekJump > span').evaluateAll(els => els.map(e => { const r = [...e.getClientRects()];
+        return { words: e.textContent, lines: r.length, y: Math.round((r[0].top - /** @type {Element} */ (e.parentElement).getBoundingClientRect().top) / r[0].height) }; })))
+        .toEqual([{ words: '27 Dec 2026–', lines: 1, y: 0 }, { words: '2 Jan 2027', lines: 1, y: 1 }]);
 });
 
 // ── THE TEAM WEEK'S DATE ROW STAYS ABOVE THE NAMES ON A PHONE (7 Nov 2026, iPhone audit) ─────────
