@@ -74,6 +74,7 @@ const popInterceptors = [];
 mock.module('../overlay.js', {
     namedExports: {
         lockBodyScroll: () => { scrollLocks += 1; }, unlockBodyScroll: () => { scrollUnlocks += 1; },
+        pushEntry: (/** @type {any} */ state) => history.pushState(state, ''),
         suppressNextPop: () => { popsSuppressed += 1; }, registerPopInterceptor: (/** @type {() => boolean} */ fn) => { popInterceptors.push(fn); },   // v16.23 pop-ownership hooks
         whenHistorySettled: (/** @type {() => void} */ fn) => { if (settling) settling.push(fn); else fn(); },
         watchScrollFade: () => () => {},   // the body's "more below" fade — decoration; e2e/pages.spec.js tests it

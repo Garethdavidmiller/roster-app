@@ -41,7 +41,7 @@ import { releaseDevicePush } from './notif.js';
 import { getLatestCircular, getLatestNewsletter, getLatestHuddle } from './firebase-client.js';
 import { newsletterInMenu, DOC_DATES_CHANGED } from './newsletter-recency.js';
 import { docDateLabel, huddleOpensAsFile } from './doc-dates.js';
-import { lockBodyScroll, unlockBodyScroll, suppressNextPop, registerPopInterceptor, whenHistorySettled, watchScrollFade } from './overlay.js';
+import { lockBodyScroll, unlockBodyScroll, pushEntry, suppressNextPop, registerPopInterceptor, whenHistorySettled, watchScrollFade } from './overlay.js';
 import { recordOpen } from './usage-reporter.js';
 import { injectNavPanel } from './nav-panel-markup.js';
 import { createDrawerLightboxes, FOCUS_DELAY_MS } from './nav-drawer-lightboxes.js';
@@ -81,7 +81,7 @@ let _entryHref = '';
 function _pushDrawerEntry() {
     _navEntry = Date.now() + Math.random();
     _entryHref = _hereHref();
-    history.pushState({ mybNavPanel: _navEntry }, '');
+    pushEntry({ mybNavPanel: _navEntry });
     _historyPushed = true;
 }
 

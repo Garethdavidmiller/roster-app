@@ -21,7 +21,7 @@ import { trapFocus, _guardFocus, _highestOpenLayer, _zOf } from './overlay-focus
 import { watchScrollFade, pinCloseButton } from './overlay-panel-scroll.js';
 import { fadeOutOverlay } from './overlay-fade.js';
 import { noteOpened, noticeArriving, closeOnBackdropTap } from './overlay-tap.js';
-export { _pushOverlayState, _isTopOverlay, _clearOverlayHistory, registerPopInterceptor, suppressNextPop, whenHistorySettled, followLinkOutOf } from './overlay-history.js';
+export { pushEntry, _pushOverlayState, _isTopOverlay, _clearOverlayHistory, registerPopInterceptor, suppressNextPop, whenHistorySettled, followLinkOutOf } from './overlay-history.js';
 export { trapFocus } from './overlay-focus.js';
 export { closeOnBackdropTap } from './overlay-tap.js';
 export { watchScrollFade, pinCloseButton } from './overlay-panel-scroll.js';

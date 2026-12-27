@@ -4,7 +4,7 @@
  * that every way of opening something over the page is heard, and that a pause, a key and a real second tap still work.
  */
 import { test, expect } from './fixtures.js';
-import { seedCalendarMember, clearNoticeFlags, isTouchProject } from './helpers.js';
+import { seedCalendarMember, seedSession, clearNoticeFlags, isTouchProject } from './helpers.js';
 import { drawerAsDialog, openMenu } from './admin-helpers.js';
 
 /** Two taps on the middle of a control, as fast as a hand makes them: a finger's on a phone, a mouse's double click on a
@@ -105,4 +105,22 @@ test('a page reloaded with the menu or a sheet open leaves no step that Back spe
     }
     await page.goBack();
     await expect(page).toHaveURL(/staff-guide/);
+});
+
+// The step was taken as the page loaded, and a notice opening meanwhile was the entry it popped: closing the notice left the
+// app altogether (v31.31's checks caught it on Pay).
+test('a notice that opens as such a page comes back closes onto the page, not out of it', async ({ page }) => {
+    await drawerAsDialog(page);
+    await seedSession(page, 'G. Miller');
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_rate', '20.74'); localStorage.removeItem('myb_pc_ns_migrated'); });   // the ownership question, asked as the page starts
+    await page.goto('/paycalc.html');
+    const asks = page.locator('#dataOwnerLightbox');
+    await expect(asks).toHaveClass(/visible/);
+    await page.reload();   // with it open
+    await expect(asks).toHaveClass(/visible/);
+    await asks.locator('.lb-close').click();
+    await expect(asks).not.toHaveClass(/visible/);
+    await expect(page).toHaveURL(/paycalc/);
+    await page.goBack();
+    await expect(page, 'one Back leaves the page').not.toHaveURL(/paycalc/);
 });
