@@ -1267,12 +1267,12 @@ kinds of day, then the marks (today and the corner's emoji), which on a phone ta
 
 **Every page**
 - **The short laptop is the test, not the big monitor.** On a 14-inch laptop's 1280 × 650, what a page is FOR (the month, the week to change, the
-  pay result, the save) is on the first screen, and a pop-up's title and acts both in it.
+  pay result) is on the first screen, and a pop-up's title and acts both in it.
 - **Centred from 600px wide, at any height.** Too short for the room: the phone's layout, centred.
 - **A sign-in is a form's width** — 440px, centred; under 500px tall 600px, with Grade and Your name on one line, so Sign in is on screen. A password box never runs the width of the room.
-- **Beside the rail the page is 328px narrower than its window**, so 1200px is the TIGHTEST two-column page, 848px, not 1024. Columns must fit that,
+- **Beside the rail the page is 328px narrower than its window**, so 1200px is the TIGHTEST page, 848px, not 1024. Columns and Team View's week must fit that,
   and a part inside one asks its CARD's width (`@container`), never the window's (`e2e/large-screens.spec.js`).
-- **A page's head spans the sheet, first**, above any columns. The app's name stands beside ☰ at every width.
+- **A page's head spans the sheet**, above any columns. The app's name stands beside ☰ at every width.
 - **An empty column is a layout fault, not a margin** (owner, 10 Dec 2026): put what is stacked beside it, never widen something to fill it. New CEA
   Link's key is a row across the card; Settings is two equal columns, Your data under Your account (`settings-app.js` →
   `yourDataUnderAccount`).

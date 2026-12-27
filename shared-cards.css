@@ -923,10 +923,22 @@ label.field-eyebrow { display: block; }
         .cal-boot-grid .cal-boot-cell { aspect-ratio: 1 / 1; }   /* the skeleton draws the days it stands in for (index-loading.css) */
     }
     @media (min-width: 1024px) {
-        .team-table th.tv-name-col { max-width: none; }
         /* Room for every name in full (on a phone a long one ends in "…": index-team.css). */
         body.roster-page .team-table tbody th.tv-name-col { font-size: var(--type-body); width: auto; min-width: 72px; white-space: nowrap; }
     }
+    /* …AND THE WHOLE WEEK FIRST, here too: the rail takes 328px as the letters grow, and at 1280px Saturday ran off the side (27 Dec
+       2026). The days give up their side padding and the names a step of size; under 1260px the shifts a step as well, and a name
+       takes what is left. index-team.css does the same for a tablet. */
+    @media screen and (min-width: 1200px) and (max-width: 1319px) {
+        body.sp-rail .team-view-container td.tv-cell:not(.tv-today-col) { padding-inline: 1px; }
+        body.sp-rail.roster-page .team-view-container .team-table tbody th.tv-name-col { font-size: var(--type-small); }
+    }
+    @media screen and (min-width: 1200px) and (max-width: 1259px) {
+        body.sp-rail .team-view-container td.tv-cell { font-size: var(--type-micro); }
+        body.sp-rail .team-view-container .team-table:has(tbody th) th.tv-name-col { width: 100%; max-width: 0; }
+    }
+    @media (min-width: 1320px) { body.roster-page .team-table th.tv-name-col { max-width: 200px; } }
+    @media (min-width: 1440px) { body.roster-page .team-table th.tv-name-col { max-width: none; } }
     @media (min-width: 1024px) and (max-height: 799px) {
         body.roster-page.roster-page #calendarDisplay .calendar-day, body.roster-page.roster-page #calendarDisplay .cp-d, body.roster-page.roster-page #calendarSnapshot .calendar-day { aspect-ratio: 2 / 1; min-height: 64px; }
         #calendarDisplay .sf-body, #calendarSnapshot .sf-body { margin-top: 4px; --day-room: 58px; }
