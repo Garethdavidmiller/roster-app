@@ -1,23 +1,11 @@
 // @ts-check
 // @lane hygiene
-// sw-internals.test.mjs — unit tests for the PURE helper functions inside service-worker.js.
+// sw-internals.test.mjs — the PURE helpers inside service-worker.js: isOlderVersion and compareAppCacheDesc (the order of the
+// caches), ctSafe (the content-type guard), unredirect (the redirect strip).
 //
-// service-worker.js is a CLASSIC service worker (registered without { type: 'module' } — see
-// sw-register.js), so it cannot `import` an ES module and its helpers cannot be imported here the
-// normal way. Physically extracting them into an importable module would require an
-// `importScripts('./…')` change to the SW, whose real-worker load behaviour cannot be verified in
-// this test environment (the e2e suite blocks the service worker) — a change to the highest-outage-
-// risk file with no way to prove it here.
-//
-// So the WHOLE worker is evaluated, as a browser evaluates it, in a `vm` context with a stand-in
-// `self` and Cache Storage (the sw-fetch-doc.test.mjs and sw-lifecycle.test.mjs pattern), and each
-// helper is read off that context by name: a top-level function declaration in a classic script is
-// a global. Until 25 Nov 2026 each helper was sliced out of the source text by brace-matching and run
-// through `new Function` — a copy of the function, which broke on any move of code and could not see
-// a helper that leant on anything else in the file. A rename now fails at the lookup below.
-//
-// Covers: isOlderVersion + compareAppCacheDesc (the cross-version cache order), ctSafe (content-type guard), unredirect (redirect strip).
-// Part of test:hygiene (no mocks).
+// It is a CLASSIC worker, so it can neither import a module nor be imported. The WHOLE of it is evaluated in a `vm` context
+// with a stand-in `self` and Cache Storage, as sw-fetch-doc.test.mjs and sw-lifecycle.test.mjs do, and each helper is read off
+// that context by name: a top-level function in a classic script is a global.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';

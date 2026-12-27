@@ -2,57 +2,18 @@
 /**
  * status-glyph-parity.test.mjs — a decorative glyph stays out of the announcement (v21.85).
  *
- * Run: node scripts/run-tests.mjs test/status-glyph-parity.test.mjs   (part of `npm run test:hygiene`)
+ * `status-text.js` exists so that `✓ Settings saved` is READ as "Settings saved". The old way, `el.textContent = '✓ Saved'`,
+ * is shorter and looks identical, and neither axe, a picture nor a `textContent` assertion can tell the two apart. So the
+ * three shapes that break it are looked for: a glyph baked into a live region's markup; one anywhere in the right-hand side
+ * of a `.textContent =` (a ternary is how "offline, or something else" is written); and one leading an `innerHTML`
+ * template, past one opening tag (`<span aria-hidden` is the fix, so it passes).
  *
- * `status-text.js` exists so that `✓ Settings saved` is READ as "Settings saved". Nothing stops the
- * next status line being written the old way: `el.textContent = '✓ Saved'` is shorter, it is what
- * the surrounding code looked like for two years, and it produces pixel-identical output. Neither
- * axe nor a visual baseline nor an e2e assertion can tell the two apart — `textContent` reads back
- * the same string either way, which is deliberate and is exactly why this guard is needed.
+ * BUTTONS ARE EXEMPT, BY NAME (`btn`/`button`/`chip`): `✓ Resolve` is a stable accessible name, announced once on focus. A
+ * live region called `feedbackBtn` would slip through; accepted, since no static test can resolve a variable to an element.
  *
- * So the rule is enforced structurally, in the three shapes it can be broken:
- *   1. a served page with the glyph baked into a live region's markup,
- *   2. a module assigning a glyph-leading string straight to `.textContent`,
- *   3. an `innerHTML` template leading with one.
- *
- * ── THE ONE EXEMPTION, AND WHY IT IS BY NAME ────────────────────────────────────────────────────
- *
- * BUTTONS are out of scope: `✓ Resolve` is a stable accessible NAME, announced once when the
- * control is focused, and `getByRole('button', { name })` matches on it. That is a different
- * problem with a different risk, and it was decided separately rather than swept in.
- *
- * The exemption is a NAME match (`btn`/`button`/`chip`), which is loose — someone could call a live
- * region `feedbackBtn` and slip through. That is accepted rather than unnoticed: the alternative is
- * resolving each variable to an element, which no static test can do in this codebase, and the
- * honest comparison is against having no guard at all.
- *
- * ── WIDENED AT v21.94, AFTER IT MISSED TEN LIVE SITES ───────────────────────────────────────────
- *
- * Both JS rules were anchored too tightly to see the shapes the app actually writes:
- *
- *   · Rule 2 required the string literal IMMEDIATELY after the `=`, so **every ternary evaded it**
- *     — and a ternary is the natural way to write "offline, or something else went wrong". Six
- *     live regions were writing a bare glyph through one, including `#alFeedback` / `#sickFeedback`
- *     and the roster review's cross-check note.
- *   · Rule 3 inspected only the FIRST character of an `innerHTML` template, so a glyph one opening
- *     tag in — `'<p class="…">✓ No outstanding requests.'` — was invisible.
- *
- * Both now scan the whole right-hand side / the template past one opening tag. The `<span
- * aria-hidden` opener is skipped deliberately: that IS the fix, so a template starting with it
- * must pass.
- *
- * ── WHAT IT STILL CANNOT SEE, STATED RATHER THAN IMPLIED ────────────────────────────────────────
- *
- * Two shapes remain outside any regex, and both exist in the app today. Neither is a reason to
- * trust the guard less than it deserves; they are the reason not to trust it more:
- *
- *   · **The glyph lives in the DATA, not the template.** `operations-account-setup.js` builds `✅ Created (3): …`
- *     as a plain string and renders `lines.map(l => \`<p>${escapeHtml(l)}</p>\`)`. The template is
- *     clean; the glyph arrives at runtime.
- *   · **A pure builder returns markup with no assignment target.** `checkHtml`
- *     (paycalc-check-html.js) returns markup that paycalc-check-card.js puts into `#payCheckBody`, which
- *     is `aria-live`. There is nothing here to attribute the return value to, so that one is kept
- *     right by hand and says so in a comment beside it.
+ * WHAT IT CANNOT SEE, both in the app today: a glyph that lives in the DATA a clean template prints
+ * (operations-account-setup.js), and a pure builder that returns markup somebody else assigns (`checkHtml`,
+ * paycalc-check-html.js, into the live `#payCheckBody`), kept right by hand.
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';

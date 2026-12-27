@@ -1,32 +1,16 @@
 // @lane hygiene
 /**
- * touch-gate-parity.test.mjs — A TOUCH-ONLY TEST MUST RUN ON EVERY TOUCH ENGINE.
+ * touch-gate-parity.test.mjs — A TOUCH-ONLY TEST MUST RUN ON EVERY TOUCH ENGINE, and a touch-only style reach every touch
+ * device.
  *
- * The failure this exists for is the quietest kind there is: a test that does not run reports as
- * SKIPPED, and a skip is green. Nine day-panel tests were gated to `mobile-chrome` ALONE, so the
- * app's only touch route to what a day IS never once ran on the engine every iPhone uses — while
- * `mobile-safari` sat in CI the whole time as a full, paid-for job. Nothing failed, nothing warned,
- * and the suite looked complete.
+ * A test that does not run reports as SKIPPED, and a skip is green. Nine day-panel tests were gated to `mobile-chrome`
+ * alone, so the app's only touch route to what a day IS never ran on the engine every iPhone uses, while `mobile-safari` sat
+ * in CI as a full job. It had happened once before, and widening that one gate had not stopped the next nine.
  *
- * It had already happened once and been fixed once: v22.12 found exactly the same shape in the
- * 16px-focusable-field rule — *"the guard for an iOS behaviour never once ran on the iOS engine"* —
- * and widened that one gate. What it did not do was stop the next one, and there were nine.
- *
- * ── WHAT IS ACTUALLY CHECKED ───────────────────────────────────────────────────────────────────
- *
- * Not "every test runs everywhere", which is false and would be noise. The rule is narrower: a test
- * that gates ITSELF on being a touch device must use the shared list, so it cannot name one engine
- * and quietly mean both. A test with a genuinely engine-neutral reason to stay narrow (WCAG tap
- * targets are a standard, not a rendering behaviour) keeps its gate and says so HERE, by name —
- * the `NO_INDICATOR_EXEMPT` idiom from focus-ring-parity, which makes a narrow gate a decision
- * somebody made rather than a line somebody typed.
- *
- * Contract 3 is the one that will catch the next instance rather than this one: `TOUCH_PROJECTS` is
- * checked against the mobile projects the Playwright configs actually declare. Adding a third
- * mobile engine and forgetting the list is the same bug again, and it would otherwise be invisible
- * until somebody counted skips.
- *
- * Part of test:hygiene — static, no browser, nothing installed.
+ * So a test that gates ITSELF on being a touch device must use the shared list, and cannot name one engine and quietly mean
+ * both. One with an engine-neutral reason to stay narrow (tap targets are a standard, not a rendering behaviour) says so
+ * HERE, by name. And `TOUCH_PROJECTS` is checked against the mobile projects the Playwright configs declare: a third engine
+ * added and the list forgotten is the same fault again.
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';

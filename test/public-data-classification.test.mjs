@@ -1,41 +1,21 @@
 // @lane hygiene
 /**
  * public-data-classification.test.mjs — what may be shipped in a WORLD-READABLE file.
- * Run: node scripts/run-tests.mjs test/public-data-classification.test.mjs   (part of `npm run test:hygiene`)
  *
  * @nodeps-safe — runs on a bare checkout with nothing installed.
  *
- * ── WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────
+ * The member table and the roster cycles are served to anyone who asks, with no session, and together they let a stranger
+ * work out any named member's shift. THAT IS A DECISION, not a leak (owner, 4 Sep 2026): shift patterns are on the
+ * station's own printed rosters. AUTH_AND_SESSIONS.md → "Public by decision" is the authority.
  *
- * `roster-data.js` is served to anyone who asks. Measured 4 Sep 2026 against the live site with no
- * session, no PIN and no token: 53 named staff with their roster type and cycle position, five start
- * dates and nine leave entitlements, plus `roster-cycle-data.js` carrying the patterns those numbers
- * index into. Together they let a stranger compute any named member's shift for any date.
+ * WHAT THIS GUARDS IS HOW FAR THE DECISION REACHES. It was made about the fields there were that day, and the file goes on
+ * accepting new ones: somebody adds `mobile` or `homeStation` for a good reason, never learning the file is public, and
+ * nothing would say a word. So a field nobody has classified fails here, and the only way past is to decide, in the open,
+ * that it may be public too.
  *
- * **That is a deliberate classification, not a leak** (owner, 4 Sep 2026): shift patterns are on the
- * station's own printed rosters and staff share them freely, so the base roster is not confidential.
- * The reasoning and the measurement live in `AUTH_AND_SESSIONS.md` → "Public by decision", which is the authority; this file is
- * the part a document cannot do.
- *
- * ── WHAT IT ACTUALLY GUARDS ─────────────────────────────────────────────────────────────────────
- *
- * Not the decision — the BLAST RADIUS of the decision. A classification is made once, about the
- * fields that existed on the day it was made, and then the file goes on accepting new ones. The
- * failure is not somebody publishing a phone number on purpose; it is somebody adding `mobile` or
- * `homeStation` or `payGrade` to a member record for a good reason, never learning that the file is
- * world-readable, and shipping it in the same commit. Nothing would fail. Nothing would say a word.
- * An external reviewer found the gap in the DOCUMENT this time — the next field would not be in a
- * document at all.
- *
- * So the allowlist below is the thing with teeth: a field nobody has classified fails here, and the
- * only way past is to decide, in the open, that the new field may be public too.
- *
- * **A classified field's VALUE is held to its vocabulary** (test audit, 22 Dec 2026). Until then only
- * field names were read: an invented date of birth put into `role`, a phone number after a `name` and
- * a text in place of `startDate` each passed. Every field now has a rule for what it may hold — a
- * grade, a pattern name, a small number, a flag, a date — so the one free text left is a surname,
- * and that is letters, hyphens and apostrophes only. **What is still not checked**: which letters a
- * surname spells, and which day a date names.
+ * A classified field's VALUE is held to its vocabulary as well — a grade, a pattern name, a small number, a flag, a date — or
+ * a phone number after a `name` would pass. The one free text left is a surname: letters, hyphens and apostrophes. NOT
+ * CHECKED: which letters a surname spells, and which day a date names.
  */
 
 import { test, describe } from 'node:test';
@@ -486,9 +466,9 @@ describe('roster-member-data.js is world-readable, and so are its comments', () 
 // copy or comment, because every name it shows comes from data at run time. A comment that needs an
 // example uses an invented one ("A." / "Surname"). A failure names line numbers only.
 
-/** The Operations page's served files: its page, styles and modules, the leave sheet's, the booked-leave card's
+/** The Operations page's served files: its page, styles and modules, the leave sheet's and its allowance figures', the booked-leave card's
  *  (`al-line-move*`: whose leave a move touches) and the roster review's. */
-const OPERATIONS_FILE = /^(operations[\w-]*\.(js|css|html)|al-leave-[\w-]+\.js|al-line-move[\w-]*\.js|doc-upload\.js|roster-cell-rules\.js|roster-review-[\w-]+\.js|roster-entry-control\.js|roster-import-[\w-]+\.js|roster-alignment\.js|upload-commit\.js)$/;
+const OPERATIONS_FILE = /^(operations[\w-]*\.(js|css|html)|al-(allowance|leave)-[\w-]+\.js|al-line-move[\w-]*\.js|doc-upload\.js|roster-cell-rules\.js|roster-review-[\w-]+\.js|roster-entry-control\.js|roster-import-[\w-]+\.js|roster-alignment\.js|upload-commit\.js)$/;
 
 /**
  * Every line of a text that carries one of these surnames as a whole word, in either name form

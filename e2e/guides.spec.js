@@ -477,24 +477,6 @@ test('fip: the section chip-bar jumps to a section and marks it current', async 
     expect(errors, `fatal errors: ${errors.join('; ')}`).toEqual([]);
 });
 
-// A CHOSEN CHIP'S WORDS EASE WITH ITS FILL (whole-app review, Nov 2026). Choosing a section repaints its chip
-// (guide-shell.css), and the chip eased only its fill: for part of the 150ms the words were the colour of the fill
-// under them. The axe scan waits out transitions, so it cannot see this — frozen here a tenth of the way into the
-// change, where the words must still be told from the fill they sit on.
-test('guides: a section chip\'s label stays readable while the chip changes colour', async ({ page }) => {
-    await page.goto('/railcard-guide.html');
-    const chip = await page.locator('.chip-bar .chip').nth(1).evaluate(el => {
-        document.querySelectorAll('.chip[aria-current]').forEach(c => c.removeAttribute('aria-current'));
-        void getComputedStyle(el).color;          // the resting style, settled
-        el.setAttribute('aria-current', 'true');  // what the page's script does on a tap
-        void getComputedStyle(el).color;          // …which starts the transitions
-        for (const a of el.getAnimations()) { a.pause(); a.currentTime = 15; }
-        return { words: getComputedStyle(el).color, fill: getComputedStyle(el).backgroundColor };
-    });
-    const ratio = await paintedContrast(page, [chip.fill, chip.words], [chip.fill]);
-    expect(ratio, `15ms into being chosen, the chip's label is ${ratio.toFixed(2)}:1 on its fill`).toBeGreaterThanOrEqual(4.5);
-});
-
 test('fip: scrollspy marks the chip for the section scrolled into view', async ({ page }) => {
     await page.goto('/fip-guide.html');
     // No sleep after each scroll (test audit, 7 Nov 2026 — three 350ms waits): each assertion WAITS

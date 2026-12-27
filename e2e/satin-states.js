@@ -35,6 +35,8 @@ export const calendar = async (/** @type {Page} */ p) => { await seedCalendarMem
 const dayOf = (type, value, shows) => async (/** @type {Page} */ p) => { await p.clock.setFixedTime(new Date(2026, 8, 16, 9, 0)); await p.addInitScript(d => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { docs: [d] }); }, { id: 'w', memberName: 'G. Miller', date: '2026-09-16', type, value, note: '' });
     await calendar(p); await tap(p, `.calendar-day.today.${shows}`); await p.locator('#dayDetailLightbox.open').waitFor(); };
 const workedDay = dayOf('shift', '14:00-22:30', 'late-shift');
+/** 8 December's own type, pressed: it is saved. */
+const SAVED_SHIFT = '.day-row[data-date="2026-12-08"] .type-pill-btn[data-type="shift"][aria-pressed="true"]';
 export const admin = async (/** @type {Page} */ p, docs = true) => {
     await p.clock.setFixedTime(new Date(2026, 11, 9, 9, 0));
     if (docs) await p.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { docs: [
@@ -43,7 +45,7 @@ export const admin = async (/** @type {Page} */ p, docs = true) => {
         { id: 'c', memberName: 'G. Miller', date: '2026-12-22', type: 'annual_leave', value: 'AL', note: '' },
         { id: 'd', memberName: 'G. Miller', date: '2026-12-29', type: 'sick', value: 'SICK', note: '' }] }); });
     await seedMemberSession(p, ME); await on(p); await p.goto('/admin.html'); await p.locator('.day-row').first().waitFor(); await p.waitForTimeout(500);
-    if (docs) await p.locator('#day-cb-2026-12-08:checked').waitFor({ state: 'attached' });   // this week's saved days are in: unticked before that, a day stages nothing
+    if (docs) await p.locator(SAVED_SHIFT).waitFor({ state: 'attached' });   // this week's saved days are in
 };
 const settings = async (/** @type {Page} */ p) => { await seedMemberSession(p, ME); await on(p); await p.goto('/settings.html'); await p.locator('.sp-page-head, #contactCard').first().waitFor(); };   // the head is Satin's; #contactCard both
 export const pay = async (/** @type {Page} */ p, now = '2026-11-07T09:00:00Z') => {
@@ -131,7 +133,7 @@ export const STATES = {
     'admin-row-error': async p => { await admin(p); const r = p.locator('.day-row[data-date="2026-12-10"]'); await p.locator(`#day-cb-${await r.getAttribute('data-date')}`).check({ force: true }); await p.waitForTimeout(200); await r.locator('.pill-shift').click(); await p.waitForTimeout(200);
         await r.locator('.day-start').fill('25:00'); await r.locator('.day-end').fill(''); await r.locator('.day-end').blur(); await p.waitForTimeout(400); },
     'admin-rest': async p => { await admin(p); await typed(p, '2026-12-10', 'correction'); },
-    'admin-remove': async p => { await admin(p); await p.locator('#day-cb-2026-12-08').uncheck({ force: true }); await p.locator('#stagedBar', { hasText: '1 to remove' }).waitFor(); },
+    'admin-remove': async p => { await admin(p); await p.locator(SAVED_SHIFT).click(); await p.locator('#stagedBar', { hasText: '1 to remove' }).waitFor(); },
     'admin-saved': async p => { await admin(p); await typed(p, '2026-12-10', 'annual_leave'); await p.locator('#saveBtn').click(); await p.locator('.save-receipt summary').first().click(); },
     'admin-bulk': async p => { await admin(p); const u = p.locator('#bulkBar.sp-folded button').first(); if (await u.isVisible().catch(() => false)) await u.click(); await tap(p, '#bulkSelAll'); await tap(p, '#bulkTypePills .pill-annual_leave'); await tap(p, '#bulkApplyBtn'); await p.locator('#bulkFeedback', { hasText: 'not saved yet' }).waitFor(); },
     'admin-signin': async p => { await on(p); await p.goto('/admin.html'); await p.locator('#loginCard').waitFor(); },

@@ -1,39 +1,18 @@
 // @lane hygiene
 /**
- * stylesheet-ratchet.test.mjs — an already-large stylesheet may not get larger (v25.23).
- * Run: node scripts/run-tests.mjs test/stylesheet-ratchet.test.mjs   (part of `npm run test:hygiene`)
+ * stylesheet-ratchet.test.mjs — an already-large stylesheet may not get larger (v25.23): growing one is a decision.
  *
- * ── WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────
+ * A RATCHET, not a limit; coordinator-ratchet.test.mjs, its twin for the modules, argues each rule. A cap is SET at the
+ * measured size + 50, rounded up to the next 50: room for a fix, not for a new surface. Caps only go DOWN: when rules leave
+ * a sheet its cap comes down in the same commit, or the saving is banked as headroom (`npm run ratchets:update` writes them,
+ * and never raises one). A sheet crossing LARGE_THRESHOLD without a line here fails.
  *
- * `coordinator-ratchet.test.mjs` has held the large JS modules since August 2026, and nothing held
- * the stylesheets. The full check of 3 November 2026 measured index.css at 3,861 lines and shared.css
- * at 3,852, both still growing with every release, with no line anywhere that said "this is large
- * now, and growing it is a decision". This is that line.
- *
- * ── THE SAME MECHANISM, AND ITS RULES ───────────────────────────────────────────────────────────
- *
- * A RATCHET, not a limit — read the module ratchet's header, which argues each of these:
- *   · a cap is SET at the measured size + 50, rounded up to the next 50, so a sheet has 50–99 lines
- *     of room on the day it is set: enough for a fix, nowhere near enough for a new surface;
- *   · caps only go DOWN: when rules leave a sheet, lower its cap in the same commit, or the saving
- *     is banked as headroom and the ratchet loosens while appearing to hold;
- *   · a sheet crossing LARGE_THRESHOLD without a line here fails — becoming large is a decision.
- *
- * **The figures are written by `npm run ratchets:update`**, which lowers each cap to that rule for the
- * sheet's size and never raises one — a raise stays the deliberate edit described below.
- *
- * ── WHAT A GOOD RESPONSE LOOKS LIKE WHEN THIS FAILS ────────────────────────────────────────────
- *
- * CSS has no "extract the rule into a testable module", so the three responses are different here:
- *
- *   DELETE   — the commonest cause, and the default to look for first. A rule for a class nothing
- *              emits any more, a superseded block left beside its replacement, a comment that has
- *              become a changelog. v25.20 removed four such blocks in one pass.
- *   MOVE     — a rule in the wrong sheet: a page's rule that every page needs belongs in shared.css
- *              (and shared.css's cap goes up by what this one's comes down), or one page's rules
- *              sitting in shared.css belong in that page's sheet.
- *   RAISE    — neither: the surface is genuinely new and genuinely this sheet's. Legitimate, and
- *              DELIBERATE — say why beside the number, as the module ratchet's table does.
+ * WHEN THIS FAILS, in this order:
+ *   DELETE — look here first: a rule for a class nothing emits, a block left beside its replacement, a comment that has
+ *            become a changelog.
+ *   MOVE   — a rule in the wrong sheet: one every page needs belongs in shared.css (whose cap goes up by what this one's
+ *            comes down), one page's rules in that page's.
+ *   RAISE  — the surface is genuinely new and genuinely this sheet's. Say why beside the number.
  */
 
 import { test, describe } from 'node:test';
@@ -59,7 +38,7 @@ const CAPS = {
     'index-team.css':     500,   // Team Week View and its "On with" card
     'index-print.css':    300,   // paper: the month and Team View
     'index-panels.css':   600,   // the splash, About's Tips, the day panel and the leave panel (the Travel sheet moved to shared-nav.css, 21 Dec 2026)
-    'index-viewers.css':  300,   // the Huddle viewer, the Circular/Newsletter viewer and the month jump
+    'index-viewers.css':  250,   // the Huddle viewer, the Circular/Newsletter viewer and the month jump
     'index-loading.css':  900,   // loading, withheld and stored-copy states, lock cards, boot skeleton, workspace gate; then Satin's rules
     // The shared layer: one sheet split in seven (3 Dec 2026); Satin's shared rules close shared-cards.css (2.10).
     'shared.css':          500,   // the tokens: every page's colours, type, corners, motion, sizes, layers
@@ -71,11 +50,11 @@ const CAPS = {
     'shared-cards.css':    1150,  // the card components: header system, buttons, Tips, notes; then Satin's shared layer
     // Admin: split in seven (4 Dec 2026); its Satin rules open admin.css (2.9).
     'admin.css':          550,   // Satin's rules; then the frame: layout, cards, member bar, "Recording for", leave banner, week navigation
-    'admin-bulk.css':     250,   // the bulk bar
+    'admin-bulk.css':     200,   // the bulk bar
     'admin-grid.css':     500,   // the week grid, the change preview, feedback, the over-allowance question, the toast
     'admin-saved.css':    250,   // Saved Changes
     'admin-leave.css':    450,   // the leave and absence cards: range picker, year chips, recorded dates, leave year
-    'admin-layouts.css':  350,   // touch sizes, the unsaved banner, the widths, paper, the page colour
+    'admin-layouts.css':  300,   // touch sizes, the unsaved banner, the widths, paper, the page colour
     'admin-staged.css':   250,   // the header leave chip, the Unsaved bar, All staff, Other day controls, the receipt
     // Operations: split in six (4 Dec 2026); its Satin rules close operations-reports.css (2.5).
     'operations.css':          200,   // the frame, the needs-attention strip, the Huddle upload card
@@ -83,12 +62,12 @@ const CAPS = {
     'operations-review.css':   250,   // the roster review's rows, the form inputs, the widths
     'operations-accounts.css': 450,   // work email, account status, account setup, error log, reset requests
     'operations-leave.css':    250,   // the Annual Leave sheet card
-    'operations-reports.css':   700,  // Usage and App Speed, the attention strip's place, then Operations' Satin rules
+    'operations-reports.css':   650,  // Usage and App Speed, the attention strip's place, then Operations' Satin rules
     // The Pay Calculator: split in six (4 Dec 2026), then nine (22 Dec, when three parts stood at their caps).
     'paycalc.css':             250,   // the page's tokens, the shared recipes it leans on, the period selector
     'paycalc-result.css':      250,   // the result card, the content cards, the ? panels, Show more
     'paycalc-cards.css':       150,   // the money cards' own parts: premium, back pay, what Year to Date changed, Coming up
-    'paycalc-hours.css':       550,   // the hours rows, the refusal card, the no-storage state, About
+    'paycalc-hours.css':       500,   // the hours rows, the refusal card, the no-storage state, About
     'paycalc-layouts.css':     140,   // the widths, the Year to Date notice, reduced motion
     'paycalc-panels.css':      375,   // converter, collapsibles, tax-year tabs, ticks, take-home bar, roster suggestion
     'paycalc-fields.css':      280,   // field utilities, Back up, refusals, Fill the year, the comparison

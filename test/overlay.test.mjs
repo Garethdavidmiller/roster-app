@@ -44,7 +44,7 @@ global.requestAnimationFrame = fn => fn();
 
 const {
     lockBodyScroll, unlockBodyScroll,
-    trapFocus, initCardCollapse, createLightbox, dismissOverlay,
+    trapFocus, initCardCollapse, createLightbox, dismissOverlay, _pushOverlayState, _clearOverlayHistory,
 } = await import('../overlay.js');
 
 // Helpers
@@ -166,6 +166,12 @@ test('what closes uncovers the page: the second half of a double tap on its ✕ 
     assert.equal(tap(90_260), true, 'it opened the day under the ✕');
     unlockBodyScroll();   // nothing was open: nothing is uncovered
     assert.deepEqual([tap(95_000), tap(95_200)], [false, false], 'two quick taps on the page are two taps');
+    // Team View locks no scroll: its button turns into "Month" under the finger, and back.
+    const close = () => {};
+    _pushOverlayState(close);
+    assert.deepEqual([tap(95_400), tap(97_000)], [true, false], 'opened, and shut again by the same double tap');
+    _clearOverlayHistory(close);
+    assert.equal(tap(97_200), true, 'shut, and opened again');
 });
 
 describe('lockBodyScroll — nesting (depth counter, v16.16)', () => {

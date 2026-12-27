@@ -1489,6 +1489,29 @@ describe('the drawer on a real page', () => {
         assert.deepEqual([p.went.assigned, p.went.backs], [[], 0]);
     });
 
+    // "Read in full" is offered only where the Calendar can show the notice: one it still holds, and storage that writes
+    // (with a full quota it wires no notice at all, so the button would lead to a Calendar that opens nothing).
+    test('App Notices offers “Read in full” only on a notice the Calendar can open again, and never where storage will not write', (t) => {
+        const add = (/** @type {string} */ id, /** @type {string} */ title) => archiveNotice({ id, title, section: 'Calendar', date: '2026-12-01', body: 'Its words.' });
+        add(READ_AGAIN_IDS[0], 'Still held');
+        add('long-gone-2020', 'Only its record is left');
+        const p = realPage(t);
+        const offered = () => {
+            p.tap(p.burger);
+            p.tap(p.$('.nav-panel-link--notices'));
+            const said = [...p.document.querySelectorAll('#navNoticesLightbox .notices-item')]
+                .map((/** @type {any} */ i) => [i.querySelector('.notices-item-title').textContent, !!i.querySelector('.notices-item-more')]);
+            p.tap(p.$('#navNoticesClose'));
+            t.mock.timers.tick(1000);
+            return Object.fromEntries(said);
+        };
+        assert.deepEqual(offered(), { 'Still held': true, 'Only its record is left': false });
+        const storage = /** @type {any} */ (global.localStorage), write = storage.setItem;
+        t.after(() => { storage.setItem = write; });
+        storage.setItem = () => { throw new Error('QuotaExceededError'); };
+        assert.deepEqual(offered(), { 'Still held': false, 'Only its record is left': false });
+    });
+
     // The Daily Huddle opens in one tap when it is a file — for somebody who may read it. Anyone else follows the row's
     // link to the viewer, which says why it is locked; a one-tap open would be a refusal with no viewer to explain it.
     for (const may of [false, true]) {

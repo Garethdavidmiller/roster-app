@@ -291,7 +291,9 @@ test('Enter in New password moves to Confirm and saves nothing; Enter in Confirm
     assert.equal(key('Enter', $('pwfNew')), true);
     await turns();
     assert.equal(doc.activeElement?.id, 'pwfConfirm');
-    assert.deepEqual(changes, [], 'Enter in the first box saved the password');
+    key('Enter', $('pwfToggle'));   // a button answers Enter itself: caught as well, it would save
+    await turns();
+    assert.deepEqual(changes, [], 'Enter in the first box, or on Show, saved the password');
     assert.equal(key('Enter', $('pwfConfirm')), true);
     await turns();
     assert.deepEqual(changes, [{ member: MEMBER, next: 'a-real-password-9' }]);

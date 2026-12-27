@@ -1,24 +1,14 @@
 // @ts-check
 // @lane hygiene
-// sw-register.test.mjs — tests for the registerServiceWorker update lifecycle (v16.09; v16.23):
-//   · the FIRST-INSTALL claim (no pre-existing registration, page uncontrolled) must NOT reload —
-//     the page was just loaded from the network, so it already is the newest version;
-//     reloading there double-loaded every brand-new device
-//   · a HARD-RELOADED page (registration exists but controller is null — the browser bypassed the
-//     SW) must NOT be treated as a first install: when a new SW claims it, that is a genuine
-//     update and MUST reload (v16.23 — keying on the controller alone swallowed that update)
-//   · a genuine update on an already-controlled page MUST reload, exactly once
-//   · beforeReload receives EVERY controllerchange (no {once:true}) — a beforeReload that
-//     declines (links' confirm → Cancel) must still get the next update's event
-//   · the SKIP_WAITING message is only posted for a waiting SW when a controller exists
-//   · registerServiceWorker is once-per-page-life (v16.23) — a re-invoked coordinator init()
-//     (in-place sign-in) must not stack a second controllerchange handler/update interval
-//   · no update reload runs while a write no page started is on its way (13 Nov 2026) — its own
-//     block, driven with claim-retry.js's real counter
+// sw-register.test.mjs — when a new release reloads the page, and when it must not:
+//   · the FIRST-INSTALL claim (no registration, page uncontrolled) never reloads: the page came from the network, so it is
+//     already the newest version, and every new device loaded twice. A HARD-RELOADED page (a registration, no controller) is
+//     not one: its first claim is a genuine update
+//   · a genuine update reloads a controlled page once; `beforeReload` hears EVERY one, so declining does not swallow the next
+//   · registering is once per page life, and SKIP_WAITING is sent only to a waiting worker with a controller
+//   · nothing reloads while a write no page started is on its way: claim-retry.js's real counter
 //
-// No module mocks — runs in test:hygiene. The browser environment (navigator.serviceWorker,
-// window, document, timers) is faked with plain objects; registerServiceWorker reads them
-// all at call time, so no jsdom is needed.
+// The browser (navigator.serviceWorker, window, document, timers) is faked with plain objects, read at call time.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -50,7 +40,7 @@ function makeHarness({ controlled = false, waiting = false, hasRegistration = co
     /** @type {Record<string, Function[]>} */
     const swListeners = {};
     const posted = /** @type {any[]} */ ([]);
-    const state = { reloads: 0, updates: 0, open: /** @type {any} */ (null), /** @type {Record<string, any>} */ cards: {} };
+    const state = { reloads: 0, updates: 0, registers: 0, open: /** @type {any} */ (null), /** @type {Record<string, any>} */ cards: {} };
     /** The registration's own listeners (`updatefound`), kept so a test can fire them. @type {Record<string, Function[]>} */
     const regListeners = {};
     const registration = {
@@ -64,7 +54,7 @@ function makeHarness({ controlled = false, waiting = false, hasRegistration = co
     const container = {
         controller: controlled ? {} : null,
         getRegistration: () => Promise.resolve(hasRegistration ? registration : undefined),
-        register: () => deferRegister
+        register: () => ++state.registers && deferRegister
             ? new Promise(res => { _resolveRegister = () => res(registration); })
             : (failRegister ? Promise.reject(new Error('register failed')) : Promise.resolve(registration)),
         addEventListener: (/** @type {string} */ type, /** @type {Function} */ fn) => {
@@ -228,15 +218,17 @@ test('controlled page: an update reloads exactly once (double controllerchange g
 describe('the claim that came before the page was listening', () => {
     /** Open a page whose worker in charge answers `version`, and see what the page did about it.
      *  @param {string|null} version  null: an older worker, which gives no answer
-     *  @param {{ marker?: string }} [opts]  the update-reload marker already in storage */
-    async function openUnder(version, { marker } = {}) {
+     *  @param {{ marker?: string, unreadable?: boolean }} [opts]  the update-reload marker already in storage, or storage that throws */
+    async function openUnder(version, { marker, unreadable = false } = {}) {
         const h = makeHarness({ controlled: true });
         const asked = /** @type {any[]} */ ([]);
         h.container.controller = { postMessage: (/** @type {any} */ m, /** @type {any[]} */ [port]) => {
             asked.push(m);
             if (version) port.postMessage({ version }); else port.close();
         } };
-        if (marker) { h.store.set('myb_perf_sw_reload', marker); _resetForTest(); }
+        if (marker) h.store.set('myb_perf_sw_reload', marker);
+        if (unreadable) globalThis.sessionStorage.getItem = () => { throw new Error('SecurityError'); };
+        if (marker || unreadable) _resetForTest();
         try {
             registerServiceWorker();
             for (let i = 0; i < 20 && !h.state.reloads; i++) await h.flush();
@@ -259,10 +251,11 @@ describe('the claim that came before the page was listening', () => {
             assert.deepEqual([o.reloads, o.pending, o.afterClaim], [0, false, 1], String(v));
         }
     });
-    test('never on a load an update\'s own reload caused, so it cannot loop', async () => {
-        const o = await openUnder(newer, { marker: String(Math.round(loadStartEpoch()) - 50) });   // just before THIS load, however slowly it got here
-        assert.deepEqual(o.asked, []);
-        assert.equal(o.reloads, 0);
+    test('never on a load an update\'s own reload caused, nor where that cannot be read, so it cannot loop', async () => {
+        for (const opts of [{ marker: String(Math.round(loadStartEpoch()) - 50) }, { unreadable: true }]) {   // the marker: just before THIS load, however slowly it got here
+            const o = await openUnder(newer, opts);
+            assert.deepEqual([o.asked, o.reloads], [[], 0], Object.keys(opts)[0]);
+        }
     });
     // Audit, 24 Dec 2026: a marker left behind on a sign-in card (only a counted load clears it) stopped the question for
     // the life of the tab, so a release missed on a later load stayed missed.
@@ -357,38 +350,17 @@ test('once-per-page-life: a second call (re-invoked init) does not stack handler
     } finally { h.restore(); }
 });
 
-test('register() failure then re-invocation does NOT stack a second controllerchange listener (B3)', async () => {
-    // The controllerchange listener is attached BEFORE register() (v16.88), and the .catch resets
-    // `_registered` so the in-place-login re-invocation can RETRY registration. Without the separate
-    // latch, that retry re-ran the body and attached a SECOND listener — each with its own beforeReload
-    // closure → a DOUBLE "reload?" confirm on the next update.
+test('a registration that failed is tried again by the next call, and stacks no second listener of either kind', async () => {
+    // Both listeners are attached BEFORE register(), and its failure lets an in-place sign-in's call try again. Stacked, a
+    // second `controllerchange` one asked "reload?" twice, and a second `message` one answered a tap twice and asked twice.
     const h = makeHarness({ controlled: true, failRegister: true });
     try {
-        registerServiceWorker({ beforeReload: () => {} });   // register() rejects → _registered resets
-        await h.flush();
-        assert.equal((h.swListeners['controllerchange'] || []).length, 1, 'listener attached once despite the failure');
-        registerServiceWorker({ beforeReload: () => {} });   // in-place-login retry after the failed register
-        await h.flush();
-        assert.equal((h.swListeners['controllerchange'] || []).length, 1,
-            'the retry must NOT attach a second controllerchange listener (would double-fire beforeReload)');
-    } finally { h.restore(); }
-});
-
-test('register() failure then re-invocation does NOT stack a second notification-tap listener', async () => {
-    // The `message` listener that answers a notification tap is attached before register() as well, so
-    // the same retry stacked a second one: one "are you busy?" got two answers, and one "open later"
-    // raised two "Open it anyway?" dialogs, so cancelling one left the other on screen.
-    const h = makeHarness({ controlled: true, failRegister: true });
-    try {
-        registerServiceWorker({ isBusy: () => true });   // register() rejects → _registered resets
-        await h.flush();
-        registerServiceWorker({ isBusy: () => true });   // the in-place sign-in retries it
-        await h.flush();
-        assert.equal((h.swListeners.message || []).length, 1, 'one listener for the page\'s life');
-        const replies = /** @type {any[]} */ ([]);
-        const port = { postMessage: (/** @type {any} */ m) => replies.push(m) };
-        (h.swListeners.message || []).forEach(fn => fn({ data: { type: 'myb-busy?' }, ports: [port] }));
-        assert.deepEqual(replies, [{ busy: true }], 'one question, one answer');
+        for (const tries of [1, 2]) {
+            registerServiceWorker({ beforeReload: () => {}, isBusy: () => true });
+            await h.flush();
+            assert.equal(h.state.registers, tries, 'the page stayed unregistered for its whole life');
+        }
+        assert.deepEqual([h.swListeners.controllerchange.length, h.swListeners.message.length], [1, 1]);
     } finally { h.restore(); }
 });
 
@@ -936,6 +908,8 @@ describe('the page takes a notification\'s "open later" offer', () => {
                 loc, announced, dialog, button,
                 held: () => page.body.classList.contains('overlay-arriving'),
                 questions: () => page.querySelectorAll('[role="alertdialog"]').length,
+                /** A release lands now: how many times does the page reload for it? */
+                update: () => { h.fireControllerChange(); return h.state.reloads; },
                 tapAnother: (/** @type {string} */ to) => (h.swListeners.message || []).forEach(fn => fn({ data: { type: 'myb-open-later', url: to } })),
                 /** Wait for the question to close, then for whatever its answer starts. */
                 async settle() {
@@ -973,6 +947,7 @@ describe('the page takes a notification\'s "open later" offer', () => {
                 await q.settle();
                 assert.equal(q.loc.href, THERE);
                 assert.deepEqual(q.announced, ['myb-leave-answered'], 'page-session.js must be told, or the browser asks a second time');
+                assert.equal(q.update(), 0, 'a release landing now would put this page back over the one they chose');
             } finally { q.restore(); }
         });
 

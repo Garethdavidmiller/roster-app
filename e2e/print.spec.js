@@ -627,9 +627,10 @@ test('a sign-in box left focused prints as it does unfocused @print', async ({ p
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/paycalc.html');
     await expect(page.locator('#loginCard')).toBeVisible();
-    // Two frames first: read in the frame a style changes, a colour is still the one it is changing FROM, reduced motion or not.
+    // Two frames, then the end of whatever fade they started: read before that, a colour is still the one it is changing FROM.
     const look = (/** @type {string} */ id) => page.locator(`#${id}`).evaluate(async e => {
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        await Promise.all(e.getAnimations().map(a => a.finished.catch(() => {})));
         const s = getComputedStyle(e);
         return [s.outlineStyle, s.boxShadow, s.borderTopColor, s.backgroundColor].join(' | '); });
     // A BUTTON given focus by a script wears no ring in Safari, which asks for the keyboard; a text box always does.

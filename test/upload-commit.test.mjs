@@ -1,26 +1,10 @@
 // @lane hygiene
 /**
- * upload-commit.test.mjs — the ambiguous-commit verdict (v21.86).
- *
- * Run: node scripts/run-tests.mjs test/upload-commit.test.mjs   (part of `npm run test:hygiene`)
- *
- * The defect this rule exists for is a live document pointing at a Storage object that has already
- * been deleted — the button 404s, nothing errors, and the upload that caused it reported success.
- * An external audit found it by walking the interleaving; no test could have, because the decision
- * lived inline in `firebase-client.js`, which imports the Firebase SDK from gstatic and therefore
- * cannot be loaded in Node at all.
- *
- * Organised by what each wrong verdict COSTS, because they are not the same size:
- *   · saying `retry` when another upload is live → **overwrites somebody else's file reference**,
- *     and the object ours points at may already be gone. This is the shipped defect.
- *   · saying `superseded` when nothing superseded us → an upload refused for no reason. Visible,
- *     annoying, and the admin can simply try again.
- *   · saying `committed` when nothing committed → the file is in Storage and NOTHING points at it.
- *     Silent, and the document is missing for the day.
- *   · saying `retry` when we cannot SEE — the second external audit's finding, and this file used
- *     to assert it. An unreadable state is the same overwrite as the first bullet, arrived at by
- *     assuming rather than by reading. The verdict is now `ambiguous`, and the test below is the
- *     inverse of the one it replaces.
+ * upload-commit.test.mjs — the ambiguous-commit verdict (v21.86), organised by what each wrong one COSTS:
+ *   · `retry` when another upload is live, or when we cannot SEE (that is `ambiguous`) → somebody else's file reference is
+ *     overwritten, and the object ours points at may already be gone: a live document whose button 404s, reported as saved.
+ *   · `committed` when nothing committed → the file is in Storage and NOTHING points at it: silent, and missing for the day.
+ *   · `superseded` when nothing superseded us → an upload refused for no reason, and the admin tries again.
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,26 +1,16 @@
 // @lane unit
 /**
- * Unit tests for the PURE gate in password-force.js — `shouldForcePasswordSet` — and for the save sequence and
- * deadline helpers it shares with Settings (`runPasswordSave`, `withTimeout`, `settleOrTimeout`, own-password.js).
+ * password-force.test.mjs — the PURE gate in password-force.js (`shouldForcePasswordSet`), and the save sequence and deadline
+ * helpers it shares with Settings (`runPasswordSave`, `withTimeout`, `settleOrTimeout`, own-password.js).
  *
- * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/password-force.test.mjs
+ * Each of the gate's conditions prevents a failure that is invisible or cannot be undone:
+ *   · `flagOn`     — the kill switch.
+ *   · `occasion`   — a confirmed sign-in or an ordinary open, or a member is ambushed mid-task.
+ *   · `authStatus` — exactly 'named'. An anonymous or soft-failed identity cannot call updatePassword, so a HARD BLOCK shown to
+ *                    one is a member locked out.
+ *   · `!migrated`  — nothing to compel once they have set their own password.
  *
- * WHY THIS IS THE PART WORTH TESTING. The overlay itself is DOM wiring; the gate is where a mistake
- * has consequences. Each of its four conditions prevents a specific failure that is either invisible
- * or unrecoverable:
- *   · `flagOn`     — the kill switch. If it leaked, turning the feature off wouldn't turn it off.
- *   · `occasion`   — a confirmed sign-in or an ordinary open, and nothing else. Without it a member is ambushed
- *                    mid-task on an ordinary page load (the v14.77 "Fix 4" defect).
- *   · `authStatus` — must be exactly 'named'. An anonymous (no live producer, still answered) or soft-failed
- *                    (paycalc) identity cannot call updatePassword, so showing a HARD BLOCK to one traps the
- *                    member with no way through. This is the lockout case.
- *   · `!migrated`  — nothing to compel once they've set their own password.
- *
- * Importing password-force.js pulls in firebase-client.js (and so the gstatic SDK) and overlay.js (which
- * needs a browser `window`), so those two modules are replaced with inert stand-ins and the REAL password-force.js is imported and its exported gate called.
- * The gate reads neither; they exist only so the module links. Until 25 Nov 2026 the gate was cut
- * out of the source text by a regex and run through `new Function` — a copy, which broke whenever the
- * function moved or gained a line the regex did not expect.
+ * Importing password-force.js pulls in firebase-client.js and overlay.js, which are replaced so that it links.
  */
 import { test, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
@@ -299,10 +289,10 @@ describe('runPasswordSave', () => {
                 track: /** @type {any} */ ((/** @type {any} */ p) => p),
             } };
         }
-        const press = (/** @type {any} */ a, /** @type {any} */ more = {}) => runPasswordSave({ member: 'G. Miller', current: 'miller', next: 'new-pass-9', ...a.deps, ...more });
+        const press = (/** @type {any} */ a, /** @type {any} */ more = {}) => runPasswordSave({ member: 'G. Sample', current: 'sample', next: 'new-pass-9', ...a.deps, ...more });
 
         test('pressed again, the new password is tried first, and the change finishes', async () => {
-            const a = account('miller');
+            const a = account('sample');
             a.is.drops = true;
             assert.equal((await press(a)).status, 'failed', 'premise: nobody knows');
             a.is.drops = false; a.tried.length = 0;
@@ -314,7 +304,7 @@ describe('runPasswordSave', () => {
         });
 
         test('it had not landed: the current password is asked for as ever, and only one look is made', async () => {
-            const a = account('miller');
+            const a = account('sample');
             let lost = true;
             const change = async (/** @type {string} */ m, /** @type {string} */ n) => { if (lost) throw Object.assign(new Error('gone'), { code: 'auth/network-request-failed' }); return a.deps.change(m, n); };
             await press(a, { change });
@@ -323,16 +313,16 @@ describe('runPasswordSave', () => {
             assert.deepEqual([wrong.status, wrong.reauthed, a.tried], ['failed', false, ['new-pass-9', 'mistyped']]);
             a.tried.length = 0;
             assert.equal((await press(a, { change })).status, 'ok');
-            assert.deepEqual(a.tried, ['miller']);
+            assert.deepEqual(a.tried, ['sample']);
         });
 
         test('that look is for the same new password alone, and no signal is no answer to it', async () => {
-            const a = account('miller');
+            const a = account('sample');
             a.is.drops = true;
             await press(a);
             a.tried.length = 0;
             await press(a, { next: 'a-third-one-7' });
-            assert.deepEqual(a.tried, ['miller'], 'a new password they never sent opened the account');
+            assert.deepEqual(a.tried, ['sample'], 'a new password they never sent opened the account');
             a.is.password = 'new-pass-9'; a.is.drops = true;
             await press(a, { current: 'new-pass-9' });   // sent again, and dropped again
             const down = /** @type {any} */ (await press(a, { reauthenticate: async () => { throw Object.assign(new Error('gone'), { code: 'auth/network-request-failed' }); } }));
@@ -342,16 +332,16 @@ describe('runPasswordSave', () => {
         });
 
         test('one past its deadline is unknown too, until it answers', async () => {
-            const a = account('miller');
+            const a = account('sample');
             /** @type {(e: any) => void} */ let answer = () => {};
             const slow = () => new Promise((_, no) => { answer = no; });
             const first = /** @type {any} */ (await press(a, { change: slow, ms: 20 }));
-            assert.equal(first.status, 'pending');
+            assert.deepEqual([first.status, a.deps.unanswered.next], ['pending', 'new-pass-9']);
             answer(Object.assign(new Error('no'), { code: 'auth/internal-error' }));
             await first.settled;
             a.tried.length = 0;
             await press(a);
-            assert.deepEqual(a.tried, ['miller'], 'it was refused, so there is nothing to look for');
+            assert.deepEqual(a.tried, ['sample'], 'it was refused, so there is nothing to look for');
         });
     });
 

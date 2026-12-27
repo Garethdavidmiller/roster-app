@@ -1,21 +1,10 @@
 // @lane hygiene
 /**
- * Parity tests for the surname-derivation rule that is DELIBERATELY duplicated
- * across the ESM/CommonJS boundary:
- *   - browser:  normaliseSurname()  in auth-identity.js  (re-exported by firebase-client.js; behind every account email and surname default)
- *   - functions: surnameCore()      in functions/auth-identity.js (behind nameToEmail AND nameToPassword)
- *
- * Cloud Functions are CommonJS and cannot import the browser ES module, so the
- * logic is copied. CLAUDE.md warns "If the rule ever changes, update both
- * locations." These tests fail loudly if the two ever drift — on EITHER side:
- *   1. Behavioural — the two cores, and the password builders, compared over the whole roster.
- *   2. Source — ONE copy per side (audit F11, Nov 2026). The browser's letters-only normaliser was
- *      written out three times (the surname, the typed-surname gate, the surname block) and the
- *      functions' surname twice (the email, the password), so editing the regex in one place left
- *      a gate and the thing it gates disagreeing with every test green. Each side now has one, and
- *      the source checks below fail on a second.
- *
- * Pure — no Firebase, no network. Run: node scripts/run-tests.mjs test/surname-parity.test.mjs
+ * surname-parity.test.mjs — the browser and the Cloud Functions derive one identity from a name, each with its own copy:
+ * `normaliseSurname` and `nameToEmail` (auth-identity.js), `surnameCore` and `nameToEmail` (functions/auth-identity.js, which
+ * is CommonJS and cannot import the browser's). They are compared over the whole roster, and the source of each side is read
+ * for ONE copy of the letters-only rule: written out three times, a gate and the thing it gates disagreed with every test
+ * green.
  */
 
 import { test, describe } from 'node:test';
@@ -166,22 +155,10 @@ describe('surname derivation — browser ↔ functions parity', () => {
     });
 });
 
-// ── THE ACCOUNT EMAIL — the identifier itself, and it was NOT guarded (v19.98) ──────────────────
-// Everything above guards the PASSWORD half of the identity derivation. `nameToEmail` is the other
-// half, duplicated across the same ESM/CommonJS boundary for the same reason, and nothing checked it:
-//
-//   browser:   nameToEmail()  in auth-identity.js   — what the client SIGNS IN as
-//   functions: nameToEmail()  in functions/auth-identity.js — what setupRosterAuth PROVISIONS
-//
-// It is the more consequential of the two. A drifted password is a failed sign-in with an error the
-// member can report; a drifted email means the server creates `x@myb-roster.local` while the client
-// authenticates against `y@myb-roster.local` — an account that does not exist, for a member who is
-// simply locked out, with "Set up accounts" reporting success.
-//
-// The two implementations are separate copies, which is what makes this worth pinning rather than
-// assuming: each side goes through its own one surname core (the browser's `normaliseSurname`, the
-// functions' `surnameCore`). They agree today on every real name and on accents, apostrophes, hyphens,
-// particles and doubled spaces — so this is a drift guard, not a bug report.
+// ── THE ACCOUNT EMAIL — the identifier itself (v19.98) ──────────────────
+// What the client SIGNS IN as, and what setupRosterAuth PROVISIONS. It matters more than the password: a drifted password is
+// a failed sign-in the member can report, a drifted email an account that does not exist, for a member who is simply locked
+// out, with "Set up accounts" reporting success.
 describe('nameToEmail parity across the browser / functions boundary', () => {
     const { nameToEmail: fnEmail } = require('./functions/auth-identity.js');
 
