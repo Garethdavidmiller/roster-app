@@ -604,7 +604,7 @@ test('calendar: the Team View box fades its foot while names lie below, and ends
 // on Windows a fraction of a pixel over the window draws a scrollbar.
 // IN SATIN (the Calendar's only design since 2.11) the five actions are a dock under the card, so the band measured is the
 // card's foot to the dock's top. Without the rail (under 1200px) a masthead stands over the page as well, and the box's
-// cap there is Satin's own (index-loading.css → A COMPUTER WITHOUT THE RAIL): the shared 272px let the page scroll 39px.
+// cap there is Satin's own (index-team.css → A COMPUTER WITHOUT THE RAIL): the shared 272px let the page scroll 39px.
 // THE FLOOR: the box never goes under half the window, so on a window too short for the cap (1024×600, without the rail)
 // the floor is what sets it, and the page scrolls by the few pixels the floor adds — held under 5% of the window.
 // BESIDE THE RAIL the dock keeps the window's foot in both views (owner, 16 Dec 2026), so the box's cap there is Satin's
@@ -1284,7 +1284,7 @@ test('team view: a week that could not be read fits a phone, and Try again is a 
 });
 
 // Where Team View is swiped (a phone), every name — the reader's own included — casts the stuck column's shadow, so the
-// days read as passing beneath them (v30.22). It was written where index-loading.css's 2px surface ring, loaded
+// days read as passing beneath them (v30.22). It was written where the 2px surface ring at the file's end, read
 // later at the same specificity, overrode it: only the head's name cell cast it (24h review, 20 Dec 2026).
 test('team view: on a phone every name cell casts the stuck column\'s shadow, and keeps its 2px surface ring', async ({ page }, info) => {
     test.skip(!isTouchProject(info), 'a swiped table: a phone');

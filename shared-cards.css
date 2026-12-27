@@ -886,7 +886,7 @@ label.field-eyebrow { display: block; }
            moves to the words (`--day-room`: the floor less its edges and the words' top margin), so the day itself can ask for
            what they take. At the normal size every day is the size it was. */
         #calendarDisplay, #calendarSnapshot { --day-room: 72px; }
-        body.roster-page.roster-page.roster-page :is(#calendarDisplay, #calendarSnapshot) .calendar-day:has(> .sf-body) { min-height: auto; }   /* its words': a shaped box takes them unless it scrolls, hence `overflow: clip` (index-loading.css) */
+        body.roster-page.roster-page.roster-page :is(#calendarDisplay, #calendarSnapshot) .calendar-day:has(> .sf-body) { min-height: auto; }   /* its words': a shaped box takes them unless it scrolls, hence `overflow: clip` (index.css) */
         :is(#calendarDisplay, #calendarSnapshot) .sf-body { min-height: var(--day-room); justify-content: center; }
         #calendarDisplay .sf-body, #calendarSnapshot .sf-body { margin-top: 10px; padding-bottom: 0; }
         body.roster-page.roster-page #calendarDisplay .sf-start, body.roster-page.roster-page #calendarDisplay .sf-end, body.roster-page.roster-page #calendarSnapshot .sf-start, body.roster-page.roster-page #calendarSnapshot .sf-end { font-size: var(--type-medium); line-height: 1.2; }

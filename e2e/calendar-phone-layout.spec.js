@@ -570,7 +570,7 @@ for (const width of [320, 333, 344, 360, 375, 390, 414]) {
 // …AND UNDER LARGER TEXT (the Calendar drawing audit, 16 Dec 2026: D2 and D6). The test above runs at the normal size, and
 // from Android's "Large" text a time wider than its day lost a digit on each side ("15:15" read "5:15", "Absent" read
 // "bsen"), and a corner mark sat on its date (✂️ over "14"). Each drawn line now shrinks to what its day holds, and in a
-// day narrow for its text the mark steps down under the date (index-loading.css → "A DAY'S WORDS SHRINK TO FIT IT").
+// day narrow for its text the mark steps down under the date (index.css → "A DAY'S WORDS SHRINK TO FIT IT").
 // Measured as above — every line inside its day — and the corner mark against the date's drawn digits and the day's
 // first line of words. November 2026 holds a payday and a cut-off; the five changes give an Absent, a Spare, a Night
 // and a changed Late, the widest words a phone's day draws ("Assess" is the Other days' widest, and as wide).
@@ -630,7 +630,7 @@ for (const width of [320, 360, 375, 412]) for (const k of [1.15, 1.3, 1.5]) {
 
 // THE DAY PANEL'S TIME STAYS ON ITS CARD (the Calendar drawing audit, 16 Dec 2026: D7). "15:15-22:00" cannot break —
 // no line breaks between a hyphen and a digit — and at 320px under 2× text it ran past its card and the sheet. Where the
-// card is narrow for it, the time takes the card's own size (index-loading.css → "THE DAY PANEL'S TIME"); at the normal
+// card is narrow for it, the time takes the card's own size (index-panels.css → "THE CARD ASKS ITS OWN WIDTH"); at the normal
 // size, and wherever it fits, it keeps Satin's 24px and its larger-text growth.
 for (const [width, k, held] of [[320, 1, false], [320, 1.5, false], [320, 1.75, true], [320, 2, true], [360, 2, true], [375, 2, false]]) {
     test(`calendar: the day panel's time stays on its card at ${width}px under ${k}× text`, async ({ page }) => {
@@ -663,7 +663,7 @@ for (const [width, k, held] of [[320, 1, false], [320, 1.5, false], [320, 1.75, 
 // name that does not fit now takes a second line (index-team.css → .tv-onwith-name). Every name's drawn words are held
 // inside its own box; a night turn that starts the evening before puts the day's prefix on the chips beside them.
 // AND NO SURNAME SPLITS INSIDE A WORD (design review, 24 Dec 2026): "F. Mohame / d" at 320px, "Atrakimavicien / e" at 412px under
-// 1.3× text. A box narrow for its text puts the hours under the name (index-loading.css, 23em).
+// 1.3× text. A box narrow for its text puts the hours under the name (index-team.css, 23em).
 for (const [width, k, value] of /** @type {Array<[number, number, string]>} */ ([[320, 1, '22:00-07:00'], [320, 1, '14:00-22:30'],
     [360, 1.3, '22:00-07:00'], [412, 1.3, '22:00-07:00'], [320, 2, '22:00-07:00'], [412, 2, '22:00-07:00'], [320, 2, '14:00-22:30']])) {
     test(`calendar: "Who’s on with me" names every colleague whole at ${width}px under ${k}× text (${value})`, async ({ page }) => {
@@ -774,7 +774,7 @@ for (const width of [320, 375, 414]) {
 // THE 🎄 NEVER COVERS A WORKED CHRISTMAS DAY'S WORDS OR DATE (5 Dec 2026). The tree sat at the cell's foot, and on a
 // phone "09:00-17:00" took two lines, so "17:00" ran under it. IN SATIN (the Calendar's only design since 2.11) the day's
 // words are its face — the kind over the start over the end, each a line drawn from `data-t` — and on a worked 25 December
-// the tree takes the top-right corner (index-loading.css). Until this release the test still ranged the old `.shift-time`,
+// the tree takes the top-right corner (index.css). Until this release the test still ranged the old `.shift-time`,
 // which Satin does not draw (`display: none`, so its range measured 0 and could never reach the tree; whole-app check, Dec
 // 2026). Measured now: every drawn line at its own max-content width, and the date's digits, against the tree's box. A
 // pseudo-element's box cannot be read, so it is placed from its computed position, size and transform; and satin-calendar.spec.js

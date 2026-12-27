@@ -71,7 +71,7 @@ export function updateNavButtonState() {
 /**
  * A month button at the end of the range: `aria-disabled`, never `disabled`, which would drop its focus and leave
  * the keyboard on <body>; the page's handler refuses the press. Shared with the Links Selector, so the two pages'
- * ends cannot differ. How the end LOOKS is the stylesheet's alone (index-loading.css): no inline opacity, which
+ * ends cannot differ. How the end LOOKS is the stylesheet's alone (index.css): no inline opacity, which
  * would lose to its `!important`.
  * @param {HTMLElement|null} btn @param {boolean} atEnd
  */

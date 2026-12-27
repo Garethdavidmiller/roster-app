@@ -124,7 +124,7 @@
             font-size: 0;
             color: var(--primary-blue);
         }
-        /* A 36px ✕ (index-loading.css draws the mark) with a 44px reach. */
+        /* A 36px ✕ (its mark is drawn below) with a 44px reach. */
         .tv-onwith-hide::before { content: ''; position: absolute; inset: -4px; }
         .tv-onwith-hide:active { opacity: 0.75; }
         .tv-onwith-note { margin: 6px 0 0; font-size: var(--type-label); }
@@ -133,7 +133,7 @@
         .tv-onwith-list { list-style: none; margin: 0; padding: 0; }
         /* ONE ROW A COLLEAGUE, three tracks: the name takes what is left, the shift a fixed floor so every chip
            starts at one x, the stretch a fixed right column — in `em`, so larger text widens them. Each row is its
-           own grid, so nothing may be `auto` (css-tokens.md). A box narrow for its text takes two lines (index-loading.css).
+           own grid, so nothing may be `auto` (css-tokens.md). A box narrow for its text takes two lines (below).
            A NAME THAT DOES NOT FIT TAKES A SECOND LINE; it never ends in "…" (owner, 16 Dec 2026; the Calendar
            drawing audit's D4). This card's whole job is to say who you are on with, and it cut 17 of 45 real names
            beside a day-prefixed shift at 320px, 32 of 45 at 360px under 1.3× text. It breaks at a space or a
@@ -151,7 +151,7 @@
         .tv-onwith-row[data-lines="2"] .tv-onwith-name { grid-row: span 2; }
         .tv-onwith-row[data-lines="3"] .tv-onwith-name { grid-row: span 3; }
         .tv-onwith-name { overflow-wrap: break-word; color: var(--text-dark); font-weight: 600; }
-        /* The grid's own cell, its kind's tint class (`.tv-late`…) and all; its size and corner are index-loading.css's. */
+        /* The grid's own cell, its kind's tint class (`.tv-late`…) and all; its size and corner are below. */
         .tv-onwith-shift {
             text-align: center;
             white-space: nowrap;
@@ -160,6 +160,44 @@
         /* The stretch together, said quietly: the shifts are what is scanned. */
         .tv-onwith-when { white-space: nowrap; color: var(--text-mid); font-size: var(--type-small); }
         .tv-onwith-none, .tv-onwith-sub { margin: 4px 0 0; font-size: var(--type-small); }
+        @media screen {
+            .tv-onwith-title > span[aria-hidden="true"] { display: none; }
+            .tv-onwith-hide::after { content: '✕'; font-size: var(--type-body); font-weight: 600; }
+            .tv-onwith-mine { margin: 2px 0 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+            .tv-onwith-mine > .tv-onwith-shift { text-align: left; letter-spacing: -0.01em; color: var(--primary-blue); justify-self: auto; padding: 3px 8px; border-radius: 7px; font-size: var(--type-label); font-weight: 700; }
+            .tv-onwith-shift { background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; font-variant-numeric: tabular-nums; padding: 2px 7px; border-radius: 7px; }
+            .tv-onwith-role[data-count]::after { content: attr(data-count); content: attr(data-count) / ''; padding: 0 6px; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-badge); line-height: 1.6; }
+            .tv-onwith-none, .tv-onwith-sub, .tv-onwith-note { color: var(--text-mid); }
+            .tv-onwith-group { padding-top: 10px; }
+            .tv-onwith-roles { container-type: inline-size; font-size: var(--type-label); }
+            /* ONE ROW A COLLEAGUE DOWN TO 320px (owner, 28 Nov 2026), with the gaps closed up so every surname stays whole. NARROW FOR
+               ITS TEXT, or at 320px with a day on the chips (a night turn's), three tracks split a surname inside a word ("F. Mohame /
+               d"): the stretch goes under the name and the chip keeps the right. With two stretches the name takes a line of its own,
+               so each "until 14:30" sits beside its own chip. */
+            @container (max-width: 23em) {
+                .tv-onwith-row { column-gap: 5px; grid-template-columns: minmax(0, 1fr) minmax(7.6em, max-content) 5em; }
+                .tv-onwith-roles:has(.tv-onwith-day) .tv-onwith-row { grid-template-columns: minmax(0, 1fr) max-content; grid-auto-flow: row dense; row-gap: 0; }
+                .tv-onwith-roles:has(.tv-onwith-day) .tv-onwith-shift { grid-column: 2; }
+                .tv-onwith-roles:has(.tv-onwith-day) .tv-onwith-when { grid-column: 1; }
+                .tv-onwith-roles:has(.tv-onwith-day) .tv-onwith-row[data-lines] .tv-onwith-name { grid-area: auto / 1 / auto / -1; }
+            }
+            @container (max-width: 21em) {
+                .tv-onwith-row { grid-template-columns: minmax(0, 1fr) max-content; grid-auto-flow: row dense; row-gap: 0; }
+                .tv-onwith-shift { grid-column: 2; }
+                .tv-onwith-when { grid-column: 1; }
+                .tv-onwith-row[data-lines] .tv-onwith-name { grid-area: auto / 1 / auto / -1; }
+            }
+            @container (max-width: 15.5em) {
+                .tv-onwith-roles .tv-onwith-row .tv-onwith-name { grid-column: 1 / -1; }
+                .tv-onwith-when { white-space: normal; }
+            }
+            @container (max-width: 12.5em) {   /* one column: the chip alone is most of the line */
+                .tv-onwith-roles.tv-onwith-roles .tv-onwith-row { grid-template-columns: minmax(0, 1fr); }
+                .tv-onwith-roles.tv-onwith-roles .tv-onwith-shift { grid-column: 1; justify-self: start; }
+            }
+            @media (hover: hover) and (pointer: fine) { .tv-onwith-hide:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); } }
+        }
+
         /* NOT ON PAPER. Team View prints one landscape sheet a grade (print.spec.js counts them), and the card
            is a question asked on screen, not part of the week's roster; the sheet stays the grid alone. */
         @media print { .tv-onwith { display: none !important; } }
@@ -201,7 +239,7 @@
         /* ITS ARROWS STAND WHERE THE MONTH'S DO, at the sheet's two edges, at every width, so the hand stays put from one view to the
            other (25 Dec 2026; a 720px cap held them in from a tablet up, from when the month's were a centred group). */
         .team-week-row { padding: 2px 2px 4px; display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; gap: 0 6px; margin-bottom: 4px; }
-        .team-week-center { display: contents; }   /* the date and the status line are the row's own items (index-loading.css) */
+        .team-week-center { display: contents; }   /* the date and the status line are the row's own items (the end of this file) */
         .team-week-text {
             /* A real <button> — it opens the week jump — reset to read as the week's label, as
             `.week-nav-label` on Admin is (the same control and the same reset). */
@@ -261,6 +299,8 @@
             box-shadow: none;
             position: relative;
         }
+        /* A finger's 44px on Team Week's 29px week, vertical only as the grade tabs' (`::before`: its `::after` is its chevron). */
+        @media (pointer: coarse) { .team-week-text { position: relative; } .team-week-text::before { content: ''; position: absolute; inset: -8px 0; } }
         @media (hover: hover) and (pointer: fine) {
             /* The label's hover cue, and no more: it must keep reading as the week, not as a control. */
             .team-week-text:hover { text-decoration: underline; }
@@ -314,7 +354,7 @@
            A4 page is 1123px wide, so without `screen` the printed week lost 8px across its columns too. */
         @media screen and (min-width: 600px) { .team-table-wrap { padding-inline-end: 8px; } }
         @media (max-width: 767px) {
-            /* `tr` in each: index-loading.css loads later and gives these cells their 2px surface ring at the same
+            /* `tr` in each: the end of this file gives these cells their 2px surface ring at the same
                specificity, which had overridden the shadow (24h review, 20 Dec 2026) — the ring is kept beneath it. */
             body .team-table tbody tr th.tv-name-col, body .team-table tbody tr.tv-my-row th.tv-name-col { box-shadow: var(--shadow-stuck-side), 0 0 0 2px var(--surface); }
             .team-table thead th.tv-name-col { box-shadow: 0 0 0 1px var(--surface), 0 -2px 0 0 var(--surface), 0 1px 0 1px var(--border-light), var(--shadow-stuck-side); }
@@ -421,4 +461,45 @@
             border-radius: 4px;
             background: color-mix(in oklab, var(--k) 16%, white);
             box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
+        }
+        @media screen {
+            .team-view-container { --team-foot: 6px; margin: 0 0 8px; padding: 14px 10px var(--team-foot); border: 0; border-radius: var(--radius-panel); background: var(--surface); box-shadow: none; }
+            .grade-tab.active, .grade-tab[aria-pressed="true"], .grade-tab[aria-selected="true"] { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1); }
+            .team-table-wrap { margin-inline: -10px; border: 0; box-shadow: none; background: none; }
+            .team-table { border-collapse: separate; border-spacing: 2px; background: none; }
+            .tv-day-num { display: inline-block; width: fit-content; min-width: 0; margin: 0 0 0 3px; padding: 0 4px; border-radius: var(--radius-pill); color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; }
+            .team-table thead .tv-today-col { background: var(--surface); color: var(--gold-text); }
+            .team-table thead .tv-today-col .tv-day-num { background: var(--primary-blue); color: var(--accent-gold); padding: 0 5px; }
+            .team-table tbody td.tv-today-col { position: relative; }
+            .team-table tbody td.tv-today-col::before, .team-table tbody td.tv-today-col::after { content: ''; position: absolute; z-index: 1; top: -1.5px; bottom: -1.5px; width: 2px; background: var(--accent-gold); pointer-events: none; }
+            .team-table tbody td.tv-today-col::before { left: 0; border-radius: 2px 0 0 2px; }
+            .team-table tbody td.tv-today-col::after { right: 0; border-radius: 0 2px 2px 0; }
+            body .team-table tbody th.tv-name-col { background: var(--surface); color: var(--text-dark); font-weight: 600; border: 0; border-radius: 0; padding: 0 4px; box-shadow: 0 0 0 2px var(--surface); font-size: var(--type-small); letter-spacing: -0.02em; }
+            body .team-table tr.tv-my-row th.tv-name-col { border-left: 0; background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--primary-blue); font-weight: 700; box-shadow: 0 0 0 2px var(--surface); }
+            .tv-cell { --k: var(--border-mid); padding: 3px; border: 0; border-radius: 7px; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--primary-blue); font-size: var(--type-badge); font-weight: 600; font-variant-numeric: normal; letter-spacing: -0.02em; line-height: 1.25; }
+            .tv-cell:is(.tv-spare, .tv-al, .tv-sick, .tv-other) { color: var(--ink); }
+            .tv-rest { background: transparent; color: var(--text-light); box-shadow: inset 0 0 0 1px var(--border-light); }
+            .team-table:has(.tv-pending) thead th { white-space: normal; }
+            /* The week's date shares the arrows' row, however many lines it takes; the line under it has the row beneath. */
+            .team-week-center > * { grid-column: 2; justify-self: center; }
+            .team-week-row > button, .team-week-text { grid-row: 1; }
+            .tv-week-nav::before { content: ''; position: absolute; inset: -8px -4px; }
+            @media (max-width: 1023px) {
+                .team-table-wrap { border-bottom-left-radius: calc(var(--radius-panel) - var(--team-foot)); border-bottom-right-radius: calc(var(--radius-panel) - var(--team-foot)); }
+            }
+            /* A COMPUTER WITHOUT THE RAIL (1024px up to the rail's width): the masthead stands over the page and the dock under
+               the card, so what stands round the box is 320px, measured (less let the page scroll 39px past the window here).
+               The box's height is these two rules alone.
+               e2e/calendar-team-view.spec.js → "the Team View card ends where the month does". */
+            @media (min-width: 1024px) {
+                body:not(.sp-rail) .team-table-wrap { max-height: max(calc(100vh - 320px), 50vh); max-height: max(calc(100dvh - 320px), 50dvh); }
+                /* BESIDE THE RAIL the dock stands at the window's foot (shared-cards.css → THE DOCK KEEPS ITS PLACE), not 16px under
+                   the card, so the box takes the 13px that went above the dock: 265px, measured, and the card ends the page's own 24px over the dock as the month does. */
+                body.sp-rail .team-table-wrap { max-height: max(calc(100vh - 265px), 50vh); max-height: max(calc(100dvh - 265px), 50dvh); }
+            }
+            .team-table thead th.tv-name-col, body .team-table tbody th.tv-name-col { padding-left: 8px; }
+            .tv-key-dot--rest { background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
+            @media (hover: hover) and (pointer: fine) { .tv-week-nav:hover { background: color-mix(in oklab, var(--primary-blue) 14%, white); color: var(--primary-blue); } }
+            body .team-week-center :is(.back-now, .now-line) { min-height: 22px; }   /* a line of its own here, so no taller than its words need */
+            .team-week-center .back-now::before { inset: -1px -6px -21px; }
         }

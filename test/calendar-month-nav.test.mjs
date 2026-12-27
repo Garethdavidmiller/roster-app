@@ -84,7 +84,7 @@ describe('payMonthFor — the month the Pay button opens a payslip for', () => {
     });
 });
 
-// The state is the attribute alone: an inline opacity would lose to index-loading.css's `!important`.
+// The state is the attribute alone: an inline opacity would lose to index.css's `!important`.
 describe('paintEndButton — the end of the range is said, never disabled, and drawn by the stylesheet', () => {
     test('aria-disabled follows the end, with no inline style for the stylesheet to fight', () => {
         /** @type {Record<string, string>} */ const attrs = {};

@@ -47,7 +47,7 @@ test('satin: an Other Staff login\'s first visit shows the name picker it asks f
 
 // A WORKED CHRISTMAS DAY'S TIMES STAY CLEAR OF THE 🎄 (the Satin check, 11 Dec 2026). Today's design gives the tree room
 // at the cell's foot; Satin's cell has none, so the tree sat on "17:00" on a phone and on a tall computer screen. The
-// tree takes the corner on a worked 25 December (index-loading.css, the Calendar's Satin rules). Measured as the tree's box (placed from its
+// tree takes the corner on a worked 25 December (index.css). Measured as the tree's box (placed from its
 // computed `top` and `font-size`: a pseudo-element's own box cannot be read) against the finish time's.
 {   // a phone's is calendar-phone-layout.spec.js
     test('satin: a worked Christmas Day\'s finish time stays clear of the 🎄 on a tall computer screen', async ({ page }, info) => {
@@ -282,7 +282,7 @@ test('satin: Team Week View opens with today clear of the names, and its gold ed
 });
 
 // THE DAY SHEET WEARS THE DAY (owner's screenshot, 9 Dec 2026: "Shouldn't these be their shift colour"). On a phone
-// the sheet is a bottom sheet, and its `.lb-sheet` rule (index-loading.css) sits in the phone's block, AFTER the
+// the sheet is a bottom sheet, and its `.lb-sheet` rule (index-panels.css) sits in the phone's block, AFTER the
 // kinds: a neutral default in that rule turned every day's card grey on exactly the screen Satin is for. This reads
 // the PAINT: the card is the same tint as the day it opened from, through a canvas, as Satin's colours are
 // color-mix()es an engine may report in OKLAB.
@@ -421,7 +421,7 @@ test('satin: Team Week View fits as many days beside the names as the previous d
 
 // THE LAUNCH IN SATIN (owner, 9 Dec 2026: "the splash and loading screens need giving the highly designed cohesive satin
 // design"). The splash is up from the first frame, before any module runs; since the Calendar's move to Satin only (2.11)
-// its rules are its own (the end of index-loading.css), keyed on nothing a script adds, so no early script is loaded for
+// its rules are its own (index-*.css), keyed on nothing a script adds, so no early script is loaded for
 // it. The splash is HELD by never answering calendar-app.js.
 test('satin: the launch splash wears it from its first frame, on a phone or a computer, with no early script', async ({ page }, info) => {
     await seedCalendarMember(page, ADMIN);
