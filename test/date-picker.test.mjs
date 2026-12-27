@@ -96,6 +96,17 @@ describe('the picker on a page', () => {
         assert.equal(trigger('day').getAttribute('aria-label'), 'Huddle date: Sat 26 Dec 2026. Change.');
     });
 
+    test('a field with no aria-label is called by the words of its label, on the button and at the top of the picker', () => {
+        page.querySelector('main').insertAdjacentHTML('beforeend', '<label for="from">From</label><input type="date" id="from">');
+        const input = page.getElementById('from');
+        Object.defineProperty(input, 'labels', { value: [page.querySelector('label[for="from"]')] });   // linkedom has no `labels`
+        initDatePickers(['from']);
+        assert.equal(trigger('from').getAttribute('aria-label'), 'From: no date chosen. Change.');
+        trigger('from').click();
+        assert.equal($('.dp-title').textContent, 'From');
+        $('.lb-close').click();
+    });
+
     test('a day outside the field\'s dates is never written: not by a tap, a quick choice or a key', () => {
         open('day', { value: '2026-12-26', min: '2026-12-25', max: '2026-12-26' });
         assert.deepEqual(days().filter(d => !d.classList.contains('dp-off')).map(d => d.dataset.iso), ['2026-12-25', '2026-12-26']);

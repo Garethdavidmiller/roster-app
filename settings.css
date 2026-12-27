@@ -276,11 +276,11 @@ body { font-size: var(--type-body); color: var(--text-dark); }
     }
     .install-note { margin-bottom: 8px; }   
     .card-explainer strong { color: var(--primary-blue); }
-    :is(.field-eyebrow, .contact-label) {   /* colour, size and weight: Admin's ONE FIELD LABEL rule */
+    :is(.field-eyebrow, .contact-label):not(.dialog-lb-content *) {   /* a dialog spaces its own; colour, size and weight: Admin's ONE FIELD LABEL rule */
       display: block; margin: 12px 0 4px; letter-spacing: 0; text-transform: none;
     }
     :is(.pw-help, .pw-forgot) { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
-    body[data-app-page="settings"] .btn-action:not([hidden]) { display: flex; margin: 12px 0 0; padding: 0 16px; }
+    body[data-app-page="settings"] .btn-action:not([hidden]):where(:not(.btn-small)) { display: flex; margin: 12px 0 0; padding: 0 16px; }
     .btn-action.btn-primary { border: 0; }
     /* A warning: the orange tile with ⚠ (the password is the surname). */
     .pw-nudge:not([hidden]) {

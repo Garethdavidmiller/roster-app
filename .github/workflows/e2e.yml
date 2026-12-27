@@ -66,7 +66,7 @@ jobs:
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           # Every .md file a browser test reads. A PR touching one of these still runs the browsers.
-          E2E_MD_READS: docs/GUIDE_SOURCES.md # GENERATED from the specs by npm run generate:copies (e2eMdReads)
+          E2E_MD_READS: design/satin/SATIN_DESIGN_LANGUAGE.md docs/GUIDE_SOURCES.md # GENERATED from the specs by npm run generate:copies (e2eMdReads)
         run: |
           browsers=true
           if [ "$EVENT" = "pull_request" ] && [ -n "$PR" ]; then

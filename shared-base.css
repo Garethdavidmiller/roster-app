@@ -417,12 +417,12 @@ body, p { text-wrap: var(--wrap-prose); }
    are about. The attribute is the hook because a screen reader needs it anyway (`markFault`, status-text.js; Admin's times;
    Pay's money boxes): a page marks the box and gets both. `!important`: every page's own field rule is more specific.
    Focused, it keeps the ring every field wears. */
-:is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, .fieldpick)[aria-invalid="true"] {
+:is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, .fieldpick, .date-trigger)[aria-invalid="true"] {
     border-color: var(--error-red) !important;
     background-color: var(--error-bg) !important;
     box-shadow: inset 0 0 0 1px var(--error-red) !important;
 }
-:is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, .fieldpick)[aria-invalid="true"]:focus-visible { box-shadow: inset 0 0 0 1px var(--error-red), var(--focus-ring) !important; }
+:is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, .fieldpick, .date-trigger)[aria-invalid="true"]:focus-visible { box-shadow: inset 0 0 0 1px var(--error-red), var(--focus-ring) !important; }
 
 /* A HIDDEN USERNAME IS STILL A FIELD: the password manager's `autocomplete="username"` field on the sign-in
    card, the forced password overlay and Settings. The iPhone keyboard's ‹ › step through it whatever its

@@ -85,8 +85,8 @@ const CAPS = {
     '.claude/skills/new-notice/SKILL.md':     8_000,   // 21 Dec 2026: each notice's @removeAfter tag replaces remembering the monthly cleanup (new content)
     '.claude/skills/new-starter/SKILL.md':   15_000,
     'README.md':                             19_600,   // 24 Dec 2026: RAISED 18,300 -> 19,600, how to read a red WebKit job and the rules lane's Java, moved from KNOWN_LIMITATIONS (which fell 15,000). 12 Dec 2026: "a stand-in must behave like what it stands in for" in "The test lanes"
-    'design/satin/PAGES.md':                 17_400,   // 27 Dec 2026: NEW, what only one page has, split out of the design guide
-    'design/satin/SATIN_DESIGN_LANGUAGE.md': 123_600,   // 27 Dec 2026: LOWERED from 129,100: one page's own parts moved to PAGES.md, and waiting, empty and failed states, movement, tables and bars, the layers and a small change are new
+    'design/satin/PAGES.md': 17_900,   // 27 Dec 2026: NEW, what only one page has, split out of the design guide
+    'design/satin/SATIN_DESIGN_LANGUAGE.md': 128_700,   // 27 Dec 2026: LOWERED from 129,100: one page's own parts moved to PAGES.md; new are waiting, empty and failed states, movement, lists, tables and bars, the layers, a small change, and a sample form a test runs
     'docs/A11Y_BASELINE.md':                 10_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
     'docs/AL_WORKBOOK.md':                  51_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
     'docs/ARCHITECTURE.md':                  18_000,   // 24 Dec 2026: lowered, the deleted documents' list is docs/archive/README.md's alone.

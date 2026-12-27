@@ -17,6 +17,11 @@ of the guide. A part a second page wants is no longer one page's: its rule moves
 
 ## Settings
 
+**A new section joins three places, or the page never speaks for it**: `settings-status.js` (its place in `CARD_ORDER`, its words in
+`TODO_LABEL`, and what each state means), its card's module, which tells the page how it stands through **`reportSetting(id, state, chip, tone)`**
+(`settings-app.js`), and one of the groups: *Your account* follows you to every phone, *Your data* is what this browser holds, *This device* is this
+phone alone. The `tone` colours the pill **and** the section's tile; nobody colours either by hand.
+
 The answer at the top is a tile in its meaning's tint (orange to finish, green all set) with each thing to
 finish a 44px row and its ›; on a computer those are 36px pills after their count, paper ringed in the summary's orange. Three groups
 are quiet labels on the sheet; the install steps are numbered in 7px chips. **Notifications names each kind in plain words**, 13px, one after

@@ -967,7 +967,8 @@ roster-app/
 │   ├── paycalc-same-pounds.spec.js ← THE SAME-£ GUARD: every £ against `fixtures/paycalc-same-pounds.json`, re-recorded only for a reviewed figure change (its header)
 │   ├── mirror-gate.spec.js ← the Pages mirror sends every device to moved.html
 │   ├── satin-pages.spec.js ← Satin on every other page, the menu, pop-ups, sign-in and guides
-│   ├── satin-states.spec.js ← every state of every page: no paper with nothing on it, at normal and larger text
+│   ├── satin-states.spec.js ← every state: no paper with nothing on it
+│   ├── satin-form.spec.js ← the design guide's sample form, as printed
 │   ├── pages.spec.js ← tests that SPAN pages; the `@a11y` `KNOWN_SMALL` baseline only shrinks
 │   ├── harness.spec.js ← the browser suite's own tools: what counts as an error, the knobs, a second tab, London time
 │   ├── every-page.spec.js ← the release gate's iPhone check: every page, guide and old address opens
@@ -1037,10 +1038,10 @@ roster-app/
 │   ├── helpers.js ← shared helpers, the session seeders among them
 │   ├── satin-density.spec.js ← the space a phone screen spends
 │   ├── satin-colour.js ← finds a kind of day or pay shown in grey
-│   ├── satin-lone.js ← finds a lone word on a line, and a button far wider than its words
-│   ├── satin-space.js ← finds paper with nothing on it
+│   ├── satin-lone.js ← finds a lone word on a line, and a button wider than its words
+│   ├── satin-space.js ← finds bare paper
 │   ├── satin-words.js ← finds words split, cut off or greyed out
-│   ├── satin-states.js ← `STATES`: every state of every page in ONE list, one opener each
+│   ├── satin-states.js ← `STATES`: every state of every page, one opener each
 │   ├── satin-residue.js ← finds what a Satin screen still draws the old way
 │   ├── satin-type.js ← the type census of a page
 │   ├── pdf-sheets.js ← what the print suites read off a PDF

@@ -250,7 +250,8 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     font-size: var(--type-body);
     line-height: 1.4;
 }
-.dialog-input {
+/* The date's button stands in for its field (date-picker.js) and does not take the field's class, as a dropdown's does. */
+.dialog-input, .dialog-lb-content .date-trigger {
     font-size: var(--type-medium);   /* >=16px — never trip iOS focus-zoom on a focusable field */
     padding: 10px 12px;
     width: 100%; min-height: 44px;
@@ -261,6 +262,10 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     box-shadow: inset 0 0 0 1px var(--border-control);
     color: var(--primary-blue);
 }
+.dialog-lb-content :is(.date-trigger--empty, .fieldpick:has(+ select > option[value=""]:checked)) { color: var(--text-light); }   /* nothing chosen yet */
+/* The one line under a field at fault (SATIN_DESIGN_LANGUAGE.md §0.3 A): in the markup and empty until there is one. */
+.dialog-lb-content .field-error { margin: 0; color: var(--error-text); font-size: var(--type-small); line-height: 1.4; }
+.dialog-lb-content .field-error:not(:empty) { margin-top: 4px; }
 /* A dialog's one option (overlay.js `confirmWithOption`): the shared drawn box, its whole row the label and the target. */
 .dialog-option { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; color: var(--text-dark); line-height: 1.4; }
 .dialog-option-text { display: grid; gap: 2px; font-size: var(--type-body); font-weight: 600; }

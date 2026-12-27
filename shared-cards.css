@@ -221,7 +221,7 @@ label.field-eyebrow { display: block; }
 }
 :where(body.card-page .container) input[type="date"] { min-height: 44px; }   /* iOS collapses a date input whose native face is gone */
 /* The arrow `appearance: none` took away: 12px on a 16px field, in em so it grows with the phone's text. */
-:where(body.card-page .container) select, :where(body.card-page .container) .fieldpick {
+:where(body.card-page .container) select, :where(body.card-page .container, .dialog-lb-content) .fieldpick {
     background-image: var(--caret-chevron-small);
     background-repeat: no-repeat;
     background-size: 0.75em auto;
@@ -775,7 +775,7 @@ label.field-eyebrow { display: block; }
     /* ONE FACE FOR AN ACT THAT CANNOT BE USED YET, wherever it stands on paper (§6.14): never a fade, which took white on navy
        to 4.4:1 while "Signing in…" was the one thing to read. */
     body.card-page :is(.btn-action:is(.btn-primary, .btn-secondary), .email-set-save, .btn-rr-clear, .fill-roster-btn):disabled,
-    :is(#loginSubmit, #loginCodeSubmit, #pwfSave, #calLockSubmit, #loginOverlay .login-reset-request):disabled { opacity: 1; background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); cursor: default; }
+    :is(#loginSubmit, #loginCodeSubmit, #pwfSave, #calLockSubmit, #loginOverlay .login-reset-request, .dialog-btn-confirm):disabled { opacity: 1; background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); cursor: default; }
     body.card-page .shift-badge.badge-unknown { border: 0; }
     /* ── A COMPUTER: the rail, and the page beside it ── */
     @media (min-width: 600px) {

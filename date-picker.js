@@ -296,7 +296,7 @@ function _ensurePicker() {
             const cur = input.value ? parseISODate(input.value) : new Date();
             _yr = cur.getFullYear();
             _mo = cur.getMonth();
-            titleEl.textContent = _pendingTitle || input.getAttribute('aria-label') || 'Choose a date';
+            titleEl.textContent = _pendingTitle || _nameOf(input) || 'Choose a date';
             _render();
             _renderQuick();
         },
@@ -316,6 +316,10 @@ function _ensurePicker() {
     return _picker;
 }
 
+/** What a date field is called: its own `aria-label`, or the words of the `<label>` over it.
+ *  @param {HTMLInputElement} input @returns {string} */
+const _nameOf = (input) => input.getAttribute('aria-label') || input.labels?.[0]?.textContent?.trim() || '';
+
 /**
  * Progressively enhance each `<input type="date">` named in `inputIds` (header). Call once, after the owning cards have
  * set their defaults, so the first label is right; missing ids are skipped. `shortMonth`: `shortLabel`.
@@ -334,7 +338,7 @@ export function initDatePickers(inputIds, { shortMonth = false } = {}) {
         const trigger = document.createElement('button');
         trigger.type = 'button';
         trigger.className = 'date-trigger';
-        const label = input.getAttribute('aria-label') || 'Date';
+        const label = _nameOf(input) || 'Date';
 
         /** Reflect the input's CURRENT value, and whether it may be changed, into the trigger. */
         const _sync = () => {
