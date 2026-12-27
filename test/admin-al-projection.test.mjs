@@ -715,6 +715,12 @@ describe('rangeWorkedSundays — the Sundays a range leaves worked, and no other
             'Sun 11 Oct and Sun 18 Oct still show Rest Day Working: change them in Change a Shift if they won’t be worked',
             'Sun 25 Oct still shows a Spare turn: change it in Change a Shift if it won’t be worked']);
         assert.deepEqual(workedSundayWords([], by), []);
+        // A Sunday with NO record, whose base roster is what stays (27 Dec 2026): said as that turn.
+        for (const [turn, base] of /** @type {Array<[string, (shift: string) => boolean]>} */ ([['a Spare turn', shift => shift === 'SPARE'], ['a shift', shift => shift.includes(':')]])) {
+            const row = Array.from({ length: CONFIG.MAIN_ROSTER_WEEKS }, (_, i) => inventedRow({ currentWeek: i + 1 })).find(r => base(getBaseShift(/** @type {any} */ (r), new Date(2026, 9, 11))));
+            assert.ok(row, `premise: some week of the main line has ${turn} that Sunday`);
+            assert.deepEqual(workedSundayWords(['2026-10-11'], new Map(), /** @type {any} */ (row)), [`Sun 11 Oct still shows ${turn}: change it in Change a Shift if it won’t be worked`]);
+        }
     });
 });
 

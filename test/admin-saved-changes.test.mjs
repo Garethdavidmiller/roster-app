@@ -267,7 +267,7 @@ let _edits = [];
 /** The days the week grid answers it cleared, given what it was handed. @type {(rows: any[]) => string[]} */
 let _clears = () => [];
 /**
- * @param {{ isAdmin?: boolean, isManager?: boolean, formatDate?: (iso: string) => string }} [roles]
+ * @param {{ isAdmin?: boolean, isManager?: boolean, formatDate?: (iso: string) => string, sendAlone?: any }} [roles]
  */
 function setup(roles = {}) {
     _checked = [];
@@ -298,11 +298,12 @@ function setup(roles = {}) {
     _overage = null; _planned = []; _bars = []; _figures.state = 'loaded'; _figures.held = true; /** @type {any} */ (fakeDocument).activeElement = null;
     initSavedChanges({
         currentIsAdmin: roles.isAdmin ?? true, currentIsManager: roles.isManager ?? false,
-        showError: () => {}, onEditRow: (/** @type {any} */ e) => { _edits.push(e); }, onAfterSave: () => { _order.push('afterSave'); },
+        onEditRow: (/** @type {any} */ e) => { _edits.push(e); }, onAfterSave: () => { _order.push('afterSave'); },
         // RECORDED, not discarded: what a delete hands the week grid is the claim block 16 checks.
         onOwnWrite: (/** @type {any[]} */ rows) => { _ownWrites.push(rows); _order.push('week'); return _clears(rows); },
         formatDate: roles.formatDate ?? ((/** @type {string} */ s) => s),
         showALConfirm: (/** @type {any} */ q) => { _bars.push(q); },
+        sendAlone: roles.sendAlone ?? ((/** @type {() => Promise<any>} */ write) => write()),
     });
     // `_tableShowAllOverrides` is module state and survives a test. Put it back through the
     // module's own reset, or one test's toggle decides the next test's answer.
@@ -1345,7 +1346,49 @@ describe('20. nobody chosen is not "no changes"', () => {
             assert.match(el('overrideTableBody').innerHTML, words);
             assert.deepEqual([el('listCount').textContent, el('overridesCountChip').textContent], ['', ''], 'a count of what was never asked for');
             assert.equal(renderedDates().length, 0, 'everybody\'s changes, listed under nobody\'s name');
-            assert.equal(el('showAllOverridesBtn').hidden, true);
+            // …and the way to everybody's is there for whoever may take it, or a manager's page opened with none (27 Dec 2026).
+            assert.equal(el('showAllOverridesBtn').hidden, !opts.isManager);
+        });
+    }
+
+    test('a manager with nobody chosen can open All staff, and close it again (27 Dec 2026)', async () => {
+        setup({ isAdmin: false, isManager: true });
+        selectMember('');
+        _rows = [...MINE, ...THEIRS];
+        renderTable();
+        assert.equal(el('showAllOverridesBtn').textContent, 'All staff');
+        await fire('showAllOverridesBtn', 'click');
+        assert.equal(el('listCount').textContent, '5 saved changes (all staff)');
+        assert.equal(el('showAllOverridesBtn').textContent, 'Close all staff', 'there is no "this person" to go back to');
+        await fire('showAllOverridesBtn', 'click');
+        assert.match(el('overrideTableBody').innerHTML, /Choose a name in Change a Shift first\./);
+        assert.deepEqual([el('showAllOverridesBtn').hidden, el('showAllOverridesBtn').textContent], [false, 'All staff']);
+    });
+});
+
+// 20. ONE WRITE AT A TIME (27 Dec 2026): both deletes go through the page's `sendAlone`, here a page already sending.
+describe('20. a delete while another change is still saving', () => {
+    for (const [from, press] of /** @type {Array<[string, () => Promise<void>]>} */ ([
+        ['the row ✕', async () => {
+            const btn = domFrom('<button class="btn-delete" data-id="a">✕</button>').document.querySelector('button');
+            for (let i = 0; i < 2; i++) for (const fn of el('overrideTableBody')._on.click) await fn({ target: btn });
+        }],
+        ['Delete selected', () => bulkDelete(['a', 'b'])],
+    ])) {
+        test(`${from} sends nothing, says so, and works once it is done`, async () => {
+            let busy = true;
+            setup({ sendAlone: async (/** @type {() => Promise<any>} */ write) => {
+                if (busy) throw Object.assign(new Error('out'), { line: 'Another change is still saving — try again when it has finished.' });
+                return write();
+            } });
+            selectMember('Q. Tester');
+            _rows = [{ ...change('Q. Tester', '2026-09-01'), id: 'a' }, { ...change('Q. Tester', '2026-09-02'), id: 'b' }];
+            await press();
+            assert.deepEqual(_deleted, []);
+            assert.equal(el('listFeedback').textContent, '⚠ Another change is still saving — try again when it has finished.');
+            busy = false;
+            await press();
+            assert.ok(_deleted.includes('a'));
         });
     }
 });

@@ -91,6 +91,8 @@ mock.module('../admin-override-store.js', {
         loadFailedFor: () => loadFailed,
         allowanceFiguresHeld: () => figuresHeld,
         whenAllowanceFigures: () => { order.push('waiting for the allowance'); return figures.promise; },
+        // A deleted day's older hand-made copy goes with it: `a` here has one, `a-older`.
+        withManualDuplicates: (/** @type {string[]} */ ids) => new Set(ids.flatMap(id => (id === 'a' ? ['a', 'a-older'] : [id]))),
     },
 });
 mock.module('../admin-week-row-state.js', { namedExports: { _syncAlSwap: (/** @type {any} */ row) => { warned.push(row); } } });
@@ -442,6 +444,17 @@ describe('a saved record the rows ask to remove travels the whole way', () => {
         assert.deepEqual(ruleCalls[0]?.[2], ['m_2026-12-08_Q.%20Tester'], 'the rest-gap rules must not measure against a shift being removed');
         assert.deepEqual(planned[0]?.toDelete, ['m_2026-12-08_Q.%20Tester'], 'the planner gives back the leave day a removed booking frees');
         assert.deepEqual(committed, [[[], ['m_2026-12-08_Q.%20Tester'], [], []]]);
+    });
+
+    // Left out, the older copy counted as what the day still held: a shift the save removes refused the one beside it, and
+    // leave it gives back was still charged (27 Dec 2026).
+    it('and so does its older copy, to both checks — the save widens its own list', async () => {
+        collected = []; collectedDeletes = ['a'];
+        figures.release('loaded'); figState = 'loaded';
+        await build().save();
+        assert.deepEqual(ruleCalls[0]?.[2], ['a', 'a-older']);
+        assert.deepEqual(planned[0]?.toDelete, ['a', 'a-older']);
+        assert.deepEqual(committed, [[[], ['a'], [], []]]);
     });
 });
 

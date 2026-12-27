@@ -4,14 +4,10 @@
  * admin-card-config.test.mjs — what the two range cards on Admin are CONFIGURED to write.
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/admin-card-config.test.mjs   (part of test:unit)
  *
- * WHY THIS EXISTS (test audit, 7 Nov 2026). `admin-range-booking.js`'s factory is tested directly,
- * and that is where the coverage exemption for these two wrappers pointed. But the factory writes
- * whatever type it is HANDED, and nothing checked what each card hands it: the Absence card writing
- * annual leave, or either card losing its range limit, left every lane green.
- *
- * So the factory is replaced here by a recorder, and each card's own configuration is what is under
- * test — the type it writes, the limit it sets, and (for leave) the allowance check it runs before a
- * save, which is the one place a declared swap exists before the write does.
+ * `admin-range-booking.js`'s factory is tested directly, but it writes whatever type it is HANDED: the Absence card writing
+ * annual leave, or either card losing its range limit, left every lane green. So the factory is a recorder here, and what
+ * is under test is each card's own configuration: the type it writes, the limit it sets, and (for leave) the allowance
+ * check it runs before a save, the one place a declared swap exists before the write does.
  */
 import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -52,7 +48,7 @@ const overageOf = (cfg, { member, dates, memberObj }) => cfg.overageFor({ member
 function sickCfg(/** @type {any} */ allowance = undefined) {
     _cfgs.length = 0;
     initSickSection(/** @type {any} */ ({
-        sickMember: select('F. Fixture'), syncSickMemberDisplay: noop, populateMemberDropdown: noop, lastMember: null,
+        sickMember: select('F. Fixture'), syncSickMemberDisplay: noop, populateMemberDropdown: noop,
         updateALBanner: noop, updateALBookedBox: noop, updateSickBookedBox: noop, refreshLeaveViews: noop,
         getCurrentUser: () => 'A. Admin', showInChangeAShift: noop, showSuccess: noop,
         showALConfirm: noop, hideALConfirm: noop, allowance,
@@ -64,7 +60,7 @@ function sickCfg(/** @type {any} */ allowance = undefined) {
 function alCfg(/** @type {any} */ allowance = undefined) {
     _cfgs.length = 0;
     initALSection(/** @type {any} */ ({
-        alMember: select('F. Fixture'), syncMemberDisplay: noop, populateMemberDropdown: noop, lastMember: null,
+        alMember: select('F. Fixture'), syncMemberDisplay: noop, populateMemberDropdown: noop,
         updateALBanner: noop, updateALBookedBox: noop, updateSickBookedBox: noop, refreshLeaveViews: noop, setALPickerYear: noop,
         getCurrentUser: () => 'A. Admin', showALConfirm: noop, hideALConfirm: noop,
         showInChangeAShift: noop, showSuccess: noop, allowance,

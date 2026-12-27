@@ -265,6 +265,7 @@ export function initBulkBar(deps) {
             if (typeMeta && !typeMeta.fixed) {
                 if (bulkStart?.value && startEl) startEl.value = bulkStart.value;
                 if (bulkEnd?.value && endEl)     endEl.value   = bulkEnd.value;
+                if (bulkStart?.value) delete row.dataset.timesFromBase;   // typed, so they follow onto Other as a day's own do (admin-week-editor.js)
             }
         });
         // Backstops: Apply is greyed out for both before a press.

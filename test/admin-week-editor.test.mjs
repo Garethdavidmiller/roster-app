@@ -1,40 +1,26 @@
 // @lane unit
 // @ts-nocheck
 /**
- * admin-week-editor.test.mjs — the week grid, by what a wrong answer COSTS.
+ * admin-week-editor.test.mjs — the week grid, by the rules whose failure is SILENT: the screen says it confidently, wrong.
  *
- * The module's own header names three rules whose failure is silent,
- * and this file is organised around them rather than around its exports, because every one of them
- * is a statement the screen makes confidently while being wrong.
+ *   THROWING AWAY WORK STAGED AND NOT YET SAVED. `_hasStagedEdits` stops a background refresh repainting over an admin
+ *   mid-edit, and counts BOTH directions: a row given a type, and a prefilled row un-ticked (a staged REMOVAL). Counting only
+ *   the first has shipped: removals were discarded, with nothing on screen to look wrong, and a phantom warning stayed.
  *
- *   THROWING AWAY WORK THAT IS STAGED AND NOT YET SAVED. `_hasStagedEdits` is what stops a
- *   background refresh repainting over an admin mid-edit, and it has to count BOTH directions — a
- *   row given a type (a staged change) and a prefilled row un-ticked (a staged REMOVAL). Counting
- *   only the first has shipped here before: the refresh discarded staged removals while the dirty
- *   flag stayed true, which blocked the week swipe and left a phantom unsaved-changes warning
- *   behind. The removal half is the expensive one because an un-tick leaves nothing on screen to
- *   look wrong.
+ *   A WEEK NOBODY HAS READ LOOKING LIKE A WEEK WITH NOTHING IN IT. The load is staged per member, so the grid can be asked to
+ *   draw somebody whose slice never arrived: seven base-roster days are what a clear week looks like. "Loading…" over a load
+ *   that has FAILED is the same false claim: they wait instead of retrying.
  *
- *   A WEEK NOBODY HAS READ LOOKING LIKE A WEEK WITH NOTHING IN IT. The override load is staged per
- *   member, so this grid can be asked to draw somebody whose slice never arrived. Seven base-roster
- *   days with no overrides on them is exactly what a genuinely clear week looks like, and an admin
- *   reading it concludes there is nothing recorded. "Loading…" over a load that has already FAILED
- *   is the same false claim in the patient direction — they wait instead of retrying.
- *
- *   THE BASE COLUMN NAMING A SHIFT INSTEAD OF STATING IT. The column is headed "Base roster" and it
- *   exists so a manager can see what the day already was before they change it. "Early" is a
- *   classification; 07:00–15:00 is the fact they are checking against the paper roster.
+ *   THE BASE COLUMN NAMING A SHIFT INSTEAD OF STATING IT. "Early" is a classification; 07:00–15:00 is the fact a manager checks
+ *   against the paper roster.
  *
  * WHAT THE DOM HERE IS, AND WHAT IT IS NOT
  *
- * A hand-rolled fake for the grid AS WRITTEN: the markup is asserted as text, and a parser would repair what one of
- * those checks is there to catch (the preview's nesting). It stores `innerHTML` as a string, which is why the grid
- * is built with no existing override unless a case needs one — with none, every path after the
- * markup is written is guarded on an element the fake returns as absent, so the real function runs to
- * completion. The records handed in (a worked Boxing Day, leave
- * over a rest day) are there for the row's note, which is part of that markup. The row's STATES — prefill, a pill
- * on and off, a kept draft — are run below on that markup parsed in a real DOM (`draftRow`); a tap on a drawn row is
- * test/admin-week-collect.test.mjs's (a parsed DOM) and e2e/admin-week-grid.spec.js's (a real browser).
+ * A hand-rolled fake for the grid AS WRITTEN: the markup is asserted as text, and a parser would repair what one of those
+ * checks is there to catch (the preview's nesting). `innerHTML` is a string, so the grid is built with no existing override
+ * unless a case needs one for its row's note: every path after the markup is guarded on an element the fake returns as absent.
+ * The row's STATES — prefill, a pill on and off, a kept draft — are run below on that markup parsed in a real DOM
+ * (`draftRow`); a tap on a drawn row is test/admin-week-collect.test.mjs's and e2e/admin-week-grid.spec.js's.
  *
  * THE FAKES ANSWER FOR THE MEMBER ON THE PAGE AND FOR NOBODY ELSE (`onPage`): asked about another name, the store
  * gives the opposite answer and the records are empty. Answering whoever was asked, they let the grid draw one
@@ -664,7 +650,7 @@ describe('the "Base roster" column says what the day WAS', () => {
 // THE ROW'S OWN STATE — every path that turns a row on or off (review A6, A18, A9)
 
 const { _activateRow, _deactivateRow } = await import('../admin-week-row-state.js');
-const { setSaveInFlight, sendingDays, keepSending } = await import('../admin-week-editor.js');
+const { setSaveInFlight, sendingDays, keepSending, sendAlone, isSaveInFlight } = await import('../admin-week-editor.js');
 
 /** A row as the bulk path meets it: the row-state module is handed the row alone, and finds its controls itself. */
 function liveRow(state) {
@@ -708,6 +694,14 @@ describe('the rest-day warning ("Use a leave day") follows the row on every path
     });
 });
 
+test('the usual hours\' mark goes when the row is turned off, so times put in afterwards are not taken for them (27 Dec 2026)', () => {
+    const { r, start, end } = liveRow({ existingId: 'ov1' });
+    r.dataset.timesFromBase = '1';
+    prefillRow(r, { id: 'ov1', date: '2026-12-08', type: 'shift', value: '09:00-17:00' });   // unticked: back to its saved shift
+    assert.deepEqual([start.value, end.value], ['09:00', '17:00']);
+    assert.equal(r.dataset.timesFromBase, undefined, 'picking Other then dropped the saved shift\'s own hours unsaid');
+});
+
 test('re-selecting Other with the Spare chip still on keeps the row in Spare mode (review A18)', () => {
     const { r } = liveRow({ spareChipOn: true });
     _activateRow(r, null, [], null, null, 'shift');
@@ -723,6 +717,38 @@ test('while a save is in flight the unsaved banner\'s Discard is held too (revie
     assert.equal(discard.disabled, true, 'navigating mid-save let the landing save reset the new view');
     setSaveInFlight(false);
     assert.equal(discard.disabled, false);
+});
+
+test('…and says what happens next: only the week\'s own save makes the move (27 Dec 2026)', () => {
+    grid([]);
+    put('saveBtn', makeEl('button'));
+    const wait = put('unsavedBannerWait'), question = put('unsavedBannerMsg');
+    for (const [opts, words] of /** @type {Array<[any, string]>} */ ([
+        [{ grid: true }, 'Still saving. You’ll move on as soon as it’s done.'],
+        // A booking or a delete landing leaves the staged days staged, so nothing moves on by itself.
+        [{}, 'Another change is still saving. You can discard these once it’s done.'],
+    ])) {
+        setSaveInFlight(true, opts);
+        assert.deepEqual([wait.hidden, question.hidden, wait.textContent], [false, true, words]);
+        setSaveInFlight(false);
+        assert.deepEqual([wait.hidden, question.hidden], [true, false]);
+    }
+});
+
+// ONE WRITE AT A TIME ON THIS PAGE (27 Dec 2026): a delete could go under the save that was replacing the same day.
+test('sendAlone refuses while another write is out, sends nothing, and says so; and always lets go', async () => {
+    grid([]);
+    put('saveBtn', makeEl('button'));
+    let sent = 0;
+    const write = async () => { sent++; assert.equal(isSaveInFlight(), true, 'it holds the page while it sends'); return 'landed'; };
+    setSaveInFlight(true);
+    await assert.rejects(sendAlone(write), { line: 'Another change is still saving — try again when it has finished.' });
+    assert.deepEqual([sent, isSaveInFlight()], [0, true], 'a refusal must not let go of the OTHER write’s hold');
+    setSaveInFlight(false);
+    assert.equal(await sendAlone(write), 'landed');
+    assert.deepEqual([sent, isSaveInFlight()], [1, false]);
+    await assert.rejects(sendAlone(async () => { throw new Error('refused'); }), /refused/);
+    assert.equal(isSaveInFlight(), false, 'a write that failed held the page for good');
 });
 
 test('the week\'s own save holds the grid and the bulk bar still until it lands; a range booking does not', () => {
@@ -770,14 +796,16 @@ test('what the week\'s own save sends is held while it is in flight, and only th
 
 // Signed out mid-save, the save may still land; the draft kept next must go on saying what was sent, or the member's own
 // saved change is offered back to them as somebody else's (Admin audit, 27 Dec 2026).
-test('a save whose outcome is unknown goes on being what was sent, until the next save', () => {
+// No later save on this page can start, so Save pressed again must not let go of it (27 Dec 2026).
+test('a save whose outcome is unknown goes on being what was sent, Save pressed again or not', () => {
     const sending = /** @type {any} */ ([{ member: 'Q. Example', date: '2026-10-05', type: 'shift', value: '07:00-15:00' }]);
     setSaveInFlight(true, { grid: true, sending });
     keepSending();
     setSaveInFlight(false); setSaveInFlight(false);   // the write's own `finally`, then the press's
     assert.deepEqual(sendingDays(), sending);
-    setSaveInFlight(true); setSaveInFlight(false);
-    assert.equal(sendingDays(), null, 'the next save starts clean');
+    setSaveInFlight(true, { grid: true, sending: [{ ...sending[0], value: '09:00-17:00' }] });   // the day edited, and refused as signed out
+    setSaveInFlight(false);
+    assert.deepEqual(sendingDays(), sending, 'what the refused press would have sent never left this device');
 });
 
 // A WEEK'S STAGED ROWS AS A KEPT DRAFT (iPhone audit, Nov 2026)

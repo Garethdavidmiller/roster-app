@@ -55,8 +55,8 @@ import { scrollMotion } from './card-collapse.js';
  *   syncWeek: (rows: any[]) => string[],
  *   showToast: (msg: string) => void,
  * }} deps
- *   `allowance` — what the page knows of the clerks' allowances; `commit` — the checked transaction, with its claim retry
- *     and slow-save notice; `landDelete` — `landWrite` (admin-override-store.js), given what to draw; `afterDelete` —
+ *   `allowance` — what the page knows of the clerks' allowances; `commit` — the checked transaction, sent alone (`sendAlone`),
+ *     with its claim retry and slow-save notice; `landDelete` — `landWrite` (admin-override-store.js), given what to draw; `afterDelete` —
  *     redraws Saved Changes and every view of leave and absence; `syncWeek` — admin-own-write.js.
  * @returns {(type: string, memberName: string, start: string, end: string, feedbackEl: HTMLElement|null,
  *            btn: HTMLButtonElement, listedCount?: number,
@@ -121,7 +121,7 @@ export function createPeriodDelete(deps) {
                 // Never blamed on the connection when it was a refusal, and never "Couldn't save"
                 // (`deleteFailureLine`).
                 holdFeedback(feedbackEl);
-                setStatus(feedbackEl, deleteFailureLine(err, 'Couldn’t delete'));
+                setStatus(feedbackEl, deleteFailureLine(err, 'Couldn’t delete', memberName));
                 offerReload(feedbackEl);
                 feedbackEl.className = 'feedback error';
                 // An error has to be READ, so it stays inline and is brought into view: the control can be a screen

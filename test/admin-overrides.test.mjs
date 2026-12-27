@@ -99,7 +99,6 @@ const {
     getEffectiveShift,
     validateShiftRules,
     buildMemberDateMap,
-    isWorkingDate,
     getAllOverrides,
     recordRangeOverrides,
     executeSave,
@@ -110,7 +109,7 @@ const {
 // Test seams the app never asks, so they are imported from their own module, not the Change-a-Shift surface.
 const { setAllOverrides: _setCacheOnly } = await import('../admin-override-store.js');
 const { isOverrideCacheLoaded, withManualDuplicates, landWrite } = await import('../admin-override-store.js');
-const { winningEntriesOfType } = await import('../al-entitlement.js');
+const { winningEntriesOfType, isWorkingDate } = await import('../al-entitlement.js');
 
 /**
  * Seed the page's cache — and the SERVER with the same records wherever it holds no version of its own
@@ -796,6 +795,22 @@ describe('getEffectiveShift', () => {
         // 2026-06-14 is Sunday.
         assert.equal(getEffectiveShift('Q. Fixedexample', '2026-06-14', []), 'RD', 'falls back to base roster — Q. Fixedexample Sunday returns RD');
         assert.equal(getEffectiveShift('Imaginary Person', '2026-06-15', []), 'RD', 'returns RD for a member name not in teamMembers');
+    });
+
+    // The rest and days-in-a-row rules ask what is WORKED (27 Dec 2026): an old Other day on Boxing Day refused the turn next
+    // to it for want of rest nobody was losing, and old leave on a Sunday hid the turn the pattern works there.
+    test('a record the Calendar does not draw is not what the day holds', async () => {
+        const memberName = 'S. Siexample', member = teamMembers.find(m => m.name === memberName);
+        const other = { memberName, type: 'other', value: 'TRG 14:00-22:00' };
+        setAllOverrides([{ ...other, id: 'o1', date: '2026-12-26' }, { ...other, id: 'o2', date: '2026-12-22' }]);
+        assert.equal(getEffectiveShift(memberName, '2026-12-26', []), 'RD');
+        assert.equal(getEffectiveShift(memberName, '2026-12-22', []), 'TRG 14:00-22:00', 'CONTROL: the same record where it shows');
+        const sunday = Array.from({ length: rosterConfig.MAIN_ROSTER_WEEKS }, (_, i) => new Date(2026, 5, 7 + 7 * i)).find(d => baseShiftOf(member, d).includes(':'));
+        assert.ok(sunday, 'premise: the main line works a Sunday');
+        const { formatISO } = await import('../date-format.js');
+        const iso = formatISO(sunday);
+        setAllOverrides([{ id: 'l1', memberName, date: iso, type: 'annual_leave', value: 'AL' }]);
+        assert.equal(getEffectiveShift(memberName, iso, []), baseShiftOf(member, sunday));
     });
 
     test('an override being DELETED in the same save is ignored', () => {
@@ -1932,6 +1947,7 @@ describe('a save with no signed-in user writes nothing and says so', () => {
     /** @type {string[]} */ const successes = [];
     /** The last success's per-day lines. @type {string[]} */ let receipt = [];
     /** Whether it was drawn as nothing done, never as a green tick. */ let nothing = false;
+    /** How often the page was told a save had settled. */ let afterSaves = 0;
 
     beforeEach(async () => {
         const { initOverrides } = await import('../admin-overrides.js');
@@ -1941,10 +1957,10 @@ describe('a save with no signed-in user writes nothing and says so', () => {
         try {
             initOverrides({ currentUser: MEMBER, currentIsAdmin: false, currentIsManager: false,
                 showSuccess: (/** @type {string} */ m, /** @type {string[]} */ lines, /** @type {any} */ o) => { successes.push(m); receipt = lines ?? []; nothing = !!o?.nothing; }, showError: (/** @type {string} */ m) => { errors.push(m); },
-                onAfterSave: () => {}, markChanged: () => {}, onEditRow: () => {} });
+                onAfterSave: () => { afterSaves++; }, markChanged: () => {}, onEditRow: () => {} });
         } finally { global.document = bare; }
         global.document.getElementById = (/** @type {string} */ id) => (id === 'fieldMember' ? { value: MEMBER } : null);   // whose week it is
-        errors.length = 0; successes.length = 0; receipt = [];
+        errors.length = 0; successes.length = 0; receipt = []; afterSaves = 0;
         setAllOverrides([]);
         mockAuth.currentUser = null;
     });
@@ -1992,6 +2008,8 @@ describe('a save with no signed-in user writes nothing and says so', () => {
         assert.deepEqual([successes, receipt], [[`Nothing to record for ${MEMBER}`], ['25 December 2026 — Christmas Day, never counted: nothing to record']]);
         assert.deepEqual([errors, batchWrites()], [[], []]);
         assert.equal(nothing, true, 'nothing was saved, so it is not drawn as a save');
+        // …and the page hears of it, or a move asked for while it checked waits on "You’ll move on" for ever (27 Dec 2026).
+        assert.equal(afterSaves, 1);
     });
 
     test('a member whose records were not read is refused, and why: retry the read, or reconnect when there is no signal', async () => {
@@ -2007,8 +2025,9 @@ describe('a save with no signed-in user writes nothing and says so', () => {
         fs.cacheReads({ collection: 'overrides', times: 1, empty: true });   // their own read, answered by no server
         await loadOverrides({ everyone: false, member: 'N. Unread' });
         await executeSave(day);
-        assert.deepEqual(errors, ['Couldn’t load this person’s saved changes — open Saved Changes and select Try again.',
-            'You’re offline, so this person’s saved changes can’t be checked — reconnect, then save.']);
+        // "your": the page above was opened by a member, to whom "this person" is nobody (27 Dec 2026).
+        assert.deepEqual(errors, ['Couldn’t load your saved changes — open Saved Changes and select Try again.',
+            'You’re offline, so your saved changes can’t be checked — reconnect, then save.']);
         assert.deepEqual([successes, batchWrites()], [[], []]);
     });
 
