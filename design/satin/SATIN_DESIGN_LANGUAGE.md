@@ -690,8 +690,8 @@ and a case in "the colour register".
 | **Pill** | *a state* — this is how things are | "This week" date pill, "Changed", "Saved", "2027: 30 left", type pills, "All staff" |
 | **Rounded square** | *a thing* — a day, a page, a card | the month's cells, page tiles, the year card, a saved change |
 
-**A pill is wider than it is tall**, or its short word ("AL") makes it a circle, and a circle is a control. A type pill is 52px wide at least; the bulk
-bar's are 48 on a narrow phone, and a day's six are 40 to 44 there, on a shorter pill, so the six share one line.
+**A pill is wider than it is tall**, or its short word ("AL") makes it a circle, and a circle is a control. A type pill is 34px tall, for
+a thumb too (its 44 is reach, §7.1), and 52px wide at least; on a narrow phone the bulk bar's are 48, and a day's six 40 to 44, so they share one line.
 
 **A day's corner says one thing** (owner, 8 Dec 2026). The date stands alone at the top left. The top right holds what the day
 IS or PAYS when it is something you would otherwise miss — ⭐ a bank holiday, 🐣 Easter, 💷 payday, ✂️ the cut-off — and

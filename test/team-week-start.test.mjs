@@ -11,10 +11,18 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { weekStartForMonth, weekAfterDateChange } from '../calendar-team-week.js';
+import { weekStartForMonth, weekAfterDateChange, teamWeekLabelPieces, formatTeamWeekLabel } from '../calendar-team-week.js';
 
 /** Local midnight, so an assertion can compare against what the rule returns. */
 const at = (y, m, d) => { const x = new Date(y, m, d); x.setHours(0, 0, 0, 0); return x; };
+
+test('the week\'s name breaks before its year, or across New Year before its second date', () => {
+    for (const [sunday, pieces] of /** @type {Array<[Date, string[]]>} */ ([
+        [at(2026, 6, 12), ['12–18 Jul ', '2026']], [at(2026, 5, 28), ['28 Jun–4 Jul ', '2026']], [at(2026, 11, 27), ['27 Dec 2026–', '2 Jan 2027']]])) {
+        assert.deepEqual(teamWeekLabelPieces(sunday), pieces);
+        assert.equal(formatTeamWeekLabel(sunday), pieces.join(''));
+    }
+});
 
 describe('moving a reader who did not ask to move', () => {
     test('a month that is not this one opens on ITS first week, not on today', () => {

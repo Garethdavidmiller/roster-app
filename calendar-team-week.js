@@ -57,7 +57,7 @@ export function getTeamWeekDates(/** @type {Date} */ sunday) {
 }
 
 /**
- * The week this grid is showing: "12–18 Jul 2026", or "28 Jun–4 Jul 2026" across a month boundary.
+ * The week this grid is showing, in its two pieces: "12–18 Jul" and "2026", or "28 Jun–4 Jul" and "2026".
  *
  * SHORT MONTHS, AND NO SPACES ROUND THE DASH, as Admin's week row: a WIDTH decision, to stay on ONE line between
  * the two arrows. Measured: full months wrap at 320, 360 and 390px, and the spaces alone cost a second line at
@@ -65,15 +65,22 @@ export function getTeamWeekDates(/** @type {Date} */ sunday) {
  * IN FULL" (owner decision; date-format.js) allows. The screen-reader announcement has no width, so it passes
  * `MONTH_NAMES`.
  *
- * ACROSS NEW YEAR, BOTH YEARS: "27 Dec–2 Jan 2027" would put 27 December in 2027. The longest label, and may take
- * two lines on a narrow phone.
+ * ACROSS NEW YEAR, BOTH YEARS: "27 Dec–2 Jan 2027" would put 27 December in 2027. The longest label, and takes two
+ * lines on a narrow phone.
+ *
+ * A SECOND LINE BEGINS AT THE SECOND PIECE, as Admin's does (`shortWeekLabel`, admin-week-editor.js; owner decision):
+ * it takes the YEAR, or across New Year the second date, and never half a date ("27 Dec 2026–2" over "Jan 2027").
  * @param {Date} sunday the week's Sunday
  * @param {readonly string[]} [months] month table: `MONTH_ABB` (default) or `MONTH_NAMES`
+ * @returns {[string, string]} joined, they are the label
  */
-export function formatTeamWeekLabel(/** @type {Date} */ sunday, months = MONTH_ABB) {
+export function teamWeekLabelPieces(sunday, months = MONTH_ABB) {
     const dates = getTeamWeekDates(sunday);
     const s = dates[0], e = dates[6];
-    if (s.getMonth() === e.getMonth()) return `${s.getDate()}–${e.getDate()} ${months[e.getMonth()]} ${e.getFullYear()}`;
-    const startYear = s.getFullYear() === e.getFullYear() ? '' : ` ${s.getFullYear()}`;
-    return `${s.getDate()} ${months[s.getMonth()]}${startYear}–${e.getDate()} ${months[e.getMonth()]} ${e.getFullYear()}`;
+    const day = (/** @type {Date} */ d) => `${d.getDate()} ${months[d.getMonth()]}`;
+    if (s.getFullYear() !== e.getFullYear()) return [`${day(s)} ${s.getFullYear()}–`, `${day(e)} ${e.getFullYear()}`];
+    return [`${s.getMonth() === e.getMonth() ? s.getDate() : day(s)}–${day(e)} `, `${e.getFullYear()}`];
 }
+
+/** The same week as one line of words: "28 Jun–4 Jul 2026". @param {Date} sunday @param {readonly string[]} [months] */
+export const formatTeamWeekLabel = (sunday, months) => teamWeekLabelPieces(sunday, months).join('');
