@@ -272,7 +272,7 @@ test('14. the month heading\'s mark is the app\'s chevron, and no generated cont
         return { mark: body.match(/width: ([\d.]+em)/)?.[1] ?? body.match(/center \/ ([\d.]+em)/)?.[1],
             gap: body.match(/margin-left: (\w+)/)?.[1] ?? body.match(/padding-left: calc\([\d.]+em \+ (\w+)\)/)?.[1], ink: body.match(/opacity: ([\d.]+)/)?.[1] };
     };
-    const month = size('index-viewers.css', '.month-year');
+    const month = size('index.css', '.month-year');
     assert.deepEqual(month, { mark: '0.7em', gap: '5px', ink: '0.6' }, 'premise: the month’s mark was read');
     assert.deepEqual(size('index-team.css', '.team-week-text > span:last-child'), month, 'Team View’s week');
     assert.deepEqual(size('admin.css', '.week-nav-label'), month, 'Admin’s week');

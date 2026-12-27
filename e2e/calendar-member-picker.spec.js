@@ -114,7 +114,7 @@ test('calendar: the name sheet offers a filter, and picking a filtered row still
 // ── CHOOSING ANOTHER NAME MOVES NEITHER MONTH ARROW (v23.39, owner report) ─────────────────────────────
 // The picker once sized to the name it was showing, in one centred row with Prev and Next, so both slid under the
 // reader's thumb as the member changed. IN SATIN (the Calendar's only design since 2.11) the arrows stand at the two
-// ends of the month's heading and the name on the line beneath, as wide as the name it holds (index-loading.css hides
+// ends of the month's heading and the name on the line beneath, as wide as the name it holds (index.css hides
 // its sizer there). So what is held is the thing the owner reported: the arrows, and the name on one line.
 // Each name is measured two frames after it is picked. Until 24 Dec 2026 it was measured in the same breath, while the
 // redraw had these controls out of the page: every box read 0, "one width, one place" was true of nothing at all, and

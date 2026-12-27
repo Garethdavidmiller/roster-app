@@ -915,6 +915,7 @@ roster-app/
 │   ├── tips-content.test.mjs ← every page's tips in the shape their renderer needs
 │   ├── glossary.test.mjs ← the words, and which panels link to them
 │   ├── changed-specs.test.mjs ← which browser tests a pull request changed (scripts/changed-specs.mjs)
+│   ├── tests-for.test.mjs ← `npm run test:for` reads the right tests, pages and lanes out of the code
 │   ├── workflow-hygiene.test.mjs ← the CI workflows: pins, timeouts, permissions
 │   ├── guide-app-parity.test.mjs ← the Staff & Admin Guide against the app's lists
 │   ├── guide-colour-parity.test.mjs ← the guide palettes against the app's
@@ -1041,6 +1042,7 @@ roster-app/
 │   ├── server-identity.mjs ← a reused server must prove it is this checkout's
 │   ├── flaky-reporter.mjs ← names retry-only passes; fails a PR's run on one
 │   ├── touch-projects.js ← `TOUCH_PROJECTS`; imports nothing
+│   ├── changed-pages.js ← `E2E_PAGES`: a run told which pages changed opens no others
 │   ├── click-once.js ← `clickInView`'s fallback never clicks twice
 │   ├── helpers.js ← shared helpers, the session seeders among them
 │   ├── satin-density.spec.js ← the space a phone screen spends
@@ -1080,7 +1082,7 @@ roster-app/
 │   ├── generate-sri.mjs ← the Mammoth build's SRI hash (`--apply` patches huddle.js)
 │   ├── classic-scripts.mjs / doc-stamps.mjs ← the classic page scripts; the stamped documents and their check
 │   ├── module-exports.mjs ← what each module exports, and this file's export format
-│   ├── update-ratchets.mjs ← `npm run ratchets:update`: lowers the ratchet tests' figures, never raises one
+│   ├── update-ratchets.mjs ← `npm run ratchets:update`: lowers the ratchet tests' figures; `--raise` one, by its rule and with a reason
 │   ├── ratchet-rules.mjs ← how those ratchets measure and round
 │   ├── audit-functions-deps.sh ← the Functions' production-dependency audit
 │   ├── signed-in.mjs ← `npm run test:signed-in`: emulators and accounts, then Playwright
@@ -1101,6 +1103,7 @@ roster-app/
 │   ├── wording-lost.mjs ← `npm run wording:lost`: every word a wording change took off a page; run before a plain-English pass merges
 │   ├── repo-files.mjs ← THE ONE LISTING of the repository's files, for a check that reads them all
 │   ├── changed-specs.mjs ← the browser tests a pull request changed, for computer Safari
+│   ├── tests-for.mjs ← THE answer to “which tests does this change need?” (`npm run test:for`)
 │   ├── remove-after.mjs ← `npm run expiries`: every `@removeAfter` tag, soonest first
 │   ├── refresh-visual-baselines.mjs ← `npm run test:visual:refresh`: only the failed baselines
 │   ├── refresh-baselines-from-pr.mjs ← `npm run test:visual:from-pr <PR>`: the same, from a PR's artifacts

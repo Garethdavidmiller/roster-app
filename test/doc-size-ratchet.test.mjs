@@ -33,8 +33,8 @@
  *
  * - **Over its cap:** first take OUT what has stopped being true or has become history — a finished
  *   plan, a "until v24 this did X" story, a fact also stated in a module header or another document.
- *   Only then, if the growth is real content, RAISE the cap in the same commit, with a one-line reason
- *   beside it. Raising is allowed; raising silently is what this prevents.
+ *   Only then, if the growth is real content, RAISE the cap in the same commit, by the rule and with its reason:
+ *   `npm run ratchets:update -- --raise 'docs/X.md' --why '…'`. Raising silently is what this prevents.
  * - **Too far under its cap:** a cap more than 1,000 characters (`SLACK`, one rounding step) above what
  *   the rule below gives must come down to that figure, or the saving is banked as room for the next story.
  * - **No cap at all:** a new document — give it one by the same rule.
@@ -48,7 +48,7 @@
  * real; the reason is then "N new modules".
  *
  * **The figures are written by `npm run ratchets:update`**: it lowers a cap the second test below would
- * refuse, gives a new document its cap, deletes a gone one's, and never raises one or touches its reason.
+ * refuse, gives a new document its cap, deletes a gone one's, and raises one only by `--raise`.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -84,9 +84,9 @@ const CAPS = {
     '.claude/skills/leaver/SKILL.md':         7_000,
     '.claude/skills/new-notice/SKILL.md':     8_000,   // 21 Dec 2026: each notice's @removeAfter tag replaces remembering the monthly cleanup (new content)
     '.claude/skills/new-starter/SKILL.md':   15_000,
-    'README.md':                             19_600,   // 24 Dec 2026: RAISED 18,300 -> 19,600, how to read a red WebKit job and the rules lane's Java, moved from KNOWN_LIMITATIONS (which fell 15,000). 12 Dec 2026: "a stand-in must behave like what it stands in for" in "The test lanes"
+    'README.md':                             22_000,   // 27 Dec 2026: the test lanes gain npm run test:for, and the size-limit command its --raise
     'design/satin/PAGES.md': 18_600,   // 27 Dec 2026: raised from 17,900 for the Calendar's own section, "Your Period in Numbers". NEW the same day, what only one page has, split out of the design guide
-    'design/satin/SATIN_DESIGN_LANGUAGE.md': 128_700,   // 27 Dec 2026: LOWERED from 129,100: one page's own parts moved to PAGES.md; new are waiting, empty and failed states, movement, lists, tables and bars, the layers, a small change, and a sample form a test runs
+    'design/satin/SATIN_DESIGN_LANGUAGE.md': 135_000,   // 27 Dec 2026: the rule's room, after six raises in five days, each for a rule the owner asked for
     'docs/A11Y_BASELINE.md':                 10_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
     'docs/AL_WORKBOOK.md':                  51_000,   // 24 Dec 2026: lowered, trimmed to what a reader needs today.
     'docs/ARCHITECTURE.md':                  18_000,   // 24 Dec 2026: lowered, the deleted documents' list is docs/archive/README.md's alone.
@@ -95,8 +95,8 @@ const CAPS = {
     'docs/CALENDAR_DATA.md':                 16_600,   // 17 Dec 2026: invariants 3, 4, 11, 16, 17, 20 restated by the Calendar check (access gate on the leave read, no-answer keeps the own copy, months stamped as answered)
     'docs/DATA_MODEL.md':                    53_000,   // 30 Nov 2026: the alAllowances collection and alUploads.allowances
     'docs/DECISION_MAP.md':                  12_500,   // 24 Dec 2026: new (the whole-app audit). A row a decision; a full map loses its least-asked row, not its cap.
-    'docs/DECISIONS.md':                    40_200,   // 25 Dec 2026: RAISED 39,500 -> 40,200, the test audit's findings and the owner's answer on reference pictures, moved from ROADMAP.md.
-    'docs/FILE_INDEX.md':                   154_200,   // the ONE catalogue, so it grows with every new module or suite. 27 Dec 2026: raised from 154,160 for how the payslip check keeps a match; raised from 154,060 for what the payslip check keeps to ask about; raised from 153,600 for file-drop.js and onNewDay, and for the payslip check's names; raised from 152,800 for "Your Period in Numbers" (two modules, two suites); raised from 152,550 for the commit hook, the type-check gate and the pictures script, each run by a test at last; from 152,000 for the double-tap module and its two suites, then for the Operations audit's exports and settings-pay-data-card.js; raised from 150,000 for the Pay files split up. 24 Dec 2026: lowered from 219,000, every row cut to what the file is and its one trap.
+    'docs/DECISIONS.md':                    43_000,   // 27 Dec 2026: the rule's room, after four raises in five days
+    'docs/FILE_INDEX.md':                   162_000,   // 27 Dec 2026: the one catalogue, so it grows with every module: the rule's room, in place of a raise for each
     'docs/GUIDE_SOURCES.md':                146_500,   // 25 Dec 2026: RAISED 142,000 -> 146,500: seven sourced FIP rows, a second Conflict, and a fact check's findings
     'docs/NEW_LINK_START.md':                9_000,   // 24 Dec 2026: trimmed to what a reader needs today, in the layout of the same day's split.
     'docs/OPERATIONS_RARE.md':               11_500,   // 24 Dec 2026: trimmed to what a reader needs today, in the layout of the same day's split.
@@ -130,7 +130,7 @@ test('every document is at or under its cap', () => {
     assert.deepEqual(over, [],
         `these documents have grown past their caps:\n  ${over.join('\n  ')}\n` +
         'Take out what has become history first (git log holds it). If the growth is real content, ' +
-        'raise the cap in this commit with a one-line reason — see this file\'s header.');
+        'raise the cap by its rule: npm run ratchets:update -- --raise \'<the document>\' --why \'…\' (this file\'s header).');
 });
 
 test('and no cap is quietly generous — a shrunk document brings its cap down', () => {

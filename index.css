@@ -3,11 +3,16 @@
 
    SEVEN FILES, ONE STYLESHEET (3 Dec 2026). This file opens it, with the page's chrome, controls, prompt
    strips, month grid and legend; the rest is in index-layouts, -team, -print, -panels, -viewers and
-   -loading.css, cut at component borders with no rule changed, so that each component has a size cap of
-   its own (stylesheet-ratchet.test.mjs). A page links all seven, in that order and one after another
+   -loading.css, cut at component borders, so that each component has a size cap of its own
+   (stylesheet-ratchet.test.mjs). A page links all seven, in that order and one after another
    (`STYLESHEET_PARTS`, scripts/app-pages.mjs, which page-contract-parity.test.mjs checks each page
    against): the link order IS the cascade, as the one file's line order was, so never reorder them, and
-   move rules between them only as whole blocks. Not `@import`: that fetches the parts one after another. */
+   move rules between them only as whole blocks. Not `@import`: that fetches the parts one after another.
+
+   EACH PART'S LOOK IS IN ONE FILE (27 Dec 2026; Satin's rules had closed index-loading.css, a second home
+   for every part). A part's section says what it is on every medium, then what a screen draws of it, in the
+   `@media screen` block that ends the section: a new rule goes there. Paper is index-print.css's, the wide
+   and short windows index-layouts.css's, Windows High Contrast the end of index-loading.css. */
 
         /* In-app error banner (replaces alert()) */
         .error-banner {
@@ -24,6 +29,10 @@
 
         .error-banner.visible {
             display: block;
+        }
+
+        @media screen {
+            .error-banner.visible { margin: 0 0 8px; padding: 10px 14px; border-radius: 14px; background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
         }
 
         /* Calendar render error — shown inside #calendarDisplay if buildCalendarContainer throws */
@@ -101,10 +110,30 @@
 
         .title-icon:active { transform: scale(var(--press-scale)); }
 
+        @media screen {
+            body.roster-page { background: var(--primary-blue); }
+            .header > .header-right:empty { display: none; }
+            .sp-brand { display: flex; flex-direction: column; min-width: 0; }
+            html:has(> body) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+            .title-icon:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
+            .sp-name { white-space: normal; overflow: visible; text-overflow: clip; }
+            @media screen and (min-width: 768px) and (min-height: 501px), screen and (min-width: 1024px) {
+                body.roster-page { padding-top: max(16px, env(safe-area-inset-top)); }
+                .header { min-height: 0; }
+            }
+            body.roster-page.roster-page { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+        }
+
+        /* THE SKIP LINK TO THE MENU (index.html says why): clipped until it has focus, then a white pill at the window's
+           top left, over the page and the rail; beside the rail only, where the menu is the last Tab stop. */
+        .skip-link { position: fixed; top: 16px; left: 16px; z-index: calc(var(--z-drawer) + 1); display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: var(--radius-button); background: white; box-shadow: var(--shadow-3); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
+        .skip-link:not(:focus) { width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; white-space: nowrap; clip-path: inset(50%); }
+        body:not(.sp-rail) .skip-link { display: none; }
+
         /* TODAY CELL PULSE — an animated gold glow only. No transform: scale: an enlarged cell overlapped its grid neighbours
            mid-animation, which read as jitter on mobile. THE SHADOW ITSELF IS ANIMATED, never a custom property it reads: Safari
            did not pass the changing number on, so the pulse ran and an iPhone showed nothing (22 Dec 2026). A keyframe beats
-           Satin's resting Today (index-loading.css) at any weight, and with no 100% it ends on that shadow, whatever it is. The
+           the resting Today (below) at any weight, and with no 100% it ends on that shadow, whatever it is. The
            rings are restated because a shadow is one value; the glow SPREADS, or the 3.5px ring would cover it. */
         @keyframes todayPulse {
             0%  { box-shadow: 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold), 0 4px 12px -3px transparent; }
@@ -143,7 +172,7 @@
             flex-shrink: 0;
         }
         /* The five actions (Team · AL · Travel · Admin · Pay) are the bar's: index.html draws them
-           there, and the end of index-loading.css styles them. */
+           there, and the end of this section styles them. */
 
         .controls .control-group--stacked {
             flex-direction: column;
@@ -156,7 +185,7 @@
         }
         /* THE SELECT MUST FOLLOW THE GROUP, or it overflows both arrows. `align-self: stretch`, NOT `max-width:
            100%` (a percentage against a shrink-to-fit parent resolves as `none` — calendar-controls-parity 3). One
-           width whoever it shows, but in Satin, where the pill fits its name (index-loading.css). */
+           width whoever it shows, but in Satin, where the pill fits its name (`.sp-sub .fieldpick`). */
         .controls .control-group--stacked select,
         .controls .control-group--stacked .fieldpick { align-self: stretch; }
 
@@ -184,7 +213,30 @@
             color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.015em;
         }
         .controls select:not(.fieldpick-native) { background-image: var(--caret-chevron); }
-        .controls .fieldpick { justify-items: start; align-content: center; padding-right: 4px; }   /* its chevron follows the name (index-loading.css) */
+        .controls .fieldpick { justify-items: start; align-content: center; padding-right: 4px; }   /* its chevron follows the name (below) */
+
+        @media screen {
+            .controls { display: none; align-items: stretch; gap: 0; padding: 14px 16px 6px; }
+            #navRow { display: flex; align-items: center; gap: 10px; width: 100%; }
+            .controls .fieldpick .fieldpick-face { text-align: left; line-height: 1.2; }
+            .controls .fieldpick .fieldpick-face::after { content: ''; display: inline-block; width: 0.8em; height: 0.8em; margin-left: 7px; vertical-align: 0.05em; background: var(--caret-chevron) no-repeat center / contain; }
+            body.roster-page .sp-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: grid; align-items: start; padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); background: var(--primary-blue); border-top: 1px solid var(--on-navy-hairline); box-shadow: var(--shadow-up); }
+            body.roster-page .sp-bar button { --k: var(--blue-sky); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; align-self: start; gap: 5px; height: auto; min-height: 56px; padding: 4px 0 2px; border: 0; border-radius: var(--radius-button); background: none; box-shadow: none; color: var(--on-navy-muted); font-size: var(--type-badge); font-weight: 600; letter-spacing: 0; }
+            /* Equal columns until a word needs more: at 2× text Travel and Admin, the bar’s widest words, are 65–68px, over an equal column at 320px and within 2px of the next word at 360px on CI’s fonts. min-content widens only the column whose word needs it; the 3px each side keeps 6px between words, and the five still fit 320px (e2e/calendar-phone-layout.spec.js → the bar's five). */
+            .sp-bar:not(.sp-selbar) { grid-template-columns: repeat(5, minmax(min-content, 1fr)); }
+            body[data-app-page="calendar"] .sp-bar:not(.sp-selbar) > button { padding-inline: 3px; }
+            body .sp-bar button.al-btn { --k: var(--al); }
+            body .sp-bar button.admin-btn { --k: var(--primary-blue); }
+            body .sp-bar button.pay-btn { --k: var(--green); }
+            .sp-bar .btn-ico { width: 36px; height: 30px; display: grid; place-items: center; font-size: 17px; line-height: 1; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); border-radius: 10px; flex: none; }
+            .sp-bar button > span:not([aria-hidden="true"]):not(.btn-ico) { line-height: 1.15; }
+            body.roster-page .sp-bar button:focus-visible { outline: var(--focus-outline-light); outline-offset: -2px; }
+            body .sp-bar button.travel-btn { --k: var(--indigo); }
+            body .sp-bar[hidden] { display: none; }
+        }
+
+        /* THE HAND OVER EVERY BUTTON: the bar's five stand outside `.controls`, whose buttons take it there. */
+        body.roster-page .sp-bar button { cursor: pointer; }
 
         .swipe-hint {
             transition: color var(--dur-slower) var(--ease-standard);   /* calendar-swipe-hint.js reads this back (`dismissSwipeHint`), and hides the line once it has run */
@@ -198,7 +250,7 @@
 
         /* ── The one-off prompt strips: install · notifications ──────────────────────────────────
            The calendar's only dismissable OFFERS, one treatment so the two never look like different things
-           (`install-prompt.js`: only one is ever on screen). Its surface and colours are Satin's, index-loading.css. */
+           (`install-prompt.js`: only one is ever on screen). */
         .top-prompt {
             /* ── The one flag JS reads off this rule: these strips are MOBILE-ONLY, and `install-prompt.js`
             must know before `preventDefault()` on `beforeinstallprompt`, or a desktop gets no offer at all.
@@ -243,7 +295,7 @@
             touch-action: manipulation;
             flex-shrink: 0;
             line-height: 1;
-            width: 36px;    /* a disc; its 44px reach is the ::before in index-loading.css */
+            width: 36px;    /* a disc; its 44px reach is the ::before below */
             height: 36px;
             padding: 0;
             border-radius: 50%;
@@ -265,6 +317,20 @@
             order: 1;
             background: color-mix(in oklab, var(--primary-blue) 7%, white);
             color: var(--primary-blue);
+        }
+
+        @media screen {
+            #swipeHint { background: var(--surface); color: var(--text-light); font-size: var(--type-badge); text-align: center; order: 1; padding: 0 16px 8px; }
+            .top-prompt-steps strong { color: var(--primary-blue); }
+            .top-prompt-later, .top-prompt-action { flex: 1 1 0; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-button); font-size: var(--type-button); font-weight: 600; }
+            .top-prompt:has(> .top-prompt-dismiss) .top-prompt-text { flex: 1 1 calc(100% - 52px); align-self: center; }
+            .top-prompt-dismiss::before { content: ''; position: absolute; inset: -4px; }
+            /* A strip shown above the month joins it under a hairline. Asked by the HIDE path (`display: none` or `hidden`), so a
+               strip shown any way joins. */
+            @media (max-width: 1023px) {   /* where a strip can be seen (index-layouts.css hides it from 1024px): a tablet turned sideways keeps its corners */
+                .top-prompt:not([hidden]):not([style*="none"]) ~ #calendarDisplay .calendar-container { border-radius: 0; border-top: 1px solid var(--border-light); padding-top: 12px; }
+                .top-prompt:not([hidden]):not([style*="none"]) ~ #calendarDisplay .team-view-container { border-radius: 0 0 var(--radius-panel) var(--radius-panel); border-top: 1px solid var(--border-light); }
+            }
         }
 
         .controls select:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }   /* a button's is shared-base.css's */
@@ -305,9 +371,26 @@
             .calendar-container:active { cursor: default; }
         }
         
+        /* The month's name opens the jump, so it looks tappable. */
         .month-year {
             font-weight: 700;
             color: var(--primary-blue);
+            cursor: pointer;
+            border-radius: var(--radius-xs);
+            padding: 2px 6px;
+            transition: background var(--dur-med);
+        }
+        /* The mark is every picker's chevron: "▾" is not in Inter, so each device drew its own. U+2060 has no
+           width and allows no break before it, so the mark never drops alone onto the next line; the padding
+           is its footprint: the mark and the gap Team View's and Admin's week headings give theirs. */
+        .month-year::after {
+            content: '\2060';
+            padding-left: calc(0.7em + 5px);
+            background: var(--caret-chevron) right center / 0.7em no-repeat;
+            opacity: 0.6;
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .month-year:hover { background: color-mix(in srgb, var(--primary-blue) 7%, transparent); }
         }
 
         .week-info {
@@ -316,6 +399,57 @@
             color: var(--text-mid);
             margin: 1px 0 0;
         }
+
+        @media screen {
+            .calendar-container { padding: 14px 12px 6px; }
+            .calendar-header { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; gap: 6px; border-bottom: 0; margin: 0 0 10px; padding: 0; }
+            .month-year { font-size: var(--type-title); letter-spacing: -0.02em; line-height: 1.15; }
+            .calendar-header button#prevMonth, .calendar-header button#nextMonth, .calendar-header > button.sp-ghost[data-slot="prev"], .calendar-header > button.sp-ghost[data-slot="next"] { width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 0; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); box-shadow: none; font-size: var(--type-title); font-weight: 600; line-height: 1; }
+            @media (max-width: 359px) {
+                .calendar-container { padding-left: 8px; padding-right: 8px; }
+            }
+            body[data-app-page="calendar"] .calendar-container { border-radius: var(--radius-panel) var(--radius-panel) 0 0; background: var(--surface); }
+            /* THE CARD ENDS ON ITS CURVE WHEN THE KEY HAS GONE (drawing audit D8): only the legend carried the sheet's bottom
+               corners, so every state that hides it ended square. The last piece shown takes them; a piece is hidden by `hidden`
+               (calendar-lock-slot.js) or its module's inline `display: none`, and both are asked. */
+            .container:has(> #calendarLegend:is([hidden], [style*="none"])):has(> #swipeHint:is([hidden], [style*="none"])) > #calendarDisplay > .calendar-container { border-bottom-left-radius: var(--radius-panel); border-bottom-right-radius: var(--radius-panel); }   /* the foot alone: a strip above may have squared the top */
+            .container:has(> #calendarLegend:is([hidden], [style*="none"])) > #swipeHint:not([hidden]):not([style*="none"]) { border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
+            body[data-app-page="calendar"] .calendar-header { row-gap: 0; }
+            .sp-sub { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 0; }
+            .sp-sub .week-info { margin: 0; font-size: var(--type-label); }
+            .sp-sub .sp-dot { color: var(--border-mid); font-weight: 700; }
+            .sp-sub > .control-group { display: flex; }
+            .sp-sub .fieldpick { width: fit-content !important; max-width: 100%; min-height: 28px; margin: 0; justify-items: start; align-content: center; line-height: 1.2; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; height: auto; padding: 0 10px 0 12px; border: 0; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-mid); }
+            .sp-sub .fieldpick:focus-visible { box-shadow: inset 0 0 0 1px var(--border-mid), var(--focus-ring); }   /* its own shadow above out-ranks the shared rule's ring, as Admin's did */
+            .sp-sub .fieldpick .fieldpick-face { text-align: left; white-space: normal; overflow: visible; overflow-wrap: anywhere; }   /* a long name in larger text takes a second line, as Admin's does, never the screen's edge */
+            .sp-sub .fieldpick .fieldpick-sizer { display: none; }
+            .sp-sub .fieldpick .fieldpick-face::after { content: ''; display: inline-block; width: 0.62em; height: 0.75em; margin-left: 7px; vertical-align: -0.02em; background: var(--caret-chevron-small) no-repeat center / contain; }   /* Admin's pill's mark */
+            .calendar-header button#prevMonth, .calendar-header button#nextMonth, .month-year, .sp-sub .fieldpick { position: relative; }
+            .calendar-header button#prevMonth::before, .calendar-header button#nextMonth::before { content: ''; position: absolute; inset: -4px; }
+            .month-year::before { content: ''; position: absolute; inset: -15px -4px -1px; }
+            .sp-sub .fieldpick::before { content: ''; position: absolute; inset: -1px -4px -15px; }
+            body[data-app-page="calendar"] .calendar-header > .sp-title { display: contents; }
+            body[data-app-page="calendar"] .calendar-header > .sp-title > .month-year, body[data-app-page="calendar"] .calendar-header > .sp-title > .week-info { grid-column: 2; grid-row: 1; justify-self: center; min-width: 0; }
+            .calendar-header > .sp-title > .sp-sub { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
+            body[data-app-page="calendar"] .calendar-header > #prevMonth, body[data-app-page="calendar"] .calendar-header > #nextMonth, body[data-app-page="calendar"] .calendar-header > .sp-ghost { grid-row: 1; }
+            .calendar-header .sp-sub.sp-stack { flex-direction: column; gap: 0; }
+            .calendar-header .sp-sub.sp-stack .sp-dot { display: none; }
+            .calendar-header button#prevMonth[aria-disabled="true"], .calendar-header button#nextMonth[aria-disabled="true"], body .calendar-header button.sp-ghost[data-slot][aria-disabled="true"] { background: none; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-light); opacity: 1 !important; }
+            /* ── THE WAY BACK TO NOW, on the heading's quiet line: Admin's recipe (admin.css → `.sp-sub #thisWeekBtn`), so the three
+               pages read alike. In the weeks' place on the Calendar (`sp-away`: undrawn, kept for paper), under the dates on every
+               week in Team View, so neither grid moves. 28px drawn, 44px reached: downwards, as the name's is. ── */
+            .sp-sub.sp-away .week-info { display: none; }
+            body[data-app-page="calendar"] :is(.back-now, .now-line) { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; margin: 0; padding: 0; border: 0; border-radius: var(--radius-xs); background: none; box-shadow: none; font: 600 var(--type-label)/1.3 var(--font-sans); white-space: nowrap; }
+            .now-line { color: var(--text-mid); }
+            .now-line::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--accent-gold); }
+            .back-now { position: relative; color: var(--primary-blue); cursor: pointer; touch-action: manipulation; }
+            .back-now > span { font-size: var(--type-small); }
+            .back-now::before { content: ''; position: absolute; inset: -1px -6px -15px; }
+        }
+
+        /* The hand over the month's arrows too. One with nowhere further to go does nothing, and keeps the plain pointer. */
+        .calendar-header button#prevMonth, .calendar-header button#nextMonth { cursor: pointer; }
+        .calendar-header button#prevMonth[aria-disabled="true"], .calendar-header button#nextMonth[aria-disabled="true"] { cursor: default; }
 
         .calendar-grid {
             display: grid;
@@ -422,7 +556,45 @@
 
         @media print { .day-number { text-align: center; width: 100%; display: block !important; visibility: visible !important; margin: 0 !important; padding: 0 !important; } }
 
-        /* PAPER'S CELL: on screen index-loading.css draws the day another way and hides this badge, the time and the markers. */
+        @media screen {
+            .calendar-day { --k: var(--border-mid); --ink: var(--text-dark); position: relative; display: block; container-type: inline-size; min-height: 70px; padding: 0; overflow: clip; text-align: center; background: color-mix(in oklab, var(--k) 16%, white); border: 1px solid color-mix(in oklab, var(--k) 46%, white); border-radius: 10px; box-shadow: none; transform: none; }
+            .calendar-day.rest-day { background: transparent; border-color: var(--border-mid); --ink: var(--text-light); }
+            .calendar-day.other-month { opacity: 1; background: none; border-color: transparent; }
+            .calendar-day.other-month .day-number { color: var(--text-light); font-weight: 400; }
+            .day-number { position: absolute; top: 6px; left: 6px; width: auto; margin: 0; padding: 0 !important; font-size: var(--type-badge); font-weight: 700; line-height: 1; color: var(--text-dark); text-align: left; font-variant-numeric: tabular-nums; }
+            .calendar-day.rest-day .day-number { color: var(--text-light); }
+            .calendar-day .shift-badge, .calendar-day .shift-time, .calendar-day::before { display: none; }
+            .sf-glyph, .sf-corner { position: absolute; top: 5px; right: 5px; font-size: 9px; line-height: 1; }
+            .calendar-day.christmas-day:not(.calendar-fetching *):has(.sf-end, .sf-raw)::after { top: 5px !important; right: 5px; bottom: auto !important; left: auto; transform: none !important; font-size: 9px !important; }
+            .calendar-day.christmas-day:has(.sf-end, .sf-raw) > .sf-glyph { display: none; }
+            .sf-body { display: flex; flex-direction: column; align-items: center; line-height: 1.1; font-variant-numeric: tabular-nums; position: static; margin-top: 22px; padding-bottom: 2px; }
+            .sf-body [data-t]::before { content: attr(data-t); }
+            .sf-kind, .sf-word { font-size: var(--type-badge); font-weight: 600; color: var(--ink); margin-bottom: 3px; letter-spacing: -0.02em; }
+            .sf-start, .sf-end { font-size: var(--type-label); font-weight: 600; color: var(--primary-blue); letter-spacing: -0.015em; }
+            .sf-raw { font-size: var(--type-badge); font-weight: 600; color: var(--ink); letter-spacing: -0.02em; max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+            .calendar-day.today { z-index: 2; overflow: visible; box-shadow: 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold), 0 4px 12px var(--gold-glow); }
+            .calendar-day.today .day-number { top: 4px; left: 3px; padding: 2px 3px !important; border-radius: var(--radius-pill); background: var(--primary-blue); color: var(--accent-gold); }
+            @media (max-width: 359px) {
+                .sf-glyph { display: none; }
+                .sf-start, .sf-end { font-size: var(--type-small); letter-spacing: -0.02em; }
+                .calendar-grid { gap: 3px; }
+                .day-number { left: 5px; }
+            }
+            /* A DAY'S WORDS SHRINK TO FIT IT, NEVER CUT (owner, 16 Dec 2026; drawing audit D2): under larger text "15:15" read
+               "5:15" and "Absent" "bsen" in a day that clips. The day is a size container and each drawn line (`::before`) takes
+               min(its size, a share of the day): a time is 2.80× its size across, the widest word ("Assess", tightened 0.02em)
+               3.39×, each cap 2% spare. At the normal size no phone reaches a cap (320px: 13.3px a time, 11px a word).
+               e2e/calendar-phone-layout.spec.js → "no day's words are cut", at 1.15, 1.3 and 1.5× text. */
+            .sf-kind::before, .sf-word::before { font-size: min(1em, 29cqi); }
+            .sf-start::before, .sf-end::before { font-size: min(1em, 35cqi); }
+            /* …AND A CORNER MARK NEVER SITS ON THE DATE (D6: ✂️ over "12" under larger text). In a day narrow FOR ITS TEXT (an
+               em container query below the 2.4em a 320px day measures at 1×) the mark steps down under the date — the date's
+               drawn line is 11/9 × 1.21 of the mark's size, so 1.5 of it — and the words clear the mark's foot (6px + 2.5 × 9/16
+               of the day's em). The shift's own emoji only repeats the word, and goes, as under 360px. */
+            @container (max-width: 2.25em) { .calendar-day > .sf-glyph { display: none; } .calendar-day > .sf-corner { top: calc(6px + 1.5em); } .calendar-day:has(> .sf-corner) > .sf-body { margin-top: calc(8px + 1.41em); } }
+        }
+
+        /* PAPER'S CELL: on screen the block above draws the day another way and hides this badge, the time and the markers. */
         .shift-badge {   /* the shared badge (shared-header.css), as wide as its cell */
             justify-content: center;
             gap: 4px;
@@ -482,3 +654,10 @@
 
         .legend-text { white-space: nowrap; font-size: var(--type-small); font-weight: 600; color: var(--text-mid); }
         @media print { .legend-text { font-weight: 600; font-size: inherit !important; color: inherit !important; } }
+        @media screen {
+            .legend { border-top: 1px solid var(--border-light); border-radius: 0 0 var(--radius-panel) var(--radius-panel); padding: 7px 10px 8px; }   /* 667px of phone holds five weeks, the key and the bar */
+            .legend-color { --k: var(--border-mid); width: 13px; height: 13px; border-radius: 4px; border-width: 1px; background: color-mix(in oklab, var(--k) 16%, white); border-color: color-mix(in oklab, var(--k) 46%, white); }
+            .legend-color.rest { background: var(--surface); border: 1px solid var(--border-mid); }
+            .legend-color.today { background: var(--surface); border: 0; box-shadow: inset 0 0 0 2.5px var(--accent-gold); }
+            body[data-app-page="calendar"] .legend { order: 2; background: var(--surface); }
+        }

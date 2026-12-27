@@ -569,7 +569,7 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn, openPeriod, warmPeriod }
     // says nothing changed. The colour, the emoji and the spoken sentence still say the kind.
     const body = timed ? shift : word;
     const el = document.createElement('span');
-    // `ddc-badge` and NOT `shift-badge`: that is a CALENDAR CELL's, sized for paper and hidden on screen (index-loading.css),
+    // `ddc-badge` and NOT `shift-badge`: that is a CALENDAR CELL's, sized for paper and hidden on screen (index.css),
     // which would take the pill away here. The COLOUR classes are colour-only (shared.css), so the panel takes those.
     el.className = `ddc-badge ${cls}`;
     const ic = document.createElement('span');
@@ -690,7 +690,7 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn, openPeriod, warmPeriod }
   }
 
   /**
-   * THE CHANGE: the badge the grid would have drawn for what the roster gave, struck through (index-loading.css). What
+   * THE CHANGE: the badge the grid would have drawn for what the roster gave, struck through (index-panels.css). What
    * the day is NOW is the card above it, with its "Changed" chip. Shown only when an override changed the day — or, on
    * Christmas leave, which nobody changed, as what the day "would have been": not struck, and with no chip. Real
    * elements with `textContent`, never `innerHTML`: markup stashed in a `data-` attribute is an injection surface.
@@ -781,7 +781,7 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn, openPeriod, warmPeriod }
     btn.onclick = go && (() => { detailLb?.close(); whenHistorySettled(go); });
   }
 
-  /** THE SHEET WEARS THE DAY IT OPENED FROM (index-loading.css): its kind's tint, today's gold, and a change's mark.
+  /** THE SHEET WEARS THE DAY IT OPENED FROM (index-panels.css): its kind's tint, today's gold, and a change's mark.
    *  @param {HTMLElement} cell */
   function dressSheet(cell) {
     if (!dayPanel) return;

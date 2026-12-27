@@ -2,7 +2,7 @@
 // @ts-check
 /**
  * update-ratchets.mjs — `npm run ratchets:update` — lowers the six ratchet tests' figures to what each
- * test's own rule allows, and NEVER raises one.
+ * test's own rule allows, and never raises one unless told which and why (`--raise`).
  *
  * ── WHAT IT WRITES ─────────────────────────────────────────────────────────────────────────────
  *
@@ -27,9 +27,9 @@
  * ── WHAT IT REFUSES ────────────────────────────────────────────────────────────────────────────
  *
  * A file OVER its figure is printed as an error naming the file, the figure and the measured value, and
- * its entry is left exactly as it was; the run exits non-zero. Raising a figure is a deliberate human
- * edit with a written reason (each test's header says where), never something a tool does on the way
- * past a red test. For the same reason it does not ADD a figure where a test says a new entry is a
+ * its entry is left exactly as it was; the run exits non-zero. Raising a figure is a deliberate act with a
+ * written reason, one entry at a time (`--raise`, below), never something done on the way past a red
+ * test. For the same reason it does not ADD a figure where a test says a new entry is a
  * decision: a module or stylesheet newly over LARGE_THRESHOLD, or a served script with an `{any}` and no
  * figure (a split moves its source's figure across by hand), is an error too. Other entries in the same
  * run are still written.
@@ -41,7 +41,16 @@
  *
  *   npm run ratchets:update               write every change, name each one; exit 1 on any refusal
  *   npm run ratchets:update -- --check    write nothing; exit 1 if anything would change or is refused
+ *   ... -- --raise '<entry>' --why '<reason>'
+ *                                         raise ONE document's or total's figure to its rule, its reason beside it
  *   ... -- --root <dir>                   run over another tree (test/update-ratchets.test.mjs does)
+ *
+ * ── WHY A RAISE IS WRITTEN HERE TOO (27 Dec 2026) ───────────────────────────────────────────────
+ *
+ * By hand, a figure was raised to exactly what the change needed, so the next change met it again: the two
+ * suites 41 times, the comments 27 and the documents 32 in 85 releases, each on a line two sessions both edit.
+ * So a raise gives the room the rule gives a new figure. The newest reason replaces the last: git keeps those. The
+ * modules' and stylesheets' figures are not raised here (once each in the same time): there, look for what to move.
  *
  * Importing this module writes nothing; only running it as a script does.
  */
@@ -61,7 +70,8 @@ import {
  *         | { type: 'add', key: string, to: number, measured: number }} Change
  * @typedef {{ changes: Change[], errors: string[] }} Plan
  * @typedef {{ test: string, table: string, align: 'left' | 'right', unit: string,
- *             plan: (entries: Entry[], root: URL) => Plan }} Table
+ *             plan: (entries: Entry[], root: URL) => Plan,
+ *             rule?: (key: string, root: URL) => number }} Table  `rule`: what a raise writes, where one may be made here
  */
 
 // ── READING A TABLE ──────────────────────────────────────────────────────────────────────────────
@@ -211,11 +221,13 @@ export const TABLES = [
     { test: 'test/any-ratchet.test.mjs', table: 'OPT_OUT_CEILINGS', align: 'left', unit: 'opt-outs',
         plan: exactPlan(countOptOuts, 'checker opt-outs') },
     { test: 'test/doc-size-ratchet.test.mjs', table: 'CAPS', align: 'right', unit: 'characters',
-        plan: docPlan() },
+        plan: docPlan(), rule: (f, root) => docCapFor(countChars(readRepoFile(f, root))) },
     { test: 'test/test-size-ratchet.test.mjs', table: 'CAPS', align: 'left', unit: 'lines',
-        plan: totalPlan({ names: Object.keys(TEST_SUITES), measure: suiteLines, capFor: suiteCapFor, what: 'test suite', unit: 'lines' }) },
+        plan: totalPlan({ names: Object.keys(TEST_SUITES), measure: suiteLines, capFor: suiteCapFor, what: 'test suite', unit: 'lines' }),
+        rule: (suite, root) => suiteCapFor(suiteLines(suite, root)) },
     { test: 'test/comment-size-ratchet.test.mjs', table: 'CAPS', align: 'left', unit: 'comment lines',
-        plan: totalPlan({ names: Object.keys(COMMENT_SCOPES), measure: scopeCommentLines, capFor: commentCapFor, what: 'comment scope', unit: 'comment lines' }) },
+        plan: totalPlan({ names: Object.keys(COMMENT_SCOPES), measure: scopeCommentLines, capFor: commentCapFor, what: 'comment scope', unit: 'comment lines' }),
+        rule: (scope, root) => commentCapFor(scopeCommentLines(scope, root)) },
 ];
 
 // ── WRITING A TABLE ──────────────────────────────────────────────────────────────────────────────
@@ -282,11 +294,7 @@ export function applyChanges(lines, table, changes) {
             if (!(c.to < e.value)) throw new Error(`refusing to write ${c.key}: ${e.value} → ${c.to} is not a lowering`);
             lines[e.line] = rewriteFigure(lines[e.line], c.to, table.align);
         } else if (c.type === 'remove') {
-            const m = /** @type {RegExpExecArray} */ (ENTRY.exec(lines[e.line]));
-            let end = e.line + 1;
-            // A trailing comment's continuation lines sit deeper than the row, under its `//`.
-            const indentOf = (/** @type {string} */ l) => l.length - l.trimStart().length;
-            if (m[6].startsWith('//')) while (end < t.close && /^\s+\/\//.test(lines[end]) && indentOf(lines[end]) > m[1].length) end++;
+            const end = endOfEntry(lines, e);
             lines.splice(e.line, end - e.line);
             const above = lines[e.line - 1] ?? '';
             if (/^\s+\/\//.test(above) && e.line - 1 > t.open) {
@@ -306,6 +314,40 @@ function describe(table, c) {
     if (c.type === 'lower') return `${where}: ${c.key} ${c.from} → ${c.to} (measured ${c.measured} ${table.unit})`;
     if (c.type === 'add') return `${where}: ${c.key} added at ${c.to} (measured ${c.measured} ${table.unit})`;
     return `${where}: ${c.key} removed — ${c.why}`;
+}
+
+/** The row after a figure's own and its reason's continuation lines (deeper than the row, each a `//`).
+ *  @param {string[]} lines @param {Entry} e */
+function endOfEntry(lines, e) {
+    const m = /** @type {RegExpExecArray} */ (ENTRY.exec(lines[e.line]));
+    const indentOf = (/** @type {string} */ l) => l.length - l.trimStart().length;
+    let end = e.line + 1;
+    if (m[6].startsWith('//')) while (/^\s+\/\//.test(lines[end] ?? '') && indentOf(lines[end]) > m[1].length) end++;
+    return end;
+}
+
+/**
+ * RAISE ONE FIGURE to its rule, with the reason beside it in place of the last one's.
+ * @param {{ key: string, why: string, root?: URL, now?: Date }} a
+ * @returns {{ from: number, to: number, test: string }}
+ */
+export function raiseFigure({ key, why, root = REPO_ROOT_URL, now = new Date() }) {
+    if (!why.trim() || /[\r\n]/.test(why)) throw new Error('a raise needs its reason, on one line: --why \'what the new lines guard\'');
+    for (const table of TABLES) {
+        const lines = readRepoFile(table.test, root).split('\n');
+        const e = readTable(lines, table.table).entries.find(x => x.key === key);
+        if (!e) continue;
+        if (!table.rule) throw new Error(`${key} is not raised here: ${table.test}'s header says what to do first`);
+        const to = table.rule(key, root);
+        if (!(to > e.value)) throw new Error(`${key} already has its room: ${e.value}, and its rule gives ${to}`);
+        const end = endOfEntry(lines, e);
+        const row = rewriteFigure(lines[e.line], to, table.align);
+        const date = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+        lines.splice(e.line, end - e.line, `${row.slice(0, row.indexOf(',') + 1)}   // ${date}: ${why.trim()}`);
+        writeFileSync(new URL(table.test, root), lines.join('\n'));
+        return { from: e.value, to, test: table.test };
+    }
+    throw new Error(`no figure named '${key}' in any ratchet`);
 }
 
 // ── THE RUN ──────────────────────────────────────────────────────────────────────────────────────
@@ -338,8 +380,8 @@ export function updateRatchets({ root = REPO_ROOT_URL, check = false, log = cons
     for (const c of changes) log(`${check ? 'would change' : 'changed'}  ${c}`);
     for (const n of notes) log(`note  ${n}`);
     for (const e of errors) {
-        warn(`ERROR  ${e}. Left as it is: raising a figure is a deliberate edit with a reason beside it `
-            + '(the test\'s header says how).');
+        warn(`ERROR  ${e}. Left as it is: a raise is a deliberate act with a reason beside it `
+            + '(the test\'s header says how, and what to try first).');
     }
     if (!changes.length && !errors.length) log('ratchets: every figure is already where its rule puts it — nothing to change.');
     const exitCode = errors.length || (check && changes.length) ? 1 : 0;
@@ -348,13 +390,21 @@ export function updateRatchets({ root = REPO_ROOT_URL, check = false, log = cons
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
     const args = process.argv.slice(2);
-    const at = args.indexOf('--root');
-    const unknown = args.filter((a, i) => a !== '--check' && a !== '--root' && !(at !== -1 && i === at + 1));
-    if (unknown.length || (at !== -1 && !args[at + 1])) {
-        console.error('usage: node scripts/update-ratchets.mjs [--check] [--root <dir>]');
+    /** The word after a flag, taken out of the list; `undefined` when the flag is not there. @param {string} flag */
+    const take = (flag) => { const at = args.indexOf(flag); return at === -1 ? undefined : args.splice(at, 2)[1] ?? ''; };
+    const dir = take('--root'), key = take('--raise'), why = take('--why');
+    const check = args.includes('--check');
+    if (args.some(a => a !== '--check') || dir === '' || key === '' || (key === undefined) !== (why === undefined) || (check && key)) {
+        console.error('usage: node scripts/update-ratchets.mjs [--check] [--root <dir>]\n'
+            + '       node scripts/update-ratchets.mjs --raise <entry> --why <reason> [--root <dir>]');
         process.exit(2);
     }
-    const root = at === -1 ? REPO_ROOT_URL : pathToFileURL(resolve(args[at + 1]) + '/');
-    process.exitCode = updateRatchets({ root, check: args.includes('--check') }).exitCode;
+    const root = dir === undefined ? REPO_ROOT_URL : pathToFileURL(resolve(dir) + '/');
+    if (key === undefined) process.exitCode = updateRatchets({ root, check }).exitCode;
+    else {
+        try {
+            const { from, to, test } = raiseFigure({ key, why: why ?? '', root });
+            console.log(`raised  ${test}: ${key} ${from} → ${to}`);
+        } catch (err) { console.error(`ERROR  ${/** @type {Error} */ (err).message}`); process.exitCode = 1; }
+    }
 }
-

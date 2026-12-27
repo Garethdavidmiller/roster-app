@@ -94,7 +94,7 @@ const HELD = [
     { decision: 'The day panel\'s sentences read left, in line with the rows they are about', words: '29 Nov 2026', file: 'index-panels.css', holds: /#dayDetailChristmas, #selectorCoverLine \{ text-align: left;/ },
     { decision: 'Below 1024px every page but the Calendar is one column, 720px at most', words: '1 Dec 2026 (css-tokens.md)', file: 'shared.css', holds: /--tablet-max-width:\s*720px;[\s\S]*--sub-page-max-width: var\(--tablet-max-width\);/ },
     { decision: 'On a card that turns somebody away, the way back is its strongest link', words: '26 Nov 2026', file: 'shared-login.css', holds: /\.role-card-back \{ color: var\(--primary-blue\); font-weight: 600;/ },
-    { decision: 'Rest is outlined, with no fill', words: 'SATIN_DESIGN_LANGUAGE.md §3.2', file: 'index-loading.css', holds: /\.calendar-day\.rest-day \{ background: transparent; border-color: var\(--border-mid\);/ },
+    { decision: 'Rest is outlined, with no fill', words: 'SATIN_DESIGN_LANGUAGE.md §3.2', file: 'index.css', holds: /\.calendar-day\.rest-day \{ background: transparent; border-color: var\(--border-mid\);/ },
     { decision: 'One set of pale shades on all five guides, the Railcard guide\'s', words: '22 Nov 2026 (guide-pages.md)', file: 'guide-shell.css', holds: /--navy-bg:\s*#eef1f6;/ },
     { decision: 'A guide\'s list of sentences is a list on screen, not a stack of boxes', words: '"a lot of white padding" (25 Dec 2026)', file: 'staff-guide.css', holds: /\.nav-rows \.nav-tip \{[^}]*padding: 0; background: none; box-shadow: none;/ },
     { decision: 'The FIP coupon and Card, side by side: the label is the break, no line between', words: '25 Dec 2026', file: 'fip-guide.css', holds: /\.two-up \.detail-row \+ \.detail-row \{ margin-top: 10px; \}/ },

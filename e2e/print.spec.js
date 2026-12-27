@@ -659,7 +659,7 @@ test('a sign-in box left focused prints as it does unfocused @print', async ({ p
 // exists, and a truncated colleague is unrecoverable.
 // It lives here, in the BLOCKING lane, deliberately: `print-visual.spec.js` found this and pins it, but
 // that lane is report-only by design, so a rule protected there alone cannot fail a build.
-// SATIN'S PAPER sets each name on ONE line (`white-space: nowrap` in index-loading.css's paper rules) and
+// SATIN'S PAPER sets each name on ONE line (`white-space: nowrap` in index-print.css's Satin rules) and
 // lets the column take the longest. So "no nowrap" is not the rule; the rule is that nothing clips. Each
 // name is asserted three ways: no ellipsis, nothing hiding overflow, and the ink itself — a Range's box,
 // which an ellipsis cannot fool the way scrollWidth did — inside its cell.

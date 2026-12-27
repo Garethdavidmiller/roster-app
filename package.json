@@ -10,6 +10,7 @@
     "test:unit": "node --experimental-test-module-mocks scripts/run-tests.mjs --lane unit",
     "test:rules": "firebase --project demo-myb-roster emulators:exec --only firestore,storage 'node scripts/run-tests.mjs --lane rules'",
     "test:e2e": "playwright test",
+    "test:for": "node scripts/tests-for.mjs",
     "test:a11y": "playwright test --grep @a11y --project=chromium",
     "test:csp": "firebase --project demo-myb-roster emulators:exec --only hosting 'playwright test --config=playwright.csp.mjs'",
     "test:visual": "playwright test --config=playwright.visual.mjs",

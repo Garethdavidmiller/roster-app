@@ -33,13 +33,14 @@ const lines = (/** @type {string} */ f) => countLines(readRepoFile(f, REPO_ROOT_
  */
 const CAPS = {
     // The Calendar: one sheet split in seven at its component borders (3 Dec 2026), every page linking all seven in order.
-    'index.css':          550,   // the Calendar's chrome, controls, prompt strips, month grid and legend
+    // Raised 27 Dec 2026, index-loading.css halved: Satin's rules moved from its end to the part each one dresses.
+    'index.css':          750,   // the Calendar's chrome, controls, prompt strips, month grid and legend
     'index-layouts.css':  200,   // desktop, tablet, short-window and phone-on-its-side layouts
-    'index-team.css':     500,   // Team Week View and its "On with" card
-    'index-print.css':    300,   // paper: the month and Team View
-    'index-panels.css':   600,   // the splash, About's Tips, the day panel and the leave panel (the Travel sheet moved to shared-nav.css, 21 Dec 2026)
+    'index-team.css':     600,   // Team Week View and its "On with" card
+    'index-print.css':    450,   // paper: the month and Team View
+    'index-panels.css':   700,   // the splash, About's Tips, the day panel and the leave panel (the Travel sheet moved to shared-nav.css, 21 Dec 2026)
     'index-viewers.css':  250,   // the Huddle viewer, the Circular/Newsletter viewer and the month jump
-    'index-loading.css':  900,   // loading, withheld and stored-copy states, lock cards, boot skeleton, workspace gate; then Satin's rules
+    'index-loading.css':  450,   // loading, withheld and stored-copy states, lock cards, boot skeleton, workspace gate; Windows High Contrast
     // The shared layer: one sheet split in seven (3 Dec 2026); Satin's shared rules close shared-cards.css (2.10).
     'shared.css':          500,   // the tokens: every page's colours, type, corners, motion, sizes, layers
     'shared-base.css':     500,   // the reset, the app-drawn controls and OS surfaces, December's background (temporary), utilities

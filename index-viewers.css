@@ -113,6 +113,10 @@
             text-wrap: balance;
         }
 
+        @media screen {
+            @media (hover: hover) and (pointer: fine) { :is(.huddle-open-btn, .doc-open-btn):hover:not(:disabled) { background: var(--primary-blue-dark); } }
+        }
+
         /* ---- Month/year jump picker overlay ---- */
         /* #monthJumpOverlay uses .lb-overlay, in the lightbox band like every dialog (a literal 7000 put it
            under the drawer, whose band is below every dialog); unique only in its slightly faster fade. */
@@ -179,24 +183,4 @@
             #monthJumpOverlay.lb-sheet #monthJumpCard { --sheet-pad-x: 20px; }
             #monthJumpOverlay.lb-sheet #monthJumpCard h2 { margin-top: 6px; }
             #monthJumpOverlay.lb-sheet .month-jump-actions button { flex: 1 1 50%; min-width: 0; min-height: 44px; }
-        }
-
-        /* Make month-year text look tappable */
-        .month-year {
-            cursor: pointer;
-            border-radius: var(--radius-xs);
-            padding: 2px 6px;
-            transition: background var(--dur-med);
-        }
-        /* The mark is every picker's chevron: "▾" is not in Inter, so each device drew its own. U+2060 has no
-           width and allows no break before it, so the mark never drops alone onto the next line; the padding
-           is its footprint: the mark and the gap Team View's and Admin's week headings give theirs. */
-        .month-year::after {
-            content: '\2060';
-            padding-left: calc(0.7em + 5px);
-            background: var(--caret-chevron) right center / 0.7em no-repeat;
-            opacity: 0.6;
-        }
-        @media (hover: hover) and (pointer: fine) {
-            .month-year:hover { background: color-mix(in srgb, var(--primary-blue) 7%, transparent); }
         }
