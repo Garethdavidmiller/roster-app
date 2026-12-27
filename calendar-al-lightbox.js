@@ -28,7 +28,7 @@ import { onWithOffered } from './calendar-team-onwith.js';
 import { readLeaveBalance, saveLeaveBalance, sweepRetiredLeaveKeys } from './calendar-snapshot.js';
 import { readAllowances, allowanceState, allowanceHeld, allowanceSheetLine, onAllowanceSettled, scopeKey } from './al-allowance-state.js';
 import { wireSheetDrag } from './sheet-drag.js';
-import { liftDayAboveSheet, daySheetKind, sayToday } from './calendar-day-sheet.js';
+import { liftDayAboveSheet, daySheetKind, sayToday, refocusDay } from './calendar-day-sheet.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** Write a line, or take it off the panel when there is nothing to say. @param {HTMLElement|null} el @param {string|null|undefined} text */
@@ -99,16 +99,18 @@ function _markerChip(m) {
 /**
  * Initialise the Annual Leave lightbox and the day-detail lightbox. The two share nothing but the loss of access.
  * @param {{ navigateToPaycalc?: (paydayIso: string) => boolean, isTeamView?: () => boolean,
- *           openWhoIsOn?: (who: { name: string, iso: string }) => void }} [deps]
+ *           openWhoIsOn?: (who: { name: string, iso: string }) => void, openPeriod?: (paydayIso: string) => void, warmPeriod?: () => void }} [deps]
  *   navigateToPaycalc — the "Pay estimate" button on pay-marked days.
+ *   openPeriod — "Your period in numbers", on the same days: that payslip's hours and days (calendar-period-sheet.js);
+ *   warmPeriod fetches its file as the panel offers it, so the tap does not wait.
  *   openWhoIsOn — "Who’s on with me", on a day worked with times: Team Week View on that date's week, with the
  *   colleagues whose duties overlap the member's shift (calendar-team-view.js).
  *   isTeamView — whether Team Week View is on screen, where the name picker is not (`chooseNameLine`).
  * @returns {{ openDayDetail: (cell: HTMLElement) => void, closeALLightbox: () => void }}
  */
-export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoIsOn } = {}) {
+export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoIsOn, openPeriod, warmPeriod } = {}) {
   const leave = initLeavePanel(isTeamView);
-  const day = initDayPanel({ navigateToPaycalc, openWhoIsOn });
+  const day = initDayPanel({ navigateToPaycalc, openWhoIsOn, openPeriod, warmPeriod });
   // ACCESS LOST WITH A PANEL OPEN: both panels show what only access may show, and the lock card goes up UNDERNEATH
   // them, so they close the moment the state is shut. A GRANT LANDING WITH THE LEAVE PANEL UP loads it, in place of its
   // dashes.
@@ -513,10 +515,11 @@ function initLeavePanel(isTeamView) {
 /**
  * THE DAY PANEL (`#dayDetailLightbox`), opened on every pointer type: the hover tooltip only previews it, and touch
  * has no hover.
- * @param {{ navigateToPaycalc?: (paydayIso: string) => boolean, openWhoIsOn?: (who: { name: string, iso: string }) => void }} deps
+ * @param {{ navigateToPaycalc?: (paydayIso: string) => boolean, openWhoIsOn?: (who: { name: string, iso: string }) => void,
+ *   openPeriod?: (paydayIso: string) => void, warmPeriod?: () => void }} deps
  * @returns {{ open: (cell: HTMLElement) => void, close: () => void }}
  */
-function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
+function initDayPanel({ navigateToPaycalc, openWhoIsOn, openPeriod, warmPeriod }) {
   const dayLb    = document.getElementById('dayDetailLightbox');
   const dateEl   = /** @type {HTMLElement} */ (document.getElementById('dayDetailDate'));
   const weekEl   = /** @type {HTMLElement} */ (document.getElementById('dayDetailWeek'));
@@ -541,6 +544,7 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
   const payBtn   = /** @type {HTMLButtonElement|null} */ (document.getElementById('dayDetailPayBtn'));
   const leaveBtn = /** @type {HTMLAnchorElement|null} */ (document.getElementById('dayDetailLeaveBtn'));
   const absenceBtn = /** @type {HTMLAnchorElement|null} */ (document.getElementById('dayDetailAbsenceBtn'));
+  const periodBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('dayDetailPeriodBtn'));
   const teamBtn  = /** @type {HTMLButtonElement|null} */ (document.getElementById('dayDetailTeamBtn'));
   const teamLabel = document.getElementById('dayDetailTeamLabel');
 
@@ -575,9 +579,7 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
     return el;
   }
 
-  // THE DAY CELL THAT HAD FOCUS when the panel opened, given it back on close. A read landing meanwhile rebuilds the
-  // grid, and a detached cell cannot take focus (it falls to <body>, where ← → change month), so the same day in the
-  // new grid takes it, or the grid's own entry cell.
+  // THE DAY CELL THAT HAD FOCUS when the panel opened, given it back on close (`refocusDay`).
   /** @type {HTMLElement|null} */
   let _focusedCell = null;
   /** The day the panel is about, ringed while a phone sheet is up (`.dd-open-day`). @type {HTMLElement|null} */
@@ -615,12 +617,7 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
     _openCell = null;
     const was = _focusedCell;
     _focusedCell = null;
-    if (!was || was.isConnected) return;   // still in the page: the lightbox's own return does it
-    const cells = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('#calendarDisplay .calendar-day:not(.other-month)')]);
-    const cell = cells.find(c => c.dataset.detailDay === was.dataset.detailDay) ?? cells.find(c => c.tabIndex === 0);
-    if (!cell) return;
-    for (const c of cells) c.tabIndex = c === cell ? 0 : -1;
-    cell.focus({ preventScroll: true });
+    refocusDay(was);
   }
 
   const dayPanel = /** @type {HTMLElement|null} */ (document.getElementById('dayDetailContent'));
@@ -732,7 +729,7 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
    * @param {DOMStringMap} d @param {string|null} payTarget  the payday a pay-marked day leads to
    */
   function offerActions(d, payTarget) {
-    // THREE ACTIONS ARE ADDRESSED TO A PERSON, AND THE PANEL MUST NOT OFFER THEM TO SOMEBODY ELSE (owner): each opens
+    // FOUR ACTIONS ARE ADDRESSED TO A PERSON, AND THE PANEL MUST NOT OFFER THEM TO SOMEBODY ELSE (owner): each opens
     // YOUR records or calculator, so on a colleague's calendar it would silently change subject. Asked per open, never
     // cached: the selected member and the access can both change without a reload.
     const personal = personalActionsAllowed({
@@ -748,6 +745,9 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
     recordedDatesLink(absenceBtn, personal && d.detailShiftValue === 'SICK', d.detailYear, 'absenceYear', 'sickBookedBox');
     // Pay-marked day: an explicit route to the calculator, so a tap on such a day never teleports there.
     actionButton(payBtn, personal && payTarget && navigateToPaycalc ? () => navigateToPaycalc(payTarget) : null);
+    // …and the hours and days on that payslip's dates (owner): the one way in to them (calendar-period-sheet.js).
+    actionButton(periodBtn, personal && payTarget && openPeriod ? () => openPeriod(payTarget) : null);
+    if (periodBtn && !periodBtn.hidden) warmPeriod?.();
     // WHO'S ON WITH ME (owner decision) — a day worked WITH times (`detailWorkedTimes`), for anybody admitted to the
     // Calendar: not a personal action. From today to the Saturday ending the week three weeks on, and Boxing Day (owner
     // decision): the card's own rule, `onWithOffered`, asked here so no button opens nothing.

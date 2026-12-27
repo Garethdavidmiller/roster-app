@@ -711,6 +711,7 @@ test('day detail: a COLLEAGUE’s day offers neither personal action', async ({ 
     expect(payIdx, 'the month has no pay-marked day to check').toBeGreaterThan(-1);
     await page.locator('.calendar-day:not(.other-month)').nth(payIdx).click();
     await expect(page.locator('#dayDetailPayBtn')).toBeHidden();
+    await expect(page.locator('#dayDetailPeriodBtn'), 'a colleague’s hours are theirs').toBeHidden();
     // No PERSONAL action in the row. "Who’s on with <name>" may share it on a worked day: it is not
     // personal, and names the colleague whose shift it asks about (27 Nov 2026).
     await expect(page.locator('#dayDetailActions > :not([hidden]):not(#dayDetailTeamBtn)')).toHaveCount(0);

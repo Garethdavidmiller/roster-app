@@ -300,9 +300,9 @@ describe('every sheet is shaped, has its handle, and is wired', () => {
             assert.match(code(WIRER[s.at]), new RegExp(`wireSheetDrag\\(\\{ handle: (?:document\\.getElementById|el)\\('${grab}'\\)`), `#${grab} is never handed to wireSheetDrag`);
         });
     }
-    // The three built in JS: that the module builds a sheet and wires its handle. Their gestures, end to end, are
+    // The four built in JS: that the module builds a sheet and wires its handle. Their gestures, end to end, are
     // e2e/picker-sheets.spec.js's (a drag away is a dismissal, focus home, no Back entry left).
-    const BUILT = ['date-picker.js', 'select-sheet.js', 'travel-sheet.js'];
+    const BUILT = ['calendar-period-sheet.js', 'date-picker.js', 'select-sheet.js', 'travel-sheet.js'];
     test('premise: these are every module that builds one', () => {
         assert.deepEqual(readdirSync(root).filter(f => f.endsWith('.js') && /\blb-overlay\b[^'"`\n]*\blb-sheet\b(?!-)/.test(code(f))).sort(), BUILT);
     });

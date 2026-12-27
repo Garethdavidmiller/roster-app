@@ -748,49 +748,21 @@ describe('the background refresh never moves the snapshot of a saved figure', ()
     });
 });
 
-// The pay audit, 27 Dec 2026: an emptied row saves the 0 an untouched one does, so the next visit put £65 of Saturday back.
-describe('a row the member emptied is still empty on the next visit', () => {
-    const CAL = { satH: 16, satM: 50, sunH: 17, sunM: 25 };
-    /** The next visit to payslip `pNum`, its calendar answering `cal`: Saturday's and Sunday's boxes. */
-    async function next(/** @type {number} */ pNum, /** @type {any} */ cal, state = 'loaded') {
-        setupDom(String(pNum));
-        for (const id of HM_IDS) _els[id] = input();
-        _suggestion = () => cal; _fetchState = state; _stateByNum.clear();
-        const done = refreshFromCalendarInBackground(/** @type {any} */ ({ num: pNum }), 'A', { calculate: () => {}, touchedSinceFetch: () => [], loadWasCorrupt: () => false });
-        _resolveFetch(state);
-        await done;
-        return [_els.satH.value, _els.sunH.value];
-    }
-    /** Saturday emptied and saved, Sunday left as the calendar gave it. */
-    function emptySaturday(state = 'loaded', touched = ['sat']) {
-        setupDom('58');
-        for (const id of HM_IDS) _els[id] = input();
-        _suggestion = () => CAL; _fetchState = state; _stateByNum.clear();
-        _store.set(periodKey(58), JSON.stringify({ satH: 0, satM: 0, sunH: 0, sunM: 0 }));
-        recordCalendarFigures(58, touched);
-    }
-    test('emptied: left empty, and the rows nobody touched still fill', async () => {
-        emptySaturday();
-        assert.deepEqual(await next(58, CAL), ['', '17']);
-        recordCalendarFigures(58);                                          // a later save, Saturday not touched again
-        assert.deepEqual(await next(58, CAL), ['', '17'], 'a save of another row forgot it');
-    });
-    test('the calendar’s own figure for it changes: that is news, and is shown', async () => {
-        emptySaturday();
-        assert.deepEqual(await next(58, { ...CAL, satH: 8, satM: 0 }), ['8', '17']);
-    });
-    test('an answer without the recorded changes is no change; one emptied before they came has nothing to compare', async () => {
-        emptySaturday();
-        assert.equal((await next(58, { ...CAL, satH: 8, satM: 0 }, 'base-only'))[0], '');
-        emptySaturday('base-only');
-        assert.equal((await next(58, CAL))[0], '');
-    });
-    test('hours in it again, or a row the calendar gave nothing for, leave no mark', async () => {
-        emptySaturday();
-        _store.set(periodKey(58), JSON.stringify({ satH: 8, satM: 0 }));
-        recordCalendarFigures(58, ['sat', 'rdw']);
-        assert.equal(JSON.parse(String(localStorage.getItem(snapKey(58)))).none, undefined);
-    });
+// OWNER'S DECISION (22 Dec 2026, asked again 27 Dec 2026; DECISIONS.md → "Fill from calendar"): a suggestion the member emptied is
+// offered again on the next visit, in gold and unsaved. An audit made it stay empty for three releases (v31.35 to v31.38).
+test('a suggestion the member emptied comes back gold on the next visit, and is not saved', async () => {
+    setupDom('58');
+    for (const id of HM_IDS) _els[id] = input();
+    _suggestion = () => ({ satH: 16, satM: 50, sunH: 17, sunM: 25 }); _fetchState = 'loaded'; _stateByNum.clear();
+    const saved = JSON.stringify({ satH: 0, satM: 0, sunH: 0, sunM: 0 });
+    _store.set(periodKey(58), saved);
+    recordCalendarFigures(58);
+    const done = refreshFromCalendarInBackground(/** @type {any} */ ({ num: 58 }), 'A', { calculate: () => {}, touchedSinceFetch: () => [], loadWasCorrupt: () => false });
+    _resolveFetch('loaded');
+    await done;
+    assert.deepEqual([_els.satH.value, _els.satM.value, _els.sunH.value], ['16', '50', '17']);
+    assert.ok(_els.satH.classList.contains('roster-suggested'), 'gold: a suggestion, not theirs');
+    assert.equal(_store.get(periodKey(58)), saved, 'nothing is saved until the member acts');
 });
 
 // THE CARD AND THE FILL ASK ABOUT THEIR OWN PAYSLIP (the paycalc-2-8 lead)

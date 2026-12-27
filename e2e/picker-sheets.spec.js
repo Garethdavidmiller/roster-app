@@ -23,9 +23,10 @@ const DESK = { width: 1280, height: 800 };
 const OPEN = 'matrix(1, 0, 0, 1, 0, 0)';
 
 /**
- * @typedef {{ name: string, panel: string, overlay: string, grab: string, close: string, opener: string,
+ * @typedef {{ name: string, panel: string, overlay: string, grab: string, close: string, opener: string, through?: string,
  *   go: (page: import('@playwright/test').Page) => Promise<void> }} Picker
- *   `close` is the one accessible close: the ✕, or the month picker's Cancel; `opener` the control focus returns to
+ *   `close` is the one accessible close: the ✕, or the month picker's Cancel; `opener` the control focus returns to, `through` what is
+ *   pressed after it, where a panel stands between
  */
 /** @type {Picker[]} */
 const PICKERS = [
@@ -53,6 +54,17 @@ const PICKERS = [
     {
         name: 'the month picker',
         panel: '#monthJumpCard', overlay: '#monthJumpOverlay', grab: '#monthJumpGrab', close: '#monthJumpCancel', opener: '.month-year',
+        go: async (page) => {
+            await seedCalendarMember(page);
+            await page.goto('/');
+            await expect(page.locator('.calendar-day').first()).toBeVisible();
+        },
+    },
+    // From the day panel of a payday, so focus goes home to the day (calendar-period.spec.js has the rest).
+    {
+        name: '“Your Period in Numbers”',
+        panel: '#periodSheetContent', overlay: '#periodSheet', grab: '#periodSheetGrab', close: '#periodSheetClose',
+        opener: '.calendar-day[role="button"][data-detail-iso="2026-10-23"]', through: '#dayDetailPeriodBtn',
         go: async (page) => {
             await seedCalendarMember(page);
             await page.goto('/');
@@ -133,6 +145,7 @@ async function openAt(page, p, size) {
     await page.clock.setFixedTime(new Date('2026-10-02T09:00:00Z'));
     await p.go(page);
     await page.locator(p.opener).click();
+    if (p.through) await page.locator(p.through).click();
     await expect(page.locator(p.panel)).toHaveCSS('transform', OPEN);
 }
 /** Is the picker's overlay up? @param {import('@playwright/test').Page} page @param {Picker} p */

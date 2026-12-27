@@ -258,7 +258,7 @@ export function init() {
     // ── THE PAYSLIP ON SCREEN, KEPT (paycalc-payslip-saving.js) ──
     const _saving = createPayslipSaving({ adj: _adj, calculate: () => calculate(), showPayslip: onPeriodChange,
       repaintSheets: () => { for (const repaint of Object.values(_sheets)) repaint(); },
-      touched: (cats) => { for (const cat of cats) _touchedSinceFetch.add(cat); }, touchedRows: () => _touchedSinceFetch, forgetCheck: () => _check.forget() });
+      touched: (cats) => { for (const cat of cats) _touchedSinceFetch.add(cat); }, forgetCheck: () => _check.forget() });
     const { autosave, persistSetting } = _saving;
     _payBusy = _saving.busy;
 

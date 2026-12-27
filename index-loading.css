@@ -545,7 +545,7 @@
     @media (max-width: 359px) { @container dd-shift (max-width: 8.6em) { .dds-time { font-size: 1em !important; } } }
     :is(#dayDetailClose, #alLightboxClose)::before { content: ''; position: absolute; inset: -4px -4px -9px; }
     :is(#dayDetailClose, #alLightboxClose):focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-    .day-detail-actions > .day-detail-pay-btn, .day-detail-actions > .day-detail-leave-btn, .day-detail-actions > .day-detail-absence-btn, .day-detail-actions > .day-detail-team-btn { flex: 1 1 100%; }
+    .day-detail-actions > .day-detail-pay-btn, .day-detail-actions > .day-detail-period-btn, .day-detail-actions > .day-detail-leave-btn, .day-detail-actions > .day-detail-absence-btn, .day-detail-actions > .day-detail-team-btn { flex: 1 1 100%; }
     /* ── THE LEAVE SHEET ── */
     #alLightbox { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
     .al-lb-icon { align-self: center; margin: 0; width: 40px; height: 40px; display: grid; place-items: center; font-size: var(--type-title); background: color-mix(in oklab, var(--al) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 46%, white); border-radius: 10px; }
@@ -646,15 +646,15 @@
     .legend-color.today { border: 3px solid Highlight; }
     .team-table thead .tv-today-col { border: 2px solid Highlight; }
     .team-table tbody td.tv-today-col::before, .team-table tbody td.tv-today-col::after { forced-color-adjust: none; background: Highlight; }
-    #dayDetailContent, #alLightboxContent, #monthJumpCard { border: 1px solid CanvasText; }
+    #dayDetailContent, #alLightboxContent, #monthJumpCard, #periodSheetContent { border: 1px solid CanvasText; }
     :is(.calendar-pending-retry, .tv-week-nav, .calendar-header button#prevMonth, .calendar-header button#nextMonth, .al-lb-yearbtn, .al-lb-actions > .al-lb-link, .sp-sub .fieldpick) { border: 1px solid ButtonText; }
     .day-detail-shift { border: 1px solid CanvasText; }
-    .day-detail-pay-btn, .day-detail-leave-btn, .day-detail-absence-btn, .day-detail-team-btn { border: 1px solid ButtonText; }
+    .day-detail-pay-btn, .day-detail-period-btn, .day-detail-leave-btn, .day-detail-absence-btn, .day-detail-team-btn { border: 1px solid ButtonText; }
     .calendar-day.other-month { forced-color-adjust: none; border-color: transparent; }
     .calendar-day.other-month .day-number { color: GrayText; }
 }
 /* …and on the bottom sheets, at shared.css's one sheet width (sheet-drag.test.mjs). */
-@media (forced-colors: active) and (max-width: 600px) { body.roster-page .lb-sheet #dayDetailContent, body[data-app-page="calendar"] .lb-sheet #alLightboxContent { border: 1px solid CanvasText; } }
+@media (forced-colors: active) and (max-width: 600px) { body.roster-page .lb-sheet #dayDetailContent, body[data-app-page="calendar"] .lb-sheet :is(#alLightboxContent, #periodSheetContent) { border: 1px solid CanvasText; } }
 
 /* What a printout of the month never shows: the bar, the words drawn in each day and its corner, the arrows (the real
    ones and their copies) and the name in the month's head — the Calendar's own print rules hide them where they sat. */

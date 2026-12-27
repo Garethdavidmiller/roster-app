@@ -219,9 +219,7 @@ It pre-fills every special-rate row's hours, in gold, from the base roster + Fir
   count the same hours twice. A pair the calendar filled and nobody touched (every filled box gold) is cleared when the
   calendar's answer for it is now nothing, in any category and on the background refresh too (display-only there). A hand-typed
   figure is never gold, so `CLEARABLE_CATS` still guards it.
-- **A row the member emptied stays empty** next visit. A 0 or a cleared box saves as the same 0 an untouched row does, so the snapshot's
-  `none` keeps the minutes the calendar gave it; the refresh leaves the row alone until the calendar's own figure for it changes
-  (`_stillEmptied`). Any Fill, or selecting its row, brings it back.
+- **A suggestion the member emptied comes back gold on the next visit** (owner; DECISIONS.md → "Fill from calendar").
 - **The single Fill re-checks that the payslip on screen is still the one it fetched for** before writing.
 - **A payslip with no special-rate hours is entered when it says so**, because one that saves only zeros reads as empty.
   `noSpecialHours` in the period blob counts as entered (`isDataEmpty`), set by the Hours card's "No special-rate hours on this
