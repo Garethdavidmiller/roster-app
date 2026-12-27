@@ -878,7 +878,8 @@ export function clippedText(page, scope = '.card') {
 
 /**
  * Words a reader cannot read, anywhere under `root`: OFF the screen's side, CUT by a box that clips, TIGHT (the line height
- * is under the letters' own height, so two lines print over each other) or OVER another run of words. `clippedText` asks
+ * is under the letters' own height, so two lines print over each other) or OVER another run of words; and an icon BURST out
+ * of its tile (every tinted tile was a fixed size until 27 Dec 2026, so at 2× text its emoji hid it). `clippedText` asks
  * one of the four, of cards. Scrolled out of sight is not a fault, nor is a box that ellipsises. Released v30.90 fails six
  * ways at 2× text; nothing had looked (24 Dec 2026).
  * @param {import('@playwright/test').Page} page @param {string} [root] @returns {Promise<string[]>}
@@ -906,6 +907,8 @@ export function crowdedText(page, root = 'body') {
                 if (!layer && /fixed|sticky|absolute/.test(c.position)) layer = b;
             }
             const say = `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} "${words.slice(0, 30)}"`;
+            if (/^[\p{Extended_Pictographic}\uFE0F\u200D]+$/u.test(words) && /grid/.test(getComputedStyle(el).display) && getComputedStyle(el).boxShadow !== 'none'
+                && boxes.some(r => r.width > el.getBoundingClientRect().width + 1)) out.push(`BURST ${say}`);
             if (clip) {
                 const c = clip.getBoundingClientRect(), cs = getComputedStyle(clip);
                 if (c.width <= 2 || c.height <= 2) continue;

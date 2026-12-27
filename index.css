@@ -114,14 +114,14 @@
             body.roster-page { background: var(--primary-blue); }
             .header > .header-right:empty { display: none; }
             .sp-brand { display: flex; flex-direction: column; min-width: 0; }
-            html:has(> body) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+            html:has(> body) { scroll-padding-bottom: calc(88px + max(8px, env(safe-area-inset-bottom))); }
             .title-icon:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
             .sp-name { white-space: normal; overflow: visible; text-overflow: clip; }
             @media screen and (min-width: 768px) and (min-height: 501px), screen and (min-width: 1024px) {
                 body.roster-page { padding-top: max(16px, env(safe-area-inset-top)); }
                 .header { min-height: 0; }
             }
-            body.roster-page.roster-page { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+            body.roster-page.roster-page { padding-bottom: calc(72px + max(8px, env(safe-area-inset-bottom))); }
         }
 
         /* THE SKIP LINK TO THE MENU (index.html says why): clipped until it has focus, then a white pill at the window's
@@ -220,15 +220,19 @@
             #navRow { display: flex; align-items: center; gap: 10px; width: 100%; }
             .controls .fieldpick .fieldpick-face { text-align: left; line-height: 1.2; }
             .controls .fieldpick .fieldpick-face::after { content: ''; display: inline-block; width: 0.8em; height: 0.8em; margin-left: 7px; vertical-align: 0.05em; background: var(--caret-chevron) no-repeat center / contain; }
-            body.roster-page .sp-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: grid; align-items: start; padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); background: var(--primary-blue); border-top: 1px solid var(--on-navy-hairline); box-shadow: var(--shadow-up); }
-            body.roster-page .sp-bar button { --k: var(--blue-sky); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; align-self: start; gap: 5px; height: auto; min-height: 56px; padding: 4px 0 2px; border: 0; border-radius: var(--radius-button); background: none; box-shadow: none; color: var(--on-navy-muted); font-size: var(--type-badge); font-weight: 600; letter-spacing: 0; }
+            body.roster-page .sp-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: grid; align-items: start; padding: 8px 6px max(8px, env(safe-area-inset-bottom)); background: var(--primary-blue); border-top: 1px solid var(--on-navy-hairline); box-shadow: var(--shadow-up); }
+            body.roster-page .sp-bar button { --k: var(--blue-sky); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; align-self: start; gap: 4px; height: auto; min-height: 56px; padding: 4px 0 1px; border: 0; border-radius: var(--radius-button); background: none; box-shadow: none; color: var(--on-navy-muted); font-size: var(--type-badge); font-weight: 600; letter-spacing: 0; }
+            body.roster-page .sp-bar:not(.sp-selbar--inpage) button:active { background: var(--on-navy-raised-strong); }   /* the whole press lights, not its tile alone */
             /* Equal columns until a word needs more: at 2× text Travel and Admin, the bar’s widest words, are 65–68px, over an equal column at 320px and within 2px of the next word at 360px on CI’s fonts. min-content widens only the column whose word needs it; the 3px each side keeps 6px between words, and the five still fit 320px (e2e/calendar-phone-layout.spec.js → the bar's five). */
             .sp-bar:not(.sp-selbar) { grid-template-columns: repeat(5, minmax(min-content, 1fr)); }
             body[data-app-page="calendar"] .sp-bar:not(.sp-selbar) > button { padding-inline: 3px; }
+            body .sp-bar:not(.sp-selbar) button { color: var(--on-navy-strong); }   /* five things to press, none of them off: the Selector's muted word is a view not chosen */
+            body.team-view-active .sp-bar button.team-btn { --k: var(--accent-gold); }   /* it says Month: the Calendar's own colour */
             body .sp-bar button.al-btn { --k: var(--al); }
             body .sp-bar button.admin-btn { --k: var(--primary-blue); }
             body .sp-bar button.pay-btn { --k: var(--green); }
-            .sp-bar .btn-ico { width: 36px; height: 30px; display: grid; place-items: center; font-size: 17px; line-height: 1; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); border-radius: 10px; flex: none; }
+            .sp-bar .btn-ico { width: max(32px, 1.3em); height: max(32px, 1.3em); display: grid; place-items: center; font-size: var(--type-medium); line-height: 1; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); border-radius: 10px; flex: none; }
+            .sp-bar:not(.sp-selbar) .btn-ico { color: var(--primary-blue); }   /* solid ink: an emoji takes its ink's transparency, and drew at the word's */
             .sp-bar button > span:not([aria-hidden="true"]):not(.btn-ico) { line-height: 1.15; }
             body.roster-page .sp-bar button:focus-visible { outline: var(--focus-outline-light); outline-offset: -2px; }
             body .sp-bar button.travel-btn { --k: var(--indigo); }

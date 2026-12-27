@@ -9,7 +9,7 @@
  * the drawer's list, opens new tabs and goes away when one is chosen.
  */
 import { test, expect } from './fixtures.js';
-import { seedCalendarMember, isTouchProject, waitForPageAtRest } from './helpers.js';
+import { seedCalendarMember, isTouchProject, scaleText, waitForPageAtRest } from './helpers.js';
 import { NAV_TRAVEL_SITES } from '../nav-destinations.js';
 
 const PHONE = { width: 412, height: 915 };
@@ -119,3 +119,74 @@ test('travel: offline, the sheet says these websites need a connection', async (
     await expect(page.locator('#travelSheetOffline')).toHaveText(/offline/);
     await context.setOffline(false);
 });
+
+// THE LOOK (owner, 27 Dec 2026: the Travel menu "looks odd"; and an audit of the bar). Each ↗ stood at the end of its own
+// name, so six arrows made a ragged second column, and the rows were loose on the sheet where the leave panel's are one card.
+for (const [name, size, k] of /** @type {const} */ ([['a small phone', { width: 360, height: 740 }, 1], ['a small phone at 1.3× text', { width: 360, height: 740 }, 1.3], ['a computer', { width: 1366, height: 768 }, 1]])) {
+    test(`travel: on ${name} the six websites are one white card, every ↗ in one column at its row's end`, async ({ page }) => {
+        await openCalendar(page, size);
+        await page.locator('#travelBtn').click();
+        await expect(page.locator('#travelSheet')).toHaveClass(/visible/);
+        if (k !== 1) await scaleText(page, k);
+        await waitForPageAtRest(page);
+        const g = await page.evaluate(() => {
+            const list = /** @type {Element} */ (document.querySelector('#travelSheetList')), box = list.getBoundingClientRect(), head = /** @type {Element} */ (document.querySelector('.travel-lb-icon')).getBoundingClientRect();
+            return { card: getComputedStyle(list).backgroundColor, ring: getComputedStyle(list).boxShadow, radius: getComputedStyle(list).borderTopLeftRadius, lead: Math.abs(box.left - head.left),
+                     rows: [...list.querySelectorAll('.travel-link')].map(a => { const r = (/** @type {string} */ q) => /** @type {Element} */ (a.querySelector(q)).getBoundingClientRect(), out = r('.travel-out'), text = r('.travel-text'), tile = r('.travel-tile');
+                         return { end: Math.round(box.right - out.right), clear: out.left - text.right, middle: Math.abs((out.top + out.bottom) / 2 - (tile.top + tile.bottom) / 2), square: Math.abs(tile.width - tile.height), tall: a.getBoundingClientRect().height, ink: getComputedStyle(/** @type {Element} */ (a.querySelector('.travel-out'))).color === getComputedStyle(/** @type {Element} */ (a.querySelector('.travel-name'))).color }; }) };
+        });
+        expect(g.card, 'the leave panel\'s white card').toBe('rgb(255, 255, 255)');
+        expect(g.ring).toContain('inset');
+        expect(g.radius).toBe('14px');
+        expect(g.lead, 'its edge under the head\'s tile').toBeLessThanOrEqual(1);
+        expect(new Set(g.rows.map(r => r.end)), 'one column of arrows').toEqual(new Set([13]));
+        for (const r of g.rows) {
+            expect(r.clear, 'clear of the words').toBeGreaterThanOrEqual(8);
+            expect(r.middle, 'level with the tile').toBeLessThanOrEqual(1);
+            expect(r.square).toBeLessThanOrEqual(0.5);
+            expect(r.tall).toBeGreaterThanOrEqual(48);
+            expect(r.ink, 'in the name\'s navy').toBe(true);
+        }
+    });
+}
+
+test('the bar: five square tiles and full-strength words, Month in the Calendar\'s gold, and a press lights the whole button', async ({ page }, info) => {
+    await openCalendar(page, { width: 360, height: 740 });
+    const look = () => page.locator('.sp-bar > button').evaluateAll(bs => bs.map(b => {
+        const t = /** @type {Element} */ (b.querySelector('.btn-ico')), r = t.getBoundingClientRect();
+        return { w: r.width, h: r.height, tile: getComputedStyle(t).backgroundColor, icon: getComputedStyle(t).color, ink: getComputedStyle(b).color, ground: getComputedStyle(b).backgroundColor };
+    }));
+    const month = await look();
+    expect(month).toHaveLength(5);
+    for (const b of month) { expect([b.w, b.h]).toEqual([32, 32]); expect(b.ink, 'none of the five is switched off').toBe('rgba(255, 255, 255, 0.85)'); expect(b.icon, 'an emoji takes its ink\'s transparency, so the tile\'s is solid').not.toMatch(/rgba|\//); }
+    await page.locator('#teamViewBtn').click();
+    await expect(page.locator('#teamViewBtn')).toHaveText(/Month/);
+    await waitForPageAtRest(page);
+    const gold = await page.evaluate(() => { const d = document.body.appendChild(document.createElement('i')); d.style.background = 'color-mix(in oklab, var(--accent-gold) 16%, white)'; const c = getComputedStyle(d).backgroundColor; d.remove(); return c; });
+    const team = await look();
+    expect(team[0].tile, 'Month leads to the Calendar, and wears its colour').toBe(gold);
+    expect(month[0].tile, 'premise: Team is not gold').not.toBe(gold);
+    expect(team.slice(1).map(b => b.tile), 'the other four keep theirs').toEqual(month.slice(1).map(b => b.tile));
+    const at = /** @type {{ x: number, y: number, width: number, height: number }} */ (await page.locator('#alBtn').boundingBox());
+    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+    if (!isTouchProject(info)) await expect.poll(async () => (await look())[1].ink, 'under a mouse the word turns full white').toBe('rgb(255, 255, 255)');
+    await page.mouse.down();
+    await expect.poll(async () => (await look())[1].ground, 'pressed, the button lights from edge to edge').toBe('rgba(255, 255, 255, 0.16)');
+    await page.mouse.move(5, 5);
+    await page.mouse.up();
+});
+
+// An iPhone keeps 34px under everything for its home bar. The bar's own 8px stood on top of that, so its five sat 42px up.
+for (const [name, size, bottom, own] of /** @type {const} */ ([['upright', { width: 393, height: 852 }, 34, 8], ['on its side', { width: 852, height: 393 }, 21, 4]])) {
+    test(`the bar: on an iPhone ${name} its foot is the home bar's room, not that and its own`, async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'safe-area emulation is a Chromium DevTools call');
+        await openCalendar(page, size);
+        const read = () => page.evaluate(() => { const b = /** @type {Element} */ (document.querySelector('.sp-bar')); return [parseFloat(getComputedStyle(b).paddingBottom), parseFloat(getComputedStyle(document.body).paddingBottom) - b.getBoundingClientRect().height]; });
+        const plain = await read();
+        expect(plain[0]).toBe(own);
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom, bottomMax: bottom } });
+        await expect.poll(async () => (await read())[0]).toBe(bottom);
+        expect((await read())[1], 'and the page leaves the bar the same room').toBeCloseTo(plain[1], 0);
+    });
+}

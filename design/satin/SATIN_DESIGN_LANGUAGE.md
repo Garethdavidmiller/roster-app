@@ -206,7 +206,7 @@ round a field. A surface you recolour takes its ring with it (§6).
 | A message after an edit, and the toast | "Saved", a failure | on Admin, **`createFeedback`** ([`admin-feedback.js`](../../admin-feedback.js)) and `#saveToast`; elsewhere a `role="status"` line under the act | Admin's Change a Shift |
 | A one-time notice | tell staff once | a row in the list (the `/new-notice` skill); its card is `notice-card.js`'s. One idea, one act; where it asks for something on paper, draw the paper and mark the line (`.payslip-peek`) rather than describe it | [`calendar-notice-list.js`](../../calendar-notice-list.js) |
 | The way back to now | a view that can move away from today | on the heading's quiet line, **under the date it changes**: "● This week" in the quiet ink, its ● gold, or, away, "📍 Back to this week" — `--type-label` 600, navy, no box, 22 to 28px tall and reaching 44. **Never a pill floating over the page** (§12) | Admin's `#thisWeekBtn`, Pay's `#todayPeriodBtn`, the Calendar's `.back-now` ([`index.css`](../../index.css)) |
-| A list of other websites | links that leave the app | a sheet of 48px rows, each a tinted tile, the name 15/600 with a quiet ↗, a 12px line under it, `target="_blank"` and "(opens another website)" read out; a choice closes the sheet | the Travel sheet, [`travel-sheet.js`](../../travel-sheet.js) |
+| A list of other websites | links that leave the app | one white card of 48px rows, each a tinted tile, the name 15/600 over a 12px line, and the **↗ at the row's end** in navy, never beside the name; `target="_blank"` and "(opens another website)" read out; a choice closes the sheet | the Travel sheet, [`travel-sheet.js`](../../travel-sheet.js) |
 | A link out of a pop-up | go to a page that says more | an act (§0.1) through **`followLinkOutOf(lightbox, click)`** ([`overlay.js`](../../overlay.js)), or Back lands on a closed pop-up; the page's tile leads it, `.sp-ptile` with `data-page` | the leave panel's Pay link ([`calendar-al-lightbox.js`](../../calendar-al-lightbox.js)) |
 | **A count of one kind** ("7 Early") | how many, among several | the kind's Tile (§3.3): its emoji and the figure, 18px / 700 in its ink, over its word at 12px; Rest is an outline; nought keeps its tile | the Links Selector's totals, `.sel-total` ([`links-selector.css`](../../links-selector.css)) |
 | **A list of things** | people, uploads, saved changes | §6.16 | Operations' accounts, `.acct-status-list` |
@@ -723,7 +723,7 @@ included, and is never repeated in the corner. The day sheet lists every marker.
 | **28px** | a section's ? and open/close — **the helper key**: filled with a breath of navy (7%), no edge, its ? navy 700, its open/close a **drawn chevron** (two 2px strokes, turned with the section), bare on a folded row. Smaller than the other circles, so it never outweighs a section's title (owner, 9 Dec 2026). Reach 44 (§7.1) |
 | 26px | the member's initials in the menu (an avatar, not a control) |
 
-**Tiles** — a square on the 10px corner holding one emoji, **the emoji half the tile**
+**Tiles** — a square on the 10px corner holding one emoji, **the emoji half the tile**. **It grows with the reader's text**: `width: max(40px, 1.3em)`, the height the same, in an `auto` column — a fixed one let the emoji hide it at 2× (`crowdedText`, `e2e/helpers.js`)
 
 | Size | For |
 |---|---|
@@ -731,7 +731,7 @@ included, and is never repeated in the corner. The day sheet lists every marker.
 | **40px** | a card page's head (§6.2), a guide's head, a pop-up's head (§6.1; About's is 44) |
 | **36px** | a menu row's tile, an Error Log row's |
 | **34px** | the app's icon on the navy masthead |
-| **32px** | a row's icon in a list — the menu's Latest rows, Tips' lessons, About's links, a pack file, the day and leave panels' ways on (Leave dates), New CEA Link's row to the Links Selector |
+| **32px** | the Calendar's bar and the Links Selector's; a row's icon in a list — the menu's Latest rows, Tips' lessons, About's links, a pack file, the day and leave panels' ways on (Leave dates), New CEA Link's row to the Links Selector |
 | **28px** | a section's tile, on a page whose sections show a status (§3.4 rule 7); a menu row on a short laptop |
 | **26px · 24px** | a report's heading inside a card (Usage, App Speed) · a small figure's emoji inside a row |
 
@@ -1244,7 +1244,7 @@ Every rule is inside a `min-width` query, so **a phone is untouched** (owner, 9 
 
 | From | What changes |
 |---|---|
-| **600px wide and 500px tall — THE ROOM** | A tablet either way up and every laptop; a phone on its side is under 500px tall, so it keeps its bar. The navy is a room and the sheet stands centred in it. The Calendar's five buttons gather into a **dock**: the bar's own navy and buttons, a capsule under the month, never covering the month or its key |
+| **600px wide and 500px tall — THE ROOM** | A tablet either way up and every laptop; a phone on its side is under 500px tall, so it keeps its bar. The navy is a room and the sheet stands centred in it. The Calendar's five buttons gather into a **dock**: the bar's own navy and buttons, a 480px capsule under the month, never covering the month or its key |
 | **1024px — THE MONTH IS AS TALL AS ITS DAYS** | Days are landscape tiles (16 : 10), the month at most 1040px wide, and what a day is centred in its tile. The dock KEEPS ONE PLACE in Month and Team (owner, 16 Dec 2026): the window's foot where the page fits, sticking 24px up where it is taller. Held by `e2e/calendar-desktop.spec.js` |
 | **1200px — THE RAIL** | The menu stands down the left, always there: the drawer's own sheet, announced as the page's navigation and never `aria-hidden` (`nav-rail.js`). The masthead is the rail's head. The reading sizes rise, the floor most (`shared.css`): a hint 12 → 14px, a label 13 → 15, the body 14 → 16. Narrower: the drawer, a dialog |
 | **1600px — THE BAND WIDENS** | to 1320px, so the sheet stands beside its menu rather than adrift in navy |

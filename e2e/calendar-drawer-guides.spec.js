@@ -51,7 +51,7 @@ for (const [where, path] of [['calendar', '/'], ['admin', '/admin.html']]) {
         await expect(sheet).toBeVisible();
         await expect(page.locator('#navMenuBtn')).toHaveAttribute('aria-expanded', 'false');
         await expect(page.locator('#travelSheetTitle')).toHaveText('Travel');
-        await expect(sheet.locator('.travel-name')).toHaveText(['Marylebone Board↗', 'Realtime Trains↗', 'Disruptions↗', 'TfL Line Status↗', 'Journey Planner↗', 'Signal Map↗']);
+        await expect(sheet.locator('.travel-name')).toHaveText(['Marylebone Board', 'Realtime Trains', 'Disruptions', 'TfL Line Status', 'Journey Planner', 'Signal Map']);
         // One step on the history, the sheet's — not the drawer's and the sheet's.
         await expect.poll(() => page.evaluate(() => history.state?.mybNavPanel ?? null), 'the drawer\'s entry was left behind').toBeNull();
         const link = sheet.locator('a.travel-link', { hasText: 'Realtime Trains' });
