@@ -572,7 +572,7 @@ those have no hue to swing, so both give the same colour, and there is nothing t
 
 **Edges are `box-shadow: inset 0 0 0 1px …`, not `border`**, so an edge never changes a box's size. Exceptions: a page's
 text field (Pay's hours, Admin's times, the menu's and a picker's search) keeps `--field-border`'s 1.5px edge; every dashed edge;
-the month's cell; the leave sheet's year card; the white lists on the day and leave panels' tinted ground. A pop-up's `.dialog-input` takes the inset edge.
+the month's cell; the leave sheet's year card. A pop-up's `.dialog-input` takes the inset edge.
 
 **The quiet navy has one strength per job** — `color-mix(in oklab, var(--primary-blue) N%, white)`:
 

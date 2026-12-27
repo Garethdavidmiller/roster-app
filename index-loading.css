@@ -638,8 +638,7 @@
 
 /* WINDOWS HIGH CONTRAST — the Calendar's own (drawing audit D3). The theme paints every fill `Canvas` and drops every
    shadow, and Satin drew these with nothing else: today's gold ring (now a Highlight outline, except where focus rings
-   it; also its key and Team View's column), the sheets' edge, the shift card's (the white lists under it have a border of
-   their own), and the filler days, which took every real day's border (theirs opts out, transparent, its date GrayText). Theme colours only
+   it; also its key and Team View's column), the sheets' edge, the shift card's and the white lists' under it, and the filler days, which took every real day's border (theirs opts out, transparent, its date GrayText). Theme colours only
    (native-surface-parity contract 14); e2e/forced-colors.spec.js → "Windows High Contrast — the Calendar". */
 @media (forced-colors: active) {
     .calendar-day.today:not(:focus-visible) { outline: 3px solid Highlight; outline-offset: 1px; }
@@ -648,7 +647,7 @@
     .team-table tbody td.tv-today-col::before, .team-table tbody td.tv-today-col::after { forced-color-adjust: none; background: Highlight; }
     #dayDetailContent, #alLightboxContent, #monthJumpCard, #periodSheetContent { border: 1px solid CanvasText; }
     :is(.calendar-pending-retry, .tv-week-nav, .calendar-header button#prevMonth, .calendar-header button#nextMonth, .al-lb-yearbtn, .sp-sub .fieldpick) { border: 1px solid ButtonText; }
-    .day-detail-shift { border: 1px solid CanvasText; }
+    :is(.day-detail-shift, .day-detail-cutoff, .day-detail-actions, .al-lb-actions) { border: 1px solid CanvasText; }
     .calendar-day.other-month { forced-color-adjust: none; border-color: transparent; }
     .calendar-day.other-month .day-number { color: GrayText; }
 }

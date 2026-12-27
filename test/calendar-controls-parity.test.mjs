@@ -207,7 +207,7 @@ test('15. the leave panel\'s actions and the day panel\'s are one list, one row 
             assert.equal(decl(leave, prop), decl(day, prop), `${leave}: ${prop}`);
         }
     };
-    same('.day-detail-actions', '.al-lb-actions', ['background', 'border', 'border-radius', 'overflow']);
+    same('.day-detail-actions', '.al-lb-actions', ['background', 'box-shadow', 'padding', 'border-radius', 'overflow']);
     same('.day-detail-actions > *', '.al-lb-actions > .al-lb-link', ['background', 'color', 'font-weight', 'font-size', 'min-height', 'padding', 'gap']);
     same('.day-detail-leave-btn', '.al-lb-link', ['--t']);
     assert.ok(decl(':is(.day-detail-actions, .al-lb-actions) .sp-tile', 'width'), 'one tile for both');
