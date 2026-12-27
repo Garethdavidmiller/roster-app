@@ -190,3 +190,27 @@ for (const [name, size, bottom, own] of /** @type {const} */ ([['upright', { wid
         expect((await read())[1], 'and the page leaves the bar the same room').toBeCloseTo(plain[1], 0);
     });
 }
+
+// A positioned hairline paints over its own row's focus ring and thinned the ring's top edge (27 Dec 2026), in the Travel list
+// and in the day and leave panels' white cards. Each row after the first has one, and gives it up while the keyboard is on it.
+test('a row the keyboard is on shows its whole ring: the hairline above it stands down', async ({ page }) => {
+    await openCalendar(page, PHONE);
+    /** @param {string} rows */
+    const lines = async rows => {
+        const row = page.locator(rows).nth(1);
+        const line = () => row.evaluate(e => [getComputedStyle(e, '::before').borderTopWidth, getComputedStyle(e, '::before').opacity]);
+        expect(await line(), `${rows}: premise: the second row has a hairline above it`).toEqual(['1px', '1']);
+        await page.keyboard.press('Tab');   // so the browser counts what follows as the keyboard's
+        await row.focus();
+        expect(await row.evaluate(e => e.matches(':focus-visible')), `${rows}: premise: the row wears the keyboard's ring`).toBe(true);
+        expect(await line(), rows).toEqual(['1px', '0']);
+        await page.keyboard.press('Escape');
+    };
+    await page.locator('#travelBtn').click();
+    await expect(page.locator('#travelSheet')).toHaveClass(/\bopen\b/);
+    await lines('.travel-link');
+    await expect(page.locator('#travelSheet')).toBeHidden();
+    await page.locator('#alBtn').click();
+    await expect(page.locator('#alLightbox')).toHaveClass(/\bopen\b/);
+    await lines('.al-lb-actions > :not([hidden])');
+});
