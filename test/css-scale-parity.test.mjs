@@ -774,12 +774,18 @@ test('no tile that holds an icon is a fixed square: it is max(Npx, 1.3em) each w
     const NOT_AN_ICON = ['.oc-select', '.print-notice-ico'];
     /** @type {string[]} */ const wrong = [];
     let growing = 0;
+    /** The element each growing tile's rule ends on, e.g. `.nl-tile-icon`. @type {Set<string>} */ const TILES = new Set();
     for (const file of ALL_CSS) for (const m of stripComments(read(file)).matchAll(/([^{};]+)\{([^{}]*)\}/g)) {
         const side = (/** @type {string} */ p) => m[2].match(new RegExp(`(?:^|[\\s;])${p}:\\s*([^;]+);`))?.[1] ?? '';
         if (!/place-items:\s*center/.test(m[2]) || /border-radius:\s*(?:50%|var\(--radius-pill\))|counter\(/.test(m[2]) || NOT_AN_ICON.some(s => m[1].includes(s))) continue;
-        if (/^max\(\d+px, 1\.[3-6]em\)$/.test(side('width')) && side('width') === side('height')) growing++;
+        if (/^max\(\d+px, 1\.[3-6]em\)$/.test(side('width')) && side('width') === side('height')) { growing++; for (const one of m[1].split(',')) TILES.add(one.trim().split(/[\s>]+/).at(-1) ?? ''); }
         else if (/^[2-9]\d+px$/.test(side('width')) && side('width') === side('height')) wrong.push(`${file}: ${m[1].trim()} is ${side('width')} square`);
     }
     assert.ok(growing >= 20, `premise: the tiles are found (${growing})`);
+    // …and no later rule takes the growth back. A phone's rule for New CEA Link's choice tiles said `width: auto` with a 32px floor,
+    // under the growing one: the tile was then exactly as wide as its emoji, which hid it. A rule that takes the tile away too
+    // (`background: none`) leaves a bare icon, which needs no room round it.
+    for (const file of ALL_CSS) for (const m of stripComments(read(file)).matchAll(/([^{};]+)\{([^{}]*)\}/g))
+        if (/(?:^|[\s;])(?:width|height):\s*auto/.test(m[2]) && !/background:\s*none/.test(m[2]) && m[1].split(',').some(s => TILES.has(s.trim().split(/[\s>]+/).at(-1) ?? ''))) wrong.push(`${file}: ${m[1].trim()} lets go of its tile's size`);
     assert.deepEqual(wrong, []);
 });

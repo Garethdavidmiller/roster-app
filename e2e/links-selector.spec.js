@@ -596,6 +596,13 @@ test.describe('links selector', () => {
         expect((mine?.x ?? 999) + (mine?.width ?? 0)).toBeLessThanOrEqual(360);
         const name = await page.locator('.sp-page-head .sp-door-title').evaluate(e => { const c = getComputedStyle(e); return parseFloat(c.lineHeight) / parseFloat(c.fontSize); });
         expect(name, 'the page\'s name on two lines, one not drawn over the other').toBeGreaterThan(1);
+        // The bar's words take a second line at this size and it is 118px tall: the page's foot grows with it (27 Dec 2026).
+        const clear = await page.evaluate(() => {
+            scrollTo(0, 1e6);
+            const words = [...document.querySelectorAll('.legend *')].filter(e => !e.childElementCount && e.checkVisibility()).map(e => e.getBoundingClientRect().bottom);
+            return words.length > 3 ? /** @type {Element} */ (document.querySelector('.sp-selbar')).getBoundingClientRect().top - Math.max(...words) : -999;
+        });
+        expect(clear, 'the key\'s last line, over the bar').toBeGreaterThan(4);
     });
 
     test('With mine fits a 320px phone: no column off the edge, no time broken at its dash', async ({ page }) => {

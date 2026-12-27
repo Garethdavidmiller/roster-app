@@ -1789,7 +1789,11 @@ test('operations: a row left open is still open after the grade filter has hidde
     const other = page.locator('.acct-row').nth(4);
     const name = await other.getAttribute('data-member');
     await openAccount(other);
+    // The page learns a row has closed from its `toggle` event, which comes a moment AFTER `open` changes: on a busy machine the
+    // filter was chosen in between, and the row came back open (27 Dec 2026). This listener is added after the page's own.
+    const told = row.locator('.acct-fold').evaluate(fold => new Promise(done => { fold.addEventListener('toggle', () => done(true), { once: true }); }));
     await row.locator('.acct-row-head').click();
+    await told;
     await expect(row.locator('.acct-fold')).toHaveJSProperty('open', false);
     const choose = (/** @type {string} */ v) => page.locator('#acctGradeFilter').evaluate((el, val) => { /** @type {HTMLSelectElement} */ (el).value = val; el.dispatchEvent(new Event('change')); }, v);
     await choose('Dispatcher');

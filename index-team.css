@@ -260,8 +260,10 @@
             font-size: var(--type-title);
             letter-spacing: -0.02em;
         }
-        /* A SECOND LINE NEVER SPLITS A DATE (`teamWeekLabelPieces`, calendar-team-week.js). */
-        .team-week-text > span { white-space: nowrap; }
+        /* A SECOND LINE NEVER SPLITS A DATE (`teamWeekLabelPieces`, calendar-team-week.js) that fits on one: a block moves down
+           whole, and wraps only where the name row is narrower than itself. `nowrap` never did, and printed over both arrows at
+           2× text on a 320px phone. */
+        .team-week-text > span { display: inline-block; max-width: 100%; }
         /* THE AFFORDANCE: a phone has no hover underline, so the week jump went undiscovered. A chevron, the
            mark every picker trigger wears (`.fieldpick`) — small and low-contrast, so the label still reads as THE
            WEEK, not a third control. In `em`, tracking the label under OS text scaling. On the last words, so it

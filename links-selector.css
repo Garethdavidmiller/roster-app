@@ -242,6 +242,7 @@ body.selector-year-active .selector-marker-key > :not(#selectorLegendToday) { di
     .cmp-table .cmp-blank { background: transparent; box-shadow: none; border: 1px dashed var(--border-mid); color: var(--text-light); font-weight: 600; }
     .cmp-table .cmp-total-n { font-size: var(--type-body); }
     .selector-compare .calendar-header { margin-bottom: 4px; }
+    body[data-app-page="selector"] { --bar-grows: 3em; }   /* its words take a second line at large text (index.css, the page's foot) */
     .sp-selbar { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 2px; }
     body .sp-selbar button[hidden] { display: none; }
     .sp-selbar button { position: relative; color: var(--on-navy-muted); }
@@ -250,7 +251,7 @@ body.selector-year-active .selector-marker-key > :not(#selectorLegendToday) { di
     .sp-selbar .selector-view-btn[aria-pressed="true"] { background: var(--on-navy-raised); color: white; font-weight: 700; }
     .sp-selviews { display: contents; }
     @media (min-width: 1024px) {
-        body[data-app-page="selector"] nav.sp-selbar.sp-selbar--inpage { position: static; inset: auto; transform: none; width: auto; max-width: none; height: auto; min-height: 0; align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 0; padding: 0; background: none; box-shadow: none; border-radius: 0; grid-template-columns: none; }
+        body[data-app-page="selector"] nav.sp-selbar.sp-selbar--inpage { position: static; inset: auto; transform: none; width: auto; min-width: 0; max-width: none; height: auto; min-height: 0; align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 0; padding: 0; background: none; box-shadow: none; border-radius: 0; grid-template-columns: none; }
         #selectorControls:has(> .sp-selbar--inpage) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; container-type: normal; padding-bottom: 12px; }
         #selectorControls:has(> .sp-selbar--inpage) .sp-choice { grid-template-columns: minmax(0, 260px) auto; justify-content: start; }
         #selectorControls:has(> .sp-selbar--inpage) :is(.control-group--stacked, .selector-onward) { min-height: 44px; padding-block: 3px; }

@@ -326,6 +326,7 @@
             .day-detail-now { color: var(--gold-text); font-weight: 700; }   /* gold is now, as the card's ring says */
             :is(.day-detail-actions, .al-lb-actions) .sp-tile { display: grid; place-items: center; flex: none; width: max(32px, 1.6em); height: max(32px, 1.6em); border-radius: 10px; background: color-mix(in oklab, var(--t) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 46%, white); font-size: var(--type-medium); }
             :is(.day-detail-actions, .al-lb-actions) > *:focus-visible { outline: var(--focus-outline); outline-offset: -2px; border-radius: 14px; }
+            :is(.day-detail-actions, .al-lb-actions) > *:focus-visible::before { opacity: 0; }   /* a positioned hairline paints over its row's own ring */
             .calendar-day.dd-open-day { outline: var(--focus-outline); outline-offset: 2px; }
             .day-detail-asrostered, .day-detail-leaveyear, .day-detail-markers { justify-content: flex-start; text-align: left; }
             .ddc-eyebrow { color: var(--text-dark); font-size: var(--type-small); font-weight: 600; letter-spacing: -0.01em; }   /* beside a shift's times with 10px to spare: some machines draw text 2% wider */
