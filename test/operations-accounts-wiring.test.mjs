@@ -10,6 +10,7 @@
 import { test, describe, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { domFrom, installDom } from './fake-dom.mjs';
+import { fakeFirestore } from './lib/fake-firestore.mjs';
 import { fakeSession } from './lib/fake-session.mjs';
 import { inventedRow, serveInventedRows } from '../test-fixtures/invented-members.mjs';
 
@@ -17,18 +18,16 @@ import { inventedRow, serveInventedRows } from '../test-fixtures/invented-member
 let on = {};
 /** @type {any[][]} */ let sent = [];
 const call = (/** @type {string} */ name) => async (/** @type {any[]} */ ...a) => { sent.push([name, ...a]); return on[name]?.(...a); };
-mock.module('../firebase-client.js', { namedExports: {
-    withClaimRetry: (/** @type {Function} */ fn) => fn(),
+fakeFirestore(mock, { uses: [], extra: { withClaimRetry: (/** @type {Function} */ fn) => fn(),
     ...Object.fromEntries(['getAllStaffContacts', 'getAllPasswordStatus', 'saveStaffContact', 'deleteStaffContact', 'resetMemberPassword',
-        'issueRecoveryCode', 'getResetRequests', 'clearResetRequest'].map(n => [n, call(n)])),
-} });
+        'issueRecoveryCode', 'getResetRequests', 'clearResetRequest'].map(n => [n, call(n)])) } });
 mock.module('../select-sheet.js', { namedExports: { enhanceSelect: () => {} } });
 /** The questions asked, the notes shown, the pop-ups that showed a code. @type {any[]} */ let asked = [], notes = [], shown = [];
 /** How each question is answered. @type {((question: any) => any)[]} */ let replies = [];
 mock.module('../overlay.js', { namedExports: {
     confirmDialog: async (/** @type {any} */ o) => { notes.push(o); return true; },
     confirmWithOption: async (/** @type {any} */ q) => { asked.push(q); const reply = replies.shift(); assert.ok(reply, `nobody expected "${q.title}"`); return reply(q); },
-    createLightbox: (/** @type {any} */ o) => ({ open: () => { shown.push(o); } }),
+    createLightbox: (/** @type {any} */ o) => ({ open: () => { shown.push(o); } }), arriving: () => {},
 } });
 fakeSession(mock, { name: 'G. Miller' });
 

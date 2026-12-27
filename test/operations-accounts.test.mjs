@@ -129,7 +129,7 @@ mock.module('../overlay.js', { namedExports: {
     confirmDialog: async (/** @type {any} */ o) => { dialogs.push(o); return true; },
     // The code's question carries `other` (the older Reset); the Reset's own question does not.
     confirmWithOption: async (/** @type {any} */ o) => { asked.push(o); return o.other ? codeAnswer : { confirmed: true, option: false }; },
-    createLightbox: (/** @type {any} */ o) => ({ open: () => { shown.push(o); } }),
+    createLightbox: (/** @type {any} */ o) => ({ open: () => { shown.push(o); } }), arriving: () => {},
 } });
 mock.module('../session.js', { namedExports: { sessionReady: Promise.resolve() } });
 mock.module('../two-tap.js', { namedExports: { twoTap: () => true, disarmConfirm: () => {} } });
