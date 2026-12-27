@@ -190,3 +190,51 @@ for (const [name, size, bottom, own] of /** @type {const} */ ([['upright', { wid
         expect((await read())[1], 'and the page leaves the bar the same room').toBeCloseTo(plain[1], 0);
     });
 }
+
+// A positioned hairline paints over its own row's focus ring and thinned the ring's top edge (27 Dec 2026), in the Travel list
+// and in the day and leave panels' white cards. Each row after the first has one, and gives it up while the keyboard is on it.
+test('a row the keyboard is on shows its whole ring: the hairline above it stands down', async ({ page }) => {
+    await openCalendar(page, PHONE);
+    /** @param {string} rows */
+    const lines = async rows => {
+        const row = page.locator(rows).nth(1);
+        const line = () => row.evaluate(e => [getComputedStyle(e, '::before').borderTopWidth, getComputedStyle(e, '::before').opacity]);
+        expect(await line(), `${rows}: premise: the second row has a hairline above it`).toEqual(['1px', '1']);
+        await page.keyboard.press('Tab');   // so the browser counts what follows as the keyboard's
+        await row.focus();
+        expect(await row.evaluate(e => e.matches(':focus-visible')), `${rows}: premise: the row wears the keyboard's ring`).toBe(true);
+        expect(await line(), rows).toEqual(['1px', '0']);
+        await page.keyboard.press('Escape');
+    };
+    await page.locator('#travelBtn').click();
+    await expect(page.locator('#travelSheet')).toHaveClass(/\bopen\b/);
+    await lines('.travel-link');
+    await expect(page.locator('#travelSheet')).toBeHidden();
+    await page.locator('#alBtn').click();
+    await expect(page.locator('#alLightbox')).toHaveClass(/\bopen\b/);
+    await lines('.al-lb-actions > :not([hidden])');
+});
+
+// AT TWICE THE TEXT THE BAR STILL HOLDS ITS FIVE, AND THE PAGE'S LAST LINE STILL CLEARS IT (27 Dec 2026). A dock a fixed 480px
+// wide let Pay run 68px off its end on a short, wide window, where each word stands beside its tile; and the page kept a fixed
+// 80px for a bar that had grown to 94px, so the end of the key was under it.
+for (const [name, size] of /** @type {const} */ ([['a phone', { width: 360, height: 780 }], ['a short laptop', { width: 853, height: 533 }], ['the narrowest dock', { width: 600, height: 520 }], ['a tablet', { width: 820, height: 1180 }]])) {
+    for (const view of /** @type {const} */ (['Month', 'Team'])) {
+        test(`the bar: at 2× text on ${name}, in ${view}, every button is inside it and nothing ends under it`, async ({ page }) => {
+            await openCalendar(page, size);
+            if (view === 'Team') { await page.locator('#teamViewBtn').click(); await expect(page.locator('.team-table tbody tr').first()).toBeVisible(); }
+            await scaleText(page, 2);
+            await waitForPageAtRest(page);
+            const at = await page.evaluate(() => {
+                const bar = /** @type {Element} */ (document.querySelector('.sp-bar')), b = bar.getBoundingClientRect();
+                scrollTo(0, 1e6);
+                const last = [...document.querySelectorAll('.legend *')].filter(e => !e.childElementCount && e.checkVisibility()).map(e => e.getBoundingClientRect().bottom);
+                return { out: [...bar.querySelectorAll('button')].map(e => e.getBoundingClientRect()).filter(r => r.left < b.left || r.right > b.right).length,
+                    bar: [b.left, innerWidth - b.right].every(gap => gap >= 0), clear: b.top - Math.max(...last), read: last.length };
+            });
+            expect(at.out, 'a button past the end of the bar').toBe(0);
+            expect(at.bar, 'the bar past the edge of the window').toBe(true);
+            if (view === 'Month') { expect(at.read, 'premise: the key was read').toBeGreaterThan(3); expect(at.clear, 'the key\'s last line, over the bar').toBeGreaterThan(4); }
+        });
+    }
+}
