@@ -937,7 +937,7 @@ test('App Notices with nothing on this device says where notices appear, not tha
     await page.locator('.nav-panel-link--notices').first().click();
     const empty = page.locator('#navNoticesEmpty');
     await expect(empty).toBeVisible();
-    await expect(empty).toHaveText('Nothing here yet. When the app shows you a notice on this phone or computer, it stays here for six months.');
+    await expect(empty).toHaveText('Nothing here yet. When the app shows you a notice on this phone or computer, it stays here for up to six months.');
     await expect(page.locator('#navNoticesIntro'), 'the intro says the same for a list, so it goes with the list').toBeHidden();
     await expect(empty).not.toContainText('No notices');
 });
