@@ -25,6 +25,8 @@ test.describe('the glossary', () => {
         await expect(page.locator('#tipsLbTitle')).toHaveText(GLOSSARY_TITLE);
         await expect(page.locator('#tipsLbBody .tips-lb-item')).toHaveCount(GLOSSARY.length);
         await expect(page.locator('#tipsLbBody')).toContainText(GLOSSARY[0].line);
+        await expect(panel.getByRole('heading', { level: 2 }), 'headings, which a screen reader goes by').toHaveText(GLOSSARY_TITLE);
+        await expect(panel.getByRole('heading', { level: 3 })).toHaveText([...new Set(GLOSSARY.map(g => g.group))]);
         await expect(page.locator('#tipsLbBody .tips-lb-glossary'), 'the glossary does not link to itself').toHaveCount(0);
         await expect(page.locator('.nav-panel.open, .nav-panel[aria-hidden="false"]'), 'the drawer has closed').toHaveCount(0);
         await page.goBack();

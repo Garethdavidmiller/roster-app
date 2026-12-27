@@ -132,8 +132,8 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
 }
 .nav-panel-icon { width: calc(var(--nav-col) - 12px); aspect-ratio: 1; border-radius: 10px; box-shadow: 0 1px 3px color-mix(in srgb, black 20%, transparent); }
 .nav-panel-brand-text { display: flex; flex-direction: column; min-width: 0; }
-/* The name WRAPS rather than ellipses, between its two words. */
-.nav-panel-title { font-size: var(--type-medium); font-weight: 700; line-height: 1.2; letter-spacing: -0.015em; text-wrap: balance; overflow-wrap: break-word; }
+/* The name WRAPS rather than ellipses, between its two words, into the gap before the ✕ where twice the text size needs it. */
+.nav-panel-title { margin-right: -6px; font-size: var(--type-medium); font-weight: 700; line-height: 1.2; letter-spacing: -0.015em; text-wrap: balance; overflow-wrap: break-word; }
 .nav-panel-version { margin-top: 1px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
 
 /* The quiet circles: the ✕, one mark with the pop-ups' `.lb-close`, and the bell. Drawn at 36px, reaching 44, as Sign out and
@@ -155,7 +155,7 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     cursor: pointer;
     touch-action: manipulation;
 }
-.nav-panel-close { font-size: var(--type-body); }
+.nav-panel-close { width: 36px; font-size: var(--type-body); }   /* as every pop-up's: grown with the text, it broke the app's name inside a word */
 .nav-panel-brand::before, .nav-panel-close::before, .nav-panel-bell::before, .nav-panel-signout::before { content: ''; position: absolute; inset: -4px; }
 
 /* Scrollable body */
@@ -338,6 +338,7 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
 }
 .notices-item-header {
     display: flex;
+    flex-wrap: wrap;   /* the date goes under at twice the text size, not off the card */
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);

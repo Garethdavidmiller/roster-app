@@ -316,11 +316,11 @@ test('Show is a plain button that names what it will do — never a toggle as we
     assert.equal(ids.pwfNew.type, 'text');
     assert.equal(ids.pwfConfirm.type, 'text', 'both new-password fields are shown together');
     assert.equal(ids.pwfToggle.textContent, 'Hide');
-    assert.equal(ids.pwfToggle.getAttribute('aria-label'), 'Hide password');
+    assert.equal(ids.pwfToggle.getAttribute('aria-label'), 'Hide passwords', 'as the code card\'s, which shows both boxes too');
     assert.equal(ids.pwfToggle.hasAttribute('aria-pressed'), false, 'a changing name AND a pressed state contradict each other');
     ids.pwfToggle.click();
     assert.equal(ids.pwfNew.type, 'password');
-    assert.equal(ids.pwfToggle.getAttribute('aria-label'), 'Show password');
+    assert.equal(ids.pwfToggle.getAttribute('aria-label'), 'Show passwords');
 });
 
 // ── A MANDATORY SCREEN MUST NEVER BECOME A LOCKOUT (sign-in check, 11 Nov 2026) ───────────────────────

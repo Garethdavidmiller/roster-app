@@ -225,4 +225,5 @@ export const STATES = {
     'hard-accounts': async p => { await p.addInitScript(n => { const w = /** @type {any} */ (window); w.__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [{ id: n, memberName: n, workEmail: 'wilhelmina.featherstonehaugh-marchbanks@chilternrailways.co.uk' }], passwordStatus: [], resetRequests: [] } }; }, ADMIN);
         await seedSession(p, ADMIN); await on(p); await p.goto('/operations.html'); await tap(p, '#accountStatusChevron'); await tap(p, `[data-member="${ADMIN}"] .acct-row-head`);   // one person with an email, open…
         await tap(p, '.acct-row-head'); await tap(p, '.acct-row .email-set-btn'); },   // …and one without, being given one
+    'ops-code-question': async p => { await STATES['hard-accounts'](p); await tap(p, `[data-member="${ADMIN}"] .btn-acct-code`); },
 };

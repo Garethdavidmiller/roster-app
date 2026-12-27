@@ -123,6 +123,7 @@
     margin-top: 5px;
     line-height: 1.35;
 }
+.login-hint > span { white-space: nowrap; }   /* the sample code, never split at its hyphens */
 /* Password field + inline Show/Hide reveal toggle. The reveal is safe — the initial
    password is the (non-secret) surname convention shown in .login-hint — and stops the blind-typing
    mistypes that trip the 30s lockout. The wrap positions the toggle inside the field's right edge;

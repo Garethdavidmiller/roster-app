@@ -189,7 +189,7 @@ describe('createCalendarHeader', () => {
         [3, 3, 'CEA Week', ['CEA Week 3'], ['CEA Weeks'], 'single week → singular label'],
         [3, 5, 'CEA Week', ['CEA Weeks 3–5'], [], 'multiple weeks → plural label with range'],
         [3, 3, '', [], ['week-info-text'], 'empty weekPrefix → no week-info-text span'],
-        [3, 3, 'CEA Week', ['Jump to month', 'January 2026'], [], 'aria-label on month-year div includes Jump to month and month/year'],
+        [3, 3, 'CEA Week', ['Jump to a month', 'January 2026'], [], 'aria-label on month-year div includes Jump to a month and month/year'],
         [1, 3, 'BL Week', ['BL Weeks 1–3'], [], 'BL Week prefix pluralises correctly → BL Weeks'],
     ])) {
         test(label, () => {

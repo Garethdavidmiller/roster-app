@@ -162,8 +162,8 @@ export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
              aria-label="App Notices" aria-modal="true">
             <div class="lb-content" id="navNoticesContent">
                 <button type="button" id="navNoticesClose" class="lb-close" aria-label="Close">✕</button>
-                <div class="nav-info-title"><span class="sp-ptile" aria-hidden="true">📣</span> App Notices</div>
-                <p class="nav-notices-intro" id="navNoticesIntro">The notices this app has shown on this phone or computer, newest first. Each stays for six months.</p>
+                <div class="nav-info-title" role="heading" aria-level="2"><span class="sp-ptile" aria-hidden="true">📣</span> App Notices</div>
+                <p class="nav-notices-intro" id="navNoticesIntro">The notices this app has shown on this phone or computer, newest first. Each stays for up to six months.</p>
                 <div id="navNoticesList" class="nav-notices-list" tabindex="0" role="group" aria-label="Notices shown on this device"></div>
                 <div id="navNoticesEmpty" class="nav-notices-empty" hidden>Nothing here yet. When the app shows you a notice on this phone or computer, it stays here for six months.</div>
             </div>

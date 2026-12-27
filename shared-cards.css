@@ -477,7 +477,7 @@ label.field-eyebrow { display: block; }
     /* About is a COLUMN, its logo placed absolutely beside the name: a grid panel cannot pin its ✕ (overlay-panel-scroll.js →
        pinCloseButton), so on a short phone the ✕ scrolled away (2.10). The name and version share the logo's 44px, centred. */
     #lightboxAppIcon { position: absolute; top: 20px; left: 18px; width: 44px; height: 44px; border-radius: 10px; margin: 0; box-shadow: 0 0 0 1px var(--border-light), 0 2px 6px color-mix(in srgb, black 18%, transparent); }
-    #iconLightboxContent > .lightbox-app-name { margin: max(0px, calc((42px - 1.2 * var(--type-large) - 1.2 * var(--type-label)) / 2)) 0 0 56px; line-height: 1.2; color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; text-align: left; }
+    #iconLightboxContent > .lightbox-app-name { margin: max(0px, calc((42px - 1.2 * var(--type-large) - 1.2 * var(--type-label)) / 2)) 32px 0 56px; line-height: 1.2; color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; text-align: left; }
     #iconLightboxContent > .lightbox-app-name .sp-w2 { color: var(--text-mid); font-weight: 600; }
     #iconLightboxContent > .lightbox-version { margin: 0 0 max(0px, calc((42px - 1.2 * var(--type-large) - 1.2 * var(--type-label)) / 2)) 56px; line-height: 1.2; }
     .lightbox-marks > .lightbox-status { margin-top: 10px; padding: 3px 10px; border-radius: var(--radius-pill); font-size: var(--type-label); font-weight: 600; text-align: left; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); }
@@ -537,7 +537,7 @@ label.field-eyebrow { display: block; }
     }
     #iconLightboxContent > .lightbox-print-wrap > .lightbox-print-hint { grid-column: 2; grid-row: 2; padding: 1px 0 6px; margin: 0; line-height: 1.4; pointer-events: none; }
     .notice-photo-expand:not(.notice-lb-content--season *) { width: 32px; height: 32px; border-radius: 10px; color: white; border: 0; background: color-mix(in srgb, var(--primary-blue) 72%, transparent); }
-    #loginOverlay:not(.login-overlay--inline), #pwForceOverlay:not(.login-overlay--inline) { top: calc(max(3px, env(safe-area-inset-top)) + 56px); background: var(--primary-blue); padding: 0 max(3px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left)); align-items: flex-start; justify-content: stretch; overflow-y: auto; }
+    #loginOverlay:not(.login-overlay--inline), #pwForceOverlay:not(.login-overlay--inline) { top: calc(max(3px, env(safe-area-inset-top)) + max(56px, var(--masthead, 56px))); background: var(--primary-blue); padding: 0 max(3px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left)); align-items: flex-start; justify-content: stretch; overflow-y: auto; }
     html:has(:is(#loginOverlay, #pwForceOverlay).visible:not(.login-overlay--inline)) { scrollbar-gutter: auto; }   /* the card's own scroll bar stands at the window's edge */
     #loginOverlay.login-overlay--inline { padding: 0; }
     body:not(.auth-ready):has(:is(#loginOverlay, #pwForceOverlay).visible) .app-header { display: flex; }

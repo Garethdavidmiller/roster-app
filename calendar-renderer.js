@@ -134,7 +134,7 @@ export function createCalendarHeader(/** @type {any} */ firstWeekNum, /** @type 
     // headings. Its visible name is the month-jump button, which a heading cannot also be.
     return '<span class="sp-slot" data-slot="prev"></span><div class="sp-title">'
         + `<h2 class="visually-hidden">${MONTH_NAMES[month]} ${year}</h2>`
-        + `<div class="month-year" role="button" tabindex="0" aria-label="Jump to month — currently ${MONTH_NAMES[month]} ${year}">${MONTH_NAMES[month]} ${year}</div>`
+        + `<div class="month-year" role="button" tabindex="0" aria-label="Jump to a month — currently ${MONTH_NAMES[month]} ${year}">${MONTH_NAMES[month]} ${year}</div>`
         + `${line}</div><span class="sp-slot" data-slot="next"></span>`;
 }
 

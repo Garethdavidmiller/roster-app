@@ -7,12 +7,11 @@
 
 // test/expect come from fixtures.js (NOT @playwright/test) so the hermetic Firebase stub is
 // installed — otherwise the SDK-dependent pages never render and the scan can't reach them.
-import { test, expect, withRosterRows } from './fixtures.js';
+import { test, expect, withRosterRows, forcePasswordSet } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
 import { openCardTips, seedSession, seedMember, seedMemberSession, seedCalendarMember, clearNoticeFlags, openRosterReview, ROSTER_REVIEW_DATES, isTouchProject, openReference, stubPerfReads, stubUsageReads } from './helpers.js';
 import { GUIDE_PAGES } from '../scripts/app-pages.mjs';
 import { openAbout } from './calendar-helpers.js';
-import { drawerAsDialog } from './admin-helpers.js';
 import { STATES } from './satin-states.js';
 import { alSheetFixture, AL_SHEET_PEOPLE } from './al-sheet-fixture.js';
 import { SAVE_WORDS } from '../al-leave-words.js';
@@ -213,30 +212,6 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         expect(v.length, report(v)).toBe(0);
     });
 
-    // THE CALENDAR'S THREE SEE-THROUGH PANELS (whole-app check, 10 Nov 2026). No scan opened the day
-    // panel, the leave panel or Team View's help, and css-calendar-2 (a navy ring on navy glass) and -11
-    // (a caption at 4.36:1) were both on them. Each is opened the way a member opens it and scanned with
-    // the page behind it, which the scans above already cover.
-    test('calendar — the day, leave and Team View help panels, open', async ({ page }) => {
-        await seedMemberSession(page, 'G. Miller');
-        await page.goto('/');
-        await expect(page.locator('.calendar-day').first()).toBeVisible();
-        /** @type {Array<[() => Promise<void>, string]>} */
-        const panels = [
-            [() => page.locator('.calendar-day:not(.other-month)').nth(10).click(), '#dayDetailLightbox'],
-            [() => page.locator('#alBtn').click(), '#alLightbox'],
-            [async () => { await page.locator('#teamViewBtn').click(); await page.locator('#teamHelpBtn').click(); }, '#tipsLightbox'],
-        ];
-        for (const [open, panel] of panels) {
-            await open();
-            await expect(page.locator(panel)).toHaveClass(/\bopen\b/);
-            const v = await scan(page, { exclude: ['.other-month'] });
-            expect(v.length, `${panel} open — ${report(v)}`).toBe(0);
-            await page.keyboard.press('Escape');
-            await expect(page.locator(panel)).not.toHaveClass(/\bopen\b/);
-        }
-    });
-
     test('calendar — Your Period in Numbers, a payslip and the tax year', async ({ page }) => {
         await page.clock.setFixedTime(new Date(2026, 10, 24, 9, 0));   // four days after a payday, in its month
         await seedMemberSession(page, 'G. Miller');
@@ -408,31 +383,6 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         await expect(page.locator('.override-card .btn-delete').first(), 'still armed when scanned').toHaveText('Delete?');
     });
 
-    // THE WINDOWS THESE TWO PAGES OPEN (help audit, 27 Dec 2026): no scan had ever opened a ? panel here, a date picker, a list
-    // sheet, a question or the one-time code. Each is opened as a reader opens it, scanned alone, and closed by one Escape.
-    const openWindow = '.lb-overlay.open, #unsavedBanner[style*="flex"], #alConfirmBar.visible';
-    const press = (/** @type {string[]} */ ...ids) => async (/** @type {import('@playwright/test').Page} */ page) => { for (const id of ids) await page.locator(id).first().click(); };
-    const tips = (/** @type {string} */ card) => (/** @type {import('@playwright/test').Page} */ page) => openCardTips(page, card);
-    const day = '.day-row[data-date="2026-12-10"]', code = '.acct-row .btn-acct-code';
-    for (const [where, state, windows] of /** @type {Array<[string, string, Array<[string, (page: import('@playwright/test').Page) => Promise<any>]>]>} */ ([
-        ['admin', 'admin-sections', [['a ? panel', tips('change-shift')], ['the week picker', press('#weekNavLabel')], ['the names', press('#fieldMemberTrigger')],
-            ['the months', press('#overridesMonthFilterTrigger')], ['the unsaved-work question', press(`${day} .day-cb`, `${day} .pill-annual_leave`, '#nextWeekBtn')]]],
-        ['operations', 'ops-huddle-date', [['the Huddle date', press()], ['a ? panel', tips('daily-huddle')], ['the grades', press('#accountStatusChevron', '#acctGradeFilterTrigger')],
-            ['the code question', press('.acct-row .acct-row-head', code)], ['the code', press(code, '.lb-overlay.open .dialog-btn-confirm', '.give-code-value')]]],
-    ])) test(`${where} — ${windows.map(w => w[0]).join(', ')}, each open`, async ({ page }) => {
-        await page.route('**/issueRecoveryCode', route => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
-            body: JSON.stringify({ ok: true, code: 'J7KM-42PX-QT', expiresAt: new Date(Date.now() + 864e5).toISOString() }) }));
-        await STATES[state](page);
-        for (const [what, open] of windows) {
-            await open(page);
-            await expect(page.locator(openWindow), what).toHaveCount(1);
-            const v = await scan(page, { include: [openWindow] });
-            expect(v.length, `${what}: ${report(v)}`).toBe(0);
-            await page.keyboard.press('Escape');
-            await expect(page.locator(openWindow), `${what}: Escape closes it`).toHaveCount(0);
-        }
-    });
-
     // The page as it opens, then EVERY CARD OPEN (desktop audit, 7 Nov 2026), on one load. A shut card's body is
     // `visibility: hidden` (paycalc.css → COLLAPSIBLE CARDS), so the first scan does not read what is inside one; it
     // did before, because a body clipped to no height stays in the accessibility tree. Opened by their arrows, so each
@@ -466,22 +416,54 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         expect(v.length, report(v)).toBe(0);
     });
 
-    // A ? PANEL OPEN (Nov 2026). The Pay "?" panels became the shared white Tips sheet — section headings,
-    // icon rows, a title and ✕ that stay while it scrolls — and no scan had opened a Tips panel on any page.
-    test('paycalc — a ? panel open (the shared Tips sheet)', async ({ page }) => {
-        await seedSession(page);
-        await page.addInitScript(() => {
-            localStorage.setItem('myb_pc_ns_migrated', '1');
+    // EVERY OTHER WINDOW, OPEN (windows audit, 27 Dec 2026): thirteen kinds had never been scanned open. A page a line: how it is
+    // reached, then each window and what opens it, scanned alone and closed before the next. The one-time code and its question are
+    // operations-accounts.spec.js's. The day and leave panels, a `?` panel, the menu and the sign-in card moved here from tests of their own.
+    /** @typedef {(p: import('@playwright/test').Page) => Promise<any>} Act */
+    /** @type {(sel: string) => Act} */ const press = sel => p => p.locator(sel).first().click();
+    /** @type {(sel: string) => Act} */ const inMenu = sel => async p => { await openReference(p); await press(sel)(p); };
+    /** @type {(hash: string) => Act} */ const at = hash => p => p.evaluate(h => { location.hash = h; }, hash);
+    /** @type {(card: string) => Act} */ const help = card => p => openCardTips(p, card);
+    /** @type {Act} */ const itself = async () => {};
+    /** @type {Record<string, [Act, Array<[string, Act]>]>} */
+    const WINDOWS = {
+        'the Calendar': [STATES['calendar-month'], [['#dayDetailLightbox', press('.calendar-day:not(.other-month)')], ['#alLightbox', press('#alBtn')],
+            ['#monthJumpOverlay', press('.month-year')], ['.picker-sheet-overlay', press('.sp-sub .fieldpick')], ['#travelSheet', press('#travelBtn')],
+            ['#tipsLightbox', inMenu('.nav-panel-link--glossary')], ['#docViewer', at('#newsletter')], ['#huddleViewer', at('#huddle')]]],
+        'the menu': [STATES['menu'], [['#navPanel', itself]]],   // …the reader's initials with it: white on their own colour (navy was 2.9:1)
+        'Team View': [STATES['calendar-team'], [['#tipsLightbox', press('#teamHelpBtn')]]],
+        'Admin': [STATES['admin-week'], [['#tipsLightbox', help('change-shift')], ['#datePickerLightbox', press('#weekNavLabel')], ['.picker-sheet-overlay', press('#fieldMemberTrigger')],
+            ['#navInfoLightbox', inMenu('.nav-panel-link--circular')]]],
+        'Admin, with a change not saved': [STATES['admin-editing'], [['.dialog-overlay', inMenu('#navSignOutBtn')], ['#unsavedBanner', press('#nextWeekBtn')]]],
+        'Operations': [STATES['ops'], [['#datePickerLightbox', STATES['ops-huddle-date']], ['#tipsLightbox', help('error-log')],
+            ['.picker-sheet-overlay', async p => { await press('#accountStatusChevron')(p); await press('#acctGradeFilterTrigger')(p); }]]],
+        'Settings': [STATES['settings'], [['#tipsLightbox', help('notifications')]]],
+        'the Links Selector': [STATES['selector-month'], [['#tipsLightbox', help('selector')]]],
+        'New CEA Link': [STATES['newlink'], [['#tipsLightbox', help('status')]]],
+        'Pay, with figures to claim': [async p => { await p.addInitScript(() => localStorage.setItem('myb_pc_rate', '20.74')); await seedSession(p); await p.goto('/paycalc.html'); },
+            [['#dataOwnerLightbox', itself], ['#tipsLightbox', help('hpp')], ['#actualsLightbox', async p => {
+                if (await p.locator('#settingsToggle .collapse-chevron').getAttribute('aria-expanded') !== 'true') await press('#settingsToggle .collapse-chevron')(p);
+                await press('#actualsImportBtn')(p); }]]],
+        'signing in': [STATES['settings-signin'], [['#loginOverlay', itself], ['#loginOverlay', press('#loginUseCode')]]],
+        'choosing a first password': [async p => { await forcePasswordSet(p); await seedMemberSession(p, 'G. Miller'); await p.goto('/settings.html'); }, [['#pwForceOverlay', itself]]],
+    };
+    for (const [where, [go, windows]] of Object.entries(WINDOWS)) {
+        test(`each window open: ${where}`, async ({ page }) => {
+            await page.setViewportSize({ width: 393, height: 851 });
+            if (where === 'signing in') await signedOut(page);
+            await go(page);
+            for (const [i, [box, open]] of windows.entries()) {
+                await open(page);
+                const shown = page.locator(`${box}:is(.open, .visible, [style*="flex"])`);   // the week's own question is shown by its display
+                await expect(shown, `${box} opened`).toBeVisible();
+                const v = await scan(page, { include: [box] });
+                expect(v.length, `${box} open — ${report(v)}`).toBe(0);
+                if (!windows[i + 1] || windows[i + 1][0] === box) continue;
+                await page.keyboard.press('Escape');
+                await expect(shown).toHaveCount(0);
+            }
         });
-        await page.goto('/paycalc.html');
-        await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
-        for (let i = 0; i < 3 && await page.locator('.lb-overlay.visible').count(); i++) await page.keyboard.press('Escape');
-        await openCardTips(page, 'hpp');
-        await expect(page.locator('#tipsLightbox')).toHaveClass(/\bopen\b/);
-        await expect(page.locator('#tipsLbBody .tips-lb-section').first()).toBeVisible();
-        const v = await scan(page);
-        expect(v.length, report(v)).toBe(0);
-    });
+    }
 
     // THE "FROM YOUR CALENDAR" CARD IN THE STATES THAT ASK THE MEMBER TO CHECK SOMETHING (whole-app
     // check, 10 Nov 2026). The two scans above answer the recorded-changes read and type no hours, so
@@ -825,28 +807,6 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     // ── Open-overlay states (H2, v17.75): the settled-page scans above never OPEN these surfaces, and
     // each is a full interactive surface (focus trap, buttons, headings) a one-settled-state gate can't reach.
 
-    test('login overlay (forced, signed out)', async ({ page }) => {
-        // settings.html shows the shared in-place sign-in overlay when no session exists — the
-        // first thing an unauthenticated staff member meets, previously unscanned by the gate.
-        await signedOut(page);
-        await page.goto('/settings.html');
-        await expect(page.locator('#loginOverlay')).toBeVisible();
-        const v = await scan(page);
-        expect(v.length, report(v)).toBe(0);
-    });
-
-    test('nav drawer open (calendar)', async ({ page }) => {
-        await seedMember(page);
-        await drawerAsDialog(page);   // the drawer, which on a computer is Satin's rail (the Calendar's only design since 2.11)
-        await page.goto('/');
-        await expect(page.locator('.calendar-day').first()).toBeVisible();
-        await page.locator('#navMenuBtn').click();
-        await expect(page.locator('#navPanel')).toBeVisible();
-        // The calendar grid stays in the DOM behind the drawer → keep the .other-month exclusion.
-        const v = await scan(page, { exclude: ['.other-month'] });
-        expect(v.length, report(v)).toBe(0);
-    });
-
     // App Notices OVER A LIGHT PAGE (desktop audit, Nov 2026). The archive panel was see-through, so its
     // small section labels and dates were measured against whatever page lay behind it: over the Calendar's
     // dark grid they passed, over Admin's off-white cards TRAINS read 3.0:1, PAY 3.36:1 and a date 4.43:1.
@@ -876,28 +836,17 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         expect(measured.length, 'a section label, a date and a body for each of the eight notices').toBe(24);
     });
 
-    // …and EMPTY, its one line (Nov 2026): `--text-mid` on the paper panel, once a pass by a hair (4.59:1).
-    // Measured with a margin rather than at the floor, so a hair's pass fails. Over the light page and over
-    // the Calendar: the panel is opaque, so the page behind must not matter.
-    for (const where of /** @type {const} */ (['admin', 'calendar'])) {
-        test(`App Notices, empty, reads clear of AA on the panel (${where})`, async ({ page }) => {
-            await page.setViewportSize({ width: 1366, height: 900 });
-            if (where === 'admin') {
-                await seedSession(page);
-                await page.goto('/admin.html');
-                await page.waitForSelector('.day-row', { timeout: 10000 });
-            } else {
-                await seedMember(page);
-                await page.goto('/');
-                await expect(page.locator('.calendar-day').first()).toBeVisible();
-            }
-            await openReference(page);
-            await page.locator('.nav-panel-link--notices').click();
-            await expect(page.locator('#navNoticesEmpty')).toBeVisible();
-            const [line] = await contrastOnPanel(page, '#navNoticesContent', '#navNoticesEmpty');
-            expect(line.ratio, `${line.text} on the panel: ${line.ratio}:1`).toBeGreaterThanOrEqual(6);
-        });
-    }
+    // …and EMPTY, its one line (Nov 2026): `--text-mid` on the paper panel, once a pass by a hair (4.59:1), so measured with a margin.
+    test('App Notices, empty, reads clear of AA on the panel', async ({ page }) => {
+        await page.setViewportSize({ width: 1366, height: 900 });
+        await seedSession(page);
+        await page.goto('/admin.html');
+        await openReference(page);
+        await page.locator('.nav-panel-link--notices').click();
+        await expect(page.locator('#navNoticesEmpty')).toBeVisible();
+        const [line] = await contrastOnPanel(page, '#navNoticesContent', '#navNoticesEmpty');
+        expect(line.ratio, `${line.text} on the panel: ${line.ratio}:1`).toBeGreaterThanOrEqual(6);
+    });
 
     // ── EVERY PAGE'S ABOUT BADGE, NOT JUST THE CALENDAR'S (v25.12) ─────────────────────────────────
     // The Calendar's About panel (the next test) has its page badge HIDDEN outside Team Week

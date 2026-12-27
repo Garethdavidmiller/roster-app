@@ -81,10 +81,10 @@ body.lb-open #stickyTotal { display: none !important; }
 
    A list INSIDE a surface fades out by a mask: on a scroll container it is applied to the border box, so it stays at
    the bottom edge instead of scrolling away. `has-more` is toggled by overlay-panel-scroll.js, so a panel that fits is
-   never faded. The occasion cards (a gradient for a ground), the drawer's body and Admin's side column wear it.
+   never faded. The occasion cards (a gradient for a ground), the drawer's body, a question's words and Admin's side column wear it.
    Never over a FOCUS RING: a mask clips all outside the border box, and the App Notices list is a Tab stop. */
 .notice-lb-content--season.has-more,
-.nav-panel-body.has-more, .col-side.has-more, .nav-notices-list.has-more:not(:focus-visible) {
+.nav-panel-body.has-more, .col-side.has-more, .dialog-words.has-more, .nav-notices-list.has-more:not(:focus-visible) {
     -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
             mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
 }
@@ -263,6 +263,10 @@ body.lb-open #stickyTotal { display: none !important; }
 /* The one line under a field at fault (SATIN_DESIGN_LANGUAGE.md §0.3 A): in the markup and empty until there is one. */
 .dialog-lb-content .field-error { margin: 0; color: var(--error-text); font-size: var(--type-small); line-height: 1.4; }
 .dialog-lb-content .field-error:not(:empty) { margin-top: 4px; }
+/* The message and its option, scrolled as one between the title and the buttons. Never under six lines: past that the card
+   itself scrolls. The side padding is the box's focus ring's, which a scroller would cut. */
+.dialog-words { display: grid; gap: 12px; overflow-y: auto; min-height: 6em; margin: 0 -6px; padding: 0 6px; }
+.dialog-words > .dialog-message { overflow: visible; }
 /* A dialog's one option (overlay.js `confirmWithOption`): the shared drawn box, its whole row the label and the target. */
 .dialog-option { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; color: var(--text-dark); line-height: 1.4; }
 .dialog-option-text { display: grid; gap: 2px; font-size: var(--type-body); font-weight: 600; }
@@ -288,7 +292,7 @@ body.lb-open #stickyTotal { display: none !important; }
 /* A question's quieter second choice (`confirmWithOption`'s `other`): words alone under the buttons, 44px to the thumb. Its
    negative margins take back the panel's gap and half its foot, so the words sit close to the buttons, not adrift. */
 .dialog-other {
-    align-self: center;
+    align-self: center; flex: none;   /* on two lines it shrank to its 44px, and the card's edge cut the second */
     min-height: 44px;
     margin: -4px 0 -10px;
     padding: 0 12px;
@@ -620,6 +624,7 @@ body.lb-open #stickyTotal { display: none !important; }
    cells, and today a small dot. */
 .dp-nav { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 4px; }
 .dp-nav-btn {
+    flex: none;   /* never squeezed by a month's name that wraps */
     display: flex;
     align-items: center;
     justify-content: center;
@@ -636,7 +641,7 @@ body.lb-open #stickyTotal { display: none !important; }
     font-weight: 600;
     border-radius: 50%;
 }
-.dp-month { font-weight: 700; color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; }
+.dp-month { text-align: center; font-weight: 700; color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; }
 .dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
 .dp-dow { height: 28px; display: flex; align-items: center; justify-content: center; font-size: var(--type-badge); font-weight: 600; color: var(--text-light); }
 .dp-filler { min-height: 44px; cursor: default; pointer-events: none; }

@@ -845,12 +845,6 @@ test('satin pages: what the Calendar draws in a day is in the day\'s name, and t
     });
     expect(faces.drawnWords, 'premise: the month\'s days draw their words').toBeGreaterThan(28);
     expect(faces.unsaid, 'a word a day draws that its name does not say').toEqual([]);
-    // The initials keep the member's own colour, which is chosen for WHITE initials; navy on it was 2.9:1.
-    await page.locator('#navMenuBtn').click();
-    await expect(page.locator('#navPanelAvatar')).toBeVisible();
-    await atRest(page);   // the menu slides in; a scan mid-slide reads colours that are still moving
-    const initials = await new AxeBuilder({ page }).include('.nav-panel-footer').withRules(['color-contrast']).analyze();
-    expect(initials.violations.map(v => `${v.id}: ${v.nodes.length}`)).toEqual([]);
 });
 
 // TODAY'S PILL CLEARS THE CORNER (owner, 10 Dec 2026: "Is the AL emoji blending into the 10?"). The navy pill a
@@ -925,9 +919,7 @@ test('satin pages: App Notices is About\'s width, and its empty line can be read
     // loaded runner WebKit measured it at 297px, 338 × 0.88, still opening (8 Dec 2026). A panel that never
     // grows to About's width still fails here, after the timeout.
     await expect.poll(() => width('#navNoticesContent'), { message: 'App Notices against About', timeout: 5000 }).toBe(about);
-    await expect(page.locator('#navNoticesEmpty')).toBeVisible();
-    const scan = await new AxeBuilder({ page }).include('#navNoticesContent').withRules(['color-contrast']).analyze();
-    expect(scan.violations.map(v => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+    await expect(page.locator('#navNoticesEmpty')).toBeVisible();   // its ink on the panel: axe.spec.js
 });
 
 // THE LINKS SELECTOR PASS (8 Dec 2026): the side-by-side table at 1.3x text — the columns' names ran into each other, and
