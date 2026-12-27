@@ -201,6 +201,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
     if (isNavRail()) setNavRail(true);   // a rebuilt drawer is written closed
 
     function openPanel() {
+        if (_panelOpen) return;   // ONCE: two taps on a busy page locked the scroll twice, and one close left it locked
         _panelOpen = true;
         panel.removeAttribute('aria-hidden');
         overlay.removeAttribute('aria-hidden');
@@ -447,7 +448,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
 
     wireGuideFold();
 
-    const _refreshBell = wireNavBell({ currentPage, _closePanelVisualOnly, _openInfo });
+    const _refreshBell = wireNavBell({ currentPage, isPanelOpen: () => _panelOpen, _closePanelVisualOnly, _openInfo });
 
     /** THE ROWS THAT CHANGE WITH THE PAGE OPEN — the bell, the Newsletter's row and each document's date. Refreshed on
      *  opening, when a date or notifications change, when the page comes back into view, AND once as it is built: on a

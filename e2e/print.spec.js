@@ -851,6 +851,25 @@ test('the member\'s own stored copy keeps its "Checking for changes…" label on
     expect(label?.words).toBe('Checking for changes…');
 });
 
+// …and so does a month from this device's cache, while the first check is out: the sync chip is its label on screen, and
+// goes on paper, so past the ten-second limit the sheet said nothing (Calendar audit, 27 Dec 2026).
+test('a cached month printed while the first check is still out says so on paper @print', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 9, 14, 9, 0, 0) });
+    await seedMember(page);
+    await seedMemberSession(page);
+    await page.addInitScript(() => {
+        localStorage.setItem('myb_cal_whole_months', JSON.stringify(['2026-10']));
+        /** @type {any} */ (window).__E2E = { ...(/** @type {any} */ (window).__E2E ?? {}), docsHeld: true, cacheDocs: [{ id: 'x', memberName: 'G. Miller', date: '2026-10-15', type: 'rdw', value: '09:00-17:00' }] };
+    });
+    await page.goto('/index.html');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await page.clock.runFor(12_000);
+    await expect(page.locator('.sync-chip'), 'premise: the chip speaks on screen').toBeVisible();
+    await expect(page.locator('.calendar-snapshot-note'), 'one message at a time').toBeHidden();
+    const label = await printedLabel(page, '.calendar-snapshot-note');
+    expect([label?.shown, label?.words]).toEqual([true, 'Checking for changes…']);
+});
+
 // ── WHAT CHANGES PRINTS AS THE SCREEN DRAWS IT (22 Dec 2026) ─────────────────────────────────────
 // The guide's rows were first written for the screen alone, so on paper each change printed as a loose bullet: its label, two
 // figures and an arrow run together. Held through the cascade under print media: a row, its figures at the right, its card tinted.

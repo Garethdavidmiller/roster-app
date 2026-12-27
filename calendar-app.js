@@ -151,6 +151,7 @@ setSnapshotSource(ownCopy.snapshotFor);
 const redraw = createRedrawScheduler({
     gestureLive: isSwipeGestureActive,
     teamViewOn: () => teamView.isTeamViewMode(),
+    teamPressed: () => teamView.isPressed(),
     drawCalendar: renderCalendar,
     drawTeam: () => teamView.refreshFromCache(),
     // Read live, so a second pick made during the wait is the one saved.

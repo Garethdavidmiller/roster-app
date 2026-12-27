@@ -17,6 +17,7 @@
 
 import { mountLockCard } from './calendar-lock-slot.js';
 import { speakAfterMount } from './status-text.js';
+import { SAVED_COPY_WORDS } from './calendar-data-state.js';
 import { lazyImport } from './sw-register.js';
 
 /**
@@ -191,6 +192,9 @@ export function showNoConnectionPanel(name, retry, signIn, kind = () => 'offline
             <button id="calNoConnSignIn" class="login-back" type="button">Sign in instead</button>
         </div>` });
     if (!panel) return;
+    // The copy underneath said "Checking for changes…" for as long as there was no signal, under a card saying there is none.
+    const copyNote = document.querySelector('#calendarSnapshot .calendar-snapshot-note');
+    if (copyNote) copyNote.textContent = SAVED_COPY_WORDS;
     // textContent: the name is never concatenated into markup.
     const title = /** @type {HTMLElement} */ (panel.querySelector('#calNoConnTitle'));
     /** The kind the words on screen say. */

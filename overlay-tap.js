@@ -1,0 +1,85 @@
+// @ts-check
+/**
+ * overlay-tap.js — What a tap means around something that opens: which taps close a lightbox (`closeOnBackdropTap`),
+ * and which were never aimed at it at all. overlay.js RE-EXPORTS what others need, so import from there.
+ *
+ * TWO KINDS OF TAP LAND ON A THING NOBODY AIMED AT, and both used to act on it:
+ *
+ *   1. THE SECOND HALF OF A DOUBLE TAP. Some people double-tap everything. The first tap opened the menu, and the
+ *      second landed on whatever the menu had put under the finger: ☰ opened About, and the Calendar bar's 🚆 opened
+ *      a railway's website. So the second tap of one that opened something is the same gesture, and does nothing. Only
+ *      then: two quick taps on ▶ open nothing, so both turn the month. WITH A MOUSE THE BROWSER SAYS which click is a
+ *      double click's second (`detail`), by the reader's own setting; a finger's taps each say 1, so they are measured
+ *      here: the SAME SPOT, within `ONE_GESTURE_MS`.
+ *   2. A TAP ALREADY ON ITS WAY WHEN A NOTICE ARRIVES. A notice opens by itself, over whatever was about to be
+ *      tapped, and a tap beside its card closed it for good, marked as seen by somebody who never saw it. So a notice
+ *      takes no taps for its first `ONE_GESTURE_MS` (`noticeArriving`).
+ *
+ * A key press, a screen reader's activation and a click made in code (`detail` 0) are answers and always count.
+ * No imports: a leaf. Tests: overlay-tap.test.mjs, e2e/double-tap.spec.js.
+ */
+
+/** A finger's two taps closer than this are one gesture: two-tap.js's `TWO_TAP_MIN_MS`. */
+export const ONE_GESTURE_MS = 500;
+/** …when they land within this of each other: a finger's width. */
+const SAME_SPOT_PX = 40;
+
+/** The last tap that counted, and whether anything has opened since. */
+let _last = { at: -Infinity, x: 0, y: 0 };
+let _openedSince = false;
+/** Was the last press a finger's (or a pen's)? Asked of the press: Safari's `click` does not say. */
+let _byTouch = false;
+
+/** Something has opened over the page. Called by `lockBodyScroll`, which everything that opens over it calls. */
+export function noteOpened() { _openedSince = true; }
+
+/** A press has begun. @param {{ pointerType?: string }} e */
+export function notePress(e) { _byTouch = !!e.pointerType && e.pointerType !== 'mouse'; }
+
+/**
+ * Whether this click is the second half of the gesture that opened what is now under it. By the browser's own time of
+ * the tap, not the time it is heard: a page busy for a second hands both taps over at once.
+ * @param {{ detail: number, timeStamp: number, clientX: number, clientY: number }} e
+ * @returns {boolean}
+ */
+export function isSameGesture(e) {
+    if (!e.detail) return false;
+    const again = _byTouch ? e.timeStamp - _last.at < ONE_GESTURE_MS && Math.hypot(e.clientX - _last.x, e.clientY - _last.y) < SAME_SPOT_PX
+        : e.detail > 1;
+    if (_openedSince && again) return true;
+    _last = { at: e.timeStamp, x: e.clientX, y: e.clientY };
+    _openedSince = false;
+    return false;
+}
+
+// CAPTURE, on the document: before any control hears it.
+globalThis.document?.addEventListener?.('pointerdown', notePress, true);
+globalThis.document?.addEventListener?.('click', e => {
+    if (isSameGesture(e)) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+
+/** On <body> while a notice that has just arrived takes no taps (shared-overlays.css). */
+const ARRIVING = 'notice-arriving';
+/** A notice has opened by itself: hold its card and its backdrop still for one gesture's length. */
+export function noticeArriving() {
+    document.body.classList.add(ARRIVING);
+    setTimeout(() => document.body.classList.remove(ARRIVING), ONE_GESTURE_MS);
+}
+
+/**
+ * Close on a tap on the BACKDROP: a press and a release on the overlay itself. A mouse drag from inside the card to the
+ * backdrop (selecting a prompt's text) arrives as a `click` on the overlay and must not close it. A click with no press
+ * seen (one made in code) still counts.
+ * @param {Element} overlay
+ * @param {() => void} close
+ */
+export function closeOnBackdropTap(overlay, close) {
+    /** @type {EventTarget|null} */ let pressedOn = null;
+    overlay.addEventListener('pointerdown', e => { pressedOn = e.target; });
+    overlay.addEventListener('click', e => {
+        const from = pressedOn;
+        pressedOn = null;
+        if (document.body?.classList.contains(ARRIVING)) return;
+        if (e.target === overlay && (from === null || from === overlay)) close();
+    });
+}

@@ -54,7 +54,7 @@ documents and stylesheets are rowed by hand, and so is a task whose file nobody 
 | "Who’s on with me" | `calendar-team-onwith.js` · the overlap arithmetic `team-overlap.js` |
 | Override priority, member start, the display ladder, the Sunday rule | `override-utils.js` |
 | The "Other" days: how they are stored and how they pay | `other-day.js` |
-| Lightboxes, scroll lock, dialogs | `overlay.js` (Back: `overlay-history.js`; Tab trap: `overlay-focus.js`; scroll fade and ✕: `overlay-panel-scroll.js`; card collapse: `card-collapse.js`) |
+| Lightboxes, scroll lock, dialogs | `overlay.js` (Back: `overlay-history.js`; Tab trap: `overlay-focus.js`; scroll fade and ✕: `overlay-panel-scroll.js`; double taps and the backdrop: `overlay-tap.js`; card collapse: `card-collapse.js`) |
 | The About panel | `about-lightbox.js` |
 | The `?` Tips panel | `tips-lightbox.js` (each page's words: its `*-tips.js`; Pay's: `paycalc-help.js`) |
 | The Glossary | `glossary.js` |
@@ -222,6 +222,7 @@ roster-app/
 ├── overlay-focus.js ← the Tab trap and focus guard
 ├── overlay-panel-scroll.js ← a scrolling panel's "more below" fade and pinned ✕
 ├── overlay-fade.js ← an overlay's fade out, the one copy
+├── overlay-tap.js ← What a tap means around something that opens: which taps close a lightbox (`closeOnBackdropTap`), and which were never aimed at it at all.
 ├── sheet-drag.js ← the phone bottom sheets' handle drag
 ├── drawer-drag.js ← the drawer's swipe to close
 ├── card-collapse.js ← a card's collapsible header, and the deep link that opens it
@@ -723,6 +724,7 @@ roster-app/
 │   ├── month-vocabulary-parity.test.mjs ← no module asks a formatter for a month NAME
 │   ├── overlay-parity.test.mjs ← the lightbox rules across every page
 │   ├── overlay-history.test.mjs ← the Android Back stack
+│   ├── overlay-tap.test.mjs ← a double tap is one gesture; a notice takes no taps as it arrives
 │   ├── calendar-state.test.mjs / calendar-member.test.mjs / calendar-overrides.test.mjs ← the modules of those names
 │   ├── calendar-renderer.test.mjs ← cells and grid, with the roster rules real
 │   ├── calendar-swipe.test.mjs ← the swipe through its real handlers
@@ -927,6 +929,7 @@ roster-app/
 │   ├── calendar-phone-layout.spec.js ← phone widths and text scaling
 │   ├── calendar-desktop.spec.js ← the desktop audit (CAL1–CAL12)
 │   ├── calendar-travel-bar.spec.js ← the Calendar's bar, its Travel sheet and the way back to now
+│   ├── double-tap.spec.js ← somebody who double-taps everything; a reload with the menu open
 │   ├── satin-calendar.spec.js ← Satin on the Calendar
 │   ├── calendar-helpers.js ← shared by the calendar specs
 │   ├── calendar-access.spec.js ← the access gate: no roster data in a locked DOM
@@ -1310,7 +1313,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `nav-latest-doc.js` — `createLatestDocOpener`
 - `nav-panel-markup.js` — `injectNavPanel`
 - `nav-panel.js` — `resetNavPanel` · `initNavPanel`
-- `nav-rail.js` — `isNavRail` · `setNavRail`
+- `nav-rail.js` — `isNavRail` · `menuStands` · `setNavRail`
 - `newlink-app.js` — `init`
 - `newlink-boot.js` — none
 - `newlink-config.js` — `START_DAY` · `START_DAY_CONFIRMED` · `STARTS` · `linkStarted` · `startQualifier` · `TIMETABLE_STARTS` · `CONTACT` · `CONTACT_ROLE` · `PREFERENCE_TO` · `PREFERENCE_LAST_DAY` · `CHOSEN` · `pageLine` · `FOR_WHOM` · `refusalWords` · `chosenProposal` · `PACK_BASE` · `FILM`
@@ -1355,7 +1358,8 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `overlay-focus.js` — `trapFocus` · `_zOf` · `_highestOpenLayer` · `_guardFocus`
 - `overlay-history.js` — `_pushOverlayState` · `_isTopOverlay` · `_clearOverlayHistory` · `registerPopInterceptor` · `suppressNextPop` · `whenHistorySettled` · `followLinkOutOf`
 - `overlay-panel-scroll.js` — `watchScrollFade` · `pinCloseButton`
-- `overlay.js` — `initCardCollapse` · `openCardNamedByHash` · `_pushOverlayState` · `_isTopOverlay` · `_clearOverlayHistory` · `registerPopInterceptor` · `suppressNextPop` · `whenHistorySettled` · `followLinkOutOf` · `trapFocus` · `watchScrollFade` · `pinCloseButton` · `lockBodyScroll` · `unlockBodyScroll` · `openNoticeIfClear` · `dismissOverlay` · `closeOnBackdropTap` · `createLightbox` · `confirmDialog` · `confirmWithOption` · `promptDialog`
+- `overlay-tap.js` — `ONE_GESTURE_MS` · `noteOpened` · `notePress` · `isSameGesture` · `noticeArriving` · `closeOnBackdropTap`
+- `overlay.js` — `initCardCollapse` · `openCardNamedByHash` · `_pushOverlayState` · `_isTopOverlay` · `_clearOverlayHistory` · `registerPopInterceptor` · `suppressNextPop` · `whenHistorySettled` · `followLinkOutOf` · `trapFocus` · `closeOnBackdropTap` · `watchScrollFade` · `pinCloseButton` · `lockBodyScroll` · `unlockBodyScroll` · `openNoticeIfClear` · `dismissOverlay` · `createLightbox` · `confirmDialog` · `confirmWithOption` · `promptDialog`
 - `override-compare.js` — `sameOverrideRecord` · `keptRecord` · `sameKeptRecord` · `overrideFromSnapshot`
 - `override-id.js` — `manualOverrideId`
 - `override-utils.js` — `nextLeaveYear` · `isRestShift` · `OTHER_FLAVOURS` · `OTHER_RDW_DEFAULT_MINS` · `OTHER_DAY_KINDS` · `isOtherValue` · `parseOtherValue` · `composeOtherValue` · `resolveOtherPay` · `CLOCK_RANGE` · `LEGACY_OVERRIDE_TYPES` · `CONTRACTED_WORK_TYPES` · `VOLUNTARY_WORK_TYPES` · `isContractedWorkOverride` · `contractEvidence` · `isOverrideDisplaySuppressed` · `isChristmasOrBoxingDay` · `christmasDayName` · `mergeBookedPeriods` · `tsToMillis` · `isBeforeMemberStart` · `toOverrideRecord` · `collectOverrideRecords` · `buildOverrideWrite` · `buildOverrideCacheRecord` · `nextReplacedType` · `ROSTER_IMPORT` · `isRosterImport` · `shouldReplaceOverride` · `winnersByDate` · `withOutrankedManualCopies` · `withoutOutrankedImports` · `reconcileRangeIntoCache` · `shiftISODate` · `computePeriodDeleteIds` · `isTimeRange` · `findTimeRange` · `resolveEffectiveShift` · `hoursSlotTime` · `SUNDAY_FORBIDDEN_TYPES` · `isForbiddenOnSunday` · `RDW_PREFIX` · `manualCellValue` · `sundaySafeValue` · `chunkByWrites`

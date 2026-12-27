@@ -20,6 +20,7 @@
  * 3. THE SURFACE IS ASKED WHEN THE WORK RUNS, not when it was asked for. Team View can open while a draw is held,
  *    and a Calendar draw would then paint into the display it is using. That draw is dropped (leaving Team View
  *    draws the Calendar afresh); the name is still saved.
+ *    Team View has no swipe, but a redraw under a PRESS takes the pressed control away before its click: it waits too.
  * 4. NOTHING IS REPAINTED BEFORE THE WORKSPACE EXISTS. The first grant builds it, and draws it.
  *
  * ── START-UP IS A SEQUENCE ──
@@ -51,6 +52,7 @@ export const START_STAGES = Object.freeze(/** @type {const} */ (['shell', 'works
  * @param {object} deps
  * @param {() => boolean} deps.gestureLive calendar-swipe.js → `isSwipeGestureActive`
  * @param {() => boolean} deps.teamViewOn is Team View the surface on screen?
+ * @param {() => boolean} [deps.teamPressed] calendar-team-view.js → `isPressed`
  * @param {() => void} deps.drawCalendar draw the month (it replaces the grid)
  * @param {() => void} deps.drawTeam redraw Team View's week from what is held
  * @param {() => void} deps.saveName save the picker's CURRENT selection, read live, so a second pick during the
@@ -58,12 +60,13 @@ export const START_STAGES = Object.freeze(/** @type {const} */ (['shell', 'works
  * @param {() => void} deps.nameApplied runs last, once the new name is saved and drawn
  * @param {(fn: () => void, ms: number) => any} [deps.setTimer]
  */
-export function createRedrawScheduler({ gestureLive, teamViewOn, drawCalendar, drawTeam, saveName, nameApplied,
+export function createRedrawScheduler({ gestureLive, teamViewOn, teamPressed = () => false, drawCalendar, drawTeam, saveName, nameApplied,
                                         setTimer = (fn, ms) => setTimeout(fn, ms) }) {
     let stage = 0;
     /** The background repaints held, by reason. @type {Set<RepaintWhy>} */
     const held = new Set();
     let nameHeld = false;
+    let teamHeld = false;     // a Team View redraw, waiting for the press on it
     let waiting = false;      // ONE poll, however much is held (rule 2)
     let focusOwed = false;
     /** The day whose cell had focus when a BACKGROUND draw began. @type {string|null} */
@@ -80,9 +83,10 @@ export function createRedrawScheduler({ gestureLive, teamViewOn, drawCalendar, d
 
     /** Everything owed, in one go (rule 2), on the surface live NOW (rule 3). */
     function settle() {
-        const name = nameHeld, repaint = held.size > 0;
-        nameHeld = false;
+        const name = nameHeld, repaint = held.size > 0, team = teamHeld;
+        nameHeld = teamHeld = false;
         held.clear();
+        if (team && teamViewOn()) drawTeam();                       // left meanwhile: the Calendar was drawn afresh
         if (name) saveName();                                       // whichever surface is on screen
         if ((name || repaint) && !teamViewOn()) {                   // ONE draw for both; none into Team View
             // A repaint alone is nobody's press, so the reader keeps their day. A new name's draw is the picker's,
@@ -98,7 +102,7 @@ export function createRedrawScheduler({ gestureLive, teamViewOn, drawCalendar, d
     function wait() {
         if (waiting) return;
         waiting = true;
-        setTimer(() => { waiting = false; if (gestureLive()) wait(); else settle(); }, GESTURE_POLL_MS);
+        setTimer(() => { waiting = false; if (gestureLive() || (teamHeld && teamPressed())) wait(); else settle(); }, GESTURE_POLL_MS);
     }
 
     return {
@@ -119,14 +123,18 @@ export function createRedrawScheduler({ gestureLive, teamViewOn, drawCalendar, d
 
         /**
          * A BACKGROUND repaint of whichever surface is live. Nobody pressed anything, so it may not interrupt a
-         * gesture (rule 1). Team View is redrawn at once: no gesture runs on it, and its redraw keeps focus and
+         * gesture (rule 1). Team View is redrawn at once, or once the press on it is over: its redraw keeps focus and
          * scroll.
          * @param {RepaintWhy} why
          * @returns {'too-early'|'team'|'drawn'|'held'}
          */
         repaint(why) {
             if (stage < indexOf('workspace')) return 'too-early';   // rule 4
-            if (teamViewOn()) { drawTeam(); return 'team'; }
+            if (teamViewOn()) {
+                if (teamPressed()) { teamHeld = true; wait(); return 'held'; }
+                drawTeam();
+                return 'team';
+            }
             held.add(why);
             if (gestureLive()) { wait(); return 'held'; }
             settle();

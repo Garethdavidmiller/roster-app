@@ -7,7 +7,9 @@
  * Opening any overlay pushes a shallow history entry and registers its close handler on a LIFO stack, so NESTED
  * overlays each have their own entry and Back closes only the topmost. (A single slot let the second overlay clobber
  * the first's registration, leaving the lower one open with no entry.) Closing via a button pops that overlay's entry
- * with history.back(); the popstate echo is absorbed so its handler is not re-invoked.
+ * with history.back(); the popstate echo is absorbed so its handler is not re-invoked. CLOSE ONE THING AT A TIME: two
+ * closes in one tick are two steps back asked for at once, which Safari's engine may answer with one popstate. Wait for
+ * the first (`whenHistorySettled`, or the promise `close()` returns).
  *
  * ONE STACK PER PAGE: the module-level state below is the page's single record of what is open. `followLinkOutOf` lives
  * here because it must read and pop that PRIVATE stack. No imports: a leaf, so nothing importing overlay.js can make a
@@ -103,6 +105,16 @@ export function whenHistorySettled(fn) {
     if (_suppressPops === 0) { fn(); return; }
     _settleWaiters.push(fn);
     if (!_settleFallback) _settleFallback = setTimeout(_drainSettleWaiters, 500);
+}
+
+// ── A RELOAD WITH SOMETHING OPEN LEAVES ITS STEP BEHIND ──
+// The page comes back closed, standing on the entry the menu or the lightbox had pushed (its own mark, or the drawer's,
+// nav-panel.js), and the reader's first Back did nothing. The app reloads itself for an update while the phone is put
+// away, menu open or not. So a page that STARTS on such an entry steps off it. Before anything can open: this module is
+// evaluated before every caller of `_pushOverlayState`.
+if (globalThis.history?.state?.mybOverlay || globalThis.history?.state?.mybNavPanel) {
+    _suppressPops++;
+    history.back();
 }
 
 window.addEventListener('popstate', () => {

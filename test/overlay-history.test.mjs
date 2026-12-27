@@ -75,8 +75,31 @@ let _seq = 0;
  *  (fresh module-level stack + popstate registration). */
 async function freshOverlay() {
     pushCount = 0; backCount = 0; popstateHandler = null;
+    document.body.classList.remove('notice-arriving');   // an earlier test's notice, still within its half second
     return import('../overlay.js?history-test=' + (_seq++));
 }
+
+// A reload with the menu or a lightbox open comes back closed, standing on the entry that had pushed: the next Back did
+// nothing (menu audit, 27 Dec 2026). The app reloads itself for an update while the phone is put away.
+describe('a page that starts on an entry left by a reload steps off it, once', () => {
+    afterEach(() => { /** @type {any} */ (history).state = undefined; });
+    for (const [left, state, steps] of /** @type {Array<[string, any, number]>} */ ([
+        ['a lightbox', { mybOverlay: true }, 1], ['the menu', { mybNavPanel: 1234.5 }, 1],
+        ['nothing', null, 0], ['a guide\'s own mark', { mybGuideLanding: true }, 0],
+    ])) {
+        test(`${left}: ${steps} step${steps === 1 ? '' : 's'}`, async () => {
+            /** @type {any} */ (history).state = state;
+            const { _pushOverlayState } = await freshOverlay();
+            assert.equal(backCount, steps);
+            const calls = /** @type {string[]} */ ([]);
+            _pushOverlayState(() => calls.push('A'));
+            if (steps) popstateHandler?.();   // the browser answers later: here, after something has opened
+            assert.deepEqual(calls, [], 'the step\'s echo closed what opened after it');
+            pressBack();
+            assert.deepEqual(calls, ['A'], 'the next Back is a Back again');
+        });
+    }
+});
 
 describe('overlay history stack — _pushOverlayState / _clearOverlayHistory / popstate', () => {
     test('single overlay: hardware Back invokes its handler, no history.back()', async () => {

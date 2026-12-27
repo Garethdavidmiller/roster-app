@@ -323,7 +323,7 @@
         }
 
         /* ---- The day and leave panels as SHEETS on a phone: what is theirs alone (owner, 29 Nov 2026) ---- */
-        /* The sheet itself is shared.css's `.lb-sheet`; this query is its breakpoint, asked again (sheet-drag.test.mjs
+        /* The sheet itself is shared-overlays.css's `.lb-sheet`; this query is its breakpoint, asked again (sheet-drag.test.mjs
            holds the two equal). Here: the `--dd-lift` that raises the tapped day clear (calendar-day-sheet.js). */
         @media screen and (max-width: 600px) {
             body:has(> #dayDetailLightbox.lb-sheet.visible) > .container { transition: transform var(--dur-base) var(--ease-emphasized); }

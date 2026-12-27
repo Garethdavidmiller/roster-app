@@ -641,6 +641,18 @@ describe('a drawer lightbox opened twice leaves one lock to release', () => {
     }
 });
 
+// Two taps on ☰ while the page was busy reached it together: the menu opened twice, locked the page twice, and one close
+// left it frozen until a reload (menu audit, 27 Dec 2026).
+test('the menu opens once, however often ☰ is pressed, and one close frees the page', () => {
+    const { $ } = mountLive();
+    scrollLocks = 0; scrollUnlocks = 0;
+    const burger = /** @type {any} */ ($('navMenuBtn'));
+    burger.fire('click'); burger.fire('click');
+    assert.equal(scrollLocks, 1, 'the page was locked twice');
+    /** @type {any} */ ($('navPanelClose')).fire('click');
+    assert.equal(scrollLocks - scrollUnlocks, 0, 'the page stayed frozen under no menu');
+});
+
 // ── A NOTIFICATION TAPPED WITH THE DRAWER OPEN (18 Nov 2026) ─────────────────────────────────────────────
 // A tap is a hash navigation of the page, pushed ON TOP of the drawer's entry, and it fires popstate. The drawer
 // took that for Back and closed, leaving its entry beneath the tap's; the page then took the tap's entry back off,
