@@ -137,8 +137,7 @@ export function wireCodeMode({ overlay, person, triggers, busy, hold, say, offer
         byId('loginUseCode').focus();
     }
     function close() {
-        // Hidden, a control keeps the focus until the page next draws: let go now, or `focusStillWith` reads it as moved on.
-        const at = document.activeElement;
+        const at = document.activeElement;   // hidden, it keeps the focus until the page next draws: `focusStillWith` would read that as moved on
         if (at instanceof HTMLElement && byId('loginCodeForm').contains(at)) at.blur();
         delete card.dataset.mode;
         title('Sign in');
