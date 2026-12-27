@@ -1379,7 +1379,7 @@ for (const [width, k] of [[360, 1], [1366, 1], [360, 1.3], [320, 2]]) {
                     over: said.flatMap((a, i) => said.slice(i + 1).filter(b => a.r.left < b.r.right - 1 && b.r.left < a.r.right - 1 && a.r.top < b.r.bottom - 5 && b.r.top < a.r.bottom - 5).map(b => `${a.e} and ${b.e}`)),
                     broken: said.filter(s => /words|eyebrow/.test(s.e) && s.lines > 1 && innerWidth > 320).map(s => s.e) };
             }), `${iso}: past the card, over another part, or broken over two lines`).toEqual({ out: [], over: [], broken: [] });
-            if (k === 1 && part === '.ddc-pair') expect(await page.locator('.ddc-pair').evaluate(e => e.getBoundingClientRect().top < /** @type {HTMLElement} */ (document.querySelector('.ddc-by')).getBoundingClientRect().top), 'the old shift stands beside its words').toBe(true);
+            if (k === 1 && part === '.ddc-pair') expect(await page.locator('.ddc-pair').evaluate(e => { const r = document.createRange(); r.selectNodeContents(/** @type {Node} */ (document.querySelector('.ddc-eyebrow'))); return e.getBoundingClientRect().left - r.getBoundingClientRect().right; }), 'the old shift stands beside its words, with room for GitHub\'s machine, whose text is 2% wider').toBeGreaterThanOrEqual(process.env.CI ? 0 : 14);
         }
     });
 }
