@@ -26,6 +26,8 @@ import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { mock } from 'node:test';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
+import { INVENTED_NAME, inventedRow, serveInventedRows } from '../test-fixtures/invented-members.mjs';
+import { fakeSession } from './lib/fake-session.mjs';
 
 // IN-MEMORY localStorage
 // The real `ls.js`, `paycalc-migrations.js` and `computeYearSoFar` all run against this, so a saved
@@ -73,12 +75,9 @@ global.document = /** @type {any} */ ({
 /** What `fetchOverridesForPeriod` answers this time. */
 /** @type {(p: any) => Promise<string>} */ let _fetch = async () => 'loaded';
 
-/** The signed-in identity, mutable so one case can point it at a name the roster does not hold.
- *  Only `name` is supplied — `getLoggedMember` then does its REAL lookup against the REAL roster. */
-const _session = { name: 'G. Miller' };
-mock.module('../session.js', {
-    namedExports: { getSession: () => ({ name: _session.name }) },
-});
+/** The signed-in identity: an invented CEA served on the roster, so no change to a colleague's row moves the £ below.
+ *  `getLoggedMember` does its REAL lookup; one case signs in a name the roster does not hold. */
+const _session = fakeSession(mock, { name: INVENTED_NAME });
 
 mock.module('../paycalc-roster-suggestions.js', {
     namedExports: {
@@ -109,6 +108,7 @@ const { periodKey, hppEstKey, hppIncKey } = await import('../paycalc-migrations.
 const { emptyPeriodData } = await import('../paycalc-form-data.js');
 const { initYearCard, renderYearCard, runFillForYear } = await import('../paycalc-year-card.js');
 const { setUnread } = await import('../paycalc-store.js');
+serveInventedRows((await import('../roster-data.js')).teamMembers, [inventedRow()]);
 
 /** The completed tax year — see the harness note. */
 const TY = /** @type {any} */ (CONFIG.TAX_YEARS.find((/** @type {any} */ t) => t.label === '2025/26'));
@@ -169,7 +169,7 @@ beforeEach(() => {
     _afterFillReceipts = []; _onScreenOnly = [];
     _suggest = () => null;
     _fetch = async () => 'loaded';
-    _session.name = 'G. Miller';
+    _session.signInAs(INVENTED_NAME);
     _periodSelectValue = String(TY_PERIODS[0].num);
     _block = makeBlock();
     initYearCard({
@@ -184,8 +184,9 @@ beforeEach(() => {
 
 // A. THE CONTROL THAT FIXES THE EMPTINESS DISAPPEARS
 
-/** A ⚠️ a screen reader would read out: the words beside it say it already, as every other card's do. */
-const SPOKEN_GLYPH = /(?<!aria-hidden="true">)⚠️/;
+/** A ⚠ a screen reader would read out: the words beside it say it already, as every other card's do. The card writes the
+ *  bare mark; asked for with its emoji selector, this matched nothing the card can draw. */
+const SPOKEN_GLYPH = /(?<!aria-hidden="true">)⚠/;
 
 describe('the control that fixes the emptiness', () => {
     test('a member with NOTHING entered still gets the block, the count and the button', () => {
@@ -558,7 +559,7 @@ describe('the post-fill order', () => {
         const handler = _block._on.click?.[0];
         btn.closest = (/** @type {string} */ s) => (s === '#fillYearBtn' ? btn : null);
         // Re-point the session at a name the roster does not hold, so the REAL lookup returns null.
-        _session.name = 'Z. Nobody';
+        _session.signInAs('Z. Nobody');
         handler({ target: btn });
         await settle();
         assert.deepEqual(_events, [], 'no fetch, no coordinator, no hint');
@@ -632,10 +633,10 @@ describe('the fill keeps to the payslips the page can price', () => {
     test('a member moved into management mid-year: payslips from the move are neither filled nor named', async () => {
         const { teamMembers } = await import('../roster-data.js');
         const until = new Date(2025, 9, 31);                                  // last day as a CEA: Fri 31 Oct 2025
-        const member = { name: 'Q. Example', currentWeek: 1, rosterType: 'fixed', role: 'Management',
+        const member = { name: 'Q. Movedexample', currentWeek: 1, rosterType: 'fixed', role: 'Management',
             roleHistory: [{ role: 'CEA', until }] };
         teamMembers.push(member);
-        _session.name = member.name;
+        _session.signInAs(member.name);
         try {
             _suggest = () => ({ otH: 3, otM: 0 });
             render();

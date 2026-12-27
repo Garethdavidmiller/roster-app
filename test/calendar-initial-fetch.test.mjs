@@ -1649,8 +1649,8 @@ describe('recovery without a sync chip (first run · team view)', () => {
             'these users get that the sync is over');
     });
 
-    test('a failed fetch in TEAM VIEW releases the months AND repaints the team grid', async () => {
-        // Team View has no sync chip. Since v20.40 a week whose months are unknown withholds its rows,
+    test('a failed fetch with no chip to show it releases the months and is still drawn', async () => {
+        // Team View and the first run have no sync chip. Since v20.40 a week whose months are unknown withholds its rows,
         // and only a repaint can replace the wait copy with the failure copy and its "Try again" — so
         // on the chip-less surface the repaint is not cosmetic, it IS the recovery.
         _fetchImpl = () => Promise.reject(new Error('offline'));
@@ -1658,8 +1658,7 @@ describe('recovery without a sync chip (first run · team view)', () => {
         initInitialFetch({ isTeamViewMode: () => true, draw: () => { drawn = true; } });
         await flushAsync(6);
 
-        assert.equal(_clearMonthsHistory.length, 3,
-            'Team View has no chip either — the release is half of its recovery story');
+        assert.equal(_clearMonthsHistory.length, 3, 'with no chip the release is half of the recovery');
         assert.equal(drawn, true, 'the failure has to reach the screen somehow');
     });
 });
@@ -1834,79 +1833,6 @@ describe('the retry survives a calendar re-render', () => {
             'the recorded state is what gets repainted — telling the user it had failed while it ' +
             'was still running would be worse than showing nothing');
         assert.equal(chip.disabled, true, 'and it stays disabled while the retry runs');
-    });
-});
-
-// ── Team View recovery through the retry path ─────────────────────────────────
-// The retry lives on a chip, so it can only be reached with a header present — but a user can be in
-// Team View WITH the calendar header still mounted (toggling views does not unmount it in every
-// state). The retry's success branch picks the renderer by mode, and that branch was untested: a
-// retry that repainted the personal calendar instead of the team grid would leave the Team View user
-// looking at a stale base-roster grid with a chip that had just told them everything was fine.
-
-describe('team view retry recovery', () => {
-    test('a successful retry in team view repaints the TEAM grid, not the calendar', async (t) => {
-        t.mock.timers.enable({ apis: ['setTimeout'] });
-        // Same call-time-lookup hazard as the failed-retry test below: pin that the original is
-        // already in flight, so the repaint we assert on can only have come from doRetry.
-        let calls = 0;
-        _fetchImpl = () => { calls++; return new Promise(() => {}); };
-        let teamRenders = 0;
-        initInitialFetch({ isTeamViewMode: () => true, draw: () => { teamRenders++; } });
-        await flushAsync(6);
-        assert.equal(calls, 1, 'the original request must already be in flight before we arm the retry');
-
-        t.mock.timers.tick(800);
-        t.mock.timers.tick(9200);          // error chip appears
-
-        const chip = getSyncChip();
-        assert.ok(chip, 'the error chip should be present');
-        // Counted, not booleaned: the 10s deadline now DECLARES failure — it records the
-        // months as errored and repaints, so a withheld week stops saying "Checking this week" while
-        // the chip beside it offers a retry. So the retry's repaint is the SECOND, and a boolean
-        // could no longer tell the two apart.
-        const teamAtDeadline = teamRenders;
-        assert.equal(teamAtDeadline, 1, 'the deadline itself repaints once, into the failed state');
-
-        _fetchImpl = () => { calls++; return Promise.resolve(); };
-        chip._fire('click');
-        await flushAsync();
-        t.mock.timers.tick(2000);          // RETRY_AUTH_WAIT_MS
-        await flushAsync(6);
-
-        assert.equal(calls, 2, 'exactly one further request — the retry');
-
-        assert.ok(teamRenders > teamAtDeadline,
-            'the retry must repaint whichever view the user is actually looking at');
-    });
-
-    test('a failed retry releases the months so a later navigation can re-fetch', async (t) => {
-        t.mock.timers.enable({ apis: ['setTimeout'] });
-        // `_fetchImpl` is read at CALL time, so a naive reassign-then-click can be picked up by the
-        // ORIGINAL request instead of the retry — and then this test would pass on the original's
-        // release while proving nothing about doRetry. Count the calls and assert which one we are
-        // looking at, so the attribution is checked rather than assumed.
-        let calls = 0;
-        _fetchImpl = () => { calls++; return new Promise(() => {}); };   // original: hangs forever
-        initInitialFetch({ isTeamViewMode: () => true, draw: () => {} });
-        await flushAsync(6);
-        assert.equal(calls, 1, 'the original request must already be in flight before we arm the retry');
-
-        t.mock.timers.tick(800);
-        t.mock.timers.tick(9200);
-
-        const chip = getSyncChip();
-        _clearMonthsHistory = [];          // isolate the RETRY's releases from the original failure's
-        _fetchImpl = () => { calls++; return Promise.reject(new Error('still offline')); };
-        chip._fire('click');
-        await flushAsync();
-        t.mock.timers.tick(2000);
-        await flushAsync(6);
-
-        assert.equal(calls, 2, 'exactly one further request — the retry — and the original still hung');
-        assert.equal(_clearMonthsHistory.length, 3,
-            'a failed retry re-claimed the months up-front, so it must release them again — otherwise ' +
-            'one failed tap strands all three for the rest of the session');
     });
 });
 

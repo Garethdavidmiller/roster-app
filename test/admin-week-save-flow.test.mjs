@@ -49,6 +49,7 @@ const SWAP_ANSWERS = new Map([['2026-12-08', true]]);
 /** @type {string[]} */ let broken = [];
 /** Is this the admin? */ let isAdmin = false;
 /** The override question, as the bar was handed it. @type {any[]} */ let overrides = [];
+/** The rules mark the days they refuse, each time they are asked. @type {(() => void)|null} */ let ruleMarks = null;
 /** @type {any[][]} */ let ruleCalls = [];
 /** What the rows collect. @type {any[]} */ let collected;
 /** The saved records the rows ask to REMOVE, and what the rows refuse. Both were fixed at "none" until the test audit
@@ -71,7 +72,7 @@ function held() {
 mock.module('../admin-overrides.js', {
     namedExports: {
         executeSave: async (/** @type {any[]} */ ...args) => { order.push('commit'); committed.push(args); },
-        validateShiftRules: (/** @type {any[]} */ ...a) => { ruleCalls.push(a); order.push('rules'); return { errors: ruleErrors, broken }; },
+        validateShiftRules: (/** @type {any[]} */ ...a) => { ruleCalls.push(a); order.push('rules'); ruleMarks?.(); return { errors: ruleErrors, broken }; },
         formatDisplay: (/** @type {string} */ s) => s,
         setSaveInFlight: (/** @type {boolean} */ on, { grid = false } = {}) => {
             page.inFlight = !!on; page.weekHeld = !!on && grid;
@@ -120,14 +121,18 @@ function build(/** @type {string[]} */ dates = []) {
         doc: /** @type {any} */ ({ querySelector: one }), weekGrid,
         fieldMember: /** @type {any} */ ({ get value() { return chosen; } }),
         showError: (m) => { errors.push(m); }, hideFeedback: () => {}, askOverAllowance: (o) => { order.push('asked'); asked.push(o); },
-        mayOverride: () => isAdmin, askOverride: (o) => { overrides.push(o); },
+        mayOverride: () => isAdmin, askOverride: (o) => { overrides.push(o); }, whose: () => reader,
     });
     /** The dates of the rows marked as refused. */
     const marked = () => rows.filter(r => r.marks.has('row-error')).map(r => r.dataset.date);
     return { save, errors, rows, marked };
 }
 
+/** Whose week it is to the reader (admin-app.js). */
+let reader = /** @type {'their'|'your'} */ ('their');
+
 beforeEach(() => {
+    reader = 'their'; ruleMarks = null;
     broken = []; isAdmin = false; overrides = []; loadFailed = false;
     order = []; committed = []; figures = held(); authority = true; planned = []; figState = 'checking';
     ruleErrors = []; ruleCalls = []; changedUnder = []; plan = { skipped: [], keptLeave: [], overage: null }; asked = [];
@@ -259,7 +264,8 @@ describe('the admin is asked, and an override runs the whole save again', () => 
 
     it('asked, nothing written; the override writes what the rows hold then', async () => {
         ruleErrors = [REST]; broken = ['rest'];
-        const { errors } = await press();
+        const { errors, rows, marked } = await press();
+        ruleMarks = () => { rows[0].classList.add('row-error'); };
         assert.deepEqual([errors, committed.length, planned.length, page.inFlight], [[], 0, 0, false]);
         assert.deepEqual([overrides[0].msg, overrides[0].sub], ['Override this rule for Q.\u00a0Tester?', REST], 'the usual words');
         overrides[0].onCancel();
@@ -269,6 +275,7 @@ describe('the admin is asked, and an override runs the whole save again', () => 
         await overrides[0].resume();
         assert.deepEqual(committed.map(c => c[0]), [[later]], 'collected again, not a batch held from before');
         assert.equal(overrides.length, 1, 'and asked once');
+        assert.deepEqual(marked(), [], 'a day overridden is no longer drawn as refused');
     });
     it('two warnings stand on a line each', async () => {
         ruleErrors = [REST, RUN]; broken = ['rest', 'run'];
@@ -358,6 +365,14 @@ describe('Save refuses a day before the member\'s start date', () => {
         assert.equal(errors.length, 1, 'nothing more refused');
         assert.deepEqual(marked(), [], 'and the old mark is cleared at the next press');
         assert.equal(committed.length, 1);
+    });
+    it('a member on their own week is told of their own start date', async () => {
+        reader = 'your';
+        collected = [{ memberName: WHO, date: '2026-12-01', type: 'shift', value: '06:00-14:00' }];
+        figures.release('loaded'); figState = 'loaded';
+        const { save, errors } = build(['2026-12-01']);
+        await save();
+        assert.match(errors[0], /before your start date/);
     });
 });
 
@@ -471,4 +486,12 @@ describe('Save refuses, says why, and writes nothing', () => {
         assert.equal(committed.length, 0, 'the batch was written past an open question');
         assert.equal(asked.length, 0);
     });
+});
+
+it('a save that breaks says so, writes nothing, and gives the week back', async () => {
+    figures = { ...figures, promise: Promise.reject(new Error('broken')) };
+    const { save, errors } = build();
+    await save();
+    assert.match(errors[0] ?? '', /^Something went wrong — reload the page and try again\./);
+    assert.deepEqual([committed.length, page.inFlight, page.weekHeld], [0, false, false]);
 });

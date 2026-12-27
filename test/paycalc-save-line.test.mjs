@@ -194,8 +194,9 @@ describe('saveStatusWords — what the status line says about a payslip', () => 
     });
 
     test('only payslip figures are named as the comparison they are', () => {
-        assert.equal(saveStatusWords({ failure: null, saved: saved({ actualNet: 0 }), defaultPension: DEF }).text, '✓ Payslip check saved');
-        assert.equal(saveStatusWords({ failure: null, saved: saved({ actualTax: 12 }), defaultPension: DEF }).text, '✓ Payslip check saved');
+        for (const f of ['actualNet', 'actualGross', 'actualTax', 'actualNi', 'actualPension']) {
+            assert.equal(saveStatusWords({ failure: null, saved: saved({ [f]: 0 }), defaultPension: DEF }).text, '✓ Payslip check saved', f);
+        }
     });
 
     test('nothing stored, or an empty record, is "No entries saved"', () => {

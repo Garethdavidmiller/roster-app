@@ -7,15 +7,14 @@
  * @nodeps-safe — runs on a bare checkout with nothing installed.
  *
  * The expensive wrong answers: "could not read" taken for "nothing saved" (a default dressed as the
- * member's figure, then saved over theirs), an estimate drawn from figures nobody read, and "saved"
- * beside them. The page — the real read failing, Try again, the writers refusing — is
+ * member's figure, then saved over theirs), and an estimate drawn from figures nobody read. "Saved" beside
+ * them is paycalc-save-line.test.mjs's; the page — the real read failing, Try again, the writers refusing — is
  * e2e/paycalc-unread.spec.js's.
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { UNREAD_LINE, SETTINGS_UNREAD_LINE, HPP_UNREAD_LINE, unreadPart, unreadLine, unreadNote, notSavedWhileUnread, paintUnread, skippedAdvice,
     UNREAD_INERT, UNREAD_DISABLED } from '../paycalc-unread.js';
-import { createSaveLine, saveStatusWords } from '../paycalc-save-line.js';
 
 describe('could not read is not nothing saved', () => {
     test('the payslip\'s own entries first, then its Year to Date figures, then the settings', () => {
@@ -53,32 +52,6 @@ describe('no estimate from figures nobody read — the note says why', () => {
             skippedAdvice({ unread: 1, damaged: 1 })]) {
             assert.doesNotMatch(s, /!|\bYTD\b/, s);
         }
-    });
-});
-
-describe('never "saved" for entries not read', () => {
-    test('the line goes up over saved entries, with Try again, and says so — not "Entries saved"', () => {
-        const line = createSaveLine();
-        let retried = 0;
-        line.fail(UNREAD_LINE, { retry: () => { retried++; } });
-        const words = saveStatusWords({ failure: line.text, saved: { data: { satH: 3 }, error: false }, defaultPension: 0 });
-        assert.deepEqual(words, { text: "⚠ We couldn’t load this payslip — try again", cls: 'failed' });
-        line.retry?.();
-        assert.equal(retried, 1, 'Try again runs the load it was given');
-    });
-    test('a fresh load that reads ends it', () => {
-        const line = createSaveLine();
-        line.fail(UNREAD_LINE, { retry: () => {} });
-        line.reset();
-        assert.equal(line.text, null);
-        assert.equal(saveStatusWords({ failure: line.text, saved: { data: { satH: 3 }, error: false }, defaultPension: 0 }).text,
-            '✓ Entries saved for this payslip');
-    });
-    test('a setting refused while it stands does not replace it', () => {
-        const line = createSaveLine();
-        line.fail(UNREAD_LINE, { retry: () => {} });
-        line.fail('⚠ Not saved — try again', { from: 'setting', retry: () => {} });
-        assert.equal(line.text, UNREAD_LINE);
     });
 });
 

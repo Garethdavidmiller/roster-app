@@ -49,7 +49,7 @@ import { teamMembers } from '../roster-data.js';
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
 /** Payroll vocabulary. Deliberately broad — a false positive costs one reworded comment. */
-const PAYROLL = /student\s*loan|\bplan\s*[1245]\b|postgrad|taxable pay|tax paid|payslip|pension|\bYTD\b|year to date|net pay|take[- ]home|national insurance|£\s?\d/i;
+const PAYROLL = /student\s*loan|\bplan\s*[1245]\b|postgrad|taxable pay|tax paid|payslip|pension|\bYTD\b|year to date|net pay|take[- ]home|national insurance|£\s?\d|\bgross\b|\bhourly rate\b|\bback[- ]pay\b|holiday pay premium|\bwages?\b|\bsalar(?:y|ies)\b|\bincome tax\b|\btax code\b|\b\d{1,3}(?:,\d{3})+\.\d\d\b|\b\d{3,4}\.\d\d\b/i;
 
 /**
  * LEAVE vocabulary — a person's leave BALANCE, not the subject of annual leave (v24.15).
@@ -388,8 +388,7 @@ describe('no roster name sits beside a LEAVE FIGURE — an allowance, a joining 
         const offences = [];
         for (const file of TRACKED) {
             if (LEAVE_FIGURE_EXEMPT.has(file)) continue;
-            let text;
-            try { text = readFileSync(file, 'utf8'); } catch { continue; }
+            const text = readFileSync(ROOT + file, 'utf8');   // no catch: a scan that cannot read has not found a clean tree
             for (const o of leaveFigureOffences(text, namesOn)) {
                 offences.push(`${file}:${o.line}  [${o.named.join(', ')}]${o.nearby ? ' (nearby)' : ''}  ${o.text.trim().slice(0, 120)}`);
             }
@@ -430,6 +429,7 @@ describe('the tree scans can see a roster name, in either spelling, beside each 
     test('a name beside a payroll term, and beside a leave balance, is an offence; either alone is not', () => {
         for (const [term, words] of /** @type {[RegExp, string][]} */ ([
             [PAYROLL, 'is on Student Loan Plan 2'], [PAYROLL, 'take-home was short'], [PAYROLL, 'paid £151.86'],
+            [PAYROLL, 'was paid 2,000.00'], [PAYROLL, 'gets 512.30 more'], [PAYROLL, 'has an hourly rate of ten pounds'], [PAYROLL, 'is owed back pay'],
             [LEAVE, 'has 4 days remaining'], [LEAVE, 'two over-quota days'],
         ])) {
             const found = sameLineOffences(`// first line\n// ${plain} ${words}`, term, namesOn);
@@ -452,8 +452,7 @@ describe('no roster name sits beside a LEAVE BALANCE in the tracked tree', () =>
         /** @type {string[]} */
         const offences = [];
         for (const file of TRACKED) {
-            let text;
-            try { text = readFileSync(file, 'utf8'); } catch { continue; }
+            const text = readFileSync(ROOT + file, 'utf8');   // no catch: a scan that cannot read has not found a clean tree
             for (const o of sameLineOffences(text, LEAVE, namesOn)) {
                 offences.push(`${file}:${o.line}  [${o.named.join(', ')}]  ${o.text.trim().slice(0, 120)}`);
             }
@@ -474,8 +473,7 @@ describe('no roster name sits beside a payroll fact in the tracked tree', () => 
         /** @type {string[]} */
         const offences = [];
         for (const file of TRACKED) {
-            let text;
-            try { text = readFileSync(file, 'utf8'); } catch { continue; }
+            const text = readFileSync(ROOT + file, 'utf8');   // no catch: a scan that cannot read has not found a clean tree
             for (const o of sameLineOffences(text, PAYROLL, namesOn)) {
                 offences.push(`${file}:${o.line}  [${o.named.join(', ')}]  ${o.text.trim().slice(0, 120)}`);
             }

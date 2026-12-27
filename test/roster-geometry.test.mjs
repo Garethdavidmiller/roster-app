@@ -798,10 +798,10 @@ describe('geometryCoverage — counted over the rows that reach the review', () 
     });
 
     test('a REAL member the witness could not match still shows as partial', () => {
-        // The other direction: recounting must not launder a genuine gap. C. Reexample reaches the
+        // The other direction: recounting must not launder a genuine gap. Q. Fixedexample reaches the
         // review and was never checked, so the admin must still be told.
-        const c = geometryCoverage(stats({ checked: 1, total: 2, unmatched: ['C. Reexample'] }),
-            ['G. Miller', 'C. Reexample']);
+        const c = geometryCoverage(stats({ checked: 1, total: 2, unmatched: ['Q. Fixedexample'] }),
+            ['G. Miller', 'Q. Fixedexample']);
         assert.deepEqual(c, { status: 'partial', checked: 1, total: 2 });
     });
 
@@ -809,7 +809,7 @@ describe('geometryCoverage — counted over the rows that reach the review', () 
         // THE TRAP. `unmatched` is empty on every early return — no grid, no pdfjs, a wait timeout —
         // so filtering by it would find nothing unmatched and report a check that never happened.
         // Each early return's REAL stats, from `applyGeometryWitness` itself.
-        const entries = () => [{ memberName: 'G. Miller', shifts: {} }, { memberName: 'C. Reexample', shifts: {} }];
+        const entries = () => [{ memberName: 'G. Miller', shifts: {} }, { memberName: 'Q. Fixedexample', shifts: {} }];
         for (const [why, geometry] of /** @type {[string, any][]} */ ([
             ['no grid', null],
             ['pdfjs absent', { available: false, reason: 'pdfjs-unavailable', rows: [] }],
@@ -819,7 +819,7 @@ describe('geometryCoverage — counted over the rows that reach the review', () 
             const witnessed = applyGeometryWitness(entries(), geometry, DATES);
             assert.equal(witnessed.ran, false, `${why}: premise — the witness did not run`);
             assert.deepEqual(witnessed.unmatched, [], `${why}: premise — and so nothing is unmatched`);
-            const c = geometryCoverage(witnessed, ['G. Miller', 'C. Reexample']);
+            const c = geometryCoverage(witnessed, ['G. Miller', 'Q. Fixedexample']);
             assert.equal(c.status, 'unavailable', why);
             assert.equal(c.checked, 0, why);
             assert.equal(c.total, 2, `${why}: the denominator still names what was NOT checked`);
@@ -828,7 +828,7 @@ describe('geometryCoverage — counted over the rows that reach the review', () 
 
     test('the witness ran and matched nobody is unavailable too', () => {
         // Distinct from the case above in cause and identical in consequence: there is no signal.
-        const c = geometryCoverage(stats({ unmatched: ['G. Miller', 'C. Reexample'] }), ['G. Miller', 'C. Reexample']);
+        const c = geometryCoverage(stats({ unmatched: ['G. Miller', 'Q. Fixedexample'] }), ['G. Miller', 'Q. Fixedexample']);
         assert.equal(c.status, 'unavailable');
     });
 

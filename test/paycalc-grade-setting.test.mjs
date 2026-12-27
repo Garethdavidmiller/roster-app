@@ -14,6 +14,8 @@ import { test, describe, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 import { fakeSession, quietFirebase } from './lib/fake-session.mjs';
+import { classes, fakeOptgroup, fakeOption, fakeSelect } from './lib/fake-select.mjs';
+import { inventedRow, serveInventedRows } from '../test-fixtures/invented-members.mjs';
 
 // The REAL ls.js over memory storage. `_fail`: keys whose read storage refuses (`lsGetChecked` answers `ok: false`,
 // `lsGet` null). `_delRefuse`: keys whose removal storage refuses (`lsDelVerified` answers false and the key stays).
@@ -24,7 +26,7 @@ const who = fakeSession(mock);
 const _realRosterData = await import('../roster-data.js?real');
 const { teamMembers } = await import('../roster-member-data.js');
 // The rows these tests sign in as, chosen by shape (payroll-anonymity.test.mjs).
-const { PROMOTED, STEADY_CES, STEADY_CEA, INTO_MANAGEMENT } = await import('./lib/roster-rows.mjs');
+const { PROMOTED, STEADY_CES, STEADY_CEA } = await import('./lib/roster-rows.mjs');
 mock.module('../roster-data.js', {
     namedExports: {
         ..._realRosterData,   // the shipped module; only what is listed below is replaced
@@ -44,14 +46,6 @@ const S = await import('../paycalc-settings.js');
 const { taxYearForPeriod } = await import('../paycalc-calc.js');
 
 // ── A stand-in page: just what the grade controls touch, recording what they paint ───────────────
-const classes = () => {
-    const s = new Set();
-    return {
-        add: (/** @type {string} */ x) => s.add(x), remove: (/** @type {string} */ x) => s.delete(x),
-        contains: (/** @type {string} */ x) => s.has(x),
-        toggle(/** @type {string} */ x, /** @type {boolean} [on] */ on) { (on === undefined ? !s.has(x) : on) ? s.add(x) : s.delete(x); return s.has(x); },
-    };
-};
 /** @type {string|null} */ let focused = null;
 const fakeEl = (/** @type {string} */ id) => {
     /** @type {any} */ const el = {
@@ -64,37 +58,6 @@ const fakeEl = (/** @type {string} */ id) => {
     };
     el.ownerDocument = { createElement: () => ({ setAttribute() {}, textContent: '' }), createTextNode: (/** @type {string} */ d) => ({ data: d }) };
     return el;
-};
-const fakeOption = (/** @type {string} */ value = '', /** @type {string} */ text = '') => ({ tagName: 'OPTION', value, textContent: text });
-const fakeOptgroup = () => ({ tagName: 'OPTGROUP', label: '', /** @type {any[]} */ children: [],
-    appendChild(/** @type {any} */ c) { this.children.push(c); return c; } });
-const fakeSelect = (/** @type {string} */ id) => {
-    /** @type {any} */ const sel = {
-        id, tagName: 'SELECT', /** @type {any[]} */ children: [], _chosen: /** @type {any} */ (null), _cleared: false,
-        get options() { return this.children.flatMap((/** @type {any} */ c) => c.tagName === 'OPTGROUP' ? c.children : [c]); },
-        get selectedIndex() {
-            const opts = this.options;
-            if (this._chosen && opts.includes(this._chosen)) return opts.indexOf(this._chosen);
-            return this._cleared || !opts.length ? -1 : 0;
-        },
-        get value() { const i = this.selectedIndex; return i === -1 ? '' : this.options[i].value; },
-        set value(v) { this._chosen = this.options.find((/** @type {any} */ o) => o.value === String(v)) ?? null; this._cleared = !this._chosen; },
-        set innerHTML(_v) { this.children = []; this._chosen = null; this._cleared = false; },
-        get innerHTML() { return ''; },
-        appendChild(/** @type {any} */ c) { this.children.push(c); this._cleared = false; return c; },
-        insertBefore(/** @type {any} */ c, /** @type {any} */ ref) {
-            const nodes = c.nodeType === 11 ? c.children.splice(0) : [c];
-            const i = ref ? this.children.indexOf(ref) : -1;
-            if (i === -1) this.children.push(...nodes); else this.children.splice(i, 0, ...nodes);
-            this._cleared = false;
-            return c;
-        },
-        /** @type {Function[]} */ _onChange: [],
-        addEventListener(/** @type {string} */ t, /** @type {Function} */ f) { if (t === 'change') this._onChange.push(f); },
-        dispatchEvent(/** @type {any} */ e) { if (e.type === 'change') for (const f of this._onChange) f(e); return true; },
-        querySelector: (/** @type {string} */ q) => (q === 'optgroup' ? (sel.children.find((/** @type {any} */ c) => c.tagName === 'OPTGROUP') ?? null) : null),
-    };
-    return sel;
 };
 /** @type {Record<string, any>} */ let page = {};
 /** A fresh page, as a reload gives: the Grade box with its three choices, everything else blank. */
@@ -236,7 +199,9 @@ describe('the one-time note: a change of grade on the roster needs nothing doing
     });
 
     test('nothing is said to a member the page does not price — the manager row, refused before anything', (t) => {
-        load(INTO_MANAGEMENT, { grade: 'roster' }, t, NOV_13);
+        const moved = inventedRow({ name: 'Q. Movedexample', rosterType: 'ces', role: 'Management', roleHistory: [{ role: 'CES', until: new Date(2026, 10, 21) }] });
+        const takeOut = serveInventedRows(teamMembers, [moved]);
+        try { load(moved.name, { grade: 'roster' }, t, NOV_13); } finally { takeOut(); }
         assert.equal(page.gradeNote.hidden, true);
     });
 });

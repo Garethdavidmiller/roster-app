@@ -9,7 +9,7 @@
 import { test, expect } from './fixtures.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
 import { CALENDAR_NOTICES } from '../calendar-notice-list.js';
-import { collectFatalErrors, seedSession, seedMember, seedCalendarMember, seedMemberSession, isTouchProject, clearNoticeFlags, waitForOverlayAtRest } from './helpers.js';
+import { collectFatalErrors, seedSession, seedMember, seedCalendarMember, seedMemberSession, isTouchProject, clearNoticeFlags, waitForOverlayAtRest, pageTimePasses } from './helpers.js';
 import { openMenu } from './admin-helpers.js';
 
 // Calendar access
@@ -20,14 +20,6 @@ import { openMenu } from './admin-helpers.js';
 // (`seedCalendarMember`) — the member's own calendar.
 test.beforeEach(async ({ page }) => { await seedCalendarMember(page); });
 
-/**
- * Let `ms` pass ON THE PAGE'S OWN CLOCK, for a wait that proves an ABSENCE and so has nothing to wait for (test audit,
- * 22 Dec 2026). A sleep counted out here in the test says nothing about the page: on a starved machine the page may not
- * have run its own timers yet, and "nothing happened" is then true of any code. A timer set in the page fires after
- * every timer the page had already set for sooner — a notice's 1,500ms defer among them — however slow the machine is.
- * @param {import('@playwright/test').Page} page @param {number} ms
- */
-const pageTimePasses = (page, ms) => page.evaluate((n) => new Promise(resolve => setTimeout(resolve, n)), ms);
 
 // The install strip, and the one thing about it a unit test cannot see (v22.28)
 // The rules in `install-prompt.js` are small enough to look obviously right; the WIRING is where
@@ -362,7 +354,8 @@ function rosterSomeone(what, fits) {
     return m.name;
 }
 const NEWLINK_COLLEAGUE = rosterSomeone('CEA on a normal contract', m => m.role === 'CEA' && !m.bilingualContract);
-const NOT_NEWLINK       = rosterSomeone('CEA on a bilingual contract', m => m.role === 'CEA' && m.bilingualContract);
+/** Asked for inside the tests that need one: a roster with no bilingual CEA must not stop this whole file loading. */
+const notNewlink = () => rosterSomeone('CEA on a bilingual contract', m => m.role === 'CEA' && m.bilingualContract);
 
 test('New link notice: a colleague the page is for is told the result, and its link opens its weeks (v25.61; the result, 7 Dec 2026)', async ({ page }) => {
     const errors = collectFatalErrors(page);
@@ -461,8 +454,9 @@ test('premium notice: opens on the Calendar, fits, and its link opens the premiu
 test('New link notice: never for a colleague the page turns away — and not flagged (v25.61)', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await page.clock.setFixedTime(NEWLINK_NOTICE_DAY);
-    await seedSession(page, NOT_NEWLINK);
-    await seedMemberSession(page, NOT_NEWLINK);
+    const other = notNewlink();
+    await seedSession(page, other);
+    await seedMemberSession(page, other);
     await clearNoticeFlags(page, ['myb_notice_newlink_week_2026_done']);
     await page.goto('/');
     await page.waitForSelector('#calendarDisplay table, #calendarDisplay .calendar-container', { timeout: 15_000 });
@@ -639,8 +633,9 @@ for (const [width, height] of [[360, 740], [375, 667]]) {
 test('Links Selector notice: never for a colleague the page turns away — and not flagged', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await page.clock.setFixedTime(SELECTOR_NOTICE_DAY);
-    await seedSession(page, NOT_NEWLINK);
-    await seedMemberSession(page, NOT_NEWLINK);
+    const other = notNewlink();
+    await seedSession(page, other);
+    await seedMemberSession(page, other);
     await clearNoticeFlags(page, ['myb_notice_links_selector_2026_done']);
     await page.goto('/');
     await page.waitForSelector('#calendarDisplay table, #calendarDisplay .calendar-container', { timeout: 15_000 });
@@ -708,7 +703,6 @@ for (const [width, height] of [[360, 740], [375, 667], [390, 844], [412, 915]]) 
         await waitForOverlayAtRest(page.locator('#historyNoticeContent'));   // so the card is measured at rest
         const fit = await page.locator('#historyNoticeContent').evaluate(el => ({ scroll: el.scrollHeight, client: el.clientHeight }));
         const box = await photo.evaluate(img => { const r = img.getBoundingClientRect(); return { w: r.width, h: r.height }; });
-        console.log(`[history notice] ${width}x${height}: scrollHeight ${fit.scroll}, clientHeight ${fit.client}, photo ${Math.round(box.w)}x${Math.round(box.h)}`);
         expect(fit.scroll - fit.client, 'the card scrolls inside itself').toBeLessThanOrEqual(0);
         // The photo takes the shape the screen's height affords (shared-overlays.css, `.notice-photo`): 5:2 on a short
         // screen, 2:1 from 700px tall, 8:5 from 900px (owner, 4 Dec 2026: "not crop the photo as much").
@@ -774,7 +768,6 @@ for (const [prefix, day, title, href] of /** @type {const} */ ([
             await expect.poll(() => photo.evaluate(img => /** @type {HTMLImageElement} */ (img).complete && /** @type {HTMLImageElement} */ (img).naturalWidth)).toBe(fileWidth);
             await waitForOverlayAtRest(page.locator(`#${prefix}Content`));
             const fit = await page.locator(`#${prefix}Content`).evaluate(el => el.scrollHeight - el.clientHeight);
-            console.log(`[${prefix}] ${width}x${height}: overflow ${fit}`);
             expect(fit, 'the card scrolls inside itself').toBeLessThanOrEqual(0);
 
             if (prefix === 'greatCentralNotice') {

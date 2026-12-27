@@ -14,13 +14,14 @@ import { test, describe, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
+import { inventedRow, serveInventedRows } from '../test-fixtures/invented-members.mjs';
+import { fakeSession } from './lib/fake-session.mjs';
 import { domFrom, installDom } from './fake-dom.mjs';
 
 const { store: _ls, refuse: { read: _failRead } } = installMemoryStorage();
 // session.js and paycalc-roster-suggestions.js reach firebase-client.js, which Node cannot load (paycalc-year-card.test.mjs).
 /** How often the pass asked who is signed in. */ let _whoAsked = 0;
-/** @type {{ name: string }|null} */ let _who = null;
-mock.module('../session.js', { namedExports: { getSession: () => { _whoAsked++; return _who; } } });
+const who = fakeSession(mock, { answers: { getSession: () => { _whoAsked++; return who.session; } } });
 mock.module('../paycalc-roster-suggestions.js', {
     namedExports: { getOverridesFetchState: () => 'loaded', resetOverrides: () => {}, getRosterSuggestion: () => null,
         fetchOverridesForPeriod: async () => 'loaded' },
@@ -128,14 +129,13 @@ describe('the pass prices what is on the form, for the payslip on screen and the
     });
 
     test('somebody who started on the Monday halfway through the payslip is priced on half of it', () => {
-        const joiner = { ...teamMembers[0], name: 'I. Nvented', role: 'CEA', startDate: new Date(2026, 10, 30), rosterChanges: undefined };
-        teamMembers.push(/** @type {any} */ (joiner)); _who = { name: joiner.name };
+        const joiner = inventedRow({ name: 'I. Nvented', startDate: new Date(2026, 10, 30) });
+        const takeOut = serveInventedRows(teamMembers, [joiner]); who.signInAs(joiner.name);
         try {
-            _ls.set(`myb_pc_${joiner.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_grade`, 'cea');
             show(9);
             assert.equal(calculate(), true);
             assert.equal(grossShown(), '£1,647.35');   // 14 days of 28 (calcProRateFactor)
-        } finally { teamMembers.pop(); _who = null; }
+        } finally { takeOut(); who.signOut(); }
     });
 });
 
@@ -179,6 +179,8 @@ describe('what the payslip check is handed', () => {
         _ls.set(periodKey(59), JSON.stringify({ actualNet: 2000 }));
         show(60); calculate();
         assert.equal(check.last, null, 'checked: nothing to offer');
+        _ls.set(periodKey(59), JSON.stringify({ actualGross: 3000 })); calculate();
+        assert.equal(check.last, null, 'its pay before tax alone is an answer too');
     });
     test('no figure, no check: nothing is handed over while anything is unread', () => {
         setUnread('entries');

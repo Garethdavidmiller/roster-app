@@ -441,3 +441,43 @@ test('the calendar\'s one Tab stop is the day last picked', async () => {
         }
     });
 });
+
+test('both ends of the range are on the chips, and Clear tells the card its dates have gone', async () => {
+    const { formatWeekdayDate, parseISODate } = await import('../date-format.js');
+    // The fake keeps old children, so a chip's words are its own text, or its last day-and-date pair.
+    const words = (/** @type {FakeEl} */ el) => el.textContent || (el.children.at(-1)?.children ?? []).map(c => c.textContent).join('');
+    await withPicker(({ clear, grid, from, to }) => {
+        const day = (/** @type {number} */ i) => grid.children.filter(c => c.dataset.iso)[i], chips = () => ['alRpFrom', 'alRpTo'].map(id => words(fakeDoc.getElementById(id)));
+        let told = 0;
+        to.addEventListener('change', () => { told++; });
+        day(3).click(); day(5).click();
+        assert.deepEqual(chips(), [from.value, to.value].map(iso => formatWeekdayDate(parseISODate(iso))));
+        told = 0;
+        clear.click();
+        assert.deepEqual([...chips(), told], ['Choose start', 'Choose end', 1]);
+    });
+});
+
+test('Enter and Space choose the day the keyboard is on; the range half made is previewed as the arrows move', async () => {
+    await withPicker(({ grid, from, to }) => {
+        const day = (/** @type {number} */ i) => grid.children.filter(c => c.dataset.iso)[i];
+        const key = (/** @type {string} */ k, /** @type {number} */ i) => grid.dispatchEvent(/** @type {any} */ ({ type: 'keydown', key: k, target: day(i), preventDefault() {} }));
+        const [start, end] = [day(3).dataset.iso, day(5).dataset.iso];
+        key('Enter', 3);
+        assert.equal(from.value, start);
+        key('ArrowRight', 4);
+        assert.ok(day(5).classList.contains('rp-preview-end'), 'the arrows moved, and the range half made was not shown');
+        key(' ', 5);
+        assert.deepEqual([from.value, to.value], [start, end]);
+    });
+});
+
+test('a card reset after its save hears that its dates have gone', async () => {
+    await withPicker(({ grid, to, picker }) => {
+        grid.children.filter(c => c.dataset.iso)[3].click();
+        let told = 0;
+        to.addEventListener('change', () => { told++; });
+        picker.reset();
+        assert.equal(told, 1);
+    });
+});

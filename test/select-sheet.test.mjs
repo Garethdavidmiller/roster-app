@@ -214,9 +214,9 @@ describe('filtering a long sheet — hiding a row that matches is the expensive 
 
     test('a disabled row is still findable — it is shown, so it must be searchable', () => {
         const groups = [{ label: '', options: [
-            { value: 'x', label: 'C. Reexample', meta: '', disabled: true },
+            { value: 'x', label: 'Q. Fixedexample', meta: '', disabled: true },
         ] }];
-        assert.equal(filterGroups(groups, 'reexample')[0].options[0].disabled, true);
+        assert.equal(filterGroups(groups, 'fixedexample')[0].options[0].disabled, true);
     });
 
     test('no match returns an empty LIST, never the unfiltered one', () => {

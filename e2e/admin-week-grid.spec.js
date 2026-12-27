@@ -836,7 +836,7 @@ test('admin: the week-grid header and its rows share ONE column template, at eve
 });
 
 test('admin: every base-roster badge in a week shares one left edge', async ({ page }) => {
-    await withInventedMember(page, { name: 'C. Reexample', rosterType: 'fixed' });
+    await withInventedMember(page, { name: 'Q. Fixedexample', rosterType: 'fixed' });
     // The badges are right-aligned, so a variable width gives a ragged LEFT edge down the column —
     // measured at three different values over one seven-row week (654 / 615 / 613 at 1280px),
     // because `REST` is short, a time is long, and 🦉 is wider than ☀️. One width fixes it by
@@ -852,7 +852,7 @@ test('admin: every base-roster badge in a week shares one left edge', async ({ p
         await page.setViewportSize({ width, height: 1200 });
         await seedSession(page);
         await page.goto('/admin.html');
-        await page.locator('#fieldMember').selectOption('C. Reexample');
+        await page.locator('#fieldMember').selectOption('Q. Fixedexample');
         await page.waitForSelector('.day-row', { timeout: 10000 });
         const badges = await page.evaluate(() => [...document.querySelectorAll('.day-row .col-base .shift-badge')]
             .map(b => ({ left: Math.round(b.getBoundingClientRect().left),
@@ -867,7 +867,7 @@ test('admin: every base-roster badge in a week shares one left edge', async ({ p
 });
 
 test('admin: the BASE ROSTER column shows the time, not just Early/Late', async ({ page }) => {
-    await withInventedMember(page, { name: 'C. Reexample', rosterType: 'fixed' });
+    await withInventedMember(page, { name: 'Q. Fixedexample', rosterType: 'fixed' });
     // Owner report with a screenshot: "you can't see the default shift time as reference, only
     // early or late." The badge was the only thing on an untouched row, so the question an admin is
     // there to answer — what is this person rostered to work? — had no answer on screen.
@@ -881,7 +881,7 @@ test('admin: the BASE ROSTER column shows the time, not just Early/Late', async 
     // below was true four weeks in five and false the fifth, with nothing anywhere saying so: on
     // 6 Sep 2026 the rotation reached one and the suite went red on every engine at once, with no
     // code change behind it, which is indistinguishable from a real regression until you look.
-    // `C. Reexample` is `rosterType: 'fixed'` with no `rosterChanges` and no `startDate`, so their week
+    // `Q. Fixedexample` is `rosterType: 'fixed'` with no `rosterChanges` and no `startDate`, so their week
     // is the same seven days for ever — five 12:00-19:00 and two rest days. That is what lets the
     // count below be EXACT rather than a floor, and a floor is what hid the problem: `> 2` also
     // passes on the week that has three.
@@ -894,7 +894,7 @@ test('admin: the BASE ROSTER column shows the time, not just Early/Late', async 
     await page.setViewportSize({ width: 390, height: 900 });
     await seedSession(page);
     await page.goto('/admin.html');
-    await page.locator('#fieldMember').selectOption('C. Reexample');
+    await page.locator('#fieldMember').selectOption('Q. Fixedexample');
     await page.waitForSelector('.day-row', { timeout: 10000 });
 
     const rows = await page.evaluate(() => [...document.querySelectorAll('.day-row')]
@@ -907,7 +907,7 @@ test('admin: the BASE ROSTER column shows the time, not just Early/Late', async 
         }));
 
     const timed = rows.filter(x => /\d{2}:\d{2}-\d{2}:\d{2}/.test(x.text));
-    expect(timed.length, 'C. Reexample works Mon–Fri on a fixed line — five timed days, every week')
+    expect(timed.length, 'Q. Fixedexample works Mon–Fri on a fixed line — five timed days, every week')
         .toBe(5);
     for (const b of timed) {
         expect(b.aria, 'the classification moves into the accessible name, it is not dropped')

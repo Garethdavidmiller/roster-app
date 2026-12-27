@@ -2,10 +2,8 @@
  * calendar-member-picker.spec.js — the Calendar (index.html): the name picker and a member gone from
  * the list, and the iPhone audit's keyboard, focus and touch checks.
  *
- * Split by feature out of calendar.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one calendar-*.spec.js file needs is in calendar-helpers.js. Every file keeps the old file's
- * `beforeEach`, so each test still starts signed in as a member. The Calendar's access gate is
- * calendar-access.spec.js.
+ * Each test starts signed in as a member. The access gate is calendar-access.spec.js; what more than one
+ * calendar-*.spec.js file needs is in calendar-helpers.js.
  */
 import { test, expect } from './fixtures.js';
 import { seedSession, seedMember, seedCalendarMember, seedMemberSession } from './helpers.js';

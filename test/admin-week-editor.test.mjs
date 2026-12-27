@@ -127,10 +127,14 @@ mock.module('../admin-day-change.js', {
 const { _hasStagedEdits, buildWeekGridInto, renderWeekGrid, updateSaveBtn, initWeekEditor }
     = await import('../admin-week-editor.js');
 const { rosteredWords } = await import('../admin-week-row-state.js');
-const { teamMembers, getBaseShift, getShiftBadge, getSpecialDayBadges, CONFIG } = await import('../roster-data.js');
+const { teamMembers, getBaseShift, getPatternShift, isWorkedShift, getShiftBadge, getSpecialDayBadges, CONFIG } = await import('../roster-data.js');
 // An INVENTED colleague on fixed pattern 3, the training pattern (a bare TRG Mon–Fri) — test-fixtures/invented-members.mjs.
 const { serveInventedRows, inventedRow } = await import('../test-fixtures/invented-members.mjs');
 serveInventedRows(teamMembers, [inventedRow({ name: 'M. Caexample', rosterType: 'fixed', currentWeek: 3 })]);
+// …and one on the main line due at work on Christmas Day and Boxing Day 2026.
+const dueRows = Array.from({ length: CONFIG.MAIN_ROSTER_WEEKS }, (_, i) => inventedRow({ name: 'Q. Dueexample', currentWeek: i + 1 }))
+    .filter(m => [25, 26].every(d => isWorkedShift(getPatternShift(m, new Date(2026, 11, d)))));
+serveInventedRows(teamMembers, dueRows.slice(0, 1));
 const { formatISO } = await import('../date-format.js');
 const { isChristmasLeaveDay } = await import('../christmas-leave.js');
 
@@ -538,14 +542,14 @@ describe('the "Base roster" column says what the day WAS', () => {
         // The row's note says this member is on leave there, and that there is nothing to record. The
         // Base roster column says the same since 18 Nov 2026 (the test below); the note says why.
         // G. Miller's pattern has him on a late turn on both days in 2026.
-        const rows = buildWeek('G. Miller', '2026-12-25').slice(1);
+        const rows = buildWeek('Q. Dueexample', '2026-12-25').slice(1);
         const row = (/** @type {string} */ d) => rows.find(r => r.dataset.date === d);
         assert.match(row('2026-12-25').innerHTML,
             /class="christmas-note">Christmas Day: due at work, so on annual leave that is never counted — nothing to record</);
         assert.match(row('2026-12-26').innerHTML, /class="christmas-note">Boxing Day: /);
         assert.doesNotMatch(row('2026-12-24').innerHTML, /christmas-note/, 'an ordinary day says nothing');
         // Before 2026 the days are rest days like any other, and the row says nothing about leave…
-        const old = buildWeek('G. Miller', '2025-12-25').slice(1);
+        const old = buildWeek('Q. Dueexample', '2025-12-25').slice(1);
         assert.ok(old.every(r => !/class="christmas-note">(Christmas Day|Boxing Day):/.test(r.innerHTML)));
         // …while Boxing Day refuses an Other day in every year (owner, Jul 2026), and says so.
         assert.match(old.find(r => r.dataset.date === '2025-12-26').innerHTML, /Boxing Day can’t be an Other day/);
@@ -559,8 +563,8 @@ describe('the "Base roster" column says what the day WAS', () => {
     test('a Christmas day the member was due to work shows as AL in the Base roster column, as on the Calendar', () => {
         const col = (/** @type {any} */ r) => r.innerHTML.match(/<div class="col-base">[^]*?<\/div>/)?.[0];
         const shows = (/** @type {string} */ v) => `<div class="col-base">${getShiftBadge(v, { showTime: true })}</div>`;
-        const member = teamMembers.find(m => m.name === 'G. Miller');
-        const rows = buildWeek('G. Miller', '2026-12-25').slice(1);
+        const member = teamMembers.find(m => m.name === 'Q. Dueexample');
+        const rows = buildWeek('Q. Dueexample', '2026-12-25').slice(1);
         const row = (/** @type {string} */ d) => rows.find(r => r.dataset.date === d);
         for (const d of ['2026-12-25', '2026-12-26']) {
             assert.equal(col(row(d)), shows('AL'), `${d}: the leave the Calendar shows, not the closure's rest day`);
@@ -575,7 +579,7 @@ describe('the "Base roster" column says what the day WAS', () => {
         // An ordinary day keeps its own base shift, and the rest-day words where it has them.
         assert.equal(col(row('2026-12-24')), shows(getBaseShift(member, new Date(2026, 11, 24))));
         // Before 2026 there was no Christmas leave: both days are the rest day they always were.
-        const old = buildWeek('G. Miller', '2025-12-25').slice(1);
+        const old = buildWeek('Q. Dueexample', '2025-12-25').slice(1);
         for (const d of ['2025-12-25', '2025-12-26']) {
             const r = old.find(x => x.dataset.date === d);
             assert.equal(col(r), shows('RD'), `${d}: before Christmas leave, the closure's rest day`);
@@ -588,7 +592,7 @@ describe('the "Base roster" column says what the day WAS', () => {
     // The warning has ONE answer, "Use a leave day" (owner, 30 Nov 2026): no "No" button to press.
     test('the rest-day words speak to the reader: "their" for a manager, "your" for a member booking for themselves', () => {
         const rest = (/** @type {any[]} */ rows) => rows.find(r => r.dataset.baseIsRd === '1' && r.dataset.date !== '2026-12-25' && r.dataset.date !== '2026-12-26');
-        const mgr = rest(buildWeek('G. Miller', '2027-01-13').slice(1));
+        const mgr = rest(buildWeek('Q. Dueexample', '2027-01-13').slice(1));
         assert.match(mgr.innerHTML, /<span class="al-swap-q">This is a rest day on their base roster\. Leave here uses a leave day\.<\/span>/);
         assert.match(mgr.innerHTML, /<span class="al-swap-opts"><button type="button" class="al-swap-btn" data-swap="yes" aria-pressed="false">Use a leave day<\/button><\/span>/);
         assert.doesNotMatch(mgr.innerHTML, /swapped|nothing recorded|data-swap="no"/, 'the retired question is gone');
@@ -597,7 +601,7 @@ describe('the "Base roster" column says what the day WAS', () => {
         assert.match(mgr.innerHTML, /24-hour clock · up to 12 hours/);
         initWeekEditor({ canPickMember: false, markChanged: () => {}, memberDateMap });
         try {
-            const self = rest(buildWeek('G. Miller', '2027-01-13').slice(1));
+            const self = rest(buildWeek('Q. Dueexample', '2027-01-13').slice(1));
             assert.match(self.innerHTML, /This is a rest day on your base roster\. Leave here uses a leave day\./);
             assert.match(self.innerHTML, /On your roster this is a rest day — if you worked it, choose <strong>RDW<\/strong>/);
             assert.match(self.innerHTML, /it’s a rest day on your base roster/);
@@ -631,16 +635,16 @@ describe('the "Base roster" column says what the day WAS', () => {
     });
 
     test('the Sunday note expands Rest Day Working on first sight (5 Dec 2026)', () => {
-        const sunday = buildWeek('G. Miller', '2026-09-20').slice(1).find(r => r.dataset.date === '2026-09-20');
+        const sunday = buildWeek('Q. Dueexample', '2026-09-20').slice(1).find(r => r.dataset.date === '2026-09-20');
         assert.match(sunday.innerHTML, /class="sunday-note">Sunday isn’t a contracted day — work is recorded as Rest Day Working \(RDW\); leave/);
     });
 
     test('a worked Boxing Day names the NEXT year as the allowance its day in lieu goes into (15 Nov 2026)', () => {
         // The roster clerk: the day in lieu is valid for a year. A manager reading "added to the
         // allowance" under December 2026 would look for it in the 2026 figures, where it is not.
-        _dateMap = new Map([['2026-12-26', { memberName: 'G. Miller', date: '2026-12-26', type: 'rdw', value: '13:30-21:00' }]]);
+        _dateMap = new Map([['2026-12-26', { memberName: 'Q. Dueexample', date: '2026-12-26', type: 'rdw', value: '13:30-21:00' }]]);
         try {
-            const rows = buildWeek('G. Miller', '2026-12-26').slice(1);
+            const rows = buildWeek('Q. Dueexample', '2026-12-26').slice(1);
             assert.match(rows.find(r => r.dataset.date === '2026-12-26').innerHTML,
                 /class="christmas-note">Working Boxing Day when due at work earns one day of leave in lieu: an extra day of annual leave\. It can be taken from 27 December\. If leave later in December 2026 goes over that year’s allowance, the extra day covers it; otherwise it is added to the 2027 allowance\.</);
         } finally { _dateMap = new Map(); }
@@ -649,9 +653,9 @@ describe('the "Base roster" column says what the day WAS', () => {
     test('a row holding Rest Day Working is stamped with its hours, the "before" of the line beside Save', () => {
         // The before → after line reads `data-now-shows`; stamped from the resolver's bare 'RDW' it said "RDW" where
         // the Calendar draws the hours.
-        _dateMap = new Map([['2026-12-26', { memberName: 'G. Miller', date: '2026-12-26', type: 'rdw', value: '13:30-21:00' }]]);
+        _dateMap = new Map([['2026-12-26', { memberName: 'Q. Dueexample', date: '2026-12-26', type: 'rdw', value: '13:30-21:00' }]]);
         try {
-            const rows = buildWeek('G. Miller', '2026-12-26').slice(1);
+            const rows = buildWeek('Q. Dueexample', '2026-12-26').slice(1);
             assert.equal(rows.find(r => r.dataset.date === '2026-12-26').dataset.nowShows, 'RDW 13:30-21:00');
         } finally { _dateMap = new Map(); }
     });

@@ -92,23 +92,24 @@ export const savedHours = (o = {}) => JSON.stringify({ satH: 8, satM: 0, sunH: 0
 export const savedPayslips = (from, to, o) => Object.fromEntries(Array.from({ length: to - from + 1 }, (_, i) => [`p${from + i}`, savedHours(o)]));
 
 /** A saved payslip whose premium hours vary with its number `n`, in the page's own schema (the lump specs' year).
- *  @param {number} n */
-export const variedHours = n => JSON.stringify({ satH: n % 3 === 0 ? 7 : 0, satM: 0, sunH: n % 4 === 0 ? 8 : 0, sunM: 0, bhH: 0, bhM: 0,
+ *  @param {number} n @param {Record<string, unknown>} [o] fields to change */
+export const variedHours = (n, o = {}) => JSON.stringify({ satH: n % 3 === 0 ? 7 : 0, satM: 0, sunH: n % 4 === 0 ? 8 : 0, sunM: 0, bhH: 0, bhM: 0,
     bhOtH: 0, bhOtM: 0, otH: 2, otM: 0, rdwH: n % 2 ? 8 : 0, rdwM: 0, boxH: 0, boxM: 0, peer: 0, slSkip: false, otherAdj: 0,
-    noSpecialHours: false, actualNet: null, actualGross: null, actualTax: null, actualNi: null, actualPension: null });
-/** Saved payslips `from`..`to`, each `variedHours` of its own number. @param {number} from @param {number} to */
-export const variedPayslips = (from, to) => Object.fromEntries(Array.from({ length: to - from + 1 }, (_, i) => [`p${from + i}`, variedHours(from + i)]));
+    noSpecialHours: false, actualNet: null, actualGross: null, actualTax: null, actualNi: null, actualPension: null, ...o });
+/** Saved payslips `from`..`to`, each `variedHours` of its own number. @param {number} from @param {number} to @param {Record<string, unknown>} [o] */
+export const variedPayslips = (from, to, o) => Object.fromEntries(Array.from({ length: to - from + 1 }, (_, i) => [`p${from + i}`, variedHours(from + i, o)]));
 
 /**
  * An INVENTED member — a main-line CEA unless `fields` say otherwise — at a fixed clock, their storage seeded ONCE
  * (later loads keep what the page wrote), only the recorded shift changes in `docs` reaching the calendar's suggestions (none
  * unless given), and `payday`'s payslip open and priced. `setup` marks the settings confirmed (no welcome); without it the first-visit
- * welcome shows. `size` left out keeps the project's viewport. Answers the member's key prefix.
+ * welcome shows. `size` left out keeps the project's viewport; `priced: false` waits for no £, where none is coming.
+ * Answers the member's key prefix.
  * @param {import('@playwright/test').Page} page
  * @param {{ name: string, clock: string, payday: string, size?: { width: number, height: number },
- *   setup?: boolean, seed?: Record<string, string>, fields?: Record<string, unknown>, docs?: Record<string, unknown>[] }} o
+ *   setup?: boolean, seed?: Record<string, string>, fields?: Record<string, unknown>, docs?: Record<string, unknown>[], priced?: boolean }} o
  */
-export async function openInvented(page, { name, clock, payday, size, setup = true, seed = {}, fields = {}, docs = [] }) {
+export async function openInvented(page, { name, clock, payday, size, setup = true, seed = {}, fields = {}, docs = [], priced = true }) {
     const member = await withInventedMember(page, { name, currentWeek: 1, rosterType: 'main', role: 'CEA', ...fields });
     const pc = `myb_pc_${memberSlug(member)}_`;
     await page.clock.setFixedTime(new Date(clock));
@@ -124,7 +125,7 @@ export async function openInvented(page, { name, clock, payday, size, setup = tr
         for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
     }, all);
     await page.goto(`/paycalc.html?payday=${payday}`);
-    await payPageReady(page);
+    if (priced) await payPageReady(page);
     return pc;
 }
 

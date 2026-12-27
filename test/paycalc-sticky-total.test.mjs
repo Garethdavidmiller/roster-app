@@ -18,8 +18,8 @@
  *   · moving between fields (focusout → focusin) never un-pins it (v16.19).
  *
  * What stays device-only is whether iOS reports those viewport numbers — not what this code does
- * with them. No mocks: the module's one import, `wireIosTap` (the bar's tap, since the iPhone audit
- * of 7 Nov 2026), is the real one, so the tap is tested through what it actually runs.
+ * with them. No mocks: what the module imports — `wireIosTap` (the bar's tap, since the iPhone audit
+ * of 7 Nov 2026) and the cards' opener — is real, so the tap is tested through what it actually runs.
  */
 import { test, describe, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';

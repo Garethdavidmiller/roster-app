@@ -2,7 +2,7 @@
 /**
  * Tests for admin-shift-rules.js — the maximum shift length, the minimum rest gap and the most days in a row.
  *
- * These are the only two checks between a saved override and somebody being rostered a duty they
+ * These are the only checks between a saved override and somebody being rostered a duty they
  * may not legally work, and until v21.38 they could only be exercised through a fake DOM, so in
  * practice they were exercised through the two cases somebody happened to think of.
  *

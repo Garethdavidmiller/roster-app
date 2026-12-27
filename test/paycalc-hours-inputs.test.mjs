@@ -15,11 +15,12 @@ import { test, describe, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
+import { fakeSession } from './lib/fake-session.mjs';
 import { domFrom, installDom } from './fake-dom.mjs';
 
 const { store: _ls } = installMemoryStorage();
 // session.js and paycalc-roster-suggestions.js reach firebase-client.js, which Node cannot load (paycalc-year-card.test.mjs).
-mock.module('../session.js', { namedExports: { getSession: () => null } });
+fakeSession(mock);
 mock.module('../paycalc-roster-suggestions.js', {
     namedExports: { getOverridesFetchState: () => 'loaded', resetOverrides: () => {}, getRosterSuggestion: () => null,
         fetchOverridesForPeriod: async () => 'loaded' },
@@ -152,6 +153,13 @@ describe('the Hours card\'s pairs', () => {
 });
 
 describe('this payslip\'s adjustment and its ± sign', () => {
+    test('with nothing in the box the ± button marks the sign alone: a save would keep the calendar’s figures as the member’s', () => {
+        const adj = createAdjSign(); let saves = 0;
+        wirePayslipExtras({ autosave: () => { saves++; }, adj });
+        $('adjSignBtn').dispatchEvent(new Event('click'));
+        assert.deepEqual([adj.negative, $('adjSignBtn').textContent, $('otherAdj').value, saves], [true, '−', '', 0]);
+    });
+
     test('a typed minus becomes the sign, and the box keeps the plain amount', () => {
         const adj = createAdjSign(); let saves = 0;
         wirePayslipExtras({ autosave: () => { saves++; }, adj });

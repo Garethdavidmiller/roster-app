@@ -26,8 +26,9 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { domFrom } from './fake-dom.mjs';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 import { readFileSync } from 'node:fs';
-import { backPayBannerCopy, hppBannerCopy, paintBanner, wireBannerTicks } from '../paycalc-money-banner.js';
+import { backPayBannerCopy, hppBannerCopy, paintBanner, paintComing, wireBannerTicks } from '../paycalc-money-banner.js';
 import { hppIncKey } from '../paycalc-migrations.js';
 import { takeHomeInputs, getThresholds } from '../paycalc-calc.js';
 import { publicNames } from './lib/source-scan.mjs';
@@ -162,6 +163,14 @@ describe('the HPP tick carries its year', () => {
     });
 });
 
+test('"Coming up" that has not changed is left alone, so a focused button in it keeps its focus', () => {
+    let writes = 0, html = '';
+    const slot = { get innerHTML() { return html; }, set innerHTML(v) { writes++; html = v; } };
+    globalThis.document = /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => (id === 'lumpsComing' ? slot : null) });
+    for (const rows of ['<button>Your premium</button>', '<button>Your premium</button>', '']) paintComing(rows);
+    assert.deepEqual([writes, html], [2, ''], 'redrawn for nothing, or left standing once there was nothing coming');
+});
+
 // THE TICKS AND LINKS (wireBannerTicks, out of paycalc-app.js on 25 Nov 2026). The tick is the
 // member's answer to "add it?", and what it sets is what takeHomeInputs reads — so a tick that sets the
 // wrong year's flag, or none, is a banner whose word and figure part company on the next render.
@@ -169,12 +178,7 @@ describe('the ticks set what the take-home reads, and the links open the card th
     /** A fake page: elements that record listeners, clicks, scrolls and dispatched events. */
     function wiredPage() {
         /** @type {Record<string, any>} */ const els = {};
-        const store = new Map();
-        /** @type {any} */ (globalThis).localStorage = {
-            getItem: (/** @type {string} */ k) => (store.has(k) ? store.get(k) : null),
-            setItem: (/** @type {string} */ k, /** @type {any} */ v) => { store.set(k, String(v)); },
-            removeItem: (/** @type {string} */ k) => { store.delete(k); },
-        };
+        const { store } = installMemoryStorage();
         const mk = (/** @type {string} */ id) => {
             const cls = new Set(); /** @type {Record<string, Function[]>} */ const on = {};
             return els[id] = {

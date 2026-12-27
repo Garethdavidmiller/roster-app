@@ -2,10 +2,8 @@
  * calendar-loading.spec.js — the Calendar (index.html): loading a month — the grid withheld until its
  * records are known, the retry, the sync chip, the saved copy and the month kept across a reload.
  *
- * Split by feature out of calendar.spec.js on 25 Nov 2026, test for test and unchanged; what more than
- * one calendar-*.spec.js file needs is in calendar-helpers.js. Every file keeps the old file's
- * `beforeEach`, so each test still starts signed in as a member. The Calendar's access gate is
- * calendar-access.spec.js.
+ * Each test starts signed in as a member. The access gate is calendar-access.spec.js; what more than one
+ * calendar-*.spec.js file needs is in calendar-helpers.js.
  */
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession, seedMember, seedCalendarMember, seedMemberSession, scaleText, waitForOverlayAtRest } from './helpers.js';
@@ -472,13 +470,6 @@ test('calendar: switching member while a month is loading still paints it when i
     });
     await expect(page.locator('.calendar-pending')).toHaveCount(0, { timeout: 8000 });
     await expect(page.locator('.calendar-day').first()).toBeVisible();
-});
-
-test('calendar: a successful read renders the grid — the withholding is a gate, not a disablement', async ({ page }) => {
-    await seedMember(page);
-    await page.goto('/');
-    await expect(page.locator('.calendar-day').first()).toBeVisible();
-    await expect(page.locator('.calendar-pending')).toHaveCount(0);
 });
 
 // ─── A BOOT MAKES ONLY THE MARKS THE APP SPEED CARD READS (App Speed review, Oct 2026) ────────────

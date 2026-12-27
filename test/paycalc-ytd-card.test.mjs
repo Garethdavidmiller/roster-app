@@ -17,9 +17,6 @@ import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
 // The REAL ls.js over memory storage; `_fail` holds keys whose read storage refuses (`lsGetChecked` → `ok: false`).
 const { store: _ls, refuse: { read: _fail } } = installMemoryStorage();
-mock.module('../paycalc-roster-suggestions.js', {
-    namedExports: { getRosterSuggestion: async () => ({}), fetchOverridesForPeriod: async () => {} },
-});
 const _realRosterData = await import('../roster-data.js?real');   // spread first: only what is named is replaced
 mock.module('../roster-data.js', { namedExports: { ..._realRosterData, teamMembers: [], getBankHolidays: () => [] } });   // No bank holidays (paycalc-periods.js reads them here since bhsForYear moved there, Nov 2026).
 

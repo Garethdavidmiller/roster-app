@@ -3,8 +3,8 @@
  * week jump, its table, its date row and its swipe hint. What more than one calendar-*.spec.js file
  * needs is in calendar-helpers.js. The Calendar's access gate is calendar-access.spec.js.
  */
-import { test, expect, withInventedMember } from './fixtures.js';
-import { teamMembers, getBaseShift, getPatternShift, SHIFT_TIME_REGEX } from '../roster-data.js';
+import { test, expect, withInventedMember, withRosterRows } from './fixtures.js';
+import { CONFIG, teamMembers, getBaseShift, getPatternShift, SHIFT_TIME_REGEX } from '../roster-data.js';
 import { inventedRow } from '../test-fixtures/invented-members.mjs';
 import { seedMember, seedCalendarMember, seedMemberSession, isTouchProject, waitForPageAtRest } from './helpers.js';
 
@@ -830,12 +830,12 @@ test('Team View: the swipe hint shows only while the week is wider than its box'
 // team-overlap.test.mjs's and the card's markup calendar-team-onwith.test.mjs's; this is the WIRING — the
 // cell's date and times reaching the panel, the panel's close waiting for its Back before Team View pushes
 // its own (`whenHistorySettled`), the card drawn from the shared cache, focus, Hide, and one Back out.
-/** Three current CEAs other than G. Miller, from the roster by position, so no name is written here. */
-const onWithCast = () => teamMembers.filter(m => !m.hidden && m.role === 'CEA' && m.name !== 'G. Miller'
-    && !(m.startDate && m.startDate > new Date(2026, 8, 15))).slice(0, 3);
+/** Three invented CEAs, served on the page's roster: each is given a shift or leave below (`withRosterRows`). */
+const ON_WITH = ['Q. Example', 'R. Sample', 'S. Exampleton'].map((name, i) => inventedRow({ name, currentWeek: i + 1 }));
 /** @param {import('@playwright/test').Page} page */
 async function seedOnWithDay(page) {
-    const [early, long, away] = onWithCast();
+    const [early, long, away] = ON_WITH;
+    await withRosterRows(page, ON_WITH);
     await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
     await page.addInitScript(({ early, long, away }) => {
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
@@ -853,7 +853,6 @@ async function seedOnWithDay(page) {
 
 test('team view: "Who’s on with me" opens the week on that date with the overlap card, and one Back returns to the month', async ({ page }) => {
     const { early, long, away } = await seedOnWithDay(page);
-    expect(away, 'premise: the roster has three CEAs besides G. Miller').toBeTruthy();
     await page.goto('/railcard-guide.html');              // where the member came from
     await page.goto('/');
     const day = page.locator('.calendar-day[data-detail-iso="2026-09-16"]');
@@ -937,7 +936,7 @@ test('team view: Hide puts the plain week back, and another week drops the card'
 
 test('team view: a rest day offers no "Who’s on with me", and a colleague’s day names them', async ({ page }) => {
     await seedOnWithDay(page);
-    const colleague = onWithCast()[0];
+    const colleague = ON_WITH[0];
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
     const rest = await page.evaluate(() => [...document.querySelectorAll('.calendar-day:not(.other-month)')]
@@ -974,7 +973,8 @@ async function seedDocs(page, docs) {
 }
 
 test('team view: a colleague on Training over the same hours is on with you, never "not at the same time"', async ({ page }) => {
-    const trainee = /** @type {any} */ (onWithCast().find(m => timedBaseDay(m)));
+    const trainee = /** @type {any} */ (Array.from({ length: CONFIG.MAIN_ROSTER_WEEKS }, (_, i) => inventedRow({ currentWeek: i + 1 })).find(m => timedBaseDay(m)));
+    await withRosterRows(page, [trainee]);
     const at = trainee && timedBaseDay(trainee);
     expect(at, 'premise: a CEA with a timed base shift that week').toBeTruthy();
     const { iso, base } = /** @type {{ iso: string, base: string }} */ (at);
@@ -1050,8 +1050,7 @@ test('team view: past midnight the open day panel takes its button away', async 
 // it is the shift and the stretch that share one line, and the name that is held whole.
 test('team view: the "On with" card is by role and keeps every colleague to one row at 320px', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 720 });
-    const ces = /** @type {any} */ (teamMembers.find(m => !m.hidden && m.role === 'CES'
-        && !(m.startDate && m.startDate > new Date(2026, 8, 15))));
+    const ces = { name: await withInventedMember(page, { name: 'T. Sampleton', role: 'CES', rosterType: 'ces' }) };
     await seedOnWithDay(page);
     await page.addInitScript((name) => {
         /** @type {any} */ (window).__E2E.docs.push({ id: 'ow5', memberName: name, date: '2026-09-16', type: 'rdw', value: '16:00-23:00', note: '' });
@@ -1105,8 +1104,8 @@ test('team view: the "On with" card is by role and keeps every colleague to one 
 // time" immediately above "Also working, times not recorded". Every CES colleague on leave but one, on Rest Day
 // Working with no time recorded: that role says "No confirmed overlap"; a role whose hours are all known keeps its claim.
 test('team view: a role with a colleague at unknown hours says "No confirmed overlap", never "Nobody on at the same time"', async ({ page }) => {
-    const [unknown, ...rest] = teamMembers.filter(m => !m.hidden && m.role === 'CES' && !(m.startDate && m.startDate > new Date(2026, 8, 15)));
-    expect(unknown, 'premise: the roster has a CES').toBeTruthy();
+    const unknown = { name: await withInventedMember(page, { name: 'T. Sampleton', role: 'CES', rosterType: 'ces' }) };
+    const rest = teamMembers.filter(m => !m.hidden && m.role === 'CES' && !(m.startDate && m.startDate > new Date(2026, 8, 15)));   // put away; never named below
     await seedOnWithDay(page);
     await page.addInitScript(({ unknown, rest }) => {
         const docs = /** @type {any} */ (window).__E2E.docs;

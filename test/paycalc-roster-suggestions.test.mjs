@@ -45,8 +45,8 @@ const { parseISODate, formatISO } = await import('../date-format.js');
 // INVENTED colleagues on the lines the cases need (test-fixtures/invented-members.mjs): the suggestion reads a
 // member's line, never who they are.
 const { inventedRow } = await import('../test-fixtures/invented-members.mjs');
-const cReexample = inventedRow({ name: 'C. Reexample', rosterType: 'fixed' });
-// C. Reexample: fixed roster — Mon–Fri 12:00-19:00 (7h), Sat/Sun RD.
+const fixedMember = inventedRow({ name: 'Q. Fixedexample', rosterType: 'fixed' });
+// Q. Fixedexample: fixed roster — Mon–Fri 12:00-19:00 (7h), Sat/Sun RD.
 const sBoyexample = inventedRow({ name: 'S. Boyexample', currentWeek: 10 });
 const lSpexample = inventedRow({ name: 'L. Spexample', currentWeek: 1 });
 // L. Spexample: main wk1 — base WORKED Sunday 2026-05-10 (14:30-23:25, ~8h55m), used for the
@@ -100,14 +100,14 @@ describe('getRosterSuggestion — base roster', () => {
   });
 
   test('plain weekday (no override) → null', () => {
-    // 2026-04-08 is Wednesday — C. Reexample base 12:00-19:00, but weekday base hours
+    // 2026-04-08 is Wednesday — Q. Fixedexample base 12:00-19:00, but weekday base hours
     // are contracted basic pay, not a special category.
-    assert.strictEqual(suggestOn('2026-04-08', cReexample), null);
+    assert.strictEqual(suggestOn('2026-04-08', fixedMember), null);
   });
 
   test('Easter Monday base shift → bh bucket (7h)', () => {
-    // 2026-04-06 is Easter Monday — C. Reexample base 12:00-19:00.
-    const s = suggestOn('2026-04-06', cReexample);
+    // 2026-04-06 is Easter Monday — Q. Fixedexample base 12:00-19:00.
+    const s = suggestOn('2026-04-06', fixedMember);
     assertFields(s, { bhCount: 1, bhH: 7, bhM: 0 });
     assert.equal(s.satCount + s.sunCount + s.otCount + s.rdwCount + s.boxCount, 0);
   });
@@ -117,7 +117,7 @@ describe('getRosterSuggestion — base roster', () => {
 describe('getRosterSuggestion — overrides via _setOverridesForTest', () => {
 
   test('BH extended override → bh 7h + bhOt 2h (12:00-21:00 on Easter Monday)', () => {
-    const s = suggestOn('2026-04-06', cReexample, rec('shift', '12:00-21:00'));
+    const s = suggestOn('2026-04-06', fixedMember, rec('shift', '12:00-21:00'));
     assertFields(s, { bhCount: 1, bhH: 7, bhM: 0, bhOtCount: 1, bhOtH: 2, bhOtM: 0 });
   });
 
@@ -140,9 +140,9 @@ describe('getRosterSuggestion — overrides via _setOverridesForTest', () => {
   });
 
   test('Saturday recorded as RDW when base is RD → rdw bucket (confirmed payroll rule)', () => {
-    // C. Reexample base Sat=RD → a rest day worked, recorded as RDW: Rest Day Working, not the Saturday
+    // Q. Fixedexample base Sat=RD → a rest day worked, recorded as RDW: Rest Day Working, not the Saturday
     // rate. Gareth confirmed May 2026: a Saturday worked on a rest day is "RDW 1.25".
-    const s = suggestOn('2026-04-11', cReexample, rec('rdw', '10:00-18:00'));
+    const s = suggestOn('2026-04-11', fixedMember, rec('rdw', '10:00-18:00'));
     assertFields(s, { rdwCount: 1, rdwH: 8, rdwM: 0, satCount: 0, otCount: 0 });
   });
 
@@ -156,7 +156,7 @@ describe('getRosterSuggestion — overrides via _setOverridesForTest', () => {
       ['2026-04-07', { type: 'correction', value: 'RD',       _ts: 1, _manual: true }],   // Tuesday made a rest day
       ['2026-04-11', { type: 'shift', value: '10:00-18:00', _ts: 1, _manual: true }],   // Saturday
     ]));
-    const s = getRosterSuggestion(period('2026-04-11'), cReexample);
+    const s = getRosterSuggestion(period('2026-04-11'), fixedMember);
     assertFields(s, { satCount: 1, satH: 8, satM: 0 });
     assert.equal(s.rdwCount, 0, 'a swapped Saturday must not be priced as Rest Day Working');
     assert.equal(s.otCount, 0);
@@ -165,48 +165,48 @@ describe('getRosterSuggestion — overrides via _setOverridesForTest', () => {
   });
 
   test('Sunday override → sun bucket', () => {
-    const s = suggestOn('2026-04-12', cReexample, rec('shift', '10:00-18:00'));
+    const s = suggestOn('2026-04-12', fixedMember, rec('shift', '10:00-18:00'));
     assertFields(s, { sunCount: 1, sunH: 8, sunM: 0 });
   });
 
   test('RDW override on weekday → rdw bucket', () => {
-    const s = suggestOn('2026-04-13', cReexample, rec('rdw', '14:00-22:00')); // Monday, not BH
+    const s = suggestOn('2026-04-13', fixedMember, rec('rdw', '14:00-22:00')); // Monday, not BH
     assertFields(s, { rdwCount: 1, rdwH: 8, rdwM: 0, otCount: 0 });
   });
 
   test('extended weekday shift → overtime only (12:00-21:00 vs base 7h = 2h OT)', () => {
-    const s = suggestOn('2026-04-13', cReexample, rec('shift', '12:00-21:00'));
+    const s = suggestOn('2026-04-13', fixedMember, rec('shift', '12:00-21:00'));
     assertFields(s, { otCount: 1, otH: 2, otM: 0 });
     assert.equal(s.satCount + s.sunCount + s.bhCount + s.rdwCount + s.boxCount, 0);
   });
 
   test('weekday override at exact base duration → no overtime', () => {
-    assert.strictEqual(suggestOn('2026-04-13', cReexample, rec('shift', '12:00-19:00')), null);
+    assert.strictEqual(suggestOn('2026-04-13', fixedMember, rec('shift', '12:00-19:00')), null);
   });
 
   test('Boxing Day override → box bucket, not bh or sat', () => {
-    // 2026-12-26 is a Saturday. C. Reexample base Sat=RD, override to work.
-    const s = suggestOn('2026-12-26', cReexample, rec('shift', '10:00-18:00'));
+    // 2026-12-26 is a Saturday. Q. Fixedexample base Sat=RD, override to work.
+    const s = suggestOn('2026-12-26', fixedMember, rec('shift', '10:00-18:00'));
     assertFields(s, { boxCount: 1, boxH: 8, bhCount: 0, satCount: 0 });
   });
 
   test('Boxing Day on a Sunday → box bucket (3×), not sun (1.5×)', () => {
     // 2027-12-26 is a Sunday. 26 Dec is always the 3× Boxing Day rate regardless
     // of weekday (confirmed by Gareth) — the isBoxing check must run BEFORE the
-    // Sunday (dow === 0 → 1.5×) branch. C. Reexample base Sun=RD, override to work.
-    const s = suggestOn('2027-12-26', cReexample, rec('shift', '10:00-18:00'));
+    // Sunday (dow === 0 → 1.5×) branch. Q. Fixedexample base Sun=RD, override to work.
+    const s = suggestOn('2027-12-26', fixedMember, rec('shift', '10:00-18:00'));
     assertFields(s, { boxCount: 1, boxH: 8, sunCount: 0, bhCount: 0 });
   });
 
   test('AL override on BH day → suppresses contribution → null', () => {
-    assert.strictEqual(suggestOn('2026-04-06', cReexample, rec('annual_leave', 'AL')), null);
+    assert.strictEqual(suggestOn('2026-04-06', fixedMember, rec('annual_leave', 'AL')), null);
   });
 
   test('RDW override on rostered BH → base hours to bh, rdw hours to bhOt', () => {
-    // Easter Monday 2026 (2026-04-06): C. Reexample base 12:00-19:00 (7h worked).
+    // Easter Monday 2026 (2026-04-06): Q. Fixedexample base 12:00-19:00 (7h worked).
     // Admin records an rdw override (extra block, e.g. 20:00-22:00 = 2h).
     // Expected: base 7h → bh bucket, rdw 2h → bhOt bucket. No rdw bucket.
-    const s = suggestOn('2026-04-06', cReexample, rec('rdw', '20:00-22:00'));
+    const s = suggestOn('2026-04-06', fixedMember, rec('rdw', '20:00-22:00'));
     // bhH: base shift 12:00-19:00 · bhOtH: rdw override 20:00-22:00
     assertFields(s, { bhCount: 1, bhH: 7, bhM: 0, bhOtCount: 1, bhOtH: 2, bhOtM: 0 });
     assert.equal(s.satCount + s.sunCount + s.rdwCount + s.otCount + s.boxCount, 0);
@@ -297,39 +297,39 @@ describe('getRosterSuggestion — spare weeks (RDW vs contracted Saturday)', () 
 describe('getRosterSuggestion — training days', () => {
 
   test('training on a plain weekday → null (contracted basic already covers it)', () => {
-    // 2026-04-08 Wed — C. Reexample base 12:00-19:00; TRG resolves as-base → no special category.
-    assert.strictEqual(suggestOn('2026-04-08', cReexample, rec('other', 'TRG')), null);
+    // 2026-04-08 Wed — Q. Fixedexample base 12:00-19:00; TRG resolves as-base → no special category.
+    assert.strictEqual(suggestOn('2026-04-08', fixedMember, rec('other', 'TRG')), null);
   });
 
   test('training on a rostered BANK HOLIDAY → bh bucket at base hours (keeps the premium)', () => {
-    // Easter Monday 2026 — C. Reexample base 12:00-19:00 (7h). Induction that day pays as the day.
-    const s = suggestOn('2026-04-06', cReexample, rec('other', 'IND'));
+    // Easter Monday 2026 — Q. Fixedexample base 12:00-19:00 (7h). Induction that day pays as the day.
+    const s = suggestOn('2026-04-06', fixedMember, rec('other', 'IND'));
     assertFields(s, { bhCount: 1, bhH: 7 });
     assert.equal(s.rdwCount + s.otCount + s.satCount, 0);
   });
 
   test('training with ACTUAL times over the base shift → excess to overtime', () => {
     // 2026-04-13 Mon — base 12:00-19:00 (7h); training ran 12:00-21:00 (9h) → 2h OT.
-    const s = suggestOn('2026-04-13', cReexample, rec('other', 'TRG 12:00-21:00'));
+    const s = suggestOn('2026-04-13', fixedMember, rec('other', 'TRG 12:00-21:00'));
     assertFields(s, { otCount: 1, otH: 2, rdwCount: 0 });
   });
 
   test('TRG RDW with no times → rdw bucket with the 8h default', () => {
-    // 2026-04-11 Sat — C. Reexample base RD. Training rest-day defaults to 8h RDW (member adjusts).
-    const s = suggestOn('2026-04-11', cReexample, rec('other', 'TRG RDW'));
+    // 2026-04-11 Sat — Q. Fixedexample base RD. Training rest-day defaults to 8h RDW (member adjusts).
+    const s = suggestOn('2026-04-11', fixedMember, rec('other', 'TRG RDW'));
     assertFields(s, { rdwCount: 1, rdwH: 8, rdwM: 0 });
     assert.equal(s.otCount + s.satCount, 0);
   });
 
   test('training on a rest day WITHOUT the RDW flag → still rdw 8h (belt-and-braces, never £0)', () => {
-    const s = suggestOn('2026-04-11', cReexample, rec('other', 'TRG'));
+    const s = suggestOn('2026-04-11', fixedMember, rec('other', 'TRG'));
     assertFields(s, { rdwCount: 1, rdwH: 8 });
   });
 
   test('a (legacy) SUNDAY training override falls back to the BASE — rest-day base → null', () => {
     // 2026-04-12 is a Sunday; the write layers block this, so a doc can only be legacy.
-    // C. Reexample base Sunday = RD → nothing to suggest (same as no override).
-    assert.strictEqual(suggestOn('2026-04-12', cReexample, rec('other', 'TRG')), null);
+    // Q. Fixedexample base Sunday = RD → nothing to suggest (same as no override).
+    assert.strictEqual(suggestOn('2026-04-12', fixedMember, rec('other', 'TRG')), null);
   });
 
   test('a (legacy) SUNDAY training override does NOT drop a WORKED base Sunday from the suggestion', () => {
@@ -348,20 +348,20 @@ describe('getRosterSuggestion — training days', () => {
     for (const date of ['2026-12-25', '2026-12-26']) {
       for (const value of ['TRG RDW', 'TRG RDW 09:00-18:00', 'MEET']) {
         _setOverridesForTest(new Map([[date, { type: 'other', value, _ts: 1, _manual: true }]]));
-        assert.strictEqual(getRosterSuggestion(period(date), cReexample), null, `${date} ${value}`);
+        assert.strictEqual(getRosterSuggestion(period(date), fixedMember), null, `${date} ${value}`);
       }
     }
   });
   // …while a PLAIN rest-day working record on Boxing Day is still Boxing Day overtime at 3×.
   test('an rdw record on Boxing Day is still the box bucket at 3×', () => {
-    const s = suggestOn('2026-12-26', cReexample, rec('rdw', '06:00-14:00'));
+    const s = suggestOn('2026-12-26', fixedMember, rec('rdw', '06:00-14:00'));
     assertFields(s, { boxCount: 1, rdwCount: 0 });
   });
 
   test('NEVER-LESS floor: timed training that ran SHORT of a BH shift still pays the full shift', () => {
     // Easter Monday, base 12:00-19:00 (7h); training ran only 12:00-16:00 (4h). Decision 5:
     // never paid less than the rostered shift — the bh bucket must hold 7h, not 4h.
-    const s = suggestOn('2026-04-06', cReexample, rec('other', 'TRG 12:00-16:00'));
+    const s = suggestOn('2026-04-06', fixedMember, rec('other', 'TRG 12:00-16:00'));
     assert.ok(s);
     assert.equal(s.bhCount, 1);
     assert.equal(s.bhH, 7, 'floored at the base shift, not the short training duration');
@@ -387,13 +387,13 @@ describe('getRosterSuggestion — training days', () => {
     _setOverridesForTest(new Map([
       ['2026-04-11', { type: 'other', value: 'TRG RDW', _ts: 1, _manual: true }],
     ]));
-    let s = getRosterSuggestion(period('2026-04-11'), cReexample);
+    let s = getRosterSuggestion(period('2026-04-11'), fixedMember);
     assert.deepEqual(s.defaulted8h, { rdw: true, bhOt: false });
     // Actual times → no estimate anywhere.
     _setOverridesForTest(new Map([
       ['2026-04-11', { type: 'other', value: 'TRG RDW 09:00-17:00', _ts: 1, _manual: true }],
     ]));
-    s = getRosterSuggestion(period('2026-04-11'), cReexample);
+    s = getRosterSuggestion(period('2026-04-11'), fixedMember);
     assert.deepEqual(s.defaulted8h, { rdw: false, bhOt: false });
     // Untimed default routed to a BANK HOLIDAY → the estimate flag must follow it to bhOt
     // (previously the global flag mis-badged the rdw row, or vanished when rdwCount was 0).
@@ -402,7 +402,7 @@ describe('getRosterSuggestion — training days', () => {
       _setOverridesForTest(new Map([
         ['2026-04-11', { type: 'other', value: 'TRG RDW', _ts: 1, _manual: true }],
       ]));
-      s = getRosterSuggestion(period('2026-04-11'), cReexample);
+      s = getRosterSuggestion(period('2026-04-11'), fixedMember);
       assert.deepEqual(s.defaulted8h, { rdw: false, bhOt: true });
       assert.equal(s.bhOtH, 8);
     } finally {
@@ -411,10 +411,10 @@ describe('getRosterSuggestion — training days', () => {
   });
 
   test('TRG RDW on a BANK HOLIDAY → bhOt bucket (mirrors a plain rdw override on a BH)', () => {
-    // Inject a BH on 2026-04-11 (Sat, C. Reexample base RD) via the test hook.
+    // Inject a BH on 2026-04-11 (Sat, Q. Fixedexample base RD) via the test hook.
     _addBhDateForTest(2026, '2026-04-11');
     try {
-      const s = suggestOn('2026-04-11', cReexample, rec('other', 'TRG RDW'));
+      const s = suggestOn('2026-04-11', fixedMember, rec('other', 'TRG RDW'));
       assertFields(s, { bhOtCount: 1, bhOtH: 8, rdwCount: 0 });
     } finally {
       _removeBhDateForTest(2026, '2026-04-11');
@@ -449,30 +449,30 @@ describe('getRosterSuggestion — absence pays as the day underneath (full pay)'
   });
 
   test('absence on a rostered BANK HOLIDAY → bh bucket at base hours', () => {
-    // Easter Monday 2026 — C. Reexample base 12:00-19:00 (7h).
-    const s = suggestOn('2026-04-06', cReexample, rec('sick', 'SICK'));
+    // Easter Monday 2026 — Q. Fixedexample base 12:00-19:00 (7h).
+    const s = suggestOn('2026-04-06', fixedMember, rec('sick', 'SICK'));
     assertFields(s, { bhCount: 1, bhH: 7 });
     assert.equal(s.bhFromOv, false, 'an absence is paid from the roster, not from a recorded shift');
   });
 
   test('absence on a plain weekday → null (basic pay already covers it)', () => {
-    assert.strictEqual(suggestOn('2026-04-08', cReexample, rec('sick', 'SICK')), null);
+    assert.strictEqual(suggestOn('2026-04-08', fixedMember, rec('sick', 'SICK')), null);
   });
 
   test('OVERPAY GUARD: absence on a base REST day contributes nothing', () => {
     // The blanket Mon–Fri "OD" marking on a long-term sick member must not pay for
-    // days their base roster had as rest. C. Reexample base Sat 2026-04-11 = RD.
-    assert.strictEqual(suggestOn('2026-04-11', cReexample, rec('sick', 'SICK')), null);
+    // days their base roster had as rest. Q. Fixedexample base Sat 2026-04-11 = RD.
+    assert.strictEqual(suggestOn('2026-04-11', fixedMember, rec('sick', 'SICK')), null);
   });
 
   test('absence on a SWAPPED-IN rest day (contracted replacedType) → nothing, because its times were never kept', () => {
     // The calendar shows this day as Absent, and it pays as the day underneath — but
     // `replacedType` carries only the TYPE of that day, so there are no hours to credit and none are
-    // invented (paycalc.md invariant 1). C. Reexample base Sat 2026-04-11 = RD.
+    // invented (paycalc.md invariant 1). Q. Fixedexample base Sat 2026-04-11 = RD.
     _setOverridesForTest(new Map([
       ['2026-04-11', { type: 'sick', value: 'SICK', replacedType: 'shift', _ts: 1, _manual: true }],
     ]));
-    assert.strictEqual(getRosterSuggestion(period('2026-04-11'), cReexample), null);
+    assert.strictEqual(getRosterSuggestion(period('2026-04-11'), fixedMember), null);
   });
 
 });
@@ -487,18 +487,18 @@ describe('fetchOverridesForPeriod — override priority', () => {
       { date, memberName: 'G. Miller', type: 'shift', value: '08:00-16:00', source: 'manual', createdAt: { toMillis: () => 1000 } },
     ]);
     resetOverrides('checking');
-    await fetchOverridesForPeriod(period(date), 'C. Reexample');
-    // No override for C. Reexample → base Sat=RD → null
-    assert.strictEqual(getRosterSuggestion(period(date), cReexample), null);
+    await fetchOverridesForPeriod(period(date), 'Q. Fixedexample');
+    // No override for Q. Fixedexample → base Sat=RD → null
+    assert.strictEqual(getRosterSuggestion(period(date), fixedMember), null);
   });
 
   test('the query asks for THIS member\'s records over the WHOLE period, first day and last included', async () => {
     /** @type {any} */ let asked = null;
     _mockGetDocs = async (q) => { asked = q; return mockSnap([]); };
     resetOverrides('checking');
-    await fetchOverridesForPeriod(period('2026-04-05', '2026-05-02'), 'C. Reexample');
+    await fetchOverridesForPeriod(period('2026-04-05', '2026-05-02'), 'Q. Fixedexample');
     assert.deepEqual(asked, { collection: 'overrides', wheres: [
-      ['memberName', '==', 'C. Reexample'], ['date', '>=', '2026-04-05'], ['date', '<=', '2026-05-02'],
+      ['memberName', '==', 'Q. Fixedexample'], ['date', '>=', '2026-04-05'], ['date', '<=', '2026-05-02'],
     ] });
   });
 
@@ -512,14 +512,14 @@ describe('fetchOverridesForPeriod — override priority', () => {
     _setOverridesForTest(new Map([
       [date, { type: 'shift', value: '10:00-19:00', _ts: 1, _manual: true }],
     ]));
-    assert.equal(getRosterSuggestion(period(date), cReexample)?.satH, 9, 'premise: the stale override would be suggested');
+    assert.equal(getRosterSuggestion(period(date), fixedMember)?.satH, 9, 'premise: the stale override would be suggested');
     _mockGetDocs = async () => { throw new Error('network error'); };
     resetOverrides('checking');
-    const result = await fetchOverridesForPeriod(period(date), 'C. Reexample');
+    const result = await fetchOverridesForPeriod(period(date), 'Q. Fixedexample');
     assert.equal(result, 'base-only');
     assert.equal(getOverridesFetchState(), 'base-only', 'the badge must say the recorded changes are not included');
-    // Nothing cached → the base roster alone → C. Reexample's base Saturday is a rest day → nothing to suggest.
-    assert.strictEqual(getRosterSuggestion(period(date), cReexample), null, 'a failed fetch must not leave the last payslip\'s changes in place');
+    // Nothing cached → the base roster alone → Q. Fixedexample's base Saturday is a rest day → nothing to suggest.
+    assert.strictEqual(getRosterSuggestion(period(date), fixedMember), null, 'a failed fetch must not leave the last payslip\'s changes in place');
   });
 
   // AN ANSWER FROM THIS DEVICE'S CACHE IS NOT THE SERVER'S. With the persistent
@@ -530,20 +530,20 @@ describe('fetchOverridesForPeriod — override priority', () => {
   test('a snapshot served from the local cache → "cached", state base-only, nothing applied', async () => {
     const date = '2026-04-11';
     _mockGetDocs = async () => ({ ...mockSnap([
-      { date, memberName: 'C. Reexample', type: 'shift', value: '10:00-19:00', source: 'manual', createdAt: { toMillis: () => 1 } },
+      { date, memberName: 'Q. Fixedexample', type: 'shift', value: '10:00-19:00', source: 'manual', createdAt: { toMillis: () => 1 } },
     ]), metadata: { fromCache: true } });
     resetOverrides('checking');
-    const result = await fetchOverridesForPeriod(period(date), 'C. Reexample');
+    const result = await fetchOverridesForPeriod(period(date), 'Q. Fixedexample');
     assert.equal(result, 'cached');
     assert.equal(getOverridesFetchState(), 'base-only', 'the badge must not claim recorded changes are included');
-    assert.strictEqual(getRosterSuggestion(period(date), cReexample), null, 'an unconfirmed cache answer is not applied');
+    assert.strictEqual(getRosterSuggestion(period(date), fixedMember), null, 'an unconfirmed cache answer is not applied');
   });
 
   test('CONTROL: a server snapshot (fromCache false) is still "loaded"', async () => {
     const date = '2026-04-11';
     _mockGetDocs = async () => ({ ...mockSnap([]), metadata: { fromCache: false } });
     resetOverrides('checking');
-    assert.equal(await fetchOverridesForPeriod(period(date), 'C. Reexample'), 'loaded');
+    assert.equal(await fetchOverridesForPeriod(period(date), 'Q. Fixedexample'), 'loaded');
     assert.equal(getOverridesFetchState(), 'loaded');
   });
 
@@ -555,21 +555,21 @@ describe('fetchOverridesForPeriod — override priority', () => {
 // payslip the fill had reached — its recorded Saturday back to nothing — and its Replace cleared
 // what the other payslip's map called zero. Each answer is kept under the payslip it is for.
 describe('getRosterSuggestion — each payslip reads its own recorded changes', () => {
-  // C. Reexample's Saturdays are rest days, so a recorded shift on one is 9h of Saturday hours (a moved
+  // Q. Fixedexample's Saturdays are rest days, so a recorded shift on one is 9h of Saturday hours (a moved
   // day, since 19 Nov 2026), and without it nothing.
   const onScreen  = period('2026-04-11');
   const elsewhere = period('2026-05-16');
-  const recordedSat = () => mockSnap([{ date: '2026-04-11', memberName: 'C. Reexample', type: 'shift',
+  const recordedSat = () => mockSnap([{ date: '2026-04-11', memberName: 'Q. Fixedexample', type: 'shift',
     value: '10:00-19:00', source: 'manual', createdAt: { toMillis: () => 1 } }]);
 
   test("a later fetch for another payslip leaves this one its own changes, and its own 'loaded'", async () => {
     resetOverrides('checking');
     _mockGetDocs = async () => recordedSat();
-    await fetchOverridesForPeriod(onScreen, 'C. Reexample');
+    await fetchOverridesForPeriod(onScreen, 'Q. Fixedexample');
     _mockGetDocs = async () => mockSnap([]);
     // …and the year fill moves on to its next period:
-    await fetchOverridesForPeriod(elsewhere, 'C. Reexample');
-    assert.equal(getRosterSuggestion(onScreen, cReexample)?.satH, 9,
+    await fetchOverridesForPeriod(elsewhere, 'Q. Fixedexample');
+    assert.equal(getRosterSuggestion(onScreen, fixedMember)?.satH, 9,
       'the payslip on screen was priced from the last payslip fetched, without its own recorded change');
     assert.equal(getOverridesFetchState(onScreen), 'loaded');
   });
@@ -577,7 +577,7 @@ describe('getRosterSuggestion — each payslip reads its own recorded changes', 
   test("a payslip with no answer of its own is not 'loaded' because another payslip is", async () => {
     resetOverrides('checking');
     _mockGetDocs = async () => mockSnap([]);
-    await fetchOverridesForPeriod(elsewhere, 'C. Reexample');
+    await fetchOverridesForPeriod(elsewhere, 'Q. Fixedexample');
     assert.equal(getOverridesFetchState(onScreen), 'checking', "another payslip's answer stood in for this one's");
     assert.equal(getOverridesFetchState(elsewhere), 'loaded');
   });
@@ -585,33 +585,33 @@ describe('getRosterSuggestion — each payslip reads its own recorded changes', 
   test('a payslip whose own fetch failed, or came from the device cache, says so while another stays loaded', async () => {
     resetOverrides('checking');
     _mockGetDocs = async () => recordedSat();
-    await fetchOverridesForPeriod(onScreen, 'C. Reexample');
+    await fetchOverridesForPeriod(onScreen, 'Q. Fixedexample');
     _mockGetDocs = async () => { throw new Error('network error'); };
-    await fetchOverridesForPeriod(elsewhere, 'C. Reexample');
+    await fetchOverridesForPeriod(elsewhere, 'Q. Fixedexample');
     assert.equal(getOverridesFetchState(elsewhere), 'base-only', 'a failed fetch must be named for its payslip');
     _mockGetDocs = async () => ({ ...mockSnap([]), metadata: { fromCache: true } });
     const third = period('2026-06-13');
-    await fetchOverridesForPeriod(third, 'C. Reexample');
+    await fetchOverridesForPeriod(third, 'Q. Fixedexample');
     assert.equal(getOverridesFetchState(third), 'base-only', 'a cache answer must be named for its payslip');
     assert.equal(getOverridesFetchState(onScreen), 'loaded', '…and neither touches the payslip that did load');
-    assert.equal(getRosterSuggestion(onScreen, cReexample)?.satH, 9);
+    assert.equal(getRosterSuggestion(onScreen, fixedMember)?.satH, 9);
   });
 
   test('a reset forgets every payslip, so a period change can never inherit an earlier answer', async () => {
     resetOverrides('checking');
     _mockGetDocs = async () => recordedSat();
-    await fetchOverridesForPeriod(onScreen, 'C. Reexample');
+    await fetchOverridesForPeriod(onScreen, 'Q. Fixedexample');
     resetOverrides('checking');
     assert.equal(getOverridesFetchState(onScreen), 'checking');
-    assert.strictEqual(getRosterSuggestion(onScreen, cReexample), null, "the last period's recorded change outlived the reset");
+    assert.strictEqual(getRosterSuggestion(onScreen, fixedMember), null, "the last period's recorded change outlived the reset");
   });
 
   test('CONTROL: with no payslip named, the state is whatever the last fetch left, as before', async () => {
     resetOverrides('checking');
     _mockGetDocs = async () => recordedSat();
-    await fetchOverridesForPeriod(onScreen, 'C. Reexample');
+    await fetchOverridesForPeriod(onScreen, 'Q. Fixedexample');
     _mockGetDocs = async () => { throw new Error('network error'); };
-    await fetchOverridesForPeriod(elsewhere, 'C. Reexample');
+    await fetchOverridesForPeriod(elsewhere, 'Q. Fixedexample');
     assert.equal(getOverridesFetchState(), 'base-only');
   });
 });
@@ -669,7 +669,7 @@ describe('getRosterSuggestion — Sunday-on-BH payroll rule', () => {
     // 2026-06-07 is a Sunday. Inject it as a BH to verify the ordering.
     _addBhDateForTest(2026, '2026-06-07');
     try {
-      const s = suggestOn('2026-06-07', cReexample, rec('shift', '10:00-18:00'));
+      const s = suggestOn('2026-06-07', fixedMember, rec('shift', '10:00-18:00'));
       assert.ok(s, 'expected a suggestion for the Sunday override');
       assert.equal(s.sunCount, 1, 'Sunday-on-BH must go to sun bucket, not bh bucket');
       assert.equal(s.bhCount,  0, 'Sunday-on-BH must not go to bh bucket');
@@ -713,7 +713,7 @@ describe('getRosterSuggestion — a shift change on a weekday rest day', () => {
 // day there. The suggestion engine did not ask, and counted the record — then the page applied it to
 // the estimate on view: pay for a day the app itself says came before they started.
 describe('getRosterSuggestion — a record dated before the member\'s start date', () => {
-  const joiner = { ...cReexample, startDate: new Date(2026, 3, 13) };   // starts Mon 13 Apr 2026
+  const joiner = { ...fixedMember, startDate: new Date(2026, 3, 13) };   // starts Mon 13 Apr 2026
 
   test('suggests nothing for a bank holiday or a Saturday worked before the start date', () => {
     _setOverridesForTest(new Map([
@@ -941,17 +941,17 @@ describe('getRosterSuggestion — a whole payslip adds every day of a category, 
   });
 
   test('a Sunday worked as a rest day is the Sunday row alone — nothing in Rest Day Working', () => {
-    // C. Reexample: Sunday 12 April 2026 is a rest day. 10:00-18:00 = 8h.
-    const s = suggestOn('2026-04-12', cReexample, rec('rdw', '10:00-18:00'));
+    // Q. Fixedexample: Sunday 12 April 2026 is a rest day. 10:00-18:00 = 8h.
+    const s = suggestOn('2026-04-12', fixedMember, rec('rdw', '10:00-18:00'));
     assertFields(s, { sunCount: 1, sunH: 8, sunM: 0, rdwCount: 0, rdwH: 0, rdwM: 0 });
   });
 });
 
 // THE FETCH LOOP RANKS TWO RECORDS FOR ONE DAY (periods audit G1, G2)
 describe('fetchOverridesForPeriod — which record a day keeps, and a fetch the reset outdated', () => {
-  const date = '2026-04-11';   // C. Reexample: a Saturday rest day, so a recorded shift is Saturday hours
-  const manual = { date, memberName: 'C. Reexample', type: 'shift', value: '10:00-19:00', source: 'manual', createdAt: { toMillis: () => 1000 } };
-  const imported = { date, memberName: 'C. Reexample', type: 'shift', value: '10:00-14:00', source: 'roster_import', createdAt: { toMillis: () => 2000 } };
+  const date = '2026-04-11';   // Q. Fixedexample: a Saturday rest day, so a recorded shift is Saturday hours
+  const manual = { date, memberName: 'Q. Fixedexample', type: 'shift', value: '10:00-19:00', source: 'manual', createdAt: { toMillis: () => 1000 } };
+  const imported = { date, memberName: 'Q. Fixedexample', type: 'shift', value: '10:00-14:00', source: 'roster_import', createdAt: { toMillis: () => 2000 } };
 
   // Each pair in BOTH arrival orders: a rule that let the last (or the first) document win passes one order only.
   const newer = { ...manual, value: '10:00-15:00', createdAt: { toMillis: () => 3000 } };
@@ -964,8 +964,8 @@ describe('fetchOverridesForPeriod — which record a day keeps, and a fetch the 
     test(`${what}, in the fetch itself`, async () => {
       _mockGetDocs = async () => mockSnap([...docs]);
       resetOverrides('checking');
-      assert.equal(await fetchOverridesForPeriod(period(date), 'C. Reexample'), 'loaded');
-      assert.equal(getRosterSuggestion(period(date), cReexample)?.satH, satH, 'the wrong record of the day was priced');
+      assert.equal(await fetchOverridesForPeriod(period(date), 'Q. Fixedexample'), 'loaded');
+      assert.equal(getRosterSuggestion(period(date), fixedMember)?.satH, satH, 'the wrong record of the day was priced');
     });
   }
 
@@ -973,12 +973,12 @@ describe('fetchOverridesForPeriod — which record a day keeps, and a fetch the 
     /** @type {(v: any) => void} */ let answer = () => {};
     _mockGetDocs = () => new Promise(r => { answer = r; });
     resetOverrides('checking');
-    const late = fetchOverridesForPeriod(period(date), 'C. Reexample');
+    const late = fetchOverridesForPeriod(period(date), 'Q. Fixedexample');
     resetOverrides('checking');              // the member moved on, or the year fill started
     answer(mockSnap([manual]));
     assert.equal(await late, 'cancelled', 'the year card relies on a superseded fetch saying so');
     assert.equal(getOverridesFetchState(period(date)), 'checking', 'a superseded answer was taken as this payslip\'s');
-    assert.strictEqual(getRosterSuggestion(period(date), cReexample), null, '…and its recorded change was priced');
+    assert.strictEqual(getRosterSuggestion(period(date), fixedMember), null, '…and its recorded change was priced');
   });
 
   test('a fetch that FAILS after a reset says "cancelled" too, and marks nothing as the usual pattern only', async () => {
@@ -988,7 +988,7 @@ describe('fetchOverridesForPeriod — which record a day keeps, and a fetch the 
     /** @type {(e: Error) => void} */ let fail = () => {};
     _mockGetDocs = () => new Promise((_resolve, reject) => { fail = reject; });
     resetOverrides('checking');
-    const late = fetchOverridesForPeriod(period(date), 'C. Reexample');
+    const late = fetchOverridesForPeriod(period(date), 'Q. Fixedexample');
     resetOverrides('checking');              // the member moved on
     fail(new Error('network error'));
     assert.equal(await late, 'cancelled', 'a superseded failure was reported as this visit\'s');

@@ -62,7 +62,8 @@ describe('pay-cutoff cycle — browser ↔ functions parity', () => {
         assert.equal(isPayCutoffDay(at('2026-01-10')), true, 'anchor − 28 days (the negative-diff cycle the fix restored)');
         assert.equal(isPayCutoffDay(at('2026-02-06')), false, 'day before the cutoff is not a cutoff');
         assert.equal(isPayCutoffDay(at('2026-02-08')), false, 'day after the cutoff is not a cutoff');
-        assert.equal(isPayCutoffDay(at('2026-02-14')), false, 'the payday itself is not a cutoff');
+        assert.equal(isPayCutoffDay(at('2026-02-13')), false, 'the payday itself is not a cutoff');
+        assert.equal(isPayCutoffDay(at('2026-02-14')), false, 'nor is the Saturday after it');
     });
 
     test('isPayCutoffDay recognises every cutoff roster-data produces (2026–2027)', () => {

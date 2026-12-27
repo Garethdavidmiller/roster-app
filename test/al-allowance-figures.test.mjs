@@ -45,7 +45,7 @@ const { loadAllowanceFigures, readAllowanceRows, ALLOWANCES_CACHED } = await imp
 const { comparePerson } = await import('../al-leave-compare.js');
 const { planPerson } = await import('../al-leave-plan.js');
 const { logLists, landedAllowances, changedDays } = await import('../al-leave-log.js');
-const { teamMembers, getPatternShift } = await import('../roster-data.js');
+const { CONFIG, getPatternShift, isWorkedShift } = await import('../roster-data.js');
 
 /** A stored figure as the leave sheet's Save writes it. @param {string} name @param {number} year @param {number} allowance */
 const fig = (name, year, allowance) => ({ memberName: name, year, allowance, source: 'leave_sheet', fileDigest: 'sha256:' + 'a'.repeat(64),
@@ -58,10 +58,9 @@ const DISPATCHER = { name: 'P. Invented', role: 'Dispatcher', rosterType: 'fixed
 const CEA = { name: 'Q. Invented', role: 'CEA', rosterType: 'main', currentWeek: 1 };
 const JOINER = { name: 'R. Invented', role: 'CEA', rosterType: 'main', currentWeek: 1, startDate: new Date(2026, 8, 21), proRatedAL: { 2026: 9 } };
 const MANAGER = { name: 'S. Invented', role: 'Management', rosterType: 'main', currentWeek: 1 };
-/** A Dispatcher whose PATTERN has them at work on Boxing Day 2026 — a real line, an invented name. */
-const DUE = teamMembers.find(m => m.role === 'Dispatcher' && !m.hidden && !m.proRatedAL && !m.lieuDays && !m.startDate
-    && !['RD', 'OFF', 'SPARE'].includes(getPatternShift(m, new Date(2026, 11, 26))));
-const DISP_DUE = { ...DUE, name: 'T. Invented', lieuDays: undefined, proRatedAL: undefined };
+/** An invented Dispatcher, in the first week of their line that is at work on Boxing Day 2026. */
+const DISP_DUE = /** @type {any} */ (Array.from({ length: CONFIG.DISPATCHER_ROSTER_WEEKS }, (_, i) => ({ name: 'T. Invented', role: 'Dispatcher',
+    rosterType: 'dispatcher', currentWeek: i + 1 })).find(m => isWorkedShift(getPatternShift(m, new Date(2026, 11, 26)))));
 let clock = 1_790_000_000;
 /** @param {any} m @param {string} date @param {string} type @param {string} value */
 const ov = (m, date, type, value) => ({ memberName: m.name, date, type, value, source: 'manual', createdAt: { seconds: ++clock } });
@@ -72,8 +71,8 @@ beforeEach(() => {
 });
 
 describe('a stored figure replaces the code’s, and nothing else', () => {
-    test('premise: a Dispatcher due at work on Boxing Day 2026 exists on the real roster', () => {
-        assert.ok(DUE, 'needs a Dispatcher line at work on 26 Dec 2026');
+    test('premise: a week of the Dispatchers’ line is at work on Boxing Day 2026', () => {
+        assert.ok(DISP_DUE);
     });
 
     test('a Dispatcher: 22 in the code, the sheet’s 24 once it is held — the days in lieu with it', () => {

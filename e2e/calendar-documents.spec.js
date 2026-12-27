@@ -7,7 +7,7 @@
  */
 import { test, expect, isoDaysAgo, withKnownNewsletter, withServerNewsletter, withInventedMember } from './fixtures.js';
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
-import { seedMember, seedCalendarMember, seedMemberSession, chooseType, trackEndpointUse, endpointUse } from './helpers.js';
+import { seedMember, seedCalendarMember, seedMemberSession, chooseType, trackEndpointUse, endpointUse, pageTimePasses, perfKeys } from './helpers.js';
 import { openMenu, drawerAsDialog } from './admin-helpers.js';
 
 // Calendar access
@@ -538,6 +538,7 @@ test('newsletter: off the ☰ menu, a notification\'s #newsletter still opens th
     await page.goto('/index.html#newsletter');
     await expect(page.locator('#docViewer')).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('#docViewerTitle')).toContainText('Marylebone Newsletter');
+    await expect(page.locator('#docViewer .doc-open-btn'), 'the issue itself, not a message about it').toHaveText(/Open Marylebone Newsletter/);
 });
 
 // THE HUDDLE BUTTON WORKS THE MOMENT IT IS DRAWN (v24.23)
@@ -798,17 +799,6 @@ test('drawer Huddle on Admin: a PDF Huddle opens in a new tab without asking abo
 // The timing's rules are pinned in perf-reporter.test.mjs; what only a page can show is that the viewers SETTLE
 // it — a document on screen writes `docOpen`, "Couldn't load" writes `docFailed` — and that the admin's own opens
 // write nothing. A NON-ADMIN member: the admin's would pass on an empty list.
-/**
- * Let `ms` pass ON THE PAGE'S OWN CLOCK, for a wait that proves an ABSENCE and so has nothing to wait for (test audit,
- * 22 Dec 2026). A sleep counted out here in the test says nothing about the page: on a starved machine the page may not
- * have run its own timers yet, and "nothing happened" is then true of any code. A timer set in the page fires after
- * every timer the page had already set for sooner — the speed samples' one-second batch among them — however slow the machine is.
- * @param {import('@playwright/test').Page} page @param {number} ms
- */
-const pageTimePasses = (page, ms) => page.evaluate((n) => new Promise(resolve => setTimeout(resolve, n)), ms);
-const perfKeys = (/** @type {import('@playwright/test').Page} */ page) => page.evaluate(() => (window.__E2E?.setWrites || [])
-    .filter(w => String(w.path || '').includes('perf_'))
-    .flatMap(w => Object.keys((w.data && w.data.samples) || {})));
 
 test('documents: a Newsletter opened from its notification writes how long it took', async ({ page }) => {
     const name = await withInventedMember(page, { name: 'S. Siexample' });

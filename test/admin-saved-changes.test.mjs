@@ -140,6 +140,8 @@ let _handed = [];
 let _staleVerdict = null;
 /** Refuse only the Nth delete call (a colleague racing a later chunk), or every one when 0. */
 let _refuseOnCall = 0;
+/** The next write runs again if it fails, as a stale claim's does (claim-retry.js). */
+let _retryOnce = false;
 /** The ids each landed delete took out of the cache (`landWrite`). @type {string[][]} */
 let _removed = [];
 /** A read running as a delete lands: the store draws again once it has, and a test releases that. @type {(() => void)[]} */
@@ -152,7 +154,7 @@ mock.module('../firebase-client.js', {
     namedExports: {
         db: {},
         auth: _mockAuth,
-        writeWithClaimRetry: (/** @type {Function} */ fn) => fn(),
+        writeWithClaimRetry: async (/** @type {Function} */ fn) => { const again = _retryOnce; _retryOnce = false; return again ? fn().catch(() => fn()) : fn(); },
         COLLECTIONS: { overrides: 'overrides' },
         // Only so the REAL store below can load for its failure wording; nothing here reads Firestore.
         ...Object.fromEntries(['collection', 'query', 'where', 'orderBy', 'limit', 'getDocs', 'getDoc', 'doc',
@@ -256,7 +258,6 @@ const PAGE_IDS = ['overrideTableBody', 'bulkDeleteBtn', 'listFeedback', 'selectA
  * fresh ones, and each test after the first would pass or fail for the wrong reason. So the
  * properties are cleared rather than the objects replaced.
  */
-let _wiredOnce = false;
 /** What each delete handed the week grid (`onOwnWrite`, admin-own-write.js), in order. @type {any[][]} */
 let _ownWrites = [];
 /** The order the week grid and `onAfterSave` heard about a delete. @type {string[]} */
@@ -293,7 +294,6 @@ function setup(roles = {}) {
     // Called EVERY time, not only the first. The module applies its deps on every call and guards
     // only the WIRING (`_wired`), which is what lets a test run the same listeners under a
     // different identity — and the identity is the subject of block 4.
-    _wiredOnce = true;
     _ownWrites = []; _order = []; _clears = () => []; _edits = [];
     _overage = null; _planned = []; _bars = []; _figures.state = 'loaded'; _figures.held = true; /** @type {any} */ (fakeDocument).activeElement = null;
     initSavedChanges({
@@ -743,6 +743,15 @@ describe('8. a bulk delete larger than one batch', () => {
         assert.deepEqual(_order, ['week', 'afterSave'], 'and what counts leave draws again, as after a whole delete');
     });
 
+    test('a later batch refused for a stale claim goes again, and the batches already deleted do not', async () => {
+        let n = 0;
+        _commit = async () => { if (++n === 2) throw Object.assign(new Error('stale claim'), { code: 'permission-denied' }); };
+        _retryOnce = true;
+        await bulkDelete(many(450));
+        assert.deepEqual(_handed.map(c => c.length), [200, 200, 200, 50]);
+        assert.deepEqual(_deleted, many(450), 'each once');
+    });
+
     // v25.89: each chunk is its own transaction, so a colleague's edit racing a LATER chunk refuses it
     // after an earlier one has landed. The refusal's own line says "nothing was deleted" — untrue here.
     test('a colleague\'s edit refusing a LATER chunk is reported as part done, never as "nothing was deleted"', async () => {
@@ -1180,7 +1189,9 @@ describe('17. a delete that would leave somebody over their allowance raises the
         assert.equal(_handed.length, 0, 'nothing reached the store');
         assert.deepEqual(_planned.map(p => p.rows), [[worked]], 'the planner was asked about the row as shown');
         assert.equal(_planned[0].overrides, _rows, 'against every record the page holds');
-        assert.ok(_planned[0].members.some((/** @type {any} */ m) => m.name) && typeof _planned[0].isRead === 'function');
+        assert.ok(_planned[0].members.some((/** @type {any} */ m) => m.name));
+        _authority = false;
+        try { assert.equal(_planned[0].isRead('Q. Example'), false, 'nobody is asked about leave this page has not read'); } finally { _authority = true; }
         assert.deepEqual(_bars.map(b => [b.msg, b.sub, b.yes]), [[OVER.headline, OVER.detail, 'Delete anyway']]);
         _rows = [];                // a read landed under the bar, and the row has left the page
         await _bars[0].resume();   // "Delete anyway"
@@ -1321,7 +1332,7 @@ describe('19. the edit button, Select all, and where the keyboard goes', () => {
 
 // A manager's page opens on nobody (Admin audit, 27 Dec 2026), and the list then said "No recorded changes yet", which it
 // had not looked for, or stood on "Loading…" for ever.
-describe('13. nobody chosen is not "no changes"', () => {
+describe('20. nobody chosen is not "no changes"', () => {
     for (const [who, opts, words] of /** @type {Array<[string, any, RegExp]>} */ ([
         ['a manager is told to choose a name', { isManager: true }, /Choose a name in Change a Shift first\./],
         ['a member no longer on the roster, who cannot, is not', { isAdmin: false, isManager: false }, /Not available for this account\./],

@@ -24,7 +24,6 @@ import {
 } from '../paycalc-grade.js';
 import { AWARD_RATES, GRADES } from '../paycalc-calc.js';
 import { teamMembers, gradeForRole } from '../roster-data.js';
-import { PROMOTED, INTO_MANAGEMENT } from './lib/roster-rows.mjs';
 
 /** A payslip as getPeriods() builds it: 28 days, start to cutoff, paid six days after. */
 const period = (/** @type {number} */ num, /** @type {Date} */ start) => ({
@@ -70,20 +69,11 @@ describe('re-pricing the past — a promotion prices each payslip at the grade h
             'premise: the 2-decimal rate does NOT give the same pay — which is why calculate() must not read the field');
     });
 
-    test('THE REAL ROW: the roster promotes it on Sun 22 Nov 2026, and the three payslips price as above', () => {
-        const row = teamMembers.find(m => m.name === PROMOTED);
-        assert.ok(row, 'the promoted row is on the roster');
-        assert.deepEqual(gradeDays(row, BEFORE, ROSTER), [{ grade: 'cea', days: 28 }]);
-        assert.deepEqual(gradeDays(row, ACROSS, ROSTER), [{ grade: 'cea', days: 7 }, { grade: 'ces', days: 21 }]);
-        assert.deepEqual(gradeDays(row, AFTER,  ROSTER), [{ grade: 'ces', days: 28 }]);
-    });
-
     test('a day under a role with no rates is never priced as something else', () => {
-        // The real manager row: a CES until Sat 21 Nov 2026, then a role this calculator has no
-        // rates for. The page admits that member by the role at the time (pay-audience.js); here,
-        // the payslip across the change has no figure at all rather than a guessed one.
-        const row = teamMembers.find(m => m.name === INTO_MANAGEMENT);
-        assert.ok(row, 'the row is on the roster');
+        // A CES until Sat 21 Nov 2026, then a role this calculator has no rates for. The page admits
+        // that member by the role at the time (pay-audience.js); here, the payslip across the change
+        // has no figure at all rather than a guessed one. Invented: a manager who leaves loses their row.
+        const row = { name: 'Test Into Management', role: 'Management', roleHistory: [{ role: 'CES', until: new Date(2026, 10, 21) }] };
         const parts = gradeDays(row, ACROSS, ROSTER);
         assert.deepEqual(parts, [{ grade: 'ces', days: 7 }, { grade: null, days: 21 }]);
         assert.equal(byDays(parts, rate2627), null);

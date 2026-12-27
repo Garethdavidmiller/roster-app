@@ -9,7 +9,7 @@
  * are pinned in Node (newlink-render.test.mjs, newlink-data.test.mjs); this drives the real page through them.
  */
 import { test, expect } from './fixtures.js';
-import { agreeStartDay, collectFatalErrors, isTouchProject, scaleText, seedSession, signInThroughOverlay, waitForPageSettled } from './helpers.js';
+import { agreeStartDay, collectFatalErrors, isTouchProject, pageTimePasses, scaleText, seedSession, signInThroughOverlay, waitForPageSettled } from './helpers.js';
 import { PACK } from '../newlink-data.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
 import { START_DAY, chosenProposal } from '../newlink-config.js';
@@ -44,7 +44,6 @@ test.describe('new link', () => {
         // THE COUNTS are worked out from the chosen rota by this test's own reading (a week holding a Spare day), never typed (test audit, 22 Dec 2026).
         const weeks = Object.values(WON.patterns), cover = weeks.filter(w => Object.values(w).includes('SPARE')).length;
         await expect(page.locator('#nlStatus .nl-count')).toHaveText([`${weeks.length} weeks in all`, `${weeks.length - cover} of set shifts`, `${cover} cover weeks`]);
-        await expect(page.locator('#nlPreview, .nl-preview')).toHaveCount(0);
         await expect(page.locator('body')).not.toContainText(/Preview —|Who it would reach/);
         // nothing on the page names a recommendation (owner, 2 Nov 2026: "No, three evenly")
         await expect(page.locator('main')).not.toContainText(/recommend/i);
@@ -67,6 +66,7 @@ test.describe('new link', () => {
             document.dispatchEvent(new Event('visibilitychange'));
         }, state);
         await page.clock.setFixedTime(new Date('2026-12-20T09:00:00Z'));
+        await agreeStartDay(page, false);
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
         const status = page.locator('#nlStatus');
@@ -113,6 +113,7 @@ test.describe('new link', () => {
         for (const [at, before] of /** @type {[string, boolean][]} */ ([['2026-12-31T23:59:00Z', true], ['2027-01-01T00:01:00Z', false]])) {
             test(`${before ? 'the last minute of 2026 says today\'s link carries on' : 'the first of January says the link starts this month'}`, async ({ page }) => {
                 await page.clock.setFixedTime(new Date(at));
+                await agreeStartDay(page, false);
                 await seedSession(page, 'G. Miller');
                 await page.goto('/newlink.html');
                 const status = page.locator('#nlStatus');
@@ -124,6 +125,7 @@ test.describe('new link', () => {
     });
 
     test('the page says when the link starts, and asks for no views', async ({ page }) => {
+        await agreeStartDay(page, false);
         await page.clock.setFixedTime(new Date('2026-12-20T09:00:00Z'));
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
@@ -768,7 +770,7 @@ test.describe('new link', () => {
         await page.locator(`a.nl-file[data-file="${quick.path}"]`).click();
         await expect(page.locator('#pdfViewerSheet .pdf-viewer-page')).toHaveCount(quick.pages, { timeout: 20_000 });
         release();
-        await page.waitForTimeout(1500);   // time for the first file to arrive, and to be ignored
+        await pageTimePasses(page, 1500);   // time for the first file to arrive, and to be ignored
         await expect(page.locator('#pdfViewerTitle')).toHaveText(quick.label);
         await expect(page.locator('#pdfViewerSheet .pdf-viewer-page')).toHaveCount(quick.pages);
         await expect(page.locator('#pdfViewerStatus')).toHaveText('');
@@ -1030,7 +1032,7 @@ test.describe('new link', () => {
         ['a colleague on a normal CEA contract', someone('normal CEA contract', m => m.role === 'CEA' && !m.bilingualContract)],
         ['a manager', CONFIG.MANAGER_NAMES[0]],
         ['the admin', 'G. Miller'],
-        ['S. Silva', 'S. Silva'],
+        ['the new link\'s contact', CONFIG.NEWLINK_PREVIEW[0]],
     ]) {
         test(`${who} reaches it from the drawer`, async ({ page }) => {
             const errors = collectFatalErrors(page);
@@ -1043,7 +1045,6 @@ test.describe('new link', () => {
             await pill.click();
             await expect(page).toHaveURL(/newlink\.html$/);
             await expect(page.locator('#nlStatus .nl-counts')).toBeVisible();
-            await expect(page.locator('#nlPreview, .nl-preview'), 'no preview banner').toHaveCount(0);
             expect(errors).toEqual([]);
         });
     }
@@ -1081,9 +1082,9 @@ test.describe('new link', () => {
     // changes, the record of the three, the notes, the six personas and the new link's weeks are all in it then. No
     // place on it may name the admin now: the preview banner, which told S. Silva "only you and the admin can see this
     // page", went on 8 Nov 2026, so the whole text is read, as the admin and as her.
-    for (const reader of ['G. Miller', 'S. Silva']) {
+    for (const [reader, member] of [['the admin', 'G. Miller'], ['the new link\'s contact', CONFIG.NEWLINK_PREVIEW[0]]]) {
         test(`nothing names the admin, or managers, as the ones who decide — read as ${reader}`, async ({ page }) => {
-            await seedSession(page, reader);
+            await seedSession(page, member);
             await page.goto('/newlink.html');
             await expect(page.locator('#nlStatus .nl-counts')).toBeVisible();
             const pageText = () => page.evaluate(() => {

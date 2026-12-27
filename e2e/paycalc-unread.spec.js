@@ -73,7 +73,7 @@ test('paycalc: a payslip whose saved entries could not be read says so, shows no
     // No estimate: no take-home, no tax, no year so far, no sticky figure — and the card says why.
     await expect(page.locator('#netDisplay')).toHaveText('£–');
     await expect(page.locator('#unpricedPayslipNote')).toHaveText("No estimate until this payslip’s saved entries have loaded.");
-    for (const sel of ['#summary', '#stickyTotal', '#ytdYearSoFar', '#checkActualWrap', '#bdBtn']) {
+    for (const sel of ['#summary', '#stickyTotal', '#ytdYearSoFar', '#payCheck', '#bdBtn']) {
         await expect(page.locator(sel), `${sel} is withheld`).toBeHidden();
     }
     // No default dressed as the member's: the calendar's 8 hours never fill the boxes.
@@ -273,6 +273,7 @@ test('paycalc: switching to a payslip whose read fails is the same: said, no est
     const sept = 'myb_pc_gmiller_p56';
     await openOctober(page, { [KEY]: JSON.stringify(SAVED), [sept]: JSON.stringify({ satH: 4, satM: 0 }) }, []);
     await expect(page.locator('#saveStatus')).toHaveText(ENTRIES_SAVED);
+    await expect(page.locator('#payCheck'), 'premise: October’s check is on the page').toBeVisible();
     // The next read of September's payslip fails, and the press is made in the same turn: with a turn between them, a
     // reading of the year so far could take the one refusal first (seen once on a busy machine, 25 Dec 2026).
     await page.evaluate((k) => {
@@ -285,6 +286,7 @@ test('paycalc: switching to a payslip whose read fails is the same: said, no est
     }, sept);
     await expect(page.locator('#saveStatus')).toHaveText(UNREAD);
     await expect(page.locator('#netDisplay')).toHaveText('£–');
+    await expect(page.locator('#payCheck'), 'October’s figures are never offered to check September by').toBeHidden();
     await expect(page.locator('#satH')).toHaveValue('');
     await page.locator('#saveRetryBtn').click();
     await expect(page.locator('#satH')).toHaveValue('4');
@@ -760,7 +762,7 @@ test('paycalc: a back-pay card that could not be read at the load prices nothing
             return get.call(this, k);
         };
     });
-    await openInvented(page, { name: 'B. Backexample', clock: '2026-08-24T09:00:00Z', payday: '2026-08-28', seed: savedPayslips(50, 54) }).catch(() => { /* no £ to wait for */ });
+    await openInvented(page, { name: 'B. Backexample', clock: '2026-08-24T09:00:00Z', payday: '2026-08-28', seed: savedPayslips(50, 54), priced: false });
     await expect(page.locator('#netDisplay')).toHaveText('£–');
     await expect(page.locator('#saveRetryBtn')).toHaveText('Try again');
     await page.evaluate(() => { /** @type {any} */ (window).__readsAgain = true; });

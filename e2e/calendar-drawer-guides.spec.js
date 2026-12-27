@@ -419,10 +419,9 @@ test('about: a bug report from a desktop browser says it was not the installed a
     expect(body).toContain('Browser: Mozilla/5.0 (Windows NT 10.0');
 });
 
-// FIVE LINES THE ADMIN CANNOT ASK FOR AFTERWARDS (v28.78, owner, 11 Dec 2026): the address (about half of
-// staff are still on the Pages mirror), the design, whether the phone was online, the screen, and the last
-// error the page caught — the line that matches the email to its Error Log entry (last-error.js).
-test('about: a bug report says which address, design and screen, and quotes the last error the page caught', async ({ page }) => {
+// FOUR LINES THE ADMIN CANNOT ASK FOR AFTERWARDS (v28.78, owner, 11 Dec 2026): the address, whether the phone was
+// online, the screen, and the last error the page caught — the line that matches the email to its Error Log entry (last-error.js).
+test('about: a bug report says which address and screen, and quotes the last error the page caught', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedMember(page);
     await page.goto('/');

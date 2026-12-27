@@ -121,6 +121,18 @@ test('paycalc: both tabs changing the same row asks which to keep, and overwrite
     await expect(page.locator('#sunH')).toHaveValue('2');
 });
 
+test('paycalc: "Keep this screen’s" saves the box as it stands once left — a Saturday over the contract, capped', async ({ page }) => {
+    await page.clock.setFixedTime(DAY);
+    await openOctober(page, { satH: 8, satM: 0 });
+    await otherTabWrites(page, { ...(await stored(page)), satH: 3 });
+    await page.locator('#satH').fill('200');   // the question takes the focus, and the box is capped as it goes
+    await dialog(page).locator('.dialog-btn-confirm').click();
+    await expect(dialog(page)).toHaveCount(0);
+    const shown = Number(await page.locator('#satH').inputValue());
+    expect(shown, 'premise: capped').toBeLessThan(200);
+    await expect.poll(async () => (await stored(page)).satH, 'what is saved is what the box shows').toBe(shown);
+});
+
 test('paycalc: a question dismissed is "not now": nothing is written, and the next edit asks again', async ({ page }) => {
     await page.clock.setFixedTime(DAY);
     await openOctober(page, { satH: 8, satM: 0 });

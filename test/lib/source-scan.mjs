@@ -56,6 +56,15 @@ const TOKEN = new RegExp([COMMENT, SINGLE, DOUBLE, `\`(?:[^\`\\\\$]|\\\\[\\s\\S]
 export const blockCommentsOutsideStrings = (s) => s.replace(TOKEN, t => (t.startsWith('/*') ? ''
     : t[0] === '`' ? t.replace(HOLES, hole => '${' + blockCommentsOutsideStrings(hole.slice(2))) : t));
 
+/** What follows the member's prefix in every key `src` builds on `pcPrefix()` (paycalc-migrations.js): called in place, or held
+ *  in a variable first, under whatever name it is imported by. Each runs to the end of its template, `${…}` holes included.
+ *  @param {string} src @returns {string[]} */
+export function payKeyTails(src) {
+    const call = `${/\bpcPrefix\s+as\s+([\w$]+)/.exec(src)?.[1] ?? 'pcPrefix'}\\(\\s*\\)`;
+    const held = [...src.matchAll(new RegExp(`([\\w$]+)\\s*=\\s*${call}`, 'g'))].map(m => m[1]);
+    return [...src.matchAll(new RegExp(`\\$\\{\\s*(?:${[call, ...held].join('|')})\\s*\\}([^\`]*)`, 'g'))].map(m => m[1]);
+}
+
 /** What `src` calls `name`, something it imports: the name after `as`, or the export's own.
  *  @param {string} src @param {string} name @returns {string} */
 export const localName = (src, name) => new RegExp(`\\b${name}\\s+as\\s+([\\w$]+)`).exec(src)?.[1] ?? name;

@@ -154,12 +154,12 @@ for (let w = 1; w <= CONFIG.MAIN_ROSTER_WEEKS && !JOINER; w++) {
     const line = { ...MEMBER, name: 'J. Joiner', currentWeek: w };       // the week with no start date: the pattern alone
     if (PRE.every(d => /^\d\d:\d\d-/.test(getBaseShift(line, parseISODate(d))))) JOINER = { ...line, startDate: new Date(2026, 5, 3) };
 }
+assert.ok(JOINER, 'premise: a week of the main line is worked on every day before the start');
 const POST = find(JOINER, '2026-06-03', false, 3);
 /** A shift recorded before the start date — what a roster import could leave there. */
 const PRE_SHIFT = new Map([[PRE[2], { type: 'shift', value: '06:00-14:00' }]]);
 
 test('premise: the joiner starts on 3 Jun 2026, and the roster reads every day before it as rest', () => {
-    assert.ok(JOINER, 'a week of the main line is worked on every day before the start');
     assert.equal(POST.length, 3, 'three working days from the start date');
     for (const d of PRE) assert.ok(!isSunday(d) && d < '2026-06-03', `${d} must be a weekday before the start`);
     for (const d of PRE) assert.ok(isRestShift(getBaseShift(JOINER, parseISODate(d))), `${d} must read as rest`);

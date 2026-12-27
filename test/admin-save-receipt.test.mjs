@@ -110,31 +110,37 @@ describe('a day deliberately LEFT ALONE is part of the receipt (v23.88, external
     test('the skipped day is named, in date order with the rest', () => {
         const r = buildSaveReceipt({
             toSave: [{ date: '2026-06-17', type: 'annual_leave' }], removed: [],
-            memberName: 'C. Reexample', formatDate: fmt, describe: desc, skipped: ['2026-06-13'],
+            memberName: 'Q. Fixedexample', formatDate: fmt, describe: desc, skipped: ['2026-06-13'],
         });
         assert.deepEqual(r.lines, ['[2026-06-13] — rest day — no leave needed, nothing to record', '[2026-06-17] — Annual Leave']);
+    });
+
+    test('leave kept on a day the leave card’s range passed over is removed in Change a Shift, not here', () => {
+        const { lines } = buildSaveReceipt({ toSave: [], removed: [], memberName: 'Q. Fixedexample', formatDate: fmt, describe: desc,
+            skipped: ['2026-06-13'], keptLeave: ['2026-06-13'], fromRange: true });
+        assert.match(lines[0], /to remove it, select AL on that day in Change a Shift\)$/);
     });
 
     test('it is NOT counted as a change — nothing was written', () => {
         const r = buildSaveReceipt({
             toSave: [{ date: '2026-06-17', type: 'annual_leave' }], removed: [],
-            memberName: 'C. Reexample', formatDate: fmt, describe: desc, skipped: ['2026-06-13', '2026-06-14'],
+            memberName: 'Q. Fixedexample', formatDate: fmt, describe: desc, skipped: ['2026-06-13', '2026-06-14'],
         });
-        assert.equal(r.summary, '1 change saved for C. Reexample');
+        assert.equal(r.summary, '1 change saved for Q. Fixedexample');
     });
 
     test('when EVERY staged day was left alone the headline says so, never "0 changes saved"', () => {
         const r = buildSaveReceipt({
-            toSave: [], removed: [], memberName: 'C. Reexample', formatDate: fmt, describe: desc,
+            toSave: [], removed: [], memberName: 'Q. Fixedexample', formatDate: fmt, describe: desc,
             skipped: ['2026-06-13'],
         });
-        assert.equal(r.summary, 'Nothing to record for C. Reexample');
+        assert.equal(r.summary, 'Nothing to record for Q. Fixedexample');
         assert.deepEqual(r.lines, ['[2026-06-13] — rest day — no leave needed, nothing to record']);
     });
 
     test('omitting `skipped` leaves every existing receipt exactly as it was', () => {
         const args = { toSave: [{ date: '2026-06-17', type: 'annual_leave' }], removed: [],
-            memberName: 'C. Reexample', formatDate: fmt, describe: desc };
+            memberName: 'Q. Fixedexample', formatDate: fmt, describe: desc };
         assert.deepEqual(buildSaveReceipt(args), buildSaveReceipt({ ...args, skipped: [] }));
     });
 });
@@ -146,7 +152,7 @@ describe('Christmas Day and Boxing Day are named as themselves (v25.37)', () => 
     const fmt = (/** @type {string} */ d) => `[${d}]`;
     const desc = () => 'Annual Leave';
     const receipt = (/** @type {string[]} */ skipped, /** @type {string[]} */ keptLeave = []) => buildSaveReceipt({
-        toSave: [], removed: [], memberName: 'C. Reexample', formatDate: fmt, describe: desc, skipped, keptLeave,
+        toSave: [], removed: [], memberName: 'Q. Fixedexample', formatDate: fmt, describe: desc, skipped, keptLeave,
     });
 
     test('a day left alone there says why: never counted, nothing to record', () => {

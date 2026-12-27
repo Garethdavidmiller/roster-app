@@ -77,12 +77,12 @@ function seedDevice(page, device) {
  * Links Selector say the link has started only of an agreed day. Before the first `goto`.
  * @param {import('@playwright/test').Page} page
  */
-export function agreeStartDay(page) {
+export function agreeStartDay(page, agreed = true) {
     return page.route('**/newlink-config.js', async route => {
         const res = await route.fetch();
         const src = await res.text(), setting = /export const START_DAY_CONFIRMED = \w+;/;
         if (!setting.test(src)) throw new Error('agreeStartDay: newlink-config.js no longer says START_DAY_CONFIRMED that way — re-anchor it');
-        await route.fulfill({ response: res, body: src.replace(setting, 'export const START_DAY_CONFIRMED = true;'), contentType: 'text/javascript' });
+        await route.fulfill({ response: res, body: src.replace(setting, `export const START_DAY_CONFIRMED = ${agreed};`), contentType: 'text/javascript' });
     });
 }
 
@@ -1079,3 +1079,18 @@ export async function wearsQuietTint(button) {
         return same;
     });
 }
+
+/**
+ * Let `ms` pass ON THE PAGE'S OWN CLOCK, for a wait that proves an ABSENCE and so has nothing to wait for (test audit,
+ * 22 Dec 2026). A sleep counted out in the test says nothing about the page: on a starved machine the page may not
+ * have run its own timers yet, and "nothing happened" is then true of any code. A timer set in the page fires after
+ * every timer the page had already set for sooner, however slow the machine is. Not under `page.clock.install`, whose
+ * timers run only when the test moves them: use `runFor` there.
+ * @param {import('@playwright/test').Page} page @param {number} ms
+ */
+export const pageTimePasses = (page, ms) => page.evaluate((n) => new Promise(resolve => setTimeout(resolve, n)), ms);
+
+/** The names of every App Speed sample the page has written so far. @param {import('@playwright/test').Page} page @returns {Promise<string[]>} */
+export const perfKeys = (page) => page.evaluate(() => (/** @type {any} */ (window).__E2E?.setWrites || [])
+    .filter((/** @type {any} */ w) => String(w.path || '').includes('perf_'))
+    .flatMap((/** @type {any} */ w) => Object.keys(w.data?.samples || {})));

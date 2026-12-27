@@ -12,7 +12,7 @@
  *                          period; the GRID, the tax years and `payslipMayBeInHand` are the REAL ones
  *                          (loaded through `?real`), so a date a test pins is the app's own date
  *   paycalc-settings.js  — mocked: getEffectiveContr→140, a controllable pro-rate, grade and rate
- *   ls.js / roster-data.js — mocked (no Firebase transitive deps)
+ *   roster-data.js       — mocked (no Firebase transitive deps); ls.js is the real one, over memory storage
  *   paycalc-calc.js / paycalc-migrations.js / paycalc-hpp-schedule.js — imported real (pure)
  */
 import { test, describe, mock, beforeEach } from 'node:test';

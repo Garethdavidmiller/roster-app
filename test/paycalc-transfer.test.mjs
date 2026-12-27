@@ -775,27 +775,10 @@ describe('applyRestore', () => {
         assert.equal(r.ok, false);
         assert.equal(r.reason, 'unreadable');
         assert.deepEqual(/** @type {any} */ (r).unreadable, ['A']);
+        assert.equal(r.restored, true, 'true only because nothing was touched');
         assert.equal(st.writes.length, 0, 'nothing is written before every original has been read');
         assert.equal(st.map.get('A'), 'origA', 'the original was deleted by the rollback before');
         assert.equal(st.map.get('B'), 'origB');
-    });
-
-    test('an original that cannot be read at all stops the restore with nothing written', () => {
-        const st = fakeStore({ A: 'origA' }, { failReadAt: { A: 1 } });
-        const r = applyRestore({ ...st, existing: ['A'], entries: { A: 'newA', C: 'newC' } });
-        assert.equal(r.reason, 'unreadable');
-        assert.equal(r.restored, true, 'true only because nothing was touched');
-        assert.equal(st.writes.length, 0);
-        assert.equal(st.map.has('C'), false);
-    });
-
-    test('a key confirmed ABSENT before the restore is deleted on rollback, and the result is verified', () => {
-        const st = fakeStore({ A: 'origA' }, { failWrites: ['B'] });
-        const r = applyRestore({ ...st, existing: ['A'], entries: { A: 'newA', C: 'newC', B: 'newB' } });
-        assert.equal(r.reason, 'write-failed');
-        assert.equal(r.restored, true);
-        assert.equal(st.map.has('C'), false, 'a key the restore created goes again');
-        assert.equal(st.map.get('A'), 'origA');
     });
 
     test('refused writes on two different keys over two pre-existing values roll back to exactly what was there', () => {

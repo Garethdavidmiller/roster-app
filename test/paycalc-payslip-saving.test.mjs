@@ -28,6 +28,7 @@ mock.module('../overlay.js', { namedExports: { confirmDialog: async (/** @type {
 const BODY = /<body[^>]*>([\s\S]*)<\/body>/.exec(readFileSync(new URL('../paycalc.html', import.meta.url), 'utf8'))?.[1] ?? '';
 const { createPayslipSaving } = await import('../paycalc-payslip-saving.js');
 const { createAdjSign } = await import('../paycalc-hours-inputs.js');
+const { snapKey } = await import('../paycalc-roster-hint.js');
 const { SK, periodKey, ytdPayKey, ytdTaxKey, ytdSrcKey } = await import('../paycalc-migrations.js');
 const { TAX_YEARS, firstPNumOf } = await import('../paycalc-calc.js');
 const { periodByNum } = await import('../paycalc-periods.js');
@@ -128,6 +129,7 @@ describe('another tab on the same payslip', () => {
 
 test('Clear, confirmed, deletes the entries, empties the form and tells the page whose rows those now are', (t) => {
     type({ satH: '7' });
+    _ls.set(snapKey(OCT), JSON.stringify({ satH: 7, satM: 0 }));
     const clear = /** @type {HTMLElement} */ (doc.getElementById('clearBtn'));
     clear.click();
     assert.equal(kept(OCT, 'satH'), '7', 'one tap only asks');
@@ -136,6 +138,7 @@ test('Clear, confirmed, deletes the entries, empties the form and tells the page
     clear.click();
     assert.equal(_ls.has(periodKey(OCT)), false);
     assert.equal(box('satH').value, '');
+    assert.equal(_ls.has(snapKey(OCT)), false, 'the same hours typed by hand later would come back gold, as the calendar’s');
     assert.ok(touched.includes('sat'), 'a late calendar answer would refill the row');
     assert.equal(forgot, 1);
 });
