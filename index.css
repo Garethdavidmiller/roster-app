@@ -121,7 +121,9 @@
                 body.roster-page { padding-top: max(16px, env(safe-area-inset-top)); }
                 .header { min-height: 0; }
             }
-            body.roster-page.roster-page { padding-bottom: calc(72px + max(8px, env(safe-area-inset-bottom))); }
+            /* The bar's room, growing as the bar does with the reader's text: from about 1.5× the bar is taller than 72px. */
+            :where(body) { --bar-grows: 2.25em; }
+            body.roster-page.roster-page { padding-bottom: calc(max(72px, var(--bar-grows) + 18px) + max(8px, env(safe-area-inset-bottom))); }
         }
 
         /* THE SKIP LINK TO THE MENU (index.html says why): clipped until it has focus, then a white pill at the window's

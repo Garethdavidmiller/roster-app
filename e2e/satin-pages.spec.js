@@ -743,9 +743,11 @@ test('satin pages: on a computer the Links Selector\'s controls share the week p
         inBody: b.parentElement === document.body,
         position: getComputedStyle(b).position,
         height: Math.round(b.getBoundingClientRect().height),
+        // No wider than what is in it: the phone's dock has a floor under its width, and it stretched this row by 100px (27 Dec 2026).
+        snug: b.getBoundingClientRect().width - [...b.children].reduce((n, e) => n + e.getBoundingClientRect().width, 0) < 24,
         aboveGrid: b.getBoundingClientRect().bottom <= (document.getElementById('calendarDisplay')?.getBoundingClientRect().top ?? 0) + 1,
     }));
-    expect(await where(), 'one 44px row with the week picker, above the grid').toEqual({ besidePicker: true, inBody: false, position: 'static', height: 44, aboveGrid: true });
+    expect(await where(), 'one 44px row with the week picker, above the grid').toEqual({ besidePicker: true, inBody: false, position: 'static', height: 44, snug: true, aboveGrid: true });
     // The three views are one group a screen reader can name; Start stands apart from it.
     const views = page.getByRole('group', { name: 'View' });
     await expect(views.getByRole('button')).toHaveCount(3);

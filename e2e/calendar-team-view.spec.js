@@ -6,7 +6,7 @@
 import { test, expect, withInventedMember, withRosterRows } from './fixtures.js';
 import { CONFIG, teamMembers, getBaseShift, getPatternShift, SHIFT_TIME_REGEX } from '../roster-data.js';
 import { inventedRow } from '../test-fixtures/invented-members.mjs';
-import { seedMember, seedCalendarMember, seedMemberSession, isTouchProject, waitForPageAtRest } from './helpers.js';
+import { seedMember, seedCalendarMember, seedMemberSession, isTouchProject, scaleText, waitForPageAtRest } from './helpers.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
 // The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026), so a
@@ -421,6 +421,16 @@ test('calendar: a Team View week across New Year names both years, shown and spo
     expect(await page.locator('#tvWeekJump > span').evaluateAll(els => els.map(e => { const r = [...e.getClientRects()];
         return { words: e.textContent, lines: r.length, y: Math.round((r[0].top - /** @type {Element} */ (e.parentElement).getBoundingClientRect().top) / r[0].height) }; })))
         .toEqual([{ words: '27 Dec 2026–', lines: 1, y: 0 }, { words: '2 Jan 2027', lines: 1, y: 1 }]);
+    // …and at twice the text on the narrowest phone, where one date is wider than the room between the arrows, it wraps rather than
+    // print over them (`nowrap` did, 20px over each, and took a tap meant for the arrow).
+    await page.setViewportSize({ width: 320, height: 640 });
+    await scaleText(page, 2);
+    await waitForPageAtRest(page);
+    expect(await page.evaluate(() => {
+        const box = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect();
+        const words = [...document.querySelectorAll('#tvWeekJump > span')].map(e => e.getBoundingClientRect());
+        return { left: Math.min(...words.map(r => r.left)) >= box('#tvPrevWeek').right, right: Math.max(...words.map(r => r.right)) <= box('#tvNextWeek').left };
+    }), 'the week stands between its arrows').toEqual({ left: true, right: true });
 });
 
 // ── THE TEAM WEEK'S DATE ROW STAYS ABOVE THE NAMES ON A PHONE (7 Nov 2026, iPhone audit) ─────────
