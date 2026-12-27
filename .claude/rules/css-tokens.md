@@ -666,9 +666,9 @@ rule below live in `shared-base.css` under "NATIVE CONTROLS THE APP DRAWS". A pa
 The same principle covers three more surfaces: no `title` attributes (DECISIONS.md → Tooltips); no OS
 resize grip on the textareas (`resize: none; field-sizing: content` — the box grows to a cap; Safari,
 with no `field-sizing` yet, keeps its rows and scrolls); and every scrollbar is the app's thin trackless
-bar (`scrollbar-width`/`scrollbar-color` on `*`, plus the `::-webkit-scrollbar` pair for older WebKit
-and, with a mouse, for every pop-up card, whose bar stops short of its round corners,
-which an engine honouring the standard pair ignores).
+bar (`scrollbar-width`/`scrollbar-color` on `*`, plus the `::-webkit-scrollbar` pair for older WebKit,
+which an engine honouring the standard pair ignores). With a mouse a pop-up card takes that second pair, so its bar stops
+short of its round corners (`shared-overlays.css`).
 
 ## Six more surfaces the OS would draw
 
