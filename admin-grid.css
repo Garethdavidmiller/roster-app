@@ -266,7 +266,7 @@
 
         .week-empty {
             text-align: center;
-            padding: 32px 20px;
+            padding: 12px 20px;
             color: var(--text-mid);
             font-size: var(--type-body);
         }
