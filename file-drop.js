@@ -2,12 +2,10 @@
 /**
  * file-drop.js — a file DRAGGED onto an upload card is chosen, as if by its button; dropped anywhere else it does nothing.
  *
- * WITHOUT THIS THE BROWSER OPENS THE FILE IN PLACE OF THE PAGE, and whatever was typed there is gone. So every app page
- * starts it (page-shell.js), whether or not it has a card.
- *
- * A card takes a file when its own picker could: the file goes INTO that `<input type="file">` and `change` is told, so
- * the type, the size and an upload already under way are judged where they always are, and nothing is sent until its
- * button is pressed. A picker the page keeps hidden (Pay's Restore) is not offered: that one asks its question first.
+ * WITHOUT THIS THE BROWSER OPENS THE FILE IN PLACE OF THE PAGE, and what was typed there is gone: so every app page starts
+ * it (page-shell.js). The file goes INTO the card's own `<input type="file">` and `change` is told, so its type, its size
+ * and an upload under way are judged where they always are, and nothing is sent until the button is pressed. A picker the
+ * page keeps hidden (Pay's Restore) is not offered: that one asks its question first.
  */
 
 /** Does the drag carry a file? Words dragged into a box are the browser's own. @param {DragEvent} e */

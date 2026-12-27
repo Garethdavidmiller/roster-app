@@ -970,7 +970,7 @@ label.field-eyebrow { display: block; }
         #loginCard .login-reset-request:hover:not(:disabled) .login-reset-clause + .login-reset-clause, .pwf-escape:not([hidden]):hover:not(:disabled), .dp-quick-btn:hover:not(:disabled), :is(#loginCard, #pwForceContent) .login-pw-toggle:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         :is(#loginCard, .cal-lock-card) .login-back:not([hidden]):hover { background: color-mix(in oklab, var(--primary-blue) 7%, white); }
         .login-about-link:hover, :is(.pck-link, .setup-restore-link, .setup-settings-link, .actuals-import-link):hover { text-decoration-thickness: 2px; }   /* words with an underline: as every link's */
-        :is(.back-now, #todayPeriodBtn, #thisWeekBtn):hover { text-decoration: underline; text-underline-offset: 3px; }   /* 📍 the way back to now, on three pages */
+        .back-now:hover, #todayPeriodBtn:hover, #thisWeekBtn:hover { text-decoration: underline; text-underline-offset: 3px; }   /* 📍 the way back to now, on three pages */
     }
     /* ── A PRESS ANSWERS, EVERYWHERE (SATIN_DESIGN_LANGUAGE.md §7.1): the browser's grey tap flash is off (shared-base.css), so
        something must say it. One rule, by what a thing IS, so a new control has it already; an act that also moves in

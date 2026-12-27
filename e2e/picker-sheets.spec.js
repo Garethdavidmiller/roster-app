@@ -14,7 +14,7 @@
  * those (they each carried a copy of these tests until the test audit, 21 Dec 2026); what is theirs alone — the day
  * sheet's lift and orientation, the leave sheet's links and ✕ — stays in calendar-day-detail and calendar-leave-panel.
  */
-import { test, expect, appTab } from './fixtures.js';
+import { test, expect, appTab, withInventedMember } from './fixtures.js';
 import { atRest, seedCalendarMember, seedSession } from './helpers.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 
@@ -430,6 +430,7 @@ test('picker sheet: a long list’s "more below" fade is the sheet’s own colou
 
 // ── THE KEYS A NATIVE LIST ANSWERS TO (laptop and desktop audit, 27 Dec 2026): the app draws its own, and only Tab moved in it ──
 test('picker sheet: by keyboard alone ↓ opens a list, arrows, Home and End move in it, a letter searches it and Enter picks', async ({ page }) => {
+    const invented = await withInventedMember(page, { name: 'Q. Quillfeather' });
     await pickerNamed('a dropdown list').go(page);
     await page.setViewportSize({ width: 640, height: 325 });   // 200% zoom on a small laptop: the panel is hardly taller than its heading
     const at = () => page.evaluate(() => {
@@ -450,14 +451,13 @@ test('picker sheet: by keyboard alone ↓ opens a list, arrows, Home and End mov
     expect(await press('End')).toEqual({ row: of - 1, of, clear: true });
     expect(await press('ArrowDown'), 'the last row is the last').toEqual({ row: of - 1, of, clear: true });
     expect(await press('Home')).toEqual({ row: 0, of, clear: true });
-    await page.keyboard.type('mill');
-    await expect(page.locator('.picker-sheet .picker-search-input'), 'the first letter was lost, or did not reach the box').toHaveValue('mill');
+    await page.keyboard.type('quill');
+    await expect(page.locator('.picker-sheet .picker-search-input'), 'the first letter was lost, or did not reach the box').toHaveValue('quill');
     await press('ArrowDown');
-    const name = (await page.locator('.picker-opt:focus').textContent())?.replace('✓', '').trim() ?? '';
-    expect(name).toMatch(/mill/i);
+    await expect(page.locator('.picker-opt:focus')).toContainText(invented);
     await page.keyboard.press('Enter');
     await expect(page.locator('.picker-sheet-overlay.open')).toHaveCount(0);
-    await expect(page.locator('#teamMemberSelect')).toHaveValue(name);
+    await expect(page.locator('#teamMemberSelect option:checked')).toHaveText(invented);
     await expect(page.locator('#teamMemberSelectTrigger'), 'the keyboard is back on the box').toBeFocused();
 });
 

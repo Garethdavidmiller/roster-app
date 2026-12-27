@@ -367,8 +367,7 @@ test('operations document links: a check or a run still waiting for its answer h
     expect(await busy(), 'the report is on screen, so an update need wait no longer').toBe(false);
 });
 
-// ── A FILE DRAGGED FROM A FOLDER (laptop and desktop audit, 27 Dec 2026) ───────────────────────
-// Nothing took one: the browser opened the dropped file in place of the page, and whatever was typed there was gone.
+// A FILE DRAGGED FROM A FOLDER (file-drop.js; laptop and desktop audit, 27 Dec 2026). Nothing took one: the browser opened the dropped file in place of the page, and whatever was typed there was gone.
 test('operations: a file dropped on a card is chosen there, and dropped anywhere else it does nothing', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
