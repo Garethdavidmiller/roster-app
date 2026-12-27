@@ -577,7 +577,8 @@ payslip should be and the member answers Same or Different. The rules are `payca
   where the tax differs too. The good news is "matches", never "right".
 - **The tax code goes before the Year to Date advice deliberately** (with a wrong code those figures make the next estimate WORSE: £23.20
   out without them, £207.60 with them), and a code the engine does not recognise is never quoted as applied.
-- **What the payslip says is kept in the five `actual*` fields**, answered or typed in the older box: £2 of room on the take-home and the tax
-  (payroll's rounding), 5p (`PENCE`) on the totals and National Insurance, none on the pension: to the penny. A payslip rounds each week's line, and the page says so.
+- **"Same" is kept as a match** (`matched`), never as theirs; the five `actual*` fields hold what they typed. The room, asked
+  again up to twice it: £2 on the take-home and the tax
+  (payroll's rounding), 5p (`PENCE`) on the totals and National Insurance, none on the pension. A payslip rounds each week's line.
 - **"Entered" is `isDataEmpty` everywhere, "Entries saved" too** (owner, 18 Dec 2026): the payslip's own figures, or
   pension, alone are saved, not entered.

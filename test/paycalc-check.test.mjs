@@ -10,7 +10,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { computeGross, pricePayslip, getThresholds } from '../paycalc-calc.js';
-import { LINES, checkFigures, checkView, answerFor, newCheck, checkFrom, dropStale, asShown, calendarWeeks, hoursAsSlip, askText, readAsk, toAsk } from '../paycalc-check.js';
+import { LINES, checkFigures, checkView, answerFor, newCheck, checkFrom, dropStale, asShown, calendarWeeks, hoursAsSlip, askText, readAsk, matchText, readMatch, toAsk } from '../paycalc-check.js';
 import { checkHtml, headOf, headOfLast, lumpAdded, whichHtml, missingWhich, noteText, moveBy, minsOf } from '../paycalc-check-html.js';
 import { appStylesheetFiles } from '../scripts/app-pages.mjs';
 import { read } from './lib/source-scan.mjs';
@@ -26,8 +26,10 @@ function figures({ sat = 8, bh = 0, bhOt = 0, ot = 6.5, rdw = 8, sun = 7.25, box
     const priced = pricePayslip({ gross: grossWithBp, pension, taxCode: '1257L', thresholds: getThresholds('2026/27'), plan, pgLoan: false });
     return checkFigures({ parts, inputs: /** @type {any} */ ({ pension, grossWithBp, bpThisPeriod: bp, hppForPeriod: hpp }), priced, peerDays: peer, other });
 }
+/** An ordinary payslip, but for its figures and what is known of it. */
+const VIEW = { hasBh: false, hasBox: false, premium: null, hasBp: false, rough: false, kind: /** @type {const} */ ('hours') };
 /** @param {CheckFigures} f @param {import('../paycalc-check.js').Check} [check] @param {Record<string, number|null>} [kept] */
-const view = (f, check = newCheck(), kept = NOTHING, days = {}) => checkView({ figures: f, check, kept, hasBh: false, hasBox: false, premium: null, hasBp: false, rough: false, kind: 'hours', ...days });
+const view = (f, check = newCheck(), kept = NOTHING, days = {}) => checkView({ ...VIEW, figures: f, check, kept, ...days });
 /** Answer the question in hand. @param {import('../paycalc-check.js').Check} check @param {CheckFigures} f @param {...('same'|'diff')} said */
 function say(check, f, ...said) { return sayOn({}, check, f, ...said); }
 /** …on a payslip with these about it. @param {Record<string, any>} days @param {import('../paycalc-check.js').Check} check @param {CheckFigures} f @param {...('same'|'diff')} said */
@@ -113,6 +115,33 @@ describe('an answer belongs to the figure it was given for', () => {
         assert.equal(view(f, none, { ...NOTHING, bank: f.money.net - 1.5 }).step, 'done', 'a take-home typed in the older box');
         assert.equal(view(f, none, { ...NOTHING, bank: f.money.net - 40 }).step, 'total');
     });
+    // "Same" is said of a figure up to £2 out, so the payslip's own can be that far from it (an outside review of v31.37).
+    test('what matched before is this page’s figure then: as near is the same, twice as far is asked again, and beyond that it differs', () => {
+        for (const [k, at, fig, want] of /** @type {[string, number, number, string|null][]} */ ([
+            ['bank', 2700, 2700, 'same'], ['bank', 2700, 2698, 'same'], ['bank', 2700, 2702.01, null], ['bank', 2700, 2696, null], ['bank', 2700, 2704.01, 'diff'],
+            ['tax', 400, 403, null], ['total', 3000, 3000.05, 'same'], ['total', 3000, 3000.1, null], ['ni', 200, 200.2, 'diff'], ['pension', 151.86, -151.87, null], ['pension', 151.86, -151.88, 'diff']])) {
+            assert.equal(answerFor(k, fig, newCheck(), NOTHING, { [k]: at }), want, `${k}: matched at ${at}, ${fig} shown`);
+        }
+        assert.equal(answerFor('bank', 2703, newCheck(), { ...NOTHING, bank: 2700 }, { bank: 2703 }), 'diff', 'an amount typed off the payslip outranks it');
+        const f = figures();
+        assert.equal(checkView({ ...VIEW, figures: f, check: newCheck(), kept: NOTHING, matched: { bank: f.money.net - 1.5 } }).step, 'done');
+        assert.equal(checkView({ ...VIEW, figures: f, check: newCheck(), kept: NOTHING, matched: { bank: f.money.net - 3 } }).step, 'bank', 'asked again');
+    });
+    test('neither a match nor a figure of an older visit is ever called theirs', () => {
+        const f = figures(), at = (/** @type {Record<string, number|null>} */ kept, /** @type {Record<string, number>} */ matched) => words(checkHtml(checkView({ ...VIEW, figures: f, check: newCheck(), kept: { ...NOTHING, ...kept }, matched }), facts(), newCheck()));
+        assert.match(at({}, { bank: 3301.93 }), /It matched at £3,301\.93/);
+        assert.match(at({ bank: 3301.93 }, {}), /£3,301\.93 when you last checked/);
+        for (const html of [at({}, { bank: 3301.93 }), at({ bank: 3301.93 }, {})]) assert.doesNotMatch(html, /£3,301\.93 on yours/);
+        assert.doesNotMatch(at({}, { bank: f.money.net }), /It matched at/, 'and the very figure shown is not said twice');
+    });
+    test('what matched is written and read back by question, and anything else in the field is nothing', () => {
+        const all = { bank: 3301.93, total: 4000, pension: 151.86, tax: 0, ni: 209.8 };
+        assert.equal(matchText(all), 'bank:3301.93 total:4000.00 pension:151.86 tax:0.00 ni:209.80');
+        assert.deepEqual(readMatch(matchText(all)), all);
+        for (const [text, want] of /** @type {[unknown, Record<string, number>][]} */ ([[null, {}], ['', {}], [12, {}], ['bank:abc tax:4.00', { tax: 4 }], ['rdw:8.00 toString:1.00 bank:-5.00 bank:5', {}]])) {
+            assert.deepEqual(readMatch(text), want, `${text}`);
+        }
+    });
     test('what was said on this visit outranks what is kept', () => {
         const check = newCheck(), f = figures();
         check.said.bank = { said: 'diff', fig: f.money.net };
@@ -177,6 +206,12 @@ describe('the page changed by hand', () => {
         assert.equal(check.changes.length, 1);
         dropStale(check, { mine: figures(), net: 2701 });
         assert.deepEqual(check.changes, []);
+    });
+    test('…and with a box the check wrote in, changed since at the very same take-home', () => {
+        const check = newCheck();
+        Object.assign(check, { note: 'The tax code is now 1190L.', at: 2700, undo: () => {}, wrote: { taxCode: '1190L' }, changes: [{ name: 'The tax code', from: '1257L', now: 'It’s now 1190L.' }] });
+        dropStale(check, { mine: figures(), net: 2700, byHand: true });
+        assert.deepEqual([check.note, check.undo, check.changes, check.wrote], ['', null, [], {}]);
     });
 });
 

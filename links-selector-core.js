@@ -31,7 +31,7 @@ import { DAYS, ROTATING_LINES, isCoverWeek } from './newlink-proposals.js';
 import { isChristmasRD, getBaseShift, getShiftClass, isWorkedShift } from './roster-data.js';
 import { isChristmasDueByPattern, isChristmasLeaveDay } from './christmas-leave.js';
 import { START_DAY, chosenProposal, PREFERENCE_TO, PREFERENCE_LAST_DAY } from './newlink-config.js';
-import { formatWeekdayDate, parseISODate, formatISO } from './date-format.js';
+import { formatWeekdayDate, parseISODate, formatISO, londonDate } from './date-format.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** The first and last months the page can show: the start's month, and the end of the following year. */
@@ -446,11 +446,11 @@ export function choiceQuery(proposal, line, view = MONTH_VIEW, shown) {
 export const WEEK_WHY = 'This sets when your shifts and weekends off fall.';
 
 /**
- * The ask that goes with it, or '' once its last day is over, so the page never asks for what nobody is collecting. An
- * offer, not a duty: "Prefer a week?" (owner decision).
+ * The ask that goes with it, or '' once its last day is over IN LONDON, where the messages are read: by the device's own clock,
+ * somebody away for Christmas was told a day early or late. An offer, not a duty: "Prefer a week?" (owner decision).
  * @param {Date} [now] @returns {string}
  */
 export function preferenceAsk(now = new Date()) {
-    if (formatISO(now) > PREFERENCE_LAST_DAY) return '';
+    if (formatISO(londonDate(now)) > PREFERENCE_LAST_DAY) return '';
     return `Prefer a week? Message ${PREFERENCE_TO} by ${formatWeekdayDate(parseISODate(PREFERENCE_LAST_DAY)).replace(/ /g, '\u00a0')}.`;
 }

@@ -194,6 +194,73 @@ describe('what is to be asked about, kept', () => {
     });
 });
 
+// An outside review of v31.37 (27 Dec 2026): "Same" stored this page's estimate as the payslip's own, and it was later read back as theirs.
+describe('an answer is kept as what it was', () => {
+    const kept = (/** @type {string} */ field) => /** @type {any} */ (doc.getElementById(`${field}Input`)).value;
+    test('“Same” keeps the figure it was said of as a match; only a pension typed off the payslip is kept as theirs', () => {
+        openPage(); press(SAME);
+        assert.deepEqual([kept('matched'), kept('actualNet')], ['bank:1550.00', '']);
+        press('[data-do="restart"]');
+        assert.equal(kept('matched'), '', 'started again, it is forgotten');
+        walkTo('pension'); press(now(DIFF)); type('151.80'); press('[data-do="pension"]');
+        assert.deepEqual([kept('matched'), kept('actualPension')], ['', '151.80'], 'the bank and the total were said to differ');
+        press('[data-do="undo"]');
+        assert.equal(kept('actualPension'), '');
+        press(now(SAME));
+        assert.deepEqual([kept('matched'), kept('actualPension')], ['pension:151.86', '']);
+        press('[data-do="restart"]');
+        assert.deepEqual([kept('matched'), kept('actualPension')], ['', '']);
+    });
+    test('a payslip opened holding a match starts by saying so', () => {
+        /** @type {any} */ (doc.getElementById('matchedInput')).value = 'bank:1550.00';
+        openPage();
+        assert.match(el('#payCheckHint').textContent, /It matches/);
+    });
+    test('…and “Same” takes the place of a figure kept by an older visit', () => {
+        /** @type {any} */ (doc.getElementById('actualNetInput')).value = '1579.10';
+        openPage();
+        press('[data-again="bank"]'); press(SAME);
+        assert.deepEqual([kept('matched'), kept('actualNet')], ['bank:1550.00', '']);
+    });
+});
+
+describe('Undo is offered only while the page still holds what the check wrote', () => {
+    const code = () => /** @type {any} */ (doc.getElementById('taxCode')).value;
+    /** The code on the page found wrong by the check, and put right by it. */
+    const wrongCode = () => {
+        openPage(); press(DIFF); hoursKind(); press(SAME);
+        press(now(DIFF)); press('[data-do="codeno"]'); type('1190l'); press('[data-do="code"]');
+        assert.equal(code(), '1190L', 'premise');
+        assert.match(el('#payCheckBody').textContent, /The tax code is now 1190L/);
+    };
+    test('nothing touched since: it puts the code back', () => {
+        wrongCode(); press('[data-do="undo"]');
+        assert.equal(code(), '1257L');
+        assert.equal(el('[data-do="undo"]'), null);
+    });
+    test('the same thing spelt another way, or another box changed, is not a change', () => {
+        wrongCode(); onPage('taxCode', ' 1190 L ');
+        assert.ok(el('[data-do="undo"]'));
+        onPage('priorHppActualInput', '200');
+        assert.ok(el('[data-do="undo"]'));
+    });
+    test('a code typed since at the very same take-home stays theirs: no Undo to lose it by, and no words saying otherwise', () => {
+        wrongCode(); onPage('taxCode', '1190T');
+        assert.equal(el('[data-do="undo"]'), null);
+        assert.doesNotMatch(/** @type {any} */ (doc.getElementById('payCheck')).textContent, /1190L/, 'in what is read out as well');
+        assert.equal(code(), '1190T');
+    });
+    test('after a second change the first is still watched: a code typed since is never told as the check’s', () => {
+        wrongCode(); press(DIFF); press('[data-again="total"]'); press(DIFF);
+        for (let i = 0; i < 12 && el('.pck-line--now').dataset.line !== 'rdw'; i++) press(now(SAME));
+        press(now(DIFF)); type('5'); press('[data-do="theirs"]');
+        assert.ok(el('[data-do="undo"]'), 'premise: the hours can be undone');
+        onPage('taxCode', '1190T'); press(SAME);
+        assert.match(ending(), /matches/, 'premise: at the end');
+        assert.doesNotMatch(ending(), /tax code/i, 'the list of what was changed is the check’s own');
+    });
+});
+
 describe('a payslip with no Hours column', () => {
     /** To the rest day worked, on that payslip, said to differ. */
     const toMoney = () => { openPage(); press(DIFF); press('[data-do="plain"]'); walkTo('rdw'); press(now(DIFF)); };

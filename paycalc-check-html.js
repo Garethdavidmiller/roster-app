@@ -314,9 +314,10 @@ function totalHtml(k, view, facts, check) {
   return lumpsHtml(facts.lumps) + (check.note && !check.first ? '' : lead(TOTAL_LEAD[k](first, view.rough)))
     + askTotal(k, nameOf(k, facts.kind), PLACE[k][facts.kind], k === 'bank' ? view.net : view.total);
 }
-/** The totals answered so far, in the order they are asked. @param {CheckView} view @param {CheckFacts} facts */
-function saidTotals({ answers, rough, net, total, keptNet }, { kind }) {
-  const theirs = keptNet !== null && Math.abs(keptNet - net) >= 0.005 ? `${fmt(keptNet)} on yours` : '';
+/** The totals answered so far, in the order they are asked. A take-home on record that is not the one above it is said too, never as "on
+ *  yours" (paycalc-check.js rule 4). @param {CheckView} view @param {CheckFacts} facts */
+function saidTotals({ answers, rough, net, total, keptNet, matchedNet }, { kind }) {
+  const before = keptNet ?? matchedNet, theirs = before === null || Math.abs(before - net) < 0.005 ? '' : keptNet === null ? `It matched at ${fmt(before)}` : `${fmt(before)} when you last checked`;
   const said = [answers.bank ? saidTotal('bank', nameOf('bank', kind), answers.bank, net, theirs) : '', answers.total ? saidTotal('total', nameOf('total', kind), answers.total, total) : ''];
   return said.some(Boolean) ? `<ul class="pck-list">${(rough ? said.reverse() : said).join('')}</ul>` : '';
 }

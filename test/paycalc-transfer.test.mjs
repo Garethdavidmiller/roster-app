@@ -44,7 +44,7 @@ const SLUG = 'gmiller';
  */
 const SAMPLE = {
     [`${PREFIX}p16`]: '{"satH":7,"satM":30,"pension":null,"actualNet":1234.56,'
-                    + '"actualGross":2100.10,"actualTax":312.40,"actualNi":148.22,"actualPension":151.86,"askAbout":"hours rdw:0"}',
+                    + '"actualGross":2100.10,"actualTax":312.40,"actualNi":148.22,"actualPension":151.86,"askAbout":"hours rdw:0","matched":"ni:148.22"}',
     [`${PREFIX}p20`]: '{"satH":0,"satM":0,"pension":0}',
     [`${PREFIX}grade`]: 'cea',
     [`${PREFIX}code`]: '1257L',

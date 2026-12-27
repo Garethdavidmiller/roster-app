@@ -45,7 +45,7 @@ import { renderResultHeadline, renderYtdLine, renderUnpricedPayslip } from './pa
 import { backPayBannerCopy, hppBannerCopy, paintBanner, paintComing } from './paycalc-money-banner.js';
 import { lumpsComing, comingRowsHtml, ytdNudgeLump } from './paycalc-lumps-coming.js';
 import { unreadNote } from './paycalc-unread.js';
-import { checkFigures, hoursAsSlip, hoursFields, readAsk, toAsk, ASK_FIELD } from './paycalc-check.js';
+import { checkFigures, hoursAsSlip, hoursFields, readAsk, readMatch, toAsk, ASK_FIELD, MATCH_FIELD } from './paycalc-check.js';
 import { updateYtdNote } from './paycalc-ytd-card.js';
 import { ytdPayoff } from './paycalc-ytd-payoff.js';
 
@@ -75,8 +75,9 @@ function _lastToCheck(p) {
   if (!due || !isPeriodPriced(due)) return null;   // one worked in a role with no rates has no check to go to
   const saved = readSavedPeriod(due.num).data, hpp = readPayslipHpp(due), hours = savedRowHours(saved ?? {});
   const ask = toAsk(readAsk(saved?.[ASK_FIELD]).slip, cat => { const { hId, mId } = hoursFields(cat); return Math.round(hours(hId, mId) * 60); }, hpp.amount > 0 && !hpp.hasActual);
+  const { bank = saved?.actualNet, total = saved?.actualGross } = readMatch(saved?.[MATCH_FIELD]);
   // Its take-home kept is a match; its pay before tax alone, an end too. Unreadable: still to check. Something to ask about is said until the week is out.
-  return ask.length || (saved?.actualNet == null && saved?.actualGross == null) ? { num: due.num, day: fdShort(due.payday), ask } : null;
+  return ask.length || (bank == null && total == null) ? { num: due.num, day: fdShort(due.payday), ask } : null;
 }
 
 /**
