@@ -169,7 +169,7 @@ export function buildOnWithCard({ onWith, effectiveDay, cellDisplay, monthKey, t
     // so the grid's may not be on screen.
     if (display === 'unavailable') {
         return { html: shell('', '<p class="tv-onwith-note" role="alert"><span aria-hidden="true">⚠️</span> Couldn’t check who is on — shift changes couldn’t be loaded.'
-            + '<button type="button" class="tv-retry" id="tvOnWithRetry">Try again</button></p>'), months, dates };
+            + '<button type="button" class="btn-action btn-secondary card-retry-btn" id="tvOnWithRetry">Try again</button></p>'), months, dates };
     }
     if (display === 'loading') {
         return { html: shell('', '<p class="tv-onwith-note" role="status">Checking who is on — loading shift changes.</p>'), months, dates };

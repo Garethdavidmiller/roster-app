@@ -330,6 +330,7 @@
        raised bars and overlays read as one surface — just higher. A
        single flat blur reads 'pasted on'. --shadow-2 is the CARD elevation. */
     --shadow-1: 0 1px 2px rgba(0,22,48,0.08), 0 2px 8px rgba(0,22,48,0.10);   /* resting / small chips */
+    --shadow-chosen: var(--shadow-1), inset 0 0 0 1px var(--border-light);   /* the chosen one of a track, on every page */
     --shadow-2: 0 1px 2px rgba(0,22,48,0.14), 0 6px 20px rgba(0,22,48,0.16);  /* cards, sticky bar, today */
     --shadow-3: 0 2px 6px rgba(0,22,48,0.16), 0 16px 40px rgba(0,22,48,0.22); /* floating: lightboxes, drawer */
     /* The card height cast UPWARD, for a bar pinned to the bottom of the screen (Admin's staged-changes
@@ -436,7 +437,7 @@
    read from twice a phone's distance. The FLOOR rises most — a hint 12 → 14px, a label 13 → 15, the body 14 → 16 —
    every value still one of the scale's own and in its order; the heading steps stay. */
 @media (min-width: 1200px) {
-    body.sp-rail:has(> #navPanel) {
+    body.sp-rail:has(> :is(#navPanel, #loginOverlay, #pwForceOverlay)) {   /* a sign-in card stands before its page has built a menu */
         --type-micro: 12px; --type-badge: 13px; --type-small: 14px; --type-label: 15px; --type-body: 16px; --type-button: 16px;
         /* …and the pop-ups with them: 16px words in a phone's width broke at 37 characters, a long narrow column. */
         --modal-standard: 400px; --modal-wide: 460px;

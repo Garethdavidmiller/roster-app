@@ -1047,6 +1047,7 @@ roster-app/
 │   ├── helpers.js ← shared helpers, the session seeders among them
 │   ├── satin-density.spec.js ← the space a phone screen spends
 │   ├── satin-colour.js ← finds a kind of day or pay shown in grey
+│   ├── satin-kinds.js ← finds a part drawn unlike every other of its kind
 │   ├── satin-lone.js ← finds a lone word on a line, and a button wider than its words
 │   ├── satin-space.js ← finds bare paper
 │   ├── satin-words.js ← finds words split, cut off or greyed out

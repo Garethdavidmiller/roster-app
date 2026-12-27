@@ -3,6 +3,7 @@
 // 2026). Every state in satin-states.js, on the reference phone (360×780, SATIN_DESIGN_LANGUAGE.md §0.4 step 5), on a computer, and on a
 // larger phone at 1.3× text: fails on anything satin-space.js or satin-words.js reports, and on satin-lone.js → `stretchedActs`.
 // …AND NO MEANING SHOWN IN GREY (owner, 26 Dec 2026; satin-colour.js), read once at the phone's size: the paint is one for all three.
+// …AND NO PART UNLIKE ITS OWN KIND (owner, 27 Dec 2026; satin-kinds.js), at every size.
 // The guide's rules were strict enough; what HELD them was narrower: eight screens at one size, and never a button.
 import { test, expect } from './fixtures.js';
 import { STATES } from './satin-states.js';
@@ -10,6 +11,7 @@ import { deadSpace } from './satin-space.js';
 import { stretchedActs } from './satin-lone.js';
 import { wordFaults } from './satin-words.js';
 import { greyMeanings } from './satin-colour.js';
+import { oddOnesOut } from './satin-kinds.js';
 import { colourTokens } from '../experiments/livery/colour-census.mjs';
 import { atRest, isTouchProject, scaleText } from './helpers.js';
 
@@ -39,7 +41,7 @@ for (const [state, open] of Object.entries(STATES)) {
         await page.setViewportSize(PHONE);
         await open(page);
         /** @type {string[]} */ const found = [];
-        let acts = 0, read = 0;
+        let acts = 0, read = 0, parts = 0;
         for (const { size, text } of [{ size: PHONE, text: 1 }, { size: COMPUTER, text: 1 }, { size: LARGER, text: 1.3 }]) {
             await page.setViewportSize(size);
             if (text !== 1) await scaleText(page, text);
@@ -55,6 +57,9 @@ for (const [state, open] of Object.entries(STATES)) {
                 if (NAMED.test(state)) expect(grey.surveyed, `${state}: premise: the day kinds it names were read`).toBeGreaterThan(0);
                 for (const f of grey.found) found.push(`a meaning in grey: “${f.text}” (${f.el}) wears nothing of ${f.want}'s colour (SATIN §3.4 rule 8; the colour plan, §0)`);
             }
+            const odd = await page.evaluate(oddOnesOut);
+            parts += odd.surveyed;
+            for (const f of odd.found) found.push(`${at}: ${f}`);
             const wide = await page.evaluate(stretchedActs);
             acts += wide.surveyed;
             for (const f of wide.found) found.push(`${at}: stretched act ${f.el} “${f.text}” — ${f.side}px of nothing each side of its words, in ${f.width}px`);
@@ -67,6 +72,7 @@ for (const [state, open] of Object.entries(STATES)) {
                 && /hidden|clip/.test(getComputedStyle(e).overflowY) && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }); }).map(e => `${e.id || e.className}: ${e.scrollHeight}px of content in ${e.clientHeight}px`))) found.push(`${at}: cut short — ${cut}`);
         }
         expect(acts, `${state}: premise: buttons were measured`).toBeGreaterThan(0);
+        expect(parts, `${state}: premise: controls were compared with their own kind`).toBeGreaterThan(0);
         expect(read, `${state}: premise: words were read`).toBeGreaterThan(0);
         expect(found, `${state}: paper with nothing on it (e2e/satin-space.js says what each kind means; a stretched act: SATIN §0.1, Acts)`).toEqual([]);
     });

@@ -166,8 +166,8 @@ how space is spent**; these are the values you type most:
 | Pay's own, and money that is yours | `--green` / `--success-text` |
 | Error, destroys / warning / good news | `--error-red` (`--error-bg`, `--error-text`) / `--orange-text` ink with ⚠ / `--success-text` on a green quiet tint |
 
-**Corners and elevation** — the corners are §4.2's list. Shadows: `--shadow-1` a chosen
-segment or chip, `--shadow-2` a card or sticky bar, `--shadow-3` a pop-up, `--shadow-up` a bar fixed to the foot,
+**Corners and elevation** — the corners are §4.2's list. Shadows: `--shadow-chosen` the chosen one
+of a track, `--shadow-1` a chip, `--shadow-2` a card or sticky bar, `--shadow-3` a pop-up, `--shadow-up` a bar fixed to the foot,
 `--shadow-stuck` a bar stuck at the top (§6.10).
 
 **Focus** — `--focus-outline` (navy) on paper and every white pop-up, `--focus-outline-light` on navy, `--focus-ring`
@@ -419,8 +419,12 @@ A change is done when **all** of these hold, and not before:
    - **An act that would change nothing is not there** (Pay's "Replace with calendar values").
    - **A table's labels fit their column**: none wraps beside one-line figures.
 
-   Three scripts help: `e2e/satin-space.js` (paper with NOTHING on it), `e2e/satin-lone.js` (space spent on what did not need it) and
-   `e2e/satin-words.js`. `deadSpace`, `stretchedActs` and `wordFaults` **fail the build** (§10);
+   - **It matches its own KIND, not only its screen.** Set the part beside every other of its kind in the app (each picker by each
+     picker, each year switch by each year switch), not beside what is around it: an old month chooser on a tidy screen passed every
+     look for months (owner, 27 Dec 2026). A list of agreed exceptions is re-read then too: two of them were hiding old designs.
+
+   Four scripts help: `e2e/satin-kinds.js` (a part unlike its own kind), `e2e/satin-space.js` (paper with NOTHING on it), `e2e/satin-lone.js` (space spent on what did not need it) and
+   `e2e/satin-words.js`. `oddOnesOut`, `deadSpace`, `stretchedActs` and `wordFaults` **fail the build** (§10);
    `loneSurvey` and `loneActs` are a survey. **None sees** space BESIDE a thing, or a state nobody added to `STATES`: the
    photographs do. `e2e/satin-density.spec.js` holds the budgets:
 
@@ -588,7 +592,7 @@ the month's cell; the leave sheet's year card. A pop-up's `.dialog-input` takes 
 
 **On a tinted surface a quiet act is white**: its own 7% would vanish there (Pay's "Show days", New CEA Link's rows).
 
-**A segmented control** is `--surface-sunken` with the `--border-light` edge, the chosen segment white with `--shadow-1`.
+**A segmented control** is `--surface-sunken` with the `--border-light` edge, the chosen segment white with `--shadow-chosen`.
 **Good news writes in `--success-text`**, never the lighter `--success-green`. **A page tile sits in the page's head, never in the masthead** (owner,
 10 Dec 2026): the masthead is the same on every page — the menu (or back), the app's icon and its name — and where you are is
 the menu's current row.
@@ -1318,7 +1322,7 @@ The staff copy rules are `.claude/rules/staff-copy.md`. What a DESIGN change add
 | Test | Holds |
 |---|---|
 | `e2e/satin-pages.spec.js`, `e2e/satin-calendar.spec.js` | the design on the real app. The ones to know: "the type audit" (sizes, weights), "every card page opens the same way", "one look" (one pill, one ?, no box sitting on a line), "the colour register", "every focus ring stands out from its surface", "every pop-up on the Calendar and Pay", "nothing on a Satin page is still drawn today's way" (the residue reader) |
-| `e2e/satin-states.spec.js` | "no paper with nothing on it" (§7.3), no act wider than its job (§0.1), nothing cut short, split or grey on grey (`e2e/satin-words.js`), **no kind of day or pay shown in grey** (`e2e/satin-colour.js`; §3.4 rule 8), on **every state of every page**: the reference phone, a larger one at 1.3× text, and a computer |
+| `e2e/satin-states.spec.js` | "no paper with nothing on it" (§7.3), no act wider than its job (§0.1), nothing cut short, split or grey on grey (`e2e/satin-words.js`), **no kind of day or pay shown in grey** (`e2e/satin-colour.js`; §3.4 rule 8), **no part unlike its own kind** (`e2e/satin-kinds.js`: an arrow at its end, a chosen tab, a link in a sentence, a turned ›, a corner off §4.2), on **every state of every page**: the reference phone, a larger one at 1.3× text, and a computer |
 | `e2e/satin-density.spec.js` | the page heads' height budgets (§0.4 step 5) |
 | `e2e/iphone-audit.spec.js` | every page at three iPhone widths, some on their side: no sideways scroll, no words cut without an ellipsis, no target under 24px, no field under 16px, no sheet or its close off the screen |
 | `test/satin-guide.test.mjs` | this guide: every file, token, class, test and section it names exists |

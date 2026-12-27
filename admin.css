@@ -201,8 +201,8 @@
     .al-confirm-bar .btn-confirm-save, .al-confirm-bar .btn-confirm-cancel { min-height: 44px; padding: 0 18px; border-radius: var(--radius-button); font-size: var(--type-button); font-weight: 600; border: 0; }
     body #unsavedBanner { background: var(--primary-blue); color: white; border-radius: 0 0 var(--radius-panel) var(--radius-panel); box-shadow: var(--shadow-3); padding-bottom: 14px; gap: 10px; }
     .unsaved-discard-btn, .unsaved-keep-btn { flex: 1; min-height: 44px; border: 0; border-radius: var(--radius-button); font-size: var(--type-button); font-weight: 600; }
-    .al-year-chip::before { content: ''; position: absolute; inset: -5px 0; }
-    .al-year-chip.is-active { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1); }
+    .al-year-chip::before, .leaveyear-opt::before { content: ''; position: absolute; inset: -5px 0; }
+    .al-year-chip.is-active, .leaveyear-opt[aria-pressed="true"] { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-chosen); }
     .al-period-month-hdr { background: none; border: 0; padding: 8px 2px 4px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
     /* The Absence list's pill is the same pill in absence's colour. */
     body .sick-period-count { --al: var(--absence); --al-text: var(--absence-text); }

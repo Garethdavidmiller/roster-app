@@ -90,7 +90,7 @@ for (const [where, url] of [['the Calendar', '/'], ['Admin', '/admin.html'], ['S
         await expect(days).toBeFocused();
         await expect(days).not.toHaveAttribute('aria-invalid', 'true');
         await from.click();
-        await expect(page.locator('.dp-title')).toHaveText('From');
+        await expect(page.locator('#dpTitle')).toHaveText('From');
         await page.locator('.dp-grid .dp-day:not([disabled]):not([aria-disabled="true"])').nth(9).click();
         await expect(from).not.toHaveAttribute('aria-invalid', 'true');
         await expect(panel.locator('#exampleFromError')).toBeEmpty();

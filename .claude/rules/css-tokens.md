@@ -504,7 +504,7 @@ hues would cost more than they gain.
 badges) — no shadow. **Card**: `--shadow-1` at rest, `--shadow-2` lifted (a hover, tooltip, banner).
 **Sheet**: `--shadow-3`, anything floating over the page. A bar pinned to the screen's foot takes
 `--shadow-up`; a stuck bar `--shadow-stuck` (`-side` a column stuck at the left; Satin §6.10). The app stylesheets
-carry **9** hand-rolled shadows — a literal `rgba()`, or a blurred layer mixed to `transparent` or coloured by a page-local custom property:
+carry **8** hand-rolled shadows — a literal `rgba()`, or a blurred layer mixed to `transparent` or coloured by a page-local custom property:
 soft drops (day hovers, chosen segments, app icons, the waiting card). **The figure is measured, not remembered** —
 `css-scale-parity.test.mjs` fails if this sentence disagrees with the stylesheets or a new one-off is
 added (a ratchet: it only comes down). It counts hand-rolled recipes only — not shadows on the presets,

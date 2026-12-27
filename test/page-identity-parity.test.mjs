@@ -216,9 +216,6 @@ const FILL = /(?:^|[;\s])background(?:-color)?\s*:\s*([^;]+)/;
  */
 const MEANING = {
     'admin.css': {
-        'an answer about ANNUAL LEAVE (use a leave day on this rest day? which year\'s allowance?), in leave\'s own colour': [
-            '.leaveyear-opt[aria-pressed="true"]',
-        ],
         // Satin's own since 2.9, opening admin.css: the same meanings, said Satin's way.
         'Satin: the filter or row you picked is RAISED PAPER or a pale tint (a navy LINE marks it, never a navy fill — the solid navy of a button that acts)': [
             '.day-row.active .overwrite-badge',
@@ -236,7 +233,7 @@ const MEANING = {
             '.al-swap-btn[aria-pressed="true"]', '.other-flavour-btn[aria-pressed="true"]', '.other-flavour-btn.active',
         ],
         'Satin: the leave year you picked is RAISED PAPER in a sunken track, as the grade tabs': [
-            '.al-year-chip.is-active',
+            '.al-year-chip.is-active', '.leaveyear-opt[aria-pressed="true"]',
         ],
     },
     'operations.css': {
