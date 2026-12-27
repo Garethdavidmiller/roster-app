@@ -64,6 +64,13 @@ export const AUDIT_DAY = new Date('2026-07-15T09:00:00Z');
  *  @param {import('@playwright/test').Page} page */
 export async function payPageReady(page) {
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
+    await calendarAnswered(page);
+}
+
+/** The calendar's read has answered, and the refresh it brings has re-priced the page: a test that plants ONE failed read
+ *  waits for it, or on a busy machine that refresh meets the failure first (two tests, 27 Dec 2026).
+ *  @param {import('@playwright/test').Page} page */
+export async function calendarAnswered(page) {
     await expect.poll(() => page.evaluate(async () =>
         // @ts-expect-error -- this runs IN THE PAGE, where './' is the site root; the checker resolves it from e2e/
         (await import('./paycalc-roster-suggestions.js')).getOverridesFetchState()),

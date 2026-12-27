@@ -14,7 +14,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession } from './helpers.js';
-import { STEADY_CES, poundsOf, openInvented, payPageReady, savedPayslips } from './paycalc-helpers.js';
+import { STEADY_CES, poundsOf, openInvented, calendarAnswered, savedPayslips } from './paycalc-helpers.js';
 import { memberSlug } from '../paycalc-migrations.js';
 
 const KEY = 'myb_pc_gmiller_p57';
@@ -202,13 +202,7 @@ test('paycalc: a Settings save whose read of the pension opt-out fails leaves th
 test('paycalc: Save in Settings over a payslip whose read fails says its pension was not updated, never "Settings saved"', async ({ page }) => {
     await openOctober(page, { [KEY]: JSON.stringify(SAVED) }, []);
     await expect(page.locator('#saveSettingsBtn')).toBeVisible();
-    await page.evaluate((k) => {   // the next read of the payslip fails
-        const get = Storage.prototype.getItem;
-        Storage.prototype.getItem = function (key) {
-            if (key === k) { Storage.prototype.getItem = get; throw new DOMException('busy', 'UnknownError'); }
-            return get.call(this, key);
-        };
-    }, KEY);
+    await failNextRead(page, KEY);
     await page.locator('#saveSettingsBtn').click();
     await expect(page.locator('#settingsSaveFeedback')).toHaveText(/pension figure couldn.t be updated/);
     // …said as a WARNING (the app's one receipt): this line was once drawn in the success green.
@@ -394,13 +388,13 @@ test('paycalc: a tax year\'s confirmed flag that could not be read marks no othe
 // another tax year's payslips.
 
 /** The NEXT read of `key` fails, once. @param {import('@playwright/test').Page} page @param {string} key */
-const failNextRead = (page, key) => page.evaluate((k) => {
+const failNextRead = async (page, key) => { await calendarAnswered(page); await page.evaluate((k) => {
     const get = Storage.prototype.getItem;
     Storage.prototype.getItem = function (x) {
         if (x === k) { Storage.prototype.getItem = get; throw new DOMException('busy', 'UnknownError'); }
         return get.call(this, x);
     };
-}, key);
+}, key); };
 const NOT_SAVED_PAYSLIP = '⚠ Not saved — this payslip couldn’t be loaded. Select Try again first.';
 const NOT_SAVED_SETTINGS = '⚠ Not saved — your settings couldn’t be loaded. Select Try again first.';
 
@@ -613,7 +607,7 @@ test('paycalc: a premium read that fails while re-pricing, not at the load, is t
     await openOctober(page, { myb_pc_gmiller_hpp_est_2025_26: '1700.00', [inc]: '1', myb_pc_gmiller_hpp_mode_2025_26: JSON.stringify({ mode: 'exact', exact: '1700' }) }, [],
         { url: '/paycalc.html?payday=2027-01-15', day: new Date('2027-01-16T10:00:00Z') });
     await expect(page.locator('#hppBannerText')).toContainText('Includes estimated Holiday Pay Premium of £1,700.00');
-    await payPageReady(page);   // or the calendar's own refresh re-prices first, meets the failure below, and the boxes are locked before the 2 is typed
+    await calendarAnswered(page);
     await page.evaluate((k) => {   // the re-price reads the tick twice — before the premium card, then for the take-home — and the second fails
         const get = Storage.prototype.getItem;
         let n = 0;
@@ -664,6 +658,7 @@ test('paycalc: a merge answer refused because the page went unread keeps Try aga
         { url: '/paycalc.html?payday=2027-01-15', day: new Date('2027-01-16T10:00:00Z') });
     await page.locator('#sunH').fill('2');
     await expect.poll(async () => JSON.parse((await held(page, [jan]))[0] ?? 'null')?.sunH).toBe(2);
+    await calendarAnswered(page);
     // Another tab changes the same row; then the premium's read fails while this edit re-prices.
     await page.evaluate(([k, i]) => {
         localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) ?? '{}'), sunH: 5 }));
