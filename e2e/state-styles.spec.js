@@ -46,8 +46,9 @@ const STATES = [
         html: '<main class="app"><div class="role-card">x</div></main>', want: 'background-color: transparent; box-shadow: none; display: block' },
     { what: 'Pay: a deduction with a long note keeps its figure on the first line', url: '/paycalc.html', at: '.sum-ded',
         html: '<div class="sum-row sum-ded"><span class="lbl">Income Tax</span><span class="val">£1</span></div>', want: 'align-items: baseline' },
-    { what: 'a question’s buttons never break their words', url: '/admin.html', at: '.dialog-btn',
-        html: '<div class="dialog-actions"><button class="dialog-btn">Leave without saving</button></div>', want: 'white-space: nowrap' },
+    // Measured, on one line's height: beside a longer label it takes the row below. Only a label wider than the whole card takes a second line (larger-text.spec.js).
+    { what: 'a question’s buttons never break their words', url: '/admin.html', size: PHONE, at: '.dialog-btn-confirm',
+        html: '<div class="lb-content dialog-lb-content"><div class="dialog-actions"><button class="dialog-btn">Stay here and save them</button><button class="dialog-btn dialog-btn-confirm">Leave without saving</button></div></div>', want: 'min-width: fit-content; height: 44px' },
     { what: 'a red button that is busy is grey, like any other', url: '/operations.html', at: 'button',
         html: '<button class="btn-action btn-secondary btn-destroys" disabled>Disabling…</button>', want: 'background-color: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid)' },
     { what: 'Record Annual Leave: today is a disc on a wide screen, not an oval', url: '/admin.html', size: [820, 1180], at: '.rp-today',
