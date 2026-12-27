@@ -234,7 +234,7 @@ roster-app/
 ├── glossary.js ← the Glossary's roster words, and which `?` panels link to them
 ├── login-overlay.js ← the shared in-place sign-in, modal or inline
 ├── login-core.js ← the sign-in card's DOM-free rules
-├── login-code.js ← signing in with a ONE-TIME CODE on the sign-in card: the code the admin gave, and the member's own new password (`redeemRecoveryCode`; AUTH_AND_SESSIONS.md 27).
+├── login-code.js ← signing in with a ONE-TIME CODE on the sign-in card, and the new password with it (`redeemRecoveryCode`; AUTH_AND_SESSIONS.md 27).
 ├── login-markup.js ← the sign-in card's markup alone
 ├── password-force.js ← the MANDATORY "set your own password" overlay. **It FAILS OPEN**
 ├── session.js ← the local session and re-establishing the Firebase one
@@ -1289,7 +1289,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `guide-chips.js` — none
 - `guide-index.js` — `GUIDE_INDEX`
 - `guide-print.js` — none
-- `guide-search.js` — `foldWords` · `tokeniseText` · `searchGuideIndex`
+- `guide-search.js` — `foldWords` · `tokeniseText` · `ALSO_MEANS` · `searchGuideIndex`
 - `html-utils.js` — `escapeHtml`
 - `huddle-table-grid.js` — `firstColumnMask`
 - `huddle.js` — `initHuddleUpload`

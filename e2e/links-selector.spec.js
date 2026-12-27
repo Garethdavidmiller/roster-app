@@ -357,12 +357,12 @@ test.describe('links selector', () => {
         const card = page.locator('#selectorNotForYou');
         await expect(card).toBeVisible();
         await expect(card).toContainText('doesn’t apply to your contract');
-        // the refusal itself never promises "not open to you yet" (the page's own words for everyone else say the link is
-        // "not on your roster yet", which is true for everyone)
+        // NOTHING on the card promises the new link to somebody it never reaches (links audit, 27 Dec 2026: "until the new
+        // link starts", under "yours keeps its own link").
         expect(await card.evaluate(c => getComputedStyle(/** @type {Element} */ (c.parentElement)).backgroundColor),
             'the month’s square sheet shows behind the card’s round corners').toBe('rgba(0, 0, 0, 0)');
-        await expect(card.locator('.role-card-title')).not.toContainText('yet');
-        await expect(card.locator('.role-card-why')).not.toContainText('yet');
+        await expect(card).not.toContainText(/\byet\b|until|you would start/);
+        await expect(card).toContainText('Your own roster carries on as it is.');
         await expect(page.locator('.calendar-day')).toHaveCount(0);
         // New CEA Link is not theirs either, so About offers no way there; and no note about an address it never read
         await expect(page.locator('#selectorNewlinkLink'), 'About offers no way to a second refusal').toHaveCount(0);
@@ -377,6 +377,22 @@ test.describe('links selector', () => {
         if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();   // Admin's rail, as above
         await expect(page.locator('a.nav-panel-pill', { hasText: 'Settings' }), 'premise: the menu has its pages').toHaveCount(1);
         await expect(page.locator('a.nav-panel-pill', { hasText: 'Links Selector' })).toHaveCount(0);
+    });
+
+    test('a double tap on a month’s name in the Year view opens the month, not a day in it', async ({ page }) => {
+        await seedSession(page, ADMIN);
+        await page.goto('/links-selector.html?view=year');
+        const name = page.locator('.yr-open[data-month="4"]');
+        await name.scrollIntoViewIfNeeded();
+        const box = /** @type {{ x: number, y: number, width: number, height: number }} */ (await name.boundingBox());
+        await name.click();
+        await expect(page.locator('.yr-open')).toHaveCount(0);
+        // The second tap, wherever it lands in the month now there.
+        await page.evaluate(({ x, y }) => { const day = document.elementFromPoint(x, y)?.closest('.calendar-day') ?? document.querySelector('.calendar-day[data-detail-day]'); /** @type {HTMLElement} */ (day).click(); }, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+        await expect(page.locator('#dayDetailLightbox')).not.toHaveClass(/visible/);
+        await page.waitForTimeout(600);
+        await page.locator('.calendar-day[data-detail-day]').first().click();
+        await expect(page.locator('#dayDetailLightbox'), 'a tap of its own opens it').toHaveClass(/visible/);
     });
 
     test('the admin reaches it from the drawer', async ({ page }) => {

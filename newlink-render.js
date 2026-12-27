@@ -102,7 +102,7 @@ export function renderStatus({ chosen, starts = null, timetable = null, today = 
     // A month whose day is not agreed "starts" through that month; once it is over, all that is known is that no day is set.
     const overdue = !linkStarted(starts, today) && reached(starts) && /** @type {string} */ (today).slice(0, 7) > /** @type {string} */ (starts);
     const began = !from || !reached(starts) ? '' : overdue ? '<strong>The start day is not agreed yet.</strong> Today’s link carries on until it is.'
-        : `<strong>It ${linkStarted(starts, today) ? 'started' : 'starts'} ${held(from)}.</strong>`;
+        : linkStarted(starts, today) ? `<strong>It started ${held(from)}.</strong>` : `<strong>It starts ${held(from)}.</strong> Today’s link carries on until it does.`;
     return `<p class="nl-callout note-box note-box--gold">${when}${began} Nothing on this page changes your roster.</p>
     ${weeksShape(chosen)}`;
 }

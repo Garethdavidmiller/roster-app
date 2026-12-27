@@ -53,6 +53,24 @@ export function tokeniseText(text) {
 }
 
 /**
+ * WHAT A COLLEAGUE TYPES → THE GUIDES' OWN WORDS for it, tried as well as the word itself: "sick" and "logout" found
+ * nothing (guides audit, 27 Dec 2026). The guides stay in the app's words; every word of an answer must be there.
+ * @type {Readonly<Record<string, string>>}
+ */
+export const ALSO_MEANS = Object.freeze({
+    sick: 'absence', sickness: 'absence', ill: 'absence', illness: 'absence', poorly: 'absence', bereavement: 'absence',
+    log: 'sign', logout: 'sign out', logoff: 'sign out', signout: 'sign out', signin: 'sign in', locked: 'password', forgot: 'forgotten',
+    recovery: 'code', alerts: 'notifications', wages: 'pay', edit: 'change', mutual: 'swap', nights: 'night', rota: 'roster', ytd: 'year date',
+});
+
+/** What a typed word may match: itself, and what it also means, looked up by its start from three letters while it is still
+ *  being typed. @param {string} q @param {boolean} isLast @returns {string[][]} */
+function readings(q, isLast) {
+    const known = ALSO_MEANS[q] ? [q] : isLast && q.length > 2 ? Object.keys(ALSO_MEANS).filter(w => w.startsWith(q)) : [];
+    return [[q], ...known.map(w => ALSO_MEANS[w].split(' '))];
+}
+
+/**
  * @typedef {object} GuideIndexUnit
  * @property {string} page  guide filename, e.g. "railcard-guide.html"
  * @property {string} id    anchor id within the page
@@ -93,6 +111,7 @@ export function searchGuideIndex(index, query, { limit = 12 } = {}) {
     const qTokens = tokeniseText(query);
     if (!qTokens.length || !Array.isArray(index)) return [];
 
+    const words = qTokens.map((q, i) => readings(q, i === qTokens.length - 1));
     /** @type {(GuideSearchResult & {p: string|null, order: number})[]} */
     const hits = [];
     index.forEach((unit, order) => {
@@ -100,10 +119,10 @@ export function searchGuideIndex(index, query, { limit = 12 } = {}) {
         const bodyTokens  = (unit.k  || '').split(' ');
         let score = 0;
         for (let i = 0; i < qTokens.length; i++) {
-            const q = qTokens[i];
             const isLast = i === qTokens.length - 1;
-            const inTitle = isLast ? titleTokens.some(t => t.startsWith(q)) : titleTokens.includes(q);
-            const inBody  = isLast ? bodyTokens.some(t => t.startsWith(q))  : bodyTokens.includes(q);
+            // A prefix is for the word being typed; what it also means is a whole word.
+            const has = (/** @type {string[]} */ tokens) => words[i].some((r, alt) => r.every(w => (isLast && !alt ? tokens.some(t => t.startsWith(w)) : tokens.includes(w))));
+            const inTitle = has(titleTokens), inBody = has(bodyTokens);
             if (!inTitle && !inBody) { score = -1; break; }   // AND: one miss refuses the unit
             score += inTitle ? 3 : 1;
         }

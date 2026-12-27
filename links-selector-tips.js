@@ -47,7 +47,7 @@ function selectorTips(now) {
                     : `Choose the <strong>week</strong> you’d start on, from ${START_WORDS}${startQualifier()}. ${WEEK_WHY} Who starts on which week is decided later, so try a few.${ask && ` ${ask}`}` },
                 { icon: '⬇️', html: `Each Sunday you move on to the next week, and after week ${ROTATING_LINES} comes week 1. Swipe, or use the ‹ › arrows beside the month, or tap the month’s name to choose one.` },
                 { icon: '👆', html: 'Select a day to see its shift, its week and what it means. The 🚩 button goes back to the month the link starts.' },
-                { icon: '🔗', html: 'The address keeps your choice, so you can send a colleague exactly what you see.' },
+                { icon: '🔗', html: 'In a browser, the page’s address keeps your choice: a colleague you send it to opens the same week and month. <strong>With mine</strong> shows them their own roster.' },
             ] },
             { heading: 'What the days show', items: [
                 { icon: '⬜', html: started ? 'Days before the link started show the roster you worked then, where you had one, quietly inside a dashed edge.'

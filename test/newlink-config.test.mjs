@@ -245,10 +245,10 @@ test('pageLine names the chosen design and the month it starts', () => {
     assert.equal(config.pageLine(lc, '2027-08-01'), 'Level Crossing is the new link from August 2027.');
 });
 
-// THE OTHER STAFF REFUSAL NAMES THE PAGES THAT LOGIN CAN OPEN, by hand (newlink-app.js → showNotForYou). A tripwire, not a
+// THE OTHER STAFF REFUSAL NAMES THE PAGES THAT LOGIN CAN OPEN, by hand (newlink-config.js → refusalWords). A tripwire, not a
 // generator: a page joining or leaving the Other Staff list (auth-policy.js → PAGE_POLICIES) fails here, at the line to change.
 test('the Other Staff refusal names exactly the pages an Other Staff login may open', () => {
     const open = Object.entries(PAGE_POLICIES).filter(([, p]) => /** @type {any} */ (p).otherStaff).map(([k]) => k).sort();
-    assert.deepEqual(open, ['calendar', 'settings'], 'the pages an Other Staff login may open changed: reword newlink-app.js → showNotForYou');
-    assert.match(readFileSync(new URL('newlink-app.js', REPO_ROOT_URL), 'utf8'), /'The Calendar and Settings work as normal\.'/);
+    assert.deepEqual(open, ['calendar', 'settings'], 'the pages an Other Staff login may open changed: reword newlink-config.js → refusalWords');
+    assert.equal(config.refusalWords({ page: 'x', does: 'It is', otherStaff: true }).help, 'The Calendar and Settings work as normal.');
 });

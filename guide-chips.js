@@ -278,6 +278,7 @@
         var hdrH = hdr.offsetHeight;
         bar.style.top = hdrH + 'px';
         var stickyH = hdrH + bar.offsetHeight + 8;
+        document.documentElement.style.setProperty('--guide-stack', stickyH + 'px');   // for what has no id (guide-shell.css)
         // EVERY id, not a list of card classes: anything with an id can be linked to. A heading inside a navy banner
         // (guide-doc.css's `.guide-header`) lands with its BANNER clear of the stack.
         document.querySelectorAll('main [id]').forEach(function (el) {

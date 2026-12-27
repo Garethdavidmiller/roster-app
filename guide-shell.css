@@ -307,6 +307,9 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
    so any page rule or the JS inline value wins. */
 :where([id]) { scroll-margin-top: 90px; }
 @media (max-width: 359px) { :where([id]) { scroll-margin-top: 136px; } }
+/* WHAT TAB REACHES IS NEVER UNDER THE BAR (WCAG 2.2 2.4.11): going BACK with Shift+Tab, a country's row or a link stopped wholly
+   behind it (guides audit, 27 Dec 2026). The height is guide-chips.js's, measured. */
+:where(main :is(a, summary, button, input)) { scroll-margin-top: var(--guide-stack, 90px); }
 
 /* ── Section chip-bar (shared) ───────────────────────────────────────────────
    Sticky quick-nav on all five guides. Here: its place, its
