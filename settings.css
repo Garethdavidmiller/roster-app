@@ -311,7 +311,7 @@ body { font-size: var(--type-body); color: var(--text-dark); }
     #notifKinds .notif-kind:not([hidden]) { display: inline-flex; font-size: 0; }
     #notifKinds .notif-kind::before {
       content: attr(data-e) "\2002" attr(data-kind); content: attr(data-e) "\2002" attr(data-kind) / "";
-      color: var(--text-dark); font-size: var(--type-label); font-weight: 500; line-height: 1.6;
+      color: var(--text-dark); font-size: var(--type-label); font-weight: 400; line-height: 1.6;
     }
 
     /* The work email's explainer is a note, as notes are on Pay and Operations. */
