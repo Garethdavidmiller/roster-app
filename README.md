@@ -101,6 +101,9 @@ Shift", "Absent", "Year to Date").
 - **`npm run test:rules`** — the Firestore and Storage security rules against the emulator, which
   starts automatically. It needs Java 25 (`firebase-tools` 16), whose `sun.misc.Unsafe` warning at the start is
   Google's and harmless. If it ever fails to CONNECT after a dependency change, look first at the `@grpc/grpc-js` version Firestore resolves to.
+- **`npm run test:for`** — which tests THIS change needs, read out of the code (`scripts/tests-for.mjs`): the lanes, the browser
+  specs to run first, and the rest. Each command runs both sizes: a fault only the phone tests see is the one a hand-picked
+  list misses. It decides nothing on GitHub, which runs everything.
 - **`npm run test:e2e`** — the smoke suite in real headless Chromium (the dev environment's own
   build only if it matches Playwright's; where it is older, run from a scratch config that imports the project's, with `testDir` and the web
   server's `cwd` absolute and `executablePath: '/opt/pw-browsers/chromium'`, and never commit it). The axe-core accessibility gate (WCAG A/AA, several states
@@ -211,8 +214,9 @@ Shift", "Absent", "Year to Date").
 - **`npm run test:offline`** — `e2e/offline.spec.js` under `playwright.offline.mjs`: the service
   worker's offline-first paths with the network cut. Not in `npm test`; `e2e.yml` runs it on every
   change, and it must pass.
-- **`npm run ratchets:update`** — lowers the six size ratchets' figures to each test's own rule and
-  never raises one; `-- --check` writes nothing and exits 1 if a figure is due.
+- **`npm run ratchets:update`** — lowers the six size ratchets' figures to each test's own rule; `-- --check`
+  writes nothing and exits 1 if a figure is due. **`-- --raise '<entry>' --why '<reason>'`** raises one document's or
+  suite's by that rule, so the next change has room: never by hand to the exact size.
 
 **Run one Playwright lane at a time, and do not switch branches under one.** The suites share a dev
 server and `test-results/`, so a concurrent run reads false reds and a branch switch invalidates the

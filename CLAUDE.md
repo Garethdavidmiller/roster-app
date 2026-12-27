@@ -227,8 +227,9 @@ npm test                    # test:hygiene + test:parse + test:unit — needs NO
 npm run check               # lint + typecheck + npm test (full pre-push gate)
 npm run test:functions      # Cloud Functions suites (needs functions/node_modules)
 npm run test:rules          # Firestore + Storage security rules (the emulator starts automatically)
-npm run test:e2e            # the smoke suite in headless Chromium, with the blocking axe gate
-npm run test:payslip-local  # the real-payslip regression — run it before any pay-maths release
+npm run test:for            # which tests this change needs
+npm run test:e2e            # the browser suite, with the blocking axe gate
+npm run test:payslip-local  # the real payslips: before any pay-maths release
 npm run test:live           # the DEPLOYMENT HEALTH CHECK against the real site, both origins
 ```
 
