@@ -713,9 +713,10 @@ test('admin: every focus ring stands out from what is behind it — navy on the 
 test('admin: on a wide screen the Unsaved bar and the unsaved-changes banner keep their buttons over the page', async ({ page }, info) => {
     // At 1920 the bar's buttons sat at x=1701–1904 and the banner's the same — ~400px right of the
     // 1100px page, at the window's edge. The bar itself still spans the window; its CONTENT keeps to
-    // the band, as the AL over-limit bar's already did.
+    // the band, as the AL over-limit bar's already did. At 1180 the page is centred with no rail beside it; from 1200 the
+    // rail's own rule places the bars, held at 1366 and 1920 by satin-pages.spec.js.
     test.skip(isTouchProject(info), 'a wide window');
-    await deskAdmin(page, { width: 1920, height: 1080 });
+    await deskAdmin(page, { width: 1180, height: 800 });
     const tue = page.locator('.day-row[data-date="2026-07-14"]');
     await tue.locator('label.col-day').click();
     await tue.locator('.pill-annual_leave').click();

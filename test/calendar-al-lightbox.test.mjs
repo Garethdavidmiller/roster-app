@@ -441,14 +441,28 @@ describe('the day panel', () => {
         const { paydays, cutoffs } = getPaydaysAndCutoffs(THIS_YEAR);
         const payday = paydays[3], cutoff = formatISO(cutoffs[3]);
         openDayDetail(cell({ detailShiftValue: 'RD', detailShift: 'Rest day', cutoffIso: cutoff }));
-        const line = byId('dayDetailCutoff');
-        assert.equal(line.hidden, false, 'a cut-off day says nothing about what a cut-off is');
-        const when = payday.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-        assert.equal(line.textContent,
-            `Pay cut-off: shifts up to and including this day are paid on ${when}. Shifts after it are paid on the payday after that.`);
-        assert.match(when, new RegExp(`^Friday|^Thursday|^Wednesday`), 'premise: a payday is a weekday');
+        const rows = byId('dayDetailCutoff');
+        assert.equal(rows.hidden, false, 'a cut-off day says nothing about what a cut-off is');
+        /** @param {Date} d "Paid Fri 18 December", the comma some engines write taken out */
+        const paid = d => `Paid ${d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' }).replace(',', '')}`;
+        assert.equal(byId('dayDetailCutoffPaid').textContent, paid(payday));
+        assert.equal(byId('dayDetailCutoffNext').textContent, paid(paydays[4]), 'the shifts after it: the NEXT payday');
+        assert.notEqual(payday.getDay() % 6, 0, 'premise: a payday is a weekday');
         openDayDetail(cell({ detailShiftValue: 'RD', detailShift: 'Rest day' }));
-        assert.equal(line.hidden, true, 'the line outlived its day');
+        assert.equal(rows.hidden, true, 'the rows outlived their day');
+    });
+
+    test('a December cut-off names January’s payday, and the day carries no second "Pay cut-off"', () => {
+        const chip = (/** @type {string} */ icon, /** @type {string} */ label) => ({ icon, label });
+        openDayDetail(cell({ detailShiftValue: 'RD', detailShift: 'Rest day', cutoffIso: '2026-12-12',
+            detailMarkers: JSON.stringify([chip('⭐', 'Bank holiday'), chip('✂️', 'Pay cut-off')]) }));
+        assert.equal(byId('dayDetailCutoffPaid').textContent, 'Paid Fri 18 December');
+        assert.equal(byId('dayDetailCutoffNext').textContent, 'Paid Fri 15 January');
+        assert.deepEqual([...byId('dayDetailExtras').children].map((/** @type {any} */ c) => c.children[1].textContent), ['Bank holiday'],
+            'the rows are named, so a chip saying it again is the name twice; every other marker stays');
+        openDayDetail(cell({ detailShiftValue: 'RD', detailShift: 'Rest day', cutoffIso: '2026-12-12',
+            detailMarkers: JSON.stringify([chip('✂️', 'Pay cut-off')]) }));
+        assert.equal(byId('dayDetailExtras').hidden, true, 'an empty row of chips left its gap');
     });
 
     test('the glyph wears the day\'s kind now, and the rostered badge its own, with its TIME', () => {
