@@ -2154,8 +2154,7 @@ describe('every workflow that installs also caches the install', () => {
                 + "`cache: 'npm'` — it is keyed on the lockfile, so a dependency change still invalidates it.");
         });
         test(`${f}: a job that installs the functions' packages too keys its cache by their lockfile`, () => {
-            // Keyed by the root lockfile alone, the entry is the one every root-only job saves, so the functions' packages
-            // were fetched afresh on every run (whole-app check, 27 Dec 2026).
+            // Keyed by the root lockfile alone, the entry is the root-only jobs', and the functions' packages come afresh every run.
             const half = [...deployWorkflow(f).jobs]
                 .filter(([, job]) => /npm ci\b[^\n]*\n\s+working-directory: functions$/m.test(job) && !/^ +cache-dependency-path:(?:[^:]*functions\/package-lock\.json$|.*'\*\*\/package-lock\.json')/m.test(job))
                 .map(([name]) => name);
@@ -3304,8 +3303,7 @@ test('deploy-mirror.yml: its precache check refuses a site missing one of the ge
 // one the warm matrix fills, and the job must install exactly the browsers its key names — a key holding
 // another job's browsers would warm the wrong folder.
 describe('every Playwright cache key a workflow restores is warmed on main', () => {
-    // The IMAGE is in the key, and is the job's own: Playwright's WebKit is built for one Ubuntu release and its folder does
-    // not say which, so under a key that said only "Linux" a job moved to a newer image restored the old one's build.
+    // The IMAGE is in the key, and is the job's own (.github/actions/browser-ready says why "Linux" is not enough).
     const KEY = /key: playwright-(ubuntu-\d\d\.\d\d)-([a-z-]+)-\$\{\{ hashFiles\('node_modules\/@playwright\/test\/package\.json'\) \}\}/;
     const warmSrc = workflow('warm-browser-cache.yml');
     const warmed = new Map([...warmSrc.matchAll(/- \{ key: ([a-z-]+), browsers: ([a-z ]+) \}/g)].map(m => [m[1], m[2].trim()]));

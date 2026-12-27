@@ -1,10 +1,8 @@
 // @lane hygiene
 // pre-commit-run.test.mjs — githooks/pre-commit, RUN by real commits in a scratch repository holding this tree.
 //
-// pre-commit-parity.test.mjs reads the hook as text and pins how each step finds what it checks; nothing committed
-// through it. A step that finds its file and then judges it wrongly, or whose refusal does not stop the commit, passed
-// both that suite and CI, which installs no hooks. Each case below is one commit: a clean one goes in, and one with a
-// single thing wrong is refused, in the step's own words. A stand-in ESLint is used, so this needs nothing installed.
+// pre-commit-parity.test.mjs reads the hook as text. A step that judges its file wrongly, or whose refusal does not stop
+// the commit, passed that suite and CI, which installs no hooks. A stand-in ESLint is used: nothing need be installed.
 
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';

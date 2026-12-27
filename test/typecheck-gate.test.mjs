@@ -1,9 +1,8 @@
 // @lane hygiene
 // typecheck-gate.test.mjs — scripts/typecheck.mjs, RUN beside a stand-in compiler.
 //
-// typecheck-scope.test.mjs pins which projects it names; nothing asked what it answers. The gate says it fails closed:
-// a project with an error, a compiler that was killed or printed nothing, and an install that is missing are each a red
-// run. Turned to fail open, it would still print its lines, and every later type error would merge.
+// typecheck-scope.test.mjs pins which projects it names; nothing asked what it answers. Turned to fail open, it would
+// still print its lines, and every later type error would merge.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,11 +17,8 @@ const PROJECTS = ['jsconfig.json', 'scripts/jsconfig.sw.json', 'functions/jsconf
 const NEEDS = ['functions/node_modules/firebase-admin', 'functions/node_modules/firebase-functions', 'functions/node_modules/@types/node',
     'node_modules/@playwright/test', 'node_modules/@types/node'].map(p => `${p}/package.json`);
 
-/**
- * The gate in a tree of its own.
- * @param {any} t @param {string} compiler what the stand-in does, with the project's config in \`config\`; '' installs none
- * @param {string[]} [installed]
- */
+/** The gate in a tree of its own. `compiler`: what the stand-in does with `config`, the project it is asked about; '' installs none.
+ *  @param {any} t @param {string} compiler @param {string[]} [installed] */
 function gate(t, compiler, installed = NEEDS) {
     const dir = mkdtempSync(join(tmpdir(), 'typecheck-gate-'));
     t.after(() => rmSync(dir, { recursive: true, force: true }));

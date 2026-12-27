@@ -16,10 +16,8 @@ const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const skip = spawnSync('git', ['--version']).status === 0 ? false : 'git is not installed here — the script was not run';
 const SETS = { 'visual-diffs': 'visual', 'visual-diffs-webkit': 'mobile-safari' };
 
-/**
- * A scratch repository with one committed baseline a lane, and a pull request whose run drew both again.
- * @param {any} t @param {{ digest?: string, jobs?: any[] }} [o] `digest`: what GitHub recorded, when it is not the truth
- */
+/** A scratch repository with one committed baseline a lane, and a pull request whose run drew both again.
+ *  @param {any} t @param {{ digest?: string, jobs?: any[] }} [o] `digest`: what GitHub recorded, when it is not the truth */
 function scratch(t, { digest, jobs } = {}) {
     const top = mkdtempSync(join(tmpdir(), 'refresh-from-pr-'));
     t.after(() => rmSync(top, { recursive: true, force: true }));
