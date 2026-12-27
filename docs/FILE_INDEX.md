@@ -1359,14 +1359,14 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `overlay-focus.js` — `trapFocus` · `_zOf` · `_highestOpenLayer` · `_guardFocus`
 - `overlay-history.js` — `pushEntry` · `_pushOverlayState` · `_isTopOverlay` · `_clearOverlayHistory` · `registerPopInterceptor` · `suppressNextPop` · `whenHistorySettled` · `followLinkOutOf`
 - `overlay-panel-scroll.js` — `watchScrollFade` · `pinCloseButton`
-- `overlay-tap.js` — `ONE_GESTURE_MS` · `noteOpened` · `notePress` · `isSameGesture` · `noticeArriving` · `closeOnBackdropTap`
-- `overlay.js` — `initCardCollapse` · `openCardNamedByHash` · `pushEntry` · `_pushOverlayState` · `_isTopOverlay` · `_clearOverlayHistory` · `registerPopInterceptor` · `suppressNextPop` · `whenHistorySettled` · `followLinkOutOf` · `trapFocus` · `closeOnBackdropTap` · `noteOpened` · `watchScrollFade` · `pinCloseButton` · `lockBodyScroll` · `unlockBodyScroll` · `openNoticeIfClear` · `dismissOverlay` · `createLightbox` · `confirmDialog` · `confirmWithOption` · `promptDialog`
+- `overlay-tap.js` — `ONE_GESTURE_MS` · `noteOpened` · `notePress` · `isSameGesture` · `isPlainClick` · `arriving` · `closeOnBackdropTap`
+- `overlay.js` — `initCardCollapse` · `openCardNamedByHash` · `pushEntry` · `_pushOverlayState` · `_isTopOverlay` · `_clearOverlayHistory` · `registerPopInterceptor` · `suppressNextPop` · `whenHistorySettled` · `followLinkOutOf` · `trapFocus` · `closeOnBackdropTap` · `noteOpened` · `arriving` · `isPlainClick` · `watchScrollFade` · `pinCloseButton` · `lockBodyScroll` · `unlockBodyScroll` · `openNoticeIfClear` · `dismissOverlay` · `createLightbox` · `confirmDialog` · `confirmWithOption` · `promptDialog`
 - `override-compare.js` — `sameOverrideRecord` · `keptRecord` · `sameKeptRecord` · `overrideFromSnapshot`
 - `override-id.js` — `manualOverrideId`
 - `override-utils.js` — `nextLeaveYear` · `isRestShift` · `OTHER_FLAVOURS` · `OTHER_RDW_DEFAULT_MINS` · `OTHER_DAY_KINDS` · `isOtherValue` · `parseOtherValue` · `composeOtherValue` · `resolveOtherPay` · `CLOCK_RANGE` · `LEGACY_OVERRIDE_TYPES` · `CONTRACTED_WORK_TYPES` · `VOLUNTARY_WORK_TYPES` · `isContractedWorkOverride` · `contractEvidence` · `isOverrideDisplaySuppressed` · `isChristmasOrBoxingDay` · `christmasDayName` · `mergeBookedPeriods` · `tsToMillis` · `isBeforeMemberStart` · `toOverrideRecord` · `collectOverrideRecords` · `buildOverrideWrite` · `buildOverrideCacheRecord` · `nextReplacedType` · `ROSTER_IMPORT` · `isRosterImport` · `shouldReplaceOverride` · `winnersByDate` · `withOutrankedManualCopies` · `withoutOutrankedImports` · `reconcileRangeIntoCache` · `shiftISODate` · `computePeriodDeleteIds` · `isTimeRange` · `findTimeRange` · `resolveEffectiveShift` · `hoursSlotTime` · `SUNDAY_FORBIDDEN_TYPES` · `isForbiddenOnSunday` · `RDW_PREFIX` · `manualCellValue` · `sundaySafeValue` · `chunkByWrites`
 - `own-password.js` — `buildPasswordClient` · `SAVE_TIMEOUT_MS` · `withTimeout` · `settleOrTimeout` · `runPasswordSave`
 - `own-writes.js` — `OWN_WRITES_WAIT_MS` · `ownWritesSent` · `recordsClearOfOwnWrites` · `ownWritesSentFor` · `watchOwnWritesWaits`
-- `page-session.js` — `reloadForIdentity` · `LEAVE_QUESTION` · `LEAVE_MID_SAVE_QUESTION` · `DISCARD_QUESTION` · `warnOnUnload` · `askBeforeLeavingByLink` · `leaveAfterAsking` · `LEAVE_ANSWERED` · `keepDraftWhenHidden` · `onReturnToPage` · `askBeforeSignOut` · `signOutAndLeave` · `reloadIfRestoredForSomeoneElse` · `rebaseRestoreGuard` · `lateReloadAllowed` · `LATE_IDENTITY_NOTICE` · `LATE_RELOAD_GAP_MS` · `SIGNED_OUT_NOTICE` · `NO_CONNECTION_NOTICE` · `SIGN_IN_AGAIN_NOTICE` · `guardNamedSession`
+- `page-session.js` — `reloadForIdentity` · `LEAVE_QUESTION` · `DISCARD_QUESTION` · `warnOnUnload` · `askBeforeLeavingByLink` · `leaveAfterAsking` · `LEAVE_ANSWERED` · `keepDraftWhenHidden` · `onReturnToPage` · `askBeforeSignOut` · `signOutAndLeave` · `reloadIfRestoredForSomeoneElse` · `rebaseRestoreGuard` · `lateReloadAllowed` · `LATE_IDENTITY_NOTICE` · `LATE_RELOAD_GAP_MS` · `SIGNED_OUT_NOTICE` · `NO_CONNECTION_NOTICE` · `SIGN_IN_AGAIN_NOTICE` · `guardNamedSession`
 - `page-shell.js` — `RAIL_MIN_WIDTH` · `watch` · `PAGE_DRAWN_EVENT` · `PAGE_DOOR` · `startWhenParsed`
 - `page-start.js` — `startPage`
 - `password-force.js` — `shouldForcePasswordSet` · `passwordStepMayBeDue` · `initPasswordForce`
@@ -1467,7 +1467,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `settings-tips.js` — `CARD_TIPS` · `cardTipsFor`
 - `sheet-drag.js` — `SHEET_CLOSE_FRACTION` · `FLICK_PX_PER_MS` · `FLICK_MIN_PX` · `isSheet` · `dragOutcome` · `dragTrail` · `wireSheetDrag`
 - `shift-words.js` — `shiftWords` · `shiftExplanation` · `splitShiftLine` · `COVER_WEEK_WORDS` · `SUNDAY_OVERTIME_WORDS` · `CHRISTMAS_LEAVE_WORDS`
-- `silent-sign-in.js` — `AUTH_RESTORE_TIMEOUT_MS` · `noDefaultKey` · `RESET_RECHECK_MS` · `THROTTLE_HOLD_MS` · `throttledNote` · `planSilentAttempt` · `afterRecheck` · `remembersRefusal` · `SIGN_IN_CLOCK_SKEW_MS` · `sessionStartMs` · `RENEW_STEP_MS` · `renewedExpiry`
+- `silent-sign-in.js` — `AUTH_RESTORE_TIMEOUT_MS` · `noDefaultKey` · `RESET_RECHECK_MS` · `throttledNote` · `planSilentAttempt` · `afterRecheck` · `remembersRefusal` · `SIGN_IN_CLOCK_SKEW_MS` · `sessionStartMs` · `RENEW_STEP_MS` · `renewedExpiry`
 - `slow-save.js` — `STILL_SAVING_LINE` · `SLOW_SAVE_MS` · `SLOW_SAVE_TEXT` · `SLOW_SAVE_TEXT_BATCHED` · `SLOW_SAVE_TEXT_ONLINE` · `SLOW_SAVE_TEXT_BATCHED_ONLINE` · `SLOW_SAVE_TEXT_UNHELD` · `SLOW_SAVE_TEXT_UNHELD_ONLINE` · `slowSaveText` · `SLOW_SAVE_EVENT` · `watchSlowCommit` · `trackHiddenTime` · `trackOwnWritesWaits` · `writesInFlight` · `redrawSlowSaveNotice` · `withSlowSaveNotice`
 - `splash-watchdog.js` — none
 - `status-text.js` — `STATUS_GLYPHS` · `splitStatusGlyph` · `setStatus` · `asksReload` · `offerReload` · `speakAfterMount` · `andList` · `markFault`
@@ -1480,7 +1480,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `two-tap.js` — `whenLeft` · `sayArmed` · `TWO_TAP_MIN_MS` · `twoTap` · `disarmConfirm` · `focusStillWith`
 - `typed-since.js` — `watchTyping`
 - `unsaved-draft.js` — `DRAFT_PREFIX` · `DRAFT_MAX_AGE_MS` · `draftKey` · `encodeDraft` · `decodeDraft` · `restoreQuestion` · `weekRestoredLine` · `createDraftSlot`
-- `unsaved-work.js` — `reportWork` · `workHeld` · `workAtRisk` · `signInUnderWay` · `_resetUnsavedWorkForTest`
+- `unsaved-work.js` — `reportWork` · `workHeld` · `workAtRisk` · `serverAtWork` · `signInUnderWay` · `_resetUnsavedWorkForTest`
 - `upload-commit.js` — `resolveUploadCommit`
 - `usage-reporter.js` — `recordUsage` · `recordOpen`
 - `usage-stats.js` — `leftOutOfCounts` · `ROLLING_WINDOW_DAYS` · `storedCount` · `monthKey` · `prevMonthKey` · `dayKey` · `shouldCountMonth` · `rollingMove` · `recentDayKeys` · `sumDailyWindow` · `orderPageCounts` · `staleDailyKeys` · `originLabel`

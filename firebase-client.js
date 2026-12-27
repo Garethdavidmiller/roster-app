@@ -234,7 +234,7 @@ export const whenOwnWritesSent = (ms) => ownWritesSent(() => waitForPendingWrite
 /**
  * For a checked save that knows its documents: true when none of `refs` has this account's own write still queued.
  * Online the records are asked FIRST, so another account's leftover write, which the SDK's whole-queue wait never
- * sees past, holds up nothing (claim-retry.js → `ownWritesSentFor`).
+ * sees past, holds up nothing (own-writes.js → `ownWritesSentFor`).
  * @param {Iterable<any>} refs  every document the save writes or deletes
  * @param {number} [ms]
  */

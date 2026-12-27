@@ -14,6 +14,8 @@
  * tested `confirming` itself would be the copy that forgot.
  */
 
+import { ONE_GESTURE_MS } from './overlay-tap.js';
+
 /** How long a press that has lifted may take to become its click (`whenLeft`). */
 const LANDS_MS = 300;
 
@@ -101,11 +103,10 @@ function armConfirm(btn, armedText, idleText, armedName) {
 }
 
 /**
- * A confirming tap sooner than this after arming is the SAME gesture — a double tap (the Pay Calculator's Clear reads
- * it too). On `performance.now()`, not `Date.now()`: monotonic, so a clock correction cannot shorten or stretch it,
- * and the end-to-end suites pin `Date`, under which no delete could ever be confirmed.
+ * A confirming tap sooner than this after arming is the SAME gesture. On `performance.now()`, not `Date.now()`: a clock
+ * correction cannot shorten or stretch it, and the end-to-end suites pin `Date`, under which no delete could be confirmed.
  */
-export const TWO_TAP_MIN_MS = 500;
+export const TWO_TAP_MIN_MS = ONE_GESTURE_MS;
 
 /**
  * One tap of a two-tap destructive control, and whether it CONFIRMS. An idle control is armed; an armed one confirms

@@ -6,7 +6,7 @@
  *   · overlay-history.js      — the Android Back stack, `whenHistorySettled`, `followLinkOutOf`
  *   · overlay-focus.js        — the Tab trap and the guard for focus moves no key reports
  *   · overlay-panel-scroll.js — a scrolling panel's "more below" fade and its pinned ✕
- *   · overlay-tap.js          — which taps close a lightbox, and which were never aimed at it
+ *   · overlay-tap.js          — which taps close a lightbox, which were never aimed at it, and which leave the page
  *   · overlay-fade.js         — an overlay's fade out (`dismissOverlay` finishes through it; not re-exported)
  *   · card-collapse.js        — the collapsible card and the deep link that opens one by name
  * The dialogs stay here: they are createLightbox's clients, and moved out they would form a cycle
@@ -20,10 +20,10 @@ import { _pushOverlayState, _isTopOverlay, _clearOverlayHistory, whenHistorySett
 import { trapFocus, _guardFocus, _highestOpenLayer, _zOf } from './overlay-focus.js';
 import { watchScrollFade, pinCloseButton } from './overlay-panel-scroll.js';
 import { fadeOutOverlay } from './overlay-fade.js';
-import { noteOpened, noticeArriving, closeOnBackdropTap } from './overlay-tap.js';
+import { noteOpened, arriving, closeOnBackdropTap } from './overlay-tap.js';
 export { pushEntry, _pushOverlayState, _isTopOverlay, _clearOverlayHistory, registerPopInterceptor, suppressNextPop, whenHistorySettled, followLinkOutOf } from './overlay-history.js';
 export { trapFocus } from './overlay-focus.js';
-export { closeOnBackdropTap, noteOpened } from './overlay-tap.js';
+export { closeOnBackdropTap, noteOpened, arriving, isPlainClick } from './overlay-tap.js';
 export { watchScrollFade, pinCloseButton } from './overlay-panel-scroll.js';
 
 /** The phone-sheet breakpoint (shared-overlays.css → BOTTOM SHEETS ON A PHONE). @type {string} */
@@ -66,6 +66,7 @@ export function unlockBodyScroll() {
     // An UNBALANCED unlock at depth 0 (Android Back closes the drawer mid doc-fetch, then the fetch's own close unlocks
     // again) must do nothing, or it scrolls the reader to a stale offset.
     if (_lbDepth === 0) return;
+    noteOpened();   // …and what it covered is under the finger: a double tap on a sheet's ✕ opened the day beneath it
     if (--_lbDepth > 0) return;
     document.body.classList.remove('lb-open');
     document.documentElement?.classList.remove('lb-keep-gutter');
@@ -83,7 +84,7 @@ export function unlockBodyScroll() {
 export function openNoticeIfClear(lightbox) {
     if (document.body.classList.contains('lb-open')) return false;
     lightbox.open();
-    noticeArriving();   // a tap already on its way was not meant for it
+    arriving();   // a tap already on its way was not meant for it
     return true;
 }
 
@@ -272,7 +273,7 @@ let _dialogSeq = 0;
  * @param {{ label: string, hint?: string, checked?: boolean }} [o.option] - one box under the message (`confirmWithOption`)
  * @param {(input: HTMLInputElement|null, box: HTMLInputElement|null) => any} o.resultOnConfirm
  * @param {{ label: string }} [o.other]     - a quiet second choice under the buttons (`confirmWithOption`)
- * @param {(box: HTMLInputElement|null) => unknown} [o.resultOnOther] - for that choice
+ * @param {(box: HTMLInputElement|null) => any} [o.resultOnOther] - for that choice
  * @param {any}     o.resultOnCancel       - for the Cancel button
  * @param {any}     o.resultOnDismiss      - for a dismissal: the backdrop, Escape, Android Back
  * @returns {Promise<any>}
@@ -325,8 +326,8 @@ function _openDialog(o) {
             content.appendChild(input);
         }
 
-        // The option, inside a <label> so the whole row is its touch target. Named by its label alone and DESCRIBED by
-        // its hint. It starts unticked unless the caller hands back an answer: the variant is chosen, never assumed.
+        // The option, inside a <label> so the whole row is its touch target. Named by its label alone and DESCRIBED by its
+        // hint. Unticked, so the variant is chosen, never inherited — but for the answer just given one question before.
         /** @type {HTMLInputElement|null} */
         let box = null;
         if (o.option) {
@@ -432,6 +433,8 @@ function _openDialog(o) {
         });
 
         lb.open();
+        // Nobody pressed anything to get these: a question whose dismissal is not its Cancel, and a report (no Cancel).
+        if (o.resultOnDismiss !== o.resultOnCancel || o.cancelLabel === null) arriving();
     });
 }
 
@@ -472,14 +475,16 @@ export function confirmDialog({ message, title, confirmLabel = 'OK', cancelLabel
  * opens on the box, where Enter does nothing.
  *
  * `other` is a second, quieter way to do the same job, under the buttons (Operations → "Reset to their surname
- * instead"). It confirms nothing: it resolves `{ confirmed: false, option, other: true }`, and the caller asks ITS question.
+ * instead"). It confirms nothing: it resolves `other: true` WITH the box as it stood, and the caller asks ITS question with
+ * the box ticked the same way (`option.checked`): dropped, a reset asked for a LOST phone told that phone.
  * @param {object} opts
  * @param {string}  opts.message
  * @param {string} [opts.title]
  * @param {string} [opts.confirmLabel='OK']
  * @param {string} [opts.cancelLabel='Cancel']
  * @param {boolean} [opts.danger=false]
- * @param {{ label: string, hint?: string, checked?: boolean }} opts.option - the box's label, and one line on what ticking it changes
+ * @param {{ label: string, hint?: string, checked?: boolean }} opts.option - the box's label, what ticking it changes, and
+ *   `checked` for an answer carried over from the question before
  * @param {{ label: string }} [opts.other]
  * @returns {Promise<{ confirmed: boolean, option: boolean, other?: boolean }>}
  */

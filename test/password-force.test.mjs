@@ -121,9 +121,7 @@ describe('withTimeout', () => {
                              (/** @type {any} */ e) => e.code === 'myb/timeout');
     });
 
-    // Without the clearTimeout, a fast success still leaves a pending timer — a leak per attempt in
-    // a browser. This used to assert it by "would stall the runner", which cannot fail: node --test
-    // exits with the timer still pending (v24.28 review, mutation-verified). So spy on the timer.
+    // Without the clearTimeout, a fast success leaves a pending timer: a leak per attempt in a browser.
     test('clears its timer on success so nothing is left pending', async () => {
         const { cleared, handles } = await spyTimers(() => withTimeout(Promise.resolve(1), 60_000));
         assert.equal(handles.length, 1, 'expected exactly one deadline timer');
@@ -212,10 +210,8 @@ describe('settleOrTimeout', () => {
 });
 
 // ── runPasswordSave — the ONE save sequence behind both password surfaces (settings review, Nov 2026) ──
-// Settings' card and the forced change each wrote it out, with the deadline declared twice. What a
-// caller relies on: the stage a failure came from, a slow write reported as PENDING (never failed),
-// the re-auth skipped when the forced change has no current password, and the write COUNTED while it
-// runs — Settings did not count it, so neither the update reload nor a sign-out could see it.
+// What a caller relies on: the stage a failure came from, a slow write reported as PENDING (never failed), the re-auth
+// skipped when the forced change has no current password, and the write COUNTED while it runs.
 describe('runPasswordSave', () => {
     /** A recording harness: what was called, with what, and how often `track` was handed a promise. */
     function harness({ reauth = async () => {}, change = async () => ({ stamp: Promise.resolve(true) }) } = {}) {
@@ -288,6 +284,75 @@ describe('runPasswordSave', () => {
         assert.equal(r.status, 'pending', 'a slow write was reported as failed — the member would retry a password that has changed');
         release({ stamp: Promise.resolve(true) });
         assert.equal((await r.settled).status, 'ok');
+    });
+
+    // Sent again with the old password, refused by now, it said "Current password incorrect … ask the admin to reset it".
+    describe('a change that landed without an answer', () => {
+        function account(/** @type {string} */ password) {
+            const is = { password, drops: false };
+            const unanswered = { next: /** @type {string|null} */ (null) };   // one form's own note, kept between presses
+            const refuse = () => { throw Object.assign(new Error('no'), { code: 'auth/invalid-credential' }); };
+            /** @type {string[]} */ const tried = [];
+            return { is, tried, deps: { unanswered,
+                reauthenticate: async (/** @type {string} */ _m, /** @type {string} */ t) => { tried.push(t); if (t !== is.password) refuse(); },
+                change: async (/** @type {string} */ _m, /** @type {string} */ n) => { is.password = n; if (is.drops) throw Object.assign(new Error('gone'), { code: 'auth/network-request-failed' }); return { stamp: Promise.resolve(true) }; },
+                track: /** @type {any} */ ((/** @type {any} */ p) => p),
+            } };
+        }
+        const press = (/** @type {any} */ a, /** @type {any} */ more = {}) => runPasswordSave({ member: 'G. Miller', current: 'miller', next: 'new-pass-9', ...a.deps, ...more });
+
+        test('pressed again, the new password is tried first, and the change finishes', async () => {
+            const a = account('miller');
+            a.is.drops = true;
+            assert.equal((await press(a)).status, 'failed', 'premise: nobody knows');
+            a.is.drops = false; a.tried.length = 0;
+            assert.equal((await press(a)).status, 'ok', 'told their current password was wrong, for a password that had changed');
+            assert.deepEqual(a.tried, ['new-pass-9']);
+            a.tried.length = 0;
+            await press(a, { current: 'new-pass-9', next: 'another-pass-8' });
+            assert.deepEqual(a.tried, ['new-pass-9'], 'answered: the next change asks for the current password alone');
+        });
+
+        test('it had not landed: the current password is asked for as ever, and only one look is made', async () => {
+            const a = account('miller');
+            let lost = true;
+            const change = async (/** @type {string} */ m, /** @type {string} */ n) => { if (lost) throw Object.assign(new Error('gone'), { code: 'auth/network-request-failed' }); return a.deps.change(m, n); };
+            await press(a, { change });
+            lost = false; a.tried.length = 0;
+            const wrong = /** @type {any} */ (await press(a, { change, current: 'mistyped' }));
+            assert.deepEqual([wrong.status, wrong.reauthed, a.tried], ['failed', false, ['new-pass-9', 'mistyped']]);
+            a.tried.length = 0;
+            assert.equal((await press(a, { change })).status, 'ok');
+            assert.deepEqual(a.tried, ['miller']);
+        });
+
+        test('that look is for the same new password alone, and no signal is no answer to it', async () => {
+            const a = account('miller');
+            a.is.drops = true;
+            await press(a);
+            a.tried.length = 0;
+            await press(a, { next: 'a-third-one-7' });
+            assert.deepEqual(a.tried, ['miller'], 'a new password they never sent opened the account');
+            a.is.password = 'new-pass-9'; a.is.drops = true;
+            await press(a, { current: 'new-pass-9' });   // sent again, and dropped again
+            const down = /** @type {any} */ (await press(a, { reauthenticate: async () => { throw Object.assign(new Error('gone'), { code: 'auth/network-request-failed' }); } }));
+            assert.deepEqual([down.status, down.error.code, down.reauthed], ['failed', 'auth/network-request-failed', false]);
+            a.is.drops = false;
+            assert.equal((await press(a)).status, 'ok', 'and it is remembered until there is one');
+        });
+
+        test('one past its deadline is unknown too, until it answers', async () => {
+            const a = account('miller');
+            /** @type {(e: any) => void} */ let answer = () => {};
+            const slow = () => new Promise((_, no) => { answer = no; });
+            const first = /** @type {any} */ (await press(a, { change: slow, ms: 20 }));
+            assert.equal(first.status, 'pending');
+            answer(Object.assign(new Error('no'), { code: 'auth/internal-error' }));
+            await first.settled;
+            a.tried.length = 0;
+            await press(a);
+            assert.deepEqual(a.tried, ['miller'], 'it was refused, so there is nothing to look for');
+        });
     });
 
     test('one deadline for both surfaces: 8 seconds, the sign-in card\'s "taking longer" moment', () => {

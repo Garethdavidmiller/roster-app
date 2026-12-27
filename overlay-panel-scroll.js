@@ -9,7 +9,7 @@
  */
 
 /**
- * Mark a panel with more below its fold, for shared.css's fade. Toggled, not always-on: fading the last line of a panel
+ * Mark a panel with more below its fold, for the stylesheet's fade. Toggled, not always-on: fading the last line of a panel
  * that FITS would say there is more. Re-measured on scroll and on resize (a rotation can make a panel fit).
  * @param {HTMLElement|null} panel the scrolling element
  * @returns {() => void} stops watching
@@ -20,7 +20,7 @@ export function watchScrollFade(panel) {
     const sync = () => {
         const more = panel.scrollHeight - panel.clientHeight - panel.scrollTop > Math.max(2, foot);
         panel.classList.toggle('has-more', more);
-        // A pinned ✕ then takes its disc, so words passing beneath do not show through the glyph (shared.css).
+        // A pinned ✕ then takes its disc, so words passing beneath do not show through the glyph.
         panel.classList.toggle('is-scrolled', panel.scrollTop > 0);
     };
     /** Tell the fade how deep the panel's foot is. Measured: each panel has its own padding, and a phone's sheet another. */

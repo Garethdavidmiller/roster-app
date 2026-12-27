@@ -728,6 +728,21 @@ test('settings: a change refused AFTER the current password was accepted is not 
     for (const id of ['#pwCurrent', '#pwNew', '#pwConfirm']) await expect(page.locator(id)).toHaveJSProperty('readOnly', false);
 });
 
+// The old password is refused once a change has landed unheard, and the card said it was "incorrect" (own-password.js).
+test('settings: a change nobody answered, sent again, tries the new password as the current one first', async ({ page }) => {
+    await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { .../** @type {any} */ (window).__E2E,
+        authUser: true, authUserEmail: 'g.miller@myb-roster.local', updateFailCode: 'auth/network-request-failed' }; });
+    await openSettings(page, { configured: false, noPush: true });
+    const typed = 'a-real-password-9';
+    for (const [box, v] of [['#pwCurrent', 'miller'], ['#pwNew', typed], ['#pwConfirm', typed]]) await page.locator(box).fill(v);
+    await page.locator('#pwSaveBtn').click();
+    await expect(page.locator('#pwFeedback')).toContainText('couldn’t confirm');
+    await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.updateFailCode = undefined; e.reauths = []; });
+    await page.locator('#pwSaveBtn').click();
+    await expect(page.locator('#pwFeedback')).toContainText('Password updated');
+    expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.reauths.map((/** @type {any} */ r) => r.credential))).toEqual([`cred:g.miller@myb-roster.local:${typed}`]);
+});
+
 // "STILL SAVING…" ENDS WITH THE REAL ANSWER (15 Dec 2026). A change that passes its deadline is not called a failure: it
 // may land. When it does, the card says the password is updated; when it fails, it says why — the reason the click's own
 // failure would have given — never "try again" over a connection that is down.
@@ -1925,6 +1940,23 @@ test('settings: a saved email still waiting for signal says so, and is asked aga
     await expect(page.locator('#contactStatusChip')).toHaveText('✓ Saved');
     await expect(page.locator('#contactFeedback')).toHaveText('✓ Saved — last updated 3 November 2026');
     await expect(page.locator('#settingsSummary')).toHaveAttribute('data-tone', 'all-set');
+});
+
+// Asked again every ten seconds, the same answer opened the card each time and read its line out again.
+test('settings: a card put away while its address waits for signal stays away, and its line is said once', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-11-04T09:00:00Z') });
+    await page.addInitScript(row => { /** @type {any} */ (window).__E2E = { getDocData: { 'staffContact/': { ...row, __pendingWrite: true }, 'passwordStatus/': { passwordSetAt: Date.parse('2026-08-01') } } }; }, OWN_EMAIL);
+    await openSettings(page, { noPush: true });
+    await expect(page.locator('#contactFeedback')).toContainText('waiting for signal');
+    expect(await cardOpen(page, 'contactBody'), 'premise: it opened itself').toBe(true);
+    await page.evaluate(() => {
+        const w = /** @type {any} */ (window); w.__writes = 0;
+        new MutationObserver(m => { w.__writes += m.length; }).observe(/** @type {Node} */ (document.getElementById('contactFeedback')), { childList: true, characterData: true, subtree: true });
+    });
+    await page.locator('#contactChevron').click();
+    for (let i = 0; i < 2; i++) await page.clock.runFor(10_500);
+    expect.soft(await cardOpen(page, 'contactBody'), 'it opened again by itself').toBe(false);
+    expect.soft(await page.evaluate(() => /** @type {any} */ (window).__writes), 'the same line was written, and so read out, again').toBe(0);
 });
 
 // The Password card opened itself on a failed check and said nothing; and nothing was asked again until Settings was reopened.

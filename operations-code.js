@@ -16,7 +16,7 @@
  * by the next one. A LOST PHONE'S shuts the account out first, so an answer that never came may hide a password that
  * has already stopped working, and the words say so.
  */
-import { createLightbox } from './overlay.js';
+import { createLightbox, arriving } from './overlay.js';
 import { isFetchTimeout, serverRefusal, serverAnswer } from './fetch-timeout.js';
 import { RESET_NOT_SENT } from './account-calls.js';
 import { LOST_PHONE, isMarkup, endpointSentence, isSignInRefusal } from './operations-reset.js';
@@ -161,5 +161,6 @@ export function showCode(code, words) {
             onClose: () => { setTimeout(() => overlay.remove(), 500); },
             afterClose: () => resolve() });
         lb.open();
+        arriving();   // up to a minute behind the tap that asked: one on its way elsewhere must not press Done on the only copy
     });
 }

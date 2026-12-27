@@ -11,7 +11,7 @@
 
 import { peekNotifState, enableNotifications, disableNotifications, onPagesMirror } from './notif.js';
 import { currentUserAfterBoot } from './firebase-client.js';
-import { menuStands } from './nav-rail.js';
+import { menuStands, isNavRail } from './nav-rail.js';
 import { noteOpened } from './overlay-tap.js';
 
 /**
@@ -22,7 +22,7 @@ import { noteOpened } from './overlay-tap.js';
 const blockedBellText = (currentPage) => 'Notifications are blocked for this app in your phone’s or browser’s settings, so the bell can’t switch '
     + 'them on. ' + (currentPage === 'settings'
         ? 'The Notifications card on this page says how to allow them.'
-        : '☰ →\u00a0Settings →\u00a0Notifications says how to allow them.');
+        : `${isNavRail() ? '' : '☰ →\u00a0'}Settings →\u00a0Notifications says how to allow them.`);   // a computer's menu has no ☰
 
 /**
  * The info panel's heading when a tap to turn notifications ON ends 'off-lapsed' (owner decision): permission was given

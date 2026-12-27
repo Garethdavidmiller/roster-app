@@ -29,9 +29,9 @@
 }
 .lb-overlay.visible { display: flex; }
 .lb-overlay.open    { opacity: 1; }
-/* A notice that has just opened by itself takes no taps for half a second: one already on its way was aimed at the page
-   (overlay-tap.js → `noticeArriving`). The tap lands on the overlay, which ignores it, never on the page beneath. */
-.notice-arriving .lb-content { pointer-events: none; }
+/* What has just opened by itself takes no taps for half a second: one already on its way was aimed at the page
+   (overlay-tap.js → `arriving`). The tap lands on the overlay, which ignores it, never on the page beneath. */
+.overlay-arriving .lb-content { pointer-events: none; }
 
 /* iOS Safari ignores overflow:hidden on body — position:fixed is required to prevent
    the page from scrolling behind an open lightbox. */

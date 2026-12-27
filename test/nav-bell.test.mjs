@@ -28,7 +28,7 @@ mock.module(R + 'firebase-client.js', { namedExports: {
 mock.module(R + 'notif.js', { namedExports: { notifSupported: () => true, peekNotifState: () => peek(),
     enableNotifications: (/** @type {any} */ o) => enable(o), disableNotifications: () => disable(), releaseDevicePush: async () => {}, onPagesMirror: () => mirror } });
 mock.module(R + 'overlay.js', { namedExports: { lockBodyScroll() {}, unlockBodyScroll() {}, pushEntry() {}, suppressNextPop() {}, pinCloseButton() {},
-    registerPopInterceptor() {}, whenHistorySettled: (fn) => fn(), watchScrollFade: () => () => {}, closeOnBackdropTap() {} } });
+    registerPopInterceptor() {}, whenHistorySettled: (fn) => fn(), watchScrollFade: () => () => {}, closeOnBackdropTap() {}, arriving() {}, isPlainClick: () => true, confirmDialog: async () => true } });
 installMemoryStorage();   // the real ls.js, over empty memory storage
 mock.module(R + 'usage-reporter.js', { namedExports: { recordUsage() {}, recordOpen() {} } });
 function el() { const a = new Map(); const on = {}; const self = { on, dataset: {}, style: {}, textContent: '', hidden: false, disabled: false,
@@ -96,7 +96,10 @@ test('a BLOCKED bell\'s tap is handed to the drawer it sits in: the visual close
     // visually, keeping its history entry, before the info panel reuses that entry), and so does the page —
     // on Settings the card that says how is on the page under the drawer, so the route is not the menu's.
     const { wireNavBell } = await import(R + 'nav-bell.js');
-    for (const [page, route] of [['admin', '☰ →\u00a0Settings →\u00a0Notifications'], ['settings', 'The Notifications card on this page']]) {
+    const { setNavRail } = await import(R + 'nav-rail.js');   // beside the page there is no ☰ to press
+    for (const [page, route, rail] of /** @type {Array<[string, string, boolean]>} */ ([['admin', '☰ →\u00a0Settings →\u00a0Notifications', false],
+        ['admin', 'on. Settings →\u00a0Notifications', true], ['settings', 'The Notifications card on this page', false]])) {
+        setNavRail(rail);
         const bell = el(); els.set('navNotifBell', bell); els.set('navNotifIcon', el());
         /** @type {any[]} */ const calls = [];
         const refresh = wireNavBell({ currentPage: page, isPanelOpen: () => isPanelOpen(), _closePanelVisualOnly: () => calls.push('visual close'),
@@ -108,6 +111,7 @@ test('a BLOCKED bell\'s tap is handed to the drawer it sits in: the visual close
         assert.equal(calls[1]?.[0], bell, `${page}: the info panel takes its title and icon from the bell itself`);
         assert.ok(String(calls[1]?.[1]).includes(route), `${page}: ${calls[1]?.[1]}`);
         assert.equal(calls.length, 2, `${page}: one tap, one hand-over`);
+        setNavRail(false);
     }
 });
 

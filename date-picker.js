@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * date-picker.js — brand-styled single-date picker for the Operations date fields, Admin's week jump and Team View's
- * week jump. Its CSS (`.dp-*`, `.date-trigger`) is in shared.css because three pages use it.
+ * week jump. Its CSS (`.dp-*`, `.date-trigger`) is in shared-overlays.css because three pages use it.
  *
  * WHY: a native `<input type="date">`'s glyph and popup are drawn by the browser and can't be themed. This puts a
  * styled trigger button in its place that opens a modal month calendar, built on `createLightbox`.
@@ -11,7 +11,7 @@
  * non-Saturday forward on `change`). The picker only SETS `input.value` and dispatches `input`+`change`; a per-input
  * `change` listener then re-reads the (possibly consumer-normalised) value into the trigger label.
  *
- * ON A PHONE THE CALENDAR RISES FROM THE BOTTOM EDGE (owner decision), by shared.css's `.lb-sheet`, under a
+ * ON A PHONE THE CALENDAR RISES FROM THE BOTTOM EDGE (owner decision), by the shared `.lb-sheet`, under a
  * pointer-only handle whose drag closes it through the lightbox's own close (sheet-drag.js): a dismissal, so no date is
  * written. Wider, a centred dialog.
  *

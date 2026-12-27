@@ -135,7 +135,7 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
     let _statusRead = 0;
     let _writeConfirmed = false;
     let _readSays = '';   // the line a failed read put up; a save's own words are never replaced by a read's
-    const sayRead = (/** @type {string} */ msg) => { if (feedback.textContent === _readSays) setFeedback(_readSays = msg, msg ? 'err' : ''); };
+    const sayRead = (/** @type {string} */ msg) => { if (msg !== _readSays && feedback.textContent === _readSays) setFeedback(_readSays = msg, msg ? 'err' : ''); };
     async function refreshStatus(optimisticMigrated = false) {
         // Nothing was learnt, and the summary must be told so rather than wait for ever.
         if (!member) { reportSetting('password', 'error', 'Couldn’t check'); return; }
@@ -183,6 +183,8 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
 
     /** A password write has passed its deadline but may still be in flight. */
     let _pwIndeterminate = false;
+    /** The new password no answer came back for (own-password.js). @type {{ next: string|null }} */
+    const unanswered = { next: null };
 
     /**
      * The write completed, in time or late.
@@ -267,16 +269,15 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
             // it is. The write is COUNTED while it runs (`writesInFlight`), so the update reload holds and signing
             // out asks.
             const outcome = await runPasswordSave({ member, current, next,
-                reauthenticate: reauthenticateWithPassword, change: changeOwnPassword, track: trackBackgroundWrite });
+                reauthenticate: reauthenticateWithPassword, change: changeOwnPassword, track: trackBackgroundWrite, unanswered });
             if (outcome.status === 'pending') { onIndeterminate(outcome.settled); return; }
             if (outcome.status === 'failed')  { reauthed = outcome.reauthed; throw outcome.error; }
             onWriteConfirmed(outcome.value);
         } catch (e) {
             const code = /** @type {{ code?: string }|null|undefined} */ (e)?.code || '';
             refocus = saveBtn;
-            // Map by CAUSE and by STAGE. A stale sign-in is this card's own: its remedy is to sign out and back in.
-            // Effectively unreachable, since the card re-authenticates just above, but a guard: if that step were
-            // ever skipped, "try again shortly" would send the member to retry something that cannot work.
+            // Map by CAUSE and by STAGE. A stale sign-in is this card's own, and only a guard, as it has just
+            // re-authenticated: "try again shortly" would send the member to retry something that cannot work.
             if (code === 'auth/requires-recent-login') setFeedback('For your security, sign out and back in, then change your password.', 'err');
             else {
                 const f = passwordChangeFailure(code, reauthed);

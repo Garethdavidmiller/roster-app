@@ -7,7 +7,7 @@
  * `decimalHoursText`, paycalc-inputs.js), the data-ownership prompt and the developer-only payslip actuals import.
  */
 
-import { createLightbox, initCardCollapse } from './overlay.js';
+import { createLightbox, initCardCollapse, arriving } from './overlay.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { HELP_CONTENT } from './paycalc-help.js';
 import { initTipsLightbox } from './tips-lightbox.js';
@@ -106,6 +106,7 @@ export function initPaycalcLightboxes() {
       window.location.reload();
     });
     owner.open();
+    arriving();   // it comes up over whatever was about to be tapped, and one of its answers deletes
   })();
 
   // ── Developer-only payslip actuals import (device-local) ──

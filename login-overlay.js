@@ -502,13 +502,11 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
     /** @type {ReturnType<typeof setTimeout>[]} */
     let _statusTimers = [];
     /** @param {string} msg */
-    // Not `setStatus`: that is status-text.js's shared helper.
     function setLoginStatus(msg) { setStatus(statusEl, msg); statusEl.classList.toggle('visible', !!msg); }
     function startStatusProgress() {
         setLoginStatus('Checking your sign-in…');
         _statusTimers.push(setTimeout(() => setLoginStatus('Still checking — almost there…'), 1500));
         _statusTimers.push(setTimeout(() => setLoginStatus('Still working — this can happen after an app update or on weak signal.'), 4000));
-        // 8 SECONDS IS "LONGER THAN USUAL", NOT A FAILURE.
         _statusTimers.push(setTimeout(() => setLoginStatus(SIGN_IN_SLOW_LINE), AUTH_RESTORE_TIMEOUT_MS));
     }
     function clearStatusProgress() { _statusTimers.forEach(clearTimeout); _statusTimers = []; setLoginStatus(''); }
@@ -618,19 +616,26 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         hold: setUnderWay,
         say: setLoginStatus,
         // The password has just been set, so a lock earned with the old one has nothing left to protect.
-        signIn: async (name, password) => {
+        signIn: async (name, password, isSet) => {
             _locks.delete(name);
             if (_failFor === name) _failCount = 0;
             passwordInput.value = password;
-            const opened = await attempt();
-            if (!opened && overlay.isConnected && nameSelect.value === name) setResetStatus('Your new password is set, so use it from now on.', 'ok');
-            return opened;
+            const came = await attempt();
+            if (came === 'opened' || !overlay.isConnected || nameSelect.value !== name) return came;
+            if (isSet) setResetStatus('Your new password is set, so use it from now on.', 'ok');
+            else {
+                // Only a look, for the code's face, which says its own words: nothing stays under a password never typed here.
+                passwordInput.value = '';
+                errorEl.classList.remove('visible');
+                markFault(faultBoxes(), 'loginError');
+            }
+            return came;
         },
     });
 
-    /** @returns {Promise<boolean>} whether it signed them in */
+    /** @returns {Promise<'opened'|'refused'|'failed'>}  `refused`: the password is not theirs; `failed` says nothing of it */
     async function attempt() {
-        if (_attempting || lockHolds()) return false;
+        if (_attempting || lockHolds()) return 'failed';
         _attempting = true;
         let repaintForCard = false;   // set when an attempt settles for somebody no longer in the card
         try {
@@ -642,9 +647,9 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
             errorEl.classList.remove('visible');
             markFault(faultBoxes(), 'loginError');
 
-            if (!gradeSelect.value)   { showError('Choose your grade first.', gradeTrigger()); gradeTrigger()?.focus(); return false; }
-            if (!name)                { showError('Choose your name first.', nameTrigger()); nameTrigger()?.focus(); return false; }
-            if (!typedPw.trim())      { showError('Enter your password.', passwordInput); passwordInput.focus(); return false; }
+            if (!gradeSelect.value)   { showError('Choose your grade first.', gradeTrigger()); gradeTrigger()?.focus(); return 'failed'; }
+            if (!name)                { showError('Choose your name first.', nameTrigger()); nameTrigger()?.focus(); return 'failed'; }
+            if (!typedPw.trim())      { showError('Enter your password.', passwordInput); passwordInput.focus(); return 'failed'; }
 
             lsSet(GRADE_KEY, gradeSelect.value);
             // Visible in-progress state: the button must not look idle and swallow taps.
@@ -665,7 +670,8 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
                 // The late answer is waited for FIRST: it holds the set-password marker, so returning earlier would
                 // let the hold outlive the page.
                 if (_result.late) awaitLateSignIn(name, typedPw, _result.late);
-                if (await openOnHeldLateSignIn(name)) return true;   // an earlier attempt of theirs signed them in meanwhile
+                if (await openOnHeldLateSignIn(name)) return 'opened';   // an earlier attempt of theirs signed them in meanwhile
+                const came = _result.kind === 'credential' ? 'refused' : 'failed';
                 // A pick from a sheet already closing when Enter was pressed can still land. Then this failure is the
                 // EARLIER person's: counted for them, and nothing of it painted in front of somebody else.
                 if (nameSelect.value !== name) {
@@ -673,7 +679,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
                     submitBtn.disabled = false;
                     submitBtn.textContent = 'Sign in →';
                     repaintForCard = true;   // once `_signingIn` is down
-                    return false;
+                    return came;
                 }
                 // The lockout is ONLY for a genuine wrong password, never a connectivity problem or `'other'`, which
                 // no password could fix.
@@ -687,7 +693,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
                         showError(/** @type {string} */ (_result.error), passwordInput);
                         passwordInput.value = '';
                         passwordInput.focus();
-                        return false;
+                        return came;
                     }
                     passwordInput.value = '';
                     passwordInput.focus();
@@ -696,11 +702,11 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
                 submitBtn.textContent = 'Sign in →';
                 if (hadFocus && focusStillWith(submitBtn)) submitBtn.focus();   // to try again; a wrong password went to its box
                 showError(/** @type {string} */ (_result.error), _result.kind === 'credential' ? passwordInput : null);
-                return false;
+                return came;
             }
             _heldLateSignIn = null;   // this attempt signed them in itself
             await opened(name);
-            return true;
+            return 'opened';
         } finally {
             // Release the mutex every time — not latched for the 30-second lock, which would keep the NEXT person out
             // too. No handler may also reset `_attempting`: an early-returned call would clear it mid-flight and let

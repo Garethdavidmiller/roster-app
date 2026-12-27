@@ -67,7 +67,7 @@ let _controllerListenerAttached = false;
 let _tapListenerAttached = false;
 
 /** TEST-ONLY: reset the once-per-page-life guards between test cases. */
-export function _resetForTest() { _leavingUntil = 0; _registered = false; _controllerListenerAttached = false; _tapListenerAttached = false; _hiddenReloadArmed = false; _busyReloadArmed = false; _updateClaimed = false; _afterUpdateReload = followsUpdateReload(); }
+export function _resetForTest() { _leavingUntil = 0; _registered = false; _controllerListenerAttached = false; _tapListenerAttached = false; _hiddenReloadArmed = false; _busyReloadArmed = false; _updateClaimed = false; _openAfter = null; _afterUpdateReload = followsUpdateReload(); }
 
 // A newer release has taken control of this page (a genuine update, not the first-install claim). While its reload is
 // held, a LAZY import fetches the NEW release's code, which links against the old static modules, and a missing
@@ -232,6 +232,11 @@ function sameDocument(url) {
     } catch { return false; }
 }
 
+// Where the question below leads, while it is on screen. ONE QUESTION AT A TIME: a second notification tapped before it is
+// answered changes where it leads, or the same question stood under itself, asked again by its own "Stay here".
+/** @type {(() => void)|null} */
+let _openAfter = null;
+
 /**
  * A NOTIFICATION TAP MUST NOT THROW AWAY WORK. The worker's `notificationclick` ASKS first (`myb-busy?` over a
  * MessageChannel) and, when told busy, leaves the page where it is and sends `myb-open-later`, which this page turns
@@ -261,13 +266,21 @@ function answerNotificationTaps(isBusy) {
             // it would put the Firebase client behind this module), or the browser's "Leave site?" asks a second time
             // and a draft is kept of work the member chose to leave. The address the page is already on needs a real
             // reload: assigning it reloads nothing.
-            const go = samePage && url.hash === location.hash ? () => location.reload() : () => { location.href = url.href; };
-            import('./overlay.js').then(({ confirmDialog }) => confirmDialog({
-                title: 'Open the notification?',
-                message: 'This page has unsaved changes, or a change still on its way to the server. If you open the notification now, they may be lost.',
-                confirmLabel: samePage ? 'Reload' : 'Open it', cancelLabel: 'Stay here', danger: true,
-            })).then(ok => { if (!ok) return; window.dispatchEvent(new Event('myb-leave-answered')); markLeaving(); go(); })
-              .catch(err => console.warn('[sw-register] could not offer the notification\'s page:', err));
+            const asked = _openAfter !== null;
+            _openAfter = samePage && url.hash === location.hash ? () => location.reload() : () => { location.href = url.href; };
+            if (asked) return;
+            import('./overlay.js').then(({ confirmDialog, arriving }) => {
+                const answer = confirmDialog({
+                    title: 'Open the notification?',
+                    message: 'This page has unsaved changes, or a change still on its way to the server. If you open the notification now, they may be lost.',
+                    confirmLabel: samePage ? 'Reload' : 'Open it', cancelLabel: 'Stay here', danger: true,
+                });
+                arriving();   // asked over the page, so a tap already on its way must not press "Open it"
+                return answer;
+            }).then(ok => {
+                const go = _openAfter; _openAfter = null;
+                if (ok) { window.dispatchEvent(new Event('myb-leave-answered')); markLeaving(); go?.(); }
+            }).catch(err => { _openAfter = null; console.warn('[sw-register] could not offer the notification\'s page:', err); });
         }
     });
 }

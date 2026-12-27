@@ -54,7 +54,7 @@ export const RESET_RECHECK_MS = 6 * 3_600_000;
 
 /** How long an UNFLAGGED device asks nothing after Google rate-limited it: long enough that a shared address is not kept
  *  locked out by its own page loads, short enough that a cleared limit is soon found cleared. */
-export const THROTTLE_HOLD_MS = 15 * 60_000;
+const THROTTLE_HOLD_MS = 15 * 60_000;
 
 /** The memory of a throttle met with no refusal behind it. @param {number} now @returns {string} */
 export const throttledNote = (now) => 'throttled:' + now;

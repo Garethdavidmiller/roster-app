@@ -66,8 +66,8 @@ export function initAboutLightbox({ appLabel = 'Marylebone Roster', getUserName,
         (navigator.serviceWorker?.getRegistration() ?? Promise.resolve(null))
             .then(reg => {
                 // A held release counts too: the worker skipWaiting()s, so `waiting` is never set while a
-                // reload waits for the member to look away.
-                showUpdateStatus(statusEl, !!reg?.waiting || hasPendingUpdate() ? 'ready' : 'current');
+                // reload waits for the member to look away. With no signal nothing has been asked, so nothing is promised.
+                showUpdateStatus(statusEl, !!reg?.waiting || hasPendingUpdate() ? 'ready' : navigator.onLine === false ? 'failed' : 'current');
             })
             // The CHECK failed, so we do not know the app is current: no green tick. (No registration at all is
             // the normal "no update" case, handled above.)

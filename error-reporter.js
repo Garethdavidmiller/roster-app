@@ -49,10 +49,7 @@ let _limitNoted = false;
 
 /** Until initErrorReporter starts it, errors are held, not written. */
 let _started = false;
-/**
- * @type {{ err: unknown, src: string }[]} Caught before initErrorReporter, oldest first — each written with `caught:
- *   before sign-in` in its context.
- */
+/** Caught before initErrorReporter, oldest first; each says so in its context. @type {{ err: unknown, src: string }[]} */
 const _held = [];
 
 /**
@@ -212,7 +209,7 @@ function _hiddenText(ms) {
 
 /**
  * The own-saves part: whether the save first waited for this device's earlier saves to reach the server, how long,
- * and how that ended (`trackOwnWritesWaits`, slow-save.js; `ownWritesSent`, claim-retry.js). "ran out" is the
+ * and how that ended (`trackOwnWritesWaits`, slow-save.js; `ownWritesSent`, own-writes.js). "ran out" is the
  * eight-second limit, then what the save's own records showed (`ownWritesSentFor`): "its records clear" (it went on
  * to the server), or "a record still queued" / "records unreadable" (held, or refused if it removed something).
  * "skipped, its records clear" asked its records first and went straight on. Empty when no wait ended during the

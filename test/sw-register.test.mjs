@@ -934,6 +934,9 @@ describe('the page takes a notification\'s "open later" offer', () => {
             const button = (/** @type {string} */ label) => [...dialog.querySelectorAll('button')].find(b => b.textContent === label);
             return {
                 loc, announced, dialog, button,
+                held: () => page.body.classList.contains('overlay-arriving'),
+                questions: () => page.querySelectorAll('[role="alertdialog"]').length,
+                tapAnother: (/** @type {string} */ to) => (h.swListeners.message || []).forEach(fn => fn({ data: { type: 'myb-open-later', url: to } })),
                 /** Wait for the question to close, then for whatever its answer starts. */
                 async settle() {
                     for (let i = 0; i < 400 && dialog.isConnected; i++) await new Promise(r => setTimeout(r, 5));
@@ -971,6 +974,21 @@ describe('the page takes a notification\'s "open later" offer', () => {
                 assert.equal(q.loc.href, THERE);
                 assert.deepEqual(q.announced, ['myb-leave-answered'], 'page-session.js must be told, or the browser asks a second time');
             } finally { q.restore(); }
+        });
+
+        test('a tap already on its way is not taken for "Open it", and a second notification changes where the one question leads', async () => {
+            const q = await offer('https://myb-roster.web.app/settings.html');
+            try {
+                assert.ok(q.held(), 'the question came up under a finger that had not aimed at it, and "Open it" loses the work');
+                q.tapAnother(THERE);
+                for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 0));
+                assert.equal(q.questions(), 1, 'the same question was asked over itself');
+                q.button('Open it').click();
+                await q.settle();
+                assert.equal(q.loc.href, THERE, 'the notification tapped last');
+            } finally { q.restore(); }
+            const again = await offer(THERE);   // answered, so the next tap asks afresh
+            try { again.button('Stay here').click(); await again.settle(); assert.equal(again.loc.href, HERE); } finally { again.restore(); }
         });
 
         test('the address the page is already on is offered as "Reload", and is a real reload', async () => {

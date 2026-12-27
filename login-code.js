@@ -10,7 +10,8 @@
  *
  * ── AN ANSWER THAT NEVER CAME MAY STILL HAVE SET THE PASSWORD ──
  * And the code with it, which works once: pressed again, the server says the code did not work. So the card remembers
- * whom and which password it could not vouch for, and on that refusal signs in with it before believing it.
+ * whom and which password it could not vouch for, and on that refusal signs in with it before believing it. Only a
+ * REFUSED sign-in says the code really was wrong: one that got no answer either leaves it as unknown as it was.
  */
 import { validateNewPassword, newPasswordProblemField } from './auth-identity.js';
 import { serverAnswer } from './fetch-timeout.js';
@@ -18,6 +19,7 @@ import { markFault } from './status-text.js';
 import { focusStillWith } from './two-tap.js';
 
 const NOT_WHOLE = 'That isn’t a whole code. It has ten letters and numbers, like J7KM-42PX-QT.';
+const UNSURE = 'We couldn’t confirm whether your password changed. Check your connection, then select the button again. If you come back later, try your new password first.';
 
 /**
  * Why what was typed cannot be a code, or ''. Its length alone: the server reads it (recovery-code-rules.js), forgiving
@@ -51,7 +53,7 @@ export function codeRefusal(err) {
         case 'closed':   return is('Codes can’t be used at the moment. Ask the admin directly.');
     }
     if (answer?.status === 404) return is('Your name isn’t on the app’s list for codes yet. Ask the admin directly.');
-    return is('We couldn’t confirm whether your password changed. Check your connection, then select the button again. If you come back later, try your new password first.', null, true);
+    return is(UNSURE, null, true);
 }
 
 /**
@@ -63,10 +65,10 @@ export function codeRefusal(err) {
  *   busy: () => boolean,
  *   hold: (on: boolean) => void,
  *   say: (line: string) => void,
- *   signIn: (name: string, password: string) => Promise<boolean>,
+ *   signIn: (name: string, password: string, isSet: boolean) => Promise<'opened'|'refused'|'failed'>,
  *   redeem?: (name: string, code: string, password: string) => Promise<unknown>,
  * }} deps  `busy`: something of the card's is in flight · `hold`: keep the person and the ways out still while this is ·
- *   `signIn`: the card's ordinary attempt, answering whether it opened the page
+ *   `signIn`: the card's ordinary attempt (`attempt`, login-overlay.js); `isSet`: the password is known to be set, not guessed
  */
 export function wireCodeMode({ overlay, person, triggers, busy, hold, say, signIn, redeem }) {
     // Typed as an input: the card, its form and its buttons are asked for nothing an input lacks.
@@ -135,8 +137,9 @@ export function wireCodeMode({ overlay, person, triggers, busy, hold, say, signI
         if (!name) return ['Choose your name first.', triggers.name()];
         const wrong = codeProblem(codeBox.value);
         if (wrong) return [wrong, codeBox];
-        const weak = validateNewPassword(name, newBox.value, confirmBox.value);
-        return weak ? [weak, newPasswordProblemField(newBox.value, confirmBox.value) === 'confirm' ? confirmBox : newBox] : null;
+        const next = newBox.value.trim(), confirm = confirmBox.value.trim();   // as they are judged and sent
+        const weak = validateNewPassword(name, next, confirm);
+        return weak ? [weak, newPasswordProblemField(next, confirm) === 'confirm' ? confirmBox : newBox] : null;
     }
 
     /**
@@ -169,41 +172,53 @@ export function wireCodeMode({ overlay, person, triggers, busy, hold, say, signI
         }
     }
 
+    /** Is the card still up, and still this person's? If not, an answer is not theirs to read. @param {string} name */
+    const theirs = (name) => overlay.isConnected && person().name === name;
+
+    /** Say a refusal, with the keyboard on the box it is about. @param {ReturnType<typeof codeRefusal>} refused @param {boolean} hadFocus */
+    function sayRefused(refused, hadFocus) {
+        const box = refused.at === 'code' ? codeBox : refused.at === 'new' ? newBox : null;
+        showError(refused.line, box);
+        if (box) box.focus();
+        else if (hadFocus && focusStillWith(submit)) submit.focus();
+    }
+
     async function send() {
         if (busy()) return;
         const { name } = person();
-        const code = codeBox.value, password = newBox.value;
+        const code = codeBox.value, password = newBox.value.trim();
         username.value = name;   // for the password manager: whose new password this is
         const stop = problem();
         showError(stop?.[0], stop?.[1]);
         if (stop) { stop[1]?.focus(); return; }
         const hadFocus = document.activeElement === submit;   // a disabled button lets go of the keyboard
         const refused = await ask(name, code, password);
-        // Another person is in the card, or it has gone: this answer is not theirs to read, nor its password theirs to use.
-        if (!overlay.isConnected || person().name !== name || !isOpen()) return;
         const mayBeSet = _unsure?.name === name && _unsure.password === password;
-        // Kept through a refusal that says nothing of the code, such as a fault on the way: it is still not known.
-        if (refused?.unsure) _unsure = { name, password }; else if (!refused || refused.reason === 'code') _unsure = null;
-        if (refused && !(mayBeSet && refused.reason === 'code')) {
-            const box = refused.at === 'code' ? codeBox : refused.at === 'new' ? newBox : null;
-            showError(refused.line, box);
-            if (box) box.focus();
-            else if (hadFocus && focusStillWith(submit)) submit.focus();
-            return;
-        }
+        // Noted whoever is in the card now, and kept through every refusal: none of them says what became of it.
+        if (refused?.unsure) _unsure = { name, password }; else if (!refused) _unsure = null;
+        // Another person is in the card, or it has gone: this answer is not theirs to read, nor its password theirs to use.
+        if (!theirs(name) || !isOpen()) return;
+        if (refused && !(mayBeSet && refused.reason === 'code')) { sayRefused(refused, hadFocus); return; }
         close();
-        const opened = await signIn(name, password);
-        if (opened || !refused || !overlay.isConnected || person().name !== name || busy()) return;
-        // The code really was wrong: back where it was typed, saying so.
+        const came = await signIn(name, password, !refused);
+        if (came === 'opened' || !refused || !theirs(name) || busy()) return;
+        // Back where it was typed. Refused, the code really was wrong; with no answer, it is still not known.
         open();
         codeBox.value = code; newBox.value = confirmBox.value = password;
-        showError(refused.line, codeBox);
+        if (came === 'refused') { _unsure = null; showError(refused.line, codeBox); } else showError(UNSURE);
     }
 
     byId('loginUseCode').addEventListener('click', open);
     byId('loginUsePassword').addEventListener('click', leave);
     toggle.addEventListener('click', () => { setShown(newBox.type === 'password'); newBox.focus(); });
     byId('loginCodeForm').addEventListener('submit', (/** @type {Event} */ e) => { e.preventDefault(); void send(); });
+    // The return key does what the keyboard labels it. Never the Enter that accepts an input method's suggestion.
+    byId('loginCodeForm').addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
+        const next = e.target === codeBox ? newBox : e.target === newBox ? confirmBox : null;
+        if (e.key !== 'Enter' || e.isComposing || !next) return;
+        e.preventDefault();
+        next.focus();
+    });
 
     return {
         isOpen, leave,

@@ -1057,7 +1057,10 @@ test('operations: a code is asked for by name, shown once in groups, and only a 
     await expect(dialog.locator('.dialog-title')).toHaveText(`Give ${name} a one-time code?`);
     await expect(dialog.getByRole('checkbox', { name: LOST_PHONE.label })).not.toBeChecked();
     await expect(dialog.locator('.dialog-btn-confirm'), 'giving a code destroys nothing').not.toHaveClass(/\bdanger\b/);
+    // It answers when the server does, so a tap already on its way must not press Done on the only copy (overlay-tap.js).
+    const held = page.waitForFunction(() => !!document.querySelector('.give-code-value') && document.body.classList.contains('overlay-arriving'), null, { polling: 'raf' });
     await dialog.getByRole('button', { name: 'Give a code' }).click();
+    await held;
     await expect(dialog.locator('.give-code-value')).toHaveText(CODE);
     expect(sent).toEqual([{ member: name }]);
     await expect(dialog, 'a screen reader spells it').toContainText('The code is J 7 K M, 4 2 P X, Q T.');

@@ -397,6 +397,7 @@ test('an offline or timed-out save offers the escape too — typing again cannot
         setImpl = async () => { throw Object.assign(new Error('no connection'), { code }); };
         const { done } = await openOverlay();
         ids.pwfNew.value = ids.pwfConfirm.value = 'a-real-password-9';
+        ids.pwfCurrent.value = 'miller';   // the second time round is an ordinary open, which asks for it
         enter(ids.pwfConfirm);
         await settle();
         assert.equal(setCalls, 1, `premise: the save was tried (${code})`);

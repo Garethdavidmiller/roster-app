@@ -11,7 +11,7 @@
  * `keepDraftWhenHidden(isDirty, slot)` — for exits nothing can ask about: a copy kept on hide and offered next load
  * (unsaved-draft.js).
  * `onReturnToPage(afterMs, fn)` — a page back in view after `afterMs`.
- * `askBeforeSignOut(isDirty)` — the drawer's `beforeSignOut`, BEFORE anything is released, so Cancel leaves
+ * `askBeforeSignOut(isDirty, isSending?)` — the drawer's `beforeSignOut`, BEFORE anything is released, so Cancel leaves
  * everything as it was.
  * `signOutAndLeave({ to })` — clear the session, then leave WITHOUT this page in the history.
  * `reloadIfRestoredForSomeoneElse()` — reload a page restored by Back, or left open in another tab, whose member is
@@ -32,9 +32,9 @@ import { getAuthSnapshot } from './auth-state.js';
 import { watchIdentityLoss } from './claim-retry.js';
 import { resetNavPanel } from './nav-panel.js';
 import { huddleOpensAsFile } from './doc-dates.js';
-import { confirmDialog, whenHistorySettled } from './overlay.js';
+import { confirmDialog, whenHistorySettled, isPlainClick } from './overlay.js';
 import { writesInFlight } from './slow-save.js';
-import { signInUnderWay } from './unsaved-work.js';
+import { signInUnderWay, serverAtWork, workHeld } from './unsaved-work.js';
 import { heldLockReason } from './calendar-access-core.js';
 
 /**
@@ -71,13 +71,14 @@ export const LEAVE_QUESTION = Object.freeze({
  * …and while a save is still SENDING, which leaving does not stop: somebody who left to be rid of a change would find it
  * saved. (Sign-out has its own, `askBeforeSignOut`: that can lose the save.)
  */
-export const LEAVE_MID_SAVE_QUESTION = Object.freeze({
+const LEAVE_MID_SAVE_QUESTION = Object.freeze({
     ...LEAVE_QUESTION,
     title: 'Leave now?',
     message: 'A change is still saving, and may be saved even if you leave. Anything you haven’t saved will be lost.',
     confirmLabel: 'Leave now',
 });
-const leaveQuestion = () => (writesInFlight() > 0 ? LEAVE_MID_SAVE_QUESTION : LEAVE_QUESTION);
+// …or a CLOUD FUNCTION is at work, which `writesInFlight` does not count: a reset walked away from still happens.
+const leaveQuestion = () => (writesInFlight() > 0 || serverAtWork() ? LEAVE_MID_SAVE_QUESTION : LEAVE_QUESTION);
 
 /**
  * What a move WITHIN a page asks when it would throw unsaved work away (Admin: another week, member or date). The
@@ -117,26 +118,16 @@ function leavesPage(link) {
 }
 
 /**
- * Does this click go somewhere other than this tab — a new tab, window or download, or not the main button? Then
- * there is nothing to ask, and "Leave" could not honour it: the re-click carries no modifier. A click with no
- * `button` (built in code) counts as the main button.
- * @param {MouseEvent} e
- * @returns {boolean}
- */
-function opensElsewhere(e) {
-    return (e.button ?? 0) !== 0 || !!(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey);
-}
-
-/**
  * Ask before a LINK in the drawer, the About panel or the page leaves it with unsaved work. Capture phase on `document`, so it runs
  * before the link's own listeners; on "Leave" it clicks the link again with itself stood aside, so whatever the page
- * hangs on that link still runs.
+ * hangs on that link still runs. A click that opens somewhere else (`isPlainClick`) is not asked about: this page stays,
+ * and "Leave" could not honour it, as the second click carries no modifier.
  * @param {() => boolean} isDirty
  */
 export function askBeforeLeavingByLink(isDirty) {
     let passing = false;
     document.addEventListener('click', (e) => {
-        if (passing || !isDirty() || opensElsewhere(e)) return;
+        if (passing || !isDirty() || !isPlainClick(e)) return;   // a new tab keeps this page, and "Leave" could not honour it
         const link = /** @type {HTMLAnchorElement|null} */ (/** @type {Element} */ (e.target)?.closest?.('a[href]'));
         if (!link || !LEAVING_ZONES.some(zone => link.closest(zone)) || !leavesPage(link)) return;
         e.preventDefault();
@@ -226,22 +217,41 @@ export function onReturnToPage(afterMs, fn) {
 }
 
 /**
+ * Is anything on the page not yet SENT? What is on its way is the question's own first sentence, never "your unsaved
+ * changes" as well. Asked of the parts that report (unsaved-work.js), else of the page. @param {() => boolean} isDirty
+ */
+function notSentYet(isDirty) {
+    const held = workHeld();
+    return held.length ? held.some(w => w.state === 'editing' || w.state === 'failed') : isDirty();
+}
+
+/**
  * The drawer's `beforeSignOut`: ask first with unsaved work, or a SAVE STILL SENDING (a range booking commits in
- * chunks; signed out between them, the rest is refused with nothing on screen to say so). Resolves `false` to cancel,
- * in which case nothing has been released.
+ * chunks; signed out between them, the rest is refused with nothing on screen to say so), or a CLOUD FUNCTION at work,
+ * which signing out does not stop. Resolves `false` to cancel, in which case nothing has been released.
  * @param {() => boolean} isDirty
+ * @param {() => boolean} [isSending]  for a page whose save can be under way with no write out yet (it reads first)
  * @returns {() => Promise<boolean>}
  */
-export function askBeforeSignOut(isDirty) {
+export function askBeforeSignOut(isDirty, isSending = () => writesInFlight() > 0) {
     return async () => {
         // A TITLE ON EACH (untitled, the dialog's accessible name is its whole message), AND THE CONSEQUENCE STATED.
-        if (writesInFlight() > 0) {
+        if (isSending()) {
             // Both facts when both are true.
-            const dirty = isDirty();
+            const dirty = notSentYet(isDirty);
             const alsoDirty = dirty ? ' Your unsaved changes on this page will be lost too.' : '';
             return confirmDialog({
                 title: 'Sign out now?',
                 message: `A change is still saving — if you sign out now it may be lost.${alsoDirty}`,
+                confirmLabel: 'Sign out', cancelLabel: dirty ? 'Keep editing' : 'Stay signed in', danger: true,
+            });
+        }
+        // NOT "it may be lost": the server finishes it, and what goes is the answer (a one-time code is shown only once).
+        if (serverAtWork()) {
+            const dirty = notSentYet(isDirty);
+            return confirmDialog({
+                title: 'Sign out now?',
+                message: `A change is still being made. It carries on if you sign out, but you won’t see whether it worked.${dirty ? ' Your unsaved changes on this page will be lost.' : ''}`,
                 confirmLabel: 'Sign out', cancelLabel: dirty ? 'Keep editing' : 'Stay signed in', danger: true,
             });
         }
