@@ -289,6 +289,8 @@
 }
 .speed-dual-label { text-align: center; color: var(--text-mid); font-size: var(--type-badge); font-weight: 700; }
 
+/* With nothing to say yet it is on the page and takes no room, so its first item is read out (operations-attention.js). */
+.attn-strip:empty { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 /* The attention strip spans both desktop columns — it indexes cards on each side, so it must not
    sit inside either. (Same breakpoint as the column grid above.) */
 @media (min-width: 1024px) {
@@ -356,7 +358,7 @@
     .error-member { color: var(--text-dark); font-size: inherit; font-weight: 600; }
     .error-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding-left: 48px; }
     .error-chip { padding: 2px 9px; border-radius: var(--radius-pill); line-height: var(--ops-pill-lh); white-space: nowrap; background: white; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-dark); font-size: var(--type-small); font-weight: 600; }
-    .error-chip--seen { background: color-mix(in oklab, var(--orange) 16%, white); box-shadow: none; color: var(--orange-text); font-weight: 700; }
+    .error-chip--seen { border-radius: var(--radius); white-space: normal; background: color-mix(in oklab, var(--orange) 16%, white); box-shadow: none; color: var(--orange-text); font-weight: 700; }
     .error-chip--context, .error-chip--diagnostic { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); }
     .error-chip--resolved, .error-chip--update { background: color-mix(in oklab, var(--green) 12%, white); box-shadow: none; color: var(--success-text); }
     .error-stack-details { margin: 0; padding-left: 48px; }

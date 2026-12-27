@@ -10,7 +10,7 @@
  * From Upload to its answer the card is SHUT: the picker is disabled, a pick that reaches the handler anyway changes
  * nothing, and a second press is ignored. Two uploads for one date would both report success, whichever COMMITS last
  * going live and the other orphaned in Storage, and the first to finish would clear `docUploadInFlight` — Operations'
- * sign that a reload must wait — while the second still runs.
+ * sign that leaving would lose it — while the second still runs.
  *
  * ── A CARD MAY ASK BEFORE IT REPLACES ──
  * An upload for a date already filed REPLACES that document. A card with `replacing` (the Huddle's — the flow files
@@ -25,7 +25,7 @@
 import { formatDayMonthYear, londonDate, formatISO, parseISODate } from './date-format.js';
 import { sessionReady } from './session.js';
 import { isDocxUpload } from './storage-utils.js';
-import { runGatedWrite, unconfirmedWriteLine } from './claim-retry.js';
+import { runGatedWrite, unconfirmedWriteLine, failureAdvice } from './claim-retry.js';
 import { asksReload, offerReload } from './status-text.js';
 
 /**
@@ -39,7 +39,8 @@ const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
 const _cardsUploading = new Set();
 
 /**
- * Is any card between Upload and its answer? Operations holds an update's reload while it is (`_opsBusy`).
+ * Is any card between Upload and its answer? Then leaving Operations would lose it (operations-app.js): an update waits,
+ * and every way off the page asks.
  * @returns {boolean}
  */
 export const docUploadInFlight = () => _cardsUploading.size > 0;
@@ -323,7 +324,7 @@ export function initDocUploadCard(cfg) {
           ? asksReload('Someone else saved a newer file for this date. Reload the page to see it, then upload again only if yours should replace it.')
           : _e?.code === 'upload/unconfirmed'
             ? asksReload('Couldn’t confirm it was saved — the connection dropped. Reload the page to see whether it’s there, and upload again if it isn’t.')
-            : _e?.message === 'SIGNATURE_MISMATCH' ? sigMismatchMsg : 'Upload failed — please try again'), 'err');
+            : _e?.message === 'SIGNATURE_MISMATCH' ? sigMismatchMsg : `Upload failed — ${failureAdvice(_e)}`), 'err');
       uploadBtn.disabled = false;
     } finally {
       uploadBtn.textContent = cfg.btnLabel;

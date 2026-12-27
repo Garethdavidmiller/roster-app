@@ -185,7 +185,7 @@
 /* THE CODE ITSELF, in the pop-up that shows it once (operations-code.js): the figure that is the point, in the information box, big enough
    to read down a phone, with when it runs out under it. */
 .give-code { display: grid; justify-items: center; gap: 2px; padding: 14px 12px 12px; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); text-align: center; }
-.give-code-value { font-size: var(--type-xl); font-weight: 700; letter-spacing: 1px; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--primary-blue); user-select: all; }
+.give-code-value { font-size: var(--type-xl); font-weight: 700; letter-spacing: 1px; text-wrap: balance; font-variant-numeric: tabular-nums; color: var(--primary-blue); user-select: all; }
 .give-code-until { font-size: var(--type-small); color: var(--text-mid); }
 .give-code-warning { margin: 0; }
 /* The page's colour, orange: the About badge and every chosen control all
@@ -260,11 +260,12 @@
     font-size: var(--type-label);
     cursor: pointer;
 }
-#authSetupResult          { display: none; margin-top: 14px; font-size: var(--type-label); }
-#authSetupResult.visible  { display: block; }
+/* Never `display: none`: a live region put on the page with its words already in it is not read out. */
+#authSetupResult       { margin-top: 14px; font-size: var(--type-label); }
+#authSetupResult:empty { margin-top: 0; }
 .auth-result-line  { margin: 0 0 6px; }
 .auth-result-info  { color: var(--primary-blue); }
-.auth-result-error { color: var(--error-text); }
+.auth-result-error { margin: 8px 0 0; color: var(--error-text); }
 
 /* Warning shown when the admin sign-in couldn't be confirmed. Prepended into .container, a grid:
    it spans both desktop columns and keeps the cards' one left edge — the grid gap spaces it.
@@ -315,6 +316,7 @@
 .error-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding-left: 48px; }
 /* Resolve-all toolbar above the error list — one action to clear a post-release spike. */
 .error-log-toolbar { margin: 2px 0 12px; }
+.error-log-toolbar .email-set-error { display: block; margin-top: 6px; }   /* under the button, never wrapped round it */
 /* A reporting card that could not load says so in the error's words colour (operations-reports.js → cardLoadError):
    a class, not an inline style, so the colour is the stylesheet's and the CSP's `style-src` never meets it. */
 .card-load-error { color: var(--error-text); }

@@ -328,10 +328,54 @@ test('operations error log: "Resolve all shown" retries the row that failed, not
         b0.res(); b1.rej(new Error('e2e: refused')); b2.res();                       // e1 genuinely fails
     });
     const all = page.locator('.error-resolve-all-btn');
-    await expect(all).toHaveText("✗ 1 didn’t resolve — try again");
-    await all.click();
+    await expect(page.locator('.error-log-toolbar [role="alert"]')).toHaveText('2 resolved. 1 didn’t resolve — check your connection and try again.');
+    await expect(all).toHaveText('✓ Resolve all shown (1)');
+    await all.press('Enter');
     await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__E2E.calls.slice(4).map((/** @type {any} */ c) => c.id)),
         { message: 'the retry must be for the row that failed' }).toEqual(['e1']);
+    await expect(page.locator('.error-log-toolbar [role="alert"]'), 'the last try\'s failure over the new one').toHaveCount(0);
+    // Pressed with the keyboard: the button goes with the list, and the focus had fallen to the page.
+    await page.evaluate(() => { const w = /** @type {any} */ (window); w.__E2E.errorRows = []; w.__E2E.calls.at(-1).res(); });
+    await expect(page.locator('#errorLogContent')).toContainText('No errors recorded');
+    await expect(page.locator('#errorLogContent')).toBeFocused();
+});
+
+test('operations error log: one person who met a fault twice is one person, not "and 1 more"', async ({ page }) => {
+    await stubErrorLog(page, ['t1', 't2'].map(id => ({ id, message: 'met twice', page: 'admin.html', memberName: 'A. Haexample' })));
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html#error-log');
+    await expect(page.locator('.error-row .error-chip--seen')).toHaveText('Seen 2 times · 1 person');
+    await expect(page.locator('.error-who')).toHaveText('A. Haexample');
+});
+
+// "✗ Failed — try again" stood on the button for three seconds and was gone, and never said why.
+test('operations error log: a Resolve that fails says why beside it, for as long as it is true', async ({ page }) => {
+    await stubErrorLog(page, ERR_ROWS);
+    await holdResolves(page);
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html#error-log');
+    const row = page.locator('.error-row').first(), resolve = row.locator('.error-resolve-btn');
+    await resolve.press('Enter');
+    await page.evaluate(() => /** @type {any} */ (window).__E2E.calls[0].rej(Object.assign(new Error('no'), { code: 'permission-denied' })));
+    await expect(row.locator('[role="alert"]')).toHaveText('Couldn’t resolve this — you may have been signed out. Please sign in again.');
+    await expect(resolve).toHaveText('✓ Resolve');
+    await expect(resolve).toBeFocused();
+    await resolve.press('Enter');
+    await expect(row.locator('[role="alert"]')).toHaveCount(0);
+});
+
+test('operations error log: a fault half resolved says how many of its reports are left', async ({ page }) => {
+    await stubErrorLog(page, ['h1', 'h2', 'h3'].map(id => ({ id, message: 'the same fault', page: 'admin.html' })));
+    await holdResolves(page);
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html#error-log');
+    const heading = page.locator('.error-group-label--open');
+    await expect(heading).toHaveText('Waiting on you · 1 (3 reports)');
+    await page.locator('.error-row .error-resolve-btn').click();
+    await page.evaluate(() => { const c = /** @type {any} */ (window).__E2E.calls; c[0].res(); c[1].rej(new Error('no')); c[2].rej(new Error('no')); });
+    await expect(page.locator('.error-row [role="alert"]')).toHaveText('Couldn’t resolve these — check your connection and try again.');
+    await expect(heading).toHaveText('Waiting on you · 1 (2 reports)');
+    await expect(page.locator('.error-row .error-resolve-btn')).toHaveText('✓ Resolve all 2');
 });
 
 test('operations error log: a batch failure that the row\'s own Resolve made good is not reported', async ({ page }) => {
@@ -391,12 +435,15 @@ test('operations error log: the same fault from three people is one row, and its
     const row = page.locator('.error-row').first();
     await expect(row).toHaveAttribute('data-page', 'admin');
     await expect(row.locator('.error-chip--seen')).toHaveText('Seen 3 times · 2 people, 1 unnamed');
-    await expect(row.locator('.error-others')).toHaveText(' and 2 more');
+    await expect(row.locator('.error-others'), 'one other name, and one session that gave none').toHaveText(' and 2 more');
+    // The chip and "Resolve all shown" count reports; the heading counted rows and seemed to disagree with both.
+    await expect(page.locator('.error-group-label--open')).toHaveText('Waiting on you · 2 (4 reports)');
     await row.locator('.error-resolve-btn').click();
     await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__E2E.calls.map((/** @type {any} */ c) => c.id)).then(ids => ids.sort()),
         { message: 'every report of the fault is resolved, not only the row\'s first' }).toEqual(['w1', 'w2', 'w3']);
     await page.evaluate(() => { for (const c of /** @type {any} */ (window).__E2E.calls) c.res(); });
     await expect(row).toHaveClass(/error-row--resolved/);
+    await expect(page.locator('.error-group-label--open')).toHaveText('Waiting on you · 1');
     await expect(page.locator('.error-resolve-all-btn')).toHaveText('✓ Resolve all shown (1)');
 });
 

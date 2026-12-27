@@ -68,8 +68,8 @@
     border: 1px solid var(--success-green-border);
     margin-bottom: 14px;
 }
-/* UNREADABLE — a PDF cell normaliseShift couldn't parse (UNKNOWN|). Skip-only: surfaced so a
-   garbled real shift isn't silently dropped, but never written. Its row wears the page's one decision
+/* UNREADABLE — a PDF cell normaliseShift couldn't parse (UNKNOWN|). Surfaced so a garbled real shift isn't
+   silently dropped; written only once the admin answers it (roster-entry-control.js). Its row wears the page's one decision
    colour, as a conflict does, and a skipped, set-aside or refused row recedes onto the sunken surface:
    both are Satin's rules (the end of operations-reports.css), the set-aside one after the decision one. */
 .review-shift-unreadable { font-size: var(--type-small); font-weight: 600; }

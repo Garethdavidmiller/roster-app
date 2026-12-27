@@ -23,6 +23,7 @@
  */
 import { isForbiddenOnSunday } from './override-utils.js';
 import { isSunday } from './date-format.js';
+import { andList } from './status-text.js';
 /** @typedef {'' | 'rest' | 'setRest' | 'christmas' | 'start'} LeftAlone */
 
 /**
@@ -59,12 +60,11 @@ export function bulkAppliedLine(applied, skipped, fmt, whose = 'their') {
     const did = `${applied} day${applied !== 1 ? 's' : ''} set below, not saved yet.`;
     if (!skipped.length) return did;
     const of = (/** @type {string} */ w) => skipped.filter(s => s.why === w).map(s => fmt(s.date));
-    const list = (/** @type {string[]} */ a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0]);
     const rest = of('rest'), setRest = of('setRest'), xmas = of('christmas'), start = of('start'), parts = [];
     if (of('sunday').length) parts.push('Sunday skipped (not a contracted day)');
-    if (rest.length) parts.push(`${list(rest)} skipped: ${rest.length > 1 ? 'rest days' : 'a rest day'} on the base roster, so nothing is recorded`);
-    if (setRest.length) parts.push(`${list(setRest)} skipped: set as ${setRest.length > 1 ? 'rest days' : 'a rest day'} by a saved change, so nothing is recorded`);
-    if (xmas.length) parts.push(`${list(xmas)} skipped: the station is closed, so nothing is recorded`);
-    if (start.length) parts.push(`${list(start)} skipped: before ${whose} start date, so nothing is recorded`);
+    if (rest.length) parts.push(`${andList(rest)} skipped: ${rest.length > 1 ? 'rest days' : 'a rest day'} on the base roster, so nothing is recorded`);
+    if (setRest.length) parts.push(`${andList(setRest)} skipped: set as ${setRest.length > 1 ? 'rest days' : 'a rest day'} by a saved change, so nothing is recorded`);
+    if (xmas.length) parts.push(`${andList(xmas)} skipped: the station is closed, so nothing is recorded`);
+    if (start.length) parts.push(`${andList(start)} skipped: before ${whose} start date, so nothing is recorded`);
     return `${did}\n${parts.join('.\n')}.`;   // a line each: together they ran to five
 }

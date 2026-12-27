@@ -42,6 +42,7 @@ import { MOVE_WORDS as W, KIND_WORDS, tileDates, movingWords, headline, holidayW
     undoAsk, undoneWords, changedWords, clerksList, rowWords } from './al-line-move-words.js';
 import { el } from './operations-al-save.js';
 import { confirmDialog } from './overlay.js';
+import { goToAnswer } from './card-collapse.js';
 import { unconfirmedWriteLine } from './claim-retry.js';
 
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
@@ -81,7 +82,6 @@ export function initLineMoveCard() {
     if (!people.length) return;
     card.hidden = false;
     who.textContent = movingWords(people.map(p => ({ name: p.member.name, from: p.from })));
-    feedback.tabIndex = -1;
     /** @type {MoveRecord[]} */ let kept = [];
 
     /** @param {string[]} lines @param {'ok'|'err'|'working'} tone */
@@ -176,7 +176,7 @@ export function initLineMoveCard() {
             said = { lines: [...said.lines, W.recheckFailed], ok: false };
         } finally { lock(false); }
         say(said.lines, said.ok ? 'ok' : 'err');
-        feedback.focus();
+        goToAnswer(feedback);
     }
 
     /** @param {import('./al-line-move-save.js').Sent} sent @param {string} name @param {string} what */

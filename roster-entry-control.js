@@ -36,7 +36,7 @@ import { escapeHtml as esc } from './html-utils.js';
 import { TYPES, PILL_TYPES } from './admin-shift-types.js';
 import { manualCellValue, isForbiddenOnSunday, composeOtherValue, isRestShift, christmasDayName, OTHER_FLAVOURS } from './override-utils.js';
 import { normaliseCellValue, isZeroLengthRange, cellOf } from './roster-cell-rules.js';
-import { restOverRest, answerIsBase, CHRISTMAS_DECIDES } from './roster-review-states.js';
+import { restOverRest, answerIsBase, restClearsUpload, CHRISTMAS_DECIDES } from './roster-review-states.js';
 
 /** @typedef {import('./roster-review-states.js').CellState} CellState */
 /** @typedef {import('./roster-review-states.js').EntryDraft} EntryDraft */
@@ -61,6 +61,8 @@ const Q_OTHER = 'Which kind of Other day?';
  */
 const Q_SWAP = 'A rest day on the base roster. Was it a swapped working day?';
 const HINT_SWAP_ASK = 'Answer the question above \u2014 nothing is saved for this day until you do.';
+/** …where a reading picked before the entry was opened is still the answer. */
+const HINT_SWAP_ASK_PICKED = 'Answer the question above \u2014 until you do, the reading you chose is what will be saved.';
 const HINT_SWAP_YES = '\u2713 this day will be saved, as a swapped working day';
 const HINT_SWAP_NO  = 'A rest day \u2014 nothing will be recorded for this day.';
 /** Leave or an absence on 25 or 26 December from 2026 is never asked about and never recorded: the app's Christmas
@@ -70,6 +72,8 @@ const HINT_CHRISTMAS = `The ${CHRISTMAS_DECIDES} \u2014 nothing is recorded for 
 const HINT_REST_AS_BASE = '\u2713 A rest day on the base roster too \u2014 nothing new is recorded for this day.';
 /** …and so is any entry equal to the base roster's own day (`answerIsBase`). */
 const HINT_SAME_AS_BASE = '\u2713 The same as the base roster \u2014 nothing new is recorded for this day.';
+/** …which, over a record already saved there, is Save taking that record off (`collectRosterWrites`). */
+const HINT_CLEARS = ' The entry saved there now is cleared.';
 
 /**
  * An UNREADABLE row's tag — its words and style — from its state. ONE rule for the first draw (roster-review-rows.js)
@@ -79,7 +83,7 @@ const HINT_SAME_AS_BASE = '\u2713 The same as the base roster \u2014 nothing new
  */
 export function unreadableTag(st) {
     if (st?.chosen === 'entered' && st.entered) return { text: 'Your entry', cls: 'act-choice' };
-    if (entryLeftAsRest(st)) return { text: 'Not recorded', cls: 'act-none' };
+    if (st && entryLeftAsRest(st)) return restClearsUpload(st) ? { text: 'Will clear', cls: 'act-choice' } : { text: 'Not recorded', cls: 'act-none' };
     if (typeof st?.chosen === 'number' && st.options?.[st.chosen]) return { text: 'Your choice', cls: 'act-choice' };
     return { text: 'Couldn’t read', cls: 'act-read' };
 }
@@ -87,7 +91,7 @@ export function unreadableTag(st) {
 /** What an unread cell's note says: how it was answered, or what to do. @param {CellState} st */
 export function unreadNote(st) {
     if (st.chosen === 'entered' && st.entered) return '\u2713 you entered the shift below';
-    return entryLeftAsRest(st) ? 'a rest day \u2014 nothing is recorded' : 'check the paper roster, or enter it below';
+    return entryLeftAsRest(st) ? `a rest day \u2014 ${restClearsUpload(st) ? 'the earlier upload\u2019s entry is cleared' : 'nothing is recorded'}` : 'check the paper roster, or enter it below';
 }
 
 /**
@@ -194,6 +198,7 @@ export function toggleEntry(rowEl, btn, key, st, open) {
         anchor.insertAdjacentHTML('afterend', entryControlHtml(key, st, cellOf(key).date));
     }
     btn.classList.toggle('is-open', open);
+    btn.setAttribute('aria-expanded', String(open));
 }
 
 /**
@@ -232,6 +237,7 @@ export function paintUnreadableRow(rowEl, st) {
         btn.textContent = String(entered ? btn.dataset.done : btn.dataset.idle);
         btn.classList.toggle('is-chosen', entered);
         btn.classList.toggle('is-open', !!st.draft?.open);
+        btn.setAttribute('aria-expanded', String(!!st.draft?.open));
         btn.setAttribute('aria-pressed', String(entered));
     }
     const hint = rowEl.querySelector('.roster-entry-hint');
@@ -266,9 +272,11 @@ function draftValue(d, st) {
 function entryHint(d, st) {
     const { value, error } = draftValue(d, st);
     if (value && st?.christmas && draftRestGuarded(d, st)) return HINT_CHRISTMAS;
-    if (value && draftAsksSwap(d, st)) return d.swap === 'yes' ? HINT_SWAP_YES : d.swap === 'no' ? HINT_SWAP_NO : HINT_SWAP_ASK;
-    if (value && restOverRest(value, st?.baseShift)) return HINT_REST_AS_BASE;
-    if (value && answerIsBase(normaliseCellValue(value, st.baseShift, /** @type {string} */ (st.date)).display, st.baseShift, /** @type {string} */ (st.date))) return HINT_SAME_AS_BASE;
+    if (value && draftAsksSwap(d, st)) return d.swap === 'yes' ? HINT_SWAP_YES : d.swap === 'no' ? `${HINT_SWAP_NO}${restClearsUpload(st) ? HINT_CLEARS : ''}`
+        : typeof st.chosen === 'number' ? HINT_SWAP_ASK_PICKED : HINT_SWAP_ASK;
+    const clears = st?.savedId ? HINT_CLEARS : '';
+    if (value && restOverRest(value, st?.baseShift)) return `${HINT_REST_AS_BASE}${clears}`;
+    if (value && answerIsBase(normaliseCellValue(value, st.baseShift, /** @type {string} */ (st.date)).display, st.baseShift, /** @type {string} */ (st.date))) return `${HINT_SAME_AS_BASE}${clears}`;
     if (value) return HINT_DONE;
     // `composeOtherValue`'s own "no flavour yet" message names Spare, which the week editor offers and this does not.
     if (!d.flavour && d.type === 'other') return HINT_FLAVOUR;
@@ -304,15 +312,19 @@ export function entryClick(el, st) {
 export function commitEntry(s) {
     const d = s.draft || {};
     const raw = draftValue(d, s).value;
-    if (!raw) { s.entered = null; if (s.chosen === 'entered') s.chosen = null; return; }
+    if (!raw) { s.entered = null; if (s.chosen === 'entered' || s.chosen === 'free') s.chosen = null; return; }
     // An UNREADABLE row always carries its date (computeCellStates).
     const n = normaliseCellValue(raw, s.baseShift, /** @type {string} */ (s.date));
     // An absence on a base rest day: written only when answered "swapped", as covering a swapped-in working day
-    // (`swapped` → replacedType at the save, as a GUARDED row's answer is). Unanswered or "rest day" writes nothing,
-    // and nor does Christmas Day or Boxing Day (owner decision).
+    // (`swapped` → replacedType at the save, as a GUARDED row's answer is). "Rest day" is that row's answer too, 'free',
+    // which only takes an earlier upload's entry off; Christmas Day and Boxing Day write nothing (owner decision). Each
+    // is an ANSWER, so a reading picked before it goes: the row said "Not recorded" over a shift Save then wrote.
+    // Unanswered writes nothing of its own.
     if (n.guarded === 'rest-day') {
-        if (d.swap === 'yes' && !s.christmas) { s.entered = { value: raw, display: raw, guarded: null, swapped: true }; s.chosen = 'entered'; }
-        else { s.entered = null; if (s.chosen === 'entered') s.chosen = null; }
+        if (d.swap === 'yes' && !s.christmas) { s.entered = { value: raw, display: raw, guarded: null, swapped: true }; s.chosen = 'entered'; return; }
+        s.entered = null;
+        if (d.swap === 'no' || s.christmas) s.chosen = s.christmas ? null : 'free';
+        else if (s.chosen === 'entered' || s.chosen === 'free') s.chosen = null;
         return;
     }
     s.entered = n;

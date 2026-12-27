@@ -32,9 +32,9 @@
  *   because resetting again is harmless. A bare "Try again" would imply nothing had happened.
  *
  * ── A SENTENCE, OR MARKUP ──
- * `endpointSentence` and `isMarkup` are the page's ONE reading of an error body, for Set up accounts and Document
- * links too: the endpoint's own `{ error }` sentence is shown as written, an error page from in front of the function
- * never is.
+ * `endpointSentence` and `isMarkup` are the page's ONE reading of an error body, and `answeredLine` its one sentence of
+ * why, for Set up accounts and Document links too: the endpoint's own `{ error }` sentence is shown as written, an error
+ * page from in front of the function never is, nor is "Forbidden — admin claim required".
  */
 import { isFetchTimeout, serverRefusal, serverAnswer } from './fetch-timeout.js';
 import { RESET_NOT_SENT } from './account-calls.js';
@@ -80,6 +80,22 @@ export function endpointSentence(body) {
     return line && !isMarkup(line) ? line : '';
 }
 
+/** The server refuses anybody it does not see as the admin (401, 403), in words for a programmer. @param {{ status: number }|null} refused */
+export const isSignInRefusal = (refused) => !!refused && (refused.status === 401 || refused.status === 403);
+
+/**
+ * Why a request the server ANSWERED failed, to follow "Couldn’t …: ", its full stop included; '' when nothing answered,
+ * so the caller speaks of the connection.
+ * @param {unknown} err  what the request threw @returns {string}
+ */
+export function answeredLine(err) {
+    const answered = serverAnswer(err);
+    if (!answered) return '';
+    if (isSignInRefusal(answered)) return 'this page is no longer signed in as the admin. Sign out, sign back in, then try again.';
+    const line = endpointSentence(answered.body).replace(/[.\s]+$/, '');
+    return line ? `${line}.` : `the server answered ${answered.status}. Try again in a few minutes.`;
+}
+
 const MAY_HAVE_LANDED = 'It may still have gone through — their password may already be their surname, and they may already be signed out on every device.';
 
 /**
@@ -115,6 +131,10 @@ export function resetFailure(name, err) {
         return { retry: false, note: unconfirmed(name, `The reset for ${name} was sent, but the server didn’t answer in time.`) };
     }
     const refused = serverRefusal(err);
+    if (isSignInRefusal(refused)) {
+        return { retry: false, note: { title: 'The reset was refused',
+            message: `This page is no longer signed in as the admin, so ${name}’s password has not changed.\n\nSign out, sign back in, then reset ${name}’s password.` } };
+    }
     if (refused) {
         return { retry: false, note: { title: 'The reset was refused', message: isMarkup(refused.reason)
             ? `The server answered ${refused.status} without a reason this page can show. Nothing was reset.` : refused.reason } };

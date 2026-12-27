@@ -147,7 +147,7 @@ Written/read by: `savePasswordSetAt` / `getPasswordStatus` (owner) in `firebase-
 ```
 memberName   Must match teamMembers[n].name exactly — used as the document ID
 requestedAt  Firestore server timestamp — when they last asked
-count        int — asks since the admin last cleared the row (so "asked 3 times" is visible)
+count        int — asks since the row last went: the admin's Clear, or a code or a reset that answered it (so "asked 3 times" is visible)
 provisioned  boolean — whether a Firebase account exists at all. false ⇒ the remedy is Set up
              accounts, NOT Reset. The login overlay must never distinguish these two (it would leak
              which names are provisioned); the admin's own card has no such constraint.

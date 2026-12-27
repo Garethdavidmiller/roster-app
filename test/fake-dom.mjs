@@ -106,6 +106,8 @@ import { parseHTML } from '../test-fixtures/vendor/linkedom-0.18.15.mjs';   // v
         && !(el.closest('details:not([open])') && !el.matches('summary'));
     const elementProto = Object.getPrototypeOf(proto('button'));   // HTMLElement
     const { focus: linkedomFocus, blur: linkedomBlur } = elementProto;
+    // Scrolling needs a layout: a page may ask for it here, and nothing moves.
+    elementProto.scrollIntoView = function scrollIntoView() {};
     elementProto.focus = function focus() {
         if (!takesFocus(this)) return;
         /** @type {any} */ (this.ownerDocument)._fakeDomActive = this;

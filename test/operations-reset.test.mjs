@@ -16,7 +16,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resetQuestion, resetFailure, resetOutcome, LOST_PHONE, endpointSentence, isMarkup } from '../operations-reset.js';
+import { resetQuestion, resetFailure, resetOutcome, LOST_PHONE, endpointSentence, isMarkup, answeredLine } from '../operations-reset.js';
 import { FETCH_TIMEOUT_CODE } from '../fetch-timeout.js';
 import { buildAccountCalls } from '../account-calls.js';
 import { createRowLedger, paintCode } from '../operations-account-row.js';
@@ -60,6 +60,20 @@ test('a refusal names its reason and offers no Retry; markup is never shown as a
     const page = resetFailure(NAME, answered(404, '<!doctype html><title>Not Found</title>'));
     assert.equal(page.retry, false);
     assert.equal(page.note?.message, 'The server answered 404 without a reason this page can show. Nothing was reset.');
+});
+
+// "Forbidden — admin claim required" was read out to the admin, who has never heard of a claim.
+test('a refusal of the sign-in itself is said in words, for a reset and every "Couldn’t …" on the page', () => {
+    for (const status of [401, 403]) {
+        const err = new Error(`Server responded ${status}: {"error":"Forbidden — admin claim required"}`);
+        const { retry, note } = resetFailure('A. Member', err);
+        assert.equal(retry, false);
+        assert.match(note.message, /^This page is no longer signed in as the admin, so A\. Member’s password has not changed\.\n\nSign out, sign back in, then /);
+        assert.equal(answeredLine(err), 'this page is no longer signed in as the admin. Sign out, sign back in, then try again.');
+    }
+    assert.equal(answeredLine(new Error('Server responded 409: {"error":"Their account is disabled."}')), 'Their account is disabled.');
+    assert.equal(answeredLine(new Error('Server responded 404: <!doctype html>')), 'the server answered 404. Try again in a few minutes.');
+    assert.equal(answeredLine(new TypeError('Failed to fetch')), '', 'nobody answered, so it is the connection\'s to say');
 });
 
 test('a 503 and a 500 answered in a sentence are shown as written, beside Retry', () => {

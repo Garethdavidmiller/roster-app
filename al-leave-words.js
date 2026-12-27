@@ -23,16 +23,13 @@ import { formatWeekdayDate, formatDayMonthYear, NO_DATE, parseISODate } from './
 import { londonDayOf, paidByYearBefore } from './al-leave-file.js';
 import { isTimeRange, parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
 import { USE_A_LEAVE_DAY } from './admin-week-collect.js';
-import { asksReload } from './status-text.js';
+import { asksReload, andList } from './status-text.js';
 
 /** "Tue 24 February 2026": always with the year, because the sheet runs into the next. @param {string} iso */
 export const dayLabel = iso => formatWeekdayDate(parseISODate(iso), true);
 
 /** @param {number} n @param {string} one @param {string} many */
 const plural = (n, one, many) => (n === 1 ? one : many);
-/** "a, b and c". @param {string[]} xs */
-export const andList = xs => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
-
 /**
  * What the SHEET says about a day.
  * @param {string} foundIn @param {string} kind

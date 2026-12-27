@@ -183,6 +183,19 @@ test('operations: a roster save still sending keeps its button, whatever is touc
 
 // Whole-app review, Oct 2026: a pre-v24.48 duplicate manual record outranks an import, so "Use new
 // roster" — which deleted only the record the review showed — left the copy to resurface over it.
+// The receipt stands under a review that has just closed, so the page was left screens away from it. Safari's engine moves
+// the keyboard without the page, which is why the eye is asked for here and not only the focus.
+test('operations: a roster Save\'s answer, and a new read\'s progress, come to the reader', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await seedSession(page, 'G. Miller');
+    await openRosterReview(page);
+    await page.locator('#rosterApplyBtn').click();
+    const receipt = page.locator('#rosterApplyFeedback');
+    await expect(receipt).toContainText('Done');
+    await expect(receipt).toBeFocused();
+    await expect(receipt).toBeInViewport();
+});
+
 test('operations: "Use new roster" also clears an older manual copy of the day', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await seedSession(page, 'G. Miller');

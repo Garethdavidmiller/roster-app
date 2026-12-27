@@ -55,6 +55,7 @@ const card = await import('../operations-roster-upload.js');
 const { teamMembers, getBaseShift } = await import('../roster-data.js');
 const { formatDisplay } = await import('../admin-period-dates.js');
 const { IMPORT_CHANGED_CODE } = await import('../roster-import-save.js');
+const { detectShiftedRow } = await import('../roster-alignment.js');
 const { SIGNED_OUT_CODE, UNCONFIRMED_CODE, UNCONFIRMED_LINE } = await import('../claim-retry.js');
 
 // ── The week, and members found by the shape of their base week ─────────────────────────────────────────────
@@ -247,6 +248,33 @@ describe('Save sends exactly the ticked rows, as roster-import records', () => {
         assert.deepEqual([week(), moved], ['2026-07-11', 1]);
     });
 
+    // The receipt is under a review that has just closed, screens from where the page then stands: nobody saw it.
+    test('the answer to a Save, and to a read asked for from a review, takes the reader and the keyboard to it', async () => {
+        await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
+        /** @type {string[]} */ const scrolled = [];
+        for (const id of ['rosterApplyFeedback', 'rosterParseFeedback']) $(`#${id}`).scrollIntoView = () => { scrolled.push(id); };
+        await tap($('#rosterApplyBtn'));
+        assert.match($('#rosterApplyFeedback').textContent, /^Done/, 'premise');
+        assert.equal(doc.activeElement?.id, 'rosterApplyFeedback');
+        assert.deepEqual(scrolled, ['rosterApplyFeedback'], 'Safari moves the keyboard there and leaves the page where it was');
+        await read(parseOf([row(A, { [TUE]: '06:05-14:05' })]));
+        assert.equal(doc.activeElement?.id, 'rosterReviewLabel', 'premise: a good read goes to its review');
+        answer = () => ({ ok: false, status: 503, json: async () => ({ error: 'The reader is busy.' }) });
+        await tap($('#rosterParseBtn'));
+        assert.equal(doc.activeElement?.id, 'rosterParseFeedback');
+        assert.ok(scrolled.includes('rosterParseFeedback'));
+    });
+
+    test('a PDF chosen for the next grade while this review was open is still there after its Save', async () => {
+        await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
+        await choose({ name: 'dispatch.pdf', size: 2048 });
+        await tap($('#rosterApplyBtn'));
+        assert.match($('#rosterApplyFeedback').textContent, /^Done/, 'premise');
+        assert.equal($('#rosterFileInput').files[0]?.name, 'dispatch.pdf');
+        assert.ok($('#rosterFileName').classList.contains('visible'));
+        assert.equal($('#rosterParseBtn').disabled, false, 'chosen, named, and nothing to press');
+    });
+
     test('a saved review is closed and cannot be saved twice', async () => {
         await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
         await tap($('#rosterApplyBtn'));
@@ -354,6 +382,16 @@ describe('each person’s section', () => {
 
 // ── 2. THE REVIEW'S CONTROLS change what Save writes ─────────────────────────────────────────────────────────
 describe('a tick, Skip all and a conflict choice reach the Save', () => {
+    test('each row, and each person’s Skip all, says whose day it is: "Save this change" alone is said thirty times over', async () => {
+        await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
+        assert.equal(rowOf(A, TUE).getAttribute('role'), 'group');
+        assert.equal(rowOf(A, TUE).getAttribute('aria-label'), `${A.name}, Tue 16 Jun`);
+        const skip = sectionOf(A).querySelector('.roster-skip-all-btn');
+        assert.equal(skip.getAttribute('aria-label'), `Skip all for ${A.name}`);
+        await tap(skip);
+        assert.deepEqual([skip.textContent, skip.getAttribute('aria-label')], ['Restore', `Restore ${A.name}`]);
+    });
+
     test('unticking a row drops it from the Save, and ticking it again puts it back', async () => {
         await read(parseOf([row(A, { [TUE]: NEW_TIME, [WED]: NEW_TIME })]));
         const tick = rowOf(A, TUE).querySelector('.roster-tick');
@@ -600,7 +638,7 @@ describe('the review says what the read could not vouch for', () => {
         await read(parseOf([row(A, { [TUE]: NEW_TIME })], { crossCheck: 'unavailable' }));
         assert.deepEqual(notes(), ['⚠ These days couldn’t be double-checked automatically — compare each one with the PDF before saving, or read the roster again.']);
         await read(parseOf([row(A, { [TUE]: NEW_TIME })], { crossCheck: 'partial' }));
-        assert.deepEqual(notes(), ['⚠ Some days couldn’t be double-checked automatically — compare those days with the PDF before saving.']);
+        assert.deepEqual(notes(), ['⚠ Some days couldn’t be double-checked automatically, and the app can’t say which — compare every day below with the PDF before saving.']);
         await read(parseOf([row(A, { [TUE]: NEW_TIME })], { crossCheck: 'not-applicable' }));
         assert.deepEqual(notes(), [], 'a grid-placed read needs no cross-check note');
     });
@@ -718,6 +756,24 @@ describe('a row the PDF’s own grid refused, and a read the breaker refuses', (
         $('#rosterApplyBtn').disabled = false; $('#rosterApplyBtn').hidden = false;
         await tap($('#rosterApplyBtn'));
         assert.equal(committed.length, 0, 'a refused read was written');
+    });
+
+    // A week lined up with each person's pattern a day early. Read from the PDF's own table, it says so again however often
+    // it is read: the banner and the button sent the admin round that loop.
+    test('a shifted week the PDF’s own table placed is stopped or unticked the same, and nothing sends the admin to read it again', async () => {
+        const shifted = (/** @type {any} */ m) => { const b = baseWeek(m); return row(m, Object.fromEntries(WEEK.slice(0, 6).map((d, i) => [d, b[WEEK[i + 1]]]))); };
+        const drifting = onReview.filter(m => detectShiftedRow(m, shifted(m).shifts, WEEK) === 'left');
+        assert.ok(drifting.length >= 4, 'premise: enough patterns that can be told a day out');
+        await read(parseOf([shifted(drifting[0])], { crossCheck: 'not-applicable' }));
+        assert.match(sectionOf(drifting[0]).querySelector('.roster-shift-warning').textContent, /so it may be a real change\. Check each day against the PDF and tick only what you have confirmed\.$/);
+        await read(parseOf(drifting.slice(0, 4).map(shifted), { crossCheck: 'not-applicable' }));
+        assert.match($('.roster-alignment-stop').textContent, /reading it again will say the same/);
+        assert.equal($('#rosterApplyBtn').hidden, true, 'still refused');
+        assert.equal($('#rosterCancelBtn').textContent, 'Upload a different file');
+        const reads = sent.length;
+        await tap($('#rosterCancelBtn'));
+        assert.equal(sent.length, reads, 'and it does not read it again');
+        assert.equal(doc.activeElement?.id, 'rosterFileInput', 'the picker, screens above, is where it leads');
     });
 
     test('"Read the roster again" on a refused read sends the same file again', async () => {

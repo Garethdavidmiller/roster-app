@@ -452,6 +452,17 @@ test('operations: App speed says how many opens were left before they were usabl
     await expect(line).toHaveText('10 opens were left before they were usable — 10% of opens this month. 6 had waited over 3s. Most on Calendar (6).');
 });
 
+// "Most on Calendar (4)" of ten, with three other pages at two each: most were somewhere else.
+test('operations: App speed names no page as "most" unless more than half the lost opens were there', async ({ page }) => {
+    await page.addInitScript(() => {
+        const samples = Object.fromEntries([['calendar', 4], ['paycalc', 2], ['admin', 2], ['settings', 2]].map(([p, n]) => [`30_12|${p}|leftBeforeReady|lt500ms|browser|android`, n]));
+        window.__E2E = { ...(window.__E2E || {}), getDocData: { 'analytics/perf_': { samples: { ...samples, '30_12|calendar|ready|lt500ms|standalone|ios': 90 } } } };
+    });
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html');
+    await expect(page.locator('#pageSpeedContent .speed-note--left').first()).toHaveText('10 opens were left before they were usable — 10% of opens this month.');
+});
+
 test('operations: App speed times each document, and says what never appeared', async ({ page }) => {
     await page.addInitScript(() => {
         const samples = {
@@ -591,6 +602,8 @@ test('operations usage: a failed sign-in-stats call leaves the rest of the card 
     // failed cost us that section and nothing else.
     await expect(page.locator('#usageContent .usage-stats')).toHaveCount(1);
     await expect(page.locator('#usageContent')).toContainText('Page popularity');
+    // The folded row falls back to this count, and it is of devices: "12 this month" under "how many people" read as people.
+    await expect(page.locator('#usageStatusChip')).toHaveText(/^\d[\d,]* devices? this month$/);
     // And no "Couldn't load usage" retry state — the card itself did not fail.
     await expect(page.locator('#usageContent')).not.toContainText('Couldn’t load the usage figures');
 });

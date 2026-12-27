@@ -87,7 +87,7 @@ export const CARD_TIPS = {
             // The server reads the DEPLOYED roster-members.json, so a press before the starter's release is live
             // creates nothing.
             { icon: '👤', html: 'Run this when someone <strong>joins</strong> — once the app update that adds them to the roster has gone live. That update is made by whoever looks after the app’s code; before it there is no login for this to make.' },
-            { icon: '🚪', html: 'Tick <strong>“Disable accounts for anyone no longer on the roster”</strong> and run it when someone <strong>leaves</strong> — their account is disabled so they can no longer sign in.' },
+            { icon: '🚪', html: 'Tick <strong>“Disable accounts for anyone no longer on the roster”</strong> when someone <strong>leaves</strong>, then select <strong>Set up accounts</strong>. Nobody is switched off yet: it names who would be. Check the names, then select <strong>Confirm</strong>, and their account is disabled so they can no longer sign in.' },
         ]}],
     },
     'document-links': {
@@ -165,7 +165,7 @@ export const CARD_TIPS = {
             { icon: '🛑', html: 'A row that says <strong>their code was stopped</strong> means five wrong codes were typed for them, so that code no longer works. It may have been a slip, or somebody else trying. Speak to them, then give another.' },
             { icon: '🆕', html: 'A row saying <strong>“No account yet”</strong> means there is no account for them yet, so a code has nothing to open. Run <strong>Set up accounts</strong> instead.' },
             { icon: '🚫', html: 'A row saying <strong>“Account disabled”</strong> means the account is switched off, so a code would not let them in. Run <strong>Set up accounts</strong> instead: it switches the account back on with their surname as the password, and signs them out.' },
-            { icon: '🧹', html: '<strong>Clear</strong> removes the row once you have dealt with it. If they ask again it comes back, with the count showing how many times.' },
+            { icon: '🧹', html: 'Giving a code takes the row away by itself. <strong>Clear</strong> is for one you have dealt with another way. If they ask again it comes back, with the count showing how many times.' },
         ]}],
     },
     'account-status': {

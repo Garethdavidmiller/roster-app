@@ -15,6 +15,17 @@
 export const scrollMotion = () => (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 
 /**
+ * Take the reader to an answer that landed off their screen: the eye, the keyboard and a screen reader. BOTH moves,
+ * because Safari's `focus()` does not scroll to a box that is only focusable from code.
+ * @param {HTMLElement} el
+ */
+export function goToAnswer(el) {
+    el.tabIndex = -1;
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: 'center', behavior: scrollMotion() });
+}
+
+/**
  * Wire up a collapsible card header: a click toggles .open on the body and (optionally) the chevron, with
  * keyboard (Enter/Space) and ARIA support. A no-op if the header or body is not found.
  * @param {string} headerId

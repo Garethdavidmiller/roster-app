@@ -312,7 +312,8 @@ describe('what the admin is told is what the engine decided (cal-docs-12, cal-do
             'That file isn’t a valid PDF or Word document — please choose the original file'],
         ['the file is not what its name says, on a card with its own words for it', new Error('SIGNATURE_MISMATCH'), { sigMismatchMsg: 'That isn’t a PDF.' },
             'That isn’t a PDF.'],
-        ['anything else', new Error('boom'), {}, 'Upload failed — please try again'],
+        ['no signal', Object.assign(new Error('retry limit'), { code: 'storage/retry-limit-exceeded' }), {}, 'Upload failed — check your connection and try again.'],
+        ['refused as nobody it knows', Object.assign(new Error('no'), { code: 'storage/unauthorized' }), {}, 'Upload failed — you may have been signed out. Please sign in again.'],
     ])) {
         test(`a refused upload is worded for what happened: ${what}`, async (t) => {
             t.mock.method(console, 'error', () => {});
