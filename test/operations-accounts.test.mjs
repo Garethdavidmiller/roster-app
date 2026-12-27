@@ -303,7 +303,7 @@ describe('the page\'s re-read waits for what is still out', () => {
         statuses = RESET;
         await card.refresh();
         assert.equal(rowOf(), before, 'the list was redrawn under a reset still being sent');
-        assert.ok(workHeld().some(w => w.name === 'a password reset' && w.state === 'saving'), 'its answer is on this card alone: an update\'s reload waits for it');
+        assert.ok(workHeld().some(w => w.name === 'a password reset' && w.state === 'server'), 'its answer is on this card alone: an update\'s reload waits for it');
         assert.match(rowOf().querySelector('.acct-pw').textContent, /Own/);
         resetNext.resolve({ revoked: true, notified: true });
         await pressed; await drain();
@@ -592,7 +592,7 @@ describe('Give a code', () => {
         await drain();
         assert.equal(btn().textContent, 'Making a code…');
         assert.equal(btn().disabled, true, 'a second press would replace the code being read out');
-        assert.ok(workHeld().some(w => w.name === 'a one-time code' && w.state === 'saving'), 'an update\'s reload would throw the code away');
+        assert.ok(workHeld().some(w => w.name === 'a one-time code' && w.state === 'server'), 'an update\'s reload would throw the code away');
         codeNext.resolve({ ...CODE });
         await pressed; await drain();
         assert.match(asked[0].title, new RegExp(`Give ${WHO.replace('.', '\\.')} a one-time code\\?`));

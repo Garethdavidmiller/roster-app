@@ -269,10 +269,10 @@ let _dialogSeq = 0;
  * @param {string} [o.defaultValue]        - initial input value (prompt)
  * @param {string} [o.placeholder]         - input placeholder (prompt)
  * @param {number} [o.maxLength]           - input maxlength (prompt)
- * @param {{ label: string, hint?: string }} [o.option] - one unticked box under the message (`confirmWithOption`)
+ * @param {{ label: string, hint?: string, checked?: boolean }} [o.option] - one box under the message (`confirmWithOption`)
  * @param {(input: HTMLInputElement|null, box: HTMLInputElement|null) => any} o.resultOnConfirm
  * @param {{ label: string }} [o.other]     - a quiet second choice under the buttons (`confirmWithOption`)
- * @param {unknown} [o.resultOnOther]       - for that choice
+ * @param {(box: HTMLInputElement|null) => unknown} [o.resultOnOther] - for that choice
  * @param {any}     o.resultOnCancel       - for the Cancel button
  * @param {any}     o.resultOnDismiss      - for a dismissal: the backdrop, Escape, Android Back
  * @returns {Promise<any>}
@@ -326,7 +326,7 @@ function _openDialog(o) {
         }
 
         // The option, inside a <label> so the whole row is its touch target. Named by its label alone and DESCRIBED by
-        // its hint. It starts unticked: the variant has to be chosen, never inherited.
+        // its hint. It starts unticked unless the caller hands back an answer: the variant is chosen, never assumed.
         /** @type {HTMLInputElement|null} */
         let box = null;
         if (o.option) {
@@ -334,7 +334,7 @@ function _openDialog(o) {
             row.className = 'dialog-option';
             box = document.createElement('input');
             box.type = 'checkbox';
-            box.checked = false;                 // said, not assumed, so a test can hold it
+            box.checked = o.option.checked === true;   // said, not assumed, so a test can hold it
             const name = document.createElement('span');
             name.id = `mybDlgOpt${seq}`;
             name.textContent = o.option.label;
@@ -425,7 +425,7 @@ function _openDialog(o) {
         const confirmAndClose = () => answer(() => o.resultOnConfirm(input, box));
         confirmBtn.addEventListener('click', confirmAndClose);
         cancelBtn.addEventListener('click', () => answer(() => o.resultOnCancel));
-        otherBtn?.addEventListener('click', () => answer(() => o.resultOnOther));
+        otherBtn?.addEventListener('click', () => answer(() => o.resultOnOther?.(box)));
         // Enter submits, as in native prompt().
         input?.addEventListener('keydown', e => {
             if (e.key === 'Enter') { e.preventDefault(); confirmAndClose(); }
@@ -467,18 +467,19 @@ export function confirmDialog({ message, title, confirmLabel = 'OK', cancelLabel
  * `confirmDialog` with ONE option: an unticked box under the message, for a variant the asker must choose on purpose
  * (Operations → Reset's "Their phone is lost or stolen"). A SEPARATE function, so `confirmDialog` keeps its boolean.
  *
- * `option` is the box as it stood when confirm was pressed, and FALSE on Cancel or a dismissal whatever it showed: a
- * caller can never act on a choice nobody confirmed. Focus opens on the box, where Enter does nothing.
+ * `option` is the box as it stood when a choice was pressed, and FALSE on Cancel or a dismissal whatever it showed: a
+ * caller can never act on a choice nobody confirmed. `option.checked` starts it ticked, for a question asked again. Focus
+ * opens on the box, where Enter does nothing.
  *
  * `other` is a second, quieter way to do the same job, under the buttons (Operations → "Reset to their surname
- * instead"). It confirms nothing: it resolves `{ confirmed: false, other: true }`, and the caller asks ITS question.
+ * instead"). It confirms nothing: it resolves `{ confirmed: false, option, other: true }`, and the caller asks ITS question.
  * @param {object} opts
  * @param {string}  opts.message
  * @param {string} [opts.title]
  * @param {string} [opts.confirmLabel='OK']
  * @param {string} [opts.cancelLabel='Cancel']
  * @param {boolean} [opts.danger=false]
- * @param {{ label: string, hint?: string }} opts.option - the box's label, and one line on what ticking it changes
+ * @param {{ label: string, hint?: string, checked?: boolean }} opts.option - the box's label, and one line on what ticking it changes
  * @param {{ label: string }} [opts.other]
  * @returns {Promise<{ confirmed: boolean, option: boolean, other?: boolean }>}
  */
@@ -488,7 +489,7 @@ export function confirmWithOption({ message, title, confirmLabel = 'OK', cancelL
         message, title, confirmLabel, cancelLabel, danger, option, other,
         withInput: false,
         resultOnConfirm: (_input, box) => ({ confirmed: true, option: !!box?.checked }),
-        resultOnOther: { ...declined, other: true },
+        resultOnOther: (box) => ({ confirmed: false, option: !!box?.checked, other: true }),
         resultOnCancel: declined,
         resultOnDismiss: declined,
     });

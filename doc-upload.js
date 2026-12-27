@@ -27,6 +27,7 @@ import { sessionReady } from './session.js';
 import { isDocxUpload } from './storage-utils.js';
 import { runGatedWrite, unconfirmedWriteLine, failureAdvice } from './claim-retry.js';
 import { asksReload, offerReload } from './status-text.js';
+import { focusStillWith } from './two-tap.js';
 
 /**
  * THE document upload cap, in MB — edit it here only. `npm run generate:copies` writes it into storage.rules and
@@ -258,14 +259,18 @@ export function initDocUploadCard(cfg) {
         : 'That date is in the future — choose today or an earlier date.', 'err');
       return;
     }
+    const hadFocus = document.activeElement === uploadBtn;   // a disabled button lets go of the keyboard
     uploadBtn.disabled = true;
     _setUploading(true);
+    /** The keyboard back where the next act is: Upload again, or the next file once this one has gone. */
+    const handBack = () => { if (hadFocus && focusStillWith(uploadBtn)) (uploadBtn.disabled ? fileInput : uploadBtn).focus({ preventScroll: true }); };
     /** Nothing was sent: say why and open the card again, the file still picked. @param {string} words @param {'err'} [tone] */
     const notSent = (words, tone) => {
       _say(words, tone);
       uploadBtn.disabled = false;
       uploadBtn.textContent = cfg.btnLabel;
       _setUploading(false);
+      handBack();
     };
     if (!(await _mayReplace(date))) {
       notSent(`Not uploaded — the ${cfg.noun || 'document'} already filed for ${formatDayMonthYear(parseISODate(date))} is unchanged.`);
@@ -329,6 +334,7 @@ export function initDocUploadCard(cfg) {
     } finally {
       uploadBtn.textContent = cfg.btnLabel;
       _setUploading(false);
+      handBack();
     }
   });
 }

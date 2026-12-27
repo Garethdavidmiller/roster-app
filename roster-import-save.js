@@ -191,7 +191,7 @@ export async function saveRosterWrites(toWrite, currentUser, shown = new Map()) 
                 }
                 // Its own queued saves first (header): every record this part deletes OR writes is asked, because an
                 // older queued write of ours to one it only writes would land after it. Only one still queued waits
-                // (claim-retry.js → ownWritesSentFor).
+                // (own-writes.js → ownWritesSentFor).
                 const touched = [...deletes.map(({ id }) => doc(db, COLLECTIONS.overrides, id)), ...sets.map(({ ref }) => ref)];
                 if (!(await whenOwnWritesSentFor(touched))) {
                     throw Object.assign(new Error(UNSENT_SAVES_DETAIL), { code: 'unavailable', unsent: true });

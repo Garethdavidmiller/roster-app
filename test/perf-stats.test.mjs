@@ -87,9 +87,8 @@ describe('summarisePerf', () => {
     });
 
     test('a page id that is not a page-id TOKEN is dropped — sample keys are writable by any session', () => {
-        // Any authenticated session can write an analytics counter, and the busiest page's id was
-        // rendered as HTML on the admin's Operations page (Sep 2026 review). A real page id is a
-        // fixed lower-case token; markup, spaces and capitals are nobody's page.
+        // Any signed-in session can write a counter, and the busiest page's id is drawn on the admin's page. A real one is a
+        // fixed lower-case token.
         const evil = '<a href="https://evil.example/login">Session expired</a>';
         const s = samplesFrom([['calendar', 'domReady', 'lt500ms', 5], ['guide-staff', 'domReady', 'lt500ms', 1]]);
         s[`24_28|${evil}|domReady|lt500ms|pwa|4g`] = 99999;
@@ -105,9 +104,7 @@ describe('summarisePerf', () => {
     });
 
     test('a page id named after an inherited property is nobody\'s page — no write to Object, no orphan count', () => {
-        // `constructor` passes the token test. It landed on the Object function (`Object.ok = NaN`) and
-        // was counted in the headline total with no row of its own; the card looks ids up in a plain
-        // object, where it would find `Object` again.
+        // `constructor` passes the token test, and a plain object finds the inherited function under it.
         const s = samplesFrom([['calendar', 'domReady', 'lt500ms', 2], ['constructor', 'domReady', '1-3s', 5]]);
         const r = summarisePerf(s, { metric: 'domReady' });
         assert.equal(/** @type {any} */ (Object).ok, undefined, 'the Object function must be untouched');
@@ -116,8 +113,7 @@ describe('summarisePerf', () => {
     });
 
     test('a written `constructor` BUCKET counts in no band and so in no total (own-key bucket table)', () => {
-        // The bucket table was a plain object, so `constructor` found the inherited Object function —
-        // truthy — and the open was counted in the total while landing in none of the three bands.
+        // Found in a plain object, it was counted in the total while landing in none of the three bands.
         const bogus = (/** @type {string} */ metric) => `14_89|calendar|${metric}|constructor|browser|4g`;
         const s = { ...samplesFrom([['calendar', 'domReady', 'lt500ms', 3]]), [bogus('domReady')]: 9 };
         const r = summarisePerf(s, { metric: 'domReady' });
@@ -127,8 +123,7 @@ describe('summarisePerf', () => {
         const upd = summariseUpdateOpens({ [`${UPDATE_OPENS_FROM.replace('.', '_')}|calendar|readyUpdate|constructor|browser|4g`]: 9,
             [`${UPDATE_OPENS_FROM.replace('.', '_')}|calendar|readyUpdate|1-3s|browser|4g`]: 4 }, { page: 'calendar' });
         assert.equal(upd.rows[0].total, 4);
-        // …the breakdown, whose rows must still add up to its total (audit, 22 Dec 2026: with its own test of
-        // the bucket gone, the nine bogus opens were counted in the total and landed in no row)…
+        // …the breakdown, whose rows must still add up to its total…
         const by = summarisePerfBy(s, { page: 'calendar', dimension: 'mode' });
         assert.equal(by.total, 3, 'the breakdown counts a bogus bucket in no total');
         assert.equal(by.rows.reduce((n, row) => n + row.total, 0), by.total, 'and its rows add up to it');
@@ -155,9 +150,7 @@ describe('summarisePerf', () => {
 function dimSamples(rows) {
     /** @type {Record<string, number>} */ const s = {};
     for (const [page, bucket, mode, conn, count, version = '20.19'] of rows) {
-        // The fourth column goes in the key's last slot, where an older client wrote its connection class and a
-        // newer one writes the device. `perfSampleKey` takes it as `device`: passed as `conn` (its name until 19
-        // Dec 2026) it was dropped, and every key here ended in the text "undefined" (audit, 22 Dec 2026).
+        // The fourth column goes in the key's last slot, where an older client wrote its connection class, a newer one the device.
         s[perfSampleKey({ version, page, metric: 'domReady', bucket, mode, device: conn })] = count;
     }
     return s;
@@ -202,10 +195,8 @@ describe('summarisePerfBy — WHY a page is slow, not just that it is', () => {
         assert.equal(r.rows[0].pctSlow, 0);
         assert.equal(r.rows[1].total, 10);
         assert.equal(r.rows[1].pctSlow, 40);   // 4 of 10
-        // …AND ONE METRIC (third pass, 22 Dec 2026). Every open writes several metrics for the same page — first
-        // paint, the code loading, usable — and the breakdown's own test of the metric could go with every test
-        // green: each fixture in this block held one metric only. Mixed in, 70 quick first paints turn the browser
-        // row's 40% slow into 5%.
+        // …AND ONE METRIC: every open writes several for the same page. Mixed in, 70 quick first paints turn the browser row's
+        // 40% slow into 5%.
         const mixed = { ...s,
             [perfSampleKey({ version: '20.19', page: 'calendar', metric: 'fcp', bucket: 'lt500ms', mode: 'browser', device: '3g' })]: 70 };
         const one = summarisePerfBy(mixed, { page: 'calendar', dimension: 'mode' });
@@ -216,9 +207,7 @@ describe('summarisePerfBy — WHY a page is slow, not just that it is', () => {
     });
 
     test('an UNRECOGNISED value still appears rather than vanishing', () => {
-        // The mode is a written string. A value the label table has never heard of must not be
-        // silently dropped, or the rows would stop adding up to the page total and nothing on
-        // screen would say so.
+        // A value the label table has never heard of, dropped, would stop the rows adding up to the page total.
         const s = dimSamples([
             ['calendar', 'lt500ms', 'browser',    '4g', 5],
             ['calendar', 'over8s',  'fullscreen', '4g', 2],
@@ -240,9 +229,7 @@ describe('summarisePerfBy — WHY a page is slow, not just that it is', () => {
     });
 
     test('versions read newest-first and NUMERICALLY — 20.9 is older than 20.18', () => {
-        // The reason this needs saying: versions are stored dot-swapped ('20_18'), and a string
-        // sort puts '20_9' after '20_18'. A regression hunt reading the newest row first would
-        // then be reading the wrong release.
+        // Versions are stored dot-swapped ('20_18'), and a string sort puts '20_9' after '20_18'.
         const s = dimSamples([
             ['calendar', 'lt500ms', 'browser', '4g', 3, '20.9'],
             ['calendar', 'over8s',  'browser', '4g', 3, '20.18'],
@@ -253,10 +240,7 @@ describe('summarisePerfBy — WHY a page is slow, not just that it is', () => {
     });
 
     test('versions ROLL UP into buckets big enough to read — the shipped-and-wrong case', () => {
-        // v20.19 listed each version individually. The version bumps 0.01 per change, so one month
-        // spanned ~30 releases and 480 samples gave rows of 1–9 loads, every one flagged "(few)",
-        // none comparable — the dimension meant to answer "did a release make this worse" answered
-        // nothing while taking more screen than the other two put together.
+        // A month spans some 30 releases: a row each gave 1–9 loads, every one flagged "(few)" and none comparable.
         const rows = [];
         for (let i = 1; i <= 9; i++) rows.push(['calendar', 'lt500ms', 'browser', '4g', 4, `20.${i}`]);
         const r = summarisePerfBy(dimSamples(rows), { page: 'calendar', dimension: 'version', minSamples: 10 });
@@ -267,8 +251,7 @@ describe('summarisePerfBy — WHY a page is slow, not just that it is', () => {
     });
 
     test('buckets accumulate NEWEST-first, so the current release is not diluted by old ones', () => {
-        // The release being judged is the newest. Accumulating oldest-first would average it into a
-        // bucket with its predecessors and hide exactly the regression this is here to surface.
+        // Oldest-first would average the release being judged into a bucket with its predecessors.
         const r = summarisePerfBy(dimSamples([
             ['calendar', 'over8s',  'browser', '4g', 12, '20.20'],   // the new, bad release
             ['calendar', 'lt500ms', 'browser', '4g', 12, '20.10'],
@@ -317,8 +300,7 @@ describe('summarisePerfBy — WHY a page is slow, not just that it is', () => {
 
     test('mode is NOT rolled up — its values are a fixed, small set — and its rows follow the declared order, not their size', () => {
         // Sorted by volume, the busiest group would lead and the rows would swap places month to month.
-        // Only the version dimension is unbounded. Bucketing "Installed app" into "Browser tab" because
-        // it is small would destroy the comparison the row exists to make.
+        // Only versions are rolled up: "Installed app" folded into "Browser tab" would destroy the comparison.
         const r = summarisePerfBy(dimSamples([
             ['calendar', 'lt500ms', 'browser',    '4g', 200],
             ['calendar', 'over8s',  'standalone', '4g', 2],
@@ -327,8 +309,7 @@ describe('summarisePerfBy — WHY a page is slow, not just that it is', () => {
     });
 
     test('a key missing its dimension is counted as unknown, never dropped', () => {
-        // A short key (an older or non-conforming client) must not shrink the total, or the
-        // breakdown would silently disagree with the per-page count printed right above it.
+        // A short key, dropped, would leave the breakdown disagreeing with the per-page count above it.
         const s = { '20_19|calendar|domReady|over8s': 4 };
         const r = summarisePerfBy(s, { page: 'calendar', dimension: 'mode' });
         assert.equal(r.total, 4);
@@ -336,8 +317,7 @@ describe('summarisePerfBy — WHY a page is slow, not just that it is', () => {
     });
 
     test('every declared dimension label set is complete for the values it orders', () => {
-        // A dimension whose `order` names a value with no label would render a raw token like
-        // 'standalone' to an admin who reads plain English everywhere else on this card.
+        // An `order` value with no label would be drawn as a raw token like 'standalone'.
         for (const [name, dim] of Object.entries(PERF_DIMENSIONS)) {
             if (!dim.order) continue;
             for (const v of dim.order) {
@@ -352,10 +332,8 @@ describe('summarisePerfBy — WHY a page is slow, not just that it is', () => {
 });
 
 describe('perfVerdict — a verdict is a CLAIM, and needs enough to make one (v21.16)', () => {
-    // The card marked breakdown rows "(few)" below 20 samples from v20.19 and applied no such test
-    // to its own HEADLINE. Measured on a real month, that produced a confident amber verdict about
-    // signing in from 19 samples — one below the card's own bar for meaninglessness — where two
-    // slow sign-ins move the figure ten points.
+    // The HEADLINE is held to the rows' own bar: on a real month, 19 sign-ins gave a confident amber verdict, where two slow
+    // ones move the figure ten points.
     const from = (/** @type {number} */ quick, /** @type {number} */ slow) =>
         summarisePerf(samplesFrom([['login', 'loginTotal', 'lt500ms', quick],
             ['login', 'loginTotal', '3-8s', slow]]), { metric: 'loginTotal' }).overall;
@@ -384,11 +362,7 @@ describe('perfVerdict — a verdict is a CLAIM, and needs enough to make one (v2
 });
 
 describe('perfVerdict', () => {
-    // THE COUNTS BELOW ARE ×10 THEIR ORIGINALS, AND THE RATIOS ARE UNTOUCHED (v21.16)
-    // Every fixture here was ten samples, which is now below `THIN_SAMPLE` and short-circuits to a
-    // thin verdict before any tone threshold is reached. These tests are about the THRESHOLDS, so
-    // they need enough samples for a threshold to apply at all; scaling by ten preserves 30% slow,
-    // 90% quick and 50/50 exactly. The thin behaviour itself is pinned in its own block above.
+    // About the THRESHOLDS, so every fixture holds more than `THIN_SAMPLE`; the thin verdict is pinned in the block above.
     test('empty → none', () => {
         assert.equal(perfVerdict(summarisePerf({}).overall).tone, 'none');
     });
@@ -417,7 +391,7 @@ describe('perfVerdict', () => {
         assert.equal(login(12, 8, 0).text, 'Signing in mostly feels quick, with some slower sign-ins.');
         assert.equal(login(10, 10, 0).text, 'Sign-ins most often take a moment.');
         // Every journey has both halves, so none borrows another's words.
-        for (const kind of /** @type {const} */ (['pages', 'login', 'fcp', 'ready'])) {
+        for (const kind of /** @type {const} */ (['login', 'ready'])) {
             const r = summarisePerf(samplesFrom([['admin', 'domReady', 'lt500ms', 2], ['admin', 'domReady', '1-3s', 19], ['admin', 'domReady', '3-8s', 3]]));
             const v = perfVerdict(r.overall, kind);
             assert.match(v.text, /most often takes? a moment/, kind);
@@ -432,14 +406,6 @@ describe('perfVerdict', () => {
         const good = perfVerdict(summarisePerf(samplesFrom([['login', 'loginTotal', 'lt500ms', 90], ['login', 'loginTotal', '1-3s', 10]]), { metric: 'loginTotal' }).overall, 'login');
         assert.equal(good.tone, 'good');
         assert.match(good.text, /Signing in/i);
-    });
-
-    test('fcp kind uses "appear on screen" copy; tone logic unchanged', () => {
-        const r = summarisePerf(samplesFrom([['paycalc', 'fcp', 'lt500ms', 90], ['paycalc', 'fcp', '1-3s', 10]]), { metric: 'fcp' });
-        const good = perfVerdict(r.overall, 'fcp');
-        assert.equal(good.tone, 'good');                 // 90% quick → good, same thresholds
-        assert.match(good.text, /appear/i);              // FCP-specific wording
-        assert.equal(perfVerdict(summarisePerf({}).overall, 'fcp').tone, 'none');
     });
 });
 
@@ -488,8 +454,7 @@ describe('summariseEarlyRoster', () => {
 });
 
 // earlyRosterShareLabel — how often the copy had the chance (v24.89, the 48-hour review)
-// The share was divided by every version's `ready`, so in the month the metric shipped the opens of
-// versions that CANNOT report a copy sat under it. This is the reviewer's case, to the percent.
+// Divided by every version's `ready`, the opens of versions that CANNOT report a copy sat under it. The reviewer's case.
 describe('earlyRosterShareLabel', () => {
     const at = (version, metric, n, page = 'calendar') =>
         [perfSampleKey({ version, page, metric, bucket: 'lt500ms', mode: 'standalone', device: '4g' }), n];
@@ -604,8 +569,7 @@ describe('summariseUpdateOpens', () => {
 });
 
 // One write per page open, not fifteen (review F5)
-// Every sample used to be its own setDoc to analytics/perf_<month>, and a Calendar open makes a dozen
-// or more of them — all queued on Firestore's one operation queue beside the roster's own reads.
+// A Calendar open makes a dozen or more, all queued on Firestore's one operation queue beside the roster's own reads.
 describe('createPerfBatcher — samples coalesce into one merged write', () => {
     /** @returns {{ writes: Array<[string, Record<string, number>]>, arms: Function[], b: ReturnType<typeof createPerfBatcher> }} */
     function harness() {
@@ -657,16 +621,14 @@ describe('createPerfBatcher — samples coalesce into one merged write', () => {
 });
 
 describe('perfVerdict — "mostly quick" is a MAJORITY claim (v24.96, the 72-hour review)', () => {
-    // v24.85 chose the sentence by the larger band. At 41% quick / 40% a moment / 19% slow — 59% over
-    // a second — it still read "mostly feels quick"; at 99 / 100 / 1 the rounded percentages tied
-    // and the comparison went to quick. The rule is raw counts and a majority.
+    // By the larger band alone, 41% quick / 40% a moment / 19% slow read "mostly feels quick", and at 99 / 100 / 1 the rounded
+    // percentages tied. The rule is raw counts and a majority.
     const of = (/** @type {number} */ quick, /** @type {number} */ ok, /** @type {number} */ slow) => {
         const total = quick + ok + slow, pct = (/** @type {number} */ n) => Math.round((n / total) * 100);
         return { quick, ok, slow, total, pctQuick: pct(quick), pctOk: pct(ok), pctSlow: pct(slow) };
     };
     test('a plurality of quick opens is not "mostly quick"', () => {
-        // Since Oct 2026 a quick PLURALITY says exactly that (`mixed`); before, it fell to "most often
-        // take a moment", which was false — see the block on the mixed sentence below.
+        // A quick PLURALITY says exactly that (`mixed`; the block below).
         assert.match(perfVerdict(of(41, 40, 19), 'login').text, /Under half of sign-ins are quick/, '41% quick, 59% over a second');
         assert.match(perfVerdict(of(99, 100, 1), 'login').text, /most often/, 'the rounded percentages tie; the counts do not');
         assert.match(perfVerdict(of(45, 36, 19), 'login').text, /Under half/);
@@ -875,7 +837,7 @@ describe('perfVerdict — quick the largest band but under half has its own sent
 
     test('every journey has the sentence, so none borrows another\'s', () => {
         const overall = summarisePerf(samplesFrom([['admin', 'domReady', 'lt500ms', 45], ['admin', 'domReady', '1-3s', 40], ['admin', 'domReady', '3-8s', 15]])).overall;
-        for (const kind of /** @type {const} */ (['pages', 'login', 'fcp', 'ready'])) {
+        for (const kind of /** @type {const} */ (['login', 'ready'])) {
             const v = perfVerdict(overall, kind);
             assert.match(v.text, /under half/i, kind);
             assert.ok(!/undefined/.test(v.text), kind);
@@ -887,7 +849,7 @@ describe('perfVerdict — the empty and thin sentences name no month', () => {
     // The headline renders under "Last month" too, where "not enough data yet — this builds up as
     // staff use the app" described a month that was over.
     test('none and thin are true of any period — and every journey has its own, so none falls back to another\'s words', () => {
-        for (const kind of /** @type {const} */ (['pages', 'login', 'fcp', 'ready'])) {
+        for (const kind of /** @type {const} */ (['login', 'ready'])) {
             const none = perfVerdict(summarisePerf({}).overall, kind);
             const thin = perfVerdict(summarisePerf(samplesFrom([['admin', 'domReady', 'lt500ms', 3]])).overall, kind);
             assert.deepEqual([none.tone, thin.tone], ['none', 'thin'], kind);

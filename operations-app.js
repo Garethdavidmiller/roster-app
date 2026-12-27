@@ -40,20 +40,24 @@ import { registerServiceWorker, reloadWhenNotBusy } from './sw-register.js';
 import { writesInFlight } from './slow-save.js';
 import { docUploadInFlight } from './doc-upload.js';
 import { initStatusChips } from './operations-status-chips.js';
-import { reportWork, workAtRisk } from './unsaved-work.js';
+import { reportWork, workAtRisk, workHeld } from './unsaved-work.js';
 import { goToCard } from './card-collapse.js';
 
 // The cards whose modules own no page are reported here; the email editor reports itself (operations-accounts.js). A
-// document upload and a Document links run are lost for good by leaving: neither goes on without the page.
-reportWork('the Annual Leave sheet', () => (alSheetUnsaved() ? 'editing' : null));
-reportWork('booked leave on a new line', () => (lineMoveUnsaved() ? 'editing' : null));
+// document upload does not go on without the page; a Document links run does, and only its report is lost.
+/** A leave card's own Save or Undo on its way, or answers it has not sent. @param {boolean|'saving'} held */
+const leaveCardWork = (held) => (held === 'saving' ? held : held ? 'editing' : null);
+reportWork('the Annual Leave sheet', () => leaveCardWork(alSheetUnsaved()));
+reportWork('booked leave on a new line', () => leaveCardWork(lineMoveUnsaved()));
 reportWork('the roster upload', rosterUploadWork);
 reportWork('a document upload', () => (docUploadInFlight() ? 'saving' : null));
-reportWork('Document links', () => (docLinksRequestInFlight() ? 'saving' : null));
+reportWork('Document links', () => (docLinksRequestInFlight() ? 'server' : null));
 
 // WOULD LEAVING THIS PAGE LOSE WORK? `workAtRisk` (unsaved-work.js): whatever a card REPORTS. Every way off the page
 // asks it — sign-out, the logo, the drawer, the unload question, an update's reload. Never a hand-kept list: a card
 // left off it loses its work unasked.
+// SIGN-OUT DURING A SAVE asks page-session.js's own question about it; this is what would be lost AS WELL.
+const lostBesideASave = () => workHeld().some(w => w.state === 'editing' || w.state === 'failed');
 
 /**
  * The coordinator body, called by operations-boot.js (CSP blocks an inline module call), so a test can import this
@@ -97,10 +101,10 @@ export function init() {
         memberName:  currentUser,
         ...navGatesFor(currentUser),   // the pill gates (auth-policy.js)
         onLogoClick: () => openAboutLightbox?.(),
-        onSignOut:   () => signOutAndLeave({ to: './' }), beforeSignOut: askBeforeSignOut(workAtRisk),
+        onSignOut:   () => signOutAndLeave({ to: './' }),
+        beforeSignOut: askBeforeSignOut(() => (writesInFlight() > 0 ? lostBesideASave() : workAtRisk())),
     });
-    // The other ways off the page: the tab, and a drawer or About link (a phone never shows the browser's own
-    // question).
+    // The other ways off the page: the tab, and a drawer or About link (a phone never shows the browser's own question).
     warnOnUnload(workAtRisk);
     askBeforeLeavingByLink(workAtRisk);
 
@@ -240,8 +244,7 @@ export function init() {
     const initResetRequests = createResetRequests({ attention, card: resetRequestsCard });
     initResetRequests();
 
-    // The uploads, the reset and the function reads all need a valid admin token, and each would otherwise fail with
-    // less to say.
+    // Everything here needs a valid admin token, and would otherwise fail with less to say.
     sessionReady.then(ok => {
         if (!ok || getFirebaseAuthError()) {
             const main   = document.querySelector('.container');

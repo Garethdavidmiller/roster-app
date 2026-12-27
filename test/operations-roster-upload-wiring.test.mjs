@@ -268,6 +268,33 @@ describe('Save sends exactly the ticked rows, as roster-import records', () => {
         assert.ok(scrolled.includes('rosterParseFeedback'));
     });
 
+    test('a read that lands while the admin types in another card leaves the keyboard there, and says where the review is', async () => {
+        const other = doc.createElement('input');
+        $('#rosterUploadCard').append(other);
+        /** @type {() => void} */ let land = () => {};
+        const held = new Promise(r => { land = () => r(null); });
+        await choose({ name: 'week-25.pdf', size: 2048 });
+        answer = () => ({ ok: true, status: 200, json: async () => { await held; return parseOf([row(A, { [TUE]: NEW_TIME })]); } });
+        await tap($('#rosterParseBtn'));
+        other.focus();
+        land();
+        await settle();
+        assert.ok($('#rosterReviewSection').classList.contains('visible'), 'premise: the review is drawn');
+        assert.equal(doc.activeElement, other);
+        assert.equal($('#rosterParseFeedback').textContent, 'The roster has been read. Check it below.');
+        await tap($('#rosterCancelBtn'));
+        assert.equal($('#rosterParseFeedback').textContent, '', 'nothing is below to check any more');
+    });
+
+    test('a read refused because the sign-in has gone says so, never the server\'s words for a programmer', async () => {
+        await choose({ name: 'week-25.pdf', size: 2048 });
+        for (const [status, error] of [[403, 'Forbidden — admin claim required'], [401, 'Unauthorised']]) {
+            answer = () => ({ ok: false, status, json: async () => ({ error }) });
+            await tap($('#rosterParseBtn'));
+            assert.equal($('#rosterParseFeedback').textContent, 'Couldn’t read the roster: This page is no longer signed in as the admin. Sign out, sign back in, then try again.');
+        }
+    });
+
     test('a PDF chosen for the next grade while this review was open is still there after its Save', async () => {
         await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
         await choose({ name: 'dispatch.pdf', size: 2048 });

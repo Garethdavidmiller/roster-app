@@ -8,9 +8,10 @@
  * A part reports a STATE, not a yes/no: 'editing' (typed, not yet sent), 'saving' (sent, no answer yet), 'failed'
  * (refused: the work is still only on screen) or 'unconfirmed' (the answer never came: it may have saved, and only
  * the screen says what was sent). Every one of them is lost by leaving. A part with nothing at risk answers null.
+ * 'server' is a Cloud Function at work: it finishes whoever leaves, and only its answer is lost.
  */
 
-/** @typedef {'editing'|'saving'|'failed'|'unconfirmed'} WorkState */
+/** @typedef {'editing'|'saving'|'failed'|'unconfirmed'|'server'} WorkState */
 
 /** Each part's report, by its name. @type {Map<string, () => WorkState|null>} */
 const parts = new Map();

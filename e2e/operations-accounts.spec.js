@@ -1099,6 +1099,28 @@ test('operations: a code that could not be made says why, and Try again asks for
     await expect(dialog.locator('.dialog-title')).toContainText('one-time code?');
 });
 
+// A code lands seconds after the press. Under a list the admin had opened meanwhile, it was covered and held the keyboard, so
+// one Escape, meant for the list, threw away the only copy.
+test('operations: a code that lands under an open list is drawn over it', async ({ page }) => {
+    const { row } = await openForReset(page);
+    /** @type {() => void} */ let land = () => {};
+    await page.route('**/issueRecoveryCode', route => { land = () => { void route.fulfill(CODE_ANSWER()); }; });
+    await row.locator('.btn-acct-code').click();
+    await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
+    await expect(page.locator('.lb-overlay.open')).toHaveCount(0);
+    await page.locator('#acctGradeFilterTrigger').click();
+    await expect(page.locator('.picker-sheet-overlay.open')).toBeVisible();
+    land();
+    const code = page.locator('.give-code-value');
+    await expect(code).toHaveText(CODE);
+    await expect.poll(() => code.evaluate(v => { const r = v.getBoundingClientRect();
+        return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('.lb-overlay') === v.closest('.lb-overlay'); }),
+        'the list was drawn over the code').toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(code).toHaveCount(0);
+    await expect(page.locator('.picker-sheet-overlay.open'), 'one press, one pop-up').toBeVisible();
+});
+
 
 test('operations: Reset asks about a lost phone, unticked, and asks the server for it only when ticked', async ({ page }) => {
     const { sent, row, name } = await openForReset(page, { answer: LANDED });

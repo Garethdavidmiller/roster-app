@@ -30,8 +30,8 @@
  * ── AN UPDATE WAITS WHILE IT IS ON SCREEN; UNSAVED ANSWERS ASK BEFORE THE PAGE IS LEFT ──
  * `alSheetBusy()` — a check, Save or Undo runs, an answer is on screen, or something is unsaved — holds an update's
  * reload (operations-app.js): forty people's differences are a long read. `alSheetUnsaved()` is narrower — a tick or
- * an answer that writes, or a Save or Undo running — and is what every way off the page asks about: a check saves
- * nothing, so asking about one would be untrue. While a Save or Undo runs every control is locked.
+ * an answer that writes, or a Save or Undo running ('saving') — and is what every way off the page asks about: a check
+ * saves nothing, so asking about one would be untrue. While a Save or Undo runs every control is locked.
  *
  * A new input takes the answer off the screen, not the admin's answers: the next review takes those that still apply.
  * Only Clear forgets them, and it asks first.
@@ -42,8 +42,9 @@ import { londonDate, formatISO } from './date-format.js';
 import { readMemberRecords, readUploadLogs, CACHED_READ } from './al-leave-save.js';
 import { readAllowanceRows, ALLOWANCES_CACHED } from './al-allowance-read.js';
 import { setAllowanceFigures, ALLOWANCE_YEARS } from './al-allowance-figures.js';
-import { createReview, finishPendingLog, alSaveUnsaved, forgetReview, el } from './operations-al-save.js';
+import { createReview, finishPendingLog, alSaveUnsaved, alSaveWorking, forgetReview, el } from './operations-al-save.js';
 import { confirmDialog } from './overlay.js';
+import { goToAnswer } from './card-collapse.js';
 import { offerReload } from './status-text.js';
 import { readLeaveFile, describeRefusal, leaveFileAgeDays, LEAVE_FILE_MAX_AGE_DAYS, LEAVE_FILE_MAX_BYTES } from './al-leave-file.js';
 import { compareLeaveFile, leaveRecordability, NEEDS_A_LOOK } from './al-leave-compare.js';
@@ -64,8 +65,8 @@ export function alSheetBusy() {
     return _checking || _shown || alSaveUnsaved();
 }
 
-/** What leaving the page asks about (header). */
-export const alSheetUnsaved = alSaveUnsaved;
+/** What leaving the page asks about (header). @returns {boolean|'saving'} */
+export const alSheetUnsaved = () => (alSaveWorking() ? 'saving' : alSaveUnsaved());
 
 /** Everyone on the sheet the app can record leave for. @param {import('./al-leave-file.js').LeaveFile} file */
 const namesToRead = file => file.people.map(p => p.name).filter(n => leaveRecordability(teamMembers.find(m => m.name === n), file.year) === null);
@@ -112,8 +113,6 @@ export function initAlSheetCard(opts = {}) {
     /** Bumped by every new input; a read or check from an older one is dropped (header). */
     let generation = 0;
     let locked = false;
-    // Focused after a Save, so a reader at the foot of a long list is taken to the receipt.
-    feedback.tabIndex = -1;
 
     const sync = () => { checkBtn.disabled = _checking || locked || !(fileText ?? paste.value.trim()); };
     /** @param {string[]} lines @param {'ok'|'warn'|'note'|'err'|'working'} tone */
@@ -260,8 +259,9 @@ export function initAlSheetCard(opts = {}) {
             const text = fileText ?? paste.value;
             if (!text.trim()) { say(receipt, tone); return; }
             await check(text, { receipt, tone, records });
-            feedback.focus();
+            goToAnswer(feedback);
         },
+        toLine: () => goToAnswer(feedback),
         // The Save asks the copy's age again when it is pressed.
         today,
     };

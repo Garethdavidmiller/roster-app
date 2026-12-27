@@ -688,17 +688,27 @@ describe('confirmDialog — a dismissal, a button, and a second tap during the f
         });
     }
 
-    test('a second choice confirms nothing: it says it was the one pressed, never the box, and a dismissal never says it', async () => {
+    test('a second choice confirms nothing: it says it was the one pressed and how the box stood, and a dismissal says neither', async () => {
         const asked = await openWithOption({ other: { label: 'Reset to their surname instead' } });
         const other = find(asked.overlay, 'dialog-other');
         assert.equal(other.textContent, 'Reset to their surname instead');
         asked.box.checked = true;
         other.fire('click');
-        assert.deepEqual(await asked.result(), { confirmed: false, option: false, other: true });
+        assert.deepEqual(await asked.result(), { confirmed: false, option: true, other: true });
         const left = await openWithOption({ other: { label: 'x' } });
         left.escape();
         assert.deepEqual(await left.result(), { confirmed: false, option: false });
         assert.equal(find((await openWithOption()).overlay, 'dialog-other'), null, 'a question with none has no spare button');
+    });
+
+    test('a box the caller hands back ticked starts ticked, and still counts for nothing on Cancel', async () => {
+        const again = await openWithOption({ option: { ...OPTION, checked: true } });
+        assert.equal(again.box.checked, true);
+        again.cancel.fire('click');
+        assert.deepEqual(await again.result(), { confirmed: false, option: false });
+        const kept = await openWithOption({ option: { ...OPTION, checked: true } });
+        kept.confirm.fire('click');
+        assert.deepEqual(await kept.result(), { confirmed: true, option: true });
     });
 
     test('the box is named by its label, described by its hint, ticked by its whole row, and takes the first focus', async () => {

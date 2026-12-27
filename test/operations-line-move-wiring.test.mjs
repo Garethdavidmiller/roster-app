@@ -173,6 +173,21 @@ test('a day ticked to give back stays ticked through Check again, and through so
     assert.deepEqual(leaveOf(other), []);
 });
 
+// Leaving asks "your unsaved changes will be lost": untrue of a check, and of a save on its way it is page-session.js's to say.
+test('a check on its way is nothing unsaved, a save on its way is "saving", and a day answered is unsaved', async () => {
+    const click = new (/** @type {any} */ (globalThis).Event)('click', { bubbles: true });
+    $('#lineMoveCheckBtn').dispatchEvent(click);
+    assert.deepEqual([card.lineMoveBusy(), card.lineMoveUnsaved()], [true, false]);
+    await settle();
+    await untick(toAdd[0]);
+    assert.equal(card.lineMoveUnsaved(), true);
+    /** @type {unknown[]} */ const during = [];
+    fs.onCommit = () => { during.push(card.lineMoveUnsaved()); };
+    await press('line-move-save');
+    assert.deepEqual(during, ['saving']);
+    assert.equal(card.lineMoveUnsaved(), false);
+});
+
 test('an Undo of a day left that was never a day to add leaves nothing "unsaved" behind', async () => {
     const other = swapped.member.name;
     await check();

@@ -28,6 +28,7 @@ import { computeCellStates, RDW_PREFIX, isRdwEncoded, stripRdw, isUnknownEncoded
 import { reviewRow } from './roster-review-rows.js';
 import { formatDisplay } from './admin-period-dates.js';
 import { offerReload } from './status-text.js';
+import { isSignInRefusal } from './operations-reset.js';
 import { confirmDialog } from './overlay.js';
 import { goToAnswer, scrollMotion } from './card-collapse.js';
 import { SIGNED_OUT_CODE, UNCONFIRMED_CODE, UNCONFIRMED_LINE, signedOutLine } from './claim-retry.js';
@@ -126,6 +127,11 @@ export function parseFailureLine(err, { online, elapsedMs, wasHidden }) {
     if (unreachable) return 'Couldn’t reach the server — check your internet connection or try again later.';
     return 'Reading the PDF took longer than expected. The PDF may be large — try again, or check your connection.';
 }
+
+/** The server does not see this page as the admin any more: its own words for that ("Forbidden — …") are a programmer's. */
+const SIGNED_OUT_LINE = 'This page is no longer signed in as the admin. Sign out, sign back in, then try again.';
+/** A read that landed while the admin was at work elsewhere on the page. */
+const READ_DONE_LINE = 'The roster has been read. Check it below.';
 
 /**
  * The same for a refusal with no words of its own: `parseRosterPDF`'s own are JSON with a sentence, so a non-JSON
@@ -271,6 +277,15 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
     };
     // The drawn review's own refresh, for a failed Save, which is outside it. Replaced by every draw.
     let refreshShownOutcome = () => {};
+    /** The review off the screen, nothing of it kept, and nothing above it still pointing at it. */
+    const closeReview = () => {
+        reviewSection.classList.remove('visible');
+        _parsedResult = null;
+        _cellStates   = null;
+        if (parseFeedback.textContent === READ_DONE_LINE) parseFeedback.textContent = '';
+    };
+    /** A read can take a minute, so its answer takes the keyboard only from where the admin waited, never from a box elsewhere. */
+    const waitedHere = () => [document.body, parseBtn, parseFeedback, applyFeedback].some(el => el === document.activeElement);
     // `_readWeek` is set from the press until the read and its safety check settle. `_saving` comes first: the review
     // stays on screen, holding its writes, until the Save settles.
     _workAtRisk = () => {
@@ -423,10 +438,10 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 });
                 if (!response.ok) {
                     const errData = await response.json().catch(() => ({}));
-                    // The server's message is written for the admin; a body with no words gets the status's.
+                    // The server's words are for the admin, but for a refused sign-in; a body with none gets the status's.
                     const words = typeof errData.error === 'string' ? errData.error : '';
                     throw Object.assign(new Error(words || `Server error (${response.status})`),
-                        { adminLine: words || statusFailureLine(response.status) });
+                        { adminLine: isSignInRefusal(response) ? SIGNED_OUT_LINE : words || statusFailureLine(response.status) });
                 }
                 // THE BODY IS INSIDE THE BOUND TOO: `fetch` resolves on the headers, so a timer cleared there leaves
                 // a stalled body on "Reading…" for ever.
@@ -441,7 +456,10 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             parseFeedback.textContent = '';
 
             _cellStates = computeCellStates(_parsedResult, existingOverrides);
+            const here = waitedHere();
             renderReviewTable(_parsedResult, _cellStates);
+            // A screen reader is told, and the review scrolls into view — or it is only said.
+            if (here) { reviewLabel.tabIndex = -1; reviewLabel.focus(); } else parseFeedback.textContent = READ_DONE_LINE;
 
         } catch (err) {
             console.error('[RosterUpload] Parse failed:', err);
@@ -463,8 +481,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 parseFeedback.textContent = `Couldn’t read the roster: ${userMsg}`;
                 parseFeedback.className   = 'huddle-feedback huddle-feedback--err';
             }
-            // A read takes a minute or two, so the admin may be anywhere on the page: only where they waited.
-            if (document.activeElement === parseFeedback || document.activeElement === document.body) goToAnswer(parseFeedback);
+            if (waitedHere()) goToAnswer(parseFeedback);
         } finally {
             document.removeEventListener('visibilitychange', noteLeft);
             // The spinner must never outlive the attempt, on any path.
@@ -483,9 +500,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         if (!(await reviewMayGo())) return;
         // On a refused read the button DOES what its label says, rather than clearing the chosen PDF.
         const again = [...(_cellStates?.values() ?? [])].some(st => st.rosterBlocked) && !placedByTable(_parsedResult) && !!fileInput.files?.length;
-        reviewSection.classList.remove('visible');
-        _parsedResult = null;
-        _cellStates   = null;
+        closeReview();
         applyFeedback.textContent = '';
         applyFeedback.className   = 'huddle-feedback';
         if (again) { parseBtn.click(); return; }
@@ -525,10 +540,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             applyFeedback.textContent = doneLine(applied, dups, refused);
             applyFeedback.className   = 'huddle-feedback huddle-feedback--ok';
 
-            // So it cannot be applied twice.
-            reviewSection.classList.remove('visible');
-            _parsedResult = null;
-            _cellStates   = null;
+            closeReview();   // so it cannot be applied twice
             // The next grade's file, if the admin has already chosen it, stays.
             if (fileInput.files?.[0] === _parsedFile) {
                 fileInput.value = '';
@@ -556,9 +568,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                     }
                     applyFeedback.textContent = refusalLine(_applyErr.days, { savedEarlier: _applyErr.savedEarlier, redrawn: true, left: collectRosterWrites(_cellStates).length });
                 } catch {
-                    reviewSection.classList.remove('visible');
-                    _parsedResult = null;
-                    _cellStates   = null;
+                    closeReview();
                     applyFeedback.textContent = refusalLine(_applyErr.days, { savedEarlier: _applyErr.savedEarlier });
                     applyBtn.textContent = 'Save changes';
                 }
@@ -570,9 +580,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 // Earlier chunks are live in Firestore, so the remaining rows are ambiguous against them: CLOSE the
                 // review. Reading the roster again gets the truth through the fail-closed read. This page has no
                 // Saved Changes list, so none is named.
-                reviewSection.classList.remove('visible');
-                _parsedResult = null;
-                _cellStates   = null;
+                closeReview();
                 applyFeedback.textContent = _applyErr.code === SIGNED_OUT_CODE
                     ? signedOutLine('this roster', 'what was saved by reading the roster again')
                     : 'The save stopped part-way, so some of the roster may already be saved. Read the roster again to check what was saved before applying it again.';
@@ -947,10 +955,6 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         reviewSection.classList.add('visible');
         applyFeedback.textContent = '';
         applyFeedback.className   = 'huddle-feedback';
-
-        // So a screen-reader user is told the review is ready, and the section scrolls into view.
-        reviewLabel.tabIndex = -1;
-        reviewLabel.focus();
     }
 
 }

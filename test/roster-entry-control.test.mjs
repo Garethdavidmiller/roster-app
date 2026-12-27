@@ -360,6 +360,20 @@ describe('an absence answered "Swapped", then "Rest day — leave it"', () => {
         }
     });
 
+    // "Skip" was lit on a row whose tag said "Will clear", and pressing it took the clear away (27 Dec 2026).
+    test('is an answer, so Skip is not lit — as the row is first drawn, and as it is painted', () => {
+        const s = cell({ baseShift: 'RD', options: READINGS, savedId: 'old', savedValue: WORKED, savedSource: 'roster_import', draft: { type: 'sick', from: '', to: '', open: true } });
+        const skip = (/** @type {Element} */ row) => row.querySelector('[data-opt="skip"]')?.getAttribute('aria-pressed');
+        const rowEl = drawRow(s);
+        assert.equal(skip(rowEl), 'true', 'premise: nothing answered yet');
+        s.draft = { ...s.draft, swap: 'no' };
+        commitEntry(s);
+        paintUnreadableRow(rowEl, s);
+        assert.deepEqual([rowEl.querySelector('.roster-act')?.textContent, skip(rowEl)], ['Will clear', 'false']);
+        restore();
+        assert.equal(skip(drawRow(s)), 'false');
+    });
+
     // Two readings, one picked, then "Neither — enter it", Absent, "Rest day — leave it": the row said "Not recorded" and
     // Save wrote the reading.
     test('un-picks a reading chosen before it: "Not recorded" is what Save does', () => {

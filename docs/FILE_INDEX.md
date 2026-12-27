@@ -581,7 +581,7 @@ roster-app/
 │   ├── admin-bulk-apply.test.mjs ← each reason, from `SUNDAY_FORBIDDEN_TYPES` and `PILL_TYPES`
 │   ├── admin-bulk-bar.test.mjs ← a press stages only what it may
 │   ├── overflow-hint.test.mjs ← the overflow rule and its re-measure
-│   ├── operations-accounts.test.mjs ← Account status and the reset-request queue, as the cards run
+│   ├── operations-accounts.test.mjs / operations-accounts-wiring.test.mjs ← the two account cards
 │   ├── unsaved-work.test.mjs ← asked fresh, replaced by name, a throw counts
 │   ├── operations-attention.test.mjs ← claiming too little or too much
 │   ├── operations-doc-links.test.mjs ← what the card says and sends

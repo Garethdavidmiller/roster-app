@@ -54,12 +54,13 @@ import { unconfirmedWriteLine } from './claim-retry.js';
 const KINDS = /** @type {const} */ ([{ of: 'add', key: 'to-leave' }, { of: 'back', key: 'to-rest' }, { of: 'costs', key: 'mention' }, { of: 'held', key: 'rest-day' }, { of: 'beside', key: 'mention' }, { of: 'left', key: 'mention' }]);
 
 let _working = false;
+let _sending = false;   // a save or an Undo; a check only reads
 let _shown = false;
 let _ticks = false;
 /** What holds an update's reload. */
 export const lineMoveBusy = () => _working || _shown || _ticks;
-/** What leaving the page asks about. */
-export const lineMoveUnsaved = () => _working || _ticks;
+/** What leaving the page asks about: never a check, which saves nothing. @returns {boolean|'saving'} */
+export const lineMoveUnsaved = () => (_sending ? 'saving' : _ticks);
 
 /** Every move to be checked, by person. @param {string} todayStr @returns {Mover[]} */
 function movers(todayStr) {
@@ -164,6 +165,7 @@ export function initLineMoveCard() {
         if (_working) return;
         if (!me) { say([W.noName], 'err'); return; }
         lock(true);
+        _sending = true;
         say([doing], 'working');
         /** @type {{ lines: string[], ok: boolean }} */ let said = { lines: [W.readFailed], ok: false };
         try {
@@ -174,7 +176,7 @@ export function initLineMoveCard() {
         } catch (err) {
             console.error('[leave move] not read again:', /** @type {{ code?: string, name?: string }|null|undefined} */ (err)?.code ?? 'unknown');
             said = { lines: [...said.lines, W.recheckFailed], ok: false };
-        } finally { lock(false); }
+        } finally { _sending = false; lock(false); }
         say(said.lines, said.ok ? 'ok' : 'err');
         goToAnswer(feedback);
     }

@@ -671,7 +671,7 @@ describe('a run tells the page, and a failed one says why in words', () => {
         const pressed = els.authSetupBtn.fire('click');
         await drain();
         assert.equal(_setupSent.length, 1, 'premise: the request went');
-        assert.ok(workHeld().some(w => w.name === 'account setup' && w.state === 'saving'), 'its report is on this card alone: an update\'s reload waits for it');
+        assert.ok(workHeld().some(w => w.name === 'account setup' && w.state === 'server'), 'its report is on this card alone: an update\'s reload waits for it');
         t.mock.timers.tick(130_000);   // the card's own bound (fetchWithTimeout's real timer)
         await pressed;
         await drain();
