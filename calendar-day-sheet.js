@@ -4,7 +4,7 @@
  * tapped day is kept in view above it.
  *
  * Owns: the lift (`liftDayAboveSheet`), its decision as a pure function (`liftFor`), the tint the sheet wears
- * (`daySheetKind`) and where it says "Today" (`sayToday`), for the Calendar's and the Links Selector's day panel alike.
+ * (`daySheetKind`), where it says "Today" (`sayToday`), and the focus given back to a redrawn day (`refocusDay`).
  * Does NOT own: whether a panel is a sheet, and the drag on its handle (sheet-drag.js), its shape and slide
  * (shared-overlays.css, `.lb-sheet`), its content (calendar-al-lightbox.js) or its lifecycle (`createLightbox`,
  * overlay.js).
@@ -69,6 +69,21 @@ export function liftDayAboveSheet(cell, overlay, panel) {
 export function daySheetKind(cell) {
     const m = (cell?.className ?? '').match(/\b(early|late|night)-shift\b|\b(spare|rdw|al|sick|other|rest|unknown)-day\b/);
     return m?.[1] ?? m?.[2] ?? 'unknown';
+}
+
+/**
+ * GIVE THE FOCUS BACK TO THE DAY A PANEL OPENED FROM. A read landing meanwhile rebuilds the grid, and a detached cell
+ * cannot take focus (it falls to <body>, where ← → change month), so the same day in the new grid takes it, or the
+ * grid's own entry cell. A cell still in the page is left to the lightbox's own return.
+ * @param {HTMLElement|null} was the cell that had the focus
+ */
+export function refocusDay(was) {
+    if (!was || was.isConnected) return;
+    const cells = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('#calendarDisplay .calendar-day:not(.other-month)')]);
+    const cell = cells.find(c => c.dataset.detailDay === was.dataset.detailDay) ?? cells.find(c => c.tabIndex === 0);
+    if (!cell) return;
+    for (const c of cells) c.tabIndex = c === cell ? 0 : -1;
+    cell.focus({ preventScroll: true });
 }
 
 /**

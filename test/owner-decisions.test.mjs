@@ -36,6 +36,9 @@ const HELD = [
         holds: /\n {2}visual-webkit:\n(?: {4}.*\n){1,8}? {4}continue-on-error: true\n[\s\S]*\n {2}visual:\n(?: {4}.*\n){1,12}? {4}continue-on-error: true\n/ },
     { decision: 'The upload buttons read "Choose file", not "Choose PDF"', words: 'intentional: a Huddle can be PDF or Word (CLAUDE.md)',
         file: 'operations.html', holds: /<label for="huddleFileInput"[^>]*>Choose file<\/label>/ },
+    { decision: 'Pay: a suggestion the member emptied comes back gold on the next visit',
+        words: '"Stay as is" (22 Dec 2026; undone by an audit in v31.35, put back 27 Dec 2026)', file: 'paycalc-roster-hint.js',
+        holds: /const keep = new Set\(\[\.\.\.touchedSinceFetch\(\), \.\.\.\(complete \? \[\] : _rowsToKeep\(fetchedPNum\)\)\]\);/ },
 ];
 
 /** The design guide's §12, "Decided against": every idea they refused. A row leaves it only when they change their mind. */

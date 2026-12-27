@@ -278,46 +278,17 @@ test('paycalc: reload — a saved figure is not dashed; one the calendar has sin
     await expect(page.locator('#rosterRows [data-cat="rdw"]')).toHaveClass(/roster-row--matched/);
 });
 
-// The pay audit, 27 Dec 2026: a 0 over a calendar figure was saved, and the next visit put the calendar's hours back.
-test('paycalc: hours typed as 0, or cleared, stay out after a reload — until the calendar’s own figure for them changes', async ({ page }) => {
+// The owner's decision (22 Dec 2026, put back 27 Dec 2026): emptied on this visit it stays empty, on the next it is offered again.
+test('paycalc: a suggestion emptied comes back after a reload, in gold and not saved', async ({ page }) => {
     await openJuly(page);
     await expect(page.locator('#rdwH'), 'premise: the calendar gives it').toHaveValue('8');
     await page.locator('#rdwH').fill('0');
     await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
-    const net = await page.locator('#netDisplay').textContent();
     await page.reload();
     await calendarLoaded(page);
-    await expect(page.locator('#rdwH')).toHaveValue('');
-    await expect(page.locator('#sunH'), 'a row nobody emptied is still the calendar’s').toHaveClass(/roster-suggested/);
-    await expect(page.locator('#netDisplay')).toHaveText(String(net));
-
-    await page.evaluate(() => sessionStorage.setItem('rdwTimes', '06:00-22:00'));
-    await page.reload();
-    await calendarLoaded(page);
-    await expect(page.locator('#rdwH')).toHaveValue('16');
-});
-
-// An installed app stays open for days (pay page check, 27 Dec 2026): a shift recorded since was missing from the estimate
-// and from a Fill, under "Includes recorded changes".
-test('paycalc: coming back to the page after a while reads the calendar’s changes again, and keeps what was typed', async ({ page }) => {
-    await openJuly(page);
     await expect(page.locator('#rdwH')).toHaveValue('8');
-    await page.locator('#satH').fill('3');
-    /** Away and back `minutes` later, the rest day now recorded as `value`. */
-    const back = async (/** @type {number} */ at, /** @type {string} */ value) => {
-        const show = (/** @type {string} */ s) => page.evaluate((v) => {
-            Object.defineProperty(document, 'visibilityState', { value: v, configurable: true });
-            document.dispatchEvent(new Event('visibilitychange'));
-        }, s);
-        await show('hidden');
-        await page.evaluate((v) => { /** @type {any} */ (window).__E2E.docs[0].value = v; }, value);
-        await page.clock.setFixedTime(new Date(Date.parse('2026-07-15T09:00:00Z') + at * 60_000));
-        await show('visible');
-    };
-    await back(6, '06:00-22:00');
-    await expect(page.locator('#rdwH')).toHaveValue('16');
-    await expect(page.locator('#rosterRows [data-cat="rdw"]')).toContainText('Suggested, not saved');
-    await expect(page.locator('#satH')).toHaveValue('3');
+    await expect(page.locator('#rdwH')).toHaveClass(/roster-suggested/);
+    expect(await unsavedRows(page), 'offered, not entered').toEqual(['rdw']);
 });
 
 test('paycalc: Clear all entries — a box the clear emptied is never counted', async ({ page }) => {
@@ -902,8 +873,10 @@ test('paycalc: no word in a calendar row runs under its → or ✓, at any phone
     // suggested rows again from a fresh load, scaled the same way.
     await scaleText(page, 2);
     await sweep('differing at 2× (→)');
-    // The payslip as if never opened: rows only EMPTIED would stay empty.
-    await page.evaluate(() => Object.keys(localStorage).filter(k => /_(p|snap_)\d+$/.test(k)).forEach(k => localStorage.removeItem(k)));
+    for (const cat of await page.locator('.roster-row').evaluateAll(els => els.map(e => e.getAttribute('data-cat')))) {
+        await page.locator(`#${cat}H`).fill('');
+        await page.locator(`#${cat}M`).fill('');
+    }
     await page.reload();
     await expect(page.locator('.roster-row--unsaved').first(), 'the premise: suggestions again').toBeVisible({ timeout: 10000 });
     await scaleText(page, 2);

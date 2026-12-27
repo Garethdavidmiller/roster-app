@@ -678,6 +678,27 @@ test.describe('Windows High Contrast — the Calendar', () => {
         const leaveEdge = await drawnBy(page, leave, '#alLightboxContent { border-style: none !important; }');
         expect(leaveEdge, `the leave sheet has ${leaveEdge} px of edge under forced colours`).toBeGreaterThan(200);
     });
+
+    test('Your Period in Numbers: the chosen tab is ringed, and a figure still awaited is not shown', async ({ page }) => {
+        await page.clock.setFixedTime(new Date(2026, 10, 24, 9, 0));   // four days after a payday, in its month
+        await seedMemberSession(page, 'G. Miller');
+        await page.goto('/');
+        await page.locator('.calendar-day:not(.other-month)[data-detail-iso="2026-11-20"]').click();
+        await page.locator('#dayDetailPeriodBtn').click();
+        await expect(page.locator('#periodSheet')).toHaveClass(/\bopen\b/);
+        await expectRings(page, [['a tab', page.locator('.pn-tab[aria-pressed="true"]'), page.locator('.pn-tab[aria-pressed="false"]').first()]]);
+
+        // `transparent` is a colour like any other to the theme, so a ghost read as the base roster's own hours: a number
+        // nobody has checked, and no word for it while it waits.
+        const figures = ['#periodSheetHours', '.pn-n', '#periodSheetRows td'];
+        const inked = async (/** @type {string} */ sel) => drawnBy(page, page.locator(sel).first(), `${sel} { visibility: hidden !important; }`);
+        for (const sel of figures) expect(await inked(sel), `premise: ${sel} is drawn once it is known`).toBeGreaterThan(8);
+        await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsHeld = true; });
+        await page.locator('.pn-tab', { hasText: 'Year to' }).click();
+        await expect(page.locator('#periodSheetBody')).toHaveAttribute('aria-busy', 'true');
+        await stillPage(page);
+        for (const sel of figures) expect(await inked(sel), `${sel} can be read under forced colours before it is known`).toBeLessThan(4);
+    });
 });
 
 // PAY'S STATES UNDER A FORCED-COLOURS THEME (evolution plan, Release 10). Satin draws Pay's tiles and chips as a tint in an

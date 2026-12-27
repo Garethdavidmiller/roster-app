@@ -102,13 +102,31 @@ function _markReadyIfGridShown() {
 /** @type {any} */
 let openAboutLightbox = null;
 
+/** Fetched as the day panel offers it, since most visits never see it offered. */
+const _periodSheetFile = () => import('./calendar-period-sheet.js');
+
 // A day-cell click opens the day panel; the scheduler's `nameApplied` closes the AL lightbox on a change of member.
 // NOT deferred behind Calendar access: this only attaches handlers. The AL read, in its `onOpen`, asks the access state
 // first (CALENDAR_DATA.md 3) and REFUSES a cache-served answer (16). The tooltip and keyboard wiring below are the
 // same: with `#calendarDisplay` empty they have nothing to act on.
 const { openDayDetail, closeALLightbox } = initCalendarLightboxes({ navigateToPaycalc, isTeamView: () => teamView.isTeamViewMode(),
-    openWhoIsOn: (who) => teamView.showWhoIsOn(who) });
+    openWhoIsOn: (who) => teamView.showWhoIsOn(who), openPeriod,
+    warmPeriod: () => void _periodSheetFile().catch(() => {}) });   // a failure is said at the tap, which asks again
 
+
+/**
+ * "Your period in numbers" (the day panel, on a pay-marked day). The day panel offers it only on the reader's own calendar, so
+ * the member on screen is theirs.
+ * @param {string} payday ISO
+ */
+function openPeriod(payday) {
+    const member = getCurrentMember();
+    if (!member) return;
+    _periodSheetFile().then(m => m.openPeriodSheet({ payday, member, onMonthRead: _repaintAfterMonthRead })).catch(err => {
+        console.error('[calendar] the period sheet:', err);
+        void confirmDialog({ title: 'Couldn’t open that', message: 'Check your connection, then try again.', cancelLabel: null });
+    });
+}
 
 // ── TEAM VIEW ──
 const teamView = initTeamView({

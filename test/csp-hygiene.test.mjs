@@ -37,7 +37,7 @@ const DYNAMIC_HOSTS = ['firebasestorage.googleapis.com'];
 test('the Google sign-in helper hosts stay out of the policy', () => {
     const csp = cspValue();
     assert.doesNotMatch(csp, /apis\.google\.com/, 'the popup helper script is never loaded — nothing to allow');
-    assert.doesNotMatch(csp, /frame-src[^;]*firebaseapp\.com/, 'and nor is its iframe');
+    assert.match(csp, /frame-src 'none';/, 'the app opens no frame, that iframe included (owner, 27 Dec 2026)');
 });
 
 // ── NO GOOGLE FONTS: Inter is self-hosted, and `font-src 'self'` is the policy (hygiene audit, 20 Dec 2026) ──

@@ -6,7 +6,7 @@ of the guide. A part a second page wants is no longer one page's: its rule moves
 
 | Page | Its own style sheets | Guide |
 |---|---|---|
-| Calendar | `index*.css` | §4.1 (a day's corner), §6.8 (its loading), §8 (computers) |
+| Calendar | `index*.css` | below, §4.1 (a day's corner), §6.8 (its loading), §8 (computers) |
 | Links Selector | `links-selector.css`, over the Calendar's | §6.4 |
 | Admin | `admin*.css` | §6.0, §6.2 |
 | Pay Calculator | `paycalc*.css` | §6.7 |
@@ -14,6 +14,17 @@ of the guide. A part a second page wants is no longer one page's: its rule moves
 | Settings | `settings.css` | §6.2 |
 | New CEA Link | `newlink.css` | §6.5 |
 | the guides | `guide-shell.css` and one each | §6.3 |
+
+## Calendar
+
+**"Your Period in Numbers"** (`calendar-period-sheet.js`; its place is the owner's, 27 Dec 2026) is one sheet of numbers, in reading order:
+
+- **The answer**, straight on the sheet with no box: what the hours are, then the hours at 30px navy with the days they are over beside them, and
+  on the payslip being worked now a line for what is behind you.
+- **One bar in parts** (§6.16), 10px, and the **count tiles** that are its key (§3.3), only for the kinds there were, each as wide as its word.
+- **What the hours leave out** in one quiet line under the tiles, and Christmas leave the same way.
+- **A row a week**, or a payslip in the tax year: a table of days and hours, "This week" in gold beside its dates.
+- **The tabs** over it are paydays, never "this" and "last"; it opens on the payslip of the day tapped.
 
 ## Settings
 

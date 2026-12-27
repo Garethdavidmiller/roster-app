@@ -5,25 +5,42 @@
 import { test, expect } from './fixtures.js';
 import { seedCalendarMember, seedMemberSession, seedSession, clearNoticeFlags, isTouchProject, chooseType } from './helpers.js';
 import { drawerAsDialog, openMenu, openAdminOnDecember } from './admin-helpers.js';
+import { ONE_GESTURE_MS } from '../overlay-tap.js';
 
 /** Two taps on the middle of a control, as fast as a hand makes them: a finger's on a phone, a mouse's double click on a
- *  computer (which the browser counts as one: two clicks sent one by one are not). */
+ *  computer (which the browser counts as one: two clicks sent one by one are not). A finger's are timed as the page hears
+ *  them, the way the app times them: see `doubleTapTest`. */
 async function doubleTap(page, locator, gap = 120) {
     await locator.scrollIntoViewIfNeeded();
     const b = await locator.boundingBox();
     const x = b.x + b.width / 2, y = b.y + b.height / 2;
     if (!isTouchProject(test.info())) { await page.mouse.click(x, y, { clickCount: 2, delay: gap / 2 }); return; }
+    await page.evaluate(() => { const w = /** @type {any} */ (window); w.__taps = []; w.__hear ??= (addEventListener('click', e => w.__taps.push(e.timeStamp), true), true); });
     await page.touchscreen.tap(x, y);
     await page.waitForTimeout(gap);
     await page.touchscreen.tap(x, y);
+    const [first, second] = await page.evaluate(() => /** @type {any} */ (window).__taps);
+    if (second - first >= ONE_GESTURE_MS) throw new TooSlow(`the two taps landed ${Math.round(second - first)} ms apart`);
 }
+class TooSlow extends Error {}
+/**
+ * A busy machine can send the second tap more than `ONE_GESTURE_MS` after the first. The app rightly takes that for two taps,
+ * so it proves nothing either way (439 to 674 ms on GitHub's Safari runner, 27 Dec 2026): the journey starts again, from its
+ * page load. Nothing else is tried again: what fails after two taps close enough is a failure.
+ * @param {string} name @param {(o: { page: import('@playwright/test').Page, context: import('@playwright/test').BrowserContext }) => Promise<void>} journey
+ */
+const doubleTapTest = (name, journey) => test(name, async ({ page, context }) => {
+    for (let tries = 1; ; tries++) {
+        try { await journey({ page, context }); return; } catch (e) { if (!(e instanceof TooSlow) || tries === 5) throw e; }
+    }
+});
 const calendar = async (page) => {
     await seedCalendarMember(page);
     await page.goto('/');
     await expect(page.locator('.calendar-day:not(.other-month)').first()).toBeVisible();
 };
 
-test('a double tap on ☰ opens the menu, and on a menu row what the row opens — never what lands under the finger', async ({ page }) => {
+doubleTapTest('a double tap on ☰ opens the menu, and on a menu row what the row opens — never what lands under the finger', async ({ page }) => {
     await drawerAsDialog(page);
     await calendar(page);
     await doubleTap(page, page.locator('#navMenuBtn'));
@@ -38,7 +55,7 @@ test('a double tap on ☰ opens the menu, and on a menu row what the row opens �
     await expect(page.locator('#navNoticesLightbox')).toBeHidden();
 });
 
-test('a double tap on 🚆 opens the Travel sheet and no website; a tap on a site, once it is read, still opens it', async ({ page, context }) => {
+doubleTapTest('a double tap on 🚆 opens the Travel sheet and no website; a tap on a site, once it is read, still opens it', async ({ page, context }) => {
     /** @type {string[]} */ const tabs = [];
     context.on('page', p => tabs.push(p.url()));
     await context.route(/^https:\/\/(www\.nationalrail\.co\.uk|www\.realtimetrains\.co\.uk|www\.opentraintimes\.com|tfl\.gov\.uk)\//,
@@ -54,7 +71,7 @@ test('a double tap on 🚆 opens the Travel sheet and no website; a tap on a sit
 });
 
 // A sheet is gone a fifth of a second after its ✕ is tapped, so the second tap opened the day it had covered.
-test('a double tap on a ✕ closes, and opens nothing of what lay beneath', async ({ page }) => {
+doubleTapTest('a double tap on a ✕ closes, and opens nothing of what lay beneath', async ({ page }) => {
     await calendar(page);
     for (const [open, sheet] of [['.calendar-day:not(.other-month) >> nth=9', '#dayDetailLightbox'], ['#travelBtn', '#travelSheet']]) {
         await page.locator(open).click();
@@ -67,7 +84,7 @@ test('a double tap on a ✕ closes, and opens nothing of what lay beneath', asyn
     }
 });
 
-test('a double tap on a section\'s heading is one answer: it opens or folds, and does not do both', async ({ page }) => {
+doubleTapTest('a double tap on a section\'s heading is one answer: it opens or folds, and does not do both', async ({ page }) => {
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/settings.html');
     const heading = page.locator('#passwordToggleHeader'), open = () => heading.locator('.collapse-chevron').getAttribute('aria-expanded');
@@ -77,7 +94,7 @@ test('a double tap on a section\'s heading is one answer: it opens or folds, and
     expect(await open(), 'opened and folded again, as if the heading did nothing').not.toBe(was);
 });
 
-test('a double tap on a day\'s type in Change a Shift chooses it, and does not drop it again', async ({ page }) => {
+doubleTapTest('a double tap on a day\'s type in Change a Shift chooses it, and does not drop it again', async ({ page }) => {
     await openAdminOnDecember(page);
     const row = page.locator('.day-row').filter({ has: page.locator('.type-pill-btn[data-type="annual_leave"]:not([disabled])') }).nth(1);
     await chooseType(row, 'sick');
@@ -86,7 +103,7 @@ test('a double tap on a day\'s type in Change a Shift chooses it, and does not d
     await expect(row.locator('.type-pill-btn[data-type="annual_leave"]')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('a double tap on Team opens the team\'s week, and another, on what it has become, goes back', async ({ page }) => {
+doubleTapTest('a double tap on Team opens the team\'s week, and another, on what it has become, goes back', async ({ page }) => {
     await calendar(page);
     for (const on of [true, false]) {
         await doubleTap(page, page.locator('#teamViewBtn'), 200);
@@ -95,7 +112,7 @@ test('a double tap on Team opens the team\'s week, and another, on what it has b
     }
 });
 
-test('two quick taps on ▶ are two months, and a key works at once in what it opened', async ({ page }) => {
+doubleTapTest('two quick taps on ▶ are two months, and a key works at once in what it opened', async ({ page }) => {
     await calendar(page);
     // The month drawn, as its (hidden) heading says it.
     const month = async () => new Date(`1 ${await page.locator('#calendarDisplay h2').first().textContent()} 12:00`).getMonth();

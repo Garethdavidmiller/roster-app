@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <!-- CSP mirrors the firebase.json header so the GitHub Pages mirror (which cannot serve HTTP headers) gets the same policy, and the CSP travels with the HTML through the SW cache. GENERATED: edit the header in firebase.json and run npm run generate:copies, never this line. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/mammoth@1.13.1/; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://firebasestorage.googleapis.com https://europe-west2-myb-roster.cloudfunctions.net https://myb-roster.firebaseapp.com; img-src 'self' data: https://firebasestorage.googleapis.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/mammoth@1.13.1/; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://firebasestorage.googleapis.com https://europe-west2-myb-roster.cloudfunctions.net https://myb-roster.firebaseapp.com; img-src 'self' data: https://firebasestorage.googleapis.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self';">
     <!-- Every device at the GitHub Pages mirror, closed since 18 Dec 2026, is sent to moved.html (mirror-gate.js);
          first after the CSP, so it leaves before any stylesheet or module loads. -->
     <script src="./mirror-gate.js"></script>
@@ -382,7 +382,7 @@
             <div class="day-detail-markers" id="dayDetailExtras" hidden></div>
             <!-- WHAT A PAY CUT-OFF IS, on the day that carries the ✂️: nothing else on the Calendar says. -->
             <div class="day-detail-leaveyear" id="dayDetailCutoff" hidden></div>
-            <!-- THE ACTIONS, each only on a day it is true for, and the first three only on the reader's OWN calendar. The box
+            <!-- THE ACTIONS, each only on a day it is true for, and the first four only on the reader's OWN calendar. The box
                  hides itself when every one is hidden (index-panels.css, `:has()`), or an ordinary day ends in an empty gap;
                  pinned both ways by e2e/calendar-day-detail.spec.js. -->
             <div class="day-detail-actions" id="dayDetailActions">
@@ -390,6 +390,8 @@
                 <!-- 🪑, never 🤒, and no word of a reason. -->
                 <a class="day-detail-absence-btn" id="dayDetailAbsenceBtn" href="admin.html#sickBookedBox" hidden><span class="sp-tile" aria-hidden="true">🪑</span>Absence dates</a>
                 <button type="button" class="day-detail-pay-btn" id="dayDetailPayBtn" hidden><span class="sp-tile" aria-hidden="true">💷</span>Pay estimate</button>
+                <!-- THE ONLY WAY IN to "Your Period in Numbers" (calendar-period-sheet.js), beside the pay it goes with (owner). -->
+                <button type="button" class="day-detail-period-btn" id="dayDetailPeriodBtn" aria-haspopup="dialog" hidden><span class="sp-tile" aria-hidden="true">📊</span>Your period in numbers</button>
                 <!-- WHO'S ON WITH ME (owner): only on a day worked WITH times. Not a personal action: it names whose shift it asks
                      about, "me" on the reader's own calendar and the colleague's name on theirs. -->
                 <button type="button" class="day-detail-team-btn" id="dayDetailTeamBtn" hidden><span aria-hidden="true">👥</span> <span id="dayDetailTeamLabel">Who’s on with me</span></button>
