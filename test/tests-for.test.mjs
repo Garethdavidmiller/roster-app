@@ -74,5 +74,6 @@ test('E2E_PAGES stops a test at a page the change cannot reach, unless the test 
     assert.equal(leavesOut(['index.html'], '/#huddle', src, 1), false);
     assert.equal(leavesOut(['paycalc.html'], '/', src, 4), false, 'it goes on to Pay');
     assert.equal(leavesOut(['settings.html'], '/', src, 4), true);
+    assert.equal(leavesOut(['index.html'], '/admin.html', "test('a', async ({ page }) => {\n    await page.goto(url, { waitUntil: 'commit' }).catch(() => {});\n});\n", 1), false, 'it would catch the skip, and fail on a blank page');
     assert.match(read('e2e/fixtures.js'), /keepToChangedPages\(page, info\)/);
 });

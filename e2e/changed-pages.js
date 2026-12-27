@@ -9,13 +9,15 @@ import { closesAt } from '../scripts/changed-specs.mjs';
 
 /**
  * Should the test stop, at the first page it opens? Only when that page is not wanted and the test's own code names none
- * that is: a test may start on the Calendar on its way to the page that changed.
+ * that is: a test may start on the Calendar on its way to the page that changed. A test that catches a failed open runs too:
+ * it would catch the skip with it, and fail on a blank page.
  * @param {string[]} want @param {string} url what the test is opening @param {string} source its file's text @param {number} line where it starts
  */
 export function leavesOut(want, url, source, line) {
     const page = (/** @type {string} */ u) => new URL(u, 'http://app/').pathname.slice(1) || 'index.html';
     if (want.includes(page(url))) return false;
     const src = source.split('\n'), body = src.slice(line - 1, closesAt(src, line)).join('\n');
+    if (/\bgoto\([^;]*\)\s*\.catch\(/.test(body)) return false;
     return !want.some(p => body.includes(p) || (p === 'index.html' && /["'`]\/(?=["'`?#])/.test(body)));
 }
 
