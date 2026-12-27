@@ -30,13 +30,13 @@ body {
    lives in guide-shell.css. Page-specific styles only below. */
 body {
     font-family: var(--font-sans);   /* Inter — shared @font-face in guide-shell.css (v18.79) */
-    line-height: 1.55;
     color: var(--text);
 }
+@media print { body { line-height: 1.55; } }   /* the screen's 1.4 is guide-shell.css's */
 
 /* ── Content wrapper ─────────────────────── */
 .content {
-    max-width: 760px;
+    max-width: var(--guide-col);
     margin: 0 auto;
     padding: 20px max(16px, env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
@@ -94,7 +94,7 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
 .two-up .detail-list { padding: 4px 0 0; }
 .two-up .detail-row { display: block; padding: 0; border-bottom: 0; }
 .two-up .detail-row + .detail-row { margin-top: 10px; }
-.two-up .detail-key { display: block; font-size: 11px; font-weight: 700; color: var(--light); margin-bottom: 2px; }
+.two-up .detail-key { display: block; font-size: var(--type-badge); font-weight: 700; color: var(--light); margin-bottom: 2px; }
 /* Paper keeps the size and grey the pair was composed at, when each half was a paragraph. */
 @media print { .two-up .detail-list { padding: 0; } .two-up .detail-row { font-size: 12px; color: var(--mid); padding: 7px 0; } .two-up .detail-row + .detail-row { margin-top: 0; } .two-up .detail-row:not(:last-child) { border-bottom: 1px solid var(--border); } }
 
@@ -146,14 +146,14 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 11px;
+    font-size: var(--type-badge);
     font-weight: 700;
 }
 @media print { .steps li::before { left: 12px; width: 26px; height: 26px; border-radius: 50%; background: var(--navy); color: white; font-size: 12px; } }
 /* Only the step's own TITLE is a block, hence the child combinator: the title is a direct child of the <li>, the body's
    emphasis sits inside the <span>, where a block would break its sentence across lines. */
-.steps li > strong { display: block; font-size: 14px; font-weight: 700; margin-bottom: 2px; }
-.steps li span { font-size: 13px; }
+.steps li > strong { display: block; font-size: var(--type-body); font-weight: 700; margin-bottom: 2px; }
+.steps li span { font-size: var(--type-label); }
 /* A step with several things to say says them in short parts, each on a line of its own 6px below the last:
    step 2 was one paragraph of seventeen lines on the reference phone (guides pass, 25 Dec 2026). */
 .steps li span.step-part { display: block; margin-top: 6px; font-size: inherit; }
@@ -167,23 +167,25 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
 /* ── Info / warning boxes ────────────────── */
 .box {
     padding: 11px 13px;
-    font-size: 13px;
-    line-height: 1.5;
+    font-size: var(--type-label);
     margin-bottom: 10px;
 }
 @media print {
-    .box { border-radius: 8px; }
+    .box { border-radius: 8px; line-height: 1.5; }
     .box-yellow { background: var(--yellow-bg); border: 1px solid var(--yellow-bdr); }
     .box-red { background: var(--red-bg); border: 1px solid var(--red-bdr); }
     .box-blue { background: var(--blue-bg); border: 1px solid var(--blue-bdr); }
 }
+/* WHAT EACH COLOUR SAYS, ONE MEANING EACH (27 Dec 2026): the same advice was amber for Switzerland and red for Romania.
+   RED: no — FIP does not work here, or what you lose cannot be got back. AMBER: it works, but only if you do something first
+   or pay something extra. NAVY: worth knowing. A tag above the box takes the same colour as the box. */
 /* ON PAPER, A FULL OUTLINE, NO LEFT EDGE, unlike every other guide's note: on this page an edge marks a
    source conflict (`.fip-unresolved`, below), so an edged note would read as one (guide-pages.md → FIP guide). */
 /* Only the FIRST strong is the box title (block). Later strongs are mid-sentence emphasis —
    display:block on ALL of them would put each on a line of its own. */
 /* `>`: a box's own title, never the first bold phrase inside a later part of it (`:first-child` counts elements,
    not words, so "… compulsory on <strong>night trains</strong>" in a `.box-more` was lifted onto a line of its own). */
-.box > strong:first-child { display: block; font-size: 13px; margin-bottom: 4px; }
+.box > strong:first-child { display: block; font-size: var(--type-label); margin-bottom: 4px; }
 
 /* ── Source conflict (owner, 10 Nov 2026) ─────
    A claim whose source gives two answers (the register's Conflict class) wears a red label and, on paper, a red
@@ -209,15 +211,16 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
     padding: 7px 0;
 }
 .fare-row + .fare-row { border-top: 1px solid var(--border); }
-.fare-route { font-size: 14px; font-weight: 600; }
+.fare-route { font-size: var(--type-body); font-weight: 600; }
 .fare-price {
-    font-size: 19px;
+    font-size: 18px;
     font-weight: 700;
     color: var(--navy);
     letter-spacing: -0.01em;
     white-space: nowrap;
 }
-.fare-note { font-size: 12px; color: var(--mid); margin: 6px 0 0; }
+@media print { .fare-price { font-size: 19px; } }
+.fare-note { font-size: var(--type-small); color: var(--mid); margin: 6px 0 0; }
 
 /* ── Booking-reach table ─────────────────────
    The one table on this page. It answers a yes/no/partly question per country, so the answer
@@ -230,7 +233,7 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
     width: 100%;
     min-width: 460px;
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: var(--type-label);
 }
 .fip-table th,
 .fip-table td {
@@ -263,10 +266,10 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
     .fip-table tr { display: block; padding: 9px 0; border-bottom: 1px solid var(--border); }
     .fip-table tbody tr:last-child { border-bottom: 0; }
     .fip-table td { display: block; border: 0; padding: 1px 0; }
-    .fip-table td:first-child { font-size: 14px; padding-bottom: 3px; white-space: normal; }
+    .fip-table td:first-child { font-size: var(--type-body); padding-bottom: 3px; white-space: normal; }
     .fip-table td[data-label]::before {
         content: attr(data-label) ": ";
-        font-size: 11px;
+        font-size: var(--type-badge);
         font-weight: 700;
         color: var(--mid);
     }
@@ -280,11 +283,11 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
     gap: 10px;
     padding: 5px 0;
     border-bottom: 1px solid var(--border);
-    font-size: 14px;
+    font-size: var(--type-body);
 }
 .detail-row:last-child { border-bottom: none; }
 /* FIXED key column, so every row's value starts at the same x. */
-.detail-key { color: var(--mid); flex: 0 0 118px; font-size: 13px; }
+.detail-key { color: var(--mid); flex: 0 0 calc(118em / 13); font-size: var(--type-label); }
 /* Phones: stack key OVER value — at narrow widths / large accessibility font sizes no fixed
    column fits, so the key becomes a small muted eyebrow (mirrors .sub-label) and the value
    takes the full row. Clean single left edge at every text size. */
@@ -292,7 +295,7 @@ a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -1
     .detail-row { display: block; padding: 6px 0; }
     .detail-key {
         display: block;
-        font-size: 11px;
+        font-size: var(--type-badge);
         font-weight: 700;
         color: var(--light);
         margin-bottom: 2px;
@@ -316,7 +319,7 @@ summary {
     align-items: center;
     padding: 13px 14px;
     cursor: pointer;
-    font-size: 15px;
+    font-size: var(--type-name);
     font-weight: 600;
     list-style: none;
     user-select: none;
@@ -353,7 +356,7 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
 
 .detail-body {
     padding: 14px;
-    font-size: 14px;
+    font-size: var(--type-body);
 }
 .detail-body p { margin-bottom: 8px; }
 .detail-body p:last-child { margin-bottom: 0; }
@@ -362,7 +365,7 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
    visible at the point of use. Muted, set off by a hairline. */
 .country-reviewed {
     margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--border);
-    font-size: 12px; color: var(--light);
+    font-size: var(--type-small); color: var(--light);
 }
 
 /* A source/evidence aside INSIDE a callout box. Deliberately quieter than the box's own text and
@@ -374,23 +377,24 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
 .box > .box-more, .box > .src-note { display: block; margin-top: 6px; }
 .src-note {
     display: block;
-    font-size: 12px;
+    font-size: var(--type-small);
     color: var(--mid);
-    line-height: 1.45;
 }
+@media print { .src-note { line-height: 1.45; } }
 
 /* ── Tags ────────────────────────────────── */
 .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
 .tag {
     display: inline-block;
     padding: 3px 9px;
-    font-size: 11px;
+    font-size: var(--type-badge);
 }
 @media print { .tag { border-radius: 12px; font-weight: 700; } }
 .tag-yes  { background: var(--green-bg);  color: var(--green-text); }
 .tag-no   { background: var(--red-bg);   color: var(--red-text); }
 .tag-warn { background: var(--yellow-bg); color: var(--warn-text); }
-.tag-note { background: var(--blue-bg);  color: var(--blue-text); }
+.tag-note { background: var(--sg-sunken); color: var(--sg-mid); }   /* a fact, neither good news nor a warning */
+@media print { .tag-note { background: var(--blue-bg); color: var(--blue-text); } }
 
 /* ── Rules list ──────────────────────────── */
 .rule-list { list-style: none; }
@@ -398,7 +402,7 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
     padding: 9px 14px 9px 34px;
     position: relative;
     border-bottom: 1px solid var(--border);
-    font-size: 14px;
+    font-size: var(--type-body);
 }
 .rule-list li:last-child { border-bottom: none; }
 .rule-list li::before {
@@ -419,7 +423,7 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
     box-sizing: border-box;
     vertical-align: top;
     text-decoration: none;
-    font-size: 15px;
+    font-size: var(--type-name);
     font-weight: 600;
     border-radius: 12px;   /* the app's --radius-button */
     cursor: pointer;
@@ -437,16 +441,17 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
 /* THE CALL AND BOOK BUTTONS ANSWER A MOUSE. Fine pointers only, where a hover cannot stick after a tap. */
 @media (hover: hover) and (pointer: fine) {
     .btn-primary:hover   { background: var(--navy-dark); }
-    .btn-secondary:hover { background: color-mix(in oklab, var(--navy) 7%, white); }
+    .btn-secondary:hover { background: color-mix(in oklab, var(--navy) 12%, white); }
 }
 .btn-primary:focus-visible  { outline: 2px solid var(--navy); outline-offset: 2px; }
 .btn-secondary:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
-.btn-secondary {
-    background: white;
+.btn-secondary {   /* the quiet act (Satin §3.3): the call beside it is the page's one navy fill */
+    background: color-mix(in oklab, var(--navy) 7%, white);
     color: var(--navy);
-    border: 2px solid var(--navy);
-    padding: 0 14px;
+    border: 0;
+    padding: 0 16px;
 }
+@media (forced-colors: active) { .btn-secondary { border: 1px solid ButtonText; } }
 .btn-text-link {
     display: flex;   /* a line of its own, under the buttons and at their left edge */
     align-items: center;
@@ -457,7 +462,7 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
     font-family: inherit;
     margin-bottom: 10px;
     color: var(--navy);
-    font-size: 13px;
+    font-size: var(--type-label);
     padding: 0;
     background: none;
     border: none;
@@ -470,13 +475,14 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
    the ✗ tag already carries the "not available" signal, so the content stays fully readable. */
 /* The tag drops under the name rather than squeezing it: at 320px under large text the flag and the name parted. */
 .not-fip-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; }
-.not-fip-name   { font-size: 15px; font-weight: 600; color: var(--mid); }
-.not-fip-desc   { font-size: 13px; margin-top: 6px; margin-bottom: 0; }
+.not-fip-name   { font-size: var(--type-name); font-weight: 600; color: var(--mid); }
+.not-fip-desc   { font-size: var(--type-label); margin-top: 6px; margin-bottom: 0; }
 @media print { .not-fip-desc { color: var(--mid); } }
 .section-intro  { margin-bottom: 12px; }
 @media print { .section-intro { font-size: 13px; color: var(--mid); } }
-.page-intro     { font-size: 14px; line-height: 1.6; margin-bottom: 16px; }
-.sub-label      { font-size: 11px; font-weight: 700;
+.page-intro     { font-size: var(--type-body); margin-bottom: 16px; }
+@media print { .page-intro { line-height: 1.6; } }
+.sub-label      { font-size: var(--type-badge); font-weight: 700;
                   color: var(--light); margin: 0 0 8px; }
 .mb-0  { margin-bottom: 0; }
 .mb-8  { margin-bottom: 8px; }
@@ -489,7 +495,7 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
     padding: 8px 14px 8px 36px;
     position: relative;
     border-bottom: 1px solid var(--border);
-    font-size: 14px;
+    font-size: var(--type-body);
 }
 .checklist li:last-child { border-bottom: none; }
 .checklist li::before {
@@ -543,21 +549,21 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
 }
 @media (hover: hover) and (pointer: fine) { .cf-clear:hover { color: var(--navy); } }
 .cf-clear:focus-visible { outline: 2px solid var(--navy); }
-.cf-count { display: block; font-size: 12px; color: var(--mid); margin-top: 6px; }
+.cf-count { display: block; font-size: var(--type-small); color: var(--mid); margin-top: 6px; }
 /* An author `display` on these two overrides the UA `[hidden]{display:none}` (cascade origin beats
    specificity), so the JS `.hidden` toggle would be inert without this — the ✕ would float on an
    empty field and the count would leave an empty gap. Restore `hidden`'s effect explicitly. */
 .cf-clear[hidden], .cf-count[hidden] { display: none !important; }
-.cf-note  { font-size: 12px; color: var(--light); margin: 8px 0 0; }
+.cf-note  { font-size: var(--type-small); color: var(--light); margin: 8px 0 0; }
 .cf-popular { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 10px; }
 .cf-popular-label {
-    font-size: 11px; font-weight: 700;
+    font-size: var(--type-badge); font-weight: 700;
     color: var(--light); margin-right: 3px;
 }
 /* THE GUIDE CHIP: the fill, the hairline edge and the hover of the bar above the page (guide-shell.css), with navy words.
    Never a navy fill: navy is the colour of a button that does something, and a chip only takes you somewhere. */
 .cf-popular a, .country-jump a {
-    font-size: 12px; font-weight: 600;
+    font-size: var(--type-small); font-weight: 600;
     text-decoration: none; color: var(--navy); white-space: nowrap; touch-action: manipulation;
     transition: border-color 0.15s, box-shadow 0.15s;
 }
@@ -566,7 +572,7 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
 /* "No country card matches" IS A STATUS, NOT A NOTE: it answers straight under the field, above a phone's keyboard, in
    the information box's navy tint (guide-shell.css) and never the amber of advice. */
 .cf-nomatch {
-    font-size: 13px; color: var(--text); padding: 10px 12px; margin: 8px 0 0;
+    font-size: var(--type-label); color: var(--text); padding: 10px 12px; margin: 8px 0 0;
 }
 
 /* ── Country jump list ───────────────────── */
@@ -581,7 +587,7 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
 .country-jump a.not-fip { color: var(--mid); font-weight: 400; }
 
 /* ── A reading measure from 1024px ───────────────────────────────────────────────────────────────
-   The 760px column held this page's 12–14px prose — the introductions, every country's paragraphs,
+   The column held this page's 12–14px prose — the introductions, every country's paragraphs,
    the rule lists — at ~110–130 characters a line. The app's own rule for prose on a desktop
    (css-tokens.md → "Reading measure") is a ~64–72ch cap from 1024px, and the guides keep it too: a
    paragraph or a list line stops at 64ch. The coloured boxes, tables and cards keep the column, and
@@ -589,12 +595,12 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
    stays centred. Screen only: print is as it was.
    A rule-list row and a step draw their card's dividers, so they keep the column too and the measure
    goes on their WORDS. A row takes it as padding (the same text
-   width as the old 64ch box); a step's body becomes a block, which also gives it its own 20px lines. */
+   width as the old 64ch box); a step's body is a block. */
 @media screen and (min-width: 1024px) {
     /* `.cf-nomatch` is a <p> but a boxed callout, so it keeps the column with the other boxes. */
     main p:not(.country-reviewed):not(.cf-nomatch) { max-width: 64ch; }
     .rule-list li { padding-right: max(14px, calc(100% - 64ch + 14px)); }
-    .steps li > span { display: block; max-width: 64ch; }
+    .steps li > span { max-width: 64ch; }
     .foot-disclaimer { margin-inline: auto; }
 }
 
@@ -722,10 +728,9 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
     color: var(--light);
     text-align: center;
     margin-top: 8px;   /* under a 44px text link, which brings its own space; paper has a button over it, so its own 20px */
-    line-height: 1.6;
     font-size: var(--type-small);
 }
-@media print { .foot-disclaimer { font-size: 11px; margin-top: 20px; } }
+@media print { .foot-disclaimer { line-height: 1.6; font-size: 11px; margin-top: 20px; } }
 
 /* ── PRINT THIS COUNTRY ──────────────────────────────────────────────────────
    The control itself; the @media print block above takes it off the paper, since
@@ -734,7 +739,7 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
     display: block;
     margin: 14px 0 0;
     font: inherit;
-    font-size: 13px;
+    font-size: var(--type-label);
     cursor: pointer;
 }
 /* The page's own button recipe (.cf-popular, .country-jump): a hover only under a mouse, where it
@@ -770,5 +775,6 @@ details[open] > summary:focus-visible { border-radius: 14px 14px 0 0; }
     .cp-box--dated { box-shadow: inset 0 0 0 1.5px var(--navy); }
     /* Reading text in the text colour, as the shell says. */
     .steps li span, .not-fip-desc { color: var(--text); }
+    .steps li > span { display: block; }   /* a block has lines of its own size; inline, its 13px words stood on the step's 14px lines */
     .content { padding-top: var(--guide-top); }
 }

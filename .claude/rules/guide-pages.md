@@ -59,7 +59,7 @@ paths:
   box is for what is set apart (a note, a card). Paper keeps its tiles.
 - Guide pages do **not** import the app's `shared.css` (nav panel / lightbox / login chrome they don't
   use). All five share `guide-shell.css`; the two **document-style** guides (`staff-guide.html`,
-  `paycalc-guide.html`) additionally load `guide-doc.css` (the shared two-column print layout + 760px
+  `paycalc-guide.html`) additionally load `guide-doc.css` (the shared two-column layout and
   content wrapper) between the shell and their own CSS. Each page then has its own external CSS file
   (`staff-guide.css`, `paycalc-guide.css`, `railcard-guide.css`, `fip-guide.css`, `rangers-guide.css`).
   Do not add a `shared.css` import to any guide.
@@ -130,10 +130,9 @@ guides keep their own four greys on purpose, and `--bg` means the page backgroun
   the `⤓` button (`.btn-pdf`, a 36px circle, right). It is NOT sticky — it scrolls away with the page,
   taking the ⤓ with it (owner, 16 Dec 2026). Hidden on paper.
 - **Chip bar and header alignment:** from 800px the chip bar's inline padding — and the header's, whose
-  navy band stays full-bleed — is the 760px content column's own text edge, so the first chip and the
+  navy band stays full-bleed — is the content column's own text edge, so the first chip and the
   `‹` start where the text does; the door's tile and `⤓`, and the source banner's sunken box, take the
-  same edges. It restates the 760/16 pair the three page CSS files and `guide-doc.css` declare — change
-  them together, with the 728px (760 less its two 16px sides) of the door and the source banner.
+  same edges. The width is ONE token, `--guide-col` (guide-shell.css); never write its number again.
 - **The `‹` has one hover on every guide** (fine pointers only): the circle deepens, its words stay white,
   at a specificity no page's own `a:hover` reaches.
 - **Footer back link:** `.guide-back-link` is ONE recipe for railcard, rangers and FIP — centred, 44px
@@ -179,34 +178,33 @@ guides keep their own four greys on purpose, and `--bg` means the page backgroun
   meaning is unchanged; the stripe's rule in each page's section applies to the tint. A state that is
   NOT the time rule (the Rangers guide's conflict and draft markers) takes a separate cue — a ring — so
   one wash never carries two meanings.
+- **No colour inside a colour** (27 Dec 2026, Satin §3.5): inside a tinted card a note, a "✓ checked" pill and a
+  conflict pill are WHITE on screen, and a note keeps its orange, red or grey in its edge and its first words. "✓ checked"
+  is grey on every page: how well we checked is not a ticket's answer, and green is kept for one that is fine. Paper keeps
+  its fills. Pinned by "nothing tinted stands on a tinted card".
+- **Several notes in a row are one list**: `<div class="note-group">` round them makes one white card with a hairline
+  between them on screen, each led by its coloured title; paper keeps the boxes. One note alone is a tinted box.
+- **A section's introduction is words on the page**, never a box, on all five.
+- **One reading rhythm, 1.4** (Satin §5), in the `@media screen` block; paper keeps each line height it was composed at. The
+  size to divide by is the WORDS': a 13px span inside a 14px step stood on the step's lines, so a step's body is a block.
 - **One link on all five guides:** the app's prose link — navy at 600, an underline tinted from the
   link's own colour, gold under a mouse. Never amber under a mouse (on the Railcard guide amber means a
   morning rule).
-- **Three text sizes, on screen only** (owner, 16 Nov 2026 — 14px picked over 13px): the app's own steps
-  under its own names in guide-shell.css's `:root` — `--type-body` 14px for reading (paragraphs, lists,
-  steps), `--type-label` 13px for anything dense (boxes and callouts, card rows, tables, keys),
-  `--type-small` 12px for sources, sub-lines and footers. Reading text is in the text colour, not the
-  grey. **Each page applies them in ONE `@media screen` block at the end of its own CSS**, so a printed
-  sheet keeps the sizes it was composed at (the Staff Guide still prints on one sheet); a new size rule
-  goes in that block, never in the base rule above the print block. Labels, pills and tags, card names
-  and figures, the app's drawn badges (`.sb`, `.pay-rate`) and the controls keep their own sizes —
-  `KEEPS_ITS_OWN_SIZE` in `e2e/guides.spec.js`; "every word on … is in one of the app's three sizes on
-  screen" fails on anything else, and "every printed sheet keeps its own" reads a sample on paper.
-  **Bigger words raise a block's narrowest width**: so the Staff Guide's Shift Types middle column may
-  break a long word (`overflow-wrap: anywhere`), and the tips stack as the badge key does, under ONE
-  rule after both grids' own (`staff-guide.css` has the measurements). Pinned by "enlarged text does not
-  widen the column past a phone", at 375, 360 and 320px. Measure a size change at 1.5× on 320–412px.
-  **And nothing runs past a phone's edge on any guide** — no box and no word, because a word wider than
-  its box overflows it without moving the box. A status badge (the Rangers guide's "✓ National Rail
-  checked · Aug 2026") wraps its own words only when it alone is wider than the column: a 1em corner,
-  so two lines make a rounded rectangle rather than a bubble; `&nbsp;` keeping a month with its year and
-  the "·" with the word before it; and the key's badges never shrinking (their rows are flex rows).
-  FIP's "Amsterdam/Rotterdam/Antwerp" takes ONE `<wbr>`, after "Rotterdam/". **A `<wbr>` is not a last
-  resort**: line-wrapping uses it wherever it helps, and five of them re-broke the Eurostar sentence at
-  the default size on a 320px phone. Pinned by "<guide>: enlarged text runs nothing past a phone's
-  edge" (all five, at 375, 360 and 320px under 1.5×, 320px under 1.3× and — Android's largest text — 360px
-  under 2×; a small sideways scroll at 320px under 2× is accepted, owner's call, 16 Dec 2026) and "rangers: a status badge
-  keeps to one line at the ordinary size, and wraps cleanly under large text".
+- **Three text sizes, on screen only** (owner, 16 Nov 2026 — 14px picked over 13px): the app's own steps under its own
+  names in guide-shell.css's `:root` — `--type-body` 14px for reading, `--type-label` 13px for anything dense (boxes, card
+  rows, tables, keys), `--type-small` 12px for sources, sub-lines and footers. **From 1024px all of them step up together**,
+  as the app's pages do (16, 15 and 14; a card's name 16, a tag 13), in ONE rule in guide-shell.css. It replaced the quick
+  check's `--qc-scale` and the Rangers guide's 17px answer (owner, Nov 2026), which enlarged one part of a page and left the
+  rest (27 Dec 2026). Reading text is in the text colour, not the grey. **Each page applies them in ONE `@media screen` block
+  at the end of its own CSS**, so a printed sheet keeps the sizes it was composed at; a new size rule goes in that block,
+  never in the base rule. What keeps its own size: `KEEPS_ITS_OWN_SIZE` in `e2e/guides.spec.js`.
+  **Bigger words raise a block's narrowest width**, and nothing — no box and no word — runs past a phone's edge: measure a
+  size change at 1.5× on 320–412px. The Staff Guide's Shift Types middle column may break a long word. A status badge wraps
+  its own words only when it alone is wider than the column (a 1em corner, never a bubble; `&nbsp;` keeps a month with its
+  year and the "·" with the word before it), and the key's marks share one column, as wide as the widest at the reader's text
+  size. **An `em` width does not always grow with a phone's larger text**: a label's column is `max-content` or more, never
+  `em` alone. FIP's "Amsterdam/Rotterdam/Antwerp" takes ONE `<wbr>`: **a `<wbr>` is not a last resort**, and five of them
+  re-broke the sentence at the default size. A small sideways scroll at 320px under 2× is accepted (owner, 16 Dec 2026).
 - **One sub-heading:** on screen an `<h3>` is the app's title inside a section (14px, 700, navy, `-0.01em`); its
   paper size stays in the page's print block. The Railcard's and Rangers' card names are headings by
   ARIA, not `<h3>`s, so it does not reach them. Pinned by "a sub-heading on screen is the app's
@@ -247,9 +245,11 @@ guides keep their own four greys on purpose, and `--bg` means the page backgroun
 - **The Pay Calculator Guide's rate cards are one column on screen** and two on paper: two to a row
   left each card about 120px of text, on a phone and in the desktop's half-page column alike (a
   description ran to nine lines); A4 has the width for two.
-- **Content width:** `max-width: 760px`, centred — in the shared **`guide-doc.css`** for the two
-  document guides (with the two-column `.cols` print grid), in each page's own CSS for railcard, FIP and
-  rangers (single column).
+- **Content width:** `--guide-col`, centred: 760px, and 868px for the two document guides from 1024px, where two columns of
+  the larger text need it.
+- **The document guides' two columns end near each other.** The Pay guide's right one stopped 2,000px short on a computer
+  until its split moved to Year to Date Figures (27 Dec 2026); measure both feet when a section grows or moves. Its paper is
+  one flow, so the split moves nothing there; the Staff Guide's paper is the two columns.
 - **Reading measure:** from 1024px (screen only) the railcard, rangers and FIP guides hold a paragraph
   or note to 64ch — the low end of the app's 64–72ch (`css-tokens.md` → "Reading measure"); 68ch
   measured 102 characters a line on CI's render, over the e2e's 100. Boxes, tables, cards and rows
@@ -529,6 +529,10 @@ guide family's amber and info blue, and the source banner the Railcard and Range
 `e2e/guides.spec.js` → "the finder is the app's field, the chips under it are the bar's, and no tile sits
 behind an emoji".
 
+**A box's colour is its answer, and a tag above it takes the same one** (27 Dec 2026; `fip-guide.css` → the boxes). **Red**:
+no, FIP does not work here, or what you lose cannot be got back. **Amber**: it works, but only if you do something first or
+pay something extra. **Navy**: worth knowing. **Green**, a tag only: yes, at no extra cost. Its title is in the box's colour.
+
 **It opens with the coupon, and the coupon is DRAWN** (the education pass's "a FIP coupon", 25 Dec 2026). "What you
 get" is two cards of labelled rows (What it is / How you get one / Where it works / Where it does not), the coupon
 first, over `.coupon-peek`: a drawing of a coupon with box 1 dated — the notices' "draw the paper and mark the line"
@@ -614,7 +618,7 @@ products whose pages I actually read?*
 
 | Status | Pill | Card marker | Register class |
 |---|---|---|---|
-| Read at source, states what the source states | `✓ National Rail checked · <Mon Year>` (green; its row's `Reviewed`) | — | `National` |
+| Read at source, states what the source states | `✓ National Rail checked · <Mon Year>` (grey, white on a card's tint; its row's `Reviewed`) | — | `National` |
 | Read at source, and the source will not settle it | `⚠ Source conflict · check retail system` (red) | `.rr-card--conflict` | `Conflict` |
 | Not yet read at source | `Draft · source not yet verified` (amber) | `.rr-card--draft` | `Draft` |
 
@@ -638,8 +642,8 @@ older TR3/TR7 formal page says GWR only; the Marylebone answer is a clean no eit
 promotion lists GWR only, so the two durations must never be merged into one card. Report both
 readings and say what to do meanwhile.
 
-**The `✓ checked` pill's green is measured, not assumed**: 5.78:1 on paper (`rangers-guide.css`, beside `.pill-checked`) and
-6.73:1 on screen. The plain brand green on its own tint is 4.49:1, under AA. Re-measure if either value moves.
+**The `✓ checked` pill is green on paper alone**, and that green is measured: 5.78:1 (`rangers-guide.css`, beside
+`.pill-checked`). The plain brand green on its own tint is 4.49:1, under AA. On screen it is grey ("No colour inside a colour").
 
 `guide-sources.test.mjs` enforces all of it: the class set, a per-class card marker on every anchored
 block, a banner that names every state actually present, and — because a classification with no

@@ -28,25 +28,27 @@
 
     /* Info / tip callout palette (guide-doc-local; kept as tokens not inline literals) */
     --info-border:    #d6e2f7;
-    --tip-strong:     #8a6d00;
 }
+
+/* TWO COLUMNS OF THE LARGER TEXT NEED A WIDER PAGE: on a computer the column grows by the step its words do (760 × 16/14),
+   so a line holds as many of them. The card guides are one column, which 760px already fills. */
+@media screen and (min-width: 1024px) { :root { --guide-col: 868px; } }
 
 /* ── Base ──────────────────────────────────────────────
    Shell chrome (* reset, .page-header, .btn-back, .btn-pdf) lives in
    guide-shell.css. Page-specific component grids live in the page CSS. */
 body {
     font-family: var(--font-sans);   /* Inter — shared @font-face in guide-shell.css (v18.79) */
-    font-size: 13px;
-    line-height: 1.55;
+    font-size: var(--type-label);
     color: var(--text);
     padding: 0 0 max(40px, env(safe-area-inset-bottom));
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
 
-/* 760px flat content wrapper (sticky header is full-bleed above it) */
+/* The column (sticky header is full-bleed above it) */
 .page {
-    max-width: 760px;
+    max-width: var(--guide-col);
     margin: 0 auto;
     padding: 18px max(16px, env(safe-area-inset-right)) 20px max(16px, env(safe-area-inset-left));
 }
@@ -80,7 +82,7 @@ h2:first-of-type { margin-top: 4px; }
 /* ── Links: guide-shell.css, one recipe for all five guides ── */
 
 /* ── Lede / intro paragraph ──────────────────────────── */
-.lede { font-size: 14px; color: var(--text); margin-bottom: 10px; }
+.lede { font-size: var(--type-body); color: var(--text); margin-bottom: 10px; }
 
 /* ── Two-column layout ───────────────────────────────── */
 /* `minmax(0, …)` tracks and `min-width: 0` items (css-tokens.md → "A grid track is only as narrow as its widest
@@ -94,14 +96,12 @@ h2:first-of-type { margin-top: 4px; }
 /* ── Info / tip callout ──────────────────────────────── */
 .info {
     padding: 9px 12px;
-    color: var(--mid);
     margin: 8px 0;
-    line-height: 1.5;
 }
-@media print { .info { border: 1px solid var(--info-border); border-left: 3px solid var(--navy); border-radius: 8px; margin: 4px 0; padding: 5px 8px; font-size: 9.5px; } }
+@media print { .info { color: var(--mid); line-height: 1.5; border: 1px solid var(--info-border); border-left: 3px solid var(--navy); border-radius: 8px; margin: 4px 0; padding: 5px 8px; font-size: 9.5px; } }
 .info strong { color: var(--navy); }
 /* A warning, never plain advice: orange is "think before you go on" (SATIN_DESIGN_LANGUAGE.md §3.1). */
-.info.warn strong { color: var(--tip-strong); }
+.info.warn strong { color: var(--text); }
 
 /* ── Numbered steps ──────────────────────────────────── */
 /* The li is NOT a flex container: with `display:flex` on it, every inline <strong> and the bare text runs between them
@@ -113,9 +113,8 @@ h2:first-of-type { margin-top: 4px; }
     position: relative;
     padding-left: 32px;
     margin-bottom: 8px;
-    line-height: 1.5;
 }
-@media print { .steps li { padding-left: 28px; color: var(--mid); margin-bottom: 3px; font-size: 10px; } }
+@media print { .steps li { line-height: 1.5; padding-left: 28px; color: var(--mid); margin-bottom: 3px; font-size: 10px; } }
 .steps li strong { color: var(--text); }
 /* A step's number is a quiet chip, as Settings' are: a solid circle is a control (Satin §4). Paper draws the circle. */
 .steps li::before {
@@ -125,7 +124,7 @@ h2:first-of-type { margin-top: 4px; }
     top: 0;
     background: color-mix(in oklab, var(--navy) 7%, white);
     color: var(--navy);
-    font-size: 11px;
+    font-size: var(--type-badge);
     font-weight: 700;
     width: 22px;
     height: 22px;
@@ -171,8 +170,8 @@ td strong { color: var(--navy); }
 @media print { .guide-footer { font-size: 10.5px; margin-top: 10px; padding-top: 7px; } }
 
 /* ── Body copy ───────────────────────────────────────── */
-p { margin-bottom: 8px; line-height: 1.55; }
-@media print { p { color: var(--mid); font-size: 10px; margin-bottom: 4px; } }
+p { margin-bottom: 8px; }
+@media print { p { line-height: 1.55; color: var(--mid); font-size: 10px; margin-bottom: 4px; } }
 p strong, li strong { color: var(--text); }
 /* A code chip is Inter, its figures one width ("1257L", "06:20", "@1.25"), in the chip it always had (owner,
    Nov 2026): a system monospace is Consolas on the station PC — a second typeface on a one-typeface app. */
@@ -191,7 +190,7 @@ code { padding: 1px 5px; font-family: inherit; font-variant-numeric: tabular-num
 @page { size: A4; margin: 13mm 12mm; }
 @media print {
     * { orphans: 2; widows: 2; }
-    body  { background: white; padding: 0; font-size: 10.5px; }
+    body  { background: white; padding: 0; font-size: 10.5px; line-height: 1.55; }
     .page { max-width: 100%; margin: 0; padding: 16px 16px 12px; box-shadow: none; border-radius: 0; }
     .no-print { display: none !important; }
     .page-break { page-break-before: always; break-before: page; }

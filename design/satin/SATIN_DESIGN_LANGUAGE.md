@@ -643,6 +643,7 @@ meaning that is shown in grey, never by choosing something to brighten.**
 2. **What means nothing stays paper**, and that is the right answer.
 3. **Colour the biggest thing that carries the meaning, once.** A whole row in its tint reads from a metre away; a dot in the same
    row does not. Then nothing inside it is tinted again: a chip on a tinted row is white, or only its edge.
+   A note inside a tinted card too: white, with its colour in its edge and its first words (the Railcard and Rangers guides).
 4. **Let the subject be the strongest** (§1). One solid colour on a screen, on the act or the chosen thing; tints for what things
    are; quiet tints for what supports them. Where everything is tinted alike, fade the supporting parts rather than deepen the
    subject.

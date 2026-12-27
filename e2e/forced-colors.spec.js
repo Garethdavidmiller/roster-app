@@ -406,9 +406,11 @@ test.describe('Windows High Contrast — a guide keeps its edges', () => {
     // A white box that is not a card: its shadow was its only edge, and Satin sets it to none, so it was white on a 98% white
     // page, on screen as well as here.
     for (const [guide, url, sels] of /** @type {Array<[string, string, string[]]>} */ ([
-        ['Rangers', '/rangers-guide.html', ['.key', '.check-steps', '.rr-notes']],
+        ['Rangers', '/rangers-guide.html', ['.key', '.check-steps', '#rr-reported']],
         ['Railcard', '/railcard-guide.html', ['.gotchas', 'div.check', '.digital']],
-        ['FIP', '/fip-guide.html', ['#country-ro']],
+        ['FIP', '/fip-guide.html', ['#country-ro', '.note-group']],
+        ['Staff', '/staff-guide.html', ['.note-group']],
+        ['Pay Calculator', '/paycalc-guide.html', ['.note-group']],
     ])) test(`the ${guide} guide's white boxes that are not cards: a hairline on screen, an edge under a theme`, async ({ page }) => {
         await seedSession(page);
         await page.goto(url);
@@ -426,6 +428,10 @@ test.describe('Windows High Contrast — a guide keeps its edges', () => {
             const n = await edgePixels(page, box);
             expect(n, `${sel} has ${n} px of edge under forced colours`).toBeGreaterThan(200);
         }
+        // Words with no box on screen get no frame here either, and a run of notes is one frame with a line between two.
+        const framed = await page.evaluate(() => [...document.querySelectorAll('h2.section + .rr-notes, .note-group > *')]
+            .filter(el => { const s = getComputedStyle(el); return s.display !== 'none' && parseFloat(s.borderLeftWidth) > 0; }).map(el => el.textContent?.trim().slice(0, 30)));
+        expect(framed, 'a frame round words that have no box of their own').toEqual([]);
     });
 
     test('an unchosen section chip, the ⤓ and a card', async ({ page }) => {

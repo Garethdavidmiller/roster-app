@@ -121,7 +121,7 @@ describe('an already-large stylesheet may not get larger', () => {
  * later quietly wins and the first misleads the next edit. ⚠️ THIS MAY ONLY GO DOWN: change the first rule, or give a
  * page's difference to the page that has it. What is left is a family and one member's difference, or a state.
  */
-const SAID_TWICE = 57;
+const SAID_TWICE = 48;
 
 /** A sheet's rules outside paper: the at-rules round each (`@media screen` left out), its selectors, its properties. @param {string} css */
 function screenRules(css) {

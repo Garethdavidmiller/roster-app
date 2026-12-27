@@ -16,14 +16,13 @@
    lives in guide-shell.css. Page-specific styles only below. */
 body {
     font-family: var(--font-sans);
-    font-size: 14px;
-    line-height: 1.5;
+    font-size: var(--type-body);
     color: var(--text);
 }
 
 /* `padding` runs top, right, bottom, left: each side takes ITS OWN safe-area inset. */
 main {
-    max-width: 760px;
+    max-width: var(--guide-col);
     margin: 0 auto;
     padding: 18px max(16px, env(safe-area-inset-right))
              max(40px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
@@ -39,39 +38,30 @@ h2.section { margin: 0 0 10px; }
 @media print { h2.section:first-of-type { margin-top: 4px; } }
 
 /* ── The quick answer ──────────────────────────────────────────────────────── */
-.quick {
-    padding: 12px 14px;
-}
-@media print { .quick { background: var(--navy-bg); border-left: 3px solid var(--navy); border-radius: 8px; } }
+/* Words on the page's ground on screen, as every guide's introduction is; paper boxes them. */
+@media print { .quick { padding: 12px 14px; background: var(--navy-bg); border-left: 3px solid var(--navy); border-radius: 8px; } }
 .quick p { margin-bottom: 8px; }
 .quick p:last-child { margin-bottom: 0; }
-/* LARGER TEXT ON A DESKTOP, NOT A NARROWER BOX (owner, 14 Nov 2026) — the Railcard quick check's rule
-   (railcard-guide.css → `--qc-scale`), applied to this guide's one box. From 1024px the reading measure
-   below stops a paragraph at 64ch, which at 14px leaves a fifth of the box empty on its right; 17px takes
-   the measure to the box's edge, and a line still holds the same characters. Screen
-   only: a phone already fills the box, and paper keeps 14px. */
-@media screen and (min-width: 1024px) {
-    .quick { font-size: 17px; }
-}
 
 /* ── Key strip ─────────────────────────────────────────────────────────────── */
 .key {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 16px;
+    display: grid;
+    grid-template-columns: fit-content(45%) minmax(0, 1fr);
+    gap: 6px 8px;
     margin: 12px 0 0;
     padding: 8px 10px;
     background: var(--white);
     color: var(--mid);
 }
 @media print { .key { border-radius: 12px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(5, auto); grid-auto-flow: column; gap: 3px 16px; margin-top: 8px; padding: 0; font-size: 11px; } }
-.key-item { display: inline-flex; align-items: center; gap: 5px; }
+/* The marks in one column and what they say in the next, as wide as the widest mark at the reader's own text size. */
+.key-item { display: grid; grid-template-columns: subgrid; grid-column: span 2; justify-items: start; align-items: baseline; }
+@media print { .key-item { grid-column: auto; display: inline-flex; align-items: center; gap: 5px; } }
 /* FROM 641px THE KEY IS TWO COLUMNS, ONE PER KIND OF MARK, which one wrapping run would mix. Filled
    down, five rows: the left column is the five Marylebone/Chiltern badges, the right the two tokens and the two
-   evidence pills. A key line added or removed changes that count, and `grid-template-rows` with it. A phone keeps
-   the run, where a column would be too narrow. */
+   evidence pills. A key line added or removed changes that count, and `grid-template-rows` with it. A phone has one. */
 @media screen and (min-width: 641px) {
-    .key { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, auto); grid-auto-flow: column; }
+    .key { grid-template-columns: repeat(2, fit-content(45%) minmax(0, 1fr)); grid-template-rows: repeat(5, auto); grid-auto-flow: column; }
 }
 
 /* The two tokens carry meaning and must stay distinguishable without colour — the glyph is the
@@ -102,22 +92,18 @@ h2.section { margin: 0 0 10px; }
     border: 1px solid color-mix(in srgb, var(--amber) 35%, transparent);
 }
 /* ── THE THREE PER-PRODUCT STATUSES ──────────────────────────────────────────
-   Checked is GREEN and quiet — it is the ordinary case and must not compete with the finding rows
-   inside the card. Conflict is RED, and that is the one colour decision here worth arguing: red is
+   Checked is quiet — grey on screen, green on paper: it is the ordinary case and must not compete with the
+   finding rows inside the card. Conflict is RED, and that is the one colour decision here worth arguing: red is
    otherwise this page's "not valid on us" token (`.tok-no`, the near-miss stripe), so it is already
    read as *stop*. That is exactly right for a conflict — stop and check — and wrong for a draft,
    which means only "nobody has looked yet". Amber stays with Draft for the same reason.
    These strings are long, so `.rr-top` wraps first (below), and a badge wraps its own words only when it is
    wider than the column (the `.pill` note above). */
 .pill-checked {
-    background: color-mix(in srgb, var(--green) 10%, white);
-    /* DARKER THAN `--green`, and measured rather than eyeballed. The pre-Satin green (#2e7d32) on its own 10% tint
-       was 4.49:1 — under the 4.5 floor by 0.01, which the axe gate caught and nobody would have seen: a miss this
-       small is invisible to review and just as failing as a large one. 85% green / 15% black is 5.78:1 on that
-       tint, which is what PAPER prints. On screen Satin draws the pill in its own green (`--sg-green-text`,
-       guide-shell.css) on the same tint: 6.73:1. Re-measure if either value moves. */
+    /* PAPER'S. Its green is darker than `--green`, which on its own 10% tint is 4.49:1, under the 4.5 floor: 85% green and
+       15% black is 5.78:1. Re-measure if either value moves. On screen Satin draws the pill grey (guide-shell.css). */
 }
-@media print { .pill-checked { color: color-mix(in srgb, var(--green) 85%, black); border: 1px solid color-mix(in srgb, var(--green) 35%, transparent); } }
+@media print { .pill-checked { background: color-mix(in srgb, var(--green) 10%, white); color: color-mix(in srgb, var(--green) 85%, black); border: 1px solid color-mix(in srgb, var(--green) 35%, transparent); } }
 .pill-conflict {
     background: color-mix(in srgb, var(--red) 8%, white);
     color: var(--red);
@@ -163,8 +149,8 @@ h2.section { margin: 0 0 10px; }
     flex-wrap: wrap;
     margin-bottom: 2px;
 }
-.rr-name { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; color: var(--navy); }   /* the Railcard's card name */
-.rr-who { font-size: 12px; color: var(--light); margin-bottom: 8px; }
+.rr-name { font-size: var(--type-name); font-weight: 700; letter-spacing: -0.01em; color: var(--navy); }   /* the Railcard's card name */
+.rr-who { font-size: var(--type-small); color: var(--light); margin-bottom: 8px; }
 
 /* ── The Marylebone-first status pair ─────────────────────────────────────────
    TWO DIMENSIONS, SHOWN TOGETHER, NEVER MERGED. "Valid on Chiltern" and "valid at Marylebone" are
@@ -181,18 +167,17 @@ h2.section { margin: 0 0 10px; }
     gap: 8px;
     margin: 0 0 10px;
     padding: 9px 10px;
-    background: var(--navy-bg);
-    border-radius: 8px;
+    border-radius: 10px;
 }
 /* The place and its answer on ONE line, what it means under both: a badge on a line of its own left three quarters of it empty. */
 .rr-status { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 3px 8px; min-width: 0; }
 .rr-status-lbl {
-    font-size: 11px;   /* the floor: nothing under 11px (SATIN_DESIGN_LANGUAGE.md §5) */
+    font-size: var(--type-badge);   /* the floor: nothing under 11px (SATIN_DESIGN_LANGUAGE.md §5) */
     font-weight: 700;
     color: var(--light);
 }
-.rr-status-note { flex: 1 0 100%; line-height: 1.4; color: var(--mid); font-size: var(--type-small); }
-@media print { .rr-status-note { font-size: 11.5px; } }
+.rr-status-note { flex: 1 0 100%; color: var(--mid); font-size: var(--type-small); }
+@media print { .rr-status-note { font-size: 11.5px; line-height: 1.4; } }
 
 /* THEY WRAP AS THE PILLS DO, for Android's largest text. A badge moves to a line of its own first and breaks inside itself only when it is
    wider than its column; the `&nbsp;` after each glyph keeps a ⊘ with its word, and the corner is 1em so a wrapped
@@ -200,25 +185,27 @@ h2.section { margin: 0 0 10px; }
 .myb-status, .ch-status {
     display: inline-block;
     align-self: flex-start;
-    font-size: 12px;
+    font-size: var(--type-small);
     font-weight: 700;
-    padding: 2px 8px;
+    line-height: 1.5;
+    padding: 0 7px;
     border-radius: 1em;
 }
+@media print { .myb-status, .ch-status { padding: 2px 8px; line-height: inherit; } }
 /* FOUR STATES, AND THE LAST TWO ARE NOT THE SAME ONE.
    `--conflict` takes RED and `--unconfirmed` AMBER, matching `pill-conflict` and `pill-draft`
    exactly, because this page's one load-bearing distinction is that a conflict is not a stronger
    draft: somebody read the source and it contradicts itself, versus nobody can read it at all.
    Re-reading fixes the second and can never fix the first. Red beside the red `⊘ Not valid` is deliberate and safe:
    the two are separated by the word and by the `⚠` vs `⊘` token, never by hue alone. */
-.myb-status--yes         { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-bdr); }
-.myb-status--no          { background: var(--red-bg);   color: var(--red);   border: 1px solid var(--red-bdr); }
-.myb-status--conflict    { background: var(--red-bg);   color: var(--red);   border: 1px solid var(--red-bdr); }
-.myb-status--unconfirmed { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-bdr); }
-.ch-status--yes          { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-bdr); }
-.ch-status--no           { background: var(--red-bg);   color: var(--red);   border: 1px solid var(--red-bdr); }
-.ch-status--conflict     { background: var(--red-bg);   color: var(--red);   border: 1px solid var(--red-bdr); }
-.ch-status--unconfirmed  { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-bdr); }
+.myb-status--yes         { background: var(--green-bg); color: var(--green); box-shadow: inset 0 0 0 1px var(--green-bdr); }
+.myb-status--no          { background: var(--red-bg);   color: var(--red);   box-shadow: inset 0 0 0 1px var(--red-bdr); }
+.myb-status--conflict    { background: var(--red-bg);   color: var(--red);   box-shadow: inset 0 0 0 1px var(--red-bdr); }
+.myb-status--unconfirmed { background: var(--amber-bg); color: var(--amber); box-shadow: inset 0 0 0 1px var(--amber-bdr); }
+.ch-status--yes          { background: var(--green-bg); color: var(--green); box-shadow: inset 0 0 0 1px var(--green-bdr); }
+.ch-status--no           { background: var(--red-bg);   color: var(--red);   box-shadow: inset 0 0 0 1px var(--red-bdr); }
+.ch-status--conflict     { background: var(--red-bg);   color: var(--red);   box-shadow: inset 0 0 0 1px var(--red-bdr); }
+.ch-status--unconfirmed  { background: var(--amber-bg); color: var(--amber); box-shadow: inset 0 0 0 1px var(--amber-bdr); }
 
 /* The near-misses state their pair inline. No grid: with no Chiltern validity there is nothing to
    explain, only to state (and a full status block would give a dead end more weight than a live
@@ -234,8 +221,8 @@ h2.section { margin: 0 0 10px; }
 /* Print: the badges must survive monochrome, so they are outlined and the word does the work.
    A printed copy of this page is the one most likely to be read at a barrier. */
 @media print {
-    .rr-status-grid { background: transparent; border: 1px solid #999; }
-    .myb-status, .ch-status { background: transparent !important; border: 1px solid #333; color: #000 !important; }
+    .rr-status-grid { background: transparent; border: 1px solid #999; border-radius: 8px; }
+    .myb-status, .ch-status { background: transparent !important; box-shadow: none; border: 1px solid #333; color: #000 !important; }
 }
 
 .rr-facts { display: flex; flex-direction: column; gap: 6px; }
@@ -244,14 +231,15 @@ h2.section { margin: 0 0 10px; }
     /* The column is shared by every row on the page, so it has to fit the widest label — "Discounts"
        on the Shakespeare card — and in `em`, so it grows with the text. "Discounts" at 11px/700
        Inter is 54px (measured); 4.75em of the row's 13px is 61.75px:
-       the word and a seventh again for a wider fallback face, and 10px more for the value on a phone. */
-    grid-template-columns: 4.75em 1fr;
+       the word and a seventh again for a wider fallback face, and 10px more for the value on a phone. Never
+       narrower than its word: a phone's larger text does not always grow the em. */
+    grid-template-columns: minmax(4.75em, max-content) 1fr;
     gap: 10px;
     align-items: baseline;
-    font-size: 13px;
+    font-size: var(--type-label);
 }
 .rr-lbl {
-    font-size: 11px;
+    font-size: var(--type-badge);
     font-weight: 700;
     color: var(--light);
 }
@@ -259,17 +247,16 @@ h2.section { margin: 0 0 10px; }
 .rr-cutoff { display: block; font-weight: 600; }
 .rr-cutoff.no { color: var(--red); }
 .rr-cutoff.ok { color: var(--green); }
-.rr-sub { display: block; font-size: 12px; color: var(--light); font-weight: 400; margin-top: 2px; }
+.rr-sub { display: block; font-size: var(--type-small); color: var(--light); font-weight: 400; margin-top: 2px; }
 
 /* The Chiltern callout — the highest-value line on any card, because it is the part no national
-   source states. Amber banner inside the card, exactly as `.rc-chiltern` does on the railcard
-   guide. */
+   source states. Its amber edge and lead-in inside the card, exactly as `.rc-chiltern` has on the railcard
+   guide (guide-shell.css). */
 .rr-chiltern {
     margin-top: 10px;
     padding: 8px 10px;
-    line-height: 1.45;
 }
-@media print { .rr-chiltern { background: var(--amber-bg); border-left: 3px solid var(--amber);   /* the Railcard's amber edge — the same callout, the same look */ border-radius: 8px; font-size: 12.5px; } }
+@media print { .rr-chiltern { line-height: 1.45; background: var(--amber-bg); border-left: 3px solid var(--amber);   /* the Railcard's amber edge — the same callout, the same look */ border-radius: 8px; font-size: 12.5px; } }
 .ct-label { font-weight: 700; color: var(--amber); margin-right: 0; }   /* as the Railcard's: the typed space is the gap */
 
 /* An UNRESOLVED rule is not an amber Chiltern note. The amber banner
@@ -291,14 +278,15 @@ h2.section { margin: 0 0 10px; }
 .rr-no-name {
     font-weight: 700;
     color: var(--navy);
-    font-size: 14px;
+    font-size: var(--type-body);
     margin-bottom: 3px;
     display: flex;
     align-items: baseline;
     flex-wrap: wrap;
     gap: 4px 6px;
 }
-.rr-no-item p { font-size: 13px; color: var(--mid); }
+.rr-no-item p { font-size: var(--type-label); }
+@media print { .rr-no-item p { color: var(--mid); } }
 
 /* ── Gotcha + steps (same shapes as the railcard guide) ────────────────────── */
 .gotcha {
@@ -307,7 +295,7 @@ h2.section { margin: 0 0 10px; }
 }
 @media print { .gotcha { background: var(--amber-bg); border-left: 3px solid var(--amber);   /* an amber note has an amber edge, on every guide */ border-radius: 8px; } }
 .gotcha-title { font-weight: 700; color: var(--amber); margin-bottom: 6px; }
-.gotcha p { font-size: 13px; margin-bottom: 6px; }
+.gotcha p { font-size: var(--type-label); margin-bottom: 6px; }
 .gotcha p:last-child { margin-bottom: 0; }
 /* Inter, with its figures set to one width so a date lines up like a ticket's (owner, Nov 2026): a
    system monospace is Consolas on the station PC, a second typeface on a one-typeface app. */
@@ -328,7 +316,7 @@ h2.section { margin: 0 0 10px; }
     align-items: start;
     padding: 10px 13px;
     border-bottom: 1px solid var(--border);
-    font-size: 13px;
+    font-size: var(--type-label);
 }
 .check-item:last-child { border-bottom: none; }
 .check-num {
@@ -339,7 +327,7 @@ h2.section { margin: 0 0 10px; }
     background: var(--navy);
     color: var(--white);
     font-weight: 700;
-    font-size: 11px;
+    font-size: var(--type-badge);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -360,6 +348,12 @@ h2.section { margin: 0 0 10px; }
    key is boxed here alone — the Railcard guide's `.key` is a line of words — so its High Contrast edge is here too. */
 @media screen {
     :is(.key, .check-steps, .rr-notes) { border-radius: 14px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
+    h2.section + .rr-notes { margin-top: 0; padding: 0; background: none; box-shadow: none; }   /* a section's introduction is words, as on every guide */
+    .gotcha-title > .pill { display: block; width: fit-content; margin-top: 4px; }   /* under its title, as on every note here */
+    /* The two answers sit on white inside the card's tint, so their colour is the only one there; on a near-miss, which has no
+       panel, the badges themselves are white (guide-shell.css → "INSIDE A TINTED CARD NOTHING IS TINTED AGAIN"). */
+    .rr-status-grid { background: var(--white); box-shadow: inset 0 0 0 1px var(--sg-hair); }
+    .rr-no-item :is(.myb-status, .ch-status) { background: var(--white); }
 }
 @media (forced-colors: active) { .key { border: 1px solid CanvasText; } }
 
@@ -367,15 +361,15 @@ h2.section { margin: 0 0 10px; }
     margin-top: 16px;   /* the section break's own figures (guide-shell.css) */
     padding-top: 12px;
     border-top: 1px solid var(--border);
-    font-size: 12px;
+    font-size: var(--type-small);
     color: var(--light);
-    line-height: 1.6;
 }
+@media print { .foot { line-height: 1.6; } }
 
 /* The footer's `.guide-back-link` is the shared recipe in guide-shell.css. */
 
 /* ── A reading measure from 1024px ───────────────────────────────────────────────────────────────
-   The 760px column held this page's 13px notes at ~115–130 characters a line. The app's own rule for
+   The column held this page's 13px notes at ~115–130 characters a line. The app's own rule for
    prose on a desktop (css-tokens.md → "Reading measure") is a ~64–72ch cap from 1024px, and the guides
    keep it too: a paragraph or a note stops at 64ch. The amber callouts and the card rows keep the
    column — a box is bounded and short, a row is data. The footer's words take the measure from its
@@ -419,8 +413,7 @@ h2.section { margin: 0 0 10px; }
    guide-shell.css → "THE GUIDES' THREE TEXT SIZES". The Railcard guide's dialect, in its sizes: the
    Marylebone note and the key take the label size, the line under a status
    the small size, and the notes at the foot are reading text. Labels, pills and card
-   names keep their own, and so does the quick answer's larger desktop size. Screen only — the print
-   block keeps the composed sheet. */
+   names keep their own. Screen only — the print block keeps the composed sheet. */
 @media screen {
     .key, .rr-chiltern { font-size: var(--type-label); }
     /* The first line sits --guide-top under the chips, as on every guide. */

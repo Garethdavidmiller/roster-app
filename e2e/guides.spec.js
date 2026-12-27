@@ -571,13 +571,13 @@ test('guides: a jump the reader interrupts does not hold its chip where the read
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/paycalc-guide.html');
     await page.waitForFunction(() => document.fonts.status === 'loaded');
-    const ended = await jumpTo(page, page.locator('.chip-bar .chip[data-target="pg-year-to-date-figures"]'),
+    const ended = await jumpTo(page, page.locator('.chip-bar .chip[data-target="pg-pay-rise-back-pay"]'),
         () => page.evaluate(() => new Promise(done => requestAnimationFrame(() => {
             window.scrollTo({ top: 200, behavior: 'instant' });
             done(undefined);
         }))));
     expect(ended, 'premise: the interrupted jump ended').toBe('scrollend');
-    const at = await page.evaluate(() => Math.round(/** @type {HTMLElement} */ (document.getElementById('pg-year-to-date-figures')).getBoundingClientRect().top));
+    const at = await page.evaluate(() => Math.round(/** @type {HTMLElement} */ (document.getElementById('pg-pay-rise-back-pay')).getBoundingClientRect().top));
     expect(at, 'premise: the jump was stopped well short of its section').toBeGreaterThan(400);
     await expect(page.locator('.chip-bar .chip[aria-current]'), 'nothing is claimed where the reader stopped').toHaveCount(0);
 });
@@ -782,6 +782,38 @@ test('guides: the Rangers guide draws its cards and its Chiltern note as the Rai
     expect(railcard.card.shadow, 'premise: the Railcard card is lifted by a shadow').not.toBe('none');
     expect(rangers.card, 'a Rangers card is a Railcard card').toEqual(railcard.card);
     expect(rangers.note, 'a Rangers Chiltern note is a Railcard Chiltern note').toEqual(railcard.note);
+});
+
+// NO COLOUR INSIDE A COLOUR (Satin §3.5; owner, 27 Dec 2026, asked to judge the guides on colour too). A card's tint is
+// its time rule, and an orange note, a green "✓ checked" or a red badge filled again on it read as a second rule: 19 on
+// the Rangers guide, 15 on the Railcard's. On a tint a note is white and keeps its colour in its edge and its first words.
+// Every tinted fill's nearest painted ancestor is read; navy and grey are not a colour here (Satin's own quiet box).
+test('guides: nothing tinted stands on a tinted card', async ({ page }) => {
+    let tinted = 0;
+    for (const { file } of GUIDE_PAGES) {
+        await page.goto(`/${file}`);
+        await page.evaluate(() => { for (const d of document.querySelectorAll('details')) d.open = true; });
+        const read = await page.evaluate(() => {
+            const cv = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
+            /** @param {Element} e the fill as painted: null for none, else whether it is a colour (its channels apart, and not towards blue) */
+            const fill = (e) => {
+                cv.clearRect(0, 0, 1, 1); cv.fillStyle = getComputedStyle(e).backgroundColor; cv.fillRect(0, 0, 1, 1);
+                const [r, g, b, a] = cv.getImageData(0, 0, 1, 1).data;
+                return a < 200 ? null : { hue: Math.max(r, g) - b > 3 || r - g > 3 };
+            };
+            /** @type {string[]} */ const bad = []; let n = 0;
+            for (const e of document.querySelectorAll('main *, .page *')) {
+                if (!fill(e)?.hue || !e.checkVisibility()) continue;
+                n++;
+                let p = e.parentElement; while (p && !fill(p)) p = p.parentElement;
+                if (p && fill(p)?.hue) bad.push(`.${e.className} in .${p.className}: "${(e.textContent ?? '').trim().slice(0, 30)}"`);
+            }
+            return { n, bad };
+        });
+        tinted += read.n;
+        expect.soft(read.bad, `${file}: a tint on a tint`).toEqual([]);
+    }
+    expect(tinted, 'premise: the tinted cards, boxes and tags were read').toBeGreaterThan(100);
 });
 
 // A WHOLE-CARD CONFLICT IS MARKED ON THE CARD, NOT ONLY IN ITS PILL (guides audit, 16 Dec 2026). Satin's card tint painted
@@ -1103,7 +1135,7 @@ test('guides: a window made taller, so the bar wraps, still lands a jump below t
 // section jumped to — on the Rangers guide, one 3,000px below the screen (bug and regression check, 12 Nov 2026).
 test('guides: after a jump, a resize that moves the section hands the bar back to where the reader is', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a desktop window resized to a phone\'s width');
-    for (const [guide, id] of [['railcard-guide', 'rc-mornings'], ['rangers-guide', 'rr-checks']]) {
+    for (const [guide, id] of [['railcard-guide', 'rc-cards'], ['rangers-guide', 'rr-checks']]) {
         await page.setViewportSize({ width: 1280, height: 900 });
         await page.goto(`/${guide}.html`);
         await page.waitForFunction(() => document.fonts.status === 'loaded');
@@ -1528,7 +1560,8 @@ test('fip: on a desktop a rule row\'s divider spans its card and a step reads at
     // A phone keeps its rows and steps as they were.
     await page.setViewportSize({ width: 390, height: 900 });
     await page.goto('/fip-guide.html');
-    expect(await page.locator('.steps li > span').first().evaluate(el => getComputedStyle(el).display), 'a phone\'s step body').toBe('inline');
+    // …except the step's body, a block everywhere: inline, its 13px words stood on the row's own taller lines.
+    expect(await page.locator('.steps li > span').first().evaluate(el => getComputedStyle(el).display), 'a phone\'s step body').toBe('block');
     expect(await page.locator('.rule-list li').first().evaluate(el => getComputedStyle(el).paddingRight), 'a phone\'s rule row').toBe('14px');
 });
 
@@ -1536,8 +1569,8 @@ test('fip: on a desktop a rule row\'s divider spans its card and a step reads at
 // an inline-block, which Chromium will break after, so a line began ". One item…", and its tint was the
 // banner's own amber, so only its padding showed. The red CHECK layer label shares the checklist's class
 // name and wore that card's white, shadowed box. And "↳ Follows the … fare" was a square band as wide as
-// the note under it, which read as selected text.
-test('railcard: the banner keeps its full stop, CHECK wears no card, and the fare tag is as wide as its words', async ({ page }) => {
+// the note under it, which read as selected text: on screen it is words, as the other cards' time rules are.
+test('railcard: the banner keeps its full stop, CHECK wears no card, and the fare rule is words, not a band', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 593 });
     await page.goto('/railcard-guide.html');
     await page.evaluate(() => document.fonts.ready);
@@ -1564,13 +1597,12 @@ test('railcard: the banner keeps its full stop, CHECK wears no card, and the far
         const cs = getComputedStyle(el); return { shadow: cs.boxShadow, fill: cs.backgroundColor }; });
     expect(check, 'CHECK wears the checklist card').toEqual({ shadow: 'none', fill: 'rgba(0, 0, 0, 0)' });
     const fare = await page.locator('.rc-cutoff.fare').first().evaluate(el => {
-        const r = el.getBoundingClientRect(), val = /** @type {Element} */ (el.parentElement).getBoundingClientRect();
         const say = document.createRange(); say.selectNodeContents(el);
         const note = document.createRange(); note.selectNodeContents(/** @type {Element} */ (el.parentElement?.querySelector('.rc-sub')));
-        return { spare: Math.round(val.width - r.width), wordsAt: Math.round(say.getClientRects()[0].left), noteAt: Math.round(note.getClientRects()[0].left) };
+        return { fill: getComputedStyle(el).backgroundColor, wordsAt: Math.round(say.getClientRects()[0].left), noteAt: Math.round(note.getClientRects()[0].left) };
     });
-    expect(fare.spare, 'the fare tag runs the width of the note under it').toBeGreaterThan(40);
-    expect(fare.wordsAt, 'the fare tag\'s words line up with the note under them').toBe(fare.noteAt);
+    expect(fare.fill, 'the fare rule is a band again').toBe('rgba(0, 0, 0, 0)');
+    expect(fare.wordsAt, 'the fare rule\'s words line up with the note under them').toBe(fare.noteAt);
 });
 
 // THE RAILCARD KEEPS EVERY WORD UNDER THE LARGEST TEXT (guides audit, 16 Dec 2026). At Android's 2× on a 360px phone
@@ -1622,10 +1654,10 @@ test('railcard: the ticket words stack above their meanings under larger text, a
 
 // The Railcard quick check on a desktop (owner, Nov 2026: LARGER TEXT, not a narrower card). Its
 // note keeps the 64ch measure above, and at 12.5px that stopped about 200px short of a ~700px card —
-// each card measured ~30% empty on its right here, ~20% on CI's slightly wider render. One factor
-// (`--qc-scale`, railcard-guide.css) now steps every size in the card up together. Pinned by what it
-// is FOR: each card's widest line reaches near its content edge, every size grows by the SAME factor
-// (the hierarchy is kept, not merely the sizes raised), and a phone and paper keep the old sizes.
+// each card measured ~30% empty on its right here, ~20% on CI's slightly wider render. The whole guide's text
+// now steps up together from 1024px (guide-shell.css, 27 Dec 2026), this card with it. Pinned by what it
+// is FOR: each card's widest line reaches near its content edge, the note and the cards are at the reading size and the
+// head is never the smaller, and a phone and paper keep the old sizes.
 test('railcard: on a desktop the quick-check type steps up to fill its cards, and a phone and paper do not', async ({ page }) => {
     const measure = () => page.evaluate(() => [...document.querySelectorAll('.qc-group')].map(g => {
         const cs = getComputedStyle(g), r = g.getBoundingClientRect();
@@ -1654,9 +1686,9 @@ test('railcard: on a desktop the quick-check type steps up to fill its cards, an
         const desk = await measure();
         desk.forEach((card, i) => {
             const step = card.note / phone[i].note;
-            expect(step, `${card.name} at ${width}px: the note grows on a desktop`).toBeGreaterThan(1.15);
-            expect(Math.abs(card.head / phone[i].head - step), `${card.name} at ${width}px: the head grows by the note's factor`).toBeLessThan(0.01);
-            expect(Math.abs(card.cards / phone[i].cards - step), `${card.name} at ${width}px: the card list grows by the note's factor`).toBeLessThan(0.01);
+            expect(step, `${card.name} at ${width}px: the note grows on a desktop`).toBeGreaterThan(1.1);
+            expect(card.head, `${card.name} at ${width}px: the head is no smaller than its note`).toBeGreaterThanOrEqual(card.note);
+            expect(card.cards, `${card.name} at ${width}px: the card list is the note's size`).toBe(card.note);
             // 17%, not the 15% this was set at: in Satin (2.7) the card's 4px bar and 1px edge became an inset hairline that
             // takes no room, so its words have 5px more to fill — CI's render measured 15.5% on one card where it had been
             // just under 15% (here, 4–8%). The intent holds: the type steps up to fill the card, and ~20% was the failure.
@@ -1673,9 +1705,9 @@ test('railcard: on a desktop the quick-check type steps up to fill its cards, an
 });
 
 // The Rangers quick answer, by the same rule (owner, 14 Nov 2026: larger text, not a narrower box). At
-// 14px its 64ch measure stopped at 564px of a 697px box, a fifth of it empty on the right; 17px takes
-// the measure to the edge (rangers-guide.css says why not 18). Pinned the same way: the widest line
-// reaches near the box's content edge on a desktop, and a phone and paper keep the size they had.
+// 14px its 64ch measure stopped at 564px of a 697px box, a fifth of it empty on the right; the guides' desktop
+// step (16px) and an answer that is words, not a box, take it to the edge. Pinned the same way: the widest line
+// reaches near the content edge on a desktop, and a phone and paper keep the size they had.
 test('rangers: on a desktop the quick answer\'s type steps up to fill its box, and a phone and paper do not', async ({ page }) => {
     const measure = () => page.evaluate(() => {
         const box = /** @type {HTMLElement} */ (document.querySelector('.quick'));
@@ -1701,7 +1733,7 @@ test('rangers: on a desktop the quick answer\'s type steps up to fill its box, a
     for (const width of [1280, 1920]) {
         await open(width);
         const desk = await measure();
-        expect(desk.size / phone.size, `at ${width}px the quick answer's type steps up on a desktop`).toBeGreaterThan(1.15);
+        expect(desk.size / phone.size, `at ${width}px the quick answer's type steps up on a desktop`).toBeGreaterThan(1.1);
         expect(desk.empty, `at ${width}px the widest line stops ${Math.round(desk.empty * 100)}% short of the box's edge`).toBeLessThan(0.15);
     }
     // Paper keeps the phone's size at any width: the step is `screen` only.
@@ -2636,6 +2668,7 @@ for (const { file } of GUIDE_PAGES) {
 // pixels to spare — so each guide's new sizes sit in a `@media screen` block. One element per guide, read on
 // screen and on paper; and the Pay guide's rate cards, one column on screen and the pair on paper.
 test('guides: the three sizes are the screen\'s, and every printed sheet keeps its own', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });   // a phone's: from 1024px each size is a step larger (below)
     const CASES = /** @type {Array<[string, string, string, string]>} */ ([
         ['staff-guide.html', '.page p:not(.lede)', '14px', '10px'],
         ['paycalc-guide.html', '.pay-desc', '13px', '10.5px'],
@@ -2657,6 +2690,14 @@ test('guides: the three sizes are the screen\'s, and every printed sheet keeps i
         await page.emulateMedia({ media: 'print' });
         expect(await size(), `${file} ${sel} on paper`).toBe(paper);
     }
+    // From 1024px every size steps up together, as the app's pages do, in one rule (guide-shell.css, 27 Dec 2026).
+    await page.emulateMedia({ media: 'screen' });
+    await page.setViewportSize({ width: 1024, height: 800 });
+    for (const { file } of GUIDE_PAGES) {
+        await page.goto(`/${file}`);
+        expect(await page.evaluate(() => ['body', 'label', 'small', 'name', 'badge'].map(t => getComputedStyle(document.documentElement).getPropertyValue(`--type-${t}`).trim())),
+            `${file}: a computer's sizes`).toEqual(['16px', '15px', '14px', '16px', '13px']);
+    }
     const columns = () => page.locator('.pay-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
     await page.emulateMedia({ media: 'screen' });
     await page.goto('/paycalc-guide.html');
@@ -2670,6 +2711,7 @@ test('guides: the three sizes are the screen\'s, and every printed sheet keeps i
 // tracking and navy of its section titles, read off an app page's own recipe (a `.card-header h2` built on the Pay page)
 // — compared by colour value, since the app names its navy in oklch and the guides in hex.
 test('guides: a sub-heading on screen is the app\'s title inside a section', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/paycalc.html');
     const app = await page.evaluate(() => {
         const head = document.body.appendChild(document.createElement('div'));
