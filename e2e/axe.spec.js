@@ -236,6 +236,21 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         }
     });
 
+    test('calendar — Your Period in Numbers, a payslip and the tax year', async ({ page }) => {
+        await page.clock.setFixedTime(new Date(2026, 10, 24, 9, 0));   // four days after a payday, in its month
+        await seedMemberSession(page, 'G. Miller');
+        await page.goto('/');
+        await page.locator('.calendar-day:not(.other-month)[data-detail-iso="2026-11-20"]').click();
+        await page.locator('#dayDetailPeriodBtn').click();
+        await expect(page.locator('#periodSheet')).toHaveClass(/\bopen\b/);
+        for (const tab of [0, 1, 2]) {
+            await page.locator('.pn-tab').nth(tab).click();
+            await expect(page.locator('#periodSheetBody')).toHaveAttribute('aria-busy', 'false');
+            const v = await scan(page, { exclude: ['.other-month'] });
+            expect(v.length, `tab ${tab} — ${report(v)}`).toBe(0);
+        }
+    });
+
     // The LOCKED Calendar (v20.12): the one state a visitor with no session ever sees, invisible to every
     // other scan in this file (they all establish access first). It is also the app's front door for anyone
     // who has never used it — the audience least able to work around an accessibility fault.

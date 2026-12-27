@@ -99,16 +99,17 @@ function _markerChip(m) {
 /**
  * Initialise the Annual Leave lightbox and the day-detail lightbox. The two share nothing but the loss of access.
  * @param {{ navigateToPaycalc?: (paydayIso: string) => boolean, isTeamView?: () => boolean,
- *           openWhoIsOn?: (who: { name: string, iso: string }) => void }} [deps]
+ *           openWhoIsOn?: (who: { name: string, iso: string }) => void, openPeriod?: (paydayIso: string) => void }} [deps]
  *   navigateToPaycalc — the "Pay estimate" button on pay-marked days.
+ *   openPeriod — "Your period in numbers", on the same days: that payslip's hours and days (calendar-period-sheet.js).
  *   openWhoIsOn — "Who’s on with me", on a day worked with times: Team Week View on that date's week, with the
  *   colleagues whose duties overlap the member's shift (calendar-team-view.js).
  *   isTeamView — whether Team Week View is on screen, where the name picker is not (`chooseNameLine`).
  * @returns {{ openDayDetail: (cell: HTMLElement) => void, closeALLightbox: () => void }}
  */
-export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoIsOn } = {}) {
+export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoIsOn, openPeriod } = {}) {
   const leave = initLeavePanel(isTeamView);
-  const day = initDayPanel({ navigateToPaycalc, openWhoIsOn });
+  const day = initDayPanel({ navigateToPaycalc, openWhoIsOn, openPeriod });
   // ACCESS LOST WITH A PANEL OPEN: both panels show what only access may show, and the lock card goes up UNDERNEATH
   // them, so they close the moment the state is shut. A GRANT LANDING WITH THE LEAVE PANEL UP loads it, in place of its
   // dashes.
@@ -513,10 +514,11 @@ function initLeavePanel(isTeamView) {
 /**
  * THE DAY PANEL (`#dayDetailLightbox`), opened on every pointer type: the hover tooltip only previews it, and touch
  * has no hover.
- * @param {{ navigateToPaycalc?: (paydayIso: string) => boolean, openWhoIsOn?: (who: { name: string, iso: string }) => void }} deps
+ * @param {{ navigateToPaycalc?: (paydayIso: string) => boolean, openWhoIsOn?: (who: { name: string, iso: string }) => void,
+ *   openPeriod?: (paydayIso: string) => void }} deps
  * @returns {{ open: (cell: HTMLElement) => void, close: () => void }}
  */
-function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
+function initDayPanel({ navigateToPaycalc, openWhoIsOn, openPeriod }) {
   const dayLb    = document.getElementById('dayDetailLightbox');
   const dateEl   = /** @type {HTMLElement} */ (document.getElementById('dayDetailDate'));
   const weekEl   = /** @type {HTMLElement} */ (document.getElementById('dayDetailWeek'));
@@ -541,6 +543,7 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
   const payBtn   = /** @type {HTMLButtonElement|null} */ (document.getElementById('dayDetailPayBtn'));
   const leaveBtn = /** @type {HTMLAnchorElement|null} */ (document.getElementById('dayDetailLeaveBtn'));
   const absenceBtn = /** @type {HTMLAnchorElement|null} */ (document.getElementById('dayDetailAbsenceBtn'));
+  const periodBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('dayDetailPeriodBtn'));
   const teamBtn  = /** @type {HTMLButtonElement|null} */ (document.getElementById('dayDetailTeamBtn'));
   const teamLabel = document.getElementById('dayDetailTeamLabel');
 
@@ -732,7 +735,7 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
    * @param {DOMStringMap} d @param {string|null} payTarget  the payday a pay-marked day leads to
    */
   function offerActions(d, payTarget) {
-    // THREE ACTIONS ARE ADDRESSED TO A PERSON, AND THE PANEL MUST NOT OFFER THEM TO SOMEBODY ELSE (owner): each opens
+    // FOUR ACTIONS ARE ADDRESSED TO A PERSON, AND THE PANEL MUST NOT OFFER THEM TO SOMEBODY ELSE (owner): each opens
     // YOUR records or calculator, so on a colleague's calendar it would silently change subject. Asked per open, never
     // cached: the selected member and the access can both change without a reload.
     const personal = personalActionsAllowed({
@@ -748,6 +751,8 @@ function initDayPanel({ navigateToPaycalc, openWhoIsOn }) {
     recordedDatesLink(absenceBtn, personal && d.detailShiftValue === 'SICK', d.detailYear, 'absenceYear', 'sickBookedBox');
     // Pay-marked day: an explicit route to the calculator, so a tap on such a day never teleports there.
     actionButton(payBtn, personal && payTarget && navigateToPaycalc ? () => navigateToPaycalc(payTarget) : null);
+    // …and the hours and days on that payslip's dates (owner): the one way in to them (calendar-period-sheet.js).
+    actionButton(periodBtn, personal && payTarget && openPeriod ? () => openPeriod(payTarget) : null);
     // WHO'S ON WITH ME (owner decision) — a day worked WITH times (`detailWorkedTimes`), for anybody admitted to the
     // Calendar: not a personal action. From today to the Saturday ending the week three weeks on, and Boxing Day (owner
     // decision): the card's own rule, `onWithOffered`, asked here so no button opens nothing.

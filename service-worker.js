@@ -216,6 +216,8 @@ const APP_FILES = [
     'calendar-notif-prompt.js',
     'calendar-overrides.js',
     'calendar-own-copy.js',
+    'calendar-period-numbers.js',
+    'calendar-period-sheet.js',
     'calendar-redraw.js',
     'calendar-renderer.js',
     'calendar-snapshot.js',

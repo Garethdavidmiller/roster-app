@@ -37,6 +37,7 @@ export const ITEMS = [
     ['tips-selector', 'Links Selector: help', async p => { await selector(p); await tap(p, '.sp-sheet .btn-card-tips, #selectorHelpBtn, .selector-help-btn'); }],
     // ── The Calendar's own ──
     ['calendar-day', 'Calendar: tap today', async p => { await calendar(p); await tap(p, '.calendar-day.today'); }],
+    ['calendar-period', 'Calendar: a payday → Your period in numbers', async p => { await calendar(p); await tap(p, '.calendar-day:not(.other-month)[data-payday-iso]'); await tap(p, '#dayDetailPeriodBtn'); }],
     ['calendar-month-jump', 'Calendar: tap the month', async p => { await calendar(p); await tap(p, '.month-year'); }],
     ['calendar-name-sheet', 'Calendar: the name picker', async p => { await calendar(p); await tap(p, '.sp-sub .fieldpick'); }],
     ['calendar-leave', 'Calendar: Annual Leave', async p => { await calendar(p); await tap(p, '#alBtn'); }],

@@ -27,6 +27,7 @@ documents and stylesheets are rowed by hand, and so is a task whose file nobody 
 | The Calendar's grid, heading and day cells; what a month shows | `calendar-renderer.js` |
 | The Calendar's swipe | `calendar-swipe.js` |
 | The annual-leave panel and the day panel | `calendar-al-lightbox.js` · the day kept above the sheet `calendar-day-sheet.js` |
+| "Your Period in Numbers" | `calendar-period-sheet.js` · its sums `calendar-period-numbers.js` |
 | The phone bottom sheets: the drag to close | `sheet-drag.js` (their shape: `.lb-sheet`, `shared-overlays.css`) |
 | The first three-month read and the sync chip | `calendar-initial-fetch.js` |
 | Keyboard navigation, page shortcuts, the hover tooltip | `calendar-keyboard.js` |
@@ -159,6 +160,8 @@ roster-app/
 ├── calendar-swipe.js ← the month swipe (Pointer Events)
 ├── calendar-swipe-hint.js ← the one-time swipe hint on touch screens
 ├── calendar-al-lightbox.js ← the annual-leave panel and the day-detail panel
+├── calendar-period-sheet.js ← "Your Period in Numbers": hours and days of each kind on a payslip's dates
+├── calendar-period-numbers.js ← the sums and words behind it, pure
 ├── calendar-day-sheet.js ← the tapped day kept above the phone day sheet, and the sheet's tint
 ├── calendar-initial-fetch.js ← the first three-month override read and the sync chip
 ├── calendar-keyboard.js ← keyboard navigation, page shortcuts, the hover tooltip
@@ -872,6 +875,7 @@ roster-app/
 │   ├── error-log-notice.test.mjs ← the rules and words
 │   ├── london-clock.test.mjs ← the minute either side of a clock change
 │   ├── calendar-controls-parity.test.mjs ← static contracts on index.css's control rows
+│   ├── calendar-period-numbers.test.mjs ← "Your Period in Numbers": the sums and the sentences
 │   ├── day-detail-explains.test.mjs ← **a symbol a CELL can show, the day panel explains in FULL WORDS**
 │   ├── calendar-snapshot.test.mjs ← every refusal of the stored copy
 │   ├── calendar-own-copy.test.mjs ← what it keeps, and when it is offered
@@ -932,6 +936,7 @@ roster-app/
 │   ├── picker-sheets.spec.js ← the month picker, dropdowns and date picker as phone sheets
 │   ├── calendar-phone-layout.spec.js ← phone widths and text scaling
 │   ├── calendar-desktop.spec.js ← the desktop audit (CAL1–CAL12)
+│   ├── calendar-period.spec.js ← "Your Period in Numbers": its way in, counted against the grid, what may be shown and when
 │   ├── calendar-travel-bar.spec.js ← the Calendar's bar, its Travel sheet and the way back to now
 │   ├── double-tap.spec.js ← somebody who double-taps everything; a reload with the menu open
 │   ├── satin-calendar.spec.js ← Satin on the Calendar
@@ -1250,6 +1255,8 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-notif-prompt.js` — `initNotifPrompt`
 - `calendar-overrides.js` — `SERVED_FROM_CACHE` · `READ_SUPERSEDED` · `rosterOverridesCache` · `hasOverrideAccess` · `setOverrideAccessLostHandler` · `_initialFetchInProgress` · `setInitialFetchInProgress` · `firstLoadHolds` · `addFetchedMonths` · `clearFetchedMonth` · `releaseFirstLoadMonths` · `monthAnsweredAt` · `releaseStaleMonths` · `oweRecheck` · `issueReadTicket` · `answerStillWanted` · `_monthSlices` · `fetchOverridesForRange` · `fetchOverridesForRangeFromCache` · `ensureOverridesCached` · `getShiftTypesInMonth`
 - `calendar-own-copy.js` — `ownCopyWindow` · `ownMonthsToStore` · `createOwnCopy`
+- `calendar-period-numbers.js` — `KINDS` · `payslipsAt` · `sumDays` · `whenIs` · `weeksOf` · `periodNumbers` · `yearNumbers` · `hoursText` · `hoursSaid` · `daysText` · `heroLabel` · `soFarLine` · `untimedLine` · `christmasLine`
+- `calendar-period-sheet.js` — `openPeriodSheet`
 - `calendar-redraw.js` — `GESTURE_POLL_MS` · `START_STAGES` · `createRedrawScheduler`
 - `calendar-renderer.js` — `dayMarkers` · `markDay` · `weekContext` · `isAwayFromNow` · `createCalendarHeader` · `dayCellParts` · `dayCellName` · `createDayCell` · `cellFace` · `drawCellFace` · `getSwipeDirection` · `RENDER_FAILED_WORDS` · `buildRenderErrorPanel` · `setSnapshotSource` · `monthOnScreen` · `buildCalendarContainer` · `rovingCellFor`
 - `calendar-snapshot.js` — `MAX_AGE_MS` · `MONTHS_BEFORE` · `MONTHS_AFTER` · `inWindow` · `clearSnapshot` · `readSnapshot` · `readLeaveBalance` · `saveLeaveBalance` · `sweepRetiredLeaveKeys` · `snapshotMonth` · `saveSnapshotMonths`

@@ -259,7 +259,7 @@
            whole point of the chip, and at matched sizes the emoji disappeared into the word. */
         .ddm-icon { font-size: var(--type-label); line-height: 1; }
         #dayDetailClose, #alLightboxClose { --lb-close-color: var(--primary-blue); --lb-close-hover: var(--primary-blue); border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); font-size: var(--type-body); width: 36px; height: 36px; min-width: 0; min-height: 0; z-index: 2; }
-        /* THE PANEL'S ACTIONS — Leave dates, Absence dates, Pay estimate, Who’s on with me: one recipe, one under another
+        /* THE PANEL'S ACTIONS — Leave dates, Absence dates, Pay estimate, Your period in numbers, Who’s on with me: one recipe, one under another
            (index-loading.css). */
         .day-detail-actions {
             display: flex;
@@ -273,6 +273,7 @@
         .day-detail-actions:not(:has(> :not([hidden]))) { display: none; }
 
         .day-detail-pay-btn,
+        .day-detail-period-btn,
         .day-detail-leave-btn,
         .day-detail-absence-btn,
         .day-detail-team-btn {
@@ -298,16 +299,19 @@
             min-height: 44px;
         }
         .day-detail-pay-btn { --t: var(--green); }
+        .day-detail-period-btn { --t: var(--accent-gold); }
         .day-detail-leave-btn { --t: var(--al); }
         .day-detail-absence-btn { --t: var(--absence); }
         .day-detail-team-btn { --t: var(--blue-sky); }
         /* `display: inline-flex` out-specifies the `hidden` attribute — the page-visibility-parity
            trap, and on a BUTTON it is worse than a stray row: an action for a day that has none. */
         .day-detail-pay-btn[hidden],
+        .day-detail-period-btn[hidden],
         .day-detail-leave-btn[hidden],
         .day-detail-absence-btn[hidden],
         .day-detail-team-btn[hidden] { display: none !important; }
         .day-detail-pay-btn:active,
+        .day-detail-period-btn:active,
         .day-detail-leave-btn:active,
         .day-detail-absence-btn:active,
         .day-detail-team-btn:active {
@@ -316,10 +320,66 @@
         }
         @media (hover: hover) and (pointer: fine) {
             .day-detail-pay-btn:hover,
+            .day-detail-period-btn:hover,
             .day-detail-leave-btn:hover,
             .day-detail-absence-btn:hover,
             .day-detail-team-btn:hover { background: var(--ddb-hover); }
         }
+
+        /* ---- YOUR PERIOD IN NUMBERS (calendar-period-sheet.js) ---- its shell, ✕ and edge are the shared pop-up lists'
+           (shared-cards.css), its kinds' colours shared-header.css's. Its bar and tiles: SATIN_DESIGN_LANGUAGE.md §6.16. */
+        #periodSheetContent { --sheet-pad-x: 18px; box-sizing: border-box; width: min(var(--modal-wide), var(--modal-cap)); max-height: var(--modal-max-h); padding: 20px var(--sheet-pad-x) 18px; }
+        @media (max-width: 600px) { #periodSheetContent { --sheet-pad-x: 20px; } }
+        .pn-head { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; align-items: center; margin: 0 44px 14px 0; }
+        .pn-head > .sp-ptile { grid-row: 1 / 3; align-self: start; }
+        .pn-dates { margin: 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
+        /* The compact segment (§6.1): no shared class, so Pay's track again. */
+        .pn-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6em), 1fr)); gap: 2px; padding: 3px; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); font-size: var(--type-label); }
+        .pn-tab { position: relative; min-height: 32px; padding: 0 4px; border: 0; border-radius: 10px; background: none; color: var(--text-mid); font: inherit; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; transition: background var(--dur-med), color var(--dur-med), transform var(--dur-fast) var(--ease-standard); }
+        .pn-tab::before { content: ''; position: absolute; inset: -6px -1px; }
+        .pn-tab[aria-pressed="true"] { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); }
+        .pn-tab:active { transform: scale(var(--press-scale)); }
+        .pn-tab:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+        @media (hover: hover) and (pointer: fine) { .pn-tab:not([aria-pressed="true"]):hover { background: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); } }
+        #periodSheetContent [hidden] { display: none; }
+        #periodSheetStale { width: fit-content; margin: 12px 0 0; }
+        .pn-answer { margin-top: 14px; }
+        .pn-answer > p { margin: 0; }
+        .pn-label, .pn-across, .pn-sofar { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
+        .pn-line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+        .pn-hours { color: var(--primary-blue); font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .pn-k--rest { --k: var(--border-mid); --ink: var(--text-dark); }
+        .pn-bar { display: flex; gap: 2px; height: 10px; margin: 10px 0; border-radius: var(--radius-pill); overflow: clip; }
+        .pn-seg { flex: 0 1 0; min-width: 3px; background: var(--k); }
+        .pn-seg.pn-k--rest { background: var(--surface); box-shadow: inset 0 0 0 1px var(--border-mid); }
+        .pn-counts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+        .pn-count { flex: 1 1 auto; max-width: 50%; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 5px; padding: 7px 8px 8px; border-radius: 10px; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); font-size: var(--type-small); line-height: 1.25; }
+        .pn-count.pn-k--rest { background: none; box-shadow: inset 0 0 0 1px var(--border-mid); }
+        .pn-ico { font-size: var(--type-label); line-height: 1; }
+        .pn-n { color: var(--ink); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+        .pn-l { grid-column: 1 / -1; color: var(--text-dark); font-weight: 600; }
+        .pn-note { margin: 8px 0 0; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; text-wrap: pretty; }
+        .pn-sub { margin: 14px 0 8px; padding-top: 12px; border-top: 1px solid var(--border-light); color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
+        .pn-tablewrap { overflow: auto clip; border: 1px solid var(--border-light); border-radius: 10px; background: white; }
+        .pn-table { width: 100%; border-collapse: collapse; color: var(--text-dark); font-size: var(--type-body); font-variant-numeric: tabular-nums; }
+        .pn-table :is(th, td) { padding: 6px 10px 6px 4px; border-top: 1px solid var(--border-light); text-align: right; font-weight: 400; line-height: 1.3; white-space: nowrap; }
+        .pn-table :is(th, td):first-child { width: 100%; padding: 6px 0 6px 10px; text-align: left; white-space: normal; }
+        .pn-when, .pn-now { white-space: nowrap; }
+        .pn-table thead th { padding-block: 5px; border-top: 0; background: var(--surface-sunken); color: var(--primary-blue); font-size: var(--type-badge); font-weight: 700; }
+        .pn-table tbody th { color: var(--primary-blue); font-weight: 600; }
+        .pn-now { color: var(--gold-text); font-size: var(--type-small); font-weight: 600; }
+        .pn-now::before { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 4px 0 2px; border-radius: 50%; background: var(--accent-gold); vertical-align: 1px; }
+        .al-lb-actions.pn-foot { margin-top: 16px; }
+        .al-lb-actions > .al-lb-link.pn-pay { --t: var(--green); }
+        .pn-empty, .pn-failed:not(:empty) { margin: 14px 0 0; color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; }
+        .pn-failed:empty { margin: 0; }
+        #periodSheetRetry { width: auto; }   /* its words' width (§6.14) */
+        /* Being fetched: what is already known is drawn, and only the figures are ghosts, so nothing moves when they land. */
+        .pn-body.is-waiting :is(.pn-hours, .pn-n, .pn-table td, #periodSheetFigures .pn-note) { color: transparent; }
+        .pn-body.is-waiting :is(.pn-hours, .pn-n, #periodSheetFigures .pn-note) { border-radius: var(--radius-xs); background: color-mix(in srgb, var(--primary-blue) 7%, transparent); }
+        .pn-body.is-waiting .pn-bar { background: var(--surface-sunken); }
+        .pn-body.is-waiting .pn-seg { visibility: hidden; }
+        @media (forced-colors: active) { .pn-body.is-waiting :is(.pn-hours, .pn-n, .pn-table td, #periodSheetFigures .pn-note) { visibility: hidden; } }   /* a theme draws `transparent` in its own ink: figures nobody has checked */
 
         /* ---- The day and leave panels as SHEETS on a phone: what is theirs alone (owner, 29 Nov 2026) ---- */
         /* The sheet itself is shared-overlays.css's `.lb-sheet`; this query is its breakpoint, asked again (sheet-drag.test.mjs

@@ -107,8 +107,22 @@ let openAboutLightbox = null;
 // first (CALENDAR_DATA.md 3) and REFUSES a cache-served answer (16). The tooltip and keyboard wiring below are the
 // same: with `#calendarDisplay` empty they have nothing to act on.
 const { openDayDetail, closeALLightbox } = initCalendarLightboxes({ navigateToPaycalc, isTeamView: () => teamView.isTeamViewMode(),
-    openWhoIsOn: (who) => teamView.showWhoIsOn(who) });
+    openWhoIsOn: (who) => teamView.showWhoIsOn(who), openPeriod });
 
+
+/**
+ * "Your period in numbers" (the day panel, on a pay-marked day): fetched at the tap, as the menu's Travel sheet is, since most
+ * visits never open it. The day panel offers it only on the reader's own calendar, so the member on screen is theirs.
+ * @param {string} payday ISO
+ */
+function openPeriod(payday) {
+    const member = getCurrentMember();
+    if (!member) return;
+    import('./calendar-period-sheet.js').then(m => m.openPeriodSheet({ payday, member, onMonthRead: _repaintAfterMonthRead })).catch(err => {
+        console.error('[calendar] the period sheet:', err);
+        void confirmDialog({ title: 'Couldn’t open that', message: 'Check your connection, then try again.', cancelLabel: null });
+    });
+}
 
 // ── TEAM VIEW ──
 const teamView = initTeamView({

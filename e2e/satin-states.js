@@ -35,6 +35,14 @@ export const calendar = async (/** @type {Page} */ p) => { await seedCalendarMem
 const dayOf = (type, value, shows) => async (/** @type {Page} */ p) => { await p.clock.setFixedTime(new Date(2026, 8, 16, 9, 0)); await p.addInitScript(d => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { docs: [d] }); }, { id: 'w', memberName: 'G. Miller', date: '2026-09-16', type, value, note: '' });
     await calendar(p); await tap(p, `.calendar-day.today.${shows}`); await p.locator('#dayDetailLightbox.open').waitFor(); };
 const workedDay = dayOf('shift', '14:00-22:30', 'late-shift');
+/** "Your Period in Numbers", opened from 25 September's payday, a change of most kinds in its dates. @param {string} tab */
+const periodOf = tab => async (/** @type {Page} */ p) => {
+    await p.clock.setFixedTime(new Date(2026, 8, 16, 9, 0));
+    await p.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { docs: [['2026-08-26', 'annual_leave', 'AL'], ['2026-09-02', 'other', 'TRG'], ['2026-09-06', 'rdw', '08:00-16:30'], ['2026-09-09', 'sick', 'SICK'], ['2026-09-10', 'shift', '22:00-06:30']]
+        .map(([date, type, value]) => ({ id: date, memberName: 'G. Miller', date, type, value, note: '' })) }); });
+    await calendar(p); await tap(p, '.calendar-day:not(.other-month)[data-payday-iso="2026-09-25"]'); await tap(p, '#dayDetailPeriodBtn');
+    await p.locator('#periodSheet.open .pn-body[aria-busy="false"]').waitFor(); await tap(p, `.pn-tab:text("${tab}")`); await p.locator('.pn-body[aria-busy="false"]').waitFor();
+};
 /** 8 December's own type, pressed: it is saved. */
 const SAVED_SHIFT = '.day-row[data-date="2026-12-08"] .type-pill-btn[data-type="shift"][aria-pressed="true"]';
 export const admin = async (/** @type {Page} */ p, docs = true) => {
@@ -110,6 +118,9 @@ export const STATES = {
     'calendar-team-ces': async p => { await calendar(p); await tap(p, '#teamViewBtn'); await p.getByRole('tab', { name: 'CES', exact: true }).click(); await p.waitForTimeout(450); },
     // …and at its FULLEST, a list opened above the week: what grows is where a card held to the screen is cut short.
     'calendar-on-with': async p => { await workedDay(p); await tap(p, '#dayDetailTeamBtn'); await p.waitForSelector('#tvOnWith'); },
+    // One sheet of numbers from the payday's own panel, two of its three tabs: a payslip's dates, and the tax year's many rows.
+    'calendar-period': periodOf('Paid 25 Sep'),
+    'calendar-period-year': periodOf('Year to'),
     'calendar-team-failed': async p => { await seedCalendarMember(p, ADMIN); await suppressCalendarNotices(p); await on(p); await p.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { failGetDocs: true }); });
         await p.goto('/'); await p.locator('.calendar-pending').waitFor(); await tap(p, '#teamViewBtn'); await p.locator('.tv-pending').waitFor(); },
     'calendar-leave': async p => { await calendar(p); await tap(p, '#alBtn'); },

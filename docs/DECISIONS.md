@@ -493,6 +493,7 @@ The owner's answer to all five was "stay as is". Do not re-raise them as faults.
   and already reads at a glance. **Reopen:** a specific operational use from the owner.
 - **Shift DURATION in the day panel — declined.** The app has no paid-hours model (breaks are not in the data), so the only
   figure is the clock difference, which a member would read as paid. **Reopen:** a real paid-duration rule in the data.
+  "Your period in numbers" (owner, 27 Dec 2026) adds those clock hours up over a payslip's four weeks, and says there that breaks are included.
 - **Operations reads both reports on every visit — not pursued (18 Dec 2026).** Usage and App Speed are read when the page
   opens, whichever card the admin came for; the month's speed record is the largest document it reads. It also fills their
   folded rows' chips. Reading each on first open was tried and backed out (11 Dec 2026): it works, and loses the chips. A small summary
