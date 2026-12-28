@@ -3,10 +3,6 @@
    two-column layout, shift-badge chips, palette) live in guide-doc.css,
    linked BEFORE this file. Only paycalc-guide.html-specific rules below. */
 
-/* Single-page guide — hide the in-document banner on screen (the door, `.sp-gdoor`,
-   carries the guide's title there); it still prints. */
-@media screen { .guide-header { display: none; } }
-
 /* ── Pay-type reference grid ─────────────────────────── */
 .pay-grid { display: grid; gap: 7px; grid-template-columns: minmax(0, 1fr); }
 @media print { .pay-grid { grid-template-columns: 1fr 1fr; gap: 4px; } }
@@ -84,7 +80,7 @@
     /* The halves are split for the screen; these two hold every printed line where it stood before the split moved (27 Dec 2026). */
     .cols > div + div > h2:first-child { margin-top: 11px; }
     .cols #pg-pay-types { margin-top: 0; }
-    .guide-header { column-span: all; }
+    .pr-mast { column-span: all; }
     .guide-footer { text-align: left; break-inside: avoid; }
     .page { columns: 2; column-gap: 18px; padding: 0 1px 0 0; }   /* the sheet's own margin is enough, and the width saves a sheet; the 1px is fip-guide.css's `.content` */
     .guide-disc-list li::before { top: 6px; }   /* centred on the 10px print line */

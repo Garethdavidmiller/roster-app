@@ -165,9 +165,7 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
 /* ── Full-bleed sticky page header ──────────────────────────────────────────
    On screen (Satin, the end of this sheet): the ‹ circle, then the app's masthead (`.sp-gbrand`, its icon and
    name). The guide's own title, its question and the ⤓ button are in the door below it (`.sp-gdoor`), which
-   scrolls away with the page. On paper the Railcard, Rangers and FIP guides print this header as their title
-   banner, from the copy of the title block each keeps in it (`.sp-gprint`, hidden on screen); the Staff and
-   Pay Calculator guides mark it `no-print` and print their own `.guide-header` instead. */
+   scrolls away with the page. Paper heads the guide with the app's printed masthead instead (the print block below). */
 .page-header {
     background: var(--navy);
     color: white;
@@ -177,14 +175,7 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
     position: sticky;
     top: 0;
     z-index: 10;
-    /* The rule under the header is PAPER's alone (the print block, below), recoloured navy at the end under the printed
-       title banner. */
 }
-/* The printed title banner's words: the `.sp-gprint` copy of the title block, which shows only on paper. */
-.page-header h1   { font-size: 17px; font-weight: 700; }
-/* text-wrap: balance — a wrapping subtitle splits evenly instead of stranding a short
-   orphan ("… Chiltern staff / · July 2026") on its own line. No effect when it fits one line. */
-.page-header .sub { font-size: 12px; opacity: 0.65; margin-top: 2px; text-wrap: balance; }
 
 /* The ‹ and the ⤓: what they DO, here; what they look like, in Satin's block at the end (the ‹ a 40px circle on the
    navy header, the ⤓ a 36px circle in the light door), with each one's hover and the ⤓'s focus ring. */
@@ -435,30 +426,37 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
 }
 
 /* ── Print ──────────────────────────────────────────────────────────────────
-   railcard/rangers/fip print the sticky header itself as the page's title banner (its `.sp-gprint`
-   copy of the title block). The staff and pay-calculator guides mark .page-header .no-print and print their own in-document
-   banner, so these rules are inert there. Hiding the buttons + chip-bar is safe everywhere. */
-/* Satin's door (`.sp-gdoor`, each guide's markup: the guide's tile, title and question) is screen furniture: printed, it
-   pushes the Staff & Admin Guide onto a third sheet. Paper keeps the guide's own printed banner. */
-@media print { .sp-gdoor { display: none !important; } }
-/* …and the masthead Satin builds in the header is screen furniture too: on paper the header prints the guide's own title
-   block, which each guide's markup keeps as a copy (`.sp-gprint`, hidden on screen), not the app's name and icon. */
-.sp-gprint { display: none; }
+   THE HEADING IS THE APP'S (owner, 28 Dec 2026): what every printout opens with (print-masthead.js; SATIN_DESIGN_LANGUAGE.md
+   §6.12), so a guide says whose it is and WHEN it was printed. A guide loads no app stylesheet, so its rules are shared-cards.css's
+   → "THE MASTHEAD", copied line for line (guide-door-parity.test.mjs holds them equal) in the guides' own colours. Each guide's
+   markup carries the words; guide-print.js keeps the time. The bar, the door, the chips and the buttons are the screen's. */
 @media print {
     /* EVERY FILL PRINTS, "Background graphics" ticked or not: browsers leave it unticked, and drop a fill unless told. Once,
        here, for all five guides, because it is inherited: each kept a list of its own, and the tip boxes were in none. The
        prefixed twin is what Safari, and Chromium before 136, reads. */
     html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .page-header .sp-gprint { display: block; }
-    .page-header .sp-gbrand { display: none !important; }
-}
-@media print {
-    .page-header {
-        gap: 10px;
-        border-bottom: 3px solid var(--gold);
-        position: static;
+    .page-header, .sp-gdoor, .btn-back, .btn-pdf, .chip-bar, .guide-header, .guide-back-link, .print-unavailable { display: none !important; }
+    :root { --pr-navy: var(--navy); --pr-ink: var(--text); --pr-quiet: var(--mid); }
+    body .pr-mast { line-height: normal; }   /* the app pages' on paper; each guide sets its body its own */
+    body .pr-mast {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 12px; row-gap: 1px;
+        align-items: baseline;
+        margin: 0 0 10px; padding: 0 0 6px;
+        border-bottom: 2pt solid var(--pr-navy);
+        break-after: avoid; break-inside: avoid;
+        color: var(--pr-navy);
+        font-family: var(--font-sans, Inter, system-ui, sans-serif);
+        -webkit-print-color-adjust: exact; print-color-adjust: exact;
     }
-    .btn-back, .btn-pdf, .chip-bar, .guide-back-link, .print-unavailable { display: none !important; }
+    .pr-mast .pr-kicker { display: flex; align-items: center; gap: 6px; font-size: 8.5pt; font-weight: 700; color: var(--pr-navy); }
+    .pr-mast .pr-kicker img { width: 14px; height: 14px; border-radius: 3px; }
+    .pr-mast .pr-tool { font-weight: 600; color: var(--pr-quiet); }
+    .pr-mast .pr-tool::before { content: "·"; margin-right: 6px; color: var(--pr-quiet); }
+    .pr-mast .pr-printed { font-size: 8pt; color: var(--pr-quiet); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .pr-mast .pr-title { grid-column: 1 / -1; margin-top: 3px; font-size: 18pt; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; color: var(--pr-navy); }
+    .pr-mast .pr-sub { grid-column: 1 / -1; font-size: 10pt; font-weight: 600; color: var(--pr-ink); }
 }
 
 /* Scrollbars in the app's idiom — the same thin, trackless bar shared.css gives the app
@@ -654,17 +652,14 @@ input, textarea, select { caret-color: var(--navy); }
 /* ══ THE GUIDES — the same family, without moving a line ════════════════════════════════════════════════════════════
    The guides' paper is measured to the pixel (the Staff & Admin Guide prints on exactly two sheets with ~4px to spare,
    e2e/print.spec.js), so this changes COLOUR and RULES only — never a size, a margin or a padding, and every new edge is
-   an inset shadow that takes no room. The navy banner becomes the masthead's navy words over a navy rule; gold, which
+   an inset shadow that takes no room. Gold, which
    Satin keeps for "now", leaves the headings; a table's head is navy words over a navy rule, not a filled bar; a tip is
    the information box, and only a warning (`.info.warn`) is orange, as on screen. */
 @media print {
-    :is(.guide-header, .page-header) {
-        background: white !important; color: var(--navy) !important;
-        border-bottom-color: var(--navy) !important; box-shadow: none !important;
-    }
-    .guide-header h2, .page-header :is(h1, .sp-gprint h1) { color: var(--navy) !important; }
-    :is(.guide-header, .page-header) .sub { color: var(--mid) !important; opacity: 1 !important; }
     h2::before { border-top-color: var(--navy) !important; }
+    /* What we checked is something to know; only sources that disagree are a warning (`.source-banner`, as on screen). */
+    .source-banner:has(> .draft-title--ok) { background: color-mix(in oklab, var(--navy) 5%, white); border-bottom-color: var(--navy); }
+    .draft-title--ok { color: var(--navy); }
     thead th {
         background: white !important; color: var(--navy) !important;
         box-shadow: inset 0 -1.5px 0 var(--navy) !important;

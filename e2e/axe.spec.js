@@ -1065,7 +1065,6 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     for (const guide of GUIDE_PAGES.map(p => p.file)) {   // scripts/app-pages.mjs (v24.52)
         test(`guide (${guide})`, async ({ page }) => {
             await page.goto(`/${guide}`);
-            // The door's title: a guide's first h1 is its paper banner, kept in the header and hidden on screen (2.7).
             await expect(page.locator('#spGuideTitle')).toBeVisible();
             const v = await scan(page);
             expect(v.length, report(v)).toBe(0);

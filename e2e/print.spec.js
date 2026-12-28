@@ -903,45 +903,37 @@ test('New CEA Link: what changes prints as rows, a cost told from a gain with ba
 // Link (and Trains, since retired) both printed white on white, so the sheet was headed by a lone logo. The header
 // no longer prints, and Satin's paper masthead names the page in navy on white instead (print-masthead.js →
 // startPrintMasthead; SATIN_DESIGN_LANGUAGE.md §6.12). The Pay Calculator prints its own header: not one of these.
-for (const [pg, ready, name] of [['newlink', '#nlStatus .nl-counts', 'New CEA Link']]) {
-    test(`${pg}: Satin's paper masthead names the page, not white on white @print`, async ({ page }) => {
-        await seedSession(page, 'G. Miller');
-        await page.goto(`/${pg}.html`);
-        await expect(page.locator(ready).first()).toBeVisible();
-        const look = await inPrint(page, () => {
-            const vis = (/** @type {string} */ s) => { const e = document.querySelector(s); return !!e && e.checkVisibility(); };
-            const title = document.querySelector('.pr-mast .pr-title');
-            const probe = document.body.appendChild(document.createElement('div'));
-            probe.style.color = 'var(--pr-navy)';
-            const navy = getComputedStyle(probe).color;
-            probe.remove();
-            return { header: vis('.app-header'), mast: vis('.pr-mast'), words: title?.textContent?.trim() ?? '',
-                     colour: title ? getComputedStyle(title).color : '', navy, paper: getComputedStyle(document.body).backgroundColor };
-        });
-        expect(look.paper, 'premise: the sheet is white').toBe('rgb(255, 255, 255)');
-        expect(look.header, 'the screen\'s header does not print').toBe(false);
-        expect(look.mast, 'Satin\'s masthead heads the sheet').toBe(true);
-        expect(look.words, 'and names the page').toContain(name);
-        expect(look.colour, 'in the paper\'s navy').toBe(look.navy);
+test('newlink: Satin\'s paper masthead names the page, not white on white @print', async ({ page }) => {
+    await seedSession(page, 'G. Miller');
+    await page.goto('/newlink.html');
+    await expect(page.locator('#nlStatus .nl-counts').first()).toBeVisible();
+    const look = await inPrint(page, () => {
+        const vis = (/** @type {string} */ s) => { const e = document.querySelector(s); return !!e && e.checkVisibility(); };
+        const title = document.querySelector('.pr-mast .pr-title');
+        const probe = document.body.appendChild(document.createElement('div'));
+        probe.style.color = 'var(--pr-navy)';
+        const navy = getComputedStyle(probe).color;
+        probe.remove();
+        return { header: vis('.app-header'), mast: vis('.pr-mast'), words: title?.textContent?.trim() ?? '',
+                 colour: title ? getComputedStyle(title).color : '', navy, paper: getComputedStyle(document.body).backgroundColor };
     });
-}
+    expect(look.paper, 'premise: the sheet is white').toBe('rgb(255, 255, 255)');
+    expect(look.header, 'the screen\'s header does not print').toBe(false);
+    expect(look.mast, 'Satin\'s masthead heads the sheet').toBe(true);
+    expect(look.words, 'and names the page').toContain('New CEA Link');
+    expect(look.colour, 'in the paper\'s navy').toBe(look.navy);
+});
 
 // ── PRINT THIS COUNTRY (v24.06) ─────────────────────────────────────────────────────────────────
 // The print review of 7 Sep 2026, item 1: "Most readers want France, not the book." The guide is 25 sheets and a
 // traveller checking one coupon before a trip needs one card.
-// These assert the OUTCOME — how many sheets, carrying which country — by counting pages in the
-// real PDF, not by checking which classes are on which element. The first cut of the CSS was a
-// list of the block types to suppress and it passed every structural check while printing SIX
-// sheets, because `.content` is a flat run of ~90 mixed children and the list was four of them.
-// Only the page count could see that.
+// These assert the OUTCOME — how many sheets, carrying which country — by counting pages in the real PDF, not by checking
+// which classes are on which element: a first cut passed every structural check while printing SIX sheets.
 test('printing one country prints one country @print', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
     await page.goto('/fip-guide.html');
 
-    const sheets = async () => {
-        const buf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
-        return (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
-    };
+    const sheets = async () => sheetCount(await page.pdf({ preferCSSPageSize: true, printBackground: true }));
     const whole = await sheets();
     expect(whole, 'the full guide has to be long for this feature to mean anything').toBeGreaterThan(15);
 
@@ -961,7 +953,7 @@ test('printing one country prints one country @print', async ({ page, browserNam
     // "the full FIP print names every card it prints", below.)
     expect(await page.locator('#country-fr > summary').isVisible()).toBe(true);
     expect(await page.locator('#country-be').isVisible(), 'the other 31 stay off the sheet').toBe(false);
-    expect(await page.locator('.page-header').isVisible(), 'the banner says which guide it came from').toBe(true);
+    expect(await page.locator('.pr-mast').isVisible(), 'the masthead says which guide it came from').toBe(true);
     expect(await page.locator('#country-fr .btn-print-country').isVisible(),
         'the button must not print on the sheet it produced').toBe(false);
     // Counted BEFORE screen media comes back. Paper's layout is shorter and clamps the page's scroll; back on screen
@@ -1039,7 +1031,7 @@ test('a FIP print with no afterprint ends at the reader\'s next touch, key or sc
     const settled = await state();
     /** @type {Array<[string, () => Promise<unknown>]>} */
     const endings = [
-        ['a touch', () => page.locator('.page-header h1').dispatchEvent('pointerdown')],
+        ['a touch', () => page.locator('.sp-gdoor h1').dispatchEvent('pointerdown')],
         ['a key', () => page.keyboard.press('Shift')],
         ['a scroll', () => page.evaluate(() => window.scrollBy(0, 200))],
     ];
@@ -1404,20 +1396,32 @@ test('satin paper: the fullest pay estimate is a ledger on two sheets — earnin
     expect(sheetCount(await page.pdf({ preferCSSPageSize: true, printBackground: true })), 'two sheets (today\'s printed four)').toBe(2);
 });
 
-// THE STAFF GUIDE IS TWO SHEETS: ONE STAFF, ONE ADMIN (polish round 2). It is two pages by design and printed as FOUR,
-// each guide overrunning its sheet into a mostly empty second one. The print rules in staff-guide.css take back the air
-// without changing a type size or removing a word. The margin is about 2px, so a line more prints a third sheet and fails HERE:
+// THE STAFF GUIDE IS TWO SHEETS: ONE STAFF, ONE ADMIN. The margin is a few pixels, so a line more prints a third sheet and fails HERE:
 // intended. CI's emoji are wider than most machines', so anywhere else it must hold with 2mm less each side as well.
-test('satin paper: the Staff & Admin Guide still prints on two sheets, its banner navy on white @print', async ({ page, browserName }) => {
+test('satin paper: the Staff & Admin Guide still prints on two sheets @print', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
     await page.goto('/staff-guide.html');
-    const banner = await inPrint(page, () => getComputedStyle(/** @type {Element} */ (document.querySelector('.guide-header'))).backgroundColor);
-    expect(banner, 'white paper, not a navy block').toBe('rgb(255, 255, 255)');
     await page.evaluate(() => document.fonts.ready);
     expect(sheetCount(await page.pdf({ preferCSSPageSize: true, printBackground: true })), 'one sheet for the Staff Guide, one for the Admin Guide').toBe(2);
     if (process.env.CI) return;
     await page.evaluate(() => { for (const s of document.styleSheets) for (const r of s.cssRules) if (r instanceof CSSPageRule) /** @type {CSSStyleDeclaration} */ (r.style).margin = '7mm 11mm'; });
     expect(sheetCount(await page.pdf({ preferCSSPageSize: true, printBackground: true })), 'too tight for the emoji on CI: shorten the new words').toBe(2);
+});
+
+// A GUIDE SAYS WHEN IT WAS PRINTED, under the heading every printout has (owner, 28 Dec 2026): its rules change, and an old copy looks like a new one.
+// The time is the last touch's as well as `beforeprint`'s, which AirPrint never sends: a guide is left open for days.
+test('satin paper: every guide opens with the masthead, dated the day it is printed @print', async ({ page }) => {
+    for (const [file, title, tool = ''] of [['fip', 'FIP Travel Guide'], ['railcard', 'Railcard Guide'], ['rangers', 'Rangers & Rovers Guide'],
+        ['staff', 'Staff Guide', 'Chiltern Railways, MYB Station'], ['paycalc', 'Pay Calculator Guide', 'Chiltern Railways, MYB Station']]) {
+        await page.clock.setFixedTime(new Date('2026-12-28T09:00:00Z'));
+        await page.goto(`/${file}-guide.html`);
+        expect(await readMast(page), file).toEqual({ shown: true, tool: tool.replace('MYB ', 'MYB\u00a0'), title, sub: expect.stringMatching(/\w/), printed: true });
+        await page.clock.setFixedTime(new Date('2027-01-04T14:05:00Z'));
+        await page.locator('.sp-gdoor h1').dispatchEvent('pointerdown');
+        expect(new Set(await page.locator('.pr-printed').allTextContents()), `${file}: left open a week, then touched`).toEqual(new Set(['Printed Mon 4 January 2027 · 14:05']));
+        const paper = await inPrint(page, () => ['.page-header', '.sp-gdoor', '.guide-header'].filter(q => [...document.querySelectorAll(q)].some(e => e.getClientRects().length)));
+        expect(paper, `${file}: the screen's own headings stay off the paper`).toEqual([]);
+    }
 });
 
 // ══ THE REST OF THE PAPER (owner, 11 Dec 2026: "design the rest of the printouts … in Satin") ═══════════════════════════

@@ -120,8 +120,7 @@ guides keep their own four greys on purpose, and `--bg` means the page backgroun
 - **Header:** full-bleed sticky navy `.page-header` (`top: 0`), a 56px bar: the `‹` `.btn-back` (a 40px
   circle, left) and the app's masthead (`.sp-gbrand`: its icon and "Marylebone Roster"). No rule under it
   on screen; Satin's navy corners hang 24px below it. Top padding `max(8px, env(safe-area-inset-top))`
-  for the iOS notch. On paper the Railcard, FIP and Rangers guides print it as their title banner, from
-  the copy of the title block each keeps in it (`.sp-gprint`, hidden on screen), over a 3px navy rule.
+  for the iOS notch. Hidden on paper.
 - **The door** (`.sp-gdoor`, each guide's markup): the guide's tile, its `<h1>` title and question, and
   the `⤓` button (`.btn-pdf`, a 36px circle, right). It is NOT sticky — it scrolls away with the page,
   taking the ⤓ with it (owner, 16 Dec 2026). Hidden on paper.
@@ -224,12 +223,11 @@ guides keep their own four greys on purpose, and `--bg` means the page backgroun
   The bar's ground is Satin's surface on every guide.
 - **With no script the chip bar is not sticky** (`@media (scripting: none)`): its `top` is the script's
   measurement, no single fallback fits every header, and the chips do nothing without script either.
-- **Print:** `.page-header` goes `position: static` with `print-color-adjust: exact`; `.btn-back`,
-  `.btn-pdf`, `.chip-bar`, `.guide-back-link` and `.print-unavailable` are hidden, and so are the door and
-  the masthead. railcard/fip/rangers print the sticky header as their title banner (its `.sp-gprint`
-  copy); staff-guide/paycalc-guide mark it `.no-print` and print their own in-document `.guide-header`
-  banner (its `print-color-adjust: exact` stays inline). Satin's paper block recolours only — never a
-  size, a margin or a padding — so the Staff & Admin Guide still prints on its two sheets.
+- **Print:** a guide opens with the masthead every app printout has (owner, 28 Dec 2026): `.pr-mast`, one per
+  sheet on the Staff & Admin Guide. Its words are the guide's markup, its time `guide-print.js`'s, its rules
+  copied from `shared-cards.css` (`guide-door-parity.test.mjs`). The header, the door, the chips, the buttons and
+  the Admin Guide's screen banner are hidden. Satin's paper block recolours only — never a size, a margin or
+  a padding — so the Staff & Admin Guide still prints on its two sheets, its foot's words in the masthead.
 - **"Printing isn't available"** (an installed iOS 27 app, where `window.print()` does nothing):
   `guide-print.js` puts the status line under the door, clear of the header's corners, and its "Open in
   Safari" button is described by the line's words, so a screen reader hears why when focus lands there.

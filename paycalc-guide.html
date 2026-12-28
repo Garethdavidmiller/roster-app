@@ -38,9 +38,8 @@
 
 <!-- THE MASTHEAD AND THE DOOR, as every page's. The bar is the app's: back, its icon and name. The guide's tile, title and the question it answers
      (the menu's own line, NAV_GUIDES `sub` in nav-destinations.js; test/guide-door-parity.test.mjs holds them equal) open the sheet
-     below it. This header is `no-print`: paper prints the document's own `.guide-header` banner instead, so it carries no
-     `.sp-gprint` copy of the title (the card guides print theirs from one; removed with its test, guides check, 16 Dec 2026). -->
-<header class="page-header no-print">
+     below it. Paper has the app's printed heading instead, `.pr-mast`, which guide-shell.css draws and guide-print.js dates. -->
+<header class="page-header">
     <a href="./paycalc.html" class="btn-back" aria-label="Back to Pay Calculator">‹</a>
     <div class="sp-gbrand" aria-hidden="true"><img src="./icon-v2-192.png" alt=""><span class="sp-gname"><span class="sp-w1">Marylebone</span> <span class="sp-w2">Roster</span></span></div>
 </header>
@@ -68,14 +67,9 @@
      ══════════════════════════════════════════════════════════════ -->
 <main>
 <div class="page">
-    <div class="guide-header">
-        <div class="guide-header-left">
-            <img class="guide-header-icon" src="./icon-v2-192.png" alt="Chiltern Railways app icon">
-            <div>
-                <h2 id="pg-pay-calculator-guide">Pay Calculator — Guide</h2>
-                <div class="sub">Chiltern Railways&nbsp;· MYB Station&nbsp;· CEA &amp; CES estimate tool</div>
-            </div>
-        </div>
+    <div class="pr-mast" hidden aria-hidden="true">
+        <div class="pr-kicker"><img class="pr-icon" src="./icon-v2-192.png" alt=""><span class="pr-app">Marylebone Roster</span><span class="pr-tool">Chiltern Railways, MYB&nbsp;Station</span></div><div class="pr-printed"></div>
+        <div class="pr-title">Pay Calculator Guide</div><div class="pr-sub">CEA &amp; CES estimate tool</div>
     </div>
 
     <div class="cols">
